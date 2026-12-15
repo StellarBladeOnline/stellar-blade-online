@@ -58,11 +58,11 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
 `online/entry/`: `entry`, `off`, `rules`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
-`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
-`words`;
-`online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
-`wiring_cycle`, `wiring_dlc`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
-`world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
+`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
+`spmenu_shop`, `title`, `words`;
+`online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `nopause`,
+`off`, `shield`, `wiring_cycle`, `wiring_dlc`, `wiring_nopause`, `wiring_shield`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
+`world/daynight/`: `daynight`, `floodlight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
 `engine_fog`, `off`, `rain`, `rule`, `sand`, `storm`, `toxic`, `toxic_look`, `weather`, `wet`, `wind`, `wiring`;
 `story/together/`: `off`, `snapshot`, `wiring`, `wiring_dump`;
 `ui/`: `text`; `ui/kit/`: `friend_picker`, `guide`, `hub`, `hub_help`, `hub_model`, `hub_online`, `hub_settings`,
@@ -70,8 +70,8 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `pause_tab`, `rows`, `shop_model`, `wheel`; `ui/text/`: `culture`;
 `world/objects/`: `off`, `wiring`; `world/teamshop/`: `off`, `shop`; `world/xionlift/`: `lift`, `off`, `spot`, `wiring`,
 `xionlift`;
-`fight/gunmode/`: `aimrot`, `cost`, `dpad`, `engine`, `g1_gates`, `gunshot`, `helpers`, `ik_pin`, `input_memo`, `laser`, `morph`,
-`nikke`, `off`, `release`, `rifle_frame`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
+`fight/gunmode/`: `aimrot`, `clip`, `cost`, `dpad`, `engine`, `g1_gates`, `guard`, `gunshot`, `helpers`, `ik_pin`, `input_memo`,
+`laser`, `morph`, `nikke`, `off`, `release`, `rifle_frame`, `standin`, `state`, `stock`, `stop`, `texts`, `v4_rules`)
 run the scripts, with fake UE4SS objects for those that call the engine. In the capture test, any write to the fake EVE
 fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stubbed for `main.lua`. Each module's
 `off_test` runs `main/isolation.lua` with its name.
@@ -94,7 +94,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   (within `gun_spread` degrees of the reticle point, the edge at that angle, 0 for none, the setting from 0 to 10, both
   writes of a round's destination in `mode.lua` going through it), the rifle's magazine
   (a round per cool time, the reload when empty, none when lowered part-spent, the HUD count, no round once the spares
-  are spent, a refill, cool time 0 at a reload's end and at a refill, then the rate of fire after the first round), the
+  are spent, a refill, the lock on the shot during a reload and with no round left), the
   reticle's round slot (looked for at an aim's end, not in it; written on each frame of an aim's first 0.25 s, kept
   by its path: no write to another object at a freed address) and the one zone event gun mode may fire. That event is kind 2 on the shot's row. Every other kind
   or row is refused. `mode.lua` calls `CreateSBZoneEvent` once, inside the guarded `zone_event`. `fire_row` reaches it
@@ -127,15 +127,20 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   once in 5 s;
 - `fight/gunmode/state_test` covers SB's NIKKE behaviour that gun mode holds off, over `fight/gunmode/fake.lua`. With
   native fire the NIKKE shot's show has an empty anim key while the rifle is out, back at the rifle away, with no
-  write to a show the engine collected. Own fire and `gun_upper=nikke` keep it. `P_Eve_GunNikke_ReloadCompleted`'s
+  write to a show the engine collected. Own fire and `gun_upper=nikke` keep it. The 22 particle and sound keys of the sword's
+  draw and fold shows are off while the rifle is out, back with it away, in a new world and at `sbo off`. The shot's
+  `Hit1` step has projectile target type 2 while the rifle is out. `P_Eve_GunNikke_ReloadCompleted`'s
   `Action1` reads 0, `P_Eve_GunNikke_BulletZero`'s `ConditionActive_ItemCount` -1 and `P_Eve_GunNikke_Reload`'s 0
   while the rifle is out, in both fire modes. They go back 3 s of play after the off or after a new world, a pause not
   counted. A rifle out during that time keeps the shipped values. It stays held while that rifle out lasts past the
   old hold's end. `sbo off` puts them back at once, also part way
   through the 3 s. A missing row or a field that cannot be written is logged and the rifle still comes out. The rifle
-  out writes cool time 0. The rate of fire follows the first round. The off gives the shipped cool time back. The
-  input mask is lifted while the game is paused and put back at the first frame after it. An off during the game's
-  aim holds the aim key on RMB and SB's rows with cool time 999 until that aim ends with the aim key and LT up, also
+  out writes the rate of fire as the shot's cool time. With every magazine fired dry the shot is locked and its cool
+  time stays. The next rifle out has no lock. The off gives the shipped cool time and skill back. The
+  input mask is lifted while the game is paused or an SB menu is held with the world running (`no_pause`). It is put
+  back at the first frame after it. It is lifted while EVE is down too. The press that revives her does not
+  reload. An off during the game's
+  aim holds the aim key on RMB and SB's rows with the shot locked until that aim ends with the aim key and LT up, also
   when the off comes on a frame the aim dropped; a new controller and `sbo off` end the hold. The rifle does not
   come out in a cutscene or an interaction. Out, either puts it away with a comeback. The game's hold of her
   movement, a jump, a swim and the other movement modes (0 on a hall seat) keep it out. A refused comeback after an interaction is tried again 2, 4 and 8 s later, then
@@ -155,16 +160,23 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nothing written into the old one. The muzzle flash's asset collected between two rounds is found again by its path
   or loaded again, never spawned through a kept reference another object now sits behind;
 - `fight/gunmode/stock_test` runs the free magazines (`fight/gunmode/ammo.lua`) against a fake of SB's NIKKE shot
-  that copies the cool time at each start and refuses a start while the row and the copy are both above 0. After a
-  reload held through, SB's first round comes within 2 frames of its end. After every magazine was fired dry (SB
-  holding 999) a refill lets SB fire again at about 10 rounds a second. A slow frame of 0.12 s after the press still
-  lets SB's late start through (`Ammo.OPEN_FRAMES`). At the rifle out `sync()` writes nothing over the take's 0. The
-  first round, the game's or gun mode's own, puts the rate of fire back;
+  that copies the cool time at each start and refuses a start while that copy is above 0 or while the shot is locked.
+  No round leaves during a reload or after every magazine was fired dry. The last round, aimed or gun mode's own, can
+  still start 2 frames late. SB keeps no cool time above the rate of
+  fire. After a reload and after a refill SB fires about 10 rounds a second, also when its first start comes 1, 8 or
+  30 frames after the press;
 - `fight/gunmode/v4_rules_test` covers the layer clip choice (hip fire raises the rifle, a ground move carries it,
   the flip keeps the aim), the aimed reload on the aim's pose, the aim bridge through a dodge, her body tilt, the aim
   clip by rifle pitch, the recoil, the hip-fire turn, the comeback after an interaction, the chest turn's ease back (a
   zero turn given back as the same table) and gun mode's own shots, one round each. The player's reload keeps the
   magazine's rounds and tops it up from the spares;
+- `fight/gunmode/clip_test` covers `fight/gunmode/clip.lua`: the clip names of the game's shows that are a sword move and
+  those that are not (dodges, dashes, guards, the rifle's own), the read of `sbo_gun_clip` over a fake DLL (a new text,
+  nothing new, off, an older DLL);
+- `fight/gunmode/guard_test` covers her sword beside the rifle: guards, potions, takedowns, Beta and Burst skills and the
+  follow-ups of a perfect dodge or parry, over a fake of the native clip read and once more without it;
+- `fight/gunmode/standin_test` covers the drone that floats beside EVE in the game's aim: its place by the camera, the
+  same path at any frame rate, the swap with her own drone, a new skin, a drone SB hides and one that cannot be made;
 - `fight/gunmode/gunshot_test` covers the `gunshot` export online.mmo reads: a round of the game's own aim, a shot of
   gun mode's own fire and a reload each raise the count by 1 and name their clip. The count stays across rifle outs;
 - `fight/gunmode/aimrot_test`, `ik_pin_test`, `morph_test`, `rifle_frame_test`, `laser_test`, `input_memo_test` and
@@ -342,8 +354,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   generation builds a new ghost;
 - `core/link_test` also covers the status's `uidev=`, `me=`, `world=` and `story=` lines and the `owner=`, `room=`
   and `hall=` fields of a match lobby's `link=` line, each read as nil without it (`me=` also when the name is empty)
-  and never from a player's name; the `shared_world`, `shared_story`, `daynight`, `pause_tab` and `hide_popups`
-  settings (the `sky=` line kept out of the `link:` lines); `bike` and `bike_key` (an older
+  and never from a player's name; the `shared_world`, `shared_story`, `daynight`, `pause_tab`, `hide_popups` and `no_pause`
+  settings (and the pose line's `nopause_held=` for `menu_held()`) (the `sky=` line kept out of the `link:` lines); `bike` and `bike_key` (an older
   file whose keys hold F3 gets no bike key); `bike_pose` (`rig` by default and in a new file after `bike=on`, `hold`
   taken in any case with no note, another word refused with its note and `rig` kept); `gun_mode` and `gun_key` (F4 by
   default, G refused, an older file whose keys hold F4 gets no gun key, a clash both ways) with gun mode's test lines,
@@ -548,10 +560,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   after the ride's pass and cleared at `sbo off`;
 - `world/daynight/wiring_test` covers the day and night cycle's wiring (`world/daynight/wiring.lua`) through `main.lua`
   with a fake `world/daynight/daynight.lua`: what it is built with (the native asks and status, the `daynight` setting
-  (no cutscene or screen read), photo mode, Night Operation, the SBO lobby in Xion's training room only, the third-party
+  (no cutscene or screen read for the cycle), photo mode, Night Operation, the SBO lobby in Xion's training room only, the third-party
   plugin's path, `sbo-sky.txt`, the world's address, no streaming level asked with no EVE, the star material wanted
   by the keep, `stars_ready()` false until it settled, then found in the keep with no lookup or load) and its 250 ms
-  pass with `sbo off`. It also covers `sbo daynight` with each word and its usage line for the rest.
+  pass with `sbo off`. It also covers `sbo daynight` with each word and its usage line for the rest, the drone light's
+  call each frame, its cutscene read and its drone list.
   `main/menu_test` covers the Day and night row: On by default, a change saved at once with no request. It covers the
   Online tab in the pause menu row too: On by default, a change saved at once, the next 250 ms pass asking
   `pausetab off` or `pausetab on`. The Hide popups online row: On by default, the load's first 250 ms pass asking
@@ -649,6 +662,14 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   Operation's midnight), the `sky=` line read into numbers (none from an older DLL), the command's hour (`24`, `-1`,
   `abc`, an empty word, `13,5`, `1e9`, `0x10`, `inf` and `nan` refused with the accepted range), the sky dressing and
   the star fade for an elevation, a SkyCreator's time, the real minutes to the night and the third-party plugin's path;
+- `world/daynight/floodlight_test` covers `world/daynight/floodlight.lua` over a fake drone: the fade in and out, no
+  write on a steady light, the end at a cutscene and at `sbo off`, no write in photo mode, the shadow off and back, the
+  light shown again while gun mode hides the drone, a Lua reload at night, the looks for a missing drone, a drone gone
+  with its world, an EVE gone while the drone lives, a raised read logged once with all given back, no look during a
+  cutscene, a look that walked once a minute, a drone left 30 m behind, the test brightness and the wide beam: on only
+  while the light shines, above the drone where the player looks, SB's own beam back at each end with no flash. It is
+  aimed again after the drone's own tick, for EVE's drone only. Matrix XIII's cone is given back after ours. `sbo off`
+  in photo mode leaves SB's intensity. The light's haze is off while it shines, after SB's own write too.
 - `world/daynight/daynight_test` covers `world/daynight/daynight.lua` over a fake engine: one request per change, the
   map read once per EVE, the setting, each rule's case (Xion's story night read every 2 s), the command's words, a fixed
   map and the title, the status with an older DLL (no request loop), `sbo off`, a refused ask and the third-party
@@ -679,13 +700,16 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/idle_test` counts the FindAllOf and StaticFindObject calls of the two loops (`main/frame.lua`, `main/pass.lua`)
   over one idle minute, each case from a fresh Lua load: 4 and 5 in a world with the UI up, 0 and 2 at the title, all in
   the first second;
+- `main/gc_pace_test` checks the garbage collector's pace that `main/boot.lua` sets: from Lua's own defaults, one
+  collection takes at least a twentieth of the heap in new allocations (counted in collector steps, not in time);
 - `main/collide_test` covers the ghost's collision through `main/pass.lua`: as `collide` says, never solid during an SBO
   session. The state's `collide` follows the same rule (`collide=0` stops the enemy contact);
 - `main/rules_test` covers `main/rules.lua`: in solo the file's values (a menu change kept, a server answer ignored),
   the host's own values sent while a member is linked (again after 5 s or a change), his guest on his newest line, a
   rules line from any other member refused and logged once a sender, the file's values back out of the session; in
   Online the server's rules with a refused value at its fixed default, a value set by hand gone at the next pass, no
-  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online.
+  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online. The host's
+  line carries `no_pause` and his guest takes it over her own; in Online it stays `on`, as the server sends none.
 - `main/lock_test` covers the Online lock through `main.lua`: `main/lock.lua`'s words refused and its reads open; in
   solo the file's rules, `sbo bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
   `sbo bike tune`, `sbo fight on` and `sbo fly on` refused with one `STOP:` line each and nothing asked of the
@@ -701,7 +725,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   gets `Link.DEFAULT`'s rule lines back in place of its note, the player's other lines kept; CRLF kept; a
   hand-written rule line kept; once through `settings()`), each rule's line in a new file and the server contract:
   `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults (its
-  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
+  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 and `scaling_online` off on both sides.
+  A test-build file with `scaling_online=off` and `enemy_damage_scale=1.0` is read as written through `settings()`,
+  with no rewrite. `Link.HOST_RULES` holds
+  `no_pause`, a play rule the server does not send yet: last in `Link.ALL_RULES`, on without a value, a value taken
+  and read back.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
@@ -932,13 +960,16 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   slots, the stick's sectors, the pages split (11 emotes as 6 and 5), the game's piece sizes and pivots at 80 %, the
   open (the input taken with no cursor, the mouse centred), pointing with the stick and the mouse (past 60 units, once
   moved), the highlight that stays, the release that plays once or nothing, the input back 150 ms later, a click, A,
-  Esc, B, the pages, a guard, the window lost, the HUD hidden, the refusals and `sbo off`;
+  Esc, B, the pages, a guard, the window lost, the HUD hidden, the refusals and `sbo off`; a wheel whose opener answers
+  for its own button (`held`): its release, the window lost, its hint by SB's input action on either device, the input
+  back only once the button is up and 2 s at most;
 - `eve/ui/wheel_test` covers the emote wheel's pages (5, 5, 4, 5, 6, 5, 3 and 6 slots, each of the 39 emotes once),
   the game's words first and only for keys `StringTable_UI` holds, the waves' sides, SBO's words with
   `ui_language=english`, the refusals in the player's words with English for the line above EVE, a pick through
   `sbo emote`, its refusal on screen and the page used last; `main/input_test` the keys and the pad on the fixture
-  (F2, Q, A, E, Esc, the mouse buttons, the other keys dropped, D-pad Left's event, LB, RB, A, B, `emote_key=none`,
-  `emote_pad=off`, an older DLL, a wheel that does not build, `sbo off`); `eve/emote_test` EVE's busy reasons;
+  (F2, Q and on AZERTY A, E, Esc, the mouse buttons, the other keys dropped, D-pad Left's event, LB, RB, A, B,
+  `emote_key=none`, `emote_pad=off`, an older DLL, a wheel that does not build, `sbo off`); `eve/emote_test`
+  EVE's busy reasons;
 - `eve/ui/tools_test`, `cutmenus/ui/devmenu_test` and `fight/bosses/ui/viewer_test` cover the three TEST TOOLS pages:
   their rows, the commands each row runs, the values after accepted and refused commands (a devmenu switch's Off
   running `clear` and every lasting switch then Off, the lock-on's `lockswitch`), the viewer's parts and skins per
@@ -1260,7 +1291,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   bytes; `fly` and `slowmo` on or off; `anim play` with its id, path and `once`, `loop` or `ride`, and `anim stop`;
   `bike load <clip>`, `bike free`, `bike gate on` and `bike gate off`, a mesh, a package path or a mod's clip refused;
   `shortcut list` and `shortcut load <map> <1-4>`; `hud hide on` and `hud hide off`; `pausetab on` and `pausetab off`;
-  `popups on` and `popups off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
+  `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
   <H>` with their ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`
   and the 8 `signal` words, in `story/quests/own.h`'s order; the `sbo` requests (`on`, `arm`, `enter`, `warp`, `abort`,
   `leave`, `seq`) and their refusals, the score request, the mode request (`mode <word> <text>`), `fishbook <ask>` (1
@@ -2013,7 +2044,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   no event 14, the tap from the next press once it is on; pad chat: D-pad Left pressed while LB was held at the last
   step making event 15 once a press after its left (closet on or off), that hold making no event 13 at 0.3 s and no
   event 14 at its release, the next D-pad Left alone the wheel's again, LB pressed after D-pad Left or in the same step
-  no event 15, from `PadKeys` too;
+  no event 15, from `PadKeys` too; LT and RT (Mix and Match's region): each pull at `kPadTriggerPress` or past it one
+  event 16 or 17, none while held, a new press only after a release under `kPadTriggerRelease`, a pull between the two
+  no change, no pad forgetting both;
   X, L3 and R3 in the buttons from XInput's slots and `PadKeys`; the triggers from XInput's first pad and from
   `PadKeys` (0 to 1 as 0 to 255, clamped, the one pulled furthest, `clear()`);
 - `closet_keys_test`: the closet's reads as the DLL hands them to Lua (`closet/keys.h`): the camera's held keys as
@@ -2042,10 +2075,13 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   the hash pointer or the inline hash, an empty map), the text Lua reads (`<type>=<row>:<variation>`, `-` for no item
   or a None name, `?` for a name that does not read, `none` with no EVE), the stream of one character a call and the
   pinned offsets;
+- `fight_gunmode_clip_test`: the clips EVE plays now (`fight/gunmode/clip.h`) over a fake memory: the names of the slots
+  that play, `-` with none, no EVE or a name that does not read, and the stream Lua reads one character a call;
 - `closet_packs_test`: the CNS pack list for `closet/packs.lua` (`closet/packs.h`, `sbo-cns-packs.txt`): only CNS
   packs, `<size> <time> <path>` in decimal, sorted by path, the path's spaces and `\` kept, empty text without packs,
-  256 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,
-  numbered from 1 in list order), an ASCII path with none, a path with a tab or a line end left out;
+  4096 lines at most; a path with letters outside ASCII ending in a tab and its copy's name (`sbo-cns-pack-<n>.json`,
+  numbered from 1 in list order), an ASCII path with none, a path with a tab or a line end left out; the `.closet.json`
+  sidecars under `~mods` after the packs, in ASCII only, 4096 at most;
 - `ui_pause_tab_test`: the Online tab's decision on the GameMenu logic's input (RB on the highest enabled tab and LB on
   the lowest, while the game's tab lock is off, open it; any other tab, action or lock passes the action on to the game;
   a tab list the game never builds passes too; a press and its release within 500 ms open once, on any tab, so the
@@ -2174,6 +2210,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   OK, her QTE and InputCounter given the host's values (late, gone, a success that finishes at once, its take skip only
   after his, Flow results), her presses taken when a block starts and her menus held then given back.
   Phase 3 adds her() telling a QTE or InputCounter block of the playing theater still open (its result slot below 0).
+- `story_together_hold_test`: the shared quests' pause hold on the host (`story/together/hold.h`). SB's world pause
+  holds her step. An SB menu held while the world runs on (`no_pause`) holds it too. Out of game comes first.
 
 ### Quests
 
@@ -2399,6 +2437,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `auth_local` or `SBO_AUTH_LOCAL`, in any case. It first runs on a planted tree with a bad file and a good one;
 - `release_test.py`: `tools/release.py`'s build, upload and publish steps and its refusals, with git, gh and
   `tools/install.py` faked. The build runs `install.py --zip` alone: the zip takes its paks from `assets/sbo`;
+- `test_release_test.py`: `tools/test_release.py` with git, gh, the tests and the build faked, on a game folder made in
+  the test. The cut: its refusals, the dry run that sends nothing, the tag, the draft release, the notes and the check
+  of the uploaded zip. The install: its refusals, the dry run, the backup, the stale files, the player's files that
+  stay, the paks of another build that it names, and a damaged or wrong zip that changes nothing. Also
+  `nexus-upload.yml`'s `v*` condition and the files that `LINUX_ONLY` of `tools/install.py` names;
 - `assets_test.py`: the paks of `assets/` against `assets/manifest.json`. Every pak has its line and no line lacks
   its file. A pulled pak matches its sha256 and size; a Git LFS pointer names the same oid and size. Every listed
   path is under `assets/sbo/SB/` or `assets/sp/SB/`, has a version and goes through Git LFS. `RoguelikeMode_P` is
@@ -2431,10 +2474,15 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip. Paths keep the
   separators of the machine that runs it;
 - `closet_icons_test.py`: Stellar Closet's glyphs. Each SVG in `tools/closet_icons/svg/` has its PNG in
-  `mod/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (54 of them). A PNG is 8-bit RGBA at the
-  size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An SVG has the 256 viewBox, the stroke
-  width of its kind (16 small, 8 tile), round caps and joins and no text. It reads the PNG header with `struct`, so it
-  needs no Pillow;
+  `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (63
+  of them). A PNG is 8-bit RGBA at the size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An
+  SVG has the 256 viewBox, the stroke width of its kind (16 small, 8 tile; the Wardrobe tiles 4 for the dashed frame
+  and 6 for the figure), round caps and joins and no text. It reads the PNG header with `struct`, so it needs no
+  Pillow;
+- `skinsplit_test.py`: `tools/skinsplit.py` over a small made-up cooked mesh package laid out as Haley_Bunny's. The skin
+  section's triangles go into one section per region of their bones, each with a copy of the skin slot named
+  `<slot>_<9000 + region>`. The other section and every byte after the index buffer stay as they were. The export's
+  size grows by what was added. A mesh with two LODs is refused;
 - `new_module_test.py`: `tools/new_module.py` on a copy of the trees it edits, in a temporary folder. Each refusal
   exits with 2 and changes nothing. `--dry-run` changes nothing either. Then it makes a Lua module
   (`world/nm_lanterns`) and a native one in a nested category (`online/modes/nm_duel`) and checks every file and

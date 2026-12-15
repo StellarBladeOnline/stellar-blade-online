@@ -59,17 +59,35 @@ rifle changes:
   them until 1 s after the last one.
 - `SkillCommandTable`: the NIKKE fire commands take the burst shot's command type, which checks no equipped round.
   With `gun_fire=native` (the default) every drone fire command starts the NIKKE shot too, also in a jump.
-- `SkillTable`: the NIKKE shot's cool time. It is the rate of fire (0.045 s), the reload's wait during a reload and 999
-  once every magazine is spent or while an off waits for the game's aim to end ([Firing mode](#firing-mode)). SB keeps
-  its own copy of the cool time from each shot's start and counts that copy down. It refuses a shot while the row's cool
-  time and that copy are both above 0. So the rifle out, the end of a reload and a refill of the magazines write 0. One
-  cool time and at least 4 frames after the first round (the game's aim or gun mode's own) the row holds the rate of
-  fire again. The 4 frames cover a slow frame or 30 fps, where SB's first start can come after one cool time. Without
-  the 0, every magazine fired dry with the trigger held left SB a copy of 999. The next rifle out then fired no SB round
-  and no shot sound for up to 999 s, while gun mode's flash, recoil and count went on. A reload's wait copied the same
-  way held SB's rounds back for a moment after a reload with the trigger held through it.
-- `SkillActiveStepTable`: the shot's `Hit1` step takes the `Type` of its `Cast1` step. It fires its projectile and
-  spends no round.
+- `SkillTable`: the NIKKE shot's cool time, 0.045 s (the rate of fire). During a reload, once every magazine is spent
+  and while an off waits for the game's aim to end ([Firing mode](#firing-mode)) the shot is locked: its row needs the
+  skill `SBO_GunMode`, which EVE never learns, so SB refuses it. The lock goes on 3 frames after the last round
+  (`Ammo.LOCK_FRAMES`), as SB can start that round a frame or two after gun mode counts it.
+  A long cool time is no lock. SB keeps its own copy of the cool time from each shot's start and counts it down, so a 999 written at the last round stayed there. Aimed
+  rounds of the next magazines then hurt nothing for up to 999 s, while gun mode's flash, recoil and count went on.
+- `SkillTable`, `SkillCommandTable` and `SkillPriorityTable`: her plain strong attacks are refused while the rifle is
+  out, so `AttackStrong` can keep its keys for the takedowns ([Keys](#keys)). The skills of `Data.STRONG` in
+  `fight/gunmode/data.lua` get `SBO_GunMode` as their `AcquisitionSkillAlias`. SB reads that field at each command and
+  refuses a skill whose entry EVE has not learnt. A row whose shipped value is not `None` gets `SBO_GunMode:<value>`.
+  After a Lua reload (Ctrl+R) with the rifle out, the next rifle reads the shipped value back from that lock. The
+  block row below cannot carry its value this way: after such a reload it stays changed until the game restarts.
+  `UE4SS.log` says so. `SkillPriorityTable` is only read, for the names of her dash attacks.
+  The strong follow-ups of a perfect dodge or parry (`Data.FOLLOW`) stay as shipped. They are refused only while the key
+  was down before the dodge ([Keys](#keys)).
+  The command row `P_Eve_BlockSword_Normal_StrongAttack1_1` starts one of the refused skills. The takedowns' rows stay
+  as shipped. All of it goes back with the keys: in a pause, with EVE down and with the rifle away. `UE4SS.log` has the
+  line `strong attack rows refused` with the dash attacks it read. When a row does not take the change, gun mode logs
+  `strong attacks not refused` and masks `AttackStrong`.
+- `SkillActiveStepTable`: the shot's `Hit1` step gets `UsableNonTargetProjectileTargetType` 2 (NonTarget). As shipped
+  it is 0 (MainTarget). SB then makes no projectile for a skill with no target and no target location, which is how a
+  hip shot starts. Those shots had their sound and flash. They hit nothing. Aimed fire has a location, so SB makes its
+  projectile. `UE4SS.log` has the line
+  `data: P_Eve_GunNikke_ShootSlug1_1_Hit1 UsableNonTargetProjectileTargetType 0 -> 2` at each rifle out.
+- The sword's draw and fold shows (`Data.FOLD_FX`, no table rows): their ten particle keys and twelve sound keys have
+  `bEnable` off while the rifle is out. SB folds and draws the sword by itself when a battle starts or ends and when an aim ends in a battle.
+  Gun mode hides the sword's mesh. Its particles are systems of their own and its sound has its own key, so she still folded
+  a sword nobody saw. The keys go back with the rifle away, in a new world and at `sbo off`. `UE4SS.log` has the lines
+  `data: 22 keys of the sword shows off` and `data: 22 keys of the sword shows back`.
 - `EffectTable` `P_Eve_GunNikke_ReloadCompleted`: SB's own NIKKE reload adds no rounds to her bag, in both fire
   modes. As shipped, its `Action1` adds 60 `Bullet_Nikke` about 1 s after the last NIKKE shot while EVE carries fewer
   than 60. While the rifle is out the action is `EffectAction_None`. Gun mode's free magazines do not use
@@ -125,11 +143,62 @@ rifle changes:
 | LMB | RT | In firing mode: full auto. Without RMB / LT: hip fire ([Firing mode](#firing-mode)) |
 | Space | A | In firing mode: jump, still firing |
 | B | Triangle | Reload: the magazine is topped up from the spares |
+| E (held) | L1 (held) | Guard: the sword replaces the rifle until the guard ends |
+| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword. With a [class](classes.md#with-the-rifle-out) these start its skills |
+| The grenade key, held | The grenade button, held | With a [class](classes.md#with-the-rifle-out), out of firing mode: the class wheel |
+| RMB, or the game's own strong attack key | Triangle | Near a target that allows it: the Ambush and the other takedowns, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
-posed stance). The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
-so the game's key options never save them off. The first frame after the pause masks them again. When the keys go
-back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
+posed stance). From a walk to a run the rifle is lifted 14 cm and its muzzle comes up 30 degrees (`pin_run` in
+`fight/gunmode/ik.lua`). It hangs from her chest, which leans over her rising legs. Her left elbow stays low while the muzzle comes up. The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
+so the game's key options never save them off. The first frame after the pause masks them again. They
+also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
+
+While EVE guards, the rifle folds away in 0.12 s and her sword shows (`stow_out` and its neighbours in
+`fight/gunmode/config.lua`). The game's weapon fold effect covers the swap. The rifle comes back once the key is up and
+her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no reload starts meanwhile.
+
+While EVE plays a sword move, her sword replaces the rifle until the move ends: a takedown, a Beta or Burst skill or a
+follow-up of a perfect dodge or parry. Gun mode knows the move by the name of her clip. SB plays her moves in animation
+slots of its own, never as a montage. The native part reads those slots each frame (`sbo_gun_clip`,
+`native/src/fight/gunmode/clip.h`) and `fight/gunmode/clip.lua` holds the names that are a sword move. So it does not
+matter which key started the move, how long it took to start or which move it replaced. The sword goes when the clip or
+the skill (`IsRunningSkill`) ends, after 20 s at the latest (`strong_max`). `UE4SS.log` has the clip's name on a line
+`input: P_Eve_Sword_..., the sword until it ends`. Triangle with L1 or R1 held is a skill, not a reload.
+
+When the native part cannot tell the clips (an older DLL, or after its fault), `UE4SS.log` says `her clips are not read`
+once. Gun mode then goes by the keys and `IsRunningSkill`: a skill that starts within 0.25 s of an `AttackStrong` press
+(`strong_wait`) or within 0.6 s of a Beta or Burst press (`skill_wait`), while no other skill runs. A press in the game's
+aim keeps the rifle: there L1 or R1 with Circle is a dodge. Pad skill buttons moved in the key options are not read.
+
+The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
+it as a blend space override. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key
+waits until the drink ends. The game itself refuses a potion while she aims. Grenades keep the rifle out.
+
+`AttackStrong` stays on Triangle and RMB while the rifle is out, so the game can show the key of a takedown prompt. The
+moves that need a target start with it: `BackStab` (the Ambush), `LinkAttack`, `FinishLinkAttack`, `Air_DropAttack` and
+`DashAttack2`. Her plain strong attacks are refused ([SkillTable](#what-gun-mode-changes-in-the-games-data)). A press of
+Triangle out of the game's aim waits 0.25 s (`strong_wait`). When a sword move starts in that time the press reloads
+nothing. Else the rifle reloads then. In the game's aim Triangle reloads at once, as that stance has no takedown. This is
+firing mode with `gun_fire=native`. With `gun_fire=own` firing mode keeps her normal stance: Triangle waits the 0.25 s
+there too and can start a takedown. A press
+while her sword still shows reloads nothing. A pause does not count toward the time limits of the sword.
+
+The follow-ups of a perfect dodge and a perfect parry work with the rifle out. On a pad Square held plays the light one
+and Triangle held the strong one. On the keyboard RMB held plays the strong one. LMB fires, so the light one has no key
+there. The game starts them after a hold of 0.25 s. For 1.5 s after a dodge or a parry (`follow_time`) the reload
+therefore waits up to 0.45 s while the key stays down (`follow_wait`). A tap of Triangle still reloads. The key must go
+down after the dodge began: a player who holds RMB to aim through a perfect dodge keeps aiming.
+
+With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
+socket it hangs on, so a weapon picked in the Closet is hidden too.
+
+Her drone flies on beside her with the rifle out. The game's aim puts it on her arm, where it would sit on the rifle:
+gun mode hides it there and shows a second one that floats at her left (`fight/gunmode/standin.lua`). That one wears
+the same mesh and plays `Drone_Idle`. It starts where her drone flew last and goes back to it after the aim, so the two
+swap at one place. It has no light and no collision. It can pass through a wall. Its place is `drone_at` in
+`fight/gunmode/config.lua` (cm to the right, ahead and up, by the camera). When it cannot be made, `UE4SS.log` says
+`drone: none floats in the aim` once and the aim has no drone.
 
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
@@ -176,7 +245,7 @@ A reload in firing mode keeps her aimed. Only her arms and hands move: the rifle
 magazine.
 
 When the rifle goes away while the game's aim is still on (G in firing mode, a cutscene), the aim stays on RMB and
-the trigger fires nothing until the aim ends: the NIKKE shot's cool time reads 999. The game's aim drops for a frame on
+the trigger fires nothing until the aim ends: the NIKKE shot is locked. The game's aim drops for a frame on
 each shot while RMB / LT is held. An off on such a frame counts as an off in the aim. Letting RMB / LT go ends it. The
 keys and SB's rows then go back with the line `drone aim hold over`. A rifle out, a new map and `sbo off` end it too.
 
@@ -323,9 +392,10 @@ test. The assets gun mode uses again (the reload sounds, the cube, the morph's f
 the laser's five objects) are kept between uses. Each is checked by its path before it is used, since a collection can
 free it.
 
-The second body of `Overlay.BASES` is `CH_P_EVE_01/CH_P_EVE_01`, which no pak of build 26123051 holds. With EVE in
-`CH_P_EVE_29` the layer finds no other body and the rifle comes out without it, as before. That missing body, like a
-pose the pak lacks, is looked for once a Lua load.
+The second body of `Overlay.BASES` is her stock body `CH_P_EVE_08/CH_P_EVE_08`, which the game loads at each world
+start. Until 15 December it was `CH_P_EVE_01/CH_P_EVE_01`, which no pak of build 26123051 holds. With EVE in
+`CH_P_EVE_29` the layer then found no other body. The rifle came out without it and the posed aim laid her on the ground.
+A missing body, like a pose the pak lacks, is looked for once a Lua load.
 
 Gun mode walks the game's objects at these times only:
 

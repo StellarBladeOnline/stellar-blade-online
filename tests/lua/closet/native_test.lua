@@ -10,7 +10,7 @@ local run=dofile('tests/lua/closet/run.lua')
 -- (a function of the call is asked each time). most[name]: how many arguments it must be given. calls: the names
 -- called, in order.
 local MOST={sbo_padbits=16,sbo_levels=390,sbo_keys=1024,sbo_nav=16,sbo_navpress=290,sbo_navdrop=1,
-    sbo_clicks=18,sbo_equip_top_read=18,sbo_pause_open_equip=4,sbo_closet_sb=129}
+    sbo_clicks=18,sbo_equip_top_read=18,sbo_equip_page_read=290,sbo_pause_open_equip=4,sbo_closet_sb=129}
 local function dll()
     local f={missing={},answer={},calls={},said={}}
     package.loadlib=function(path,name)
@@ -73,6 +73,23 @@ run('native_test',{
         f.answer.sbo_equip_top_read=1; eq(M.top_presses(),nil)
         eq(table.concat(f.calls,' '),'sbo_equip_top_on sbo_equip_top_off sbo_equip_top_on sbo_equip_top_read'
             ..' sbo_equip_top_read sbo_equip_top_read')
+    end,
+    -- The page presses (M.page_presses): SB's kept L2 and R2 as up and down, 2 + up + 17 * down back; 1 back (off)
+    -- and an older DLL without the export: nil and why.
+    page_presses_reads_up_and_down=function()
+        local f=dll()
+        local M=f.load()
+        f.answer.sbo_equip_page_read=2+3+17*2
+        local up,down=M.page_presses()
+        eq(up,3) eq(down,2)
+        f.answer.sbo_equip_page_read=2; up,down=M.page_presses(); eq(up,0) eq(down,0)
+        f.answer.sbo_equip_page_read=1; eq(M.page_presses(),nil)
+        eq(#f.calls,3)
+        f=dll()
+        f.missing.sbo_equip_page_read=true
+        M=f.load()
+        local none,why=M.page_presses()
+        eq(none,nil) eq(why,'the native part has no sbo_equip_page_read') eq(#f.calls,0,'nothing called')
     end,
     -- The stick hold (M.pause_sticks): on and off as the levels; an older DLL without it: nil and why.
     pause_sticks_maps_the_answers=function()

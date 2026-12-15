@@ -14,7 +14,9 @@ M.notice=require('ui.kit.notice').new()
 -- flow (online/entry/ui/screen.lua; an off module's stub reads nil here).
 function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.is_open() and M.create
     or M.menu.is_open() and M.menu
-    or M.character_creator.is_open() and M.character_creator or M.sp_menu.is_open() and M.sp_menu
+    or M.character_creator.is_open() and M.character_creator
+    or M.class_tree_screen.is_open() and M.class_tree_screen -- fight/classes/ui/tree/view.lua
+    or M.sp_menu.is_open() and M.sp_menu
     or M.entry_flow.is_open() and M.entry_flow or nil end
 -- The context the SBO menu's Online and Settings tabs and the pause menu's Online page read at each call (the fields
 -- their row models read): the link's state, the chat box, the values of sbo-settings.txt and online (M.online(): no
@@ -36,7 +38,8 @@ function M.ui_reset(why)
     -- menu closed forced (its stop).
     M.closet_equip.forget()
     M.menu.stop(); M.box.close(); M.code_box.close(); M.approval.close(); M.saves_ui.close(why~=nil); M.wheel.close()
-    M.sessions.close(); M.create.close(); M.character_creator.close(); M.sp_menu.close('sbo ui reset')
+    M.sessions.close(); M.create.close(); M.character_creator.close(); M.class_tree_screen.close()
+    M.sp_menu.close('sbo ui reset')
     M.entry_flow.close()
     local was=M.lobby.is_open()
     M.lobby.close()
@@ -82,7 +85,7 @@ end
 M.off=M.native_off()
 -- The native part has it too: from then on its tick runs again, as it only releases a held photo pause tag.
 M.blocked=M.off
-M.USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | join [lobby id|code|row] | copy | allow|deny|remove|block <SteamID> | unblock <SteamID>|all | blocked | leave | match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | status | report | mark [text] | where | near [metres] | travel host | loopback <delay ms> <jitter ms> <loss %>|off | record [off] | replay [off] | basesuit | look [cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | scene [emil|orcal|stop] | lines [<name>|stop] | emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | no [heal|rule|spawnpt|actor] | nightop [start [easy|normal|hard|nightmare] [noaggro|nomove]|stop|revive|shop|buy [<n> [count]]] | challenge [<name>|stop] | scoreattack [status|pick <challenge>] | fish [status|start [<minutes>]|stop] | photohunt [start [<minutes>]|stop|try [<row> ...]|status] | sp [status|start <tier>|back|players <1-4|off>|seeds|shop|buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|settings]] | tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | recruiter [off] | gift [send <item> [count]|take [n]] | race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | fight on|off|status|probe|test|record|replay|pilot|spawn | spectate on|off|status|test | quests on|off|status|probe|record|replay|force <number> | world on|off|status | teamshop | scenes on|off|status | guide | keys reset [<name>|all] | freeze <seconds>|off | ui reset|off | saves probe|convert|coop|main|refresh <0-4>|export <0-4> <0-4> | off'
+M.USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | join [lobby id|code|row] | copy | allow|deny|remove|block <SteamID> | unblock <SteamID>|all | blocked | leave | match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | status | report | mark [text] | where | near [metres] | travel host | loopback <delay ms> <jitter ms> <loss %>|off | record [off] | replay [off|eidos7 [<0-3>]] | basesuit | look [cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | scene [emil|orcal|stop] | lines [<name>|stop] | emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | no [heal|rule|spawnpt|actor] | nightop [start [easy|normal|hard|nightmare] [noaggro|nomove]|stop|revive|shop|buy [<n> [count]]] | challenge [<name>|stop] | scoreattack [status|pick <challenge>] | fish [status|start [<minutes>]|stop] | photohunt [start [<minutes>]|stop|try [<row> ...]|status] | sp [status|start <tier>|back|players <1-4|off>|seeds|shop|buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|settings]] | tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off|gap <0|1|2|auto>] | tour [status|here] | class [status|pick <name|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>] | difficulty [status] | recruiter [off] | gift [send <item> [count]|take [n]] | race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | fight on|off|status|probe|test|record|replay|pilot|spawn | spectate on|off|status|test | quests on|off|status|probe|record|replay|force <number> | world on|off|status | teamshop | scenes on|off|status | guide | keys reset [<name>|all] | freeze <seconds>|off | ui reset|off | saves probe|convert|coop|main|refresh <0-4>|export <0-4> <0-4> | off'
 function M.ask(line)
     return function()
         if not M.link then return false,'the Steam link needs the native part' end

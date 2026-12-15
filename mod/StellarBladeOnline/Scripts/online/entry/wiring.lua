@@ -4,8 +4,8 @@
 -- The online entry's wiring (online/entry/): with the Steam link only, the Online entry on SB's title menu and its
 -- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; sbo entry. A left click on
 -- the shown entry accepts it as Enter does: the clicks come from the closet's left_clicks export (the game window's
--- left button presses, nil while the closet module is off or with an older DLL). main/pass.lua ticks
--- it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
+-- left button presses, nil while that window is not in front, while the closet module is off or with an older DLL).
+-- main/pass.lua ticks it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
 -- off: each callback returns at once then.
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
 -- online/entry/api.lua, the load to the Online map through online/entry/map/map.lua: the zSBO_Online pak gate and the

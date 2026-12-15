@@ -8,6 +8,8 @@ import contextlib
 import faulthandler
 import hashlib
 import io
+import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -23,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import install  # noqa: E402
 
 install.running_game = lambda: False  # The real check would fail this test while Stellar Blade runs.
+install.LINUX_ONLY = ()  # No test runs from here: on Windows their names would be in main's output.
 SAVES_LINE = 'Saves, the coop copies and StellarCoopSlot.txt are never touched (INSTALL.md: Coop saves).\n'
 CLOSE = 'Close Stellar Blade first: its mods must not change under it.'
 
@@ -196,16 +199,27 @@ with tempfile.TemporaryDirectory() as tmp:
     docs = {'INSTALL.md', 'LICENSE', 'NOTICE', 'EXCLUDED-PARTIES.md', 'CHANGELOG.md', 'SHA256SUMS.txt'}
     shipped = {'enabled.txt', 'StellarBladeOnline.dll', *docs,
                'Assets/MotherSphere.png', 'Scripts/online/modes/race/match/tracks/xion_eight.txt',
+               # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
+               *(f'Scripts/closet/compat/{p.name}'
+                 for p in (install.ROOT / 'mod/StellarBladeOnline/Scripts/closet/compat').glob('*.closet.json')),
+               # The class tree's skill icons (fight/classes/wiring.lua's picture import).
+               *(f'Scripts/fight/classes/icons/{p.name}'
+                 for p in (install.ROOT / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/fight/classes/icons').glob('*.png')),
+               # The class tree's emblems (fight/classes/wiring.lua's emblem import).
+               *(f'Scripts/fight/classes/emblems/{name}.png'
+                 for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',
+                              'splicer')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
                               'cape', 'collar', 'curl', 'custom', 'earring', 'ears', 'eyes', 'face', 'full_outfit',
                               'glasses', 'gloves', 'glow', 'hair', 'hair_accessory', 'harness', 'headwear', 'jacket',
                               'jewel', 'legwear', 'light_cool', 'light_game', 'light_rim', 'light_studio', 'light_warm',
-                              'makeup', 'mask', 'nails', 'necklace', 'none', 'original', 'piercing', 'ponytail',
+                              'makeup', 'mask', 'mix', 'nails', 'necklace', 'none', 'original', 'piercing', 'ponytail',
                               'ponytail_long', 'ponytail_none', 'ponytail_short', 'ring',
                               'shine', 'shoes', 'skin_suit', 'skin_tone', 'sleeves', 'tan_lines', 'tattoo', 'top',
-                              'underwear', 'weapon', 'head', 'torso', 'arms', 'hips', 'legs', 'presets')),
+                              'underwear', 'weapon', 'head', 'torso', 'arms', 'hips', 'legs', 'presets', 'base',
+                              'intimate')),
                'Scripts/ui/kit/icons/chat.png',
                *(f'Scripts/{name}.lua' for name in ('ui/kit/commands', 'ui/kit/guide', 'ui/text/guide')),
                *(f'Scripts/{name}.lua'
@@ -225,11 +239,11 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/weather/commands',
                               'world/teamshop/commands', 'world/teamshop/shop',
                               'fight/gunmode/commands',
-                              *(f'fight/gunmode/{name}' for name in ('aim', 'aimrot', 'ammo', 'config', 'data',
+                              *(f'fight/gunmode/{name}' for name in ('aim', 'aimrot', 'ammo', 'clip', 'config', 'data',
                                                                      'facts', 'g0', 'g1', 'g1_gates', 'ik', 'input',
                                                                      'laser', 'mode', 'morph', 'nikke',
                                                                      'overlay', 'probe', 'release_check', 'rifle',
-                                                                     'rows', 'stance', 'ui/dpad')),
+                                                                     'rows', 'stance', 'standin', 'ui/dpad')),
                               'core/keybind', 'core/link',
                               'core/mask', 'core/pak_gate', 'core/settings_file',
                               'core/unreal', 'core/ue4ss_settings', 'eve/chainspin', 'cutmenus/devmenu',
@@ -275,7 +289,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/session/booth', 'online/session/chat', 'online/session/chat/quick', 'online/session/chat/keys',
                               'online/session/ui/chat_pad',
                               'online/group/group', 'online/lobby/halls_rows', 'world/teamshop/rows',
-                              'online/session/join',
+                              'online/session/join', 'online/session/shield', 'online/session/nopause',
+                              'online/session/phone',
                               'online/saves/saves', 'online/lobby/sbo', 'online/auth/auth',
                               'online/mmo/commands', 'online/mmo/hash', 'online/mmo/mmo', 'online/mmo/rule',
                               'online/mmo/bodies/clips', 'online/mmo/bodies/shows', 'online/mmo/bodies/paths',
@@ -284,7 +299,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/mmo/bodies/looks', 'online/mmo/bodies/frame',
                               'online/mmo/acts/items',
                               'online/lobby/arrival', 'online/lobby/sbo_maps', 'online/group/travel',
-                              'world/daynight/daynight', 'world/daynight/lamps', 'world/daynight/rule',
+                              'world/daynight/daynight', 'world/daynight/floodlight', 'world/daynight/lamps', 'world/daynight/rule',
                               'world/weather/weather', 'world/weather/rule', 'world/weather/rain/rain', 'world/weather/air/engine_fog',
                               'world/weather/storm/storm', 'world/weather/rain/wet', 'world/weather/air/wind',
                               'world/weather/air/clouds', 'world/weather/air/sand', 'world/weather/air/toxic_look', 'world/weather/toxic/toxic', 'world/weather/ui/notice',
@@ -319,7 +334,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                          'th', 'tr', 'zh-Hans', 'zh-Hant')),
                               *(f'main/{name}' for name in ('boot', 'base', 'loader', 'commands', 'ui', 'input',
                                                              'frame', 'pass', 'keys', 'functions', 'rules', 'lock',
-                                                             'renamed')),
+                                                             'renamed', 'interact')),
                               'online/modes/scoreattack/commands', 'online/modes/scoreattack/challenges',
                               'online/modes/scoreattack/model', 'online/modes/scoreattack/waves',
                               'online/modes/scoreattack/round', 'online/modes/scoreattack/run',
@@ -343,6 +358,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/head/wear', 'closet/head/made', 'closet/head/parts', 'closet/suits', 'closet/pin', 'closet/tints', 'closet/comrade_world',
                               'closet/equip/studio', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
                               'closet/equip/salon', 'closet/equip/page', 'closet/equip/page_model',
+                              'closet/equip/mirror', 'closet/equip/search', 'closet/equip/turntable', 'closet/selftest',
+                              'closet/tone', 'closet/weapon', 'closet/light',
                               'closet/equip/buttons', 'closet/equip/region_list', 'closet/equip/detail',
                               'closet/equip/camera', 'closet/equip/hints', 'closet/equip/names', 'closet/equip/comrades',
                               'closet/equip/frame_guide', 'closet/equip/layout', 'closet/equip/sb_tile',
@@ -351,8 +368,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/maps/sboxion/npcs/npcs',
                               'core/eve_bones', 'core/skeleton_size',
                               'characters/aside', 'characters/arrival', 'characters/commands', 'characters/fit',
-                              'characters/front', 'characters/roster', 'characters/stage', 'characters/ui/creator',
-                              'characters/ui/creator_view', 'characters/size', 'characters/wear',
+                              'characters/front', 'characters/roster', 'characters/skins', 'characters/stage',
+                              'characters/ui/creator', 'characters/ui/creator_view', 'characters/size', 'characters/wear',
                               'world/xionlift/commands', 'world/xionlift/data', 'world/xionlift/engine',
                               'world/xionlift/lift', 'world/xionlift/spot',
                               'online/staff/commands', 'online/staff/hash', 'online/staff/staff',
@@ -372,11 +389,18 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/modes/sp/legacy/main', 'online/modes/sp/legacy/sbo',
                               'online/modes/sp/legacy/sbonet', 'online/modes/sp/legacy/spaudio',
                               'online/modes/sp/legacy/spmenu',
-                              'fight/tiers/commands', 'fight/tiers/paint', 'fight/tiers/pay', 'fight/tiers/tiers',
+                              'fight/tiers/body', 'fight/tiers/commands', 'fight/tiers/hurt', 'fight/tiers/paint',
+                              'fight/tiers/pay', 'fight/tiers/rows', 'fight/tiers/split', 'fight/tiers/tiers',
+                              'fight/tiers/traits',
                               'fight/tiers/ui/page',
                               'world/raids/clock', 'world/raids/commands',
+                              'world/raids/glow/glow', 'world/raids/glow/sword', 'world/raids/grades',
                               'world/raids/kiosk', 'world/raids/raid', 'world/raids/rules', 'world/raids/spots',
                               'world/raids/ui/page',
+                              'world/raids/zones/blink', 'world/raids/zones/bodies', 'world/raids/zones/draw',
+                              'world/raids/zones/flow', 'world/raids/zones/gap', 'world/raids/zones/gap_rows',
+                              'world/raids/zones/home', 'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
+                              'world/raids/zones/rules', 'world/raids/zones/title',
                               'fight/scaling/commands', 'fight/scaling/scaling',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
                               'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
@@ -384,6 +408,28 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               'online/entry/look/engine', 'online/entry/look/look',
+                              'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
+                              'online/tour/quests', 'online/tour/ui/page',
+                              'fight/classes/burst/hud_icons', 'fight/classes/burst/skills', 'fight/classes/burst/slots', 'fight/classes/burst/watch',
+                              'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
+                              'fight/classes/progress/skill_nodes', 'fight/classes/progress/skill_variants',
+                              'fight/classes/progress/steps',
+                              'fight/classes/progress/store', 'fight/classes/progress/xp',
+                              'fight/classes/progress/respec',
+                              'fight/classes/trainer/aria', 'fight/classes/trainer/body',
+                              'fight/classes/trainer/load', 'fight/classes/trainer/paint', 'fight/classes/trainer/talk', 'fight/classes/trainer/voice',
+                              'fight/classes/rows/list', 'fight/classes/rows/live', 'fight/classes/rows/rows',
+                              'fight/classes/tools/cooldown', 'fight/classes/tools/dressing', 'fight/classes/tools/use',
+                              'fight/classes/ui/page', 'fight/classes/ui/steps_page', 'fight/classes/ui/wheel',
+                              'fight/classes/ui/trainer_page', 'fight/classes/ui/talk_box', 'fight/classes/ui/tree/layout',
+                              'fight/classes/ui/tree/icons', 'fight/classes/ui/tree/model',
+                              'fight/classes/ui/tree/view', 'fight/classes/ui/skills_entry',
+                              'fight/classes/wheel/button', 'fight/classes/wheel/keys',
+                              'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
+                              'story/escalation/ui/page',
+                              'story/replay/commands',
+                              'fight/density/commands', 'fight/density/density', 'fight/density/rules',
+                              'fight/density/settle',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -398,7 +444,9 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'world/maps/sboxion', 'closet', 'characters',
                                                                    'world/xionlift', 'online/auth', 'online/mmo',
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
-                                                                   'fight/tiers', 'world/raids', 'fight/scaling')),
+                                                                   'fight/tiers', 'world/raids', 'fight/scaling',
+                                                                   'online/tour', 'fight/classes', 'story/escalation',
+                                                                   'story/replay', 'fight/density')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files
@@ -410,11 +458,24 @@ with tempfile.TemporaryDirectory() as tmp:
                 'mod/StellarBladeOnline/SurvivalProtocol/crumbs.txt'):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_bytes(b'x')
-    saved, install.ROOT = install.ROOT, repo
+    # The mod folder's files of assets/sbo (Git LFS: Stellar Closet's icons) ship in it; a pak of assets/sbo does not.
+    icon = repo / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/closet/ui/icons/hair.png'
+    icon.parent.mkdir(parents=True)
+    icon.write_bytes(b'png')
+    (repo / 'assets/manifest.json').write_text(json.dumps({
+        f'sbo/{install.MOD_ASSETS}Scripts/closet/ui/icons/hair.png':
+            {'sha256': hashlib.sha256(b'png').hexdigest(), 'size': 3, 'version': 'v'},
+        'sbo/SB/Content/Paks/~mods/zSBO_Test_P.pak': {'sha256': '0' * 64, 'size': 1, 'version': 'v'}}))
+    saved = install.ROOT, install.ASSETS, install.ASSETS_MANIFEST
+    install.ROOT, install.ASSETS, install.ASSETS_MANIFEST = repo, repo / 'assets', repo / 'assets/manifest.json'
     try:
-        assert sorted(install.package('v', dll)) == ['Scripts/main.lua', 'Scripts/version.lua',
-                                                     'StellarBladeOnline.dll']
-    finally: install.ROOT = saved
+        assert sorted(install.package('v', dll)) == ['Scripts/closet/ui/icons/hair.png', 'Scripts/main.lua',
+                                                     'Scripts/version.lua', 'StellarBladeOnline.dll']
+        # A Git LFS pointer in place of an icon stops it: it never ships as a picture.
+        icon.write_bytes(install.LFS_POINTER + b'oid sha256:00\n')
+        assert run(install.package, 'v', dll)[0].endswith('is a Git LFS pointer, not the pak: run git lfs install '
+                                                          'then git lfs pull')
+    finally: install.ROOT, install.ASSETS, install.ASSETS_MANIFEST = saved
 
     # 12. The release zip: the same inputs give the same bytes, with the commit's time and one mode on every entry,
     # in sorted names, and SHA256SUMS.txt covers every other entry, the docs included. The art is installed, not zipped.
@@ -440,7 +501,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'SBO License' in archive.read(top + 'LICENSE')
 
     # 12b. test_zip_with_paks_at_game_paths: write_zip with paks (assets/sbo's) adds each one at its path under the
-    # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay.
+    # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay. SHA256SUMS.txt adds
+    # each pak with its path from the mod folder, so sha256sum -c checks it there.
     paks_src = tmp / 'zip-realm'
     paks_src.mkdir()
     for name in install.REALM_PAK: (paks_src / name).write_bytes(f'{name} data'.encode())
@@ -454,8 +516,16 @@ with tempfile.TemporaryDirectory() as tmp:
         for e in realm:
             assert archive.read(e) == f'{e.filename.rsplit("/", 1)[1]} data'.encode()
             assert (e.date_time, e.external_attr) == (time.gmtime(when)[:6], 0o100644 << 16), e
-        assert {e.filename: archive.read(e) for e in archive.infolist() if e.filename.startswith(top)} == \
-            {e.filename: plain.read(e) for e in plain.infolist()}
+        sums_name = top + 'SHA256SUMS.txt'
+        assert {e.filename: archive.read(e) for e in archive.infolist()
+                if e.filename.startswith(top) and e.filename != sums_name} == \
+            {e.filename: plain.read(e) for e in plain.infolist() if e.filename != sums_name}
+        plain_sums, pak_sums = plain.read(sums_name).decode(), archive.read(sums_name).decode()
+        assert pak_sums.startswith(plain_sums), pak_sums
+        listed = [line.split('  ', 1) for line in pak_sums[len(plain_sums):].splitlines()]
+        assert [(posixpath.normpath(top + rel), digest) for digest, rel in listed] == \
+            [(e.filename, hashlib.sha256(archive.read(e)).hexdigest()) for e in realm], pak_sums
+        assert all(rel.startswith('../../../../../Content/Paks/') for _, rel in listed), pak_sums
 
     def put(root, files):
         for rel, data in files.items():
@@ -954,7 +1024,7 @@ with tempfile.TemporaryDirectory() as tmp:
             configure = [c for c in calls if c[:2] == ['cmake', '-S']]
             assert len(configure) == 1 and configure[0][configure[0].index('-B') + 1] == str(install.ROOT / folder)
             assert [a for a in configure[0] if 'AUTH_LOCAL' in a] == [f'-DSBO_AUTH_LOCAL={value}'], configure
-            built = [c for c in calls if c[0] == 'c++' and '-o' in c and Path(c[c.index('-o') - 1]) == endpoint]
+            built = [c for c in calls if c[0] == install.CXX and '-o' in c and Path(c[c.index('-o') - 1]) == endpoint]
             assert sorted(('-DSBO_AUTH_LOCAL' in c, c[-1].endswith('_SBO_AUTH_LOCAL')) for c in built) == [
                 (False, False), (True, True)], built
     finally: install.subprocess, install.sanitizers, install.version, install.package = saved

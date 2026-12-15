@@ -470,6 +470,12 @@ none. The paks line comes last and ends the list. It carries the number of `.pak
 paths and sizes, and of their `.ucas` and `.utoc` files. The header of `sbo-link.log` names those `.pak` files
 (`paks <n> beyond the base game, hash <hash>: ...`).
 
+CNS 2.x's own container (`DekCNS_P`, in `LogicMods`) is left out of the count, the hash and the comparison by name.
+CNS 3.0 loads from outside `SB/Content/Paks`, so a player on 3.0 has no such container and lacks no mod. The container
+still goes in a pak line, because the ghosts may load its textures when both players have it. The header of
+`sbo-link.log` names it with `(not compared)`. A friend on an older build of SBO counts it, so the notice with the two
+counts still shows. Two players on different CNS 2.x versions get no notice about it.
+
 When your friend's hash differs from yours, `sbo status` has `paks=differ <yours> <theirs>`; with the same hash it
 has `paks=same`. When their list came with names, three lines follow it: `mods_missing=<n> <names>` (theirs that you
 lack), `mods_other=<n> <names>` (the same name with another hash: another version) and `mods_extra=<n> <names>`

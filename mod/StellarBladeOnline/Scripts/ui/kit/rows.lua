@@ -63,8 +63,13 @@ function Rows.new(o)
     end
     function r.hovered()
         local v=view()
+        -- The list and side rows of the body group lie over the wide ones, empty ones too: Slate says the mouse is over
+        -- the top one, so the wide rows ask all three.
+        local sets=o.slots=='rows' and {'rows','list','side'} or {o.slots}
         for i=1,layout.count do
-            if shown[i] and v and v[o.slots][i].hovered() then return i end
+            for _,name in ipairs(shown[i] and v and sets or {}) do
+                if v[name] and v[name][i].hovered() then return i end
+            end
         end
     end
     function r.drop()

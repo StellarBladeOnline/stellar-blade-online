@@ -10,9 +10,11 @@
 -- opened it, a left click or A plays the slot pointed at; Q and E (A and E on an AZERTY keyboard), a right click,
 -- LB and RB change the page; Esc and B cancel. It takes the game's input as the SBO menu does, with no mouse cursor:
 -- the camera stays still and the game runs on. The game's input comes back BACK s after any close, so the key that
--- closed it never reaches the game. It closes with nothing played when the module's guard gives a reason (each
--- frame), when the game's window is no longer in front, when our HUD hides or the game pauses (each 250 ms), at sbo
--- ui reset and at sbo off. The module's closed(why, id, page) hears every close, with the slot's id when one plays.
+-- closed it never reaches the game. A spec with held answers itself whether its button is down: after a close by A, a
+-- click, B or Esc the input waits for that button to come up (HOLD s at most), since the game reads it too. It
+-- closes with nothing played when the module's guard gives a reason (each frame), when the game's window is no longer
+-- in front, when our HUD hides or the game pauses (each 250 ms), at sbo ui reset and at sbo off. The
+-- module's closed(why, id, page) hears every close, with the slot's id when one plays.
 -- Its key hints: the kit's own key icons for the keyboard, SB's hint widget (the player's last device's icons) for the
 -- pad and the page tabs. No engine call here: the kit makes them.
 local Parts=require('ui.kit.parts')
@@ -26,6 +28,7 @@ Wheel.INNER,Wheel.OUTER,Wheel.LABEL=293,632,462
 Wheel.DEAD=60 -- Units from the centre the mouse must be past to point.
 Wheel.MOVE=4 -- Units the mouse must move between two frames to point (a resting mouse never takes the stick's slot).
 Wheel.BACK=0.15 -- Seconds from a close to the game's input back.
+Wheel.HOLD=2 -- Seconds at most that the input waits for a held spec's button to come up, BACK after them.
 local TAB_Y,HINT_Y,CELL=96,1500,420 -- The page tabs' line, the hints' top and a hint's cell.
 local ICON,GAP=66,12 -- A hint's icon, as the kit's own hints draw it.
 -- The game's pieces (WB_MainHUD_ItemEquip's brushes, read in its export): width, height and the pivot's height in the
@@ -71,6 +74,7 @@ function Wheel.new(o)
     local kit,theme=o.kit,o.theme
     local self={}
     local open,back_at,spec,page,pointed,mouse=false,nil,nil,1,nil,nil
+    local waiting=nil -- {held=, till=}: a held spec's button after the close, still down until it answers otherwise.
     local parts,shown_parts=Parts.new(kit,function() end,'wheel'),{}
     kit.warm_part(Parts.ASSET.hint)
     kit.add('wheel',{x=(3840-W)/2,y=(2160-H)/2,w=W,h=H,pivot={X=0.5,Y=0.5},most=1.3},function(b)
@@ -115,8 +119,11 @@ function Wheel.new(o)
     local function hints(w)
         local left=CX-2*CELL
         local pad=spec.device=='pad'
-        return {pad and Parts.hint(left,HINT_Y,w.wheel.release,spec.dpad=='right' and 'UI_DPad_Right' or 'UI_DPad_Left')
-            or false,
+        local first=pad and Parts.hint(left,HINT_Y,w.wheel.release,
+            spec.dpad=='right' and 'UI_DPad_Right' or 'UI_DPad_Left') or false
+        local hint=spec.hint
+        if spec.held then first=hint and hint.icon and Parts.hint(left,HINT_Y,hint.text,hint.icon) or false end
+        return {first,
             pad and Parts.hint(left+CELL,HINT_Y,w.wheel.point,'UI_RightThumbstick') or false,false,
             pad and Parts.hint(left+3*CELL,HINT_Y,w.hint.back,'Negative') or false,
             #spec.pages>1 and Parts.hint(CX-700,TAB_Y-33,'','UI_LeftShoulder') or false,
@@ -155,17 +162,19 @@ function Wheel.new(o)
         local pad=spec.device=='pad'
         for k,icon in pairs(v.fkeys) do icon.show(not pad and k==spec.key) end
         local one=#spec.pages<2 -- One page: no Next category hint, its icon or its word.
-        for i,word in ipairs({w.wheel.release,w.wheel.point,w.wheel.next,w.hint.back}) do
+        local release=w.wheel.release
+        if spec.held then release=spec.hint and spec.hint.text or '' end
+        for i,word in ipairs({release,w.wheel.point,w.wheel.next,w.hint.back}) do
             if v.icons[i] then v.icons[i].show(not pad and not (i==3 and one)) end
-            local game=pad and kit.alive(shown_parts[i])
-            v.labels[i].set(((pad and (i==3 or game)) or (i==3 and one)) and '' or word)
+            local game=(pad or spec.held) and kit.alive(shown_parts[i])
+            v.labels[i].set((game or (i==3 and (pad or one))) and '' or word)
         end
     end
     local function close(why,slot)
         if not open then return end
         open=false
         kit.show('wheel',false)
-        back_at=os.clock()+Wheel.BACK
+        if spec.held then waiting={held=spec.held,till=os.clock()+Wheel.HOLD} else back_at=os.clock()+Wheel.BACK end
         kit.sound(slot and 'select' or 'back')
         local s=spec
         if s.closed then s.closed(why,slot and slot.id,page) end
@@ -178,18 +187,23 @@ function Wheel.new(o)
     -- spec: {pages={{title=, slots={{id=, label=}, ...}}, ...} (3 to MOST slots a page; fewer leave slots empty; a
     -- slot may be false: blank, its piece shown with no name, never pointed at), page=the first shown, title=the
     -- centre's word while nothing is pointed at, device='key' (key: the F-key's number, 1 to 12, whose release plays)
-    -- or 'pad' (D-pad Left's, or D-pad Right's with dpad='right'), guard=function() -> why it must close or nil,
-    -- closed=function(why, id, page)}. true; or false, a word of T.wheel for the screen ('off', 'world', 'native')
+    -- or 'pad' (D-pad Left's, or D-pad Right's with dpad='right'), held=function() -> whether the opener's own button
+    -- is down (true, false: released, nil: lost, closed with nothing played), read each frame in place of key and dpad,
+    -- hint={icon=SB's UI input action or nil, text=} its release hint (none without it), guard=function() -> why it must close or
+    -- nil, closed=function(why, id, page)}. true; or false, a word of T.wheel for the screen ('off', 'world', 'native')
     -- and why in English.
     function self.open(s)
         if open then return false,'world','the wheel is open already' end
         if kit.off() then return false,'off','the UI stopped' end
         if not kit.ready() then return false,'world','our UI is not up (no world, or the title)' end
-        if kit.paused() then return false,'world','the game is paused or shows one of its screens' end
+        if kit.paused() or kit.menu_held() then
+            return false,'world','the game is paused or shows one of its screens'
+        end
         if kit.holding() then return false,'world','one of our screens holds the input' end
         if not o.reads then return false,'native','the native part has no sbo_stick, sbo_held or sbo_fkey' end
         if not (s.pages and s.pages[1]) then return false,'world','no page' end
         spec,page,pointed,mouse,back_at=s,math.max(1,math.min(s.page or 1,#s.pages)),nil,nil,nil
+        waiting=nil
         local v=kit.screen()
         if v then kit.move('wheel',v.w/2-CX,v.h/2-CY) end
         open=true
@@ -220,6 +234,7 @@ function Wheel.new(o)
     -- Each frame: the game's input back once due; while open, the guard, the window, the release, then the stick or
     -- the mouse.
     function self.tick(now)
+        if waiting and (now>=waiting.till or waiting.held()~=true) then waiting,back_at=nil,now+Wheel.BACK end
         if back_at and now>=back_at then
             back_at=nil
             kit.input(false,'wheel')
@@ -234,7 +249,10 @@ function Wheel.new(o)
         -- D-pad press (the holds are forgotten, so it closes and plays nothing). With the game's own events and a
         -- steady focus it stays open. 4 (D-pad Left and Right both held) closes either pad wheel with nothing played.
         -- A key wheel closes with another window in front: keys never reach it.
-        if spec.device=='pad' then
+        if spec.held then
+            held=spec.held()
+            if held==nil then return close('the game window is not in front') end
+        elseif spec.device=='pad' then
             local h=r.held()
             if h==2 then return close('the game window is not in front') end
             -- The other D-pad direction joined the hold: never a release, so nothing plays by accident.
@@ -273,15 +291,17 @@ function Wheel.new(o)
     -- Each 250 ms: closed when our HUD may not show or the game pauses; the game's input given back again while
     -- still due.
     function self.slow(shown)
-        if open and (not shown or kit.paused()) then close(shown and 'the game paused' or 'our HUD is hidden') end
-        if not (open or back_at) then kit.input(false,'wheel') end
+        if open and (not shown or kit.paused() or kit.menu_held()) then
+            close(shown and 'the game paused' or 'our HUD is hidden')
+        end
+        if not (open or back_at or waiting) then kit.input(false,'wheel') end
         draw()
     end
     -- sbo ui reset and the focus watchdog: closed, nothing played (the kit gives the input back).
     function self.close(why) close(why or 'closed') end
     -- sbo off: closed with nothing played and no call (kit.stop gives the input back).
     function self.stop()
-        open,back_at=false,nil
+        open,back_at,waiting=false,nil,nil
         kit.show('wheel',false)
     end
     return self

@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/kiosk.lua: the raid kiosk in SBO Xion (export raid_kiosk). EVE within the kiosk's radius (3D, cm) on its
--- map with SP's raid lines: the menu's hint shows the raid word and menu_key or View held opens the raid page on its
--- raid rows, on Leave the raid while a raid is under way. Away from the kiosk the press is never the kiosk's: menu_key
--- opens the SBO menu as it does anywhere, where the Modes tab's raid page leaves a raid.
+-- map with SP's raid lines: the menu's hint shows the raid word and SB's interact button, menu_key or View held opens
+-- the raid page on its raid rows, on Leave the raid while a raid is under way. Away from the kiosk the press is never
+-- the kiosk's: menu_key opens the SBO menu as it does anywhere, where the Modes tab's raid page leaves a raid.
 local Spots=require('world.raids.spots')
 local Kiosk={}
 -- o: me (core/where.lua's), installed() (true with SP's raid lines), under_way() (true while a raid is on), open(pick)

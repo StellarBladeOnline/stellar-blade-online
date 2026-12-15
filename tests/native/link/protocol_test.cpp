@@ -298,6 +298,9 @@ int main() {
     assert(parse_text(p + " vit 1500 1600 30 50 5 400 1000 0 0 0 0 1").kind == Kind::invalid);
     for (uint32_t t = 0; t <= 7; ++t)
       assert(solo_zone(t) == (t >= 2 && t <= 6));
+    // SBO's own zone rows (type 5 as a guard) by their alias: Zone_SBO_ and a name.
+    assert(sbo_zone("Zone_SBO_Xion") && sbo_zone("Zone_SBO_Online") && sbo_zone("Zone_SBO_Terrace"));
+    assert(!sbo_zone("Zone_NK_Boss_Scarlet") && !sbo_zone("Zone_SBO") && !sbo_zone("none") && !sbo_zone(""));
     assert(wire_zone(6) == 6 && wire_zone(7) == 0 && wire_zone(255) == 0 && wire_zone(0) == 0);
   }
   // vit_party_field_roundtrip: an SP run's party id (FNV-1a 32 of its run id) rides as a fourteenth number, only when
@@ -1221,6 +1224,14 @@ int main() {
         "shortcut load F02 0", "shortcut load F02 5", "shortcut load f02 1", "shortcut load F02 1 now",
         "shortcut load F02  1", "shortcut load X 1", "shortcut load F02 01"})
     assert(parse_request(bad).command == Command::none);
+  // sbo replay eidos7: the coop save it starts from, 0 to 3. The ghost's replay keeps its own two lines.
+  sc = parse_request("replay eidos7 3\r\n");
+  assert(sc.command == Command::story_replay && sc.slot == 3);
+  assert(parse_request("replay eidos7 0").slot == 0 && parse_request("replay").command == Command::replay &&
+         parse_request("replay off").command == Command::replay);
+  for (const char *bad : {"replay eidos7", "replay eidos7 ", "replay eidos7 4", "replay eidos7 -1", "replay eidos7 01",
+                          "replay eidos7 0 now", "replay Eidos7 0", "replay eidos8 0", "replay eidos7  0"})
+    assert(parse_request(bad).command == Command::none);
   // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);
@@ -1246,6 +1257,11 @@ int main() {
   assert(parse_request("popups on").command == Command::popups && parse_request("popups on").on &&
          !parse_request("popups off\n").on && parse_request("popups off\n").command == Command::popups);
   for (const char *bad : {"popups", "popups On", "popups 1", "popups  on", "popup on", "popups on now"})
+    assert(parse_request(bad).command == Command::none);
+  // SB's own pauses in a Coop session: nopause on or off, nothing else.
+  assert(parse_request("nopause on").command == Command::nopause && parse_request("nopause on").on &&
+         !parse_request("nopause off\n").on && parse_request("nopause off\n").command == Command::nopause);
+  for (const char *bad : {"nopause", "nopause On", "nopause 1", "nopause  on", "no_pause on", "nopause on now"})
     assert(parse_request(bad).command == Command::none);
   // The closet's pad tap: closet on or off, nothing else.
   assert(parse_request("closet on\n").command == Command::closet && parse_request("closet on").on &&
@@ -1990,7 +2006,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 27);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 30);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2006,7 +2022,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 27 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 30 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2028,6 +2044,19 @@ int main() {
   const Request om = parse_request(rows("onlinemap", {words[16], words[37], words[38]}));
   assert(om.command == Command::rows && om.batch == 26 && om.tables[16] != 0 && om.tables[37] != 0 &&
          om.tables[38] != 0 && om.tables[15] == 0 && !std::strcmp(kRowWords[26], "onlinemap"));
+  // The tier traits' batch (27) names its one table only: EventActorEffectTable (41).
+  const Request tt = parse_request(rows("traits", {words[41]}));
+  assert(tt.command == Command::rows && tt.batch == 27 && tt.tables[41] != 0 && tt.tables[40] == 0 &&
+         !std::strcmp(kRowWords[27], "traits"));
+  // The class tools' batch (28) names its two tables only: TargetFilterTable (9) and EffectTable (11).
+  const Request cl = parse_request(rows("classes", {words[9], words[11]}));
+  assert(cl.command == Command::rows && cl.batch == 28 && cl.tables[9] != 0 && cl.tables[11] != 0 &&
+         cl.tables[10] == 0 && !std::strcmp(kRowWords[28], "classes") &&
+         !std::strcmp(kLionTables[9], "TargetFilterTable") && !std::strcmp(kLionTables[11], "EffectTable"));
+  // The gap rule's batch (29) names its one table only: EffectTable (11).
+  const Request rg = parse_request(rows("raidgap", {words[11]}));
+  assert(rg.command == Command::rows && rg.batch == 29 && rg.tables[11] != 0 && rg.tables[9] == 0 &&
+         !std::strcmp(kRowWords[29], "raidgap"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
@@ -2159,7 +2188,8 @@ int main() {
   assert(parse_request("spclerk off").command == Command::sprun && parse_request("spclerk off").sprun == 6);
   for (const char *bad : {"spclerk", "spclerk  on", "spclerk on 1", "spclerk status", "spclerkon", "sprun clerk on"})
     assert(parse_request(bad).command != Command::sprun);
-  // World tiers (fight/tiers/tiers.h): on, off, the test word force <0-4> and a line of rates in decimal digits (0 to
+  // World tiers (fight/tiers/tiers.h): on, off, seed <0 to 2^32-1> with an optional near, the test word force <0-7>
+  // and a line of rates in decimal digits (0 to
   // 10, in millionths) with three EffectTable ids. Rates take no sign, exponent, comma or seventh decimal.
   assert(parse_request("tiers on").command == Command::tiers && parse_request("tiers on").tiers == 1);
   assert(parse_request("tiers off\r\n").command == Command::tiers && parse_request("tiers off").tiers == 2);
@@ -2167,13 +2197,24 @@ int main() {
   assert(tl.command == Command::tiers && tl.tiers == 3 && tl.number == 4 && tl.rate[0] == 1'500'000 &&
          tl.rate[1] == 1 && tl.effects[0] == 7 && tl.effects[1] == 0 && tl.effects[2] == 2147483647);
   assert(parse_request("tiers set 1 0 10 0 0 0").rate[1] == 10'000'000 &&
-         parse_request("tiers set 6 0 0 0 0 0").number == 6);
-  assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 4").number == 4);
+         parse_request("tiers set 12 0 0 0 0 0").number == 12);
+  assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 7").number == 7);
+  assert(parse_request("tiers seed 0").tiers == 5 && parse_request("tiers seed 4294967295").number == 4294967295u);
+  assert(parse_request("tiers seed 9 near").tiers == 6 && parse_request("tiers seed 9 near").number == 9);
+  // The difficulty tier, with an optional only: no enemy rolls.
+  assert(parse_request("tiers base 0").tiers == 7 && parse_request("tiers base 6").number == 6);
+  assert(parse_request("tiers base 3 only").tiers == 8 && parse_request("tiers base 3 only").number == 3);
+  // The group's enemy remixes (fight/tiers/remix/remix.h).
+  assert(parse_request("tiers remix on").command == Command::tiers && parse_request("tiers remix on").tiers == 9);
+  assert(parse_request("tiers remix off\r\n").command == Command::tiers && parse_request("tiers remix off").tiers == 10);
   uint32_t mil = 0;
   assert(millionths("0.25", 10'000'000, mil) && mil == 250'000 && millionths("3", 10'000'000, mil) && mil == 3'000'000);
   for (const std::string &bad :
        {std::string("tiers"), std::string("tiers on 1"), std::string("tiers set 0 0 0 0 0 0"),
-        std::string("tiers set 7 0 0 0 0 0"), std::string("tiers set 1 10.000001 0 0 0 0"),
+        std::string("tiers set 13 0 0 0 0 0"), std::string("tiers set 1 10.000001 0 0 0 0"),
+        std::string("tiers force 8"), std::string("tiers seed 4294967296"), std::string("tiers seed -1"),
+        std::string("tiers seed"), std::string("tiers seed near"), std::string("tiers seed 9  near"),
+        std::string("tiers seed 9 far"), std::string("tiers seed 4294967296 near"),
         std::string("tiers set 1 11 0 0 0 0"), std::string("tiers set 1 -1 0 0 0 0"),
         std::string("tiers set 1 1e1 0 0 0 0"),
         std::string("tiers set 1 1,5 0 0 0 0"), std::string("tiers set 1 .5 0 0 0 0"), std::string("tiers set 1 5. 0 0 0 0"),
@@ -2181,8 +2222,22 @@ int main() {
         std::string("tiers set 1 0 0 2147483648 0 0"), std::string("tiers set 1 0 0 -1 0 0"),
         std::string("tiers set 1 0 0 0 0"), std::string("tiers set 1 0 0 0 0 0 0"),
         std::string("tiers set 1  0 0 0 0 0"),
-        std::string("tiers force 5"), std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go")})
+        std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go"),
+        std::string("tiers base"), std::string("tiers base 7"), std::string("tiers base -1"),
+        std::string("tiers base 0 only"), std::string("tiers base 3  only"), std::string("tiers base 3 on"),
+        std::string("tiers base only"), std::string("tiers remix"), std::string("tiers remix  on"),
+        std::string("tiers remix maybe"), std::string("tiers remix on 1"), std::string("tiers remixon")})
     assert(parse_request(bad).command != Command::tiers);
+  // The class wheel (fight/classes/wheel/hold.h): "tool on <pad bits> <key> <key>", "tool off", "tool grenade <0-31>".
+  const Request wt = parse_request("tool on 65535 82 255");
+  assert(wt.command == Command::tool && wt.tool == 1 && wt.tool_pad == 65535 && wt.tool_keys[0] == 82 &&
+         wt.tool_keys[1] == 255);
+  assert(parse_request("tool on 0 0 0").tool == 1 && parse_request("tool off\r\n").tool == 2);
+  assert(parse_request("tool grenade 31").tool == 3 && parse_request("tool grenade 31").number == 31);
+  for (const char *bad : {"tool", "tool on", "tool on 1 2", "tool on 1 2 3 4", "tool on 65536 0 0", "tool on 1 256 0",
+                          "tool on 1 0 256", "tool on -1 0 0", "tool off 1", "tool grenade", "tool grenade 32",
+                          "tool grenade x"})
+    assert(parse_request(bad).command != Command::tool);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
   const Request sl = parse_request("scaling set 2 1.35 1.15 1.1 2");
@@ -2196,14 +2251,22 @@ int main() {
                           "scaling set 2 1 1 1", "scaling set 2 1 1 1 1 1", "scaling set 2 -1 1 1 1",
                           "scaling set 2 1e1 1 1 1", "scaling set 2  1 1 1 1", "scaling set x 1 1 1 1"})
     assert(parse_request(bad).command != Command::scaling);
-  // Raid bosses (world/raids/raid.h): drop and spawn with its ten fields as text, each 1 to 24 digits, dots or minus
-  // signs; raid.h's parse_spawn reads their values.
+  // Raid bosses (world/raids/raid.h): drop and spawn with its ten fields as text (eleven for a pair), each 1 to 24
+  // digits, dots or minus signs; raid.h's parse_spawn reads their values.
   assert(parse_request("raid drop").command == Command::raid && parse_request("raid drop").raid == 2);
   const Request rs = parse_request("raid spawn 2 5004001 41 0 -1250.5 300 12.25 90 1.5 0.5");
   assert(rs.command == Command::raid && rs.raid == 1 && rs.text == "2 5004001 41 0 -1250.5 300 12.25 90 1.5 0.5");
+  const Request pair = parse_request("raid spawn 2 5004001 0 0 1 2 3 90 1.5 0.5 5004002");
+  assert(pair.command == Command::raid && pair.raid == 1 && pair.text == "2 5004001 0 0 1 2 3 90 1.5 0.5 5004002");
+  // raid warm: the object paths as text, checked by raid.h's parse_warm; off for none.
+  const Request warm = parse_request("raid warm /Game/A/B.B_C /Game/C/D.D\r\n");
+  assert(warm.command == Command::raid && warm.raid == 3 && warm.text == "/Game/A/B.B_C /Game/C/D.D");
+  assert(parse_request("raid warm off").raid == 3 && parse_request("raid warm off").text == "off");
   for (const std::string &bad :
        {std::string("raid"), std::string("raid drop 1"), std::string("raid status"), std::string("raid spawn"),
-        std::string("raid spawn 1 2 3 4 5 6 7 8 9"), std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 11"),
+        std::string("raid warm"),
+        std::string("raid spawn 1 2 3 4 5 6 7 8 9"), std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 11 12"),
+        std::string("raid spawn 1 2 3 4 5 6 7 8 9 10 1x"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9 1e3"), std::string("raid spawn 1 2 3 4 5 6 7 8  9 10"),
         std::string("raid spawn 1 2 3 4 5 6 7 8 9 ") + std::string(25, '1')})
     assert(parse_request(bad).command != Command::raid);

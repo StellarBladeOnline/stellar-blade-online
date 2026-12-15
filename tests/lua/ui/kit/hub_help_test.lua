@@ -81,6 +81,15 @@ for _=1,5 do help3.nav('up') end
 help3.draw(); assert(got.s[1].label=='R4' and got.f==2,'R5: the row above it shown')
 hover=3; help3.nav('click'); help3.draw(); assert(got.f==3 and got.s[3].label=='R6','a click: the row drawn there')
 assert(got.st=='','no version given: an empty status line')
+-- A click scrolls nothing, the row pressed stays under the mouse for a second one. Only a row the mouse moved onto or a
+-- key scrolls again.
+hover=11; help3.nav('click'); help3.draw()
+assert(got.f==11 and got.s[11].label=='R14','the last slot')
+help3.tick(H.HOVER); help3.draw(); help3.draw(); assert(got.f==11 and got.s[11].label=='R14','the mouse rests')
+hover=1; help3.nav('click'); help3.draw(); assert(got.f==1 and got.s[1].label=='R4','the first slot')
+hover=2; help3.tick(H.HOVER); hover=11; help3.tick(H.HOVER); help3.draw()
+assert(got.f==10 and got.s[11].label=='R15','the mouse moved there: one more row')
+help3.nav('click'); help3.nav('down'); help3.draw(); assert(got.s[1].label=='R1' and got.f==1,'a key')
 
 -- The mod's version (o.version, main.lua's VERSION) on the status line, as the old F5 panel showed it.
 local help4=H.new{rows=rows,words=function() return T.en end,guide_words=function() return G.en end,actions=actions,
@@ -103,5 +112,22 @@ assert(modes.nav('back')==nil); modes.draw(); assert(labels(got.s)=='Dev|SP' and
 modes.enter(page2,function() return true end); modes.draw(); assert(got.f==2,'pick never lands on a heading')
 modes.enter(page2); modes.draw(); assert(labels(got.s)=='H|B|C' and got.f==2,'no pick: the first row past headings')
 modes.enter(hid,function() return true end); modes.draw(); assert(labels(got.s)=='Dev|SP','not listed: the list')
+-- A press that changes the page's rows keeps the focus on the row pressed (Lily's guide: a replay adds rows on top). A
+-- row that is gone leaves the focus where it was.
+local top=false
+local page3={title=function() return 'Q' end,rows=function()
+    local out={{id='a',label='A',value='',select=function() return true,'a' end},
+      {id='b',label='B',value='',select=function() top=not top; return true,'b' end}}
+    if top then table.insert(out,1,{id='now',label='N',value=''}) end
+    return out
+end}
+list={page3}
+modes.enter(page3,function(r) return r.id=='b' end); modes.nav('select'); modes.draw()
+assert(labels(got.s)=='N|A|B' and got.f==3,'a row added on top: still on B')
+modes.nav('select'); modes.draw(); assert(labels(got.s)=='A|B' and got.f==2,'the row gone again: still on B')
+local twins={title=function() return 'T' end,rows=function() return {{label='A',value='',select=function() return true end},
+  {label='B',value='',select=function() return true end}} end}
+list={twins}; modes.enter(twins); modes.nav('down'); modes.nav('select'); modes.draw()
+assert(got.f==2,'rows with no id: the focus stays')
 list={hid}; assert(modes.title(T.en)==nil,'no titled page: no tab')
 print('ok')

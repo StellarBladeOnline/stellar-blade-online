@@ -135,6 +135,8 @@ function kit.refocus() refocused=refocused+1 end
 function kit.warm_part(p) warmed[#warmed+1]=p end
 function kit.move(name,x,y) moved[name]={x=x,y=y} end
 function kit.language() return 'en-US' end
+local mouse_x=100 -- The pointer's place: the hover follows only when it moves.
+function kit.pointer() return mouse_x,500 end
 function kit.part(group,class,x,y,w,h,fill,hit)
     local short=class:match('[^.]+$')
     if short==fail_class then return nil,'part '..short..': '..(fail_why or 'not in this game build') end
@@ -282,6 +284,7 @@ lobby.tick(clock)
 local before=count_of(rows[7],'SelectAnimation')
 assert(before==0)
 groups.lobby.zones[5].hover,groups.lobby.zones[4].hover=false,true
+mouse_x=mouse_x+1
 clock=clock+0.2
 sounds={}
 lobby.tick(clock)
@@ -453,7 +456,16 @@ lobby.room(true)
 assert(shown.lobby_room)
 -- Right of SB's bottom-left HUD icons, which reach x 221 (screenshot 2026-11-12 21:53 UTC).
 assert(groups.lobby_room.place.x>=240,groups.lobby_room.place.x)
-assert(texts('lobby_room')=='Free-for-all · Pick a mode, then Search.|Lobby menu: F5, or hold View',texts('lobby_room'))
+assert(texts('lobby_room')=='Free-for-all · Pick a mode, then Search.|Lobby menu: F5',texts('lobby_room'))
+-- On a pad (input.uidev, SB's input device: 3 to 6 a pad, 5 a DualSense) the room names the hold that opens the menu
+-- (main/input.lua's View held 1 s): a DualSense sends View from its touchpad (SB's Sony key table), another pad as View.
+input.uidev=5; lobby.room(true)
+assert(texts('lobby_room'):find('|Lobby menu: '..T.en.line.hold_touchpad..'$',1,false),texts('lobby_room'))
+input.uidev=4; lobby.room(true)
+assert(texts('lobby_room'):find('|Lobby menu: '..T.en.line.hold_view..'$',1,false),texts('lobby_room'))
+input.uidev=1; lobby.room(true)
+assert(texts('lobby_room'):find('|Lobby menu: F5$',1,false),texts('lobby_room'))
+input.uidev=nil
 lobby.open('menu')
 assert(not shown.lobby_room)
 lobby.close()
@@ -654,4 +666,41 @@ lobby5.close()
 dr_input.role='guest'
 assert(lobby5.open('menu'))
 assert(top_tag(2)=="Host's pick" and has(live(ROW)[2],'SetIsEnabled',false),top_tag(2))
+-- A resting mouse: the keys scroll C's list, another item comes under the pointer and the cursor stays on the key's
+-- row; the pointer moved then puts it on the row under it.
+for _,p in ipairs(parts) do p.alive=false end
+local lobby6=Lobby.new({kit=kit,words=function() return T.en end,
+    view=function() return {role='none',me=me,now=0,settings={menu_key={name='F5'}},halls=true} end,
+    act=function() end,log=function() end})
+assert(lobby6.open('settings'))
+local under=groups.lobby_settings.zones[7] -- Two tabs, then the window's fifth slot.
+under.hover=true
+clock=clock+1
+lobby6.tick(clock)
+local function focused()
+    local y=nil
+    for _,o in ipairs(in_list(OPTION)) do
+        local state=nil
+        for _,c in ipairs(o.calls) do if c[1]=='EventNotification' and c[2]:find('^State') then state=c[2] end end
+        if state=='StateFocus' then assert(not y,'One row in focus'); y=o.y end
+    end
+    return y
+end
+local first=in_list(HEADER)[1].props.Category_Name.text
+for _=1,11 do lobby6.nav('down') end
+assert(in_list(HEADER)[1]==nil or in_list(HEADER)[1].props.Category_Name.text~=first,'The list scrolled')
+local at=focused()
+assert(at and at~=384+4*130,tostring(at))
+clock=clock+1
+lobby6.tick(clock)
+assert(focused()==at,'A resting mouse leaves the cursor on the key\'s row: '..tostring(focused()))
+mouse_x=mouse_x+1
+clock=clock+1
+lobby6.tick(clock)
+assert(focused()==384+4*130,'The pointer moved: the row under it takes the cursor: '..tostring(focused()))
+mouse_x=nil -- The pointer's read refused: the hover still follows the rows.
+lobby6.tick(clock+1)
+under.hover,groups.lobby_settings.zones[6].hover=false,true
+lobby6.tick(clock+2)
+assert(focused()==384+3*130,'No pointer read: '..tostring(focused()))
 print('lobby_test ok')

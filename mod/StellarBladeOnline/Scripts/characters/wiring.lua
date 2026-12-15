@@ -37,7 +37,9 @@
 -- stays in the log.
 local Roster=require('characters.roster')
 local Stage=require('characters.stage')
-local made={} -- new's stage and front, for the build step; held: character_title.hold's f.
+-- new's stage and front, for the build step; held: character_title.hold's f; ask: the Online page's row, asked again.
+local made={}
+local AGAIN=3 -- s the Online page's row asks again: SB's menu leaves the stage for a moment after it closed.
 local NEAR=3000 -- cm: an engaged enemy that near is a fight (the old closet menu's Menu.NEAR).
 -- characters' copy of closet/wiring.lua's busy_of.
 -- SBO's own state that holds EVE's body or her rig, read at each call: its key, then the console's words. An off
@@ -81,7 +83,10 @@ local function guards(M)
             return not playing,'a cutscene plays'
         end,
         function() return M.photo_state()=='0','the photo mode is on' end,
-        function() return not (M.kit and M.kit.paused(true)),'the game is paused or shows one of its screens' end,
+        function()
+            return not (M.kit and (M.kit.paused(true) or M.kit.menu_held(true))),
+                'the game is paused or shows one of its screens'
+        end,
         function()
             local e=eve()
             return not (e and (e:IsBattle()==true or Player.engaged(e,NEAR))),'EVE is in a fight'
@@ -118,8 +123,9 @@ if M.link then
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
--- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do the
--- fit probe's hooks (sbo character probe fit), which get the event's arguments too.
+-- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do fit
+-- mode's hook on the stage's ApplyMeshInfo and the fit probe's hooks (sbo character probe fit), which get the event's
+-- arguments too.
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)
@@ -132,7 +138,7 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
     -- suit previewed or equipped there goes on the row (its fit mode, which reads only while SB's menu pauses the
     -- game).
     worn=M.characters and function() return M.characters.worn() end or nil,
-    menu=function() return M.kit~=nil and M.kit.paused(true) end,
+    menu=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,
     native=M.link and M.folder
         and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 -- The follower that shows the worn row's outfit on SB's menu stage while fit mode holds on studio, false under a
@@ -168,12 +174,14 @@ if M.characters then
         M.guarded('characters wear',tick)
         M.guarded('characters stage',stage.tick)
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
+        if made.ask then M.guarded('characters creator row',made.ask) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
         local realm=require('main.loader').get(M,'online.mmo','realm')()
         local n=M.character_look()
         if realm and n~=look and realm.look(n)==true then look=n end
     end
     function M.characters.stop()
+        made.ask=nil
         if M.character_creator then
             local ok,e=pcall(M.character_creator.stop)
             if not ok then M.print('[SBO][CH] creator stop: '..tostring(e)..'\n') end
@@ -289,10 +297,16 @@ creator=function(M,Ui)
         return {id='character',label=t.head,rows={{id='pick',text=t.character,shown=row and row.name or 'EVE',
             desc=t.change,press=function()
                 return true,nil,function()
-                    local ok,why=M.character_creator.open(2)
-                    if ok then return end
-                    log('creator: not opened from the Online page: '..tostring(why))
-                    tell(M,notice(why))
+                    local till=os.clock()+AGAIN
+                    made.ask=function()
+                        local ok,why=M.character_creator.open(2)
+                        if not ok and why==Stage.BUSY and os.clock()<till then return end
+                        made.ask=nil
+                        if ok then return end
+                        log('creator: not opened from the Online page: '..tostring(why))
+                        tell(M,notice(why))
+                    end
+                    made.ask()
                 end
             end}}}
     end

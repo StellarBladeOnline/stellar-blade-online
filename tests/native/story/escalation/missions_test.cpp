@@ -1,0 +1,175 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The story missions' states (story/escalation/missions.h) against fake memory laid out like the pinned build: an empty
+// map, each state of a quest, quests outside the story, the ending's place, free slots skipped through the allocation
+// bits (inline, then on the heap past 128 slots), nothing read off a coop save, on SB's logic thread or before the world
+// or the manager exist, and damaged memory ending in unread.
+#include "story/escalation/missions.h"
+
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace sbo::quest;
+using sbo::escalation::missions;
+using sbo::escalation::missions_line;
+
+namespace {
+constexpr uint64_t kBase = 0x7ff600000000, kManager = 0x10000, kWorld = 0x18000, kUnit = 0x20000, kHeapBits = 0x22000,
+                   kElements = 0x100000, kQuests = 0x200000;
+uint64_t at_image(uint64_t address) { return kBase + (address - kImageBase); }
+
+struct Game {
+  std::map<uint64_t, std::vector<uint8_t>> regions;
+  uint32_t me = 7;
+  int units = 0;
+
+  void map(uint64_t at, size_t n) { regions[at].assign(n, 0); }
+  uint8_t *at(uint64_t a, size_t n) {
+    auto r = regions.upper_bound(a);
+    if (r == regions.begin())
+      return nullptr;
+    --r;
+    return a + n <= r->first + r->second.size() ? r->second.data() + (a - r->first) : nullptr;
+  }
+  template <class T> void put(uint64_t a, T v) { std::memcpy(at(a, sizeof v), &v, sizeof v); }
+  bool read(uint64_t a, void *out, size_t n) {
+    const uint8_t *p = at(a, n);
+    if (p)
+      std::memcpy(out, p, n);
+    return p;
+  }
+  uint32_t thread() { return me; }
+  uint64_t unit(uint64_t manager) {
+    ++units;
+    assert(manager == kManager);
+    return kUnit;
+  }
+  std::string line(int ending = 0, bool coop = true) { return missions_line(missions(*this, kBase, coop, ending)); }
+};
+uint64_t quest_at(size_t slot) { return kQuests + 0x100 * slot; }
+
+// The globals and a unit whose map holds one quest for each {ID, state}, in slot order.
+Game game(const std::vector<std::pair<int32_t, int32_t>> &held) {
+  Game g;
+  g.map(at_image(kLogicThread), 4);
+  g.map(at_image(kWorldGlobal), 8);
+  g.put(at_image(kWorldGlobal), kWorld);
+  g.map(at_image(kManagerGlobal), 8);
+  g.put(at_image(kManagerGlobal), kManager);
+  g.map(kUnit, kUnitRead);
+  g.put<uint32_t>(kUnit + kOwner, 0x51);
+  g.put<int32_t>(kUnit + kMapNum, int32_t(held.size()));
+  g.put<int32_t>(kUnit + kMapNumBits, int32_t(held.size()));
+  if (held.empty()) // A map that never held a quest has no elements.
+    return g;
+  g.map(kElements, kElement * held.size());
+  g.put(kUnit + kMapData, kElements);
+  std::vector<uint32_t> bits((held.size() + 31) / 32);
+  for (size_t s = 0; s < held.size(); ++s) {
+    g.put(kElements + kElement * s, held[s].first);
+    g.put(kElements + kElement * s + 8, quest_at(s));
+    bits[s / 32] |= 1u << (s % 32);
+    g.map(quest_at(s), kQuestRead);
+    g.put(quest_at(s), at_image(kQuestVtable));
+    g.put(quest_at(s) + kQuestState, held[s].second);
+  }
+  const bool heap = held.size() > size_t(kInlineBits);
+  if (heap) {
+    g.map(kHeapBits, 4 * bits.size());
+    g.put(kUnit + kMapBitsHeap, kHeapBits);
+  }
+  std::memcpy(g.at(heap ? kHeapBits : kUnit + kMapBits, 4 * bits.size()), bits.data(), 4 * bits.size());
+  return g;
+}
+} // namespace
+
+int main() {
+  const std::string none = "missions=00000000000000", unread = "missions=-";
+  assert(game({}).line() == none);
+  // Held and not done, then done: complete and reward taken. The ID says the place, not the slot.
+  for (int32_t state : {-1, 0, 1, 2, 5})
+    assert(game({{14, state}}).line() == "missions=10000000000000");
+  for (int32_t state : {3, 4})
+    assert(game({{14, state}}).line() == "missions=20000000000000");
+  assert(game({{26, 4}, {20, 1}, {15, 3}}).line() == "missions=02000010000020");
+  // Place 14 is the ending's, unread when it is.
+  assert(game({}).line(1) == "missions=00000000000002" && game({}).line(-1) == unread);
+  // Other quests change nothing, the ones beside the range (Quest_Sub_019, Quest_Epic_14_1) included.
+  assert(game({{7, 3}, {13, 3}, {27, 4}, {164, 3}}).line() == none);
+  // A whole story.
+  {
+    std::vector<std::pair<int32_t, int32_t>> all;
+    for (int32_t id = 14; id <= 26; ++id)
+      all.push_back({id, 4});
+    assert(game(all).line(1) == "missions=22222222222222");
+  }
+  // A free slot keeps its old key and a pointer to freed memory: the bits say so, inline and on the heap.
+  {
+    Game g = game({{14, 4}, {15, 4}, {16, 1}});
+    g.regions.erase(quest_at(1));
+    g.put<uint32_t>(kUnit + kMapBits, 0b101);
+    assert(g.line() == "missions=20100000000000");
+    std::vector<std::pair<int32_t, int32_t>> many(130, {200, 3});
+    many[128] = {17, 3}, many[129] = {18, 3};
+    g = game(many);
+    assert(g.line() == "missions=00022000000000");
+    g.put<uint32_t>(kHeapBits + 16, 0b10);
+    assert(g.line() == "missions=00002000000000");
+  }
+  // Off a coop save and before the world or the manager exist the unit's getter is never called.
+  {
+    Game g = game({{14, 3}});
+    assert(g.line(0, false) == unread);
+    g.put<uint32_t>(at_image(kLogicThread), g.me);
+    assert(g.line() == unread);
+    g.put<uint32_t>(at_image(kLogicThread), 0);
+    for (uint64_t global : {kWorldGlobal, kManagerGlobal}) {
+      Game h = g;
+      h.put(at_image(global), uint64_t(0));
+      assert(h.line() == unread && h.units == 0);
+    }
+    assert(g.units == 0 && g.line() == "missions=20000000000000" && g.units == 1);
+    g.put<uint32_t>(at_image(kLogicThread), g.me + 1); // The logic task runs on its own thread.
+    assert(g.line() == "missions=20000000000000");
+  }
+  // A unit with no owner, bad counts or pointers, a held mission that is no quest object or has no known state: unread,
+  // never "not held".
+  {
+    const Game good = game({{14, 3}});
+    Game g = good;
+    g.put<uint32_t>(kUnit + kOwner, 0);
+    assert(g.line() == unread);
+    for (size_t count : {kMapNum, kMapNumBits})
+      for (int32_t n : {-1, kMaxSlots + 1}) {
+        g = good, g.put(kUnit + count, n);
+        assert(g.line() == unread);
+      }
+    for (uint64_t p : {uint64_t(0), uint64_t(0x200004), uint64_t(0x900000)}) {
+      g = good, g.put(kUnit + kMapData, p);
+      assert(g.line() == unread);
+      g = good, g.put(kElements + 8, p);
+      assert(g.line() == unread);
+    }
+    g = good, g.put(kUnit + kMapBitsHeap, uint64_t(0x900000));
+    assert(g.line() == unread);
+    g = good, g.put(quest_at(0), at_image(kGroupVtable));
+    assert(g.line() == unread);
+    for (int32_t state : {-2, 6, 1 << 20}) {
+      g = good, g.put(quest_at(0) + kQuestState, state);
+      assert(g.line() == unread);
+    }
+  }
+  // The IDs are the story's in the table the shared quests were built from.
+  for (uint32_t id = 14; id <= 26; ++id) {
+    char name[16];
+    std::snprintf(name, sizeof name, "Quest_Epic_%02u", unsigned(id - 13));
+    assert(row(id) && std::string(row(id)->alias) == name);
+  }
+  std::puts("missions_test ok");
+}

@@ -63,14 +63,21 @@ for name,t in pairs(T) do
     end
 end
 assert(T.fr and next(T.fr),'French stays complete')
+-- Every table names each body family a shipped sidecar uses (closet/compat, task 9c of the mix and match plan): Base
+-- Body's family rows.
+for culture,t in pairs(T) do if type(t)=='table' and t.closet then
+    for _,family in ipairs({'eve','peakform','horsen','p_series','minervha','ripped','muse'}) do
+        assert(type(t.closet.families[family])=='string',culture..': closet.families.'..family)
+    end
+end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 37 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 42 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==37,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==42,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -491,7 +498,9 @@ for name in pairs(CULTURES) do
     assert(Chat.clean(pt.shop_stuck)==pt.shop_stuck,
         name..'.pause_tab.shop_stuck: '..#pt.shop_stuck..' bytes or a control')
     -- A region page's label (closet/equip/page_model.lua's region rows): within 16 columns, as a tab button's word.
-    for k,text in pairs(w.closet.tabs) do fits(name..'.closet.tabs.'..k,text,16) end
+    -- The Mix and Match tile's title is a tile's, not a tab button's: within a label.
+    for k,text in pairs(w.closet.tabs) do fits(name..'.closet.tabs.'..k,text,k=='mix' and LABEL or 16) end
+    for k,text in pairs(w.closet.subs) do fits(name..'.closet.subs.'..k,text,16) end
     -- The Global colours rows: a role's name within a row's title column, a swatch's name within its value column.
     for k,text in pairs(w.closet.colour.roles) do fits(name..'.closet.colour.roles.'..k,text,LABEL) end
     for k,text in pairs(w.closet.colour.swatches) do fits(name..'.closet.colour.swatches.'..k,text,VALUE) end
@@ -516,6 +525,10 @@ for name in pairs(CULTURES) do
         fits(name..'.closet.equip.sorts.'..k,text,LABEL)
         assert(Chat.clean(text)==text,name..'.closet.equip.sorts.'..k..': not clean chat text')
     end
+    -- The hidden parts line (closet/equip/page.lua) shows in SB's sort label: the count alone, within a label.
+    assert(select(2,eq.hidden:gsub('%%d',''))==1,name..'.closet.equip.hidden: one %d')
+    fits(name..'.closet.equip.hidden',eq.hidden:format(99),LABEL)
+    fits(name..'.closet.equip.hidden_one',eq.hidden_one,LABEL)
     -- The closet's pages (closet/equip/page_model.lua): each row's label within a row's title column, a clean chat line
     -- each; the three Yes/No questions (header rows) clean chat lines, the preset's name a 12-place one.
     for _,k in ipairs({'global','wear','rename','delete','name','save','yes','no'}) do
@@ -581,6 +594,16 @@ for name in pairs(CULTURES) do
     assert(Chat.clean('Right arrow  '..eq.hints.colour)=='Right arrow  '..eq.hints.colour,
         name..'.closet.equip.hints.colour: not clean')
     assert(eq.colour==nil,name..'.closet.equip.colour: no Colour and options row any more')
+    -- Schizo 5 Dec 2026: the tiles Presets, Head, Body (mix) and Weapons (a placeholder); each has its line in the
+    -- detail panel. No Mix and Match row says 'Needs body' any more: pieces for another body are not listed.
+    assert(eq.tiles.presets and eq.tiles.head and eq.tiles.mix and eq.tiles.weapons and eq.tiles.region==nil
+        and eq.tiles.coming==nil,name..'.closet.equip.tiles: presets, head, mix and weapons only')
+    assert(eq.needs_body==nil,name..'.closet.equip.needs_body: no user')
+    -- Our tiles' section title (closet/equip/buttons.lua's copy of SB's Comrades title): one line, as SB's titles.
+    fits(name..'.closet.equip.tiles.title',eq.tiles.title,LABEL)
+    -- Task 9e: Base Body's first row, which takes the base body off.
+    fits(name..'.closet.equip.no_base',eq.no_base,LABEL)
+    assert(w.closet.tabs.colour==nil and w.closet.tabs.weapon==nil and w.closet.tabs.full==nil,name..'.closet.tabs: regions, presets, mix')
 end
 -- Stellar Closet's names: a slot name for each Slots.LIST id, a region page label for each Slots.MENUS id, and no
 -- other (the other tables have T.en's keys, checked above).
@@ -595,11 +618,19 @@ local function keys_are(at,words,list)
 end
 local slot_ids,menu_ids={},{}
 for _,entry in ipairs(Slots.LIST) do slot_ids[#slot_ids+1]=entry[1] end
-for _,menu in ipairs(Slots.MENUS) do menu_ids[#menu_ids+1]=menu[1] end
-assert(#slot_ids==73 and #menu_ids==10 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
+local sub_ids,sub_seen={},{}
+for _,menu in ipairs(Slots.MENUS) do
+    menu_ids[#menu_ids+1]=menu.id
+    for _,sub in ipairs(menu.subs or {}) do
+        if not sub_seen[sub] then sub_seen[sub]=true; sub_ids[#sub_ids+1]=sub end
+    end
+end
+assert(#slot_ids==77 and #menu_ids==8 and #sub_ids==10 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
 keys_are('T.en.closet.slots.',T.en.closet.slots,slot_ids)
--- The tabs also name the Presets button and page (closet/equip/buttons.lua), which is no Slots.MENUS id.
-keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets',table.unpack(menu_ids)})
+-- The tabs also name the Presets, Mix and Match and Weapons tiles, which are no Slots.MENUS id; the subs name the
+-- subcategories.
+keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix','tile_body','weapons',table.unpack(menu_ids)})
+keys_are('T.en.closet.subs.',T.en.closet.subs,sub_ids)
 -- The Global colours rows (closet/colour.lua): a name for each role, a name for Off and each swatch.
 local Colour=require('closet.colour')
 local swatch_ids={'off'}
@@ -632,6 +663,7 @@ for line in pairs(native) do
     for _,text in pairs(en) do found=found or text==line end
     assert(found,'T.en.join_refused lacks "'..line..'"')
 end
+assert(src:match('kAloneNotice%[%] = "([^"]*)"')==T.en.story_replay.alone,'link/core.h: kAloneNotice')
 local head,tail=en.other:match('^(.*)%%d(.*)$')
 assert(body:find('return "'..head..'" + std::to_string(response) + "'..tail..'";',1,true),'link/core.h: other')
 for name,w in pairs(T) do
@@ -767,12 +799,205 @@ for name in pairs(CULTURES) do
         assert(type(r[k])=='string',name..'.raids.'..k..': missing')
         assert(Chat.clean(fill(r[k]))==fill(r[k]),name..'.raids.'..k..': over 200 bytes or a control')
     end
+    -- A kill's grade points (world/raids/wiring.lua's tell), said after the paid or the capped notice in one notice.
+    local plain,two=r.graded:gsub('%%d','')
+    assert(two==2 and not plain:find('%',1,true),name..'.raids.graded: two %d and no other %')
+    for _,k in ipairs({'paid','capped'}) do
+        local both=fill(r[k])..' '..r.graded:format(999,99999)
+        assert(Chat.clean(both)==both,name..'.raids.'..k..' with graded: over 200 bytes or a control')
+    end
+    fits(name..'.raids.grades',r.grades,LABEL)
+    fits(name..'.raids.grades_note',r.grades_note,78)
     for _,k in ipairs({'title','seeds','wasteland','desert','under_way','leave','menu','missing','no_raid'}) do
         fits(name..'.raids.'..k,fill(r[k]),LABEL)
     end
     for _,k in ipairs({'price','back','locked','arena','unavailable'}) do fits(name..'.raids.'..k,fill(r[k]),VALUE) end
     for _,k in ipairs({'confirm','confirm_leave','locked_why','down_why'}) do fits(name..'.raids.'..k,fill(r[k]),78) end
     fits(name..'.raids.title','Shift+F12  '..r.title,700//UNIT)
+    -- The gap rule's and the enrage's notices (world/raids/zones/flow.lua), shown as they are.
+    for _,k in ipairs({'gap1','gap2','enrage_soon','enrage','capped'}) do
+        assert(type(r[k])=='string' and not r[k]:find('%',1,true),name..'.raids.'..k..': missing or with a %')
+    end
+    -- The sword glow (world/raids/glow/): its heading, rows and values on that page, its notes, its notice.
+    local g=w.raid_glow
+    assert(#g.colours==6,name..'.raid_glow.colours: 6 tiers')
+    for i,colour in ipairs(g.colours) do
+        fits(name..'.raid_glow.colours.'..i,r.tier:format(i,colour),LABEL)
+        local new=g.new:format(i,colour)
+        assert(Chat.clean(new)==new,name..'.raid_glow.new: over 200 bytes or a control')
+    end
+    for _,k in ipairs({'title','off'}) do fits(name..'.raid_glow.'..k,g[k],LABEL) end
+    fits(name..'.raid_glow.chosen',g.chosen,VALUE)
+    for _,k in ipairs({'locked_why','note','write'}) do fits(name..'.raid_glow.'..k,g[k]:format(6),78) end
+    -- The six difficulty tiers' names, the one list every page and notice reads. The Difficulty page
+    -- (story/escalation/ui/page.lua): its title and row labels with each tier's name, the area of each of the 14 missions
+    -- after its number, its notes within two lines of 78 columns, the notices of a mission done and of a raised tier
+    -- with each name.
+    local names,e=w.difficulty,w.escalation
+    assert(#names==6,name..'.difficulty: 6 tiers')
+    for _,k in ipairs({'title','no_save','broken','top'}) do fits(name..'.escalation.'..k,e[k],LABEL) end
+    assert(specs(e.tier)=='%s %d',name..'.escalation.tier: the name, then the tier')
+    for i,tier in ipairs(names) do
+        assert(type(tier)=='string' and tier~='' and not tier:find('%',1,true),name..'.difficulty.'..i)
+        local label=e.tier:format(tier,i)
+        fits(name..'.escalation.tier '..i,label,LABEL)
+        assert(label:find(tier,1,true) and label:find(tostring(i),1,true),name..'.escalation.tier '..i..': '..label)
+        local raised=e.raised:format(tier,i)
+        assert(raised:find(tier,1,true) and Chat.clean(raised)==raised,name..'.escalation.raised '..i..': '..raised)
+        local done=e.mission:format(tier,14)
+        assert(done:find(tier,1,true) and done:find('14.*14') and Chat.clean(done)==done,name..'.escalation.mission '..i)
+    end
+    fits(name..'.escalation.done',e.done:format(14),LABEL)
+    for _,k in ipairs({'broken_why','how','top'}) do
+        fits(name..'.escalation.'..k,e[k],156)
+        assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
+    end
+    assert(#e.areas==14,name..'.escalation.areas: 14 missions')
+    for i,area in ipairs(e.areas) do fits(name..'.escalation.areas.'..i,i..'  '..area,LABEL) end
+    for _,k in ipairs({'is_done','is_open'}) do fits(name..'.escalation.'..k,e[k],VALUE) end
+    for _,k in ipairs({'mission_fresh','end_fresh','mission_open','mission_end'}) do
+        assert(specs(e[k])=='%d',name..'.escalation.'..k..': the slot')
+        fits(name..'.escalation.'..k,e[k]:format(5),156)
+    end
+    assert(specs(e.mission_replay)=='%d %d' and e.mission_replay:format(3,2):find('3.*sbo replay eidos7 2'),
+        name..'.escalation.mission_replay: the slot, then the command')
+    fits(name..'.escalation.mission_replay',e.mission_replay:format(3,2),156)
+    for _,k in ipairs({'raised','mission'}) do assert(specs(e[k])=='%s %d',name..'.escalation.'..k..': the name, a %d') end
+    -- sbo replay eidos7's two notices (story/replay/commands.lua), shown as they are. alone comes from the native part
+    -- in English (link/core.h's kAloneNotice) and is shown in the menu's language.
+    for _,k in ipairs({'again','asked','alone'}) do
+        local r=assert(rawget(w.story_replay,k),name..'.story_replay.'..k..': missing')
+        assert(Chat.clean(r)==r and not r:find('%',1,true),name..'.story_replay.'..k..': over 200 bytes, a control or a %')
+        assert(k=='alone' or r:find('5',1,true) and (k~='again' or r:find('10',1,true)),
+            name..'.story_replay.'..k..': the slot and the time')
+    end
+    assert(T.join_refused(T.en.story_replay.alone)(w)==w.story_replay.alone,name..'.story_replay.alone')
+    -- The class page (fight/classes/ui/page.lua): row labels and headings, the value of the chosen class, the notes
+    -- and refusals, the tools of a class named in one line. On the class wheel (ui/kit/wheel.lua) the pages' names
+    -- are tabs (13 columns), a tool's name with its state a slot's and the centre's.
+    local c=w.classes
+    for _,k in ipairs({'title','none'}) do fits(name..'.classes.'..k,c[k],LABEL) end
+    for k,text in pairs(c.pairs) do fits(name..'.classes.pairs.'..k,text,LABEL) end
+    fits(name..'.classes.chosen',c.chosen,VALUE)
+    for k,text in pairs(c.notes) do fits(name..'.classes.notes.'..k,text,78) end
+    for _,k in ipairs({'note_none','why_save','why_online','why_link','why_write','why_cooling','why_fight','why_class',
+            'why_rows','why_wheel','why_eve','why_mode','why_rifle','why_bike','why_enemy','why_wait'}) do
+        fits(name..'.classes.'..k,c[k]:format(240),78)
+    end
+    for k,text in pairs(c.names) do fits(name..'.classes.names.'..k,text,13) end
+    -- A slot of the 3-piece ring is 520 units wide and the centre 480 (Bold 40: 20 columns a line, two lines).
+    for k,text in pairs(c.tools) do
+        fits(name..'.classes.tools.'..k,text..' 240',30)
+        fits(name..'.classes.ready: '..k,c.ready:format(text),40)
+        fits(name..'.classes.left: '..k,c.left:format(text,240),40)
+    end
+    -- A note of the class tree page is two lines of 78 columns at most (ui/kit/hub_view.lua: the status line stands
+    -- below three).
+    local function note(at,text)
+        local lines=Chat.wrap(text,78)
+        assert(columns(text)<=156 and #lines<=2,name..'.classes.'..at..': '..#lines..' lines: '..text)
+    end
+    -- The class tree page over the nodes in 10 steps (fight/classes/ui/steps_page.lua): its row labels, its values and
+    -- notes, in two lines of 78 columns: no step, all but the last and all of each node, with the XP and without, with
+    -- the tier, closed and unread, without the nodes before. Then a skill that opens, a file that cannot be read, the
+    -- refusal of a closed skill and the notice of enough XP for a step.
+    local y=c.steps
+    local at={xp=0,tier=6,state='open'}
+    local page=require('fight.classes.ui.steps_page').new({state=function() return at.class end,
+        tier=function() return at.tier end,clock=function() at.now=(at.now or 0)+1 return at.now end,
+        store={of=function() if at.state=='open' then return {xp=at.xp,skills=at.skills} end end,
+            state=function() return at.state end,open_price=function() return 3000 end,
+            buy=function() return true end}})
+    local function row(r,where)
+        fits(name..'.classes.steps, label of '..r.id,r.label,LABEL)
+        fits(name..'.classes.steps, value of '..r.id,r.value,VALUE)
+        if r.step then note('steps, '..where..' '..r.id,select(2,r.step(1))) end
+    end
+    local Nodes=require('fight.classes.progress.skill_nodes')
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        at.class,at.skills=class.id,{}
+        for _,state in ipairs({{nil,0},{false,0},{nil,25000},{6,25000}}) do
+            at.tier,at.xp=state[1],state[2]
+            for _,r in ipairs(page.rows(w)) do row(r,'a closed skill, '..at.xp..' XP:') end
+        end
+        for _,id in ipairs(require('fight.classes.burst.skills').list(class.id)) do
+            local nodes=Nodes[id].nodes
+            -- The note of node i with that many steps of it, after nodes with every step or with none.
+            local function say(i,steps,none,tier,xp)
+                at.tier,at.xp,at.skills[id]=tier,xp,{}
+                for n,node in ipairs(nodes) do
+                    at.skills[id][n]=n<i and not none and (node.sold or 10) or n==i and steps or 0
+                end
+                local seen
+                for _,r in ipairs(page.rows(w)) do
+                    if r.id==id..'_'..i then seen=true row(r,steps..' steps:') end
+                end
+                assert(seen,id..'_'..i..' is not listed')
+            end
+            at.skills={[id]={0,0,0,0,0,0}}
+            for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end
+            for i,node in ipairs(nodes) do
+                local sold=node.sold or 10
+                say(i,0,true,6,0)
+                for _,steps in ipairs(sold==0 and {0} or {0,sold-1,sold}) do
+                    say(i,steps,false,6,0)
+                    say(i,steps,false,6,99999)
+                    say(i,steps,false,nil,0)
+                    say(i,steps,false,false,0)
+                end
+            end
+            note('steps.opened',y.opened:format(c.tools[id]))
+        end
+    end
+    -- The variant row under each unfolded skill: its name, its price, on and off, what it does with exactly the numbers
+    -- of the data (steps.lua's Steps.says, from progress/skill_variants.lua) in two lines, the notes of a switch.
+    local Steps=require('fight.classes.progress.steps')
+    local v=c.variants
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        at.class,at.tier,at.xp=class.id,6,0
+        for _,id in ipairs(require('fight.classes.burst.skills').list(class.id)) do
+            local says=Steps.says(id)
+            assert(select(2,v.does[id]:gsub('%%d',''))==#says,name..'.classes.variants.does.'..id..': '..#says..' %d')
+            local text=v.does[id]:format(table.unpack(says))
+            for _,n in ipairs(says) do assert(text:find(tostring(n),1,true),name..'.classes.variants.does.'..id) end
+            for _,state in ipairs({'nil',false,true}) do
+                local list={}
+                for i in ipairs(Nodes[id].nodes) do list[i]=0 end
+                if state~='nil' then list.variant=state end
+                at.skills={[id]=list}
+                local function find()
+                    for _,r in ipairs(page.rows(w)) do if r.id==id..'_variant' then return r end end
+                end
+                if not find() then for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end end
+                local r=assert(find(),id..'_variant is not listed')
+                row(r,'variant '..tostring(state)..':')
+                assert(select(2,r.step(1))==text)
+            end
+            note('variants.now_on '..id,v.now_on:format(v.names[id]))
+            note('variants.now_off '..id,v.now_off:format(v.names[id]))
+        end
+    end
+    note('steps.why_points',y.why_points:format(90))
+    note('steps.why_grades',y.why_grades)
+    fits(name..'.classes.steps.title',page.title(w),LABEL)
+    fits(name..'.classes.steps.steps',y.steps:format(10,10,12000),VALUE)
+    for _,state in ipairs({'broken','held'}) do at.state=state row(page.rows(w)[1],state) end
+    note('steps.why_write',y.why_write)
+    fits(name..'.classes.steps.why_closed',y.why_closed,78)
+    assert(Chat.clean(y.enough)==y.enough and not y.enough:find('%',1,true),name..'.classes.steps.enough')
+    -- The notice of a full day (fight/classes/wiring.lua), shown as it is.
+    assert(not c.day_full:find('%',1,true) and Chat.clean(c.day_full)==c.day_full,name..'.classes.day_full')
+    -- Field dressing's notice as fight/classes/wiring.lua builds it.
+    local dressed=c.dressed:format(3,180)
+    assert(dressed:find('3',1,true) and dressed:find('180',1,true) and not dressed:find('%',1,true)
+        and Chat.clean(dressed)==dressed,name..'.classes.dressed')
+    fits(name..'.classes.dressed',dressed,78)
+    fits(name..'.classes.page_tools',c.page_tools,13)
+    fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
+    fits(name..'.classes.release',c.release,20)
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        fits(name..'.classes: the tools of '..class.id,require('fight.classes.ui.page').tools(c,class),78)
+    end
 end
 local n=0
 for _ in pairs(T.en.emote.names) do n=n+1 end

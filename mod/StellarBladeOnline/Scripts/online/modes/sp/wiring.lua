@@ -19,6 +19,7 @@
 -- The world export (sp_world): SP's world tier lines and their pay through this save's ledger, for fight.tiers.
 -- The raid export (sp_raid): SP's raid lines, the one ledger, the way out of SBO Xion and the arena trip, for
 -- world.raids.
+-- The class export (sp_class): the wallet and the spend of a class respec through the one ledger, for fight.classes.
 -- The waiting notice (ui/notice.lua) is a line on the screen's right edge in a solo run while we host with no one linked.
 -- The party export (sp_party): the player count (a fake one from sbo sp players), the run's phase and SP's wave file.
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
@@ -33,7 +34,8 @@
 -- installed SP.
 return {
 uses={'online.modes.nightop','online.lobby','world.raids'},
-exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu','sp_wheel'},
+exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_class','sp_tour','sp_party','sp_frame','sp_menu',
+    'sp_wheel'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
@@ -101,6 +103,7 @@ run=require('online.modes.sp.run.run').new({
     end,
     me=require('core.where').me,
     economy=economy,
+    tell=M.tell, -- The tiers a won run opened when no win screen showed.
     log=log,
     clock=os.clock,
 })
@@ -157,6 +160,7 @@ local menu=require('online.modes.sp.ui.menu').new({
     list=economy.list,
     state=run.state,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
+    shown=run.shown, -- The win screen came on screen: the way back adds no notice of the opened tiers.
     run=function(...) return M.run(...) end,
     legacy=function() return legacy and legacy.env end,
     world=function() return M.hud_shown==true end,
@@ -214,12 +218,18 @@ M.sp_raid={list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay
         return id,why
     end,
     result=economy.raid_result}
+-- fight.classes' view: points() the wallet or nil and why; spend(key, amount) a respec's class-respec-<class>-<n>
+-- line through the one ledger (a key already done gives the total and already bought); busy() as sp_world's.
+M.sp_class={points=economy.points,spend=economy.class_spend,busy=economy.busy}
+-- The guide's view (online.tour): installed() SP with its SBO mode is here, pay(amount) Lily's one gift on this save.
+M.sp_tour={installed=function() return economy.installed()==true end,pay=economy.tour_pay}
 -- The party's view (online.group reads it): n() the players, in_run() true while the run's phase is run, wave() SP's
 -- sbo-wave.txt as {run, wave, seq, state, down} or nil, party() our party id while in a run (FNV-1a 32 of the run id
 -- its players share, as a member's vitals carry hers: core/link.lua's party), else 0, all_down(on) online.group's
 -- all-down on the host (the head's fail=alldown), revived() online.group's teammate revive of us (the head's rev=<k>).
+-- fight.classes reads in_run() and tier(), the run's tier (nil out of a run or unread).
 M.sp_party={n=M.sp.n,in_run=function() return run.state().phase=='run' end,wave=M.sp.wave,party=run.party,
-    all_down=M.sp.all_down,revived=M.sp.revived}
+    tier=function() local s=run.state() return s.phase=='run' and s.tier or nil end,all_down=M.sp.all_down,revived=M.sp.revived}
 -- The SP clerk, logging [SP] lines: each 250 ms after the relay's pass (main/pass.lua ticks M.sp), after sbo off too.
 local Clerk=require('online.modes.sp.xion.clerk')
 local raid_page=require('main.loader').get(M,'world.raids','raid_page')
@@ -229,7 +239,9 @@ local open=function(page,rows)
 end
 local clerk=Clerk.new({
     game=Clerk.game(log),
-    watcher=require('core.picks').watcher({log=log,paused=function() return M.kit~=nil and M.kit.paused(true) end}),
+    -- The game paused, or one of its menus held while the world runs on (no_pause: kit.menu_held), counts as a screen.
+    watcher=require('core.picks').watcher({log=log,
+        paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end}),
     log=log,
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
@@ -245,7 +257,7 @@ local clerk=Clerk.new({
         end
         open_menu(kind=='sp' and 'protocol' or 'rewards')
     end,
-    paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    paused=function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end,
     off=function() return M.off end,
     clock=os.clock,
 })
@@ -266,6 +278,11 @@ M.sp.tick=function()
     end
     -- sbo off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
     if M.off==true then pcall(menu.stop) end
+    -- sbo off: SP's damage shields end here, as SP's own timers no longer run then.
+    if M.off==true and legacy and legacy.halt then
+        local fine,why=pcall(legacy.halt,'sbo off')
+        if not fine then log('sp shields: '..tostring(why)) end
+    end
     if not ok then error(e,0) end
 end
 -- SP's own scripts, after the clerk: their hooks and timers stop at sbo off or with this module off.
@@ -275,7 +292,21 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
     arrived=function()
         local s=require('core.enemy').parse(M.link and M.link.status(),'sprun')
         return s~=nil and s.arrived=='1'
-    end})
+    end,
+    -- The kit's menu_held (an SB menu held while the world runs on, no_pause), also with the kit off. False while the
+    -- kit has none.
+    menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held(true)==true end,
+    -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
+    -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
+    -- with an older one.
+    show=(function()
+        local f=M.folder and package and package.loadlib
+            and package.loadlib(M.folder..'\\StellarBladeOnline.dll','sbo_sp_show')
+        if type(f)~='function' then return nil end
+        local zeros={}
+        for i=1,127 do zeros[i]=0 end
+        return function() return select('#',f(table.unpack(zeros,1,127))) end
+    end)()})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()
@@ -294,6 +325,6 @@ M.sp_frame=function()
     said=not done and why or nil
     if not ok then error(e,0) end
 end
-return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu})
+return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu,gc=legacy.gc})
 end,
 }

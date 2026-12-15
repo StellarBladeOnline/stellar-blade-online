@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode and SB's NIKKE behaviour, over a fake UE4SS (fake.lua) on the rifle layer's path: the NIKKE shot's cover
 -- animation emptied while the rifle is out; SB's refill, its cover stance at 0 rounds and its own reload held off
--- while the rifle is out, back 3 s of play after it; the input mask lifted while the game is paused; an off during
--- the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
+-- while the rifle is out, back 3 s of play after it; the input mask lifted while the game is paused or EVE is down; an
+-- off during the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
 -- comeback after an interaction. The cases are state_test's of 5492c007 fitted to luke's gun mode. The cases of
 -- features that did not come back with it are left out, as are the sbo-gun.txt checks: no journal is kept.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -15,10 +15,10 @@ local GunMode=require('fight.gunmode.mode')
 local clock=100
 os.clock=function() return clock end
 -- settings: sbo-settings.txt's text, read through env.read_all as fight/gunmode/mode.lua reads it.
-local function new(settings)
+local function new(settings,fallen)
     local logs={}
     local gun=GunMode.new({log=function(m) logs[#logs+1]=m end,folder=settings and 'Test',
-        read_all=function() return settings end})
+        read_all=function() return settings end,fallen=fallen})
     return gun,logs
 end
 local function frames(gun,n) for _=1,n do clock=clock+1/60; gun.tick() end end
@@ -64,6 +64,71 @@ do
         assert(w2.shot_key.AnimResourcePath==Fake.SHOT_ANIM,settings..': the show as shipped')
         toggle(gun2,false)
     end
+end
+
+-- 1b. No sword particles and no sword sound while the rifle is out, in both fire modes: the particle and sound keys of
+--     SB's shows that draw and fold the sword have bEnable off. They are back with the rifle away, at a new world reached
+--     with the rifle out and at sbo off. Keys loaded again while the rifle is out are switched off at the next rifle
+--     out. A show that is missing is named in the log and the rifle comes out.
+do
+    for _,settings in ipairs({false,'gun_fire=own\n'}) do
+        local how=settings or 'native: '
+        local w=Fake.new(); w.install()
+        local gun,logs=new(settings or nil)
+        local on,all=w.fold_on()
+        assert(on==22 and all==22,how..'22 keys on as shipped: '..on..' of '..all)
+        toggle(gun,true)
+        assert(w.fold_on()==0,how..w.fold_on()..' sword keys on with the rifle out')
+        assert(said(logs,'22 keys of the sword shows off'),how..'the log counts the keys')
+        toggle(gun,false)
+        assert(w.fold_on()==22,how..w.fold_on()..' keys on with the rifle away')
+        -- collected and loaded again while the rifle is out: the dead keys are not written
+        toggle(gun,true)
+        local old=w.fold_keys
+        w.fold_shows()
+        toggle(gun,false)
+        for at,k in pairs(old) do assert(k.bEnable==false,how..'a collected key was written: '..at) end
+        assert(w.fold_on()==22,how..'the keys loaded again are as shipped')
+        toggle(gun,true)
+        assert(w.fold_on()==0,how..'the keys loaded again are off at the next rifle out')
+        -- a new world with the rifle out: no rifle away runs there
+        gun.new_controller(w.pc); clock=clock+5; frames(gun,10)
+        assert(not gun.state.on and w.fold_on()==22,how..w.fold_on()..' keys on in a new world')
+        toggle(gun,true)
+        gun.stop('sbo off')
+        assert(w.fold_on()==22,how..w.fold_on()..' keys on after sbo off')
+    end
+    local w=Fake.new(); w.install()
+    local gone=Fake.FOLD[1].show
+    w.paths[gone]=nil; w.paths[gone..':SBShowParticleKey_0']=nil; w.paths[gone..':SBShowSoundKey_0']=nil
+    local gun,logs=new()
+    toggle(gun,true)
+    assert(said(logs,'20 keys of the sword shows off') and said(logs,gone),'the log names the show that is missing')
+    toggle(gun,false)
+end
+
+-- 1c. A hip shot makes a projectile: the NIKKE shot's Hit1 step has UsableNonTargetProjectileTargetType 2 (NonTarget)
+--     while the rifle is out. The shipped 0 (MainTarget) makes none for a skill with no target and no location, which
+--     is how the effect starts it. StepType is no field of the row and is not written.
+do
+    for _,settings in ipairs({false,'gun_fire=own\n'}) do
+        local w=Fake.new(); w.install()
+        local hit=w.tables.SkillActiveStepTable.P_Eve_GunNikke_ShootSlug1_1_Hit1
+        local gun,logs=new(settings or nil)
+        toggle(gun,true)
+        assert(hit.UsableNonTargetProjectileTargetType==2,
+            'projectile target type '..tostring(hit.UsableNonTargetProjectileTargetType)..' with the rifle out')
+        assert(hit.StepType==nil and hit.Type==6,'the step\'s other fields stay as shipped')
+        assert(said(logs,'UsableNonTargetProjectileTargetType 0 -> 2'),'the log has the value read')
+        toggle(gun,false)
+        gun.new_controller(w.pc); clock=clock+5; frames(gun,10)
+        assert(hit.UsableNonTargetProjectileTargetType==0 and #w.changed()==0,table.concat(w.changed(),'; '))
+    end
+    local w=Fake.new(); w.install()
+    w.tables.SkillActiveStepTable.P_Eve_GunNikke_ShootSlug1_1_Hit1=nil
+    local gun,logs=new()
+    toggle(gun,true)
+    assert(said(logs,'hip fire hits nothing'),'the log says so when the step cannot be changed')
 end
 
 -- 2. SB's own NIKKE reload adds no rounds to her bag while the rifle is out, in both fire modes: EffectTable
@@ -219,32 +284,38 @@ do
     assert(r.ConditionActive_ItemCount==60,'back: '..tostring(r.ConditionActive_ItemCount))
 end
 
--- 5. The rifle out writes 0 to the NIKKE shot's cool time, so SB's copy of a longer one (999 from an earlier rifle out
---    fired dry, a reload's wait) refuses no round. One cool time and Ammo.OPEN_FRAMES frames after the first round the
---    row holds the rate of fire. The off puts the shipped value back (4f755c24, 7f3932fe).
+-- 5. The NIKKE shot's row while the rifle is out: the rate of fire as its cool time, no lock. Every magazine fired dry:
+--    the lock, the cool time unchanged, so SB stores no long one. The rifle out again: no lock. The off gives both back.
 do
     local w=Fake.new(); w.install()
     local sk=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
-    local gun=new()
-    toggle(gun,true)
-    assert(sk.CoolTime==0,'the rifle out writes 0: '..tostring(sk.CoolTime))
-    w.pawn.bTPSMode,w.down.RightMouseButton=true,true
-    frames(gun,30)
-    assert(sk.CoolTime==0,'0 until the first round: '..tostring(sk.CoolTime))
-    w.down.LeftMouseButton=true
-    frames(gun,30)
     local rate=require('fight.gunmode.config').DEFAULTS.fire_interval
-    assert(sk.CoolTime==rate,'the rate of fire after the first round: '..tostring(sk.CoolTime))
-    w.down.LeftMouseButton=nil
-    w.pawn.bTPSMode,w.down.RightMouseButton=false,nil
+    local function at(lock,why)
+        assert(sk.CoolTime==rate and sk.AcquisitionSkillAlias:ToString()==lock,
+            why..': '..tostring(sk.CoolTime)..' '..sk.AcquisitionSkillAlias:ToString())
+    end
+    local gun=new()
+    toggle(gun,true); at('None','the rifle out')
+    w.pawn.bTPSMode,w.down.RightMouseButton,w.down.LeftMouseButton=true,true,true
+    gun.ammo.left,gun.ammo.reserve=3,0
+    frames(gun,60); at('SBO_GunMode','fired dry')
+    w.down.LeftMouseButton=nil; w.pawn.bTPSMode,w.down.RightMouseButton=false,nil; frames(gun,40)
     toggle(gun,false)
-    assert(sk.CoolTime==0.11,'the shipped cool time back: '..tostring(sk.CoolTime))
+    assert(sk.CoolTime==0.11 and sk.AcquisitionSkillAlias:ToString()=='None' and #w.changed()==0,
+        'the shipped row back: '..table.concat(w.changed(),'; '))
+    clock=clock+1; toggle(gun,true); at('None','the rifle out again')
+    toggle(gun,false)
+    -- A Lua reload (Ctrl+R) while the shot is locked leaves the lock in the row: the next load frees the shot.
+    sk.AcquisitionSkillAlias=Fake.name('SBO_GunMode')
+    gun=new(); clock=clock+1
+    toggle(gun,true); at('None','out over a locked row')
+    toggle(gun,false); assert(sk.AcquisitionSkillAlias:ToString()=='None','away over a locked row')
 end
 
--- 6. The input mask is lifted while the game is paused and put back at the first frame after it. SB's KeyMapping
---    option saves the player input's mappings (0x14222dec0 through 0x1423d04d0 on 26123051), which
---    ForceRebuildKeymaps (0x144664bb0) copies from the input settings: a save in the pause menu must not see a masked
---    key (67baef65).
+-- 6. The input mask is lifted while the game is paused or an SB menu is held with the world running (no_pause). It is
+--    put back at the first frame after it. SB's KeyMapping option saves the player input's mappings (0x14222dec0
+--    through 0x1423d04d0 on 26123051), which ForceRebuildKeymaps (0x144664bb0) copies from the input settings: a save
+--    in the pause menu must not see a masked key (67baef65).
 do
     local w=Fake.new(); w.install()
     local keys=w.keys()
@@ -261,32 +332,83 @@ do
     assert(w.keys()==masked,'masked again: '..w.keys())
     toggle(gun,false)
     assert(w.keys()==keys)
+    -- An SB menu held while the world runs on (no_pause: env.held): not paused, the keys back all the same.
+    local held=false
+    gun=GunMode.new({log=function() end,held=function() return held end})
+    toggle(gun,true)
+    assert(w.keys()==masked,'masked while the rifle is out')
+    held=true
+    frames(gun,2)
+    assert(w.keys()==keys,'the keys back while a menu is held: '..w.keys())
+    held=false
+    frames(gun,1)
+    assert(w.keys()==masked,'masked again after the held menu: '..w.keys())
+    toggle(gun,false)
+    assert(w.keys()==keys)
+end
+
+-- 6b. EVE down with the rifle out: the mask is lifted, so the death screen hears its keys. Triangle revives there and
+--     is the rifle's reload key. The press that revives her does not reload, also while it is still held as she gets up. The
+--     first reads of her life alive again mask the keys. A press after that reloads.
+do
+    local w=Fake.new(); w.install()
+    local keys,down=w.keys(),false
+    local gun=new(nil,function() return down end)
+    toggle(gun,true)
+    local masked,reloads=w.keys(),0
+    gun.ammo.manual=function() reloads=reloads+1 end
+    frames(gun,60)
+    assert(w.keys()==masked,'masked while she stands')
+    for _=1,2 do
+        down=true
+        frames(gun,20)
+        assert(w.keys()==keys,'the keys back while she is down: '..w.keys())
+        assert(gun.state.on,'the rifle stays out')
+        down=nil -- refused status reads: she stays down
+        frames(gun,20)
+        assert(w.keys()==keys,'a refused read keeps the keys back: '..w.keys())
+        down=true
+        w.down.Gamepad_FaceButton_Top=true
+        frames(gun,5)
+        down=false
+        frames(gun,20)
+        assert(w.keys()==masked,'masked again once she is up: '..w.keys())
+        assert(reloads==0,'the press that revived her does not reload')
+        w.down.Gamepad_FaceButton_Top=nil
+        frames(gun,5)
+    end
+    w.down.Gamepad_FaceButton_Top=true
+    frames(gun,2)
+    assert(reloads==1,'a press after it reloads: '..reloads)
+    w.down.Gamepad_FaceButton_Top=nil
+    toggle(gun,false)
+    assert(w.keys()==keys)
 end
 
 -- 7. An off while the game's aim is on (gun_fire=native) holds the aim key on RMB and SB's rows taken, with the NIKKE
---    shot's cool time at 999 (no round), until the aim ends: letting RMB go reaches the game's TPSMode release. Then
+--    shot locked (no round), until the aim ends: letting RMB go reaches the game's TPSMode release. Then
 --    everything goes back. A new controller in between puts it all back too (0970580e, e9badecf).
 do
     local w=Fake.new(); w.install()
     local keys=w.keys()
     local gun,logs=new()
-    local cool=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
+    local shot=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
     local function aim_off()
         toggle(gun,true); frames(gun,40)
         w.down.RightMouseButton=true; w.pawn.bTPSMode=true; frames(gun,5)
         toggle(gun,false)
     end
     aim_off()
-    assert(cool.CoolTime==999 and #w.changed()>0,'rows held, no round: '..tostring(cool.CoolTime))
+    assert(shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode' and #w.changed()>0,'rows held, no round: '..shot.AcquisitionSkillAlias:ToString())
     assert(w.keys():find('TPSMode=RightMouseButton',1,true) and said(logs,'wait for its end'),w.keys())
     frames(gun,30)
-    assert(not gun.state.on and cool.CoolTime==999,'held while the aim lasts')
+    assert(not gun.state.on and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode','held while the aim lasts')
     clock=clock+1; gun.toggle_now()
     assert(not gun.state.on and said(logs,'not now: release the drone aim first'),'no rifle while the aim lasts')
     -- The aim drops for a few frames with RMB still down (a shot's skill, a jump): the hold lasts until RMB is up too.
     -- Put back then, TPSMode would go to Ctrl under the held RMB again.
     w.pawn.bTPSMode=false; frames(gun,3); w.pawn.bTPSMode=true; frames(gun,2)
-    assert(w.keys():find('TPSMode=RightMouseButton',1,true) and cool.CoolTime==999,'held through a drop: '..w.keys())
+    assert(w.keys():find('TPSMode=RightMouseButton',1,true) and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode','held through a drop: '..w.keys())
     w.down.RightMouseButton=nil; w.pawn.bTPSMode=false
     frames(gun,1)
     assert(#w.changed()==0 and w.keys()==keys and said(logs,'drone aim hold over (the drone aim ended)'),
@@ -316,9 +438,9 @@ do
     local w=Fake.new(); w.install()
     local keys=w.keys()
     local gun=new()
-    local cool=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
+    local shot=w.tables.SkillTable.P_Eve_GunNikke_ShootSlug1_1
     local Morph=require('fight.gunmode.morph')
-    local function held() return w.keys():find('TPSMode=RightMouseButton',1,true)~=nil and cool.CoolTime==999 end
+    local function held() return w.keys():find('TPSMode=RightMouseButton',1,true)~=nil and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode' end
     toggle(gun,true); frames(gun,40)
     w.down.RightMouseButton,w.pawn.bTPSMode=true,true; frames(gun,5)
     clock=clock+1; gun.toggle_now()
@@ -328,7 +450,7 @@ do
         w.pawn.bTPSMode=not (m and clock+1/60-m.t0>=Morph.OUT) -- its last frame drops bTPSMode
         frames(gun,1)
     end
-    assert(gun.state.aim_hold and held(),'held at an off on a drop frame: '..w.keys()..', cool time '..cool.CoolTime)
+    assert(gun.state.aim_hold and held(),'held at an off on a drop frame: '..w.keys()..', lock '..shot.AcquisitionSkillAlias:ToString())
     w.pawn.bTPSMode=true; frames(gun,5)
     assert(held(),'held in the aim: '..w.keys())
     w.down.RightMouseButton,w.pawn.bTPSMode=nil,false; frames(gun,1)
@@ -338,7 +460,7 @@ do
     w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=true,true; frames(gun,5)
     toggle(gun,false)
     w.pawn.bTPSMode=false; frames(gun,1); w.pawn.bTPSMode=true; frames(gun,3)
-    assert(gun.state.aim_hold and cool.CoolTime==999,'held through a drop with LT down, cool time '..cool.CoolTime)
+    assert(gun.state.aim_hold and shot.AcquisitionSkillAlias:ToString()=='SBO_GunMode','held through a drop with LT down, lock '..shot.AcquisitionSkillAlias:ToString())
     w.down.Gamepad_LeftTrigger,w.pawn.bTPSMode=nil,false; frames(gun,1)
     assert(not gun.state.aim_hold and #w.changed()==0,'back at the LT release: '..table.concat(w.changed(),'; '))
 end

@@ -85,6 +85,7 @@ assert(o.paused()==false and o.photo()=='0' and o.frozen()==false and o.life()==
 kit_paused,photo_mode,fake_link.Q.life,ra.armed=true,true,{state=4,hp=0},true
 assert(o.paused()==true and o.photo()=='1' and o.life().state==4 and o.armed()==true)
 kit_paused,photo_mode,fake_link.Q.life,ra.armed=false,false,nil,false
+kit_held=true; assert(o.paused()==true,'An SB menu held while the world runs on'); kit_held=false
 -- SBO's own state that holds EVE: each with its reason, none when nothing does.
 assert(o.busy()==nil)
 for _,case in ipairs({{function(on) dr.active=on end,'the Doro look is on: sbo race look off ends it'},
@@ -145,6 +146,12 @@ for _,bad in ipairs({{'tune','top'},{'tune','top','1','2'},{'status','x'},{'on'}
     sbo('bike',table.unpack(bad))
     assert(last()==USE and #bk.toggles==n and #bk.tunes==2,table.concat(bad,' ')..': '..last())
 end
+-- Review of PR 65: a command that raises logs its stack traceback before its STOP line (main/commands.lua's call).
+bk.raise='boom'
+sbo('bike')
+assert(last()=='[SBO] STOP: boom\n',last())
+assert(printed[#printed-1]:find('stack traceback:',1,true),'no traceback before the STOP line: '..printed[#printed-1])
+bk.raise=nil
 
 -- bike_key: F3 unless set, on the game thread; a refusal is logged and said on screen.
 key('F3')

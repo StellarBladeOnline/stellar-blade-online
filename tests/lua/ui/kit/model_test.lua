@@ -251,7 +251,7 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'photo_freeze_max photo_ghost '
     ..'photo_name_tag photo_pause head:partner name_tag partner_bar partner_arrow partner_card card_details head:ghost cloth dyes '
     ..'effects drone sounds faces collide send_rate head:session who_can_join max_players revive spectate '
-    ..'cutscene_wait follow_host shared_world '
+    ..'cutscene_wait no_pause follow_host shared_world '
     ..'shared_story hide_popups '
     ..'head:modes scoreattack fishing race_match photohunt '
     ..'head:saves '
@@ -260,10 +260,10 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'head:combat '
     ..'shared_enemies '
     ..'same_place hit_reactions stagger_resist '
-    ..'aggro same_spawns enemy_extra bosses boss_finish enemy_hp_scale enemy_balance_scale enemy_damage_scale '
+    ..'aggro same_spawns enemy_extra bosses boss_finish scaling_online enemy_hp_scale enemy_balance_scale enemy_damage_scale '
     ..'boss_hp_scale kill_credit '
     ..'head:display '
-    ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
+    ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark drone_light head:chat chat',
     ids(menu,NONE))
 -- The ones the mod takes at its next load only: the name tag is part of the ghost's build; gun mode reads gun_mode and
 -- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or
@@ -313,6 +313,10 @@ assert(M.read('spectate=OFF\n').spectate=='off' and M.read('spectate=x\n').spect
 -- The wait during the host's cutscene: on by default, a toggle in effect at once.
 on('cutscene_wait')
 assert(values.cutscene_wait=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
+-- No pause in a Coop session: on by default, a toggle in effect at once (main/pass.lua asks nopause on or off).
+on('no_pause')
+assert(values.no_pause=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
+assert(M.read('no_pause=OFF\n').no_pause=='off' and M.read('no_pause=x\n').no_pause=='on')
 -- Follow the host: ask by default, always or off, wrapping, in effect at once; its key F7, rebound as the others.
 on('follow_host')
 assert(values.follow_host=='ask' and select(3,menu.change(NONE,values,1))=='always'
@@ -402,6 +406,13 @@ file=assert(SF.set(Link.DEFAULT,'enemy_hp_scale',select(3,menu.change(NONE,value
 assert(M.read(file).enemy_hp_scale=='1.4' and Link.parse_settings(file).enemy_hp_scale==1.4)
 on('enemy_balance_scale')
 assert(select(3,menu.change(NONE,values,-1))=='1.1')
+-- scaling_online_row: enemy scaling by the player count outside SP runs, off by default (decision F5), a toggle in
+-- effect at once (fight/scaling/scaling.lua reads the setting each pass). A play rule: the host's line carries it.
+on('scaling_online')
+assert(values.scaling_online=='off' and select(3,menu.change(NONE,values,1))=='on' and not menu.current(NONE).reload)
+file=assert(SF.set(Link.DEFAULT,'scaling_online','on'))
+assert(M.read(file).scaling_online=='on' and Link.parse_settings(file).scaling_online==true)
+assert(M.read('scaling_online=x\n').scaling_online=='off')
 -- damage_setting_default_and_range (the menu's): enemy_damage_scale from 1.0 in 0.05 steps, held at 1.0 and 2.0.
 on('enemy_damage_scale')
 assert(select(3,menu.change(NONE,values,1))=='1.05' and select(3,menu.change(NONE,values,-1))=='1')

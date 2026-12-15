@@ -90,6 +90,18 @@ local function world()
         function c:K2_SetRelativeLocation(l,sweep,hit,teleport)
             assert(sweep==false and teleport==false); did('location'); self.RelativeLocation={X=l.X,Y=l.Y,Z=l.Z}
         end
+        -- GetMaterial (vtable +0x588): the override, else the mesh's Materials[i], else none. GetNumMaterials (+0x6f0):
+        -- the mesh's material count, 0 with no mesh. w.reads counts both.
+        function c:GetMaterial(i)
+            w.reads=(w.reads or 0)+1
+            local mesh=self.SkeletalMesh
+            return self.OverrideMaterials[i+1] or mesh and mesh.Materials and mesh.Materials[i+1] or nil
+        end
+        function c:GetNumMaterials()
+            w.reads=(w.reads or 0)+1
+            local mesh=self.SkeletalMesh
+            return mesh and #(mesh.Materials or {}) or 0
+        end
         -- UE grows the TArray with empty slots up to i (UE 4.26 MeshComponent.cpp:48-52): never holes.
         function c:SetMaterial(i,m)
             did('material')
@@ -774,7 +786,7 @@ local function follower(w)
     return w.Stage.new({log=function(m) w.log[#w.log+1]=m end,hook=function(path,cb)
         w.hooks[#w.hooks+1]=path
         if w.hook_fails then error(w.hook_fails,0) end
-        w.cb=cb
+        if path==w.Stage.HOOK then w.cb=cb else w.dress=cb end -- The rebuild hook, else the dress hook.
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
     worn=function() return w.worn end,menu=function() return w.menu~=false end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
@@ -789,7 +801,11 @@ assert(#w.hooks==0,'No hook before the keep holds the class')
 w.serves=true
 f.tick()
 f.tick()
-assert(#w.hooks==1 and w.hooks[1]==w.Stage.HOOK,'The hook registered once the keep holds the class, once')
+assert(w.Stage.APPLY==w.Stage.STUDIO..':ApplyMeshInfo',tostring(w.Stage.APPLY))
+assert(#w.hooks==2 and w.hooks[1]==w.Stage.HOOK and w.hooks[2]==w.Stage.APPLY,
+    'The rebuild and dress hooks registered once the keep holds the class, once')
+assert(table.concat(w.log,'|'):find('|stage: rebuild hook on (the keep holds the studio)|'
+    ..'stage: dress hook on (the keep holds the studio)',1,true),table.concat(w.log,'|'))
 w.worn='tachy'
 w.cb(w.studio)
 s=shows(w.studio)
@@ -820,20 +836,36 @@ dd.answer.enter=1
 assert(f.enter())
 assert(f.show('kaya'))
 w.worn='tachy'
-assert(#w.hooks==1,'The show registered the hook')
+assert(#w.hooks==2 and w.hooks[2]==w.Stage.APPLY,'The show registered the rebuild and dress hooks')
 w.cb(w.studio)
 s=shows(w.studio)
 assert(path(s.MeshBody)==FK.body,"Our entry's row stays over the worn one")
--- A class hook that fails is tried once a Lua load, logged once; a show later tries it on the stage it finds.
+-- A class hook that fails is tried once a Lua load, logged once; a show later tries it on the stage it finds, once
+-- a map. Each hook goes by its own: one on is not tried again.
 w=world()
 f=follower(w)
 w.serves,w.hook_fails=true,'no function yet'
 f.tick()
 f.tick()
-assert(#w.hooks==1,'One try from the class: '..#w.hooks)
-local said=0
-for _,l in ipairs(w.log) do if l=='stage: no rebuild hook yet: no function yet' then said=said+1 end end
-assert(said==1,'Logged once')
+assert(#w.hooks==2,'One try of each from the class: '..#w.hooks)
+local said={}
+for _,l in ipairs(w.log) do said[l]=(said[l] or 0)+1 end
+assert(said['stage: no rebuild hook yet: no function yet']==1 and said['stage: no dress hook yet: no function yet']==1,
+    'Logged once each')
+assert(f.show('kaya'))
+assert(f.show('kaya'))
+said={}
+for _,l in ipairs(w.log) do said[l]=(said[l] or 0)+1 end
+assert(#w.hooks==4 and said['stage: no rebuild hook in this map: no function yet']==1
+    and said['stage: no dress hook in this map: no function yet']==1,'The show tries both again, once a map')
+w.hook_fails=nil
+w.studio.alive=false
+w.studio=w.make('/Game/Maps/B/B_P.B_P')
+w.studios={w.studio}
+assert(f.show('kaya'))
+assert(#w.hooks==6 and w.hooks[5]==w.Stage.HOOK and w.hooks[6]==w.Stage.APPLY,'Another map: both on')
+assert(f.show('tachy'))
+assert(#w.hooks==6,'Both on: no more try')
 -- No worn option (no Steam link): the keep is not asked, no hook from the tick.
 w=world()
 assert(#w.hooks==0)
@@ -951,7 +983,8 @@ f.frame()
 assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,"The suit with SB's object")
 assert(path(s.MeshBody)==FS.body and s.MeshBody.PhysicsAssetOverride==nil and held(s.MeshBody)==0
     and s.MeshBody.bHiddenInGame==true,"MeshBody: the row's body again")
-assert(logged(w,'stage: CH_P_EVE_03_Body fitted on scarlet') and #w.log==seen_before+1,'One line a move')
+assert(w.log[#w.log]:match('^stage: CH_P_EVE_03_Body fitted on scarlet %(move %d+ ms; read by the poll%)$')
+    and #w.log==seen_before+1,'One line a move: '..w.log[#w.log])
 assert(#w.still==still_before+1 and w.still[#w.still]=='MeshBody:Bip001-Head:false:true','Her hair stilled again')
 f.frame()
 assert(#w.log==seen_before+1,'Nothing while the cursor rests')
@@ -1052,7 +1085,8 @@ w.cb(s) -- The equip: nothing new on MeshBody.
 assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGame==false,'The equipped suit stays')
 assert(path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true)
 assert(logged(w,'stage: fit mode on for lily, her own suit CH_P_EVE_08, in CH_P_EVE_03_Body, lit as her body:'
-    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0"),w.log[#w.log])
+    .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck,"
+    .." her skin on 56 EVE skin materials"),w.log[#w.log]) -- Lily's rows carry characters/skins.lua.
 w.worn=nil -- The wear sets the row aside for the equipped suit.
 w.cb(s)
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false,"EVE in the equipped suit: SB's record")
@@ -1091,17 +1125,17 @@ preview(s,NEW_BODY)
 assert(f.off())
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.OverrideMaterials[1]==SUIT_MID,"SB's suit as SB put it")
 
--- A new Lua load: the tagged follower is found again, none added.
+-- A new Lua load: the tagged followers (Lily's and her neck band's) are found again, none added.
 w,f,s=fit_world()
 w.worn='lily'
 w.cb(s)
-assert(#s.added==1)
+assert(#s.added==2)
 f.off()
 f=follower(w)
 w.serves,w.worn=true,'lily'
 f.tick()
 w.cb(s)
-assert(#s.added==1 and f.body(s)==s.added[1],'The tagged follower found again')
+assert(#s.added==2 and f.body(s)==s.added[1],'The tagged followers found again')
 assert(not logged(w,'stage: the follower of an earlier Lua load emptied, MeshBody shown'),'An empty one: left alone')
 -- A Lua reload in fit mode: the old follower still shows, MeshBody hidden. With SB's menu open the new load's first
 -- tick empties it and shows MeshBody.
@@ -1279,6 +1313,333 @@ s.added[1].alive=false
 assert(f.off())
 for _,l in ipairs(w.log) do assert(not l:find('not ended cleanly',1,true),l) end
 
+-- Lily's neck band (her choice, 2026-12-09). EVE's suits meet EVE's face ring. Lily's face stops above it, where her
+-- hidden body drew her neck. A second follower on MeshBody (tag SBOFitNeck) wears the row's neck band while the
+-- follower shows an SB suit, lit as the body, with no override. Her own outfit, the closet's off and fit mode's end
+-- empty it. It is written when the follower's kind changes, never at the preview of another suit.
+local LILY=Roster.get('lily')
+-- The sections below set their own skin map on her row: characters/skins.lua's map waits aside until the end.
+local LILY_SKIN=LILY.skin
+LILY.skin=nil
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+local band=s.added[2]
+assert(#s.added==2 and band.ComponentTags[1]=='SBOFitNeck' and band.parent==s.MeshBody and band.leader==s.MeshBody
+    and band.collision==0,'A band follower on MeshBody')
+assert(path(band)==nil and band.bHiddenInGame==true,'Her own outfit: no band')
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck'),w.log[#w.log])
+s.MeshBody.LightingChannels={bChannel0=true,bChannel1=true,bChannel2=false,bChannel3=true}
+preview(s,NEW_BODY)
+f.frame()
+assert(path(c)==NEW_BODY and path(band)==LILY.neck and band.bHiddenInGame==false and held(band)==0
+    and band.leader==s.MeshBody,'An SB suit: the band on')
+assert(band.LightingChannels.bChannel1==true and band.LightingChannels.bChannel3==true,'Lit as her body')
+w.calls={}
+preview(s,NEW_HAIR)
+f.frame()
+assert(path(c)==NEW_HAIR and path(band)==LILY.neck and not touched(w,'SBOFit_2'),'Another suit: the band not written')
+preview(s,EVE_BODY) -- Her own suit.
+f.frame()
+assert(path(c)==LILY.body and path(band)==nil and band.bHiddenInGame==true,'Her own outfit: the band off')
+preview(s,NEW_BODY)
+f.frame()
+assert(path(band)==LILY.neck,'A suit again: the band on again')
+c.SkeletalMesh=LoadAsset(LILY.body) -- The closet's off.
+f.frame()
+assert(path(band)==nil and band.bHiddenInGame==true,"The closet's off: her own outfit, the band off")
+preview(s,NEW_BODY)
+f.frame()
+w.cb(s) -- An equip: SB's rebuild keeps the suit on the follower.
+assert(#s.added==2 and path(c)==NEW_BODY and path(band)==LILY.neck and band.bHiddenInGame==false,
+    'An equipped suit keeps its band')
+assert(f.off())
+assert(path(band)==nil and band.bHiddenInGame==true and #s.added==2,'Fit mode off: the band emptied')
+-- A row without neck makes no band, a suit on her neither.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+assert(#s.added==1 and path(s.added[1])==NEW_BODY,'No band for scarlet')
+-- A hide_face row has no follower: no band either, even with a neck.
+w,f,s=fit_world()
+Roster.get('hazel').neck=LILY.neck
+w.worn='hazel'
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+Roster.get('hazel').neck=nil
+assert(#s.added==0,'No band under hide_face')
+-- A new Lua load: the band of the earlier load emptied at the first tick, then both followers found apart by their
+-- tags.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+preview(s,NEW_BODY)
+f.frame()
+f=follower(w)
+w.serves,w.worn=true,'lily'
+f.tick()
+assert(path(band)==nil and band.bHiddenInGame==true and path(c)==nil,"The earlier load's band emptied")
+w.cb(s)
+assert(#s.added==2 and f.body(s)==c,'Found again, none added')
+preview(s,NEW_BODY)
+f.frame()
+assert(path(band)==LILY.neck and path(c)==NEW_BODY,'The band found again wears it')
+-- The band's mesh not on this PC (the pak without it): fit mode on, no band follower, one line a fit mode on.
+w,f,s=fit_world()
+w.gone[LILY.neck]=true
+w.worn='lily'
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+assert(#s.added==1 and path(s.added[1])==NEW_BODY,'The suit fitted, no band')
+assert(times(w,'stage: no neck band on lily: SBO_Lily_Artemis_Neck cannot be loaded')==1,w.log[#w.log])
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0'),'No band named')
+-- A band write that fails: said once, the band left off for this fit mode, the suit fitted.
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+band.SetSkeletalMesh=function(self,m) if m then error('refused',0) end self.SkeletalMesh=nil end
+for _,mesh in ipairs({NEW_BODY,EVE_BODY,NEW_HAIR}) do
+    preview(s,mesh)
+    f.frame()
+end
+assert(path(c)==NEW_HAIR and path(band)==nil and band.bHiddenInGame==true,'The suit fitted, the band off')
+assert(times(w,'stage: the neck band of lily left off: refused')==1,'Said once')
+-- A Stellar Closet look on the follower (her decision, 2026-12-09, behind Stage.NECK_UNDER_LOOKS): the band shows
+-- under it as under an SB suit, also after her own outfit. With the constant false a closet look takes it off.
+assert(w.Stage.NECK_UNDER_LOOKS==true,'The band under closet looks by default')
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{} -- The closet's look over her own outfit.
+f.frame()
+assert(path(c)==CLOSET and path(band)==LILY.neck and band.bHiddenInGame==false,'A closet look after her own outfit: on')
+c.SkeletalMesh=LoadAsset(LILY.body) -- The closet's off.
+f.frame()
+assert(path(band)==nil and band.bHiddenInGame==true,"The closet's off: the band off")
+w.Stage.NECK_UNDER_LOOKS=false
+preview(s,NEW_BODY)
+f.frame()
+assert(path(band)==LILY.neck,'An SB suit: on')
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{}
+f.frame()
+assert(path(band)==nil and band.bHiddenInGame==true,'NECK_UNDER_LOOKS false: a closet look takes it off')
+w.Stage.NECK_UNDER_LOOKS=true
+
+-- The row's own skin on EVE's skin slots (her decision, 2026-12-09): skin maps an EVE skin material to the row's
+-- material in SBO's pak. A slot whose material, or the first parent of its dynamic instance that is not one, is a key
+-- gets the row's material, under an SB suit and a closet look. The cloth slots keep SB's instances and colours. Written
+-- when a slot changes only; no slot read in a frame or a tick when nothing changed. Her own outfit, off and a row with
+-- no skin read no slot. A material missing on this PC leaves SB's slot with one line; a write that fails is said once.
+-- SB's dress of a suit (FUN_1424c12e0): its mesh, then a dynamic instance of each slot's material (vtable +0x5a0).
+local function sb_dress(s,mesh,mats)
+    local m=LoadAsset(mesh)
+    m.Materials=mats
+    s.MeshBody.SkeletalMesh,s.MeshBody.PhysicsAssetOverride,s.MeshBody.OverrideMaterials=m,LoadAsset(EVE_PHYSICS),{}
+    for i,x in ipairs(mats) do s.MeshBody:CreateDynamicMaterialInstance(i-1,x) end
+end
+local OUR='/Game/Art/Character/SBO/Lily/SBO_Lily_Skin_Test.SBO_Lily_Skin_Test'
+local SKIN_LINE="stage: lily's skin on CH_P_EVE_03_Body: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test"
+local function lily_skin(map)
+    w,f,s=fit_world()
+    LILY.skin=map or {[SKIN_MAT]=OUR}
+    w.worn='lily'
+    w.cb(s)
+    c,band=s.added[1],s.added[2]
+    return LoadAsset(NEW_MAT),LoadAsset(SKIN_MAT)
+end
+local cloth,eve_skin=lily_skin()
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck, her skin on 1 EVE skin material'),
+    w.log[#w.log])
+for _=1,3 do f.frame() end
+f.tick()
+assert((w.reads or 0)==0,'Her own outfit: no slot read, at fit mode on either')
+sb_dress(s,NEW_BODY,{cloth,eve_skin})
+f.frame()
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1].Parent==cloth,"The cloth slot keeps SB's instance")
+assert(c.OverrideMaterials[2]==w.memory[OUR],'Her skin on the skin slot')
+assert(times(w,SKIN_LINE)==1,w.log[#w.log])
+w.calls,w.reads={},0
+for _=1,3 do f.frame() end
+f.tick()
+assert(w.reads==0 and not touched(w,'SBOFit_1'),'Nothing changed: no read, no write')
+-- SB's colour (FUN_1422aa380: a new instance of the variant on each slot): the cloth's colour copied, her skin again.
+local RED=LoadAsset('/Game/Art/Character/PC/CH_P_EVE_03/MI_CH_P_EVE_03_Red.MI_CH_P_EVE_03_Red')
+s.MeshBody:CreateDynamicMaterialInstance(0,RED)
+s.MeshBody:CreateDynamicMaterialInstance(1,eve_skin)
+f.tick()
+assert(c.OverrideMaterials[1].Parent==RED and c.OverrideMaterials[2]==w.memory[OUR],
+    "SB's colour on the cloth, her skin")
+assert(times(w,SKIN_LINE)==2,'Said at each write')
+-- An equip's rebuild keeps the suit with her skin on it: nothing written again.
+w.cb(s)
+assert(path(c)==NEW_BODY and c.OverrideMaterials[2]==w.memory[OUR] and times(w,SKIN_LINE)==2,'The equip keeps her skin')
+-- The worn row changed between two rebuilds (sbo character with SB's menu open): the kept suit keeps SB's materials,
+-- none of the skin of the row before. Back to a row with skin: hers at fit mode on, before any tick.
+w.worn='scarlet'
+w.cb(s)
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1].Parent==RED and c:GetMaterial(1)==eve_skin,
+    "Another row: SB's colour and SB's skin on the kept suit")
+w.worn='lily'
+w.cb(s)
+assert(path(c)==NEW_BODY and c.OverrideMaterials[2]==w.memory[OUR],'Her row again: her skin at once')
+-- Her own outfit: her materials, none of the skin.
+preview(s,EVE_BODY)
+f.frame()
+assert(path(c)==LILY.body and held(c)==#(LILY.materials or {}),'Her own outfit: no skin left')
+-- A closet look whose mesh has EVE's skin on its own slot: her skin on it, the band on.
+local look=LoadAsset(CLOSET)
+look.Materials={cloth,eve_skin}
+c.SkeletalMesh,c.OverrideMaterials=look,{}
+f.frame()
+assert(c.OverrideMaterials[2]==w.memory[OUR] and not c.OverrideMaterials[1],"The closet's look: her skin, its cloth")
+assert(path(band)==LILY.neck and band.bHiddenInGame==false,'The band under the closet look')
+assert(logged(w,"stage: lily's skin on BS_11: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test"),w.log[#w.log])
+-- The closet's painter makes an instance over her skin: kept. It puts EVE's skin back: her skin at the next tick. A
+-- dynamic instance of a dynamic instance of EVE's skin counts as EVE's skin.
+local painted=c:CreateDynamicMaterialInstance(1,c:GetMaterial(1))
+w.calls={}
+f.tick()
+assert(c.OverrideMaterials[2]==painted and not touched(w,'SBOFit_1'),"The closet's instance over her skin stays")
+c:SetMaterial(1,eve_skin)
+f.tick()
+assert(c.OverrideMaterials[2]==w.memory[OUR],'EVE skin put back: hers again')
+local deep=obj('/Engine/Transient.MID_Deep')
+deep.class,deep.Parent=MID_CLASS,c:CreateDynamicMaterialInstance(1,eve_skin)
+c:SetMaterial(1,deep)
+f.tick()
+assert(c.OverrideMaterials[2]==w.memory[OUR],'An instance of an instance of EVE skin: hers')
+-- Off: nothing of hers left on the follower.
+assert(f.off())
+assert(path(c)==nil and held(c)==0,'Off: the follower emptied')
+-- Her skin missing on this PC: the slot as SB made it, one line for each fit mode, no load tried again.
+cloth,eve_skin=lily_skin()
+w.gone[OUR]=true
+sb_dress(s,NEW_BODY,{cloth,eve_skin})
+f.frame()
+sb_dress(s,NEW_HAIR,{eve_skin})
+f.frame()
+assert(path(c)==NEW_HAIR and c.OverrideMaterials[1].Parent==eve_skin,"Missing: SB's slot stays")
+assert(times(w,'stage: no skin on lily for MI_CH_P_EVE_08_Skin: SBO_Lily_Skin_Test cannot be loaded')==1,w.log[#w.log])
+-- A write that fails: said once, her skin left off for this fit mode, the suit fitted.
+cloth,eve_skin=lily_skin()
+local set_material=c.SetMaterial
+c.SetMaterial=function(self,i,m)
+    if m==w.memory[OUR] then error('refused',0) end
+    return set_material(self,i,m)
+end
+for _,mesh in ipairs({NEW_BODY,NEW_HAIR}) do
+    sb_dress(s,mesh,{cloth,eve_skin})
+    f.frame()
+end
+assert(path(c)==NEW_HAIR and c.OverrideMaterials[2].Parent==eve_skin,'The suit fitted with SB skin')
+assert(times(w,'stage: the skin of lily left off: refused')==1,'Said once')
+-- A key '<suit mesh>|<material>' (a suit with a neck ring normal map of its own) wins over the material's own key on
+-- that mesh only. Another suit wearing the same EVE skin takes the material's key. The fit mode line counts both forms.
+local OUR_03='/Game/Art/Character/SBO/Lily/SBO_Lily_Skin_Test_03.SBO_Lily_Skin_Test_03'
+cloth,eve_skin=lily_skin({[SKIN_MAT]=OUR,[NEW_BODY..'|'..SKIN_MAT]=OUR_03})
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, lit as her body: channels 1000 (the body's),"
+    ..' shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck, her skin on 1 EVE skin material and 1'
+    ..' suit mesh key'),w.log[#w.log])
+for _,mesh in ipairs({NEW_BODY,NEW_HAIR,NEW_BODY}) do
+    sb_dress(s,mesh,{cloth,eve_skin})
+    f.frame()
+    local want=mesh==NEW_BODY and OUR_03 or OUR
+    assert(path(c)==mesh and c.OverrideMaterials[2]==w.memory[want] and c.OverrideMaterials[1].Parent==cloth,
+        mesh..': '..tostring(c.OverrideMaterials[2] and c.OverrideMaterials[2].path))
+end
+assert(times(w,"stage: lily's skin on CH_P_EVE_03_Body: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test_03")==2,
+    w.log[#w.log])
+assert(logged(w,"stage: lily's skin on CH_P_EVE_Hair_Seperate_002: slot 1 MI_CH_P_EVE_08_Skin as SBO_Lily_Skin_Test"),
+    w.log[#w.log])
+LILY.skin=nil
+-- A row with no skin reads no slot.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+w.reads=0
+sb_dress(s,NEW_BODY,{LoadAsset(NEW_MAT),LoadAsset(SKIN_MAT)})
+f.frame()
+f.tick()
+assert(path(s.added[1])==NEW_BODY and w.reads==0,'No skin: no slot read')
+
+-- The dress hook (the studio's ApplyMeshInfo, fired by SB's stage dress FUN_1424c12e0 once the suit is on MeshBody):
+-- the next frame moves SB's write, with no Stage.READ wait. The line says the move's time, then the frames and ms
+-- since SB's write. A dress of another component reads nothing early. A tick's read takes the flag. The poll stays for
+-- a write the hook missed. Fit mode off forgets a flag; with no fit mode the hook does nothing.
+w,f,s=fit_world()
+w.worn='scarlet'
+w.cb(s)
+c=s.added[1]
+local real_clock,t=os.clock,100
+os.clock=function() return t end
+w.Stage.READ=1000
+f.frame() -- The poll's last read: now.
+preview(s,NEW_BODY)
+w.dress(s,'EVE',s.Mesh_Face_Jali,1)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'Another component: no early read')
+w.dress(s,'EVE',s.MeshBody,0)
+t=t+0.016
+f.frame()
+assert(path(c)==NEW_BODY and path(s.MeshBody)==FS.body and s.MeshBody.bHiddenInGame==true,
+    'The dress hook: moved at the next frame')
+assert(w.log[#w.log]=="stage: CH_P_EVE_03_Body fitted on scarlet (move 0 ms; 1 frame, 16 ms after SB's write)",
+    w.log[#w.log])
+-- Two dresses before the read: the last write moves, timed from the first one.
+preview(s,NEW_HAIR)
+w.dress(s,'EVE',s.MeshBody,0)
+t=t+0.010
+preview(s,NEW_BODY)
+w.dress(s,'EVE',s.MeshBody,0)
+t=t+0.023
+f.frame()
+assert(path(c)==NEW_BODY and w.log[#w.log]==
+    "stage: CH_P_EVE_03_Body fitted on scarlet (move 0 ms; 1 frame, 33 ms after SB's write)",w.log[#w.log])
+-- The tick reads first: 0 frames; the next frame reads nothing early.
+preview(s,NEW_HAIR)
+w.dress(s,'EVE',s.MeshBody,0)
+f.tick()
+assert(path(c)==NEW_HAIR and w.log[#w.log]==
+    "stage: CH_P_EVE_Hair_Seperate_002 fitted on scarlet (move 0 ms; 0 frames, 0 ms after SB's write)",w.log[#w.log])
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'The flag went with the tick: the poll waits')
+-- A write the hook missed: the poll moves it.
+t=t+1000
+f.frame()
+assert(path(c)==NEW_BODY and w.log[#w.log]=='stage: CH_P_EVE_03_Body fitted on scarlet (move 0 ms; read by the poll)',
+    w.log[#w.log])
+-- A move that takes time says it.
+preview(s,NEW_HAIR)
+w.dress(s,'EVE',s.MeshBody,0)
+local set=s.MeshBody.SetSkeletalMesh
+s.MeshBody.SetSkeletalMesh=function(self,m,r) t=t+0.004; return set(self,m,r) end
+f.frame()
+s.MeshBody.SetSkeletalMesh=set
+assert(w.log[#w.log]==
+    "stage: CH_P_EVE_Hair_Seperate_002 fitted on scarlet (move 4 ms; 1 frame, 0 ms after SB's write)",w.log[#w.log])
+-- Fit mode off forgets the flag: on again, the next frame does not read early.
+preview(s,NEW_BODY)
+w.dress(s,'EVE',s.MeshBody,0)
+assert(f.off())
+w.dress(s,'EVE',s.MeshBody,0) -- No fit mode: nothing, no error.
+w.cb(s)
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==NEW_BODY,'No flag left from before the off')
+os.clock=real_clock
+
 -- Probe P1: the studio's two dress events hooked (the Blueprint's path, else SBStudioActor's), their fires logged with
 -- their arguments for Stage.PROBE s, MeshBody's mesh logged when it changes.
 w=world()
@@ -1318,4 +1679,5 @@ p1.frame()
 assert(#w.log==count,'Nothing after its window')
 w.Stage.PROBE=60
 Skel.BONES=bones_table
+LILY.skin=LILY_SKIN
 print('characters_stage_test ok')

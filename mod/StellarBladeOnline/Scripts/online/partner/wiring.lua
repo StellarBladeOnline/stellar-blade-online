@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The ghost's wiring (online/partner/): its capture, the crash sentinel, the ghosts, its HUD and its sbo off lines.
 return {
-uses={'vehicles.bike','online.modes.sp'},
+uses={'vehicles.bike','online.modes.sp','story.replay','world.raids'},
 exports={'capture','puppet','ghosts','ghost_of','ghosts_off','ghost_start','hud'},
 new=function(M)
 local print,log=M.print,M.log
@@ -90,13 +90,15 @@ end)
 -- While she rides the bike's rig, her body copies its bones: the capture reads the rig in place of her main mesh. The
 -- bike's pose_source is read at each look. While the bike module is off its stub answers nothing: no ride, no rig.
 M.capture.pose_source(function(at) return M.bike.pose_source(at) end)
+-- The raid tier glow on her sword is for her own player only: the friend's ghost of her does not get its values.
+M.capture.leave_values(function(at) return M.raid_glow.names(at) end)
 if M.link then
     -- The ghost turns on when a session starts (main/pass.lua calls this then): once, so sbo puppet off holds
     -- until the next.
     function M.ghost_start() M.report(M.puppet.toggle()) end
 end
 return require('online.partner.commands').new({ask=M.ask,look=M.look,looks=M.looks,native_tick=M.native_tick,
-    puppet=M.puppet,bench=bench})
+    puppet=M.puppet,bench=bench,story_replay=require('main.loader').get(M,'story.replay','story_replay')})
 end,
 build={
 hud=function(M,Ui)

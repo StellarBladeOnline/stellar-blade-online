@@ -205,6 +205,9 @@ end)()
     -- Clock steps in binary fractions: the frame time test below needs sums it can take back exactly.
     local rows=menu_view.rows -- The Online tab draws SESSION, Host a session, Find a session, Join with a code.
     local function hover(i) -- The mouse over slot i of rows (nil: none), then a frame.
+        for _,set in ipairs({menu_view.rows,menu_view.list,menu_view.side}) do -- One mouse: no other row keeps it.
+            for _,r in ipairs(set) do r.hover=nil end
+        end
         for j,r in ipairs(rows) do r.hover=j==i or nil end
         loops[1].f()
     end
@@ -408,11 +411,11 @@ assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: SBO UI off until t
 in_world=false
 
 -- The emote wheel (eve/ui/wheel.lua on ui/kit/wheel.lua): emote_key (F2) opens it in a world with nothing open; while
--- it is open the F-keys, Enter and the navigation keys do nothing but Q, A and E (its pages), Esc (cancel) and the
--- mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the slot pointed at
--- through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB, A and B are
--- its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn each off;
--- after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
+-- it is open the F-keys, Enter and the navigation keys do nothing but Q (A on AZERTY) and E (its pages), Esc
+-- (cancel) and the mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the
+-- slot pointed at through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB,
+-- A and B are its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn
+-- each off; after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function frame() loops[1].f() end
@@ -429,7 +432,12 @@ in_world=false
     key('E'); assert(kit_sounds[#kit_sounds]=='change' and kit_views.wheel.page.s=='Cut','E: the next page')
     key('Q'); assert(kit_views.wheel.page.s=='Greeting','Q: the previous one')
     key('RIGHT_MOUSE_BUTTON'); assert(kit_views.wheel.page.s=='Cut','A right click: the next page')
-    key('A'); assert(kit_views.wheel.page.s=='Greeting','A: the previous one too')
+    key('A'); assert(kit_views.wheel.page.s=='Cut','A walks left on QWERTY: no page')
+    link_uidev=2
+    key('Q'); assert(kit_views.wheel.page.s=='Cut','Q walks left on AZERTY: no page')
+    key('A'); assert(kit_views.wheel.page.s=='Greeting','A on AZERTY: the previous one')
+    link_uidev=nil
+    assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
     wh.stick=19 -- 92.5 degrees: slot 2 of a 3-slot ring, the left wave.
     frame()
     assert(kit_sounds[#kit_sounds]=='wheel_move' and kit_views.wheel.name.s=='Wave (left)')
@@ -476,6 +484,14 @@ in_world=false
         assert(not kit_shown.wheel and fed()==before
             and logged('pad: wheel ignored: the game is paused or shows one of its screens'),'The game\'s own menu')
         kit_paused=false
+        -- The same with the game's menu up while the world runs (no_pause: kit.menu_held).
+        local lines=#printed
+        kit_held=true
+        pad(13)
+        assert(not kit_shown.wheel and fed()==before and #printed>lines
+            and printed[#printed]:find('pad: wheel ignored: the game is paused or shows one of its screens',1,true),
+            'A menu held as the world runs')
+        kit_held=false
     end
     -- emote_pad=off and emote_key=none.
     settings_text='emote_pad=off\nemote_key=none\n'
@@ -532,6 +548,12 @@ end)()
     kit_ready=true; quarter()
     assert(type(pt.o.page)=='table' and pt.o.page.shown()==false and pt.o.enter and pt.o.tab,'The page, built')
     assert(pt.o.shop_word()=='Shop')
+    -- The tab's paused: the game's pause, or its menu held while the world runs (no_pause: kit.menu_held).
+    assert(pt.o.paused()==false)
+    kit_held=true; assert(pt.o.paused()==true,'A menu held as the world runs'); kit_held=false
+    -- The kit off (a fault) still reads it, as the pause (kit.paused(true), kit.menu_held(true)).
+    kit_off,kit_held=true,true; assert(pt.o.paused()==true,'A menu held with the kit off'); kit_off,kit_held=false,false
+    kit_paused=true; assert(pt.o.paused()==true); kit_paused=false
     assert(pt.o.asked~=nil and pt.o.asked==M.pause_asked,'The tab the last RB or LB asked for: the native read')
     assert(type(pt.o.shop)=='table' and pt.o.shop.shown()==false and type(pt.o.asked)=='function',
         'The Shop page, built')
@@ -735,8 +757,8 @@ end)()
     package.loaded['ui.kit.online_page']=real_page
 end)()
 
--- The Online page's SBO category: the blocks of name_block, staff_block, then character_block, each called with the
--- player's words; one that answers nil, or an off module's stub, gives no block.
+-- The Online page's blocks: those of name_block, staff_block, character_block, then class_block (its own category),
+-- each called with the player's words; one that answers nil, or an off module's stub, gives no block.
 ;(function()
     local Loader=require('main.loader')
     local M,page_o
@@ -751,9 +773,11 @@ end)()
     M.name_block=function(words) assert(words==w); return {id='sboname'} end
     M.staff_block=function() return nil end
     M.character_block=function(words) assert(words==w); return {id='character'} end
+    M.class_block=function(words) assert(words==w); return {id='classes',own=true} end
     local list=page_o.blocks(w)
-    assert(#list==2 and list[1].id=='sboname' and list[2].id=='character',tostring(list[2] and list[2].id))
-    M.character_block=Loader.STUB
+    assert(#list==3 and list[1].id=='sboname' and list[2].id=='character' and list[3].id=='classes',
+        tostring(list[2] and list[2].id))
+    M.character_block,M.class_block=Loader.STUB,Loader.STUB
     assert(#page_o.blocks(w)==1,'The stub: no block')
     in_world=false
 end)()
@@ -833,6 +857,14 @@ end)()
     assert(table.concat(ce.keys,' ')=='cam_left cam_right cam_up cam_down cam_in cam_out cam_mode cam_reset',
         table.concat(ce.keys,' '))
     assert(#hub.words==0,'the SBO menu gets no camera key')
+    -- C off the Equipment page asks fight.classes' class_skills_key (it checks SB's Skills page itself), on the game
+    -- thread; on the Equipment page it stays the camera's.
+    local real_skills,skills_keys=M.class_skills_key,0
+    M.class_skills_key=function() skills_keys=skills_keys+1 return false end
+    ce.shown=false; key('C'); assert(skills_keys==1,'C reaches class_skills_key')
+    ce.shown=true; key('C'); assert(skills_keys==1,'C on Equipment: the camera only')
+    M.class_skills_key=real_skills
+    ce.keys={}
     -- the_light_keys_reach_the_equipment_page: V the next preset, Shift+U and Shift+O the intensity; a plain U or O
     -- that UE4SS may also call for the same press (within 0.2 s) is dropped, a later one zooms.
     ce.keys={}
@@ -1124,7 +1156,8 @@ end)()
 
 -- The pause menu's Equipment page (closet/equip/page.lua, M.closet_equip): while it shows, the pad's words go to its
 -- pad first (before the pause tab's nav), View held among them as menu; Enter, Space, the Right arrow, Esc and G go to its key as select, select,
--- right, back and fav; the left and right mouse buttons to its click. D (W, A, S, Z and Q alike) never reaches it.
+-- right, back and fav; the left and right mouse buttons to its click. Z (W on AZERTY) goes as sub_left, X as colour.
+-- D (A, S, Q and the other of W and Z alike) never reaches it.
 -- While it does not show, the old routes run.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -1135,13 +1168,42 @@ end)()
     ce.shown,pt.page=true,true
     pad(5,6,4,7) -- 7: View held, the page's picture word menu (Task 10).
     assert(table.concat(ce.pads,' ')=='select back right menu' and #pt.navs==0,table.concat(ce.pads,' '))
+    pad(8,9,16,17) -- LB, RB, LT, RT: Mix and Match's region and subcategory.
+    assert(table.concat(ce.pads,' ')=='select back right menu tab_left tab_right sub_left sub_right',
+        table.concat(ce.pads,' '))
+    ce.pads={'select','back','right','menu'}
     key('RETURN'); key('SPACE'); key('RIGHT_ARROW'); key('ESCAPE'); key('G')
     assert(table.concat(ce.keys,' ')=='select select right back fav' and #pt.navs==0,table.concat(ce.keys,' '))
+    -- Schizo 5 Dec 2026: Q and E are SB's top tabs, never the page's. Z is Mix and Match's region back (C, the
+    -- camera's cam_mode, the page reads as the next region), X its Colour key.
+    key('Q'); key('E'); key('Z'); key('X')
+    assert(table.concat(ce.keys,' ',6)=='sub_left colour',table.concat(ce.keys,' '))
+    assert(table.concat(pt.navs,' ')=='left','Q goes on as a left, not a tab: '..table.concat(pt.navs,' '))
+    for _=1,2 do table.remove(ce.keys) end
+    pt.navs={}
+    -- On an AZERTY keyboard (as lobby_key reads it) W is the region back (Z's place); A is no tab.
+    link_uidev=2
+    key('A'); key('W')
+    assert(table.concat(ce.keys,' ',6)=='sub_left',table.concat(ce.keys,' '))
+    -- Review of PR 65: kit.azerty() may read the game's language (an engine call): never on UE4SS's key thread.
+    assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
+    table.remove(ce.keys)
+    -- Review of PR 65: the search opens on '/' as the layout types it: VK_OEM_2 (US, UK) or Shift+7 (German, Nordic,
+    -- Spanish, Italian).
+    key('OEM_TWO'); key('SEVEN','SHIFT')
+    assert(table.concat(ce.keys,' ',6)=='search search',table.concat(ce.keys,' '))
+    table.remove(ce.keys); table.remove(ce.keys)
+    pt.navs={}
+    link_uidev=nil
     key('D')
     assert(#ce.keys==5 and table.concat(pt.navs,' ')=='right','D is not for the page')
     key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')
     assert(table.concat(ce.clicks,' ')=='left right',table.concat(ce.clicks,' '))
     ce.shown,pt.navs=false,{}
+    -- Review of PR 65: LT and RT are the Equipment page's only. Not shown, they reach no other screen (the pause tab's
+    -- Online page here).
+    pad(16,17)
+    assert(#pt.navs==0,'LT and RT went on: '..table.concat(pt.navs,' '))
     pad(5); key('RETURN'); key('ESCAPE')
     assert(#ce.pads==4 and #ce.keys==5 and table.concat(pt.navs,' ')=='select select back','Not shown: the old routes')
     pt.page=false

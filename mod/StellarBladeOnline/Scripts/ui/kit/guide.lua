@@ -209,7 +209,7 @@ function Guide.new(o)
         if stopped then return false,'sbo off is active until the game restarts' end
         if kit.off() then return false,'the guide needs the SBO UI, which is off (see the log)' end
         if not (here and kit.ready()) then return false,'the guide opens on the title screen or in the game world' end
-        if here=='world' and kit.paused() then
+        if here=='world' and (kit.paused() or kit.menu_held()) then
             return false,'the guide does not open while the game is paused or shows a menu'
         end
         return show('asked')
@@ -222,7 +222,7 @@ function Guide.new(o)
         if open then
             if kit.off() or not kit.ready() then close('the SBO UI hid')
             elseif here~=place then close('left the '..place)
-            elseif here=='world' and kit.paused() then close('the game paused')
+            elseif here=='world' and (kit.paused() or kit.menu_held()) then close('the game paused')
             else
                 idle=idle+1
                 if idle>=IDLE then close('no key in 3 minutes') end

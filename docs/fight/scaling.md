@@ -9,8 +9,11 @@ is 2 while the pair of a Coop session is linked, else 1. `sbo sp players <1-4>` 
 
 Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
 Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale
-(decision F5). Where a rule is off, n stays 1. The four scales are play rules too. In solo and Coop they come from
-`sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server decides them.
+(decision F5). Where a rule is off, n stays 1. The host of a Coop session can turn `scaling_online` on in the menu
+(Combat, Scale enemies to players) or in his `sbo-settings.txt`: both games then scale the open world by the player
+count. His rules line carries it to the guest. The four scales are play rules too. In
+solo and Coop they come from `sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server
+decides them.
 
 Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.
@@ -23,6 +26,9 @@ scale is 1, so nothing changes.
 | 4 | 2.05 | 1.45 | 1.00 | 4.0 |
 
 A settings table without `enemy_damage_scale` gives 1.0, its fixed default: enemies deal SB's own damage.
+
+A world tier enemy (see [world tiers](tiers.md)) gets both raises, multiplied: a tier 2 enemy (+100 % HP) with 2
+players has 1.35 x 2 = 2.7 times its HP, whichever raise comes first.
 
 `sbo scaling` (or `sbo scaling status`) shows the native part's line: `scaling=<on|off> n=<n> seen=<n> raised=<n>
 why=<word>`. `why` is the hold while on (`none`, `load`, `net`, `theater`, `photo`) or why it is off (`none`, `off`

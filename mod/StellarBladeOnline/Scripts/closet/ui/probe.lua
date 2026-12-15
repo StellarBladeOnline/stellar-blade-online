@@ -332,7 +332,7 @@ Probe.TESTS['5']={timeout=90,steps={grid_steps[1],grid_steps[2],grid_steps[3],
             d.keys=ctx.now()+Probe.KEY_WATCH
             ctx.log('NOTE 5 game_ignores_keys: press Esc now ('..Probe.KEY_WATCH..' s)')
         end
-        if ctx.kit.paused(true) then return false,'the game paused: it took the key' end
+        if ctx.kit.paused(true) or ctx.kit.menu_held(true) then return false,'the game paused: it took the key' end
         if ctx.now()<d.keys then return 'wait' end
         return true
     end},
@@ -847,7 +847,8 @@ local PAD_KEYS={'Gamepad_FaceButton_Bottom','Gamepad_FaceButton_Right','Gamepad_
     'Gamepad_Left2D','Gamepad_Right2D'}
 -- The resource actions closet/equip/hints.lua's hints set.
 local HINT_ACTIONS={'Positive','Negative','UI_FaceButton_Top','UI_FaceButton_Left','UI_LeftThumbstick',
-    'UI_RightThumbstick','UI_LeftTrigger','UI_SpecialLeft','UI_DPad_Left','UI_DPad_Right'}
+    'UI_RightThumbstick','UI_LeftTrigger','UI_SpecialLeft','UI_DPad_Left','UI_DPad_Right','UI_LeftShoulder',
+    'UI_RightShoulder','UI_RightTrigger'}
 local TABLE_WORDS={'input','key','icon','button','glyph','resource','action','pad','dualsense'}
 local function wordy(s)
     s=s:lower()

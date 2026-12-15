@@ -17,7 +17,7 @@ local Cmd=require('closet.commands').new({dress={status=function() return 'close
 local USE='Use: sbo closet [status|wear <fit>[:<Slot>,...] ...|off|fits|menu|thumbs [redo] [<fit>]|'..
     'probe <1-11|off>|body <auto|shoes|first|<fit>>|skin <fit> <slot> on|off|colour <role> <on|off|swatch|r g b>|'..
     'colour off|shape <morph> <0-100>|shape off|rescan|option <fit> variant <n>|option <fit> toggle <slot> on|off|'..
-    'preset save [name]|preset wear|overwrite|delete <n>|preset rename <n> [name]|favourite <fit>|debug on|off]'
+    'preset save [name]|preset wear|overwrite|delete <n>|preset rename <n> [name]|favourite <fit>|debug on|off|tone|selftest [<n>|all|<fit>|presets|reload|check|off]]'
 -- debug on|off: closet/debug.lua's diagnostic dumps, off by default.
 local Debug=require('closet.debug')
 assert(Debug.on==false,'the dumps are off by default')

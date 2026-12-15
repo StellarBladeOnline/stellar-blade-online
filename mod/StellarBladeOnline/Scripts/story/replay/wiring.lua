@@ -1,0 +1,26 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The wiring of the story replay (story/replay/): sbo replay eidos7, as the export story_replay. online.partner's
+-- sbo replay hands eidos7 to it, since a console word has one owner. The rest is the native part's: the save, its
+-- write and the quest it asks for once EVE stands in Eidos 7 (native/src/story/replay/).
+-- story.escalation and fight.classes read M.story_replay.source(): the coop save (0 to 3) the replay save in play came
+-- from. false while that is not known, so it counts for nobody. nil when no replay save is in play.
+return {
+uses={},
+exports={'story_replay'},
+new=function(M)
+local function state() return ('\n'..(M.link and M.link.status() or '')):match('\n(replay=[^\r\n]*)') end
+M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,online=M.online,state=state,
+    session=function()
+        if not M.link then return false end
+        local mode=M.link.mode()
+        return mode=='host' or mode=='guest' or M.link.chatting()~=nil
+    end,
+    coop=function() return (M.slot_line() or ''):find(' saves=coop$')~=nil end})
+function M.story_replay.source()
+    local from=(state() or ''):match(' from=([0-3?])$')
+    return from~='?' and tonumber(from)
+end
+end,
+}

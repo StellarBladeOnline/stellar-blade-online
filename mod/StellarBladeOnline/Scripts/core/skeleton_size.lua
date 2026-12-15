@@ -106,7 +106,9 @@ function Skel.claim(who,body)
     if not sk then return false,'the body has no skeleton' end
     local path=path_of(sk)
     if path~=Skel.SKELETON then return false,'the body is not on EVE\'s skeleton ('..tostring(path)..')' end
-    if skeleton and valid(skeleton)==sk then held[who]=true; return true,'real size already on' end
+    -- By address: UE4SS hands out a new wrapper at each read, so two wrappers of one skeleton never compare equal.
+    local was=skeleton and valid(skeleton)
+    if was and U.address(was)==U.address(sk) then held[who]=true; return true,'real size already on' end
     if skeleton then off() end -- EVE's skeleton loaded again: the old object gets its bytes back, the claims move.
     local ok,picked,why=pcall(function() local tree,n=tree_of(sk); return pick(tree,n) end)
     if not ok then held={}; return false,'bones not read: '..tostring(picked) end

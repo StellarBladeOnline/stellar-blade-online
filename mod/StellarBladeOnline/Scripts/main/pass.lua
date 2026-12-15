@@ -34,6 +34,11 @@ if M.link then
         local text=word..': '..line..' not asked: '..tostring(why)
         if text~=switch_refused[key] then switch_refused[key]=text; log(text) end
     end
+    -- no_pause's ask: on while the setting is on and online.session's nopause_shared holds (a member on our map, Online
+    -- or no session). While that module is off it reads nil, which asks off.
+    local function nopause_pass()
+        switch_pass('no_pause','nopause',M.settings.no_pause==true and M.nopause_shared()==true)
+    end
     LoopInGameThreadWithDelay(250,function()
         local began=os.clock()
         M.took.slow,M.took.booth=0,0 -- Neither may run in this pass.
@@ -46,6 +51,8 @@ if M.link then
         M.guarded('weather',M.weather.slow,M.off)
         M.guarded('pause tab',M.pause_tab.slow) -- Asks pausetab on or off; nothing after sbo off.
         if not M.off then M.guarded('popups',switch_pass,'hide_popups','popups') end -- Asks popups on or off.
+        -- Asks nopause on or off: SB's own pauses in a Coop session. After sbo off the native part restores them.
+        if not M.off then M.guarded('nopause',nopause_pass) end
         -- Asks closet off, once a load: a tap of D-pad Left opens nothing in the world (SB binds CrossKey_Left to it).
         -- The pad opens the chat with LB + D-pad Left (main/input.lua) or the function wheel's Chat.
         if not M.off then M.guarded('menu tap',switch_pass,'closet','closet',false) end
@@ -97,7 +104,13 @@ if M.link then
         -- its exports. Each handles sbo off itself. The tiers still take the kills the native ring holds into this
         -- save's journal. The raid finishes a money step that was under way.
         M.guarded('tiers',M.tiers.tick)
+        M.guarded('tiers',M.tiers_hurt.tick,M.off) -- The tier traits' rows: their wait and read-back.
+        M.guarded('classes',M.class_rows.tick,M.off) -- The class tools' rows: their wait and read-back.
+        if not M.off then M.guarded('classes',M.classes.tick) end -- The class tools' cooldowns.
+        -- The difficulty tier (story/escalation/tier.lua) before the raid flow, which reads it.
+        M.guarded('escalation',M.escalation.tick)
         M.guarded('raid',M.raid.tick)
+        M.guarded('tour',M.tour.tick) -- Lily's guide: after sbo off too, her body leaves.
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.
         M.guarded('scaling',M.scaling.tick)
@@ -124,6 +137,9 @@ if M.link then
         M.guarded('paks',M.paks_notice)
         M.guarded('dlcs',M.dlcs_notice)
         M.guarded('cycle',M.cycle_notice)
+        -- The menu shield (online/session/shield.lua), after SP's relay: it reads its party export. After sbo off too,
+        -- which lifts it.
+        M.guarded('menu shield',M.menu_shield)
         M.guarded('auth',M.auth_notice)
         -- The SBO shared world: the map's hash, EVE's place while realm is on, its notices. Nothing after sbo off: the
         -- native part leaves the session then.
@@ -193,10 +209,13 @@ if M.link then
                 M.ui_reset('focus watchdog: '..who..' lost the focus for 1 s: SBO UI closed, the game has its input '
                     ..'back')
             end
-            M.guarded('menu',M.menu.slow,shown,not (M.guarded('chat',M.box.is_open)
+            -- SB's camp phone screen at a booth (online/session/phone.lua): read near one, its hint over the screen.
+            local where=require('core.where').me()
+            M.guarded('phone',M.phone.pass,os.clock(),M.guarded('booth',M.booth.near,where)~=nil)
+            M.guarded('menu',M.menu.slow,shown,M.guarded('phone',M.phone.hint) or not (M.guarded('chat',M.box.is_open)
                 or M.guarded('join',M.code_box.is_open) or M.guarded('join',M.approval.is_open)
                 or M.guarded('saves',M.saves_ui.is_open) or M.open_screen())
-                and (M.guarded('booth',M.booth.near,require('core.where').me()) or M.guarded('sbo',M.seat_hint)
+                and (M.guarded('booth',M.booth.near,where) or M.guarded('sbo',M.seat_hint)
                     or M.lift and M.guarded('lift',M.lift.hint)
                     or M.spot_hint()) -- The modules' spots (main/input.lua).
                 or nil)
@@ -209,7 +228,7 @@ if M.link then
             M.guarded('lobby',M.hud_pass) -- After lobby_pass and ui_reset above: the screens as this pass left them.
             M.peaked('booth','booth',M.booth.tick,os.clock(),
                 shown and M.kit.ready() and not M.kit.off() and not M.kit.paused()
-                and not M.menu.is_open() and require('core.where').me() or nil)
+                and not M.kit.menu_held() and not M.menu.is_open() and require('core.where').me() or nil)
             M.guarded('chat',M.box.slow,M.chat_clock)
             M.guarded('join',M.code_box.slow,shown)
             M.guarded('join',M.approval.slow,shown) -- After the chat's: it waits while the box is open.
@@ -224,6 +243,12 @@ if M.link then
             M.guarded('halls',M.halls.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The team shop's rows likewise, so sbo teamshop on a coop save finds its ShopTable row.
             M.guarded('teamshop',M.teamshop.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The tier traits' rows likewise, so a tier 3 or 5 enemy's stomp or quake finds its row.
+            M.guarded('tiers',M.tiers_hurt.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The class tools' rows likewise, so a class tool on a coop save finds its row.
+            M.guarded('classes',M.class_rows.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The raid zones' gap rows likewise, so a boss above EVE's difficulty tier finds them.
+            M.guarded('raid',M.raid.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- Her marker carries her name: the ghost's tag is its fallback.

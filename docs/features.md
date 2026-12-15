@@ -67,6 +67,11 @@ taken back.
 - While at least one other player is linked with you, the game's tutorial popups and record popups are off in your
   game (Hide popups online, on by default). Your own values come back when you leave. The game's settings file keeps
   them the whole time. Not tested in game yet.
+- While at least one other player is linked with you, the game's own menus do not pause your world (Keep world
+  running in menus, on by default, the host's in a Coop session, on in Online): the pause menu, the weapon and ammo
+  selection, the inventory, the map, shops and popups. SBO's photo sync pause and cutscene wait still pause. So do the game's photo mode, its loading waits, its
+  full-screen videos and the pause popups of a Boss Challenge and of a NIKKE stage. Solo play pauses as before. Not
+  tested in game yet.
 - At a camp phone booth (any full camp, Xion's booths, the Wasteland and Great Desert warp phones), F5 opens the coop
   line: the menu's session rows, SBO menu and Hang up, and a sentence that says whether the line is free, open or
   linked with your friend. The booth's own fast travel works as before. The line is not tested in game yet.
@@ -118,6 +123,11 @@ taken back.
   which a result panel shows. Your best of each world goes in `sbo-records.txt`. The native part calls SB's check on
   the game thread. Its one write to game memory is the setup byte SB itself sets on a photo challenge row before it
   checks it. Not tested in game yet (see [online/modes/photohunt.md](online/modes/photohunt.md)).
+- Difficulty: every coop save has a difficulty tier from its first moment, Dawn (1) to Extinction (6). A save starts
+  on Dawn. The next tier opens once all 14 story missions are done at the current one. A first story run counts on
+  Dawn. Raid kills never raise it. The tier sets the enemies' world tier line, the raid bosses' gap rule and pay and the
+  classes' XP. The page Difficulty on the SBO menu's Modes tab and `sbo difficulty` show it. Dawn on a fresh save and
+  the rise by story missions are not tested in game yet (see [story/escalation.md](story/escalation.md)).
 - The bike: F3, the function wheel (D-pad Right held 1 s, or F1 held) or `sbo bike` puts EVE on a motorbike from
   the game's files, on any save. She rides it with the left stick, leans into turns, drifts with R2 or B and jumps with
   the game's Jump; her attacks and items are off while she rides. Your friend's ghost of you and the match-lobby ghosts
@@ -144,6 +154,8 @@ taken back.
   own light. Talks, cutscenes and the game's menus show the hour of the world around them, with no change of light when
   they open or close. The NIKKE boss arena and the story places keep their fixed light. The Terrace hall gets a day: its
   night lamps go out and its fog takes a day sky. `daynight=off` (Options, Display) gives each map Stellar Blade's own fixed light in solo play.
+  At night EVE's drone lights the way up to 15 m ahead of it; `drone_light=off` (Options, Display) keeps Stellar Blade's
+  own faint drone light. Its wide beam has not run in game yet.
   `sbo daynight hour <h>` pins an hour for tests. The light moves to a new hour over 2 seconds when photo mode closes,
   when Night Operation starts or ends and when `sbo daynight hour` changes the hour. It ran in game on 2026-11-18 on
   v0.11.0-277-gd9bb23bf. Keeping the cycle's light through talks, cutscenes, menus and choice boxes came after that

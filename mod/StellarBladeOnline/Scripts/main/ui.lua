@@ -16,7 +16,7 @@ local print,log=M.print,M.log
 if M.settings then
     local Ui=require('ui.kit.kit')
     M.kit=Ui.kit({log=M.ui_log,store=M.link.store('sbo-ui.txt'),scale=M.settings.ui_scale,sounds=M.settings.ui_sounds,
-        uidev=M.link.uidev})
+        uidev=M.link.uidev,held=M.link.menu_held})
     require('main.loader').build(M,'online.session','box',Ui)
     require('main.loader').build(M,'online.partner','hud',Ui)
     require('main.loader').build(M,'online.modes.nightop','hud',Ui)
@@ -87,9 +87,12 @@ if M.settings then
         pages=M.menu_pages,close=close,sound=sound,version=M.VERSION,log=log})
     -- The Modes tab (ui/kit/hub_help.lua, plain): the modules' MODES pages, read at each draw. An off module's stub
     -- gives no title, so no row; with no titled page no tab. Survival Protocol's, the world tiers' and the raid bosses'
-    -- have no title without SP's SBO mode.
+    -- have no title without SP's SBO mode, Lily's none off a save of ours, the classes' none off a coop save
+    -- (the class tree's none without a class either), Difficulty's none in Online.
     local modes=require('ui.kit.hub_help').new({id='modes',plain=true,rows=main,words=M.words,
-        pages=function() return exported({'sp_page','tiers_page','raid_page'}) end,close=close,sound=sound,log=log})
+        pages=function() return exported({'tour_page','classes_page','class_tree_page','sp_page','tiers_page',
+            'escalation_page','raid_page'}) end,
+        close=close,sound=sound,log=log})
     -- The Shop tab's rows: the team shop and Night Operation's shop, an off module's left out (its stub opens nothing).
     -- An open is read at call time and runs in pcall: a throw is a refusal, logged once per shop.
     function M.shops()
@@ -179,7 +182,9 @@ if M.settings then
     -- The SBO menu (ui/kit/hub.lua): it adds the booth hint and its strip (sbo_menu).
     M.menu=require('ui.kit.hub').new({kit=M.kit,words=M.words,settings=M.settings,theme=Ui.THEME,actions=actions,
         tabs=M.hub_tabs,combat=combat,cutscene=cutscene,photo=function() return M.photo_state()~='0' end,
-        loading=function() return not M.hud_shown end,booth=booth,log=log})
+        loading=function() return not M.hud_shown end,booth=booth,log=log,uidev=M.link.uidev,
+        glyph=function(pad) return M.interact.glyph(pad) end, -- SB's interact glyph (main/input.lua's M.interact).
+        sb_has=function() return M.interact.sb_has() end})
     -- The SBO menu's HUD entry (ui/kit/menu_hud.lua), next to the D-pad marker: main/frame.lua ticks it. The shared entry
     -- and the shared kit are never off, so its Construct hook's guard is sbo off.
     local MenuHud=require('ui.kit.menu_hud')

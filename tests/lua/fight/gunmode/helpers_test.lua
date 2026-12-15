@@ -86,36 +86,34 @@ end
 
 -- 4. The magazine: a press fires at once, then one round per cool time in whole frames; empty -> a reload (no round
 --    until it is done), the count jumping when the magazine goes in; lowered part-spent -> reloaded after a moment;
---    spares spent -> no rounds (cool time 999) until a refill. A reload's end and a refill write cool time 0, the rate
---    of fire once a cool time and Ammo.OPEN_FRAMES frames went by after the first round (4f755c24, 7f3932fe).
+--    spares spent -> no rounds until a refill. The lock on the shot goes on at each of those, off when rounds are back.
 do
     assert(close(Ammo.step(0.045,1/60),0.05) and close(Ammo.step(0.01,1/60),1/60))
     assert(Ammo.lower_text(60,300,60)=='60 | 5' and Ammo.lower_text(12,250,60)=='12 | 5' and Ammo.lower_text(0,0,60)=='0 | 0')
     FindAllOf=function() return {} end
     local g={log=function() end,valid=function() return false end,try=function(f) local ok,r=pcall(f); if ok then return r end end}
-    local cools,reloads={},{}
+    local locks,reloads={},{}
     local cfg={mag_size=10,spare_mags=2,reload_time=1,reload_delay=1,fire_interval=0.05,round_name='N',reload_text='R',
         empty_text='E',round_color={1,1,1},reload_color={1,0,0}}
-    local a=Ammo.new(g,cfg,function(v) cools[#cools+1]=v end,function(on) reloads[#reloads+1]=on end)
+    local a=Ammo.new(g,cfg,function(on) locks[#locks+1]=on end,function(on) reloads[#reloads+1]=on end)
     local t=0
     local function run(n,aim,fire) for _=1,n do a.tick(aim,fire,t); t=t+1/60 end end
     run(31,true,true)
-    assert(a.left<1 and a.reload_until and reloads[1]==true and cools[1]==1.2)
+    assert(a.left<1 and a.reload_until and reloads[1]==true)
     run(62,true,false)
-    assert(a.left==10 and a.reserve==10 and not a.reload_until and reloads[2]==false and cools[2]==0,
-        'the reload ends on cool time 0: '..tostring(cools[2]))
+    assert(a.left==10 and a.reserve==10 and not a.reload_until and reloads[2]==false and locks[1]==true and locks[2]==false,
+        'the reload ends unlocked: '..tostring(locks[2]))
     run(31,true,true)
-    assert(cools[3]==0.05,'the rate of fire after the first round: '..tostring(cools[3]))
     run(62,true,false)
     assert(a.left==10 and a.reserve==0)
     run(31,true,true)
-    assert(a.left==0 and a.reserve==0 and cools[#cools]==999)
+    run(Ammo.LOCK_FRAMES,true,false)
+    assert(a.left==0 and a.reserve==0 and locks[#locks]==true)
     a.refill()
-    assert(a.left==10 and a.reserve==20 and cools[#cools]==0,'the refill writes 0: '..tostring(cools[#cools]))
+    assert(a.left==10 and a.reserve==20 and locks[#locks]==false,'the refill unlocks')
     run(1,true,false); run(1,true,true)
     run(120,false,false)
     assert(a.left==9 and a.reserve==20,'no reload when lowered (11-20): '..a.left..' '..a.reserve)
-    assert(cools[#cools]==0.05,'the rate of fire after the refill\'s first round: '..tostring(cools[#cools]))
 end
 
 -- 4c. The reticle's round slot on the first frame of each aim: the game writes its own round's name when its aim

@@ -31,6 +31,7 @@ server decides.
 | [Realm bodies for modders](online/realm-bodies.md) | How other players are drawn in the shared world: the action and outfit records, the events, the rates, the body build, adding a move or a character, the debug words and status lines |
 | [Staff tools](online/staff.md) | `sbo gm` for staff: profiles, kick, mute, ban, warn, note, unban, name reset, weather, the hidden watch |
 | [Online entry](online/entry.md) | The Online entry on SB's title menu (a probe in this build): what it shows, its hooks, the `newestsave=` status line, its log lines |
+| [Lily's guide](online/tour.md) | Lily in SBO Xion, her quests through SBO's systems, the page on the SBO menu's Modes tab, the gift of Beta Seeds, `sbo tour` (untested in game) |
 | [SBO lobby and matches](online/lobby.md) | The recruiter's Join, the lobby menu, Search, private matches, the countdown, leaving, the hall lobbies, the PvP test, the link protocol |
 | [Ghost](online/partner.md) | The ghost's looks, .pak mods and CNS outfits, the solid partner |
 | [Night Operation](online/modes/nightop.md) | The cut mode, the plan, the solo run, the coop run, credits |
@@ -50,7 +51,9 @@ server decides.
 | [Shared enemies](fight/enemies.md) | Shared enemies, same place, same spawns, the spawn filter, extra enemies, shared bosses |
 | [Cut enemies](fight/bosses.md) | The cut model viewer and its free camera, the Lion as a boss, the Gardener and Tendril fights |
 | [World tiers](fight/tiers.md) | Open-world enemies raised by Survival Protocol's world tier lines, their kills paid in Beta Seeds, `sbo tiers`, the page on the SBO menu's Modes tab. Shown only with SP's SBO mode installed |
+| [Enemy density](fight/density.md) | More enemies from Dusk on: extras of living enemies near their spawn points, made by the host or solo, `sbo density` |
 | [Enemy scaling](fight/scaling.md) | Enemies raised by the player count (HP, balance, damage, boss HP) in Survival Protocol runs and while the pair of a Coop session is linked, `sbo scaling` |
+| [Classes](fight/classes.md) | The 8 classes and their skills, one class a coop save, their XP and skill nodes bought in 10 steps, the two pages on the SBO menu's Modes tab, `sbo class`, the class wheel on the held grenade button, the class skills on the Burst buttons |
 | [Gun mode](fight/gunmode.md) | The NIKKE rifle outside its missions: parked while it is rebuilt, the rifle layer and its pak, the tables it changes, the keys, firing mode, the rounds, the frame cost, `sbo gun`, the settings, credits |
 
 ## World
@@ -71,6 +74,8 @@ server decides.
 | Page | What it covers |
 | --- | --- |
 | [Story together](story/together.md) | The host's cutscenes and talks played in the guest's game with his choices, QTE results and skips; story trips; quest steps the guest makes first; the setting and `sbo scenes` |
+| [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
+| [Story replay](story/replay.md) | Eidos 7 again on a save of its own in coop slot 5, `sbo replay eidos7` (experimental, untested in game) |
 | [Cut scenes](story/scenes.md) | `sbo scene`, `sbo lines` |
 
 ## Vehicles
@@ -112,6 +117,7 @@ left. The pages still name build 24463856 where a fact was read on that build, s
 
 | Page | What it covers |
 | --- | --- |
+| [Test releases](dev/test-releases.md) | The same test build on every tester's PC: installing one, cutting one |
 | [Building](dev/building.md) | Toolchain, `tools/install.py`, `tools/wine_smoke.py`, the reproducible build, releases, repository layout |
 | [Structure](dev/structure.md) | How the code is organised into modules and the rules that keep them apart |
 | [Migration](dev/migration.md) | Where each file of the two November 2026 restructures went, for forks |

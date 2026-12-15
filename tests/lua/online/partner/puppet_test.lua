@@ -899,6 +899,26 @@ assert(ok and spawned[#spawned].parts[2].mesh==meshes[FACE],tostring(message))
 for _,path in ipairs(loads) do assert(path~=NIER,'A missing DLC stays missing after off and on') end
 player=eve
 
+-- A leader with no fallback whose mesh here shares no bone name with hers (a mod on one PC replaced it): it would stand
+-- in its reference pose for good, so it is left out. One shared bone keeps it, as the blade on two bones above.
+do
+    local PIN='/Game/Art/Character/PC/CH_ACC/CH_ACC_HairPin.CH_ACC_HairPin'
+    mesh(PIN,{'Band_01','Band_02','Band_03'})
+    local pinned=her_parts()
+    pinned[7]={name='ACC_HairPin',parent=0,socket='SC_HairACC',path=PIN,names={'Clip','Clip_02'},
+        place='0 0 0 1 0 0 0 1 1 1'}
+    send(602,pinned)
+    ok,message=build()
+    assert(ok and message:find('; ACC_HairPin: '..PIN:gsub('%p','%%%0')..' has 3 bones, not 2, drawn as '
+        ..PIN:gsub('%p','%%%0')..' %(0 of 3 bones follow%), left out'),message)
+    assert(message:find('^Ghost 602 built: 6 parts %(3 leaders%), .*, 1 left out'),message)
+    local pins=0
+    for _,p in ipairs(spawned[#spawned].parts) do
+        if p.mesh==meshes[PIN] then pins=pins+1; assert(p.destroyed,'No frozen pin') end
+    end
+    assert(pins==2,'Added on its own mesh, then by bone name')
+end
+
 -- A built part whose parent part was left out hangs on part 0, at its socket.
 local charmed=her_parts({blade='/Game/Art/Character/Weapon/Gone/Gone.Gone'}) -- Missing, and no fallback.
 charmed[7]={name='Charm',parent=4,socket='SC_Tip',path=BLADE,names={'Root'},place='0 0 0 1 2 0 0 1 1 1'}
@@ -1488,6 +1508,28 @@ box.RelativeScale3D.X=14
 box.RelativeScale3D.Z=40
 assert(ghost.place()==nil and box_reads==0 and actor.hidden==false,'No box read again')
 spawn_fails=false
+-- A fault in the native part: it writes -1 for the effects stamp and no box any more. Each playing instance is stopped,
+-- said once, no box read; the ghost goes on.
+do
+    ghost.rebuild('look')
+    build()
+    actor=spawned[#spawned]
+    box=actor.mailbox
+    clock=clock+1
+    slot(1,1,0,1)
+    slot(2,2,0,1)
+    box.RelativeScale3D.X,box.RelativeScale3D.Z=2,41
+    assert(ghost.place()==nil and actor.hidden==false)
+    local first,second=spawns[#spawns-1].fx,spawns[#spawns].fx
+    assert(#spawns==18 and not first.stopped and not second.stopped,'Two looping: '..#spawns)
+    box_reads=0
+    box.RelativeScale3D.X=-1
+    ok,message=ghost.place()
+    assert(first.stopped and second.stopped,'None left looping')
+    assert(ok==false and message=='Effects off on this ghost: the native part stopped them',tostring(message))
+    box.RelativeScale3D.Z=42
+    assert(ghost.place()==nil and box_reads==0 and actor.hidden==false,'Said once, no box read')
+end
 
 -- Systems named by path (the table's fx lines): one of the game's FX folders and one mod_assets() names (a mod both
 -- players have) are loaded in the build, a step each; another mod's is never looked up. A slot naming one starts it as
@@ -2706,6 +2748,19 @@ do
     solo=false
     pose_at(43,{X=140,Y=0,Z=30})
     assert(actor.hidden==false,'Back at the next stamp')
+    ghost.toggle()
+end
+-- At join her vitals come before her first table: no map yet, so no solo line. Her table names her map: then the line.
+do
+    ghost=new(nil,nil,nil,nil,function() return true end)
+    ghost.toggle()
+    local _,text=ghost.tick()
+    assert(text==nil,'No table yet: '..tostring(text))
+    send(965,her_parts())
+    _,text=ghost.tick()
+    assert(text=='Ghost hidden: she is in a solo area.',tostring(text))
+    _,text=ghost.tick()
+    assert(text~='Ghost hidden: she is in a solo area.','Said once a stay')
     ghost.toggle()
 end
 -- SBO Xion: its zone row is of type 5 for SB's arrival rules, a solo area's type. Both players on its map see each

@@ -7,10 +7,16 @@ is in [Settings](settings.md). How the menu takes the game's input is in
 ## SBO menu
 The SBO menu opens on the left of the screen: a strip of tabs at the top, the tab's rows under it, EVE visible on the
 right. Its tabs are Online, Shop, Modes, Settings and Help, in that order. The Shop tab is not in the strip with no shop
-module on. The Modes tab lists the pages of [Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md)
-and [Raid bosses](../world/raids.md). It is not in the strip without SP's SBO mode. At SP's cabinet and vending kiosk in
-SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the Online tab, no tab: it opens
-the pause menu's [Equipment page](#equipment-page).
+module on. The Modes tab lists the pages of [Lily's guide](../online/tour.md), the [classes](../fight/classes.md),
+[Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md), [Difficulty](../story/escalation.md) and
+[Raid bosses](../world/raids.md). The last four need SP's SBO mode. Raid bosses' also needs a raid line of SP. The
+classes' page shows on a coop save only, the class tree's under it once a class is chosen. The class tree page shows the
+class's XP, its skills and their [nodes](../fight/classes.md#what-players-see). Select there buys one step of a node.
+Its first row, Skill tree, opens the [tree screen](../fight/classes.md#the-tree-screen): the same skills in the shape
+of SB's own skill tree.
+With no page to list, the tab is not in the strip. At SP's
+cabinet and vending kiosk in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
+Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
 In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: no player changes a setting
 there ([Online locks the settings](settings.md#online-locks-the-settings)).
@@ -746,7 +752,8 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
 your SBO name). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
 depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
-Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
+Display, Other players, Photo mode, Saves and Help. On a coop save Classes comes after Saves: its row opens the
+[class tree screen](../fight/classes.md#the-tree-screen). A host sets her rules before she hosts, as on the SBO menu's
 Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in
 the game's Settings page. With no Coop session, Session starts with Play online: Host a session, Find a session and
 Join with a code. In the SBO lobby's world Play online also has Lobby menu. Help ends with Version, our version. In

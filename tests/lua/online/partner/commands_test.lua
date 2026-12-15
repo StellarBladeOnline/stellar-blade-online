@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/commands.lua's sbo look over a fake ghost: each of the six looks (cloth, dyes, effects, drone, sounds,
 -- faces) changes in the table the ghost holds and builds the ghost again; any other word gets the usage with nothing
--- changed; no argument prints the looks with the help that names the six. Then sbo bench over a fake bench.
+-- changed; no argument prints the looks with the help that names the six. Then sbo bench over a fake bench, and
+-- sbo replay: eidos7 goes to the story replay, refused while that module is off, its own words as before.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Partner=require('online.partner.commands')
 local look={cloth=true,dyes=true,effects=true,drone=true,sounds=true,faces=true}
@@ -35,6 +36,13 @@ for _,name in ipairs({'cloth','dyes','effects'}) do
     assert(select(2,run(name..' off')):find('^'..word..' off until the mod reloads') and look[name]==false,name)
 end
 assert(#rebuilds==6 and rebuilds[6]=='look')
+-- What the rebuild did (the ghost removed) ends the answer; with no ghost there is nothing to add, as above.
+local plain_rebuild=puppet.rebuild
+puppet.rebuild=function() return 'Ghost 7 removed (look).' end
+assert(select(2,run('effects off')):find('the ghost is built again. Ghost 7 removed (look).',1,true),
+    select(2,run('effects off')))
+puppet.rebuild=plain_rebuild
+assert(select(2,run('effects off')):find('the ghost is built again%.$'))
 -- sbo bench: ghosts and its words reach the bench, off alone ends it, no word gives its status, anything else the
 -- usage. Without the native part there is no bench.
 local Bench=require('online.partner.bench')
@@ -52,3 +60,16 @@ end
 ok,usage=Partner.new({puppet=puppet,look=look}).bench('ghosts','2')
 assert(ok==false and usage=='the native tick is unavailable')
 print('online.partner_commands_test ok')
+-- sbo replay: eidos7 with its words reaches story.replay without a ghost or the native tick; every other word is the
+-- ghost's. record has no eidos7.
+local got
+local replay={eidos7=function(...) got=table.concat({...},' '); return true,'taken' end}
+p=Partner.new({puppet=puppet,look=look,story_replay=function() return replay end})
+assert(select(2,p.replay('eidos7','2'))=='taken' and got=='2')
+assert(select(2,p.replay('eidos7'))=='taken' and got=='')
+got=nil
+assert(p.record('eidos7','2')==false and p.replay('eidos8','2')==false and p.replay()==false and got==nil)
+for _,none in ipairs({function() end,false}) do
+    ok,usage=Partner.new({puppet=puppet,look=look,story_replay=none or nil}).replay('eidos7','2')
+    assert(ok==false and usage=='the story replay is off until the mod reloads')
+end

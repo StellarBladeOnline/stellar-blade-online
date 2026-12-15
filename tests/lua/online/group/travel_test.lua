@@ -318,6 +318,13 @@ t=world(function(w)
 end)
 run(t,1)
 assert(#W.said==0 and select(2,t.press())=='not a guest in a session','The host not linked')
+-- A match lobby: the native part refuses camps? and spot? there. No offer and no travel, until the match is gone.
+t=world(function(w) w.match={state='open'} end)
+run(t,20)
+assert(#W.said==0 and not t.press() and #W.requests==0,'A match lobby: no follow')
+W.match=nil
+run(t,1)
+assert(#W.said==1 and W.said[1]==OFFER and t.press() and #W.requests==1,'The match lobby left: the offer')
 t=world(function(w) w.host,w.members={id='1'},{{id='1',slot=2,linked=true}} end)
 run(t,1)
 assert(#W.said==0,'No ghost in her slot yet')

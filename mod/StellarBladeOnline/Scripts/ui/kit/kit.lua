@@ -90,6 +90,11 @@ for _,a in ipairs({{'mark',TEX..'Item/CommonIcon/4DotMark'},{'link',TEX..'Common
         {'wheel_pointer',TEX..'HUD/Wheel/ItemEquipWheelPositionDotLine'},{'wheel_blur',TEX..'Common/blur_circle2'},
         {'key_mouse',TEX..'Interaction/PC/KeyIcon_Mouse_Mouse2D'},
         {'key_mouse_right',TEX..'Interaction/PC/KeyIcon_Mouse_RightMouseButton'},
+        -- SB's interact glyphs for its default keys (UIKeyImageAssetTable's Default rows of F and
+        -- Gamepad_RightTrigger), in memory before the first seat's or spot's hint asks SB for one (main/interact.lua):
+        -- no load in that frame.
+        {'interact_key',KEY..'F'},{'interact_ps',TEX..'Interaction/DualSense/KeyIcon_DualSense_Gamepad_RightTrigger'},
+        {'interact_xbox',TEX..'Interaction/XBOX/KeyIcon_XboxOne_Gamepad_RightTrigger'},
         {'open',SOUND..'MainMenu/Ui_MoveIn_Cue',1},{'close',SOUND..'MainMenu/UI_MoveOut_Cue',1},
         {'move',SOUND..'UI_Common_Hover_Cue',1},{'select',SOUND..'ui_button_Confirm_Cue',1},
         {'back',SOUND..'ui_button_cancel',1},{'change',SOUND..'MainMenu/UI_Setting_Select_Cue',1},
@@ -158,7 +163,8 @@ local function hide(w) w.v=COLLAPSED; w.o:SetVisibility(COLLAPSED) end
 local controller=U.controller
 -- opts: {log=function(line), store={save,load,clear} (link.store('sbo-ui.txt')), azerty=true or false for the AZERTY
 -- move keys (unset: azerty() at each build), uidev=function returning SB's input device byte or nil (link.uidev),
--- scale=ui_scale (75 to 150 %), sounds=false for ui_sounds=off}.
+-- scale=ui_scale (75 to 150 %), sounds=false for ui_sounds=off, held=function true while a game menu is up as the world
+-- runs (link.menu_held)}.
 function Ui.kit(opts)
     opts=opts or {}
     local log=opts.log or function() end
@@ -311,9 +317,17 @@ function Ui.kit(opts)
             if tex and not t and flat==false then hide(w); w.gone=true end
             return put(g,w,x,y,width,height)
         end
+        -- A widget's point moved to (x, y), on change only.
+        local function mover(w,x,y)
+            return function(x2,y2)
+                if x2==x and y2==y then return end
+                x,y=x2,y2
+                upd(w,function() w.slot:SetPosition({X=x2,Y=y2}) end)
+            end
+        end
         -- A line of text in a style (STYLES) and colour, its point (x, y) at align of its box (top left unless said;
         -- {X=0, Y=0.5}: centred on that line); o: {shadow={x, y, r, g, b, a} (its offset and linear colour), wrap=its
-        -- width in layout units, written as is, like the font size}. set(text), color(c), show(on).
+        -- width in layout units, written as is, like the font size}. set(text), color(c), show(on), move(x, y).
         local function text(x,y,str,style,color,align,o)
             local w=make(n,'TextBlock',n.tree.o)
             local st=STYLES[style] or STYLES.body
@@ -340,17 +354,30 @@ function Ui.kit(opts)
             if align then w.slot:SetAlignment(align) end
             return {set=function(s) s=s or ''; if s~=str then str=s; upd(w,function(x2) x2:SetText(FText(s)) end) end end,
                 color=function(c) if c~=color then color=c; upd(w,function(x2) paint(x2,c) end) end end,
-                show=function(on) show_w(w,on) end}
+                show=function(on) show_w(w,on) end,move=mover(w,x,y)}
         end
         b.text=text
-        -- The panel: cold glass, and the game's dotted rails along its top and bottom.
+        -- The panel: cold glass, and the game's dotted rails along its top and bottom. size(width): the same centre,
+        -- its rails along, on change only.
         function b.panel(x,y,width,height)
             local w=make(n,'Border',n.tree.o)
             w.o:SetBrushColor(THEME.panel)
             put(g,w,x,y,width,height)
             local rail=math.floor((width-48)/10)*10
-            image(x+24,y+12,rail,10,'small',THEME.rail,true,false)
-            image(x+24,y+height-22,rail,10,'small',THEME.rail,true,false)
+            local rails={image(x+24,y+12,rail,10,'small',THEME.rail,true,false),
+                image(x+24,y+height-22,rail,10,'small',THEME.rail,true,false)}
+            local now=width
+            return {size=function(wide)
+                if wide==now then return end
+                now=wide
+                local left,long=x+(width-wide)//2,math.floor((wide-48)/10)*10
+                upd(w,function() w.slot:SetPosition({X=left,Y=y}); w.slot:SetSize({X=wide,Y=height}) end)
+                for i,r in ipairs(rails) do
+                    upd(r,function()
+                        r.slot:SetPosition({X=left+24,Y=i==1 and y+12 or y+height-22}); r.slot:SetSize({X=long,Y=10})
+                    end)
+                end
+            end}
         end
         -- Flat colour that takes the mouse in a hit group, so no click reaches what lies under it (the coop saves'
         -- question over the title menu); hit tests pass through it elsewhere.
@@ -359,13 +386,14 @@ function Ui.kit(opts)
             if g.hit then w.v,w.on=VISIBLE,VISIBLE; w.o:SetVisibility(VISIBLE) end
         end
         -- An image by asset name (nil: flat colour; missing: none, never a white square): show(on), tint(c),
-        -- turn(degrees, clockwise) around pivot (its own size's fraction; its centre unless said) and texture(t).
+        -- turn(degrees, clockwise) around pivot (its own size's fraction; its centre unless said), texture(t) and
+        -- move(x, y).
         function b.image(x,y,width,height,tex,tint,pivot)
             tint=tint or THEME.white
             local w=image(x,y,width,height,tex,tint,nil,false)
             if pivot then w.o:SetRenderTransformPivot(pivot) end
             local angle=0
-            return {show=function(on) show_w(w,on) end,
+            return {show=function(on) show_w(w,on) end,move=mover(w,x,y),
                 tint=function(c) if c~=tint then tint=c; upd(w,function(x2) x2:SetColorAndOpacity(c) end) end end,
                 turn=function(a)
                     if a~=angle then angle=a; upd(w,function(x2) x2:SetRenderTransformAngle(a) end) end
@@ -1034,6 +1062,12 @@ function Ui.kit(opts)
             return pc and (U.find(STATICS):IsGamePaused(pc) or cursor==nil and pc.bShowMouseCursor)
         end)
         return ok and paused==true
+    end
+    -- Whether one of the game's menus is up while the world runs on in a Coop session (no_pause: opts.held, the native
+    -- status's nopause_held). Never part of paused(): timers and runs go on. Only gates that need "a game menu is up"
+    -- read it. false when unread. Off, false too, unless always, as paused(always): it reads no engine object.
+    function self.menu_held(always)
+        return (always or not off) and opts.held~=nil and opts.held()==true
     end
     -- The game's text culture ('fr-FR'...; ui/text.lua picks the words), or nil when unread. Once off, the last one
     -- read with no engine call: the notices that fall back to the line above EVE keep the game's language.

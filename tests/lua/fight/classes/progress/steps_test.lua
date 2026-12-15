@@ -1,0 +1,340 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/progress/steps.lua over skill_nodes.lua: every skill with no step and with all its steps, the examples
+-- of the arithmetic, the limits (3 s, 18 % from fillers, healing, less damage), the prices and their sum, every reason
+-- a step is refused, the tool use.lua starts, the skills of a class.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Nodes=require('fight.classes.progress.skill_nodes')
+local Steps=require('fight.classes.progress.steps')
+local Skills=require('fight.classes.burst.skills')
+local Classes=require('fight.classes.classes')
+
+local function near(a,b) return math.abs(a-b)<1e-9 end
+local function list(text) -- '10.5.0.0.0.0' as the file has it.
+    local out={}
+    for n in text:gmatch('%d+') do out[#out+1]=math.tointeger(tonumber(n)) end
+    return out
+end
+local function show(v) -- A value as text: the number names in order, lists with a slash.
+    if type(v)~='table' then return ('%.10g'):format(v) end
+    local out={}
+    for i,x in ipairs(v) do out[i]=show(x) end
+    return table.concat(out,'/')
+end
+-- Every step a skill sells, in order: bought before it, the node, the step.
+local function walk(id,see)
+    local bought={}
+    for n in ipairs(Nodes[id].nodes) do bought[n]=0 end
+    for n,node in ipairs(Nodes[id].nodes) do
+        for s=1,node.sold or 10 do
+            see(bought,n,s)
+            bought[n]=s
+        end
+    end
+    return bought
+end
+
+-- The skills of a class: the actives as on the buttons, then the passives. Each has an entry and no entry is spare.
+assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike second_wind')
+assert(table.concat(Skills.list('splicer'),' ')=='stasis shield_breaker slow_field')
+local IDS,left={},{}
+for id in pairs(Nodes) do left[id]=true end
+for _,c in ipairs(Classes.LIST) do
+    for _,id in ipairs(Skills.list(c.id)) do
+        assert(left[id],id)
+        left[id]=nil
+        IDS[#IDS+1]=id
+    end
+end
+assert(next(left)==nil and #IDS==18)
+
+-- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
+local WANT={
+    heal_pulse={'500 12 nil 1 heal=35 shield=0 later=0','500 9 nil 2 heal=103.005 shield=40 later=15'},
+    vital_strike={'600 8 nil 1 rate=6 heal=15 shield=0','450 6 nil 1 rate=7.5 heal=38 shield=15'},
+    mending_field={'600 15 nil 1 heal=2.5 shield=0 size=4 cover=0',
+        '600 12 nil 2 heal=3.95125 shield=40 size=6 cover=10'},
+    sentry={'500 12 15 1 time=12 hit=0.5 every=1','500 10 15 1 time=16 hit=0.826 every=0.7'},
+    shield_boost={'500 18 nil 1 time=15 more=0.5 again=0 drip=0','400 15 nil 1 time=20 more=0.75 again=100 drip=5'},
+    brace={'400 15 nil 1 time=8 less=35 shield=0 attack=0','400 13 nil 2 time=10.9 less=45 shield=40 attack=0.18'},
+    barrier={'500 15 nil 1 time=10 less=0 shield=0','500 12 nil 1 time=15.26 less=30 shield=40'},
+    beta_battery={'500 20 nil 1 beta=300 heal=0 shield=0','500 17 nil 2 beta=472 heal=10 shield=40'},
+    shockwave={'500 8 6 1 hit=4.5 reach=6 again=0','500 6 9 2 hit=7.08 reach=9 again=6'},
+    ricochet={'500 18 nil 1 time=10 hit=0.35 size=6 heal=0','500 15 nil 1 time=14 hit=0.545 size=9 heal=0.5'},
+    scanner={'400 15 15 1 time=10 mark=26','300 12 15 1 time=15.26 mark=44'},
+    long_shot={'600 10 40 1 hit=7 after=1 reach=40','600 8 60 2 hit=9.81 after=0.4 reach=60'},
+    counter_window={'300 15 nil 1 time=8 longer=0.1','300 13 nil 1 time=12.98 longer=0.14'},
+    surge={'600 20 nil 1 time=10 attack=0.15 heal=1.5 shield=0','600 17 nil 1 time=13 attack=0.25 heal=2 shield=40'},
+    stasis={'500 15 15 1 normal=4/3/2 elite=2.5/1.9/1.3 boss=1.5/1.1/0.8 beta=0',
+        '500 12 15 2 normal=4.72/4.72/3.54 elite=2.95/2.95/2.242 boss=1.77/1.77/1.298 beta=100'},
+    shield_breaker={'500 10 6 1 breaks=35 boss=20 stun=0.1 elite=0.1 shield=0 reach=6',
+        '500 8 9 1 breaks=45 boss=25 stun=1.5 elite=0.75 shield=40 reach=9'},
+    slow_field={'600 18 9 1 time=8/6/4 heal=0 reach=9','600 15 13.5 1 time=8.72/8.72/6.54 heal=10 reach=13.5'},
+    second_wind={'nil 240 nil 1 heal=45','nil 126 nil 1 heal=60'},
+}
+local function shape(id,bought,like)
+    local v=Steps.values(id,bought)
+    local out={}
+    for i,name in ipairs({'cost','cooldown','near','charges'}) do out[i]=v[name] and show(v[name]) or 'nil' end
+    for name in like:gmatch('(%a+)=') do out[#out+1]=name..'='..show(v[name]) end
+    return table.concat(out,' ')
+end
+for _,id in ipairs(IDS) do
+    local first,all=table.unpack(WANT[id])
+    local n=0
+    for name in pairs(Nodes[id].numbers) do assert(first:find(' '..name..'=',1,true),id..' '..name) n=n+1 end
+    assert(select(2,first:gsub('=',''))==n,id)
+    local got=shape(id,nil,first)
+    assert(got==first and shape(id,{},first)==first,id..': '..got)
+    got=shape(id,walk(id,function() end),all)
+    assert(got==all,id..': '..got)
+end
+
+-- The examples: 4 of 10 steps, half a node, a filler, a filler and nine steps of the mastery.
+for text,want in pairs({['4.0.0.0.0.0']={'cooldown',10.8},['10.5.0.0.0.0']={'heal',40},
+        ['10.10.10.10.5.0']={'heal',47.25},['10.10.10.10.10.9']={'heal',103.005}}) do
+    assert(near(Steps.values('heal_pulse',list(text))[want[1]],want[2]),text)
+end
+-- Steps that are not sold give nothing, from a file that has them all the same.
+assert(Steps.values('heal_pulse',list('0.0.0.0.0.10')).heal==35+65*0.9)
+assert(show(Steps.values('counter_window',list('0.0.0.10.10.0')).time)=='8.72')
+
+-- The live fields: a number times its factor, one value a band, no field twice in all skills.
+local function field(id,bought,row,name)
+    for _,r in ipairs(Steps.rows(id,bought)) do if r[1]=='SBOClass_'..row and r[2]==name then return r[3] end end
+end
+assert(near(field('shockwave',list('10.10.5.0.0.0'),'ShockwaveHit','CalculationValue'),-6))
+assert(near(field('shockwave',list('10.10.5.0.0.0'),'ShockFilter','FarDistance'),750))
+assert(near(field('stasis',nil,'StasisB2','LifeTime'),0.19) and near(field('stasis',nil,'StasisC3','LifeTime'),0.08))
+assert(near(field('stasis',list('10.10.10.0.0.0'),'StasisC1','LifeTime'),0.3))
+assert(field('sentry',list('10.10'),'Sentry','LifeTime')==16)
+assert(field('sentry',list('10.10'),'SentryTwo','LifeTime')==16)
+assert(field('long_shot',list('10.10.10.10'),'One4000','FarDistance')==6000)
+assert(field('long_shot',list('10.10.10.10'),'Lock4000','FarDistance')==6000)
+assert(field('vital_strike',nil,'VitalStrike','AttackDamageRate')==6)
+assert(field('vital_strike',nil,'VitalStrike','ShieldAttackDamageRate')==6)
+local named={}
+for _,id in ipairs(IDS) do
+    for _,r in ipairs(Steps.rows(id)) do
+        local key=r[1]..'.'..r[2]
+        assert(not named[key] and math.type(r[3]),key)
+        named[key]=id
+    end
+end
+
+-- The tool: classes.lua's, with the numbers of the steps. What a node asks comes with its first step, what the last
+-- step gives with the tenth.
+local function tool(id,text)
+    local t=Steps.tool(id,text and list(text))
+    local also={}
+    for i,a in ipairs(t.also) do also[i]=show(a.row) end
+    return t,table.concat(also,' ')
+end
+for _,c in ipairs(Classes.LIST) do
+    for _,was in ipairs(c.tools) do
+        local t,also=tool(was.id)
+        assert(t.id==was.id and t.row==was.row and t.lock==was.lock and t.cooldown==was.cooldown and t.near==was.near
+            and show(t.active)==show(was.active) and t.charges==1 and also=='',was.id)
+    end
+end
+local t,also=tool('vital_strike','10.10.10.10.10.9')
+assert(t.id=='vital_strike' and t.row==nil and t.active==0 and t.charges==1 and also=='')
+for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
+        {'heal_pulse','10.10.10.1.0.0','9101201 9101112'},{'sentry','10.10.10.10.9.0',''},
+        {'sentry','10.10.10.10.10.0','9101209'},{'stasis','10.10.10.10.0.0','9101224 9101225/9101226/9101227'},
+        {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
+        {'barrier','10.10.10.10.10.10','9101143 9101215 9101216'},
+        {'mending_field','10.10.10.10.10.10','9101208'},{'ricochet','10.10.10.10.10.10',''}}) do
+    local _,got=tool(c[1],c[2])
+    assert(got==c[3],c[1]..' '..c[2]..': '..got)
+end
+assert(tool('heal_pulse','10.10.10.10.9.0').charges==1 and tool('heal_pulse','10.10.10.10.10.0').charges==2)
+assert(tool('shockwave','10.10.10.0.0.0').near==9 and near(tool('scanner','10.10.10.5.0.0').active,14.7))
+assert(show(tool('stasis','10.10.10.0.0.0').active)=='4/4/3')
+assert(tool('second_wind','10.5.0').cooldown==210 and tool('heal_pulse','10.10.10.10.10.9').cooldown==45)
+local renew={}
+for _,id in ipairs(IDS) do if Steps.tool(id).renew then renew[#renew+1]=id end end
+assert(table.concat(renew,' ')=='sentry shield_boost barrier scanner stasis',table.concat(renew,' '))
+
+-- Every sold step changes a number, the tool or what it asks. No cooldown under 3 s. At every step the healing over
+-- time and from hits is 8 % of her HP a second at most: the field heals twice a second, a hit once in 0.4 s.
+local steps,sum=0,0
+for _,id in ipairs(IDS) do
+    local function all(bought)
+        local t,out=Steps.tool(id,bought),{}
+        local v=Steps.values(id,bought)
+        for name in pairs(v) do out[#out+1]=name..'='..show(v[name]) end
+        for _,a in ipairs(t.also) do out[#out+1]='also '..show(a.row) end
+        table.sort(out)
+        return table.concat(out,' '),v
+    end
+    walk(id,function(bought,n,s)
+        local before=all(bought)
+        local with={table.unpack(bought)}
+        with[n]=s
+        local after,v=all(with)
+        assert(before~=after,('%s node %d step %d gives nothing'):format(id,n,s))
+        assert(v.cooldown>=3,id)
+        for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
+            assert((field(id,with,row,'CalculationValue') or 0)*by<=8,id..' '..row)
+        end
+        steps,sum=steps+1,sum+Steps.price(id,n,s)
+    end)
+    -- Fillers: at most two, so 18 % at most, and only with a number to raise.
+    local fillers=0
+    for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
+    assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
+end
+assert(steps==977 and sum==1638200,steps..' steps, '..sum..' XP')
+-- The less damage of one class's skills together, at their highest.
+for _,c in ipairs(Classes.LIST) do
+    local less=0
+    for _,id in ipairs(Skills.list(c.id)) do
+        for _,row in ipairs({'Brace','Cover','FieldCover'}) do
+            less=less+(field(id,walk(id,function() end),row,'CalculationValue') or 0)
+        end
+    end
+    assert(less<=60,c.id..' '..less)
+end
+
+-- The variants (skill_variants.lua): one a skill, each change on a number the skill has. On, it changes the numbers
+-- after the steps, which still count; off it changes nothing. The limits hold at every sold step with it: no cooldown
+-- under 3 s, healing over time and from hits 8 % a second at most, a class's cuts 60 % at most, no Burst under 0, a
+-- mark of 45 at most.
+local Variants=require('fight.classes.progress.skill_variants')
+local function on(text) local b=list(text) b.variant=true return b end
+for _,id in ipairs(IDS) do
+    assert(Variants[id],id)
+    for _,c in ipairs(Variants[id]) do
+        for _,name in ipairs(type(c[1])=='table' and c[1] or {c[1]}) do
+            assert(Nodes[id].numbers[name] or name=='cooldown' or name=='cost' and not Nodes[id].passive,id..' '..name)
+        end
+    end
+    local zero=walk(id,function() end)
+    for i in ipairs(zero) do zero[i]=0 end
+    local off={table.unpack(zero)}
+    off.variant=false
+    assert(shape(id,off,WANT[id][1])==WANT[id][1],id)
+    local function seen(bought)
+        local v,out=Steps.values(id,bought),{}
+        for name in pairs(v) do out[#out+1]=name..'='..show(v[name]) end
+        table.sort(out)
+        return table.concat(out,' ')
+    end
+    local with={table.unpack(zero)}
+    with.variant=true
+    assert(seen(with)~=seen(zero),id..': the variant changes nothing')
+    walk(id,function(bought,n,s)
+        local b={table.unpack(bought)}
+        b[n],b.variant=s,true
+        local v=Steps.values(id,b)
+        assert(v.cooldown>=3 and (v.cost or 0)>=0,id)
+        for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
+            assert((field(id,b,row,'CalculationValue') or 0)*by<=8,id..' '..row)
+        end
+        -- The mark ends on a boss held at 90 % only up to 45 (classes_rows.h, its ConditionEnd1 at 0.445).
+        assert((field(id,b,'Mark','CalculationValue') or 0)>=-45,id)
+    end)
+    assert(Steps.variant_price(id)==(Nodes[id].passive and 90 or 60),id)
+end
+for _,c in ipairs(Classes.LIST) do
+    local less=0
+    for _,id in ipairs(Skills.list(c.id)) do
+        local all=walk(id,function() end)
+        all.variant=true
+        for _,row in ipairs({'Brace','Cover','FieldCover'}) do less=less+(field(id,all,row,'CalculationValue') or 0) end
+    end
+    assert(less<=60,c.id..' '..less)
+end
+-- The numbers: what the steps gave, then the variant's change. Its limits: Iron stance cuts 60 % at most, Trickle cell
+-- is never ready earlier than 3 s.
+for _,c in ipairs({
+    {'heal_pulse','0.0.0.0.0.0','cooldown',20},{'heal_pulse','0.0.0.0.0.0','heal',56},
+    {'heal_pulse','4.0.0.0.0.0','cooldown',18.8},{'heal_pulse','10.10.0.0.0.0','heal',72},
+    {'vital_strike','10.10.10.10.10.9','rate',10.5},{'vital_strike','10.10.10.10.10.9','heal',0},
+    {'second_wind','0.0.0','cooldown',120},{'second_wind','10.10.9','cooldown',63},{'second_wind','10.0.0','heal',30},
+    {'mending_field','10.10.10.0.0.0','size',9},{'mending_field','0.0.0.0.0.0','heal',1.75},
+    {'sentry','0.0.0.0.0.0','hit',1},{'sentry','0.0.0.0.0.0','every',2},{'sentry','0.0.0.0.0.0','cost',400},
+    {'shield_boost','10.10.10.10.10.0','cost',200},{'shield_boost','10.10.0.0.0.0','time',10},
+    {'brace','0.0.0.0.0.0','less',52.5},{'brace','10.10.10.0.0.0','less',60},{'brace','10.10.0.0.0.0','time',5},
+    {'barrier','0.0.0.0.0.0','time',16},{'barrier','0.0.0.0.0.0','cost',700},
+    {'beta_battery','10.10.0.0.0.0','beta',200},{'beta_battery','10.0.0.0.0.0','cooldown',8.5},
+    {'beta_battery','0.0.0.0.0.0','cost',250},
+    {'shockwave','10.10.10.10.0.0','hit',9},{'shockwave','10.10.10.10.0.0','again',9},
+    {'shockwave','10.10.10.0.0.0','reach',5.4},{'shockwave','0.0.0.0.0.0','near',3.6},
+    {'ricochet','10.10.10.0.0.0','hit',0.8},{'ricochet','10.10.0.0.0.0','time',7},
+    {'scanner','10.10.10.0.0.0','mark',45},{'scanner','10.10.10.0.0.9','mark',45},{'scanner','10.0.0.0.0.0','mark',36},
+    {'scanner','0.0.0.0.0.0','time',5},
+    {'long_shot','0.0.0.0.0.0','after',0},{'long_shot','10.10.0.0.0.0','hit',5.85},
+    {'counter_window','10.10.10.0.0.0','longer',0.28},{'counter_window','0.0.0.0.0.0','time',4},
+    {'surge','10.10.10.0.0.0','attack',0.375},{'surge','10.10.10.10.10.0','heal',0},
+    {'stasis','0.0.0.0.0.0','cost',300},{'stasis','0.0.0.0.0.0','normal','2.8/2.1/1.4'},
+    {'stasis','0.0.0.0.0.0','boss','1.05/0.77/0.56'},
+    {'shield_breaker','10.10.10.10.10.0','reach',13.5},{'shield_breaker','10.10.0.0.0.0','breaks',30},
+    {'shield_breaker','10.10.0.0.0.0','boss',25*2/3},
+    {'slow_field','0.0.0.0.0.0','reach',6.75},{'slow_field','0.0.0.0.0.0','time','11.2/8.4/5.6'},
+}) do
+    local got=Steps.values(c[1],on(c[2]))[c[3]]
+    local text=type(c[4])=='string'
+    assert(text and show(got)==c[4] or not text and near(got,c[4]),('%s %s %s: %s'):format(c[1],c[2],c[3],show(got)))
+end
+-- What the rows and the tool get: the live fields, the time a skill runs, its reach.
+assert(near(field('brace',on('10.10.10.0.0.0'),'Brace','CalculationValue'),60))
+assert(near(field('shockwave',on('0.0.0.0.0.0'),'ShockFilter','FarDistance'),360))
+assert(near(field('scanner',on('0.0.0.0.0.0'),'Mark','CalculationValue'),-36))
+assert(near(field('long_shot',on('0.0.0.0.0.0'),'LongShot','StartDelayTime'),0))
+-- The drone shot's rows wait as Long Shot's do: its steps and its variant reach them too.
+for _,row in ipairs({'DroneShot','DroneShotLock'}) do
+    assert(near(field('long_shot',on('0.0.0.0.0.0'),row,'StartDelayTime'),0))
+    assert(near(field('long_shot',list('10.10.10'),row,'StartDelayTime'),0.4),row)
+end
+assert(Steps.tool('long_shot',on('0.0.0.0.0.0')).active==0 and near(Steps.tool('shockwave',on('0.0.0.0.0.0')).near,3.6))
+assert(show(Steps.tool('stasis',on('0.0.0.0.0.0')).active)=='2.8/2.1/1.4')
+assert(Steps.tool('second_wind',on('0.0.0')).cooldown==120 and Steps.tool('heal_pulse',on('0.0.0.0.0.0')).cooldown==45)
+-- No variant takes an active under 3 s, even one that would: its cooldown stops there. A passive has no such floor.
+local trickle,last=Variants.beta_battery,Variants.second_wind
+Variants.beta_battery,Variants.second_wind={{'cooldown',times=0.1}},{{'cooldown',times=0.01}}
+assert(Steps.values('beta_battery',on('10.10.0.0.0.0')).cooldown==3)
+assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
+Variants.beta_battery,Variants.second_wind=trickle,last
+-- The numbers its words show, in order.
+for id,want in pairs({heal_pulse='60 8',vital_strike='40',brace='50 60 50',sentry='100 100 100',
+        beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
+        barrier='60 200',slow_field='25 40'}) do
+    assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))
+end
+for _,id in ipairs(IDS) do for _,n in ipairs(Steps.says(id)) do assert(math.type(n)=='integer' and n>0,id) end end
+
+-- The prices of whole nodes, and of opening a skill by how many of its kind were opened before.
+local function whole(id,n)
+    local xp=0
+    for s=1,10 do xp=xp+Steps.price(id,n,s) end
+    return xp
+end
+for n,xp in ipairs({5000,5000,10000,8000,16000,75000}) do assert(whole('heal_pulse',n)==xp,n) end
+for n,xp in ipairs({3000,6000,75000}) do assert(whole('second_wind',n)==xp,n) end
+assert(Steps.price('heal_pulse',6,1)==3000 and Steps.price('second_wind',3,10)==12000)
+assert(Steps.open_price(false,0)==1000 and Steps.open_price(false,1)==2000)
+for n,xp in ipairs({1000,1500,2500,3000}) do assert(Steps.open_price(true,n-1)==xp,n) end
+
+-- Why a step cannot be bought: the first reason in the order later, full, before, unread, tier, xp.
+for _,c in ipairs({
+    {'heal_pulse','0.0.0.0.0.0',1,1,500},{'heal_pulse','0.0.0.0.0.0',1,1,499,'xp',1},
+    {'heal_pulse',nil,1,1,0,'xp',500},{'heal_pulse','10.0.0.0.0.0',1,1,0,'full'},
+    {'heal_pulse','10.0.0.0.0.0',2,1,0,'tier',2},{'heal_pulse','9.0.0.0.0.0',2,1,0,'before'},
+    {'heal_pulse','10.0.0.0.0.0',2,2,500},{'heal_pulse','10.10.10.10.10.9',6,6,99999,'later'},
+    {'heal_pulse','10.10.10.10.10.8',6,6,10999,'xp',1},{'heal_pulse','10.10.10.10.10.8',6,5,99999,'tier',6},
+    {'heal_pulse','0.0.0.0.0.0',1,nil,9999,'tier',1},{'heal_pulse','0.0.0.0.0.0',1,false,9999,'unread'},
+    {'heal_pulse','0.0.0.0.0.0',2,false,0,'before'},{'heal_pulse','10.0.0.0.0.0',1,false,0,'full'},
+    {'long_shot','10.10.10.10.10.0',6,nil,0,'later'},{'long_shot','0.0.0.0.0.0',6,false,0,'later'},
+    -- Node 5 of the counter window sells nothing: node 6 needs the 9 steps that node 4 sells.
+    {'counter_window','10.10.10.8.0.0',6,6,9999,'before'},{'counter_window','10.10.10.9.0.0',6,6,9999},
+    {'counter_window','10.10.10.9.0.0',4,6,9999,'later'},{'counter_window','10.10.10.9.0.0',5,6,9999,'later'},
+    {'second_wind','0.0.0',1,1,9999,'tier',2},{'second_wind','0.0.0',1,2,300},{'second_wind','10.0.0',2,3,0,'tier',4},
+    {'second_wind','10.10.0',3,5,0,'tier',6},{'second_wind','10.10.0',3,6,3000},{'second_wind','10.10.9',4,6,0,'full'},
+}) do
+    local why,x=Steps.why(c[1],c[2] and list(c[2]),c[3],c[4],c[5])
+    assert(why==c[6] and x==c[7],('%s %s node %d at %s: %s %s'):format(c[1],c[2],c[3],tostring(c[4]),why,x))
+end
+print('classes steps_test ok')

@@ -30,9 +30,15 @@ IsKeyBindRegistered=function(key,modifiers)
     for _,bind in ipairs(binds) do if bind.key==key and mod(bind.modifiers)==mod(modifiers) then return true end end
     return false
 end
+-- key_thread is true while a bind runs, as on UE4SS's key thread (kit.azerty counts its calls there).
 function press(key,modifier) -- The bind of that key with that modifier (UE4SS's name), or alone.
     for _,bind in ipairs(binds) do
-        if bind.key=='Key.'..key and mod(bind.modifiers)==(modifier and ModifierKey[modifier]) then return bind.f() end
+        if bind.key=='Key.'..key and mod(bind.modifiers)==(modifier and ModifierKey[modifier]) then
+            key_thread=true
+            local r=bind.f()
+            key_thread=false
+            return r
+        end
     end
     error(key)
 end
@@ -132,7 +138,7 @@ fades.library={type=function() return 'UObject' end,IsValid=function() return tr
 Link=dofile('mod/StellarBladeOnline/Scripts/core/link.lua') -- The real parser behind the fake link.
 LoopInGameThreadWithDelay=function(ms,f) loops[#loops+1]={ms=ms,f=f} end
 asked,huds,pausetabs,sessions,ticks,withdrawn,states,photos={},{},{},{},0,{},{},{}
-popup_asks,closet_asks,look_asks={},{},{}
+popup_asks,closet_asks,look_asks,nopause_asks={},{},{},{}
 status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nlast=#1 ready\n'
 link_mode='none' -- What link.mode() says, as of the last changes().
 ping_ms,write_refusal=nil,nil -- link.ping(); why link.write_settings fails (nil: it writes).
@@ -160,6 +166,8 @@ fake_link={
     -- sbo-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
     store=function(name)
         if name=='sbo-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
+        -- SB's own hair's kept cut (closet/head/wear.lua's own_store) and the weapon pick (closet/weapon.lua): none.
+        if name=='sbo-closet-own-hair.txt' or name=='sbo-closet-weapon.txt' then return {load=function() end,save=function() end,clear=function() end} end
         return 'store '..name
     end,
     remote=function(k) if (k or 0)==0 then return 3,1,'loopback' end end, -- No table in ghost slots 1 to 6.
@@ -167,8 +175,9 @@ fake_link={
     -- tests.
     remote_table=function() return nil end,
     -- The hud requests of the lobby's screens go to huds (tests/lua/online/lobby/wiring_test), the pause menu's Online
-    -- tab's to pausetabs, the popups ones (main/pass.lua's switch_pass for hide_popups) to popup_asks, the closet ones
-    -- (its switch_pass for the closet's pad tap) to closet_asks, the worn character's look (characters/wiring.lua's
+    -- tab's to pausetabs, the popups ones (main/pass.lua's switch_pass for hide_popups) to popup_asks, the nopause
+    -- ones (its switch_pass for no_pause) to nopause_asks, the closet ones (its switch_pass for the closet's pad tap)
+    -- to closet_asks, the worn character's look (characters/wiring.lua's
     -- first tick sends it) to look_asks, the others to asked.
     -- hud_refuse: a hud request is refused with that why, as link.request answers when sbo-request.txt cannot be
     -- written.
@@ -176,6 +185,7 @@ fake_link={
         if hud_refuse and line:find('^hud ') then return false,hud_refuse end
         local into=line:find('^hud ') and huds or line:find('^pausetab ') and pausetabs
             or line:find('^popups ') and popup_asks or line:find('^closet ') and closet_asks
+            or line:find('^nopause ') and nopause_asks
             or line:find('^realm look ') and look_asks or asked
         into[#into+1]=line
         return true,'asked the native part: '..line
@@ -287,10 +297,11 @@ fake_link.mode_line=function(word,text) fake_link.modes[#fake_link.modes+1]=word
 native_ok=nil
 captured,remoted={},nil
 -- capture_leave_out and capture_pose_source: what main.lua gave the capture's leave_out (the bike's idle_part) and
--- pose_source (the bike's).
+-- pose_source (the bike's). capture_leave_values: its leave_values (the raid bosses' sword glow).
 fake_capture={tick=function(on) captured[#captured+1]=on; return true,'Capture 7: 3 parts' end,
     yaw_delta=function() return 0 end,leave_out=function(f) capture_leave_out=f end,
-    pose_source=function(f) capture_pose_source=f end}
+    pose_source=function(f) capture_pose_source=f end,
+    leave_values=function(f) capture_leave_values=f end}
 capture_look=nil
 -- SP's own scripts (online/modes/sp/legacy/host.lua) stay unloaded in these whole-mod tests, as before SP's folder
 -- moved into SBO's (PR 41): loaded, they would make SurvivalProtocol in the checkout, write SP's crumbs files there and
@@ -379,6 +390,8 @@ package.loaded['core.link']={new=function() return fake_link end,parse_settings=
 package.loaded['core.link'].solo=Link.solo -- The real rule: which zone types are solo areas.
 -- The play rules (main/rules.lua): the real ones, from a case's text in solo and Coop.
 package.loaded['core.link'].PLAY_RULES=Link.PLAY_RULES
+package.loaded['core.link'].HOST_RULES=Link.HOST_RULES
+package.loaded['core.link'].ALL_RULES=Link.ALL_RULES
 package.loaded['core.link'].read_play_rules=Link.read_play_rules
 package.loaded['core.link'].play_rules=Link.play_rules
 said,said_en,notice_ticks,notice_result,notice_stops={},{},0,nil,0 -- said_en: the English given with each.
@@ -790,11 +803,12 @@ package.loaded['vehicles.bike.others']={new=function(o)
         clear=function(why) bo.cleared=why end}
 end}
 -- The day/night cycle (world/daynight/daynight.lua; world/daynight/daynight_test tests it): what new got (o), each 250
--- ms pass's off, sbo daynight's words.
+-- ms pass's off, each frame, sbo daynight's words.
 dn={}
 package.loaded['world.daynight.daynight']={new=function(o)
     dn.o=o
     return {slow=function(off) dn.slows[#dn.slows+1]=off end,status=function() return 'daynight: test' end,
+        frame=function() dn.frames=(dn.frames or 0)+1 end,
         command=function(word,arg) dn.words[#dn.words+1]={word,arg}; return true,'dn '..word end}
 end}
 -- The weather (world/weather/weather.lua; world/weather/weather_test tests it): what new got (o), each 250 ms pass's
@@ -1011,6 +1025,7 @@ end}
 -- warms (nil: whole); kit_off: it turned off; kit_language: the game's culture, read only while on (once off the kit
 -- gives the last one read). kit_slow_cost: the seconds its slow pass takes on the fake clock.
 kit_calls,kit_opts,menu_view,kit_ready,kit_off,kit_paused,kit_language,kit_sounds={},nil,nil,false,false,false,nil,{}
+kit_held=false -- kit.menu_held(): a game menu up while the world runs (no_pause).
 language_reads=0 -- kit.language(): a game call.
 menu_place,strip_view,kit_input,input_asks,input_refused=nil,nil,false,0,false -- refused: the kit turns off as it takes it.
 kit_language_seen=nil
@@ -1024,9 +1039,15 @@ FText=FText or function(s) return s end -- The engine's, the identity here.
 FName=FName or function(s) return s end
 function builder(group)
     local b={}
-    function b.panel(x,y,w,h) b.bottom,b.right=y+h,x+w end
+    function b.panel(x,y,w,h)
+        b.bottom,b.right=y+h,x+w
+        local p={w=w}
+        p.size=function(n) p.w=n end
+        return p
+    end
     local function gauge()
         local g={set=function() end,tint=function() end,turn=function() end}
+        g.move=function(x,y) g.x,g.y=x,y end
         g.show=function(on) g.on=on end
         g.texture=function(t) g.t=t; return true end -- The guide's art.
         return g
@@ -1035,6 +1056,7 @@ function builder(group)
     function b.text(_,_,s)
         local t={s=s,on=true}
         t.set,t.color,t.show=function(v) t.s=v end,function(c) t.c=c end,function(on) t.on=on end
+        t.move=function(x,y) t.x,t.y=x,y end
         return t
     end
     function b.field()
@@ -1096,6 +1118,7 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         end,scale=said_kit('scale'),
         sounds=said_kit('sounds'),sound=function(name) kit_sounds[#kit_sounds+1]=name end,
         paused=function(always) return kit_paused and (always==true or not kit_off) end,
+        menu_held=function(always) return kit_held and (always==true or not kit_off) end,
         language=function()
             language_reads=language_reads+1
             if not kit_off then kit_language_seen=kit_language end
@@ -1105,7 +1128,10 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         -- As the kit: the game's input given back now, no holder.
         reset=function(...) said_kit('reset')(...); kit_input,kit_holder=false,nil end,veil=said_kit('veil'),
         holding=function(who) return kit_input and (who==nil or kit_holder==who) end,click=said_kit('click'),
-        azerty=function() return opts.uidev~=nil and opts.uidev()==2 end, -- SB's last keyboard (no language here).
+        azerty=function() -- SB's last keyboard (no language here).
+            if key_thread then azerty_off_game_thread=(azerty_off_game_thread or 0)+1 end
+            return opts.uidev~=nil and opts.uidev()==2
+        end,
         lost=function() local who=kit_lost; kit_lost=nil; return who~=nil,who end,
         move=function() end,fade=function() end,
         -- The emote wheel's (ui/kit/wheel.lua): the viewport, the mouse there (wh.mouse) and its centring.
@@ -1171,7 +1197,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'unblock <SteamID>|all | blocked | leave | '
     ..'match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | '
     ..'status | report | mark [text] | where | near [metres] | travel host | loopback '
-    ..'<delay ms> <jitter ms> <loss %>|off | record [off] | replay [off] | basesuit | look '
+    ..'<delay ms> <jitter ms> <loss %>|off | record [off] | replay [off|eidos7 [<0-3>]] | basesuit | look '
     ..'[cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | '
     ..'scene [emil|orcal|stop] | lines [<name>|stop] | '
     ..'emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | '
@@ -1183,7 +1209,10 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'photohunt [start [<minutes>]|stop|try [<row> ...]|status] | '
     ..'sp [status|start <tier>|back|players <1-4|off>|seeds|shop|buy <n|id>|pay|clerk [status|here|go]|'
     ..'menu [protocol|rewards|jukebox|settings]] | '
-    ..'tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | '
+    ..'tiers [on|off|pay|force <1-3|boss>] | '
+    ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off|gap <0|1|2|auto>] | '
+    ..'tour [status|here] | '
+    ..'class [status|pick <name|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>] | difficulty [status] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '
     ..'race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | '
@@ -1199,6 +1228,10 @@ pd={q={},calls=0,missing=false}
 -- (stick: the right stick's sector, held: 1 D-pad Left, 3 D-pad Right, 4 both, fkey: the F-key held); missing: an older DLL
 -- without them.
 wh={stick=0,held=0,fkey=0,missing=false,mouse={1920,1080},centred=0}
+-- The native part's class wheel reads (sbo_tool, sbo_tool_lock): tool: the next answers to sbo_tool, 0 once empty; lock:
+-- the metres to the locked enemy; polls: how often sbo_tool was asked; missing: an older DLL without them.
+-- burst: the next answers to sbo_tool_burst, 0 once empty; burst_polls: how often it was asked.
+ct={tool={},lock=0,polls=0,burst={},burst_polls=0,missing=false}
 -- The native part's pad reads for the closet: sbo_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
 -- R3, 8 Back), sbo_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's
 -- pad_level); calls: sbo_levels' calls; missing: an older DLL without them.
@@ -1239,6 +1272,11 @@ eh={answer=1,names={},missing=false,top=2}
 -- The native part's open of the pause menu on Equipment (sbo_pause_open_equip): answer of its 4 arguments (1 opened,
 -- 2 shown, 3 locked, 4 off); calls: how often it was called; missing: an older DLL without it.
 po={answer=1,calls=0,missing=false}
+-- The native part's camp phone screen (sbo_phone: answer of its 5 arguments, 1 closed, 2 open, 3 closing, 4 busy, 5
+-- off) and SB's Cancel on it (sbo_phone_close: answer of its 3, 1 asked, 2 none, 3 off); calls: how often each was
+-- called; missing: an older DLL without them.
+ph={answer=1,calls=0,missing=false}
+phc={answer=1,calls=0,missing=false}
 -- The native part's read of the game's equipped items for the closet (sbo_closet_sb): one character of text a call
 -- (1 + its byte of 129 arguments), 1 at its end; off: 0 back; missing: an older DLL without it.
 cs={text='5=BS_05:0 8=- 10=- 11=-',off=false,missing=false,at=0}
@@ -1260,7 +1298,7 @@ function load_main(with_native,no_folder,source)
             end
         end
         local pause_fakes={sbo_pause_enter={pe,5},sbo_pause_enter_shop={ps,5},sbo_pause_page={pp,13},
-            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4}}
+            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4},sbo_phone={ph,5},sbo_phone_close={phc,3}}
         if pause_fakes[name] then
             local fake,most=table.unpack(pause_fakes[name])
             if fake.missing then return nil,'not exported' end
@@ -1302,6 +1340,24 @@ function load_main(with_native,no_folder,source)
             return function(...)
                 assert(select('#',...)==most,name..': '..most..' arguments, the most it hands back')
                 return table.unpack({...},1,wh[word])
+            end
+        end
+        if name=='sbo_tool' or name=='sbo_tool_lock' then
+            if ct.missing then return nil,'not exported' end
+            local tool=name=='sbo_tool'
+            return function(...)
+                assert(select('#',...)==(tool and 5 or 60),name..': the most it hands back')
+                if not tool then return table.unpack({...},1,ct.lock) end
+                ct.polls=ct.polls+1
+                return table.unpack({...},1,table.remove(ct.tool,1) or 0)
+            end
+        end
+        if name=='sbo_tool_burst' then
+            if ct.missing then return nil,'not exported' end
+            return function(...)
+                assert(select('#',...)==4,'sbo_tool_burst: 4 arguments, the most it hands back')
+                ct.burst_polls=ct.burst_polls+1
+                return table.unpack({...},1,table.remove(ct.burst,1) or 0)
             end
         end
         if name=='sbo_padbits' or name=='sbo_levels' then
@@ -1360,7 +1416,7 @@ function load_main(with_native,no_folder,source)
         if name=='sbo_pad' then
             if pd.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==15,'Fifteen arguments: the most the native part hands back')
+                assert(select('#',...)==17,'Seventeen arguments: the most the native part hands back')
                 pd.calls=pd.calls+1
                 return table.unpack({...},1,table.remove(pd.q,1) or 0)
             end
@@ -1371,10 +1427,11 @@ function load_main(with_native,no_folder,source)
     pe.calls,pp.calls,ps.calls,pa.calls,po.calls=0,0,0,0,0
     eh.names={}
     wh.stick,wh.held,wh.fkey,wh.mouse,wh.centred=0,0,0,{1920,1080},0
+    ct.tool,ct.lock,ct.polls,ct.burst,ct.burst_polls={},0,0,{},0
     pr.bits,pr.levels,pr.calls=0,{1+32,1+65+32,1+130,1+195},0 -- At rest: the sticks centred, the triggers let go.
     kh.bits=0
     printed,handler,loops,asked,huds,sessions,ticks,active,withdrawn,captured,states={},nil,{},{},{},{},0,false,{},{},{}
-    pausetabs,popup_asks,closet_asks,look_asks={},{},{},{}
+    pausetabs,popup_asks,closet_asks,look_asks,nopause_asks={},{},{},{},{}
     state_names={} -- link.state's mod_names argument, each call.
     state_sounds={} -- link.state's sounds look, each call.
     state_collides={} -- link.state's collide (the solid partner on, outside an SBO session), each call.
@@ -1425,6 +1482,7 @@ function load_main(with_native,no_folder,source)
     ra.tick_raise,ra.steer_raise=nil,nil
     ra.steers,ra.steered_at,dv.restores=0,nil,0
     kit_calls,kit_opts,menu_view,kit_ready,kit_off,kit_paused,kit_language,kit_sounds={},nil,nil,false,false,false,nil,{}
+    kit_held=false
     menu_place,strip_view,kit_input,input_asks,kit_language_seen=nil,nil,false,0,nil
     kit_views,kit_holder,box_text,box_focuses,said_lines,say_refusal,chat_out,code_text={},nil,'',0,{},nil,{},''
     kit_order,kit_projects,her_anchor,markers,mate_v,kit_shown={},0,nil,{},nil,{}

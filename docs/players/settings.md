@@ -216,6 +216,8 @@ status_overlay=compact
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
+# Drone light: on or off, on by default. On, EVE's drone lights the way at night, on this PC only.
+drone_light=on
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
@@ -250,6 +252,13 @@ race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
 # Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
+# Keep the world running in menus: on or off, on by default. On, the game's own pauses do not stop the world while
+# another player linked with you stands on your map: its pause menu, the weapon and ammo selection, the inventory,
+# the map, shops and popups. SBO's photo sync pause and cutscene wait still pause the world. So do the game's photo
+# mode, its loading waits, its full-screen videos and the areas it plays alone. Solo play pauses as before. The host
+# of a Coop session decides it for every player. In Online it is on and acts only while another
+# player is linked with you.
+no_pause=on
 ```
 
 | Setting | Values | Default |
@@ -296,7 +305,7 @@ photohunt=on
 | `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental; the host's value counts for both games | `on` |
 | `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only; the host's value counts for both games | `0` |
 | `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run; the host's value counts for both games; no menu row | `on` |
-| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage. The host's value counts for both games; no menu row | `off` |
+| `scaling_online` | `on` or `off`: enemy scaling by the player count out of a Survival Protocol run, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Turned on, it applies to every enemy in the map within a moment. Turned off, it raises no new enemy: an enemy raised before keeps its raise until it leaves the map. The host's value counts for both games. Settings tab, Combat, Scale enemies to players (host's) | `off` |
 | `spawn_filter` | `on` or `off`: the [spawn filter](../fight/enemies.md#spawn-filter-experimental), experimental; your own, used when you are the guest; no menu row | `on` |
 | `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental; the host's value counts for both games | `on` |
 | `boss_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared boss's maximum HP, used in both games | `2.0` |
@@ -314,6 +323,7 @@ photohunt=on
 | `photo_name_tag` | `on` or `off`: its name tag in your own photos | `on` |
 | `photo_pause` | `full` or `scenery`: how your own photo mode [pauses your game](playing-with-a-friend.md#photo-mode-pause-experimental), experimental, from your next photo mode | `full` |
 | `cutscene_wait` | `on` or `off`: as the guest, your game [waits](playing-with-a-friend.md#cutscene-wait) while a cutscene plays in the host's game | `on` |
+| `no_pause` | `on` or `off`: while at least one other player linked with you stands on your map, the game's own pauses do not stop your world: its pause menu, the weapon and ammo selection, the inventory, the map, shops, popups and every other pause of the game's. SBO's photo sync pause and cutscene wait still pause. So do the game's photo mode, its loading waits, its full-screen videos, the pause popups of a Boss Challenge and of a NIKKE stage and the areas the game plays alone. Solo play pauses as before. `sbo off` gives the game its pauses back. A [play rule](#play-rules): the host's in a Coop session, on in Online. Settings tab, World, Keep world running in menus; it applies at once. [More](playing-with-a-friend.md#menus-do-not-pause) | `on` |
 | `follow_host` | `ask`, `always` or `off`: as the guest, the offer to [travel to the host](playing-with-a-friend.md#following-the-host); `always` starts the travel or the way back after a death by itself 5 s after its notice; `off` shows neither offer | `ask` |
 | `collide` | `on` or `off`: the [solid partner](../online/partner.md#solid-partner-experimental), experimental. Also moves the enemies your game runs out of the ghost when the game's weight rule would move them out of your EVE (never in an SBO session) | `on` |
 | `ui_scale` | `75` to `150`: the size of the menu, the chat and the partner HUD, in percent | `100` |
@@ -328,6 +338,7 @@ photohunt=on
 | `status_overlay` | `off`, `compact` or `detailed`: the [status strip](interface.md#status-strip-above-the-card) above the card | `compact` |
 | `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: a Coop session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
 | `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in a Coop session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
+| `drone_light` | `on` or `off`: at night in the [day and night cycle](../world/daynight-internals.md), EVE's drone lights the ground ahead of it, up to 15 m. It comes on at dusk and goes out at dawn. The night itself stays as dark. Settings tab, Display, Drone light at night; it applies at once | `on` |
 | `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: a Coop session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
 | `shortcut_load` | `on` or `off`: lets `sbo shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-sbo-shortcut-load) as coop slot 5; it can unlock Steam achievements; no menu row | `on` |
 | `pvp_spike` | `on` or `off`: lets `sbo pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies=off`; no menu row | `on` |
@@ -399,18 +410,20 @@ Rules:
 The play rules are the settings that change play for every player: `shared_enemies`, `fight_chars`, `guest_kills`,
 `kill_credit`, the four scales (`enemy_hp_scale`, `enemy_balance_scale`, `enemy_damage_scale`, `boss_hp_scale`),
 `same_place`, `aggro`, `same_spawns`, `enemy_extra`, `bosses`, `boss_finish`, `hit_reactions`, `stagger_resist`,
-`revive`, `pvp_spike`, `scaling_sp` and `scaling_online`. Their source depends on where you play.
+`revive`, `pvp_spike`, `scaling_sp`, `scaling_online` and `no_pause`. Their source depends on where you play.
 
 - Solo: your own lines of `sbo-settings.txt`, which the SBO menu changes as before.
 - Coop, the two-player session on the coop save: the host's values count for both games. While a player is linked
   the host's game sends its values every 5 seconds and at each change. His guest plays with them. A rules line from
   any other player is refused. `UE4SS.log` says so once for each player, for example
-  `[SBO] rules: a line from 7656... refused: only the host of the Coop session sends the rules`. Out of the
-  session the guest plays with her own lines again.
+  `[SBO] rules: a line from 7656... refused: only the host of the Coop session sends the rules`. Until the host's
+  first line comes, the guest plays with her own lines, except `no_pause`: it stays `on`. Out of the session the
+  guest plays with her own lines again.
 - Online, the MMO entered from the title's Online entry on the Online save: the SBO server decides. The mod asks it
   `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes, and keeps the last answer until the mod reloads.
-  Until it answers the fixed defaults hold. A value the mod refuses keeps its fixed default, with a line. Your
-  `sbo-settings.txt` lines and any host's line count for nothing there.
+  Until it answers the fixed defaults hold. A value the mod refuses keeps its fixed default, with a line. The server
+  has no `no_pause` rule yet: it stays `on` there. Your `sbo-settings.txt` lines and any host's line count for nothing
+  there.
 
 The fixed defaults are the defaults of the table above, the same as the SBO server's: `enemy_damage_scale` is `1.0`,
 so enemies deal the game's own damage. Enemy scaling by the player count runs in Survival Protocol runs only by default
@@ -430,25 +443,25 @@ name is in use (until the game restarts), while the title's Online flow is open 
   session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
 - A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
   refused: no setting changes in Online`.
-- These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`,
-  `sbo look <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`,
-  `sbo world`, `sbo scenes` and `sbo daynight` (all but `status`), `sbo weather` (all but `status` and
-  `forecast`), `sbo bike tune`, `sbo scaling` and `sbo tiers` (all but `status`), `sbo sp players`, `sbo nightop
-  start` with `noaggro` or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby
-  hop`, `back`, `view`, `seq` and `parts`, `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but
-  `status`), and the test words `sbo fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`,
-  `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`,
-  `nier`, `orcal` and `enya`. The developer test words are refused too: `sbo realm benchset`, `sbo loopback`,
-  `sbo record`, `sbo replay`, `sbo bench ghosts`, `sbo realm with`, `probe`, `mirror` and `bench`. The `off` of
-  these last eight stays open, so a test started before Online can still be stopped. Every other word runs as in solo.
+- These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look <name>
+  <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`, `sbo world`, `sbo scenes` and
+  `sbo daynight` (all but `status`), `sbo weather` (all but `status` and `forecast`), `sbo bike tune`, `sbo scaling`,
+  `sbo tiers` and `sbo class` (all but `status`), `sbo sp players`, `sbo nightop start` with `noaggro`
+  or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby hop`, `back`, `view`, `seq` and `parts`,
+  `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but `status`), and the test words `sbo fly`, `slowmo`,
+  `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`, `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`,
+  `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`, `nier`, `orcal` and `enya`. The developer test words are
+  refused too: `sbo realm benchset`, `sbo loopback`, `sbo record`, `sbo replay`, `sbo bench ghosts`, `sbo realm with`,
+  `probe`, `mirror` and `bench`. The `off` of these last eight stays open, so a test started before Online can still be
+  stopped. Every other word runs as in solo.
 
 A staff member with the `dev` power of the SBO server (an admin by default) can still run the test words in Online. The
-settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers` and the rules stay refused for staff too. Her game asks
-sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs once the
-server's answer names it, at most 30 s after she typed it. Until then the console says `sbo <word> waits for the SBO
-server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the staff
-claim gets the same refusal as before, with no request. See
-[Staff tools](../online/staff.md#developer-test-words-in-online).
+settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers`, `sbo class` and the rules stay refused for staff too. Her
+game asks sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs
+once the server's answer names it, at most 30 s after she typed it. Until then the console says `sbo <word> waits for
+the SBO server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the
+staff claim gets the same refusal as before, with no request. See [Staff
+tools](../online/staff.md#developer-test-words-in-online).
 
 `sbo bike tune <name> <value>` changes a riding value in solo and on the host of a Coop session. The guest of a Coop
 session reads the values only.
@@ -486,7 +499,7 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | `sbo-components.txt` | Lua | Your EVE's capture (the component table) |
 | `sbo-remote.txt` | native | The remote table the ghost is built from. In a match lobby or a Coop session of more than 2 players, `sbo-remote-<k>.txt` holds the table of the member in ghost slot k, 1 to 6 |
 | `sbo-cns.txt` | native, at start | The assets your CNS packs declare, one `<path> <outfit>` line each (empty without CNS packs): with `sbo-shared-assets.txt`, the only paths from a mod's folder the ghost loads |
-| `sbo-cns-packs.txt` | native, at start | Your CNS packs for the Stellar Closet, one `<size> <time> <path>` line each (see [The pack catalogue](../closet/cns-import.md#the-pack-catalogue)). The line of a copied pack ends in a tab and its copy's name |
+| `sbo-cns-packs.txt` | native, at start | Your CNS packs for the Stellar Closet, one `<size> <time> <path>` line each (see [The pack catalogue](../closet/cns-import.md#the-pack-catalogue)). The line of a copied pack ends in a tab and its copy's name. Then the same line for each `.closet.json` sidecar under `~mods` |
 | `sbo-cns-pack-<n>.json` | native, at start | A copy of a CNS pack whose path has letters outside ASCII, which Lua cannot open. The closet reads the pack from it |
 | `sbo-cns-call.txt` | Lua | The crash sentinel's marker: `<path> <outfit>` while the ghost hands the engine an asset your CNS packs declare or a mod you both have holds (the container name in place of the outfit), empty otherwise. Written in place, with no `.tmp` file (see [When a mod asset fails](../online/partner.md#when-a-mod-asset-fails)) |
 | `sbo-shared-assets.txt` | native, when the list changes | The assets of the mods you and your friend both have in one version, one `<path> <container>` line each: loaded by the ghost as CNS paths are (see [Mods you both have](../online/partner.md#mods-you-both-have)) |

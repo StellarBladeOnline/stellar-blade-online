@@ -185,7 +185,8 @@ void story_trips_pass(const char *why, uint64_t now) {
 // The shared quests' holds on a step of hers the host would make (quests_game.inc, under the quests' latch): out of
 // game (lion_gate shut, the client not in game and playing), his cutscene (the theater manager's theater, still
 // loading its first take or not finished) or the game paused (a menu or photo mode, read as the photo pause reads it).
-// Null: none.
+// An SB menu held while the world runs on (no_pause: glue/tick/nopause_game_shared.inc's nopause_held) holds as the
+// pause does (story/together/hold.h). Null: none.
 const char *quest_host_hold() {
   uint32_t mode = 0;
   const uintptr_t client = world_global(world::kClientAt);
@@ -197,7 +198,8 @@ const char *quest_host_hold() {
   if (game::plausible(theater) && (!at<uintptr_t>(theater + story::kTake) || !story_game.finished(theater)))
     return "his cutscene";
   FreezeGame f;
-  return !f.ready() ? "out of game" : f.paused() ? "the game paused (a menu or photo mode)" : nullptr;
+  const bool ready = f.ready();
+  return ::sbo::together::pause_hold(ready, ready && f.paused(), nopause_held.load());
 }
 
 // ---- The pass, each frame ----

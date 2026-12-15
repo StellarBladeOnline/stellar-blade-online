@@ -677,6 +677,28 @@ f.status='mod=x steamid=7656\nslot=coop index=2\n'
 f.export=nil
 n,nw=f.e.points()
 assert(n==nil and nw:find('Night Operation is off',1,true),nw)
+-- fight.classes' view (sp_class): a respec spends once under its class- key; the raid and class keys stay apart
+f=fake()
+assert(f.e.class_spend('class-respec-vitalist-1',30)==20 and f.wallet==20)
+n,nw=f.e.class_spend('class-respec-vitalist-1',30)
+assert(n==20 and nw=='already bought' and f.wallet==20,tostring(nw))
+assert(f.files[L]=='spend class-respec-vitalist-1 30 50 done\n',f.files[L])
+ok,said=f.e.class_spend('raid1@x',5)
+assert(not ok and f.wallet==20,tostring(said))
+ok,said=f.e.raid_spend('class-respec-vitalist-1',5)
+assert(not ok and f.wallet==20,tostring(said))
+ok,said=f.e.class_spend('class-respec-vitalist-2',0)
+assert(not ok and said=='the amount is a whole number of 1 or more' and f.wallet==20,tostring(said))
+assert(#f.e.ledger_keys('raid')==0)
+-- online.tour's view (sp_tour): Lily's gift once on this save, under a key world.raids never reads
+f=fake()
+assert(f.e.tour_pay(15)==65 and f.wallet==65 and f.files[L]=='pay tour-lily 15 50 done\n',f.files[L])
+n,nw=f.e.tour_pay(15)
+assert(n==65 and nw=='already paid' and f.wallet==65,tostring(nw))
+assert(#f.e.ledger_keys('raid')==0)
+f.status='mod=x steamid=7656\nslot=online index=0\n'
+ok,said=f.e.tour_pay(15)
+assert(not ok and said=='Beta Seeds are paid and spent on a coop save only',said)
 -- ledger_keys(prefix): this save's ledger lines whose key starts with prefix, any state; a file error refuses
 f=fake()
 f.files[L]='pay raid1@2026-12-03#100 25 50 done\nspend raidwarp1#100 10 40 pending\npay raid12@x#1 1 1 done\n'
@@ -766,6 +788,22 @@ assert(f.e.won('r1',before).waves==3,'late joiner waves '..tostring(f.e.won('r1'
 f.files[R]=result({kind='raid'})
 w=f.e.won('r1',before)
 assert(w.kind=='raid' and w.earned==0 and #w.new==0,'raid won')
+-- opened(tiers): the tiers open now that the list from the run's start had closed or lacked, from a fresh catalogue
+-- read (within the 2 s cache). won's opened is the same list. A run with no list from its start opens nothing.
+f.files[SC]='version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|0|Stage_two|Two\n'
+f.now=10
+local at_start=f.e.tiers()
+assert(#at_start==2 and at_start[2].open==false,'tiers at the start')
+f.files[SC]='version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|1|Stage_two|Two\ntier=6|1|Stage_six|Six\n'
+local names=f.e.opened(at_start)
+assert(#names==2 and names[1]=='Two' and names[2]=='Six',table.concat(names,','))
+assert(#f.e.opened(nil)==0,'opened with no list from the start')
+f.files[R]=result({tier='1',waves='10',subboss='1',final='1'})
+w=f.e.won('r1',before,at_start)
+assert(#w.opened==2 and w.opened[1]=='Two','won opened '..#w.opened)
+assert(#f.e.won('r1',before).opened==0,'won with no tiers from the start')
+f.files[SC]='version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|0|Stage_two|Two\n'
+assert(#f.e.won('r1',before,at_start).opened==0,'a run that opened nothing')
 -- no wallet: nothing is buyable
 f.export=nil
 before=f.e.shelf()

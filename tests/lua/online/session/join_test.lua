@@ -60,6 +60,7 @@ function kit.ready() return state.ready and not state.off end
 function kit.view(name) return kit.ready() and built[name].view or nil end
 function kit.off() return state.off end
 function kit.paused() return state.paused end
+function kit.menu_held() return state.held==true end -- A game menu held while the world runs (no_pause).
 function kit.language() return state.language end
 function kit.show(name,on) calls[#calls+1]='show '..name..' '..tostring(on) end
 function kit.sound(name) calls[#calls+1]='sound '..name end
@@ -144,7 +145,8 @@ local code,field=built.code.view,fields.code
 -- The box: nothing while the root is down, the kit off or the game paused.
 state.ready=false; assert(box.open()==false and #calls==0)
 state.ready,state.paused=true,true; assert(box.open()==false and #calls==0)
-state.paused,state.off=false,true; assert(box.open()==false and #calls==0)
+state.paused,state.held=false,true; assert(box.open()==false and #calls==0,'A game menu held')
+state.held,state.off=false,true; assert(box.open()==false and #calls==0)
 state.off=false
 -- Open: shown, the game's input on its field, an old text gone, its words; the keyboard focus again 50 ms later.
 field.text='old'
@@ -187,15 +189,16 @@ assert(box.is_open() and since(n)=='show code true|input true code|show code fal
 -- unread status (no mode) closes nothing.
 link.m=nil; box.slow(true); assert(box.is_open(),'Unread: still open')
 for _,case in ipairs({{'hud',function() return false end},{'paused',function() state.paused=true end},
+        {'held',function() state.held=true end},
         {'host',function() link.m='host' end},{'guest',function() link.m='guest' end},
         {'off',function() state.off=true end}}) do
-    state.paused,state.off,link.m=false,false,'none'
+    state.paused,state.held,state.off,link.m=false,false,false,'none'
     if not box.is_open() then assert(box.open(),case[1]) end
     local shown=case[2]()
     box.slow(shown~=false)
     assert(not box.is_open(),case[1])
 end
-state.paused,state.off,link.m=false,false,'none'
+state.paused,state.held,state.off,link.m=false,false,false,'none'
 -- French when the game is French.
 state.language='fr-FR'
 box.open(); field.text='x'; box.send()
@@ -342,6 +345,10 @@ clock=21.2; ask.tick(clock); assert(calls[#calls]=='input false ask')
 n=#calls
 state.paused=false; ask.slow(true); assert(ask.is_open() and shown_rows()=='Accept|normal Deny|focus')
 assert(since(n)=='show ask true|input true ask|sound popup_open',since(n))
+-- A game menu held while the world runs (no_pause) hides it the same way.
+state.held=true; ask.slow(true); assert(not ask.is_open(),'A game menu held')
+clock=21.4; ask.tick(clock)
+state.held=false; ask.slow(true); assert(ask.is_open())
 ask.nav('up'); assert(shown_rows()=='Accept|normal Deny|focus','Shown again: 1 s with no keys')
 ask.slow(false); assert(not ask.is_open(),'Our HUD hidden: no world, our photo mode')
 -- No answer runs nothing, shown or not: the native part refuses her at 60 s and drops her line. The seconds left

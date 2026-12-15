@@ -1,0 +1,199 @@
+# Difficulty
+
+Module `story.escalation` (the code keeps that name, so files and other modules keep working). Every coop save has a
+difficulty tier from its first moment, story finished or not: Dawn (1), Dusk (2), Eclipse (3), Abyss (4), Void (5) and
+Extinction (6). A save starts on Dawn. The next tier opens once all 14 story missions were done at the current one. Raid
+zone bosses count as above, at or below that tier. The save's enemies and bosses fight at that tier. Nothing has to be
+opened and there is no way back.
+
+The page as it was then and the gap rule passed a game test alone on 14 December 2026 (8dcb960df). The
+enemies' tier and the page's list of missions passed another one that day (2bfe3b863), with a save whose first 8
+missions were done before: none counted. Dawn on a save with no file, the count of a first story run, the new game rule
+and the rise by story missions are not tested in the game yet. No Coop session was tried.
+
+## What players see
+
+The page Difficulty on the SBO menu's Modes tab:
+
+| State | Row |
+|---|---|
+| No coop save loaded | Load a coop save first |
+| The save's file cannot be read | The difficulty file is damaged |
+| Otherwise | The tier by its name and its place (`Dusk, tier 2 of 6`), how many of the 14 missions are done there, then a row for each mission |
+
+A save with no file shows `Dawn, tier 1 of 6` at once. The page shows only while the module `world.raids` is on and
+Survival Protocol with its SBO mode is installed. It needs no raid line of Survival Protocol, so it also shows while the
+Raid bosses page has no title. Online has no Difficulty page.
+
+A mission's row has its number, its name and Done or Open. Select on a mission that is not done says how to do it now. A
+mission seen not done at this tier (`fresh`) is finished on the coop slot the tier belongs to. A mission done before it
+was counted (`open`) needs New Game+ on that slot. For mission 2 it also names the [replay](replay.md) and its command,
+unless the save is in coop slot 5, which the replay save replaces. For mission 14 it says to load the save once after the
+ending. In a replay save the slot named is that of the save it was made from.
+
+The name is the game's own title of the main quest in the game's language, read at run time from its `QuestStringTable`
+(the keys `Quest_Epic_01_Title` to `Quest_Epic_13_Title`). Mission 14 has the title of the last chapter
+(`Quest_Epic_14_1_Title`). With `ui_language=english`, or while that table is not loaded, the row shows the area the
+mission plays in. The repository holds no quest title.
+
+The six names are one list in every language table of `ui/text/` (`difficulty`). The page, its notices and the class
+tree page read them there. A notice says each mission done with the tier's name and the count, another one each tier
+reached.
+
+No raid boss raises the tier. What the tier changes in a raid zone's fight and in its pay is in
+[Raid bosses](../world/raids.md#difficulty).
+
+`sbo difficulty` (or `sbo difficulty status`) logs the tier by its name, the 14 missions with their state and the raw
+reads below. No command sets a tier.
+
+## The enemies' tier
+
+On Dawn the enemies keep the game's own stats. From tier 2 on each one has at least Survival Protocol's world tier
+line of that tier, also with `sbo tiers off`. A boss has the boss line of that tier, its HP among it (see
+[Story bosses](../fight/tiers.md#story-bosses)). These raises have no colour and pay nothing. The chance that an enemy comes as a tier enemy and the odds rise with the tier. Which enemies get what and what
+stops it is in [World tiers](../fight/tiers.md#the-difficulty-tier).
+
+## How the tier rises
+
+A mission counts at a tier once it was seen not done there first and then done, on the same save. A first story run
+counts on Dawn this way: every mission not done yet is seen not done once the first quest is held. A mission that was
+done already when the save was first counted (a save from before this version, a finished story) counts only after New
+Game+ started it again. The order does not matter and one New Game+
+run does not have to hold them all. Each mission has one of three states:
+
+| State | Meaning |
+|---|---|
+| `open` | Not seen not done yet at this tier |
+| `fresh` | Seen not done at this tier and on this New Game+ count: it counts once it is done |
+| `done` | Done at this tier |
+
+A notice says each mission done and the count. With all 14 done the next tier opens by itself and every mission is `open`
+again. At tier 6 the list stays full.
+
+A read counts once the same 14 digits stood for 3 s and place 1 (`Quest_Epic_01`) is not `0`. The game clears the quests
+while a save loads, so a read without the first quest proves nothing. Another save starts the 3 s anew. The missions done
+are written before the tier rises, so a game closed in between raises it after the next load.
+
+The `fresh` marks belong to one New Game+ count. The slot may get another story: a New Game+, a copy made by
+`sbo saves refresh` or a backup. When its count is another one, every mark of a mission not done is dropped first. A New
+Game+ sets them again from its own reads. A finished save put in the slot sets none, so nothing is ticked that was not
+played. The missions done at the tier stay. While the count is not read nothing is ticked. A save with the same count as
+the one before it cannot be told apart.
+
+From Dusk on a mission counts only against enemies of the tier. While they fight below it, nothing is ticked and the
+`fresh` marks of the missions not done are dropped. That is so for a guest of a Coop session whose host has a lower tier
+or none. It is also so while world tiers run no group, for example without Survival Protocol or after a fault in them.
+Dawn is the game's own enemies, so nothing fights below it: its missions count with world tiers off too. A mission
+done then does not count later either. A mission not done yet gets its mark again once the enemies are at the tier. A stop
+under 3 s changes nothing. `UE4SS.log` says once when it starts. A host at the guest's tier or above gives her the tick.
+
+Place 14, the story's end, is read in the world like the others. New Game+ clears it. So when no notice came after the
+ending, load that save once before you start New Game+ on it. The start of a New Game+ is no proof of the ending: the game
+also offers it on a save whose count is above 0 and whose story is not finished (`FUN_141cd7310`).
+
+### In a replay save
+
+A [replay save](replay.md) is loaded from coop slot 5. It counts for the coop save it was made from. While it is in
+play:
+
+- The replay save has that save's tier, Dawn when it has no file. The enemies fight at it.
+- Only mission 2 (`Quest_Epic_02`) can be ticked, in that save's file. A read counts once this quest is held and the
+  same digits stood for 3 s. Quests that start later in the replay save change nothing.
+- That this quest was seen not done there counts in the replay save alone. It is not kept over a load of another save. A
+  replay left undone gives the save it was made from no tick. Neither does a replay save that was finished before.
+- When it was the last of the 14 missions at that tier, the next tier opens for that save.
+- A save with no file gets its first file once mission 2 is done in the replay.
+- Slot 5's own file is not read and not written.
+
+A replay save whose mark does not name a save has no tier. Nothing it holds is counted. The new game rule below never
+applies in a replay save. `sbo difficulty` adds the save to its line, for example `a replay of coop save 2`.
+
+## The story's end
+
+Place 14 of the missions is the story's end: the achievement `Nest_Ending` (AchievementTable ID 10144) is completed.
+Every ending completes it. `native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor
++0x2670, as the game's `FUN_141a340c0` does. It only reads memory. The status line is `ending=0` or `ending=1`. No line means not read.
+`ending_game.inc` walks from the game's client to EVE's logic actor and her FSBActor at each read, once a second and in
+game only. A fault there ends the read for the run and gives no line. The log then says `ending fault` once.
+
+A kill of a raid boss cannot complete `Nest_Ending`. Only `Nest_Elder_KillCharacter` and `Nest_Providence_KillCharacter`
+complete it. They need a kill of `NST_M_ElderPhase2_01` or `NST_M_ExoSuit_01`. The game's death function
+(`FUN_141baf820`) compares that text with the dead character's CharacterTable row name. Survival Protocol's rows
+`RL_B_Elder_001` and `RL_B_ExoSuit_001` share only the Type text, which it does not read.
+
+The read keeps the last save's answer for a moment after a load, as the New Game+ count does (the status line
+`mycycle=`, through `link.cycles()`). Each counts once it stood for 3 s on the same save. The count is read only while EVE
+is in the world. `sbo difficulty` shows both reads.
+
+## The story missions
+
+The status line `missions=<14 digits>` says how far each story mission is on the loaded coop save. Places 1 to 13 are the
+main quests `Quest_Epic_01` to `Quest_Epic_13` (QuestTable IDs 14 to 26). Place 14 is the story's end, the same read as
+`ending=`.
+
+| Digit | Meaning |
+|---|---|
+| `0` | Not held |
+| `1` | Held and not done |
+| `2` | Done: the quest is complete or its reward is taken (ESBQuestState 3 or 4). For place 14: the story is finished |
+
+`missions=-` means not read: no coop save is loaded, EVE is not in the world, `ending=` has no answer or the quests cannot
+be read. There is no line after `sbo off`, on another build of the game and after a fault in this read. The fault is
+logged once.
+
+The game clears the quests while a save loads and then puts them back. So fourteen zeros do not prove that no mission was
+started. After a load the line may still show the last save's answer for a second.
+
+## The file
+
+`sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
+
+```
+v2 tier=2 cycle=1 fresh=11111111111111 done=11000000000000
+```
+
+`cycle` is the New Game+ count the `fresh` marks are of. `fresh` and `done` have one digit for each mission, the first
+mission first. The file is written beside itself and renamed. A write that failed is tried again every 250 ms and the log
+says so once. No file means Dawn with nothing seen and nothing done. The file is written once there is something to
+keep: a mission seen not done or done, or a higher tier. A file that does not parse or cannot be read means no tier. It is
+then never written over and the log says so once. A file that another program holds is read again every second.
+
+A file that starts with `v1` is from the time when raid bosses raised the tier. The save is on Dawn there. The old file
+is kept beside the new one and the log says so once.
+
+The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
+slot with a file starts on Dawn again. Its sign has three parts, each read stood for 3 s. The New Game+ count is 0.
+Mission 1 reads held and not done. The file has tier 2 or more, a New Game+ count above 0 or mission 1 done. The log says
+so. The old file is kept beside the new one first.
+
+An old file goes to `sbo-escalation-<SteamID>-<coop index>.old.txt`. When that one is there already it goes to
+`.old2.txt`, then `.old3.txt` and on to `.old9.txt`, so a second new game in a row never writes over the first old file.
+With all nine there, or one of them that cannot be read, the new file is not written and the log says so once. The save
+then keeps its old tier until a file is moved away. An install keeps every `sbo-*.txt` file.
+
+## For other modules
+
+| Export | Gives |
+|---|---|
+| `M.escalation.tier()` | 1 (Dawn) to 6 (Extinction). nil off a coop save, in Online, after `sbo off` and while the file cannot be read |
+| `M.escalation.state()` | `nosave`, `open` (the tier second) or `broken` |
+| `M.escalation.missions()` | The 14 missions at this tier, each `open`, `fresh` or `done`. nil without a tier |
+| `M.escalation.tick()` | The runtime's 250 ms tick |
+| `M.escalation_page` | The page |
+
+## Files and tests
+
+| File | Job |
+|---|---|
+| `story/escalation/tier.lua` | The tier of one save, its file, the raise |
+| `story/escalation/missions.lua` | What a read of the missions changes at a tier |
+| `story/escalation/ui/page.lua` | The page |
+| `story/escalation/commands.lua` | `sbo difficulty` |
+| `story/escalation/wiring.lua` | The save's key, the reads, the file |
+| `native/src/story/escalation/ending.h` | The achievement's lookup |
+| `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
+| `native/src/story/escalation/missions.h` | The main quests' states in the quest unit, the line's text |
+| `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
+
+`tests/lua/story/escalation/`: `tier_test`, `missions_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
+`tests/native/story/escalation/ending_test.cpp` and `missions_test.cpp` run the two reads over a fake memory image.

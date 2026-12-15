@@ -150,8 +150,8 @@ them (from the rows, not checked in game). These rows belong to zones that only 
 - What else you find there depends on the test pak. The area's first zone spawns its enemies as you enter it (14
   Antlions and a data drone in the game's spawn table). The second zone's waves and the fourth zone's chains come
   from the triggers above.
-- `sbo off` ends the wait for the rows. A travel the game already took goes on. At the title, the mod asks for the
-  rows again after `sbo on`.
+- `sbo off` ends the wait for the rows. A travel the game already took goes on. After a game restart, the mod
+  asks for the rows again at the title.
 
 ## The full map
 

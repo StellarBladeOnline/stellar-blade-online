@@ -28,7 +28,8 @@ The flow opens on the title, on SBO's kit (`online/entry/flow.lua` holds the log
 it). Its list and its creator show on the Online map over SB's lit menu stage. A message on the title shows over a dark
 shade; on the map nothing dims the stage. Up and down move, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
 click picks a row or a slot. While the cursor is on the text box it takes the keys. The game's input comes back once the
-flow closes.
+flow closes. The mouse cursor shows while the flow has the input. SB takes the input back when the player returns from
+another window. The kit then takes it again within 0.5 s, so the flow stays open.
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version

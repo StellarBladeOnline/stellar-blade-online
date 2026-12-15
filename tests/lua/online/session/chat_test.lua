@@ -205,6 +205,7 @@ function kit.ready() return state.ready and not state.off end
 function kit.view(name) return kit.ready() and built[name].view or nil end
 function kit.off() return state.off end
 function kit.paused() return state.paused end
+function kit.menu_held() return state.held==true end -- A game menu held while the world runs (no_pause).
 function kit.language() return state.language end
 function kit.show(name,on) calls[#calls+1]='show '..name..' '..tostring(on) end
 function kit.sound(name) calls[#calls+1]='sound '..name end
@@ -251,7 +252,8 @@ view.slow(10); assert(select(2,view.open())=='Chat needs a session or the PvP lo
 model.session(true)
 state.ready=false; assert(view.open()==false and select(2,view.open())==nil and not view.can())
 state.ready,state.paused=true,true; assert(view.open()==false and select(2,view.open())==nil and #calls==0)
-state.paused=false
+state.paused,state.held=false,true; assert(view.open()==false and #calls==0,'A game menu held')
+state.held=false
 assert(view.can(),"The menu's Chat row")
 
 -- Open: the box shown, the game's input on it, the hint in the game's language, an old draft gone; its keyboard focus
@@ -392,6 +394,10 @@ n=#calls
 state.paused=true; view.slow(41.5); view.slow(41.5)
 assert(since(n)=='show feed false','Paused: the feed hides, once')
 state.paused=false; view.slow(41.5); assert(since(n)=='show feed false|show feed true')
+-- A game menu held while the world runs (no_pause): the same.
+n=#calls
+state.held=true; view.slow(41.5); assert(since(n)=='show feed false','Held: the feed hides')
+state.held=false; view.slow(41.5); assert(since(n)=='show feed false|show feed true')
 -- Meanwhile the menu shows the newest notice under 8 s old (UI-DESIGN 4.4), past a chat line after it.
 assert(view.notice()==nil,'The last notice is older than 8 s')
 view.say('Kaanta joined.'); model.receive('Kaanta','hi',41.5)
@@ -419,6 +425,9 @@ state.paused=true; view.slow(50.25)
 assert(not view.is_open() and box.text=='')
 view.send(); assert(model.take(99)==nil,'Nothing sent')
 state.paused=false
+view.open(); state.held=true; view.slow(50.25)
+assert(not view.is_open(),'A game menu held closes it')
+state.held=false
 -- French: the hint and our name.
 state.language='fr-FR'
 clock=10; view.tick(clock)

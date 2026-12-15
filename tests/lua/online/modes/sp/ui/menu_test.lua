@@ -71,6 +71,7 @@ local function fake(opt)
     function kit.off() return f.off end
     function kit.ready() return f.ready end
     function kit.paused() return f.paused end
+    function kit.menu_held() return f.held==true end
     function kit.holding(who) return f.holder~=nil and (who==nil or f.holder==who) end
     function kit.show(name,on) f.shown[name]=on end
     function kit.input(on,who,mouse)
@@ -115,6 +116,7 @@ local function fake(opt)
         end,
         state=function() return {phase=f.phase,won=f.won} end,
         confirm=function() f.confirms=(f.confirms or 0)+1; f.won=nil; return true end,
+        shown=function() f.on_screen=(f.on_screen or 0)+1 end,
         run=function(...)
             f.runs[#f.runs+1]=table.concat({...},' ')
             if f.refuse then return false,f.refuse end
@@ -182,7 +184,7 @@ assert(last(f.s.hints)[2]=='UI_DPad_Up' and #f.s.hints==3)
 
 -- Tabs wrap both ways.
 nav(f,'tab_left'); assert(f.s.tab==4 and last(f.sounds)=='tab')
-nav(f,'tab_right'); assert(f.s.tab==1)
+nav(f,'tab_right'); assert(f.s.tab==1 and f.menu.on('protocol') and not f.menu.on('rewards'))
 for _=1,4 do nav(f,'tab_right') end
 assert(f.s.tab==1,'four steps right: back on PROTOCOL')
 
@@ -199,7 +201,7 @@ nav(f,'up'); assert(focused(f).label=='Tracks','up wraps to the last row')
 nav(f,'left'); assert(f.s.focus=='list')
 nav(f,'select'); assert(f.s.focus=='rows')
 nav(f,'back'); assert(f.s.focus=='list' and f.menu.is_open())
-nav(f,'back'); assert(not f.menu.is_open() and last(f.sounds)=='close' and f.drops==1)
+nav(f,'back'); assert(not f.menu.is_open() and last(f.sounds)=='close' and f.drops==1 and not f.menu.on('protocol'))
 
 -- The input comes back 0.15 s after a close, not before.
 local n=#f.inputs
@@ -352,8 +354,9 @@ nav(f,'right','select'); assert(f.runs[1],'past ARM Select runs again')
 -- Moving the focus does not re-arm: the row ids stay the same.
 f=fake(); ready(f); nav(f,'right','down','up','select'); assert(f.runs[1],'a plain move keeps Select armed')
 
--- Open refusals: the kit off, not ready, paused, out of the world, photo mode, a cutscene, another holder.
-for _,c in ipairs({{'off','refused_off'},{'ready','refused_world'},{'paused','refused_paused'},
+-- Open refusals: the kit off, not ready, paused, an SB menu held while the world runs on (no_pause), out of the world,
+-- photo mode, a cutscene, another holder.
+for _,c in ipairs({{'off','refused_off'},{'ready','refused_world'},{'paused','refused_paused'},{'held','refused_paused'},
     {'world','refused_world'},
     {'photo','refused_photo'},{'cutscene','refused_cutscene'},{'holder','refused_busy'}}) do
     f=fake()
@@ -373,6 +376,11 @@ f=fake(); ready(f)
 f.paused=true
 f.menu.tick(f.now+0.3)
 assert(not f.menu.is_open() and f.shown.sp_menu==false)
+-- An SB menu held while the world runs on (no_pause) closes it the same way.
+f=fake(); ready(f)
+f.held=true
+f.menu.tick(f.now+0.3)
+assert(not f.menu.is_open() and f.shown.sp_menu==false,'a held SB menu')
 -- A map change (out of the world) and photo mode close it the same way.
 for _,k in ipairs({'world','photo'}) do
     f=fake(); ready(f)
@@ -570,6 +578,7 @@ f.now=2 f.menu.tick(f.now)
 assert(not f.menu.is_open() and not f.confirms,'gave up before GIVE_UP')
 f.now=4.1 f.menu.tick(f.now)
 assert(f.confirms==1 and not f.menu.is_open(),'no world for 3 s: not confirmed')
+assert(f.on_screen==nil,'a win screen given up told the run it showed')
 f=fake()
 f.won=WON
 f.world=false
@@ -583,6 +592,21 @@ f.paused=true
 f.now=1 f.menu.tick(f.now)
 f.now=10 f.menu.tick(f.now)
 assert(not f.confirms,'a pause gave the win screen up')
+
+-- The tiers the run opened: a row before Return. Each time the win screen comes on screen (opened or switched in place)
+-- it tells the run (o.shown), so the way back adds no notice.
+f=fake()
+f.won=copy(WON) f.won.opened={'Three','Omega'}
+f.now=1 f.menu.tick(f.now)
+assert(labels(f)==S.tier:format(2)..'=Bring It On|'..S.won_waves..'=20 / 20|'..S.won_seeds..'=+67|'..S.won_open
+    ..'=Three, Omega|'..S.won_back,labels(f))
+assert(f.s.row_at==5,'Return is not focused')
+assert(f.on_screen==1,'the win screen did not tell the run it showed')
+f=fake()
+ready(f,'rewards')
+f.won=WON
+f.now=f.now+0.3 f.menu.tick(f.now)
+assert(f.on_screen==1,'the switch in place did not tell the run')
 
 -- sbo off: stop() and it never opens
 f=fake()

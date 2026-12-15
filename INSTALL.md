@@ -388,7 +388,8 @@ game closed, and named on one line of `StellarCoopSlot.txt` (UTF-8) in the same 
 ## Check the files
 
 `SHA256SUMS.txt` lists the SHA-256 sum of every other file in the folder, including `INSTALL.md`, `LICENSE`, `NOTICE`,
-`EXCLUDED-PARTIES.md` and `CHANGELOG.md`.
+`EXCLUDED-PARTIES.md` and `CHANGELOG.md`. It also lists SBO's paks, with their paths from this folder
+(`../../../../../Content/Paks/~mods/...`).
 
 - Linux: in the `StellarBladeOnline` folder, run `sha256sum -c SHA256SUMS.txt`. Every file must pass (`OK`, or the same
   word in your language). A mismatch ends with a warning.

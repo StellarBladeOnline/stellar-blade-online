@@ -92,6 +92,37 @@ int main() {
   t.add();
   assert(t.read() == 0);
 
+  // The page presses (the closet's Custom list: SB's L2 and R2 page jumps kept by level all reach Lua): a held trigger
+  // press counts, -1 L2 (UI_LeftTrigger, FUN_141db73d0: SB's page up) and +1 R2 (UI_RightTrigger, FUN_141db74f0: page
+  // down). A passed action, a release (phase not 0) or another action counts nothing.
+  assert(page_dir(Verdict::held, Action::left_trigger, 0) == -1);
+  assert(page_dir(Verdict::held, Action::right_trigger, 0) == 1);
+  assert(page_dir(Verdict::held, Action::left_trigger, 1) == 0);
+  assert(page_dir(Verdict::pass, Action::right_trigger, 0) == 0);
+  for (Action a : {Action::cancel, Action::confirm, Action::face_top, Action::other, Action::game_menu})
+    assert(page_dir(Verdict::held, a, 0) == 0);
+  assert(page_dir(decide(Hold::all, true, Action::left_trigger), Action::left_trigger, 0) == -1);
+  // Read as up + 17 * down, 16 each at most, the rest kept; counted only while on; hold drops the count.
+  PagePresses pg;
+  pg.add(-1); // Off: not counted.
+  assert(pg.read() == 0);
+  pg.hold(true);
+  pg.add(-1);
+  pg.add(-1);
+  pg.add(1);
+  pg.add(0);
+  assert(pg.read() == 2 + 17 * 1 && pg.read() == 0);
+  for (int i = 0; i < 20; ++i)
+    pg.add(1);
+  assert(pg.read() == 17 * 16 && pg.read() == 17 * 4 && pg.read() == 0);
+  pg.add(-1);
+  pg.hold(true);
+  assert(pg.read() == 0);
+  pg.add(1);
+  pg.hold(false);
+  pg.add(1);
+  assert(pg.read() == 0);
+
   // the_salon_slot_uses_the_same_decide: both hooks are one table of {slot, input}, each slot SB's logic's vtable
   // slot 14, and each hook asks decide (equip_hold_game.inc). The equip logic's vtable 0x145c28570 (FUN_14bd2af00
   // writes it), its slot 14 holding FUN_141db2c60; the Hair Salon logic's vtable 0x145c31e78 (FUN_141e23350 writes

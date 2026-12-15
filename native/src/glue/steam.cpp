@@ -54,6 +54,7 @@
 #include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, sbo-realm-bodies.txt, the mirror slot.
 #include "online/saves/request.h" // The Online save: sbo-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
+#include "story/replay/ask.h" // The replay save: its checks, its build and its plant.
 
 #ifndef SBO_VERSION
 #define SBO_VERSION "dev"
@@ -192,12 +193,14 @@ std::vector<std::string> names_in(const std::wstring &dir, const wchar_t *patter
 // The first run after the rename (game/renamed.h): the player's coop-<name> files of our folder, or of the old
 // Mods\StellarCoop beside it, copied to sbo-<name> when missing, never over a file; the old ones stay. The names
 // copied are added to sbo-renamed.txt. Once a process, before anything reads them: the worker's start and Lua's
-// sbo_renamed, whichever comes first; the other waits for it.
+// sbo_renamed, whichever comes first; the other waits for it. The status file of the previous run goes here too: Lua
+// reads sbo off in it as it loads, up to a second before the worker has listed the paks and writes its own.
 INIT_ONCE renamed_once = INIT_ONCE_STATIC_INIT;
 BOOL CALLBACK copy_renamed(PINIT_ONCE, PVOID, PVOID *) {
   namespace renamed = sbo::renamed;
   if (folder.empty())
     return TRUE; // Idle: no folder known.
+  DeleteFileW((folder + L"sbo-status.txt").c_str());
   const std::wstring old = renamed::old_folder(folder);
   bool exists = false;
   const std::string record = sbo::pose::read_file(folder + wide(renamed::kRecord), exists, renamed::kMaxRecord);
@@ -366,7 +369,7 @@ void list_saves(const std::wstring &dir, const std::string &prefix, std::vector<
 }
 
 // The .pak mods the game loads beyond the base game's (link/pak_list.h), from SB\Content\Paks next to the exe's
-// SB\Binaries\Win64 and its folders 8 levels down (4096 files at most; the engine mounts paks at any depth), read once
+// SB\Binaries\Win64 and its folders 8 levels down (kMaxPakFiles at most; the engine mounts paks at any depth), read once
 // at start: a header line names them, and each friend gets their count and hash, and our mod containers by name. The
 // CNS packs among the files (.dekcns.json under ~mods, kMaxCnsPacks read, kMaxCnsBytes each) are counted with their
 // outfits for the log and the status's cns= line, and the assets they declare (cns_assets) go to sbo-cns.txt, a
@@ -382,6 +385,9 @@ sbo::Paks game_paks;
 std::vector<sbo::PakMod> game_mods;
 std::map<std::string, std::vector<std::string>> game_mod_assets;
 std::string cns_line; // "cns=<packs> <outfits>\n", or empty without CNS packs.
+// Files under Content\Paks listed at most: a CNS pack is 4 or 5 files (.pak, .ucas, .utoc, .dekcns.json, a sidecar),
+// so kMaxCnsPacks of them fit (an install of 1051 packs had 6731 files, past the old cap of 4096).
+constexpr size_t kMaxPakFiles = 8 * sbo::kMaxCnsPacks;
 void log_paks() {
   wchar_t exe[MAX_PATH];
   DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -390,7 +396,7 @@ void log_paks() {
     dir.resize(dir.find_last_of(L"\\/") == std::wstring::npos ? 0 : dir.find_last_of(L"\\/"));
   std::vector<sbo::SaveWatch::Entry> files;
   if (!dir.empty())
-    list_saves(dir + L"\\Content\\Paks", "", files, 0, 8, 4096);
+    list_saves(dir + L"\\Content\\Paks", "", files, 0, 8, kMaxPakFiles);
   std::vector<sbo::PakFile> paks;
   std::vector<sbo::closet::PackFile> pack_files; // Every file, for the closet's pack list.
   size_t packs = 0;
@@ -705,6 +711,7 @@ bool bodies_has_mirror_presence = false;
 // passes, against the game as glue/tick.cpp reads it.
 std::unique_ptr<WinFs> account;
 sbo::twins::Switch coop_saves;
+sbo::replay::Maker replay_maker; // sbo replay eidos7 (story/replay/ask.h): the replay save, through coop_saves' plant.
 // The shared quests' record beside coop slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
 const sbo::pose::QuestFiles quest_files{
     [](int slot, std::string &text, size_t max) {
@@ -718,6 +725,9 @@ const sbo::pose::QuestFiles quest_files{
 // The Online save (online/saves/request.h): the server's data read from sbo-online.txt when "saves online" was asked,
 // kept until the template's read comes back from the game thread (shortcut_load_pass), then written into it.
 sbo::online_shell::Request online_request;
+// The replay save is for one player: no lobby of ours or hers, no linked friend, no loopback ghost.
+bool replay_session() { return link && (link->lobby() || link->chatting()); }
+bool replay_alone = false; // A replay save is in play: the link opens, joins and keeps no session (Link::alone()).
 struct GameView {
   sbo::slot::Saves saves() { return saves_state; }
   std::string why() { return sbo::pose::saves_why(); }
@@ -794,7 +804,9 @@ std::string status_text() {
   return head + cns_line + "shared=" + std::to_string(shared_version) + " " + std::to_string(shared_count) + "\n" +
          sbo::pose::status() + "\n" + sbo::pose::sky_status() + sbo::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
          sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
-         coop_saves.status() + "\n" + sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
+         coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() +
+         " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" +
+         sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
          sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +
          sbo::pose::quest_status() + sbo::pose::world_status() + "\n" + sbo::pose::story_status() + "\n" +
@@ -1272,6 +1284,12 @@ bool step() {
       }
       request.clear();
       break;
+    case sbo::Command::story_replay: { // sbo replay eidos7: reads a coop save and starts coop slot 5's plant.
+      GameView game;
+      event(replay_maker.ask(coop_saves, account.get(), game, sbo::parse_request(request).slot, replay_session()));
+      request.clear();
+      break;
+    }
     case sbo::Command::race: // Doro races' hold on EVE: the game thread's too.
       event(sbo::pose::ask_race(sbo::parse_request(request)));
       request.clear();
@@ -1286,6 +1304,10 @@ bool step() {
       break;
     case sbo::Command::popups: // The game's popups during online play: the game thread's pass reads it; logged.
       sbo::pose::ask_popups(sbo::parse_request(request).on);
+      request.clear();
+      break;
+    case sbo::Command::nopause: // SB's own pauses in a Coop session: the game thread's patch reads it; logged.
+      sbo::pose::ask_nopause(sbo::parse_request(request).on);
       request.clear();
       break;
     case sbo::Command::closet: // The closet's pad tap: the game thread's pad step reads it; logged.
@@ -1357,6 +1379,11 @@ bool step() {
       event(sbo::pose::ask_scaling(sbo::parse_request(request)));
       request.clear();
       break;
+    case sbo::Command::tool: // The class wheel's button and grenades: the game thread's.
+      if (const std::string said = sbo::pose::ask_tool(sbo::parse_request(request)); !said.empty())
+        event(said);
+      request.clear();
+      break;
     case sbo::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
       event(sbo::pose::ask_raid(sbo::parse_request(request)));
       request.clear();
@@ -1419,6 +1446,12 @@ bool step() {
     if (uint64_t now = GetTickCount64(); now >= next_slot) {
       next_slot = now + 250;
       slot_index = sbo::pose::loaded_slot();
+      // The replay save's quest (story/replay/quest.h), and the link's word that it is played alone.
+      const bool slot5 = slot_index == sbo::replay::kSlot && saves_state == sbo::slot::Saves::coop &&
+                         sbo::pose::lua_state().world && !switched_off;
+      const bool replayed = replay_maker.in_play(account.get(), slot5);
+      sbo::pose::replay_allow(replayed, replay_session());
+      replay_alone = replayed && sbo::pose::replay_read();
       const sbo::slot::Saves was = saves_state;
       saves_state = sbo::pose::saves();
       if (saves_state != was) { // Each change once, with why it reads off or ? (an entry that moved latches it: H6).
@@ -1441,6 +1474,9 @@ bool step() {
       for (const std::string &line : coop_saves.pass(account.get(), game, switched_off))
         event(line);
     }
+    replay_maker.follow(coop_saves.status());
+    for (const std::string &line : sbo::pose::replay_pass()) // The replay save's quest: each change, its fault once.
+      event(line);
     for (const std::string &line : sbo::pose::shortcut_pass()) // sbo shortcut's lines, as the game thread reads.
       event(line);
     for (const std::string &line : sbo::pose::online_pick_pass()) // The Online save's pick, held until a save loads.
@@ -1461,6 +1497,7 @@ bool step() {
     watch_saves(GetTickCount64(), loaded ? link->me() : 0);
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.
       link->world(sbo::pose::lua_state().world);
+      link->alone(replay_alone);
       // Ours as Lua last wrote it; photo_sync=both is sent as notice while this game cannot pause. cut: the guest's Lua
       // asks for the pause during the host's cutscene.
       const sbo::State lua = sbo::pose::lua_state();
@@ -1575,6 +1612,12 @@ bool step() {
     if (loaded && !said.empty())
       link->notice(said);
     sbo::pose::options_pass(linked); // The game's popups off while a peer is linked.
+    // SB's menus do not pause the world while a peer is linked, outside a solo area of ours (nopause.h's solo_area:
+    // never a match lobby or one of SBO's own zones).
+    said = sbo::pose::nopause_pass(linked, link->match(), sbo::pose::zone_sbo(), sbo::solo_zone(ours),
+                                   linked && link->solo_pair(ours));
+    if (loaded && !said.empty())
+      link->notice(said);
     said = sbo::pose::debug_pass(linked, coop_marker, GetTickCount64());
     if (loaded && !said.empty())
       link->notice(said);
@@ -1594,6 +1637,7 @@ bool step() {
     sbo::pose::sprun_pass();
     sbo::pose::tiers_pass();
     sbo::pose::scaling_pass();
+    sbo::pose::tool_pass();
     sbo::pose::photohunt_pass();
     sbo::pose::loading_pass();
     sbo::pose::sky_pass();

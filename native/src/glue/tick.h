@@ -219,6 +219,10 @@ std::string ask_travel(const sbo::Request &request);
 // read of the zone's ZoneTable row (online/group/warp_game.inc); 0 before the first read and after a fault of that
 // read or of the warp read.
 uint32_t zone_type();
+// Worker thread: that zone is one of SBO's own rows (link/protocol.h's sbo_zone: SBO Xion, the hall lobbies, the
+// Online arrival), whose type-5 guard makes zone_type() read as a Boss Challenge; false before the first read and after
+// a fault.
+bool zone_sbo();
 // Worker thread, sbo lion, sbo gardener fight, sbo tendril fight, the shop's Shock Bolt, sbo mxiii, the Night
 // Operation shop's screen, Lily's signal and the team shop (rows/rows.h): Lua's lion rows, gardener rows, tendril
 // rows, bolt rows, mxiii rows, shop rows, signal rows or teamshop rows request, the addresses of the tables that batch
@@ -233,7 +237,8 @@ std::string ask_rows(const sbo::Request &request);
 // (online/modes/nightop/roxanne.h's), on the pinned build the guardtext line (online/modes/nightop/guard_text.h's),
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
 // then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
-// (world/raids/raid.h's).
+// (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
+// (story/escalation/ending.h), then the missions line (story/escalation/missions.h).
 std::string rows_status();
 // Worker thread, sbo shortcut (game/shortcut.h): Lua's shortcut list request, which the game thread serves by
 // reading the cut Load Shortcut menu's 16 paths through SB's file manager, one a frame. Refused off the pinned build,
@@ -249,6 +254,19 @@ std::string ask_shortcut_load(int file);
 // Worker, every pass: once the game thread read the file asked, true with the cleaned save in save (empty when it was
 // refused) and the line for the log; false while nothing is asked or the read is still to come.
 bool shortcut_load_pass(std::string &save, std::string &line);
+// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save is loaded and whether a
+// session is open. The game thread reads the quests only within a second of a loaded one and asks only without a
+// session.
+void replay_allow(bool loaded, bool session);
+// Worker: whether the quests of the save replay_allow() named were read and are a replay save's, or cannot be read any
+// more (a fault), so that its mark alone decides.
+bool replay_read();
+// Worker: what those quests are: 1 a replay save's, 0 another save's, -1 not read or a fault (ask.h's Maker::from).
+int replay_quests();
+// Worker, every pass: a line for each change of the quest's state, and the fault once, for the log.
+std::vector<std::string> replay_pass();
+// Worker: the middle of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|other|fault> asks=<n>".
+std::string replay_status();
 // Worker thread, sbo gift (cutmenus/items.h): Lua's items request, how many of one item our EVE carries, read now
 // through ReadProcessMemory; the answer goes in the engine line's items= (status()). Refused off the pinned build,
 // after sbo off and with no EVE read. Returns the line for the log, empty while the alias's answer stays the same:
@@ -296,15 +314,22 @@ std::string ask_online_list();
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
 std::string ask_sprun(const sbo::Request &request);
-// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, set and force, for the job on SB's logic
-// thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log (empty for an
-// accepted on, off or set).
+// Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, seed, base, set and force, for the job on
+// SB's logic thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log
+// (empty for an accepted on, off, seed, base or set).
 std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
 std::string ask_scaling(const sbo::Request &request);
+// Worker thread, the class wheel (fight/classes/wheel_worker.inc): Lua's tool on, off and grenade, for the game thread.
+// Returns the line for the log, empty when nothing changed.
+std::string ask_tool(const sbo::Request &request);
+// sbo-status.txt's tool line: the detour's state, the selected grenade and the ones carried.
+std::string tool_status();
+// Worker: sbo-status.txt's burst line (fight/classes/burst/burst.h's line): the Burst gauge and the four cooldowns.
+std::string burst_status();
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
-// read in game) and raid drop. Returns the line for the log.
+// read in game), raid drop and raid warm. Returns the line for the log.
 std::string ask_raid(const sbo::Request &request);
 // Worker: sbo-status.txt's shared quests lines (game/quests/engine.h's Worker::status), then the signalquest line
 // (story/quests/own.h's status_line, on the pinned build until sbo off), each ending in a line break.
@@ -423,6 +448,9 @@ void sprun_pass();
 void tiers_pass();
 // Every pass: logs Enemy scaling's refused map and fault once (fight/scaling/scaling_worker.inc).
 void scaling_pass();
+// Every pass: logs the class wheel's detour as it goes in and out, its refusal and its fault once
+// (fight/classes/wheel_worker.inc).
+void tool_pass();
 // Every pass: logs the photo hunt's fault once (online/modes/photohunt/photohunt_worker.inc).
 void photohunt_pass();
 // The pause menu's Online tab (ui/pause_tab_game.inc, ui/pause_tab.h), worker thread. Lua's pausetab on or off
@@ -440,6 +468,15 @@ void ask_pad_closet(bool on);
 // Every pass: the save slots swapped once a run, the game thread's want from linked (a peer past the handshake), its
 // changes and refusals logged, the slots back once nothing is forced after sbo off or a fault.
 void options_pass(bool linked);
+// SB's own pauses in a Coop session (online/session/nopause_game.inc, online/session/nopause.h), worker thread. Lua's
+// nopause on or off (Command::nopause): SB's menus do not pause the world while a peer is linked only while on (on
+// until Lua says off). A change is logged.
+void ask_nopause(bool on);
+// Every pass: the game thread's want from linked (a peer past the handshake), the setting, a loaded save and
+// online/session/nopause.h's solo_area (off there): match (a match lobby), sbo_zone (zone_sbo()), solo_zone (our zone's
+// type, link/protocol.h's solo_zone) and solo_pair (Link::solo_pair); its patch, refusal and fault logged. Returns the
+// fault's line for the screen, once.
+std::string nopause_pass(bool linked, bool match, bool sbo_zone, bool solo_zone, bool solo_pair);
 // The SBO lobby arrival's black (online/lobby/loading_game.inc, online/lobby/loading.h), worker thread. Lua's loading
 // lift (Command::loading): SB's end fade for that black from the game thread's next frame; refused off the pinned build
 // and after its fault. Returns the line for the log.
@@ -497,7 +534,8 @@ std::string sky_status();
 // written>" for each slot k from 1 holding a table) or "engine=off reason=...", then " fight=on <count>",
 // " fight=probe", " fight=waiting" or " fight=stopped" while the shared fight is asked or latched, then " anim=<state>
 // anim_id=<id>" (game/anim.h's state_text, of the last play asked) and " bike=<state> bike_gate=<state>"
-// (game/bike.h's load_text and gate_text, then " bike_life=<n>", EVE's life state, when it read), " keep=<asked>
+// (game/bike.h's load_text and gate_text, then " bike_life=<n>", EVE's life state, when it read), " gun_life=<n>"
+// (fight/gunmode/life_worker.inc: EVE's life state for gun mode, when it read), " keep=<asked>
 // <settled> <in>" (game/keep.h's line) or " keep=fault" and " theater=<none|sequence|->" (game/theater.h's text) or
 // " theater=fault" on the pinned build before sbo off, then " nightop=on" or " nightop=rule" (once the rule was
 // asked) last while the poller runs: no per-frame counters.

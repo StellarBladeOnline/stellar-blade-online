@@ -174,8 +174,7 @@ local function kit(options)
     local k=Ui.kit(options)
     k.add('card',{x=96,y=96,w=760,h=210,shown=true},function(b)
         views.card_built=(views.card_built or 0)+1
-        b.panel(0,0,760,210)
-        return {name=b.text(24,20,'Alex','name',T.teal),hp=b.hp(24,80,40,3,'big'),sh=b.shield(24,130,'small'),
+        return {panel=b.panel(0,0,760,210),name=b.text(24,20,'Alex','name',T.teal),hp=b.hp(24,80,40,3,'big'),sh=b.shield(24,130,'small'),
             be=b.cubes(24,160,8,T.beta),dot=b.image(700,20,20,20,'link',T.teal),
             arrow=b.image(600,20,32,32,'chevron',T.teal,{X=0.5,Y=2})}
     end)
@@ -339,6 +338,16 @@ assert(size(hp)=='300x45' and count('CanvasPanelSlot.SetSize')>0)
 local m=#calls
 card.hp.set(50,100); card.name.set('Alex'); card.name.color(T.teal)
 assert(#calls==m,'No change, no call')
+-- A panel sized again keeps its centre, its rails along; a text and an image moved: on change only.
+card.panel.size(1000); card.name.move(-96,20); card.dot.move(800,20)
+assert(pos(borders[1])=='-120,0' and size(borders[1])=='1000x210','The same centre')
+assert(pos(rails[1])=='-96,12' and size(rails[1])=='950x10' and pos(rails[2])=='-96,188' and size(rails[2])=='950x10')
+assert(pos(select(2,text('Alex')))=='-96,20' and pos(textured('link')[1])=='800,20')
+m=#calls
+card.panel.size(1000); card.name.move(-96,20); card.dot.move(800,20)
+assert(#calls==m,'Sized and moved again: no call')
+card.panel.size(760); card.name.move(24,20); card.dot.move(700,20)
+assert(pos(borders[1])=='0,0' and size(rails[1])=='710x10' and pos(select(2,text('Alex')))=='24,20')
 card.sh.set(150,300,3)
 assert(size(textured('small')[3])=='110x20' and size(textured('small')[4])=='60x20','Block 1 full, block 2 at 6')
 assert(size(shield_bg[4])=='0x20' and size(shield_bg[5])=='0x20','Blocks 4 and 5 not shown')
@@ -1228,6 +1237,21 @@ raise['GameplayStatics.IsGamePaused']=nil
 special['GameplayStatics.IsGamePaused']=function() return true end
 assert(k.paused(true)==true,'Off, always still reads the pause')
 special['GameplayStatics.IsGamePaused']=nil
+-- A game menu held while the world runs (no_pause: opts.held, link.menu_held): menu_held() only, never paused().
+do
+    local held=false
+    reset()
+    k=kit({held=function() return held end})
+    pc.bShowMouseCursor=false
+    assert(k.menu_held()==false and k.paused()==false)
+    held=true
+    assert(k.menu_held()==true and k.paused()==false and k.paused(true)==false,'The world runs: no pause')
+    k.stop()
+    assert(k.menu_held()==false,'Off: none')
+    assert(k.menu_held(true)==true,'Off, always still reads the held menu')
+    reset()
+    assert(kit().menu_held()==false,'No held: none')
+end
 
 -- The focus watchdog. The root is made focusable before AddToViewport, so the input mode focuses it. While our UI
 -- holds the game's input and the world shows, each slow reads whether the root or a widget in it has the focus: armed

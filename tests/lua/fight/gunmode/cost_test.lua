@@ -129,7 +129,8 @@ end
 
 -- 3. A layer clip the installed pak lacks (an older zNGMSpike_P) is looked up once a Lua load, not at each frame that
 --    asks for it (6057c7a5). The same for a rebuild body the paks lack: with her in CH_P_EVE_29 the layer's rebuild
---    asks for Overlay.BASES[2] at each rifle out, which no pak of 26123051 holds (3ae65f67's message).
+--    asks for Overlay.BASES[2] at each rifle out. This fake world lacks that body, as 26123051 lacked CH_P_EVE_01
+--    when it was BASES[2] (3ae65f67's message).
 do
     local w=world()
     local gun=quiet()
@@ -154,6 +155,25 @@ do
     assert((w.n.load[missing] or 0)==1,'the missing body loaded '..tostring(w.n.load[missing])..' times')
     assert(w.n.asset[missing]==first,('the missing body looked up %d times at the first rifle out, %d after three')
         :format(first,w.n.asset[missing] or 0))
+end
+
+-- 3b. With her in CH_P_EVE_29 (Overlay.BASES[1]) the layer rebuilds with her stock body CH_P_EVE_08, which the game
+--     loads at each world start: UE4SS.log on 26123051 names it as her body of a new world. CH_P_EVE_01 is in no
+--     pak: the keep logs it as missing on this PC. With it as the second body she had no layer in that suit. The posed
+--     aim then laid her on the ground (Schizo's test, 15 December).
+do
+    local w=world()
+    local STOCK='/Game/Art/Character/PC/CH_P_EVE_08/CH_P_EVE_08.CH_P_EVE_08'
+    w.paths[STOCK]={full='SkeletalMesh '..STOCK,PostProcessAnimBlueprint=w.own_class,
+        IsValid=function() return true end,GetFullName=function(o) return o.full end,GetAddress=function(o) return o end}
+    w.mesh.SkeletalMesh=w.base
+    w.mesh.pp=nil
+    local gun=quiet()
+    frames(gun,1)
+    out(gun); frames(gun,30)
+    assert(gun.state.layer==true,'the layer is on in her CH_P_EVE_29 suit')
+    assert(w.mesh.SkeletalMesh==w.base,'her own suit back after the rebuild')
+    for _,b in ipairs(Overlay.BASES) do assert(not b:find('CH_P_EVE_01/',1,true),'CH_P_EVE_01 is in no pak: '..b) end
 end
 
 -- 4. The camera modifier is tried once a rifle out (b812f708): a throw while adding it (here the camera manager has
@@ -219,7 +239,8 @@ do
     assert(n==2,n..' laser assets')
 end
 
--- 7. A drone near EVE is hidden at the rifle out and held: no look while it lives. The rifle out again finds the same
+-- 7. A drone near EVE is found at the rifle out and held: no look while it lives. It is hidden only while the game's
+--    aim has it on her arm. The rifle out again finds the same
 --    drone with no list of every drone (e9b6f439), unless that drone is now 3000 or more from her (1cad571f). A drone
 --    that goes is looked for again.
 do
@@ -239,13 +260,20 @@ do
     local gun=quiet()
     frames(gun,1)
     out(gun)
-    assert(p1.bHiddenInGame==true,'the drone is hidden')
     frames(gun,60*30)
+    assert(p1.bHiddenInGame==false,'the drone flies on')
+    w.pawn.bTPSMode=true; frames(gun,10)
+    assert(p1.bHiddenInGame==true,'on her arm: hidden')
+    w.pawn.bTPSMode=false; frames(gun,60)
+    assert(p1.bHiddenInGame==false,'the aim over: shown')
+    d1.IsRailGun=true; frames(gun,10)
+    assert(p1.bHiddenInGame==true,'still her gun: hidden')
     assert(count(w,'CH_Drone_BP_C')==1,count(w,'CH_Drone_BP_C')..' drone walks while it lives')
     clock=clock+1; gun.toggle_now(); frames(gun,120) -- (the departure's morph)
     assert(not gun.state.on and p1.bHiddenInGame==false,'the rifle away, the drone shown')
     out(gun); frames(gun,60)
     assert(p1.bHiddenInGame==true,'the drone hidden again')
+    d1.IsRailGun=nil
     assert(count(w,'CH_Drone_BP_C')==1,count(w,'CH_Drone_BP_C')..' drone walks after the rifle came out again')
     clock=clock+1; gun.toggle_now(); frames(gun,120)
     d1.K2_GetActorLocation=function() return {X=9000,Y=0,Z=0} end
@@ -253,15 +281,34 @@ do
     w.drones={d1,d2}
     out(gun); frames(gun,60)
     assert(count(w,'CH_Drone_BP_C')==2,count(w,'CH_Drone_BP_C')..' drone walks with the kept drone far away')
-    assert(p2.bHiddenInGame==true,'the near drone hidden')
+    w.pawn.bTPSMode=true; frames(gun,10)
+    assert(p2.bHiddenInGame==true and p1.bHiddenInGame==false,'the near drone hidden')
     d2.dead=true; w.drones={}
     frames(gun,60*6)
     assert(count(w,'CH_Drone_BP_C')>=3,'a drone that went is looked for again')
 end
 
+-- 7b. The floating drone (fight/gunmode/standin.lua) is told when the aim has hers on her arm and when SB hides hers.
+do
+    local Standin=require('fight.gunmode.standin')
+    local make,told=Standin.new,nil
+    Standin.new=function()
+        return {shown=false,stop=function() end,frame=function(_,_,docked,gone) told={docked,gone}; return docked end}
+    end
+    local w=world()
+    local d=w.drone()
+    local gun=quiet()
+    frames(gun,1); out(gun); frames(gun,60)
+    assert(told[1]==false and told[2]==false)
+    w.pawn.bTPSMode=true; frames(gun,2); assert(told[1]==true and told[2]==false)
+    d.bHidden=true; frames(gun,2); assert(told[1]==true and told[2]==true,'SB hides the drone')
+    Standin.new=make
+end
+
 -- 8. The drone's class by its path (GunMode.DRONE_CLASS, in the base paks of 26123051, 235542ea): the rifle out lists
 --    the drones through the engine's class hash (core/unreal.lua's class_at and actors_of) with no FindAllOf walk
---    (36 ms at the first F4 of the 2026-11-21 test), as does a rifle out on a new map. Each drone is hidden.
+--    (36 ms at the first F4 of the 2026-11-21 test), as does a rifle out on a new map. Each drone is hidden
+--    in the aim.
 do
     local U=require('core.unreal')
     local w=world()
@@ -278,15 +325,16 @@ do
     local gun=quiet()
     frames(gun,1)
     out(gun)
-    frames(gun,60)
+    w.pawn.bTPSMode=true; frames(gun,60)
     assert(count(w,'CH_Drone_BP_C')==0,count(w,'CH_Drone_BP_C')..' drone walks at the first rifle out')
     assert(hashed==1 and part.bHiddenInGame==true,'the drone listed by the class hash and hidden')
+    w.pawn.bTPSMode=false
     gun.new_controller(w.pc) -- a new map: its own drone, the old one gone
     frames(gun,5*60)
     d.dead=true; w.drones={}
     local _,part2=w.drone()
     out(gun)
-    frames(gun,60)
+    w.pawn.bTPSMode=true; frames(gun,60)
     assert(count(w,'CH_Drone_BP_C')==0,count(w,'CH_Drone_BP_C')..' drone walks after a new map')
     assert(hashed==2 and part2.bHiddenInGame==true,'the new drone listed by the class hash and hidden')
     U.class_at,U.actors_of=class_at,actors_of
@@ -305,7 +353,7 @@ do
     Keep.want=want
     local clip='/Game/Art/Character/PC/CH_P_EVE_01/Animation/%s.%s'
     for _,p in ipairs({Rifle.WEAPON,clip:format('P_Eve_Gun_RotateLw','P_Eve_Gun_RotateLw'),
-            clip:format('P_Eve_Gun_RotateRw','P_Eve_Gun_RotateRw')}) do
+            clip:format('P_Eve_Gun_RotateRw','P_Eve_Gun_RotateRw'),require('fight.gunmode.standin').CLIP}) do
         assert(wanted[p],'the keep does not hold '..tostring(p))
     end
     assert(Fake.RIFLE==Rifle.WEAPON,'the fake\'s rifle is the rifle\'s mesh')

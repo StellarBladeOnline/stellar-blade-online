@@ -1,0 +1,112 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/progress/skill_nodes.lua: every class skill, its numbers and its nodes, data only. steps.lua turns the
+-- steps bought into numbers. A skill of burst/skills.lua, by its id:
+--   cost, cooldown  its Burst and the seconds between two starts from its button
+--   numbers   by name {base, 'Row.Field', ...}: the fields of SBO's own rows that hold it, without SBOClass_. factor:
+--             the field holds the number times that (-1 for damage and the mark, 100 for metres). A base {a, b, c}, one
+--             value a tier band (tools/use.lua), has one field for each.
+--   near, active  the names of the numbers that are its reach and the seconds it runs. Without one classes.lua's holds.
+--   more      the number, or the numbers, that a filler raises
+--   renew     it may start again while it runs: its rows replace themselves
+--   passive   three nodes, at the tiers 2, 4 and 6. The others have six, at the tiers 1 to 6.
+--   nodes     each bought in 10 steps:
+--     to      what numbers, cost and cooldown are after it. Each step is a tenth of the way.
+--     (none)  a filler: each of its first 9 steps makes more 1 % larger
+--     also    a row asked with the skill from its first step on, {a, b, c} by tier band
+--     last    charges and also that come with its tenth step
+--     sold    how many of its steps can be bought, where the rest of it does not exist yet (nil: 10)
+-- No two skills name the same field.
+local SPEED=require('fight.classes.rows.list').SPEED -- A stasis row holds its seconds times this.
+return {
+    heal_pulse={cost=500,cooldown=12,more='heal',
+        numbers={heal={35,'HealPulse.CalculationValue'},shield={0,'PulseShield.CalculationValue'},
+            later={0,'AfterGlow.CalculationValue'}},
+        nodes={{to={cooldown=9}},{to={heal=45}},{to={shield=40},also=9101201},{to={later=15},also=9101112},
+            {last={charges=2}},{to={heal=100},sold=9}}},
+    vital_strike={cost=600,cooldown=8,
+        numbers={rate={6,'VitalStrike.AttackDamageRate','VitalStrike.ShieldAttackDamageRate'},
+            heal={15,'VitalHeal.CalculationValue'},shield={0,'StrikeShield.CalculationValue'}},
+        nodes={{to={cooldown=6}},{to={heal=20}},{to={shield=15}},{to={rate=7.5}},{to={cost=450}},
+            {to={heal=40},sold=9}}},
+    mending_field={cost=600,cooldown=15,more='heal',
+        numbers={heal={2.5,'FieldHeal.CalculationValue'},shield={0,'FieldShield.CalculationValue'},
+            size={4,'FieldTarget.FarDistance',factor=100},cover={0,'FieldCover.CalculationValue'}},
+        nodes={{to={cooldown=12}},{to={shield=40},also=9101208},{to={size=6}},{to={cover=10}},{last={charges=2}},
+            {to={heal=3.75},sold=9}}},
+    sentry={cost=500,cooldown=12,more='hit',active='time',renew=true,
+        numbers={time={12,'Sentry.LifeTime','SentryTwo.LifeTime'},hit={0.5,'SentryHit.CalculationValue',factor=-1},
+            every={1,'Sentry.LoopIntervalTime','SentryTwo.LoopIntervalTime'}},
+        nodes={{to={cooldown=10}},{to={time=16}},{to={hit=0.7}},{to={every=0.7}},{last={also=9101209}},{sold=9}}},
+    shield_boost={cost=500,cooldown=18,active='time',renew=true,
+        numbers={time={15,'ShieldUp.LifeTime','ShieldFlow.LifeTime'},more={0.5,'ShieldUp.CalculationValue'},
+            again={0,'ShieldAgain.CalculationValue'},drip={0,'ShieldDrip.CalculationValue'}},
+        nodes={{to={cooldown=15}},{to={time=20}},{to={more=0.75}},{to={again=100},also=9101210},{to={cost=400}},
+            {to={drip=5},also=9101211}}},
+    brace={cost=400,cooldown=15,more='time',active='time',
+        numbers={time={8,'Brace.LifeTime','BraceAttack.LifeTime'},less={35,'Brace.CalculationValue'},
+            shield={0,'BraceShield.CalculationValue'},attack={0,'BraceAttack.CalculationValue'}},
+        nodes={{to={cooldown=13}},{to={time=10}},{to={less=45}},{to={shield=40},also=9101213},{last={charges=2}},
+            {to={attack=0.2},also=9101214,sold=9}}},
+    barrier={cost=500,cooldown=15,more='time',active='time',renew=true,
+        numbers={time={10,'Barrier.LifeTime','Cover.LifeTime','BarrierSlow.LifeTime'},
+            less={0,'Cover.CalculationValue'},shield={0,'BarrierShield.CalculationValue'}},
+        nodes={{to={cooldown=12}},{to={time=14}},{to={less=15},also=9101143},{to={shield=40},also=9101215},
+            {last={also=9101216}},{to={less=30}}}},
+    beta_battery={cost=500,cooldown=20,more='beta',
+        numbers={beta={300,'Battery.CalculationValue'},heal={0,'BatteryHeal.CalculationValue'},
+            shield={0,'BatteryShield.CalculationValue'}},
+        nodes={{to={cooldown=17}},{to={beta=400}},{to={heal=10},also=9101217},{to={shield=40},also=9101218},
+            {last={charges=2}},{sold=9}}},
+    shockwave={cost=500,cooldown=8,more='hit',near='reach',
+        numbers={hit={4.5,'ShockwaveHit.CalculationValue',factor=-1},reach={6,'ShockFilter.FarDistance',factor=100},
+            again={0,'ShockAgainHit.CalculationValue',factor=-1}},
+        nodes={{to={cooldown=6}},{to={hit=6}},{to={reach=9}},{to={again=6},also=9101219},{last={charges=2}},
+            {sold=9}}},
+    ricochet={cost=500,cooldown=18,more='hit',active='time',
+        numbers={time={10,'Ricochet.LifeTime'},hit={0.35,'RicochetHit.CalculationValue',factor=-1},
+            size={6,'RicochetFilter.FarDistance',factor=100},heal={0,'RicochetHeal.CalculationValue'}},
+        nodes={{to={cooldown=15}},{to={time=14}},{to={hit=0.5}},{to={size=9}},{to={heal=0.5}},{sold=9}}},
+    scanner={cost=400,cooldown=15,more='time',active='time',renew=true,
+        numbers={time={10,'Mark.LifeTime'},mark={26,'Mark.CalculationValue',factor=-1}},
+        nodes={{to={cooldown=12}},{to={time=14}},{to={mark=35}},{last={also=9101222}},{to={cost=300}},
+            {to={mark=45},sold=9}}},
+    long_shot={cost=600,cooldown=10,more='hit',near='reach',active='after',
+        numbers={hit={7,'LongShotHit.CalculationValue',factor=-1},
+            after={1,'LongShot.StartDelayTime','LongShotLock.StartDelayTime','DroneShot.StartDelayTime',
+                'DroneShotLock.StartDelayTime'},
+            reach={40,'One4000.FarDistance','Lock4000.FarDistance',factor=100}},
+        nodes={{to={cooldown=8}},{to={hit=9}},{to={after=0.4}},{to={reach=60}},{last={charges=2}},{sold=0}}},
+    counter_window={cost=300,cooldown=15,more='time',active='time',
+        numbers={time={8,'Counter.LifeTime'},longer={0.1,'Counter.CalculationValue'}},
+        nodes={{to={cooldown=13}},{to={time=11}},{to={longer=0.14}},{sold=9},{sold=0},{sold=9}}},
+    surge={cost=600,cooldown=20,active='time',
+        numbers={time={10,'Surge.LifeTime'},attack={0.15,'Surge.CalculationValue'},
+            heal={1.5,'SurgeHeal.CalculationValue'},shield={0,'SurgeShield.CalculationValue'}},
+        nodes={{to={cooldown=17}},{to={time=13}},{to={attack=0.25}},{to={shield=40},also=9101223},{to={heal=2}},
+            {sold=0}}},
+    stasis={cost=500,cooldown=15,more={'normal','elite','boss'},active='normal',renew=true,
+        numbers={normal={{4,3,2},'StasisA1.LifeTime','StasisB1.LifeTime','StasisC1.LifeTime',factor=SPEED},
+            elite={{2.5,1.9,1.3},'StasisA2.LifeTime','StasisB2.LifeTime','StasisC2.LifeTime',factor=SPEED},
+            boss={{1.5,1.1,0.8},'StasisA3.LifeTime','StasisB3.LifeTime','StasisC3.LifeTime',factor=SPEED},
+            beta={0,'StasisBeta.CalculationValue'}},
+        nodes={{to={cooldown=12}},{to={beta=100},also=9101224},
+            {to={normal={4,4,3},elite={2.5,2.5,1.9},boss={1.5,1.5,1.1}}},{last={also={9101225,9101226,9101227}}},
+            {last={charges=2}},{sold=0}}},
+    shield_breaker={cost=500,cooldown=10,near='reach',
+        numbers={breaks={35,'BreakerHit.CalculationValue',factor=-1},
+            boss={20,'BreakerBoss.CalculationValue',factor=-1},reach={6,'BreakerFilter.FarDistance',factor=100},
+            stun={0.1,'BreakerStun.LifeTime'},elite={0.1,'BreakerStunElite.LifeTime'},
+            shield={0,'BreakerShield.CalculationValue'}},
+        nodes={{to={cooldown=8}},{to={breaks=45,boss=25}},{to={stun=1.5,elite=0.75},also=9101229},
+            {to={shield=40},also=9101228},{to={reach=9}},{sold=0}}},
+    slow_field={cost=600,cooldown=18,more='time',near='reach',active='time',
+        numbers={time={{8,6,4},'SlowA.LifeTime','SlowB.LifeTime','SlowC.LifeTime'},
+            reach={9,'SlowArea.FarDistance',factor=100},heal={0,'SlowHeal.CalculationValue'}},
+        nodes={{to={cooldown=15}},{to={heal=10},also=9101232},{to={time={8,8,6}}},{sold=0},{to={reach=13.5}},
+            {sold=9}}},
+    second_wind={passive=true,cooldown=240,
+        numbers={heal={45,'SecondWindHeal.CalculationValue'}},
+        nodes={{to={heal=60}},{to={cooldown=180}},{to={cooldown=120},sold=9}}},
+}

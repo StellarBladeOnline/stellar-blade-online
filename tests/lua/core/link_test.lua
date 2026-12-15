@@ -62,6 +62,15 @@ lines=link.changes()
 assert(#lines==2 and lines[1]=='role=host lobby=7' and lines[2]=='last=hosting lobby 7')
 files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'
 assert(#link.changes()==2,'A line seen before, then gone, is new again')
+files[STATUS]='tiers=on seen=2 tw=1.0.68.1.12 tc=-\n'
+assert(#link.changes()==1)
+files[STATUS]='tiers=on seen=2 tw=1.0.67.1.12 tc=-\n'
+assert(#link.changes()==0,'The metres to a raised enemy alone are no new line')
+files[STATUS]='tiers=on seen=3 tw=1.0.67.1.12 tc=-\n'
+lines=link.changes()
+assert(#lines==1 and lines[1]=='tiers=on seen=3 tw=1.0.67.1.12 tc=-','Any other change logs the whole line')
+files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'
+link.changes()
 files[STATUS]='steamid=1 relay=100\nrole=host lobby=7\npeer=2 name=Bob rtt_ms=40\nfight=on mode=on sim_us=12/40\n'
     ..'last=#3 Bob is in the lobby\n'
 lines=link.changes()
@@ -139,8 +148,16 @@ assert(said[1]:find('^sbo%-status%.txt read refused for a moment %(Permission de
 refuse=14
 for _=1,7 do assert(#link.changes()==0) end
 assert(link.saves().steamid=='7' and refuse==0,'8 refused passes in a row still keep it')
+-- Outside the pass too: a console command or a tool never sees an empty status for one refused read.
+link.settle()
+refuse=1
+assert(link.status():find('steamid=7 ',1,true) and refuse==0,'Tried again at once')
+refuse=2
+assert(link.status():find('steamid=7 ',1,true) and refuse==0,'Refused twice: the last text')
 refuse=2
 link.changes()
+refuse=2
+assert(link.status()==nil,'Nothing known after a 9th refused pass')
 assert(next(link.saves())==nil,'A 9th: nothing known')
 refuse=nil
 files[STATUS]='mod=v proto=8 steam=ready steamid=7 appid=1\n'
@@ -182,6 +199,16 @@ assert(g==nil and n==nil and source==nil,'No remote table: all nil')
 files[STATUS]=nil
 link.changes()
 assert(link.remote()==nil,'No status: none either')
+-- An SB menu held while the world runs (online/session/nopause.h): the pose line's nopause_held=1 only, never a peer's.
+assert(link.menu_held()==false,'No status: none held')
+files[STATUS]='mod=v\nengine=on nopause_held=1 pad=xinput\n'
+link.changes(); assert(link.menu_held()==true)
+files[STATUS]='mod=v\nengine=on nopause_held=0 pad=xinput\n'
+link.changes(); assert(link.menu_held()==false)
+files[STATUS]='mod=v\npeer=2 name=x nopause_held=1\nengine=on nopause_held=0\nlast=nopause_held=1\n'
+link.changes(); assert(link.menu_held()==false,'Only the pose line')
+files[STATUS]=nil
+link.changes()
 
 -- The shared fight's line (Phase 11), as of the last changes(): from the start of its own line only, as a peer's Steam
 -- name is hers to choose; nil without one.
@@ -673,7 +700,8 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for day
 -- after daynight in a new file; the darkness a whole number from 0 to 100, a bad value keeps 50 with a line.
 assert(Link.parse_settings('').weather==true and Link.parse_settings(Link.DEFAULT).weather==true)
 assert(Link.parse_settings('').daynight_dark==50 and Link.parse_settings(Link.DEFAULT).daynight_dark==50)
-assert(Link.DEFAULT:find('\ndaynight=on\n# Night darkness[^\n]*\ndaynight_dark=50\n# Weather: on or off, on by '
+assert(Link.DEFAULT:find('\ndaynight=on\n# Night darkness[^\n]*\ndaynight_dark=50\n# Drone light: on or off, on by '
+    ..'default.[^\n]*\ndrone_light=on\n# Weather: on or off, on by '
     ..'default.[^\n]*\n[^\n]*\nweather=on\n'))
 assert(Link.parse_settings('weather=OFF').weather==false and Link.parse_settings('daynight_dark=0').daynight_dark==0)
 assert(Link.parse_settings('daynight_dark=100').daynight_dark==100)
@@ -681,6 +709,10 @@ for _,bad in ipairs({'101','-1','5.5','dark',''}) do
     s,notes=Link.parse_settings('daynight_dark='..bad)
     assert(s.daynight_dark==50 and #notes==1,bad)
 end
+-- drone_light (world/daynight/floodlight.lua): on by default, a bad value keeps it on with a line.
+assert(Link.parse_settings('').drone_light==true and Link.parse_settings('drone_light=OFF').drone_light==false)
+s,notes=Link.parse_settings('drone_light=maybe')
+assert(s.drone_light==true and #notes==1)
 -- The pause menu's Online tab: on by default, last in a new file, its comment right after sbo_lobby.
 assert(Link.parse_settings('').pause_tab==true and Link.parse_settings('pause_tab=OFF').pause_tab==false
     and Link.DEFAULT:find('\nsbo_lobby=on\n# Online tab: on or off, on by default.',1,true)
@@ -713,14 +745,24 @@ assert(Link.parse_settings('').race_match==true and Link.parse_settings('race_ma
 s,notes=Link.parse_settings('race_match=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for race_match (use on or off); "
     .."race_match stays on" and s.race_match==true,notes[1])
--- Photo hunt: on by default, last in a new file, its comment right after race_match (online/modes/photohunt reads it at
--- each go line).
+-- Photo hunt: on by default, its comment right after race_match (online/modes/photohunt reads it at each go line).
 assert(Link.parse_settings('').photohunt==true and Link.parse_settings('photohunt=OFF').photohunt==false
     and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true)
-    and Link.DEFAULT:find('\nphotohunt=on\n$'))
+    and Link.DEFAULT:find('\nphotohunt=on\n# Keep the world running in menus: on or off, on by default.',1,true))
 s,notes=Link.parse_settings('photohunt=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for photohunt (use on or off); "
     .."photohunt stays on" and s.photohunt==true,notes[1])
+-- No pause in menus: on by default, last in a new file, its comment right after photohunt (main/pass.lua asks the
+-- native part nopause on or off). The comment says who decides it: the host of a Coop session, on in Online while
+-- another player is linked. It says that it holds while another player linked with you stands on your map.
+assert(Link.parse_settings('').no_pause==true and Link.parse_settings('no_pause=OFF').no_pause==false
+    and Link.DEFAULT:find('\nno_pause=on\n$'))
+assert(Link.DEFAULT:find('# of a Coop session decides it for every player. In Online it is on and acts only while '
+    ..'another\n# player is linked with you.\nno_pause=on\n',1,true))
+assert(Link.DEFAULT:find('# another player linked with you stands on your map:',1,true))
+s,notes=Link.parse_settings('no_pause=maybe')
+assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for no_pause (use on or off); "
+    .."no_pause stays on" and s.no_pause==true,notes[1])
 assert(Link.DEFAULT:find('\nweather=on\n# Shortcut saves, a test tool: on or off, on by default.',1,true)
     and Link.DEFAULT:find('cannot be taken back',1,true) and Link.DEFAULT:find('\nshortcut_load=on\n'))
 assert(Link.parse_settings('shortcut_load=OFF').shortcut_load==false)
@@ -939,6 +981,24 @@ s,notes=Link.parse_settings('scaling_sp=OFF\nscaling_online=on')
 assert(#notes==0 and s.scaling_sp==false and s.scaling_online==true)
 s,notes=Link.parse_settings('scaling_online=yes')
 assert(#notes==1 and s.scaling_online==false,notes[1])
+-- no_scaling_migration: a file a test build wrote with the scaling comment of 2026-12-05, scaling_online=off and
+-- enemy_damage_scale=1.0 is read as it is through settings(): no release wrote those lines, so a player's off and 1.0
+-- stay, with no log line and no rewrite.
+do
+    local OLD_NOTE="# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a "
+        .."Survival Protocol run,\n# scaling_online in the rest of play. Off, the enemies stay as one player meets them."
+    local old='enemy_damage_scale=1.0\nenemy_extra=0\n'..OLD_NOTE..'\nscaling_sp=on\nscaling_online=off\n'
+    local fs2,files2={},{}
+    fs2.read=function(p) return files2[p] end
+    fs2.write=function(p,t) files2[p]=t return true end
+    fs2.remove=function(p) files2[p]=nil return true end
+    fs2.rename=function(a,b) if files2[b] then return nil,'exists' end files2[b]=files2[a] files2[a]=nil return true end
+    files2['C:\\Mod2\\sbo-settings.txt']=old
+    local s2,n2=require('core.link').new('C:\\Mod2',fs2).settings()
+    assert(s2.scaling_online==false and s2.enemy_damage_scale==1.0,'Read as written')
+    for _,note in ipairs(n2) do assert(not note:find('scaling',1,true),note) end
+    assert(files2['C:\\Mod2\\sbo-settings.txt']:find(old,1,true)==1,'Not rewritten')
+end
 -- spawn_filter (the guest's own, experimental, no menu row): on or off in any case, on by default and in a file
 -- written before it; a new file names it right after the scaling lines, with its comment (one pointer in the game's
 -- memory on her PC, not tested in game yet); a bad value keeps on, with a line.
@@ -1591,6 +1651,17 @@ for _,line in ipairs(fresh.changes()) do assert(not line:find('^sky='),'sky= sta
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nwx=on r=xion k=rain a=0.512 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
     ..'wxf=now=1763380000;xion:rain:1763380920:1763381370\n'
 for _,line in ipairs(fresh.changes()) do assert(not line:find('^wx'),'wx= and wxf= stay out of the log') end
+-- The Burst line of the classes: a cooldown moves it 10 times a second. Its fault and its off are logged.
+for _,value in ipairs({'600/1600 open=1 cool=11.9,0.0,-,-','-'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst='..value..'\n'
+    for _,line in ipairs(fresh.changes()) do assert(not line:find('^burst='),'burst='..value..' stays out of the log') end
+end
+for _,value in ipairs({'fault','off'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst='..value..'\n'
+    local said=false
+    for _,line in ipairs(fresh.changes()) do said=said or line=='burst='..value end
+    assert(said,'burst='..value..' is logged')
+end
 -- sbo lion's line, sbo gardener fight's, sbo tendril fight's, the Shock Bolt's and sbo mxiii's too: their spawns=
 -- moves with every enemy that spawns or goes; fight/bosses/enemy.lua and core/enemy.lua log what they read.
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nlion=rows added=78/78 asks=1 spawns=7 char=2/2 skills=15/15 stance=1/1\n'
@@ -2040,7 +2111,8 @@ assert(real.write(scratch,'menu_key=F5\n')==true and real.read(scratch)=='menu_k
 assert(real.read(scratch,4)=='menu' and real.read(scratch,64)=='menu_key=F5\n','A read with a limit')
 assert(real.write(scratch,'') and real.read(scratch,4)=='' and real.read(scratch)=='','An empty file reads empty')
 os.remove(scratch)
-local full=io.open('/dev/full','wb')
+-- On Windows /dev/full is a plain file, which takes every write: no full disk to test there.
+local full=package.config:sub(1,1)=='/' and io.open('/dev/full','wb')
 if full then
     full:close()
     assert(real.write('/dev/full','menu_key=F5\n')==false,'A full disk was reported as written')
@@ -2074,6 +2146,22 @@ for name,value in pairs(SERVER) do
     assert(fixed[name]==value,name..': mod '..tostring(fixed[name])..', server '..value)
 end
 assert(#Link.PLAY_RULES==count,#Link.PLAY_RULES..' play rules in the mod, '..count..' on the server')
+-- host_rules: no_pause is a play rule the SBO server has no rule for yet: not in PLAY_RULES (the server's list), last
+-- in ALL_RULES; the host's line carries it; a server answer without it keeps its fixed default (on), one with it
+-- counts.
+do
+    assert(#Link.HOST_RULES==1 and Link.HOST_RULES[1]=='no_pause' and #Link.ALL_RULES==#Link.PLAY_RULES+1
+        and Link.ALL_RULES[#Link.ALL_RULES]=='no_pause')
+    for _,name in ipairs(Link.PLAY_RULES) do assert(name~='no_pause') end
+    local fixed=Link.play_rules(nil)
+    assert(fixed.settings.no_pause==true and fixed.text:find(';no_pause=on$'),fixed.text)
+    local r,n=Link.play_rules({enemy_hp_scale=1.5})
+    assert(r.settings.no_pause==true and #n==0)
+    r,n=Link.play_rules({no_pause=false})
+    assert(r.settings.no_pause==false and r.text:find(';no_pause=off$') and #n==0,r.text)
+    local back=Link.play_rules(Link.read_play_rules(r.text))
+    assert(back.settings.no_pause==false and back.text==r.text)
+end
 -- play_rules: each rule's value from the server's JSON (a number, a boolean, a text) as parse_settings reads it, the
 -- fixed default for one missing or refused, with a line; a name that is no rule is ignored, with a line. Its text, the
 -- host's rules line, reads back to the same rules.

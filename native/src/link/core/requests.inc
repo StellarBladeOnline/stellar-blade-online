@@ -254,6 +254,7 @@ private:
     case Command::anim:
     case Command::bike:
     case Command::shortcut:
+    case Command::story_replay:
     case Command::devinfo:
     case Command::items:
     case Command::fishbook:
@@ -265,6 +266,7 @@ private:
     case Command::tiers:
     case Command::raid:
     case Command::scaling:
+    case Command::tool:
     case Command::roxanne:
     case Command::signal:
     case Command::sbo:
@@ -272,6 +274,7 @@ private:
     case Command::hud:
     case Command::pausetab:
     case Command::popups:
+    case Command::nopause:
     case Command::closet:
     case Command::loading:
     case Command::sky:

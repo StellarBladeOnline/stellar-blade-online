@@ -328,6 +328,9 @@ constexpr uint32_t kMaxVital = 10'000'000; // game/fight/sync.h's kMaxStat.
 constexpr uint32_t kMaxZoneType = 6;
 // A zone of one player: online play pauses toward a member who stands in one (TrainningRoom to Nikke).
 inline bool solo_zone(uint32_t type) { return type >= 2 && type <= kMaxZoneType; }
+// SBO's own zone rows (world/maps/sboxion, online/lobby's halls, online/entry/map) copy a type-5 Boss Challenge row
+// and write type 5 again as a guard, so solo_zone() holds in them too. Their aliases all start with Zone_SBO_.
+inline bool sbo_zone(std::string_view alias) { return alias.substr(0, 9) == "Zone_SBO_"; }
 // The type as the vit line carries it: 0 above kMaxZoneType, so a value this build does not know never makes our vit
 // lines invalid on every peer.
 constexpr uint32_t wire_zone(uint32_t type) { return type <= kMaxZoneType ? type : 0; }
@@ -1081,9 +1084,10 @@ inline std::string masked(std::string_view text) {
 // (game/dev_panels.h, sbo devinfo) "devinfo quest|player|off"; for SB's HUD under the SBO lobby's screens (main.lua,
 // online/lobby/hud_game.inc) "hud hide on|off"; for the pause menu's Online tab (ui/kit/pause_tab.lua, ui/pause_tab.h)
 // "pausetab on|off"; for the game's tutorial and record popups during online play (online/session/options.h) "popups
-// on|off"; for the closet's pad tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on
-// EVE (online/modes/race/hold.h) "race hold on|off" (drive.lua: her movement's four fields at 0) and "race tick
-// on|off" (doro.lua: her mesh's tick option); for the day/night cycle
+// on|off"; for SB's own pauses in a Coop session (online/session/nopause.h) "nopause on|off"; for the closet's pad
+// tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on EVE (online/modes/race/hold.h)
+// "race hold on|off" (drive.lua: her movement's four fields at 0) and "race tick on|off" (doro.lua: her mesh's tick
+// option); for the day/night cycle
 // (world/daynight/sky.h, world/daynight/daynight.lua) "sky off|hold", "sky cycle <hz> <heading> [<dark> <wx> <region>]"
 // and "sky hour <minute> <hz> <heading> [<dark> <wx> <region>]" (whole numbers: hz 0 to 30, heading 0 to 359, minute 0
 // to 1439, dark 0 to 100, wx 0 or 1, region 0 to 127) and "sky twin 0x<world> 0x<day volume> 0x<night preset> ..."
@@ -1143,9 +1147,12 @@ inline std::string masked(std::string_view text) {
 // lobbies (online/lobby/halls_rows.lua) "halls rows ..." and for the team shop (world/teamshop/shop.lua) "teamshop rows
 // ..." and for gun mode's rounds (fight/gunmode/nikke.lua) "nikke rows ..." and for SBO Xion
 // (world/maps/sboxion/sboxion.lua) "sboxion rows ..." and for Survival Protocol (online/modes/sp/rows/rows.lua) "sp1
-// rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." (that batch of
+// rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." and for the tier
+// traits (fight/tiers/hurt.lua) "traits rows ..." and for the class tools (fight/classes/rows/rows.lua) "classes rows
+// ..." and for the raid zones' gap rule (world/raids/zones/gap_rows.lua) "raidgap rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
-// world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h for SB's AddRow,
+// world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h or
+// fight/tiers/traits_rows.h or fight/classes/classes_rows.h or world/raids/gap_rows.h for SB's AddRow,
 // rows/rows_game.inc: one word for each table the batch writes, 1 to 45 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
@@ -1158,6 +1165,8 @@ inline std::string masked(std::string_view text) {
 // "shortcut list" (the cut Load Shortcut menu's saves, read through the game's file manager on the game thread and
 // named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as coop slot 5's
 // copy, game/shortcut_load.h; map one of kShortcutMaps; Lua sends it only with shortcut_load=on, typed twice). For the
+// story replay "replay eidos7 <0-3>" (a replay save of Eidos 7 made from that coop save and written as coop slot 5's
+// copy, story/replay/ask.h; Lua sends it once typed twice). For the
 // Night Operation shop in SB's own shop screen (online/modes/nightop/shop.lua, online/modes/nightop/shop_ui.h)
 // "nightshop open" (Shop_NightOperation_Coop), "nightshop open bolt" (Shop_NightOperation_CoopBolt), "nightshop close"
 // and "nightshop watch" (the reads only); for Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua,
@@ -1180,16 +1189,24 @@ inline std::string masked(std::string_view text) {
 // reload of the coop slot from a run or from a type-5 zone, SBO Xion), "sprun party <1 to 2^32-1>" (our SP run's
 // party id, FNV-1a 32 of its run id: link/core.h's set_party()) and "sprun party off". For the SP clerk's choice list
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
-// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
-// millionths() reads them, EffectTable ids 0 to 2^31-1) and the test word "tiers force <0-4>". For raid bosses
-// (world/raids/raid.h) "raid spawn" with its ten fields and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
-// "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
+// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-12> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
+// millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" with an optional " near" (the
+// pair is linked: a kill within 50 m pays), "tiers base <0-6>" (the difficulty tier the rolls and raises follow),
+// "tiers base <1-6> only" (that tier alone, no enemy rolls), "tiers remix on" and "tiers remix off" (the group's enemy
+// remixes, fight/tiers/remix/remix.h) and the test word "tiers force <0-7>". For raid bosses
+// (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair), "raid drop" and "raid warm" with object
+// paths or off. For Enemy scaling (fight/scaling/scaling.h) "scaling set <n 1-4> <hp> <balance> <attack> <boss>"
+// (scales 1 to 10 as millionths() reads them) and "scaling off". For the class wheel (fight/classes/wheel/hold.h)
+// "tool on <pad bits 0-65535> <key 0-255> <key 0-255>" (the hold button's XInput bits and virtual keys, 0 for none),
+// "tool off" and "tool grenade <index 0-31>" (the grenade to select, by its index in SB's wheel).
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
-  pausetab, popups, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion, closet,
-  weather, realm, gm, friends, entry, sprun, tiers, raid, scaling
+  pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
+  closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling,
+  tool,
+  story_replay
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
@@ -1213,14 +1230,15 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // The words of the rows requests, one a batch of a module's row header (rows/rows.h names each one's: kLion, kGardener,
 // kTendril, kBolt, kMxiii, kShop, kSignal, kMxspawn, kMxenv, kMxupper, kMxmiddle, kMxlower, kMxnames, kMxlily,
 // kMxrecords, kHalls, kTeamshop, kNikke, kSboxion, then Survival Protocol's kSp1 to kSp7 of
-// online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h), in Request::batch's
-// order.
-constexpr size_t kRowWordCount = 27;
+// online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h, then the tier traits'
+// kTraits of fight/tiers/traits_rows.h, then the class tools' kClasses of fight/classes/classes_rows.h, then the
+// gap rule's kRaidgap of world/raids/gap_rows.h), in Request::batch's order.
+constexpr size_t kRowWordCount = 30;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
-                                                  "sp6",    "sp7", "onlinemap"};
+                                                  "sp6",    "sp7", "onlinemap", "traits", "classes", "raidgap"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
 constexpr size_t kLionTableCount = 45;
 constexpr const char *kLionTables[kLionTableCount] = {
@@ -1320,8 +1338,9 @@ struct Request {
   uint8_t gate = 0;                      // gate: eve/debug_keys.h's Gate, 0 for fly, 1 for slowmo.
   uint8_t panel = 0;                     // devinfo: game/dev_panels.h's Panel, 0 off, 1 quest, 2 player.
   ShopAsk shop = ShopAsk::close;         // nightshop: open, open bolt, close or watch.
-  bool on = false;                       // roxanne on, lily on, hud hide on, pausetab on, popups on, closet on, race
-                                         // hold on and race tick on (true) or off (race: text holds hold or tick); host
+  bool on = false;                       // roxanne on, lily on, hud hide on, pausetab on, popups on, nopause on,
+                                         // closet on, race hold on and race tick on (true) or off (race: text holds
+                                         // hold or tick); host
                                          // ... ask.
                                          // sboxion: enter (true) or leave.
   bool lily = false;                     // roxanne: lily on or off (Lily's list) rather than Roxanne's.
@@ -1336,7 +1355,8 @@ struct Request {
   Fight fight = Fight::none;
   SavesAsk saves = SavesAsk::none; // saves: which.
   int slot = -1;                    // saves refresh: the slot; saves export: the coop slot; 0 to 4. shortcut load
-                                    // and saves online: the file, 0 to 15 (-1: list).
+                                    // and saves online: the file, 0 to 15 (-1: list). story_replay: the coop save
+                                    // the replay save starts from, 0 to 3.
   int target = -1;                  // saves export: the player's slot it goes to, 0 to 4.
   std::vector<uint32_t> chars; // fight on, probe, record, replay: the charIds shared.
   bool confirmed = false;      // fight on, probe, record, replay: guest_kills=confirmed (used by a guest's side).
@@ -1371,12 +1391,17 @@ struct Request {
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
-  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-4).
+  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed, 6 seed
+                                // near (number: the seed), 7 base, 8 base only (number: the difficulty tier),
+                                // 9 remix on, 10 remix off.
   std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
   std::array<uint32_t, 4> scales{}; // scaling set: hp, balance, attack and boss hp in millionths.
-  uint8_t raid = 0;             // raid: 1 spawn (text: its ten fields), 2 drop.
+  uint8_t tool = 0;                 // tool: 1 on (tool_pad, tool_keys), 2 off, 3 grenade (number: the index).
+  uint16_t tool_pad = 0;            // tool on: the hold button's XInput bits.
+  std::array<uint8_t, 2> tool_keys{}; // tool on: its virtual keys, 0 for none.
+  uint8_t raid = 0;             // raid: 1 spawn (text: its ten or eleven fields), 2 drop, 3 warm (text: its words).
   uint32_t ask = 0;             // items, fishbook, photohunt: Lua's number for its answer.
   RealmAsk realm = RealmAsk::off; // realm: what.
   uint32_t map_hash = 0;          // realm map: the hash. realm look and realm mirror: the look. realm at uses at.
@@ -1731,6 +1756,8 @@ inline Request parse_request(std::string text) {
     r.command = Command::unblock;
   else if (split(text, f, 2, nullptr) && (f[0] == "block" || f[0] == "unblock") && number(f[1], r.player) && r.player)
     r.command = f[0] == "block" ? Command::block : Command::unblock;
+  else if (text.size() == 15 && text.rfind("replay eidos7 ", 0) == 0 && text[14] >= '0' && text[14] <= '3')
+    r.command = Command::story_replay, r.slot = text[14] - '0';
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;
@@ -1887,10 +1914,12 @@ inline Request parse_request(std::string text) {
       r.command = Command::sprun, r.sprun = 2, r.number = static_cast<uint32_t>(tier), r.stage = w[3];
   } else if (text == "tiers on" || text == "tiers off") {
     r.command = Command::tiers, r.tiers = text.size() == 8 ? 1 : 2;
+  } else if (text == "tiers remix on" || text == "tiers remix off") {
+    r.command = Command::tiers, r.tiers = text.size() == 14 ? 9 : 10;
   } else if (text.rfind("tiers set ", 0) == 0) {
     std::string w[8];
     uint64_t n = 0, id[3] = {};
-    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 6 &&
+    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 12 &&
               millionths(w[3], kMaxTierRate, r.rate[0]) && millionths(w[4], kMaxTierRate, r.rate[1]);
     for (int i = 0; ok && i < 3; ++i)
       ok = number(w[5 + i], id[i]) && id[i] <= uint64_t(INT32_MAX);
@@ -1901,8 +1930,20 @@ inline Request parse_request(std::string text) {
     }
   } else if (text.rfind("tiers force ", 0) == 0) {
     uint64_t n = 0;
-    if (number(text.substr(12), n) && n <= 4)
+    if (number(text.substr(12), n) && n <= 7)
       r.command = Command::tiers, r.tiers = 4, r.number = static_cast<uint32_t>(n);
+  } else if (text.rfind("tiers base ", 0) == 0) {
+    uint64_t n = 0;
+    std::string_view w = std::string_view(text).substr(11);
+    const bool only = w.size() > 5 && w.substr(w.size() - 5) == " only";
+    if (number(only ? w.substr(0, w.size() - 5) : w, n) && n <= 6 && (n || !only))
+      r.command = Command::tiers, r.tiers = only ? 8 : 7, r.number = static_cast<uint32_t>(n);
+  } else if (text.rfind("tiers seed ", 0) == 0) {
+    uint64_t n = 0;
+    std::string_view w = std::string_view(text).substr(11);
+    const bool nearby = w.size() > 5 && w.substr(w.size() - 5) == " near"; // Not `near`: a Windows macro.
+    if (number(nearby ? w.substr(0, w.size() - 5) : w, n) && n <= UINT32_MAX)
+      r.command = Command::tiers, r.tiers = nearby ? 6 : 5, r.number = static_cast<uint32_t>(n);
   } else if (text == "scaling off") {
     r.command = Command::scaling, r.scaling = 2;
   } else if (text.rfind("scaling set ", 0) == 0) {
@@ -1913,12 +1954,28 @@ inline Request parse_request(std::string text) {
       ok = millionths(w[3 + i], kMaxScaling, r.scales[i]) && r.scales[i] >= kMinScaling;
     if (ok)
       r.command = Command::scaling, r.scaling = 1, r.number = static_cast<uint32_t>(n);
+  } else if (text == "tool off") {
+    r.command = Command::tool, r.tool = 2;
+  } else if (text.rfind("tool on ", 0) == 0) {
+    std::string w[5];
+    uint64_t bits = 0, key[2] = {};
+    if (split(text, w, 5, nullptr) && number(w[2], bits) && bits <= UINT16_MAX && number(w[3], key[0]) &&
+        key[0] <= UINT8_MAX && number(w[4], key[1]) && key[1] <= UINT8_MAX)
+      r.command = Command::tool, r.tool = 1, r.tool_pad = static_cast<uint16_t>(bits),
+      r.tool_keys = {static_cast<uint8_t>(key[0]), static_cast<uint8_t>(key[1])};
+  } else if (text.rfind("tool grenade ", 0) == 0) {
+    uint64_t n = 0;
+    if (number(text.substr(13), n) && n < 32)
+      r.command = Command::tool, r.tool = 3, r.number = static_cast<uint32_t>(n);
   } else if (text == "raid drop") {
     r.command = Command::raid, r.raid = 2;
+  } else if (text.rfind("raid warm ", 0) == 0) { // raid.h's parse_warm checks the words.
+    r.command = Command::raid, r.raid = 3, r.text = text.substr(10);
   } else if (text.rfind("raid spawn ", 0) == 0) {
-    std::string w[10];
-    bool ok = split(text.substr(11), w, 10, nullptr);
-    for (int i = 0; ok && i < 10; ++i)
+    std::string w[11]; // ten fields, or eleven with a pair's second CharacterTable row
+    const int n = split(text.substr(11), w, 10, nullptr) ? 10 : split(text.substr(11), w, 11, nullptr) ? 11 : 0;
+    bool ok = n > 0;
+    for (int i = 0; ok && i < n; ++i)
       ok = w[i].size() <= kRaidWord &&
            std::all_of(w[i].begin(), w[i].end(), [](char c) { return (c >= '0' && c <= '9') || c == '.' || c == '-'; });
     if (ok) // split refused an empty field: each has 1 to kRaidWord bytes.
@@ -1947,6 +2004,9 @@ inline Request parse_request(std::string text) {
   } else if (text == "popups on" || text == "popups off") {
     r.command = Command::popups;
     r.on = text.size() == 9;
+  } else if (text == "nopause on" || text == "nopause off") {
+    r.command = Command::nopause;
+    r.on = text.size() == 10;
   } else if (text == "closet on" || text == "closet off") {
     r.command = Command::closet;
     r.on = text.size() == 9;

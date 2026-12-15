@@ -270,18 +270,19 @@ pad(8,9,2)
 assert(table.concat(lb.calls,',')=='nav down',table.concat(lb.calls,','))
 -- menu_key_sits_near_seat_else_opens_b: in the lobby world with no lobby screen open, menu_key and View held 1 s stand
 -- EVE up while she sits, sit her on a seat within reach that SB's chairs left to menu_key (online/lobby/sbo.lua's
--- near_seat), else open B; away from a seat View held does nothing. The hint at the bottom centre says Sit, or Stand up
--- while she sits, after the menu key's name; none while B is open.
+-- near_seat), else open B; away from a seat View held does nothing. SB's interact button (F, its default: the fixture's
+-- library gives no key) sits and stands likewise. The hint at the bottom centre says Sit, or Stand up while she sits,
+-- after SB's interact key (its glyph in game, its name here); none while B is open.
 lb.o.act({close='room'})
 local SEAT,to_menus={n=3,kind='bar'},sb.to_menus
 sb.seat=SEAT
 quarter()
-assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.sit,kit_views.line_hint.text.s)
+assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F  '..T.en.sit,kit_views.line_hint.text.s)
 key('F5')
 assert(sb.sat==SEAT and lb.screen==nil and sb.to_menus==to_menus and last()=='[SBO] OK: sb sit\n',last())
 sb.sitting,sb.seat=SEAT,nil
 quarter()
-assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.stand,kit_views.line_hint.text.s)
+assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F  '..T.en.stand,kit_views.line_hint.text.s)
 key('F5')
 assert(sb.stands==1 and lb.screen==nil and last()=='[SBO] OK: sb stand\n',last())
 pad(7)
@@ -289,6 +290,13 @@ assert(sb.stands==2 and lb.screen==nil,'View held 1 s: likewise')
 sb.sitting,sb.seat,sb.sat=nil,SEAT,nil
 pad(7)
 assert(sb.sat==SEAT and lb.screen==nil)
+sb.sat=nil; quarter()
+local down=false
+FName=function(text) return text end -- The engine's (this test's own FName is gone by now).
+cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='F' end
+loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
+assert(sb.sat==SEAT and lb.screen==nil,'F, SB\'s interact key: she sits')
+cv.PC.IsInputKeyDown,FName=nil,nil
 sb.seat=nil
 local feeds=#chat_calls
 pad(7); assert(lb.screen==nil and sb.to_menus==to_menus and #chat_calls==feeds and sb.stands==2,

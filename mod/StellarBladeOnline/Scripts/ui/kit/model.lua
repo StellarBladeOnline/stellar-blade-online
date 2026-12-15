@@ -96,6 +96,9 @@ M.OPTIONS={
     toggle('revive','on'), -- Yours, at once: the friend's revive of your EVE (online/group/group.lua).
     toggle('spectate','on'), -- Yours: watch a living member while you are down in a shared boss fight.
     toggle('cutscene_wait','on'), -- Yours as the guest, at once: the pause during the host's cutscene.
+    -- The host's for every game in a Coop session (a play rule, main/rules.lua), on in Online: at once, main/pass.lua's
+    -- switch_pass asks the native part nopause on or off.
+    toggle('no_pause','on'),
     -- Yours as the guest, at once: the travel to the camp nearest the host (online/group/travel.lua), offered (ask),
     -- started by itself (always) or neither (off).
     {key='follow_host',values={'ask','always','off'},default='ask'},
@@ -127,6 +130,9 @@ M.OPTIONS={
     -- press counts on a shared boss (first: the first one on any screen; host: the host's only).
     toggle('same_spawns','on'),range('enemy_extra',0,3,1,0),toggle('bosses','on'),
     {key='boss_finish',values={'first','host'},default='first'},
+    -- scaling_online: enemy scaling by the player count outside SP runs, off by default (decision F5). A play rule: the
+    -- host's for every game of a Coop session, the server's in Online. At once: fight/scaling/scaling.lua reads it.
+    toggle('scaling_online','off'),
     range('enemy_hp_scale',1,4,0.05,1.35),range('enemy_balance_scale',1,4,0.05,1.15),
     range('enemy_damage_scale',1,2,0.05,1.0),range('boss_hp_scale',1,4,0.05,2),
     {key='kill_credit',values={'together','fought'},default='together'},
@@ -139,6 +145,7 @@ M.OPTIONS={
     -- At once: world/daynight/daynight.lua sends it with each cycle ask. It never removes the night or the weather, so
     -- it counts in a Coop session too.
     range('daynight_dark',0,100,10,50),
+    toggle('drone_light','on'), -- At once: world/daynight/floodlight.lua is asked every 250 ms.
     {head='chat'},
     toggle('chat','on'),
 }

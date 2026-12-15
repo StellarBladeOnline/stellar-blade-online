@@ -61,16 +61,45 @@ Config.DEFAULTS={
     mask_on_keys={'AttackLight','AttackStrong','SpecialCommand1','SpecialCommand2','CommandKey7','CommandKey8',
         'LeftTriggerKey','RightTriggerKey','Item_UseBullet'},
     mask_actions={'TPSMode','TPSFire'},
-    -- The rifle's reload keys (keyboard B, gamepad Triangle): every game action on them is masked while the rifle is
-    -- out; a press throws the rest of the magazine away and loads a full one (fight/gunmode/ammo.lua manual). B is free in
+    -- The rifle's reload keys (keyboard B, gamepad Triangle): the game actions on them are masked while the rifle is
+    -- out (but keep_actions and strong_action); a press throws the rest of the magazine away and loads a full one (fight/gunmode/ammo.lua manual). B is free in
     -- the game's own bindings (11-20 log: R throws grenades; B, N, O, Y and 5-0 are unbound).
     reload_keys={'B','Gamepad_FaceButton_Top'},
+    -- The skills on L1 and R1 with Triangle keep their key. With one of skill_mods held, Triangle is no reload.
+    keep_actions={'BetaSkill2','BurstSkill2'},
+    skill_mods={'Gamepad_LeftShoulder','Gamepad_RightShoulder'},
+    -- AttackStrong keeps its keys (Triangle, RMB) for the takedowns: the Ambush and the other moves that need a target.
+    -- Her plain strong attacks are refused through their rows (fight/gunmode/data.lua gate). A skill that starts within
+    -- strong_wait s of the press is such a move: the sword shows until it ends and Triangle reloads nothing. Else the
+    -- reload starts then. The longest wait of these commands is 0.03 s (HoldDuration of the LinkAttack rows).
+    -- strong_max (s): above the longest takedown (LinkAttack1_1 on Mann, 18.4 s of steps in SkillActiveStepTable).
+    strong_action='AttackStrong', strong_wait=0.25, strong_max=20,
+    -- follow_time (s) after a dodge or a parry the key held is her follow-up when that was a perfect one
+    -- (Data.FOLLOW): it starts after a hold of 0.25 s, so the reload waits follow_wait s while the key stays down.
+    follow_time=1.5, follow_wait=0.45,
+    -- The same wait for a beta or burst skill, from its keys up (s). It is no bound on how long SB keeps a command.
+    -- 0x141bb5280 keeps one for NextCommandUsableTime (0.5 s unless SB's constants set it). When the command's row has
+    -- 0 in its byte at +0xb0 it takes NextComboCommandUsableTime instead (10 s unless set). SB keeps a command only
+    -- behind a running skill (0x141ba3600) and starts it out of that skill (0x141ba1810, 0x141bfa090). strong_move
+    -- does not see such a start without her clips, however long it waits.
+    skill_wait=0.6,
+    -- While EVE guards, drinks a potion or plays a skill of R1 and a face button, the rifle folds away (stow_out, s) and her sword
+    -- shows. Once the key is up and her move has ended (at most stow_max later) it unfolds again (stow_in). The keys of
+    -- the game's Guard action count; guard_keys are for an input settings read that finds none.
+    stow_out=0.12, stow_in=0.2, stow_max=3,
+    guard_action='Guard', guard_keys={'Gamepad_LeftShoulder','E','ThumbMouseButton'},
+    burst_key='Gamepad_RightShoulder',
+    face_keys={'Gamepad_FaceButton_Top','Gamepad_FaceButton_Left','Gamepad_FaceButton_Right','Gamepad_FaceButton_Bottom'},
     -- gun_fire=native (a test): firing mode is the game's own aim (TPSMode on its own keys, Ctrl / LT, and TPSFire,
     -- LMB / RT: the drone's shot), with its strafing movement, camera and reticle; only the sword is masked.
     native_mask_on_keys={'AttackLight','AttackStrong','SpecialCommand1','SpecialCommand2','Item_UseBullet'},
     aim_from='LeftControl',aim_to='RightMouseButton', -- The game's keyboard aim key, moved while the rifle is out.
     native_torso=0, -- In the game's aim: how much her spine takes the NIKKE pose (fight/gunmode/stance.lua; off: the arms
                     -- are placed along the camera instead, and her head stays the real one's).
+    -- The drone that floats beside her in the game's aim (fight/gunmode/standin.lua): its place, right, ahead and up
+    -- from her middle (cm, by the camera; the aim's camera is behind her right shoulder), how fast it goes there (a
+    -- second) and the longest way back to her own drone (s).
+    drone_at={-75,10,55}, drone_rate=5, drone_back=0.6,
     start_min_forward=25, -- The shot starts at the rifle's muzzle only when it is this far ahead of her (cm),
     start_fallback={X=45,Y=22,Z=55}, -- else here: forward, right, up from her centre (her right shoulder).
     follow_names={}, -- Parts made to follow the posed copy: none (her face moved off her head that way).
@@ -86,6 +115,9 @@ Config.DEFAULTS={
     -- there): her other mesh components wearing her body's own mesh (Ultra Violence's blood layer, outfit overlays)
     -- and any whose mesh name has one of these (the sword). Coop partners still see them.
     hide_names={'Sword','CH_W_'},
+    -- The body sockets the game attaches her sword to, drawn and sheathed (characters/wear.lua's, measured in game on
+    -- 2026-12-07; lower case): a sword of any mesh name is hidden too (a pick of the Closet's Weapons tab).
+    sword_sockets={['weapon']=true,['sc_swordingpoint']=true},
     -- Head parts copied with the posed body: none. They follow her body through its leader pose and hold no pose of
     -- their own, and copying a pose from one crashed the game.
     copy_names={},

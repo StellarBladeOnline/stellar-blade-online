@@ -1169,6 +1169,29 @@ do
     fb.list=nil
 end
 
+-- A block with own: its own category in the left list, its label the category's word, before the SBO category and
+-- Help. focus(id) puts the cursor on that category in the list; an id not shown leaves it where it is.
+do
+    local own=Page.blocks({{id='classes',own=true,label='Classes',rows={{id='tree',text='Skill tree',shown='Lancer'}}},
+        {id='name',label='SBO name',rows={{id='show',text='Name'}}}},{})
+    local cats=Page.with_blocks({{id='session'},{id='help'}},own)
+    assert(#cats==4 and cats[2].id=='classes' and cats[2].label=='Classes' and cats[2].sections[1].id=='classes'
+        and cats[3].id=='sbo' and #cats[3].sections==1 and cats[4].id=='help',tostring(cats[2].id))
+    ctx={mode='none',values=Model.read(''),pages={PAGE}}
+    fb.list={{id='classes',own=true,label='Classes',rows={{id='tree',text='Skill tree',shown='Lancer',desc='d'}}}}
+    page=new()
+    page.build(master())
+    page.show(true)
+    local d=first_made('detail')
+    local function pane() return d.props.Text_ItemName.props.text end
+    page.focus('classes')
+    assert(pane()=='Classes',tostring(pane()))
+    page.nav('right',0)
+    assert(pane()=='Skill tree',tostring(pane()))
+    page.focus('nothing'); assert(pane()=='Skill tree','An id not shown: the cursor stays')
+    fb.list=nil
+end
+
 -- The weather forecast: its block a section of Display right after Sky (Display's last section when it has no Sky),
 -- its rows' own words, the pane the spells; none while the weather is off or gives no block.
 do
@@ -1195,7 +1218,7 @@ do
     for _=1,40 do if pane()=='Xion' then break end page.nav('down',0) end
     assert(pane()=='Xion' and d2.props.Text_Desc.props.text=='Rain 14:05 to 14:40\nStorm 15:10 to 15:30',pane())
     page.nav('up',0)
-    assert(pane()==w.row.daynight_dark,'Right after Sky\'s last row: '..tostring(pane()))
+    assert(pane()==w.row.drone_light,'Right after Sky\'s last row: '..tostring(pane()))
     page.nav('down',0); page.nav('select',1)
     assert(sounds[#sounds]=='refuse' and pane()=='Xion','Select does nothing')
     ff.make=function() return nil end
@@ -1771,6 +1794,19 @@ do
         assert(row2.default==50,'A press off a slider drags nothing')
         mouse=nil
     end
+    -- Game check of 2fb4381b6: the click on the last row in view scrolled the list, and the drag took the row then under
+    -- the pointer. The drag of a click's press keeps the row the click pressed.
+    local function a_drag_keeps_the_clicked_row()
+        local p,row,_,from,y=sliders()
+        mouse={from+at_value_w()*0.5,y}
+        p.click(1)
+        mouse={from+at_value_w()*0.2,-500} -- Another row (none here) under the pointer once the list scrolled.
+        p.drag(true,1.1)
+        p.drag(true,1.2)
+        assert(row.default==20,'The clicked row dragged to 20: '..tostring(row.default))
+        p.drag(false,1.3)
+        mouse=nil
+    end
     local function a_held_direction_repeats()
         local p,row,moves=sliders()
         p.hold('right',0) -- Held when the page showed: waits for a release.
@@ -1790,6 +1826,21 @@ do
     held_repeats_speed_up()
     a_click_on_a_slider_sets_its_place()
     a_drag_moves_the_slider()
+    a_drag_keeps_the_clicked_row()
     a_held_direction_repeats()
+end
+-- Game check of 9143fd6f6: the closet's Shape page of a body with nothing to shape had no row; keeping the cursor
+-- compared its nil row ('attempt to compare nil with number') and the closet's pages turned off.
+do
+    local at={rows={x=100,y=300,w=1640,h=130,head=100,band=40,bottom=1900,shift=60}}
+    local cats=Page.flat({{id='shape',label='Shape',sections={{id='shape',label='Shape',rows={}}}}},T.en)
+    local cur=Page.cursor(); cur.at,cur.list=at,false
+    Page.keep(cur,cats,'flat',nil)
+    assert(cur.row==nil and cur.top==0,'No row: none kept')
+    assert(Page.move(cur,cats,'down')==nil and cur.row==nil,'Down walks nothing')
+    assert(Page.wheel(cur,cats,-1)==false,'The wheel walks nothing')
+    local s=Page.specs(cats,cur,T.en,T.en,{},at)
+    assert(s.rows[1]==false,'Nothing drawn')
+    Page.move(cur,cats,'back') assert(cur.list==true,'Back still leaves the rows')
 end
 print('online_page_test ok')

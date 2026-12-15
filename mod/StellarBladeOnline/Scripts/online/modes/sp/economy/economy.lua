@@ -213,10 +213,10 @@ function Economy.new(o)
     -- already bought), so a retry counts as done. A line still pending after settle() gives nil and try again. A
     -- dropped line no longer blocks the key. Else nil or false and why (Ledger.UNWRITTEN third, true on a file
     -- error).
-    local function raid_step(kind,least)
+    local function step(prefix,kind,least)
         return guard(function(key,amount)
-            if type(key)~='string' or #key>80 or not key:match('^raid[%w@#%-]+$') then
-                return nil,'the key is raid followed by letters, digits, @, # or -'
+            if type(key)~='string' or #key>80 or not key:match('^'..prefix..'[%w@#%-]+$') then
+                return nil,'the key is '..prefix..' followed by letters, digits, @, # or -'
             end
             if math.type(amount)~='integer' or amount<least then
                 return nil,'the amount is a whole number of '..least..' or more'
@@ -248,8 +248,14 @@ function Economy.new(o)
             return nil,why,mark
         end)
     end
-    self.raid_pay=raid_step('pay',0)
-    self.raid_spend=raid_step('spend',1)
+    self.raid_pay=step('raid','pay',0)
+    self.raid_spend=step('raid','spend',1)
+    -- fight.classes' respec at Lieutenant Aria: one spend line, key class-respec-<class>-<n>. Returns as raid_spend.
+    self.class_spend=step('class','spend',1)
+    -- Lily's gift (online.tour): one ledger pay line, key tour-lily, so once on this coop save. raid_pay's returns: the
+    -- new total, and already paid when the line was there.
+    local tour=step('tour','pay',1)
+    self.tour_pay=function(amount) return tour('tour-lily',amount) end
     -- This save's ledger lines whose key starts with prefix (plain text), any state: {kind, key, amount, state} each.
     -- Or false and why (true third on a file error).
     self.ledger_keys=guard(function(prefix)
@@ -366,11 +372,25 @@ function Economy.new(o)
         end
         return out
     end)
+    -- The names of SP's tiers open now that tiers (tiers()' list at the run's start) had closed or lacked, by tier:
+    -- the tiers the run's clear opened. Empty with no tiers. The catalogue is read again (SP rewrites it in the frame it
+    -- writes a result).
+    function self.opened(tiers)
+        local names,was={},{}
+        if not tiers then return names end
+        for _,t in ipairs(tiers) do was[t.tier]=t.open end
+        cat=nil
+        for _,t in ipairs(self.tiers() or {}) do
+            if t.open and not was[t.tier] then names[#names+1]=t.name end
+        end
+        return names
+    end
     -- The win screen's summary of run when sbo-result.txt holds it won (a clear, or a guest's host that won):
-    -- {tier, name, waves, kind, earned (Rules.earned, the figure the payout pays), new}, else nil. new: the offers
-    -- shelf() sells now that before (shelf() at the start) did not, {name, price} sorted by price then name; empty for
-    -- a raid or with no before. A run the ledger holds already has its seeds in the wallet: they are not added again.
-    function self.won(run,before)
+    -- {tier, name, waves, kind, earned (Rules.earned, the figure the payout pays), new, opened}, else nil. new: the
+    -- offers shelf() sells now that before (shelf() at the start) did not, {name, price} sorted by price then name; empty
+    -- for a raid or with no before. A run the ledger holds already has its seeds in the wallet: they are not added again.
+    -- opened: opened(tiers), the tiers the clear opened.
+    function self.won(run,before,tiers)
         local text=o.sp_folder and files.read(o.sp_folder..'\\sbo-result.txt')
         local r=text and Contract.result(text)
         if not (r and r.run==run and (r.ended=='clear' or (r.ended=='host' and r.final))) then return nil end
@@ -386,7 +406,8 @@ function Economy.new(o)
         local name
         for _,t in ipairs(self.tiers() or {}) do if t.tier==r.tier then name=t.name end end
         -- The waves this player played, as Rules.earned counts them (a late joiner played fewer).
-        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new}
+        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new,
+            opened=self.opened(tiers)}
     end
     -- sbo sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with
     -- no price says not for sale in place of the price.

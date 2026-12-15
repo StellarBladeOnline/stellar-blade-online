@@ -676,7 +676,7 @@ end
 -- A fit's pictures: {slot, show={[material index]=true}, region} a piece, then full (the pieces it shows by default
 -- and its skin; a Whole fit's full has whole=fit instead: Fits.shows on the loaded mesh's slot count).
 -- A piece's region: SLOT for the slots of the hands and the feet, else TAB of its closet/slots.lua menu, else full.
-local TAB={full='full',head='head',torso='torso',arms='arms',hips='hips',intimate='hips',legs='legs',body='full',
+local TAB={full='full',base='full',head='head',torso='torso',arms='arms',hips='hips',intimate='hips',legs='legs',body='full',
     weapon='full'}
 local SLOT={Gloves='hands',Fingernails='hands',TattooHand='hands',BraceletL='hands',BraceletR='hands',Rings='hands',
     Shoes='feet',Toenails='feet',TattooFoot='feet',AnkletL='feet',AnkletR='feet'}

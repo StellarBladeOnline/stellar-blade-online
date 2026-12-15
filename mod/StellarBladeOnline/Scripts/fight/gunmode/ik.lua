@@ -114,6 +114,13 @@ IK.CFG={
     -- rifle space (cm; -X is toward the muzzle, +Z up): the rifle moved this far from the authored place, clear of her
     -- in-game body (G1 v4d: stock heel 2.3 cm into her neck, grip base 0.5 cm from the right breast)
     pin_nudge={aim={X=-3,Y=0,Z=-1},carry={X=-2,Y=0,Z=0}},
+    -- the run (want 'carry' and 'reload'): her chest leans over her rising legs and the rifle hangs from her chest, so it
+    -- went through her thigh. From this speed (cm/s) to that one it is lifted (cm, rifle +Z) and its muzzle comes up
+    -- (degrees) about the butt. The left elbow does not turn up with the muzzle: at 45 degrees it stood out at her
+    -- shoulder's height. Measured on her body with the carry pose on, over 10 frames of each clip (Blender): the rifle
+    -- 6.5 cm inside the leg in the run without this, 17 cm clear with it; in the sprint 7.3 cm inside, 2.1 cm clear.
+    -- Her left elbow is 16 to 18 cm under the shoulder in the run.
+    pin_run={from=150,to=350,lift=14,pitch=30},
     pin_anchor='Bip001-Spine2',
     -- 'bone': the IK targets go out in pin_anchor's bone space (TwoBoneIK_0/1 effector and joint targets on
     -- Bip001-Spine2 in ABP_NGM_Spike), so the graph follows her spine every frame; 'component': component space
@@ -140,6 +147,12 @@ IK.CFG={
 -- the reload stands on the carry pose (fight/gunmode/overlay.lua CLIPS.reload)
 IK.CFG.pin_left.reload=IK.CFG.pin_left.carry
 IK.CFG.pin_nudge.reload=IK.CFG.pin_nudge.carry
+
+-- The share of pin_run at a level speed (cm/s), 0 to 1.
+function IK.run(speed)
+    local R=IK.CFG.pin_run
+    return math.max(0,math.min(1,(speed-R.from)/(R.to-R.from)))
+end
 
 function IK.new(g)
     local self={}
@@ -246,7 +259,7 @@ function IK.new(g)
             return
         end
         local G=rel.r and (require('fight.gunmode.rifle').GRIPS or {})[self.want]
-        local rp,rq,rpole,np,nq
+        local rp,rq,rpole,np,nq,el
         if G then
             -- rifle first: rifle = anchor * r (+ nudge in rifle space); right hand = rifle * GRIP^-1
             np,nq=cs(mesh,IK.CFG.pin_anchor)
@@ -262,6 +275,18 @@ function IK.new(g)
                 local bw=add(Rp,qrot(Rq,B))
                 local hr,hp=math.rad(RL.roll*w)/2,math.rad(RL.pitch*w)/2
                 Rq=qmul(qmul(Rq,{math.sin(hr),0,0,math.cos(hr)}),{0,math.sin(hp),0,math.cos(hp)})
+                Rp=sub(bw,qrot(Rq,B))
+            end
+            local run=self.want~='aim' and self.run or 0
+            if run>0 then
+                local R,B=IK.CFG.pin_run,IK.CFG.pin_butt
+                local bw=add(Rp,qrot(Rq,{X=B.X,Y=B.Y,Z=B.Z+R.lift*run}))
+                if rel.e then -- the left elbow of the rifle lifted, its muzzle not yet up
+                    local hq=qmul(Rq,qinv({G.Rotation.X,G.Rotation.Y,G.Rotation.Z,G.Rotation.W}))
+                    el=add(sub(bw,qrot(Rq,B)),qrot(hq,sub(rel.e,G.Translation)))
+                end
+                local h=math.rad(R.pitch*run)/2
+                Rq=qmul(Rq,{0,math.sin(h),0,math.cos(h)})
                 Rp=sub(bw,qrot(Rq,B))
             end
             self.rifle_now={p=Rp,q=Rq} -- (the reload's left hand path is in this rifle frame)
@@ -299,7 +324,7 @@ function IK.new(g)
             elseif rk<0.7 then lloc=lerp(low,mag,ss((rk-0.5)/0.2))
             else lloc=lerp(mag,lloc,ss((rk-0.7)/0.3)) end
         end
-        local sh=cs(mesh,'Bip001-L-UpperArm'); local el=rel.e and add(rp,qrot(rq,rel.e)) or cs(mesh,'Bip001-L-Forearm')
+        local sh=cs(mesh,'Bip001-L-UpperArm'); el=el or rel.e and add(rp,qrot(rq,rel.e)) or cs(mesh,'Bip001-L-Forearm')
         local mid=mul(add(sh,lloc),0.5); local out=sub(el,mid)
         local pole=len(out)>0.5 and add(el,mul(nrm(out),IK.CFG.pin_pole)) or el
         if IK.CFG.pin_wrist and rel.e and not rk then

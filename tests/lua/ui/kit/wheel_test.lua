@@ -5,7 +5,8 @@
 -- sizes and pivots at 80 %; the open (the input taken with no cursor, the mouse centred, the open sound), the stick and
 -- the mouse pointing (past the dead zone, once moved), the highlight that stays, the release that plays once (or
 -- nothing when nothing was pointed at), the input back 150 ms after, a click and A, Esc and B, the pages, a guard, the
--- window lost, the HUD hidden, the refusals and sbo off.
+-- window lost, the HUD hidden, the refusals and sbo off. A spec with held: its own answer holds the wheel, its hint
+-- names SB's action, the input comes back only once the button is up, 2 s at most.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
@@ -40,6 +41,7 @@ assert(math.abs(Wheel.place(3,1).h*(790/710)-632)<1,'The 3-slot ring as wide as 
 -- A fake kit: the group's widgets, its calls in order.
 local calls,views,shown,sounds,inputs={},{},{},{},{}
 local kit_off,kit_ready,kit_paused,kit_holding,mouse_at=false,true,false,false,{1920,1080}
+local kit_held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
 local function widget()
     local w={on=true}
     w.show=function(on) w.on=on end
@@ -56,7 +58,7 @@ local kit={add=function(name,place,build) views[name]=build(b); views[name].plac
     show=function(name,on) shown[name]=on end,sound=function(s) sounds[#sounds+1]=s end,
     input=function(on,who,mouse) inputs[#inputs+1]=tostring(on)..' '..tostring(who)..' '..tostring(mouse) end,
     off=function() return kit_off end,ready=function() return kit_ready end,paused=function() return kit_paused end,
-    holding=function() return kit_holding end,screen=function() return {w=3840,h=2160,s=0.5} end,
+    menu_held=function() return kit_held end,holding=function() return kit_holding end,screen=function() return {w=3840,h=2160,s=0.5} end,
     pointer=function() return mouse_at[1],mouse_at[2] end,
     centre_pointer=function() calls[#calls+1]='centre'; mouse_at={1920,1080}; return true end,
     move=function(name,x,y) calls[#calls+1]=('move %s %g,%g'):format(name,x,y) end,warm_part=function() end,
@@ -214,6 +216,12 @@ kit_paused=true
 w.slow(true)
 assert(not w.is_open() and closes[#closes].why=='the game paused')
 kit_paused=false
+-- A game menu held while the world runs closes it as the pause does.
+assert(w.open(spec('pad')))
+kit_held=true
+w.slow(true)
+assert(not w.is_open() and closes[#closes].why=='the game paused')
+kit_held=false
 assert(w.open(spec('pad')))
 w.close()
 assert(not w.is_open() and closes[#closes].why=='closed')
@@ -226,7 +234,10 @@ assert(not ok and word=='world')
 kit_holding,kit_paused=false,true
 ok,word=w.open(spec('pad'))
 assert(not ok and word=='world')
-kit_paused,kit_ready=false,false
+kit_paused,kit_held=false,true
+ok,word=w.open(spec('pad'))
+assert(not ok and word=='world','A game menu held refuses it')
+kit_held,kit_ready=false,false
 ok,word=w.open(spec('pad'))
 assert(not ok and word=='world')
 kit_ready,kit_off=true,true
@@ -241,4 +252,95 @@ assert(w.open(spec('pad')))
 local before=#closes
 w.stop()
 assert(not w.is_open() and #closes==before and not shown.wheel)
+-- A spec with held (the class wheel): its answer alone holds the wheel, whatever the D-pad and the F-keys say.
+v=views.wheel -- The old DLL's wheel above built the group again.
+clock=clock+9
+w.tick(clock)
+reads.held=function() error('read the D-pad') end
+reads.fkey=function() error('read the F-keys') end
+stick=1
+local down=true
+local function held_spec(device,hint)
+    local s=spec(device)
+    s.key,s.held,s.hint=nil,function() return down end,hint
+    return s
+end
+local function input_back() return inputs[#inputs]=='false wheel nil' end
+-- Closed by A with the button still down: the input comes back 150 ms after its release.
+for _,device in ipairs({'pad','key'}) do
+    assert(w.open(held_spec(device)))
+    w.tick(clock); w.tick(clock+1)
+    assert(w.is_open() and lit()==1,'Held: open')
+    w.nav('select')
+    assert(not w.is_open() and closes[#closes].id=='Greeting1' and closes[#closes].why=='select')
+    w.tick(clock+1); w.slow(true)
+    assert(not input_back(),'The button is still down')
+    down=false
+    w.tick(clock+1.1); w.slow(true)
+    assert(not input_back(),'Up: 150 ms more')
+    w.tick(clock+1.3)
+    assert(input_back())
+    clock,down=clock+2,true
+end
+-- Never longer than 2 s and 150 ms. An open or sbo off forgets the wait.
+assert(w.open(held_spec('pad')))
+w.nav('back')
+w.tick(clock+1.9); assert(not input_back())
+w.tick(clock+2); assert(not input_back())
+w.tick(clock+2.16); assert(input_back(),'2 s at most')
+clock=clock+3
+assert(w.open(held_spec('pad'))); w.nav('back')
+w.stop(); n=#inputs
+w.tick(clock+5); assert(#inputs==n)
+clock=clock+6
+-- Its release plays; lost (nil) plays nothing.
+assert(w.open(held_spec('key')))
+w.tick(clock); down=false; w.tick(clock)
+assert(closes[#closes].id=='Greeting1' and closes[#closes].why=='release')
+w.tick(clock); w.tick(clock+0.15); assert(input_back())
+clock,down=clock+1,true
+assert(w.open(held_spec('key')))
+w.tick(clock); assert(lit()==1); down=nil; w.tick(clock)
+assert(not w.is_open() and closes[#closes].id==nil and closes[#closes].why=='the game window is not in front')
+clock,down=clock+1,true
+w.tick(clock); w.tick(clock+0.2)
+-- Its release hint: SB's input action and its own words on both devices, the words alone while SB's part is not up,
+-- nothing without a hint. The other wheels' hints stay as they were.
+clock=clock+1
+assert(w.open(held_spec('key',{icon='Item_UseUtil',text='Release: use'})))
+assert(v.labels[1].s=='Release: use')
+for _,f in pairs(v.fkeys) do assert(not f.on,'No F-key') end
+w.nav('back')
+FText,FName=function(s) return s end,function(s) return s end
+local hints={}
+kit.part=function(_,_,x,_,_,_,fill)
+    local p={x=x}
+    fill({SetText=function(_,s) p.text=s end,SetResourceAction=function(_,s) p.icon=s end,
+        SetResourceAction2=function() end,SetButtonClickable=function() end})
+    hints[#hints+1]=p
+    return p
+end
+kit.alive=function(rec) return rec end
+local function shown_hint(s)
+    down=false; w.tick(clock); w.tick(clock+0.2); clock,down=clock+1,true
+    hints={}
+    assert(w.open(s))
+    local found=nil
+    for _,h in ipairs(hints) do if h.x==1000-2*420 then found=h.icon..' '..h.text end end
+    w.nav('back')
+    return found,v.labels[1].s
+end
+for _,device in ipairs({'pad','key'}) do
+    local hint,label=shown_hint(held_spec(device,{icon='Item_UseUtil',text='Use '..device}))
+    assert(hint=='Item_UseUtil Use '..device and label=='',tostring(hint))
+    hint,label=shown_hint(held_spec(device,{text='[R] Use'}))
+    assert(hint==nil and label=='[R] Use','A button with no glyph: the words alone')
+    hint,label=shown_hint(held_spec(device))
+    assert(hint==nil and label=='',tostring(hint))
+end
+reads.held,reads.fkey=function() return 1 end,function() return 2 end
+local hint,label=shown_hint(spec('pad'))
+assert(hint=='UI_DPad_Left Release: play' and label=='')
+hint,label=shown_hint(spec('key'))
+assert(hint==nil and label=='Release: play')
 print('wheel_test ok')

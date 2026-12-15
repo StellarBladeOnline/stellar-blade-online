@@ -22,6 +22,7 @@ void block() {
   region_tabs_undo("sbo off");
   pause_tab_undo("sbo off");
   options_block(); // The game thread puts a forced option back; options_pass gives the slots back after that.
+  nopause_block(); // The game thread takes the pause detour out at its next frame, or once no SB menu is held.
   pad_hook_undo("sbo off");
   sound_undo("sbo off"); // Her sounds' slots back; nothing recorded after it.
   worldfx_undo("sbo off"); // Her world effects' slots back, the same way.
@@ -79,6 +80,7 @@ std::string status() {
     s += " anim=" + (anim_faulted ? std::string("fault") : anim::state_text(a.state, a.why)) +
          " anim_id=" + std::to_string(a.id);
     s += bike_status(); // The bike (vehicles/bike/ride.lua): the preload's state and the gate's.
+    s += gun_status();  // Gun mode (fight/gunmode/wiring.lua): EVE's life state for the death screen's keys.
     s += race_status(); // Doro races' hold on EVE (online/modes/race/drive.lua, doro.lua): applied or not, re-ticks.
     // The keep (core/keep.lua): the paths asked, those settled, those found in memory; fault once its latch ended it.
     if (keep_faulted) {
@@ -110,6 +112,10 @@ std::string status() {
     s += fishbook_line;
   // The photo hunt's photo check (online/modes/photohunt/game.lua): the last ask's answer, by its number, or its none.
   s += photohunt_status();
+  // SB's own pauses in a Coop session (online/session/nopause.h): 1 while the detour holds a swallowed tag, so Lua
+  // knows an SB menu is up while the world runs.
+  if (game_pinned)
+    s += nopause_held ? " nopause_held=1" : " nopause_held=0";
   s += pad_slate ? " pad=slate" : " pad=xinput"; // sbo_pad's source: the game's controller events, or XInput.
   if (nightop_on && !blocked) // Last, so Lua's unanchored remote= match still holds.
     s += poller.rule_asked() ? " nightop=rule" : " nightop=on";
@@ -149,8 +155,11 @@ std::string camp_text_status() {
 // the nightshop, roxanne, lily and guardtext lines (nightop_worker.inc's nightop_status), then the teamshopui line
 // (teamshop_worker.inc's teamshop_status), then the sboxionwarp line (world/maps/sboxion/warp_worker.inc's
 // sboxion_status), then the sprun line (online/modes/sp/run_worker.inc's sprun_status), then the tiers line
-// (fight/tiers/tiers_worker.inc's tiers_status), the raid line (world/raids/raid_worker.inc's raid_status) and the
-// scaling line (fight/scaling/scaling_worker.inc's scaling_status).
+// (fight/tiers/tiers_worker.inc's tiers_status), the raid and raid_warm lines
+// (world/raids/raid_worker.inc's raid_status), the scaling line (fight/scaling/scaling_worker.inc's scaling_status),
+// the tool line (fight/classes/wheel_worker.inc's tool_status), the burst line (fight/classes/burst/burst_game.inc's
+// burst_status), then the ending line while the story's end is read (story/escalation/ending_game.inc's ending_status),
+// then the missions line (story/escalation/missions_game.inc's missions_status).
 std::string rows_status() {
   std::string lines;
   for (const RowsJob *j : kJobs) {
@@ -168,7 +177,8 @@ std::string rows_status() {
   }
   return lines + "\n" + lion::shock_line(shock_word, shock_faulted ? fault_where(shock_fault_rva) : std::string()) +
          "\n" + nightop_status() + "\n" + teamshop_status() + "\n" + sboxion_status() + "\n" + sprun_status() +
-         "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status();
+         "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() + "\n" + tool_status() +
+         "\n" + burst_status() + ending_status() + missions_status();
 }
 
 } // namespace sbo::pose

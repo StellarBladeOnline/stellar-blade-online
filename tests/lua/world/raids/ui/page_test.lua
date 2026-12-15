@@ -13,7 +13,9 @@ local W={raids={title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland'
     no_raid='No raid boss in Survival Protocol',under_way='Raid under way',leave='Leave the raid',
     menu='SBO menu',confirm='Select again within 3 s to warp for %d Beta Seeds.',
     confirm_leave='Select again within 3 s to leave the raid.',locked_why='Clear this tier in Survival Protocol first.',
-    down_why='This boss is back in %d:%02d.'}}
+    down_why='This boss is back in %d:%02d.',grades='Grade points',grades_note='Raid kills pay them.'},
+    raid_glow={title='Sword glow',off='Off',chosen='Chosen',colours={'C1','C2','C3','C4','C5','C6'},
+        locked_why='Kill a raid boss of tier %d to unlock this glow.',note='Only you see it.',write='Not saved.'}}
 
 local T=1800000000 -- a made-up unix time
 local SPOTS={{tier=1,world='WasteLandA',at={1,2,3},yaw=0,how='world'},{tier=2,world='WasteLandA'},
@@ -122,6 +124,83 @@ ok,m=rows[2].select(); assert(ok==false and m==f.nolist)
 f.nolist=nil; f.raids={}
 rows=f.page.rows(W)
 assert(ids(rows)=='head:Beta Seeds: 40\nnone|No raid boss in Survival Protocol|',ids(rows))
+
+-- The grade points (grades.lua) under the seeds' heading while the wallet reads, cached as the seeds; Select says what
+-- pays them. No row while it gives no number.
+do
+    local g=fake()
+    local have,reads=7,0
+    local page=Page.new({list=function() return g.raids end,points=function() return 40 end,
+        keys=function() return g.lines end,state=function() return {phase='idle'} end,clock=function() return g.now end,
+        unix=function() return T end,spots=SPOTS,
+        grades=function() reads=reads+1 if have then return have end return nil,'online' end})
+    local list=page.rows(W)
+    assert(list[1].label=='Beta Seeds: 40' and list[2].id=='grades' and list[2].label=='Grade points' and
+        list[2].value=='7' and list[3].label=='Wasteland',ids(list))
+    local fine,note=list[2].select(); assert(fine==true and note=='Raid kills pay them.')
+    have=9; page.rows(W); assert(reads==1,'cached')
+    g.now=2.5; assert(page.rows(W)[2].value=='9' and reads==2)
+    have=nil; g.now=5; list=page.rows(W); assert(list[2].id~='grades',ids(list))
+end
+
+-- The sword glow (glow/glow.lua): no row while it is off here; else a heading, Off and six colours after the raids. Any
+-- kill line unlocks its tier. Select picks at once; a locked one says which kill it takes.
+f=fake()
+f.lines={{kind='pay',key='raidzW1t3@2027-01-15#1',amount=0,state='done'}}
+local glow={now=nil,picks={}}
+local p=Page.new({list=function() return f.raids end,points=function() return 40 end,keys=function() return f.lines end,
+    state=function() return {phase=f.phase} end,clock=function() return f.now end,unix=function() return T end,spots=SPOTS,
+    glow={state=function() if glow.now then return glow.now end return nil,'online' end,pick=function(n)
+        if glow.why then return false,glow.why end
+        glow.picks[#glow.picks+1],glow.now=n,n
+        return true
+    end}})
+assert(not ids(p.rows(W)):find('glow',1,true))
+glow.now=0
+got=ids(p.rows(W))
+local want=table.concat({'head:Sword glow','glow0|Off|Chosen','glow1|Tier 1  C1|Locked','glow2|Tier 2  C2|Locked',
+    'glow3|Tier 3  C3|','glow4|Tier 4  C4|Locked','glow5|Tier 5  C5|Locked','glow6|Tier 6  C6|Locked'},'\n')
+assert(got:sub(-#want)==want,got)
+local function pick(n) for _,r in ipairs(p.rows(W)) do if r.id=='glow'..n then return r.select() end end end
+ok,m=pick(3); assert(ok==true and m=='Only you see it.' and glow.picks[1]==3)
+got=ids(p.rows(W)); assert(got:find('glow0|Off|\n',1,true) and got:find('glow3|Tier 3  C3|Chosen',1,true),got)
+ok,m=pick(0); assert(ok==true and m=='' and glow.now==0)
+glow.why='locked'; ok,m=pick(5); assert(ok==false and m=='Kill a raid boss of tier 5 to unlock this glow.')
+glow.why='write'; ok,m=pick(3); assert(ok==false and m=='Not saved.')
+glow.why='no ledger'; ok,m=pick(3); assert(ok==false and m=='no ledger')
+f.phase='up'; assert(not ids(p.rows(W)):find('glow',1,true),'Not while a raid is on'); f.phase='idle'
+-- An unread ledger: every colour is locked, never a raise.
+f.lines=nil; f.now=f.now+5; assert(ids(p.rows(W)):find('glow3|Tier 3  C3|Locked',1,true))
+
+-- SP gone with a colour picked: the page keeps its title and its glow rows, so Off can be picked. The title goes then.
+local raids=f.raids
+for _,none in ipairs({{},false}) do
+    f.raids=none
+    glow.now,glow.why=3,nil
+    local alone=Page.new({installed=function() return false end,list=function() return f.raids or nil,'no SP' end,
+        points=function() end,keys=function() end,state=function() return {phase=f.phase} end,
+        clock=function() return f.now end,glow={state=function() return glow.now end,
+            pick=function(n) glow.now=n return true end}})
+    assert(alone.title(W)=='Raid bosses')
+    rows=alone.rows(W)
+    assert(rows[2].id=='none' and rows[3].head and rows[4].id=='glow0' and rows[7].value=='Chosen' and #rows==10,
+        ids(rows))
+    f.phase='up'; assert(not ids(alone.rows(W)):find('glow',1,true)); f.phase='idle'
+    assert(rows[4].select()==true and glow.now==0 and alone.title(W)==nil)
+    glow.now=nil; assert(alone.title(W)==nil and #alone.rows(W)==2)
+end
+-- No raid line of SP and no colour picked: a zone kill in the ledger lists the page, so its colour can be picked.
+do
+    local lines,now,here={},0,0
+    local zone=Page.new({installed=function() return false end,points=function() end,keys=function() return lines end,
+        state=function() return {phase='idle'} end,clock=function() return now end,
+        glow={state=function() return here end,pick=function() return true end}})
+    assert(zone.title(W)==nil,'No kill yet')
+    lines,now={{kind='pay',key='raidzW1t2@20001#5',state='paid'}},5
+    assert(zone.title(W)=='Raid bosses','A tier 2 zone kill')
+    here=nil; assert(zone.title(W)==nil,'No coop save')
+end
+f.raids=raids
 
 -- No title (the page leaves the Modes tab) while SP has no raid line.
 local here=false

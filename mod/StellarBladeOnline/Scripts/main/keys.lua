@@ -33,15 +33,16 @@ local print,log=M.print,M.log
 -- bind can take, comes through the native part (main/input.lua's pad_event, each frame): D-pad Right held 1 s opens the
 -- function wheel (its Chat opens the chat keyboard), the D-pad or the left stick, A and B navigate the join
 -- popups, the menu and the coop saves' question, B closes the chat's box and the code box. emote_key opens the emote
--- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q and A (the previous page), E (the
--- next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other key of ours does
--- nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
+-- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q (A on an AZERTY keyboard: the
+-- previous page), E (the next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other
+-- key of ours does nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
 -- (closet/equip/page.lua, M.closet_equip.shown, read off the game thread), the arrows, Space, Enter, G, Esc and the
 -- mouse buttons go to it before anything else, on the game thread: the arrows as up, down, left and right (the Right
 -- arrow is the Colour key; in the camera mode Left and Right move the light), Space and Enter as select, G as fav, Esc
--- as back, a left or right click to its click. W, A, S, D, Z and Q never go to it (they may be SB's keys there). The
--- studio camera's keys (J, L, I, K, U, O, C, Backspace, V, Shift+U, Shift+O, P, Page Up and Page Down) go to it only
--- while it shows. An off closet's stub answers nil.
+-- as back, a left or right click to its click. Z (W on an AZERTY keyboard) goes to it as Mix and Match's region back.
+-- A, S, D and Q never go to it, nor the other of W and Z (they may be SB's keys there). The studio camera's keys (J, L,
+-- I, K, U, O, C, Backspace, V, Shift+U, Shift+O, P, Page Up and Page Down), N (Save preset), X (the Colour key) and
+-- the search's '/' (VK_OEM_2 or Shift+7) go to it only while it shows. An off closet's stub answers nil.
 if M.settings then
     local K=require('core.keybind')
     local ACTIONS={'menu','host','status','leave','follow','race','bike','emote','closet'}
@@ -89,6 +90,7 @@ if M.settings then
                 elseif M.lobby.is_open() then
                     if M.lobby.is_open()~='popup' then M.lobby_room() end
                 elseif M.open_screen() then M.open_screen().close()
+                elseif M.phone.press(os.clock()) then -- SB's camp phone screen: closed, then the coop line.
                 elseif M.sbo.in_lobby() and not M.menu.is_open() then M.lobby_key()
                 elseif M.lift_press() then -- The Xion lift rides (main/input.lua).
                 elseif M.spot_press() then -- A module's page at its spot (main/input.lua).
@@ -115,7 +117,8 @@ if M.settings then
     bind('RETURN',nil,function()
         ExecuteInGameThread(function()
             if os.clock()-alt_enter_at<0.2 or M.wheel.is_open() then return end
-            if M.closet_equip.shown() then M.closet_equip.key('select') -- The Equipment page.
+            if M.closet_equip.shown() then -- The Equipment page; its search box's Enter while it types.
+                M.closet_equip.key(M.closet_equip.typing and M.closet_equip.typing() and 'enter' or 'select')
             elseif M.pause_tab.page_shown() then M.pause_tab.nav('select',os.clock())
             elseif M.approval.is_open() then M.approval.nav('select')
             elseif M.lobby.is_open() then M.lobby.nav('select')
@@ -126,7 +129,8 @@ if M.settings then
             elseif M.box.is_open() then M.box.send()
             -- Paused or on a game screen at the press, or SB's interaction on EVE in a hall (an SB chair's Get up
             -- choice): that Enter was the game's (Resume, a choice), never the chat's.
-            elseif not M.off and M.hud_shown and not M.kit.paused() and not (M.sbo and M.sbo.busy()) then
+            elseif not M.off and M.hud_shown and not M.kit.paused() and not M.kit.menu_held()
+                and not (M.sbo and M.sbo.busy()) then
                 M.chat_asked=os.clock()
             end
         end)
@@ -155,12 +159,21 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
-    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav'}
+    -- Z steps Mix and Match's region back, wrapping (no key steps it on: C is the camera's; a pad's LT and RT step both
+    -- ways); on an AZERTY keyboard W (the same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own
+    -- top tabs, never the page's.
+    -- Z and W wait for the game thread: kit.azerty() may read the game's language, an engine call (review of PR 65).
+    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
+        Z='sub',W='sub'}
+    local function equip_word(key)
+        if EQUIP[key]~='sub' then return EQUIP[key] end
+        return key==(M.kit and M.kit.azerty() and 'W' or 'Z') and 'sub_left' or nil
+    end
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do
-        local equip=EQUIP[nav[1]]
         bind(nav[1],nil,function()
+            local equip=M.closet_equip.shown() and EQUIP[nav[1]]
             -- F is SB's Nano Suit sort. In the Hair Salon it is Colour & options, on a region page with a sort its
             -- Default and Favorites sort (page.key 'refresh').
             if nav[1]=='F' and M.closet_equip.shown() and (M.closet_equip.in_salon and M.closet_equip.in_salon()
@@ -171,12 +184,20 @@ if M.settings then
             if equip and M.closet_equip.shown() then -- The Equipment page: its words only.
                 -- In the Hair Salon the arrows move SB's grid: the bind still runs (UE4SS cannot drop it), so the
                 -- page walks the TileView itself (page.key left/right/up/down).
-                ExecuteInGameThread(function() M.closet_equip.key(equip) end)
+                ExecuteInGameThread(function()
+                    local word=equip_word(nav[1])
+                    if word then M.closet_equip.key(word) end
+                end)
             elseif M.pause_tab.page_shown() then -- The pause menu's Online page: its words only.
                 if nav[2] then ExecuteInGameThread(function() M.pause_tab.nav(nav[2],os.clock()) end) end
             elseif M.wheel.is_open() then -- Its pages only.
-                local word=nav[1]=='E' and 'tab_right' or (nav[1]=='Q' or nav[1]=='A') and 'tab_left' or nil
-                if word then ExecuteInGameThread(function() M.wheel.nav(word) end) end
+                if nav[1]=='E' then ExecuteInGameThread(function() M.wheel.nav('tab_right') end)
+                elseif nav[1]=='Q' or nav[1]=='A' then
+                    -- The other of the two walks EVE left. kit.azerty() is read on the game thread only.
+                    ExecuteInGameThread(function()
+                        if nav[1]==(M.kit.azerty() and 'A' or 'Q') then M.wheel.nav('tab_left') end
+                    end)
+                end
             -- The host's question opens on its own: the arrows only, never W, S or Space (walking, jumping, the menu).
             elseif M.approval.is_open() then
                 if nav[1]:find('_ARROW$') then ExecuteInGameThread(function() M.approval.nav(nav[2]) end) end
@@ -198,15 +219,21 @@ if M.settings then
     -- (closet/equip/page.lua's key takes the word): J and L turn, U and O zoom, I and K raise, C the camera mode,
     -- Backspace resets; its lights: V the next preset, Shift+U and Shift+O the intensity down and up, Page Up and Page
     -- Down the light higher and lower (the camera mode only); P the hovered custom outfit's preview picture; N Save
-    -- preset (the top Equipment screen only). Nothing anywhere else.
+    -- preset (the top Equipment screen only); X Mix and Match's Colour key (page.key 'colour'). Nothing anywhere else.
     -- Shift+U and Shift+O are bound before the plain U and O: a plain press within 0.2 s after one of them, if UE4SS
     -- also calls the plain bind for it, is the same press, dropped (as an F-key's).
     local shifted={} -- U or O to when it was last pressed with Shift (os.clock).
     for _,cam in ipairs({{'U','light_down','SHIFT'},{'O','light_up','SHIFT'},{'J','cam_left'},{'L','cam_right'},
             {'I','cam_up'},{'K','cam_down'},{'U','cam_in'},{'O','cam_out'},{'C','cam_mode'},{'BACKSPACE','cam_reset'},
             {'V','light_next'},{'P','picture'},{'PAGE_UP','light_raise'},{'PAGE_DOWN','light_lower'},
-            {'N','preset_save'}}) do
+            {'N','preset_save'},{'X','colour'}}) do
         bind(cam[1],cam[3],function()
+            -- C off the Equipment page: fight.classes' class_skills_key, which opens the class tree screen on SB's
+            -- Skills page (the pause menu's tab 5) and checks that page itself on the game thread. SB's Skills logic
+            -- reads no C (FUN_14bdfb7e0, build 26123051). One bind a key: UE4SS's bind of C is this one.
+            if cam[1]=='C' and not M.closet_equip.shown() and M.class_skills_key then
+                return ExecuteInGameThread(function() M.class_skills_key() end)
+            end
             if not M.closet_equip.shown() then return end
             ExecuteInGameThread(function()
                 if cam[3] then shifted[cam[1]]=os.clock()
@@ -216,6 +243,15 @@ if M.settings then
             end)
         end)
     end
+    -- / on the Equipment page: the Nano Suit search (closet/equip/search.lua); typed into the box while it types.
+    -- Review of PR 65: '/' is VK_OEM_2 on US and UK QWERTY (on French AZERTY that key prints '/' too). On German,
+    -- Swiss, Nordic, Spanish, Italian and Portuguese layouts '/' is Shift+7: both open the search, so the hint's '/'
+    -- is the key the player types. A layout that puts '/' elsewhere (Czech, Hungarian) has the hint's click.
+    local function search()
+        if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
+    end
+    if Key.OEM_TWO then bind('OEM_TWO',nil,search) end
+    bind('SEVEN','SHIFT',search)
     bind('ESCAPE',nil,function()
         if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('back') end)
         elseif M.pause_tab.page_shown() then ExecuteInGameThread(function() M.pause_tab.nav('back',os.clock()) end)

@@ -25,12 +25,14 @@ using EquipHoldName = uint64_t *(*)(uint64_t *out);
 std::atomic<uint8_t> equip_hold_level{0};                 // sbo::equip_hold::Hold, Lua's last.
 std::atomic<bool> equip_hold_top{false};                  // The top hold: the closet's own sort is on.
 sbo::equip_hold::TopPresses equip_top_presses;           // Its kept presses; game thread only (hooks and exports).
+sbo::equip_hold::PagePresses equip_page_presses;         // Kept L2 and R2 presses (page_dir); the same.
 std::atomic<bool> equip_hold_live{false}, equip_hold_faulted{false};
 std::atomic<uint64_t> equip_hold_fault_code{0}, equip_hold_fault_rva{0}, equip_hold_fault_address{0};
 Filter equip_hold_state = Filter::untried; // The game thread's.
 
 // The reads of the decision, from SB's own event in SB's own call: the event's FName against the four FName globals
-// and the Cancel and Confirm names (0 when the level does not need one). A kept top press is counted.
+// and the Cancel and Confirm names (0 when the level does not need one). A kept top press is counted, as is a kept L2
+// or R2 press (page_dir).
 __declspec(noinline) sbo::equip_hold::Verdict equip_hold_decide(uintptr_t event, sbo::equip_hold::Hold h,
                                                                  uint64_t cancel, uint64_t confirm) {
   using namespace sbo::equip_hold;
@@ -42,7 +44,9 @@ __declspec(noinline) sbo::equip_hold::Verdict equip_hold_decide(uintptr_t event,
       equip_top_presses.add();
     return Verdict::held;
   }
-  return decide(h, true, a);
+  const Verdict v = decide(h, true, a);
+  equip_page_presses.add(page_dir(v, a, at<int32_t>(event + kEventPhase)));
+  return v;
 }
 // True when the action is kept from SB. Cancel's and Confirm's names are SB's own calls, outside the guard as SB makes
 // them, each only at the level that needs it (Cancel: camera, Confirm: pick); all keeps every name but the pause key's.
@@ -199,6 +203,7 @@ void equip_hold_tick() {
   equip_hold_level = 0;
   equip_hold_top = false;
   equip_top_presses.hold(false);
+  equip_page_presses.hold(false);
   equip_hold_state = Filter::off;
   // A slot not ours any more (another mod swapped in after us) is left: our hook passes every action on.
   uint64_t held = 0;
@@ -217,6 +222,7 @@ int equip_hold_set(sbo::equip_hold::Hold h) {
   if (equip_hold_state != Filter::on)
     return 2;
   equip_hold_level = static_cast<uint8_t>(h);
+  equip_page_presses.hold(true); // On while the hooks are ours; a level change drops the presses kept before it.
   return 1;
 }
 // sbo_equip_top_on and _off's answer, as equip_hold_set's: 1 the top hold is set (on and off drop the presses not
@@ -263,5 +269,12 @@ int equip_top_read() {
   if (!game_pinned || blocked || equip_hold_faulted || equip_hold_state != Filter::on)
     return 1;
   return 2 + equip_top_presses.read();
+}
+// sbo_equip_page_read's answer: 2 + the kept L2 and R2 presses since the last read as up + 17 * down (0 to kTopRead
+// each, the rest kept), 1 off.
+int equip_page_read() {
+  if (!game_pinned || blocked || equip_hold_faulted || equip_hold_state != Filter::on)
+    return 1;
+  return 2 + equip_page_presses.read();
 }
 } // namespace sbo::pose

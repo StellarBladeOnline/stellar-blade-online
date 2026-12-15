@@ -148,7 +148,8 @@ function Icons.new(o)
             if g then return g end
         end
         if row.display and row.icon then return "Texture2D'"..row.icon.."'" end
-        local slot=row.slot or row.fit and (Fits.get(row.fit) or {}).Slot
+        -- A keyed tile word (Cape.static) takes its slot's glyph and picture.
+        local slot=row.slot and Fits.base(row.slot) or row.fit and (Fits.get(row.fit) or {}).Slot
         if row.fit then
             if o.folder then
                 -- A game log: most head and face packs name SB's generic item icon as their OutfitImage (a suit
@@ -202,7 +203,7 @@ function Icons.new(o)
             local g=self.glyph(row.glyph)
             if g then return g end
         end
-        local slot=row.slot or row.fit and (Fits.get(row.fit) or {}).Slot
+        local slot=row.slot and Fits.base(row.slot) or row.fit and (Fits.get(row.fit) or {}).Slot
         return self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit')
     end
     -- The next waiting icon framed (one engine frame at most): its fit, its IconAssetPath and its texture, else nil.

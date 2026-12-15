@@ -16,6 +16,7 @@ The code:
 - `mod/StellarBladeOnline/Scripts/world/daynight/rule.lua`: the map table and the rules, with no engine call;
 - `mod/StellarBladeOnline/Scripts/world/daynight/daynight.lua`: the request in the 250 ms pass, the sky dressing and
   SBO's own maps;
+- `mod/StellarBladeOnline/Scripts/world/daynight/floodlight.lua`: the drone's light at night;
 - `mod/StellarBladeOnline/Scripts/world/daynight/commands.lua`: `sbo daynight`.
 
 The list of features follows the README of dCharisma1's "Activate Day Night Cycle" plugin for CPS. SBO uses none of its
@@ -368,6 +369,79 @@ stands in, since the lights it would read then are the ones the earlier load dim
 off, or a new game run, reads the lights again. A SkyCreator that holds an earlier load's time gets its own back at
 an off.
 
+## The drone light
+
+At night EVE's drone lights the ground ahead of it (`drone_light`, on by default). The sky, the moon and the exposure
+values are not touched. SBO adds no light: it makes the drone's own spot light stronger and wider.
+
+`CH_Drone_BP_C` sets that light each tick (its bytecode, read in the paks of build 26123051):
+
+```
+intensity = f * 375 + lightAddByVol + LightPower             not written in photo mode
+reach     = min(f * turn * 1500 + radiusAddByVol, 1500)      cm
+```
+
+`f` follows the custom float `DroneLightIntensity`, which EVE's actor tick (`0x141a59970`) sets from the scene's
+luminance: 1.0 at 0.01 and under, 0.15 at 0.06 and over. `turn` drops to 0.2 while the drone turns fast. In a scene at
+0.06 or over, SB's light has an intensity of 56 and a reach of 2.25 m. Only the Blueprint's own event `LightAdd`
+writes the two added fields. No cooked asset of SB calls it, so both rest at 0. SBO writes them and gives 0 back.
+
+| Field | At full night | Back |
+| --- | --- | --- |
+| `lightAddByVol` | 300000 | 0 |
+| `radiusAddByVol` | 1500 | 0 |
+| Light profile (`IESTexture`) | none | what it had: `Capped2` |
+| Cone, inner and outer | 45 and 80 degrees | what it had: 30 and 40, or Matrix XIII's 36 and 48 |
+| Haze in the fog (`VolumetricScatteringIntensity`) | 0 | what it had, then the map's |
+| Place | 3 m above the drone, 25 degrees down, turned where the player looks | the drone's lens |
+
+The profile is why more power alone lit only a patch. `Capped2` multiplies the light by 50.48 and masks it by angle:
+half is gone 5 degrees off the centre, 91 % at 20 degrees and 99.7 % at 30 (its 256 texels, read in the paks). Without
+it and from higher up the ground gets an even light. `SetIESTexture` (native exec `0x144840e90`) writes `+0x330`,
+`SetInnerConeAngle` (`0x1449569F0`) `+0x408` and `SetOuterConeAngle` (`0x1449568F0`) `+0x40C`. Both are in the spot
+light component's function table at `0x14667C018`. SB's Blueprint writes none of the three. It writes the light's place
+only when the drone's mesh, its gun or the bullet changes. Its tick runs after Lua's frame, so a post hook on
+`CH_Drone_BP_C:ReceiveTick` aims the light again before that frame is drawn. The hook is registered once per Lua load,
+the first time the light comes on.
+
+The wide light would fill the height fog with its own glow, so its haze is off while it shines.
+`SetVolumetricScatteringIntensity` (its name at `0x1465BC438`, native exec `0x144841F10`, setter `0x1440D7B00`) writes
+`+0x288` of the light component; the engine's constructor (`0x1440D72E0`) puts 1 there. One write is not enough: EVE's
+actor tick (`0x141A59970`) calls the same setter each frame with the map's `DroneLightVolumetricScatteringIntensit`
+(`+0x54` of SB's env setting, SB's own spelling) for the light the drone keeps at `+0x3854`. The hook on the drone's
+tick writes 0 again. That wins only if the drone ticks after EVE, which has not been checked in game yet.
+
+The profile and the cone are read off the light as it comes on and given back as it goes out. After a Lua reload those
+values are gone: `Capped2`, 30 and 40, and a haze of 1 take their place. Matrix XIII sets its own cone on the same
+light, also while it shines. The next 250 ms pass then puts the wide cone back and keeps Matrix XIII's for later. As the
+light goes out it gets SB's own intensity (`AdaptiveLightPower * 375 + LightPower`, the drone's two fields) before its
+profile. The Blueprint writes none in photo mode, so `sbo off` there leaves SB's light and not darkness.
+
+Under water the Blueprint keeps `f` at about 3 (`MinUWLightPower`), so SB's own light reaches about 1100. The tick also
+sets `f * 6000` there. The formula above overwrites it in the same tick, except in photo mode. A photo under water at
+night is therefore dark: the light has that `f * 6000`, about 18000, with its profile off. The 300000 is not tuned in
+game yet: `sbo daynight light <n>` tries another value, from 1 to 2000000, until a Lua reload.
+
+- `UE4SS.log` has `daynight: drone light on` as the light comes on and `daynight: drone light off: <why>` as it goes
+  out: `a cutscene`, `no drone within 30 m`, `the drone is more than 30 m away`, `no night here` or `sbo off`.
+- The light is kept visible while it shines and is never made invisible. A cutscene during the rifle's aim used to do
+  that. SB's Blueprint makes it visible again only as the drone's gun goes up or down, so the night stayed dark.
+- The light follows the sun: 0 at 0 degrees, full at -4 degrees, where the moon takes over. Each change fades over 2 s
+  at most. It shines only while the sky is SBO's, so a map with a fixed light keeps SB's drone light.
+- A cutscene (the status's `theater=`, or EVE held by a level sequence) and `sbo off` end it at once. So does EVE's
+  pawn going away or changing while the drone lives. Photo mode and a frozen world hold it as it is. A talk (a theater
+  whose sequence is named `Subtitle_...`, Lily's among them) keeps the light unless a level sequence holds EVE: she can
+  walk in some of them.
+- Its shadow is off while it shines (`SetCastShadows`, native exec `0x144843870`) and comes back with SB's values. The
+  drone flies behind EVE, so her shadow would lie across the lit ground.
+- Gun mode hides every component of the drone with `bHiddenInGame`, which SB's Blueprint never writes. While its lens
+  flare is hidden this way the light alone is shown again, in the next frame. It is hidden again at dawn.
+- The drone is the `CH_Drone_BP_C` actor nearest to EVE within 30 m, found by the class hash. It is not looked for
+  during a cutscene, which may hold another one. A drone left more than 30 m behind gets SB's light back and the search
+  starts again. With no drone in the story yet, or while SB hides the whole drone actor, there is no light.
+- It is this PC's setting. The friend's copy of the drone gets the light's intensity with the pose as before, capped at
+  508, so it shows a fainter light with no new message.
+
 ## Cost
 
 The third-party plugin's README says the stutter of its 1.5.0 came from searching every light of the game every 2 s.
@@ -385,8 +459,9 @@ SBO searches nothing on a timer.
 | Lua, every 2 s while live | one reflected read per dome it hid (1 to 4) | |
 | Lua, Spire 4 and Xion | one `IsLevelVisible` read per sky sublevel (5 and 1); a dome lookup that hits and a class-hash list only when a sublevel came or went | every 2 s while live |
 | Lua, each world entry | up to 5 streaming level reads, up to 4 dome lookups by path that hit, one class-hash list, the kept star material on star-layer maps (one synchronous load with the keep off) | once per world |
-| Lua, each frame | nothing | |
-| GPU | no new light, shadow or effect; a hidden dome is one draw less; the star layer is one sphere at night | |
+| Lua, the drone light | a few reads on the held drone while it shines; with no drone, one class-hash list. In a Lua load where the class hash or the class's path could not be proven, that list walks every object instead (25 to 80 ms, one long frame) | 4 passes a second; a list every 5 s, a walk every 60 s |
+| Lua, each frame | while the drone's light shines, a check of the held drone, the player's view, the drone's place and one call that moves the light, then the last three again after the drone's tick; two field writes while it fades; by day one compare, and one more in the tick of each drone once the hook is in | the whole night; a fade is 2 s at a cutscene's end or a setting change, and a short step after each pass while the sun is between 0 and -4 degrees |
+| GPU | no new light, shadow or effect; the drone's light reaches up to 15 m at night, with its shadow off; a hidden dome is one draw less; the star layer is one sphere at night | |
 
 The keep (`glue/tick/keep_game.inc`) brings the star material in through SB's async loader, the call the bike's preload
 uses. Only with the keep off does the material load synchronously on the game thread.

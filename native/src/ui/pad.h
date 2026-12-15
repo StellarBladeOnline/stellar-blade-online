@@ -34,6 +34,8 @@ constexpr uint64_t kPadRepeatEveryMs = 120; // ...then this often while held.
 constexpr int kPadStickPress = 16384;       // 50 % of the left stick's full scale (32767): at or past it, pressed.
 constexpr int kPadStickRelease = 9830;      // 30 %: under it, released (between the two, it stays as it was).
 constexpr int kPadAxisKeepPct = 110;        // The stick's pressed axis stays until the other one is past this % of it.
+constexpr int kPadTriggerPress = 128;       // LT or RT pulled to 50 % of 255 or past it: pressed (kSubLeft, kSubRight).
+constexpr int kPadTriggerRelease = 77;      // 30 %: under it, let go (between the two, it stays as it was).
 constexpr size_t kPadRing = 8;              // Events waiting for Lua; a full ring drops the newest.
 constexpr uint64_t kPadRetryMs = 2000;      // A slot with no pad is asked again after this, one such slot a poll.
 
@@ -77,7 +79,9 @@ public:
     kPauseTab, // RB on the pause menu's last tab or LB on its first (ui/pause_tab.h): only posted, never made by step.
     kWheel,    // D-pad Left held kPadWheelHoldMs: the emote wheel.
     kCloset,   // D-pad Left tapped (let go before kPadWheelHoldMs), only with Lua's closet on (14).
-    kChat      // D-pad Left pressed while LB was already held at the last step: the chat box (15).
+    kChat,     // D-pad Left pressed while LB was already held at the last step: the chat box (15).
+    kSubLeft,  // LT pulled past kPadTriggerPress (16): Mix and Match's previous region.
+    kSubRight  // RT pulled past kPadTriggerPress (17): its next region.
   };
 
   // Each poll. Directions (the D-pad or the left stick) on their press; up and down again after kPadRepeatDelayMs
@@ -87,7 +91,8 @@ public:
   // D-pad Right (kBike, after its kRight) once each was held kPadMenuHoldMs, D-pad Left (kWheel, after its kLeft) once
   // it was held kPadWheelHoldMs, once a hold. With closet (Lua's closet on), D-pad Left let go before that, with no
   // other D-pad direction held since its press, is kCloset at the release. Without it, D-pad Left makes only its own
-  // events. D-pad Left pressed while LB was held at the last step is kChat (after its kLeft): that
+  // events. LT and RT are kSubLeft and kSubRight once a pull (pressed at kPadTriggerPress, let go under
+  // kPadTriggerRelease). D-pad Left pressed while LB was held at the last step is kChat (after its kLeft): that
   // hold makes no kWheel and no kCloset until its release. LB pressed in the same step or later is no kChat. One step's
   // events go in event order. No pad connected forgets what was held, so the next press is a new
   // one; the events already made stay.
@@ -97,6 +102,7 @@ public:
       held_ = {};
       stick_ = {};
       buttons_ = 0;
+      lt_held_ = rt_held_ = false;
       back_ = right_ = left_ = Hold();
       return;
     }
@@ -148,6 +154,10 @@ public:
       push(kBike);
     if (pressed & PadState::Y)
       push(kRefresh);
+    if (trigger(lt_held_, s.lt))
+      push(kSubLeft);
+    if (trigger(rt_held_, s.rt))
+      push(kSubRight);
     const bool left = s.buttons & PadState::DPAD_LEFT;
     const uint16_t others = PadState::DPAD_UP | PadState::DPAD_DOWN | PadState::DPAD_RIGHT;
     // Let go before the wheel's hold, alone all along: a diagonal is no tap.
@@ -202,6 +212,12 @@ private:
     }
   };
   static bool stick(bool held, int value) { return value >= (held ? kPadStickRelease : kPadStickPress); }
+  // A trigger's hold from its pull: true at the step it is pressed.
+  static bool trigger(bool &held, int value) {
+    const bool was = held;
+    held = value >= (held ? kPadTriggerRelease : kPadTriggerPress);
+    return held && !was;
+  }
   void push(Event e) {
     if (count_ == kPadRing)
       return;
@@ -209,6 +225,7 @@ private:
     ++count_;
   }
 
+  bool lt_held_ = false, rt_held_ = false; // LT and RT pressed (kPadTriggerPress, kPadTriggerRelease).
   std::array<bool, 4> held_{}, stick_{}; // Up, down, left, right: the direction, and the stick's part of it.
   std::array<uint64_t, 4> next_{};       // When each held direction repeats next.
   uint16_t buttons_ = 0;                 // The last step's, for A's, B's, LB's, RB's and Y's press.
@@ -267,6 +284,9 @@ private:
 // The game's controller key events (Slate's handler: the engine's XInput poll and SB's DualSense module both call it)
 // as one XInput-shaped read, the source while that handler is hooked; PadSlots is the fallback. The hooks call press,
 // release and analog on the game thread, the poll calls state(): relaxed atomics, each field on its own.
+// kView on a DualSense: SB's Sony module (key table of its base ctor FUN_1412e9f00 on 26123051, entry 20 at +0xb4 =
+// DAT_146fa9b38, "Gamepad_Special_Left" by FUN_140981fe0) sends it for scePad button bit 20, the touchpad click. Its
+// Create button has no name there (entry 0 = DAT_146fa9af0, never written: NAME_None), so it reaches no key here.
 class PadKeys {
 public:
   // The buttons before kLeftX (bit() maps them), then the analog keys.
@@ -412,11 +432,13 @@ private:
 // wheel held across that change would then read "not held" and play its slot: each change arms cancels(), which stays
 // true (no timer: a game that hitches after an alt-tab still gets it) until a fresh D-pad press, a hold that began
 // after the change. sbo_held and sbo_stick then answer "not in front" (2 and 73), so a wheel held across the change
-// closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean.
+// closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean. The class wheel opens by its own
+// button: hold has its bits while it is armed (fight/classes/wheel_game.inc), so a press of it counts the same way.
 class PadFocus {
 public:
+  uint16_t hold = 0; // More buttons whose fresh press ends cancels(). 0: the D-pad's alone.
   bool poll(bool in_front, Pad &pad, PadKeys &keys, uint64_t now_ms) {
-    const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT)) != 0;
+    const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT | hold)) != 0;
     if (dpad && !dpad_)
       armed_ = false; // A fresh press (the last poll's state).
     dpad_ = dpad;
@@ -434,7 +456,7 @@ public:
     return false;
   }
 
-  // True from a change of focus until the next fresh D-pad press. which: 0 sbo_held, 1 sbo_stick.
+  // True from a change of focus until the next fresh press of the D-pad or of hold. which: 0 sbo_held, 1 sbo_stick.
   bool cancels(int) const { return armed_; }
 
 private:

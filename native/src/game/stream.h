@@ -116,6 +116,7 @@ public:
   struct Stats {
     uint64_t poses = 0, stale = 0, lost = 0, stalls = 0, steps = 0, drawn = 0, extrapolated = 0;
     double lag_ms = 0, behind_ms = 0; // Sums over poses and over drawn frames.
+    double over_ms = 0; // The lag over floor_, summed over poses: free of the two PCs' clock offset, as lag_ms is not.
   };
 
   void reset(size_t bone_bytes, size_t morphs = 0) {
@@ -190,6 +191,7 @@ public:
     count_ = std::min(count_ + 1, kFrames);
     ++stats_.poses;
     stats_.lag_ms += lag;
+    stats_.over_ms += lag - floor_;
     return true;
   }
   // The pose to draw at now into root (10 floats), bones (the scratch's size), fx (kEffectSlots), free (kMaxParts,

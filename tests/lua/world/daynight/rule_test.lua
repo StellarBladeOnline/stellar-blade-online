@@ -139,6 +139,8 @@ local x=Rule.row('/game/art/bg/worldmap/level_p/e04')
 assert(Rule.dress(x,-5).night_dome==true and Rule.dress(x,-3).night_dome==false and #Rule.dress(x,-5).hide==0)
 assert(Rule.dress(Rule.row('/game/art/bg/worldmap/level_p/f02'),-20).stars==false,'SkyCreator draws its own stars')
 assert(Rule.star_fade(-4)==0 and Rule.star_fade(-6)==0.5 and Rule.star_fade(-9)==1 and Rule.star_fade(10)==0)
+-- The drone's floodlight: none while the sun is up, full from where the moon takes over.
+assert(Rule.floodlight(10)==0 and Rule.floodlight(0)==0 and Rule.floodlight(-1)==0.25 and Rule.floodlight(-4)==1)
 assert(Rule.creator_time(4,5,21)==5 and Rule.creator_time(12,5,21)==13 and Rule.creator_time(20,5,21)==21)
 assert(Rule.creator_time(0,5,21)==1)
 assert(Rule.until_night(12)==20 and Rule.until_night(21)==0 and Rule.until_night(19.6)==1)

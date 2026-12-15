@@ -169,16 +169,20 @@ inline std::string retag(const std::string &b, const Tag &t, const std::string &
 }
 
 // The items an inventory element names: its ItemAlias and its ItemInstance's (the released game's saves leave the first
-// None), from the element's properties at b[at] within end.
-inline void element_items(const std::string &b, size_t at, size_t end, std::vector<std::string> &names) {
+// None), from the element's properties at b[at] within end. False when ItemInstances sit more than `nested` deep: the
+// game writes one level, and a file made by hand could nest enough of them to overflow the stack.
+inline bool element_items(const std::string &b, size_t at, size_t end, std::vector<std::string> &names,
+                          int nested = 4) {
   for (Tag t; tag(b, at, end, t) && t.name != "None";) {
     size_t v = t.value;
     std::string item;
     if (t.name == "ItemAlias" && t.type == "NameProperty" && text(b, v, t.end, &item) && item != "None")
       names.push_back(item);
-    if (t.name == "ItemInstance" && t.type == "StructProperty")
-      element_items(b, t.value, t.end, names);
+    if (t.name == "ItemInstance" && t.type == "StructProperty" &&
+        (!nested || !element_items(b, t.value, t.end, names, nested - 1)))
+      return false;
   }
+  return true;
 }
 
 // What one pass over DataMap_SBItem saw: the item names kept and those dropped, in order.
@@ -209,7 +213,8 @@ inline bool inventory(const std::string &b, size_t v, size_t e, std::string &out
     if (!next)
       return false;
     std::vector<std::string> names;
-    element_items(b, at, next, names);
+    if (!element_items(b, at, next, names))
+      return false;
     bool drop = false;
     for (const std::string &item : names)
       drop = drop || dropped(item);

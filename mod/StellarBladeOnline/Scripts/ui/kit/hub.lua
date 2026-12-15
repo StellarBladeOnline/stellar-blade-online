@@ -15,10 +15,14 @@
 local HubModel=require('ui.kit.hub_model')
 local HubView=require('ui.kit.hub_view')
 local T=require('ui.text')
+local Line=require('core.line')
 local Hub={}
 Hub.BACK=0.15 -- Seconds before the game's input comes back after a close.
 Hub.COMBAT=1 -- Seconds between two combat reads while open.
 Hub.HINT_W,Hub.HINT_Y=700,1830 -- The booth hint's width and top, in the kit's 3840 by 2160 units.
+-- shortcut: the hint's text width is estimated, about 23 units a column (Bold 40, as ui/text_test.lua counts them), not
+-- measured; measure it (GetDesiredSize) if a language's line still runs past the box in the game.
+local COLUMN=23
 local GROUP,BODY,WHO=HubView.GROUP,HubView.BODY,'sbo_menu'
 local WHY={off='the SBO menu is off (the UI stopped, see the log): use the sbo commands',
     world='the SBO menu opens in the game world only',
@@ -31,14 +35,20 @@ local HUB={combat=true,cutscene=true,photo=true,busy=true,empty=true} -- Words o
 
 -- o: {kit, words=function() -> ui/text words, settings (main.lua's), theme, actions (set, reset, act, away, bind),
 -- tabs=function() -> the tabs, combat, cutscene, photo, loading, booth=function() -> booth.near's {id, class, d}
--- or nil, log}.
+-- or nil, log, uidev=function() -> SB's input device: 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense; nil unread,
+-- glyph=function(pad) -> SB's interact glyph (a Texture2D or nil) and its key's name (main/interact.lua),
+-- sb_has=function() -> true while SB's gate gives SB's interactable the interact button (main/interact.lua)}.
 function Hub.new(o)
     local kit=o.kit
-    -- The booth hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route
-    -- opens the booth line.
+    -- The hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route opens the
+    -- booth line. A seat's or a spot's: SB's interact glyph (icon) and the word left-aligned beside it (side), else the
+    -- key's name before the word (text). The box grows from its centre to fit its line (never under HINT_W).
     kit.add('line_hint',{x=(3840-Hub.HINT_W)/2,y=Hub.HINT_Y,w=Hub.HINT_W,h=90,pivot={X=0.5,Y=0.5}},function(b)
-        b.panel(0,0,Hub.HINT_W,90)
-        return {text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5})}
+        local panel=b.panel(0,0,Hub.HINT_W,90)
+        local icon=b.image(24,13,64,64)
+        icon.show(false)
+        return {panel=panel,text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5}),icon=icon,
+            side=b.text(108,45,'','item',nil,{X=0,Y=0.5})}
     end)
     local v=HubView.new{kit=kit,log=o.log,theme=o.theme}
     local model=HubModel.new()
@@ -112,7 +122,7 @@ function Hub.new(o)
         end
         if kit.off() then return refuse('off') end
         if not (world and kit.ready()) or o.loading() then return refuse('world') end
-        if kit.paused() then return refuse('paused') end
+        if kit.paused() or kit.menu_held() then return refuse('paused') end
         if o.photo() then return refuse('photo') end
         if o.cutscene() then return refuse('cutscene') end
         if o.combat() then return refuse('combat') end
@@ -147,6 +157,9 @@ function Hub.new(o)
     function menu.capturing()
         return open and cur.tab.capturing~=nil and cur.tab.capturing()==true
     end
+    -- The hall seat's, the lift's or the module spot's at ({word} or {say}) while its hint shows, else nil (menu.slow).
+    local interact_at
+    function menu.interact() return interact_at end
     function menu.capture(name)
         if not menu.capturing() then return false end
         local taken=cur.tab.capture~=nil and cur.tab.capture(name)==true
@@ -171,26 +184,53 @@ function Hub.new(o)
     end
     -- Each 250 ms: whether our HUD may show (a world, not our photo mode); at: the booth within reach, or a hall seat's
     -- {word='sit'|'stand'} or a module's spot's {say=function(words)}, whose hint shows while the menu is closed, the
-    -- kit on and the game not paused.
+    -- kit on and the game not paused. {phone=true}: SB's camp phone screen shows at a booth (online/session/phone.lua),
+    -- so the hint shows over SB's paused game or held menu: R2's glyph on a pad when R2 is SB's interact key, else
+    -- menu_key's name.
     function menu.slow(shown,at)
         world=shown==true
-        local hint=world and at~=nil and not open and not kit.off() and not kit.paused()
+        local phone=at~=nil and at.phone==true
+        local hint=world and at~=nil and not open and not kit.off() and (phone or not kit.paused()
+            and not kit.menu_held())
         kit.show('line_hint',hint)
         local h=hint and kit.view('line_hint')
+        interact_at=h and not phone and (at.say or at.word) and at or nil
         if h then
             local w=o.words()
             local word=at.say and at.say(w) or at.word and w[at.word] or w.line.prompt
-            -- The hint is menu_key's name, on a pad too: no pad route opens the booth line. A hall seat's hint is
-            -- menu_key's as well: menu_key (View held on a pad) sits. A module's spot's too: menu_key (View held) opens
-            -- its page.
-            local key=o.settings.menu_key.name
-            h.text.set(key..'  '..word)
+            -- The booth's hint is menu_key's name, on a pad too: the booth is SB's camp phone, whose own prompt has
+            -- SB's interact button. A hall seat's and a module's spot's: SB's interact glyph for the device SB used
+            -- last (o.uidev 3 to 6 a pad), the press SB's interact button (main/input.lua); no glyph: the key's name.
+            -- While SB's gate reads 1 (o.sb_has: SB's own prompt has that button) the route that still reaches it:
+            -- menu_key, or on a pad View held 1 s, which a DualSense (5) sends from its touchpad (native/src/ui/pad.h).
+            local key,tex=o.settings.menu_key.name,nil
+            local d=phone and o.uidev and o.uidev()
+            if d and d>=3 and d<=6 and o.glyph then
+                local t,k=o.glyph(true)
+                if k=='Gamepad_RightTrigger' then tex,key=t,k end
+            elseif interact_at and o.glyph then
+                local d=o.uidev and o.uidev()
+                local pad=d~=nil and d>=3 and d<=6
+                if not (o.sb_has and o.sb_has()) then tex,key=o.glyph(pad)
+                elseif pad then key=d==5 and w.line.hold_touchpad or w.line.hold_view end
+            end
+            local drawn=tex~=nil and h.icon.texture(tex)
+            h.icon.show(drawn)
+            h.side.set(drawn and word or '')
+            local line=drawn and word or key..'  '..word
+            h.text.set(drawn and '' or line)
+            -- The glyph and the word from 108 units in, the centred text from 36; 36 at the right.
+            local wide=math.max(Hub.HINT_W,(drawn and 108 or 36)+Line.columns(line)*COLUMN+36)
+            local x0=(Hub.HINT_W-wide)//2
+            h.panel.size(wide)
+            h.icon.move(x0+24,13)
+            h.side.move(x0+108,45)
         end
         if open then
             local now=os.clock()
             if now>=combat_at+Hub.COMBAT then combat_at,in_combat=now,o.combat() and true or false end
-            if not world or kit.off() or not kit.ready() or kit.paused() or o.photo() or o.cutscene() or in_combat
-                or not v.alive() then
+            if not world or kit.off() or not kit.ready() or kit.paused() or kit.menu_held() or o.photo() or o.cutscene()
+                or in_combat or not v.alive() then
                 return leave(finish,true)
             end
             list=model.list(o.tabs(),o.words())
