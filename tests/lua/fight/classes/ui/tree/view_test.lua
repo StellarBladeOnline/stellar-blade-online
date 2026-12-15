@@ -6,7 +6,8 @@
 -- open (refused while another screen is open or the kit is off) holding the input with the mouse; the class's columns
 -- centred; the same step bought by Select (pad A, Enter) and by a click; the hover's focus every 0.1 s, none from a
 -- still mouse; every node reached by arrows alone and by the mouse alone; textures only from the keep, each set once;
--- the guards of the tick, each said once; Back closing it with the input back BACK s later; sbo off's stop. No engine
+-- the guards of the tick, each said once; Back closing it with the input back BACK s later and o.back run (never on
+-- another close); sbo off's stop. No engine
 -- lookup. Every language: the row, the hints and the panel's longest note fit.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 for _,name in ipairs({'LoadAsset','StaticFindObject','FindAllOf','FindFirstOf'}) do
@@ -127,7 +128,8 @@ local model=Model.new({state=function() return class end,store=now_store,tier=fu
     clock=function() return clock end})
 local logs,says={},{}
 local busy,fighting,away=false,false,false
-local view=View.new({kit=kit,model=model,words=function() return W end,keep=keep,
+local backs=0 -- o.back's calls: Back only, never a guard's close, close() or stop().
+local view=View.new({kit=kit,back=function() backs=backs+1 end,model=model,words=function() return W end,keep=keep,
     log=function(m) logs[#logs+1]=m end,now=function() return clock end,
     fighting=function() return fighting end,away=function() return away end,busy=function() return busy end,
     say=function(f) says[#says+1]=f(W) end})
@@ -282,12 +284,13 @@ view.open(); class=nil; view.tick(); assert(not view.is_open()); class='vitalist
 -- Back: the input comes back BACK s later, not before
 clock=clock+1; view.tick()
 view.open(); local k=#kit.inputs
-view.nav('back'); assert(not view.is_open() and #kit.inputs==k)
+assert(backs==0,'No back on the guards\' closes')
+view.nav('back'); assert(not view.is_open() and #kit.inputs==k and backs==1,'Back: o.back once')
 clock=clock+View.BACK/2; view.tick(); assert(#kit.inputs==k)
 clock=clock+View.BACK; view.tick(); assert(kit.inputs[#kit.inputs]=='false class_tree')
 -- sbo off: the input back at once
 view.open(); k=#kit.inputs; view.stop()
-assert(not view.is_open() and kit.inputs[k+1]=='false class_tree')
+assert(not view.is_open() and kit.inputs[k+1]=='false class_tree' and backs==1,'stop: no back')
 for _,p in ipairs(kit.parts) do assert(p.dropped,'every hint part dropped at the close') end
 local made=#kit.parts
 view.open(); assert(#kit.parts==made+3,'made again at the next open'); view.close()

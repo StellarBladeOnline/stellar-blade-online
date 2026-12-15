@@ -752,7 +752,8 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
 your SBO name). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
 depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
-Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
+Display, Other players, Photo mode, Saves and Help. On a coop save Classes comes after Saves: its row opens the
+[class tree screen](../fight/classes.md#the-tree-screen). A host sets her rules before she hosts, as on the SBO menu's
 Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in
 the game's Settings page. With no Coop session, Session starts with Play online: Host a session, Find a session and
 Join with a code. In the SBO lobby's world Play online also has Lobby menu. Help ends with Version, our version. In
