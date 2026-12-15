@@ -91,4 +91,19 @@ f.skeleton.alive=false
 ok,line=Skel.release('characters')
 assert(ok and line=='real size off with its skeleton unloaded',line)
 assert(Skel.on()==nil and #Skel.claims()==0)
+
+-- UE4SS hands out a new wrapper at each read of body.Skeleton: a later claim on the same skeleton (the same address)
+-- answers already on and writes nothing.
+f.skeleton.alive=true
+local wrapped=setmetatable({},{__index=function(_,k)
+    if k=='Skeleton' then return setmetatable({},{__index=f.skeleton}) end
+end})
+assert(Skel.claim('characters',wrapped))
+writes=f.writes
+ok,line=Skel.claim('characters.stage',wrapped)
+assert(ok and line=='real size already on' and f.writes==writes,line)
+ok,line=Skel.claim('characters',wrapped)
+assert(ok and line=='real size already on' and f.writes==writes,line)
+assert(same(Skel.claims(),{'characters','characters.stage'}))
+assert(Skel.release('characters') and Skel.release('characters.stage') and same(f.modes(),before))
 print('core_skeleton_size_test ok')
