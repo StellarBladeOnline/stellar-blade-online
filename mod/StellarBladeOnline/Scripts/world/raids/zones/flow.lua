@@ -48,12 +48,12 @@ function F.parts(key)
     return id,math.tointeger(tonumber(tier)),d,math.tointeger(tonumber(u))
 end
 
--- A zone's kills in the ledger lines (sp_raid.keys('raidz')'s; a dropped line changed nothing): count, last unix,
--- and whether day d has one.
-function F.kills(lines,id,d)
+-- A zone's kills in the ledger lines (sp_raid.keys('raidz')'s; a dropped line changed nothing), the line of key skip
+-- left out: count, last unix and whether day d has one.
+function F.kills(lines,id,d,skip)
     local n,last,today=0,nil,false
     for _,e in ipairs(type(lines)=='table' and lines or {}) do
-        local zid,_,day,u=F.parts(type(e)=='table' and e.state~='dropped' and e.key or nil)
+        local zid,_,day,u=F.parts(type(e)=='table' and e.state~='dropped' and e.key~=skip and e.key or nil)
         if zid==id then
             n=n+1
             if not last or u>last then last=u end
@@ -213,17 +213,25 @@ function F.new(o)
         end
     end
 
-    -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. A key paid
-    -- already pays nothing again (the ledger's). True once paid; false and why while SP's ledger refuses.
+    -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. The kill's
+    -- own line (a try that SP's ledger refused can leave it pending) is no kill of that day: a retry asks the same
+    -- amount. A key paid already pays nothing again (the ledger's). True once paid; false and why while SP's ledger
+    -- refuses.
     function self.pay(id,tier,unix)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
         if not lines then return false,kw end
-        local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix))
+        local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix),key)
         local amount=Z.reward(tier,not today)
         local total,why=o.sp.pay(key,amount)
         if not total then return false,why end
-        if why==nil then o.tell('paid',amount,total) end
+        -- why (already paid): an earlier try wrote the key's line. SP settled it: done pays the kill now (the flow
+        -- tells a kill once, then goes idle). An unclear line is not told.
+        local told=why==nil
+        if not told then
+            for _,e in ipairs(o.sp.keys('raidz') or {}) do if e.key==key then told=e.state=='done' end end
+        end
+        if told then o.tell('paid',amount,total) end
         o.log('raid zone: '..key..' paid '..amount)
         return true
     end

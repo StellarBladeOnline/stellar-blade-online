@@ -178,6 +178,38 @@ assert(not try10 and tw10:find('waits for its pay') and not tw10:find('try off')
 refuse=nil; w10.f.tick()
 assert(w10.f.state().phase=='idle' and #w10.ledger==1 and w10.ledger[1].key==F.key('G6',st10.tier,kill10))
 w10.f.tick(); assert(#w10.asks==1,'the zone rests after the paid kill')
+-- SP's ledger as it is: a refused pay can leave the kill's line pending. The retry finds the key held (already paid)
+-- once SP settles the line. The kill's own line is not a kill of that day: the retry pays 5 x tier as the first try
+-- asked. The paid notice comes once, when the line is done. An unclear line is not told.
+for _,settled in ipairs({'done','unclear'}) do
+    local wr=world(); walk(wr,0); wr.f.tick()
+    local fail=true
+    wr.o.sp.pay=function(key,amount)
+        for _,e in ipairs(wr.ledger) do
+            if e.key==key then e.state=settled; return 500+e.amount,'already paid' end
+        end
+        wr.ledger[#wr.ledger+1]={kind='pay',key=key,amount=amount,state=fail and 'pending' or 'done'}
+        if fail then return nil,'seeds not written' end
+        return 500+amount
+    end
+    wr.status='raid=up why=none tier=1 guid=18'; wr.f.tick()
+    wr.status='raid=killed why=none tier=1 guid=18 hp=0 killer=1'; wr.f.tick()
+    local str,kr=wr.f.state(),wr.unix
+    assert(str.phase=='pay' and #wr.ledger==1 and wr.ledger[1].state=='pending' and #wr.told==1)
+    fail=false; wr.unix=wr.unix+5; wr.f.tick(); wr.f.tick()
+    assert(wr.f.state().phase=='idle' and #wr.ledger==1 and wr.ledger[1].amount==5*str.tier)
+    local key=F.key('G6',str.tier,kr)
+    local logged={}
+    for _,m in ipairs(wr.logs) do if m:find('^raid zone: raidz') then logged[#logged+1]=m end end
+    assert(#logged==1 and logged[1]=='raid zone: '..key..' paid '..5*str.tier,logged[1])
+    local told={}
+    for _,e in ipairs(wr.told) do if e[1]=='paid' then told[#told+1]=e end end
+    if settled=='done' then
+        assert(#told==1 and told[1][2]==5*str.tier and told[1][3]==500+5*str.tier,#told)
+    else
+        assert(#told==0,#told)
+    end
+end
 -- a kill not by EVE: the same boss is not asked again for 30 s
 local w11=world(); walk(w11,0); w11.f.tick()
 w11.status='raid=up why=none tier=1 guid=15'; w11.f.tick()
