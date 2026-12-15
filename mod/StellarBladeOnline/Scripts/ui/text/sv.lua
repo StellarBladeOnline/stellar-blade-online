@@ -833,6 +833,7 @@ return {
         why_nothing='Den här klassen har inget att återställa.',
         why_seeds='Det saknas %d Beta Seeds.',
         why_seeds_off='Beta Seeds kan inte läsas här.',
+        why_seeds_busy='Beta Seeds är upptagna. Försök igen om en stund.',
         why_none='Välj en klass först.',
         why_class='Du har ingen klass än. Välj en i SBO-menyn.',
         why_rows='Klassens verktyg lästes inte in. UE4SS.log säger varför.',

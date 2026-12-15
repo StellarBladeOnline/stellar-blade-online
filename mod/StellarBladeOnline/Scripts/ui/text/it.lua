@@ -872,6 +872,7 @@ return {
         why_nothing='Questa classe non ha niente da azzerare.',
         why_seeds='Mancano %d Beta Seeds.',
         why_seeds_off='Qui i Beta Seeds non si possono leggere.',
+        why_seeds_busy='I Beta Seeds sono occupati. Riprova tra un momento.',
         why_none='Prima scegli una classe.',
         why_class='Non hai ancora una classe. Scegline una nel menu SBO.',
         why_rows='Gli strumenti di classe non sono stati caricati. Il motivo è in UE4SS.log.',

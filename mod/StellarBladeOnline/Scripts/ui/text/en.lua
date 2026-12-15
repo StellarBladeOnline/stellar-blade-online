@@ -1015,7 +1015,7 @@ return {
         -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
         -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
         -- XP back), the note when done (the XP back, the price). why_nothing, why_seeds (the count missing),
-        -- why_seeds_off and why_none are the respec's refusals.
+        -- why_seeds_off, why_seeds_busy and why_none are the respec's refusals.
         trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
             class_head='Class',respec_head='Respec',respec='Respec %s',
             price='%d Beta Seeds',wallet='You have %d Beta Seeds',
@@ -1024,6 +1024,7 @@ return {
         why_nothing='This class has nothing to respec.',
         why_seeds='%d Beta Seeds missing.',
         why_seeds_off='Beta Seeds cannot be read here.',
+        why_seeds_busy='Beta Seeds are busy. Try again in a moment.',
         why_none='Pick a class first.',
         why_class='You have no class yet. Choose one in the SBO menu.',
         why_rows='The class tools did not load. UE4SS.log says why.',

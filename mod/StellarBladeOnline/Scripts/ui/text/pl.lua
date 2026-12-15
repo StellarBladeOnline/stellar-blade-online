@@ -846,6 +846,7 @@ return {
         why_nothing='Ta klasa nie ma czego resetować.',
         why_seeds='Brakuje %d Beta Seeds.',
         why_seeds_off='Tutaj nie można odczytać Beta Seeds.',
+        why_seeds_busy='Beta Seeds są zajęte. Spróbuj ponownie za chwilę.',
         why_none='Najpierw wybierz klasę.',
         why_class='Nie masz jeszcze klasy. Wybierz ją w menu SBO.',
         why_rows='Narzędzia klasy nie zostały wczytane. Powód podaje UE4SS.log.',

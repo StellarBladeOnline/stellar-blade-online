@@ -872,6 +872,7 @@ return {
         why_nothing='Diese Klasse hat nichts zurückzusetzen.',
         why_seeds='Es fehlen %d Beta Seeds.',
         why_seeds_off='Beta Seeds können hier nicht gelesen werden.',
+        why_seeds_busy='Beta Seeds sind gerade belegt. Versuche es gleich noch einmal.',
         why_none='Wähle zuerst eine Klasse.',
         why_class='Du hast noch keine Klasse. Wähle eine im SBO-Menü.',
         why_rows='Die Klassenwerkzeuge wurden nicht geladen. UE4SS.log nennt den Grund.',

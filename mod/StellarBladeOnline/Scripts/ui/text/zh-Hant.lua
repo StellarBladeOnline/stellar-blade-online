@@ -690,6 +690,7 @@ return {
         why_nothing='這個職業沒有可重置的內容。',
         why_seeds='還差%d Beta Seeds。',
         why_seeds_off='這裡無法讀取Beta Seeds。',
+        why_seeds_busy='Beta Seeds正忙。請稍後再試。',
         why_none='請先選擇職業。',
         why_class='你還沒有職業。請在SBO選單中選擇。',
         why_rows='職業工具未能載入。原因請見UE4SS.log。',

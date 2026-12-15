@@ -754,6 +754,7 @@ return {
         why_nothing='이 클래스는 초기화할 것이 없습니다.',
         why_seeds='Beta Seeds가 %d 부족합니다.',
         why_seeds_off='여기서는 Beta Seeds를 읽을 수 없습니다.',
+        why_seeds_busy='Beta Seeds가 처리 중입니다. 잠시 후 다시 시도하세요.',
         why_none='먼저 클래스를 고르세요.',
         why_class='아직 클래스가 없습니다. SBO 메뉴에서 선택하세요.',
         why_rows='클래스 도구를 불러오지 못했습니다. 이유는 UE4SS.log에서 확인.',

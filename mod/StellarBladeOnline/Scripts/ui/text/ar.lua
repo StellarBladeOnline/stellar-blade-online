@@ -822,6 +822,7 @@ return {
         why_nothing='لا شيء في هذه الفئة لإعادة ضبطه.',
         why_seeds='ينقص %d من Beta Seeds.',
         why_seeds_off='لا يمكن قراءة Beta Seeds هنا.',
+        why_seeds_busy='Beta Seeds مشغولة. حاول مرة أخرى بعد لحظة.',
         why_none='اختر فئة أولًا.',
         why_class='ليست لديك فئة بعد. اختاري واحدة من قائمة SBO.',
         why_rows='لم تُحمَّل أدوات الفئة. السبب في UE4SS.log.',

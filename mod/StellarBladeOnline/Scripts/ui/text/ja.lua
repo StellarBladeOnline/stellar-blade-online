@@ -755,6 +755,7 @@ return {
         why_nothing='このクラスにはリセットするものがありません。',
         why_seeds='Beta Seedsが%d足りません。',
         why_seeds_off='ここではBeta Seedsを読み取れません。',
+        why_seeds_busy='Beta Seedsは処理中です。少し待ってからもう一度試してください。',
         why_none='先にクラスを選んでください。',
         why_class='まだクラスがありません。SBOメニューで選んでください。',
         why_rows='クラスのツールを読み込めませんでした。理由はUE4SS.logで確認。',

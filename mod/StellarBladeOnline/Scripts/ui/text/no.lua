@@ -839,6 +839,7 @@ return {
         why_nothing='Denne klassen har ingenting å nullstille.',
         why_seeds='Det mangler %d Beta Seeds.',
         why_seeds_off='Beta Seeds kan ikke leses her.',
+        why_seeds_busy='Beta Seeds er opptatt. Prøv igjen om et øyeblikk.',
         why_none='Velg en klasse først.',
         why_class='Du har ingen klasse ennå. Velg en i SBO-menyen.',
         why_rows='Klasseverktøyene ble ikke lastet inn. UE4SS.log sier hvorfor.',

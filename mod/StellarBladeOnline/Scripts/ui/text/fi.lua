@@ -853,6 +853,7 @@ return {
         why_nothing='Tällä luokalla ei ole nollattavaa.',
         why_seeds='Puuttuu %d Beta Seeds.',
         why_seeds_off='Beta Seeds -saldoa ei voi lukea täällä.',
+        why_seeds_busy='Beta Seeds on varattu. Yritä hetken päästä uudelleen.',
         why_none='Valitse ensin luokka.',
         why_class='Sinulla ei ole vielä luokkaa. Valitse se SBO-valikosta.',
         why_rows='Luokan työkaluja ei ladattu. UE4SS.log kertoo syyn.',

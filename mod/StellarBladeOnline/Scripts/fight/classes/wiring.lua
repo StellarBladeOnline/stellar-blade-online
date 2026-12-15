@@ -335,7 +335,7 @@ function M.classes.tick()
 end
 -- The respec of the class being played: true, the price and the XP back, or false, why and its number: the state's
 -- why or none, cooling and the seconds, fight, seeds and the count missing, seeds_off (SP off or its wallet unread),
--- SP's why, or store.respec's.
+-- seeds_busy (SP refused with seeds enough, its reason in the log), or store.respec's.
 function M.classes.respec()
     local id,why=M.classes.state()
     if not id then return false,why or 'none' end
@@ -349,7 +349,9 @@ function M.classes.respec()
         local have=sp.points()
         if not have then return false,'seeds_off' end
         if have<price then return false,'seeds',price-have end
-        return false,said or 'seeds_off'
+        if not said then return false,'seeds_off' end
+        log('respec not paid: '..tostring(said)) -- SP's own words, English: the player sees seeds_busy.
+        return false,'seeds_busy'
     end)
     if ok then tried_steps,tried={},{} end -- Steps tried or put on a button over the old tree go.
     return ok,no,n

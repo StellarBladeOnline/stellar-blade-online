@@ -851,6 +851,7 @@ return {
         why_nothing='Deze klasse heeft niets te resetten.',
         why_seeds='Er ontbreken %d Beta Seeds.',
         why_seeds_off='Beta Seeds kunnen hier niet worden gelezen.',
+        why_seeds_busy='Beta Seeds zijn bezet. Probeer het zo opnieuw.',
         why_none='Kies eerst een klasse.',
         why_class='Je hebt nog geen klasse. Kies er een in het SBO-menu.',
         why_rows='De hulpmiddelen zijn niet geladen. UE4SS.log zegt waarom.',

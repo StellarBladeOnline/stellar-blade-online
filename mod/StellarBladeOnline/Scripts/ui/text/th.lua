@@ -807,6 +807,7 @@ return {
         why_nothing='คลาสนี้ไม่มีอะไรให้รีเซ็ต',
         why_seeds='ขาด Beta Seeds อีก %d',
         why_seeds_off='อ่าน Beta Seeds ที่นี่ไม่ได้',
+        why_seeds_busy='Beta Seeds กำลังไม่ว่าง ลองอีกครั้งในอีกสักครู่',
         why_none='เลือกคลาสก่อน',
         why_class='คุณยังไม่มีคลาส เลือกได้ในเมนู SBO',
         why_rows='โหลดเครื่องมือของคลาสไม่สำเร็จ ดูสาเหตุใน UE4SS.log',

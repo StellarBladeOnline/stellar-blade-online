@@ -863,6 +863,7 @@ return {
         why_nothing='Esta classe não tem nada para redefinir.',
         why_seeds='Faltam %d Beta Seeds.',
         why_seeds_off='Os Beta Seeds não podem ser lidos aqui.',
+        why_seeds_busy='Os Beta Seeds estão ocupados. Tente de novo em um instante.',
         why_none='Escolha uma classe primeiro.',
         why_class='Você ainda não tem classe. Escolha uma no menu SBO.',
         why_rows='As ferramentas de classe não foram carregadas. O UE4SS.log diz o motivo.',

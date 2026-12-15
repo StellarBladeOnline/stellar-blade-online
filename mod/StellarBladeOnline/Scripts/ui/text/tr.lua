@@ -851,6 +851,7 @@ return {
         why_nothing='Bu sınıfta sıfırlanacak bir şey yok.',
         why_seeds='%d Beta Seeds eksik.',
         why_seeds_off='Beta Seeds burada okunamıyor.',
+        why_seeds_busy='Beta Seeds şu anda meşgul. Birazdan tekrar dene.',
         why_none='Önce bir sınıf seç.',
         why_class='Henüz bir sınıfın yok. SBO menüsünden birini seç.',
         why_rows='Sınıf araçları yüklenmedi. Nedeni UE4SS.log içinde.',

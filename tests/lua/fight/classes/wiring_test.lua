@@ -610,6 +610,11 @@ Player.engaged=function() return false end
 M.sp_class=require('main.loader').STUB
 ok,why=M.classes.respec(); assert(ok==false and why=='seeds_off',tostring(why))
 holds(0,0,'1.0','-',TREE)
+-- SP's own refusal with seeds enough (a payout being settled, busy) is one translated word: seeds_busy.
+M.sp_class={points=function() return 500 end,busy=function() end,spend=function()
+    return nil,'a payout or purchase is still being settled: try again in a moment' end}
+ok,why=M.classes.respec(); assert(ok==false and why=='seeds_busy',tostring(why))
+holds(0,0,'1.0','-',TREE)
 M.sp_class=fake_class
 wallet=500
 ok,why,n=M.classes.respec()
