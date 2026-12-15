@@ -275,6 +275,26 @@ local function linked() return M.link~=nil and M.link.others()>0 end
 local function noop() end
 M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,close=noop,
     stop=noop,nav=noop,tick=noop,frame=noop}
+-- A class's emblem for the tree screen's middle: Scripts\fight\classes\emblems\<class>.png in the mod folder (drawn
+-- with Gemini for SBO, 15 Dec 2026), imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports its
+-- art, once a class (again once the engine freed it). A failed import is logged once a class; the middle shows SB's
+-- frame alone.
+local emblems,emblem_told={},{}
+local function emblem(class)
+    local t=emblems[class] and U.valid(emblems[class])
+    if t then return t end
+    local ok,got=pcall(function()
+        local pc=U.controller()
+        if not (pc and M.folder) then return nil end
+        return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
+            M.folder..'\\Scripts\\fight\\classes\\emblems\\'..class..'.png'))
+    end)
+    if ok and got then emblems[class]=got; return got end
+    if not emblem_told[class] then
+        emblem_told[class]=true
+        log('class tree: the emblem of '..class..' did not load ('..tostring(ok and 'no texture' or got)..')')
+    end
+end
 local entry=nil -- The hint on SB's Skills page (ui/skills_entry.lua), made with the screen.
 -- C on the keyboard (main/keys.lua): true when it opened the screen from SB's Skills page.
 function M.class_skills_key() return entry~=nil and entry.key() end
@@ -283,7 +303,7 @@ local function screen()
     M.class_tree_screen=require('fight.classes.ui.tree.view').new({kit=M.kit,
         model=require('fight.classes.ui.tree.model').new({state=M.classes.state,store=store,tier=tier,clock=os.clock}),
         words=M.words,keep=require('core.keep'),log=log,now=os.clock,fighting=fighting,
-        away=function() return away(status()) end,back=back,
+        away=function() return away(status()) end,back=back,emblem=emblem,
         busy=function()
             local s=M.open_screen()
             return s~=nil and s~=M.class_tree_screen

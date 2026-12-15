@@ -314,6 +314,46 @@
     "size": 10241,
     "version": "2026.12.09"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/descender.png": {
+    "sha256": "110e1c534ab5b3fd95cca3f8c9906424e32a3db2ccb04dac160089accfbca565",
+    "size": 22481,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/exoguard.png": {
+    "sha256": "4ea34ec93e669fbf84510b1a9a7491888c69adb52a6935c4286d1f50e90419ea",
+    "size": 31717,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/lancer.png": {
+    "sha256": "692c9061162daa3527485dbfe649363051a76f8205f8146dd1366f8e254d49d5",
+    "size": 22612,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/mechanist.png": {
+    "sha256": "5b5e8f626c2c43e8d7529a5d25137fa9ab7c9aac0747984b91e50dff449b824a",
+    "size": 27904,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/overseer.png": {
+    "sha256": "dc388b2002806611bf618d418a102e25e27f7841b9dbc8e2ef3a213217fdba7d",
+    "size": 34906,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/splicer.png": {
+    "sha256": "7073f441b9fba716f2d41f57becbeee141f83b7cbb523424168990181388dc51",
+    "size": 18039,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/tachyon.png": {
+    "sha256": "c0e572c1468014a514371f6ea63e36a17ca6e104d3c8f97e556e73747b818813",
+    "size": 20745,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/emblems/vitalist.png": {
+    "sha256": "c9ee4d788ab0f965ace1c3efb8ea30dfd0b83cf5ae26ae01fac8513777e9a64f",
+    "size": 22748,
+    "version": "2026.12.15"
+  },
   "sbo/SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,

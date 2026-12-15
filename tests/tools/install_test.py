@@ -202,6 +202,10 @@ with tempfile.TemporaryDirectory() as tmp:
                # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
                *(f'Scripts/closet/compat/{p.name}'
                  for p in (install.ROOT / 'mod/StellarBladeOnline/Scripts/closet/compat').glob('*.closet.json')),
+               # The class tree's emblems (fight/classes/wiring.lua's emblem import).
+               *(f'Scripts/fight/classes/emblems/{name}.png'
+                 for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',
+                              'splicer')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
@@ -415,7 +419,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/ui/page', 'fight/classes/ui/steps_page', 'fight/classes/ui/wheel',
                               'fight/classes/ui/trainer_page', 'fight/classes/ui/tree/layout',
                               'fight/classes/ui/tree/icons', 'fight/classes/ui/tree/model',
-                              'fight/classes/ui/tree/view',
+                              'fight/classes/ui/tree/view', 'fight/classes/ui/skills_entry',
                               'fight/classes/wheel/button', 'fight/classes/wheel/keys',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page',
