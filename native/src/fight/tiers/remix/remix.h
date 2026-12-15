@@ -250,15 +250,18 @@ inline int guest_of(uint32_t seed, uint8_t area, uint8_t rank) {
   return pool[r.below(n)];
 }
 
+// choose()'s rules that need no seed and no tier: a spawn id, not denied, a character on kOriginals.
+inline bool may_remix(uint32_t character, uint32_t spawn_id) {
+  return spawn_id != 0 && !denied(spawn_id) && original(character);
+}
+
 // The remix of one spawn: the guest index, or -1 to keep SB's enemy. Only from the seed, the difficulty tier, the
 // character and the spawn key, so every game with that seed picks the same body for that spawn (a guest's copy and a
 // respawn too). A guest of the same appearance, or not stronger than the original, is no remix.
 inline int choose(uint32_t seed, uint8_t tier, uint32_t character, uint32_t spawn_id, uint32_t spawn_index) {
-  if (tier < kFromTier || tier > kTiers || spawn_id == 0 || denied(spawn_id))
+  if (tier < kFromTier || tier > kTiers || !may_remix(character, spawn_id))
     return -1;
   const Body *o = original(character);
-  if (!o)
-    return -1;
   Rng roll = spawn_rng(seed ^ kRollSalt, spawn_id, spawn_index);
   if (roll.below(1000) >= kChance[tier])
     return -1;
@@ -302,6 +305,39 @@ inline bool near_boss(const float at[3], const Boss *bosses, size_t n) {
   return false;
 }
 
+// A spawn the hook saw before the map's tier was fixed (15 December: the patch went in only with the tiers group, about
+// 5.5 s after the save loaded, so the hook saw 36 of Zone_WLA_10's 162 actors). Recorded only once it passed
+// may_remix(), row_ok(), the Public zone and near_boss(), which need no seed and no tier.
+struct Seen {
+  uint32_t chr, id;
+  uint8_t index;
+};
+constexpr size_t kRing = 256; // Spawns recorded per load at most; Zone_WLA_10 has 151 eligible actors.
+// The bodies the recorded spawns ask for once the seed and the tier are fixed: one bit per guest, as the live hook
+// asks.
+inline uint32_t wants_of(uint32_t seed, uint8_t tier, const Seen *ring, size_t n) {
+  uint32_t want = 0;
+  for (size_t i = 0; i < n; ++i) {
+    const int g = choose(seed, tier, ring[i].chr, ring[i].id, ring[i].index);
+    if (g >= 0)
+      want |= 1u << g;
+  }
+  return want;
+}
+// Whether the patch is wanted, before the holds, sbo off, a fault and a refusal. heard: the tiers module sent the
+// native part a line this run. group: the tiers group is on. fixed: the map's tier was fixed since the load (fixed
+// while the group was on). Before the fix the hook records; after it the patch stays only from Dusk on.
+inline bool wanted(bool heard, bool remix_switch, bool group, bool fixed, uint8_t tier) {
+  return remix_switch && (group ? tier >= kFromTier : heard && !fixed);
+}
+// The hook's word: the seed (bits 0-31), the tier (32-39), live (kLiveBit), or record alone (kRecordBit).
+constexpr unsigned kLiveBit = 40, kRecordBit = 41;
+inline uint64_t word_of(bool live, bool record, uint32_t seed, uint8_t tier) {
+  return live ? uint64_t(seed) | uint64_t(tier) << 32 | uint64_t(1) << kLiveBit
+         : record ? uint64_t(1) << kRecordBit
+                  : 0;
+}
+
 // The 16 bytes of kBlock with the call to NewActor (patched false) or to the pad (true).
 inline void block_of(uint8_t out[16], bool patched) {
   std::memcpy(out, kOldBlock, 16);
@@ -343,10 +379,18 @@ inline uint32_t bits(uint32_t mask) {
     ++n;
   return n;
 }
+// The logic actors in the actor map: the set allocation bits of its first slots.
+inline uint32_t present(const uint32_t *words, int32_t slots) {
+  uint32_t n = 0;
+  for (int32_t i = 0; i < slots; ++i)
+    n += words[i / 32] >> (i % 32) & 1;
+  return n;
+}
 // Where the hook's spawns stop since the map load, for the tiers line (15 December: Zone_WLA_10 drew about 6 remixes a
 // load on paper and the game made 0): seen by the hook with the remix on, drawn by choose(), then dropped by the row
-// rules, by the zone (not Public) and by a boss point. Drawn minus the three drops reach rc or rs.
-enum Gate : size_t { kGateCalls, kGateDrawn, kGateRow, kGateZone, kGateBoss, kGateCount };
+// rules, by the zone (not Public) and by a boss point. Drawn minus the three drops reach rc or rs. Then the spawns
+// recorded before the map's tier was fixed (Seen).
+enum Gate : size_t { kGateCalls, kGateDrawn, kGateRow, kGateZone, kGateBoss, kGatePre, kGateCount };
 inline std::string gate_words(const uint32_t gates[kGateCount]) {
   std::string out = " rg=";
   for (size_t i = 0; i < kGateCount; ++i)

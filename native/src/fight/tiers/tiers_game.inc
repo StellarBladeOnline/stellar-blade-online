@@ -22,6 +22,7 @@ fight::tiers::Tiers tiers_core; // The logic thread's.
 fight::tiers::Beat tiers_beat;
 char tiers_map_said[200] = {}; // The refused actor map's values, written once before the latch; tiers_pass says them.
 std::atomic<bool> tiers_faulted{false}, tiers_on{false};
+std::atomic<bool> tiers_heard{false}; // A tiers line taken this run: the module talks (remix_game.inc's early patch).
 std::atomic<uint64_t> tiers_fault_code{0}, tiers_fault_rva{0}, tiers_fault_address{0};
 std::atomic<uint8_t> tiers_hold{uint8_t(fight::tiers::Hold::load)}; // The game thread's last read.
 std::atomic<uint32_t> tiers_epoch{0};                               // Moved at each map load the game thread sees.
