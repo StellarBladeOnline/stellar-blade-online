@@ -31,11 +31,11 @@ local HUB={combat=true,cutscene=true,photo=true,busy=true,empty=true} -- Words o
 
 -- o: {kit, words=function() -> ui/text words, settings (main.lua's), theme, actions (set, reset, act, away, bind),
 -- tabs=function() -> the tabs, combat, cutscene, photo, loading, booth=function() -> booth.near's {id, class, d}
--- or nil, log}.
+-- or nil, log, uidev=function() -> SB's input device: 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense; nil unread}.
 function Hub.new(o)
     local kit=o.kit
-    -- The booth hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route
-    -- opens the booth line.
+    -- The hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route opens the
+    -- booth line. A seat's or a spot's names the pad's hold on a pad (menu.slow).
     kit.add('line_hint',{x=(3840-Hub.HINT_W)/2,y=Hub.HINT_Y,w=Hub.HINT_W,h=90,pivot={X=0.5,Y=0.5}},function(b)
         b.panel(0,0,Hub.HINT_W,90)
         return {text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5})}
@@ -181,10 +181,13 @@ function Hub.new(o)
         if h then
             local w=o.words()
             local word=at.say and at.say(w) or at.word and w[at.word] or w.line.prompt
-            -- The hint is menu_key's name, on a pad too: no pad route opens the booth line. A hall seat's hint is
-            -- menu_key's as well: menu_key (View held on a pad) sits. A module's spot's too: menu_key (View held) opens
-            -- its page.
+            -- The booth's hint is menu_key's name, on a pad too: no pad route opens the booth line. A hall seat's and a
+            -- module's spot's: menu_key's name, or on a pad (o.uidev 3 to 6, the device SB used last) the hold that
+            -- reaches them: View held 1 s (main/input.lua). A DualSense (5) sends that key, Gamepad_Special_Left, from
+            -- its touchpad (SB's Sony key table, native/src/ui/pad.h): its Create button sends none.
             local key=o.settings.menu_key.name
+            local d=(at.say or at.word) and o.uidev and o.uidev()
+            if d and d>=3 and d<=6 then key=d==5 and w.line.hold_touchpad or w.line.hold_view end
             h.text.set(key..'  '..word)
         end
         if open then

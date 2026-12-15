@@ -42,7 +42,7 @@
 -- and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's M.SPOTS) and sbo
 -- class trainer open her page. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
 -- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
--- Her place is not read yet (Aria.AT nil): sbo class trainer here sets it until the mod reloads.
+-- Her place is Aria.AT (Schizo's, 15 December): sbo class trainer here moves her until the mod reloads.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},

@@ -284,6 +284,9 @@ private:
 // The game's controller key events (Slate's handler: the engine's XInput poll and SB's DualSense module both call it)
 // as one XInput-shaped read, the source while that handler is hooked; PadSlots is the fallback. The hooks call press,
 // release and analog on the game thread, the poll calls state(): relaxed atomics, each field on its own.
+// kView on a DualSense: SB's Sony module (key table of its base ctor FUN_1412e9f00 on 26123051, entry 20 at +0xb4 =
+// DAT_146fa9b38, "Gamepad_Special_Left" by FUN_140981fe0) sends it for scePad button bit 20, the touchpad click. Its
+// Create button has no name there (entry 0 = DAT_146fa9af0, never written: NAME_None), so it reaches no key here.
 class PadKeys {
 public:
   // The buttons before kLeftX (bit() maps them), then the analog keys.

@@ -67,7 +67,9 @@ local flag={fight=false,scene=false,photo=false}
 local booth=nil
 
 local keys={menu_key={name='F5'},closet_key={name='F1'}}
+local dev=nil -- SB's input device (core/link.lua's uidev): 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense.
 local menu=Hub.new{kit=kit,words=function() return T.en end,settings=keys,actions=actions,
+  uidev=function() return dev end,
   tabs=function() return {online,closet_hidden,settings,help} end,combat=function() return flag.fight end,
   cutscene=function() return flag.scene end,photo=function() return flag.photo end,loading=function() return flag.loading end,
   booth=function() return booth end,log=log}
@@ -168,6 +170,17 @@ assert(views.line_hint.text.s=='F5  '..T.en.sit,'a hall seat: menu_key sits, no 
 -- A module's spot (main/input.lua's spot_hint): its say(words) after menu_key's name.
 menu.slow(true,{say=function(w) return w==T.en and 'Raid kiosk' or '?' end})
 assert(views.line_hint.text.s=='F5  Raid kiosk','a module spot: its own word')
+-- On a pad a seat's and a spot's hint names the hold that reaches them (main/input.lua's View held 1 s): a DualSense
+-- sends View as its touchpad (SB's Sony key table), another pad as View. The booth keeps menu_key's name.
+dev=5; menu.slow(true,{say=function() return 'Raid kiosk' end})
+assert(views.line_hint.text.s==T.en.line.hold_touchpad..'  Raid kiosk','a spot on a DualSense: the touchpad, not F5')
+dev=4; menu.slow(true,{word='sit'})
+assert(views.line_hint.text.s==T.en.line.hold_view..'  '..T.en.sit,'a seat on another pad: View')
+dev=5; menu.slow(true,{id='B'})
+assert(views.line_hint.text.s=='F5  '..T.en.line.prompt,'the booth: menu_key on a pad too')
+dev=1; menu.slow(true,{say=function() return 'Raid kiosk' end})
+assert(views.line_hint.text.s=='F5  Raid kiosk','the keyboard again: F5')
+dev=nil; menu.slow(true,{word='sit'}); assert(views.line_hint.text.s=='F5  '..T.en.sit,'no device read: F5')
 -- No hint while a game menu is held as the world runs.
 kit_held=true; menu.slow(true,booth); assert(last_of('show line_hint')=='show line_hint false','menu held')
 kit_held=false
