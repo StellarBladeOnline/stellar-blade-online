@@ -91,6 +91,14 @@ focused branch. A panel on the top left shows the focused node: the skill, the n
 what it does, in the words of the page. Under it stands the answer of the last Select. The class XP stands top right.
 The prompts stand at the bottom right, as on SB's page.
 
+The neighbour classes' rings stand left and right, as SB shows its neighbour trees: 1500 units wide, at 22 % white,
+cut by the screen's edge, with their emblem and name at the visible edge. Left is the class before in `classes.lua`'s
+`LIST`, right the one after, round the list. They only show: the class still changes at Lieutenant Aria.
+
+The open fades the screen in from the dark in 0.3 s while the ring and its glow turn back from 12 degrees, with an ease
+out. The close fades it out in 0.2 s, then hides it. `sbo off` and a lost view hide it at once. The fade is the kit's
+group opacity (`kit.fade`), so the kit's own slide is not used here.
+
 | Input | Keyboard | Pad | Mouse |
 |---|---|---|---|
 | move the focus | arrows | D-pad | a node under the mouse takes the focus within 0.1 s |
@@ -148,8 +156,9 @@ paused. The screen closes in a fight, in a cutscene, with EVE down, without a cl
 For a fight and a cutscene it says why on screen.
 
 The frames, the locks and the background are SB's own textures under `/Game/Art/UI/Texture/Skill/`. Each skill's icon
-is one of SB's skill icons (`skill_icon/SI_*`) as a placeholder until one is drawn after SB's own. The list is
-`fight/classes/ui/tree/icons.lua`: a drawn icon replaces a name there only. The textures come from the keep
+is a picture of the mod folder, `Scripts/fight/classes/icons/<skill>.png` (256 px, white on alpha, drawn with Gemini in
+the emblems' style), imported once as the emblems are. Until it imported, or when it failed, the node shows the skill's
+SB icon (`skill_icon/SI_*`) listed in `fight/classes/ui/tree/icons.lua`. The textures come from the keep
 (`core/keep.lua`) only. Until it serves them, a frame is flat colour and an icon is not shown.
 
 Keys, the pad and clicks reach the screen through `M.open_screen()` in `main/base.lua`, a shared piece. That hunk is

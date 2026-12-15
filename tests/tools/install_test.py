@@ -202,6 +202,9 @@ with tempfile.TemporaryDirectory() as tmp:
                # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
                *(f'Scripts/closet/compat/{p.name}'
                  for p in (install.ROOT / 'mod/StellarBladeOnline/Scripts/closet/compat').glob('*.closet.json')),
+               # The class tree's skill icons (fight/classes/wiring.lua's picture import).
+               *(f'Scripts/fight/classes/icons/{p.name}'
+                 for p in (install.ROOT / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/fight/classes/icons').glob('*.png')),
                # The class tree's emblems (fight/classes/wiring.lua's emblem import).
                *(f'Scripts/fight/classes/emblems/{name}.png'
                  for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',

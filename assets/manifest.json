@@ -354,6 +354,96 @@
     "size": 22748,
     "version": "2026.12.15"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/barrier.png": {
+    "sha256": "a20b2da9bc7f1f17b599aeda6ebc3c4aac23d7332914e6444766e0f75870813e",
+    "size": 38766,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/beta_battery.png": {
+    "sha256": "4a1d050e470509b06a3645b9713211c62c92e9504b50b3e0cc1ae3ebcb56cc78",
+    "size": 41371,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/brace.png": {
+    "sha256": "72bd0f7934783e3fb35579e13283f15f01b37d6f224804d32d32168dce9c19ce",
+    "size": 39984,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/counter_window.png": {
+    "sha256": "31b880874829f458dfce6a1cc9b88249497b5e8d830a8c1b6b982f7a7c604bcd",
+    "size": 30890,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/heal_pulse.png": {
+    "sha256": "c29c85109e59f8b2350cdb442ac6b5a9b1b04db3e22e226a47f0718ccfda1cb7",
+    "size": 35533,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/long_shot.png": {
+    "sha256": "e57d06f454074bbe3db40b916fc2a947884703442f18a6fac1f6a44c6e09559c",
+    "size": 24471,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/mending_field.png": {
+    "sha256": "97b91941d036e5d495976ab0b831774a281a7e6520e8626d752d7434d30f76c4",
+    "size": 35925,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/ricochet.png": {
+    "sha256": "ccb5be15376bac47211412acb7bf4129146c3505a3fc7af866ef88fdbe6410f0",
+    "size": 30184,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/scanner.png": {
+    "sha256": "dd3016c67ba7ca91427bf42617623b79fb5c41c982dcb3660974c7c5b0da333d",
+    "size": 36955,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/second_wind.png": {
+    "sha256": "1e05339340c6b17df94ec7a03e167e3c9f43887eb1247ed640e76730f0fb3b49",
+    "size": 31350,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/sentry.png": {
+    "sha256": "106925f2738d2c7672952723e27471e4d190d511735f9726679c7e39e413edf7",
+    "size": 30759,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/shield_boost.png": {
+    "sha256": "9a3a85ff857fcf384cd951f8cd600e0c0d5f61d2c4c1687dc677285babc562e8",
+    "size": 33657,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/shield_breaker.png": {
+    "sha256": "d305bebcff8995bd78f234d99b273a9bda4653d525cd67c8b81a3f6e7471cbb8",
+    "size": 41412,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/shockwave.png": {
+    "sha256": "8d77cd7f88b241059185ae683da713f149abe409df7ac2c833d80e7ae1442406",
+    "size": 38029,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/slow_field.png": {
+    "sha256": "2bf2ff6493c97a298bce5cdfd1609c60bac01065e42a935169567a20a772c5c5",
+    "size": 48345,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/stasis.png": {
+    "sha256": "060cc1170c7e13822ecba0d2bb73bdf2b736b58f019ae6ba1e572a20c32a6611",
+    "size": 39280,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/surge.png": {
+    "sha256": "3b55afdac2bf564ad302732a5d0d4df5d9e09eed52efb8da71d3fd616ce67b05",
+    "size": 35008,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/icons/vital_strike.png": {
+    "sha256": "4fb8d82cfd96eb7ae2f2900252dbce4127ca12928231bbc6ffa41013b20f1b8a",
+    "size": 32537,
+    "version": "2026.12.15"
+  },
   "sbo/SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
