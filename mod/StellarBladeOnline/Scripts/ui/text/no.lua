@@ -945,7 +945,7 @@ return {
         why_enemy='Ingen fiende er nær nok.',
         why_wheel='Klassehjulet kan ikke åpnes akkurat nå.',
         day_full='Klassene dine har tjent all XP for i dag.',
-        screen={row='Ferdighetstre',row_note='Åpner ferdighetstreet for klassen din.',move='Beveg',
+        screen={skills='Klassetre',row='Ferdighetstre',row_note='Åpner ferdighetstreet for klassen din.',move='Beveg',
             buy='Kjøp et trinn',close='Lukk',why_busy='En annen SBO-skjerm er åpen.',
             why_fight='Ferdighetstreet lukkes under en kamp.',
             why_away='Ferdighetstreet lukkes under en mellomsekvens.',

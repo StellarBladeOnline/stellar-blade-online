@@ -228,6 +228,12 @@ if M.settings then
             {'V','light_next'},{'P','picture'},{'PAGE_UP','light_raise'},{'PAGE_DOWN','light_lower'},
             {'N','preset_save'},{'X','colour'}}) do
         bind(cam[1],cam[3],function()
+            -- C off the Equipment page: fight.classes' class_skills_key, which opens the class tree screen on SB's
+            -- Skills page (the pause menu's tab 5) and checks that page itself on the game thread. SB's Skills logic
+            -- reads no C (FUN_14bdfb7e0, build 26123051). One bind a key: UE4SS's bind of C is this one.
+            if cam[1]=='C' and not M.closet_equip.shown() and M.class_skills_key then
+                return ExecuteInGameThread(function() M.class_skills_key() end)
+            end
             if not M.closet_equip.shown() then return end
             ExecuteInGameThread(function()
                 if cam[3] then shifted[cam[1]]=os.clock()

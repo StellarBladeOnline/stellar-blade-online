@@ -48,10 +48,15 @@
 -- class tree screen once SB closed the pause menu, on any map, so steps and variants are bought anywhere; the class
 -- still changes only at Aria. Back on a screen opened there asks the closet's pause_open_equip for the pause menu
 -- again, then enters the Online page on Classes (ui/kit/pause_tab.lua's enter_online) once SB shows a tab.
+-- SB's own Skills page (the pause menu's tab 5) shows a 'Class Tree' key hint beside SB's hints while a class is
+-- played (ui/skills_entry.lua, built with the screen): C (main/keys.lua through the export class_skills_key) or R3 (the
+-- closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened there opens the pause menu on
+-- the Skills page again through the native part's sbo_class_open_skills (native/src/fight/classes/skills_open.h).
 return {
 uses={'closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
-exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen','class_block'},
+exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen','class_block',
+    'class_skills_key'},
 new=function(M)
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
 -- where classes are off. A replay of an unknown save has none.
@@ -149,8 +154,8 @@ local function open_trainer()
 end
 -- The class tree screen asked by the page: opened at the next classes tick, again until this clock while another
 -- screen holds the input. screen_from: where the screen asked last was asked from, back_to: that of the open screen,
--- where its Back goes: {tab,page} of the SBO menu (the class tree page), 'online' (the Online page's Classes row) or
--- nil (sbo class screen: Back only closes it). going_back: the way back after a Back, {to=back_to, at=clock to start
+-- where its Back goes: {tab,page} of the SBO menu (the class tree page), 'online' (the Online page's Classes row),
+-- 'skills' (the hint on SB's Skills page) or nil (sbo class screen: Back only closes it). going_back: the way back after a Back, {to=back_to, at=clock to start
 -- at, till=clock to give up at}; for the Online page ask=true until the closet's pause_open_equip was asked.
 local screen_until,screen_from,back_to,going_back=nil,nil,nil,nil
 local function ask_screen(from)
@@ -182,7 +187,7 @@ end
 local function back()
     if not back_to then return end
     local now=os.clock()
-    if back_to=='online' then
+    if back_to=='online' or back_to=='skills' then
         local at=now+require('fight.classes.ui.tree.view').BACK
         going_back={to=back_to,at=at,till=at+2,ask=true}
     else
@@ -192,10 +197,23 @@ local function back()
 end
 -- The way back, at each classes tick once the screen is shut. The SBO menu: opened on the tab and page it was asked
 -- from. The Online page: the closet's pause_open_equip asked once (its stub, closet off, answers nothing), then the
--- Online page entered on Classes once SB shows a tab. One line when it ends without it.
+-- Online page entered on Classes once SB shows a tab. SB's Skills page: the native part's sbo_class_open_skills
+-- asked once (SB opens its menu on that tab at its next UI tick). One line when it ends without it.
+local open_skills=nil -- The native part's sbo_class_open_skills, loaded at its first use; false: none.
 local function go_back()
     local g,now=going_back,os.clock()
     if now<g.at or M.class_tree_screen.is_open() then return end
+    if g.to=='skills' then
+        going_back=nil
+        if open_skills==nil then -- As native() below does.
+            open_skills=M.link and M.folder
+                and package.loadlib(M.folder..'\\StellarBladeOnline.dll','sbo_class_open_skills') or false
+        end
+        -- Its answer is its result count of 4 arguments: 1 SB took the request, 2 the menu is open (now on Skills).
+        local n=open_skills and select('#',open_skills(0,0,0,0))
+        if n~=1 and n~=2 then log('class tree: no way back to the Skills page: '..tostring(n or 'no native part')) end
+        return
+    end
     if g.to~='online' then
         local ok,why=M.menu.open(g.to[1],g.to[2])
         if ok or now>=g.till then
@@ -226,6 +244,7 @@ if M.link then
     for id in pairs(Nodes) do ids[#ids+1]=id end
     table.sort(ids)
     require('core.keep').want(require('fight.classes.ui.tree.icons').paths(ids))
+    require('core.keep').want({require('fight.classes.ui.skills_entry').KEY})
 end
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end}) or nil
@@ -257,12 +276,35 @@ local function noop() end
 M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,close=noop,
     stop=noop,nav=noop,tick=noop,frame=noop}
 local talk -- trainer/talk.lua's, made below beside Aria: the tree screen's tick comes later.
+-- A class's emblem for the tree screen's middle: Scripts\fight\classes\emblems\<class>.png in the mod folder (drawn
+-- with Gemini for SBO, 15 Dec 2026), imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports its
+-- art, once a class (again once the engine freed it). A failed import is logged once a class; the middle shows SB's
+-- frame alone.
+local emblems,emblem_told={},{}
+local function emblem(class)
+    local t=emblems[class] and U.valid(emblems[class])
+    if t then return t end
+    local ok,got=pcall(function()
+        local pc=U.controller()
+        if not (pc and M.folder) then return nil end
+        return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
+            M.folder..'\\Scripts\\fight\\classes\\emblems\\'..class..'.png'))
+    end)
+    if ok and got then emblems[class]=got; return got end
+    if not emblem_told[class] then
+        emblem_told[class]=true
+        log('class tree: the emblem of '..class..' did not load ('..tostring(ok and 'no texture' or got)..')')
+    end
+end
+local entry=nil -- The hint on SB's Skills page (ui/skills_entry.lua), made with the screen.
+-- C on the keyboard (main/keys.lua): true when it opened the screen from SB's Skills page.
+function M.class_skills_key() return entry~=nil and entry.key() end
 local function screen()
     if M.kit.ready() then log('class tree: its groups came after the UI root was built: it is built again') end
     local tree=require('fight.classes.ui.tree.view').new({kit=M.kit,
         model=require('fight.classes.ui.tree.model').new({state=M.classes.state,store=store,tier=tier,clock=os.clock}),
         words=M.words,keep=require('core.keep'),log=log,now=os.clock,fighting=fighting,
-        away=function() return away(status()) end,back=back,
+        away=function() return away(status()) end,back=back,emblem=emblem,
         busy=function()
             local s=M.open_screen()
             return s~=nil and s~=M.class_tree_screen
@@ -280,6 +322,15 @@ local function screen()
         tick=function() tree.tick(); box.tick() end,
         frame=function() tree.frame(); box.frame() end,
         tree_open=tree.is_open}
+    entry=require('fight.classes.ui.skills_entry').new({kit=M.kit,words=M.words,keep=require('core.keep'),log=log,
+        page=function() return (M.pause_page()) end,bits=function() return M.pad_bits and M.pad_bits() end,
+        pad=function() local d=M.link and M.link.uidev and M.link.uidev(); return d~=nil and d>=3 and d<=6 end,
+        playing=function() return M.classes.state()~=nil end,
+        open=function()
+            M.pause_close() -- SB's own close, as its Back: the screen opens at the next classes tick.
+            local ok,no=ask_screen('skills')
+            if not ok then M.tell(function(x) return StepsPage.screen_why(x.classes,no) end) end
+        end})
 end
 local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
@@ -447,6 +498,7 @@ if M.class_rows then
     function M.class_rows.tick(off)
         if off then
             M.class_tree_screen.stop()
+            if entry then entry.stop() end
             back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
@@ -516,6 +568,7 @@ function M.classes.respec_price()
 end
 function M.classes.frame()
     M.class_tree_screen.frame()
+    if entry then entry.frame() end
     button.frame()
     watch.frame()
 end

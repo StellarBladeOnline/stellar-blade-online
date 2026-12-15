@@ -969,7 +969,7 @@ return {
         why_enemy='Nenhum inimigo está perto o bastante.',
         why_wheel='A roda da classe não pode abrir agora.',
         day_full='Suas classes já ganharam todo o XP de hoje.',
-        screen={row='Árvore de habilidades',row_note='Abre a árvore de habilidades da sua classe.',move='Mover',
+        screen={skills='Árvore de classe',row='Árvore de habilidades',row_note='Abre a árvore de habilidades da sua classe.',move='Mover',
             buy='Comprar passo',close='Fechar',why_busy='Outra tela do SBO está aberta.',
             why_fight='A árvore de habilidades fecha em combate.',
             why_away='A árvore de habilidades fecha durante uma cena.',

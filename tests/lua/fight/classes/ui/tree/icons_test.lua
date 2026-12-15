@@ -24,7 +24,9 @@ assert(Icons.icon('brace')=='/Game/Art/UI/Texture/Skill/skill_icon/SI_JustParry1
 assert(Icons.art('get')=='/Game/Art/UI/Texture/Skill/frame_get.frame_get',Icons.art('get'))
 assert(Icons.art('focus')=='/Game/Art/UI/Texture/Skill/frame_forcus.frame_forcus')
 local paths=Icons.paths({'brace'})
-assert(#paths==7,#paths)
+assert(#paths==12,#paths) -- The icon, 6 frames and the background, the ring's 4 and the middle.
+assert(Icons.art('wedge')=='/Game/Art/UI/Texture/Skill/sector_whole.sector_whole')
+assert(Icons.art('ring')=='/Game/Art/UI/Texture/Skill/circle_set.circle_set')
 for _,p in ipairs(paths) do assert(Keep.path_ok(p),p) end
-assert(#Icons.paths({'heal_pulse','vital_strike','second_wind'})==9)
+assert(#Icons.paths({'heal_pulse','vital_strike','second_wind'})==14)
 print('classes tree icons_test ok')

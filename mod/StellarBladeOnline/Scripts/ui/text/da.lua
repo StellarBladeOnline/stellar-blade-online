@@ -944,7 +944,7 @@ return {
         why_enemy='Ingen fjende er tæt nok på.',
         why_wheel='Klassehjulet kan ikke åbnes lige nu.',
         day_full='Dine klasser har tjent al XP for i dag.',
-        screen={row='Færdighedstræ',row_note='Åbner færdighedstræet for din klasse.',move='Bevæg',buy='Køb et trin',
+        screen={skills='Klassetræ',row='Færdighedstræ',row_note='Åbner færdighedstræet for din klasse.',move='Bevæg',buy='Køb et trin',
             close='Luk',why_busy='En anden SBO-skærm er åben.',why_fight='Færdighedstræet lukker under en kamp.',
             why_away='Færdighedstræet lukker under en mellemsekvens.',
             why_off='SBO-skærmene er slået fra. UE4SS.log siger hvorfor.'},

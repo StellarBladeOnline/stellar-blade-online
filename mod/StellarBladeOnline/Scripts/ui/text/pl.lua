@@ -952,7 +952,7 @@ return {
         why_enemy='Żaden wróg nie jest dość blisko.',
         why_wheel='Nie można teraz otworzyć koła klasy.',
         day_full='Twoje klasy zdobyły już całe dzisiejsze PD.',
-        screen={row='Drzewko umiejętności',row_note='Otwiera drzewko umiejętności twojej klasy.',move='Ruch',
+        screen={skills='Drzewko klasy',row='Drzewko umiejętności',row_note='Otwiera drzewko umiejętności twojej klasy.',move='Ruch',
             buy='Kup krok',close='Zamknij',why_busy='Otwarty jest inny ekran SBO.',
             why_fight='Drzewko umiejętności zamyka się w walce.',
             why_away='Drzewko umiejętności zamyka się podczas przerywnika.',

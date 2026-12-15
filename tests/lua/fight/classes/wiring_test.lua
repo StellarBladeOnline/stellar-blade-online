@@ -677,8 +677,14 @@ M.menu={is_open=function() return menu_up end,close=function() menu_up=false end
 kit_ready,kit_off=true,false
 assert(spot(M.class_tree_page,'screen').select()==true and not M.class_tree_screen.is_open() and menu_up)
 M.classes.tick()
-assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_grid)
+assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and (kit_shown.class_tree_grid2 or kit_shown.class_tree_grid3))
 assert(kit_input and kit_holder=='class_tree')
+-- the middle shows the class's emblem: the picture of the mod folder imported once, the same texture again on the next frame
+local emblem_imports=0
+for _,i in ipairs(art.imports) do
+    if i[2]:find('\\Scripts\\fight\\classes\\emblems\\%l+%.png$') then emblem_imports=emblem_imports+1 end
+end
+M.classes.frame(); assert(emblem_imports==1,'emblem imports: '..emblem_imports)
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
 for _=1,4 do clock=clock+0.25; M.classes.tick() end
 assert(#reopened==1 and reopened[1][1]=='modes' and reopened[1][2]==M.class_tree_page and menu_up,#reopened)

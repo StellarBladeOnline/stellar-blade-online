@@ -80,13 +80,16 @@ The first row of the class tree page is "Skill tree". Its Select closes the SBO 
 next classes tick (within 250 ms). `sbo class screen` opens it at once. The page keeps working beside it until the
 screen passes its game test.
 
-The screen has the shape of SB's own skill tree, the skill page of the pause menu (`WB_Skill_Master`). Each skill of
-the class is a column, centred on the tree's area. Its rows grow upward: row 0 is the skill itself, rows 1 to 6 are its
-nodes at the escalation tier that opens them (an active fills 1 to 6, a passive 2, 4 and 6), row 7 is its
-[variant](#variants) once the skill is open. A zigzag of 36 units moves every other row, as SB's tree does. Lines join
-the nodes of a column and turn teal once the upper node has a step. A panel on the right shows the focused node: the
-skill, the node as `Tier 2: healing`, its value and what it does, in the words of the page. Under it stands the answer
-of the last Select.
+The screen has the look of SB's own skill page (`WB_NewSkill_Master`): a sphere in SB's ring of 2574 units, centred
+on the screen. The class's emblem and name sit in SB's `frame_center` in the middle. Each skill of the class is a branch
+that leaves the middle: with 3 skills one goes up and two go down left and right, with 2 skills one goes left and one
+goes right. Row 0 is the skill itself, rows 1 to 6 are its nodes at the escalation tier that opens them (an active fills
+1 to 6, a passive 2, 4 and 6), row 7 is its [variant](#variants) once the skill is open. Every other row steps 64 units
+to the side. A node with steps shows its count (`2/3`) on the outer side of the step. Lines join the nodes of a branch
+and turn the beta colour once the upper node has a step. SB's orange wedge (`sector_whole`) turns from the middle to the
+focused branch. A panel on the top left shows the focused node: the skill, the node as `Tier 2: healing`, its value and
+what it does, in the words of the page. Under it stands the answer of the last Select. The class XP stands top right.
+The prompts stand at the bottom right, as on SB's page.
 
 | Input | Keyboard | Pad | Mouse |
 |---|---|---|---|
@@ -102,6 +105,15 @@ SBO menu or with `sbo class screen`, Back only closes it. The way back asks the 
 closet's open of the Equipment page (`pause_open_equip`), then enters the Online tab: Equipment can show for one tick
 (250 ms). With the closet off, or when no pause menu shows within 2 s, Back only closes it, with one line in
 `UE4SS.log`.
+
+SB's own Skills page (pause menu tab 5) shows one more prompt at the bottom right while a class is played: "Class Tree"
+with the C key on the keyboard, R3 on the pad (the page's input handler `FUN_14bdfb7e0` leaves C, L3 and R3 free).
+Either closes the pause menu and opens the tree screen. Back on a screen opened there asks the game for its pause menu
+on tab 5 (`sbo_class_open_skills` in the DLL, a copy of the closet's open request) and so returns to SB's Skills page.
+
+The class emblems are pictures of the mod folder, `Scripts/fight/classes/emblems/<class>.png` (256 px, white on alpha,
+drawn with Gemini). Each is imported once with `ImportFileAsTexture2D`, as the guide's art. A failed import is logged
+once a class. The middle then shows SB's frame alone.
 
 ### Talking to Lieutenant Aria
 

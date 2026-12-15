@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The class tree screen (fight/classes/ui/tree/view.lua) over a fake kit, a fake keep and the real model and store:
--- its two kit groups (both take the mouse) built once with MAX columns of 8 nodes and every line a column can need; the
--- open (refused while another screen is open or the kit is off) holding the input with the mouse; the class's columns
--- centred; the same step bought by Select (pad A, Enter) and by a click; the hover's focus every 0.1 s, none from a
+-- its kit groups (all take the mouse): the ring's and one grid a number of skills (2, 3), built once with n branches of 8
+-- nodes and every line a branch can need; the open (refused while another screen is open or the kit is off) holding
+-- the input with the mouse; the grid of the class's count shown, the wedge turned to the focused branch; the same step bought by Select (pad A, Enter) and by a click; the hover's focus every 0.1 s, none from a
 -- still mouse; every node reached by arrows alone and by the mouse alone; textures only from the keep, each set once;
 -- the guards of the tick, each said once; Back closing it with the input back BACK s later and o.back run (never on
 -- another close); sbo off's stop. No engine
@@ -133,14 +133,25 @@ local view=View.new({kit=kit,back=function() backs=backs+1 end,model=model,words
     log=function(m) logs[#logs+1]=m end,now=function() return clock end,
     fighting=function() return fighting end,away=function() return away end,busy=function() return busy end,
     say=function(f) says[#says+1]=f(W) end})
-local v,g=kit.views[View.GROUP],kit.views[View.GRID]
+local v,g=kit.views[View.GROUP],kit.views[View.GRID..'3']
 
--- two groups taking the mouse; MAX*8 nodes; the lines every column can need
-assert(table.concat(kit.added,' ')=='class_tree class_tree_grid' and kit.hit.class_tree and kit.hit.class_tree_grid)
-assert(View.MAX==3 and counts.row==View.MAX*8,counts.row)
-local lines=0
-for c=1,View.MAX do for _ in pairs(g.lines[c]) do lines=lines+1 end end
-assert(lines==7+7+10,lines) -- Column 3: Second wind's 0-2, 2-4, 4-6 beside the 7 of Slow field.
+-- three groups taking the mouse: the ring's, a grid of 2 branches and one of 3; 8 nodes a branch; the lines every
+-- branch can need
+assert(table.concat(kit.added,' ')=='class_tree class_tree_grid2 class_tree_grid3' and kit.hit.class_tree
+    and kit.hit.class_tree_grid2 and kit.hit.class_tree_grid3)
+assert(View.MAX==3 and table.concat(View.COUNTS,',')=='2,3' and counts.row==(2+3)*8,counts.row)
+for _,n in ipairs(View.COUNTS) do -- Each branch: the lines of the skills of the classes of n skills there, open.
+    local gn=kit.views[View.GRID..n]
+    for c=1,n do
+        local want={}
+        for cl in pairs(Skills.OF) do
+            local id=#Skills.list(cl)==n and Skills.list(cl)[c]
+            if id then for _,l in ipairs(Layout.lines({{rows=Layout.rows(id,true)}})) do want[l.from..'-'..l.to]=true end end
+        end
+        for k in pairs(want) do assert(gn.lines[c][k],n..' '..c..' '..k) end
+        for k in pairs(gn.lines[c]) do assert(want[k],n..' '..c..' '..k) end
+    end
+end
 assert(g.lines[1]['0-1'].pivot.X==0 and g.lines[1]['0-1'].pivot.Y==0.5)
 local l1=Layout.lines({{rows={0,1}},{rows={0,1}},{rows={0,1}}})[1]
 assert(math.abs(g.lines[1]['0-1'].angle-l1.angle)<0.01 and math.abs(g.lines[1]['0-1'].w-l1.len)<0.01)
@@ -170,14 +181,16 @@ for i,p in ipairs(kit.parts) do
     assert(v.hints[i].s=='' and v.hints.icons[i].on==false,i)
 end
 view.tick(); assert(#kit.parts==3,'made once')
-assert(kit.inputs[1]=='true class_tree mouse again' and kit.shown.class_tree and kit.shown.class_tree_grid)
-assert(kit.moved.class_tree_grid[1]==0) -- Vitalist has 3 skills, as many as the most.
+assert(kit.inputs[1]=='true class_tree mouse again' and kit.shown.class_tree and kit.shown.class_tree_grid3)
+assert(kit.shown.class_tree_grid2==false) -- Vitalist has 3 skills: the grid of 2 stays hidden.
+assert(v.wedge.angle==0 and v.wedge.pivot.X==0.5) -- The first branch, straight up: SB's sector as it is.
 assert(v.name.s=='Vitalist' and v.title.s=='Heal pulse' and v.xp.s=='Class XP  90000 / 25000',v.xp.s)
 local function node(c,r) return g.nodes[c][r] end
 assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,1).frame.on and node(3,2).frame.on)
 assert(g.lines[3]['0-2'].on and not g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['6-7'].on)
 assert(node(1,1).count.s=='0/10' and node(1,0).count.s=='0 / 59',node(1,0).count.s)
-assert(node(1,3).count.s==W.classes.steps.tier:format(W.difficulty[3]),node(1,3).count.s) -- The page's words.
+assert(node(1,3).count.s=='',node(1,3).count.s) -- A tier's words: in the panel only.
+local function words7() return model.cols(W)[1].nodes[7].count end
 -- no texture before the keep serves: frames flat, icons hidden
 assert(textures==0 and not node(1,1).icon.on and node(1,1).frame.tint_c==require('ui.kit.kit').THEME.panel)
 
@@ -186,7 +199,7 @@ view.nav('up'); assert(select(2,model.focus())==1)
 view.nav('select'); assert(writes==0)
 clock=clock+1
 view.nav('select'); assert(writes==1 and store.of('vitalist').skills.heal_pulse[1]==1)
-assert(node(1,1).count.s=='1/10' and g.lines[1]['0-1'].tint_c==require('ui.kit.kit').THEME.teal)
+assert(node(1,1).count.s=='1/10' and g.lines[1]['0-1'].tint_c==require('ui.kit.kit').THEME.beta)
 -- the note once: the orange line stays empty when Select says the note again
 assert(v.note.s==StepsPage.note(W.classes,'heal_pulse',1,store.of('vitalist'),2,W.difficulty),v.note.s)
 assert(v.said.s=='',v.said.s)
@@ -202,17 +215,17 @@ view.nav('down'); assert(v.said.s=='')
 -- click), a refusal says why
 model.point(1,6); view.nav('up'); assert(select(2,model.focus())==7)
 local va=W.classes.variants
-assert(node(1,7).frame.on and node(1,7).count.on and node(1,7).count.s==va.price:format(60),node(1,7).count.s)
+assert(node(1,7).frame.on and node(1,7).count.on and node(1,7).count.s=='' and words7()==va.price:format(60))
 assert(node(1,7).icon.tint_c==require('ui.kit.kit').THEME.white,'a variant to buy is not dimmed as a locked node')
 local w0=writes
 view.nav('select'); assert(writes==w0 and v.said.s==W.classes.steps.why_points:format(60),v.said.s)
 points=60
-view.nav('select'); assert(writes==w0+1 and points==0 and node(1,7).count.s==va.on,node(1,7).count.s)
+view.nav('select'); assert(writes==w0+1 and points==0 and words7()==va.on,words7())
 assert(v.said.s==va.now_on:format(va.names.heal_pulse),v.said.s)
 node(1,7).zone.hover=true
-view.nav('click'); assert(writes==w0+2 and node(1,7).count.s==va.off and points==0)
+view.nav('click'); assert(writes==w0+2 and words7()==va.off and points==0)
 node(1,7).zone.hover=false
-view.nav('select'); assert(node(1,7).count.s==va.on)
+view.nav('select'); assert(words7()==va.on)
 -- a closed skill opened says so once: its note is now the same words
 model.point(3,0); view.nav('select')
 assert(v.note.s==W.classes.steps.opened:format(W.classes.tools.second_wind) and v.said.s=='',v.said.s)
@@ -295,9 +308,11 @@ for _,p in ipairs(kit.parts) do assert(p.dropped,'every hint part dropped at the
 local made=#kit.parts
 view.open(); assert(#kit.parts==made+3,'made again at the next open'); view.close()
 for _,p in ipairs(kit.parts) do assert(p.dropped) end
--- a class of two skills: its columns move right by half a pitch
+-- a class of two skills: the grid of 2 branches shows, the grid of 3 hides; the wedge on its first branch (left)
 class='lancer'; view.open()
-assert(kit.moved.class_tree_grid[1]==Layout.PITCH_X/2 and not node(3,0).frame.on and node(2,0).frame.on)
+local g2=kit.views[View.GRID..'2']
+assert(kit.shown.class_tree_grid2 and kit.shown.class_tree_grid3==false and g2.nodes[2][0].frame.on)
+assert(v.wedge.angle==Layout.angle(1,2)-Layout.ANGLE)
 view.stop()
 
 -- every language: the page's row and the hints fit; the longest panel note fits 6 lines of 1000 units

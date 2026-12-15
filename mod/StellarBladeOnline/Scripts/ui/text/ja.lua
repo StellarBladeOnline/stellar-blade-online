@@ -861,7 +861,7 @@ return {
         why_enemy='近くに敵がいません。',
         why_wheel='クラスのホイールは今は開けません。',
         day_full='クラスは本日の経験値をすべて獲得しました。',
-        screen={row='スキルツリー',row_note='クラスのスキルツリーを開きます。',move='移動する',buy='ステップを購入',close='閉じる',
+        screen={skills='クラスツリー',row='スキルツリー',row_note='クラスのスキルツリーを開きます。',move='移動する',buy='ステップを購入',close='閉じる',
             why_busy='別のSBO画面が開いています。',why_fight='戦闘中はスキルツリーが閉じます。',why_away='カットシーン中はスキルツリーが閉じます。',
             why_off='SBOの画面はオフです。理由はUE4SS.logにあります。'},
         steps={

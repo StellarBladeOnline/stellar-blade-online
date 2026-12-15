@@ -959,7 +959,7 @@ return {
         why_enemy='Yksikään vihollinen ei ole tarpeeksi lähellä.',
         why_wheel='Luokkapyörää ei voi avata juuri nyt.',
         day_full='Luokkasi ovat ansainneet päivän kaiken kokemuksen.',
-        screen={row='Taitopuu',row_note='Avaa luokkasi taitopuun.',move='Liikuta',buy='Osta askel',close='Sulje',
+        screen={skills='Luokkapuu',row='Taitopuu',row_note='Avaa luokkasi taitopuun.',move='Liikuta',buy='Osta askel',close='Sulje',
             why_busy='Toinen SBO-näkymä on auki.',why_fight='Taitopuu sulkeutuu taistelussa.',
             why_away='Taitopuu sulkeutuu välianimaation aikana.',
             why_off='SBO-näkymät ovat pois päältä. UE4SS.log kertoo syyn.'},
