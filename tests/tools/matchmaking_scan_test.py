@@ -34,6 +34,8 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # CreateActor (their spawn choke point) and its header, which also names SB's AddRow (the native part calls it) and
 # UE4SS's (never called); core/enemy.lua, which the row batches keep, holds the same lines. World tiers' split: its
 # one CreateActor (fight/tiers/split.lua, SB's DED_M_ClriketA_01 only, cheat on, key 0).
+# Enemy density: its one CreateActor (fight/density/wiring.lua's g.create, cheat on, a key of 0xE0000000's range
+# with slot 4, index 4) and its comment.
 # fight/bosses/lion.lua's header names SB's AddRow. sbo scene: its guarded call (kind 6, its two
 # theater rows only), its header, its three log lines and one refusal. sbo mxiii boss: its guarded call (kind 10, the
 # Lion's three lever rows only, on the fallback Lion's death) and its header. sbo chainspin: its header. The one Cheat
@@ -145,7 +147,7 @@ RATIONED = {'MultiplayTest_ZoneE_059': {'online/modes/nightop/recruiter.lua': 1}
                                'fight/gunmode/probe.lua': 5, 'fight/gunmode/nikke.lua': 2,
                                'online/modes/scoreattack/run.lua': 5, 'fight/enemies/spectate.lua': 7,
                                'world/maps/sboxion/engine.lua': 2, 'world/maps/sboxion/recover.lua': 2,
-                               'fight/tiers/split.lua': 1}}
+                               'fight/tiers/split.lua': 1, 'fight/density/wiring.lua': 2}}
 
 # Calls are matched with every string literal turned into '', so log prose such as 'heal: CreateSBZoneEvent(2, ...)' is
 # not one. Lua allows space after the ':' and a string or table argument without '(': obj: f(x), obj:f'x', obj:f{}.
@@ -302,6 +304,9 @@ TH = f'{SCRIPTS}/fight/tiers/hurt.lua'
 HURT = padded('fight/tiers/hurt.lua', GUARDED.replace('NightOp', 'Hurt'))
 TS = f'{SCRIPTS}/fight/tiers/split.lua'
 SPLIT = padded('fight/tiers/split.lua', "pc:ServerRequest_CreateActor(id,at,rot,false,true,0,0,0,n,false)\n")
+DS = f'{SCRIPTS}/fight/density/wiring.lua'
+DENSITY = padded('fight/density/wiring.lua', '-- 0x1423bdd20 (ServerRequest_CreateActor) puts the key at +0x3c.\n'
+                 "pc:ServerRequest_CreateActor(chr,at,rot,false,true,0,key,index,FName('None'),false)\n")
 GUN_PROBE = padded('fight/gunmode/probe.lua', "pc:ServerRequest_ChangeBulletItem(pawn,FName('Bullet_Nikke'))\n")
 CHAINSPIN = padded('eve/chainspin.lua', "pc:ServerRequest_Cheat(guid,0,'SBApplyEffectMe',tostring(ChainSpin.ID))\n")
 MAILBOX = padded('cutmenus/mailbox.lua', "pc:ServerRequest_ItemBucketItemRemove(1,guid,FName(alias),count,-1)\n")
@@ -314,7 +319,8 @@ CLEAN = {N: NIGHTOP, R: RECRUITER, NR: RUN, GR: GROUP, NS: SHOP, LI: LION, EN: E
          H: 'get(api.create_lobby, "SteamAPI_ISteamMatchmaking_CreateLobby");\n', W: 'int main() { return 0; }\n',
          SH: SEQ_CONST, SG: SEQ_CALL, WG: WORLD_CALL,
          IT: padded('core/items.lua', ''), EF: padded('core/effect.lua', ''), GM: GUN, GP: GUN_PROBE, SA: SCORE,
-         SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, CK: CLERK, SL: SP_MAIN, TH: HURT, TS: SPLIT}
+         SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, CK: CLERK, SL: SP_MAIN, TH: HURT, TS: SPLIT,
+         DS: DENSITY}
 CE = f'{SCRIPTS}/fight/bosses/enemy.lua'
 CLEAN[CE] = padded('fight/bosses/enemy.lua', '')  # fight.bosses' copy of core/enemy.lua (November 2026).
 assert scan_of(CLEAN) == [], scan_of(CLEAN)  # A blank line in zone_event and Steam's Matchmaking are fine.
