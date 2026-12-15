@@ -188,10 +188,30 @@ void test_patch() {
   assert(patch(true, false, true, false, true) == Patch::restore);  // a fault
   assert(patch(true, false, false, true, false) == Patch::keep);    // refused for the run
   using sbo::fight::tiers::Hold;
-  assert(!held(Hold::none, false, false) && !held(Hold::load, false, false) && !held(Hold::zone, false, false));
-  assert(held(Hold::net, false, false) && held(Hold::theater, false, false) && held(Hold::photo, false, false));
-  assert(held(Hold::zone, true, false) && held(Hold::zone, false, true)); // a cutscene or photo mode in another zone
-  assert(held(Hold::load, true, false));                                  // a cutscene during a load
+  assert(!held(Hold::none, false, false, false) && !held(Hold::load, false, false, false) &&
+         !held(Hold::zone, false, false, false));
+  assert(held(Hold::net, false, false, false) && held(Hold::theater, false, false, false) &&
+         held(Hold::photo, false, false, false));
+  assert(held(Hold::zone, true, false, false) && held(Hold::zone, false, true, false)); // cutscene or photo, other zone
+  assert(held(Hold::load, true, false, false));                                         // a cutscene during a load
+  // A camp rest's chair theater does not hold: its zone reset respawns the camp (15 December, Zone_WLA_10 at Abyss).
+  assert(!held(Hold::theater, true, false, true) && !held(Hold::zone, true, false, true));
+  assert(held(Hold::net, false, false, true) && held(Hold::photo, false, true, true) &&
+         held(Hold::theater, true, true, true)); // net mode and photo mode still hold during a camp rest
+  CampRest rest;
+  rest.step(1, 0, true); // the camp arrival (type 0) clears its flag in the same call: never a rest
+  assert(!rest.on);
+  rest.step(1, 1, true); // InteractWithResetZone under Interaction_Camp_Chair
+  assert(rest.on);
+  rest.step(0, 1, true); // the process ended (state 0xe), Interaction_Camp_Chair_End still plays the respawn
+  assert(rest.on);
+  rest.step(0, 1, false); // the theater is gone
+  assert(!rest.on);
+  rest.step(1, 2, false); // OnlyResetZone
+  assert(rest.on);
+  rest.step(0, 1, false);
+  rest.step(0, 1, true); // a later theater without a camp request is a cutscene
+  assert(!rest.on);
   assert(status_words("on", 3, 12, 2, 3, 4) == " rx=on rt=3 rs=12 rc=2 rr=3/4");
   const uint32_t gates[kGateCount] = {160, 9, 2, 1, 5, 7};
   assert(gate_words(gates) == " rg=160/9/2/1/5/7");

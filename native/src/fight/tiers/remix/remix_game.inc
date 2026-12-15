@@ -54,6 +54,7 @@ bool remix_patched = false, remix_patch_faulted = false, remix_switch = true, re
 uint32_t remix_epoch_seen = 0, remix_seed = 0, remix_group_seed = 0;
 uint8_t remix_tier = 0, remix_group_tier = 0;
 bool remix_fixed = false;
+rx::CampRest remix_camp; // The game thread's: a camp rest under way (remix.h).
 uint32_t remix_asked = 0, remix_failed = 0; // Bits: a load asked (or held), a load that found nothing.
 uintptr_t remix_handle[rx::kGuestCount][2] = {};
 uint64_t remix_since[rx::kGuestCount] = {}, remix_next = 0;
@@ -381,9 +382,19 @@ __declspec(noinline) void remix_frame(uint64_t now) {
   const bool sound = !tiers_faulted && !tiers_beat.latched();
   const bool live_want = remix_group_on && remix_switch && remix_tier >= rx::kFromTier && sound;
   const bool want = sound && rx::wanted(tiers_heard, remix_switch, remix_group_on, remix_fixed, remix_tier);
-  // tiers_frame reads photo mode only in a Public zone; here also in another zone (never during a load or net mode).
-  const bool photo = h == Hold::zone && fight::photo_mode(base, tiers_plain);
-  const bool free = !blocked && !remix_faulted && !rx::held(h, theater_was.plays || theater_faulted, photo);
+  // The camp rest (remix.h's CampRest): world global travel::kWorldAt (0x1470373d0), its +0x1a0 camp-request flag and
+  // its +0x1c4 request type (travel::kRespawn).
+  const bool theater = theater_was.plays || theater_faulted;
+  const uintptr_t world = at<uintptr_t>(base + (travel::kWorldAt - game::kImageBase));
+  if (game::plausible(world))
+    remix_camp.step(at<uint8_t>(world + rx::kCampFlag), at<int32_t>(world + travel::kRespawn), theater);
+  else
+    remix_camp.on = false;
+  // tiers_frame reads photo mode only in a Public zone, and not under a theater; here also in another zone and in a
+  // camp rest's theater (never during a load or net mode).
+  const bool photo =
+      (h == Hold::zone || (h == Hold::theater && remix_camp.on)) && fight::photo_mode(base, tiers_plain);
+  const bool free = !blocked && !remix_faulted && !rx::held(h, theater, photo, remix_camp.on);
   const bool live = live_want && remix_patched && free;
   if (!live) // Off before the call goes back.
     remix_word = 0;
