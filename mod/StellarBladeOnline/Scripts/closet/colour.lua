@@ -95,12 +95,12 @@ Colour.SLOTS={
     secondary={'Legs','Shoes','Gloves','Sleeves','Belt','Garter','ThighStraps','ChestHardware','Armbands','Mask'},
     accent={'Collar','Necklace','NippleL','NippleR','Navel','BraceletL','BraceletR','Rings','ClitPiercing',
         'LabiaPiercing','AnalPlug','AnkletL','AnkletR','HairAccessory','Glasses','EarringL','EarringR','BrowPiercing',
-        'NosePiercing','SeptumPiercing','LipPiercing','TonguePiercing'},
+        'NosePiercing','SeptumPiercing','BridgePiercing','LipPiercing','TonguePiercing'},
     glow={'Dermal'},
     none={'BaseBody','SkinTone','TanLines','SkinShine','TattooFull','TattooChest','TattooStomach','TattooBack',
-        'TattooShoulders','TattooUpperArm','TattooForearm','TattooHand','Fingernails','TattooHips','TattooLowerBack',
-        'TattooButt','PubicHair','Anus','TattooPubic','TattooThigh','TattooCalf','TattooFoot','Toenails','Face','Hair',
-        'Ponytail','Ears','Eyes','Makeup','FaceTattoo','Weapon'},
+        'TattooShoulders','DecalChest','TattooUpperArm','TattooForearm','TattooHand','Fingernails','TattooHips',
+        'TattooLowerBack','TattooButt','DecalButt','PubicHair','Anus','TattooPubic','DecalPubic','TattooThigh',
+        'TattooCalf','TattooFoot','Toenails','Face','Hair','Ponytail','Ears','Eyes','Makeup','FaceTattoo','Weapon'},
 }
 local ROLE,IS_ROLE={},{}
 for role,list in pairs(Colour.SLOTS) do

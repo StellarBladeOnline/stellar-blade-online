@@ -145,6 +145,12 @@ for _,bad in ipairs({{'tune','top'},{'tune','top','1','2'},{'status','x'},{'on'}
     sbo('bike',table.unpack(bad))
     assert(last()==USE and #bk.toggles==n and #bk.tunes==2,table.concat(bad,' ')..': '..last())
 end
+-- Review of PR 65: a command that raises logs its stack traceback before its STOP line (main/commands.lua's call).
+bk.raise='boom'
+sbo('bike')
+assert(last()=='[SBO] STOP: boom\n',last())
+assert(printed[#printed-1]:find('stack traceback:',1,true),'no traceback before the STOP line: '..printed[#printed-1])
+bk.raise=nil
 
 -- bike_key: F3 unless set, on the game thread; a refusal is logged and said on screen.
 key('F3')

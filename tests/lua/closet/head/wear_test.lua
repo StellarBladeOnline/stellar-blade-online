@@ -128,6 +128,10 @@ local jali = mesh('CH_P_EVE_Head/CH_P_EVE_Face_Jali3', face_mats)
 local klukai_mat = asset(PACK .. 'MI_Klukai.MI_Klukai', MAT)
 local fit_face = asset(PACK .. 'SK_fbface.SK_fbface', {'/Script/Engine.SkeletalMesh'}, {Skeleton = skeleton,
     Materials = {{MaterialInterface = material('P/MI_fb_0')}, {MaterialInterface = material('P/MI_fb_1')}}})
+-- The Peak Form Head (Role head, closet/fits.lua's Fits.pack): its face on slot 0, a piercing on each of slots 1-3.
+local pf_head = asset(PACK .. 'SK_pfhead.SK_pfhead', {'/Script/Engine.SkeletalMesh'}, {Skeleton = skeleton,
+    Materials = {{MaterialInterface = material('P/MI_pf_0')}, {MaterialInterface = material('P/MI_pf_1')},
+        {MaterialInterface = material('P/MI_pf_2')}, {MaterialInterface = material('P/MI_pf_3')}}})
 local raven_skeleton = asset('/Game/R/CH_M_NA_53_Skeleton.CH_M_NA_53_Skeleton', {'/Script/Engine.Skeleton'})
 local raven = asset(PACK .. 'CH_M_NA_53_Facial.CH_M_NA_53_Facial', {'/Script/Engine.SkeletalMesh'},
     {Skeleton = raven_skeleton, Materials = {{MaterialInterface = material('P/MI_raven')}}})
@@ -180,6 +184,15 @@ local ITEMS = {
         Variants = {{Mesh = jali.at_path, Materials = {klukai_mat.at_path}}}},
     ['p.fitface'] = {Slot = 'Face', Origin = 'custom', Mesh = fit_face.at_path,
         Variants = {{Mesh = fit_face.at_path, Materials = {}}}},
+    ['fbface'] = {Slot = 'Face', Origin = 'custom', Mesh = pf_head.at_path, Body = 'peakform', Role = 'head',
+        Pieces = {{Slot = 'Face', Name = 'Peak Form Head'}, {Slot = 'BrowPiercing', Materials = {1}},
+            {Slot = 'NosePiercing', Materials = {2}}, {Slot = 'SeptumPiercing', Materials = {3}}},
+        Variants = {{Mesh = pf_head.at_path, Materials = {}}}},
+    -- The Peak Form Head with two keyed pieces in one slot (a sidecar's Key: the word NosePiercing.ring).
+    ['fbkeyed'] = {Slot = 'Face', Origin = 'custom', Mesh = pf_head.at_path, Body = 'peakform', Role = 'head',
+        Pieces = {{Slot = 'Face', Name = 'Peak Form Head'}, {Slot = 'NosePiercing', Key = 'stud', Materials = {2}},
+            {Slot = 'NosePiercing', Key = 'ring', Materials = {3}}},
+        Variants = {{Mesh = pf_head.at_path, Materials = {}}}},
     ['p.raven'] = {Slot = 'Face', Origin = 'custom', Mesh = raven.at_path,
         Variants = {{Mesh = raven.at_path, Materials = {}}}},
     ['SB.Earring_001'] = {Slot = 'EarringL', Origin = 'original', Mesh = ear01.at_path,
@@ -350,7 +363,10 @@ local function world(o)
     player = w.eve
     local words = {closet = {head = {face_rig = 'FACE_RIG'}}}
     w.on, w.reads = {}, {} -- closet/options.lua's toggles(); the fits handed to read_parts.
-    w.head = Head.new({log = function(m) w.logs[#w.logs + 1] = m end, fits = fits,
+    -- o.own_store: its line in w.kept.
+    w.store = {save = function(line) w.kept = line end, load = function() return w.kept end,
+        clear = function() w.kept = nil end}
+    w.head = Head.new({log = function(m) w.logs[#w.logs + 1] = m end, fits = fits, own_store = w.store,
         toggles = function() return w.on end, read_parts = function(id) w.reads[#w.reads + 1] = id end,
         paused = function() return w.paused end, clock = function() return w.now end,
         tell = function(build) w.told[#w.told + 1] = build(words) end})
@@ -468,6 +484,27 @@ local tests = {
         ok(w.wear({{fit = 'SB.Earring_001', slot = 'EarringL'}}))
         ok(not since(0):find('section', 1, true), 'no part off: no section call')
     end,
+    -- The Peak Form Head's piercings are its pieces, worn one by one (mix and match spec): picking one puts the head on
+    -- Mesh_Face with every other piercing cut; the head alone cuts them all.
+    a_head_piercing_puts_its_head_on = function()
+        local w = world()
+        ok(w.wear({{fit = 'fbface', slot = 'BrowPiercing'}}))
+        eq(w.eve.face.SkeletalMesh.at_path, pf_head.at_path, 'the Peak Form Head on')
+        same(w.eve.face.cut, {[2] = true, [3] = true}, 'its other piercings cut')
+        ok(w.head.rewear('fbface'), 'a piercing alone wears its head again')
+        ok(w.wear({{fit = 'fbface', slot = 'Face'}, {fit = 'fbface', slot = 'NosePiercing'}}))
+        same(w.eve.face.cut, {[1] = true, [3] = true}, 'the nose piercing shows')
+        ok(w.wear({{fit = 'fbface', slot = 'Face'}}))
+        same(w.eve.face.cut, {[1] = true, [2] = true, [3] = true}, 'the head alone: every piercing cut')
+    end,
+    -- A keyed piercing shows by its piece (NosePiercing.ring); an old plain word is the first piece in its slot.
+    a_keyed_head_piercing_shows = function()
+        local w = world()
+        ok(w.wear({{fit = 'fbkeyed', slot = 'Face'}, {fit = 'fbkeyed', slot = 'NosePiercing.ring'}}))
+        same(w.eve.face.cut, {[2] = true}, 'the ring shows, the stud is cut')
+        ok(w.wear({{fit = 'fbkeyed', slot = 'Face'}, {fit = 'fbkeyed', slot = 'NosePiercing'}}))
+        same(w.eve.face.cut, {[3] = true}, 'a plain word: the stud')
+    end,
     -- SB's own hair (no closet hair, o.own_parts: EVE's head only): the stock hair fit wearing its mesh has its parts
     -- off hidden once a second, again when the game shows one again; shown again once none is off, by a closet hair
     -- and by sbo off.
@@ -495,6 +532,38 @@ local tests = {
         w.head.stop() same(w.eve.hair.cut, {}, 'sbo off: shown again')
         w.paused = true
         tick() same(w.eve.hair.cut, {}, 'paused: no call')
+    end,
+    -- Game check (Schizo, 6 Dec 2026: the headphones of SB's own hair hidden 15 s after a save load, at the stock's
+    -- read). The cut the catalogue named is kept; a later Lua load cuts the same mesh before the catalogue names it,
+    -- keeps the cut while it does not, and follows the catalogue once it does.
+    sbs_own_hair_cut_is_kept_for_the_next_world = function()
+        local w = world()
+        local function tick(h) w.now = w.now + 1; h.parts_tick() end
+        w.on['SB.Hair_Own'] = {[0] = false}
+        tick(w.head) same(w.eve.hair.cut, {[0] = true})
+        eq(w.kept, hr01.at_path .. '|0', 'the cut kept')
+        local unread = {get = function() end, heads = function() return {} end}
+        local function later(f, on)
+            w.eve.hair.cut = {} -- A new world: SB's hair whole.
+            return Head.new({log = function(m) w.logs[#w.logs + 1] = m end, fits = f, own_store = w.store,
+                toggles = function() return on end, clock = function() return w.now end})
+        end
+        local h = later(unread, {})
+        tick(h) same(w.eve.hair.cut, {[0] = true}, 'cut before the catalogue')
+        tick(h) same(w.eve.hair.cut, {[0] = true}, 'and kept while it does not name the hair')
+        eq(w.kept, hr01.at_path .. '|0')
+        h = later(fits, {})
+        tick(h) same(w.eve.hair.cut, {}, 'nothing kept by the catalogue: no cut')
+        eq(w.kept, nil, 'the kept cut forgotten')
+        h = later(unread, {})
+        tick(h) same(w.eve.hair.cut, {}, 'none kept: none cut')
+        -- Review: a kept cut is not held on another hair the catalogue does not name: it shows whole again.
+        w.kept = hr01.at_path .. '|0'
+        h = later(unread, {})
+        tick(h) same(w.eve.hair.cut, {[0] = true})
+        local other = mesh('00_HR/EVE_HR_02/CH_P_EVE_Hair02', {material('00_HR/EVE_HR_02/MI_HR02')})
+        w.eve.hair.SkeletalMesh = other -- SB's salon: a hair no catalogue row names.
+        tick(h) same(w.eve.hair.cut, {}, 'shown whole again')
     end,
     -- Game check of 68a56f21 (Schizo, 3 Dec 2026: the ponytail stayed after it was turned off). A closet hair taken off
     -- by a wear that keeps another piece on (the file's line reads SB's look back at once), SB's salon's own hair with
@@ -1140,6 +1209,25 @@ local tests = {
         eq(new.SkeletalMesh, hr01, "off: the new component's own hair")
     end,
 
+    -- Game check of 8 Dec 2026 (a head-only look across a reload): the re-wear on a new EVE failed (the hair's mesh not
+    -- in after its async wait), the failed wear read her parts afresh and no check tried again: SB's hair stayed.
+    a_new_eve_gets_the_hair_once_its_mesh_is_in = function()
+        local w = world()
+        ok(w.wear({hair('SB.Hair_001')}))
+        local eve2 = eve_of('EVE_2')
+        player = eve2
+        require('closet.dress').LATE[h07.at_path] = true -- Not in after its async wait: found once in, never loaded.
+        assets[h07.at_path] = nil -- Not in yet.
+        w.tick(1) w.tick(1)
+        eq(eve2.hair.SkeletalMesh, hr01, 'not in: her own hair')
+        ok(w.last():find('tried again at the next check', 1, true), w.last())
+        w.tick(20) -- Its fight gone (Head.FIGHT.within): tried again with none kept.
+        ok(w.last():find('tried again at the next check', 1, true), w.last())
+        assets[h07.at_path] = h07 -- Its async load came in.
+        w.tick(1)
+        eq(eve2.hair.SkeletalMesh, h07, 'worn once it is in')
+        clean(w.eve) clean(eve2)
+    end,
     a_new_eve_gets_the_hair_again = function()
         local w = world()
         ok(w.wear({hair('SB.Hair_001')}))
@@ -1584,6 +1672,22 @@ local tests = {
         w.tick(1) w.tick(1)
         for _, l in ipairs(w.logs) do if l:find('not worn: SB.Eyes_Own', 1, true) then count = count + 1 end end
         eq(count, 1, 'said once: ' .. table.concat(w.logs, ' / '))
+    end,
+    -- Game check of 045fdbf70 (7 Dec 2026): 'head: Mesh_Face SB.Eyes_Own' about 95 times a second. The eyes part
+    -- calls nothing, so a face mesh SB set under it never held the part's mesh: each wear of the same list put it on again.
+    the_eyes_part_follows_a_face_sb_sets = function()
+        local w = world()
+        local list = {{fit = 'SB.Eyes_Own', slot = 'Eyes'}}
+        ok(w.wear(list))
+        w.eve.face.SkeletalMesh = fit_face
+        for _ = 1, 4 do ok(w.wear(list)) end
+        local n = 0
+        for _, l in ipairs(w.logs) do if l:find('head: Mesh_Face SB.Eyes_Own', 1, true) then n = n + 1 end end
+        ok(n <= 1, 'put on again at most once: ' .. table.concat(w.logs, ' / '))
+        eq(w.eve.face.SkeletalMesh, fit_face, "SB's face left")
+        w.eve.face.SkeletalMesh = jali
+        for _ = 1, 3 do ok(w.wear(list)) end
+        same(w.head.worn(), {['SB.Eyes_Own'] = 'Eyes'}, 'her own face again: the eyes worn')
     end,
     -- Measured in game ('plan 7.0' in the restore's head frame, the hair's parts read in it): prepare reads
     -- the parts of a list's hair (read_parts) for a wear at a later frame; no other slot is read, nothing is worn.
