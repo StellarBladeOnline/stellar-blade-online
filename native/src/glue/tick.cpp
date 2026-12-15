@@ -332,7 +332,9 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX // std::min and std::max in game/stream.h.
 #include <windows.h>
-#include <psapi.h> // K32GetProcessMemoryInfo, for the ghost bench (online/partner/bench_worker.inc).
+#include <psapi.h> // K32GetProcessMemoryInfo, for the ghost bench (online/partner/bench_worker.inc) and the memory line.
+#include <dxgi1_4.h> // IDXGIAdapter3::QueryVideoMemoryInfo for the memory line (game/proc_memory.h).
+#undef small // rpcndr.h, under dxgi1_4.h, defines small as char; game/quests/sync.h has a function of that name.
 #include <xinput.h>
 
 #include <intrin.h>
@@ -364,6 +366,7 @@
 #include "online/modes/fishing/fishing.h"
 #include "online/lobby/loading.h"
 #include "game/memory.h"
+#include "game/proc_memory.h"
 #include "online/session/nopause.h"
 #include "online/session/options.h"
 #include "online/entry/newest.h"

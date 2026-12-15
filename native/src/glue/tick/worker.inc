@@ -967,6 +967,43 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     }
     vitals_reads = vitals_max_us = 0;
     gap_lines = 0;
+    if (!first) { // Every 60 s, read on this worker thread; no game memory is touched.
+      game::ProcMemory m;
+      PROCESS_MEMORY_COUNTERS_EX use{};
+      if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&use), sizeof use))
+        m.working_set_mb = use.WorkingSetSize >> 20, m.private_mb = use.PrivateUsage >> 20;
+      MEMORYSTATUSEX ram{};
+      ram.dwLength = sizeof ram;
+      if (GlobalMemoryStatusEx(&ram))
+        m.ram_free_mb = ram.ullAvailPhys >> 20, m.ram_total_mb = ram.ullTotalPhys >> 20;
+      // The game's video memory on the adapter with the most of it. dxgi.dll is in the process already (D3D12); it
+      // is found by name so the DLL links no new library.
+      using MakeFactory = HRESULT(WINAPI *)(REFIID, void **);
+      const HMODULE dxgi = GetModuleHandleW(L"dxgi.dll");
+      const auto make = dxgi ? reinterpret_cast<MakeFactory>(GetProcAddress(dxgi, "CreateDXGIFactory1")) : nullptr;
+      IDXGIFactory1 *factory = nullptr;
+      if (make && SUCCEEDED(make(__uuidof(IDXGIFactory1), reinterpret_cast<void **>(&factory)))) {
+        SIZE_T most = 0;
+        IDXGIAdapter1 *adapter = nullptr;
+        for (UINT i = 0; factory->EnumAdapters1(i, &adapter) != DXGI_ERROR_NOT_FOUND; ++i) {
+          DXGI_ADAPTER_DESC1 desc{};
+          IDXGIAdapter3 *a3 = nullptr;
+          if (SUCCEEDED(adapter->GetDesc1(&desc)) && desc.DedicatedVideoMemory > most &&
+              SUCCEEDED(adapter->QueryInterface(__uuidof(IDXGIAdapter3), reinterpret_cast<void **>(&a3)))) {
+            DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+            if (SUCCEEDED(a3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
+              most = desc.DedicatedVideoMemory, m.vram_used_mb = info.CurrentUsage >> 20,
+              m.vram_budget_mb = info.Budget >> 20;
+            a3->Release();
+          }
+          adapter->Release();
+        }
+        factory->Release();
+      }
+      char line[200];
+      game::proc_memory_line(line, sizeof line, m);
+      event(line);
+    }
     if (!first && n) {
       char line[1100];
       std::snprintf(line, sizeof line,
