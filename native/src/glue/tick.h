@@ -219,6 +219,10 @@ std::string ask_travel(const sbo::Request &request);
 // read of the zone's ZoneTable row (online/group/warp_game.inc); 0 before the first read and after a fault of that
 // read or of the warp read.
 uint32_t zone_type();
+// Worker thread: that zone is one of SBO's own rows (link/protocol.h's sbo_zone: SBO Xion, the hall lobbies, the
+// Online arrival), whose type-5 guard makes zone_type() read as a Boss Challenge; false before the first read and after
+// a fault.
+bool zone_sbo();
 // Worker thread, sbo lion, sbo gardener fight, sbo tendril fight, the shop's Shock Bolt, sbo mxiii, the Night
 // Operation shop's screen, Lily's signal and the team shop (rows/rows.h): Lua's lion rows, gardener rows, tendril
 // rows, bolt rows, mxiii rows, shop rows, signal rows or teamshop rows request, the addresses of the tables that batch
@@ -440,6 +444,15 @@ void ask_pad_closet(bool on);
 // Every pass: the save slots swapped once a run, the game thread's want from linked (a peer past the handshake), its
 // changes and refusals logged, the slots back once nothing is forced after sbo off or a fault.
 void options_pass(bool linked);
+// SB's own pauses in a Coop session (online/session/nopause_game.inc, online/session/nopause.h), worker thread. Lua's
+// nopause on or off (Command::nopause): SB's menus do not pause the world while a peer is linked only while on (on
+// until Lua says off). A change is logged.
+void ask_nopause(bool on);
+// Every pass: the game thread's want from linked (a peer past the handshake), the setting, a loaded save and
+// online/session/nopause.h's solo_area (off there): match (a match lobby), sbo_zone (zone_sbo()), solo_zone (our zone's
+// type, link/protocol.h's solo_zone) and solo_pair (Link::solo_pair); its patch, refusal and fault logged. Returns the
+// fault's line for the screen, once.
+std::string nopause_pass(bool linked, bool match, bool sbo_zone, bool solo_zone, bool solo_pair);
 // The SBO lobby arrival's black (online/lobby/loading_game.inc, online/lobby/loading.h), worker thread. Lua's loading
 // lift (Command::loading): SB's end fade for that black from the game thread's next frame; refused off the pinned build
 // and after its fault. Returns the line for the log.

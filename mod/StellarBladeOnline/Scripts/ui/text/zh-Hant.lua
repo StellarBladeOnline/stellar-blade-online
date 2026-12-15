@@ -31,6 +31,7 @@ return {
         shared_story='共享劇情（實驗性）',
         revive='允許隊友救起我',
         cutscene_wait='等待主機的過場動畫',
+        no_pause='選單中世界繼續運行',
         collide='與隊友碰撞',
         follow_host='跟隨主機',follow_key='前往主機處',
         photo_pause='相片模式暫停（實驗性）',menu='SBO選單',hangup='掛斷',status_overlay='狀態列',race_key='設置比賽檢查點',

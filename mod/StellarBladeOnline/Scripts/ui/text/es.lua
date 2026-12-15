@@ -37,6 +37,7 @@ return {
         shared_story='Historia compartida (experimental)',
         revive='Mi compañero puede reanimarme',
         cutscene_wait='Esperar cinemáticas del anfitrión',
+        no_pause='El mundo sigue en los menús',
         collide='Colisión con el compañero',
         follow_host='Seguir al anfitrión',follow_key='Viajar al anfitrión',
         photo_pause='Pausa en modo foto (experimental)',menu='Menú SBO',hangup='Colgar',

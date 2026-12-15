@@ -264,6 +264,7 @@ function kit.whole() return kit.ready() and state.whole end
 function kit.view(name) return kit.ready() and built[name].view or nil end
 function kit.off() return state.off end
 function kit.paused() return state.paused end
+function kit.menu_held() return state.held==true end -- A game menu held while the world runs (no_pause).
 function kit.language() return state.language end
 function kit.show(name,on,now) calls[#calls+1]='show '..name..' '..tostring(on)..(now and ' tween' or '') end
 function kit.sound(name) calls[#calls+1]='sound '..name end
@@ -479,7 +480,9 @@ assert(select(2,guide.open())=='the guide opens on the title screen or in the ga
 quarter(true,false)
 state.paused=true
 assert(select(2,guide.open())=='the guide does not open while the game is paused or shows a menu')
-state.paused=false
+state.paused,state.held=false,true
+assert(select(2,guide.open())=='the guide does not open while the game is paused or shows a menu','Held')
+state.held=false
 state.ready=false
 assert(select(2,guide.open())=='the guide opens on the title screen or in the game world','Root hidden')
 state.ready,state.off=true,true
@@ -497,7 +500,8 @@ quarter(true,false); assert(guide.is_open(),'Stays open in the world')
 for _,case in ipairs({{'left the world',function() quarter(false,false) end},
         {'the SBO UI hid',function() state.ready=false; quarter(true,false); state.ready=true end},
         {'the SBO UI hid',function() state.off=true; quarter(true,false); state.off=false end},
-        {'the game paused',function() state.paused=true; quarter(true,false); state.paused=false end}}) do
+        {'the game paused',function() state.paused=true; quarter(true,false); state.paused=false end},
+        {'the game paused',function() state.held=true; quarter(true,false); state.held=false end}}) do
     quarter(true,false)
     assert(guide.open()==true)
     case[2]()

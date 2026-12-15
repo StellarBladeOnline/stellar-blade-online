@@ -23,6 +23,7 @@ assert(Hub.BACK==0.15 and Hub.COMBAT==1 and Hub.HINT_W==700 and Hub.HINT_Y==1830
 -- A fake kit: its calls in order ('show NAME on', 'input on who', 'sound name').
 local calls,views={},{}
 local kit_ready,kit_off,kit_paused,holder=true,false,false,nil
+local kit_held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
 local function widget() local w={}; w.set=function(s) w.s=s end; return w end
 local b={panel=function() end,text=function() return widget() end}
 local kit={add=function(name,_,build) views[name]=build(b) end,
@@ -34,7 +35,7 @@ local kit={add=function(name,_,build) views[name]=build(b) end,
     end,
     sound=function(s) calls[#calls+1]='sound '..s end,
     ready=function() return kit_ready end,off=function() return kit_off end,paused=function() return kit_paused end,
-    holding=function(who) if who then return holder==who end return holder~=nil end}
+    menu_held=function() return kit_held end,holding=function(who) if who then return holder==who end return holder~=nil end}
 local function said(s) for _,c in ipairs(calls) do if c==s then return true end end return false end
 local function last_of(p) for i=#calls,1,-1 do if calls[i]:sub(1,#p)==p then return calls[i] end end end
 local logs={}
@@ -72,6 +73,7 @@ local menu=Hub.new{kit=kit,words=function() return T.en end,settings=keys,action
   booth=function() return booth end,log=log}
 assert(select(3,menu.open())==T.en.refused.world,'before slow(true)')
 menu.slow(true); kit_paused=true; assert(select(3,menu.open())==T.en.refused.paused); kit_paused=false
+kit_held=true; assert(select(3,menu.open())==T.en.refused.paused,'a game menu held'); kit_held=false
 flag.loading=true; assert(select(3,menu.open())==T.en.refused.world,'a map loads'); flag.loading=false
 kit_off=true; assert(select(3,menu.open())==T.en.refused.off and select(4,menu.open())==T.en.refused.off); kit_off=false
 for _,c in ipairs({{'fight',T.en.hub.refused.combat},{'scene',T.en.hub.refused.cutscene},{'photo',T.en.hub.refused.photo}}) do
@@ -105,13 +107,14 @@ menu.nav('tab_right'); help.done(true); assert(menu.tab()=='online','a new switc
 flag.fight=true; clock=clock+1; menu.slow(true); assert(not menu.is_open() and online.forced==true,'combat closes, forced'); flag.fight=false
 -- Review 1: a map change or a kit rebuild closes from any tab, forced. The input comes back
 for _,c in ipairs({{settings,function() menu.slow(false) end},{help,function() kit_ready=false; menu.slow(true) end},
-    {online,function() kit_off=true; menu.slow(true) end},{help,function() view_alive=false; menu.slow(true) end}}) do
-  kit_ready,kit_off,view_alive=true,false,true; clock=clock+0.15; menu.tick(clock); menu.slow(true)
+    {online,function() kit_off=true; menu.slow(true) end},{help,function() view_alive=false; menu.slow(true) end},
+    {settings,function() kit_held=true; menu.slow(true) end}}) do
+  kit_ready,kit_off,view_alive,kit_held=true,false,true,false; clock=clock+0.15; menu.tick(clock); menu.slow(true)
   c[1].forced=nil; assert(menu.open(c[1].id) and menu.tab()==c[1].id)
   c[2](); assert(not menu.is_open() and c[1].forced==true and last_of('show sbo_menu ')=='show sbo_menu false',c[1].id)
   clock=clock+0.15; menu.tick(clock); assert(last_of('input')=='input false sbo_menu',c[1].id..': input back')
 end
-kit_ready,kit_off,view_alive=true,false,true; menu.slow(true)
+kit_ready,kit_off,view_alive,kit_held=true,false,true,false; menu.slow(true)
 -- Review 2: the active tab leaves the list (its module stopped): the frame moves to the first tab, input kept
 assert(menu.open('settings'))
 settings.gone=true; menu.slow(true)
@@ -165,6 +168,9 @@ assert(views.line_hint.text.s=='F5  '..T.en.sit,'a hall seat: menu_key sits, no 
 -- A module's spot (main/input.lua's spot_hint): its say(words) after menu_key's name.
 menu.slow(true,{say=function(w) return w==T.en and 'Raid kiosk' or '?' end})
 assert(views.line_hint.text.s=='F5  Raid kiosk','a module spot: its own word')
+-- No hint while a game menu is held as the world runs.
+kit_held=true; menu.slow(true,booth); assert(last_of('show line_hint')=='show line_hint false','menu held')
+kit_held=false
 booth=nil
 menu.slow(true); assert(last_of('show line_hint')=='show line_hint false')
 

@@ -36,6 +36,7 @@ return {
         shared_story='Wspólna fabuła (eksperyment)',
         revive='Partner może mnie ożywić',
         cutscene_wait='Czekaj na przerywniki hosta',
+        no_pause='Świat działa w menu',
         collide='Kolizja z partnerem',
         follow_host='Podążaj za hostem',follow_key='Podróż do hosta',
         photo_pause='Pauza w trybie foto (eksperyment)',menu='Menu SBO',hangup='Rozłącz się',

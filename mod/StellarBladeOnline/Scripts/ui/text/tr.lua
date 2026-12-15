@@ -36,6 +36,7 @@ return {
         shared_story='Ortak hikâye (deneysel)',
         revive='Arkadaşım beni diriltebilir',
         cutscene_wait='Ev sahibi ara sahnesini bekle',
+        no_pause='Menülerde dünya devam etsin',
         collide='Takım arkadaşıyla çarpışma',
         follow_host='Ev sahibini takip et',follow_key='Ev sahibine git',
         photo_pause='Fotoğraf duraklaması (deneysel)',menu='SBO menüsü',hangup='Telefonu kapat',

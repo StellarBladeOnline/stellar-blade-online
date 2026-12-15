@@ -112,7 +112,7 @@ function Hub.new(o)
         end
         if kit.off() then return refuse('off') end
         if not (world and kit.ready()) or o.loading() then return refuse('world') end
-        if kit.paused() then return refuse('paused') end
+        if kit.paused() or kit.menu_held() then return refuse('paused') end
         if o.photo() then return refuse('photo') end
         if o.cutscene() then return refuse('cutscene') end
         if o.combat() then return refuse('combat') end
@@ -175,6 +175,7 @@ function Hub.new(o)
     function menu.slow(shown,at)
         world=shown==true
         local hint=world and at~=nil and not open and not kit.off() and not kit.paused()
+            and not kit.menu_held()
         kit.show('line_hint',hint)
         local h=hint and kit.view('line_hint')
         if h then
@@ -189,8 +190,8 @@ function Hub.new(o)
         if open then
             local now=os.clock()
             if now>=combat_at+Hub.COMBAT then combat_at,in_combat=now,o.combat() and true or false end
-            if not world or kit.off() or not kit.ready() or kit.paused() or o.photo() or o.cutscene() or in_combat
-                or not v.alive() then
+            if not world or kit.off() or not kit.ready() or kit.paused() or kit.menu_held() or o.photo() or o.cutscene()
+                or in_combat or not v.alive() then
                 return leave(finish,true)
             end
             list=model.list(o.tabs(),o.words())

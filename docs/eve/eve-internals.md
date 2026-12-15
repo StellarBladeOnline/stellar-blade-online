@@ -91,7 +91,10 @@ came after the character tick's check: both times the flight ended 0.02 s after 
 
 The pass is called only through two vtable slots, `0x145ccd738` and `0x145cd9a38` (its other references are unwind
 data). At the first `sbo fly on` of a run, the worker swaps each slot by a compare-and-swap from the game's function to
-a hook of ours, only after checking that both hold exactly that function. The hook calls the game's pass, then, on the
+a hook of ours, only after checking that both hold exactly that function. `no_pause` (`online/session/nopause.h`)
+swaps the same two slots from whatever they hold, the first time it acts in the run. Once its hook holds them, this
+check refuses the level flight for the rest of the run. In the other order its hook calls ours, with the pass paused
+while an SB menu is held. The level flight's hook calls the game's pass, then, on the
 game thread, while both slots hold it, the fly gate is ours and the game is not paused, reads the controller's pawn
 (`+0x2f8`) and input handler (`+0x668`).
 

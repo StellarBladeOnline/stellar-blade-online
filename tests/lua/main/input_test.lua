@@ -476,6 +476,14 @@ in_world=false
         assert(not kit_shown.wheel and fed()==before
             and logged('pad: wheel ignored: the game is paused or shows one of its screens'),'The game\'s own menu')
         kit_paused=false
+        -- The same with the game's menu up while the world runs (no_pause: kit.menu_held).
+        local lines=#printed
+        kit_held=true
+        pad(13)
+        assert(not kit_shown.wheel and fed()==before and #printed>lines
+            and printed[#printed]:find('pad: wheel ignored: the game is paused or shows one of its screens',1,true),
+            'A menu held as the world runs')
+        kit_held=false
     end
     -- emote_pad=off and emote_key=none.
     settings_text='emote_pad=off\nemote_key=none\n'
@@ -532,6 +540,12 @@ end)()
     kit_ready=true; quarter()
     assert(type(pt.o.page)=='table' and pt.o.page.shown()==false and pt.o.enter and pt.o.tab,'The page, built')
     assert(pt.o.shop_word()=='Shop')
+    -- The tab's paused: the game's pause, or its menu held while the world runs (no_pause: kit.menu_held).
+    assert(pt.o.paused()==false)
+    kit_held=true; assert(pt.o.paused()==true,'A menu held as the world runs'); kit_held=false
+    -- The kit off (a fault) still reads it, as the pause (kit.paused(true), kit.menu_held(true)).
+    kit_off,kit_held=true,true; assert(pt.o.paused()==true,'A menu held with the kit off'); kit_off,kit_held=false,false
+    kit_paused=true; assert(pt.o.paused()==true); kit_paused=false
     assert(pt.o.asked~=nil and pt.o.asked==M.pause_asked,'The tab the last RB or LB asked for: the native read')
     assert(type(pt.o.shop)=='table' and pt.o.shop.shown()==false and type(pt.o.asked)=='function',
         'The Shop page, built')

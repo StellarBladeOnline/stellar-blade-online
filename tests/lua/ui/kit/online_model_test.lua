@@ -103,6 +103,7 @@ local BOTH={
 -- Shared world, Combat and Game modes in both states: a host sets her rules before she hosts.
 local RULES={
     'world(sharing:shared_enemies same_place same_spawns bosses shared_quests shared_world shared_story cutscene_wait'
+        ..' no_pause'
         ..'|travel:follow_host)',
     'combat(difficulty:enemy_hp_scale enemy_balance_scale enemy_damage_scale boss_hp_scale enemy_extra'
         ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
