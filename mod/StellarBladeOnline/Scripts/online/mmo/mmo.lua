@@ -24,7 +24,8 @@
 -- id and the clock it was seen at, or nil (online/mmo/bodies/frame.lua's take_shot); clock() -> seconds (os.clock by
 -- default); bodies() (optional); bench(switches) (optional). travel(what, x, y, z) declares a move of EVE to the SBO
 -- relay before it happens (realm wire 5): realm travel <what> [<x> <y> <z>] while realm is on, nothing while off.
--- The kinds are Mmo.TRAVEL's. The native part declares SB's own warps and respawns itself.
+-- The kinds are Mmo.TRAVEL's. The native part declares SB's own warps and respawns itself. announcements() reads the
+-- relay's live announcements from the ann= line (realm wire 6, online/mmo/announce.h) for online.notices.
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')
 local Mmo={}
@@ -176,6 +177,8 @@ function Mmo.new(o)
     end
     -- The chr= line now (Rule.read_character's), nil before the native part wrote one.
     function self.character_state() return Rule.read_character(o.status()) end
+    -- The relay's live announcements now (Rule.read_announce's list), nil while the native part writes no ann= line.
+    function self.announcements() return Rule.read_announce(o.status()) end
     -- The Online page's SBO name block in words w (ui/kit/online_page.lua's o.blocks): her name, its state and when
     -- she may change it; select reads it again. Nothing in a build without the sign-in.
     function self.name_block(w)
