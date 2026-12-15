@@ -361,4 +361,26 @@ for name in pairs(cultures) do
     end
 end
 assert(Skills.list('vitalist')[3]=='second_wind')
+-- the neighbour classes round LIST: before Vitalist comes the last one, after the last comes Vitalist
+assert(View.neighbour('vitalist',-1)=='splicer' and View.neighbour('vitalist',1)=='overseer')
+assert(View.neighbour('splicer',1)=='vitalist' and View.neighbour('nobody',1)==nil)
+-- the open fades the screen in from the dark while the ring settles; the close fades it out, then hides it; sbo off
+-- hides it at once
+kit.alpha={}
+function kit.fade(name,a) kit.alpha[name]=a end
+if view.is_open() then view.stop() end
+busy,away,class=false,false,'vitalist'
+clock=clock+1
+local opened,why_not=view.open(); assert(opened,tostring(why_not))
+assert(kit.alpha.class_tree==0 and kit.alpha.class_tree_grid3==0 and kit.shown.class_tree)
+local tv=kit.views.class_tree
+assert(tv.sides[1].name.s==W.classes.names.splicer and tv.sides[2].name.s==W.classes.names.overseer)
+view.frame(); assert(tv.ring.angle==View.SPIN and tv.glow.angle==View.SPIN)
+clock=clock+View.OPEN/2; view.frame()
+assert(kit.alpha.class_tree>0.5 and kit.alpha.class_tree<1 and tv.ring.angle>0 and tv.ring.angle<View.SPIN)
+clock=clock+View.OPEN; view.frame(); assert(kit.alpha.class_tree==1 and tv.ring.angle==0)
+view.nav('back'); assert(not view.is_open() and kit.shown.class_tree)
+clock=clock+View.CLOSE/2; view.frame(); assert(kit.alpha.class_tree>0 and kit.alpha.class_tree<1 and kit.shown.class_tree)
+clock=clock+View.CLOSE; view.frame(); assert(kit.shown.class_tree==false and kit.alpha.class_tree==1)
+clock=clock+1; assert(view.open()); view.stop(); assert(kit.shown.class_tree==false and kit.alpha.class_tree==1)
 print('classes tree view_test ok')

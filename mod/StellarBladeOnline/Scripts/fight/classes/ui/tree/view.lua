@@ -27,11 +27,15 @@
 -- or nil (SBO's drawn icon of a skill), emblem(class) -> Texture2D or
 -- nil (nil: none).
 local Skills=require('fight.classes.burst.skills')
+local Classes=require('fight.classes.classes')
 local Layout=require('fight.classes.ui.tree.layout')
 local Icons=require('fight.classes.ui.tree.icons')
 local Parts=require('ui.kit.parts')
 local THEME=require('ui.kit.kit').THEME
 local View={GROUP='class_tree',GRID='class_tree_grid',BACK=0.15,HOVER=0.1}
+-- The open and the close, as SB's Skills page moves (STUDY_sb_skills_screen_2026-12-15.md, his recording): the screen
+-- fades in from the dark in OPEN s while the ring settles from SPIN degrees; the close fades it out in CLOSE s.
+View.OPEN,View.CLOSE,View.SPIN=0.3,0.2,12
 View.COUNTS={} -- The numbers of skills a class can have, ascending: one grid each.
 do
     local seen={}
@@ -49,6 +53,18 @@ local ICON,LINE=96,4
 -- SB's hint bar's row (WB_Common_Indicator, bottom right, its last hint ending about 3670 in a 3840 capture).
 local HINT_X,HINT_Y,HINT_STEP=2560,1990,370
 local EMBLEM=200 -- The class's emblem inside SB's frame_center.
+-- The neighbour classes' rings, as SB shows its neighbour trees: smaller, dim, cut by the screen's edge, left (the class
+-- before in classes.lua's LIST) and right (the one after), each with its emblem and name at the visible edge.
+local SIDE_RING,SIDE_DX,SIDE_EMBLEM,SIDE_X=1500,2350,150,190
+local DIM={R=1,G=1,B=1,A=0.22}
+local DIM_EMBLEM={R=1,G=1,B=1,A=0.35}
+-- The class before (side -1) or after (side 1) class in LIST, round the list.
+function View.neighbour(class,side)
+    local list=Classes.LIST
+    for i,c in ipairs(list) do
+        if c.id==class then return list[(i-1+side)%#list+1].id end
+    end
+end
 -- The key hints' resource actions in SB's hint widget (as ui/kit/guide.lua's): move, buy, close.
 local HINT_ACTIONS={{'UI_DPad_Up','UI_DPad_Down'},{'Positive'},{'Negative'}}
 -- A node's look by state: its frame (a FRAME key of icons.lua) and its icon's tint.
@@ -81,6 +97,15 @@ function View.new(o)
     kit.add(View.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={}
         v.back=b.image(0,0,3840,2160,nil,THEME.panel)
+        v.sides={}
+        for i,side in ipairs({-1,1}) do
+            local sx=CX+side*SIDE_DX-SIDE_RING/2
+            local ex=side<0 and SIDE_X or 3840-SIDE_X
+            v.sides[i]={side=side,sphere=b.image(sx,CY-SIDE_RING/2,SIDE_RING,SIDE_RING,nil,THEME.clear),
+                ring=b.image(sx,CY-SIDE_RING/2,SIDE_RING,SIDE_RING,nil,THEME.clear),
+                emblem=b.image(ex-SIDE_EMBLEM/2,CY-SIDE_EMBLEM/2-30,SIDE_EMBLEM,SIDE_EMBLEM,nil,DIM_EMBLEM),
+                name=b.text(ex,CY+80,'','status',THEME.dim,{X=0.5,Y=0.5})}
+        end
         local x0,y0=CX-RING/2,CY-RING/2
         v.sphere=b.image(x0,y0,RING,RING,nil,THEME.clear)
         v.wedge=b.image(x0,y0,RING,RING,nil,THEME.clear,{X=0.5,Y=0.5})
@@ -160,10 +185,18 @@ function View.new(o)
     end
     -- An image of the group with SB's texture of RING key: white once it shows, else clear (a flat ring would cover
     -- the tree).
-    local function art(img,key)
-        img.tint(paint(look(img),Icons.art(key)) and THEME.white or THEME.clear)
+    local function art(img,key,tint)
+        img.tint(paint(look(img),Icons.art(key)) and (tint or THEME.white) or THEME.clear)
     end
     local emblem_of=nil -- The class whose emblem the middle shows.
+    local sides_of=nil -- The class whose neighbours the side rings show.
+    -- The open or close under way: {at, open}; nil once done.
+    local anim=nil
+    local function fade(a)
+        if not kit.fade then return end
+        kit.fade(View.GROUP,a)
+        for _,k in ipairs(View.COUNTS) do kit.fade(View.GRID..k,a) end
+    end
     local function draw()
         local v=open and kit.view(View.GROUP)
         if not v then return end
@@ -201,6 +234,16 @@ function View.new(o)
             local e=class and o.emblem and o.emblem(class)
             v.emblem.show(e~=nil and v.emblem.texture(e))
             emblem_of=class
+        end
+        for _,s in ipairs(v.sides) do art(s.sphere,'sphere',DIM); art(s.ring,'ring',DIM) end
+        if class~=sides_of then
+            for _,s in ipairs(v.sides) do
+                local other=class and View.neighbour(class,s.side)
+                local e=other and o.emblem and o.emblem(other)
+                s.emblem.show(e~=nil and s.emblem.texture(e))
+                s.name.set(other and t.names[other] or '')
+            end
+            sides_of=class
         end
         for c=1,n do
             local col=cols[c]
@@ -250,12 +293,18 @@ function View.new(o)
             end
         end
     end
-    local function close(why)
+    local function hide()
+        anim=nil
+        kit.show(View.GROUP,false); show_grid(nil)
+        fade(1)
+    end
+    -- at_once: hidden now (sbo off, the view gone), else after the close's fade.
+    local function close(why,at_once)
         if not open then return end
         open,said=false,''
         for _,rec in pairs(hint_parts) do kit.drop(rec) end
         hint_parts={}
-        kit.show(View.GROUP,false); show_grid(nil)
+        if at_once or not kit.fade then hide() else anim={at=now(),open=false} end
         kit.sound('close')
         back_at=now()+View.BACK
         log('class tree: closed'..(why and ': '..why or ''))
@@ -269,6 +318,8 @@ function View.new(o)
         local ok,why=model.open()
         if not ok then return false,why end
         open,said,last_hover,back_at=true,'',nil,nil
+        fade(0)
+        anim={at=now(),open=true}
         kit.show(View.GROUP,true)
         kit.input(true,View.GROUP,true,true)
         held=true
@@ -280,7 +331,8 @@ function View.new(o)
     function self.close() close() end
     -- sbo off: closed, the input back at once.
     function self.stop()
-        close('stopped')
+        close('stopped',true)
+        if anim then hide() end
         back_at=nil
         if held then kit.input(false,View.GROUP) end
         held=false
@@ -325,7 +377,7 @@ function View.new(o)
             held=false
         end
         if not open then return end
-        if kit.off() or not kit.view(View.GROUP) then return close('its view went') end
+        if kit.off() or not kit.view(View.GROUP) then return close('its view went',true) end
         if o.fighting() then return closes('why_fight','a fight') end
         if o.away() then return closes('why_away','a cutscene or EVE down') end
         if #model.cols()==0 then return close('no class') end
@@ -333,6 +385,19 @@ function View.new(o)
     end
     -- Each frame: every HOVER s, a node the mouse came onto takes the focus. A still mouse moves nothing.
     function self.frame()
+        if anim then
+            local p=math.min(1,(now()-anim.at)/(anim.open and View.OPEN or View.CLOSE))
+            local e=1-(1-p)^2 -- Ease out: fast first, settling.
+            fade(anim.open and e or 1-e)
+            local v=kit.view(View.GROUP)
+            if v then
+                local a=anim.open and View.SPIN*(1-e) or 0
+                v.ring.turn(a); v.glow.turn(a)
+            end
+            if p>=1 then
+                if anim.open then anim=nil else hide() end
+            end
+        end
         if not open or now()<hover_at then return end
         hover_at=now()+View.HOVER
         local c,r=under()
