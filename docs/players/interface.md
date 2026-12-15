@@ -12,6 +12,8 @@ module on. The Modes tab lists the pages of [Lily's guide](../online/tour.md), t
 [Raid bosses](../world/raids.md). The last four need SP's SBO mode. Raid bosses' also needs a raid line of SP. The
 classes' page shows on a coop save only, the class tree's under it once a class is chosen. The class tree page shows the
 class's XP, its skills and their [nodes](../fight/classes.md#what-players-see). Select there buys one step of a node.
+Its first row, Skill tree, opens the [tree screen](../fight/classes.md#the-tree-screen): the same skills in the shape
+of SB's own skill tree.
 With no page to list, the tab is not in the strip. At SP's
 cabinet and vending kiosk in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
 Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).

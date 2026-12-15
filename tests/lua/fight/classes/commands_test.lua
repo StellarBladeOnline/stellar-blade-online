@@ -29,6 +29,7 @@ local puts,fills,barred={},0,nil
 local rifle,drone={},{} -- What sbo class rifle and sbo class drone asked.
 local dressing={0,0}
 local respecs,respec_answer,trainers,here_at=0,{true,105,1250},0,nil -- sbo class respec and sbo class trainer.
+local screens,screen_answer=0,{true} -- sbo class screen.
 local c=require('fight.classes.commands').new({
     state=function() if off then return nil,off end return now end,
     pick=function(id) picks=picks+1; if refuse then return false,refuse,9 end now=id; return true end,
@@ -51,6 +52,7 @@ local c=require('fight.classes.commands').new({
     respec=function() respecs=respecs+1 return table.unpack(respec_answer) end,
     respec_price=function() return 105,1250 end,
     trainer=function() trainers=trainers+1 return true end,
+    screen=function() screens=screens+1 return table.unpack(screen_answer) end,
     here=function() if here_at then return 'Aria.AT={X=1,Y=2,Z=3,Yaw=90}' end return nil,'not in SBO Xion' end,
     burst={line=function() return '1 own' end,
         put=function(i,id)
@@ -231,11 +233,11 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'},
         {'variant'},{'variant','heal_pulse'},{'variant','heal_pulse','x'},{'variant','Heal','on'},
         {'variant','heal_pulse','on','x'},{'rifle'},{'rifle','yes'},{'rifle','off','x'},
-        {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'}}) do
+        {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'},{'screen','x'}}) do
     ok,said=c.class(table.unpack(bad))
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
-        ..'|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
+        ..'|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
         ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]]',said)
 end
 assert(#rifle==0 and #drone==0)
@@ -276,4 +278,14 @@ ok,said=c.class('trainer','here'); assert(ok==false and said=='not in SBO Xion' 
 here_at=true
 ok,said=c.class('trainer','here'); assert(ok and said:find('Aria.AT={X=1,Y=2,Z=3,Yaw=90}',1,true),said)
 ok,said=c.class('trainer','there'); assert(ok==false and said:find('^Use: sbo class'),said)
+-- sbo class screen opens the class tree screen, or says why not
+local t=require('ui.text').en.classes
+ok,said=c.class('screen'); assert(ok and screens==1 and said:find('^class screen: open'),said)
+screen_answer={false,'busy'}
+ok,said=c.class('screen'); assert(ok==false and said==t.screen.why_busy and screens==2,said)
+screen_answer={false,'held'}
+ok,said=c.class('screen'); assert(ok==false and said==t.steps.why_held,said)
+-- without screen() (the input hunk of main/base.lua not in yet) sbo class screen opens nothing: it answers the use line
+local bare=require('fight.classes.commands').new({state=function() return 'vitalist' end})
+ok,said=bare.class('screen'); assert(ok==false and said:find('^Use: sbo class'),said)
 print('classes commands_test ok')

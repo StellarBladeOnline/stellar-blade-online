@@ -883,6 +883,11 @@ return {
         why_enemy="Aucun ennemi n'est assez proche.",
         why_wheel="La roue de classe ne peut pas s'ouvrir maintenant.",
         day_full="Tes classes ont gagné toute l'XP du jour.",
+        screen={row='Arbre de compétences',row_note="Ouvre l'arbre de compétences de ta classe.",move='Déplacer',
+            buy='Acheter palier',close='Fermer',why_busy='Un autre écran SBO est ouvert.',
+            why_fight="L'arbre de compétences se ferme en combat.",
+            why_away="L'arbre de compétences se ferme pendant une cinématique.",
+            why_off='Les écrans SBO sont coupés. UE4SS.log dit pourquoi.'},
         steps={
             why_points='Points de grade manquants : %d.',
             why_grades='Les points de grade sont inutilisables pour le moment.',

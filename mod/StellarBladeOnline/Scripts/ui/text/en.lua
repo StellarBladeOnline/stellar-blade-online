@@ -1035,6 +1035,11 @@ return {
         why_enemy='No enemy is close enough.',
         why_wheel='The class wheel cannot open right now.',
         day_full='Your classes have earned all XP of today.',
+        -- screen: the class tree screen (fight/classes/ui/tree/view.lua) and its row on the class tree page:
+        -- the row and its note, the key hints, why it does not open or closes.
+        screen={row='Skill tree',row_note='Opens the skill tree of your class.',move='Move',buy='Buy a step',
+            close='Close',why_busy='Another SBO screen is open.',why_fight='The skill tree closes in a fight.',
+            why_away='The skill tree closes in a cutscene.',why_off='The SBO screens are off. UE4SS.log says why.'},
         steps={
             why_points='Grade points missing: %d.',
             why_grades='Grade points cannot be used right now.',

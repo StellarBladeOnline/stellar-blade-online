@@ -1,0 +1,273 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The class tree screen (fight/classes/ui/tree/view.lua) over a fake kit, a fake keep and the real model and store:
+-- its two kit groups (both take the mouse) built once with MAX columns of 8 nodes and every line a column can need; the
+-- open (refused while another screen is open or the kit is off) holding the input with the mouse; the class's columns
+-- centred; the same step bought by Select (pad A, Enter) and by a click; the hover's focus every 0.1 s, none from a
+-- still mouse; every node reached by arrows alone and by the mouse alone; textures only from the keep, each set once;
+-- the guards of the tick, each said once; Back closing it with the input back BACK s later; sbo off's stop. No engine
+-- lookup. Every language: the row, the hints and the panel's longest note fit.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+for _,name in ipairs({'LoadAsset','StaticFindObject','FindAllOf','FindFirstOf'}) do
+    _G[name]=function() error(name..' called') end
+end
+local View=require('fight.classes.ui.tree.view')
+local Model=require('fight.classes.ui.tree.model')
+local Layout=require('fight.classes.ui.tree.layout')
+local Icons=require('fight.classes.ui.tree.icons')
+local StepsPage=require('fight.classes.ui.steps_page')
+local Nodes=require('fight.classes.progress.skill_nodes')
+local Skills=require('fight.classes.burst.skills')
+local T=require('ui.text')
+local W=T.en
+local s=W.classes.screen
+
+local clock=0
+local function text()
+    local t={s=''}
+    t.set,t.color,t.show=function(v) t.s=v end,function(c) t.c=c end,function(on) t.on=on end
+    return t
+end
+local textures,refuse=0,{}
+local function image(x,y,w,h,_,tint,pivot)
+    local g={on=true,x=x,y=y,w=w,h=h,tint_c=tint,pivot=pivot}
+    g.show=function(on) g.on=on end
+    g.tint=function(c) g.tint_c=c end
+    g.turn=function(a) g.angle=a end
+    g.texture=function(t)
+        textures=textures+1
+        if refuse[t] then return false end
+        g.tex=t
+        return true
+    end
+    return g
+end
+local kit={added={},views={},inputs={},shown={},sounds={},hit={},off_=false,ready_=true,moved={}}
+local counts={image=0,row=0,text=0}
+local function builder()
+    local b={}
+    function b.text(...) counts.text=counts.text+1 return text(...) end
+    function b.image(...) counts.image=counts.image+1 return image(...) end
+    function b.panel() end
+    function b.row(x,y,w)
+        counts.row=counts.row+1
+        local r={x=x,y=y,w=w}
+        r.set=function() end
+        r.hovered=function() return r.hover==true end
+        return r
+    end
+    function b.hints(_,_,_,list)
+        local out={icons={}}
+        for i=1,#list do out[i],out.icons[i]=text(),image() end
+        return out
+    end
+    return b
+end
+function kit.add(name,place,build)
+    kit.added[#kit.added+1]=name
+    kit.hit[name]=place.hit==true
+    kit.views[name]=build(builder())
+end
+function kit.view(name) return not kit.off_ and kit.ready_ and kit.views[name] or nil end
+function kit.off() return kit.off_ end
+function kit.ready() return kit.ready_ end
+function kit.show(name,on) kit.shown[name]=on end
+function kit.move(name,x,y) kit.moved[name]={x,y} end
+function kit.sound(name) kit.sounds[#kit.sounds+1]=name end
+function kit.input(on,who,mouse,again)
+    kit.inputs[#kit.inputs+1]=tostring(on)..' '..who..(mouse and ' mouse' or '')..(again and ' again' or '')
+end
+local keep={wanted_=true,ready=false,gets=0}
+function keep.wanted() return keep.wanted_ end
+function keep.serves() return keep.wanted_ and keep.ready end
+function keep.get(p) keep.gets=keep.gets+1 return 'tex:'..p end
+
+-- the store on fake files, as steps_page_test.lua builds it
+local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
+local class,tier,file,writes='vitalist',2,nil,0
+local store
+local function new(text)
+    file=text
+    store=require('fight.classes.progress.store').new({save=function() return 'a' end,
+        grades=function() return {have=function() return 0 end,spend=function() return false end} end,
+        busy=function() end,read=function() return file end,
+        write=function(_,t) writes=writes+1 file=t return true end,keep=function() return true end,
+        tier=function() return tier end,day=function() return '2026-12-14' end,clock=function() return clock end,
+        say=function() end,log=function() end})
+end
+new(HEAD..'vitalist earned=90000 xp=90000\n')
+local now_store=setmetatable({},{__index=function(_,k) return store[k] end})
+local model=Model.new({state=function() return class end,store=now_store,tier=function() return tier end,
+    clock=function() return clock end})
+local logs,says={},{}
+local busy,fighting,away=false,false,false
+local view=View.new({kit=kit,model=model,words=function() return W end,keep=keep,
+    log=function(m) logs[#logs+1]=m end,now=function() return clock end,
+    fighting=function() return fighting end,away=function() return away end,busy=function() return busy end,
+    say=function(f) says[#says+1]=f(W) end})
+local v,g=kit.views[View.GROUP],kit.views[View.GRID]
+
+-- two groups taking the mouse; MAX*8 nodes; the lines every column can need
+assert(table.concat(kit.added,' ')=='class_tree class_tree_grid' and kit.hit.class_tree and kit.hit.class_tree_grid)
+assert(View.MAX==3 and counts.row==View.MAX*8,counts.row)
+local lines=0
+for c=1,View.MAX do for _ in pairs(g.lines[c]) do lines=lines+1 end end
+assert(lines==7+7+10,lines) -- Column 3: Second wind's 0-2, 2-4, 4-6 beside the 7 of Slow field.
+assert(g.lines[1]['0-1'].pivot.X==0 and g.lines[1]['0-1'].pivot.Y==0.5)
+local l1=Layout.lines({{rows={0,1}},{rows={0,1}},{rows={0,1}}})[1]
+assert(math.abs(g.lines[1]['0-1'].angle-l1.angle)<0.01 and math.abs(g.lines[1]['0-1'].w-l1.len)<0.01)
+
+-- refusals
+busy=true; local ok,why=view.open(); assert(ok==false and why=='busy' and not view.is_open())
+busy=false; kit.off_=true; ok,why=view.open(); assert(ok==false and why=='off'); kit.off_=false
+class=nil; ok,why=view.open(); assert(ok==false and why=='class'); class='vitalist'
+assert(#kit.inputs==0)
+
+-- open: the input with the mouse, the columns centred, the panel's words
+ok=view.open(); assert(ok and view.is_open())
+assert(kit.inputs[1]=='true class_tree mouse again' and kit.shown.class_tree and kit.shown.class_tree_grid)
+assert(kit.moved.class_tree_grid[1]==0) -- Vitalist has 3 skills, as many as the most.
+assert(v.name.s=='Vitalist' and v.title.s=='Heal pulse' and v.xp.s=='Class XP  90000 / 25000',v.xp.s)
+assert(v.hints[1].s==s.move and v.hints[2].s==s.buy and v.hints[3].s==s.close)
+local function node(c,r) return g.nodes[c][r] end
+assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,1).frame.on and node(3,2).frame.on)
+assert(g.lines[3]['0-2'].on and not g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['6-7'].on)
+assert(node(1,1).count.s=='0/10')
+-- no texture before the keep serves: frames flat, icons hidden
+assert(textures==0 and not node(1,1).icon.on and node(1,1).frame.tint_c==require('ui.kit.kit').THEME.panel)
+
+-- Select within ARM buys nothing; after it one step a press
+view.nav('up'); assert(select(2,model.focus())==1)
+view.nav('select'); assert(writes==0)
+clock=clock+1
+view.nav('select'); assert(writes==1 and store.of('vitalist').skills.heal_pulse[1]==1)
+assert(node(1,1).count.s=='1/10' and g.lines[1]['0-1'].tint_c==require('ui.kit.kit').THEME.teal)
+assert(v.said.s==StepsPage.note(W.classes,'heal_pulse',1,store.of('vitalist'),2,W.difficulty),v.said.s)
+-- the same by click on the hovered zone
+node(1,1).zone.hover=true
+view.nav('click'); assert(writes==2 and store.of('vitalist').skills.heal_pulse[1]==2)
+node(1,1).zone.hover=false
+view.nav('click'); assert(writes==2,'a click on no node buys nothing')
+-- a refusal is said in the panel
+view.nav('up'); view.nav('select'); assert(v.said.s==W.classes.steps.why_before and writes==2,v.said.s)
+view.nav('down'); assert(v.said.s=='')
+
+-- hover: after 0.1 s on another zone the focus moves there; a still mouse moves nothing
+node(2,3).zone.hover=true
+view.frame(); local c,r=model.focus(); assert(c==2 and r==3)
+view.nav('left'); c=model.focus(); assert(c==1)
+clock=clock+0.05; view.frame(); c=model.focus(); assert(c==1,'within 0.1 s')
+clock=clock+0.1; view.frame(); c=model.focus(); assert(c==1,'a still mouse moves nothing')
+node(2,3).zone.hover=false; node(3,4).zone.hover=true
+clock=clock+0.1; view.frame(); c,r=model.focus(); assert(c==3 and r==4)
+node(3,4).zone.hover=false
+
+-- every node by arrows alone and by the mouse alone
+local cols=model.cols()
+local seen={}
+for _=1,4 do
+    for _=1,8 do view.nav('down') end
+    for _=1,3 do view.nav('left') end
+end
+local function walk()
+    c,r=model.focus(); seen[c..','..r]=true
+    for _=1,8 do view.nav('up'); c,r=model.focus(); seen[c..','..r]=true end
+    for _=1,8 do view.nav('down') end
+end
+walk(); view.nav('right'); walk(); view.nav('right'); walk()
+local all=0
+for cc,col in ipairs(cols) do for _,rr in ipairs(col.rows) do
+    all=all+1
+    assert(seen[cc..','..rr],'arrows: '..cc..','..rr)
+    node(cc,rr).zone.hover=true; clock=clock+0.1; view.frame(); node(cc,rr).zone.hover=false
+    local fc,fr=model.focus(); assert(fc==cc and fr==rr,'mouse: '..cc..','..rr)
+end end
+assert(all==20)
+
+-- textures: once the keep serves; each set once; a refused one said once
+keep.ready=true
+view.tick()
+local after=textures
+assert(after>0 and node(1,1).icon.on)
+assert(node(1,1).icon.tex=='tex:'..Icons.icon('heal_pulse') and node(1,0).frame.tex=='tex:'..Icons.art('get'))
+assert(v.back.tex=='tex:'..Icons.art('back'))
+view.tick(); assert(textures==after,'a second tick sets nothing')
+refuse['tex:'..Icons.art('focus')]=true
+view.nav('up'); view.tick(); view.nav('down'); view.nav('up'); view.tick()
+local n=0
+for _,m in ipairs(logs) do if m:find('texture refused',1,true) then n=n+1 end end
+assert(n==1,n..' refusals logged')
+refuse={}
+-- the keep off: flat colours, one line
+keep.wanted_=false
+view.tick(); view.tick()
+n=0
+for _,m in ipairs(logs) do if m:find('keep does not hold',1,true) then n=n+1 end end
+assert(n==1)
+keep.wanted_=true
+
+-- the tick's guards, each said once
+fighting=true; view.tick(); assert(not view.is_open() and says[1]==s.why_fight and #says==1)
+view.tick(); assert(#says==1)
+fighting=false; clock=clock+1; view.tick()
+assert(kit.inputs[#kit.inputs]=='false class_tree','the input back after BACK s')
+view.open(); away=true; view.tick(); assert(not view.is_open() and says[2]==s.why_away); away=false
+view.open(); kit.ready_=false; view.tick(); assert(not view.is_open() and #says==2); kit.ready_=true
+view.open(); class=nil; view.tick(); assert(not view.is_open()); class='vitalist'
+-- Back: the input comes back BACK s later, not before
+clock=clock+1; view.tick()
+view.open(); local k=#kit.inputs
+view.nav('back'); assert(not view.is_open() and #kit.inputs==k)
+clock=clock+View.BACK/2; view.tick(); assert(#kit.inputs==k)
+clock=clock+View.BACK; view.tick(); assert(kit.inputs[#kit.inputs]=='false class_tree')
+-- sbo off: the input back at once
+view.open(); k=#kit.inputs; view.stop()
+assert(not view.is_open() and kit.inputs[k+1]=='false class_tree')
+-- a class of two skills: its columns move right by half a pitch
+class='lancer'; view.open()
+assert(kit.moved.class_tree_grid[1]==Layout.PITCH_X/2 and not node(3,0).frame.on and node(2,0).frame.on)
+view.stop()
+
+-- every language: the page's row and the hints fit; the longest panel note fits 6 lines of 1000 units
+local function columns(t) -- text_test.lua's measure.
+    local m=0
+    for _,ch in utf8.codes(t) do
+        if ch>=0x1100 and ch<=0x115F or ch>=0x2E80 and ch<=0xA4CF or ch>=0xAC00 and ch<=0xD7A3
+            or ch>=0xF900 and ch<=0xFAFF or ch>=0xFE30 and ch<=0xFE4F or ch>=0xFF00 and ch<=0xFF60
+            or ch>=0xFFE0 and ch<=0xFFE6 then m=m+2
+        elseif not (ch>=0x300 and ch<=0x36F or ch>=0x64B and ch<=0x65F or ch==0x670 or ch==0xE31
+            or ch>=0xE34 and ch<=0xE3A or ch>=0xE47 and ch<=0xE4E) then m=m+1 end
+    end
+    return m
+end
+local LINE=1000//20 -- Mideum 34: about 20 units a column.
+local function lines_of(t)
+    local count,used=1,0
+    for word in t:gmatch('%S+') do
+        local wc=columns(word)
+        if used>0 and used+1+wc>LINE then count,used=count+1,0 end
+        used=used+(used>0 and 1 or 0)+wc
+        while used>LINE do count,used=count+1,used-LINE end
+    end
+    return count
+end
+local cultures=require('ui.text.culture').CULTURES
+for name in pairs(cultures) do
+    local w=T.pick(name)
+    local x=w.classes.screen
+    assert(columns(x.row)<=34,name..' row')
+    for _,key in ipairs({'move','buy','close'}) do assert(columns(x[key])<=14,name..' '..key..': '..x[key]) end
+    for id,e in pairs(Nodes) do
+        for i in ipairs(e.nodes) do
+            local bought={}
+            for j in ipairs(e.nodes) do bought[j]=j<i and (e.nodes[j].sold or 10) or 0 end
+            for _,xp in ipairs({0,999999}) do
+                local note=StepsPage.note(w.classes,id,i,{xp=xp,skills={[id]=bought}},6,w.difficulty)
+                assert(lines_of(note)<=6,name..' '..id..' '..i..': '..lines_of(note)..' lines')
+            end
+        end
+    end
+end
+assert(Skills.list('vitalist')[3]=='second_wind')
+print('classes tree view_test ok')

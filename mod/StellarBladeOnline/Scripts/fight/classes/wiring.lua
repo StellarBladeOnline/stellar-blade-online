@@ -11,6 +11,11 @@
 -- story missions Difficulty (story.escalation) counts and the skills used in a fight (progress/xp.lua). The difficulty
 -- tier opens the nodes. Every coop save has one, Dawn (1) from its first moment.
 -- The class tree page (ui/steps_page.lua, export class_tree_page, under the class page) and sbo class buy their steps.
+-- The class tree screen (ui/tree/view.lua, export class_tree_screen) shows the class's skills in the shape of SB's
+-- skill tree with SB's art and buys them too: the page's first row asks it, the next classes tick closes the SBO menu
+-- and opens it; sbo class screen opens it at once. Its art is wanted from the keep when the module is made, its kit
+-- groups added at the first classes tick with the kit. The classes tick and frame drive it; class_rows.tick stops it
+-- after sbo off.
 -- The page also buys a skill's variant (progress/skill_variants.lua) with world.raids' grade points (export
 -- raid_grades) and switches it out of a fight.
 -- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
@@ -41,7 +46,7 @@
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
-exports={'classes','classes_page','class_tree_page','class_rows','class_spot'},
+exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen'},
 new=function(M)
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
 -- where classes are off. A replay of an unknown save has none.
@@ -137,9 +142,29 @@ local function open_trainer()
     if why then M.report(ok,why); M.say(shown or why,en) end
     return ok~=false,why
 end
-M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock})
+-- Keys, pad buttons and clicks reach the class tree screen only through M.open_screen() in main/base.lua. That hunk is
+-- SBO_classes/class_tree_screen_shared.patch: until it lands no row or command opens the screen, or it would hold the
+-- input with nothing to close it.
+local SCREEN_ROUTED=false
+-- The class tree screen asked by the page: opened at the next classes tick, again until this clock while another
+-- screen holds the input.
+local screen_until=nil
+M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock,
+    screen=SCREEN_ROUTED and function()
+        if not M.kit or M.kit.off() then return false,'off' end
+        if not M.classes.state() then return false,'class' end
+        screen_until=os.clock()+1
+        return true
+    end or nil})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
+-- The class tree screen's art: SB's frames and the placeholder icons of every skill (ui/tree/icons.lua).
+if M.link then
+    local ids={}
+    for id in pairs(Nodes) do ids[#ids+1]=id end
+    table.sort(ids)
+    require('core.keep').want(require('fight.classes.ui.tree.icons').paths(ids))
+end
 M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end}) or nil
 local NEAR=30 -- Metres within which an enemy of world tiers sets the band.
@@ -163,6 +188,25 @@ local function target()
     return Effect.target(text)
 end
 local function linked() return M.link~=nil and M.link.others()>0 end
+-- The class tree screen: closed until the first classes tick with the kit (main/ui.lua makes it after every module's
+-- new) adds its groups. The kit's root is first built some passes after the Lua load, once its classes are warm, so
+-- they are in that first build. Added later (said in the log), the root is built again once.
+local function noop() end
+M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,close=noop,
+    stop=noop,nav=noop,tick=noop,frame=noop}
+local function screen()
+    if M.kit.ready() then log('class tree: its groups came after the UI root was built: it is built again') end
+    M.class_tree_screen=require('fight.classes.ui.tree.view').new({kit=M.kit,
+        model=require('fight.classes.ui.tree.model').new({state=M.classes.state,store=store,tier=tier,clock=os.clock}),
+        words=M.words,keep=require('core.keep'),log=log,now=os.clock,fighting=fighting,
+        away=function() return away(status()) end,
+        busy=function()
+            local s=M.open_screen()
+            return s~=nil and s~=M.class_tree_screen
+        end,
+        say=M.tell})
+end
+local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
 -- linked.
 local tried_steps={}
@@ -315,6 +359,7 @@ if M.class_rows then
     local tick=M.class_rows.tick
     function M.class_rows.tick(off)
         if off then
+            M.class_tree_screen.stop()
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
         end
@@ -323,6 +368,16 @@ if M.class_rows then
 end
 function M.classes.tick()
     if at_trainer and not M.menu.is_open() then at_trainer=false end
+    if not screen_made and M.kit then screen_made=true; screen() end
+    if screen_until then
+        if M.menu.is_open() then M.menu.close() end
+        local ok,why=M.class_tree_screen.open()
+        if ok or why~='busy' or os.clock()>=screen_until then
+            screen_until=nil
+            if not ok then M.tell(function(w) return StepsPage.screen_why(w.classes,why) end) end
+        end
+    end
+    M.class_tree_screen.tick()
     aria.tick()
     use.tick()
     if M.link then dressing.tick() end
@@ -363,6 +418,7 @@ function M.classes.respec_price()
     return store.respec_price(id)
 end
 function M.classes.frame()
+    M.class_tree_screen.frame()
     button.frame()
     watch.frame()
 end
@@ -418,6 +474,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
+    screen=SCREEN_ROUTED and function() return M.class_tree_screen.open() end or nil,
     here=function()
         local m=me()
         if not (m and m.map==Aria.MAP) then return nil,'stand in SBO Xion first' end

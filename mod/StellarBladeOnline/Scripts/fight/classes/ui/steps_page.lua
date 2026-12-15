@@ -78,7 +78,7 @@ local function raised(id,node)
         if s then return name,s end
     end
 end
-local function kind(id,node)
+function Page.kind(id,node)
     local own,_,s=OWN[id] or {},raised(id,node)
     if s then return s[1] end
     if node.sold==0 then return own.later or 'damage' end
@@ -121,8 +121,10 @@ function Page.why(t,why,n,names)
     if why=='tier' and names then n=names[n] end
     return Class.why(t.steps['why_'..why] and t.steps or t,why,n)
 end
+-- The words for a refusal of the class tree screen (ui/tree/view.lua): its own, else those of Page.why.
+function Page.screen_why(t,why) return t.screen['why_'..tostring(why)] or Page.why(t,why) end
 -- The note of node i for a class's part p (store.of's) at that difficulty tier, with the tiers' names.
-local function note(t,id,i,p,tier,names)
+function Page.note(t,id,i,p,tier,names)
     local x,node,bought=t.steps,Nodes[id].nodes[i],p.skills[id]
     local text=does(t,id,i)
     if node.sold==0 then return text end
@@ -137,7 +139,7 @@ local function note(t,id,i,p,tier,names)
     return node.sold and join(text,x.last_later) or text
 end
 -- The value of node i: its steps and the next one's price, or what keeps them from being sold, with the tiers' names.
-local function value(x,id,i,bought,tier,names)
+function Page.value(x,id,i,bought,tier,names)
     local sold,need=Nodes[id].nodes[i].sold or Steps.STEPS,Steps.tier(id,i)
     if sold==0 then return x.later end
     if bought[i]>=sold then return bought[i]..' / '..sold end
@@ -146,7 +148,8 @@ local function value(x,id,i,bought,tier,names)
 end
 
 -- o: state() (choice.lua's); store (store.lua's); tier() the difficulty tier (story.escalation's), nil without one,
--- false while it cannot be told; clock() in seconds.
+-- false while it cannot be told; clock() in seconds; screen() (optional) opens the class tree screen (ui/tree/view.lua):
+-- true, or false and why. Given, the first row is the screen's: its Select calls it.
 function Page.new(o)
     local self={}
     local unfolded,moved=nil,-math.huge -- The skill whose nodes are listed and when that changed.
@@ -159,6 +162,13 @@ function Page.new(o)
         local function add(id,label,shown,says,select)
             local function say_it() return true,says() end
             rows[#rows+1]={id=id,label=label,value=shown,step=say_it,select=select or say_it}
+        end
+        if o.screen then
+            add('screen',t.screen.row,'',function() return t.screen.row_note end,function()
+                local ok,why=o.screen()
+                if ok then return true end
+                return false,Page.screen_why(t,why)
+            end)
         end
         if not p then
             add('unread',x.unread,'',function() return Page.why(t,o.store.state()) end)
@@ -191,10 +201,10 @@ function Page.new(o)
                 end)
             end
             for i,node in ipairs(bought and unfolded==id and nodes or {}) do
-                local word=x.kinds[kind(id,node)]
-                local function says() return note(t,id,i,o.store.of(class) or p,tier,w.difficulty) end
+                local word=x.kinds[Page.kind(id,node)]
+                local function says() return Page.note(t,id,i,o.store.of(class) or p,tier,w.difficulty) end
                 add(id..'_'..i,i==#nodes and x.mastery:format(word) or x.node:format(Steps.tier(id,i),word),
-                    value(x,id,i,bought,tier,w.difficulty),says,function()
+                    Page.value(x,id,i,bought,tier,w.difficulty),says,function()
                         if guarded() then return true,says() end
                         local ok,why=o.store.buy(class,id,i)
                         if why=='write' or not o.store.of(class) then return false,Page.why(t,why) end

@@ -327,4 +327,38 @@ for k in pairs(x) do
 end
 assert(n==11,n..' reasons')
 assert(StepsPage.why(t,'sbo off is active')=='sbo off is active')
+-- the helpers the tree screen (ui/tree/model.lua) shares: the same words as the rows
+class,tier='vitalist',2
+new(HEAD..'vitalist earned=9000 xp=9000 heal_pulse=10.3.0.0.0.0\n')
+p=page()
+for _,r in ipairs(p.rows(W)) do if r.id=='heal_pulse' then r.select() end end
+local row2
+for _,r in ipairs(p.rows(W)) do if r.id=='heal_pulse_2' then row2=r end end
+local part=store.of('vitalist')
+assert(type(StepsPage.note)=='function' and type(StepsPage.value)=='function' and type(StepsPage.kind)=='function')
+assert(row2.value==StepsPage.value(x,'heal_pulse',2,part.skills.heal_pulse,2,W.difficulty))
+assert(select(2,row2.step(1))==StepsPage.note(t,'heal_pulse',2,part,2,W.difficulty))
+assert(row2.label==x.node:format(2,x.kinds[StepsPage.kind('heal_pulse',Nodes.heal_pulse.nodes[2])]))
+-- the way to the tree screen: with o.screen the first row opens it, once a Select; its refusal in words
+local opened,answer=0,{true}
+local function screen_page()
+    return StepsPage.new({state=function() return class end,store=now_store,tier=function() return tier end,
+        clock=function() return now end,screen=function() opened=opened+1 return table.unpack(answer) end})
+end
+local before={}
+for _,r in ipairs(page().rows(W)) do before[#before+1]=r.id end
+local sp=screen_page()
+local list=sp.rows(W)
+assert(list[1].id=='screen' and list[1].label==t.screen.row and list[1].value=='',list[1].id)
+assert(select(2,list[1].step(1))==t.screen.row_note and opened==0)
+local ok,said=list[1].select(); assert(ok==true and opened==1,tostring(said))
+answer={false,'busy'}
+ok,said=list[1].select(); assert(ok==false and said==t.screen.why_busy and opened==2,said)
+answer={false,'class'}
+ok,said=list[1].select(); assert(ok==false and said==t.why_class,said)
+answer={false,'broken'}
+ok,said=list[1].select(); assert(ok==false and said==x.why_broken,said)
+for i,id in ipairs(before) do assert(list[i+1] and list[i+1].id==id,id) end
+assert(#list==#before+1)
+class=nil; assert(#sp.rows(W)==0); class='vitalist'
 print('classes steps_page_test ok')
