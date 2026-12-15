@@ -1,4 +1,14 @@
 {
+  "sbo/SB/Content/Movies/EVE_Title.bk2": {
+    "sha256": "dc4226d23d13d5717f5475cc9e752a5a71bdcc8058da7a04c54ef31503802d34",
+    "size": 17835572,
+    "version": "2026.12.15"
+  },
+  "sbo/SB/Content/Movies/EVE_Title_Fusion.bk2": {
+    "sha256": "dc4226d23d13d5717f5475cc9e752a5a71bdcc8058da7a04c54ef31503802d34",
+    "size": 17835572,
+    "version": "2026.12.15"
+  },
   "sbo/SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
