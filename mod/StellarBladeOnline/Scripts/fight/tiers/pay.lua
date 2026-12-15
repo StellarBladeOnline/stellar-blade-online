@@ -4,7 +4,8 @@
 -- fight/tiers/pay.lua: world tiers' per-save file. It holds the setting, the journal of kills, the first-kill set and
 -- the hourly cap on respawn kills. Each kill pays once: it is written here before anything else. Each batch gets a
 -- ledger key wt-<n> written here before the ledger call. Pure: no game call.
-local Pay={CAP=50,HOUR=3600}
+-- PAY: a tier enemy's seeds by tier 1-6 (Schizo, 2026-12-09); a boss pays 10 x its tier.
+local Pay={CAP=50,HOUR=3600,PAY={1,1,2,3,5,10}}
 
 -- File lines: version=1, on=0|1, took=<run id>|<seq>, next=<batch number>, first=<id>.<index> per key,
 -- cap=<unix time>|<amount> per capped payout of the last hour, kill=<seq>|<tier>|<boss>|<key>|<amount>|<batch or ->
@@ -42,7 +43,7 @@ local function parse(text)
             if ok then s.caps[#s.caps+1]={t=t,amount=a} end
         elseif k=='kill' then
             local q,tier,boss,key,a,b=v:match('^(%d+)|(%d)|([01])|([^|]+)|(%d+)|([^|]+)$')
-            local e={seq=int(q,1),tier=int(tier,1,3),boss=boss=='1',key=key_ok(key),amount=int(a,0),
+            local e={seq=int(q,1),tier=int(tier,1,6),boss=boss=='1',key=key_ok(key),amount=int(a,0),
                 batch=b~='-' and int(b,1) or nil}
             ok=e.seq and e.tier and e.key and e.amount and (b=='-' or e.batch)
             if ok then s.kills[#s.kills+1]=e end
@@ -145,7 +146,7 @@ function Pay.new(io)
         return save(s)
     end
 
-    -- Takes the DLL's kill events {seq, tier 1-3, boss 0|1, id, index} of DLL run run, oldest first (the status ring's
+    -- Takes the DLL's kill events {seq, tier 1-6, boss 0|1, id, index} of DLL run run, oldest first (the status ring's
     -- order): those after the last {run, seq} taken, in one file write with their amounts. Returns the events taken
     -- (each with its amount) and the count of bad events skipped, or nil and why when the file cannot be read or
     -- written (nothing taken then).
@@ -169,14 +170,14 @@ function Pay.new(io)
         local got,skipped,seq=0,0,s.run==run and s.seq or 0
         local taken={}
         for _,ev in ipairs(events) do
-            local q,tier,id,index=int(ev.seq,1),int(ev.tier,1,3),int(ev.id,0),int(ev.index,0)
+            local q,tier,id,index=int(ev.seq,1),int(ev.tier,1,6),int(ev.id,0),int(ev.index,0)
             local boss=ev.boss==1 or ev.boss==true
             if not (q and tier and id and index and (boss or ev.boss==0 or ev.boss==false)) then
                 skipped=skipped+1
             elseif q>seq then
                 seq=q
                 local key=id..'.'..index
-                local full=boss and 10*tier or tier
+                local full=boss and 10*tier or Pay.PAY[tier]
                 local amount=full
                 if s.first[key] then
                     amount=math.max(0,math.min(full,Pay.CAP-used(s)))

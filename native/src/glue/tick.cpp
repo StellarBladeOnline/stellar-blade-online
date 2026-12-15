@@ -385,6 +385,7 @@
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
 #include "online/entry/map/map_rows.h"
+#include "fight/tiers/traits_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
@@ -399,6 +400,8 @@
 #include "fight/tiers/tiers.h"
 #include "fight/scaling/scaling.h"
 #include "world/raids/raid.h"
+#include "story/escalation/ending.h"
+#include "story/escalation/missions.h"
 #include "online/modes/photohunt/photohunt.h"
 #include "closet/keys.h"
 #include "closet/equip_hold.h"
@@ -515,6 +518,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/entry/entry_worker.inc" // After worker.inc: its rpm and pinned.
 #include "glue/tick/fight_worker_shared.inc"
 #include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
+#include "story/escalation/ending_game.inc" // Likewise.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.
 #include "online/mmo/acts/acts_game.inc"
@@ -546,6 +550,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/photohunt/photohunt_worker.inc"
 #include "glue/tick/quests_worker_shared.inc"
 #include "story/quests/quests_worker.inc"
+#include "story/escalation/missions_game.inc" // After ending_game.inc and quests_worker_shared.inc: their last reads.
 #include "glue/tick/world_worker_shared.inc"
 // After sbo_worker_shared.inc and quests_worker_shared.inc: the shared slot, the slot line.
 #include "world/objects/world_worker.inc"
@@ -957,6 +962,13 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The New Game+ count and difficulty, their own latch: a read each second in game, none after sbo off or its fault.
   if (game_pinned && !cycle_faulted && !blocked)
     cycle_tick();
+  // Whether the story is finished on this save, its own latch: a read each second in game, none after sbo off or its
+  // fault.
+  if (game_pinned && !ending_faulted && !blocked)
+    ending_tick();
+  // The story missions' states, their own latch: a read each second in game, none after sbo off or its fault.
+  if (game_pinned && !missions_faulted && !blocked)
+    missions_tick();
   // The Xion guard's texts, their own latch: each frame, after sbo off too, to write his Korean sources back.
   if (game_pinned && !guard_faulted)
     guard_text_tick();

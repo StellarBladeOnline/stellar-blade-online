@@ -1183,7 +1183,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'photohunt [start [<minutes>]|stop|try [<row> ...]|status] | '
     ..'sp [status|start <tier>|back|players <1-4|off>|seeds|shop|buy <n|id>|pay|clerk [status|here|go]|'
     ..'menu [protocol|rewards|jukebox|settings]] | '
-    ..'tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | '
+    ..'tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | difficulty [status] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '
     ..'race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | '

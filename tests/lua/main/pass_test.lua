@@ -92,16 +92,20 @@ sbo('off')
 solid()
 local was,sp_tick,sp_ticks=M.sbo.active,M.sp.tick,0
 local tiers_tick,raid_tick,tiers_ticks,raid_ticks=M.tiers.tick,M.raid.tick,0,0
+local tier_tick,order=M.escalation.tick,''
+M.escalation.tick=function() order=order..'e' end
 M.sbo.active=function() error('sbo.active off boom',0) end
 M.sp.tick=function() sp_ticks=sp_ticks+1 end
 M.tiers.tick=function() tiers_ticks=tiers_ticks+1 end
-M.raid.tick=function() raid_ticks=raid_ticks+1 end
+M.raid.tick=function() raid_ticks=raid_ticks+1 order=order..'r' end
 states_n=#states
 quarter(); quarter()
 M.sbo.active,M.sp.tick,M.tiers.tick,M.raid.tick=was,sp_tick,tiers_tick,raid_tick
+M.escalation.tick=tier_tick
 assert(#states==states_n+2 and errors('sbo','sbo.active off boom')==1,'After sbo off: logged once, the state written')
 assert(sp_ticks==2,"After sbo off: SP's relay ticks")
 assert(tiers_ticks==2 and raid_ticks==2,'After sbo off: the world tiers and the raid flow tick')
+assert(order=='erer','Escalation ticks before the raid flow: '..order)
 -- closet_off_always: D-pad Left tapped does nothing in the world (SB binds CrossKey_Left to it), so Lua asks closet
 -- off at the load's first 250 ms pass and never on, whether the kit or the closet module is up or not; nothing after
 -- sbo off.

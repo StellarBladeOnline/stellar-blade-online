@@ -30,7 +30,8 @@ for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'}
         {'travel','host'},{'race','start','a'},{'host'},{'join'},{'leave'},{'chat'},{'character','list'},
         {'emote','wave'},{'gun'},{'status'},{'report'},{'loopback','off'},{'record','off'},{'replay','off'},
         {'bench'},{'bench','off'},{'realm'},{'realm','on'},{'realm','off'},{'realm','status'},{'realm','with','off'},
-        {'realm','probe','off'},{'realm','mirror','off'},{'realm','bench','off'}}) do
+        {'realm','probe','off'},{'realm','mirror','off'},{'realm','bench','off'},
+        {'difficulty'},{'difficulty','status'}}) do
     assert(not Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 

@@ -87,9 +87,10 @@ if M.settings then
         pages=M.menu_pages,close=close,sound=sound,version=M.VERSION,log=log})
     -- The Modes tab (ui/kit/hub_help.lua, plain): the modules' MODES pages, read at each draw. An off module's stub
     -- gives no title, so no row; with no titled page no tab. Survival Protocol's, the world tiers' and the raid bosses'
-    -- have no title without SP's SBO mode.
+    -- have no title without SP's SBO mode. Difficulty's has none in Online either.
     local modes=require('ui.kit.hub_help').new({id='modes',plain=true,rows=main,words=M.words,
-        pages=function() return exported({'sp_page','tiers_page','raid_page'}) end,close=close,sound=sound,log=log})
+        pages=function() return exported({'sp_page','tiers_page','escalation_page','raid_page'}) end,
+        close=close,sound=sound,log=log})
     -- The Shop tab's rows: the team shop and Night Operation's shop, an off module's left out (its stub opens nothing).
     -- An open is read at call time and runs in pcall: a throw is a refusal, logged once per shop.
     function M.shops()

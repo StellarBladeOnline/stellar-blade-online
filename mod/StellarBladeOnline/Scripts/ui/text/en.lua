@@ -182,7 +182,7 @@ return {
         ['characters']='Characters',['world.xionlift']='Xion lift',
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
-        ['fight.scaling']='Enemy scaling',
+        ['fight.scaling']='Enemy scaling',['story.escalation']='Difficulty',
         ['online.entry']='Online entry'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
@@ -826,6 +826,7 @@ return {
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
+    -- why_...: why the state is held or off, or why a row refuses (page.lua's WHY).
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start.pair_only:
     -- sbo sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua).
     sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'}},
@@ -860,7 +861,37 @@ return {
         now_on='World tiers are on for this save.',
         now_off='World tiers are off for this save.',
         title='World tiers',paid='World tiers: +%d Beta Seeds, %d in all (%s).',
-        cap='World tiers: the Beta Seeds cap of this hour is reached. Respawned enemies pay again next hour.'},
+        cap='World tiers: the Beta Seeds cap of this hour is reached. Respawned enemies pay again next hour.',
+        why_load='On hold while the map loads.',why_net='On hold while the map runs as a network game.',
+        why_zone='On hold in this area.',why_theater='On hold during a cutscene.',why_photo='On hold in photo mode.',
+        why_off='World tiers are off for this save.',why_wait='Waiting for the host of the Coop session.',
+        why_host='World tiers are off in the host\'s game.',why_save='World tiers run on a coop save only.',
+        why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.',
+        why_missing='Survival Protocol is not installed.',why_starting='World tiers are still starting.',
+        why_stopped='World tiers are off until the game restarts (sbo off).'},
+    -- The six difficulty tiers of a coop save, 1 to 6, by name: every page and notice that names a tier reads them here.
+    difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'},
+    -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
+    -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
+    -- end_fresh: where a mission seen not done at this tier can be done; mission_open and mission_end: where one done
+    -- before it counted can be done. %d the coop slot (from 1). areas: where each mission plays, shown without the game's
+    -- own title.
+    escalation={title='Difficulty',no_save='Load a coop save first',
+        broken='The difficulty file is damaged',
+        broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
+        tier='%s, tier %d of 6',
+        done='Missions at this tier: %d of 14',
+        top='You reached the highest tier',
+        how='Finish all 14 story missions at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
+        raised='Difficulty: you reached %s, tier %d of 6.',
+        mission='Mission done on %s: %d of 14.',
+        is_done='Done',is_open='Open',
+        mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
+        end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
+        mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
+        mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',
+        areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
+            'Xion','Spire 4','Xion','Wasteland','Nest','Nest'}},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
