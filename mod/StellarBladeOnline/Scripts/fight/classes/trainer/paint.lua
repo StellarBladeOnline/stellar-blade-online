@@ -92,7 +92,8 @@ function Paint.new(o)
     local tune,grey,warm={UOffset=Paint.CAPE_UOFFSET},Paint.GREY,true -- sbo class aria's values.
     local cape,skin,was=nil,nil,nil -- The last body's cape and skin instances, the skin's BaseTint as read.
     local body={} -- The last body's other painted instances.
-    local function tint() return warm and {R=Paint.WARM.R,G=Paint.WARM.G,B=Paint.WARM.B,A=was.A} or was end
+    local rgb=Paint.WARM -- The skin's BaseTint while warm: Paint.WARM, or the one sbo class aria skin <r,g,b> set.
+    local function tint() return warm and {R=rgb.R,G=rgb.G,B=rgb.B,A=was.A} or was end
     -- A cape scalar (UOffset without a name): true when set on her body now, false for her next spawn.
     function self.cape(v,name)
         name=name or 'UOffset'
@@ -111,9 +112,11 @@ function Paint.new(o)
         end
         return now
     end
-    -- Her skin warm (on) or as the game has it: true when set on her body now, false for her next spawn.
-    function self.skin(on)
+    -- Her skin warm (on, with the BaseTint colour {R,G,B} when given) or as the game has it: true when set on her body
+    -- now, false for her next spawn.
+    function self.skin(on,colour)
         warm=on
+        if colour then rgb=colour end
         local inst=skin and U.valid(skin)
         if inst then inst:SetVectorParameterValue(FName('BaseTint'),tint()) end
         return inst~=nil
