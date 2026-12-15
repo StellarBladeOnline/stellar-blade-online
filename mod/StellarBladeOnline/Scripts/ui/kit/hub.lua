@@ -15,10 +15,14 @@
 local HubModel=require('ui.kit.hub_model')
 local HubView=require('ui.kit.hub_view')
 local T=require('ui.text')
+local Line=require('core.line')
 local Hub={}
 Hub.BACK=0.15 -- Seconds before the game's input comes back after a close.
 Hub.COMBAT=1 -- Seconds between two combat reads while open.
 Hub.HINT_W,Hub.HINT_Y=700,1830 -- The booth hint's width and top, in the kit's 3840 by 2160 units.
+-- shortcut: the hint's text width is estimated, about 23 units a column (Bold 40, as ui/text_test.lua counts them), not
+-- measured; measure it (GetDesiredSize) if a language's line still runs past the box in the game.
+local COLUMN=23
 local GROUP,BODY,WHO=HubView.GROUP,HubView.BODY,'sbo_menu'
 local WHY={off='the SBO menu is off (the UI stopped, see the log): use the sbo commands',
     world='the SBO menu opens in the game world only',
@@ -38,12 +42,12 @@ function Hub.new(o)
     local kit=o.kit
     -- The hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route opens the
     -- booth line. A seat's or a spot's: SB's interact glyph (icon) and the word left-aligned beside it (side), else the
-    -- key's name before the word (text).
+    -- key's name before the word (text). The box grows from its centre to fit its line (never under HINT_W).
     kit.add('line_hint',{x=(3840-Hub.HINT_W)/2,y=Hub.HINT_Y,w=Hub.HINT_W,h=90,pivot={X=0.5,Y=0.5}},function(b)
-        b.panel(0,0,Hub.HINT_W,90)
+        local panel=b.panel(0,0,Hub.HINT_W,90)
         local icon=b.image(24,13,64,64)
         icon.show(false)
-        return {text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5}),icon=icon,
+        return {panel=panel,text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5}),icon=icon,
             side=b.text(108,45,'','item',nil,{X=0,Y=0.5})}
     end)
     local v=HubView.new{kit=kit,log=o.log,theme=o.theme}
@@ -206,7 +210,14 @@ function Hub.new(o)
             local drawn=tex~=nil and h.icon.texture(tex)
             h.icon.show(drawn)
             h.side.set(drawn and word or '')
-            h.text.set(drawn and '' or key..'  '..word)
+            local line=drawn and word or key..'  '..word
+            h.text.set(drawn and '' or line)
+            -- The glyph and the word from 108 units in, the centred text from 36; 36 at the right.
+            local wide=math.max(Hub.HINT_W,(drawn and 108 or 36)+Line.columns(line)*COLUMN+36)
+            local x0=(Hub.HINT_W-wide)//2
+            h.panel.size(wide)
+            h.icon.move(x0+24,13)
+            h.side.move(x0+108,45)
         end
         if open then
             local now=os.clock()

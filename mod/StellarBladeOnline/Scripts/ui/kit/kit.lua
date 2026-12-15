@@ -317,9 +317,17 @@ function Ui.kit(opts)
             if tex and not t and flat==false then hide(w); w.gone=true end
             return put(g,w,x,y,width,height)
         end
+        -- A widget's point moved to (x, y), on change only.
+        local function mover(w,x,y)
+            return function(x2,y2)
+                if x2==x and y2==y then return end
+                x,y=x2,y2
+                upd(w,function() w.slot:SetPosition({X=x2,Y=y2}) end)
+            end
+        end
         -- A line of text in a style (STYLES) and colour, its point (x, y) at align of its box (top left unless said;
         -- {X=0, Y=0.5}: centred on that line); o: {shadow={x, y, r, g, b, a} (its offset and linear colour), wrap=its
-        -- width in layout units, written as is, like the font size}. set(text), color(c), show(on).
+        -- width in layout units, written as is, like the font size}. set(text), color(c), show(on), move(x, y).
         local function text(x,y,str,style,color,align,o)
             local w=make(n,'TextBlock',n.tree.o)
             local st=STYLES[style] or STYLES.body
@@ -346,17 +354,30 @@ function Ui.kit(opts)
             if align then w.slot:SetAlignment(align) end
             return {set=function(s) s=s or ''; if s~=str then str=s; upd(w,function(x2) x2:SetText(FText(s)) end) end end,
                 color=function(c) if c~=color then color=c; upd(w,function(x2) paint(x2,c) end) end end,
-                show=function(on) show_w(w,on) end}
+                show=function(on) show_w(w,on) end,move=mover(w,x,y)}
         end
         b.text=text
-        -- The panel: cold glass, and the game's dotted rails along its top and bottom.
+        -- The panel: cold glass, and the game's dotted rails along its top and bottom. size(width): the same centre,
+        -- its rails along, on change only.
         function b.panel(x,y,width,height)
             local w=make(n,'Border',n.tree.o)
             w.o:SetBrushColor(THEME.panel)
             put(g,w,x,y,width,height)
             local rail=math.floor((width-48)/10)*10
-            image(x+24,y+12,rail,10,'small',THEME.rail,true,false)
-            image(x+24,y+height-22,rail,10,'small',THEME.rail,true,false)
+            local rails={image(x+24,y+12,rail,10,'small',THEME.rail,true,false),
+                image(x+24,y+height-22,rail,10,'small',THEME.rail,true,false)}
+            local now=width
+            return {size=function(wide)
+                if wide==now then return end
+                now=wide
+                local left,long=x+(width-wide)//2,math.floor((wide-48)/10)*10
+                upd(w,function() w.slot:SetPosition({X=left,Y=y}); w.slot:SetSize({X=wide,Y=height}) end)
+                for i,r in ipairs(rails) do
+                    upd(r,function()
+                        r.slot:SetPosition({X=left+24,Y=i==1 and y+12 or y+height-22}); r.slot:SetSize({X=long,Y=10})
+                    end)
+                end
+            end}
         end
         -- Flat colour that takes the mouse in a hit group, so no click reaches what lies under it (the coop saves'
         -- question over the title menu); hit tests pass through it elsewhere.
@@ -365,13 +386,14 @@ function Ui.kit(opts)
             if g.hit then w.v,w.on=VISIBLE,VISIBLE; w.o:SetVisibility(VISIBLE) end
         end
         -- An image by asset name (nil: flat colour; missing: none, never a white square): show(on), tint(c),
-        -- turn(degrees, clockwise) around pivot (its own size's fraction; its centre unless said) and texture(t).
+        -- turn(degrees, clockwise) around pivot (its own size's fraction; its centre unless said), texture(t) and
+        -- move(x, y).
         function b.image(x,y,width,height,tex,tint,pivot)
             tint=tint or THEME.white
             local w=image(x,y,width,height,tex,tint,nil,false)
             if pivot then w.o:SetRenderTransformPivot(pivot) end
             local angle=0
-            return {show=function(on) show_w(w,on) end,
+            return {show=function(on) show_w(w,on) end,move=mover(w,x,y),
                 tint=function(c) if c~=tint then tint=c; upd(w,function(x2) x2:SetColorAndOpacity(c) end) end end,
                 turn=function(a)
                     if a~=angle then angle=a; upd(w,function(x2) x2:SetRenderTransformAngle(a) end) end
