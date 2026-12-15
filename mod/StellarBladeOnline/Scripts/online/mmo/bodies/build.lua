@@ -92,7 +92,8 @@ function Build.new(o)
         local ok,got=pcall(function()
             local root=add(actor,SCENE)
             local body=add(actor,SKINNED)
-            body:SetCollisionProfileName(FName('NoCollision'))
+            -- SB's PrimitiveComponent takes (InCollisionProfileName, bUpdateOverlaps): true is the engine's default.
+            body:SetCollisionProfileName(FName('NoCollision'),true)
             body:SetCollisionEnabled(0)
             local her=o.valid(eve.Mesh)
             if her then -- Her capsule centre to her mesh, as the wire's place is her capsule centre.

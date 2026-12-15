@@ -52,6 +52,13 @@ BASE.SetActorEnableCollision=function(self,...)
     if n~=2 then error('UFunction expected 2 parameters, received '..n) end
     calls[#calls+1]=self.name..' SetActorEnableCollision '..tostring((...))..' '..tostring(select(2,...))
 end
+-- SB's PrimitiveComponent takes (InCollisionProfileName, bUpdateOverlaps): its function params at 0x146e64550 name two
+-- properties (Ghidra, build 26123051).
+BASE.SetCollisionProfileName=function(self,...)
+    local n=select('#',...)
+    if n~=2 then error('UFunction expected 2 parameters, received '..n) end
+    calls[#calls+1]=self.name..' SetCollisionProfileName '..describe((...))..' '..tostring(select(2,...))
+end
 BASE.IsA=function(self,class) return rawget(self,'class_of')==class end
 BASE.type=function() return 'UObject' end
 BASE.GetFullName=function(self) return 'Object '..(self.path or self.name) end
@@ -207,7 +214,7 @@ assert(called('SetSkeletalMesh '..kaya.face:match('[^.]+$')) and called('SetMast
 assert(called('SetSkeletalMesh '..kaya.hair:match('[^.]+$')) and called('SetAnimClass '..kaya.hair_anim:match('[^.]+$')))
 assert(called('K2_SetRelativeRotation {Pitch=-90,Roll=-90,Yaw=0}'),'hair rotation')
 assert(called('K2_AttachToComponent C2 Bip001-Head'),'hair at the head socket')
-assert(called('Actor_1 SetActorEnableCollision false false') and called('C2 SetCollisionProfileName NoCollision'),
+assert(called('Actor_1 SetActorEnableCollision false false') and called('C2 SetCollisionProfileName NoCollision true'),
     'no collision')
 assert(called('C2 K2_SetRelativeLocation {X=0,Y=0,Z=-90}') and called('C2 K2_SetRelativeRotation {Pitch=0,Roll=0,Yaw=-90}'),
     'mesh offset from her Mesh')
