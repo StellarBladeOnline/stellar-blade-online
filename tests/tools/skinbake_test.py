@@ -280,15 +280,18 @@ assert w[0] == -w[3], w
 # 13b. one triangle per UV place: a mirrored layout gives a left and a right triangle of one mesh one place (CH_P_EVE_47's
 # legs). The one whose UV keeps EVE's turn (w = 1, the side the texture is drawn for: on 47 the side y < 0 for 7399 of
 # its 7400 pairs) wins wherever it lies in the mesh, so her skin of that leg shows on both as SB draws them. Same turn:
-# the lower y. Across meshes the first mesh still wins.
-Pm_ = np.array([[0, 5, 0], [1, 5, 0], [0, 4, 0], [0, -5, 0], [1, -5, 0], [0, -4, 0], [0, 9, 0], [1, 9, 0], [0, 10, 0], [0, -9, 0], [1, -9, 0], [0, -10, 0.0]])
-uvm_ = np.array([[0.1, 0.1], [0.2, 0.1], [0.1, 0.2]] * 2 + [[0.5, 0.5], [0.6, 0.5], [0.5, 0.6]] * 2)
-Fm_ = np.array([[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]])   # place A: y +5 first (its turn mirrored), y -5 second; place B: both turn alike
-wm_ = sb.winding_w(Pm_, np.tile([0, 0, 1.0], (12, 1)), uvm_, Fm_)[0]; wm_[6:] = 1.0; assert wm_[0] < 0 < wm_[3], wm_
-Vm_ = dict(uv=uvm_, PL=Pm_, w=wm_, mesh=np.zeros(12, int))
+# the lower y. Across meshes the first mesh still wins. Place C keeps the w = 1 triangle at the higher y: the lower y
+# alone (or the first in the file) would keep the other one there.
+Pm_ = np.array([[0, 5, 0], [1, 5, 0], [0, 4, 0], [0, -5, 0], [1, -5, 0], [0, -4, 0], [0, 9, 0], [1, 9, 0], [0, 10, 0], [0, -9, 0], [1, -9, 0], [0, -10, 0],
+                [0, -5, 0], [1, -5, 0], [0, -6, 0], [0, 5, 0], [1, 5, 0], [0, 6, 0.0]])
+uvm_ = np.array([[0.1, 0.1], [0.2, 0.1], [0.1, 0.2]] * 2 + [[0.5, 0.5], [0.6, 0.5], [0.5, 0.6]] * 2 + [[0.3, 0.3], [0.4, 0.3], [0.3, 0.4]] * 2)
+Fm_ = np.arange(18).reshape(6, 3)   # place A: y +5 first (its turn mirrored), y -5 second; place B: both turn alike; place C: y -5 first (mirrored), y +5 second
+wm_ = sb.winding_w(Pm_, np.tile([0, 0, 1.0], (18, 1)), uvm_, Fm_)[0]; wm_[6:12] = 1.0; assert wm_[0] < 0 < wm_[3] and wm_[12] < 0 < wm_[15], wm_
+Vm_ = dict(uv=uvm_, PL=Pm_, w=wm_, mesh=np.zeros(18, int))
 first_, inv_ = sb.uv_places(Vm_, Fm_)
-assert sorted(first_.tolist()) == [1, 3] and inv_.tolist() == [inv_[0], inv_[0], inv_[2], inv_[2]] and first_[inv_[0]] == 1 and first_[inv_[2]] == 3, (first_, inv_)
-first_, _ = sb.uv_places(dict(Vm_, mesh=np.array([0] * 3 + [1] * 9)), Fm_); assert 0 in first_.tolist(), 'a later mesh won a place over the first'
+assert sorted(first_.tolist()) == [1, 3, 5] and inv_.tolist() == [inv_[0], inv_[0], inv_[2], inv_[2], inv_[4], inv_[4]] and first_[inv_[0]] == 1 \
+    and first_[inv_[2]] == 3 and first_[inv_[4]] == 5, (first_, inv_)
+first_, _ = sb.uv_places(dict(Vm_, mesh=np.array([0] * 3 + [1] * 15)), Fm_); assert 0 in first_.tolist(), 'a later mesh won a place over the first'
 
 # 15. ring pin: the bilinear sample at each ring UV equals its target as the GPU reads it (texels decoded from sRGB
 # first), with the least change to the texels around it and none elsewhere
