@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/ui/tree/icons.lua, data: an icon for every skill, none shared within a class, each an SB name, and the
--- paths a screen of some skills wants from the keep, each one the keep takes.
+-- fight/classes/ui/tree/icons.lua, data: an icon for every skill. No two skills of a class share one. Each is an SB
+-- name. The paths a screen of some skills wants from the keep are each ones the keep takes.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Icons=require('fight.classes.ui.tree.icons')
 local Nodes=require('fight.classes.progress.skill_nodes')
