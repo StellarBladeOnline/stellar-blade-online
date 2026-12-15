@@ -1051,7 +1051,7 @@ int main() {
     assert(off.census(all, true, hp100).empty() && off.kept() == 0);
   }
   { // base_boss: from Dusk (2) on a boss takes the highest boss line, which Lua sends up to the base: plain. On Dawn it
-    // gets none, and a boss raised before goes back to its own rates. Base 0: the boss shows and pays. A forced tier
+    // gets none. A boss raised before goes back to its own rates there. Base 0: the boss shows and pays. A forced tier
     // keeps its look below the base too, with the base's line.
     Group g;
     g.start(1, false);

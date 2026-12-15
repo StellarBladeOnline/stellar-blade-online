@@ -95,7 +95,7 @@ function Tier.new(o)
         if line~=reads then reads,held=line,o.clock() end
         local read=stood(held) and reads or nil
         -- A new game in this slot: tier 1 again. The file stays as it is until the old one is kept.
-        if s and not replay and not bare and not old and count==0 and stood(since) and read and read:sub(1,1)=='1'
+        if s and not replay and not old and count==0 and stood(since) and read and read:sub(1,1)=='1'
             and (s.tier>1 or s.cycle>0 or s.done:sub(1,1)=='1') then
             o.log('a new game on save '..key..': tier 1 again')
             old,s=Tier.text(s),start(1,0)

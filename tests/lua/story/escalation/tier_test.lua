@@ -4,8 +4,8 @@
 -- story/escalation/tier.lua over fake files: tier 1 with no file and nothing written until there is something to keep,
 -- the first story run counted, the missions seen not done and then done, the raise once all 14 are, a failed write, a
 -- file of the raid rule, a broken or unreadable file kept, another save, another New Game+ count, a new game in the slot
--- of a save with a file (the old file kept, two in a row), a replay save that counts for the save it came from, also
--- one of a save with no file.
+-- of a save with a file (the old file kept, two in a row, a story finished on Dawn, a count that has not stood 3 s), a
+-- replay save that counts for the save it came from, also one of a save with no file.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tier=require('story.escalation.tier')
 local files,key,now,reads,full,unread,said,logs,wrote={},'a',0,nil,false,false,{},{},{}
@@ -191,4 +191,12 @@ reads='2222'..('0'):rep(10); pass(); pass(1); base=0; pass(2); assert(said[n+2]=
 assert(files.l==line(5,'10'..('1'):rep(12),'1011'..('0'):rep(10)))
 -- all done and the raise not written: it waits for nothing but the tier
 files.l=line(5,ALL,ALL); key=nil; pass(); key='l'; base=0; read(DONE); assert(t.tier()==5); base=6; pass(); assert(t.tier()==6)
+-- a new game in the slot of a save whose story was finished on Dawn, before its New Game+: tier 2, count 0, nothing
+-- done there. Each read stands 3 s: a New Game+ count that reads 0 now is no new game before that
+replay=nil; base=6; count=0; files.k=line(2,NONE,NONE,0); key=nil; pass(); key='k'; read(DONE); assert(t.tier()==2)
+reads=START; pass(); pass(2.9); assert(files.k==line(2,NONE,NONE,0) and not files['k.old']); pass(0.2)
+assert(files['k.old']==line(2,NONE,NONE,0) and files.k==line(1,ALL,NONE,0) and t.tier()==1)
+files.m=line(2,ALL,NONE); key=nil; pass(); key='m'; count=1; read(START); assert(files.m==line(2,ALL,NONE))
+count=0; pass(); pass(2.9); assert(files.m==line(2,ALL,NONE) and not files['m.old'] and t.tier()==2); pass(0.2)
+assert(files['m.old']==line(2,ALL,NONE) and t.tier()==1)
 print('escalation_tier_test ok')

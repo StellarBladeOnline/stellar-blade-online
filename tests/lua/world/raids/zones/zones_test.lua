@@ -96,7 +96,7 @@ for _,z in ipairs(List.LIST) do
     if z.fixed then fixed=fixed+1; assert(z.fixed==true and known[z.id]==z.max,z.id) end
 end
 assert(fixed==6,fixed..' fixed zones')
--- no difficulty tier: every zone as it is. With one: one god spot a map, fixed at 6, and no other zone rolls 6; the known
+-- no difficulty tier: every zone as it is. With one: one god spot a map, fixed at 6. No other zone rolls 6; the known
 -- zones keep their tier
 local gods={}
 for _,z in ipairs(List.LIST) do
