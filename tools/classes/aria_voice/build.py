@@ -7,13 +7,16 @@
 # SBO_Aria_<kind>_<set>_<line>_<who>_VO after ui/text/en.lua's classes.trainer.talk.
 #
 #   python -I build.py --media <folder of the 36 wavs> --work <folder> --out <folder> [--steps wav,project,import,cook,pack]
-#       [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
+#       [--rate <Hz>] [--quality <1-100>] [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
+# --media: the wavs after Schizo's trim_tail.py (the end breaths cut). Sizes like SP's (Bridge ASSET_SIZE_PLAN.md:
+# voice mono, 24 kHz): RATE and QUALITY (the SoundWave's CompressionQuality, the cook's Ogg Vorbis quality) below.
 #
 # Steps (each one reads only what the step before it wrote under --work):
-#   wav      ffmpeg writes every SBO_Aria_*_VO.wav of --media as 16-bit PCM, mono, 48 kHz (SB's dialogue format) under
-#            <work>/wav. It stops when a wave of NAMES is missing.
+#   wav      ffmpeg writes every SBO_Aria_*_VO.wav of --media as 16-bit PCM, mono, --rate Hz under <work>/wav, its
+#            leading silence (under -50 dB) cut to LEAD s, its level set to LUFS integrated loudness (EBU R128, ffmpeg
+#            ebur128) with its true peak kept under PEAK dBTP. It stops when a wave the talk names is missing.
 #   project  a cook-only UE 4.26 project under <work>/project (ProjectName=SB, so the cook writes SB/Content).
-#   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV and saves it.
+#   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV, sets its CompressionQuality and saves it.
 #   cook     UE4Editor-Cmd -run=cook for WindowsNoEditor into <work>/cooked. The log must say 0 errors.
 #   pack     retoc to-zen --version UE4_26 of only SB/Content/Sound/SBO/Aria into <out>. retoc must list no other path.
 #            retoc verify must pass.
@@ -23,6 +26,11 @@ import json, os, re, shutil, subprocess, sys, tempfile, time
 NAME = 'zSBO_AriaVoice_P'
 SUB = 'Sound/SBO/Aria'                      # under /Game and under SB/Content
 REL = os.path.join('SB', 'Content', *SUB.split('/'))
+RATE = 24000                                # voice stays crisp at 22-24 kHz (SP's announcer: 24 kHz)
+QUALITY = 25                                # Ogg Vorbis ~40 kbps at 24 kHz: Schizo's A/B heard no change from 40
+LEAD = 0.05                                 # seconds of silence kept before the first word
+LUFS = -22.0                                # SB's Roxanne talk lines (Seq_Subtitle_NPC_Roxane_*): median -21.9 LUFS
+PEAK = -1.0                                 # dBTP ceiling after the gain
 UE = r'C:\Program Files\Epic Games\UE_4.26\Engine\Binaries\Win64\UE4Editor-Cmd.exe'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarBladeOnline', 'Scripts')
@@ -44,17 +52,46 @@ def run(cmd, **kw):
     return r.stdout + r.stderr
 
 
-def step_wav(media, work, ffmpeg):
+def loudness(ffmpeg, path):
+    """Integrated loudness (LUFS) and true peak (dBTP) of path, from ffmpeg's ebur128 summary."""
+    r = subprocess.run([ffmpeg, '-hide_banner', '-nostats', '-i', path, '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+                       capture_output=True, text=True)
+    s = r.stderr[r.stderr.rfind('Summary'):]
+    i, p = re.search(r'I:\s+(-?[\d.]+)', s), re.search(r'Peak:\s+(-?[\d.]+)', s)
+    if r.returncode or not (i and p): sys.exit('ebur128 failed on ' + path)
+    return float(i.group(1)), float(p.group(1))
+
+
+def gain(lufs, peak):
+    """dB that brings a line to LUFS, less when its true peak would pass PEAK."""
+    return min(LUFS - lufs, PEAK - peak)
+
+
+def step_wav(media, work, ffmpeg, rate):
     out = os.path.join(work, 'wav')
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(out)
     want = names()
     missing = [n for n in want if not os.path.isfile(os.path.join(media, n + '.wav'))]
     if missing: sys.exit('missing in %s: %s' % (media, ', '.join(missing)))
+    before, after = [], []
     for n in want:
-        run([ffmpeg, '-v', 'error', '-y', '-i', os.path.join(media, n + '.wav'), '-ac', '1', '-ar', '48000',
-             '-c:a', 'pcm_s16le', os.path.join(out, n + '.wav')])
-    print('wav: %d files' % len(want))
+        trim = os.path.join(out, n + '.trim.wav')
+        run([ffmpeg, '-v', 'error', '-y', '-i', os.path.join(media, n + '.wav'),
+             '-af', 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=%.2f' % LEAD,
+             '-ac', '1', '-ar', str(rate), '-c:a', 'pcm_s16le', trim])
+        lufs, peak = loudness(ffmpeg, trim)
+        dst = os.path.join(out, n + '.wav')
+        run([ffmpeg, '-v', 'error', '-y', '-i', trim, '-af', 'volume=%.2fdB' % gain(lufs, peak), '-c:a', 'pcm_s16le', dst])
+        os.remove(trim)
+        before.append((n, lufs)); after.append((n, *loudness(ffmpeg, dst)))
+    for who in ('aria', 'eve'):
+        b = [l for n, l in before if n.endswith('_%s_VO' % who)]
+        a = [(l, p) for n, l, p in after if n.endswith('_%s_VO' % who)]
+        if b: print('%s: %d lines, mean %.1f LUFS before, %.1f after, peak max %.1f dBTP' % (
+            who, len(b), sum(b) / len(b), sum(l for l, _ in a) / len(a), max(p for _, p in a)))
+    print('wav: %d files at %d Hz, %.1f MB' % (len(want), rate, sum(os.path.getsize(os.path.join(out, n + '.wav'))
+                                                                    for n in want) / 1e6))
 
 
 def step_project(work):
@@ -76,13 +113,13 @@ def step_project(work):
     print('project:', proj)
 
 
-def step_import(work, ue):
+def step_import(work, ue, quality):
     proj = os.path.join(work, 'project', 'SB.uproject')
     wav = os.path.join(work, 'wav')
     logf = os.path.join(work, 'import_log.txt')
     if os.path.exists(logf): os.remove(logf)
     manifest = os.path.join(work, 'import.json')
-    tasks = [{'file': os.path.join(wav, x), 'dest': '/Game/' + SUB, 'name': x[:-4], 'loop': False}
+    tasks = [{'file': os.path.join(wav, x), 'dest': '/Game/' + SUB, 'name': x[:-4], 'loop': False, 'quality': quality}
              for x in sorted(os.listdir(wav))]
     with open(manifest, 'w') as f: json.dump({'tasks': tasks, 'log': logf}, f)
     script = os.path.join(HERE, 'ue_import.py').replace('\\', '/')
@@ -144,14 +181,15 @@ def main(a):
         if k in a: return os.path.abspath(a[a.index(k) + 1])
         if default is None: sys.exit('missing ' + k)
         return default
+    def number(k, default): return int(a[a.index(k) + 1]) if k in a else default
     work, out = arg('--work'), arg('--out')
     steps = (a[a.index('--steps') + 1] if '--steps' in a else 'wav,project,import,cook,pack').split(',')
     os.makedirs(work, exist_ok=True)
     t0 = time.time()
     for s in steps:
-        if s == 'wav': step_wav(arg('--media'), work, arg('--ffmpeg', shutil.which('ffmpeg') or 'ffmpeg'))
+        if s == 'wav': step_wav(arg('--media'), work, arg('--ffmpeg', shutil.which('ffmpeg') or 'ffmpeg'), number('--rate', RATE))
         elif s == 'project': step_project(work)
-        elif s == 'import': step_import(work, arg('--ue', UE))
+        elif s == 'import': step_import(work, arg('--ue', UE), number('--quality', QUALITY))
         elif s == 'cook': step_cook(work, arg('--ue', UE))
         elif s == 'pack': step_pack(work, out, arg('--retoc', shutil.which('retoc')))
         else: sys.exit('unknown step ' + s)

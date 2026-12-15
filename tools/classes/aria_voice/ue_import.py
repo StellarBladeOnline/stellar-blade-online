@@ -3,7 +3,7 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # tools/sp/audio/ue_import.py's copy for tools/classes/aria_voice/build.py: runs inside UE4Editor-Cmd -run=pythonscript, reads
 # the JSON manifest named by SBO_SP_AUDIO_MANIFEST ({tasks: [{file, dest, name, loop}], log}), imports each WAV as a
-# SoundWave, sets bLooping on the ones marked loop and saves them. It writes 'imported <n> of <m>' and 'DONE' to the log.
+# SoundWave, sets bLooping on the ones marked loop, its CompressionQuality when given (quality), and saves them. It writes 'imported <n> of <m>' and 'DONE' to the log.
 import json, os
 import unreal
 
@@ -25,6 +25,7 @@ for task, t in tasks:
     wave = unreal.load_asset(paths[0])
     if not isinstance(wave, unreal.SoundWave): say('NOT A SOUNDWAVE %s' % paths[0]); continue
     wave.set_editor_property('looping', bool(t['loop']))
+    if 'quality' in t: wave.set_editor_property('compression_quality', int(t['quality']))
     unreal.EditorAssetLibrary.save_loaded_asset(wave)
     n += 1
     say('ok %s loop=%s' % (paths[0], t['loop']))
