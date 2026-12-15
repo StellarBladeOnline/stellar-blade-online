@@ -151,16 +151,34 @@ int main() {
       assert(!row_of(row_block(at, -1).data()).scripted);
     }
   }
-  { // roll_odds: about 25 % hit, then about 40/25/15/10/6/4 over tiers 1-6, over a fixed seed.
-    Rng rng;
-    int n[7] = {};
-    for (int i = 0; i < 400000; ++i)
-      ++n[roll(rng)];
-    const int hits = 400000 - n[0];
-    assert(hits > 96000 && hits < 104000);
-    const int want[7] = {0, 400, 250, 150, 100, 60, 40}; // per mille of the hits
-    for (int t = 1; t <= 6; ++t)
-      assert(n[t] * 1000 > hits * (want[t] - want[t] / 10) && n[t] * 1000 < hits * (want[t] + want[t] / 10));
+  { // roll_odds: each difficulty tier's chance and its odds over tiers 1-6, per mille, over a fixed seed. Row 0: none
+    // known. The odds of a row are 1000 together.
+    const int chance[7] = {250, 100, 150, 200, 250, 300, 400};
+    const int want[7][6] = {{400, 250, 150, 100, 60, 40}, {700, 200, 70, 20, 8, 2},       {500, 270, 130, 65, 25, 10},
+                            {350, 270, 200, 110, 50, 20}, {230, 240, 230, 170, 90, 40},   {150, 190, 220, 210, 150, 80},
+                            {80, 130, 190, 230, 220, 150}};
+    constexpr int kRolls = 1000000;
+    for (uint8_t base = 0; base <= 6; ++base) {
+      Rng rng;
+      int n[7] = {}, sum = 0;
+      for (int i = 0; i < kRolls; ++i)
+        ++n[roll(rng, base)];
+      const double hits = kRolls - n[0];
+      assert(std::fabs(hits / kRolls - chance[base] / 1000.0) < 0.002);
+      for (int t = 1; t <= 6; ++t) {
+        sum += want[base][t - 1];
+        assert(std::fabs(n[t] / hits - want[base][t - 1] / 1000.0) < 0.004);
+        assert(n[t] > 0);
+      }
+      assert(sum == 1000);
+    }
+  }
+  { // roll_rises: one spawn under one seed never gets a lower tier at a higher difficulty tier.
+    for (uint32_t id = 1; id <= 4000; ++id)
+      for (uint8_t base = 1; base < 6; ++base) {
+        Rng low = spawn_rng(42, id, 2), high = spawn_rng(42, id, 2);
+        assert(roll(low, base) <= roll(high, uint8_t(base + 1)));
+      }
   }
   { // same_roll: one seed gives a spawn the same tier on every game, whatever each game rolled before: a game that
     // rolled the spawn under another seed first (a host who played solo, a guest who joins late) and a respawn on one
@@ -953,6 +971,167 @@ int main() {
     }
     const std::string w = dead_words(ring.list());
     assert(ring.list().size() == kRingSize && w.rfind(" td=5.105;", 0) == 0 && ends_with(w, ";20.114"));
+  }
+  { // base: a difficulty tier of 3 (`tiers base 3`). One that rolls nothing gets the line of tier 3 and is plain: it is
+    // in no list and pays nothing. One that rolls keeps its own tier for its look and its pay, below the base too. Its
+    // HP and attack are the higher line of the two.
+    const auto with_base = [](uint8_t base, bool only) {
+      Group g;
+      g.start(42, true);
+      g.base = base, g.only = only;
+      for (int n = 1; n <= 6; ++n)
+        g.add(n, line(float(n), float(n) / 10));
+      return g;
+    };
+    const auto rolls = [](uint32_t guid, uint8_t base) {
+      const Actor a = monster(guid);
+      Rng r = spawn_rng(42, a.spawn_id, a.spawn_index);
+      return roll(r, base);
+    };
+    Tiers t, alone;
+    t.run(with_base(3, false)), alone.run(with_base(3, true));
+    std::vector<Actor> all;
+    for (uint32_t g = 1; g <= 400; ++g)
+      all.push_back(monster(g));
+    Actor scripted = monster(401), summon = monster(402), add = monster(403, 2e7f + 100), big = boss(404, 2e7f);
+    scripted.row.scripted = true, summon.spawn_id = 0;
+    for (const Actor &a : {scripted, summon, add, big}) // no boss line here: the boss stays as it is too
+      all.push_back(a);
+    size_t shown = 0, low = 0;
+    const auto out = t.census(all, true, hp100);
+    assert(out.size() == 400 && t.kept() == 400);
+    for (const Raise &r : out) {
+      const uint8_t own = rolls(r.guid, 3);
+      assert(r.guid <= 400 && r.tier == (own ? own : 3) && r.effects.empty());
+      assert(r.stats.size() == 3 && r.stats[0].delta == float(std::max<uint8_t>(own, 3)));
+      assert(r.stats[2].delta == float(std::max<uint8_t>(own, 3)) / 10);
+      shown += own != 0, low += own == 1 || own == 2;
+    }
+    assert(shown > low && low > 0);
+    const View v = t.view();
+    assert(v.kept == 400 && v.raised == 400 && v.tiered == shown && v.elig == 400 && v.marks.size() == shown);
+    for (const Mark &m : v.marks)
+      assert(rolls(m.guid, 3) == m.tier);
+    // the kill watch: every one dies beside EVE by her hand. Only those that rolled a tier are deaths and kills, each at
+    // the tier it rolled.
+    Map near_map, dead_map;
+    for (uint32_t g = 1; g <= 400; ++g)
+      near_map.at[g] = {true, 1, kEve, true, {}}, dead_map.at[g] = {true, 3, kEve, true, {}};
+    t.watch(kEve, true, kNoPlace, near_map);
+    assert(t.view().spots.size() == shown);
+    t.watch(kEve, true, kNoPlace, dead_map);
+    assert(t.kept() == 0 && t.kills() == shown && t.view().deaths == shown && shown > kRingSize);
+    for (const Kill &k : t.view().ring)
+      assert(k.tier == rolls(k.spawn_id - 1000, 3));
+    // only: the save's world tiers are off, so no enemy rolls. Each one is at the base and plain.
+    const auto plain = alone.census(all, true, hp100);
+    assert(plain.size() == 400);
+    for (const Raise &r : plain)
+      assert(r.tier == 3 && r.stats[0].delta == 3);
+    alone.watch(kEve, true, kNoPlace, near_map);
+    assert(alone.view().marks.empty() && alone.view().spots.empty() && alone.view().tiered == 0);
+    alone.watch(kEve, true, kNoPlace, dead_map);
+    assert(alone.kills() == 0 && alone.view().deaths == 0 && ring_words(alone.view()) == " tk=-");
+    // Dawn (base 1): the enemies that roll are raised at their own line. The others and the bosses keep the game's own
+    // stats, also with a boss line set. With only, nothing is raised.
+    Group dawn = with_base(1, false);
+    dawn.add(7, line(1, 1));
+    Tiers d;
+    d.run(dawn);
+    size_t rolled = 0;
+    for (uint32_t g = 1; g <= 400; ++g)
+      rolled += rolls(g, 1) != 0;
+    const auto first = d.census(all, true, hp100);
+    assert(rolled > 0 && first.size() == rolled && d.kept() == rolled && d.view().marks.size() == rolled);
+    for (const Raise &r : first)
+      assert(!r.boss && r.tier == rolls(r.guid, 1) && r.stats[0].delta == float(r.tier));
+    dawn.only = true;
+    Tiers off;
+    off.run(dawn);
+    assert(off.census(all, true, hp100).empty() && off.kept() == 0);
+  }
+  { // base_boss: from Dusk (2) on a boss takes the highest boss line, which Lua sends up to the base: plain. On Dawn it
+    // gets none. A boss raised before goes back to its own rates there. Base 0: the boss shows and pays. A forced tier
+    // keeps its look below the base too, with the base's line.
+    Group g;
+    g.start(1, false);
+    g.add(1, line(1, 1)), g.add(2, line(2, 2)), g.add(7, line(1, 0.5f)), g.add(8, line(1, 0.75f));
+    g.base = 2;
+    Tiers t;
+    Game game;
+    game.base.max_hp_value = 100;
+    t.run(g);
+    const auto out = game.turn(t, {boss(1)});
+    assert(out.size() == 1 && out[0].boss && out[0].tier == 2 && out[0].stats[0].delta == 0.75f);
+    assert(t.kept() == 1 && t.view().marks.empty());
+    t.force(1);
+    const auto forced = game.turn(t, {boss(1), monster(2)});
+    assert(forced.size() == 1 && forced[0].tier == 1 && forced[0].stats[0].delta == 2);
+    assert(t.view().marks.size() == 1 && t.view().marks[0].guid == 2 && t.view().marks[0].tier == 1);
+    g.base = 1;
+    t.run(g);
+    game.turn(t, {boss(1)});
+    assert(same(game(1), game.base));
+    g.base = 0;
+    Tiers z;
+    z.run(g);
+    z.census({boss(1)}, true, hp100);
+    assert(z.view().marks.size() == 1 && z.view().marks[0].boss);
+  }
+  { // base_line: a base SP has no line for falls to the highest line below it, as a roll does.
+    Group g;
+    g.start(1, false);
+    g.base = 5, g.only = true;
+    g.add(1, line(1, 1)), g.add(2, line(2, 2));
+    Tiers t;
+    t.run(g);
+    const auto out = t.census({monster(1)}, true, hp100);
+    assert(out.size() == 1 && out[0].tier == 2);
+  }
+  { // base_moves: another base, the rolls coming back and the base gone are each a new group. Each raise moves in place
+    // to the stats of a fresh raise and shows its tier. What was plain shows once it rolled its tier. With no base it
+    // gets its rates back. So a guest with a history of her own ends as the host's game does.
+    const auto g = [](uint8_t base, bool only) {
+      Group r = six(42);
+      for (int n = 1; n <= 6; ++n)
+        r.add(n, line(float(n), float(n) / 8));
+      r.base = base, r.only = only;
+      r.add(7, line(1, 0.5f));
+      return r;
+    };
+    std::vector<Actor> all{boss(101)};
+    for (uint32_t i = 1; i <= 100; ++i)
+      all.push_back(monster(i));
+    Game game;
+    game.base.max_hp_value = 100;
+    Tiers t;
+    for (const Group &step : {g(2, true), g(2, true), g(3, true), g(3, false), g(0, false), g(1, false), g(6, false),
+                              g(4, false), g(1, true)}) {
+      t.run(step);
+      game.turn(t, all);
+      assert(game.turn(t, all).empty()); // the same group again raises no one twice
+      Tiers fresh;
+      fresh.run(step);
+      Game clean;
+      clean.base.max_hp_value = 100;
+      clean.turn(fresh, all);
+      for (const Actor &a : all)
+        assert(same(game(a.guid), clean(a.guid)));
+      const auto marks = [](const Tiers &x) {
+        std::map<uint32_t, uint8_t> m;
+        for (const Mark &k : x.view().marks)
+          m[k.guid] = k.tier;
+        return m;
+      };
+      assert(t.kept() == fresh.kept() && marks(t) == marks(fresh));
+      assert(step.only ? t.view().marks.empty() : !t.view().marks.empty());
+    }
+  }
+  { // base_group: a new group starts with no base.
+    Group g;
+    g.base = 4, g.only = true;
+    g.start(1, false);
+    assert(g.base == 0 && !g.only);
   }
   std::puts("tiers_test ok");
   return 0;

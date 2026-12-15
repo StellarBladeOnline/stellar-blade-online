@@ -73,8 +73,16 @@ constexpr uint8_t kZonePublic = 1; // ZoneTable row +0x25, ESBZoneType Zone_Publ
 constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
 constexpr size_t kRingSize = 16, kSpots = 4;   // kSpots: the nearest kept actors on the status line
 constexpr uint8_t kTiers = 6;                    // SP's six tiers, 1 Just Warming Up to 6 Omega
-constexpr uint32_t kChancePerMille = 250;        // 25 % of the eligible Monsters roll a tier (Schizo, 2026-12-09)
-constexpr uint32_t kWeights[kTiers] = {400, 250, 150, 100, 60, 40}; // tiers 1-6 out of 1000 (Schizo, 2026-12-09)
+// By the group's difficulty tier (Group::base), 1 Dawn to 6 Extinction: how many of 1000 eligible Monsters roll a tier
+// and the odds of tiers 1-6 out of 1000. A higher one never gives the same spawn a lower tier. Row 0, for a group with no
+// difficulty tier, is the roll of 2026-12-09.
+constexpr uint32_t kChance[kTiers + 1] = {250, 100, 150, 200, 250, 300, 400};
+constexpr uint32_t kWeights[kTiers + 1][kTiers] = {
+    {400, 250, 150, 100, 60, 40},   {700, 200, 70, 20, 8, 2},       {500, 270, 130, 65, 25, 10},
+    {350, 270, 200, 110, 50, 20},   {230, 240, 230, 170, 90, 40},   {150, 190, 220, 210, 150, 80},
+    {80, 130, 190, 230, 220, 150},
+};
+constexpr uint8_t kRaiseFrom = 2; // from this difficulty tier on plain enemies and bosses get its line: not on Dawn
 constexpr uint8_t kForceNone = 0, kForceBoss = 7; // tiers force <0-7>: 1-6 a tier, 7 the boss line
 constexpr float kNearCm = 5000.f;                 // linked pair: a kept actor's death within 50 m of our EVE pays her
 constexpr float kArenaCm = 5000.f; // a live active boss holds back the Monsters spawned within 50 m of its spawn place
@@ -229,15 +237,15 @@ struct Rng {
   uint32_t below(uint32_t n) { return next() % n; }
 };
 
-// The roll of one eligible Monster: 0 for none, else tier 1-6.
-inline uint8_t roll(Rng &rng) {
-  if (rng.below(1000) >= kChancePerMille)
+// The roll of one eligible Monster at difficulty tier base (0: none known): 0 for no tier, else 1-6.
+inline uint8_t roll(Rng &rng, uint8_t base) {
+  if (rng.below(1000) >= kChance[base])
     return 0;
   uint32_t pick = rng.below(1000);
   for (uint8_t t = 0; t < kTiers; ++t) {
-    if (pick < kWeights[t])
+    if (pick < kWeights[base][t])
       return uint8_t(t + 1);
-    pick -= kWeights[t];
+    pick -= kWeights[base][t];
   }
   return kTiers;
 }
@@ -271,6 +279,10 @@ inline const char *hold_word(Hold h) {
   return w[size_t(h)];
 }
 
+// A plain raise is one the difficulty tier alone made (Group::base). It is in no list below and is no kill or death, so
+// it has no colour, no trait and no pay. View::raised, seen and kept count it. An enemy that rolled a tier is never
+// plain, also when the difficulty tier's line is the higher one and it has that line.
+
 // A kept actor's place for the status line's tw= (sbo tiers' way to it): its tier and its FSBActor +0x4cc location
 // (cm) at the last kill watch that found it alive.
 struct Spot {
@@ -287,8 +299,8 @@ struct Mark {
 };
 
 // The counts and the ring, copied on the logic thread for sbo-status.txt. spots: the kept actors with a place. marks:
-// every kept actor, placed or not. eve: our EVE's FSBActor +0x4cc location and +0x4e4 rotation (pitch, yaw, roll,
-// degrees), when eve_ok.
+// every kept actor, placed or not. Neither has a plain one. eve: our EVE's FSBActor +0x4cc location and +0x4e4 rotation
+// (pitch, yaw, roll, degrees), when eve_ok.
 struct View {
   size_t seen = 0, kept = 0;
   uint32_t raised = 0, kills = 0;
@@ -299,8 +311,8 @@ struct View {
   float eve_at[3] = {}, eve_rot[3] = {};
   size_t elig = 0;   // the seen actors that were eligible Monsters when taken (status line elig=)
   size_t tiered = 0; // those of them that got a tier (tiered=): over the same set as elig, so tiered/elig is the rate
-  // The kept actors watch() saw dead (life 3), paid or not: their count. dead[q % kRingSize] holds the GUID of death
-  // q (from 0).
+  // The kept actors watch() saw dead (life 3), paid or not, with no plain one: their count. dead[q % kRingSize] holds
+  // the GUID of death q (from 0).
   uint32_t deaths = 0;
   std::array<uint32_t, kRingSize> dead{};
 };
@@ -508,9 +520,9 @@ public:
   // `tiers seed <n> near` (the pair of a Coop session is linked): a death within kNearCm of our EVE pays her too.
   // Off (solo), only a death with our EVE as the last player pays. Named nearby: `near` is a Windows macro.
   void nearby(bool on) { nearby_ = on; }
-  // The group `tiers on` hands over. Each spawn rolls from spawn_rng(its seed, the spawn key). A new seed or new lines
-  // roll every actor again: a guest's own seed before she joined, the host's line after it, her own again when she
-  // leaves. The actors seen are forgotten. The next census moves each kept one's raise to its new line in place
+  // The group `tiers on` hands over. Each spawn rolls from spawn_rng(its seed, the spawn key). A new seed, new lines or
+  // another base roll every actor again: a guest's own seed before she joined, the host's line after it, her own again
+  // when she leaves. The actors seen are forgotten. The next census moves each kept one's raise to its new line in place
   // (retier()). The same group again changes nothing: `tiers off` only stops the job, so the raises stay through an
   // off. nearby alone changes no tier.
   void run(const Group &g);
@@ -578,28 +590,33 @@ public:
       if (k != kept_.end() && !k->stale)
         continue; // raised under this group: never twice
       uint8_t tier = 0;
-      bool boss = false;
+      bool boss = false, plain = false;
       if (can && a.type == kTypeBoss) {
-        tier = boss_tier(), boss = tier != 0;
+        if (base_ == 0 || base_ >= kRaiseFrom)
+          tier = boss_tier(), boss = tier != 0, plain = base_ != 0; // Lua sends the boss lines up to the base only
       } else if (rolls) {
         if (force_ == kForceBoss)
           tier = boss_tier(), boss = tier != 0;
         else if (force_ != kForceNone)
           tier = force_;
-        else {
+        else if (!only_) {
           Rng r = spawn_rng(seed_, a.spawn_id, a.spawn_index);
-          tier = roll(r);
+          tier = roll(r, base_);
         }
         if (tier != 0)
           force_ = kForceNone; // force boss with no boss line waits for one
       }
-      if (!boss)
-        while (tier != 0 && !lines_[size_t(tier - 1)].set)
-          --tier; // a tier with no line (an older SP sends 1-3 only) falls to the highest line below it
-      const Line *l = tier ? &lines_[size_t(boss ? tier + kTiers - 1 : tier - 1)] : nullptr;
+      uint8_t at = tier; // the tier whose line it gets: the higher one of its own and the difficulty tier
+      if (rolls && !boss) {
+        tier = lined(tier), plain = tier == 0;
+        at = std::max(tier, base_ >= kRaiseFrom ? lined(base_) : uint8_t(0));
+        if (plain)
+          tier = at;
+      }
+      const Line *l = at ? &lines_[size_t(boss ? at + kTiers - 1 : at - 1)] : nullptr;
       if (l && !l->set)
         l = nullptr;
-      if (rolls && l)
+      if (rolls && l && !plain)
         seen_[a.guid].tiered = true;
       if (k != kept_.end()) { // raised under the group before: its raise moves to this group's line in place
         Raise r = retier(l, stats_of(a.guid), !boss || boss_hp, k->hp, k->atk);
@@ -613,7 +630,7 @@ public:
           ++raised_;
         }
         if (l)
-          k->tier = tier, k->boss = boss, k->line = *l, k->stale = false;
+          k->tier = tier, k->boss = boss, k->line = *l, k->stale = false, k->plain = plain;
         else
           kept_.erase(k);
         if (!r.stats.empty() || !r.effects.empty())
@@ -627,7 +644,7 @@ public:
       const Stats was = stats_of(a.guid);
       Raise r = raise_of(*l, was, !boss || boss_hp);
       r.guid = a.guid, r.tier = tier, r.boss = boss;
-      Kept n{a.guid, a.fsb, tier, boss, a.spawn_id, a.spawn_index, false, {}, false, *l, {}, {}};
+      Kept n{a.guid, a.fsb, tier, boss, a.spawn_id, a.spawn_index, false, {}, false, *l, {}, {}, plain};
       for (const Raise::Stat &x : r.stats) // what a later retier() moves: the two rates (HP follows MaxHP in SetStat)
         if (x.id == kStatMaxHpRate)
           n.hp = {true, was.max_hp_rate, was.max_hp_rate + x.delta, l->hp};
@@ -643,7 +660,7 @@ public:
   // The kill watch over the kept actors, each turn. look(guid) gives what the map holds of it. Life 3 with our EVE as
   // the last player, or with nearby() on within kNearCm of her (eve_at, when eve_placed: in a Coop session the partner
   // may land the last hit), is a kill; any other life 3, 4 or 5, or an actor gone from the map leaves with no pay.
-  // Every life 3 is a death of the view (View::deaths), paid or not.
+  // Every life 3 is a death of the view (View::deaths), paid or not. A plain raise is neither.
   template <class Look> void watch(uint32_t eve, bool eve_placed, const float eve_at[3], Look look) {
     for (size_t i = 0; i < kept_.size();) {
       const Seen s = look(kept_[i].guid);
@@ -655,9 +672,9 @@ public:
       }
       const float *at = s.placed ? s.at : kept_[i].placed ? kept_[i].at : nullptr;
       const bool ours = (eve != 0 && s.last_player == eve) || (nearby_ && eve_placed && at && close_to(eve_at, at));
-      if (s.present && s.life == 3)
+      if (s.present && s.life == 3 && !kept_[i].plain)
         dead_[deaths_++ % kRingSize] = kept_[i].guid;
-      if (s.present && s.life == 3 && ours) {
+      if (s.present && s.life == 3 && ours && !kept_[i].plain) {
         const Kept &k = kept_[i];
         ring_[seq_ % kRingSize] = {seq_ + 1, k.tier, k.boss, k.spawn_id, k.spawn_index};
         ++seq_;
@@ -678,6 +695,8 @@ public:
     for (const auto &s : seen_)
       v.elig += s.second.elig ? 1 : 0, v.tiered += s.second.tiered ? 1 : 0;
     for (const Kept &k : kept_) {
+      if (k.plain)
+        continue;
       v.marks.push_back({k.guid, k.tier, k.boss});
       if (k.placed) {
         Spot s;
@@ -708,12 +727,19 @@ private:
     bool stale;    // raised under a group run() replaced: the next census moves its raise (retier())
     Line line;     // the line of its raise
     Moved hp, atk; // the two rates its raise moved
+    bool plain;    // raised by the difficulty tier alone (Group::base)
   };
   static bool within(const float a[3], const float b[3], float cm) {
     const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
     return dx * dx + dy * dy + dz * dz <= cm * cm;
   }
   static bool close_to(const float a[3], const float b[3]) { return within(a, b, kNearCm); }
+  // The tier itself, or the highest one below it that has a line (an older SP sends 1-3 only); 0 with none.
+  uint8_t lined(uint8_t tier) const {
+    while (tier != 0 && !lines_[size_t(tier - 1)].set)
+      --tier;
+    return tier;
+  }
   // The highest boss line Lua set (Lua sends lines 7-12 only up to SP's highest open tier); 0 with none.
   uint8_t boss_tier() const {
     for (uint8_t t = kTiers; t >= 1; --t)
@@ -726,7 +752,7 @@ private:
     uint64_t fsb;
     bool gone; // seen dead since it was taken
     bool elig;           // an eligible Monster when taken (it rolled)
-    bool tiered = false; // it got a tier
+    bool tiered = false; // it got a tier of its own: not by the base alone
   };
   std::array<Line, 2 * kTiers> lines_{};
   std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
@@ -736,18 +762,25 @@ private:
   uint32_t seq_ = 0, raised_ = 0, deaths_ = 0;
   uint8_t force_ = kForceNone;
   uint32_t seed_ = 0;
+  uint8_t base_ = 0;
+  bool only_ = false;
   bool nearby_ = false;
 };
 
 // One group from Lua as the worker stages it: `tiers seed` starts one with no line (nearby: `tiers seed <n> near`,
-// the pair is linked), each `tiers set` adds one and
+// the pair is linked), `tiers base` gives it the difficulty tier, each `tiers set` adds a line and
 // `tiers on` hands the whole group to the job. A group sent again while on never leaves the job off or with part of its
 // lines.
 struct Group {
   std::array<Line, 2 * kTiers> lines{};
   uint32_t seed = 0;
   bool nearby = false;
-  void start(uint32_t s, bool n) { lines = {}, seed = s, nearby = n; }
+  // `tiers base <0-6>`: the difficulty tier. The roll's chance and odds follow it (kChance, kWeights). From kRaiseFrom on
+  // every eligible Monster has at least its line and a boss its boss line. 0: no such tier. only (`tiers base <1-6>
+  // only`): this save's world tiers are off, so no Monster rolls.
+  uint8_t base = 0;
+  bool only = false;
+  void start(uint32_t s, bool n) { lines = {}, seed = s, nearby = n, base = 0, only = false; }
   // False for a line Tiers::set() refuses.
   bool add(int n, const Line &l) {
     if (!Tiers().set(n, l))
@@ -760,9 +793,9 @@ struct Group {
 
 inline void Tiers::run(const Group &g) {
   nearby_ = g.nearby;
-  if (g.seed == seed_ && g.lines == lines_)
+  if (g.seed == seed_ && g.lines == lines_ && g.base == base_ && g.only == only_)
     return;
-  seed_ = g.seed, lines_ = g.lines;
+  seed_ = g.seed, lines_ = g.lines, base_ = g.base, only_ = g.only;
   seen_.clear();
   for (Kept &k : kept_)
     k.stale = true;

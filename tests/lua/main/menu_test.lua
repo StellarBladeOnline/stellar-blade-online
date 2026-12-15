@@ -1002,8 +1002,10 @@ end)()
     clock=clock+2.5
     key('F5'); assert(tabs()=='Online*|Shop|Modes|Settings|Help',tabs())
     tab('Modes')
-    -- World tiers' page is titled while SP is installed; Raid bosses' only once the catalogue has raid lines.
-    assert(screen()=='Survival Protocol||focus\nWorld tiers||normal' and menu_view.status.s=='',screen())
+    -- World tiers' and Difficulty's pages are titled while SP is installed; Raid bosses' only once the catalogue has
+    -- raid lines.
+    assert(screen()=='Survival Protocol||focus\nWorld tiers||normal\nDifficulty||normal' and menu_view.status.s=='',
+        screen())
     key('RETURN')
     assert(menu_view.status.s=='Survival Protocol' and screen()=='Open Survival Protocol||focus\nRuns||disabled\n'
         ..'Not available now||normal',screen())

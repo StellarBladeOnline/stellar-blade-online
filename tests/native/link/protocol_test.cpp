@@ -2184,6 +2184,9 @@ int main() {
   assert(parse_request("tiers force 0").tiers == 4 && parse_request("tiers force 7").number == 7);
   assert(parse_request("tiers seed 0").tiers == 5 && parse_request("tiers seed 4294967295").number == 4294967295u);
   assert(parse_request("tiers seed 9 near").tiers == 6 && parse_request("tiers seed 9 near").number == 9);
+  // The difficulty tier, with an optional only: no enemy rolls.
+  assert(parse_request("tiers base 0").tiers == 7 && parse_request("tiers base 6").number == 6);
+  assert(parse_request("tiers base 3 only").tiers == 8 && parse_request("tiers base 3 only").number == 3);
   uint32_t mil = 0;
   assert(millionths("0.25", 10'000'000, mil) && mil == 250'000 && millionths("3", 10'000'000, mil) && mil == 3'000'000);
   for (const std::string &bad :
@@ -2199,7 +2202,10 @@ int main() {
         std::string("tiers set 1 0 0 2147483648 0 0"), std::string("tiers set 1 0 0 -1 0 0"),
         std::string("tiers set 1 0 0 0 0"), std::string("tiers set 1 0 0 0 0 0 0"),
         std::string("tiers set 1  0 0 0 0 0"),
-        std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go")})
+        std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go"),
+        std::string("tiers base"), std::string("tiers base 7"), std::string("tiers base -1"),
+        std::string("tiers base 0 only"), std::string("tiers base 3  only"), std::string("tiers base 3 on"),
+        std::string("tiers base only")})
     assert(parse_request(bad).command != Command::tiers);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.

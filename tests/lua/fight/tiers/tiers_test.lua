@@ -15,7 +15,8 @@ local LINES={
 local SLOT='slot=coop index=2\nmod=x steamid=42\n'
 
 -- A world with: s.status (the status text), s.mode, s.off, s.open (SP's highest open tier), s.busy (sp_world's why),
--- s.run (another module's run why), s.lines (false: none; a table: these lines), s.tiers_list (SP's tier lines),
+-- s.run (another module's run why), s.base (the save's difficulty tier, nil with none), s.lines
+-- (false: none; a table: these lines), s.tiers_list (SP's tier lines),
 -- s.fail (a path whose read fails with code 5); asks in s.asks; notices in s.told; files in s.files.
 local function world(status)
     local s={status=status or SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n',mode='none',
@@ -48,6 +49,7 @@ local function world(status)
         end,
         world=s.world,
         runs={function() return s.run end},
+        base=function() return s.base end,
         mode=function() return s.mode end,
         pair=function() return s.pair==true end,
         host=function() return s.host end,
@@ -79,7 +81,7 @@ local function world(status)
     })
     return s
 end
--- The lines go one a pass: a tick here is 16 passes, enough for a whole group (at most 14 lines).
+-- The lines go one a pass: a tick here is 16 passes, enough for a whole group (at most 16 lines).
 local function tick(s) for _=1,16 do s.tiers.tick() end end
 local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
@@ -446,14 +448,17 @@ do
     h.t=h.t+Tiers.EVERY
     tick(h)
     assert(#h.sent==2 and h.sent[2]==LINE)
-    -- a line from another member, or one that does not read, changes nothing; the refusal is logged once
+    -- a line from another member, or one that does not read, changes nothing; each is logged once
     g.inbox={{from='76561198000000002',text='off'},{from='76561198000000002',text='off'},{from=HOST,text='on x;1'},
         {from=HOST,text='on 5;13 1 1 0 0 0'},{from=HOST,text='on 5;1 11 1 0 0 0'},{from=HOST,text='on 5 ;1 1 1 0 0 0'}}
     tick(g)
     assert(asks(g)=='' and g.tiers.state().want=='on')
-    local n=0
-    for _,m in ipairs(g.logs) do if m:find('refused',1,true) then n=n+1 end end
-    assert(n==1,#g.logs)
+    local n,unread=0,0
+    for _,m in ipairs(g.logs) do
+        if m:find('refused',1,true) then n=n+1 end
+        if m:find('does not read',1,true) then unread=unread+1 end
+    end
+    assert(n==1 and unread==1,#g.logs) -- four lines of the host that do not read: logged once too
     -- the host turns them off: his line says off at once, her game goes off
     assert(h.tiers.set(false))
     tick(h)
@@ -489,6 +494,85 @@ do
     h.t=h.t+Tiers.EVERY
     tick(h)
     assert(#h.sent==sent)
+end
+
+-- The difficulty tier of the save: `tiers base <n>` after the seed. The boss lines go up to it only, also those of
+-- tiers SP has not opened. With the save's world tiers off the group runs with the base alone (only).
+do
+    local function base_group(base,run,near,session,bosses)
+        local g=group_for(run,near,session):gsub('tiers set 1 ','tiers base '..base..'\n%0')
+        for n=8,7+bosses,-1 do g=g:gsub('tiers set '..n..'[^\n]*\n','') end
+        return g
+    end
+    local e=world()
+    e.open=0 -- SP has no tier open
+    e.base=1
+    tick(e)
+    assert(asks(e)==base_group('1',5,nil,nil,1) and e.tiers.state().want=='on' and e.tiers.base()==1)
+    assert(e.tiers.line():find('^tiers: off save on, difficulty tier 1, seen '),e.tiers.line())
+    e.base,e.open=2,1
+    tick(e)
+    assert(asks(e)==base_group('2',5,nil,nil,2))
+    tick(e)
+    assert(asks(e)=='') -- the same group: nothing sent
+    local on=e.status
+    -- base(): also while the native part holds. None once it faulted or is not there
+    for word,tier in pairs({held=2,faulted=0}) do
+        e.status=SLOT..'tiers='..word..' why=zone run=5 seen=0 raised=0 kept=0 tk=-\n'
+        tick(e)
+        assert(e.tiers.base()==tier,word)
+    end
+    e.status=SLOT
+    tick(e)
+    assert(e.tiers.base()==0)
+    e.status=on
+    tick(e)
+    asks(e)
+    assert(e.tiers.set(false)) -- the save's world tiers off: the base alone
+    tick(e)
+    assert(asks(e)==base_group('2 only',5,nil,nil,2))
+    assert(e.tiers.state().want=='on' and e.tiers.state().save==false)
+    e.busy='trip' -- what stops world tiers stops the base too
+    tick(e)
+    assert(asks(e)=='tiers off' and e.tiers.state().why=='trip' and e.tiers.base()==0)
+    e.busy=nil
+    tick(e)
+    assert(asks(e)==base_group('2 only',5,nil,nil,2))
+    e.base=nil -- no difficulty tier any more (another save): as before
+    tick(e)
+    assert(asks(e)=='tiers off' and e.tiers.state().why=='off on this save')
+    assert(not e.tiers.line():find('difficulty',1,true) and e.tiers.base()==0,e.tiers.line())
+    -- a Coop session: the host's tier is on his line. A guest's own tier counts for nothing.
+    local HOST='76561198000000001'
+    local h,g=world(),world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
+    h.mode,h.pair,h.host,h.base='host',true,HOST,1
+    g.mode,g.pair,g.host,g.base='guest',true,HOST,2
+    local seed=Tiers.seed_of('5')
+    tick(h)
+    assert(asks(h)==base_group('1',5,true,true,1))
+    assert(h.sent[1]==('on %d base 1;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0'):format(seed),h.sent[1])
+    tick(g)
+    assert(asks(g)=='tiers off' and g.tiers.base()==0,'his line has not come')
+    g.inbox={{from=HOST,text=h.sent[1]}}
+    tick(g)
+    assert(asks(g)==base_group('1',5,true,true,1) and g.tiers.base()==1 and h.tiers.base()==1)
+    assert(g.tiers.line():find('difficulty tier 1,',1,true),g.tiers.line())
+    assert(h.tiers.set(false))
+    tick(h)
+    assert(asks(h)==base_group('1 only',5,true,true,1) and h.sent[2]:find('^on %d+ base 1 only;1 0%.5 '),h.sent[2])
+    g.inbox={{from=HOST,text=h.sent[2]}}
+    tick(g)
+    assert(asks(g)==base_group('1 only',5,true,true,1))
+    -- a base that does not read changes nothing
+    for _,bad in ipairs({'base 0','base 7','base 1 on','base','base 1  only',' base 1','only'}) do
+        g.inbox={{from=HOST,text='on 5 '..bad..';1 1 1 0 0 0'}}
+        tick(g)
+        assert(asks(g)=='',bad)
+    end
+    -- a line with no base (an older host, or one with no difficulty tier): none
+    g.inbox={{from=HOST,text=('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0.5 0.5 0 0 0;8 1 1 5 0 0'):format(seed)}}
+    tick(g)
+    assert(asks(g)==group_for(5,true,true) and g.tiers.base()==0)
 end
 
 -- force: 1-6 and boss

@@ -105,6 +105,8 @@ if M.link then
         -- save's journal. The raid finishes a money step that was under way.
         M.guarded('tiers',M.tiers.tick)
         M.guarded('tiers',M.tiers_hurt.tick,M.off) -- The tier traits' rows: their wait and read-back.
+        -- The difficulty tier (story/escalation/tier.lua). World tiers read it at their next tick.
+        M.guarded('escalation',M.escalation.tick)
         M.guarded('raid',M.raid.tick)
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.

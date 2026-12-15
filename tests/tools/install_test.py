@@ -390,6 +390,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
                               'world/raids/zones/rules', 'world/raids/zones/title',
                               'fight/scaling/commands', 'fight/scaling/scaling',
+                              'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
+                              'story/escalation/ui/page',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
                               'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
@@ -409,7 +411,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'world/maps/sboxion', 'closet', 'characters',
                                                                    'world/xionlift', 'online/auth', 'online/mmo',
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
-                                                                   'fight/tiers', 'world/raids', 'fight/scaling')),
+                                                                   'fight/tiers', 'world/raids', 'fight/scaling',
+                                                                   'story/escalation')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files

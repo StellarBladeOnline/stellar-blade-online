@@ -56,6 +56,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `fight.tiers` | World tiers | `fight/tiers/` | `fight/tiers/` (`traits_rows.h`, the tier traits' `traits` rows batch) | [World tiers](../fight/tiers.md) | `native/src/fight/tiers/beat.h`, its copy of fight.enemies' job beat |
 | `world.raids` | Raid bosses | `world/raids/` | `world/raids/` | [Raid bosses](../world/raids.md) | `native/src/world/raids/beat.h`, its copy of fight.tiers' job beat; `native/src/world/raids/raid_game.inc`'s copies of fight.enemies' NewActor and Despawn types and of fight.tiers' character find; `world/raids/zones/paint.lua`, its copy of fight.tiers' `fight/tiers/paint.lua`; `world/raids/zones/title.lua`, its copy of fight.bosses' boss bar name (`fight/bosses/enemy.lua`'s `boss_name`) |
 | `fight.scaling` | Enemy scaling | `fight/scaling/` | `fight/scaling/` | [Enemy scaling](../fight/scaling.md) | `native/src/fight/scaling/scaling.h`, its copy of fight.tiers' census, raise and job beat; `native/src/fight/scaling/scaling_game.inc` and `scaling_worker.inc`, its copies of fight.tiers' job, hold and ask |
+| `story.escalation` | Difficulty | `story/escalation/` | `story/escalation/` (`ending.h`, the lookup of the story's last achievement; `missions.h`, the main quests' states) | [Difficulty](../story/escalation.md) | `native/src/story/escalation/missions.h`, its copy of story.quests' walk of the quest unit (`story/quests/own.h`) |
 
 ## Shared pieces
 
