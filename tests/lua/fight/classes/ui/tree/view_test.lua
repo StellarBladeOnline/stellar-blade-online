@@ -168,7 +168,8 @@ assert(v.name.s=='Vitalist' and v.title.s=='Heal pulse' and v.xp.s=='Class XP  9
 local function node(c,r) return g.nodes[c][r] end
 assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,1).frame.on and node(3,2).frame.on)
 assert(g.lines[3]['0-2'].on and not g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['6-7'].on)
-assert(node(1,1).count.s=='0/10')
+assert(node(1,1).count.s=='0/10' and node(1,0).count.s=='0 / 59',node(1,0).count.s)
+assert(node(1,3).count.s==W.classes.steps.tier:format(W.difficulty[3]),node(1,3).count.s) -- The page's words.
 -- no texture before the keep serves: frames flat, icons hidden
 assert(textures==0 and not node(1,1).icon.on and node(1,1).frame.tint_c==require('ui.kit.kit').THEME.panel)
 

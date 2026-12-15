@@ -127,7 +127,7 @@ function View.new(o)
         if not (v and g) then return end
         local w=words()
         local t=w.classes
-        local cols=model.cols()
+        local cols=model.cols(w)
         local n=#cols
         local fc,fr=model.focus()
         kit.move(View.GRID,(View.MAX-n)*Layout.PITCH_X/2,0)

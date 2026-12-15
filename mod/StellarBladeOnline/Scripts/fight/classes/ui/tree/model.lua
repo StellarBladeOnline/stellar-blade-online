@@ -10,8 +10,10 @@
 -- select.
 -- A node's state: closed or open (row 0), buy (its next step can be bought now), full (every step it sells is
 -- bought), locked (the tier, the node before, the XP, the tier unread, a step that comes later, the skill closed),
--- variant_buy, variant_on or variant_off (row 7). count: its steps bought of those it sells, '' for none. bought: the
--- skill is open, the node has a step, the variant is bought.
+-- variant_buy, variant_on or variant_off (row 7). count: its label. Given the words w (cols(w)), in the page's words
+-- (Page.value, short): a root its skill's steps bought / sold, '' while closed; a node Later when it sells none,
+-- Needs <tier> while its tier is above the one read and a step is left, else its steps bought/sold. Without w, the
+-- steps bought/sold. bought: the skill is open, the node has a step, the variant is bought.
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Skills=require('fight.classes.burst.skills')
 local Steps=require('fight.classes.progress.steps')
@@ -32,6 +34,15 @@ local function sums(id,bought)
     for i,node in ipairs(Nodes[id].nodes) do sum,all=sum+bought[i],all+sold(node) end
     return sum,all
 end
+-- A node's label in the words w (Page.value's words and checks, short), or its plain steps without w.
+local function label(w,id,i,bought,tier)
+    local s,b=sold(Nodes[id].nodes[i]),bought and bought[i] or 0
+    if not w then return b..'/'..s end
+    local x=w.classes.steps
+    if s==0 then return x.later end
+    if b<s and tier~=false and (tier or 0)<Steps.tier(id,i) then return x.tier:format(w.difficulty[Steps.tier(id,i)]) end
+    return b..'/'..s
+end
 local function node_state(id,i,bought,tier,xp)
     local node=Nodes[id].nodes[i]
     if not bought or sold(node)==0 then return 'locked' end
@@ -43,7 +54,7 @@ end
 function Model.new(o)
     local self={}
     local fc,fr,opened=1,0,-math.huge
-    local function cols_of(class,p,tier)
+    local function cols_of(class,p,tier,w)
         local out={}
         for c,id in ipairs(Skills.list(class)) do
             local bought=p.skills[id]
@@ -51,12 +62,12 @@ function Model.new(o)
             local count=''
             if bought then
                 local sum,all=sums(id,bought)
-                count=sum..'/'..all
+                count=w and sum..' / '..all or sum..'/'..all
             end
             col.nodes[0]={kind='root',state=bought and 'open' or 'closed',count=count,bought=bought~=nil}
             for i,node in ipairs(Nodes[id].nodes) do
                 col.nodes[Steps.tier(id,i)]={kind='node',i=i,state=node_state(id,i,bought,tier,p.xp),
-                    count=(bought and bought[i] or 0)..'/'..sold(node),bought=(bought and bought[i] or 0)>0}
+                    count=label(w,id,i,bought,tier),bought=(bought and bought[i] or 0)>0}
             end
             if bought then
                 local v=bought.variant
@@ -67,13 +78,14 @@ function Model.new(o)
         end
         return out
     end
-    -- The class, its part of the store, the tier and the columns; nil without a class or a file read.
-    local function read()
+    -- The class, its part of the store, the tier and the columns (labels in the words w, if given); nil without a class
+    -- or a file read.
+    local function read(w)
         local class=o.state()
         local p=class and o.store.of(class)
         if not p then return nil end
         local tier=o.tier()
-        local cols=cols_of(class,p,tier)
+        local cols=cols_of(class,p,tier,w)
         if not cols[fc] then fc=#cols end
         if not cols[fc].nodes[fr] then fr=Layout.nearest(cols[fc].rows,fr) end
         return class,p,tier,cols
@@ -87,7 +99,7 @@ function Model.new(o)
         opened=o.clock()
         return true
     end
-    function self.cols() return select(4,read()) or {} end
+    function self.cols(w) return select(4,read(w)) or {} end
     function self.focus()
         read()
         return fc,fr
