@@ -413,7 +413,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/tools/cooldown', 'fight/classes/tools/dressing', 'fight/classes/tools/use',
                               'fight/classes/ui/page', 'fight/classes/ui/steps_page', 'fight/classes/ui/wheel',
                               'fight/classes/ui/trainer_page', 'fight/classes/ui/tree/layout',
-                              'fight/classes/ui/tree/icons',
+                              'fight/classes/ui/tree/icons', 'fight/classes/ui/tree/model',
                               'fight/classes/wheel/button', 'fight/classes/wheel/keys',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page',
