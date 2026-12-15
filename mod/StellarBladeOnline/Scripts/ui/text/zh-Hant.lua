@@ -702,7 +702,7 @@ return {
         why_enemy='附近沒有敵人。',
         why_wheel='現在無法開啟職業輪盤。',
         day_full='你的職業已獲得今天全部的經驗值。',
-        screen={row='技能樹',row_note='開啟你職業的技能樹。',move='移動',buy='購買一級',close='關閉',why_busy='另一個SBO介面已開啟。',
+        screen={skills='職業樹',row='技能樹',row_note='開啟你職業的技能樹。',move='移動',buy='購買一級',close='關閉',why_busy='另一個SBO介面已開啟。',
             why_fight='戰鬥中技能樹會關閉。',why_away='過場動畫中技能樹會關閉。',why_off='SBO介面已關閉。原因見UE4SS.log。'},
         steps={
             why_points='還差等級點數：%d。',

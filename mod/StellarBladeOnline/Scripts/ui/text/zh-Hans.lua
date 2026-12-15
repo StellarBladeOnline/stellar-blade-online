@@ -703,7 +703,7 @@ return {
         why_enemy='附近没有敌人。',
         why_wheel='现在无法打开职业轮盘。',
         day_full='你的职业已获得今天全部的经验值。',
-        screen={row='技能树',row_note='打开你职业的技能树。',move='移动',buy='购买一级',close='关闭',why_busy='另一个SBO界面已打开。',
+        screen={skills='职业树',row='技能树',row_note='打开你职业的技能树。',move='移动',buy='购买一级',close='关闭',why_busy='另一个SBO界面已打开。',
             why_fight='战斗中技能树会关闭。',why_away='过场动画中技能树会关闭。',why_off='SBO界面已关闭。原因见UE4SS.log。'},
         steps={
             why_points='还差等级点数：%d。',

@@ -863,7 +863,7 @@ return {
         why_enemy='Geen vijand is dichtbij genoeg.',
         why_wheel='Het klassewiel kan nu niet open.',
         day_full='Je klassen hebben alle XP van vandaag verdiend.',
-        screen={row='Vaardighedenboom',row_note='Opent de vaardighedenboom van je klasse.',move='Verplaatsen',
+        screen={skills='Klassenboom',row='Vaardighedenboom',row_note='Opent de vaardighedenboom van je klasse.',move='Verplaatsen',
             buy='Stap kopen',close='Sluiten',why_busy='Er is al een ander SBO-scherm open.',
             why_fight='De vaardighedenboom sluit in een gevecht.',
             why_away='De vaardighedenboom sluit tijdens een tussenfilmpje.',

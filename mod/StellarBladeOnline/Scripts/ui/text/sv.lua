@@ -845,7 +845,7 @@ return {
         why_enemy='Ingen fiende är tillräckligt nära.',
         why_wheel='Klasshjulet kan inte öppnas just nu.',
         day_full='Dina klasser har tjänat all XP för i dag.',
-        screen={row='Färdighetsträd',row_note='Öppnar färdighetsträdet för din klass.',move='Flytta',
+        screen={skills='Klassträd',row='Färdighetsträd',row_note='Öppnar färdighetsträdet för din klass.',move='Flytta',
             buy='Köp ett steg',close='Stäng',why_busy='En annan SBO-skärm är öppen.',
             why_fight='Färdighetsträdet stängs under en strid.',
             why_away='Färdighetsträdet stängs under en mellansekvens.',

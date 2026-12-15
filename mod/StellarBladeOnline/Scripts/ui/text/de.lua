@@ -884,7 +884,7 @@ return {
         why_enemy='Kein Gegner ist nah genug.',
         why_wheel='Das Klassenrad lässt sich gerade nicht öffnen.',
         day_full='Deine Klassen haben alle EP für heute verdient.',
-        screen={row='Fertigkeitenbaum',row_note='Öffnet den Fertigkeitenbaum deiner Klasse.',move='Bewegen',
+        screen={skills='Klassenbaum',row='Fertigkeitenbaum',row_note='Öffnet den Fertigkeitenbaum deiner Klasse.',move='Bewegen',
             buy='Stufe kaufen',close='Schließen',why_busy='Ein anderer SBO-Bildschirm ist offen.',
             why_fight='Der Fertigkeitenbaum schließt sich im Kampf.',
             why_away='Der Fertigkeitenbaum schließt sich in einer Zwischensequenz.',

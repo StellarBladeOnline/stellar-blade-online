@@ -857,6 +857,14 @@ end)()
     assert(table.concat(ce.keys,' ')=='cam_left cam_right cam_up cam_down cam_in cam_out cam_mode cam_reset',
         table.concat(ce.keys,' '))
     assert(#hub.words==0,'the SBO menu gets no camera key')
+    -- C off the Equipment page asks fight.classes' class_skills_key (it checks SB's Skills page itself), on the game
+    -- thread; on the Equipment page it stays the camera's.
+    local real_skills,skills_keys=M.class_skills_key,0
+    M.class_skills_key=function() skills_keys=skills_keys+1 return false end
+    ce.shown=false; key('C'); assert(skills_keys==1,'C reaches class_skills_key')
+    ce.shown=true; key('C'); assert(skills_keys==1,'C on Equipment: the camera only')
+    M.class_skills_key=real_skills
+    ce.keys={}
     -- the_light_keys_reach_the_equipment_page: V the next preset, Shift+U and Shift+O the intensity; a plain U or O
     -- that UE4SS may also call for the same press (within 0.2 s) is dropped, a later one zooms.
     ce.keys={}
