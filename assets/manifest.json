@@ -404,6 +404,21 @@
     "size": 4213,
     "version": "2026.11.15"
   },
+  "sbo/SB/Content/Paks/~mods/zSBO_Online.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.07"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_Online.ucas": {
+    "sha256": "23ff9ac98d98fdcdcfe791c9c2e85ae5bc8ba8b6abc3613de5fffa67a51be9a9",
+    "size": 54241,
+    "version": "2026.12.07"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_Online.utoc": {
+    "sha256": "64fcec93547996b643a8ddef1c37d1ed552c1253b89a91bf112da95a4005387b",
+    "size": 543,
+    "version": "2026.12.07"
+  },
   "sbo/SB/Content/Paks/~mods/zSBO_Xion.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
