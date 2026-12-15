@@ -248,13 +248,13 @@ settings_text,in_world,kit_ready='',false,false
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. The wheel, then the character creator's
 -- screen, its name box and the title's two boxes (characters/ui/creator_view.lua), before the host's question, which
 -- draws over them. The Online flow (online/entry/ui/screen.lua: its title shade first) after them, under the coop
--- saves' question.
+-- saves' question. The announcements banner (online/notices/ui/banner.lua) last, over every group.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
     ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result code guide '
     ..'sbo_menu_body wheel line_hint sbo_menu character_creator character_creator_name character_creator_title_id '
-    ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves',
+    ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves notices_banner',
     table.concat(kit_order,' '))
 in_world,kit_ready,chatting=true,true,true
 mate_v={hp=500,max_hp=1000,shield=0,max_shield=0,blocks=0,beta=0,max_beta=0,burst=0,max_burst=0,tachy=0,max_tachy=0,
@@ -288,7 +288,8 @@ settings_text,status_text,link_mode,in_world,at_title,chatting,chat_active='',pl
 saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
 load_main(true)
 local saves_view=kit_views.saves
-assert(kit_order[#kit_order]=='saves' and saves_view,'Added last: drawn over the menu')
+assert(kit_order[#kit_order-1]=='saves' and kit_order[#kit_order]=='notices_banner' and saves_view,
+    'Added after the menu, drawn over it. Only the banner comes after it')
 quarter()
 assert(kit_said('slow true title') and not kit_shown.saves,'The title: the root up, its look warming')
 kit_ready=true; quarter()
