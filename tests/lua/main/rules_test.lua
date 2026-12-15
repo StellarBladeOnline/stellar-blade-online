@@ -61,7 +61,7 @@ t=4.9; r.tick(); assert(#L._sent==1)
 t=5; r.tick(); assert(#L._sent==2)
 settings.revive=true
 r.tick(); assert(#L._sent==3 and L._sent[3]:find(';revive=on;',1,true),L._sent[3])
--- The host's menu row for enemy scaling outside SP runs (ui/kit/model.lua): his line carries it.
+-- The play rule scaling_online (enemy scaling outside SP runs): the host's line carries it.
 assert(L._sent[3]:find(';scaling_online=off',1,true),L._sent[3])
 -- A member's line on the host is refused: the host keeps his own values.
 hear('9','1 enemy_hp_scale=4')
