@@ -298,6 +298,11 @@ for name in pairs(cultures) do
     local x=w.classes.screen
     assert(columns(x.row)<=34,name..' row')
     for _,key in ipairs({'move','buy','close'}) do assert(columns(x[key])<=14,name..' '..key..': '..x[key]) end
+    -- a node's label fits layout.lua's 320 units beside it: 21 columns of num 30
+    local st,va=w.classes.steps,w.classes.variants
+    local labels={st.later,va.price:format(60),va.on,va.off}
+    for k=1,6 do labels[#labels+1]=st.tier:format(w.difficulty[k]) end
+    for _,label in ipairs(labels) do assert(columns(label)<=21,name..' label: '..label) end
     for id,e in pairs(Nodes) do
         for i in ipairs(e.nodes) do
             local bought={}

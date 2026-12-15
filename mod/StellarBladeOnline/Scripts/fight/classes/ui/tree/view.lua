@@ -7,7 +7,7 @@
 -- last Select) and the key hints: SB's hint parts (ui/kit/parts.lua), which show the glyphs of the last device (D-pad,
 -- Cross and Circle on a pad, keys on the keyboard), as ui/kit/guide.lua's; the kit's keys only where no part is alive. Kit group GRID holds the nodes and their lines, built once for MAX columns at the
 -- places of MAX columns and moved right by half a pitch a column the class has less, so its columns stay centred.
--- A node: SB's frame, the skill's icon, its steps under it and a zone that takes the mouse (b.row, 76 units high
+-- A node: SB's frame, the skill's icon, its label beside it (layout.lua's Layout.label) and a zone that takes the mouse (b.row, 76 units high
 -- across the node's middle). Every line any skill of the column can need is built; those of the class show.
 -- Textures come from the keep only (core/keep.lua: wiring.lua wants icons.lua's paths when the module is made), set
 -- once each time a node's look changes. Before the keep serves one, a frame is flat colour and an icon hidden. A
@@ -90,9 +90,10 @@ function View.new(o)
             v.nodes[c]={}
             for r=0,Layout.ROWS-1 do
                 local x,y=Layout.at(c,r,View.MAX)
+                local lx,ly,ax=Layout.label(c,r,View.MAX)
                 v.nodes[c][r]={frame=b.image(x-half,y-half,Layout.NODE,Layout.NODE,nil,THEME.panel),
                     icon=b.image(x-half+inset,y-half+inset,ICON,ICON,nil,THEME.white),
-                    count=b.text(x,y+84,'','num',THEME.text,{X=0.5,Y=0}),
+                    count=b.text(lx,ly,'','num',THEME.text,{X=ax,Y=0.5}),
                     zone=b.row(x-half,y-38,Layout.NODE,0)}
             end
         end
