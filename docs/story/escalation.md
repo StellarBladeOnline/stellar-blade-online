@@ -26,9 +26,7 @@ Raid bosses page has no title. Online has no Difficulty page.
 
 A mission's row has its number, its name and Done or Open. Select on a mission that is not done says how to do it now. A
 mission seen not done at this tier (`fresh`) is finished on the coop slot the tier belongs to. A mission done before it
-was counted (`open`) needs New Game+ on that slot. While the module `story.replay` is on, for mission 2 it also names
-the replay and its command, unless the save is in coop slot 5, which the replay save replaces. For mission 14 it says to load the save once after the
-ending. In a replay save the slot named is that of the save it was made from.
+was counted (`open`) needs New Game+ on that slot. For mission 14 it says to load the save once after the ending.
 
 The name is the game's own title of the main quest in the game's language, read at run time from its `QuestStringTable`
 (the keys `Quest_Epic_01_Title` to `Quest_Epic_13_Title`). Mission 14 has the title of the last chapter
@@ -89,24 +87,6 @@ Place 14, the story's end, is read in the world like the others. New Game+ clear
 ending, load that save once before you start New Game+ on it. The start of a New Game+ is no proof of the ending: the game
 also offers it on a save whose count is above 0 and whose story is not finished (`FUN_141cd7310`).
 
-### In a replay save
-
-This needs the module `story.replay`, which this branch does not have: here no save is a replay save and the wiring
-reads none. `tier.lua` keeps these rules for it. A replay save is loaded from coop slot 5. It counts for the coop save it
-was made from. While it is in play:
-
-- The replay save has that save's tier, Dawn when it has no file. The enemies fight at it.
-- Only mission 2 (`Quest_Epic_02`) can be ticked, in that save's file. A read counts once this quest is held and the
-  same digits stood for 3 s. Quests that start later in the replay save change nothing.
-- That this quest was seen not done there counts in the replay save alone. It is not kept over a load of another save. A
-  replay left undone gives the save it was made from no tick. Neither does a replay save that was finished before.
-- When it was the last of the 14 missions at that tier, the next tier opens for that save.
-- A save with no file gets its first file once mission 2 is done in the replay.
-- Slot 5's own file is not read and not written.
-
-A replay save whose mark does not name a save has no tier. Nothing it holds is counted. The new game rule below never
-applies in a replay save. `sbo difficulty` adds the save to its line, for example `a replay of coop save 2`.
-
 ## The story's end
 
 Place 14 of the missions is the story's end: the achievement `Nest_Ending` (AchievementTable ID 10144) is completed.
@@ -160,10 +140,9 @@ then never written over and the log says so once. A file that another program ho
 A file that starts with `v1` is from the time when raid bosses raised the tier. The save is on Dawn there. The old file
 is kept beside the new one and the log says so once.
 
-The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
-slot with a file starts on Dawn again. Its sign has three parts, each read stood for 3 s. The New Game+ count is 0.
-Mission 1 reads held and not done. The file has tier 2 or more, a New Game+ count above 0 or mission 1 done. The log says
-so. The old file is kept beside the new one first.
+The key is the slot, not the save in it. A new game in a slot with a file starts on Dawn again. Its sign has three
+parts, each read stood for 3 s. The New Game+ count is 0. Mission 1 reads held and not done. The file has tier 2 or
+more, a New Game+ count above 0 or mission 1 done. The log says so. The old file is kept beside the new one first.
 
 An old file goes to `sbo-escalation-<SteamID>-<coop index>.old.txt`. When that one is there already it goes to
 `.old2.txt`, then `.old3.txt` and on to `.old9.txt`, so a second new game in a row never writes over the first old file.

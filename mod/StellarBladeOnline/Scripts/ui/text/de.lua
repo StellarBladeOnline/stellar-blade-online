@@ -755,7 +755,6 @@ return {
         mission_fresh='Schließe diese Mission auf Koop-Platz %d ab. Sie zählt für diese Stufe.',
         end_fresh='Beende die Story auf Koop-Platz %d. Lade den Spielstand dann einmal, bevor du New Game+ startest.',
         mission_open='Schließe diese Mission in New Game+ auf Koop-Platz %d ab. Was du vor dem Öffnen dieser Stufe geschafft hast, zählt nicht.',
-        mission_replay='Schließe diese Mission in New Game+ auf Koop-Platz %d ab. Oder wiederhole sie: Gib im Titelmenü sbo replay eidos7 %d ein.',
         mission_end='Beende die Story in New Game+ auf Koop-Platz %d. Lade den Spielstand dann einmal, bevor du New Game+ wieder startest.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Ödland','Nest','Nest'}},

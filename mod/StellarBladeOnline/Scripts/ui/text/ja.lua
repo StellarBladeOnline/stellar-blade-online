@@ -634,7 +634,6 @@ return {
         mission_fresh='協力プレイ用スロット%dでこのミッションを達成してください。このティアで数えます。',
         end_fresh='協力プレイ用スロット%dでストーリーをクリアしてください。New Game+の前に、そのセーブを一度ロードしてください。',
         mission_open='協力プレイ用スロット%dのNew Game+でこのミッションを達成してください。このティアが開く前の達成は数えません。',
-        mission_replay='協力プレイ用スロット%dのNew Game+で達成してください。またはタイトル画面でsbo replay eidos7 %dと入力してリプレイできます。',
         mission_end='協力プレイ用スロット%dのNew Game+でストーリーをクリアしてください。次のNew Game+の前に、そのセーブを一度ロードしてください。',
         areas={'Eidos 7','Eidos 7','ザイオン','Altess Levoire','ザイオン','Matrix 11','ザイオン','Abyss Levoire',
             'ザイオン','Spire 4','ザイオン','荒野','ネスト','ネスト'}},

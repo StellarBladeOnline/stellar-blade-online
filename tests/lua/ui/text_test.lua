@@ -803,9 +803,6 @@ for name in pairs(CULTURES) do
         assert(specs(e[k])=='%d',name..'.escalation.'..k..': the slot')
         fits(name..'.escalation.'..k,e[k]:format(5),156)
     end
-    assert(specs(e.mission_replay)=='%d %d' and e.mission_replay:format(3,2):find('3.*sbo replay eidos7 2'),
-        name..'.escalation.mission_replay: the slot, then the command')
-    fits(name..'.escalation.mission_replay',e.mission_replay:format(3,2),156)
     for _,k in ipairs({'raised','mission'}) do assert(specs(e[k])=='%s %d',name..'.escalation.'..k..': the name, a %d') end
 end
 local n=0

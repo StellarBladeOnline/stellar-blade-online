@@ -739,7 +739,6 @@ return {
         mission_fresh='Suorita tämä tehtävä coop-paikalla %d. Se lasketaan tälle tasolle.',
         end_fresh='Pelaa tarina loppuun coop-paikalla %d. Lataa tallennus sitten kerran, ennen kuin aloitat New Game+:n.',
         mission_open='Suorita tämä tehtävä New Game+:ssa coop-paikalla %d. Ennen tämän tason avautumista tehtyä ei lasketa.',
-        mission_replay='Suorita tämä tehtävä New Game+:ssa coop-paikalla %d. Tai pelaa se uudelleen: kirjoita alkuvalikossa sbo replay eidos7 %d.',
         mission_end='Pelaa tarina loppuun New Game+:ssa coop-paikalla %d. Lataa tallennus sitten kerran, ennen kuin aloitat New Game+:n uudelleen.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Joutomaa','Pesä','Pesä'}},

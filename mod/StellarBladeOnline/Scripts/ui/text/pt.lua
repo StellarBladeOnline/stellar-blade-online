@@ -749,7 +749,6 @@ return {
         mission_fresh='Conclui esta missão no espaço coop %d. Conta para este nível.',
         end_fresh='Termina a história no espaço coop %d. Depois carrega esse jogo uma vez antes de começares New Game+.',
         mission_open='Conclui esta missão em New Game+ no espaço coop %d. O que concluíste antes de abrir este nível não conta.',
-        mission_replay='Conclui esta missão em New Game+ no espaço coop %d. Ou joga-a de novo: escreve sbo replay eidos7 %d no ecrã de título.',
         mission_end='Termina a história em New Game+ no espaço coop %d. Depois carrega esse jogo uma vez antes de começares outro New Game+.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Ermo','O Ninho','O Ninho'}},

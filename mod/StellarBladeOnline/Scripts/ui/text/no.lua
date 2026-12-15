@@ -727,7 +727,6 @@ return {
         mission_fresh='Fullfør dette oppdraget på coop-plass %d. Det teller for dette nivået.',
         end_fresh='Fullfør historien på coop-plass %d. Last så inn lagringen én gang før du starter New Game+.',
         mission_open='Fullfør dette oppdraget i New Game+ på coop-plass %d. Det du fullførte før dette nivået åpnet, teller ikke.',
-        mission_replay='Fullfør dette oppdraget i New Game+ på coop-plass %d. Eller spill det på nytt: skriv sbo replay eidos7 %d på tittelskjermen.',
         mission_end='Fullfør historien i New Game+ på coop-plass %d. Last så inn lagringen én gang før du starter New Game+ igjen.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Ødemarka','Redet','Redet'}},

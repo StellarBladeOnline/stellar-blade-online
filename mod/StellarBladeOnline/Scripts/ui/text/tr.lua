@@ -735,7 +735,6 @@ return {
         mission_fresh='Bu görevi %d numaralı coop yuvasında bitir. Bu seviye için sayılır.',
         end_fresh='Hikâyeyi %d numaralı coop yuvasında bitir. Sonra New Game+ başlatmadan önce o kaydı bir kez yükle.',
         mission_open='Bu görevi %d numaralı coop yuvasında New Game+ ile bitir. Bu seviye açılmadan önce bitirdiklerin sayılmaz.',
-        mission_replay='Bu görevi %d numaralı coop yuvasında New Game+ ile bitir. Ya da tekrar oyna: başlık ekranında sbo replay eidos7 %d yaz.',
         mission_end='Hikâyeyi %d numaralı coop yuvasında New Game+ ile bitir. Sonra yeniden New Game+ başlatmadan önce o kaydı bir kez yükle.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Çorak Topraklar','Yuva','Yuva'}},

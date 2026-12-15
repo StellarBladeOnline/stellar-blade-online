@@ -579,7 +579,6 @@ return {
         mission_fresh='请在合作栏位%d中完成此任务。它计入此层级。',
         end_fresh='请在合作栏位%d中通关剧情。开始New Game+之前，请先加载该存档一次。',
         mission_open='请在合作栏位%d的New Game+中完成此任务。在此层级开启之前完成的不算。',
-        mission_replay='请在合作栏位%d的New Game+中完成此任务。也可以重玩：在标题画面输入sbo replay eidos7 %d。',
         mission_end='请在合作栏位%d的New Game+中通关剧情。再次开始New Game+之前，请先加载该存档一次。',
         areas={'Eidos 7','Eidos 7','希雍','Altess Levoire','希雍','Matrix 11','希雍','Abyss Levoire',
             '希雍','Spire 4','希雍','荒原','巢穴','巢穴'}},

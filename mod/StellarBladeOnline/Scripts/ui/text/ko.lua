@@ -638,7 +638,6 @@ return {
         mission_fresh='코옵 슬롯 %d에서 이 임무를 완료하세요. 이 티어에 인정됩니다.',
         end_fresh='코옵 슬롯 %d에서 스토리를 완료하세요. 그다음 New Game+를 시작하기 전에 그 세이브를 한 번 불러오세요.',
         mission_open='코옵 슬롯 %d의 New Game+에서 이 임무를 완료하세요. 이 티어가 열리기 전에 완료한 것은 인정되지 않습니다.',
-        mission_replay='코옵 슬롯 %d의 New Game+에서 이 임무를 완료하세요. 다시 플레이하려면 타이틀 화면에서 명령을 입력하세요: sbo replay eidos7 %d',
         mission_end='코옵 슬롯 %d의 New Game+에서 스토리를 완료하세요. 그다음 New Game+를 다시 시작하기 전에 그 세이브를 한 번 불러오세요.',
         areas={'Eidos 7','Eidos 7','자이온','Altess Levoire','자이온','Matrix 11','자이온','Abyss Levoire',
             '자이온','Spire 4','자이온','황무지','네스트','네스트'}},

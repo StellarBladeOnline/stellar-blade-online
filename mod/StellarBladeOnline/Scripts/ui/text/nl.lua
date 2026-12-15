@@ -736,7 +736,6 @@ return {
         mission_fresh='Voltooi deze missie op coopplek %d. Ze telt voor dit niveau.',
         end_fresh='Voltooi het verhaal op coopplek %d. Laad die save daarna één keer voordat je New Game+ start.',
         mission_open='Voltooi deze missie in New Game+ op coopplek %d. Wat je voltooide voordat dit niveau openging, telt niet.',
-        mission_replay='Voltooi deze missie in New Game+ op coopplek %d. Of speel haar opnieuw: typ sbo replay eidos7 %d op het titelscherm.',
         mission_end='Voltooi het verhaal in New Game+ op coopplek %d. Laad die save daarna één keer voordat je New Game+ opnieuw start.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Woestenij','Nest','Nest'}},

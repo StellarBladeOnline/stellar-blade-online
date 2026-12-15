@@ -752,7 +752,6 @@ return {
         mission_fresh='Termina esta misión en la ranura coop %d. Cuenta para este nivel.',
         end_fresh='Termina la historia en la ranura coop %d. Luego carga esa partida una vez antes de empezar New Game+.',
         mission_open='Termina esta misión en New Game+ en la ranura coop %d. Lo que terminaste antes de abrir este nivel no cuenta.',
-        mission_replay='Termina esta misión en New Game+ en la ranura coop %d. O repítela: escribe sbo replay eidos7 %d en la pantalla de título.',
         mission_end='Termina la historia en New Game+ en la ranura coop %d. Luego carga esa partida una vez antes de empezar otra New Game+.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Páramo','El Nido','El Nido'}},

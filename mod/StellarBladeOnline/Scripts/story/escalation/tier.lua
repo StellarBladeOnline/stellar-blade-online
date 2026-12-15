@@ -13,13 +13,10 @@
 -- A v1 file is from when raid bosses raised the tier: tier 1 again. It is kept beside the new one (o.keep).
 -- A new game in the slot of a save with a file starts on tier 1 again, the old file kept beside the new one (o.keep).
 -- Its sign has three parts. The New Game+ count is 0. Mission 1 reads held and not done. The file has tier 2 or more, a
--- count above 0 or mission 1 done. Never in a replay save.
+-- count above 0 or mission 1 done.
 -- A mission counts only against enemies of the tier. While they fight below it (o.low) for STOOD s, what was seen not
 -- done is dropped and nothing is ticked: a mission done there then reads done without having been seen not done. One still
 -- not done is seen again once they are at the tier.
--- In a replay save o.save gives the key of the save it came from: that file's tier and missions, tier 1 without a file.
--- That the replay save's mission was seen not done there counts in that replay save alone: it is not read from the file
--- and stays in memory until the mission is done. The save it came from holds that mission done.
 local Missions=require('story.escalation.missions')
 local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same read stands before it counts (a load keeps the last's).
 local function start(n,cycle) return {tier=n,cycle=cycle,fresh=Missions.NONE,done=Missions.NONE} end
@@ -37,14 +34,12 @@ function Tier.text(s)
     return string.format('v2 tier=%d cycle=%d fresh=%s done=%s\n',s.tier,s.cycle,s.fresh,s.done)
 end
 
--- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off, then true in a replay
--- save; read(key) that file's text, nil when there is none, or nil and true when it is there and cannot be read;
+-- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off; read(key) that file's text, nil when there is none, or nil and true when it is there and cannot be read;
 -- write(key, text) true once on disk; keep(key, text) the same for the old file beside it, never over an older one;
 -- cycle() the New Game+ count, nil while the world is not read; low(tier) whether the enemies fight below that tier;
 -- missions() the 14 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
 function Tier.new(o)
     local self={}
-    local replay=false -- A replay save of save key is loaded, not that save itself.
     local key,s,broken=nil,nil,false -- The save's key, its state (Tier.parse; nil: a file we must not touch).
     local bare=false -- No file is on disk for key yet.
     local old=nil -- The old file's text until it is kept, then true until the new one is written.
@@ -54,17 +49,15 @@ function Tier.new(o)
     local below,told=nil,false -- Since when the enemies fight below the tier (nil: they do not). told: it was logged.
     local unwritten=false -- The failed write was logged.
     local function load()
-        local k,r=o.save()
-        r=r==true
-        if k==key and r==replay and not (again and o.clock()>=again) then return end
-        if k~=key or r~=replay then key,replay,s,broken,count,again,reads,old=k,r,nil,false,nil,nil,nil,nil end
+        local k=o.save()
+        if k==key and not (again and o.clock()>=again) then return end
+        if k~=key then key,s,broken,count,again,reads,old=k,nil,false,nil,nil,nil,nil end
         if not k then return end
         local text,unread=o.read(k)
         local v1
         s,v1=Tier.parse(text)
         bare=text==nil and not unread
         if bare then s=start(1,0) end
-        if s and replay then s=Missions.unseen(s,Missions.REPLAY) end
         old=v1 and text or nil
         again=text==nil and unread and o.clock()+Tier.AGAIN or nil
         local was=broken
@@ -95,7 +88,7 @@ function Tier.new(o)
         if line~=reads then reads,held=line,o.clock() end
         local read=stood(held) and reads or nil
         -- A new game in this slot: tier 1 again. The file stays as it is until the old one is kept.
-        if s and not replay and not old and count==0 and stood(since) and read and read:sub(1,1)=='1'
+        if s and not old and count==0 and stood(since) and read and read:sub(1,1)=='1'
             and (s.tier>1 or s.cycle>0 or s.done:sub(1,1)=='1') then
             o.log('a new game on save '..key..': tier 1 again')
             old,s=Tier.text(s),start(1,0)
@@ -103,8 +96,7 @@ function Tier.new(o)
         if s and o.low(s.tier) then below=below or o.clock() else below,told=nil,false end
         if not s or count==nil or not stood(since) then return end
         local from=s
-        -- The count of a replay save is as old as the save it was made from.
-        if not replay and count~=s.cycle then from=Missions.forget(s,count) end
+        if count~=s.cycle then from=Missions.forget(s,count) end
         local new,all=nil,false
         if below and stood(below) then
             if from.fresh~=from.done then from=Missions.forget(from,from.cycle) end
@@ -112,11 +104,10 @@ function Tier.new(o)
                 told=true
                 o.log('the enemies fight below tier '..s.tier..': no mission counts until they are at it')
             end
-        else new,all=Missions.step(from,read,replay and Missions.REPLAY or nil) end
+        else new,all=Missions.step(from,read) end
         new=new or from~=s and from or nil
         local before=Missions.count(s)
-        if replay and Missions.count(new or s)==before then s=new or s
-        elseif bare and new and new.fresh==Missions.NONE then s=new -- Nothing to keep yet: no file.
+        if bare and new and new.fresh==Missions.NONE then s=new -- Nothing to keep yet: no file.
         elseif new or old then
             if not put(new or s) then return end
             local done=Missions.count(s)
@@ -137,7 +128,7 @@ function Tier.new(o)
     end
     -- The 14 missions at this tier, each open, fresh or done (missions.lua), or nil without a tier.
     function self.missions() return self.tier() and Missions.list(s) or nil end
-    -- nosave (also in a replay of no known save), open (the tier second) or broken.
+    -- nosave, open (the tier second) or broken.
     function self.state()
         load()
         if not key then return 'nosave' end

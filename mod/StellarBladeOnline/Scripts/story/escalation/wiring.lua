@@ -14,8 +14,6 @@
 -- ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
 -- Above tier 1 a mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on
 -- a guest). Tier 1 is the game's own enemies: nothing fights below it.
--- story.replay is not on this branch: no save is a replay save, so each coop save's key is its own (tier.lua's replay
--- rules stay unused).
 return {
 uses={'world.raids','online.modes.sp','fight.tiers'},
 exports={'escalation','escalation_page'},

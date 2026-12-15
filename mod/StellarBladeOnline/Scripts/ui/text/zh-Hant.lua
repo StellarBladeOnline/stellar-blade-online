@@ -578,7 +578,6 @@ return {
         mission_fresh='請在合作欄位%d中完成此任務。它計入此層級。',
         end_fresh='請在合作欄位%d中通關劇情。開始New Game+之前，請先載入該存檔一次。',
         mission_open='請在合作欄位%d的New Game+中完成此任務。在此層級開啟之前完成的不算。',
-        mission_replay='請在合作欄位%d的New Game+中完成此任務。也可以重玩：在標題畫面輸入sbo replay eidos7 %d。',
         mission_end='請在合作欄位%d的New Game+中通關劇情。再次開始New Game+之前，請先載入該存檔一次。',
         areas={'Eidos 7','Eidos 7','曦安','Altess Levoire','曦安','Matrix 11','曦安','Abyss Levoire',
             '曦安','Spire 4','曦安','荒原','巢穴','巢穴'}},

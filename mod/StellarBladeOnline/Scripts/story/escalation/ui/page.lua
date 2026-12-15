@@ -12,17 +12,15 @@ local LABEL=34 -- The menu's label columns.
 -- The label and the detail line of each state that only says why.
 local WHY={nosave={'no_save','no_save'},broken={'broken','broken_why'}}
 -- Where mission i in that state (open or fresh) can be done, for the coop save of index n. Fresh (seen not done at this
--- tier): finish it there. Open: New Game+ there. Mission REPLAY also in a replay of it (sbo replay eidos7) while
--- story.replay is there (replay), which the last slot has none of: the replay save is written there. The end needs a load of the save before the next New Game+,
--- or its tick is lost (docs/story/escalation.md).
-local function where(t,i,state,n,replay)
+-- tier): finish it there. Open: New Game+ there. The end needs a load of the save before the next New Game+, or its
+-- tick is lost (docs/story/escalation.md).
+local function where(t,i,state,n)
     if i==Missions.COUNT then return (state=='fresh' and t.end_fresh or t.mission_end):format(n+1) end
     if state=='fresh' then return t.mission_fresh:format(n+1) end
-    if i==Missions.REPLAY and n<4 and replay then return t.mission_replay:format(n+1,n) end
     return t.mission_open:format(n+1)
 end
 -- o: tier (tier.lua's), hidden() true in Online, after sbo off and without raid bosses, name(i) the game's name of
--- mission i or nil, slot() the index (from 0) of the coop save the tier is of, replay() (optional) true while story.replay is on.
+-- mission i or nil, slot() the index (from 0) of the coop save the tier is of.
 function Page.new(o)
     local self={}
     function self.title(w) if not o.hidden() then return w.escalation.title end end
@@ -38,7 +36,7 @@ function Page.new(o)
             if is then done=done+1 end
             missions[i]={id='mission'..i,label=i..'  '..Line.wrap(o.name(i) or t.areas[i],LABEL-4)[1],
                 value=is and t.is_done or t.is_open,
-                select=function() return true,is and t.is_done or where(t,i,now,o.slot(),o.replay and o.replay()) end}
+                select=function() return true,is and t.is_done or where(t,i,now,o.slot()) end}
         end
         local function say() return true,n<6 and t.how or t.top end
         return {{id='tier',label=t.tier:format(w.difficulty[n],n),value='',select=say},

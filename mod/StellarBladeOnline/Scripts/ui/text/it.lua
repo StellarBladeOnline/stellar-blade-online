@@ -756,7 +756,6 @@ return {
         mission_fresh='Completa questa missione sullo slot coop %d. Conta per questo livello.',
         end_fresh='Finisci la storia sullo slot coop %d. Poi carica una volta quel salvataggio prima di iniziare New Game+.',
         mission_open='Completa questa missione in New Game+ sullo slot coop %d. Ciò che hai finito prima di aprire questo livello non conta.',
-        mission_replay='Completa questa missione in New Game+ sullo slot coop %d. Oppure rigiocala: scrivi sbo replay eidos7 %d nella schermata del titolo.',
         mission_end='Finisci la storia in New Game+ sullo slot coop %d. Poi carica una volta quel salvataggio prima di iniziare un altro New Game+.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Terra desolata','Il Nido','Il Nido'}},

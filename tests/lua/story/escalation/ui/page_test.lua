@@ -11,15 +11,15 @@ for i=1,14 do AREAS[i]='area '..i end
 local w={escalation=setmetatable({},{__index=function(_,k)
     used[k]=true
     if k=='areas' then return AREAS end
-    return ({tier='%s, tier %d',done='done %d',mission_open='slot %d',mission_replay='slot %d or replay %d',
+    return ({tier='%s, tier %d',done='done %d',mission_open='slot %d',
         mission_end='end in slot %d',mission_fresh='fresh in slot %d',end_fresh='fresh end in slot %d'})[k] or k
 end}),difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'}}
-local key,now,files,hidden,names,slot,replay=nil,0,{},false,{},2,true
+local key,now,files,hidden,names,slot=nil,0,{},false,{},2
 local tier=require('story.escalation.tier').new({save=function() return key end,read=function(k) return files[k] end,
     write=function(k,t) files[k]=t return true end,cycle=function() return 1 end,low=function() return false end,
     missions=function() end,keep=function() return true end,say=function() end,clock=function() return now end,log=function() end})
 local page=require('story.escalation.ui.page').new({tier=tier,hidden=function() return hidden end,
-    name=function(i) return names[i] end,slot=function() return slot end,replay=function() return replay end})
+    name=function(i) return names[i] end,slot=function() return slot end})
 local function pass(s) tier.tick() now=now+s tier.tick() end
 local function only(id,label,ok,note)
     local rows=page.rows(w)
@@ -42,8 +42,8 @@ files.c='v2 tier=5 cycle=1 fresh='..ALL..' done=01100000000001'; key='c'; rows('
 files.d='v2 tier=6 cycle=1 fresh='..ALL..' done=01111111111111'; key='d'; rows('Extinction, tier 6','done 13','top')
 files.e='v2 tier=6 cycle=1 fresh='..ALL..' done='..ALL; key='e'; rows('Extinction, tier 6','top','top')
 -- a row for each mission, in the story's order: its number, the game's name of it (its area without one), Done or Open.
--- Select on an open one says where it can be done: New Game+ on the save the tier is of, mission 2 (Eidos 7) also in a
--- replay while story.replay is on. Coop slot 5 has none: the replay is written there. One seen not done (fresh): finish it on that save.
+-- Select on an open one says where it can be done: New Game+ on the save the tier is of. One seen not done (fresh):
+-- finish it on that save.
 key='c'; names={[2]='The Scavenger',[3]=('long '):rep(9)}
 local ids={}
 for i,x in ipairs(page.rows(w)) do ids[x.id]=i end
@@ -57,12 +57,10 @@ end
 mission(1,'1  area 1','is_open',true,'fresh in slot 3'); mission(2,'2  The Scavenger','is_done',true,'is_done')
 mission(3,'3  long long long long long long','is_done',true,'is_done') -- cut to the menu's 34 columns
 mission(14,'14  area 14','is_done',true,'is_done')
-key='a'; mission(2,'2  The Scavenger','is_open',true,'slot 3 or replay 2'); mission(14,'14  area 14','is_open',true,'end in slot 3')
-slot=0; mission(2,'2  The Scavenger','is_open',true,'slot 1 or replay 0')
+key='a'; mission(2,'2  The Scavenger','is_open',true,'slot 3'); mission(14,'14  area 14','is_open',true,'end in slot 3')
+slot=0; mission(2,'2  The Scavenger','is_open',true,'slot 1')
 slot=4; mission(2,'2  The Scavenger','is_open',true,'slot 5')
--- without story.replay no save names the replay
-slot,replay=2,false; mission(2,'2  The Scavenger','is_open',true,'slot 3'); slot,replay=4,true
--- seen not done yet (fresh) is still open: finish it there, the end too, mission 2 with no replay
+-- seen not done yet (fresh) is still open: finish it there, the end too, mission 2 too
 files.f='v2 tier=1 cycle=1 fresh='..ALL..' done='..('0'):rep(14); key='f'; mission(5,'5  area 5','is_open',true,'fresh in slot 5')
 mission(2,'2  The Scavenger','is_open',true,'fresh in slot 5'); mission(14,'14  area 14','is_open',true,'fresh end in slot 5')
 -- The 16 rows are more than the menu shows at once. Up and down (a pad's or the keyboard's) and the mouse, which moves

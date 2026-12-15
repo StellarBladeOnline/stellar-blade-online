@@ -757,7 +757,6 @@ return {
         mission_fresh="Terminez cette mission sur l'emplacement coop %d. Elle compte pour ce palier.",
         end_fresh="Terminez l'histoire sur l'emplacement coop %d. Chargez ensuite cette sauvegarde une fois avant de lancer New Game+.",
         mission_open="Terminez cette mission en New Game+ sur l'emplacement coop %d. Ce qui a été fini avant l'ouverture de ce palier ne compte pas.",
-        mission_replay="Terminez cette mission en New Game+ sur l'emplacement coop %d. Ou rejouez-la : tapez sbo replay eidos7 %d à l'écran titre.",
         mission_end="Terminez l'histoire en New Game+ sur l'emplacement coop %d. Chargez ensuite cette sauvegarde une fois avant de relancer New Game+.",
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Terres désolées','Le Nid','Le Nid'}},

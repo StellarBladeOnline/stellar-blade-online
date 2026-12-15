@@ -873,9 +873,9 @@ return {
     difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'},
     -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
     -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
-    -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
-    -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
-    -- 0). areas: where each mission plays, shown without the game's own title.
+    -- end_fresh: where a mission seen not done at this tier can be done; mission_open and mission_end: where one done
+    -- before it counted can be done. %d the coop slot (from 1). areas: where each mission plays, shown without the game's
+    -- own title.
     escalation={title='Difficulty',no_save='Load a coop save first',
         broken='The difficulty file is damaged',
         broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
@@ -889,7 +889,6 @@ return {
         mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
         end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
         mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
-        mission_replay='Finish this mission in New Game+ on coop slot %d. Or replay it: type sbo replay eidos7 %d at the title.',
         mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Wasteland','Nest','Nest'}},

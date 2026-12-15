@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/wiring.lua through main.lua (fixture.lua): its exports set, sbo difficulty a word and sbo escalation
 -- none. Then one save: tier 1 with no file, the reads of the New Game+ count (with EVE in the world only), of ending=
--- and of missions=, its file, a v1 file, tier 1 with world tiers off, a write that stopped beside it, a replay save, a
+-- and of missions=, its file, a v1 file, tier 1 with world tiers off, a write that stopped beside it, slot 5's own, a
 -- new game with an old file kept, Online, the player's own save and sbo off. The notices name each tier.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
@@ -81,7 +81,7 @@ M.off_modules['fight.tiers'],M.tiers='off',require('main.loader').STUB
 status='slot=coop index=5 marker=none saves=coop\nending=0\nmissions=1'..NONE:sub(2)..'\n'; settle()
 assert(files['sbo-escalation-7656-5.txt']==line(1,ALL,NONE))
 M.off_modules['fight.tiers'],M.tiers=nil,{base=function() return base end}
--- story.replay is not on this branch: a save in slot 5 is a save of its own, its own file and tier, no other save's
+-- a save in slot 5 has its own file and tier, no other save's
 local FIVE='sbo-escalation-7656-4.txt'
 local function slot5(r)
     status='slot=coop index=4 marker=none saves=coop\nending=0\nmissions='..r..'\n'
@@ -89,13 +89,12 @@ local function slot5(r)
 end
 files[FIVE],files['sbo-escalation-7656-0.txt']=line(6,ALL,NONE),line(2,NONE,NONE); mine={count=0,difficulty=0}
 slot5('01000000000000'); assert(E.tier()==6 and files['sbo-escalation-7656-0.txt']==line(2,NONE,NONE))
-assert(not select(2,M.commands.difficulty()):find('replay',1,true),select(2,M.commands.difficulty()))
 -- its page: the game's title of each main quest, the story's end by its last chapter's. Asked again only until it is
 -- there. The slot is the save's own.
 local asked,title={},nil
 M.game_words=function(k,path) asked[#asked+1]=path..' '..k return title end
 local words=setmetatable({areas=setmetatable({},{__index=function() return 'area' end}),mission_open='slot %d',
-    mission_replay='slot %d replay %d',mission_end='end %d'},{__index=function(_,k) return k end})
+    mission_end='end %d'},{__index=function(_,k) return k end})
 local function shown() return M.escalation_page.rows({escalation=words,difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'}}) end
 assert(shown()[1].label=='tier' and shown()[3].label=='1  area' and shown()[3].select()==true)
 assert(select(2,shown()[3].select())=='slot 5')
@@ -103,7 +102,7 @@ local QUESTS='/Game/Local/Localize/QuestStringTable.QuestStringTable Quest_Epic_
 assert(asked[1]==QUESTS..'01_Title' and asked[13]==QUESTS..'13_Title' and asked[14]==QUESTS..'14_1_Title')
 title='Chapter'; assert(shown()[16].label=='14  Chapter')
 asked={}; assert(shown()[3].label=='1  Chapter' and #asked==0,'each title is looked up once')
--- mission 2 names no replay without story.replay
+-- mission 2 names the save's own slot too
 status='slot=coop index=0 marker=none saves=coop\n'; settle(); assert(select(2,shown()[4].select())=='slot 1')
 -- a new game in slot 5 (count 0, mission 1 held and not done): tier 1 again, the old file kept as .old.txt, or as
 -- .old2.txt when that one is there

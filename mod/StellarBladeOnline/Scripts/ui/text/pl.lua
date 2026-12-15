@@ -732,7 +732,6 @@ return {
         mission_fresh='Ukończ to zadanie na miejscu coop %d. Liczy się dla tego poziomu.',
         end_fresh='Ukończ fabułę na miejscu coop %d. Potem wczytaj ten zapis raz, zanim zaczniesz New Game+.',
         mission_open='Ukończ to zadanie w New Game+ na miejscu coop %d. To, co ukończono przed otwarciem tego poziomu, się nie liczy.',
-        mission_replay='Ukończ to zadanie w New Game+ na miejscu coop %d. Albo powtórz je: wpisz sbo replay eidos7 %d na ekranie tytułowym.',
         mission_end='Ukończ fabułę w New Game+ na miejscu coop %d. Potem wczytaj ten zapis raz, zanim znów zaczniesz New Game+.',
         areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
             'Xion','Spire 4','Xion','Pustkowie','Gniazdo','Gniazdo'}},
