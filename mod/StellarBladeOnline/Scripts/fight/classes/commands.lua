@@ -29,8 +29,8 @@
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
 -- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
--- classes.respec_price); trainer() opens Aria's page; here() her place's line, or nil and why. screen() opens the class
--- tree screen: true, or false and why.
+-- classes.respec_price); trainer() opens Aria's page; here() her place's line, or nil and why. screen() (optional) opens
+-- the class tree screen: true, or false and why. Without it sbo class screen answers the use line.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local StepsPage=require('fight.classes.ui.steps_page')
@@ -181,7 +181,7 @@ function Commands.new(o)
             if not id then return false,Page.why(t,why or 'class') end
             return tree(id)
         end
-        if sub=='screen' and name==nil then
+        if sub=='screen' and name==nil and o.screen then
             local ok,why=o.screen()
             if not ok then return false,StepsPage.screen_why(t,why) end
             return true,'class screen: open. Arrows or the D-pad move, Enter or A buys a step, Esc or B closes it'

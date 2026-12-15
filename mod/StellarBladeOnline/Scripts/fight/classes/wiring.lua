@@ -142,15 +142,20 @@ local function open_trainer()
     if why then M.report(ok,why); M.say(shown or why,en) end
     return ok~=false,why
 end
+-- Keys, pad buttons and clicks reach the class tree screen only through M.open_screen() in main/base.lua. That hunk is
+-- SBO_classes/class_tree_screen_shared.patch: until it lands no row or command opens the screen, or it would hold the
+-- input with nothing to close it.
+local SCREEN_ROUTED=false
 -- The class tree screen asked by the page: opened at the next classes tick, again until this clock while another
 -- screen holds the input.
 local screen_until=nil
-M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock,screen=function()
-    if not M.kit or M.kit.off() then return false,'off' end
-    if not M.classes.state() then return false,'class' end
-    screen_until=os.clock()+1
-    return true
-end})
+M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock,
+    screen=SCREEN_ROUTED and function()
+        if not M.kit or M.kit.off() then return false,'off' end
+        if not M.classes.state() then return false,'class' end
+        screen_until=os.clock()+1
+        return true
+    end or nil})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
 -- The class tree screen's art: SB's frames and the placeholder icons of every skill (ui/tree/icons.lua).
@@ -469,7 +474,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
-    screen=function() return M.class_tree_screen.open() end,
+    screen=SCREEN_ROUTED and function() return M.class_tree_screen.open() end or nil,
     here=function()
         local m=me()
         if not (m and m.map==Aria.MAP) then return nil,'stand in SBO Xion first' end

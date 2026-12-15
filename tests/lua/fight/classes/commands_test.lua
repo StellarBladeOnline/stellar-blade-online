@@ -285,4 +285,7 @@ screen_answer={false,'busy'}
 ok,said=c.class('screen'); assert(ok==false and said==t.screen.why_busy and screens==2,said)
 screen_answer={false,'held'}
 ok,said=c.class('screen'); assert(ok==false and said==t.steps.why_held,said)
+-- without screen() (the input hunk of main/base.lua not in yet) sbo class screen opens nothing: it answers the use line
+local bare=require('fight.classes.commands').new({state=function() return 'vitalist' end})
+ok,said=bare.class('screen'); assert(ok==false and said:find('^Use: sbo class'),said)
 print('classes commands_test ok')
