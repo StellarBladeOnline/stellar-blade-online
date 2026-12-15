@@ -193,9 +193,50 @@ void test_patch() {
   assert(held(Hold::zone, true, false) && held(Hold::zone, false, true)); // a cutscene or photo mode in another zone
   assert(held(Hold::load, true, false));                                  // a cutscene during a load
   assert(status_words("on", 3, 12, 2, 3, 4) == " rx=on rt=3 rs=12 rc=2 rr=3/4");
-  const uint32_t gates[kGateCount] = {160, 9, 2, 1, 5};
-  assert(gate_words(gates) == " rg=160/9/2/1/5");
+  const uint32_t gates[kGateCount] = {160, 9, 2, 1, 5, 7};
+  assert(gate_words(gates) == " rg=160/9/2/1/5/7");
   assert(bits(0) == 0 && bits(1) == 1 && bits(0x80000001u) == 2 && bits(0xffffffffu) == 32);
+}
+
+// 15 December, Zone_WLA_10 at tier 4: the hook counted 36 spawns of 162 because the patch went in only with the tiers
+// group, about 5.5 s after the save loaded. The patch now goes in before the group and records the spawns that pass the
+// seed-independent gates. The first fix of the tier after the load draws them and asks for their bodies.
+void test_coverage() {
+  constexpr uint32_t kHunchbackA = 45037001; // WLA_M_HunchbackA_01, Wasteland Normal2
+  // Only the originals on the list, with a spawn id that is not denied, are recorded.
+  assert(may_remix(kHunchbackA, 1000) && !may_remix(kHunchbackA, 0) && !may_remix(15003001, 1000));
+  for (const uint32_t d : kDenied)
+    assert(!may_remix(15040201, d));
+  // A spawn key that draws a remix at tier 4: its guest's bit; at tier 1 and from an empty ring: none.
+  Seen hit{};
+  int g = -1;
+  for (uint32_t id = 1; id < 5000 && g < 0; ++id) {
+    g = choose(77, 4, kHunchbackA, 1400000 + id, uint8_t(id % 3));
+    hit = {kHunchbackA, 1400000 + id, uint8_t(id % 3)};
+  }
+  assert(g >= 0);
+  assert(wants_of(77, 4, &hit, 1) == 1u << g);
+  assert(wants_of(77, 1, &hit, 1) == 0 && wants_of(77, 4, nullptr, 0) == 0);
+  // A key that draws nothing adds nothing; two keys of the same guest give one bit.
+  uint32_t quiet = 1;
+  while (choose(77, 4, kHunchbackA, quiet, 0) >= 0)
+    ++quiet;
+  const Seen two[2] = {hit, {kHunchbackA, quiet, 0}};
+  assert(wants_of(77, 4, two + 1, 1) == 0 && wants_of(77, 4, two, 2) == 1u << g);
+  const Seen same[2] = {hit, hit};
+  assert(wants_of(77, 4, same, 2) == 1u << g);
+  // The patch: in before the tier while the module talks and the switch is on; after the fix only from Dusk on.
+  assert(wanted(true, true, false, false, 0));          // a load, the group not yet back
+  assert(!wanted(false, true, false, false, 0));        // the module never talked
+  assert(!wanted(true, false, false, false, 0));        // the remix switch off
+  assert(!wanted(true, true, false, true, 4));          // the group went off in the middle of a map
+  assert(wanted(true, true, true, true, 4) && !wanted(true, true, true, true, 1));
+  // The hook's word: live with seed and tier, or recording alone.
+  assert(word_of(true, false, 5, 4) == (5ull | 4ull << 32 | 1ull << kLiveBit));
+  assert(word_of(false, true, 5, 4) == 1ull << kRecordBit && word_of(false, false, 5, 4) == 0);
+  // The logic actors in the map: the set bits of the first slots.
+  const uint32_t words[2] = {0xffffffffu, 0x5u};
+  assert(present(words, 0) == 0 && present(words, 32) == 32 && present(words, 34) == 33 && present(words, 64) == 34);
 }
 
 } // namespace
@@ -206,6 +247,7 @@ int main() {
   test_guests();
   test_boss();
   test_patch();
+  test_coverage();
   std::puts("remix_test ok");
   return 0;
 }

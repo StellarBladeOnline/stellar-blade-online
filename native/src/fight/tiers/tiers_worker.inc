@@ -24,6 +24,7 @@ std::string ask_tiers(const sbo::Request &request) {
   if (!game_pinned || blocked || tiers_faulted || tiers_beat.latched())
     return std::string("tiers: refused ") + (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(tiers_m);
+  tiers_heard = true;
   switch (request.tiers) {
   case 1:
     tiers_want.group = tiers_next;

@@ -8,14 +8,18 @@
 // signature: it decides the character ID inside its fault guard, then calls NewActor 0x141ad24d0 outside it with every
 // other argument as Execute passed it. It runs on the thread that runs Execute; it waits on no lock.
 // The game thread, each frame on the pinned build (also after sbo off, to take the patch out):
-// - fixes the remix's seed and difficulty tier at each map load (tiers_epoch) and at a new seed (a guest taking the
-//   host's group). A tier change in the middle of a map waits for the next load, so a respawn gets the same body on
-//   both games of a Coop session.
+// - fixes the remix's seed and difficulty tier once each map load (tiers_epoch) is over and the group is on, and at a
+//   new seed (a guest taking the host's group). A tier change in the middle of a map waits for the next load, so a
+//   respawn gets the same body on both games of a Coop session.
 // - writes the pad, then swaps the call in one 16-byte compare-and-swap, while world tiers are on, the group's remix
 //   switch is on, the map's tier is Dusk or higher, before sbo off and before a fault. Otherwise it swaps the call back
 //   (the pad stays: no thread runs it then). Bytes other than the expected ones refuse the patch for the run.
 // - publishes one word for the hook: the seed, the tier and live (patched, and no hold by the net mode, a cutscene or
 //   photo mode). A map load and another zone do not hold: the hook reads the spawn row's own zone.
+// - from each map load until the map's tier is fixed (the tiers group comes back about 5.5 s after the save loads,
+//   after most of the map's spawns), patches the call too while the tiers module talks and the remix switch is on.
+//   The word then says record: the hook keeps SB's enemy and records each spawn that passes the gates that need no
+//   seed and no tier. The first fix after the load draws them (remix.h's wants_of) and asks for their bodies.
 // - loads each remix body's blueprint class the hook asked for (RequestAsyncLoad, as world/raids' warm does) and marks
 //   it ready once found in memory. The hook makes a remix only of a ready body. Before that it keeps SB's enemy: a body
 //   whose class is not in memory would load in one frame when EVE comes near. At a map load the classes the last map
@@ -35,7 +39,7 @@ using RemixNewActor = void *(*)(void *logic, int32_t chr, const float *at, const
 using RemixSpawnPlace = uint8_t (*)(uint64_t unused, uint64_t name, uint32_t index, float *at, float *rot);
 using RemixZoneRow = const uint8_t *(*)(const uint64_t *zone); // game/sbo.h's kCurrentZoneRow 0x141d01910
 
-// The hook's word: seed (bits 0-31), tier (32-39), live (40).
+// The hook's word: remix.h's word_of.
 std::atomic<uint64_t> remix_word{0};
 std::atomic<uint32_t> remix_want{0}, remix_ready{0}; // Bit i: kGuests[i] asked by the hook since the load; in memory.
 std::atomic<uint32_t> remix_swaps{0}, remix_cold{0}; // Since the map load: remixes made; kept for a body not loaded.
@@ -62,6 +66,13 @@ struct RemixMade {
 std::mutex remix_made_m;
 RemixMade remix_made[16];
 uint32_t remix_made_n = 0, remix_made_lost = 0; // Under remix_made_m.
+// The spawns recorded before the map's tier was fixed: the hook adds under try_lock only, the game thread draws them.
+std::mutex remix_ring_m;
+rx::Seen remix_ring[rx::kRing];
+uint32_t remix_ring_n = 0; // Under remix_ring_m.
+// The game thread's: when it saw the load, and whether the line of the first live frame after it was said.
+uint64_t remix_load_ms = 0;
+bool remix_live_said = true;
 std::mutex remix_said_m;
 std::vector<std::string> remix_said; // Under remix_said_m: the game thread's lines, which tiers_pass logs.
 
@@ -72,33 +83,29 @@ void remix_say(std::string line) {
 }
 
 // ---- The hook ----
-// The spawn's remix: the character NewActor gets. chr when no rule lets one through.
-__declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const float *place, uint32_t id, uint8_t index) {
-  ++remix_gates[rx::kGateCalls];
-  const int g = rx::choose(uint32_t(word), uint8_t(word >> 32), uint32_t(chr), id, index);
-  if (g < 0)
-    return chr;
-  ++remix_gates[rx::kGateDrawn];
+// The gates that need no seed and no tier, for the spawn at place of spawn row id: remix.h's Gate that drops it, or
+// kGateCount when it passes.
+rx::Gate remix_gate(const float *place, uint32_t id) {
   const uint64_t holder = at<uint64_t>(base + (fight::kTables - game::kImageBase));
   const uint64_t tables = game::plausible(holder) ? at<uint64_t>(holder + fight::kTablesAt) : 0;
   if (!game::plausible(tables))
-    return ++remix_gates[rx::kGateRow], chr;
+    return rx::kGateRow;
   const auto row_by_id = [&](uint32_t spawn) {
     return reinterpret_cast<uintptr_t>(game_function<SpawnRow>(kSpawnRow)(reinterpret_cast<void *>(tables), 0, spawn));
   };
   const uintptr_t row = row_by_id(id);
   if (!game::plausible(row))
-    return ++remix_gates[rx::kGateRow], chr;
+    return rx::kGateRow;
   uint8_t block[rx::kRowRead];
   std::memcpy(block, reinterpret_cast<const void *>(row), sizeof block);
   const uint32_t none = at<uint32_t>(base + (world::kNoneName - game::kImageBase));
   if (!rx::row_ok(block, none))
-    return ++remix_gates[rx::kGateRow], chr;
+    return rx::kGateRow;
   // The row's own zone: Public only (ZoneTable +0x25), by the lookup Execute makes itself at 0x141c11f39.
   const uint64_t zone = game::get<uint64_t>(block, rx::kZone);
   const uint8_t *zone_row = game_function<RemixZoneRow>(lobby::kCurrentZoneRow)(&zone);
   if (!zone_row || zone_row[lobby::kZoneType] != fight::tiers::kZonePublic)
-    return ++remix_gates[rx::kGateZone], chr;
+    return rx::kGateZone;
   // Design 2.4: no remix near a story boss's spawn point. The registry is only read: SB makes it when it is not there
   // (0x141a98bc0), so without it nothing is asked and no boss holds the spawn back.
   const bool registry = game::plausible(at<uintptr_t>(base + (travel::kRegistryAt - game::kImageBase)));
@@ -113,8 +120,17 @@ __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const floa
     x.found = registry && game_function<RemixSpawnPlace>(rx::kSpawnPlace)(0, at<uint64_t>(boss + rx::kSpawnPoint), 0,
                                                                             x.at, rot) == 1;
   }
-  if (rx::near_boss(place, bosses, n))
-    return ++remix_gates[rx::kGateBoss], chr;
+  return rx::near_boss(place, bosses, n) ? rx::kGateBoss : rx::kGateCount;
+}
+// The spawn's remix: the character NewActor gets. chr when no rule lets one through.
+__declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const float *place, uint32_t id, uint8_t index) {
+  ++remix_gates[rx::kGateCalls];
+  const int g = rx::choose(uint32_t(word), uint8_t(word >> 32), uint32_t(chr), id, index);
+  if (g < 0)
+    return chr;
+  ++remix_gates[rx::kGateDrawn];
+  if (const rx::Gate drop = remix_gate(place, id); drop != rx::kGateCount)
+    return ++remix_gates[drop], chr;
   const uint32_t bit = 1u << g;
   remix_want.fetch_or(bit);
   if (!(remix_ready.load() & bit)) {
@@ -131,11 +147,25 @@ __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const floa
   }
   return int32_t(rx::kGuests[size_t(g)].body.id);
 }
+// Before the map's tier is fixed: the spawn recorded when it passes the gates that need no seed and no tier.
+__declspec(noinline) void remix_record(int32_t chr, const float *place, uint32_t id, uint8_t index) {
+  if (!rx::may_remix(uint32_t(chr), id) || remix_gate(place, id) != rx::kGateCount)
+    return;
+  ++remix_gates[rx::kGatePre];
+  if (remix_ring_m.try_lock()) {
+    if (remix_ring_n < rx::kRing)
+      remix_ring[remix_ring_n++] = {uint32_t(chr), id, index};
+    remix_ring_m.unlock();
+  }
+}
 int32_t remix_pick(int32_t chr, const float *place, uint32_t id, uint8_t index) {
   const uint64_t word = remix_word.load();
-  if (!(word >> 40 & 1) || remix_faulted || !place)
+  const bool live = word >> rx::kLiveBit & 1, record = word >> rx::kRecordBit & 1;
+  if (!(live || record) || remix_faulted || !place)
     return chr;
   __try {
+    if (!live)
+      return remix_record(chr, place, id, index), chr;
     return remix_decide(word, chr, place, id, index);
   } __except (fault_filter(GetExceptionInformation(), remix_fault_code, remix_fault_rva, remix_fault_address)) {
     remix_faulted = true;
@@ -298,6 +328,24 @@ void remix_warm(uint64_t now) {
 }
 
 // ---- The frame ----
+// The logic actors in the actor map now, read as tiers_census walks it (game/types.h's logic +0x170 to +0x198), for
+// the line of the first live frame after a load. -1 when the map is not readable; a fault here ends nothing.
+int32_t remix_present() {
+  __try {
+    const uint64_t logic = at<uint64_t>(base + (game::kGlobalsBlock - game::kImageBase) + fight::kLogicAt);
+    if (!game::plausible(logic))
+      return -1;
+    const uint64_t heap = at<uint64_t>(logic + fight::kMapBitsHeap);
+    const int32_t num = at<int32_t>(logic + fight::kMapNum), bits = at<int32_t>(logic + fight::kMapNumBits);
+    if (num < 0 || bits < 0 || num > fight::kMaxSlots || bits > fight::kMaxSlots ||
+        (heap ? !game::plausible(heap) : bits > fight::kInlineBits))
+      return -1;
+    const uint64_t words = heap ? heap : logic + fight::kMapBits;
+    return int32_t(rx::present(reinterpret_cast<const uint32_t *>(words), std::min(num, bits)));
+  } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+    return -1;
+  }
+}
 __declspec(noinline) void remix_frame(uint64_t now) {
   using fight::tiers::Hold;
   if (tiers_m.try_lock()) { // The worker holds it only to copy a line.
@@ -313,10 +361,16 @@ __declspec(noinline) void remix_frame(uint64_t now) {
     remix_swaps = 0, remix_cold = 0;
     for (auto &g : remix_gates)
       g = 0;
+    std::lock_guard<std::mutex> lock(remix_ring_m);
+    remix_ring_n = 0;
+    remix_load_ms = now, remix_live_said = false;
   }
+  const Hold h = Hold(tiers_hold.load());
+  const bool was_fixed = remix_fixed && !load;
   if (load || !remix_fixed || remix_group_seed != remix_seed) {
     const bool changed = remix_group_seed != remix_seed || remix_group_tier != remix_tier;
-    remix_seed = remix_group_seed, remix_tier = remix_group_tier, remix_fixed = remix_group_on;
+    // Fixed once the load is over and the group is back: Lua sends tiers off while the map loads.
+    remix_seed = remix_group_seed, remix_tier = remix_group_tier, remix_fixed = remix_group_on && h != Hold::load;
     if (changed && remix_group_on) {
       char line[120];
       std::snprintf(line, sizeof line, "tiers remix: tier %u, seed %u until the next map load", remix_tier,
@@ -324,18 +378,39 @@ __declspec(noinline) void remix_frame(uint64_t now) {
       remix_say(line);
     }
   }
-  const Hold h = Hold(tiers_hold.load());
-  const bool want = remix_group_on && remix_switch && remix_tier >= rx::kFromTier && !tiers_faulted &&
-                    !tiers_beat.latched();
+  const bool sound = !tiers_faulted && !tiers_beat.latched();
+  const bool live_want = remix_group_on && remix_switch && remix_tier >= rx::kFromTier && sound;
+  const bool want = sound && rx::wanted(tiers_heard, remix_switch, remix_group_on, remix_fixed, remix_tier);
   // tiers_frame reads photo mode only in a Public zone; here also in another zone (never during a load or net mode).
   const bool photo = h == Hold::zone && fight::photo_mode(base, tiers_plain);
-  const bool live = want && remix_patched && !blocked && !remix_faulted &&
-                    !rx::held(h, theater_was.plays || theater_faulted, photo);
+  const bool free = !blocked && !remix_faulted && !rx::held(h, theater_was.plays || theater_faulted, photo);
+  const bool live = live_want && remix_patched && free;
   if (!live) // Off before the call goes back.
     remix_word = 0;
   remix_patch(want);
-  if (live && remix_patched)
-    remix_word = uint64_t(remix_seed) | uint64_t(remix_tier) << 32 | uint64_t(1) << 40;
+  const bool record = !live && want && !remix_group_on && remix_patched && free;
+  if ((live || record) && remix_patched)
+    remix_word = rx::word_of(live, record, remix_seed, remix_tier);
+  if (!was_fixed && remix_fixed) { // The first fix after the load: the spawns recorded before it ask for their bodies.
+    uint32_t n = 0, asked = 0;
+    {
+      std::lock_guard<std::mutex> lock(remix_ring_m);
+      n = remix_ring_n;
+      if (remix_group_on && remix_switch)
+        asked = rx::wants_of(remix_seed, remix_tier, remix_ring, n);
+      remix_ring_n = 0;
+    }
+    remix_want.fetch_or(asked);
+    if (n)
+      remix_say("tiers remix: " + std::to_string(n) + " spawns recorded before the tier, " +
+                std::to_string(rx::bits(asked)) + " bodies asked for them");
+  }
+  if (live && !std::exchange(remix_live_said, true)) {
+    char line[160];
+    std::snprintf(line, sizeof line, "tiers remix: live %llu ms after the load, %d logic actors already in the map",
+                  static_cast<unsigned long long>(now - remix_load_ms), remix_present());
+    remix_say(line);
+  }
   if (!blocked && h != Hold::load)
     remix_warm(now);
   RemixMade made[std::size(remix_made)];
@@ -374,7 +449,7 @@ void remix_tick() {
                            : !remix_group_on || !remix_switch || blocked || tiers_faulted || tiers_beat.latched()
                                ? RemixState::off
                            : remix_tier < rx::kFromTier ? RemixState::dawn
-                           : remix_word.load() >> 40 & 1 ? RemixState::on
+                           : remix_word.load() >> rx::kLiveBit & 1 ? RemixState::on
                                                          : RemixState::held;
   remix_view = uint32_t(state) | uint32_t(remix_tier) << 8 | uint32_t(rx::bits(remix_asked)) << 16 |
                uint32_t(rx::bits(remix_ready.load())) << 24;
