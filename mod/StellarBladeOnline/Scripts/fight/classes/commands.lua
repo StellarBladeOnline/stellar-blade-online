@@ -4,7 +4,7 @@
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill>
 -- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>
 -- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]|aria cape <0-1>|aria cape <scalar> <0-100>
--- |aria grey <0-1>|aria skin <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
+-- |aria grey <0-1>|aria skin <on|off|r,g,b>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
 -- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
 -- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
 -- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
@@ -22,7 +22,7 @@
 -- player's own save and wallet. trainer opens Aria's page; trainer here sets her place where EVE stands, for this
 -- session, and gives the line to paste into trainer/aria.lua. aria cape sets the UOffset of her cape, or the cape
 -- scalar named (one of trainer/paint.lua's CAPE_TUNE), aria grey the Desaturation of her body slots and aria skin
--- warms her skin (on, the default) or leaves the game's tint (off), on her body now and at her next spawns, until the
+-- warms her skin (on, the default, or r,g,b each 0-2 as its BaseTint) or leaves the game's tint (off), on her body now and at her next spawns, until the
 -- mod reloads (trainer/paint.lua): a game test tries values with them.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
@@ -52,7 +52,7 @@ for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree|screen'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
     ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>'
-    ..'|respec [yes]|trainer [here]|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off>]'
+    ..'|respec [yes]|trainer [here]|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off|r,g,b>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -160,6 +160,11 @@ function Commands.new(o)
             elseif name=='grey' and n and n<=1 then now,said=o.look.grey(n),('body Desaturation %g'):format(n)
             elseif name=='skin' and (extra=='on' or extra=='off') then
                 now,said=o.look.skin(extra=='on'),extra=='on' and 'skin warm' or 'skin as the game has it'
+            elseif name=='skin' and extra and extra:match('^[%d.]+,[%d.]+,[%d.]+$') then
+                local r,g,b=extra:match('^([%d.]+),([%d.]+),([%d.]+)$')
+                r,g,b=tonumber(r),tonumber(g),tonumber(b)
+                if not (r and g and b and r<=2 and g<=2 and b<=2) then return false,USE end
+                now,said=o.look.skin(true,{R=r,G=g,B=b}),('skin BaseTint %g,%g,%g'):format(r,g,b)
             else return false,USE end
             return true,'class aria: '..said..(now and ', on her body now' or ', from her next spawn')
         end

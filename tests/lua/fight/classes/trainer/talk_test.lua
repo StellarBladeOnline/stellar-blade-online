@@ -1,0 +1,118 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/trainer/talk.lua: the start set by kind (first, none, changed, common), lines skipped and timed, the
+-- list's rows with and without a class, End Conversation and Back play the end set then close, Change class waits for
+-- her page then says changed_ok or kept, Class tree waits for the screen then only the end set, Respec asks Yes / No,
+-- nothing to respec, a refusal said, every set of en's words well formed.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Talk=require('fight.classes.trainer.talk')
+local W=require('ui.text').en
+local T=W.classes.trainer.talk
+local f
+local function fake(kept,class)
+    f={kept=kept,class=class,t=0,said={},pages=0,trees=0,respecs=0}
+    f.talk=Talk.new({words=function() return W end,state=function() return f.class end,
+        price=function() return f.price end,
+        respec=function() f.respecs=f.respecs+1 if f.refuse then return false,f.refuse end return true end,
+        page=function() f.pages=f.pages+1 return f.page_ok~=false,'no page' end,
+        tree=function() f.trees=f.trees+1 return true end,
+        store={load=function() return f.kept end,save=function(s) f.kept=s end},
+        say=function(fn) f.said[#f.said+1]=fn(W) end,now=function() return f.t end,rand=function() return 1 end})
+    return f.talk
+end
+local function line() local v=f.talk.view() return v and v.text end
+local function skip(n) for _=1,n do f.talk.nav('select') end end
+local function rows() local v=f.talk.view() assert(v and v.rows,'the list shows') return v.rows end
+-- every set: lines of {aria|eve, text}
+for k,sets in pairs(T) do
+    if k~='who' and k~='rows' then
+        assert(#sets>=1,k)
+        for _,set in ipairs(sets) do
+            for _,l in ipairs(set) do assert((l[1]=='aria' or l[1]=='eve') and type(l[2])=='string' and #l[2]>0,k) end
+        end
+    end
+end
+-- first talk: the first set, the class saved
+local t=fake(nil,nil)
+assert(t.start() and line()==T.first[1][1][2],'no talk saved: the first set')
+assert(f.kept=='none','the talk is saved')
+assert(not t.start(),'open already')
+skip(#T.first[1])
+local r=rows()
+assert(#r==2 and r[1]==T.rows.class and r[2]==T.rows.close,'no class: Change class and End Conversation')
+-- none / changed / common
+fake('none',nil); f.talk.start(); assert(line()==T.none[1][1][2],'no class: the none set')
+fake('lancer','tachyon'); f.talk.start(); assert(line()==T.changed[1][1][2],'another class since: the changed set')
+assert(f.kept=='tachyon')
+fake('lancer','lancer'); f.talk.start(); assert(line()==T.common[1][1][2],'same class: a common set')
+-- a line's time: up after MIN at least, then the next
+f.t=0; fake('lancer','lancer'); f.talk.start()
+f.t=Talk.MIN-0.01; f.talk.tick(); assert(line()==T.common[1][1][2],'still the first line')
+f.t=100; f.talk.tick(); assert(line()==T.common[1][2][2],'its time up: the next line')
+-- the list with a class; moving wraps
+skip(2)
+r=rows()
+assert(#r==4 and r[2]==T.rows.tree and r[3]==T.rows.respec and r[4]==T.rows.close,'with a class: four rows')
+f.talk.nav('up'); assert(f.talk.view().focus==4,'up from the top wraps')
+f.talk.nav('down'); assert(f.talk.view().focus==1)
+f.talk.nav('point',3); assert(f.talk.view().focus==3,'the mouse points')
+-- End Conversation: the end set, then closed
+f.talk.nav('point',4); f.talk.nav('select')
+assert(line()==T['end'][1][1][2],'End Conversation: the end set')
+skip(#T['end'][1]); assert(not f.talk.is_open() and f.talk.view()==nil,'then closed')
+-- Back on the list: the same; with no class: end_none
+fake('none',nil); f.talk.start(); skip(#T.none[1]); f.talk.nav('back')
+assert(line()==T.end_none[1][1][2],'Back with no class: end_none')
+-- Change class: waits for her page, then changed_ok + the end set
+fake('none',nil); f.talk.start(); skip(#T.none[1]); f.talk.nav('select')
+assert(f.pages==1 and f.talk.waiting()=='page' and not f.talk.is_open() and f.talk.view()==nil,'her page: waiting')
+f.talk.nav('select'); assert(f.talk.waiting()=='page','no input while waiting')
+f.class='lancer'; f.talk.back()
+assert(line()==T.changed_ok[1][1][2] and f.kept=='lancer','a class picked: changed_ok')
+skip(#T.changed_ok[1]); assert(line()==T['end'][1][1][2],'then the end set')
+-- the page closed with no change: kept
+fake('lancer','lancer'); f.talk.start(); skip(3); f.talk.nav('select'); f.talk.back()
+assert(line()==T.kept[1][1][2],'no change: kept')
+-- the page refused: said, back on the list
+fake('lancer','lancer'); f.page_ok=false; f.talk.start(); skip(3); f.talk.nav('select')
+assert(f.said[1]=='no page' and f.talk.view().rows,'a refused page: said, the list again')
+-- Class tree: waits, then the end set only
+fake('lancer','lancer'); f.talk.start(); skip(3); f.talk.nav('point',2); f.talk.nav('select')
+assert(f.trees==1 and f.talk.waiting()=='tree')
+f.talk.back(); assert(line()==T['end'][1][1][2],'after the tree: the end set')
+-- Respec: nothing to respec
+fake('lancer','lancer'); f.talk.start(); skip(3); f.talk.nav('point',3); f.talk.nav('select')
+assert(line()==T.respec_nothing[1][1][2],'no price: nothing to undo')
+skip(1); assert(#rows()==4,'then the list')
+-- Respec: asks, No goes back, Yes runs it then done + end
+f.price=500; f.talk.nav('point',3); f.talk.nav('select')
+assert(line()==T.respec_ask[1][1][2]); skip(1)
+r=rows(); assert(#r==2 and r[1]==T.rows.yes and r[2]==T.rows.no,'Yes / No')
+f.talk.nav('back'); assert(#rows()==4 and f.respecs==0,'Back: no respec')
+f.talk.nav('point',3); f.talk.nav('select'); skip(1); f.talk.nav('select')
+assert(f.respecs==1 and line()==T.respec_done[1][1][2],'Yes: the respec, then done')
+skip(#T.respec_done[1]); assert(line()==T['end'][1][1][2],'then the end set')
+-- a refused respec: said, the list again
+fake('lancer','lancer'); f.price=500; f.refuse='no seeds'; f.talk.start(); skip(3)
+f.talk.nav('point',3); f.talk.nav('select'); skip(1); f.talk.nav('select')
+assert(f.said[1]=='no seeds' and #rows()==4,'refused: said, the list')
+-- stop: closed at once
+f.talk.stop(); assert(not f.talk.is_open() and not f.talk.waiting())
+-- voiced: each line plays its wave and shows for its length plus GAP; a skip cuts it; stop hushes it
+local played,stops={},0
+local v=Talk.new({words=function() return W end,state=function() return 'lancer' end,price=function() end,
+    respec=function() return true end,page=function() return true end,tree=function() return true end,
+    store={load=function() return 'lancer' end,save=function() end},say=function() end,
+    now=function() return f.t end,rand=function() return 2 end,
+    voice={play=function(name) played[#played+1]=name return name:find('_eve_') and 1.0 or nil end,
+        stop=function() stops=stops+1 end}})
+f.t=0; v.start()
+assert(played[1]=='SBO_Aria_common_02_01_aria_VO','the wave of set 2, line 1')
+f.t=10; v.tick()
+assert(played[2]=='SBO_Aria_common_02_02_eve_VO','no wave: the text time, then the next line plays')
+local s0=stops
+f.t=f.t+1.0+Talk.GAP-0.01; v.tick(); assert(#played==2,'a voiced line holds for its length plus GAP')
+f.t=f.t+0.02; v.tick(); assert(#played==3 and stops>s0,'then the next, the last cut')
+s0=stops; v.stop(); assert(stops>s0,'stop hushes the voice')
+print('talk_test: ok')

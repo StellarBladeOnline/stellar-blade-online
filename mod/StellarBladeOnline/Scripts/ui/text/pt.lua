@@ -860,7 +860,101 @@ return {
             class_head='Classe',respec_head='Redefinir',respec='Redefinir %s',
             price='%d Beta Seeds',wallet='Tens %d Beta Seeds',
             confirm='Carrega outra vez para redefinir %s por %d Beta Seeds. Voltam %d XP. Os passos comprados e as habilidades abertas são apagados.',
-            done='Voltaram %d XP por %d Beta Seeds.',nothing='Nada para redefinir',respec_none='Escolhe primeiro uma classe'},
+            done='Voltaram %d XP por %d Beta Seeds.',nothing='Nada para redefinir',respec_none='Escolhe primeiro uma classe',
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Mudar de classe',tree='Árvore de classe',respec='Redefinir',close='Terminar conversa',
+                    yes='Sim, redefinir',no='Não'},
+                first={
+                    {
+                        {'aria','Esquadrão aerotransportado, Sétimo. És aquela que não para de sair de sítios de onde ninguém sai.'},
+                        {'eve','Sou a EVE. E tu, quem és?'},
+                        {'aria','Lieutenant Aria. Transformo sobreviventes em soldados. Escolhe uma disciplina. Eu trato de a fazer ficar.'},
+                    },
+                },
+                none={
+                    {
+                        {'aria','Ainda a lutar por instinto, EVE?'},
+                        {'eve','Até agora tem funcionado.'},
+                        {'aria','Até agora. Escolhe uma disciplina antes que a sorte acabe.'},
+                    },
+                    {
+                        {'aria','Voltaste, e ainda sem disciplina.'},
+                        {'eve','Ainda estou a decidir.'},
+                        {'aria','Decide mais depressa. Os Naytiba não esperam.'},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','Como é a nova disciplina?'},
+                        {'eve','Estranha. Mas já me estou a habituar.'},
+                        {'aria','É assim que deve ser. O conforto vem depois.'},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE. Relatório.'},
+                        {'eve','Ainda de pé.'},
+                        {'aria','Bom. Vamos manter assim.'},
+                    },
+                    {
+                        {'aria','Pareces ter andado ocupada.'},
+                        {'eve','Os Naytiba não param de vir.'},
+                        {'aria','Então tu também não. Do que precisas?'},
+                    },
+                    {
+                        {'aria','As notícias correm. Dizem que estás mais afiada.'},
+                        {'eve','Tive uma boa professora.'},
+                        {'aria','Elogios não te levam a lado nenhum, EVE. O treino leva.'},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria','Feito. O teu corpo vai resistir durante algum tempo. Não deixes.'},
+                        {'eve','Entendido.'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','Então fica com a que tens.'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria','Apagar tudo e recomeçar? Manténs a experiência. Não os hábitos.'},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria','Não há nada para desfazer, EVE.'},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','Faz isso.'},
+                        {'aria','Folha em branco. Não a desperdices.'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve','Por agora é tudo.'},
+                        {'aria','Então vai. E volta inteira.'},
+                    },
+                    {
+                        {'eve','Obrigada, Tenente.'},
+                        {'aria','Agradece-me ficando viva.'},
+                    },
+                    {
+                        {'eve','Eu volto.'},
+                        {'aria','Vê lá se voltas. Odeio treinar substitutas.'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','Vou pensar.'},
+                        {'aria','Pensa depressa.'},
+                    },
+                }}},
         why_nothing='Esta classe não tem nada para redefinir.',
         why_seeds='Faltam %d Beta Seeds.',
         why_seeds_off='Os Beta Seeds não podem ser lidos aqui.',

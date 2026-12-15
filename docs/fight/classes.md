@@ -123,6 +123,34 @@ The class emblems are pictures of the mod folder, `Scripts/fight/classes/emblems
 drawn with Gemini). Each is imported once with `ImportFileAsTexture2D`, as the guide's art. A failed import is logged
 once a class. The middle then shows SB's frame alone.
 
+### Talking to Lieutenant Aria
+
+Her talk works like Roxanne's in SB (Schizo, 15 December). SB's interact button near her starts a short back and forth
+between her and EVE, drawn where SB draws its subtitles. Then a choice list shows where SB shows Roxanne's: Change class,
+Class tree, Respec and End Conversation. Without a class only Change class and End Conversation show. After a choice, or
+after End Conversation, a short closing back and forth plays, then the talk ends.
+
+- Change class opens her page (the class rows and the respec). Once the SBO menu closes, she answers the change, then
+  the closing talk plays.
+- Class tree opens the class tree screen. Back only closes it, then the closing talk plays.
+- Respec asks in the list: Yes runs it, No or Back goes back to the list. With nothing to respec she says so.
+- Back on the list is End Conversation.
+
+| What | Keyboard | Pad | Mouse |
+|---|---|---|---|
+| next line | Enter or Esc | A or B | left click |
+| move in the list | arrows | D-pad or stick | pointing at a row |
+| pick | Enter | A | left click on the row |
+
+The game is not paused: in a Coop session the world goes on. Each line is voiced and shows its subtitle while it
+plays: the waves of `zSBO_AriaVoice_P` (`/Game/Sound/SBO/Aria/SBO_Aria_<kind>_<set>_<line>_<who>_VO`, English for
+every language), built by `tools/classes/aria_voice/build.py`. Aria is ElevenLabs' Eryn (eleven_v4). EVE is an
+ElevenLabs baseline through Schizo's Applio EVE model. Without the pak a line shows its text for at least 2 s,
+longer for a long line. A fight, a cutscene or EVE down closes the talk. The words are
+`classes.trainer.talk` in `ui/text/`. The start set depends on the talks before: the first talk, no class, a class
+changed since the last talk, or one of three common sets. The class of the last talk is kept in
+`sbo-class-trainer-talk.txt`. `sbo class trainer` still opens her page without the talk.
+
 One press buys one step. A Select in the 0.3 s after the open buys nothing: the Enter that opened it. The game is not
 paused. The screen closes in a fight, in a cutscene, with EVE down, without a class, at a map change and at `sbo off`.
 For a fight and a cutscene it says why on screen.
@@ -154,7 +182,7 @@ not in this branch yet. Without it the screen opens and draws. No key reaches it
 | `sbo class variant <skill> <on\|off\|buy>` | a test word: buys that skill's variant with grade points or switches it, as the page does, with the same refusals. `on` and `off` need it bought, `buy` needs it not bought |
 | `sbo class rifle <on\|off>` | `off` turns every class skill off while SBO's rifle is out, as before 15 December, until `on` or a Lua reload. `on` is the default: the skills run with the rifle out ([With the rifle out](#with-the-rifle-out)) |
 | `sbo class drone <on\|off>` | `off` makes Long shot hit with nothing seen, as before 15 December, until `on` or a Lua reload. `on` is the default: Long shot fires the missile of EVE's drone ([Long shot's drone shot](#long-shots-drone-shot)). Allowed with a friend linked |
-| `sbo class aria cape <0-1>`, `sbo class aria cape <scalar> <0-100>`, `sbo class aria grey <0-1>`, `sbo class aria skin <on\|off>` | Lieutenant Aria's look, a test: `cape` sets the scalar `UOffset` of her cape (parent `MA_CH_NPC_Rael_Cape`, default 0.375), the shift of its thin-film colour. With a name it sets that scalar of the cape instead: `UOffset`, `scale`, `Exponet`, `Intensity`, `CapeIntensity`, `HDR_Intensity` or `Noise_UV`. `grey` sets the scalar `Desaturation` (default 1) of her other slots (parents `MA_CH_Monster_Normal` and `MA_CH_Standard`): her chest panel and mask are red in their textures, and the navy tint is a multiply that cannot turn red to blue. `skin on` (the default) sets `BaseTint` (1,0.8,0.7) on her skin (parent `MA_Skin_NPC`). `skin off` puts back the game's tint. Both act on her body at once and at her next spawns, until a Lua reload |
+| `sbo class aria cape <0-1>`, `sbo class aria cape <scalar> <0-100>`, `sbo class aria grey <0-1>`, `sbo class aria skin <on\|off\|r,g,b>` | Lieutenant Aria's look, a test: `cape` sets the scalar `UOffset` of her cape (parent `MA_CH_NPC_Rael_Cape`, default 0.375), the shift of its thin-film colour. With a name it sets that scalar of the cape instead: `UOffset`, `scale`, `Exponet`, `Intensity`, `CapeIntensity`, `HDR_Intensity` or `Noise_UV`. `grey` sets the scalar `Desaturation` (default 1) of her other slots (parents `MA_CH_Monster_Normal` and `MA_CH_Standard`): her chest panel and mask are red in their textures, and the navy tint is a multiply that cannot turn red to blue. `skin on` (the default) sets `BaseTint` (1,0.8,0.7) on her skin (parent `MA_Skin_NPC`). `skin off` puts back the game's tint. `skin r,g,b` (each 0 to 2, for example `skin 0.75,0.55,0.45`) sets that `BaseTint` instead of the warm one. Both act on her body at once and at her next spawns, until a Lua reload |
 
 `ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
 tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
@@ -274,6 +302,9 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/ui/tree/icons.lua` | the tree screen's art: SB's frames and the placeholder icon of each skill, data only |
 | `fight/classes/ui/tree/model.lua` | the tree screen's columns, the state of each node, the panel's words and the buys, over `store.lua` |
 | `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
+| `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her page or the tree screen |
+| `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time, and their length |
+| `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs and those until it may start again |

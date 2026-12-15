@@ -847,7 +847,101 @@ return {
             class_head='Sınıf',respec_head='Sıfırlama',respec='%s sıfırla',
             price='%d Beta Seeds',wallet='Elinde %d Beta Seeds var',
             confirm='%s sınıfını %d Beta Seeds karşılığında sıfırlamak için tekrar bas. %d XP geri gelir. Satın alınan adımlar ve açılan yetenekler silinir.',
-            done='%d XP, %d Beta Seeds karşılığında geri geldi.',nothing='Sıfırlanacak bir şey yok',respec_none='Önce bir sınıf seç'},
+            done='%d XP, %d Beta Seeds karşılığında geri geldi.',nothing='Sıfırlanacak bir şey yok',respec_none='Önce bir sınıf seç',
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Sınıf değiştir',tree='Sınıf ağacı',respec='Sıfırla',close='Konuşmayı bitir',
+                    yes='Evet, sıfırla',no='Hayır'},
+                first={
+                    {
+                        {'aria','Hava indirme timi, Yedinci. Kimsenin çıkamadığı yerlerden çıkıp duran kişi sensin.'},
+                        {'eve','Ben EVE. Sen kimsin?'},
+                        {'aria','Lieutenant Aria. Hayatta kalanları askere çeviririm. Bir disiplin seç. Kalıcı olmasını ben sağlarım.'},
+                    },
+                },
+                none={
+                    {
+                        {'aria','Hâlâ içgüdüyle mi dövüşüyorsun, EVE?'},
+                        {'eve','Şimdiye kadar işe yaradı.'},
+                        {'aria','Şimdiye kadar. Şansın bitmeden bir disiplin seç.'},
+                    },
+                    {
+                        {'aria','Yine geldin, hâlâ disiplin yok.'},
+                        {'eve','Hâlâ karar veriyorum.'},
+                        {'aria','Daha hızlı karar ver. Naytiba seni beklemez.'},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','Yeni disiplin nasıl hissettiriyor?'},
+                        {'eve','Tuhaf. Ama alışıyorum.'},
+                        {'aria','Öyle hissettirmeli. Rahatlık sonra gelir.'},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE. Rapor ver.'},
+                        {'eve','Hâlâ ayaktayım.'},
+                        {'aria','İyi. Öyle kalsın.'},
+                    },
+                    {
+                        {'aria','Yoğun görünüyorsun.'},
+                        {'eve','Naytiba gelmeye devam ediyor.'},
+                        {'aria','O zaman sen de devam et. Neye ihtiyacın var?'},
+                    },
+                    {
+                        {'aria','Haberler yayılıyor. Keskinleştiğini söylüyorlar.'},
+                        {'eve','İyi bir öğretmenim vardı.'},
+                        {'aria','Dalkavukluk seni bir yere götürmez, EVE. Eğitim götürür.'},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria','Tamam. Vücudun bir süre buna direnecek. İzin verme.'},
+                        {'eve','Anlaşıldı.'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','O zaman elindekini koru.'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria','Hepsini silip baştan mı başlayacaksın? Deneyim kalır. Alışkanlıklar kalmaz.'},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria','Geri alınacak bir şey yok, EVE.'},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','Yap.'},
+                        {'aria','Temiz sayfa. Boşa harcama.'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve','Şimdilik bu kadar.'},
+                        {'aria','O zaman git. Ve sağ salim dön.'},
+                    },
+                    {
+                        {'eve','Teşekkürler, Teğmen.'},
+                        {'aria','Hayatta kalarak teşekkür et.'},
+                    },
+                    {
+                        {'eve','Döneceğim.'},
+                        {'aria','Dön de görelim. Yedek eğitmekten nefret ederim.'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','Düşüneceğim.'},
+                        {'aria','Çabuk düşün.'},
+                    },
+                }}},
         why_nothing='Bu sınıfta sıfırlanacak bir şey yok.',
         why_seeds='%d Beta Seeds eksik.',
         why_seeds_off='Beta Seeds burada okunamıyor.',

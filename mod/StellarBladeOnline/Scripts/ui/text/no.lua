@@ -835,7 +835,101 @@ return {
             class_head='Klasse',respec_head='Nullstilling',respec='Nullstill %s',
             price='%d Beta Seeds',wallet='Du har %d Beta Seeds',
             confirm='Trykk igjen for å nullstille %s for %d Beta Seeds. %d XP kommer tilbake. Kjøpte trinn og åpnede ferdigheter fjernes.',
-            done='%d XP er tilbake for %d Beta Seeds.',nothing='Ingenting å nullstille',respec_none='Velg en klasse først'},
+            done='%d XP er tilbake for %d Beta Seeds.',nothing='Ingenting å nullstille',respec_none='Velg en klasse først',
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Bytt klasse',tree='Klassetre',respec='Nullstill',close='Avslutt samtalen',
+                    yes='Ja, nullstill',no='Nei'},
+                first={
+                    {
+                        {'aria','Luftbårne skvadron, Sjuende. Du er hun som stadig går ut av steder ingen går ut av.'},
+                        {'eve','Jeg er EVE. Hvem er du?'},
+                        {'aria','Lieutenant Aria. Jeg gjør overlevende til soldater. Velg en disiplin. Jeg sørger for at den sitter.'},
+                    },
+                },
+                none={
+                    {
+                        {'aria','Kjemper du fortsatt på instinkt, EVE?'},
+                        {'eve','Det har fungert til nå.'},
+                        {'aria','Til nå. Velg en disiplin før lykken tar slutt.'},
+                    },
+                    {
+                        {'aria','Tilbake igjen, og fortsatt ingen disiplin.'},
+                        {'eve','Jeg bestemmer meg fortsatt.'},
+                        {'aria','Bestem deg raskere. Naytiba venter ikke på deg.'},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','Hvordan føles den nye disiplinen?'},
+                        {'eve','Rar. Men jeg venner meg til den.'},
+                        {'aria','Slik skal det føles. Komfort kommer senere.'},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE. Rapporter.'},
+                        {'eve','Fortsatt på beina.'},
+                        {'aria','Bra. La oss holde det slik.'},
+                    },
+                    {
+                        {'aria','Du ser ut som du har hatt det travelt.'},
+                        {'eve','Naytiba fortsetter å komme.'},
+                        {'aria','Da gjør du også det. Hva trenger du?'},
+                    },
+                    {
+                        {'aria','Ryktene går. De sier du blir skarpere.'},
+                        {'eve','Jeg har hatt en god lærer.'},
+                        {'aria','Smiger tar deg ingen vei, EVE. Trening gjør.'},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria','Ferdig. Kroppen din vil kjempe imot en stund. Ikke la den vinne.'},
+                        {'eve','Forstått.'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','Behold den du har, da.'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria','Slette alt og begynne på nytt? Du beholder erfaringen. Ikke vanene.'},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria','Det er ingenting å angre, EVE.'},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','Gjør det.'},
+                        {'aria','Blanke ark. Ikke kast dem bort.'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve','Det var alt for nå.'},
+                        {'aria','Gå da. Og kom tilbake i ett stykke.'},
+                    },
+                    {
+                        {'eve','Takk, Lieutenant.'},
+                        {'aria','Takk meg ved å holde deg i live.'},
+                    },
+                    {
+                        {'eve','Jeg kommer tilbake.'},
+                        {'aria','Det bør du. Jeg hater å trene erstattere.'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','Jeg skal tenke på det.'},
+                        {'aria','Tenk raskt.'},
+                    },
+                }}},
         why_nothing='Denne klassen har ingenting å nullstille.',
         why_seeds='Det mangler %d Beta Seeds.',
         why_seeds_off='Beta Seeds kan ikke leses her.',

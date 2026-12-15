@@ -849,7 +849,101 @@ return {
             class_head='Luokka',respec_head='Nollaus',respec='Nollaa %s',
             price='%d Beta Seeds',wallet='Sinulla on %d Beta Seeds',
             confirm='Paina uudelleen nollataksesi luokan %s hintaan %d Beta Seeds. %d XP palautuu. Ostetut tasot ja avatut taidot poistetaan.',
-            done='%d XP palautui hintaan %d Beta Seeds.',nothing='Ei nollattavaa',respec_none='Valitse ensin luokka'},
+            done='%d XP palautui hintaan %d Beta Seeds.',nothing='Ei nollattavaa',respec_none='Valitse ensin luokka',
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Vaihda luokkaa',tree='Luokkapuu',respec='Nollaa',close='Lopeta keskustelu',
+                    yes='Kyllä, nollaa',no='Ei'},
+                first={
+                    {
+                        {'aria','Ilmavoimien laivue, Seitsemäs. Sinä olet se, joka kävelee ulos paikoista, joista kukaan ei kävele ulos.'},
+                        {'eve','Olen EVE. Kuka sinä olet?'},
+                        {'aria','Lieutenant Aria. Teen selviytyjistä sotilaita. Valitse oppi. Huolehdin, että se pysyy.'},
+                    },
+                },
+                none={
+                    {
+                        {'aria','Taistelet yhä vaistolla, EVE?'},
+                        {'eve','Se on toiminut tähän asti.'},
+                        {'aria','Tähän asti. Valitse oppi, ennen kuin onnesi loppuu.'},
+                    },
+                    {
+                        {'aria','Taas täällä, eikä oppia vieläkään.'},
+                        {'eve','Päätän vielä.'},
+                        {'aria','Päätä nopeammin. Naytiba ei odota sinua.'},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','Miltä uusi oppi tuntuu?'},
+                        {'eve','Oudolta. Mutta totun siihen.'},
+                        {'aria','Niin sen kuuluukin tuntua. Mukavuus tulee myöhemmin.'},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE. Raportoi.'},
+                        {'eve','Yhä pystyssä.'},
+                        {'aria','Hyvä. Pidetään se niin.'},
+                    },
+                    {
+                        {'aria','Näytät siltä, että olet ollut kiireinen.'},
+                        {'eve','Naytiba tulevat koko ajan.'},
+                        {'aria','Niin tulet sinäkin. Mitä tarvitset?'},
+                    },
+                    {
+                        {'aria','Huhut kiertävät. Sanotaan, että terävöidyt.'},
+                        {'eve','Minulla on ollut hyvä opettaja.'},
+                        {'aria','Mielistely ei vie sinua mihinkään, EVE. Harjoitus vie.'},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria','Valmis. Kehosi taistelee vastaan jonkin aikaa. Älä anna sen voittaa.'},
+                        {'eve','Selvä.'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','Pidä sitten se, mikä sinulla on.'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria','Pyyhitäänkö kaikki ja aloitetaanko alusta? Kokemus jää. Tavat eivät.'},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria','Ei ole mitään peruttavaa, EVE.'},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','Tee se.'},
+                        {'aria','Puhdas pöytä. Älä haaskaa sitä.'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve','Siinä kaikki toistaiseksi.'},
+                        {'aria','Mene sitten. Ja tule takaisin ehjänä.'},
+                    },
+                    {
+                        {'eve','Kiitos, Luutnantti.'},
+                        {'aria','Kiitä pysymällä hengissä.'},
+                    },
+                    {
+                        {'eve','Palaan.'},
+                        {'aria','Katso, että palaat. Vihaan korvaajien kouluttamista.'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','Mietin asiaa.'},
+                        {'aria','Mieti nopeasti.'},
+                    },
+                }}},
         why_nothing='Tällä luokalla ei ole nollattavaa.',
         why_seeds='Puuttuu %d Beta Seeds.',
         why_seeds_off='Beta Seeds -saldoa ei voi lukea täällä.',

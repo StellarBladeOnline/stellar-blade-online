@@ -275,6 +275,7 @@ local function linked() return M.link~=nil and M.link.others()>0 end
 local function noop() end
 M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,close=noop,
     stop=noop,nav=noop,tick=noop,frame=noop}
+local talk -- trainer/talk.lua's, made below beside Aria: the tree screen's tick comes later.
 -- The class tree's pictures of the mod folder, drawn with Gemini for SBO (15 Dec 2026), white on alpha:
 -- Scripts\fight\classes\emblems\<class>.png (a class's emblem, the middle) and Scripts\fight\classes\icons\<skill>.png
 -- (a skill's icon, its nodes). Each is imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports its
@@ -304,7 +305,7 @@ local entry=nil -- The hint on SB's Skills page (ui/skills_entry.lua), made with
 function M.class_skills_key() return entry~=nil and entry.key() end
 local function screen()
     if M.kit.ready() then log('class tree: its groups came after the UI root was built: it is built again') end
-    M.class_tree_screen=require('fight.classes.ui.tree.view').new({kit=M.kit,
+    local tree=require('fight.classes.ui.tree.view').new({kit=M.kit,
         model=require('fight.classes.ui.tree.model').new({state=M.classes.state,store=store,tier=tier,clock=os.clock}),
         words=M.words,keep=require('core.keep'),log=log,now=os.clock,fighting=fighting,
         away=function() return away(status()) end,back=back,emblem=emblem,skill_icon=skill_icon,
@@ -313,6 +314,18 @@ local function screen()
             return s~=nil and s~=M.class_tree_screen
         end,
         say=M.tell})
+    local box=require('fight.classes.ui.talk_box').new({kit=M.kit,talk=talk,words=M.words,log=log,now=os.clock,
+        fighting=fighting,away=function() return away(status()) end})
+    -- Aria's talk box rides on the class tree screen's export (main/base.lua's open_screen and main/input.lua's nav
+    -- know that one): open while either is, the input to the one open.
+    M.class_tree_screen={open=tree.open,
+        is_open=function() return box.is_open() or tree.is_open() end,
+        close=function() box.close(); tree.close() end,
+        stop=function() box.stop(); tree.stop() end,
+        nav=function(w) if box.is_open() then return box.nav(w) end return tree.nav(w) end,
+        tick=function() tree.tick(); box.tick() end,
+        frame=function() tree.frame(); box.frame() end,
+        tree_open=tree.is_open}
     entry=require('fight.classes.ui.skills_entry').new({kit=M.kit,words=M.words,keep=require('core.keep'),log=log,
         page=function() return (M.pause_page()) end,bits=function() return M.pad_bits and M.pad_bits() end,
         pad=function() local d=M.link and M.link.uidev and M.link.uidev(); return d~=nil and d>=3 and d<=6 end,
@@ -456,6 +469,18 @@ local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
 end
+-- Lieutenant Aria's talk (trainer/talk.lua): her press starts it; Change class opens her page, Class tree the class
+-- tree screen (Back only closes it); once they closed, classes.tick calls back() for the closing talk.
+talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.state,
+    price=function() return M.classes.respec_price() end,
+    respec=function()
+        local ok,why,n=M.classes.respec()
+        if not ok then return false,Page.why(M.words().classes,why,n) end
+        return true
+    end,
+    page=open_trainer,tree=function() return ask_screen(nil) end,
+    store=M.link and M.link.store('sbo-class-trainer-talk.txt') or {load=function() return 'none' end,save=function() end},
+    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log})})
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')
 local me=require('core.where').me
@@ -467,7 +492,7 @@ local aria=Aria.new({me=me,skel=require('core.skeleton_size'),
         same=function(d) return game().same(d) end,remove=function(d) return game().remove(d) end,
         sweep=function(...) return game().sweep(...) end},
     shown=function() return (save())~=nil end, -- A coop save only: never Online, never the player's own saves.
-    open=function() open_trainer() end,
+    open=function() talk.start() end,
     store=M.link and M.link.store('sbo-class-trainer-body.txt') or {load=function() end,save=function() end},
     log=log,off=function() return M.off end,
     paint=function(d) return paint.apply(d.mesh) end})
@@ -487,6 +512,11 @@ if M.class_rows then
 end
 function M.classes.tick()
     if at_trainer and not M.menu.is_open() then at_trainer=false end
+    local waits=talk.waiting()
+    if waits=='page' and not at_trainer and not M.menu.is_open()
+        or waits=='tree' and not screen_until and not (M.class_tree_screen.tree_open or M.class_tree_screen.is_open)() then
+        talk.back()
+    end
     if not screen_made and M.kit then screen_made=true; screen() end
     if screen_until then
         if M.menu.is_open() then M.menu.close() end

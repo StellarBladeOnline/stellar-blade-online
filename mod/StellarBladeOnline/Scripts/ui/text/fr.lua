@@ -868,7 +868,101 @@ return {
             class_head='Classe',respec_head='Réinitialisation',respec='Réinitialiser %s',
             price='%d Beta Seeds',wallet='Tu as %d Beta Seeds',
             confirm='Appuie encore pour réinitialiser %s pour %d Beta Seeds. %d XP reviennent. Les paliers achetés et les compétences ouvertes sont effacés.',
-            done='%d XP reviennent pour %d Beta Seeds.',nothing='Rien à réinitialiser',respec_none="Choisis d'abord une classe"},
+            done='%d XP reviennent pour %d Beta Seeds.',nothing='Rien à réinitialiser',respec_none="Choisis d'abord une classe",
+-- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Changer de classe',tree='Arbre de classe',respec='Réinitialiser',close='Terminer la conversation',
+                    yes='Oui, réinitialiser',no='Non'},
+                first={
+                    {
+                        {'aria',"Escadron aéroporté, Septième. C'est toi qui sors sans cesse d'endroits dont personne ne sort."},
+                        {'eve','Je suis EVE. Et toi, qui es-tu ?'},
+                        {'aria',"Lieutenant Aria. Je transforme des survivants en soldats. Choisis une discipline. Je m'assurerai qu'elle tienne."},
+                    },
+                },
+                none={
+                    {
+                        {'aria',"Tu te bats encore à l'instinct, EVE ?"},
+                        {'eve',"Ça a marché jusqu'ici."},
+                        {'aria',"Jusqu'ici. Choisis une discipline avant que ta chance s'épuise."},
+                    },
+                    {
+                        {'aria','Te revoilà, et toujours aucune discipline.'},
+                        {'eve','Je réfléchis encore.'},
+                        {'aria',"Réfléchis plus vite. Les Naytiba n'attendront pas."},
+                    },
+                },
+                changed={
+                    {
+                        {'aria','Comment se sent-on avec la nouvelle discipline ?'},
+                        {'eve',"Étrange. Mais je m'y fais."},
+                        {'aria',"C'est normal. Le confort viendra plus tard."},
+                    },
+                },
+                common={
+                    {
+                        {'aria','EVE. Rapport.'},
+                        {'eve','Toujours debout.'},
+                        {'aria',"Bien. Qu'il en reste ainsi."},
+                    },
+                    {
+                        {'aria',"Tu as l'air d'avoir été occupée."},
+                        {'eve',"Les Naytiba n'arrêtent pas de venir."},
+                        {'aria','Alors toi non plus. De quoi as-tu besoin ?'},
+                    },
+                    {
+                        {'aria',"Les nouvelles circulent. On dit que tu t'affûtes."},
+                        {'eve',"J'ai eu un bon professeur."},
+                        {'aria',"La flatterie ne te mènera nulle part, EVE. L'entraînement, si."},
+                    },
+                },
+                changed_ok={
+                    {
+                        {'aria',"C'est fait. Ton corps va résister un moment. Ne le laisse pas faire."},
+                        {'eve','Compris.'},
+                    },
+                },
+                kept={
+                    {
+                        {'aria','Alors garde celle que tu as.'},
+                    },
+                },
+                respec_ask={
+                    {
+                        {'aria',"On efface tout et on recommence ? Tu garderas l'expérience. Pas les habitudes."},
+                    },
+                },
+                respec_nothing={
+                    {
+                        {'aria',"Il n'y a rien à défaire, EVE."},
+                    },
+                },
+                respec_done={
+                    {
+                        {'eve','Fais-le.'},
+                        {'aria','Table rase. Ne la gaspille pas.'},
+                    },
+                },
+                ['end']={
+                    {
+                        {'eve',"C'est tout pour l'instant."},
+                        {'aria','Alors va. Et reviens entière.'},
+                    },
+                    {
+                        {'eve','Merci, Lieutenant.'},
+                        {'aria','Remercie-moi en restant en vie.'},
+                    },
+                    {
+                        {'eve','Je reviendrai.'},
+                        {'aria','Fais-le. Je déteste former des remplaçants.'},
+                    },
+                },
+                end_none={
+                    {
+                        {'eve','Je vais y réfléchir.'},
+                        {'aria','Réfléchis vite.'},
+                    },
+                }}},
         why_nothing="Cette classe n'a rien à réinitialiser.",
         why_seeds='Il manque %d Beta Seeds.',
         why_seeds_off='Les Beta Seeds ne peuvent pas être lus ici.',
