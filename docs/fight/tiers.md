@@ -70,6 +70,9 @@ base <n> only`. A line without it means no difficulty tier. A guest on an older 
 Her game keeps the last line it read, or stays off. From this version on a guest's `UE4SS.log` says once that the host's
 line does not read. Both games need the same version: one from before the odds followed the tier rolls other tiers.
 
+From Dusk on the open world also has more enemies: see [enemy density](density.md). Those extras have no spawn row,
+so this module does not roll or raise them.
+
 It has not been tested in game.
 
 ## The roll

@@ -1,0 +1,136 @@
+# Enemy density
+
+Module `fight.density`. Untested in game. Its lines go to `UE4SS.log` as `[SBO][DENS]`.
+
+## What players see
+
+From Dusk on, the open world has more enemies. Each extra is a copy of an enemy kind that lives in that place now. It
+stands 25 to 40 m from that enemy's spawn point. SB makes it with its own create request and a key of ours, so it
+fights, drops and pays as its kind does. Nothing is added on Dawn: every coop save starts there.
+
+The extras of one zone reset are made once. A camp rest, EVE's death or a zone change removes them in SB. The module
+then makes them again in the new reset, on the same anchors.
+
+## When it runs
+
+Solo on a coop save and on the host of a Coop session. It holds (status line `density=held why=<word>`) while:
+
+| Word | Why |
+| --- | --- |
+| `nosave` | No difficulty tier: not a coop save, or `story.escalation` is off |
+| `dawn` | The save is on Dawn |
+| `native` | The native part is not loaded |
+| `online` | Online: the SBO server decides there |
+| `guest` | A guest of a Coop session: the host's game makes the extras |
+| `busy` | An SP trip or Night Operation's run (online.modes.sp's `sp_world.busy()`) |
+| `solo` | A solo area (training room, Boss Challenge, an SP arena and the other zone types `Link.solo` names) |
+| `photo` | Photo mode |
+| `cutscene` | A theater plays or EVE is held by a level sequence |
+| `load` | No EVE in the world |
+
+`sbo density off` turns it off until `sbo density on` or the next Lua load. It is on by default.
+
+## How it picks a place
+
+1. **Index.** Once a Lua load it reads every EventSpawnTable row (`ForEachRow`, then `FindRow` by name), a share each
+   tick within 2 ms. Each row's spawn point gets one kind. Of two rows on one point the stronger kind counts.
+   - **anchor**: SpawnType EnterZone, SaveType None or ResetZone, not `bResetZoneKeepObject`, no entry in
+     EventOnSpawning, EventOnDead, EventOnBattle, EventFirstTimeOnBattle, ConditionsTrigger or CheckAchievements, no
+     TagName, no SpawnEffectList entry other than `LV_MetaAction`, a character (the first CharacterAlias) whose
+     CharacterTable ActorType is Monster (3), whose Rank is not Animal, Boss or Elite and whose name is not a stationary
+     kind (`DroidTurret`, `TurretLaser`, `Ground`, `SunFlower`, `Statue`, `Barnacle`).
+   - **boss**: a BossMonster (4) or a Boss rank. No extra within 100 m of its point.
+   - **scripted**: any other event, save, quest or NPC row. A row that could not be read is scripted too. No extra
+     within 50 m.
+   - **plain**: animals, Elites, stationary kinds. No extra within 20 m.
+2. **Spawn points.** Every 5 s it lists the spawn points (`SBSpawnPoint`) of EVE's world. Those within 250 m of her
+   whose `SpawnPointName` names a row of the index count, with their place.
+3. **Alive.** Once a second it reads the standing characters near EVE. An anchor point with one within 15 m counts as
+   alive for this zone reset. SB makes a body only within about 60 m of EVE, so an anchor is seen alive when she passes
+   it. A living anchor proves SB spawns it in this state of the story.
+4. **Draw.** An anchor gets an extra when the FNV-1a hash of its row Id falls under the tier's share. The same draw
+   serves every tier, so a higher tier keeps the anchors of the lower ones.
+5. **Place.** Four places 25 to 40 m from the point, a quarter turn apart, angle and distance by hash. The first one
+   60 to 110 m from EVE (on the ground) that no rule refuses is settled on the navmesh (`settle.lua`, a copy of Night
+   Operation's `W.settle`), then checked again. Refused: more than 3 m above or below the anchor's point, the limits
+   of step 1, within 100 m of a raid spot (`rules.lua`'s copy of the 12 spots), within 20 m of another extra.
+6. **Create.** `ServerRequest_CreateActor(<the anchor's CharacterTable Id>, place, yaw facing the point, false, true, 0,
+   key, 4, None, false)`. The key is `0xE0000000 | n << 8 | 4`: the range of the shared enemies' extras
+   (`game/spawn_sync.h`), slot 4 (stage 4b uses 1 to 3). n counts up from a number taken from the clock at the Lua
+   load. One create a tick at most. An anchor whose ground was refused is not tried again in this zone reset.
+
+The zone reset comes from the engine line: the area and the reset count of ` rest=<n>:`. A new one forgets the extras
+made.
+
+## Numbers
+
+Numbers of this module's own choosing, within the limits of `facts_density.md` (section 4: 8 living extras near EVE is
+the highest number with a test behind it).
+
+| Tier | Share of anchors | Near EVE (120 m), solo | Near EVE, Coop | Made per zone reset, solo | Made per zone reset, Coop |
+| --- | --- | --- | --- | --- | --- |
+| Dawn | 0 | 0 | 0 | 0 | 0 |
+| Dusk | 8 % | 3 | 2 | 9 | 4 |
+| Eclipse | 14 % | 4 | 3 | 12 | 6 |
+| Abyss | 20 % | 6 | 4 | 18 | 8 |
+| Void | 26 % | 7 | 5 | 21 | 10 |
+| Extinction | 33 % | 8 | 6 | 24 | 12 |
+
+"Near" counts the places of the extras made in this zone reset, not the bodies: Lua sees no body past about 60 m.
+A dead extra still counts until the zone resets. The made total bounds the logic actors that far extras keep.
+
+## Coop session
+
+Only the host's game makes extras, by his tier. The shared enemies (`fight.enemies`, same spawns) send each key of the
+extras' range to the guest's game, which makes the same body and pairs it. Her game refuses one with `no such enemy`
+while she has no living enemy of that kind, then takes it again later. The Coop caps are lower: each extra takes one
+of the 16 pairs the shared enemies hold, besides the extras of `enemy_extra`.
+
+## Status line
+
+`sbo density` (or `sbo density status`):
+
+`density=<on|off|held> why=<word> tier=<1-6> rows=<read>/<all> points=<n> anchors=<alive>/<n> made=<n> next=<key>`
+
+`why` while on: `index` (rows being read), `scan` (spawn points being read), `wait` (no place now), `made`, `ground`
+(the last place was refused after the navmesh), `full` (the near cap), `spent` (the zone reset's total), `keys` (n
+ran out).
+
+Log lines: `index: <n> EventSpawnTable rows`, `made 0x<key>: <character> (<Id>) at x,y,z, <m> m from EVE, <m> m from
+<point>; ...`, `<point>: no extra (<why>)` and `zone reset <epoch>: <n> extras made in <epoch> forgotten`.
+
+## What it does not do yet
+
+- No native despawn. A living extra far from EVE keeps its logic actor until the zone resets (SB releases its body
+  past about 80 m). The made total bounds them. A despawn past 120 m by the raid module's pattern (despawn job
+  `0x141b08a30`) needs a native part: a later step.
+- No tier raise on extras: `fight.tiers` rolls only enemies with a spawn row. Letting it take the extras' keys is a
+  later step.
+- No longer view distance: an extra keeps SB's default pooling distance. SB's summons call `0x141a69560(fsb, 1, d, 0)`
+  for that: a later native step.
+- No check of camps or area control volumes: their places are not known as data. The 50 m around scripted rows and
+  the alive rule stand in for cutscene triggers.
+- No settings row: the switch is the console word.
+
+## Game test
+
+Test first in WLAN_10 (40 usable anchors, no scripted rows), not in WLA_10 (nearly every anchor there is scripted).
+
+1. On a coop save on Dusk or higher (`sbo difficulty`), solo. Open the console (F10 twice) and type `sbo density`.
+   Expect `density=on why=index` at first, then within about a minute `why=wait` with `rows=<n>/<n>` equal.
+2. Walk through WLAN_10. Expect `anchors=<alive>/<n>` to rise as EVE passes enemies. Then expect a log line
+   `made 0xE....04:` with a distance from EVE of 60 to 110 m.
+3. Walk to the place the line names. The extra's body appears at about 60 m. It must fight, go home after a chase, die
+   and pay as its kind does, then vanish.
+4. Rest at a camp. Expect `zone reset ...: <n> extras made in ... forgotten`. The extra must be gone. New ones come in the
+   new reset.
+5. `sbo density off`: `density=off why=word`, no new `made` lines. `sbo density on` brings it back.
+6. Watch the frame gap line: no gap over 50 ms at the index or the scans.
+7. On Dawn: `density=held why=dawn` and no `made` line.
+8. Coop (after 1 to 7): the host's `made` lines, the guest's game shows the same extra (her log: `spawned` for the
+   key). A guest's own `sbo density` says `why=guest`.
+
+## Tests
+
+`lua5.4 tests/lua/fight/density/rules_test.lua`, `density_test.lua`, `settle_test.lua`, `commands_test.lua`,
+`wiring_test.lua` and `off_test.lua`.
