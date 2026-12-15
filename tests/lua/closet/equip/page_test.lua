@@ -215,6 +215,7 @@ local function make(w, real, opts)
     function R.close() if R.up then R.closes = R.closes + 1 end R.up = false end
     function R.shown() return R.up end
     function R.selected() return R.sel end
+    function R.wheel(n) R.wheels = R.wheels or {}; R.wheels[#R.wheels + 1] = n; return true end -- n rows, up positive.
     -- The row under the pointer at a click. By place when R.spots is set ({row, x, y, w, h} each, in the
     -- pointer's units: the row drawn under x, y, else none); else R.pointer (false: none, a row: that row), else the
     -- selected row.
@@ -3696,6 +3697,21 @@ return run('page', {
         eq(p.sort(), nil) eq(p.filter(), 'all') eq(L.refreshes, n + 1) same(s.tops, {false, true, false})
         -- The next cycle needs SB to go round again.
         L.sort = 1; p.tick() eq(p.sort(), nil)
+    end,
+    -- Game check of 15 Dec 2026 (test-all): L2 and R2 jumped a page on Stock (SB's own list) but not on Custom (our
+    -- list over SB's hidden one). On a region list without Mix and Match, LT and RT page our list by its whole rows
+    -- (RegionList.ROWS.full); Z (sub_left from the keyboard) and the camera mode page nothing.
+    custom_list_pages_on_triggers = function()
+        local c = fake_cam()
+        local p, s, L = make({}, nil, {cam = c})
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        eq(p.sort(), 'custom')
+        local R, full = s.R, require('closet.equip.region_list').ROWS.full
+        eq(p.pad('sub_right'), true) same(R.wheels, {-full}, 'RT: a page down')
+        eq(p.pad('sub_left'), true) same(R.wheels, {-full, full}, 'LT: a page up')
+        eq(p.key('sub_left'), true) same(R.wheels, {-full, full}, 'Z: no page')
+        c.on = true; s.held = 0; p.tick()
+        p.pad('sub_right') same(R.wheels, {-full, full}, 'camera mode: no page')
     end,
     -- Schizo 8 Dec 2026: the Nano Suit search. '/' on SB's own sort steps to Custom and opens the box; the typed text
     -- filters the Custom list once it settles; every word is the box's while it types; Enter keeps the filter, Esc

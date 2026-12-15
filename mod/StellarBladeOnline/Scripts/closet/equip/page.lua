@@ -3065,7 +3065,15 @@ function EquipPage.new(o)
         if word=='menu' then frame_start(); return true end -- The pad's View held: Make preview.
         if word=='select' then return region_select() end
         if word=='tab_left' or word=='tab_right' then return false end -- LB, RB: SB's top tabs, not read here.
-        if word=='sub_left' or word=='sub_right' then return pace.mix_region(word=='sub_left' and -1 or 1) end
+        if word=='sub_left' or word=='sub_right' then
+            if pace.mix_view() then return pace.mix_region(word=='sub_left' and -1 or 1) end
+            -- Game check of 15 Dec 2026: L2 and R2 paged SB's Stock list, not ours (the hold keeps them from SB). LT and RT
+            -- page our list by its whole rows, as SB's own; Z (the keyboard's sub_left) and the camera mode page nothing.
+            if pad and not cam_on and region.wheel then
+                region.wheel((word=='sub_left' and 1 or -1)*RegionList.ROWS.full)
+            end
+            return true
+        end
         if pace.mix_view() then -- The arrows the category, X the Colour key (the pad's are read in the tick).
             if not pad and (word=='left' or word=='right') then pace.mix_step('cat_'..word) end
             -- Review of b4548f6d6: X in the camera mode opened Colour and dropped the mode; the pad's Square is guarded.
