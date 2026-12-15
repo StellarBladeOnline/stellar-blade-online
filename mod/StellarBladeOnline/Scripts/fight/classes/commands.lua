@@ -3,19 +3,19 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6>
 -- <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle
--- <on|off>|drone <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left, then Field
--- dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does, the four
--- Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the native part's
--- burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does. tree: the class's
--- XP, its skills, the steps of each node and the variant bought, on or off. take: opens that skill, or buys one step of
--- that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no button held. Test
--- words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers' again),
--- burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try gives a
--- node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not show
--- them. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle off turns
--- the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long Shot hit
--- with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks English: the
--- words of en.
+-- <on|off>|drone <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
+-- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
+-- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
+-- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
+-- tree: the class's XP, its skills, the steps of each node and the variant bought, on or off. take: opens that skill,
+-- or buys one step of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no
+-- button held. Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the
+-- tiers' again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge,
+-- try gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does
+-- not show them. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle
+-- off turns the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long
+-- Shot hit with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks
+-- English: the words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does

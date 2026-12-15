@@ -76,9 +76,9 @@ function Steps.rows(id,bought)
     return out
 end
 
--- The skill for tools/use.lua: id, row, lock and shot as in classes.lua (neither for Vital Strike: the game does all of it),
--- near, active and charges now, renew, also (the rows asked with it, {row=}). cooldown is the wheel's, which the steps
--- change for a passive alone.
+-- The skill for tools/use.lua: id, row, lock and shot as in classes.lua (neither for Vital Strike: the game does all of
+-- it), near, active and charges now, renew, also (the rows asked with it, {row=}). cooldown is the wheel's, which the
+-- steps change for a passive alone.
 function Steps.tool(id,bought)
     local e,v,t=Nodes[id],Steps.values(id,bought),TOOLS[id] or {active=0}
     local also={}
