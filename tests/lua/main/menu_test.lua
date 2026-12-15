@@ -1031,12 +1031,12 @@ end)()
     clock=clock+1
     in_world,kit_ready=false,false
 end)()
--- Survival Protocol's spots in SBO Xion (online/modes/sp/xion/spots.lua for real; its coordinates made up here): at
--- the cabinet the hint reads "F5  Survival Protocol" and F5 or View held opens SP's own menu (online/modes/sp/ui/menu.lua)
--- on PROTOCOL; at the vending kiosk "F5  Beta Seeds shop" and REWARDS. F5 or View held again closes it. Away from the shipped spots, out of
--- reach or without SP: no hint and F5 opens the Online tab. The spots come in main/input.lua's order: SP's first, then
--- the raid kiosk (a made-up export here), which takes the hint and the press only where SP's spots do not. A spot that
--- raises is logged once; the others go on.
+-- Survival Protocol's spots in SBO Xion (online/modes/sp/xion/spots.lua for real; its coordinates made up here): at the
+-- cabinet the hint reads "F  Survival Protocol" (SB's interact key: no glyph in the fixture) and F5 or View held opens
+-- SP's own menu (online/modes/sp/ui/menu.lua) on PROTOCOL; at the vending kiosk "F  Beta Seeds shop" and REWARDS. F5 or
+-- View held again closes it. Away from the shipped spots, out of reach or without SP: no hint and F5 opens the Online
+-- tab. The spots come in main/input.lua's order: SP's first, then the raid kiosk (a made-up export here), which takes
+-- the hint and the press only where SP's spots do not. A spot that raises is logged once; the others go on.
 ;(function()
     local Spots=require('online.modes.sp.xion.spots')
     local Loader=require('main.loader')
@@ -1071,14 +1071,14 @@ end)()
     clock=clock+1; frames() -- The SBO menu gives the input back.
     Spots.LIST[1].at,Spots.LIST[2].at={1000,2000,-100},{1600,2000,-100}
     quarter()
-    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Survival Protocol',kit_views.line_hint.text.s)
+    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F  Survival Protocol',kit_views.line_hint.text.s)
     key('F5'); quarter()
     assert(sp_on('protocol') and not kit_shown.line_hint,'F5 at the cabinet: SP\'s menu on PROTOCOL, the hint hidden')
     key('F5'); assert(not M.sp_menu.is_open(),'F5 closes it'); frames()
     pad(7); assert(sp_on('protocol'),'View held: the same tab')
     pad(7); assert(not M.sp_menu.is_open(),'View held closes it'); frames()
     bt.me.at.X=1600; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Beta Seeds shop',kit_views.line_hint.text.s)
+    assert(kit_views.line_hint.text.s=='F  Beta Seeds shop',kit_views.line_hint.text.s)
     key('F5'); assert(sp_on('rewards'),'F5 at the vending kiosk: SP\'s menu on REWARDS')
     key('F5'); frames()
     bt.me.at.X=3000; quarter(); assert(not kit_shown.line_hint,'Out of reach: no hint')
@@ -1092,12 +1092,23 @@ end)()
     function kiosk.press() kiosk.presses=kiosk.presses+1; return true end
     M.raid_kiosk=kiosk
     clock=clock+1; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Raid kiosk',kit_views.line_hint.text.s)
+    assert(kit_views.line_hint.text.s=='F  Raid kiosk',kit_views.line_hint.text.s)
     key('F5'); assert(kiosk.presses==1 and not M.menu.is_open(),'The kiosk took the press')
     pad(7); assert(kiosk.presses==2 and not M.menu.is_open(),'View held: the kiosk took it too')
+    -- SB's interact button: F here (the fake library gives no key: SB's default) at the kiosk is the kiosk's press;
+    -- while SB's gate reads 1 (an interactable of SB's in reach) it is SB's alone, logged.
+    local down=false
+    cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='F' end
+    loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and not M.menu.is_open(),'F at the kiosk: its press')
+    cv.PC.InputActionStateMap={ForEach=function(_,f) f('Interaction_Key',1) end}
+    down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and logged('interact: press left to SB (SB has an interactable in reach)'),
+        'SB\'s prompt wins')
+    cv.PC.IsInputKeyDown,cv.PC.InputActionStateMap=nil,nil
     disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\n'; clock=clock+2.5; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Survival Protocol','SP\'s spot comes first')
-    key('F5'); assert(sp_on('protocol') and kiosk.presses==2); key('F5'); frames()
+    assert(kit_views.line_hint.text.s=='F  Survival Protocol','SP\'s spot comes first')
+    key('F5'); assert(sp_on('protocol') and kiosk.presses==3); key('F5'); frames()
     local said=#printed
     kiosk.hint=function() error('kiosk boom',0) end
     bt.me.at.X=3000; quarter(); quarter()

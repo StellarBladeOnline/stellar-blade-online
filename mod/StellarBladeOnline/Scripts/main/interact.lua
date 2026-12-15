@@ -49,22 +49,25 @@ function Interact.new(o)
         maps[pad]=list
         return list
     end
+    local idle=true -- Nothing read since the last idle().
     local keys,was=nil,true -- was: a key held at the last poll; true at the start, so a held key is no press.
     local function held()
+        if not keys then
+            local list={}
+            for _,pad in ipairs({false,true}) do
+                for _,m in ipairs(mappings(pad)) do list[#list+1]={KeyName=o.name(m.key)} end
+            end
+            keys=list
+        end
         local pc=o.controller()
         if not pc then return false end
         for _,k in ipairs(keys) do
-            if pc:IsInputKeyDown(k.f)==true then return true end
+            if pc:IsInputKeyDown(k)==true then return true end
         end
         return false
     end
     function self.poll()
-        if not keys then
-            keys={}
-            for _,pad in ipairs({false,true}) do
-                for _,m in ipairs(mappings(pad)) do keys[#keys+1]={f={KeyName=o.name(m.key)}} end
-            end
-        end
+        idle=false
         local ok,now=pcall(held)
         now=ok and now==true
         local pressed=now and not was
@@ -72,7 +75,9 @@ function Interact.new(o)
         return pressed
     end
     local glyphs={}
-    function self.idle() keys,was,maps,glyphs=nil,true,{},{} end
+    function self.idle() -- Each frame without a hint: nothing made unless something was read since.
+        if not idle then keys,was,maps,glyphs,idle=nil,true,{},{},true end
+    end
     function self.sb_has()
         local value
         local ok,e=pcall(function()
@@ -85,6 +90,7 @@ function Interact.new(o)
         return value==1
     end
     function self.glyph(pad)
+        idle=false
         local g=glyphs[pad]
         if g and (g.tex==nil or U.valid(g.tex)) then return g.tex,g.key end
         local m=mappings(pad)[1]

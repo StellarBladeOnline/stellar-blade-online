@@ -90,6 +90,11 @@ for _,a in ipairs({{'mark',TEX..'Item/CommonIcon/4DotMark'},{'link',TEX..'Common
         {'wheel_pointer',TEX..'HUD/Wheel/ItemEquipWheelPositionDotLine'},{'wheel_blur',TEX..'Common/blur_circle2'},
         {'key_mouse',TEX..'Interaction/PC/KeyIcon_Mouse_Mouse2D'},
         {'key_mouse_right',TEX..'Interaction/PC/KeyIcon_Mouse_RightMouseButton'},
+        -- SB's interact glyphs for its default keys (UIKeyImageAssetTable's Default rows of F and
+        -- Gamepad_RightTrigger), in memory before the first seat's or spot's hint asks SB for one (main/interact.lua):
+        -- no load in that frame.
+        {'interact_key',KEY..'F'},{'interact_ps',TEX..'Interaction/DualSense/KeyIcon_DualSense_Gamepad_RightTrigger'},
+        {'interact_xbox',TEX..'Interaction/XBOX/KeyIcon_XboxOne_Gamepad_RightTrigger'},
         {'open',SOUND..'MainMenu/Ui_MoveIn_Cue',1},{'close',SOUND..'MainMenu/UI_MoveOut_Cue',1},
         {'move',SOUND..'UI_Common_Hover_Cue',1},{'select',SOUND..'ui_button_Confirm_Cue',1},
         {'back',SOUND..'ui_button_cancel',1},{'change',SOUND..'MainMenu/UI_Setting_Select_Cue',1},

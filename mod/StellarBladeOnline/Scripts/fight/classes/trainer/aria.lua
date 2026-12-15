@@ -7,8 +7,8 @@
 -- her can fight, die or reach a save and SB shows no Talk prompt on her. Her body is SBO's Rael rebuild (a Royal
 -- Guard body, characters' pak zSBO_Characters_P) painted dark navy with teal trim (paint.lua), with EVE's own standing
 -- clip. Without that pak, or when a part fails, one log line says so and her spot works without a body.
--- The spot: EVE within TALK cm of her. The SBO menu's hint names her; menu_key or View held opens her page (once
--- main/input.lua's M.SPOTS lists class_spot). She stands only on a coop save (o.shown), never in Online.
+-- The spot: EVE within TALK cm of her. The SBO menu's hint names her; SB's interact button, menu_key or View held opens
+-- her page (once main/input.lua's M.SPOTS lists class_spot). She stands only on a coop save (o.shown), never in Online.
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again. Her size is
 -- a claim on core/skeleton_size.lua. The actor's path stays in the store, so the next Lua load removes the body this
 -- one left.

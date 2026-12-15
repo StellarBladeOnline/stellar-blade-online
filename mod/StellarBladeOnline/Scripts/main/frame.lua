@@ -170,6 +170,7 @@ LoopInGameThreadWithDelay(1,function()
                 M.guarded('pad',M.pad_event,what)
             end
         end
+        M.guarded('interact',M.interact_tick) -- SB's interact button at a seat, the lift or a spot (main/input.lua).
         if M.chat_asked and now>=M.chat_asked+0.1 then
             local asked=M.chat_asked
             M.chat_asked=nil

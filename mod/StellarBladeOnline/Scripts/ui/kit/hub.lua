@@ -31,14 +31,19 @@ local HUB={combat=true,cutscene=true,photo=true,busy=true,empty=true} -- Words o
 
 -- o: {kit, words=function() -> ui/text words, settings (main.lua's), theme, actions (set, reset, act, away, bind),
 -- tabs=function() -> the tabs, combat, cutscene, photo, loading, booth=function() -> booth.near's {id, class, d}
--- or nil, log, uidev=function() -> SB's input device: 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense; nil unread}.
+-- or nil, log, uidev=function() -> SB's input device: 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense; nil unread,
+-- glyph=function(pad) -> SB's interact glyph (a Texture2D or nil) and its key's name (main/interact.lua)}.
 function Hub.new(o)
     local kit=o.kit
     -- The hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route opens the
-    -- booth line. A seat's or a spot's names the pad's hold on a pad (menu.slow).
+    -- booth line. A seat's or a spot's: SB's interact glyph (icon) and the word left-aligned beside it (side), else the
+    -- key's name before the word (text).
     kit.add('line_hint',{x=(3840-Hub.HINT_W)/2,y=Hub.HINT_Y,w=Hub.HINT_W,h=90,pivot={X=0.5,Y=0.5}},function(b)
         b.panel(0,0,Hub.HINT_W,90)
-        return {text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5})}
+        local icon=b.image(24,13,64,64)
+        icon.show(false)
+        return {text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5}),icon=icon,
+            side=b.text(108,45,'','item',nil,{X=0,Y=0.5})}
     end)
     local v=HubView.new{kit=kit,log=o.log,theme=o.theme}
     local model=HubModel.new()
@@ -147,6 +152,9 @@ function Hub.new(o)
     function menu.capturing()
         return open and cur.tab.capturing~=nil and cur.tab.capturing()==true
     end
+    -- The hall seat's, the lift's or the module spot's at ({word} or {say}) while its hint shows, else nil (menu.slow).
+    local interact_at
+    function menu.interact() return interact_at end
     function menu.capture(name)
         if not menu.capturing() then return false end
         local taken=cur.tab.capture~=nil and cur.tab.capture(name)==true
@@ -178,17 +186,22 @@ function Hub.new(o)
             and not kit.menu_held()
         kit.show('line_hint',hint)
         local h=hint and kit.view('line_hint')
+        interact_at=h and (at.say or at.word) and at or nil
         if h then
             local w=o.words()
             local word=at.say and at.say(w) or at.word and w[at.word] or w.line.prompt
-            -- The booth's hint is menu_key's name, on a pad too: no pad route opens the booth line. A hall seat's and a
-            -- module's spot's: menu_key's name, or on a pad (o.uidev 3 to 6, the device SB used last) the hold that
-            -- reaches them: View held 1 s (main/input.lua). A DualSense (5) sends that key, Gamepad_Special_Left, from
-            -- its touchpad (SB's Sony key table, native/src/ui/pad.h): its Create button sends none.
-            local key=o.settings.menu_key.name
-            local d=(at.say or at.word) and o.uidev and o.uidev()
-            if d and d>=3 and d<=6 then key=d==5 and w.line.hold_touchpad or w.line.hold_view end
-            h.text.set(key..'  '..word)
+            -- The booth's hint is menu_key's name, on a pad too: the booth is SB's camp phone, whose own prompt has
+            -- SB's interact button. A hall seat's and a module's spot's: SB's interact glyph for the device SB used
+            -- last (o.uidev 3 to 6 a pad), the press SB's interact button (main/input.lua); no glyph: the key's name.
+            local key,tex=o.settings.menu_key.name,nil
+            if interact_at and o.glyph then
+                local d=o.uidev and o.uidev()
+                tex,key=o.glyph(d~=nil and d>=3 and d<=6)
+            end
+            local drawn=tex~=nil and h.icon.texture(tex)
+            h.icon.show(drawn)
+            h.side.set(drawn and word or '')
+            h.text.set(drawn and '' or key..'  '..word)
         end
         if open then
             local now=os.clock()
