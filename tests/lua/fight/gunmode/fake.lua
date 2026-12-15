@@ -42,6 +42,16 @@ Fake.PROBE='/Game/Art/Character/PC/CH_P_EVE_01/Animation/NGM/NGM_R_AimIdle.NGM_R
 -- AnimResourcePath is a test value.
 Fake.SHOT_SHOW='/Game/Art/Show/CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1.P_Eve_GunNikke_ShootSlug1'
 Fake.SHOT_ANIM='/Game/Test/Test_Cover_Shot'
+-- SB's shows that draw and fold the sword, each with its particle keys (fight/gunmode/data.lua's Data.FOLD_FX). Each
+-- has one sound key. The folders, names and key numbers are the base pak's.
+Fake.FOLD={}
+for _,e in ipairs({{'','Eve_UnFoldSword',0},{'','Eve_UnFoldSword_Fusion',0},{'','Eve_FastUnFoldSword',0},
+        {'','Eve_FastUnFoldSword_Fusion',0},{'','Eve_FoldSword',1},{'','Eve_FoldSword_Fusion',1},
+        {'NonPonyTail/','Eve_UnFoldSword_NonTail',0},{'NonPonyTail/','Eve_FastUnFoldSword_NonTail',0},
+        {'NonPonyTail/','Eve_FoldSword_NonTail',0,1},{'','Eve_ForceFoldSword'},{'','Eve_ForceFoldSword_Fusion'},
+        {'NonPonyTail/','Eve_ForceFoldSword_NonTail'}}) do
+    Fake.FOLD[#Fake.FOLD+1]={show='/Game/Art/Show/Weapon/Eve/'..e[1]..e[2]..'.'..e[2],keys={e[3],e[4]}}
+end
 
 -- The rows data.lua reads or writes, with test values. Their fields have the kinds read in Ghidra on 26123051 (see
 -- fight/gunmode/journal.lua at 5492c007): SkillCommandTable's bJumping and bWallRun are bytes (0x145dfa3b0,
@@ -50,13 +60,30 @@ local function rows()
     return {
         EventActorEffectTable={Nikke_01_E_ActorEff_015={ActorEffectAlias=name('Test_Cover_Effect')}},
         EffectTable={M_Scarlet_CounterLinkStart={ActionValue1='Test_Effect_Skill'}},
-        SkillTable={P_Eve_GunNikke_ShootSlug1_1={CoolTime=0.11}},
+        -- (AcquisitionSkillAlias: the skill tree entry a skill needs, an FName at +0x17c of the row)
+        SkillTable={P_Eve_GunNikke_ShootSlug1_1={CoolTime=0.11,AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_StrongAttack1_1={AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_DashAttack1_1={AcquisitionSkillAlias=name('DashAttack1')},
+            P_Eve_Sword_Normal_DashAttack2_1={AcquisitionSkillAlias=name('DashAttack2')},
+            P_Eve_Sword_Normal_DashAttack9_1={AcquisitionSkillAlias=name('Test_Dash')},
+            P_Eve_Tachy_Normal_StrongAttack1_1={AcquisitionSkillAlias=name('Test_Tachy')},
+            P_Eve_Sword_JustEvade_StrongAttack1_1={AcquisitionSkillAlias=name('JustEvadeStrongAttack1')},
+            P_Eve_Sword_JustEvade_DashAttack1_1={AcquisitionSkillAlias=name('JustEvade1')},
+            P_Eve_BlockSword_Normal_Attack1_1={AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_LinkAttack1_1={AcquisitionSkillAlias=name('None')},
+            P_Eve_Sword_Normal_BackStab1_1={AcquisitionSkillAlias=name('BackStab1')}},
+        SkillPriorityTable={P_Eve_Sword_Normal_DashAttack1_1={SkillAliasArray={ForEach=function(_,f)
+            for i,n in ipairs({'P_Eve_Sword_Normal_DashAttack2_1','P_Eve_Sword_Normal_DashAttack9_1'}) do
+                f(i,{get=function() return name(n) end})
+            end
+        end}}},
         SkillCommandTable={P_Eve_GunNikke_ShootSlug2_1={CommandActionType=7},
             P_Eve_GunNikke_ShootSlug1_1={CommandActionType=3},P_Eve_GunNikke_ShootSlug1_2={CommandActionType=3},
             P_Eve_Gun_ShootSlug1_1={SkillAlias=name('P_Eve_Gun_ShootSlug1_1'),CommandActionType=1,bJumping=2,
                 bWallRun=0},
             P_Eve_Gun_ShootSlug1_2={SkillAlias=name('P_Eve_Gun_ShootSlug1_2'),CommandActionType=2,bJumping=2,
-                bWallRun=0}},
+                bWallRun=0},
+            P_Eve_BlockSword_Normal_StrongAttack1_1={SkillAlias=name('P_Eve_BlockSword_Normal_Attack1_1')}},
         CharacterStanceTable={P_Eve_Gun={WalkSpeed=200,RunSpeed=400.5,JoggingRunSpeed=300,LockOnWalkSpeed=150,
                 LockOnRunSpeed=250,Condition_Jumping=4,
                 -- The drone aim's raise and dismiss shows as the base pak's CharacterStanceTable ships them (26123051).
@@ -74,8 +101,8 @@ local function rows()
                 DestTargetRelativeLocation={X=1,Y=2,Z=3},DestTargetRandomRange={X=300,Y=300,Z=300},DestTargetUpdate=1,
                 StartTargetRelativeLocation={X=4,Y=5,Z=6.25}},
             P_Eve_Gun_ShootSlug1_Projectile1={DestTargetTransformType=0,DestTargetRelativeAxisType=2}},
-        SkillActiveStepTable={P_Eve_GunNikke_ShootSlug1_1_Hit1={Type=1},
-            P_Eve_GunNikke_ShootSlug1_1_Cast1={Type=2}},
+        SkillActiveStepTable={P_Eve_GunNikke_ShootSlug1_1_Hit1={Type=6,
+            UsableNonTargetProjectileTargetType=0}},
     }
 end
 -- A row's fields as text, for comparing: FNames and vectors by their contents.
@@ -194,7 +221,9 @@ function Fake.new()
         -- mode (EMovementMode, 1: walking) and her custom moving stance (w.pawn.stance: the data while it is on).
         w.made=w.made+1
         local p=named(object('BP_Eve_C Test.Eve_'..w.made,{TPSModeType=0,bTPSMode=false,comps={},cutscene=false,
-            talk=false,held=false,bEnableInteractionBlock=false}))
+            talk=false,held=false,bEnableInteractionBlock=false,skill=false}))
+        function p.IsRunningSkill(o) return o.skill end
+        function p.IsOverriddenBlendSpacePlayerActive(o) return o.drinks==true end
         function p.ActiveCustomMovingStanceData(o,data) o.stance=data end
         function p.DeactiveCustomMovingStanceData(o) o.stance=nil end
         function p.IsActiveCustomMovingStanceData(o) return o.stance~=nil end
@@ -227,7 +256,8 @@ function Fake.new()
     for _,m in ipairs({{'AttackLight','LeftMouseButton'},{'AttackLight','Gamepad_RightTrigger'},
             {'AttackStrong','RightMouseButton'},{'SpecialCommand1','Gamepad_LeftTrigger'},
             {'Item_UseBullet','RightMouseButton'},{'TPSMode','LeftControl'},{'TPSMode','Gamepad_LeftTrigger'},
-            {'TPSFire','LeftMouseButton'},{'Jump','SpaceBar'}}) do
+            {'TPSFire','LeftMouseButton'},{'Jump','SpaceBar'},
+            {'UI_FaceButton_Top','Gamepad_FaceButton_Top'}}) do
         w.mappings[#w.mappings+1]={ActionName=name(m[1]),Key={KeyName=name(m[2])}}
     end
     w.settings=object('InputSettings /Script/Engine.Default__InputSettings',{rebuilds=0})
@@ -249,6 +279,27 @@ function Fake.new()
         w.shot_key=named(object('SBShowAnimKey '..Fake.SHOT_SHOW..':SBShowAnimKey_1',{AnimResourcePath=Fake.SHOT_ANIM}))
     end
     w.shot_show()
+    -- The sword's shows in memory (Fake.FOLD): w.fold_keys holds their particle and sound keys by path. Called again: collected and loaded again, as shipped.
+    function w.fold_shows()
+        for _,k in pairs(w.fold_keys or {}) do k.dead=true end
+        w.fold_keys={}
+        for _,f in ipairs(Fake.FOLD) do
+            named(object('SBShowData '..f.show))
+            for _,n in ipairs(f.keys) do
+                local at=f.show..':SBShowParticleKey_'..n
+                w.fold_keys[at]=named(object('SBShowParticleKey '..at,{bEnable=true}))
+            end
+            local at=f.show..':SBShowSoundKey_0'
+            w.fold_keys[at]=named(object('SBShowSoundKey '..at,{bEnable=true}))
+        end
+    end
+    w.fold_shows()
+    -- How many of those keys are on. Then how many there are.
+    function w.fold_on()
+        local on,all=0,0
+        for _,k in pairs(w.fold_keys) do all=all+1; if k.bEnable==true then on=on+1 end end
+        return on,all
+    end
     w.tables=rows()
     w.shipped=snapshot(w.tables)
     -- The fields that differ from the shipped values, as 'table.row.field' (the show's anim key as 'show.<field>').
@@ -258,6 +309,7 @@ function Fake.new()
         if w.shot_key.AnimResourcePath~=Fake.SHOT_ANIM then
             out[#out+1]='show.AnimResourcePath '..tostring(w.shot_key.AnimResourcePath)
         end
+        for at,k in pairs(w.fold_keys) do if k.bEnable~=true then out[#out+1]=at..' off' end end
         table.sort(out)
         return out
     end

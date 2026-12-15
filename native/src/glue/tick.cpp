@@ -309,6 +309,8 @@
 // or SB's tab change when the menu is already open. It runs on the pinned build before sbo off, under its latch.
 // sbo_closet_sb hands Lua SB's equipped suit, hair, earring and face accessory of our EVE (closet/sb_equip.h), one
 // character a call, for the closet's presets: a read of SB's own map, never a write.
+// sbo_gun_clip hands Lua the names of the clips EVE plays now (fight/gunmode/clip.h), one character a call, so gun mode
+// shows her sword through a sword move: a read of her animation slots, never a write.
 //
 // This file is one translation unit made of the parts in the module folders and glue/tick/, included below in this
 // order: a part sees what the parts before it declare, and the game thread's parts share one anonymous namespace. Each
@@ -381,6 +383,7 @@
 #include "world/maps/matrix13/signal_rows.h"
 #include "online/lobby/halls_rows.h"
 #include "world/teamshop/teamshop_rows.h"
+#include "fight/gunmode/clip.h"
 #include "fight/gunmode/nikke_rows.h"
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
@@ -472,6 +475,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/photohunt/photohunt_game.inc"
 #include "glue/tick/anim_game_shared.inc"
 #include "eve/anim_game.inc"
+#include "fight/gunmode/clip_game.inc" // After anim_game_shared.inc and freeze_game_shared.inc: anim_read, kController.
 // After anim_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls and GMalloc.
 #include "glue/tick/bike_game_shared.inc"
 #include "glue/tick/keep_game.inc" // After bike_game_shared.inc: its async load, names and finds.
@@ -554,6 +558,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "eve/debug_worker.inc"
 #include "eve/anim_worker.inc"
 #include "vehicles/bike/bike_worker.inc"
+#include "fight/gunmode/life_worker.inc"
 #include "online/modes/race/hold_worker.inc" // After eve/anim_worker.inc and fight_worker_shared.inc: its fault_where.
 #include "online/lobby/hud_worker.inc" // After fight_worker_shared.inc: its fault_where.
 #include "online/lobby/loading_worker.inc" // Likewise.
@@ -800,6 +805,16 @@ extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_closet_sb(void *) noexcept {
   using namespace sbo::pose;
   return game_pinned && !blocked ? sb_equip_next() : 0;
+}
+
+// Called by Lua on the game thread each frame while gun mode's rifle is out (package.loadlib(dll, "sbo_gun_clip")), in
+// lua_CFunction's shape, the Lua state ignored. The answer is the result count: Lua passes 129 arguments and gets back
+// fight/gunmode/clip.h's Stream: 1 for the same clips as before, else 1 + the next character of the new text (2 to 128)
+// and 1 at its end; 0 when the part is off (not the pinned build, sbo off, or after its fault). Never throws, never
+// waits.
+extern "C" __declspec(dllexport) int sbo_gun_clip(void *) noexcept {
+  using namespace sbo::pose;
+  return game_pinned && !blocked ? gun_clip_next(GetTickCount64()) : 0;
 }
 
 // SB's Esc-menu stage for the character creator (characters/stage.h), each called by Lua on the game thread

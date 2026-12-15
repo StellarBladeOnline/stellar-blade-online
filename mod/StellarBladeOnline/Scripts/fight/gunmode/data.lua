@@ -10,11 +10,12 @@
 --   the NIKKE shot. Its ActionValue1 is an FString: an FName written there crashed the game (11-17).
 -- * SkillCommandTable: the NIKKE fire commands ShootSlug1_1 and _2 take the burst shot's command type
 --   (RangedFireSkill: no check of the equipped bullet), as an older gun mode pak did.
--- * SkillActiveStepTable: the shot's Hit1 step takes its Cast1 step's type (fires its projectile, spends no round).
+-- * SkillActiveStepTable: the shot's Hit1 step makes its projectile with no target and no location too (Data.HIT_STEP).
 -- * Native fire (fight/gunmode/mode.lua's firing mode on the game's own aim): the drone's normal fire commands
 --   (P_Eve_Gun_Shoot*, every round's) start the NIKKE shot skill instead of the drone's, with the burst's command type
 --   (no round spent) and no "not while jumping" check (bJumping takes bWallRun's None). The NIKKE shot's show plays
---   no animation (Data.SHOT_KEY), the one field changed outside the tables.
+--   no animation (Data.SHOT_KEY).
+-- * Outside the tables: that anim key and the particle and sound keys of the shows that draw and fold the sword (Data.FOLD_FX).
 -- Neither Survival Protocol's pak nor any gun mode pak is needed.
 local Data={}
 
@@ -76,7 +77,63 @@ for _,kind in ipairs({'Slug1','Missile1','Railgun1','Railgun2','Railgun3','Railg
         'ExplosiveSlug1','SlugFail1','ScatterSlugFail1','ShockSlugFail1','ExplosiveSlugFail1'}) do
     for _,n in ipairs({'_1','_2'}) do Data.DRONE_COMMANDS[#Data.DRONE_COMMANDS+1]='P_Eve_Gun_Shoot'..kind..n end
 end
-Data.HIT_STEP,Data.CAST_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1','P_Eve_GunNikke_ShootSlug1_1_Cast1'
+-- Her plain strong attacks, refused while gun mode keeps AttackStrong bound (gate below). SB reads the skill's live
+-- SkillTable row each time it tests a command (FUN_141d2cce0 on 26123051). It refuses the command when the row's
+-- AcquisitionSkillAlias (an FName at +0x17c, read at 0x141d2d82b) is not None and is not in the set of skills she has
+-- learnt (at +0x58 of the object at her actor's +0x2668, searched by 0x140f38b80 at 0x141d2d85f). STRONG_LOCK is no
+-- AcquisitionSkillTable row, so that set never has it. The condition fields of SkillCommandTable are no use here: SB
+-- copies them when a stance starts (FUN_141d2a7f0).
+-- The skills of every row whose Command is AttackStrong and whose skill needs no target (SkillTable's
+-- bCheckTargetExists): the takedowns (BackStab, LinkAttack, FinishLinkAttack, Air_DropAttack, DashAttack2) need one
+-- and are not here. The follow-ups of a perfect dodge or parry are in Data.FOLLOW. JustEvade_DashAttack1_1 stays
+-- refused: it starts when a tapped key comes up, which is the reload. DashAttack1_1, 3_1 and 4_1 are her dash attacks, which the dash commands reach through the
+-- SkillPriorityTable row STRONG_DASH.
+Data.STRONG_LOCK='SBO_GunMode'
+-- The lock written over shipped value v: STRONG_LOCK, or STRONG_LOCK:v when v is not None. No AcquisitionSkillTable row
+-- has either name. A Lua reload (Ctrl+R) frees the saved values with no unload hook: the next save reads the lock and
+-- takes v back from it (unlock), so the undo gives the row its shipped value and not the lock.
+function Data.lock_of(v) return v=='None' and Data.STRONG_LOCK or Data.STRONG_LOCK..':'..v end
+function Data.unlock(v)
+    if v==Data.STRONG_LOCK then return 'None' end
+    return v:match('^'..Data.STRONG_LOCK..':(.+)$') or v
+end
+Data.STRONG_DASH,Data.STRONG_DASH_TARGETED='P_Eve_Sword_Normal_DashAttack1_1','P_Eve_Sword_Normal_DashAttack2_1'
+Data.STRONG={}
+for prefix,names in pairs({
+    P_Eve_Sword_Normal_={'StrongAttack1_1','StrongAttack2_1','StrongAttack3_1','StrongAttack5_1','StrongAttack5_1_Ex',
+        'StrongAttack6_1','StrongAttack6_1_Ex','StrongAttack7_1','StrongAttack7_1_Ex','StrongAttack8_1',
+        'StrongAttack8_1_Ex','StrongAttack9_1','StrongAttack10_1','StrongAttack10_1_Ex','FinishAttack1_1',
+        'FinishAttack2_1','FinishAttack3_1','FinishAttack3_4','FinishAttack3_4_Ex','FinishAttack4_1',
+        'FinishAttack4_1_Ex','DashAttack1_1','DashAttack1_2','DashAttack1_2_Ex','DashAttack3_1','DashAttack4_1',
+        'DashAttackCombo1_1','DashAttackCombo1_1_Ex'},
+    P_Eve_Sword_={'JustEvade_DashAttack1_1','Air_GuardBreakAttack1_1','Air_GuardBreakAttack1_1_Ex'},
+}) do for _,n in ipairs(names) do Data.STRONG[#Data.STRONG+1]=prefix..n end end
+for _,prefix in ipairs({'P_Eve_Tachy_','P_Eve_Fusion_'}) do
+    for _,n in ipairs({'Normal_StrongAttack1_1','Normal_StrongAttack2_1','Normal_StrongAttack3_1',
+            'Normal_DashAttack1_1','Normal_DashAttackCombo1_1','Air_StrongAttack1_1'}) do
+        Data.STRONG[#Data.STRONG+1]=prefix..n
+    end
+end
+-- Her strong follow-ups of a perfect dodge or parry: AttackStrong held for 0.25 s (HoldDuration), up to 1.5 s after it
+-- (InputDuration). Also the one after the light follow-up of a parry. As shipped, so they play. Refused (self.follow)
+-- while the key was already down when the dodge or the parry began: RMB aims too, so a player who aims through a
+-- perfect dodge would strike instead.
+Data.FOLLOW={}
+for _,prefix in ipairs({'P_Eve_Sword_','P_Eve_Tachy_','P_Eve_Fusion_'}) do
+    for _,n in ipairs({'JustEvade_StrongAttack1_1','JustParry_StrongAttack1_1','JustParry_LightAttackCombo1_1'}) do
+        Data.FOLLOW[#Data.FOLLOW+1]=prefix..n
+    end
+end
+-- The block stance's strong attack starts a skill that its light attack and its Beta and Burst commands start too. Its
+-- command is pointed at a refused skill instead: its SkillAlias (an FName at +0x18) is read live as well (0x141d2cd72).
+Data.STRONG_BLOCK={'P_Eve_BlockSword_Normal_StrongAttack1_1','P_Eve_Sword_Normal_StrongAttack1_1'}
+-- The shot's step with the projectile. Its UsableNonTargetProjectileTargetType is a byte at +0x174 (property params
+-- 0x145df4238 on 26123051; enum entries from 0x145e26940: MainTarget 0, OnePerTarget 1, NonTarget 2). It ships
+-- MainTarget. The step start (0x141bf72d0) then makes no projectile for a skill with no target whose target location is
+-- 0,0,0 (the test at 0x141bf82b8). An effect's UseSkill (0x141bc8d40, case 0x45) starts the skill that way, so no hip
+-- shot and no jump shot hit anything. Aimed fire goes through SB's fire command, which gives a location.
+Data.HIT_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1'
+Data.NON_TARGET=2
 -- The show of the Hit1 step (its ShowPath CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1, under /Game/Art/Show/) and its
 -- one anim key. In 26123051's base pak the key plays
 -- /Game/DLC_2/Art/Character/PC/CH_P_EVE_01/Animation/P_Eve_GunNikke_Shoot on her whole body for 0.47 s: the NIKKE
@@ -85,6 +142,27 @@ Data.HIT_STEP,Data.CAST_STEP='P_Eve_GunNikke_ShootSlug1_1_Hit1','P_Eve_GunNikke_
 -- shipped (84f3554b).
 Data.SHOT_SHOW='/Game/Art/Show/CH_P_EVE_01/Skill/P_Eve_GunNikke_ShootSlug1.P_Eve_GunNikke_ShootSlug1'
 Data.SHOT_KEY=Data.SHOT_SHOW..':SBShowAnimKey_1'
+-- The particle and sound keys of SB's shows that draw and fold the sword (the base pak's). SB plays these shows by
+-- itself (0x141a7f390): drawn when a battle starts and when an aim ends in a battle, folded when the battle ends. The
+-- particle keys spawn their own systems (NS_A_Weapon_FastDraw_01, _Fold_02, _Fold_NonPonyTail, _Electric_01), so hiding
+-- the sword's mesh does not hide them. The forced fold's shows have a sound key and no particle key. A key's bEnable (a
+-- bool at 0x52 of USBShowKey: params 0x145eea470, setter 0x142768d30) is read at each play: 0x14246c1c0 skips a key of
+-- any kind with it off.
+Data.FOLD_FX={}
+for _,e in ipairs({{'Eve_UnFoldSword','Particle',0},{'Eve_UnFoldSword_Fusion','Particle',0},
+        {'Eve_FastUnFoldSword','Particle',0},{'Eve_FastUnFoldSword_Fusion','Particle',0},
+        {'Eve_FoldSword','Particle',1},{'Eve_FoldSword_Fusion','Particle',1},
+        {'Eve_UnFoldSword_NonTail','Particle',0},{'Eve_FastUnFoldSword_NonTail','Particle',0},
+        {'Eve_FoldSword_NonTail','Particle',0},{'Eve_FoldSword_NonTail','Particle',1},
+        {'Eve_UnFoldSword','Sound',0},{'Eve_UnFoldSword_Fusion','Sound',0},
+        {'Eve_FastUnFoldSword','Sound',0},{'Eve_FastUnFoldSword_Fusion','Sound',0},
+        {'Eve_FoldSword','Sound',0},{'Eve_FoldSword_Fusion','Sound',0},
+        {'Eve_UnFoldSword_NonTail','Sound',0},{'Eve_FastUnFoldSword_NonTail','Sound',0},
+        {'Eve_FoldSword_NonTail','Sound',0},{'Eve_ForceFoldSword','Sound',0},
+        {'Eve_ForceFoldSword_Fusion','Sound',0},{'Eve_ForceFoldSword_NonTail','Sound',0}}) do
+    local show='/Game/Art/Show/Weapon/Eve/'..(e[1]:find('_NonTail$') and 'NonPonyTail/' or '')..e[1]..'.'..e[1]
+    Data.FOLD_FX[#Data.FOLD_FX+1]={show=show,key=show..':SBShow'..e[2]..'Key_'..e[3]}
+end
 
 -- The row name for logical name k ('GunOn', 'Fire', ...), or nil.
 function Data.row(k)
@@ -143,6 +221,32 @@ function Data.new(g,native,opts)
         end
     end
 
+    -- The sword's particles and sounds off (on=false, at each rifle out) or as shipped (true, with the rifle away), in both fire
+    -- modes. self.fold has each changed key's path and its shipped value. The key is found by its path each time: one
+    -- the engine collected is not written to. One loaded again is as shipped until the next rifle out.
+    function self.fold_fx(on)
+        local list=self.fold or {}
+        if on then
+            self.fold=nil
+            for _,e in ipairs(list) do pcall(function() g.loaded(e[1]).bEnable=e[2] end) end
+            if #list>0 then g.log('data: '..#list..' keys of the sword shows back') end
+            return
+        end
+        local have={}
+        for _,e in ipairs(list) do have[e[1]]=true end
+        for _,f in ipairs(Data.FOLD_FX) do
+            local ok,err=pcall(function()
+                assert(g.asset(f.show),'the show does not load')
+                local key=assert(g.loaded(f.key),'the key is not in it')
+                if not have[f.key] then list[#list+1]={f.key,key.bEnable} end
+                key.bEnable=false
+            end)
+            if not ok then g.log('data: '..f.key..' not changed ('..tostring(err)..'): it plays') end
+        end
+        self.fold=list
+        g.log('data: '..#list..' keys of the sword shows off')
+    end
+
     function self.take()
         if self.saved then return true end
         local saved,refill={},{}
@@ -187,13 +291,15 @@ function Data.new(g,native,opts)
                 saved[#saved+1]={fire,'ActionValue1',was}
                 fire.ActionValue1=Data.FIRE_SKILL
             end
-            -- The NIKKE shot's cool time: opts.cool at the rifle out (fight/gunmode/mode.lua gives 0, which
-            -- fight/gunmode/ammo.lua turns into the rate of fire at the first round: 4f755c24).
+            -- The NIKKE shot's cool time: opts.cool, the rate of fire. Its row is kept for lock below.
             if self.opts.cool then
                 local sk=row(tbl('SkillTable'),Data.FIRE_SKILL)
                 saved[#saved+1]={sk,'CoolTime',sk.CoolTime}
                 sk.CoolTime=self.opts.cool
-                self.cool_row=sk
+                -- (a Lua reload with the shot locked left our lock there: its shipped value back from it)
+                self.shot_needs=Data.unlock(text(sk.AcquisitionSkillAlias))
+                saved[#saved+1]={sk,'AcquisitionSkillAlias',FName(self.shot_needs)}
+                self.shot_row=sk
             end
             local cmd=tbl('SkillCommandTable')
             local kind=row(cmd,Data.BURST_COMMAND).CommandActionType
@@ -359,11 +465,13 @@ function Data.new(g,native,opts)
             nr.StartTargetRelativeAxisType=dr.DestTargetRelativeAxisType
             local step=g.try(function() return tbl('SkillActiveStepTable') end)
             local hit=step and g.try(function() return step:FindRow(Data.HIT_STEP) end)
-            local cast=step and g.try(function() return step:FindRow(Data.CAST_STEP) end)
-            if hit and cast then
-                saved[#saved+1]={hit,'StepType',hit.StepType}
-                hit.StepType=cast.StepType
-            end
+            local field='UsableNonTargetProjectileTargetType'
+            local was=hit and g.try(function() return hit[field] end)
+            if type(was)=='number' then
+                saved[#saved+1]={hit,field,was}
+                hit[field]=Data.NON_TARGET
+                g.log(('data: %s %s %s -> %d'):format(Data.HIT_STEP,field,tostring(was),Data.NON_TARGET))
+            else g.log('data: '..Data.HIT_STEP..' '..field..' not found: hip fire hits nothing') end
             -- No free rounds from SB's own NIKKE reload, no NIKKE cover stance and no NIKKE reload of SB's own while
             -- the rifle is out (Data.HOLD), in both fire modes. ReloadCompleted's Action1 is an ESBEffectAction byte at
             -- +0x2fc of the row (property params 0x145df9618 on 26123051, enum params 0x146d33c30): EffectAction_None
@@ -402,16 +510,104 @@ function Data.new(g,native,opts)
         return true
     end
 
-    -- The shot's cool time now (the rate of fire, or a reload's wait); put back with the rest at put_back().
-    function self.cool(v)
-        if self.saved and self.cool_row then self.cool_row.CoolTime=v end
+    -- Her plain strong attacks refused (on) or as shipped again (Data.STRONG). fight/gunmode/mode.lua calls it with its
+    -- input mask, so a pause's skill menus read the shipped rows. True while they are refused. False when a row does
+    -- not take the change: nothing stays changed and the caller masks AttackStrong instead. A missing row has no
+    -- skill to refuse.
+    -- name's field in table t set to value, as it was added to list for undo. Raises when the row does not take it.
+    -- value STRONG_LOCK: the lock of the shipped value (Data.lock_of), also over a lock a Lua reload left. Another
+    -- value the row already holds is an earlier Lua state's change whose shipped value went with it: the row is left
+    -- so until a restart, with one line.
+    local function keep(list,t,name,field,value)
+        local r=g.try(function() return t:FindRow(name) end)
+        if not r then return end
+        local was=text(r[field])
+        if value==Data.STRONG_LOCK then
+            was=Data.unlock(was)
+            value=Data.lock_of(was)
+        elseif was==value then
+            if not self.lost_said then
+                self.lost_said=true
+                g.log('data: '..name..' '..field..' reads '..value..' from before a Lua reload: left so until a restart')
+            end
+            return
+        end
+        list[#list+1]={r,field,FName(was)}
+        r[field]=FName(value)
+        assert(text(r[field])==value,name..' '..field..' reads '..text(r[field]))
+    end
+    function self.gate(on)
+        local list=self.gated
+        if not on then
+            self.follow(false)
+            self.gated=nil
+            if list then undo(list) end
+            return false
+        end
+        if list then return true end
+        list={}
+        local ok,err=pcall(function()
+            local function hold(...) keep(list,...) end
+            local skills=tbl('SkillTable')
+            for _,n in ipairs(Data.STRONG) do hold(skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
+            assert(#list>0,'none of the rows is there')
+            local known,dash={[Data.STRONG_DASH_TARGETED]=true},{}
+            for _,n in ipairs(Data.STRONG) do known[n]=true end
+            local read,why=pcall(function()
+                row(tbl('SkillPriorityTable'),Data.STRONG_DASH).SkillAliasArray:ForEach(function(_,v)
+                    dash[#dash+1]=text(v:get())
+                end)
+            end)
+            for _,n in ipairs(dash) do
+                if not known[n] then hold(skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
+            end
+            hold(tbl('SkillCommandTable'),Data.STRONG_BLOCK[1],'SkillAlias',Data.STRONG_BLOCK[2])
+            if not self.gate_logged then
+                self.gate_logged=true
+                g.log(('data: %d strong attack rows refused, dash attacks: %s'):format(#list,
+                    read and table.concat(dash,' ') or 'not read ('..tostring(why)..')'))
+            end
+        end)
+        if not ok then
+            undo(list)
+            g.log('data: strong attacks not refused ('..tostring(err)..'): AttackStrong is masked')
+            return false
+        end
+        self.gated=list
+        return true
+    end
+    -- Her strong follow-ups refused (on) or as shipped (Data.FOLLOW). Only while gate holds the others.
+    function self.follow(on)
+        on=on and self.gated~=nil
+        if on==(self.followed~=nil) then return end
+        local list=self.followed or {}
+        if on then
+            self.followed=list
+            local ok,err=pcall(function()
+                local skills=tbl('SkillTable')
+                for _,n in ipairs(Data.FOLLOW) do keep(list,skills,n,'AcquisitionSkillAlias',Data.STRONG_LOCK) end
+            end)
+            if not ok then g.log('data: strong follow-ups not refused ('..tostring(err)..')') end
+        else self.followed=nil; undo(list) end
+    end
+
+    -- on: SB refuses the NIKKE shot (STRONG_LOCK as the skill it needs, see above); off: as shipped. A refused shot
+    -- stores nothing. No long cool time in its place: FSBSkillStart::Execute (0x141b17900) calls 0x141d2f750, which
+    -- copies the row's CoolTime (+0x124) into the skill component's map at +0x80 at each start (0x141d2fe7b).
+    -- 0x141d2e4c0 counts that copy down by the frame time (0x141d2e623) and never reads the row. 0x141d2cce0 refuses a
+    -- start while the row's CoolTime and the copy are both above 0 (0x141d2d5ed). A 999 copied at the last round then
+    -- refused the aimed rounds of the next magazines for up to 999 s (2026-11-21 and 2026-12-13 tests).
+    function self.lock(on)
+        if self.saved and self.shot_row then
+            self.shot_row.AcquisitionSkillAlias=FName(on and Data.lock_of(self.shot_needs) or self.shot_needs)
+        end
     end
 
     -- SB's held NIKKE fields (Data.HOLD) go back Data.REFILL_HOLD s of play later (tick below), the rest at once. now:
     -- those at once too (sbo off: no tick runs after it).
     function self.put_back(now)
         loud()
-        self.cool_row=nil
+        self.shot_row=nil
         local saved=self.saved
         self.saved=nil
         if self.refill then
