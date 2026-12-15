@@ -405,6 +405,7 @@ if M.class_rows then
     function M.class_rows.tick(off)
         if off then
             M.class_tree_screen.stop()
+            screen_from,going_back=nil,nil -- No pause menu asked after a later sbo on.
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
         end

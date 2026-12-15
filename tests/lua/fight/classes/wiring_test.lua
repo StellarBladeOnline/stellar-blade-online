@@ -974,6 +974,10 @@ do
     shown_tab='none'; row_go(); M.classes.tick(); M.class_tree_screen.nav('back')
     clock=clock+1; M.classes.tick(); assert(opens==2)
     clock=clock+3; M.classes.tick(); shown_tab=1; M.classes.tick(); assert(entered==nil,'given up after 2 s')
+    -- sbo off before the ask: the way back is dropped, so a later sbo on opens no pause menu out of nowhere.
+    shown_tab='none'; row_go(); M.classes.tick(); M.class_tree_screen.nav('back')
+    M.class_rows.tick(true); clock=clock+1; M.classes.tick()
+    assert(opens==2,'sbo off drops the way back')
     M.pause_open_equip=Loader.STUB
     row_go(); M.classes.tick(); M.class_tree_screen.nav('back'); clock=clock+1; M.classes.tick(); M.classes.tick()
     assert(entered==nil,'closet off: nothing entered')
