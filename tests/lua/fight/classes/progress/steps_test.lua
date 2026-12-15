@@ -283,6 +283,12 @@ assert(near(field('long_shot',on('0.0.0.0.0.0'),'LongShot','StartDelayTime'),0))
 assert(Steps.tool('long_shot',on('0.0.0.0.0.0')).active==0 and near(Steps.tool('shockwave',on('0.0.0.0.0.0')).near,3.6))
 assert(show(Steps.tool('stasis',on('0.0.0.0.0.0')).active)=='2.8/2.1/1.4')
 assert(Steps.tool('second_wind',on('0.0.0')).cooldown==120 and Steps.tool('heal_pulse',on('0.0.0.0.0.0')).cooldown==45)
+-- No variant takes an active under 3 s, even one that would: its cooldown stops there. A passive has no such floor.
+local trickle,last=Variants.beta_battery,Variants.second_wind
+Variants.beta_battery,Variants.second_wind={{'cooldown',times=0.1}},{{'cooldown',times=0.01}}
+assert(Steps.values('beta_battery',on('10.10.0.0.0.0')).cooldown==3)
+assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
+Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',brace='50 60 50',sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 50',long_shot='35',

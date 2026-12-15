@@ -550,6 +550,9 @@ holds(0,0,'1.0','-','lancer earned=20000 xp=7500 scanner=10.1.0.0.0.0:on long_sh
 assert(spot(M.class_tree_page,'scanner_variant').value=='On')
 quarter(); num('Mark','CalculationValue',-36); num('Mark','LifeTime',5.2)
 ran,line=M.run('class'); assert(ran and line:find('ready), variants: Bright mark, rows in',1,true),line)
+assert(M.run('class','try','scanner','2','2')) -- Steps tried keep the variant bought.
+quarter(); num('Mark','CalculationValue',-36); num('Mark','LifeTime',5.4)
+assert(M.run('class','try','off')); quarter(); num('Mark','LifeTime',5.2)
 friend_linked=true
 ran,line=M.run('class','variant','scanner','off')
 assert(ran==false and line=='sbo class variant is a test word: not with a friend linked',line)
