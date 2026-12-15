@@ -359,10 +359,31 @@ inline void jump(uint8_t *out, uint64_t target) {
   std::memcpy(out + 10, tail, 2);
 }
 
+// fight.tiers' copy of game/travel.h's Rests offsets (build 26123051, read in Ghidra): SB's camp process start
+// FUN_141ca7040 copies a camp request to world +0x1a0 (kCampFlag, a byte it sets to 1) with its type at +0x1c4
+// (travel::kRespawn: 1 InteractWithResetZone, 2 OnlyResetZone). Type 0, the camp arrival, clears +0x1a0 in the same
+// call. The process FUN_141ca8270 resets the zone in state 0xb and clears +0x1a0 at the end of state 0xe
+// (FUN_14bb4ae50 writes the low dword of 0x1492e9150 ^ 0xb22b41f6, which is 0).
+constexpr uint64_t kCampFlag = 0x1a0;
+// A camp rest: on from a camp request with a zone reset until both its flag and the camp's theater are gone. The chair
+// theater (Interaction_Camp_Chair, then Interaction_Camp_Chair_End) plays the whole reset, and the respawn's spawns may
+// run after state 0xe while Interaction_Camp_Chair_End still plays.
+struct CampRest {
+  bool on = false;
+  void step(uint8_t flag, int32_t type, bool theater) {
+    if (flag && (type == 1 || type == 2))
+      on = true;
+    else if (!flag && !theater)
+      on = false;
+  }
+};
+
 // Design 2.4: no remix in SB's net mode, a cutscene or photo mode. World tiers' hold names only its first reason, so a
 // cutscene or photo mode while EVE stands in a zone that is not Public reads as zone: theater and photo come in apart.
-inline bool held(Hold h, bool theater, bool photo) {
-  return theater || photo || h == Hold::net || h == Hold::theater || h == Hold::photo;
+// A camp rest's theater is no cutscene: its zone reset respawns the camp's enemies, which remix like any spawn.
+inline bool held(Hold h, bool theater, bool photo, bool camp) {
+  const bool cutscene = !camp && (theater || h == Hold::theater);
+  return cutscene || photo || h == Hold::net || h == Hold::photo;
 }
 
 // What the game thread does with the patch this frame: in while wanted, out after sbo off, a fault or a refusal.
