@@ -12,7 +12,8 @@ local Nodes=require('fight.classes.progress.skill_nodes')
 local Steps=require('fight.classes.progress.steps')
 local Layout={
     Y0=1800,PITCH_Y=210, -- Row 0's centre and the rows' pitch, upward.
-    CX=1320,PITCH_X=560, -- The columns' centre and pitch: a label of 320 units clears the next column.
+    CX=1320,PITCH_X=600, -- The columns' centre and pitch: a label of 420 units (21 columns of num 30, about 20
+                         -- units each) clears the next column.
     ZIG=36,              -- Even rows this much to the left, odd ones to the right.
     NODE=150,            -- A node's frame, square.
     GAP=16,              -- Between a node's frame and its label.

@@ -66,9 +66,9 @@ local all=0
 for c,cl in ipairs(cols) do for _,r in ipairs(cl.rows) do all=all+1; assert(seen[c..','..r],c..','..r) end end
 assert(all==8+7+5)
 -- labels: beside the node, on the side no line of its column leaves to; a label of LABEL_W units (21 columns of num
--- 30, the longest label in the 22 languages) crosses no line of its column or a neighbouring one, no node and stays
--- in the tree's area, for every row pair a skill can join
-local LABEL_W,LABEL_H=320,40
+-- 30 at about 20 units each, the longest label in the 22 languages) crosses no line of its column or a neighbouring
+-- one, no node and stays in the tree's area, for every row pair a skill can join
+local LABEL_W,LABEL_H=420,40
 local all_lines={}
 for _,rows in ipairs({{0,1,2,3,4,5,6,7},{0,2,4,6,7}}) do
     for _,ln in ipairs(Layout.lines({{rows=rows},{rows=rows},{rows=rows}})) do all_lines[#all_lines+1]=ln end
