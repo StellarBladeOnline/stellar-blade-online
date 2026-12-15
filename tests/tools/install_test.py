@@ -195,7 +195,7 @@ with tempfile.TemporaryDirectory() as tmp:
             f'SBO_AUTH_LOCAL: unset it, remove {local_dll.parent}, then run this again.', '')
         assert install.package('v', local_dll, True)['StellarBladeOnline.dll'] == b'dll ' + mark + b' dll'
     docs = {'INSTALL.md', 'LICENSE', 'NOTICE', 'EXCLUDED-PARTIES.md', 'CHANGELOG.md', 'SHA256SUMS.txt'}
-    shipped = {'enabled.txt', 'StellarBladeOnline.dll', *docs,
+    shipped = {'enabled.txt', 'StellarBladeOnline.dll', install.FILE_LIST, *docs,
                'Assets/MotherSphere.png', 'Scripts/online/modes/race/match/tracks/xion_eight.txt',
                # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
                *(f'Scripts/closet/compat/{p.name}'
@@ -365,7 +365,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/staff/commands', 'online/staff/hash', 'online/staff/staff',
                               'online/modes/sp/commands', 'online/modes/sp/coop',
                               'online/modes/sp/economy/contract', 'online/modes/sp/economy/economy',
-                              'online/modes/sp/economy/ledger', 'online/modes/sp/economy/rules',
+                              'online/modes/sp/economy/ledger', 'online/modes/sp/economy/online',
+                              'online/modes/sp/economy/rules',
                               'online/modes/sp/economy/shop', 'online/modes/sp/outfits/variants',
                               'online/modes/sp/run/run', 'online/modes/sp/rows/list', 'online/modes/sp/rows/rows',
                               'online/modes/sp/ui/notice',
@@ -393,7 +394,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
-                              'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
+                              'online/entry/equip', 'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
@@ -415,8 +416,10 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'story/escalation')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
-    assert not [rel for rel in files
-                if any(fnmatch(Path(rel).name, bad) for bad in ('sbo-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
+    assert not [rel for rel in files if rel != install.FILE_LIST and
+                any(fnmatch(Path(rel).name, bad) for bad in ('sbo-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
+    # package() lists every file it writes in sbo-files.txt, sorted, one a line: the sign-in's Lua hash follows it.
+    assert files[install.FILE_LIST].decode().splitlines() == sorted(set(files) - {install.FILE_LIST})
     # closet/thumbs.lua's pictures of creators' outfits, in a checkout that a game's mod folder links to, never ship.
     repo = tmp / 'thumbs-checkout'
     # Nor do the SP files a Lua test run leaves in the checkout's SurvivalProtocol folder.
@@ -435,8 +438,9 @@ with tempfile.TemporaryDirectory() as tmp:
     saved = install.ROOT, install.ASSETS, install.ASSETS_MANIFEST
     install.ROOT, install.ASSETS, install.ASSETS_MANIFEST = repo, repo / 'assets', repo / 'assets/manifest.json'
     try:
-        assert sorted(install.package('v', dll)) == ['Scripts/closet/ui/icons/hair.png', 'Scripts/main.lua',
-                                                     'Scripts/version.lua', 'StellarBladeOnline.dll']
+        assert sorted(install.package('v', dll)) == sorted(['Scripts/closet/ui/icons/hair.png', 'Scripts/main.lua',
+                                                            'Scripts/version.lua', 'StellarBladeOnline.dll',
+                                                            install.FILE_LIST])
         # A Git LFS pointer in place of an icon stops it: it never ships as a picture.
         icon.write_bytes(install.LFS_POINTER + b'oid sha256:00\n')
         assert run(install.package, 'v', dll)[0].endswith('is a Git LFS pointer, not the pak: run git lfs install '
@@ -985,6 +989,43 @@ with tempfile.TemporaryDirectory() as tmp:
             assert sorted(('-DSBO_AUTH_LOCAL' in c, c[-1].endswith('_SBO_AUTH_LOCAL')) for c in built) == [
                 (False, False), (True, True)], built
     finally: install.subprocess, install.sanitizers, install.version, install.package = saved
+
+    # 22b. --build-copy DIR: the build's files in the zip's layout, Scripts/version.lua with the version the DLL gets
+    # (-DSBO_VERSION), sbo-files.txt, the --pak files at their game paths. Refused with --zip or --uninstall, inside
+    # the game folder and into a folder that holds a file. Written with --dry-run too, never into the game folder.
+    repo, copy = tmp / 'copy-checkout', tmp / 'build-copy'
+    for rel, data in (('mod/StellarBladeOnline/Scripts/main.lua', b'main'), ('build/windows/StellarBladeOnline.dll',
+                                                                             b'dll')):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_bytes(data)
+    (repo / 'assets').mkdir(exist_ok=True)
+    (repo / 'assets/manifest.json').write_text('{}')  # No icon in this checkout: the repo's own stay out.
+    saved = install.subprocess, install.sanitizers, install.version, install.ROOT, install.ASSETS, install.ASSETS_MANIFEST
+    try:
+        for bad in ('--zip', '--uninstall'):
+            code, out = run(install.main, ['--build-copy', str(copy), bad, '--game', str(game2)])
+            assert code == 2 and 'argument --build-copy: not allowed with --zip or --uninstall' in out, (code, out)
+        code, out = run(install.main, ['--build-copy', str(game2 / 'copy'), '--dry-run', '--game', str(game2)])
+        assert code == 2 and 'argument --build-copy: DIR is inside the game folder' in out, (code, out)
+        calls = []
+        install.subprocess = types.SimpleNamespace(run=lambda argv, **kwargs: calls.append([str(a) for a in argv]),
+                                                   DEVNULL=None)
+        install.sanitizers, install.version, install.ROOT = (lambda: []), (lambda: 'v0.12.1-3-gabc'), repo
+        install.ASSETS, install.ASSETS_MANIFEST = repo / 'assets', repo / 'assets/manifest.json'
+        code, out = run(install.main, ['--build-copy', str(copy), '--pak', str(src), '--dry-run', '--game',
+                                       str(game2)])
+        assert code is None and f'Wrote the build copy of 4 files and 3 paks into {copy}\n' in out, (code, out)
+        assert [a for a in calls if a[:2] == ['cmake', '-S']][0].count('-DSBO_VERSION=v0.12.1-3-gabc') == 1
+        mod = copy / install.ZIP_DIR
+        assert (mod / 'Scripts/version.lua').read_bytes() == b"return 'v0.12.1-3-gabc'\n"
+        assert (mod / 'StellarBladeOnline.dll').read_bytes() == b'dll' and (mod / 'Scripts/main.lua').read_bytes() == b'main'
+        assert (mod / install.FILE_LIST).read_text().splitlines() == ['Scripts/main.lua', 'Scripts/version.lua',
+                                                                     'StellarBladeOnline.dll']
+        assert files_of(copy / 'SB/Content/Paks/~mods') == pak2
+        code, out = run(install.main, ['--build-copy', str(copy), '--dry-run', '--game', str(game2)])
+        assert code == f'{copy} is not an empty folder: --build-copy writes a new one', (code, out)
+    finally:
+        install.subprocess, install.sanitizers, install.version, install.ROOT, install.ASSETS, install.ASSETS_MANIFEST = saved
 
 # 13. CHANGELOG.md: features and fixes from the commit subjects, newest first; other types and empty sections left out.
 # The subjects are those after the last GPL-3.0 commit: none of 0.9.0's history.

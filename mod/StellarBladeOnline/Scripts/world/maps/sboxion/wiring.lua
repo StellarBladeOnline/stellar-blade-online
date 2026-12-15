@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's wiring (world/maps/sboxion/): its rows at the title, sbo xion and the watch while EVE is there.
 return {
-uses={'online.partner','world.weather'},
+uses={'online.partner','world.weather','online.mmo'},
 exports={'sboxion','sboxion_wheel'},
 new=function(M)
 local print=M.print
@@ -20,8 +20,16 @@ local print=M.print
 -- cannot revive us. Partner off: no ghost, so no wait.
 -- The NPCs' shelter reads the weather's export late (world/weather's now(), the wx= line as a table): the weather off
 -- reads as no weather, so every NPC stays at its own spot.
+-- Each put of EVE (world/maps/sboxion/engine.lua's Engine.put: the recovery, the Tetrapod door) is declared first
+-- through online.mmo's realm_travel, read late: off, no declaration, the put still runs.
 local puppet,D=require('main.loader').view(M,'puppet'),require('world.maps.sboxion.data')
 local weather=require('main.loader').get(M,'world.weather','weather')
+local travel=require('main.loader').get(M,'online.mmo','realm_travel')
+local Engine=require('world.maps.sboxion.engine')
+Engine.travel=function(...)
+    local t=travel()
+    if t then return t(...) end
+end
 local function together()
     for _,m in ipairs(M.link.members()) do
         local ghost=m.linked and (m.slot==0 and puppet or M.ghost_of(m.slot))
@@ -34,7 +42,7 @@ M.sboxion=M.link and require('world.maps.sboxion.sboxion').new({
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
     paks=require('core.pak_gate').paks_of(M.folder),read=require('core.link').files.read,
     slot=function(what) return M.sbo_slot(what,true) end,me=require('core.where').me,together=together,
-    photo=function() return M.photo_state() end,world=require('world.maps.sboxion.engine'),
+    photo=function() return M.photo_state() end,world=Engine,
     weather=function()
         local w=weather()
         return w and w.now()

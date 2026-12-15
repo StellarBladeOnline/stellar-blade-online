@@ -135,6 +135,19 @@ function M.load()
     readBeta(); readOpenMax()
     M.P = {}
     M.SHOP_ONLY = M.sbo ~= nil and select(2, pcall(function() return M.sbo.installed() end)) == true   -- (SBO port) with SBO installed outfit versions are owned only when bought
+    -- (SBO Online) in Online the SBO server's state SBO wrote is the progress and the owned set: progress.txt, SBO's local
+    -- bought list and the test flags of open_tiers.txt are not read, M.save writes nothing (the server keeps it all)
+    local okO, on = pcall(function() return M.sbo and M.sbo.online and M.sbo.online() end)
+    M.ONLINE = okO and type(on) == "table"
+    if M.ONLINE then
+        M.SHOP_ONLY, M.TEST_UNLOCK, M.TEST_ALL = true, false, false
+        boughtSet = on.owned
+        for t, st in pairs(on.tiers) do
+            M.P[t == 6 and "sbo_final_clears" or ("sbo_clears_" .. t)] = st.clears
+            M.P["sbo_subwins_" .. t], M.P["best_" .. t] = st.subwins, st.best
+        end
+        return M.P
+    end
     local okB, b = pcall(M.bought); boughtSet = okB and type(b) == "table" and b or {}   -- (lua486) SBO's bought list, read with the progress
     -- (lua486) an unreadable list counts as empty. Log it: the next DekCNS sync drops the bought versions (log is nil before M.init)
     if not okB and log then log("menu: bought list unreadable: " .. tostring(b))
@@ -149,7 +162,7 @@ function M.load()
     return M.P
 end
 function M.save()
-    if not DIR then return end
+    if not DIR or M.ONLINE then return end   -- (SBO Online) the SBO server keeps the progress
     local keys = {}
     for k in pairs(M.P) do keys[#keys + 1] = k end
     table.sort(keys)

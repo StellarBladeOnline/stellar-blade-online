@@ -508,7 +508,8 @@ return {
         none='-',
         purging='正在永久刪除：已無法復原。',slot_taken='此欄位已有角色。',purged='此角色已永久刪除。',
         create_about='選擇一個名字和一個角色。其他玩家會在你頭頂看到這個名字。',bad_name='此名字不可使用。',
-        bad_model='此角色無法使用。',delete_title='刪除 %s',delete_about='輸入名字 %s 以刪除此角色。7 天內可以復原。',name_differs='名字不一致。'},
+        bad_model='此角色無法使用。',delete_title='刪除 %s',delete_about='輸入名字 %s 以刪除此角色。7 天內可以復原。',name_differs='名字不一致。',
+        equip_refused='SBO 伺服器沒有接受這件服裝部件。其他玩家看到的是伺服器保存的服裝。'},
     lift={placed='升降梯已放在這裡。',removed='升降梯已移除。',
         no_bottom='升降梯在SBO Xion還沒有站點。',
         no_top='升降梯在曦安還沒有站點。',
@@ -563,7 +564,11 @@ return {
         won_open='新開放',won_opened='Survival Protocol：層級%s已開放。',won_done='Survival Protocol：協議完成。',
         won_timer='%d秒後返回Stellar Blade Online'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前僅支援 2 名玩家'}},
+    sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前僅支援 2 名玩家'},online={refused='Survival Protocol: SBO 伺服器拒絕了本局 (%s)。',
+        no_answer='Survival Protocol: SBO 伺服器沒有回應。請稍後再試。',
+        bought='Survival Protocol: 已購買%s。剩餘 %d Beta Seeds。',
+        buy_refused='Survival Protocol: SBO 伺服器拒絕了購買 (%s)。',
+        home='Survival Protocol: EVE 沒有回到 SBO Xion。請返回標題畫面並選擇開始遊戲。'}},
     splegacy={tag='EVE  //  戰鬥模擬  //  %s',beta='%s  //  測試版',subtitle='20波。   一條命。   毫不留情。',audio='音訊',saved='自動儲存',
         music_head='音樂',music='音樂',soon='將在後續更新中推出',collect_row='收集其他所有獎勵即可解鎖  (%d / %d)',beat_row='擊敗%s一次即可解鎖',
         track_count='曲目  %d / %d',now='正在播放：   %s',stopped='-   （已停止）',menu_theme='%s   （選單主題）',best='第%d波 / 20',
@@ -650,7 +655,9 @@ return {
         unreachable='SBO伺服器無回應：在其回應前公開遊戲保持關閉。「僅限好友」和「邀請」房間仍可使用。',
         expired='你的SBO登入已過期：在伺服器回應前公開遊戲保持關閉。「僅限好友」和「邀請」房間仍可使用。',
         host_bad='無法加入：該公開房間的房主沒有有效的SBO登入。',
-        player_refused='已拒絕一名沒有有效SBO登入的玩家。'},
+        player_refused='已拒絕一名沒有有效SBO登入的玩家。',
+        integrity='SBO 的檔案與版本 %s 不一致。請重新安裝 SBO 以進行線上遊戲。「僅限好友」和「邀請」房間仍可使用。',
+        update='SBO %s 已發布。請更新 SBO 以進行線上遊戲。「僅限好友」和「邀請」房間仍可使用。'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -666,7 +673,8 @@ return {
         replaced='你已從另一個遊戲進入共享世界。',
         lost='與SBO伺服器的連線已中斷。你的遊戲獨自繼續。',
         name_required='選擇一個SBO名字才能進入共享世界：輸入sbo name，後面接上你想要的名字。',
-        kicked='工作人員已將你移出共享世界。'},
+        kicked='工作人員已將你移出共享世界。',
+        removed='SBO伺服器在移動檢查後將你移出了共享世界。伺服器允許後，SBO會重新加入。'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO名字',
@@ -698,7 +706,7 @@ return {
         head='工作人員',
         role='角色',
         admin='管理員',
-        moderator='版主',
+        moderator='版主',senior='高級版主',junior='見習版主',
         about='你在SBO的工作人員角色。在主控台輸入sbo gm查看工作人員指令。每個操作都需要理由，並會記入管理日誌。',
         watch='隱身觀察',
         on='開',

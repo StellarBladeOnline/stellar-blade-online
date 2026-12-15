@@ -14,6 +14,7 @@
 #include "link/protocol.h"   // Request, State, Vitals, Life
 #include "online/mmo/acts/latest.h" // The realm sender's latest state (realm_latest).
 #include "online/mmo/bodies/table.h" // The realm's body slots (realm_table_write).
+#include "online/mmo/travel/declare.h" // Her declared moves (realm_travel_take).
 #include "game/slot.h"     // Saves
 #include "game/twins.h"    // Stat
 
@@ -38,6 +39,9 @@ void asset_slot_reset(size_t slot);
 // Worker thread: sbo-state.txt as last read (every 250 ms): whether a save is loaded, the send rate, the synced photo
 // mode's fields (ours, photo_sync and photo_freeze_max); its defaults until Lua wrote one.
 sbo::State lua_state();
+// Worker thread: how many Lua loads worker_poll saw, each a new token in sbo-session.txt (main/boot.lua writes one per
+// load); 0 before the first. The SBO sign-in drops itself and hashes SBO's files again at each new one.
+uint32_t lua_loads();
 // Worker thread, every pass after worker_poll: sends the newest encoded pose, hands what the loopback's delay line and
 // the replay have due to the receiving side, and stops a recording at its cap. True while the loopback, a recording, a
 // replay or a linked friend runs (the worker then passes every 5 ms, not 50).
@@ -301,6 +305,9 @@ std::string ask_online_list();
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
 std::string ask_sprun(const sbo::Request &request);
+// Worker thread, SP's run: our run's party id (Lua's sprun party, 0 for off), as the link's. fight_gate lets the shared
+// fight run on the Online save while it is not 0 (her decision F3 of 2026-12-08).
+void set_sp_party(uint32_t party);
 // Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, seed, base, set and force, for the job on
 // SB's logic thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log
 // (empty for an accepted on, off, seed, base or set).
@@ -540,6 +547,11 @@ std::string ask_guard(const sbo::Request &request);
 // empty for none.
 // realm_game_lines: the probe's log lines since the last call, the sender's fault once and the bodies' fault and
 // refused notify slot once.
+// Her declared moves (online/mmo/travel/declare_game.inc, realm wire 5), worker thread: want (the realm on) lets the
+// game thread put its detour on SB's warp start and read the respawn edge, else it takes the detour out; returns the
+// declarations since the last call, oldest first. dropped: the ones the outbox lost. line: a refusal or a fault once
+// a run ("" for none).
+std::vector<sbo::mmo::travel::Declare> realm_travel_take(bool want, uint32_t &dropped, std::string &line);
 bool realm_latest(sbo::mmo::acts::LatestValue &out);
 std::string ask_realm_game(const sbo::Request &request);
 std::string realm_game_status();

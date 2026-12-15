@@ -633,7 +633,8 @@ return {
         create_about='Wybierz imię i postać. Inni gracze widzą imię nad twoją głową.',
         bad_name='To imię jest niedozwolone.',bad_model='Ta postać jest niedostępna.',delete_title='Usuń: %s',
         delete_about='Wpisz imię %s, aby usunąć tę postać. Możesz ją przywrócić przez 7 dni.',
-        name_differs='Imię się nie zgadza.'},
+        name_differs='Imię się nie zgadza.',
+        equip_refused='Serwer SBO nie przyjął tej części stroju. Inni gracze widzą strój, który on przechowuje.'},
     lift={placed='Winda postawiona tutaj.',removed='Winda usunięta.',
         no_bottom='Winda nie ma jeszcze przystanku w SBO Xion.',
         no_top='Winda nie ma jeszcze przystanku w Xionie.',
@@ -697,7 +698,11 @@ return {
         won_open='Teraz otwarty',won_opened='Survival Protocol: poziom %s jest już otwarty.',won_done='Survival Protocol: protokół ukończony.',
         won_timer='Powrót do Stellar Blade Online za %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Host SP · otwarta dla chętnych (%d/%d)'},start={pair_only='Survival Protocol na razie obsługuje 2 graczy'}},
+    sp={notice={open='Host SP · otwarta dla chętnych (%d/%d)'},start={pair_only='Survival Protocol na razie obsługuje 2 graczy'},online={refused='Survival Protocol: serwer SBO odrzucił rozgrywkę (%s).',
+        no_answer='Survival Protocol: serwer SBO nie odpowiada. Spróbuj ponownie za chwilę.',
+        bought='Survival Protocol: Kupiono: %s. Pozostało %d Beta Seeds.',
+        buy_refused='Survival Protocol: serwer SBO odrzucił zakup (%s).',
+        home='Survival Protocol: EVE nie wróciła do SBO Xion. Wróć do ekranu tytułowego i wybierz Graj.'}},
     splegacy={tag='EVE  //  SYMULACJA WALKI  //  %s',beta='%s  //  BETA',
         subtitle='20 fal.   Jedno życie.   Zero litości.',audio='DŹWIĘK',saved='ZAPISYWANE AUTOMATYCZNIE',
         music_head='MUZYKA',music='Muzyka',soon='W KOLEJNEJ AKTUALIZACJI',
@@ -826,7 +831,10 @@ return {
         expired='Twoje logowanie do SBO wygasło: gra publiczna pozostaje zamknięta, dopóki serwer nie odpowie. Sesje '
             ..'Tylko znajomi i Zaproszenie nadal działają.',
         host_bad='Nie można dołączyć: host tej sesji publicznej nie ma ważnego logowania do SBO.',
-        player_refused='Odrzucono gracza bez ważnego logowania do SBO.'},
+        player_refused='Odrzucono gracza bez ważnego logowania do SBO.',
+        integrity='Pliki SBO różnią się od wersji %s. Zainstaluj SBO ponownie, aby grać online. Sesje Tylko znajomi i '
+            ..'Zaproszenie nadal działają.',
+        update='Wyszło SBO %s. Zaktualizuj SBO, aby grać online. Sesje Tylko znajomi i Zaproszenie nadal działają.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -842,7 +850,8 @@ return {
         replaced='Dołączono do wspólnego świata z innej gry.',
         lost='Utracono serwer SBO. Twoja gra toczy się dalej sama.',
         name_required='Wybierz nazwę SBO, aby dołączyć do wspólnego świata: wpisz sbo name i wybraną nazwę.',
-        kicked='Zespół usunął cię ze wspólnego świata.'},
+        kicked='Zespół usunął cię ze wspólnego świata.',
+        removed='Serwer SBO usunął cię ze wspólnego świata po kontroli ruchu. SBO dołączy ponownie, gdy serwer na to pozwoli.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Nazwa SBO',
@@ -874,7 +883,7 @@ return {
         head='Zespół',
         role='Rola',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Starszy moderator',junior='Młodszy moderator',
         about='Twoja rola w zespole SBO. Wpisz w konsoli sbo gm, aby zobaczyć polecenia zespołu. Każda akcja wymaga powodu i trafia do dziennika moderacji.',
         watch='Ukryta obserwacja',
         on='Wł.',

@@ -20,6 +20,14 @@
 // reads the newest slot of the title's slot list (0x141cf3750, 0x141ce42e3) for every preset, so the guard needs
 // that slot to be the entered one (+0x54).
 //
+// Online (SBO's MMO, the Online save StellarBladeOnln00.sav; Ghidra gates G1 and G2 of 2026-12-08, build 26123051): SB's
+// full save 0x141ce8050 and reload 0x141cf2610 build the file name with 0x141cf9520 from the entered slot +0x54 and
+// test no save name, so the trip runs on the Online save as on a coop one. The entered slot there is 0. The entry calls
+// SB's pick 0x141cf3750 (client in RCX at 0x141ce42e0, its int result to EDX at 0x141ce42e8), which the Online save's
+// detour answers while it holds; the title's slot list may still hold the Save or Coop files. So in Online the guard's
+// newest slot is that pick's own answer, not this file's walk of the list. Lua starts this path only in Online
+// (run/run.lua); the guards take the saves the worker read at the ask.
+//
 // The way back is SB's in-game reload 0x141cf2610 (client, 0, 0, D, 0, 1) of the entered slot. Argument 6 at 1 sets
 // the countdown +0x2fa4 to 0 (0x141cf2884), so the leave starts at the next client tick even while a result screen
 // pauses the world. From a run it follows nine writes taken from SB's own exits: +0x3688 = 0 (0x141ce46cf), +0x36f0 =
@@ -98,6 +106,9 @@ constexpr uint64_t kKeep = 0x13d0;     // u8: SB's DontDestroy record is held (b
 constexpr uint64_t kUi = 0x48;         // SB's UI manager (0x141fc93f0 walks it for a screen of a type).
 constexpr uint64_t kSaveBlock = 0xa18; // u8: SB's deferred save test 0x141cd5e20 refuses while it is set (0x141cd5ee3).
 constexpr uint64_t kSlotList = 0xa08;  // The title's slot list (0xa8-byte entries); its count is slot::kCacheCount.
+// int32 (client): SB's newest-slot pick, the one the entry calls at 0x141ce42e3 (reads +0xa10 and +0xa08 only; -1 for
+// an empty list). Called in Online only, for the guard's newest slot.
+constexpr uint64_t kPickNewest = 0x141cf3750;
 // ---- The title's slot list entry, as 0x141cf3750 reads it: two times (the newest has the largest of the two) and
 // the slot's number ----
 constexpr size_t kListStride = 0xa8, kListTimeA = 0x50, kListTimeB = 0x58, kListSlot = 0x48;
@@ -178,16 +189,16 @@ inline const char *why_word(Why w) {
 }
 
 // What the game thread read in the frame of a step. ready: the client, the world and the tables are made. names: the
-// FName pool byte. coop: the saves read slot::Saves::coop (the worker's, at the ask). slot +0x54; newest: the title
-// list's newest slot (-1 for none). flow +0xa00, phase +0xb9c, warp +0xa20, camp +0xb60, reload +0x2f9c, run
+// FName pool byte. coop: the saves read slot::Saves::coop (the worker's, at the ask); online: they read
+// slot::Saves::online. slot +0x54; newest: the title list's newest slot (-1 for none), in Online SB's pick 0x141cf3750. flow +0xa00, phase +0xb9c, warp +0xa20, camp +0xb60, reload +0x2f9c, run
 // +0x3688, retry +0x36f0, source: +0x3fc8 or +0x2f9f set. no_save +0x100 and zone_nosave (the zone row's type 3 or 6):
 // SB's save refuses. save_block +0xa18: SB's deferred save test 0x141cd5e20 refuses. type5: 0x141cf7630's answer.
 // logic: our EVE in the actor map; life: her life state +0x2600 there (0 when not read). theater, photo: as SBO Xion
 // reads them. manager: SB's save manager (0 when not there); queue: its count. death, results: each screen's state,
 // -1 while it is not open.
 struct Reads {
-  bool ready = false, names = false, coop = false, logic = false, theater = false, photo = false, type5 = false,
-       zone_nosave = false;
+  bool ready = false, names = false, coop = false, online = false, logic = false, theater = false, photo = false,
+       type5 = false, zone_nosave = false;
   int32_t flow = 0, phase = 0, slot = -1, newest = -1, no_save = 0, death = -1, results = -1, life = 0;
   uint8_t run = 0, retry = 0, reload = 0, source = 0, warp = 0, camp = 0, save_block = 0;
   uint32_t queue = 0;
@@ -234,7 +245,7 @@ inline Why start_guard(const Reads &r, bool key_ok) {
     return Why::client;
   if (!r.names)
     return Why::names;
-  if (!r.coop)
+  if (!r.coop && !r.online)
     return Why::coop;
   if (r.slot < 0 || r.slot >= slot::kSlots)
     return Why::slot;
@@ -289,11 +300,11 @@ inline Why trip_guard(const Reads &r, int32_t slot_at_start) {
     return Why::notarena;
   return Why::none;
 }
-// The way out of SBO Xion (a type-5 zone with no run): the coop slot, the shared guards. This side does not name the
-// map (that is world.maps.sboxion's): run.lua asks sprun back with no run only while core.where puts EVE on
-// /game/sbo_world/xion_p.
+// The way out of SBO Xion (a type-5 zone with no run): the coop slot (or the Online save's), the shared guards. This
+// side does not name the map (that is world.maps.sboxion's): run.lua asks sprun back with no run only while core.where
+// puts EVE on /game/sbo_world/xion_p.
 inline Why xion_guard(const Reads &r) {
-  if (!r.coop)
+  if (!r.coop && !r.online)
     return Why::coop;
   if (r.slot < 0 || r.slot >= slot::kSlots)
     return Why::slot;
@@ -488,12 +499,12 @@ inline const char *ended_word(const Screens &s) {
   return s.death > 0 ? "death" : s.results >= 0 ? "results" : "none";
 }
 
-// A request as the worker hands it to the game thread: its number, its verb, whether the saves are the coop ones,
-// and for a start the tier (for the status line) and the stage word.
+// A request as the worker hands it to the game thread: its number, its verb, whether the saves are the coop ones or the
+// Online save's. A start also carries the tier (for the status line) and the stage word.
 struct Ask {
   uint32_t asks = 0;
   Verb verb = Verb::none;
-  bool coop = false;
+  bool coop = false, online = false;
   uint32_t tier = 0;
   char stage[kStageChars + 1] = {};
 };

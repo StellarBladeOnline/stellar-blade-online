@@ -99,6 +99,7 @@ constexpr uint64_t kRecordUs = 120'000'000;
 // never equal to a real one, so the next one is taken whatever it is.
 Table capture;
 std::string session_text, capture_text = "\x01", sent_table;
+uint32_t lua_load_count = 0; // New tokens in sbo-session.txt (lua_loads()).
 const char kPeer[] = "peer";
 // One per ghost slot (link/peer.h's Peer::slot), with its own files (game/core.h's slot_file): the remote table from
 // the wire and its text, written to the slot's sbo-remote file (count times so far, by its source; unwritten: the
@@ -862,6 +863,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
   std::string token = read_file(folder + L"sbo-session.txt", exists, kMaxTable);
   if (exists && token != session_text) { // A new Lua load: what an older one published is stale.
     session_text = token;
+    ++lua_load_count;
     capture = Table();
     for (Remote &r : remotes)
       r.display = Display(), r.display_text = "\x01";
@@ -1086,6 +1088,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
 }
 
 State lua_state() { return lua; }
+uint32_t lua_loads() { return lua_load_count; }
 
 bool worker_stream() {
   if (!buffers_ready)

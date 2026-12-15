@@ -215,12 +215,15 @@ function Contract.ledger_text(entries)
 end
 
 -- r.kind: nil, or raid for a kind=raid line. r.party: nil, or the run id of the party the run plays in when it is not
--- r.run (a guest's: the host's), so run/run.lua keeps it over a Lua reload. SP reads neither line it does not know.
+-- r.run (a guest's: the host's), so run/run.lua keeps it over a Lua reload. r.online: true for a run of Online, with
+-- r.open the SBO server's answer (online=1 and open=0|1; legacy/sbo.lua arms the run with that open). SP reads no line
+-- it does not know. A Coop request has neither line and reads as before.
 function Contract.request_text(r)
-    return string.format('version=1\nrun=%s\nsteamid=%s\nslot=%d\ntier=%d\nrole=%s\n%s%s',r.run,r.steamid,r.slot,r.tier,
-        r.role,r.kind and 'kind='..r.kind..'\n' or '',r.party and 'party='..r.party..'\n' or '')
+    return string.format('version=1\nrun=%s\nsteamid=%s\nslot=%d\ntier=%d\nrole=%s\n%s%s%s',r.run,r.steamid,r.slot,r.tier,
+        r.role,r.kind and 'kind='..r.kind..'\n' or '',r.party and 'party='..r.party..'\n' or '',
+        r.online and 'online=1\nopen='..(r.open and 1 or 0)..'\n' or '')
 end
--- request_text's file read back: {run, steamid, slot, tier, role, kind, party}, or nil and why.
+-- request_text's file read back: {run, steamid, slot, tier, role, kind, party, online, open}, or nil and why.
 function Contract.request(text)
     local ls,why=lines(text)
     if not ls then return nil,why end
@@ -235,6 +238,10 @@ function Contract.request(text)
     if kw then return nil,kw end
     r.party=word(kv.party)
     if kv.party~=nil and r.party==nil then return nil,'missing or bad party' end
+    if kv.online~=nil then
+        r.online,r.open=kv.online=='1' or nil,flag(kv.open)
+        if not r.online or r.open==nil then return nil,'missing or bad online' end
+    end
     return r
 end
 

@@ -16,6 +16,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace sbo::auth {
 
@@ -51,21 +52,28 @@ constexpr int64_t kRenewBeforeS = 1800;
 constexpr uint64_t kFirstRetryMs = 30000, kMaxRetryMs = 900000, kTicketMs = 10000, kKeysAgainMs = 600000;
 constexpr size_t kMaxBanReason = 60, kMaxCode = 40;
 
-enum class State : uint8_t { off, signing, ok, banned, unreachable, expired };
+// integrity: the server refused SBO's files (reinstall); update: its version gate refused this SBO (update). Both
+// keep public play and Online closed like a ban, until a sign-in passes.
+enum class State : uint8_t { off, signing, ok, banned, unreachable, expired, integrity, update };
 inline const char *word(State s) {
-  static const char *const kWords[] = {"off", "signing", "ok", "banned", "unreachable", "expired"};
+  static const char *const kWords[] = {"off",         "signing", "ok",        "banned",
+                                       "unreachable", "expired", "integrity", "update"};
   return kWords[static_cast<uint8_t>(s)];
 }
 
-enum class Outcome : uint8_t { ok, banned, unreachable };
+// retry: the challenge's nonce was unknown, used or too old (challenge_expired): the job asks one new challenge.
+enum class Outcome : uint8_t { ok, banned, unreachable, integrity, update, retry };
 struct Answer {
   Outcome outcome = Outcome::unreachable;
   std::string proof, token, reason, code; // code: a log word for an unreachable answer.
+  std::string parts, version; // integrity: the parts that differ, comma-joined; integrity and update: the version.
 };
 
 // POST kLoginPath's answer. 200 with a string proof and token: ok. 403 with error banned: banned, with the reason
-// when it is a string. Anything else: unreachable, code the error string (cleaned, it reaches a log line), else
-// "http <status>", else "no answer" for status 0.
+// when it is a string. 403 integrity: integrity, with its parts and version (SBO-Server docs/api.md, "Login
+// challenge"). 403 update_required: update, with its version. 403 challenge_expired: retry. Anything else:
+// unreachable, code the error string (cleaned, it reaches a log line), else "http <status>", else "no answer" for
+// status 0.
 inline Answer parse_answer(int http_status, std::string_view body) {
   using jwt_detail::text;
   Answer a;
@@ -81,6 +89,24 @@ inline Answer parse_answer(int http_status, std::string_view body) {
     text(f, "reason", a.reason);
     return a;
   }
+  if (read && http_status == 403 &&
+      (jwt_detail::is(f, "error", "integrity") || jwt_detail::is(f, "error", "update_required"))) {
+    a.outcome = jwt_detail::is(f, "error", "integrity") ? Outcome::integrity : Outcome::update;
+    text(f, "version", a.version);
+    a.version = clean(a.version, kMaxBanReason);
+    std::vector<std::string> parts;
+    if (f.count("parts") && elements(f["parts"].text, parts))
+      for (const std::string &p : parts) // Each a JSON string of a few letters: its quotes go, the log reads it.
+        if (p.size() > 2 && p.front() == '"' && p.back() == '"')
+          a.parts += (a.parts.empty() ? "" : ",") + clean(p.substr(1, p.size() - 2), 8);
+    a.code = a.outcome == Outcome::integrity ? "integrity" : "update_required";
+    return a;
+  }
+  if (read && http_status == 403 && jwt_detail::is(f, "error", "challenge_expired")) {
+    a.outcome = Outcome::retry;
+    a.code = "challenge_expired";
+    return a;
+  }
   if (read)
     text(f, "error", a.code);
   a.code = clean(a.code, kMaxCode);
@@ -88,8 +114,6 @@ inline Answer parse_answer(int http_status, std::string_view body) {
     a.code = http_status ? "http " + std::to_string(http_status) : "no answer";
   return a;
 }
-
-inline std::string login_body(const std::string &ticket_hex) { return R"({"ticket":")" + ticket_hex + R"("})"; }
 
 // The endpoint as a URL without a path: https://auth.stellarbladeonline.com, http://127.0.0.1:8787.
 inline std::string origin(const Endpoint &e) {
@@ -113,28 +137,50 @@ inline std::string test_build_line() {
 
 class Login {
 public:
-  // A login is due when it is wanted, none runs, the retry wait has passed and we hold no valid proof or the proof
-  // ends within kRenewBeforeS.
+  // A login is due when it is wanted (or again() holds), none runs, the retry wait has passed and we hold no valid proof
+  // or the proof ends within kRenewBeforeS.
   bool due(bool wanted, uint64_t now_ms, int64_t unix_s) const {
-    return wanted && !running_ && now_ms >= retry_at_ms_ &&
+    return (wanted || again_) && !running_ && now_ms >= retry_at_ms_ &&
            (proof(unix_s).empty() || server_time(unix_s) >= exp_ - kRenewBeforeS);
   }
   bool running() const { return running_; }
   void start(uint64_t) { running_ = true; }
   // iat and exp come from the verified proof.
   void end_ok(std::string proof, std::string token, int64_t iat, int64_t exp, int64_t unix_s) {
+    if (ended_stale())
+      return;
     proof_ = std::move(proof), token_ = std::move(token), exp_ = exp, offset_ = iat - unix_s;
-    running_ = false, last_ = Last::ok, last_at_ = iat, wait_ms_ = 0, retry_at_ms_ = 0;
+    running_ = false, last_ = Last::ok, last_at_ = iat, wait_ms_ = 0, retry_at_ms_ = 0, again_ = false;
   }
-  // A ban drops the proof and the token; another failure keeps them until exp.
+  // A ban, a file refusal or a version refusal drops the proof and the token (reason: the ban's reason or the
+  // version to install); another failure keeps them until exp. retry counts as unreachable.
   void end_failed(Outcome why, std::string reason, uint64_t now_ms, int64_t unix_s) {
+    if (ended_stale())
+      return;
     running_ = false, reason_ = std::move(reason), last_at_ = server_time(unix_s);
-    last_ = why == Outcome::banned ? Last::banned : Last::unreachable;
-    if (why == Outcome::banned)
-      proof_.clear(), token_.clear();
+    last_ = why == Outcome::banned      ? Last::banned
+            : why == Outcome::integrity ? Last::integrity
+            : why == Outcome::update    ? Last::update
+                                        : Last::unreachable;
+    if (last_ != Last::unreachable) // The server answered: no sign-in again on its own.
+      proof_.clear(), token_.clear(), again_ = false;
     wait_ms_ = wait_ms_ ? std::min(wait_ms_ * 2, kMaxRetryMs) : kFirstRetryMs;
     retry_at_ms_ = now_ms + wait_ms_;
   }
+  // A new Lua load: the proof, the token and the last result go, the retry wait ends. A login that runs now ends with
+  // its result thrown away by end_ok() or end_failed() (its hashes are of the older Lua load). When a sign-in was held
+  // or ran, a new one is due at once whether a pass wants it or not (again(), her decision of 2026-12-08): a fresh
+  // challenge, the hashes of the new Lua load. A failure the server did not decide keeps it with the usual retry wait.
+  void drop() {
+    again_ = again_ || running_ || !token_.empty();
+    proof_.clear(), token_.clear(), reason_.clear();
+    exp_ = 0, last_ = Last::none, wait_ms_ = 0, retry_at_ms_ = 0;
+    stale_ = running_;
+  }
+  // The running login was started before drop(): its result will be thrown away.
+  bool stale() const { return stale_; }
+  // A new Lua load dropped a sign-in: one is due until a login ends with an answer of the server (see drop()).
+  bool again() const { return again_; }
   // The server refused our token (the realm join's 401): the proof and the token count as lapsed, so the next pass
   // signs in again.
   void lapse() { exp_ = 0; }
@@ -154,15 +200,25 @@ public:
       return last_ == Last::unreachable && last_at_ >= exp_ ? State::unreachable
              : wanted                                       ? State::expired
                                                             : State::off;
-    return last_ == Last::banned ? State::banned : last_ == Last::unreachable ? State::unreachable : State::off;
+    return last_ == Last::banned        ? State::banned
+           : last_ == Last::unreachable ? State::unreachable
+           : last_ == Last::integrity   ? State::integrity
+           : last_ == Last::update      ? State::update
+                                        : State::off;
   }
 
 private:
-  enum class Last : uint8_t { none, ok, banned, unreachable };
+  bool ended_stale() {
+    if (!stale_)
+      return false;
+    stale_ = running_ = false;
+    return true;
+  }
+  enum class Last : uint8_t { none, ok, banned, unreachable, integrity, update };
   std::string proof_, token_, reason_;
   int64_t exp_ = 0, offset_ = 0, last_at_ = 0; // last_at_: server time of the last result.
   Last last_ = Last::none;
-  bool running_ = false;
+  bool running_ = false, stale_ = false, again_ = false;
   uint64_t wait_ms_ = 0, retry_at_ms_ = 0;
 };
 
@@ -243,11 +299,12 @@ inline bool kid_waits(const std::string &kid, std::string &fetching, uint64_t la
 }
 
 // auth=<state> <asks refused> <bad hosts> <players refused>, plus the ban reason (cleaned to kMaxBanReason) for
-// banned. The test build writes auth=local <state> ... No line end.
+// banned, the version for integrity and update. The test build writes auth=local <state> ... No line end.
 inline std::string status_line(State s, uint32_t asks, uint32_t hosts, uint32_t players, const std::string &reason) {
   std::string line = std::string(kLocalTest ? "auth=local " : "auth=") + word(s) + " " + std::to_string(asks) + " " +
                      std::to_string(hosts) + " " + std::to_string(players);
-  if (const std::string why = clean(reason, kMaxBanReason); s == State::banned && !why.empty())
+  if (const std::string why = clean(reason, kMaxBanReason);
+      (s == State::banned || s == State::integrity || s == State::update) && !why.empty())
     line += " " + why;
   return line;
 }

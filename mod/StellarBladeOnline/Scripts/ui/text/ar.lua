@@ -612,7 +612,8 @@ return {
         slot_taken='هذه الخانة فيها شخصية بالفعل.',purged='حُذفت هذه الشخصية نهائيًا.',
         create_about='اختر اسمًا وشخصية. يرى اللاعبون الآخرون الاسم فوق رأسك.',
         bad_name='هذا الاسم غير مسموح.',bad_model='هذه الشخصية غير متاحة.',delete_title='حذف %s',
-        delete_about='اكتب الاسم %s لحذف هذه الشخصية. يمكنك استعادتها خلال 7 أيام.',name_differs='الاسم غير مطابق.'},
+        delete_about='اكتب الاسم %s لحذف هذه الشخصية. يمكنك استعادتها خلال 7 أيام.',name_differs='الاسم غير مطابق.',
+        equip_refused='لم يقبل خادم SBO قطعة الزي هذه. يرى اللاعبون الآخرون الزي المحفوظ على الخادم.'},
     lift={placed='وُضع المصعد هنا.',removed='أُزيل المصعد.',
         no_bottom='ليس للمصعد محطة في SBO Xion بعد.',
         no_top='ليس للمصعد محطة في زيون بعد.',
@@ -674,7 +675,11 @@ return {
         won_open='مفتوح الآن',won_opened='Survival Protocol: المستوى %s مفتوح الآن.',won_done='Survival Protocol: اكتمل البروتوكول.',
         won_timer='العودة إلى Stellar Blade Online خلال %d ث'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='مضيف SP · مفتوح للانضمام (%d/%d)'},start={pair_only='Survival Protocol يتسع للاعبَين اثنين حاليًا'}},
+    sp={notice={open='مضيف SP · مفتوح للانضمام (%d/%d)'},start={pair_only='Survival Protocol يتسع للاعبَين اثنين حاليًا'},online={refused='Survival Protocol: رفض خادم SBO الجولة (%s).',
+        no_answer='Survival Protocol: خادم SBO لا يستجيب. حاول مجددًا بعد قليل.',
+        bought='Survival Protocol: تم شراء %s. تبقّى %d من Beta Seeds.',
+        buy_refused='Survival Protocol: رفض خادم SBO عملية الشراء (%s).',
+        home='Survival Protocol: لم تعد EVE إلى SBO Xion. ارجع إلى شاشة العنوان واختر اللعب.'}},
     splegacy={tag='EVE  //  محاكاة قتالية  //  %s',beta='%s  //  تجريبي',subtitle='20 موجة.   حياة واحدة.   بلا رحمة.',
         audio='الصوت',saved='يُحفظ تلقائيًا',music_head='الموسيقى',music='الموسيقى',soon='في تحديث قادم',
         collect_row='اجمع كل المكافآت الأخرى لفتحه  (%d / %d)',beat_row='اهزم %s مرة واحدة لفتحه',
@@ -797,7 +802,9 @@ return {
         expired='انتهى تسجيل دخولك إلى SBO: اللعب العام مغلق حتى يستجيب الخادم. جلسات الأصدقاء فقط وبدعوة ما زالت '
             ..'تعمل.',
         host_bad='تعذر الانضمام: مضيف هذه الجلسة العامة ليس لديه تسجيل دخول صالح إلى SBO.',
-        player_refused='تم رفض لاعب ليس لديه تسجيل دخول صالح إلى SBO.'},
+        player_refused='تم رفض لاعب ليس لديه تسجيل دخول صالح إلى SBO.',
+        integrity='ملفات SBO لا تطابق %s. أعد تثبيت SBO. جلسات الأصدقاء فقط وبدعوة ما زالت تعمل.',
+        update='صدر SBO %s. حدّث SBO للعب أونلاين. جلسات الأصدقاء فقط وبدعوة ما زالت تعمل.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -813,7 +820,8 @@ return {
         replaced='دخلت العالم المشترك من لعبة أخرى.',
         lost='فُقد خادم SBO. لعبتك تستمر وحدها.',
         name_required='اختر اسم SBO لدخول العالم المشترك: اكتب sbo name ثم الاسم الذي تريده.',
-        kicked='أخرجك فريق الإشراف من العالم المشترك.'},
+        kicked='أخرجك فريق الإشراف من العالم المشترك.',
+        removed='أخرجك خادم SBO من العالم المشترك بعد فحص للحركة. يعود SBO إلى الانضمام حين يسمح الخادم بذلك.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='اسم SBO',
@@ -845,7 +853,7 @@ return {
         head='الفريق',
         role='الدور',
         admin='مدير',
-        moderator='مشرف',
+        moderator='مشرف',senior='مشرف أول',junior='مشرف مساعد',
         about='دورك في فريق SBO. اكتب sbo gm في وحدة التحكم لأوامر الفريق. كل إجراء يحتاج إلى سبب ويدخل سجل الإشراف.',
         watch='مراقبة مخفية',
         on='تشغيل',

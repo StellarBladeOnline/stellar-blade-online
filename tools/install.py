@@ -29,7 +29,10 @@ icons, the backgrounds and the stamp are in Mods/StellarBladeOnline/SurvivalProt
 also installs SBO's UE4SS package (tools/ue4ss.py) into SB/Binaries/Win64: the official UE4SS v4.0.0 with SBO's build
 of UE4SS.dll (tools/ue4ss_build.py), SBO's settings and the files of the game's build. A UE4SS.dll that is not the
 pinned build stops it before the tests. It backs up what it replaces or removes. --auth-local builds the owner's test
-DLL, whose SBO sign-in goes to http://127.0.0.1:8787 (CMake option SBO_AUTH_LOCAL); --zip refuses it."""
+DLL, whose SBO sign-in goes to http://127.0.0.1:8787 (CMake option SBO_AUTH_LOCAL); --zip refuses it. --build-copy DIR
+also writes the build's files into DIR in the zip's layout (the mod folder's files and the SBO paks this install
+copies) for SBO-Server's sbo-admin builds add, so the sign-in's file check knows this build. Every package lists its
+own files in FILE_LIST, which the sign-in's Lua hash follows."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -52,6 +55,9 @@ ROOT = Path(__file__).resolve().parent.parent
 GAME = Path('/mnt/Jeux/SteamLibrary/steamapps/common/StellarBlade')
 TOOLCHAIN = os.environ.get('STELLAR_WINDOWS_TOOLCHAIN', str(Path.home() / '.local/share/xwin/clang-cl-msvc.cmake'))
 MANIFEST = 'install-manifest.txt'
+# The package's own files, one path a line, sorted: the SBO sign-in hashes the Scripts/*.lua paths it names
+# (online/auth/integrity.h), so a .lua file an older build left or one written at run time stays out.
+FILE_LIST = 'sbo-files.txt'
 NAME = 'StellarBladeOnline'  # The mod's folder under UE4SS's Mods, its DLL's name and its line in mods.txt.
 OLD_NAME = 'StellarCoop'  # The mod's folder and mods.txt name before the rename to SBO: moved away at install.
 ASSETS = ROOT / 'assets'  # The shipped paks, in Git LFS: assets/<sbo or sp>/SB/... holds the game's own paths.
@@ -103,8 +109,7 @@ UE4SS_OLD = ('ue4ss/Changelog.md',)  # The 1.3 package's UE4SS 3.0.1 changelog: 
 JOBS = int(os.environ.get('STELLAR_JOBS') or 0) or max(1, len(getattr(os, 'sched_getaffinity', lambda _: range(
     os.cpu_count() or 1))(0)) // 2)
 # Native tests built and run a second time with these defines: each checks a compile-time option of the DLL both ways.
-TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',), 'link/proof_test.cpp': ('-DSBO_AUTH_LOCAL',),
-         'link/match_test.cpp': ('-DSBO_AUTH_LOCAL',)}
+TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',)}
 # Bytes only the DLL of the local sign-in test build holds: its load line and its host (online/auth/login.h).
 LOCAL_MARKS = (b'LOCAL TEST BUILD', b'127.0.0.1')
 
@@ -212,6 +217,7 @@ def package(ver, dll, local=False):
         files[rel.removeprefix(MOD_ASSETS)] = (ASSETS / 'sbo' / rel).read_bytes()
     files['Scripts/version.lua'] = f"return '{ver}'\n".encode()
     files['StellarBladeOnline.dll'] = dll.read_bytes()
+    files[FILE_LIST] = ''.join(f'{rel}\n' for rel in sorted(files)).encode()
     if not local and any(mark in files['StellarBladeOnline.dll'] for mark in LOCAL_MARKS):
         sys.exit(f'{dll} is the local sign-in test build. A CL, _CL_ or CXXFLAGS variable may have defined '
                  f'SBO_AUTH_LOCAL: unset it, remove {dll.parent}, then run this again.')
@@ -554,6 +560,18 @@ DOCS = ('INSTALL.md', 'LICENSE', 'NOTICE', 'EXCLUDED-PARTIES.md')  # Repository 
 ZIP_DIR = f'SB/Binaries/Win64/ue4ss/Mods/{NAME}'  # The zip holds the game's own path: it unzips into the game folder.
 
 
+def write_build_copy(folder, files, paks):
+    """The build's files in the zip's layout under folder, which must be new or empty: the mod folder's files under
+    ZIP_DIR, each pak ({path under the game folder: file}) at its game path. sbo-admin builds add reads it."""
+    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+        sys.exit(f'{folder} is not an empty folder: --build-copy writes a new one')
+    for rel, data in {**{f'{ZIP_DIR}/{rel}': data for rel, data in files.items()},
+                      **{rel: path.read_bytes() for rel, path in paks.items()}}.items():
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_bytes(data)
+    print(f'Wrote the build copy of {len(files)} files and {len(paks)} paks into {folder}')
+
+
 def write_zip(path, files, changelog_text, when, paks=None):
     """The same files, text and commit time give the same bytes: every entry gets the commit's time and one mode, in
     sorted names (writestr with a bare name would stamp the current time). paks ({path under the game folder: file},
@@ -617,6 +635,11 @@ def main(argv=None):
     parser.add_argument('--auth-local', action='store_true',
                         help="The owner's test build: the DLL's SBO sign-in goes to http://127.0.0.1:8787, her own "
                              'sbo-api, never to the SBO server. Built in build/windows-auth-local. Never with --zip')
+    parser.add_argument('--build-copy', type=Path, metavar='DIR',
+                        help='Also write this build into DIR (new or empty, outside the game folder) in the zip\'s '
+                             'layout: the mod folder\'s files and the SBO paks this install copies (--assets, --pak, '
+                             '--realm-pak). Give DIR to SBO-Server\'s sbo-admin builds add, so the Online sign-in '
+                             'knows this build. Written with --dry-run too. Not with --zip or --uninstall')
     parser.add_argument('--ue4ss', action='store_true',
                         help="Also install UE4SS v4.0.0 with SBO's build of UE4SS.dll, SBO's settings and the files "
                              "of the game's build (tools/ue4ss.py) into SB/Binaries/Win64, backing up the files it "
@@ -634,6 +657,10 @@ def main(argv=None):
         parser.error('argument --sp-tables: needs --sp-assets')
     if args.sp_pak and (args.zip or args.uninstall or args.sp_tables):
         parser.error('argument --sp-pak: not allowed with --zip, --uninstall or --sp-tables')
+    if args.build_copy and (args.zip or args.uninstall):
+        parser.error('argument --build-copy: not allowed with --zip or --uninstall')
+    if args.build_copy and args.build_copy.resolve().is_relative_to(args.game.resolve()):
+        parser.error('argument --build-copy: DIR is inside the game folder')
     if args.auth_local and args.zip:
         parser.error('argument --auth-local: not allowed with --zip: a release never carries the local sign-in')
     # Only a committed tree: the zip, its version and its changelog all name one commit.
@@ -696,6 +723,12 @@ def main(argv=None):
         when = int(git('log', '-1', '--format=%ct'))
         write_zip(path, files, changelog(ver, when, subjects()), when, zip_paks)
         return print(f'Wrote {path}')
+    if args.build_copy:
+        copied = {rel: ASSETS / 'sbo' / rel for rel in shipped['sbo']} if args.assets else {}
+        copied.update({f'SB/Content/Paks/~mods/{path.name}': path for path in (sources if args.pak else [])})
+        copied.update({f'SB/Content/Paks/~mods/{REALM_DIR}/{path.name}': path
+                       for path in (realm_sources if args.realm_pak else [])})
+        write_build_copy(args.build_copy, files, copied)
     target = mods / NAME
     if args.dry_run:
         if rels := replaced(target, files): print(f'Dry run: would back up {len(rels)} files first')

@@ -107,6 +107,10 @@ template <class Mem> bool walk_equip(const Mem &m, uint64_t actor, EquipRead &ou
 // changes no mesh); a candidate when two reads agree; published (gen + 1) after kQuietMs with no further change.
 class OutfitWatch {
 public:
+  // realm on (each Online entry asks it once EVE stands in SBO Xion): read at once, then publish the outfit of the
+  // next two agreeing reads (gen + 1) even when it equals the published one. Lua's equip flow then holds a line of the
+  // EVE of that load, never only the line of the EVE of before it.
+  void again() { read_once_ = false, has_pending_ = false, again_ = true; }
   bool wants(uint64_t now_ms, const std::array<uint64_t, 16> &meshes, int option) const {
     return !read_once_ || meshes != meshes_ || option != option_ || now_ms - read_ms_ >= kRecheckMs;
   }
@@ -122,10 +126,10 @@ public:
         pending_ = c, has_pending_ = true, changed_ms_ = now_ms;
     }
     if (due(now_ms))
-      published_ = pending_, ++gen_;
+      published_ = pending_, ++gen_, again_ = false;
   }
   bool due(uint64_t now_ms) const {
-    return has_pending_ && (!gen_ || pending_ != published_) && now_ms >= changed_ms_ + kQuietMs;
+    return has_pending_ && (!gen_ || again_ || pending_ != published_) && now_ms >= changed_ms_ + kQuietMs;
   }
   uint32_t gen() const { return gen_; }
   // realm_outfit gen=<n> suit=<row> hair=<row> ear=<row> face=<row> colours=<a>,<b>,<c>,<d> pony=<0|1|2>
@@ -149,7 +153,7 @@ private:
   };
   std::array<uint64_t, 16> meshes_{};
   int option_ = -1;
-  bool read_once_ = false, has_pending_ = false;
+  bool read_once_ = false, has_pending_ = false, again_ = false;
   uint64_t read_ms_ = 0, changed_ms_ = 0;
   Outfit pending_, published_;
   uint32_t gen_ = 0;

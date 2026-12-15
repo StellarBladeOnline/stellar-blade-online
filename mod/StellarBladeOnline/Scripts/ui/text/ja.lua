@@ -557,7 +557,8 @@ return {
         slot_taken='このスロットにはすでにキャラクターがいます。',purged='このキャラクターは完全に削除されました。',
         create_about='名前とキャラクターを選んでください。名前は頭上に表示され、他のプレイヤーに見えます。',bad_name='この名前は使用できません。',
         bad_model='このキャラクターは使用できません。',delete_title='%sを削除',delete_about='このキャラクターを削除するには名前「%s」を入力してください。7日間は復元できます。',
-        name_differs='名前が一致しません。'},
+        name_differs='名前が一致しません。',
+        equip_refused='SBOサーバーはこの衣装パーツを受け付けませんでした。他のプレイヤーにはサーバーの衣装が見えます。'},
     lift={placed='ここにリフトを設置しました。',removed='リフトを撤去しました。',
         no_bottom='リフトにはまだSBO Xionの乗り場がありません。',
         no_top='リフトにはまだザイオンの乗り場がありません。',
@@ -614,7 +615,11 @@ return {
         won_open='新たに解放',won_opened='Survival Protocol：ティア「%s」が解放されました。',won_done='Survival Protocol：プロトコル完了。',
         won_timer='%d秒後にStellar Blade Onlineに戻ります'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={pair_only='Survival Protocolは現在2人プレイのみです'}},
+    sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={pair_only='Survival Protocolは現在2人プレイのみです'},online={refused='Survival Protocol: SBOサーバーがランを拒否しました (%s)。',
+        no_answer='Survival Protocol: SBOサーバーが応答しません。しばらくしてからもう一度お試しください。',
+        bought='Survival Protocol: %sを購入しました。残りのBeta Seeds: %d。',
+        buy_refused='Survival Protocol: SBOサーバーが購入を拒否しました (%s)。',
+        home='Survival Protocol: EVEがSBO Xionに戻れませんでした。タイトルに戻ってプレイを選んでください。'}},
     splegacy={tag='EVE  //  戦闘シミュレーション  //  %s',beta='%s  //  ベータ',subtitle='20ウェーブ。   命はひとつ。   容赦なし。',audio='オーディオ',
         saved='自動で保存',music_head='ミュージック',music='ミュージック',soon='今後のアップデートで追加',collect_row='ほかの報酬をすべて集めると解放  (%d / %d)',
         beat_row='%sを1回クリアすると解放',track_count='楽曲  %d / %d',now='再生中:   %s',stopped='-   (停止中)',
@@ -705,7 +710,9 @@ return {
         unreachable='SBOサーバーが応答しません：応答まで公開プレイは使えません。「フレンドのみ」と「招待」のセッションは使えます。',
         expired='SBOのサインインが期限切れです：サーバーの応答まで公開プレイは使えません。「フレンドのみ」と「招待」のセッションは使えます。',
         host_bad='参加できません：その公開セッションのホストには有効なSBOサインインがありません。',
-        player_refused='有効なSBOサインインのないプレイヤーを拒否しました。'},
+        player_refused='有効なSBOサインインのないプレイヤーを拒否しました。',
+        integrity='SBOが%sと違います。入れ直してください。「フレンドのみ」と「招待」のセッションは使えます。',
+        update='SBO %sが出ました。SBOを更新してください。「フレンドのみ」と「招待」のセッションは使えます。'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -721,7 +728,8 @@ return {
         replaced='別のゲームから共有ワールドに参加しました。',
         lost='SBOサーバーとの接続が切れました。ゲームは一人で続きます。',
         name_required='共有ワールドに参加するにはSBO名を選んでください：sbo nameに続けて好きな名前を入力。',
-        kicked='スタッフにより共有ワールドから退出させられました。'},
+        kicked='スタッフにより共有ワールドから退出させられました。',
+        removed='SBOサーバーが移動チェックの結果、あなたを共有ワールドから退出させました。サーバーが許可するとSBOは再び参加します。'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO名',
@@ -753,7 +761,7 @@ return {
         head='スタッフ',
         role='役割',
         admin='管理者',
-        moderator='モデレーター',
+        moderator='モデレーター',senior='上級モデレーター',junior='見習いモデレーター',
         about='SBOでのスタッフの役割。スタッフ用コマンドはコンソールでsbo gmと入力。各操作には理由が必要で、モデレーションログに記録されます。',
         watch='非表示の監視',
         on='オン',

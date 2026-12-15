@@ -8,6 +8,7 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- core/enemy.lua's parse needs no game; its file requires UE4SS's helpers.
 local Run=require('online.modes.sp.run.run')
+local T=require('ui.text').en
 
 local SLOT='mod=x steamid=7656\nslot=coop index=2\n'
 local XION={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
@@ -41,9 +42,9 @@ local function fake()
             f.n=f.n+1
             return 'run'..f.n
         end,
-        request=function(tier,role,kind,run,party)
+        request=function(tier,role,kind,run,party,open)
             if f.refuse then return false,f.refuse end
-            f.request={run=run,tier=tier,role=role,kind=kind,party=party}
+            f.request={run=run,tier=tier,role=role,kind=kind,party=party,open=open}
             event('request '..tier..' '..role..(kind and ' '..kind or ''))
             return true,run
         end,
@@ -72,6 +73,16 @@ local function fake()
             return f.opened or {}
         end,
         tick=function() f.ticks=f.ticks+1 end,
+        -- Online's (economy/online.lua): the server's run id; f.asked is the answer's callback, f.askbusy the client
+        -- busy (asked again). A Coop trip never calls either.
+        ask=function(tier,role,party,guest,done)
+            assert(f.online,'a Coop start asked the SBO server')
+            if f.askbusy then return false,'a call to the SBO server runs',true end
+            event('server '..tier..' '..role..' '..tostring(party)..' '..tostring(guest))
+            f.asked=done
+            return true
+        end,
+        abandon=function(run,role) event('abandon '..run..' '..role) end,
     }
     -- A Run on f, also after a Lua reload (f.make() again: only what is on disk and in the status line stays).
     f.make=function() return Run.new({status=function() return f.status end,
@@ -88,7 +99,13 @@ local function fake()
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
         tables=function() return f.notables end,
         economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end,
-        tell=function(build) f.told[#f.told+1]=build(require('ui.text').en) end}) end
+        online=function() return f.online end,
+        home=function()
+            event('home')
+            if f.nohome then return false,f.nohome end
+            return true,'asked'
+        end,
+        tell=function(b) f.told=f.told or {} f.told[#f.told+1]=b(T) end}) end
     f.run=f.make()
     return f
 end
@@ -642,6 +659,10 @@ assert(#f.told==2 and f.told[1]==OPENED and f.told[2]=='Survival Protocol: Four 
 f=won_trip()
 f.now=40 f.run.tick() -- Nothing opened: the won notice.
 assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
+f=won_trip() -- An economy with no opened (Online's, through wiring.lua's proxy): the won notice, nothing raised.
+f.economy.opened=function() return nil,'not in Online' end
+f.now=40 f.run.tick()
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
 f=won_trip()
 f.run.shown()
 f.now=15
@@ -681,4 +702,120 @@ f.result={run='run1',ended='fail'}
 f.run.tick()
 f.now=13 f.run.tick()
 assert(phase(f)=='back' and #f.told==0,'a notice after a lost run: '..tostring(f.told[1]))
+-- Online (DESIGN 2026-12-08): the start answers at once and waits for the SBO server's run id; then out of SBO Xion,
+-- SP's request with the server's open, the run, the way back and the warp to SBO Xion. A Coop start never asks it.
+f=fake()
+f.online=true
+f.me=XION
+f.run.tick()
+ok,why=f.run.start(1,'solo',nil,nil,nil)
+assert(ok and why:find('SBO server',1,true),why)
+assert(phase(f)=='ask' and f.run.state().run==nil)
+f.run.tick()
+events(f,'server 1 solo nil nil')
+ok,why=f.run.back()
+assert(not ok and why:find('wait',1,true),why)
+f.now=10 f.run.tick()
+events(f,'server 1 solo nil nil') -- nothing more while the answer waits
+f.asked('sp-7',true)
+f.run.tick()
+events(f,'server 1 solo nil nil','ask sprun back')
+assert(phase(f)=='xion' and f.run.state().run=='sp-7')
+f.status=st({asks=1,verb='back',back='1',returned='1'})
+f.me=nil
+f.run.tick() f.run.tick()
+f.now=10+Run.SETTLE f.run.tick()
+events(f,'server 1 solo nil nil','ask sprun back','request 1 solo','ask sprun start 1 Stage_a')
+assert(f.request.run=='sp-7' and f.request.open==true)
+f.status=st({asks=2,tier='1',saved='1',start='1'})
+f.run.tick()
+assert(phase(f)=='run')
+f.result={run='sp-7',ended='fail'}
+f.run.tick()
+f.now=20 f.run.tick()
+f.status=st({asks=3,verb='back',tier='1',start='1',back='1'})
+f.run.tick()
+f.status=st({asks=3,verb='back',tier='1',start='1',back='1',returned='1'})
+f.run.tick()
+-- SB's reload landed on the Online save's own place: the warp to SBO Xion after Run.SETTLE s, then the trip ends
+assert(phase(f)=='home',phase(f))
+f.now=20+Run.SETTLE-0.25 f.run.tick()
+assert(f.events[#f.events]~='home')
+f.now=20+Run.SETTLE f.run.tick()
+assert(f.events[#f.events]=='home' and phase(f)=='idle' and f.run.state().why==nil)
+-- the server refuses: the notice with its word, no native ask, nothing to close
+f=fake()
+f.online=true
+f.me=XION
+f.run.tick()
+assert(f.run.start(2))
+f.run.tick()
+f.asked(nil,'the SBO server refused the run (http 403, this tier is locked)','locked')
+f.run.tick()
+assert(phase(f)=='idle' and f.run.state().why:find('locked',1,true))
+assert(f.told[1]==T.sp.online.refused:format('locked'),tostring(f.told[1]))
+events(f,'server 2 solo nil nil')
+-- the client busy: asked again until Run.ASK s; then no answer
+f=fake()
+f.online=true
+f.askbusy=true
+f.run.tick()
+assert(f.run.start(1))
+f.run.tick() f.now=Run.ASK-1 f.run.tick()
+assert(phase(f)=='ask')
+f.now=Run.ASK f.run.tick()
+assert(phase(f)=='idle' and f.told[1]==T.sp.online.no_answer)
+-- a trip refused after the server made the run: quit through the outbox (abandon); EVE still in SBO Xion: no warp
+f=fake()
+f.online=true
+f.me=XION
+f.run.tick()
+assert(f.run.start(1))
+f.run.tick()
+f.asked('sp-8',true)
+f.run.tick()
+f.status=st({asks=1,verb='back',why='photo'})
+f.run.tick()
+events(f,'server 1 solo nil nil','ask sprun back','abandon sp-8 solo')
+assert(phase(f)=='idle' and f.run.state().why:find('photo',1,true))
+-- an answer after the trip ended (sbo off meanwhile is not needed: a second start is refused while one asks)
+f=fake()
+f.online=true
+f.mode='host'
+f.run.tick()
+assert(f.run.start(2,'host',nil,nil,'76561'))
+f.run.tick()
+events(f,'server 2 host nil 76561')
+local late=f.asked
+f.now=Run.ASK f.run.tick()
+assert(phase(f)=='idle')
+late('sp-9',true)
+events(f,'server 2 host nil 76561','abandon sp-9 host')
+-- the guest: the join of the host's run; her run id and party id are the host's; the warp home after a refused start
+f=fake()
+f.online=true
+f.mode='guest'
+f.run.tick()
+assert(f.run.start(2,'guest',nil,'sp-14'))
+f.run.tick()
+f.asked('sp-14',false)
+f.run.tick()
+events(f,'server 2 guest sp-14 nil','request 2 guest','ask sprun start 2 Stage_b')
+assert(f.request.run=='sp-14' and f.request.open==false)
+f.status=st({asks=1,why='inzone'})
+f.run.tick()
+events(f,'server 2 guest sp-14 nil','request 2 guest','ask sprun start 2 Stage_b','abandon sp-14 guest','unrequest')
+assert(phase(f)=='home')
+f.nohome='the rows are not in'
+f.now=Run.SETTLE f.run.tick()
+assert(phase(f)=='home' and f.logs[#f.logs]:find('rows are not in',1,true))
+f.now=Run.RETURN+1 f.run.tick()
+assert(phase(f)=='idle' and f.told[#f.told]==T.sp.online.home)
+-- a raid is not in Online
+f=fake()
+f.online=true
+ok,why=f.run.start(1,'solo','raid')
+assert(not ok and why:find('not in Online',1,true))
+ok,why=f.run.leave()
+assert(not ok and why:find('not in Online',1,true))
 print('sp_run_test ok')

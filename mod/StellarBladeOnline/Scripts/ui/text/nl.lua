@@ -640,7 +640,8 @@ return {
         bad_name='Deze naam is niet toegestaan.',
         bad_model='Dit personage is niet beschikbaar.',delete_title='%s verwijderen',
         delete_about='Typ de naam %s om dit personage te verwijderen. Je kunt het 7 dagen herstellen.',
-        name_differs='De naam klopt niet.'},
+        name_differs='De naam klopt niet.',
+        equip_refused='De SBO-server heeft dit kledingstuk niet aangenomen. Andere spelers zien de outfit die hij bewaart.'},
     lift={placed='Lift hier geplaatst.',removed='Lift verwijderd.',
         no_bottom='De lift heeft nog geen halte in SBO Xion.',
         no_top='De lift heeft nog geen halte in Xion.',
@@ -703,7 +704,11 @@ return {
         won_open='Nu open',won_opened='Survival Protocol: niveau %s is nu open.',won_done='Survival Protocol: protocol voltooid.',
         won_timer='Terug naar Stellar Blade Online over %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-host · open voor deelname (%d/%d)'},start={pair_only='Survival Protocol is voorlopig voor 2 spelers'}},
+    sp={notice={open='SP-host · open voor deelname (%d/%d)'},start={pair_only='Survival Protocol is voorlopig voor 2 spelers'},online={refused='Survival Protocol: de SBO-server weigerde de run (%s).',
+        no_answer='Survival Protocol: de SBO-server antwoordt niet. Probeer het zo opnieuw.',
+        bought='Survival Protocol: %s gekocht. Nog %d Beta Seeds.',
+        buy_refused='Survival Protocol: de SBO-server weigerde de aankoop (%s).',
+        home='Survival Protocol: EVE is niet terug in SBO Xion. Ga naar het titelscherm en kies Spelen.'}},
     splegacy={tag='EVE  //  GEVECHTSSIMULATIE  //  %s',beta='%s  //  BÈTA',
         subtitle='20 golven.   Eén leven.   Geen genade.',audio='AUDIO',saved='AUTOMATISCH OPGESLAGEN',
         music_head='MUZIEK',music='Muziek',soon='KOMT IN EEN LATERE UPDATE',
@@ -830,7 +835,9 @@ return {
         expired='Je SBO-aanmelding is verlopen: openbaar spel blijft dicht tot de server antwoordt. Sessies met '
             ..'Alleen vrienden en Uitnodiging werken nog.',
         host_bad='Deelnemen mislukt: de host van die openbare sessie heeft geen geldige SBO-aanmelding.',
-        player_refused='Een speler zonder geldige SBO-aanmelding is geweigerd.'},
+        player_refused='Een speler zonder geldige SBO-aanmelding is geweigerd.',
+        integrity='De bestanden van SBO wijken af van %s. Installeer SBO opnieuw om online te spelen. Sessies met Alleen vrienden en Uitnodiging werken nog.',
+        update='SBO %s is uit. Werk SBO bij om online te spelen. Sessies met Alleen vrienden en Uitnodiging werken nog.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -846,7 +853,8 @@ return {
         replaced='Je bent de gedeelde wereld ingegaan vanuit een ander spel.',
         lost='SBO-server kwijt. Je spel gaat alleen verder.',
         name_required='Kies een SBO-naam om de gedeelde wereld in te gaan: typ sbo name gevolgd door de naam die je wilt.',
-        kicked='Het team heeft je uit de gedeelde wereld gehaald.'},
+        kicked='Het team heeft je uit de gedeelde wereld gehaald.',
+        removed='De SBO-server heeft je na een bewegingscontrole uit de gedeelde wereld gehaald. SBO gaat weer naar binnen zodra de server het toestaat.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-naam',
@@ -878,7 +886,7 @@ return {
         head='Team',
         role='Rol',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Hoofdmoderator',junior='Juniormoderator',
         about='Je rol in het SBO-team. Typ sbo gm in de console voor de teamopdrachten. Elke actie vraagt een reden en komt in het moderatielogboek.',
         watch='Verborgen meekijken',
         on='Aan',

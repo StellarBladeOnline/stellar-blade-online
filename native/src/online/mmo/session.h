@@ -11,9 +11,10 @@
 // record (wire 4): hello and presence carry the kept ones; a change after the first hello queues a profile, at most one
 // a second with the newest values. The reliable layer's sending half (relay.md
 // "Reliable layer"): numbers from 0, at most 64 in flight, every one resent after 500 ms with the wait doubled, the
-// wait back to 500 ms at an ack that frees one, bye lost after the fifth send waited 8 s. It gets opened plaintexts
-// and gives plaintexts: the glue seals and opens (glue/realm.h). Pure: tests/native/online/mmo/session_test.cpp checks
-// it.
+// wait back to 500 ms at an ack that frees one, bye lost after the fifth send waited 8 s. Wire 5: her declared moves
+// (travel) on the same reliable queue, travel load first in a session opened after a map change. It gets opened
+// plaintexts and gives plaintexts: the glue seals and opens (glue/realm.h). Pure:
+// tests/native/online/mmo/session_test.cpp checks it.
 #pragma once
 
 #include "link/protocol.h" // clean
@@ -57,10 +58,19 @@ public:
     Outfit outfit = kNoOutfit;
   };
 
-  // A new session: the hello goes at the first due().
-  void open(uint8_t caps, uint32_t look, const Outfit &outfit, const std::string &name) {
+  // A new session: the hello goes at the first due(). loaded: the session follows a map change, so travel load (no
+  // target) is its first rel; it goes after the welcome like every rel.
+  void open(uint8_t caps, uint32_t look, const Outfit &outfit, const std::string &name, bool loaded = false) {
     *this = Session();
     caps_ = caps, look_ = look, outfit_ = outfit, name_ = name;
+    if (loaded)
+      travel(3, false, 0, 0, 0);
+  }
+  // A move of EVE she declares (wire 5's travel, online/mmo/travel/declare.h's what): queued as a rel, sent after the
+  // welcome and resent until acked. Nothing once the session ended.
+  void travel(uint8_t what, bool has_target, int32_t x, int32_t y, int32_t z) {
+    if (end_ == End::none)
+      rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), travel_msg(what, has_target, x, y, z)));
   }
   // The worn character's look and her outfit record: the next hellos and presences carry them. A change after the
   // first hello queues one profile with the session's name (empty since wire 3: sbo-api names her); it goes after the

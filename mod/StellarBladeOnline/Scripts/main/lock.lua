@@ -28,6 +28,8 @@ Lock.WORDS={
     daynight=only('status'),weather=only('status','forecast'),
     -- The bike's riding values, the scaling and the world tiers.
     bike=never('tune'),scaling=only('status'),tiers=only('status'),
+    -- The realm's internal request words: her declared moves (realm travel, realm wire 5) are the mod's own.
+    realm=never('travel'),
 }
 Lock.DEV={
     -- Debug, test and developer words that change play.
@@ -35,7 +37,9 @@ Lock.DEV={
     recruiter=true,revive=true,scene=true,lines=true,lily=true,mxiii=true,xion=only('status'),
     leviathan=true,lion=true,gardener=true,tendril=true,mann=true,nier=true,orcal=true,enya=true,
     gift=only(),saves=only('probe'),travel=never('spot','probe'),race=never('look','probe','drive'),
-    lobby=never('hop','back','view','seq','parts'),sp=never('players'),
+    lobby=never('hop','back','view','seq','parts'),
+    -- sbo sp clerk go moves EVE with no declared travel: a test tool. The clerk's status and here stay open.
+    sp=function(a,b) return a=='players' or a=='clerk' and b=='go' end,
     -- The raid zones' test spawn (world/raids/zones/flow.lua): any raid boss beside EVE. Its off stays open.
     raid=function(sub,arg) return sub=='try' and arg~='off' end,
     -- The ghost's lag test, recording and replay, the ghost bench and the realm's one-PC group test, probes, mirror

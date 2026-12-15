@@ -26,13 +26,16 @@
 -- sbo off too.
 -- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, asked at the title on the coop save files while SP is
 -- installed, from the relay's tick below (also before any save loads), never after sbo off.
+-- Online (DESIGN 2026-12-08; M.online()): the economy calls go to economy/online.lua (the SBO server keeps the Beta
+-- Seeds, the unlocks and the owned rewards, through online.entry's entry_api), the start waits for the server's run id
+-- and the way back ends with world.maps.sboxion's warp (its sboxion export). Solo and Coop keep the local economy.
 -- SP's own scripts (legacy/, loaded by legacy/host.lua in an env of their own) with SP's state and media in
 -- Mods\StellarBladeOnline\SurvivalProtocol (the player's files of an old Mods\RoguelikeMode copied in once): the frame
 -- export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
 -- Their hooks, keys and timers pause at sbo off and while this module is off. Nothing loads while UE4SS also runs the
 -- installed SP.
 return {
-uses={'online.modes.nightop','online.lobby','world.raids'},
+uses={'online.entry','online.modes.nightop','online.lobby','world.maps.sboxion','world.raids'},
 exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu','sp_wheel'},
 new=function(M)
 local print=M.print
@@ -40,6 +43,7 @@ local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
 -- The SBO lobby (online.lobby's sbo export): its active() is true while the session record is not closed. nil while
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
+local sboxion=require('main.loader').get(M,'world.maps.sboxion','sboxion') -- nil while that module is off.
 local sp_folder=M.folder and M.folder..'\\SurvivalProtocol'
 -- SB\Content\Paks\~mods, five folders up from SBO's. SP's condition pak (its 39 condition assets) is
 -- SurvivalProtocolConditions\zSBO_SPConditions_P there: the run's tables().
@@ -50,7 +54,7 @@ local pak_at=mods_at and mods_at..'SurvivalProtocolConditions\\zSBO_SPConditions
 local OLD_PAK_BYTES=1024*1024
 local OLD_PAK="SP's old tables pak RoguelikeMode_P is in ~mods: set it aside (SBO adds SP's rows itself)"
 local run -- Made after the economy, which asks it whether a trip is on.
-local economy=require('online.modes.sp.economy.economy').new({
+local local_economy=require('online.modes.sp.economy.economy').new({
     status=function() return M.link and M.link.status() end,
     -- Night Operation's wallet; nil while that module is off: no Beta Seeds are paid or spent.
     seeds=require('main.loader').get(M,'online.modes.nightop','seeds'),
@@ -66,6 +70,33 @@ local economy=require('online.modes.sp.economy.economy').new({
     log=log,
     clock=os.clock,
 })
+-- Online's economy: the SBO server's, through online.entry's API client (nil while that module is off).
+local entry_api=require('main.loader').get(M,'online.entry','entry_api')
+local Online=require('online.modes.sp.economy.online')
+local online_economy=Online.new({
+    api=entry_api,
+    local_=local_economy,
+    files=require('core.link').files,
+    folder=M.folder,
+    sp_folder=sp_folder,
+    status=function() return M.link and M.link.status() end,
+    trip=function() return run~=nil and run.state().phase~='idle' end,
+    tell=M.tell,
+    log=log,
+    clock=os.clock,
+})
+-- Every reader of the economy goes through this: Online's in Online, the local one otherwise. A call Online has no
+-- answer for (the raids, the world tiers, the local wallet: DESIGN 5.10) answers nil and why.
+local economy={}
+for _,k in ipairs({'ids','tick','pay','busy','world_pay','points','raid_pay','raid_spend','ledger_keys','raid_result',
+    'seeds','catalogue','tiers','world','raids','installed','list','shelf','won','shop','buy','check','run_id','request',
+    'requested','ended','unrequest','ask','abandon','opened'}) do
+    economy[k]=function(...)
+        local e=M.online() and online_economy or local_economy
+        if not e[k] then return nil,Online.NOT_HERE end
+        return e[k](...)
+    end
+end
 -- SP's rows: each batch added by the native part at the title, one after the other.
 local rows=require('online.modes.sp.rows.rows').new({
     log=log,
@@ -78,7 +109,7 @@ local rows=require('online.modes.sp.rows.rows').new({
 run=require('online.modes.sp.run.run').new({
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
-    slot=M.sbo_slot,
+    slot=function(what) return M.sbo_slot(what,M.online()) end, -- slot=online passes in Online only.
     mode=function() return M.link and M.link.mode() end,
     off=function() return M.off end,
     -- What SP's data lacks: its rows batches not all in (the first line that is not), the condition pak's files. Also
@@ -104,6 +135,15 @@ run=require('online.modes.sp.run.run').new({
     tell=M.tell, -- The tiers a won run opened when no win screen showed.
     log=log,
     clock=os.clock,
+    online=function() return M.online() end,
+    -- The way back in Online: SBO Xion's warp to its city point, as the Online flow's after its load.
+    home=function()
+        local x=sboxion()
+        if not x then return false,'SBO Xion is off until the mod reloads' end
+        local ok,why=x.enter('city')
+        if ok==nil and why==nil then return false,'SBO Xion is off' end
+        return ok==true,why
+    end,
 })
 -- The waiting notice on the screen's right edge (ui/notice.lua): ticked with the relay below; its group joins the kit at
 -- the first tick (M.kit exists once main/ui.lua has run).
@@ -263,11 +303,15 @@ M.sp.tick=function()
     elseif M.link then
         local world,title=Where.world()
         local fine,why=pcall(function()
-            rows.title(title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            -- The rows go in at the title on the coop save files, or once the Online flow is open (its load files them
+            -- again: Ghidra gate G3).
+            rows.title(title==true and world~=true,(M.link.saves() or {}).saves=='coop' or M.online())
             rows.tick()
         end)
         if not fine then log('sp rows: '..tostring(why)) end
     end
+    -- Out of Online the server's state and its file for SP's menu go (SP reads progress.txt again).
+    if not M.online() then pcall(online_economy.forget) end
     -- sbo off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
     if M.off==true then pcall(menu.stop) end
     -- sbo off: SP's damage shields end here, as SP's own timers no longer run then.

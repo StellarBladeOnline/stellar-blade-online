@@ -145,7 +145,9 @@ std::string ask_sprun(const sbo::Request &request) {
     sprun_logged = a.asks;
     return head + ": refused " + sprun::why_word(a.why);
   }
-  ask.coop = saves_now() == slot::Saves::coop;
+  const slot::Saves saves = saves_now();
+  ask.coop = saves == slot::Saves::coop;
+  ask.online = saves == slot::Saves::online;
   {
     std::lock_guard<std::mutex> lock(sprun_m);
     sprun_ask = ask;

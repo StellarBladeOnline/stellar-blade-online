@@ -8,6 +8,8 @@ package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Api=require('online.entry.api')
 
 assert(Api.encode({slot=3,name='A"b\\c\n',model='raven'})=='{"model":"raven","name":"A\\"b\\\\c\\u000a","slot":3}')
+-- Booleans and Api.null as JSON (Survival Protocol's result and start bodies, SBO-Server docs/api.md).
+assert(Api.encode({final=true,subboss=false,guest=Api.null,tier=2})=='{"final":true,"guest":null,"subboss":false,"tier":2}')
 assert(Api.hex('{}')=='7b7d')
 local lines,files,now,logs,refuse={},{},0,{},nil
 local api=Api.new({request=function(l) if refuse then return false,refuse end lines[#lines+1]=l; return true end,
