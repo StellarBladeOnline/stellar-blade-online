@@ -645,6 +645,10 @@ M.menu.toggle=function() return false,'the SBO menu opens in the game world only
 ran,answer=M.run('class','trainer')
 assert(ran==false and answer=='the SBO menu opens in the game world only' and M.classes_page.title(W)=='Class',answer)
 M.menu=real_menu
+-- her spot (export class_spot): no place read yet, so no hint and no press; sbo class trainer here wants SBO Xion
+assert(M.class_spot~=Loader.STUB and M.class_spot.hint()==nil and M.class_spot.press()==false)
+ran,answer=M.run('class','trainer','here')
+assert(ran==false and answer=='stand in SBO Xion first',tostring(answer))
 ran,answer=M.run('class','respec')
 assert(ran and answer=='class respec: lancer, 12500 XP spent, 149 Beta Seeds. sbo class respec yes runs it',answer)
 -- the Modes tab lists the page: it opens on its first row

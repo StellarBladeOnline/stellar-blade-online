@@ -33,10 +33,15 @@
 -- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
 -- classes.respec() clears the tree of the class being played for Beta Seeds through Survival Protocol's ledger (export
 -- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
+-- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save, never in Online: a display body painted navy
+-- and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's M.SPOTS) and sbo
+-- class trainer open her page. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
+-- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
+-- Her place is not read yet (Aria.AT nil): sbo class trainer here sets it until the mod reloads.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
-exports={'classes','classes_page','class_tree_page','class_rows'},
+exports={'classes','classes_page','class_tree_page','class_rows','class_spot'},
 new=function(M)
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
 -- where classes are off. A replay of an unknown save has none.
@@ -290,15 +295,35 @@ local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
 end
+-- Lieutenant Aria's body and spot.
+local Aria=require('fight.classes.trainer.aria')
+local me=require('core.where').me
+local body=nil -- trainer/body.lua, loaded at her first build: it reads the engine (UEHelpers).
+local function game() body=body or require('fight.classes.trainer.body') return body end
+local paint=require('fight.classes.trainer.paint').new({U=U,log=log})
+local aria=Aria.new({me=me,skel=require('core.skeleton_size'),
+    game={load=function(p) return game().load(p) end,spawn=function(...) return game().spawn(...) end,
+        same=function(d) return game().same(d) end,remove=function(d) return game().remove(d) end,
+        sweep=function(...) return game().sweep(...) end},
+    shown=function() return (save())~=nil end, -- A coop save only: never Online, never the player's own saves.
+    open=function() open_trainer() end,
+    store=M.link and M.link.store('sbo-class-trainer-body.txt') or {load=function() end,save=function() end},
+    log=log,off=function() return M.off end,
+    paint=function(d) return paint.apply(d.mesh) end})
+M.class_spot={hint=aria.hint,press=aria.press}
 if M.class_rows then
     local tick=M.class_rows.tick
     function M.class_rows.tick(off)
-        if off then point({}) end
+        if off then
+            point({})
+            aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
+        end
         tick(off)
     end
 end
 function M.classes.tick()
     if at_trainer and not M.menu.is_open() then at_trainer=false end
+    aria.tick()
     use.tick()
     if M.link then dressing.tick() end
     write_steps()
@@ -391,6 +416,12 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
-    here=function() return nil,'Lieutenant Aria has no body in this build' end})
+    here=function()
+        local m=me()
+        if not (m and m.map==Aria.MAP) then return nil,'stand in SBO Xion first' end
+        local place=game().here()
+        if not place then return nil,'EVE cannot be read now' end
+        return aria.here(place)
+    end})
 end,
 }
