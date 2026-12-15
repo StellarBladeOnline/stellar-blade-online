@@ -36,6 +36,8 @@ Lock.DEV={
     leviathan=true,lion=true,gardener=true,tendril=true,mann=true,nier=true,orcal=true,enya=true,
     gift=only(),saves=only('probe'),travel=never('spot','probe'),race=never('look','probe','drive'),
     lobby=never('hop','back','view','seq','parts'),sp=never('players'),
+    -- The raid zones' test spawn (world/raids/zones/flow.lua): any raid boss beside EVE. Its off stays open.
+    raid=function(sub,arg) return sub=='try' and arg~='off' end,
     -- The ghost's lag test, recording and replay, the ghost bench and the realm's one-PC group test, probes, mirror
     -- slot and body bench. Their off stays open: it stops a test started before Online began (the realm's join makes
     -- Online). sbo realm on, off and status serve play.
