@@ -23,6 +23,10 @@
 --            fit id of the ponytail it brings) as its item has them; its one piece is {Slot, Name = Outfit}
 --   Unknown  {indexes}: slots whose piece and place are not known yet (no toggle name says it); they stay hidden
 --            when the outfit is worn as pieces
+-- A pack fit with a sidecar (closet/cns_import.lua's CnsImport.sidecar) also has Body, Role, Hide, Pin (the variant
+-- worn as parts: Fits.pinned), MorphAlias ({[base morph] = {names}}: closet/options.lua writes them on parts), Primary
+-- (its family's main base body), Base (listed under Base Body) and Expect (the mesh it was made for: Fits.mismatch). A
+-- piece may carry OnlyOn = {base body UniqueFitIDs}: the base bodies it sits on.
 local Slots = require('closet.slots')
 local Fits = {}
 
@@ -101,11 +105,13 @@ end
 local function plain_name(name)
     if type(name) ~= 'string' then return name end
     local key = name:match('^<(.*)>$') or name
-    if key:match('^Item_[%w_]+_Name$') then
+    -- Selftest of 8 Dec 2026: SB.BS_OneMillion_01's name is BS_OneMillion_01_Name, a key with no Item_.
+    if key:match('^Item_[%w_]+_Name$') or key:match('^BS_[%w_]+_Name$') then
         return (key:gsub('^Item_', ''):gsub('_Name$', ''):gsub('^BS_', ''):gsub('_', ' '))
     end
     return name
 end
+Fits.plain_name = plain_name
 
 -- A hair mesh's material slot names as closet/head/parts.lua read them: {[mesh path] = {[slot index] = name}}.
 Fits.SLOT_NAMES = {}
@@ -128,10 +134,21 @@ local function hair_parts(item, variant, controls)
     return out
 end
 
+-- The UniqueFitIDs whose sidecar this Lua load dropped (Fits.drop): made as with none, whatever a scan reads.
+Fits.DROPPED = {}
+
 function Fits.pack(item, v)
     local variant = item.Variants[v]
     if not variant then return nil end
-    local hand = Fits.BY_ID[item.UniqueFitID] or {}
+    local entry = Fits.BY_ID[item.UniqueFitID] or not Fits.DROPPED[item.UniqueFitID] and item.Closet or {}
+    local hand = entry
+    local own = hand.Variants and hand.Variants[v]
+    if own then -- This variant's sections differ (its sidecar's Variants): its Skin, Hide and Pieces win.
+        local copy = {}
+        for k, x in pairs(hand) do copy[k] = x end
+        for k, x in pairs(own) do copy[k] = x end
+        hand = copy
+    end
     local controls = variant.UserConfigs or item.UserConfigs
     local parts = hair_parts(item, variant, controls)
     controls = parts or controls
@@ -143,6 +160,23 @@ function Fits.pack(item, v)
     -- Variants: the item's list (the options page's Variant row); Materials and Parameters: the variant's, which
     -- closet/dress.lua puts on the mesh it wears; Hints: the item's PieceHints (the options page's sections).
     local head = item.Slot ~= nil and item.Slot ~= 'FullOutfit'
+    local pieces = hand.Pieces or {}
+    if hand.Hide and #hand.Hide > 0 then -- Hide indexes (its own body copy) are never a piece's
+        local hide, out = {}, {}
+        for _, i in ipairs(hand.Hide) do hide[i] = true end
+        for n, piece in ipairs(pieces) do
+            local copy = {}
+            for k, x in pairs(piece) do copy[k] = x end
+            copy.Materials = {}
+            for _, i in ipairs(piece.Materials or {}) do
+                if not hide[i] then copy.Materials[#copy.Materials + 1] = i end
+            end
+            out[n] = copy
+        end
+        pieces = out
+    end
+    -- A head keeps its one piece in its slot, then its sidecar's (the Peak Form Head's piercings).
+    if head then pieces = {{Slot = item.Slot, Name = plain_name(item.DisplayName)}, table.unpack(pieces)} end
     return {Outfit = plain_name(item.DisplayName), Pack = hand.Pack or pack_name(item.File or item.Pack),
         Origin = item.Origin or 'custom', Slot = item.Slot, CharacterID = (item.CharacterID or 'EVE'):upper(),
         Description = item.Description or '', AnimationBP = item.AnimationBP,
@@ -152,8 +186,73 @@ function Fits.pack(item, v)
         Mesh = variant.Mesh, Image = item.Image or hand.Image, Variant = v, Hidden = variant.HiddenMats,
         Materials = variant.Materials, Parameters = variant.Parameters, Variants = item.Variants,
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,
-        Skin = hand.Skin, Pieces = head and {{Slot = item.Slot, Name = plain_name(item.DisplayName)}} or hand.Pieces or {},
-        Unknown = hand.Unknown}
+        Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide,
+        Pin = hand.Variant, MorphAlias = hand.MorphAlias, Primary = hand.Primary, Base = hand.Base,
+        -- The entry's own Expect is its pinned variant's (variant 1 with no pin); another variant's is its Variants'.
+        Expect = own and own.Expect or v == (entry.Variant or 1) and entry.Expect or nil}
+end
+
+-- Why a loaded mesh is not the one a sidecar's Expect names (Ruling 22: the author updated the pack), or nil when it
+-- is or there is nothing to check. names: the mesh's material slot names in order (USkeletalMesh.Materials'
+-- MaterialSlotName). Expect.Sections is not checked: the LOD's render sections do not reach Lua.
+function Fits.mismatch(expect, names)
+    local want = expect and expect.Materials
+    if not want then return nil end
+    if #names ~= #want then return ('%d material slots, the sidecar was made for %d'):format(#names, #want) end
+    for i, name in ipairs(want) do
+        if names[i]:lower() ~= name:lower() then -- FNames compare without case
+            return ('material slot %d is %s, the sidecar was made for %s'):format(i - 1, names[i], name)
+        end
+    end
+    return nil
+end
+
+-- Schizo 8 Dec 2026 (tools/skinsplit.py): a base body's skin slot split per region, so the parts worn over it hide
+-- the skin under them. The split mesh has the Expect's slots, then a copy of a skin slot a region, named
+-- <skin slot>_<Fits.SPLIT_AT + the region's place in Slots.REGIONS, from 0>. Gives skin with each split slot showing
+-- its region and the skin slot the rest, or nil when names are not expect's slots split so.
+Fits.SPLIT_AT = 9000
+function Fits.split(skin, expect, names)
+    local want = expect and expect.Materials
+    if not (want and skin) or #names <= #want or Fits.mismatch(expect, {table.unpack(names, 1, #want)}) then
+        return nil
+    end
+    local out, taken = {}, {}
+    for i = #want + 1, #names do
+        local base, n = names[i]:match('^(.+)_(%d+)$')
+        local region = n and Slots.REGIONS[tonumber(n) - Fits.SPLIT_AT + 1]
+        local from
+        for index in pairs(skin) do
+            if base and want[index + 1] and want[index + 1]:lower() == base:lower() then from = index end
+        end
+        if not (region and from) or taken[region] then return nil end
+        taken[region] = from
+        out[i - 1] = {region}
+    end
+    for index, regions in pairs(skin) do
+        local rest = {}
+        for _, r in ipairs(regions) do if taken[r] ~= index then rest[#rest + 1] = r end end
+        out[index] = rest
+    end
+    return out
+end
+
+-- Drop fit_id's sidecar for this Lua load (Ruling 22): its fit is made again as with none (worn whole only).
+function Fits.drop(fit_id)
+    Fits.DROPPED[fit_id] = true
+    if Fits.ITEMS[fit_id] then Fits.choose(fit_id, Fits.CHOSEN[fit_id] or 1) end
+end
+
+-- The fit an outfit wears as parts or as the picked base body: its sidecar's pinned variant (Pin, Ruling 17 of the mix
+-- and match plan) whatever Fits.CHOSEN says, made once per fit; the fit itself with no pin, or nil. get: the fit lookup
+-- (default Fits.get); a fit its catalogue item does not make (a fake's) is its own pin.
+local pinned = setmetatable({}, {__mode = 'k'})
+function Fits.pinned(fit_id, get)
+    local fit = (get or Fits.get)(fit_id)
+    local item = fit and fit.Pin and fit.Pin ~= fit.Variant and Fits.ITEMS[fit_id]
+    if not item then return fit end
+    pinned[fit] = pinned[fit] or Fits.pack(item, fit.Pin) or fit
+    return pinned[fit]
 end
 
 -- The variant chosen for an outfit (closet/options.lua's, Fits.choose), by UniqueFitID; left out: the first. Kept
@@ -284,14 +383,77 @@ function Fits.follows(hair, pony)
         and pony.Origin == 'original' and pony.Slot == 'Ponytail'
 end
 
--- The piece of a fit map in a slot, or nil.
-function Fits.piece(fit_id, slot)
-    local fit = Fits.get(fit_id)
+-- A piece's word in a look: 'Slot', or 'Slot.Key' for a sidecar piece with a Key (several pieces in one slot).
+function Fits.word_of(piece) return piece.Key and piece.Slot .. '.' .. piece.Key or piece.Slot end
+-- The slot of a word ('Cape.static' -> 'Cape').
+function Fits.base(word) return (word:match('^[^.]*')) end
+
+-- The pieces a fit wears when worn whole: a sidecar fit (Role) keeps only a head's own piece, as before its sidecar
+-- (mix and match spec: the sidecar pieces apply only when worn as parts); any other fit all of its pieces.
+function Fits.whole_pieces(fit)
+    if not fit.Role then return fit.Pieces or {} end
+    return fit.Slot ~= nil and fit.Slot ~= 'FullOutfit' and {fit.Pieces[1]} or {}
+end
+
+-- The base body of a look's choices: the fit picked as BaseBody, else the plan body when it is a Role body fit worn
+-- whole (Peak Form worn whole, revised Ruling 6 of the mix and match plan) or a forced one no choice names, else nil
+-- (EVE's own). One rule for
+-- closet/dress.lua, closet/ui/model.lua, closet/equip/page_model.lua and closet/shape.lua. get: the fit lookup
+-- (default Fits.get). body: the plan body's fit; nil gives Dress.plan's body choice (the Shoes' outfit, else the first
+-- outfit off the head: a Role fit worn whole has no skin, so the auto rule never switches to or from it).
+-- shortcut: with no body given the 'first' mode or a forced body is not mirrored, pass the plan's body where one exists.
+function Fits.base_body(choices, get, body)
+    get = get or Fits.get
+    local first, shoes
+    for _, choice in ipairs(choices) do
+        for _, s in ipairs(choice.slots or {}) do
+            if s == 'BaseBody' then return choice.fit end
+        end
+        local fit = (choice.slots and Fits.pinned(choice.fit, get) or get(choice.fit)) or {}
+        local heads = choice.slots or {fit.Slot}
+        if not (#heads > 0 and (fit.Role == 'head' or Slots.group(fit.Slot) == 'head')) then
+            first = first or choice.fit
+            local pieces = {}
+            if choice.slots then
+                for _, word in ipairs(choice.slots) do pieces[#pieces + 1] = Fits.piece_in(fit, word) end
+            else
+                for _, piece in ipairs(Fits.whole_pieces(fit)) do
+                    if not piece.Off then pieces[#pieces + 1] = piece end
+                end
+            end
+            for _, piece in ipairs(pieces) do
+                for _, slot in ipairs({piece.Slot, table.unpack(piece.Occupies or {})}) do
+                    if slot == 'Shoes' then shoes = shoes or choice.fit end
+                end
+            end
+        end
+    end
+    local forced = body
+    body = body or shoes or first
+    local role = body ~= nil and (get(body) or {}).Role == 'body'
+    for _, choice in ipairs(choices) do
+        if choice.fit == body then return not choice.slots and role and body or nil end
+    end
+    -- A forced plan body no choice names (a mode of a fit id) is the body whole.
+    return forced and role and forced or nil
+end
+-- The body family of a look's choices: its base body's Body, eve (EVE's own) with none.
+function Fits.family(choices, get)
+    local base = Fits.base_body(choices, get)
+    return base and ((get or Fits.get)(base) or {}).Body or 'eve'
+end
+
+-- The piece of a fit (a table) for a word, or nil: 'Slot.Key' the piece with that Key, 'Slot' the first in the slot.
+function Fits.piece_in(fit, word)
+    local slot, key = Fits.base(word), word:match('%.(.*)$')
     for _, piece in ipairs(fit and fit.Pieces or {}) do
-        if piece.Slot == slot then return piece end
+        if piece.Slot == slot and (key == nil or piece.Key == key) then return piece end
     end
     return nil
 end
+-- The piece of a fit map for a word (Fits.piece_in), or nil: a word names a piece worn as a part, so a sidecar fit's
+-- is its pinned variant's (Fits.pinned).
+function Fits.piece(fit_id, word) return Fits.piece_in(Fits.pinned(fit_id), word) end
 
 -- A fit id as a word of the closet's files and back: each byte outside [A-Za-z0-9_.-] is %XX, so a pack's UniqueFitID
 -- with a space, ':', ',', a tab or a non-ASCII letter survives the files' splits. A plain id is its own word.

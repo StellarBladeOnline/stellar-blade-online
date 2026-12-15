@@ -1,0 +1,58 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Viper990_P": {
+   "Body": "p_series",
+   "Role": "parts",
+   "Hide": [
+    1
+   ],
+   "Pieces": [
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Bra",
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Occupies": [
+      "Shoes",
+      "Gloves",
+      "Sleeves"
+     ],
+     "Covers": [
+      "Hand",
+      "Foot"
+     ],
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Suit, Gloves and Boots",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Outerwear",
+     "Name": "Jacket",
+     "Materials": [
+      3
+     ]
+    }
+   ],
+   "Expect": {
+    "Sections": 4,
+    "Materials": [
+     "PartA_Viper",
+     "MI_EVE_Costume_Temp_Inner",
+     "PartB_Viper",
+     "PartA_Viper_Jacket"
+    ]
+   }
+  }
+ }
+}

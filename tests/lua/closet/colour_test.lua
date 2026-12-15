@@ -397,7 +397,8 @@ local tests = {
         eq(Colour.role('Gloves'), 'secondary') eq(Colour.role('Shoes'), 'secondary')
         eq(Colour.role('Belt'), 'secondary')
         eq(Colour.role('Necklace'), 'accent') eq(Colour.role('Rings'), 'accent')
-        eq(Colour.role('BraceletL'), 'accent')
+        eq(Colour.role('BraceletL'), 'accent') eq(Colour.role('BridgePiercing'), nil, 'a head slot takes no role')
+        eq(Colour.role('DecalChest'), nil, 'a decal keeps its colour')
         eq(Colour.role('Dermal'), 'glow')
         eq(Colour.role('BaseBody'), nil, 'her skin has no role') eq(Colour.role('Hair'), nil)
         for _, id in ipairs({'Headwear', 'Mask', 'Glasses', 'HairAccessory', 'EarringL', 'NosePiercing', 'Eyes'}) do

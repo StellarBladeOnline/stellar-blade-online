@@ -62,6 +62,10 @@ written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented l
 is in the world, the closet gives her own look back and wears the kept words again. A wear or preview before that (on a
 loading screen or with the game paused) gives her own look back first and drops the kept words. Words
 it can no longer wear (an outfit pack removed) are dropped with one log line. Her own look stays.
+Before the first piece of the kept look goes on, the closet writes `sbo-closet-restoring.txt`. It deletes the file 20 s
+after the look is on. A launch that finds the file keeps SB's own look and drops the kept words: the last restore never
+held, so a pack that crashes the game while it goes on cannot crash every launch. A head piece that is still not in
+after five restarts of the restore is left out. The rest of the look stays worn.
 
 `sbo closet wear` and a wear from the Equipment page refuse while SBO itself holds EVE's body or her rig: while she
 rides the bike, with the Doro look on (`sbo race look`), with the rifle out in gun mode, while an emote plays or while a
@@ -78,8 +82,8 @@ It reads no other pack format.
 
 ## How it works
 
-The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua` and
-`shape.lua`, which make engine calls.
+The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua`,
+`shape.lua`, `light.lua`, `selftest.lua` and `tone.lua`, which make engine calls.
 
 | File | Holds |
 | --- | --- |
@@ -94,6 +98,9 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `thumbs.lua` | `sbo closet thumbs`: the capture rig (one picture a frame) and the picture cache's folders, files and stamps |
 | `colour.lua` | `sbo closet colour`: the palette, each slot's role, the swatches and the dynamic material instances on the worn pieces |
 | `shape.lua` | `sbo closet shape`: the morph names of the worn meshes, the Shape page's rows and the morph values on EVE's body and the added pieces |
+| `light.lua` | The light channels, shadow and custom depth of an added mesh, copied from her body. On the engine's default channel it draws black in SB's menu studio |
+| `selftest.lua` | `sbo closet selftest`: the stress test. It wears varied looks one after another, reads each back from the engine and logs one PASS, FAIL or SKIP line a check in `UE4SS.log`. Her own look goes back at the end |
+| `tone.lua` | `sbo closet tone`: one log of EVE's skin as drawn on the player pawn and in the menu studio, to compare her head with her body. It names each mesh, its lighting channels, its materials and their parameter values. It changes nothing |
 | `options.lua` | `sbo closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
 | `presets.lua` | `sbo closet preset` and `sbo closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
@@ -194,6 +201,10 @@ choice: an equipped suit drops the custom suit, the head pieces and colours stay
 or a list switch (LB, RB) is no equip. Favourite (R3 on a pad, G on the keyboard: the game's own Favorite keys) marks a
 custom outfit as a favourite or takes the mark off. A click on its Favorite hint does the same. F stays the game's
 sort key on the Nano Suit list.
+
+With a custom suit worn, the Nano Suit list opens on the Custom sort with the cursor on the worn suit. The game's list
+has no row for a pack suit. After the player changes the list's sort, it no longer opens this way. It does so again
+after the pause menu closes or shows another tab. The Custom sort always opens on the worn suit when one is worn.
 
 The Colour key (D-pad Right on a pad, the Right arrow on the keyboard) opens a page for the row under the cursor: the
 Colour and options page on an outfit of ours, Global colours alone on a game suit, a preset's page on a preset. The
@@ -298,8 +309,9 @@ a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
 The closet draws its own glyphs: white line art, 41 tile glyphs for the 73 slots (`slots.lua` names each slot's), the
 None glyph and 9 small glyphs (Original, Custom, the camera modes, the light presets). The sources are SVG files in
 `tools/closet_icons/svg/`. `python3 -I tools/closet_icons/render.py` renders them with headless Edge or Chrome to
-`mod/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png` (256 px, the small glyphs 64 px). The PNGs ship with the
-mod. An Exterior icon shows its region's glyph (`head.png`, `torso.png`, `arms.png`, `hips.png`, `legs.png`,
+`assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png` (256 px, the small glyphs 64 px). The PNGs are in Git LFS
+and listed in `assets/manifest.json` (write a rendered PNG's new sha256 and size there: `tests/tools/assets_test.py`
+checks them); `tools/install.py` ships them in the mod folder. An Exterior icon shows its region's glyph (`head.png`, `torso.png`, `arms.png`, `hips.png`, `legs.png`,
 `body.png`). Render again after a change to an SVG; `tests/tools/closet_icons_test.py` checks each PNG against its SVG.
 
 `equip/icons.lua` imports each glyph or picture it shows once with the engine's `ImportFileAsTexture2D` and gives a
@@ -379,6 +391,13 @@ Out of camera mode the game's own rotate and zoom on the right stick keep workin
 studio's live values. Pan and height move the studio's camera carrier (the components tagged `Spline_Root`) up to
 40 cm either way from where it stood when camera mode started. A reset puts zoom and yaw back to 0 and the carrier
 back there, then nudges the zoom for 0.1 s so the studio camera moves back. Leaving the page puts the carrier back.
+
+The closet's own tiles (Presets, Head, Mix and Match, Weapons), the Presets and Weapons pages and the Mix and Match grid
+hold her whole body in view. The Head page and each Mix and Match region frame their part of her. Closing a page goes
+back to the whole body. The game plays a camera sequence of its own when its list frame opens or closes. While one of
+these views holds, the studio's `SequenceResourceDataAsset` is the empty default of its class, so no sequence starts.
+The game's asset goes back when the view is released: a tile of the game, the game's own list, the menu closed or
+`sbo off`. The turning weapon of the Weapons page shows once the camera is still, after 1 s at most.
 
 ### Preview lighting
 
@@ -546,9 +565,11 @@ and mix again. It also goes on again when a value changes. Once a second the clo
 `GetMorphTarget`. Gun mode rebuilds her body by putting another body mesh on and hers back in one frame, which empties
 the morph curves. A name that reads 0 is gone and puts the whole shape on again. So does a name that reads the value
 of the pack's shape key on that piece: after the rebuild the options layer writes it back first. A name that reads
-any other value is left alone: another mod wrote it last. A look that drops a name takes it off. Her own look
-(`sbo closet off`, the None tile on the last piece) and `sbo off` take the closet's names off her body. A morph set by
-another mod stays. Nothing changes while Tachy Mode pauses the mix.
+any other value is left alone: another mod wrote it last. A name that reads 0 three times in a row is written by
+another writer (LilyOutfit's AnimBP writes BraidRun each frame): it is no row until the next Lua load. Face curves
+(names that start with jaw, mouth, eye, brow, nose, tongue or lip) are never rows. A look that drops a name takes it
+off. Her own look (`sbo closet off`, the None tile on the last piece) and `sbo off` take the closet's names off her
+body. A morph set by another mod stays. Nothing changes while Tachy Mode pauses the mix.
 
 A shape change shows on the studio and on EVE at once. It is saved at once in `sbo-closet-shape.txt`, apart from the
 look. The shape survives a restart. Reset Stellar Closet sets every value back to 0.
@@ -691,9 +712,11 @@ The Lua tests are in `tests/lua/closet/`. All but `off_test.lua` and `closet_tes
   `FitMeshType`, the variants, `UserConfigs`, the piece hints, bad entries, `CnsImport.should_read` and the merge of
   packs by `UniqueFitID`.
 - `packs_test.lua` runs the pack catalogue: the DLL's `sbo-cns-packs.txt`, the read of each pack, the stamp cache,
-  the log said once and the catalogue by `UniqueFitID`.
+  the log said once and the catalogue by `UniqueFitID`; a sidecar beside its pack, one Vortex left in the folder of
+  an older load order prefix (three capitals and a dash only; the newest of several), and the closet's own.
 - `dress_test.lua` runs `sbo closet wear` over fake UE4SS objects: the plan, the mix on EVE, her own look kept and
-  given back, the watchdog, the body rule, the copy of the ghost's resolve and skeleton guard; the refusals.
+  given back, the watchdog, the body rule, the copy of the ghost's resolve and skeleton guard; the refusals; a
+  CNSRepacked body's materials and textures said once.
 - `colour_test.lua` runs the colour layer on a fake dress and fake components: every slot's role, the swatches, a
   role on and off with its channels, instances only where a set role reaches, the parameter names, the palette put on
   again after a wear, Off giving the materials back, the palette file and `sbo closet colour`.

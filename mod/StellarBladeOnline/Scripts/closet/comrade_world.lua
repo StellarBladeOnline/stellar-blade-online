@@ -129,6 +129,7 @@ function ComradeWorld.new(o)
     -- Rank 6 of the hide-option map: the toggles of the worn fit (closet/options.lua's toggles()[fit], copied) at its
     -- wear or last reshow. A change shows its sections again on the mesh worn, with no wear.
     local shown_toggles=nil
+    local shown_fit=nil -- The worn fit's table at its wear: a variant pick puts a new one in Fits.PACKS.
     local function toggles_of(fit)
         local map=o.toggles and o.toggles()
         return map and map[fit]
@@ -358,7 +359,7 @@ function ComradeWorld.new(o)
                     if said~=want then said=want; log(kind..': world '..want..' not shown: '..tostring(why)) end
                     return
                 end
-                on,said,shown_toggles=want,nil,Dress.copy_toggles(toggles_of(want))
+                on,said,shown_toggles,shown_fit=want,nil,Dress.copy_toggles(toggles_of(want)),o.fits.get(want)
                 log(kind..': world '..want..' on '..Tints.full_name(comp))
                 if not split_said then
                     split_said=true
@@ -371,7 +372,9 @@ function ComradeWorld.new(o)
             -- SB dressed it again: ours dropped with no engine call, worn again over SB's new costume next tick.
             if m and plan and plan.body and m~=plan.body.mesh then new_dress(); return end
             local now=toggles_of(on)
-            if not Dress.same_toggles(now,shown_toggles) and dress.reshow() then shown_toggles=Dress.copy_toggles(now) end
+            if o.fits.get(on)~=shown_fit then
+                if dress.again() then shown_fit,shown_toggles=o.fits.get(on),Dress.copy_toggles(now) end
+            elseif not Dress.same_toggles(now,shown_toggles) and dress.reshow() then shown_toggles=Dress.copy_toggles(now) end
         end
         local parts,key,b1,b2
         if on then

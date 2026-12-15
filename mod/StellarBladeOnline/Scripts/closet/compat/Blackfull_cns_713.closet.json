@@ -1,0 +1,43 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Blackfull_cns_713": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    2
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Dress",
+     "Materials": [
+      0
+     ],
+     "Occupies": [
+      "Legs",
+      "Shoes",
+      "Sleeves",
+      "Gloves"
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Skirt",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Variant": 4,
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_CH_P_EVE_23_02",
+     "MI_CH_P_EVE_23_01",
+     "MI_Basebody_V02_F1"
+    ]
+   }
+  }
+ }
+}

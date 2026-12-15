@@ -16,6 +16,20 @@ assert(#back==3 and back[1].fit=='p.suit' and back[1].slots[2]=='Lower' and back
     and back[2].slots==nil and back[3].slots[1]=='Hair','The line reads back as the same choices')
 assert(Aside.encode({{fit='x',slots={'two words'}}})==nil,'A slot that is not one word is not written')
 assert(Aside.decode('bad:@')==nil and Aside.decode('')==nil,'A line of another shape is not read')
+-- A sidecar piece's word Slot.Key (several pieces in one slot) is one word: kept and read back.
+local keyed={{fit='FitBase_fitbase',slots={'BaseBody','NippleL.hoops'}},{fit='FitBase_Face',slots={'NosePiercing.stud'}}}
+local keyed_line=Aside.encode(keyed)
+assert(keyed_line=='FitBase_fitbase:BaseBody,NippleL.hoops FitBase_Face:NosePiercing.stud',tostring(keyed_line))
+local keyed_back=Aside.decode(keyed_line)
+assert(keyed_back and keyed_back[1].slots[2]=='NippleL.hoops' and keyed_back[2].slots[1]=='NosePiercing.stud',
+    'A keyed word reads back')
+-- Review of PR 65: a sidecar Key may hold '_' and '-' (closet/cns_import.lua's check): its word is kept too.
+local dashed={{fit='P',slots={'NippleL.left_ring','Cape.long-cape'}}}
+local dashed_line=Aside.encode(dashed)
+assert(dashed_line=='P:NippleL.left_ring,Cape.long-cape',tostring(dashed_line))
+local dashed_back=Aside.decode(dashed_line)
+assert(dashed_back and dashed_back[1].slots[1]=='NippleL.left_ring' and dashed_back[1].slots[2]=='Cape.long-cape',
+    'A Key with _ and - reads back')
 
 local function world()
     local w={file=nil,log={},offs=0,worn=true,wears={}}

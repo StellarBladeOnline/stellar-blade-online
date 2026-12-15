@@ -366,7 +366,7 @@ void list_saves(const std::wstring &dir, const std::string &prefix, std::vector<
 }
 
 // The .pak mods the game loads beyond the base game's (link/pak_list.h), from SB\Content\Paks next to the exe's
-// SB\Binaries\Win64 and its folders 8 levels down (4096 files at most; the engine mounts paks at any depth), read once
+// SB\Binaries\Win64 and its folders 8 levels down (kMaxPakFiles at most; the engine mounts paks at any depth), read once
 // at start: a header line names them, and each friend gets their count and hash, and our mod containers by name. The
 // CNS packs among the files (.dekcns.json under ~mods, kMaxCnsPacks read, kMaxCnsBytes each) are counted with their
 // outfits for the log and the status's cns= line, and the assets they declare (cns_assets) go to sbo-cns.txt, a
@@ -382,6 +382,9 @@ sbo::Paks game_paks;
 std::vector<sbo::PakMod> game_mods;
 std::map<std::string, std::vector<std::string>> game_mod_assets;
 std::string cns_line; // "cns=<packs> <outfits>\n", or empty without CNS packs.
+// Files under Content\Paks listed at most: a CNS pack is 4 or 5 files (.pak, .ucas, .utoc, .dekcns.json, a sidecar),
+// so kMaxCnsPacks of them fit (an install of 1051 packs had 6731 files, past the old cap of 4096).
+constexpr size_t kMaxPakFiles = 8 * sbo::kMaxCnsPacks;
 void log_paks() {
   wchar_t exe[MAX_PATH];
   DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -390,7 +393,7 @@ void log_paks() {
     dir.resize(dir.find_last_of(L"\\/") == std::wstring::npos ? 0 : dir.find_last_of(L"\\/"));
   std::vector<sbo::SaveWatch::Entry> files;
   if (!dir.empty())
-    list_saves(dir + L"\\Content\\Paks", "", files, 0, 8, 4096);
+    list_saves(dir + L"\\Content\\Paks", "", files, 0, 8, kMaxPakFiles);
   std::vector<sbo::PakFile> paks;
   std::vector<sbo::closet::PackFile> pack_files; // Every file, for the closet's pack list.
   size_t packs = 0;

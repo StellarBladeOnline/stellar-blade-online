@@ -101,7 +101,8 @@ function Rows.list(model, kind, o)
     local stock = {}
     for _, slot in ipairs(Rows.SLOTS[kind]) do
         for _, t in ipairs(model.tiles(slot)) do
-            if t.fit then
+            -- A suit's piece in the slot (closet/ui/model.lua's tiles: Battle Queen's Crown) is no row of SB's lists.
+            if t.fit and (Fits.get(t.fit) or {}).Slot == slot then
                 if t.display then
                     -- shortcut: the empty-mesh stock fit (SB.Ponytail_None) has nothing to preview, it gets no row.
                     local fit = Fits.get(t.fit)
@@ -117,6 +118,19 @@ function Rows.list(model, kind, o)
         end
     end
     for _, t in ipairs(stock) do fit_row('stock', t.fit, t.name, {display = true}) end
+    return out
+end
+
+-- The Nano Suit search (closet/equip/search.lua): the rows whose name or fit id holds q, case folded, as plain text
+-- (no pattern); an empty q keeps every row. A new list, rows unchanged.
+function Rows.match(rows, q)
+    q = (q or ''):lower()
+    local out = {}
+    for _, r in ipairs(rows) do
+        if q == '' or (r.text or ''):lower():find(q, 1, true) or (r.fit or ''):lower():find(q, 1, true) then
+            out[#out + 1] = r
+        end
+    end
     return out
 end
 

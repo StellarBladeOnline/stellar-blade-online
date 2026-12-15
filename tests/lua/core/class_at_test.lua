@@ -82,7 +82,8 @@ U=fresh()
 cls,route=U.class_at(BOOTH,ctx)
 assert(cls==held[BOOTH] and route=='walk (its pawn class came back as nil)' and checks==1 and #walks==1,route)
 -- object_at: nil and nil before the proof (no pawn: no walk, no soft call); the soft object path once proven (a _C
--- path through the class route), never a walk; the walk once the proof failed for good, as class_at.
+-- path through the class route, then the object route: a texture's name may end in _C), never a walk; the walk once the
+-- proof failed for good, as class_at.
 local OBJ='/Game/Test/Seq.Seq'
 held[OBJ]=object(0x500)
 kismet.MakeSoftObjectPath=function(_,path) soft[#soft+1]=path; return {AssetPathName=path} end
@@ -97,6 +98,14 @@ x,known=U.object_at(OBJ,ctx)
 assert(x==held[OBJ] and known==true and #walks==0 and soft[#soft]==OBJ)
 x,known=U.object_at(BOOTH,nil)
 assert(x==held[BOOTH] and known==true and #walks==0 and soft[#soft]==BOOTH)
+-- SB's key icon KeyIcon_KeyBoard_C is a texture: the class route gives nil for it, the object route gives it.
+local KEY='/Game/Test/Key_C.Key_C'
+local key=object(0x600)
+kismet.Conv_SoftObjectReferenceToObject=function(_,r) return r.path==KEY and key or held[r.path] end
+x,known=U.object_at(KEY,nil)
+assert(x==key and known==true and #walks==0,'a texture whose name ends in _C is found')
+x,known=U.object_at(GONE,nil)
+assert(x==nil and known==true and #walks==0,'a class not in memory: nil, no walk')
 back='raise'
 U=fresh()
 x,known=U.object_at(OBJ,ctx)
