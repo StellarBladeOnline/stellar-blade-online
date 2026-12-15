@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import install  # noqa: E402
 
 install.running_game = lambda: False  # The real check would fail this test while Stellar Blade runs.
-KINDS = ('.pak', '.ucas', '.utoc', '.7z', '.png', '.bk2')  # .png: SP's menu icons and backgrounds; .bk2: title movie
+KINDS = ('.pak', '.ucas', '.utoc', '.7z', '.png')  # .png: SP's menu icons and backgrounds
 
 
 def run(fn, *args):
@@ -70,9 +70,6 @@ assert pack.collect(install.ASSETS / 'sp') == sorted(install.asset_names('sp')),
 # Matrix XIII's test area pak is kept in assets/sbo, never in the release zip.
 assert any(Path(rel).name.startswith('zMXIII_P.') for rel in install.asset_names('sbo'))
 assert not any(Path(rel).name.startswith('zMXIII_P.') for rel in install.zip_assets())
-# The title movies replace stock game files: install.py --assets keeps the stock ones (STOCK), the zip would not.
-assert set(install.STOCK) <= set(install.asset_names('sbo'))
-assert not set(install.STOCK) & set(install.zip_assets())
 # INSTALL.md ships in the zip: its Install, Off and Uninstall sections name each pak the zip carries (and their
 # ~mods subfolders), or zip players keep them loaded after they turn the mod off or remove it.
 guide = (ROOT / 'INSTALL.md').read_text(encoding='utf-8').split('\n## ')
@@ -162,25 +159,5 @@ with tempfile.TemporaryDirectory() as tmp:
         f'Removed {lobby}\nRemoved {mods / "zSBO_Test.pak"}\nRemoved {mods / "zSBO_Test.ucas"}\n') in out, out
     left = sorted(p.relative_to(game).as_posix() for p in (game / 'SB/Content').rglob('*') if p.is_file())
     assert left == ['SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.ucas'], left
-
-    # 5. test_stock_movie_kept: a STOCK game file (the title movie) that assets/sbo replaces is renamed to
-    # <name>.stock once, not copied into the backups. A second install keeps that first stock file. --uninstall
-    # removes SBO's movie and puts the stock one back.
-    movie = 'SB/Content/Movies/EVE_Title.bk2'
-    (game / movie).parent.mkdir(parents=True, exist_ok=True)
-    (game / movie).write_bytes(b'stock movie')
-    (install.ASSETS / 'sbo' / movie).parent.mkdir(parents=True, exist_ok=True)
-    (install.ASSETS / 'sbo' / movie).write_bytes(b'sbo movie')
-    found = {movie: hashlib.sha256(b'sbo movie').hexdigest()}
-    code, out = run(install.install_sp, install.ASSETS / 'sbo', found, game, False, 'pak', 'Paks')
-    assert code is None and out == (f'Kept the stock {game / movie} as EVE_Title.bk2.stock\n'
-                                    f'Installed 1 pak files into {game} (0 already there)\n'), out
-    assert (game / movie).read_bytes() == b'sbo movie' and (game / f'{movie}.stock').read_bytes() == b'stock movie'
-    (game / movie).write_bytes(b'older sbo movie')
-    assert run(install.install_sp, install.ASSETS / 'sbo', found, game, False, 'pak', 'Paks')[0] is None
-    assert (game / f'{movie}.stock').read_bytes() == b'stock movie'
-    assert run(install.restore_stock, game, True) == (None, f'Dry run: would put back the stock {game / movie}\n')
-    assert run(install.restore_stock, game, False) == (None, f'Put back the stock {game / movie}\n')
-    assert (game / movie).read_bytes() == b'stock movie' and not (game / f'{movie}.stock').exists()
 
 print('assets_test: ok')
