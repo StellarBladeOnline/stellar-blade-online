@@ -73,12 +73,45 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 
 The player's own saves and Online have no class: the pages have no row there. `sbo class` then says why.
 
+### The tree screen
+
+The first row of the class tree page is "Skill tree". Its Select closes the SBO menu and opens the tree screen at the
+next classes tick (within 250 ms). `sbo class screen` opens it at once. The page keeps working beside it until the
+screen passes its game test.
+
+The screen has the shape of SB's own skill tree, the skill page of the pause menu (`WB_Skill_Master`). Each skill of
+the class is a column, centred on the tree's area. Its rows grow upward: row 0 is the skill itself, rows 1 to 6 are its
+nodes at the escalation tier that opens them (an active fills 1 to 6, a passive 2, 4 and 6), row 7 is its
+[variant](#variants) once the skill is open. A zigzag of 36 units moves every other row, as SB's tree does. Lines join
+the nodes of a column and turn teal once the upper node has a step. A panel on the right shows the focused node: the
+skill, the node as `Tier 2: healing`, its value and what it does, in the words of the page. Under it stands the answer
+of the last Select.
+
+| Input | Keyboard | Pad | Mouse |
+|---|---|---|---|
+| move the focus | arrows | D-pad | a node under the mouse takes the focus within 0.1 s |
+| open a skill, buy a step, buy or switch the variant | Enter | A | left click on the node |
+| close | Esc | B, the SBO menu button | right click |
+
+One press buys one step. A Select in the 0.3 s after the open buys nothing: the Enter that opened it. The game is not
+paused. The screen closes in a fight, in a cutscene, with EVE down, without a class, at a map change and at `sbo off`.
+For a fight and a cutscene it says why on screen.
+
+The frames, the locks and the background are SB's own textures under `/Game/Art/UI/Texture/Skill/`. Each skill's icon
+is one of SB's skill icons (`skill_icon/SI_*`) as a placeholder until one is drawn after SB's own. The list is
+`fight/classes/ui/tree/icons.lua`: a drawn icon replaces a name there only. The textures come from the keep
+(`core/keep.lua`) only. Until it serves them, a frame is flat colour and an icon is not shown.
+
+Keys, the pad and clicks reach the screen through `M.open_screen()` in `main/base.lua`, a shared piece. That hunk is
+not in this branch yet: without it the screen opens and draws, but no key reaches it.
+
 | Command | What it does |
 |---|---|
 | `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. Field dressing follows in the same form for a class that has it. Then the variants that are on, as `variants: Slow pulse`, whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class, as the wheel does |
 | `sbo class tree` | logs the class's XP and its skills with the steps of each node and a variant bought, as `Heal pulse 10.10.4.0.0.0, Slow pulse on` |
+| `sbo class screen` | opens the [tree screen](#the-tree-screen), or says why not |
 | `sbo class take <skill> [1-6]` | buys the next step of that node, as the page does. Without a node it opens the skill |
 | `sbo class wheel` | a test word: opens the class wheel with no button held |
 | `sbo class ready` | a test word: every tool and Field dressing are ready again. The game's own cooldown of a Burst button runs on |
@@ -205,6 +238,10 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
 | `fight/classes/ui/page.lua` | the class page |
 | `fight/classes/ui/steps_page.lua` | the class tree page: its rows, what a node does and gives, the words of a refusal |
+| `fight/classes/ui/tree/layout.lua` | the tree screen's places: the rows of a skill, a node's centre, the lines, the moves of the focus |
+| `fight/classes/ui/tree/icons.lua` | the tree screen's art: SB's frames and the placeholder icon of each skill, data only |
+| `fight/classes/ui/tree/model.lua` | the tree screen's columns, the state of each node, the panel's words and the buys, over `store.lua` |
+| `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs and those until it may start again |
@@ -678,6 +715,9 @@ What sets these numbers:
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
+| `ui/tree/layout_test.lua`, `ui/tree/icons_test.lua` | the rows, the places in the tree's area, the lines, every node reached by arrows; an icon for every skill, none shared in a class, each path one the keep takes |
+| `ui/tree/model_test.lua` | the tree screen's states, counts, panel and buys over the real `store.lua`, each refusal in the page's words |
+| `ui/tree/view_test.lua` | the tree screen over a fake kit and keep: a step by Select and by click, the hover, every node by arrows and by mouse, the textures set once, the guards, the input back, the words in every language |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
 | `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
