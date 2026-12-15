@@ -391,6 +391,8 @@ function Cam.new(o)
         local ran,why=pcall(function()
             local a,none=s.a,U.find(Cam.NO_SEQS)
             local asset=assert(U.valid(a.SequenceResourceDataAsset),'no asset on the studio')
+            -- A put-back that failed (let_seqs) left the empty one here: SB's by its path.
+            if full(asset)==full(none) then asset=U.find(Cam.SEQS) end
             if a:IsPlayingAnyLevelSequence()==true then a:StopAllLevelSequence() end
             seqs_out={a=a,full=s.full,asset=asset}
             a.SequenceResourceDataAsset=none

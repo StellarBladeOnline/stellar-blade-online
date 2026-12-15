@@ -1228,6 +1228,19 @@ return run('camera', {
         cam.tick(0.016, true)
         same(s.logs, {"camera: SB's studio sequences not put back: the property is read only"})
     end,
+    -- Review of ad45ade1f: a hold's end that could not put SB's asset back left the empty one on the same studio. The
+    -- next hold takes SB's by its path, so its end puts SB's back.
+    a_failed_put_back_is_mended_by_the_next_hold = function()
+        local cam, s = make()
+        local a = s.actor
+        cam.top_view() eq(a.SequenceResourceDataAsset, NO_SEQS)
+        refuse(a, NO_SEQS)
+        cam.top_view(false)
+        setmetatable(a, nil) a.SequenceResourceDataAsset = NO_SEQS
+        eq(s.logs[#s.logs], 'camera: the property is read only', 'the failed put-back logged')
+        cam.top_view() cam.top_view(false)
+        eq(a.SequenceResourceDataAsset, SEQS, "the next hold's end: SB's back")
+    end,
     -- The fallback, when the studio refuses the asset: a sequence that moves the held view is stopped by SB's own stop
     -- (UIStudio_Accessory_Start stopped through its player left the camera on its finish spline, a close-up: log of
     -- 13 Dec 2026, 06:27:42). One line and a probe a hold. A sequence that starts after the first moved pass goes too.
