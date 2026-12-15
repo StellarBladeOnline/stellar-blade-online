@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's lines in the runtime, with world/xionlift/lift.lua stubbed (lift_test tests it): the 250 ms pass
--- ticks it and shows its hint (menu_key's name, then Operate) while EVE stands in its cabin; menu_key and View held
--- 1 s press it there instead of opening the SBO menu, its answer logged; the frame loop runs its ride; sbo off
--- stops it. Away from the cabin menu_key opens the SBO menu as before.
+-- ticks it and shows its hint (SB's interact key, then Operate) while EVE stands in its cabin; SB's interact button
+-- (RT here), menu_key and View held 1 s press it there instead of opening the SBO menu, its answer logged; the frame
+-- loop runs its ride; sbo off stops it. Away from the cabin menu_key opens the SBO menu as before.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
 local lift={ticks=0,frames=0,presses=0,stops=0,near_now=false}
@@ -25,7 +25,7 @@ loops[1].f()
 assert(lift.frames>=1,'Its frame runs each frame')
 lift.near_now=true
 quarter()
-assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.lift_operate,
+assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F  '..T.en.lift_operate,
     tostring(kit_views.line_hint and kit_views.line_hint.text.s))
 key('F5')
 assert(lift.presses==1 and not kit_shown.sbo_menu
@@ -34,9 +34,14 @@ assert(lift.presses==1 and not kit_shown.sbo_menu
 pd.q[#pd.q+1]=7 -- View held 1 s.
 loops[1].f()
 assert(lift.presses==2,'View held 1 s presses it too')
+local down=false
+cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='Gamepad_RightTrigger' end
+loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
+assert(lift.presses==3,'RT, SB\'s interact button on a pad, presses it too')
+cv.PC.IsInputKeyDown=nil
 lift.near_now=false
 key('F5')
-assert(lift.presses==2 and kit_shown.sbo_menu,'Away from the cabin menu_key opens the SBO menu')
+assert(lift.presses==3 and kit_shown.sbo_menu,'Away from the cabin menu_key opens the SBO menu')
 sbo('off')
 assert(lift.stops==1,'sbo off stops the lift')
 io.stdout:write('xionlift_wiring_test ok\n') -- The fixture's print keeps lines for last().

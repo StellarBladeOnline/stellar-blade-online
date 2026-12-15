@@ -25,7 +25,9 @@ local calls,views={},{}
 local kit_ready,kit_off,kit_paused,holder=true,false,false,nil
 local kit_held=false -- A game menu held while the world runs (no_pause: kit.menu_held).
 local function widget() local w={}; w.set=function(s) w.s=s end; return w end
-local b={panel=function() end,text=function() return widget() end}
+local b={panel=function() end,text=function() return widget() end,image=function()
+    local w={}; w.show=function(on) w.on=on end; w.texture=function(t) w.t=t; return t~='refused' end; return w
+end}
 local kit={add=function(name,_,build) views[name]=build(b) end,
     view=function(name) return kit_ready and views[name] or nil end,
     show=function(name,on) calls[#calls+1]='show '..name..' '..tostring(on) end,
@@ -67,9 +69,13 @@ local flag={fight=false,scene=false,photo=false}
 local booth=nil
 
 local keys={menu_key={name='F5'},closet_key={name='F1'}}
+local glyph_tex,glyph_key,glyph_asked='tex F','F',nil -- SB's interact glyph (main/interact.lua's glyph).
+local sb_has=false -- SB's gate (main/interact.lua's sb_has): an interactable of SB's in reach.
 local dev=nil -- SB's input device (core/link.lua's uidev): 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense.
 local menu=Hub.new{kit=kit,words=function() return T.en end,settings=keys,actions=actions,
   uidev=function() return dev end,
+  glyph=function(pad) glyph_asked=pad; return glyph_tex,glyph_key end,
+  sb_has=function() return sb_has end,
   tabs=function() return {online,closet_hidden,settings,help} end,combat=function() return flag.fight end,
   cutscene=function() return flag.scene end,photo=function() return flag.photo end,loading=function() return flag.loading end,
   booth=function() return booth end,log=log}
@@ -165,24 +171,44 @@ booth={id='B'}; menu.slow(true,booth)
 assert(last_of('show line_hint')=='show line_hint true' and views.line_hint.text.s=='F5  '..T.en.line.prompt)
 keys.closet_key={name='none'}; menu.slow(true,booth); assert(views.line_hint.text.s=='F5  '..T.en.line.prompt,'none')
 keys.closet_key={name='F1'}
+local hv=views.line_hint
+assert(hv.icon.on==false and (hv.side.s or '')=='' and menu.interact()==nil,'the booth: no glyph, not SB\'s interact')
+-- A hall seat's, the lift's and a module's spot's hint: SB's interact glyph (main/interact.lua) before the word, for
+-- the device SB used last (o.uidev 3 to 6 a pad); the press is SB's interact button (main/input.lua).
 menu.slow(true,{word='sit'})
-assert(views.line_hint.text.s=='F5  '..T.en.sit,'a hall seat: menu_key sits, no glyph')
--- A module's spot (main/input.lua's spot_hint): its say(words) after menu_key's name.
+assert(glyph_asked==false and hv.icon.on==true and hv.icon.t=='tex F' and hv.side.s==T.en.sit and hv.text.s=='',
+  'a hall seat: the glyph and the word')
+assert(menu.interact().word=='sit','the interact press goes to it')
 menu.slow(true,{say=function(w) return w==T.en and 'Raid kiosk' or '?' end})
-assert(views.line_hint.text.s=='F5  Raid kiosk','a module spot: its own word')
--- On a pad a seat's and a spot's hint names the hold that reaches them (main/input.lua's View held 1 s): a DualSense
--- sends View as its touchpad (SB's Sony key table), another pad as View. The booth keeps menu_key's name.
+assert(hv.side.s=='Raid kiosk' and hv.text.s=='','a module spot: its own word')
+glyph_tex,glyph_key='tex RT','Gamepad_RightTrigger'
 dev=5; menu.slow(true,{say=function() return 'Raid kiosk' end})
-assert(views.line_hint.text.s==T.en.line.hold_touchpad..'  Raid kiosk','a spot on a DualSense: the touchpad, not F5')
-dev=4; menu.slow(true,{word='sit'})
-assert(views.line_hint.text.s==T.en.line.hold_view..'  '..T.en.sit,'a seat on another pad: View')
+assert(glyph_asked==true and hv.icon.t=='tex RT' and hv.side.s=='Raid kiosk','a DualSense: the pad glyph')
+dev=4; menu.slow(true,{word='sit'}); assert(glyph_asked==true,'another pad')
 dev=5; menu.slow(true,{id='B'})
-assert(views.line_hint.text.s=='F5  '..T.en.line.prompt,'the booth: menu_key on a pad too')
-dev=1; menu.slow(true,{say=function() return 'Raid kiosk' end})
-assert(views.line_hint.text.s=='F5  Raid kiosk','the keyboard again: F5')
-dev=nil; menu.slow(true,{word='sit'}); assert(views.line_hint.text.s=='F5  '..T.en.sit,'no device read: F5')
+assert(hv.text.s=='F5  '..T.en.line.prompt and hv.icon.on==false and hv.side.s=='' and menu.interact()==nil,
+  'the booth: menu_key on a pad too')
+dev=1; menu.slow(true,{word='sit'}); assert(glyph_asked==false,'the keyboard again')
+-- No texture from SB (or a brush that refuses it): the key's name before the word, never a blank hint.
+glyph_tex,glyph_key=nil,'F'; dev=nil; menu.slow(true,{word='sit'})
+assert(hv.icon.on==false and hv.text.s=='F  '..T.en.sit and hv.side.s=='','no texture: the key\'s name')
+glyph_tex='refused'; menu.slow(true,{word='sit'})
+assert(hv.icon.on==false and hv.text.s=='F  '..T.en.sit,'a refused brush: the key\'s name')
+glyph_tex,glyph_key='tex F','F'
+-- While SB's gate reads 1 the interact button is SB's (its own prompt shows): the hint names the route that still
+-- reaches the spot, menu_key or View held 1 s (the touchpad on a DualSense), never SB's glyph.
+sb_has=true; glyph_asked=nil
+dev=1; menu.slow(true,{word='sit'})
+assert(glyph_asked==nil and hv.icon.on==false and hv.text.s=='F5  '..T.en.sit and menu.interact().word=='sit',
+  'SB\'s interactable in reach: F5 on the keyboard')
+dev=5; menu.slow(true,{word='sit'})
+assert(hv.text.s==T.en.line.hold_touchpad..'  '..T.en.sit,'SB\'s interactable in reach: the touchpad on a DualSense')
+dev=4; menu.slow(true,{word='sit'})
+assert(hv.text.s==T.en.line.hold_view..'  '..T.en.sit,'SB\'s interactable in reach: View on another pad')
+sb_has,dev=false,nil
 -- No hint while a game menu is held as the world runs.
-kit_held=true; menu.slow(true,booth); assert(last_of('show line_hint')=='show line_hint false','menu held')
+kit_held=true; menu.slow(true,{word='sit'})
+assert(last_of('show line_hint')=='show line_hint false' and menu.interact()==nil,'menu held')
 kit_held=false
 booth=nil
 menu.slow(true); assert(last_of('show line_hint')=='show line_hint false')

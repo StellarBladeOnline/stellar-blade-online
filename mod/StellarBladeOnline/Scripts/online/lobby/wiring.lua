@@ -222,8 +222,8 @@ local function lobby_menu()
     if ok then M.sbo.to_menu() else M.report(false,why) end
 end
 -- In the lobby world with no lobby screen open, menu_key: EVE stands up while she sits on a hall seat, sits on one within
--- reach that SB's chairs left to menu_key (no chair bound there), else B opens. View held 1 s comes here only while
--- seat_hint has a word (seated or near a seat); away from a seat it does nothing (main/input.lua).
+-- reach that SB's chairs left to menu_key (no chair bound there), else B opens. SB's interact button and View held 1 s
+-- come here only while seat_hint has a word (seated or near a seat); away from a seat they do nothing (main/input.lua).
 function M.lobby_key()
     if M.sbo.seated() then return M.report(M.sbo.stand()) end
     local seat=M.sbo.near_seat()

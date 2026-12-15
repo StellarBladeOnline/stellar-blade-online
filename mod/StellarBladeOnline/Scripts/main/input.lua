@@ -141,8 +141,9 @@ function M.bike_press(by)
     M.report(ok,message)
     if not ok then M.say(tostring(message)) end
 end
--- menu_key or View held in the Xion lift's cabin (world/xionlift) with the SBO menu shut: the lift's press, reported.
--- true when the ride starts; after a refusal menu_key opens the SBO menu as elsewhere (main/keys.lua).
+-- SB's interact button, menu_key or View held in the Xion lift's cabin (world/xionlift) with the SBO menu shut: the
+-- lift's press, reported. true when the ride starts; after a refusal menu_key opens the SBO menu as elsewhere
+-- (main/keys.lua).
 function M.lift_press()
     if M.menu.is_open() or not (M.lift and M.lift.near()) then return false end
     local ok,why=M.lift.press()
@@ -162,14 +163,36 @@ function M.spot_hint()
         if h then return h end
     end
 end
--- menu_key or View held with the SBO menu shut: the first spot that takes the press opens its module's page on the
--- SBO menu's Modes tab. true when one took it.
+-- SB's interact button, menu_key or View held with the SBO menu shut: the first spot that takes the press opens its
+-- module's page on the SBO menu's Modes tab. true when one took it.
 function M.spot_press()
     if M.menu.is_open() then return false end
     for _,name in ipairs(M.SPOTS) do
         if M[name] and M.guarded(name,M[name].press)==true then return true end
     end
     return false
+end
+-- SB's interact button (main/interact.lua) at a hall seat, in the Xion lift's cabin and at a module's spot, polled each
+-- frame while their hint shows (M.menu.interact, ui/kit/hub.lua): a press goes to lobby_key, the lift or the spot, as
+-- menu_key and View held 1 s do. SB's prompt wins: while SB's gate reads 1 (an interactable of SB's in reach) the
+-- press is SB's alone. None while the game is paused or shows a menu, while one of our screens or the chat box is open
+-- and while the right trigger is SBO's own: gun mode's rifle out (its fire, TPSFire), EVE on the bike (drift_keys) or
+-- in sbo fly (its fly key). No hint: the keys are read again at the next one (a rebind in SB's options).
+local U=require('core.unreal')
+M.interact=require('main.interact').new({find=U.find,controller=U.controller,name=function(s) return FName(s) end,
+    log=log})
+function M.interact_tick()
+    local at=M.menu.interact()
+    if not at then return M.interact.idle() end
+    if not M.interact.poll() then return end
+    local why=M.interact.sb_has() and 'SB has an interactable in reach' or (M.kit.paused() or M.kit.menu_held())
+        and 'a game menu is up' or (M.box.is_open() or M.open_screen() or M.menu.is_open()) and 'a screen is open'
+        or M.gun.out() and 'the rifle is out' or M.riding() and 'EVE rides the bike'
+        or M.flight.active() and 'EVE flies'
+    if why then return log('interact: press left to SB ('..why..')') end
+    log('interact: press')
+    if M.seat_hint() then return M.lobby_key() end -- A hall seat (online/lobby's seat_hint).
+    if not M.lift_press() then M.spot_press() end -- The Xion lift's ride, else a module's spot.
 end
 -- menu_key's path with nothing open in a world: B in the lobby world, the SBO menu on its Online tab elsewhere (its
 -- Shop tab when p is 'shop'), its refusals said.

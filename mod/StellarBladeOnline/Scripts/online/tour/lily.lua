@@ -6,8 +6,8 @@
 -- no AI, so nothing of her can fight, die or reach a save and SB shows no Talk prompt on her. She is the characters'
 -- Lily (SBO's pak zSBO_Characters_P, on EVE's skeleton) with EVE's own standing clip. Without that pak, or when a part
 -- fails, one log line says so and her spot works without a body.
--- The spot: EVE within TALK cm of her. The SBO menu's hint names her; menu_key or View held opens her page
--- (main/input.lua's M.SPOTS).
+-- The spot: EVE within TALK cm of her. The SBO menu's hint names her; SB's interact button, menu_key or View held opens
+-- her page (main/input.lua's M.SPOTS).
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again: nothing
 -- holds a mesh between two passes, so the engine may collect one. Her size is a claim on core/skeleton_size.lua, as
 -- online/mmo/bodies/bodies.lua holds for a body with resize. The actor's path stays in the store, so the next Lua load
