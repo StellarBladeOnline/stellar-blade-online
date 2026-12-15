@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/characters/skincheck.py's rules on made-up data. EVE tone: a patch of EVE's texels inside her skin is flagged. A
+slot that is all EVE's skin (the control) is flagged whole: a rule that takes the tone from the slot itself misses it.
+On a plain EVE skin MI the control is whole with her darker knuckles and toes. On a painted MI EVE's paint is not her
+skin. EVE's texel at her own tone is no EVE tone. The seen skin area of a slot counts what is skin. Cracks: two
+vertices on one spot of EVE that part on her joints are a crack. A gap her pose opens between two parts is none.
+Streaks: a block of streaks the bake has is flagged. A single crease line of her skin, a smooth tone change, a weave
+EVE's texture has too and plain pores are not. Without the density rule the crease would be flagged. Streaks within 12
+texels of a UV island's border do not count. Blocks that touch at a corner are one patch. Seams: a colour step and a 7
+degree tilt of the normal at a material border go over SB's limit, a 5 degree tilt does not. A UV seam step EVE's
+texture lacks is over, one EVE has is not. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
+the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
+input exits 2, a plan, manifest or suit that lacks a key too.
+Run: python3 -I tests/tools/skincheck_test.py"""
+import importlib.util
+import os
+import sys
+import tempfile
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.argv = [sys.argv[0]]
+spec = importlib.util.spec_from_file_location('skincheck', ROOT / 'tools/characters/skincheck.py')
+sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
+K, S = sc.K, sc.S
+rng = np.random.default_rng(7)
+# a MIC on MA_HumanSkin_Ver01 names its normal map BakedNormal (skinbake.py's roles); the others BaseNormal
+assert sc.normal_key({'roles': {'BaseNormal': 'BakedNormal'}}) == 'BakedNormal' and sc.normal_key({'textures': {}}) == 'BaseNormal'
+
+# 1. EVE tone: her tone, EVE's skin 6 to 7 dE2000 away, a stocking EVE paints
+her_lin = np.array([0.55, 0.36, 0.27]); eve_lin = np.array([0.62, 0.45, 0.38]); her = K.lab(her_lin)
+n = 400; el = K.lab(eve_lin * (1 + 0.01 * rng.standard_normal((n, 3))))
+paint = np.arange(n) >= 360; el[paint] = K.lab(np.array([0.05, 0.05, 0.06]))   # EVE's black stocking texels
+bl = K.lab(her_lin * (1 + 0.01 * rng.standard_normal((n, 3)))); patch = (np.arange(n) >= 100) & (np.arange(n) < 140); bl[patch] = el[patch]
+bl[paint] = el[paint]   # the bake keeps EVE's paint
+assert K.de2000(K.lab(eve_lin), her) > 2, 'the test needs EVE\'s tone off hers'
+fl = sc.evetone(bl, el, her)
+assert (fl == patch).all(), f'EVE tone flags {np.nonzero(fl != patch)[0][:10]} off the patch'
+ctl = sc.evetone(el, el, her)   # the control: the slot shows EVE's own skin
+assert ctl[~paint].all() and not ctl[paint].any(), 'the control is not flagged whole'
+# a plain EVE skin (the plan's plain MIs, baked whole): her darker knuckles and toes, over 6 from the median, are skin too
+knuckle = (np.arange(n) >= 300) & (np.arange(n) < 340); el2 = el.copy(); el2[knuckle] = K.lab(eve_lin * [0.55, 0.42, 0.40])
+assert (K.de2000(el2[knuckle], np.median(el2, 0)[None]) > sc.EVE_TONE['skin']).all(), 'the test needs knuckles off the median'
+assert sc.evetone(el2, el2, her, plain=True).all(), 'the control of a plain EVE skin is not flagged whole'
+assert not sc.evetone(el2, el2, her)[knuckle].any(), 'a painted MI keeps rule 2: only texels near its median are skin'
+# EVE's texel at her own tone is no EVE tone, even shown as it is
+near = (np.arange(n) >= 340) & (np.arange(n) < 360); el3 = el.copy(); el3[near] = K.lab(her_lin * (1 + 0.003 * rng.standard_normal((20, 3))))
+assert (K.de2000(el3[near], her[None]) < sc.EVE_TONE['her']).all(), 'the test needs EVE texels at her tone'
+ctl3 = sc.evetone(el3, el3, her, plain=True); assert ctl3[~near].all() and not ctl3[near].any(), f'{int(ctl3[near].sum())} texels at her tone flagged'
+# skin_slot on a made-up slot, one triangle of 0.5 cm2 per texel of an 8 x 8 texture (all three corners on the texel)
+k8 = np.arange(64); cen = np.stack([(k8 % 8 + 0.5) / 8, (k8 // 8 + 0.5) / 8], 1)
+Ps = np.concatenate([[[3 * k, 0, 0], [3 * k + 1, 0, 0], [3 * k, 1, 0]] for k in k8]).astype(float); Fs = np.arange(192).reshape(64, 3)
+ev = np.tile(eve_lin.astype(np.float32), (64, 1)); ev[48:56] = eve_lin * [0.55, 0.42, 0.40]; ev[56:] = [0.05, 0.05, 0.06]   # knuckles, paint
+bk = np.tile(her_lin.astype(np.float32), (64, 1)); bk[40:64] = ev[40:64]   # the bake left EVE's skin on 40..55, kept her paint 56..63
+slot = dict(P=Ps, F=Fs, uv=np.repeat(cen, 3, 0), eve=ev.reshape(8, 8, 3), base=bk.reshape(8, 8, 3), eve_tint=np.ones(3), tint=np.ones(3))
+seen = k8 % 16 != 15   # 4 triangles no view shows: 15, 31, 47, 63
+fl, cm2 = sc.skin_slot(dict(slot, plain=True), seen, her)
+assert (fl == ((k8 >= 40) & seen)).all() and cm2 == 0.5 * seen.sum(), (np.nonzero(fl)[0], cm2)   # a plain MI has no paint: all of it is skin
+fl, cm2 = sc.skin_slot(dict(slot, plain=False), seen, her)
+assert (fl == ((k8 >= 40) & (k8 < 48) & seen)).all() and cm2 == 0.5 * seen[:48].sum(), (np.nonzero(fl)[0], cm2)
+
+# 2. cracks: a vertex split on EVE parts on her; two parts her pose moves apart do not count
+P0 = np.array([[0, 0, 0], [0, 0, 0.004], [1, 0, 0], [1, 0, 0], [10, 0, 0], [14, 0, 0]], float)
+P1 = P0 + np.array([[0, 0, 0], [0.2, 0, 0], [0, 0, 0], [0.05, 0, 0], [0, 0, 0], [3, 0, 0]])
+pr, sep = sc.cracks(P0, P1)
+assert [tuple(x) for x in pr] == [(0, 1), (2, 3)] and (sep > sc.CRACK[1]).tolist() == [True, False], (pr, sep)
+assert len(sc.cracks(np.zeros((0, 3)), np.zeros((0, 3)))[0]) == 0
+
+# 3. streaks on a 256 texture: pores everywhere, the bake's streak block, a crease, a smooth dome, a weave EVE has too
+def pores(seed):
+    r = np.random.default_rng(seed).standard_normal((256, 256, 1)).astype(np.float32); b = K.blur(r, 1.0)[..., 0]; return 60 + b / b.std()   # pores of 1 L* unit
+Le, Lb = pores(1), pores(2)
+cols = np.random.default_rng(3).standard_normal(256).astype(np.float32) * 3
+Lb[20:120, 20:120] += cols[None, 20:120]   # streaks: constant down each column
+Lb[180:183, 20:236] -= 6   # one crease line of her skin
+yy, xx = np.mgrid[0:110, 0:110] * np.pi / 109; Lb[140:250, 140:250] = 60 + 8 * np.sin(xx) * np.sin(yy)   # a smooth tone dome, no pores
+for L in (Lb, Le): L[140:240, 20:120] += cols[None, 20:120]   # a weave in both textures
+st = sc.stripes(Lb, Le)
+assert st[40:100, 40:100].mean() > 0.9, f'streak block flagged at {st[40:100, 40:100].mean():.2f}'
+out = np.ones_like(st); out[:140, :140] = False
+assert not st[out].any(), f'{int(st[out].sum())} texels flagged off the streak block'
+old = dict(sc.STRIPE); sc.STRIPE['rho'] = 0
+assert sc.stripes(Lb, Le)[178:185, 30:226].any(), 'without the density rule the crease is not flagged: the test cannot fail'
+sc.STRIPE.update(old)
+cm = np.zeros((64, 64), np.float32); cm[2:6, 2:6] = 0.25; cm[40:44, 40:42] = 0.5
+assert sc.block_patches(cm, 8) == [4.0, 4.0] and sc.block_patches(cm, 64) == [8.0], (sc.block_patches(cm, 8), sc.block_patches(cm, 64))
+dg = np.zeros((32, 32), np.float32); dg[7, 7] = dg[8, 8] = 1   # two blocks that touch at a corner are one patch
+assert sc.block_patches(dg, 8) == [2.0], sc.block_patches(dg, 8)
+# the island inset: streak texels within 12 texels of a UV island's border do not count (its edge reads as a line)
+uvq = np.array([[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]]); Pq = np.c_[uvq * 32, np.zeros(4)]   # 16 x 16 cm, 0.25 cm2 per texel
+_, pt, _ = sc.stripe_flags(np.ones((64, 64), bool), Pq, np.array([[0, 1, 2], [0, 2, 3]]), uvq, np.ones(2, bool))
+assert len(pt) == 1 and 15 < pt[0] < 17, f'{pt}: the 8 x 8 texels 12 inside the 32 x 32 island are about 16 cm2'
+assert sc.boxcount(np.ones((5, 5), bool), 1)[0, 0] == 4 and sc.boxcount(np.ones((5, 5), bool), 1)[2, 2] == 9
+
+# 4. seams at a material border: two tubes meeting on a ring
+def tube(z0, z1, rows=5, n=24, v0=0.0):
+    a = 2 * np.pi * np.arange(n) / n; zs = np.linspace(z0, z1, rows)
+    P = np.array([[5 * np.cos(t), 5 * np.sin(t), z] for z in zs for t in a]); N = S.unit(P * [1, 1, 0])
+    T = S.unit(np.stack([-P[:, 1], P[:, 0], np.zeros(len(P))], 1))
+    F = [[i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n] for i in range(rows - 1) for k in range(n)]
+    F += [[i * n + k, (i + 1) * n + (k + 1) % n, (i + 1) * n + k] for i in range(rows - 1) for k in range(n)]
+    uv = np.array([[0.05 + 0.9 * k / n, v0 + 0.4 * i / rows] for i in range(rows) for k in range(n)])
+    return P, np.array(F), uv, N, T
+def flat(rgb): im = np.zeros((4, 4, 3), np.float32); im[:] = rgb; return im
+def nmap(x): im = np.zeros((4, 4, 4), np.float32); im[..., 0] = (x + 1) / 2; im[..., 1] = 0.5; im[..., 3] = 1; return im
+def part(name, z0, z1, base, normal=None, v0=0.0):
+    P, F, uv, N, T = tube(z0, z1, v0=v0); return dict(name=name, P=P, F=F, uv=uv, N=N, T=T, w=np.ones(len(P)), base=base, normal=normal, tint=np.ones(3))
+skin = flat(K.lin(np.array([0.8, 0.6, 0.5])))
+a, b = part('a', 0, 10, skin), part('b', 10, 20, skin, v0=0.5)
+res, bad = sc.border_seams([a, b], [0, 1]); r = res['a | b']
+assert r['n'] == 24 and r['over'] == 0 and r['dE_max'] < 1e-6 and len(bad) == 0, r
+res, _ = sc.border_seams([a, part('b', 10, 20, flat(K.lin(np.array([0.85, 0.6, 0.5]))))], [0, 1]); assert res['a | b']['over'] == 24, res
+res, _ = sc.border_seams([a, part('b', 10, 20, skin, nmap(np.sin(np.radians(7))))], [0, 1]); assert res['a | b']['over'] == 24, res
+res, _ = sc.border_seams([a, part('b', 10, 20, skin, nmap(np.sin(np.radians(5))))], [0, 1]); assert res['a | b']['over'] == 0, res
+res, _ = sc.border_seams([dict(a, name='band'), dict(b, name='face')], [0, 1], skip=[('face', 'band')]); assert res == {}, res
+# UV seams inside a baked slot: one tube cut along u = 0, its ring seam a step the bake has and EVE's texture lacks
+P, F, uv, N, T = tube(0, 10); dup = np.arange(0, len(P), 24); P2 = np.concatenate([P, P[dup]]); uv2 = np.concatenate([uv, uv[dup] + [0.9, 0]])
+F2 = F.copy(); last = (F % 24 == 0) & (np.roll(F, 1, 1) % 24 == 23) | (F % 24 == 0) & (np.roll(F, -1, 1) % 24 == 23)
+F2[last] = len(P) + F[last] // 24
+img = np.zeros((64, 64, 3), np.float32); img[:] = K.lin(np.array([0.8, 0.6, 0.5])); img[:, 60:] = K.lin(np.array([0.9, 0.6, 0.5]))
+p = dict(P=P2, F=F2, uv=uv2, base=img, eve=np.repeat(np.repeat(flat(K.lin(np.array([0.8, 0.6, 0.5]))), 16, 0), 16, 1))
+info, pts = sc.uv_seams(p); assert info['n'] == 5 and info['over'] == 5 and len(pts) == 5, info
+info, _ = sc.uv_seams(dict(p, eve=img)); assert info['over'] == 0, info
+
+# 5. painted skin left EVE's, alpha flips
+uvs = np.array([[0.125, 0.125], [0.875, 0.875]]); eve = np.zeros((4, 4, 3), np.float32); eve[:2] = 0.3; eve[2:] = 0.6
+assert sc.left_eve(eve, eve, uvs).all() and not sc.left_eve(eve * 0.8, eve, uvs).any()
+mixed = eve.copy(); mixed[2:] = 0.5; assert list(sc.left_eve(mixed, eve, uvs)) == [True, False]
+assert sc.alpha_flips(np.array([1, 1, 0, 0, 0.]), np.array([1, 0, 0, 0, 1.])) == (2, 3)
+
+# 6. the Lua map: mesh and material key first, then the material; a value with no MIC is an input error
+mics = {'/G/M1.M1': 'm1', '/G/M2.M2': 'm2'}; lua = {'/G/S.S|/G/A.A': '/G/M1.M1', '/G/A.A': '/G/M2.M2', '/G/B.B': '/G/X.X'}
+assert sc.mic_for(lua, mics, '/G/S.S', '/G/A.A') == 'm1' and sc.mic_for(lua, mics, '/G/T.T', '/G/A.A') == 'm2'
+assert sc.mic_for(lua, mics, '/G/S.S', '/G/C.C') is None
+try: sc.mic_for(lua, mics, '/G/S.S', '/G/B.B'); raise AssertionError('a Lua value without its MIC passed')
+except sc.InputError: pass
+assert sc.game_path('/x/export/SB/Content/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.glb') == '/Game/Art/Character/PC/CH_P_EVE_63/CH_P_EVE_63.CH_P_EVE_63'
+assert sc.game_path('/x/y/z.glb') is None
+# a mesh with a normal map of its own wears a MIC skinbake.py keys '<group>|<mesh>' under the EVE MI: its group's map holds it
+man6 = dict(mics={'/G/A': {'lily': dict(object='/G/M1.M1'), 'lily|CH_S': dict(object='/G/M3.M3'), 'lily_yorha': dict(object='/G/M2.M2'),
+                           'lily_yorha|CH_S': dict(object='/G/M4.M4')}})
+assert sorted(sc.group_mics(man6, 'lily')) == ['/G/M1.M1', '/G/M3.M3'] and sorted(sc.group_mics(man6, 'lily_yorha')) == ['/G/M2.M2', '/G/M4.M4']
+# 6b. a MIC on MA_HumanSkin_Ver01 sets its normal map as BakedNormal: the suit draws that map and the cache keeps it
+with tempfile.TemporaryDirectory() as d:
+    fA, fN, fE = (os.path.join(d, n + '.png') for n in ('a', 'n', 'e'))
+    for f, v in ((fA, 0.6), (fN, 0.3), (fE, 0.7)): K.save_png(f, np.full((4, 4, 3), v, np.float32))
+    glb = os.path.join(d, 'SB', 'Content', 'C', 'CH_47.glb'); os.makedirs(os.path.dirname(glb)); open(glb, 'w').close()
+    P, F, uv, N, T = tube(0, 10); np.savez(os.path.join(d, 'CH_47.npz'), cls=np.full(len(F), 'a'))
+    e = dict(mic='/Game/S/MI_47', object='/Game/S/MI_47.MI_47', textures={'BaseColor': '/Game/S/T_A', 'BakedNormal': '/Game/S/T_N'},
+             roles={'BaseNormal': 'BakedNormal'})
+    c = sc.Check.__new__(sc.Check); c.plan = dict(mis=[dict(path='/Game/E/MI_47', meshes=[[glb, 'Skin47']])]); c.plains = set(); c.control = False
+    c.lua = {'/Game/E/MI_47.MI_47': e['object']}; c.mics = {e['object']: e}; c.tri = d; c.cache = {}
+    c.man = dict(textures={'/Game/S/T_A': dict(file=fA), '/Game/S/T_N': dict(file=fN)}); c.eve_skin = lambda mi: (fE, np.ones(3))
+    assert c.texset(glb) == {fA, fN, fE}, c.texset(glb)
+    real = sc.NF.read_glb, sc.K.glb_slots
+    sc.NF.read_glb = lambda p: ({'materials': [{'name': 'Skin47'}], 'meshes': [{'primitives': [{'material': 0, 'indices': 0}]}], 'accessors': [{'count': 3 * len(F)}]},)
+    sc.K.glb_slots = lambda p, sl: dict(P=P, N=N, uv=uv, F=F) if sl == {'skin47'} else None
+    try: parts = c.suit(glb)
+    finally: sc.NF.read_glb, sc.K.glb_slots = real
+    assert len(parts) == 1 and parts[0]['kind'] == 'skin_baked' and parts[0]['normal'] is not None and np.allclose(parts[0]['normal'][..., :3], 0.3, atol=0.01), parts
+
+# 7. the fail limit: a patch of 1 cm2 fails the suit, one of 0.99 does not; main exits 1 on a fail, 0 when clean
+assert sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0)) == ['EVE tone patch 1.00 cm2'], sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0))
+assert sc.patch_fails(dict(evetone=0.0, painted=0.99, streaks=0.99)) == []
+class Stub:   # a Check whose suit has one EVE-tone patch of Stub.cm2
+    cm2 = 0.0
+    def __init__(s, plan, man, tri, group, control=False): s.control, s.rows = control, []
+    def texset(s, glb): return set()
+    def keep(s, files): pass
+    def run(s, glb, size, png):
+        return dict(fails=sc.patch_fails(dict(evetone=Stub.cm2, painted=0.0, streaks=0.0)), flagged_cm2=Stub.cm2, largest_patch_cm2=Stub.cm2,
+                    seams_over=0, parts={'skin': dict(evetone_cm2=Stub.cm2)}, cracks=dict(over=0), seconds={})
+with tempfile.TemporaryDirectory() as d:
+    for f in ('plan.json', 'manifest.json'): open(os.path.join(d, f), 'w').write('{}')
+    args = ['--plan', os.path.join(d, 'plan.json'), '--bake', d, '--tri', d, '--out', os.path.join(d, 'out'), '--group', 'lily', '--suits', 'a.glb']
+    real, sc.Check = sc.Check, Stub
+    try:
+        Stub.cm2 = 1.0; assert sc.main(args) == 1, 'a patch of 1 cm2 does not exit 1'
+        tsv = open(os.path.join(d, 'out', 'check__lily.tsv')).read().splitlines(); assert tsv[1].split('\t')[:3] == ['a', 'flagged', '1.0'], tsv
+        Stub.cm2 = 0.99; assert sc.main(args) == 0, 'a patch of 0.99 cm2 does not exit 0'
+    finally: sc.Check = real
+
+# 8. input errors exit 2
+with tempfile.TemporaryDirectory() as d:
+    assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily', '--suits', 'a.glb']) == 2
+    assert sc.main(['--plan', os.path.join(d, 'none.json'), '--bake', d, '--tri', d, '--out', d, '--group', 'lily']) == 2
+    # a plan or manifest that lacks a key (here the plan's 'json') is an input error, not a flag over its limit
+    import json
+    json.dump(dict(groups=dict(lily=dict(rows=[]))), open(os.path.join(d, 'plan.json'), 'w')); json.dump(dict(lua=dict(lily={})), open(os.path.join(d, 'manifest.json'), 'w'))
+    args = ['--plan', os.path.join(d, 'plan.json'), '--bake', d, '--tri', d, '--out', os.path.join(d, 'out'), '--group', 'lily', '--suits', 'a.glb']
+    assert sc.main(args) == 2, 'a plan without its json key does not exit 2'
+    class Lacks(Stub):   # a suit whose MIC entry lacks a key: the sort by texture set and the check of the suit meet it
+        def texset(s, glb): return {}['textures']
+    real, sc.Check = sc.Check, Lacks
+    try:
+        assert sc.main(args) == 2, 'a suit with a missing key does not exit 2'
+        tsv = open(os.path.join(d, 'out', 'check__lily.tsv')).read().splitlines(); assert tsv[1].split('\t')[:2] == ['a', "input error: no key 'textures'"], tsv
+    finally: sc.Check = real
+print('skincheck_test ok')

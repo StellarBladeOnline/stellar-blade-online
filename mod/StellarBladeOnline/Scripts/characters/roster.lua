@@ -8,7 +8,8 @@
 -- own size), hide_hair (whether EVE's hair components SBHair, SBPonytail and SBPonytailShort are hidden) and hair (nil,
 -- or the character's own hair worn on SBHair, shown under hide_hair: mesh, anim the AnimBP class set on SBHair,
 -- physics a PhysicsAsset or nil for none, rotation SBHair's RelativeRotation, location its RelativeLocation) and
--- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it). Every
+-- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it) and neck (nil, or
+-- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage). Every
 -- path under /Game/Art/Character/SBO/ is in SBO's pak zSBO_Characters_P, read in its retoc listing. Every other path is
 -- a game path of build 26123051, read in its pak index (SB/Content/X is /Game/X).
 -- look is the number realm players receive for the character: 1 to 18 today, never moved or reused (EVE is 0
@@ -18,6 +19,13 @@ local Roster={}
 -- EVE's height in cm, measured by tools/characters/height.py (CH_P_EVE_01_Body and CH_P_EVE_Face_Jali3, bind pose).
 local EVE_HEIGHT_CM=170
 Roster.EVE_HEIGHT_CM=EVE_HEIGHT_CM
+-- Lily's neck bands, one per outfit (her choice, 2026-12-09). EVE's suits start on EVE's face ring. Lily's face stops
+-- 2.5 to 4.1 cm above that ring as it lands on her body, where her body draws her neck. Each band is her body's skin
+-- between her face's lowest ring and that ring, cut by tools/characters/neckband.py. SBO's pak zSBO_Characters_P.
+local function lily_neck(outfit)
+    local name='SBO_Lily_'..outfit..'_Neck'
+    return '/Game/Art/Character/SBO/Lily/'..name..'.'..name
+end
 -- Lily's hair, worn by her seven rows: the MI_CH_HR_NPC_Lily slot of her bodies, cut once from CH_NPC_Lily_03.
 local LILY_HAIR={
     -- Rebound on the skeleton of SB's short hair EVE_HR_05 (EVE_HR_05_Skeleton, referenced and not shipped): her ten
@@ -237,6 +245,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Body.SBO_Lily_Artemis_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Face.SBO_Lily_Artemis_Face',
+        neck=lily_neck('Artemis'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_stargazer',name='Lily (Stargazer Coat)',of='lily',look=12,
@@ -248,6 +257,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Stargazer_Body.SBO_Lily_Stargazer_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Stargazer_Face.SBO_Lily_Stargazer_Face',
+        neck=lily_neck('Stargazer'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_rainy',name='Lily (Rainy Day)',of='lily',look=13,
@@ -257,6 +267,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Rainy_Body.SBO_Lily_Rainy_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Rainy_Face.SBO_Lily_Rainy_Face',
+        neck=lily_neck('Rainy'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_shower',name='Lily (Shower Day)',of='lily',look=14,
@@ -266,6 +277,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Shower_Body.SBO_Lily_Shower_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Shower_Face.SBO_Lily_Shower_Face',
+        neck=lily_neck('Shower'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_offduty',name='Lily (Off-duty)',of='lily',look=15,
@@ -275,6 +287,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_OffDuty_Body.SBO_Lily_OffDuty_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_OffDuty_Face.SBO_Lily_OffDuty_Face',
+        neck=lily_neck('OffDuty'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_dayoff',name='Lily (Day Off)',of='lily',look=16,
@@ -284,6 +297,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_DayOff_Body.SBO_Lily_DayOff_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_DayOff_Face.SBO_Lily_DayOff_Face',
+        neck=lily_neck('DayOff'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_yorha',name='Lily (YoRHa No.9 Type S)',of='lily',look=17,
@@ -295,6 +309,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_YoRHa_Body.SBO_Lily_YoRHa_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_YoRHa_Face.SBO_Lily_YoRHa_Face',
+        neck=lily_neck('YoRHa'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='iberis',name='Iberis',look=18,
