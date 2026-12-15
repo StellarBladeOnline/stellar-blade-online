@@ -1265,6 +1265,11 @@ eh={answer=1,names={},missing=false,top=2}
 -- The native part's open of the pause menu on Equipment (sbo_pause_open_equip): answer of its 4 arguments (1 opened,
 -- 2 shown, 3 locked, 4 off); calls: how often it was called; missing: an older DLL without it.
 po={answer=1,calls=0,missing=false}
+-- The native part's camp phone screen (sbo_phone: answer of its 5 arguments, 1 closed, 2 open, 3 closing, 4 busy, 5
+-- off) and SB's Cancel on it (sbo_phone_close: answer of its 3, 1 asked, 2 none, 3 off); calls: how often each was
+-- called; missing: an older DLL without them.
+ph={answer=1,calls=0,missing=false}
+phc={answer=1,calls=0,missing=false}
 -- The native part's read of the game's equipped items for the closet (sbo_closet_sb): one character of text a call
 -- (1 + its byte of 129 arguments), 1 at its end; off: 0 back; missing: an older DLL without it.
 cs={text='5=BS_05:0 8=- 10=- 11=-',off=false,missing=false,at=0}
@@ -1286,7 +1291,7 @@ function load_main(with_native,no_folder,source)
             end
         end
         local pause_fakes={sbo_pause_enter={pe,5},sbo_pause_enter_shop={ps,5},sbo_pause_page={pp,13},
-            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4}}
+            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4},sbo_phone={ph,5},sbo_phone_close={phc,3}}
         if pause_fakes[name] then
             local fake,most=table.unpack(pause_fakes[name])
             if fake.missing then return nil,'not exported' end

@@ -128,7 +128,7 @@ end
 -- (back with nothing of ours up among them, so SB's own Back runs) go on down this list. R3 and the D-pad Right press
 -- are read by the page's tick, not here. An off closet's stub answers nil: nothing changes.
 -- sub_left and sub_right (LT and RT pulled, the native part's events 16 and 17) are the Equipment page's only (Mix and
--- Match's region): anywhere else they do nothing.
+-- Match's region): anywhere else they do nothing, but for sub_right over SB's camp phone screen (M.phone).
 M.PAD={'up','down','left','right','select','back','menu','tab_left','tab_right','bike','refresh','pause_tab','wheel',
     'closet','chat','sub_left','sub_right'}
 -- bike_key: EVE on the bike or off it, logged as a command is. A refusal also goes on screen, in
@@ -204,6 +204,10 @@ end
 function M.pad_event(what)
     if what=='pause_tab' then return M.pause_tab.event(os.clock()) end
     if M.closet_equip.pad(what) then return end -- The Equipment page took it (nil from an off closet's stub).
+    -- RT while SB's camp phone screen shows at a booth, RT being the pad's Interaction_Key: SB's screen closed, then
+    -- the coop line (online/session/phone.lua).
+    if what=='sub_right' and M.phone.hint() and select(2,M.interact.glyph(true))=='Gamepad_RightTrigger'
+        and M.phone.press(os.clock()) then return end
     if what=='sub_left' or what=='sub_right' then return end -- LT and RT: only Mix and Match's region.
     if M.pause_tab.page_shown() then return M.pause_tab.nav(what,os.clock()) end
     if M.wheel and M.wheel.is_open() then

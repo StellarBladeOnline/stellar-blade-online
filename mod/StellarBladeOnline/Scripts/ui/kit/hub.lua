@@ -180,14 +180,17 @@ function Hub.new(o)
     end
     -- Each 250 ms: whether our HUD may show (a world, not our photo mode); at: the booth within reach, or a hall seat's
     -- {word='sit'|'stand'} or a module's spot's {say=function(words)}, whose hint shows while the menu is closed, the
-    -- kit on and the game not paused.
+    -- kit on and the game not paused. {phone=true}: SB's camp phone screen shows at a booth (online/session/phone.lua),
+    -- so the hint shows over SB's paused game or held menu: R2's glyph on a pad when R2 is SB's interact key, else
+    -- menu_key's name.
     function menu.slow(shown,at)
         world=shown==true
-        local hint=world and at~=nil and not open and not kit.off() and not kit.paused()
-            and not kit.menu_held()
+        local phone=at~=nil and at.phone==true
+        local hint=world and at~=nil and not open and not kit.off() and (phone or not kit.paused()
+            and not kit.menu_held())
         kit.show('line_hint',hint)
         local h=hint and kit.view('line_hint')
-        interact_at=h and (at.say or at.word) and at or nil
+        interact_at=h and not phone and (at.say or at.word) and at or nil
         if h then
             local w=o.words()
             local word=at.say and at.say(w) or at.word and w[at.word] or w.line.prompt
@@ -197,7 +200,11 @@ function Hub.new(o)
             -- While SB's gate reads 1 (o.sb_has: SB's own prompt has that button) the route that still reaches it:
             -- menu_key, or on a pad View held 1 s, which a DualSense (5) sends from its touchpad (native/src/ui/pad.h).
             local key,tex=o.settings.menu_key.name,nil
-            if interact_at and o.glyph then
+            local d=phone and o.uidev and o.uidev()
+            if d and d>=3 and d<=6 and o.glyph then
+                local t,k=o.glyph(true)
+                if k=='Gamepad_RightTrigger' then tex,key=t,k end
+            elseif interact_at and o.glyph then
                 local d=o.uidev and o.uidev()
                 local pad=d~=nil and d>=3 and d<=6
                 if not (o.sb_has and o.sb_has()) then tex,key=o.glyph(pad)

@@ -1131,4 +1131,41 @@ end)()
     Spots.LIST[1].at,Spots.LIST[2].at=shipped[1],shipped[2]
     in_world,kit_ready,status_text,bt.me=false,false,plain,{at={X=0,Y=0,Z=0},map='/game/e04'}
 end)()
+-- SB's camp phone screen at a booth (online/session/phone.lua, the native part's sbo_phone and sbo_phone_close): the
+-- hint over it while the game is paused, R2 (the pad's event 17, R2 being SB's interact key by default) or F5 closes
+-- SB's screen with SB's Cancel once a pass saw it open, then the SBO menu opens on its Online tab once it reads
+-- closed. The R2 press that opened the screen stays SB's. Away from a booth: no read.
+;(function()
+    local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
+    settings_text,status_text,link_mode,saves_info,at_title,photo_mode='',plain,'none',{},false,false
+    bt.world={{class='Env_Camp_TeleportMachine_C',id='Xion_10_EnvS_016',at={X=250,Y=0,Z=0}}}
+    bt.me,bt.scans={at={X=0,Y=0,Z=0},map='/game/e04'},0
+    ph.answer,ph.calls,phc.answer,phc.calls=1,0,1,0
+    load_main(true)
+    in_world,kit_ready=true,true; quarter(); quarter()
+    assert(ph.calls>0 and kit_views.line_hint.text.s=='F5  Coop line','At the booth: read, the booth hint')
+    -- R2 opens SB's screen (its world paused): the press is SB's, no close.
+    pad(17); assert(phc.calls==0 and not kit_shown.sbo_menu,"The R2 that opens the screen is SB's")
+    ph.answer,kit_paused=2,true; quarter()
+    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Coop line',"The hint over SB's screen")
+    -- R2 again: SB's Cancel, then the SBO menu once the screen reads closed.
+    clock=clock+0.1; pad(17)
+    assert(phc.calls==1 and logged('phone: close asked: asked') and not kit_shown.sbo_menu,"R2: SB's close asked")
+    pad(17); assert(phc.calls==1,'One close ask')
+    ph.answer=3; quarter(); assert(not kit_shown.sbo_menu,'Closing: nothing yet')
+    ph.answer,kit_paused=1,false; quarter()
+    assert(kit_shown.sbo_menu and tabs()=='Online*|Shop|Settings|Help'
+        and logged("phone: SB's phone screen closed: coop line"),'Closed: the coop line')
+    key('ESCAPE'); quarter()
+    -- F5 over the screen does the same.
+    ph.answer,kit_paused=2,true; quarter(); clock=clock+0.1
+    key('F5'); assert(phc.calls==2 and not kit_shown.sbo_menu,"F5: SB's close asked")
+    ph.answer,kit_paused=1,false; quarter(); assert(kit_shown.sbo_menu,'F5: the coop line')
+    key('ESCAPE'); quarter()
+    -- Away from a booth: no read, R2 does nothing.
+    bt.me.at.X=3000; quarter(); local calls=ph.calls; quarter()
+    assert(ph.calls==calls,'Away: no read')
+    pad(17); assert(phc.calls==2 and not kit_shown.sbo_menu)
+    in_world,kit_ready,status_text,bt.me,bt.world=false,false,plain,{at={X=0,Y=0,Z=0},map='/game/e04'},{}
+end)()
 io.stdout:write('menu_test ok\n')

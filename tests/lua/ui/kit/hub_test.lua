@@ -209,6 +209,24 @@ sb_has,dev=false,nil
 -- No hint while a game menu is held as the world runs.
 kit_held=true; menu.slow(true,{word='sit'})
 assert(last_of('show line_hint')=='show line_hint false' and menu.interact()==nil,'menu held')
+-- SB's camp phone screen at a booth (online/session/phone.lua's {phone=true}): the hint over SB's held menu or paused
+-- game, R2's glyph on a pad when R2 is SB's interact key, else menu_key's name; never SB's interact press.
+glyph_tex,glyph_key,glyph_asked='tex RT','Gamepad_RightTrigger',nil
+dev=4; menu.slow(true,{phone=true})
+assert(last_of('show line_hint')=='show line_hint true' and glyph_asked==true and hv.icon.on==true
+  and hv.icon.t=='tex RT' and hv.side.s==T.en.line.prompt and hv.text.s=='' and menu.interact()==nil,
+  'the phone screen held: R2 and the coop line')
+kit_held,kit_paused=false,true; menu.slow(true,{phone=true})
+assert(last_of('show line_hint')=='show line_hint true' and hv.icon.t=='tex RT','the phone screen in a paused game')
+sb_has=true; menu.slow(true,{phone=true}); assert(hv.icon.on==true,'SB\'s gate does not hide R2 at the phone')
+sb_has=false
+glyph_tex,glyph_key='tex A','Gamepad_FaceButton_Bottom'; menu.slow(true,{phone=true})
+assert(hv.icon.on==false and hv.text.s=='F5  '..T.en.line.prompt,'interact rebound off R2: menu_key')
+dev=1; glyph_asked=nil; menu.slow(true,{phone=true})
+assert(glyph_asked==nil and hv.icon.on==false and hv.text.s=='F5  '..T.en.line.prompt,'the keyboard: menu_key')
+kit_off=true; menu.slow(true,{phone=true}); assert(last_of('show line_hint')=='show line_hint false','kit off')
+kit_off,kit_paused,dev=false,false,nil
+glyph_tex,glyph_key='tex F','F'
 kit_held=false
 booth=nil
 menu.slow(true); assert(last_of('show line_hint')=='show line_hint false')
