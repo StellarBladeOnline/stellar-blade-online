@@ -10,7 +10,8 @@
 -- select.
 -- A node's state: closed or open (row 0), buy (its next step can be bought now), full (every step it sells is
 -- bought), locked (the tier, the node before, the XP, the tier unread, a step that comes later, the skill closed),
--- variant_buy, variant_on or variant_off (row 7). count: its steps bought of those it sells, '' for none.
+-- variant_buy, variant_on or variant_off (row 7). count: its steps bought of those it sells, '' for none. bought: the
+-- skill is open, the node has a step, the variant is bought.
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Skills=require('fight.classes.burst.skills')
 local Steps=require('fight.classes.progress.steps')
@@ -52,14 +53,14 @@ function Model.new(o)
                 local sum,all=sums(id,bought)
                 count=sum..'/'..all
             end
-            col.nodes[0]={kind='root',state=bought and 'open' or 'closed',count=count}
+            col.nodes[0]={kind='root',state=bought and 'open' or 'closed',count=count,bought=bought~=nil}
             for i,node in ipairs(Nodes[id].nodes) do
                 col.nodes[Steps.tier(id,i)]={kind='node',i=i,state=node_state(id,i,bought,tier,p.xp),
-                    count=(bought and bought[i] or 0)..'/'..sold(node)}
+                    count=(bought and bought[i] or 0)..'/'..sold(node),bought=(bought and bought[i] or 0)>0}
             end
             if bought then
                 local v=bought.variant
-                col.nodes[Layout.VARIANT]={kind='variant',count='',
+                col.nodes[Layout.VARIANT]={kind='variant',count='',bought=v~=nil,
                     state=v==nil and 'variant_buy' or v and 'variant_on' or 'variant_off'}
             end
             out[c]=col
@@ -102,14 +103,15 @@ function Model.new(o)
         fc,fr=c,r
         return true
     end
-    -- The words for the focus in w: title (the skill), line (the node), value, note, xp_label and xp.
+    -- The words for the focus in w: name (the class), title (the skill), line (the node), value, note, xp_label and xp.
     function self.panel(w)
         local class,p,tier,cols=read()
-        if not class then return {title='',line='',value='',note='',xp_label='',xp=''} end
+        if not class then return {name='',title='',line='',value='',note='',xp_label='',xp=''} end
         local t=w.classes
         local x,id=t.steps,cols[fc].id
         local n,bought=cols[fc].nodes[fr],p.skills[id]
-        local out={title=t.tools[id],line='',xp_label=x.xp,xp=(tier or 0)<6 and p.xp..' / '..Store.LIMIT or tostring(p.xp)}
+        local out={name=t.names[class],title=t.tools[id],line='',xp_label=x.xp,
+            xp=(tier or 0)<6 and p.xp..' / '..Store.LIMIT or tostring(p.xp)}
         if n.kind=='root' then
             if bought then
                 local sum,all=sums(id,bought)

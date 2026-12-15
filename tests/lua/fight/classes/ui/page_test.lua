@@ -74,7 +74,7 @@ local given,n={},0
 for why in (source('choice.lua')..source('wiring.lua')..source('tools/use.lua')
         ..source('ui/wheel.lua')):gmatch("return [%a ,]*'(%a+)'") do
     given[why]=true
-    assert(t['why_'..why] or t.steps['why_'..why],why..': no words')
+    assert(t['why_'..why] or t.steps['why_'..why] or t.screen['why_'..why],why..': no words')
 end
 -- The respec's refusal from progress/store.lua (its other reasons are the steps page's) and seeds_off from wiring.lua.
 assert(source('progress/store.lua'):find("return false,'nothing'",1,true) and t.why_nothing)

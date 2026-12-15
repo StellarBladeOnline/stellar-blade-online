@@ -52,7 +52,8 @@ assert(cols[1].nodes[0].state=='open' and cols[2].nodes[0].state=='open' and col
 assert(cols[1].nodes[7] and cols[1].nodes[7].kind=='variant' and not cols[3].nodes[7])
 assert(table.concat(cols[3].rows,',')=='0,2,4,6' and cols[3].nodes[4].i==2 and cols[3].nodes[4].kind=='node')
 assert(cols[1].nodes[0].count=='0/59' and cols[1].nodes[1].count=='0/10' and cols[1].nodes[6].count=='0/9')
-assert(cols[3].nodes[0].count=='')
+assert(cols[3].nodes[0].count=='' and cols[1].nodes[0].bought and not cols[3].nodes[0].bought)
+assert(not cols[1].nodes[1].bought and not cols[1].nodes[7].bought)
 -- states: tier nil locks every node
 for _,col in ipairs(cols) do
     for rr,n in pairs(col.nodes) do if n.kind=='node' then assert(n.state=='locked',col.id..' '..rr) end end
@@ -62,7 +63,7 @@ tier=2; new(HEAD..'vitalist earned=5000 xp=5000\n')
 cols=m.cols(); assert(cols[1].nodes[1].state=='buy' and cols[1].nodes[2].state=='locked')
 new(HEAD..'vitalist earned=5000 xp=5000 heal_pulse=10.0.0.0.0.0\n')
 cols=m.cols(); assert(cols[1].nodes[1].state=='full' and cols[1].nodes[2].state=='buy' and cols[1].nodes[3].state=='locked')
-assert(cols[1].nodes[1].count=='10/10' and cols[1].nodes[0].count=='10/59')
+assert(cols[1].nodes[1].count=='10/10' and cols[1].nodes[0].count=='10/59' and cols[1].nodes[1].bought)
 tier=false; cols=m.cols(); assert(cols[1].nodes[2].state=='locked')
 tier=6; new(HEAD..'tachyon earned=99999 xp=99999 surge=10.10.10.10.10.0\n'); class='tachyon'
 cols=m.cols(); assert(cols[2].id=='surge' and cols[2].nodes[6].state=='locked') -- Sold none: later.
@@ -88,7 +89,7 @@ assert(ok==true and writes==1 and after.skills.heal_pulse[1]==4 and after.xp==be
 assert(said==StepsPage.note(t,'heal_pulse',1,after,2,W.difficulty),said)
 -- the panel of the focus
 local p=m.panel(W)
-assert(p.title==t.tools.heal_pulse and p.line==x.node:format(1,x.kinds.cooldown),p.line)
+assert(p.name=='Vitalist' and p.title==t.tools.heal_pulse and p.line==x.node:format(1,x.kinds.cooldown),p.line)
 assert(p.value==StepsPage.value(x,'heal_pulse',1,after.skills.heal_pulse,2,W.difficulty) and p.value=='4 / 10, 500 XP')
 assert(p.note==said and p.xp_label==x.xp and p.xp==after.xp..' / 25000',p.xp)
 m.point(1,6); p=m.panel(W); assert(p.line==x.mastery:format(x.kinds.healing),p.line)
@@ -121,7 +122,7 @@ p=m.panel(W)
 assert(p.line==t.variants.names.heal_pulse and p.value==t.variants.price:format(60),p.value)
 assert(p.note==t.variants.does.heal_pulse:format(table.unpack(Steps.says('heal_pulse'))))
 ok,said=m.select(W); assert(ok and said==t.variants.now_on:format('Slow pulse') and points==40,said)
-assert(m.cols()[1].nodes[7].state=='variant_on' and m.panel(W).value==t.variants.on)
+assert(m.cols()[1].nodes[7].bought and m.cols()[1].nodes[7].state=='variant_on' and m.panel(W).value==t.variants.on)
 ok,said=m.select(W); assert(ok and said==t.variants.now_off:format('Slow pulse'),said)
 assert(m.cols()[1].nodes[7].state=='variant_off' and m.panel(W).value==t.variants.off)
 ok,said=m.select(W); assert(ok and m.cols()[1].nodes[7].state=='variant_on' and points==40 and writes==3)

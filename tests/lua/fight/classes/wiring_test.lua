@@ -661,7 +661,21 @@ local opened
 for _,tab in ipairs(M.hub_tabs()) do
     if tab.id=='modes' then tab.enter(M.class_tree_page,function(row) opened=row.id; return true end); tab.enter() end
 end
-assert(opened=='xp','the tree page is not on the Modes tab')
+assert(opened=='screen','the tree page is not on the Modes tab') -- Its first row opens the tree screen.
+-- the tree screen (export class_tree_screen): the page's first row closes the SBO menu at the next classes tick, then
+-- the screen opens with the game's input; Back closes it; sbo class screen opens it too
+assert(M.class_tree_screen~=Loader.STUB and M.class_tree_screen.is_open()==false)
+local real_menu,menu_up=M.menu,true
+M.menu={is_open=function() return menu_up end,close=function() menu_up=false end}
+kit_ready,kit_off=true,false
+assert(spot(M.class_tree_page,'screen').select()==true and not M.class_tree_screen.is_open() and menu_up)
+M.classes.tick()
+assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_grid)
+assert(kit_input and kit_holder=='class_tree')
+M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open())
+M.menu=real_menu
+ran,answer=M.run('class','screen'); assert(ran and M.class_tree_screen.is_open(),tostring(answer))
+M.class_tree_screen.stop(); assert(not M.class_tree_screen.is_open())
 -- a replay save has the class, the steps, the variants and the XP of the save it was made from, one of an unknown
 -- save none
 local source=M.story_replay.source

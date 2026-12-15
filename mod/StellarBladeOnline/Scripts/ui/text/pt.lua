@@ -876,7 +876,7 @@ return {
         why_wheel='A roda da classe não pode abrir agora.',
         day_full='As tuas classes já ganharam todo o XP de hoje.',
         screen={row='Árvore de habilidades',row_note='Abre a árvore de habilidades da tua classe.',move='Mover',
-            buy='Comprar um passo',close='Fechar',why_busy='Outro ecrã do SBO está aberto.',
+            buy='Comprar passo',close='Fechar',why_busy='Outro ecrã do SBO está aberto.',
             why_fight='A árvore de habilidades fecha em combate.',
             why_away='A árvore de habilidades fecha durante uma cena.',
             why_off='Os ecrãs do SBO estão desligados. O UE4SS.log diz porquê.'},

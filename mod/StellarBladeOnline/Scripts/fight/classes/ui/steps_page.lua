@@ -121,6 +121,8 @@ function Page.why(t,why,n,names)
     if why=='tier' and names then n=names[n] end
     return Class.why(t.steps['why_'..why] and t.steps or t,why,n)
 end
+-- The words for a refusal of the class tree screen (ui/tree/view.lua): its own, else those of Page.why.
+function Page.screen_why(t,why) return t.screen['why_'..tostring(why)] or Page.why(t,why) end
 -- The note of node i for a class's part p (store.of's) at that difficulty tier, with the tiers' names.
 function Page.note(t,id,i,p,tier,names)
     local x,node,bought=t.steps,Nodes[id].nodes[i],p.skills[id]
@@ -165,7 +167,7 @@ function Page.new(o)
             add('screen',t.screen.row,'',function() return t.screen.row_note end,function()
                 local ok,why=o.screen()
                 if ok then return true end
-                return false,t.screen['why_'..tostring(why)] or Page.why(t,why)
+                return false,Page.screen_why(t,why)
             end)
         end
         if not p then
