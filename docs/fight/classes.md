@@ -124,6 +124,7 @@ not in this branch yet. Without it the screen opens and draws. No key reaches it
 | `sbo class variant <skill> <on\|off\|buy>` | a test word: buys that skill's variant with grade points or switches it, as the page does, with the same refusals. `on` and `off` need it bought, `buy` needs it not bought |
 | `sbo class rifle <on\|off>` | `off` turns every class skill off while SBO's rifle is out, as before 15 December, until `on` or a Lua reload. `on` is the default: the skills run with the rifle out ([With the rifle out](#with-the-rifle-out)) |
 | `sbo class drone <on\|off>` | `off` makes Long shot hit with nothing seen, as before 15 December, until `on` or a Lua reload. `on` is the default: Long shot fires the missile of EVE's drone ([Long shot's drone shot](#long-shots-drone-shot)). Allowed with a friend linked |
+| `sbo class aria cape <0-1>`, `sbo class aria skin <on\|off>` | Lieutenant Aria's look, a test: `cape` sets the scalar `UOffset` of her cape (parent `MA_CH_NPC_Rael_Cape`, default 0.375), the shift of its thin-film colour. `skin on` (the default) sets `BaseTint` (1,0.8,0.7) on her skin (parent `MA_Skin_NPC`). `skin off` puts back the game's tint. Both act on her body at once and at her next spawns, until a Lua reload |
 
 `ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
 tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`

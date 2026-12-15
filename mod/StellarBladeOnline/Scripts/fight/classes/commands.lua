@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill>
 -- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>
--- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
+-- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]|aria cape <0-1>|aria skin <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
 -- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
 -- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
 -- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
@@ -19,7 +19,9 @@
 -- English: the words of en. respec: the class being played, the XP spent in its tree and the Beta Seeds a respec costs;
 -- respec yes runs it as Lieutenant Aria's page does (ui/trainer_page.lua). Not a test word: it changes only this
 -- player's own save and wallet. trainer opens Aria's page; trainer here sets her place where EVE stands, for this
--- session, and gives the line to paste into trainer/aria.lua.
+-- session, and gives the line to paste into trainer/aria.lua. aria cape sets the UOffset of her cape and aria skin
+-- warms her skin (on, the default) or leaves the game's tint (off), on her body now and at her next spawns, until the
+-- mod reloads (trainer/paint.lua): a game test tries values with them.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
@@ -29,7 +31,8 @@
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
 -- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
--- classes.respec_price); trainer() opens Aria's page; here() her place's line, or nil and why. screen() (optional) opens
+-- classes.respec_price); trainer() opens Aria's page; here() her place's line, or nil and why. look: cape(u) and
+-- skin(on) (trainer/paint.lua's), true when set on her body now. screen() (optional) opens
 -- the class tree screen: true, or false and why. Without it sbo class screen answers the use line.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
@@ -46,7 +49,7 @@ for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree|screen'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
     ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>'
-    ..'|respec [yes]|trainer [here]]'
+    ..'|respec [yes]|trainer [here]|aria cape <0-1>|aria skin <on|off>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -142,6 +145,16 @@ function Commands.new(o)
             if why=='bought' then return false,called..' is bought already' end
             if why=='unbought' then return false,called..' is not bought: sbo class variant '..name..' buy' end
             return false,StepsPage.why(t,why,n)
+        end
+        if sub=='aria' and more==nil and o.look then
+            local u=name=='cape' and (extra or ''):match('^%d*%.?%d+$') and tonumber(extra)
+            local now
+            if u and u<=1 then now=o.look.cape(u)
+            elseif name=='skin' and (extra=='on' or extra=='off') then now=o.look.skin(extra=='on')
+            else return false,USE end
+            return true,'class aria: '..(u and 'cape UOffset '..('%g'):format(u)
+                or extra=='on' and 'skin warm' or 'skin as the game has it')
+                ..(now and ', on her body now' or ', from her next spawn')
         end
         if extra~=nil then return false,USE end
         if sub=='respec' and (name==nil or name=='yes') then
