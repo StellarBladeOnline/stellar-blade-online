@@ -66,11 +66,11 @@ assert(T.fr and next(T.fr),'French stays complete')
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 37 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 38 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==37,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==38,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -773,6 +773,40 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'price','back','locked','arena','unavailable'}) do fits(name..'.raids.'..k,fill(r[k]),VALUE) end
     for _,k in ipairs({'confirm','confirm_leave','locked_why','down_why'}) do fits(name..'.raids.'..k,fill(r[k]),78) end
     fits(name..'.raids.title','Shift+F12  '..r.title,700//UNIT)
+    -- The six difficulty tiers' names, the one list every page and notice reads. The Difficulty page
+    -- (story/escalation/ui/page.lua): its title and row labels with each tier's name, the area of each of the 14 missions
+    -- after its number, its notes within two lines of 78 columns, the notices of a mission done and of a raised tier
+    -- with each name.
+    local names,e=w.difficulty,w.escalation
+    assert(#names==6,name..'.difficulty: 6 tiers')
+    for _,k in ipairs({'title','no_save','broken','top'}) do fits(name..'.escalation.'..k,e[k],LABEL) end
+    assert(specs(e.tier)=='%s %d',name..'.escalation.tier: the name, then the tier')
+    for i,tier in ipairs(names) do
+        assert(type(tier)=='string' and tier~='' and not tier:find('%',1,true),name..'.difficulty.'..i)
+        local label=e.tier:format(tier,i)
+        fits(name..'.escalation.tier '..i,label,LABEL)
+        assert(label:find(tier,1,true) and label:find(tostring(i),1,true),name..'.escalation.tier '..i..': '..label)
+        local raised=e.raised:format(tier,i)
+        assert(raised:find(tier,1,true) and Chat.clean(raised)==raised,name..'.escalation.raised '..i..': '..raised)
+        local done=e.mission:format(tier,14)
+        assert(done:find(tier,1,true) and done:find('14.*14') and Chat.clean(done)==done,name..'.escalation.mission '..i)
+    end
+    fits(name..'.escalation.done',e.done:format(14),LABEL)
+    for _,k in ipairs({'broken_why','how','top'}) do
+        fits(name..'.escalation.'..k,e[k],156)
+        assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
+    end
+    assert(#e.areas==14,name..'.escalation.areas: 14 missions')
+    for i,area in ipairs(e.areas) do fits(name..'.escalation.areas.'..i,i..'  '..area,LABEL) end
+    for _,k in ipairs({'is_done','is_open'}) do fits(name..'.escalation.'..k,e[k],VALUE) end
+    for _,k in ipairs({'mission_fresh','end_fresh','mission_open','mission_end'}) do
+        assert(specs(e[k])=='%d',name..'.escalation.'..k..': the slot')
+        fits(name..'.escalation.'..k,e[k]:format(5),156)
+    end
+    assert(specs(e.mission_replay)=='%d %d' and e.mission_replay:format(3,2):find('3.*sbo replay eidos7 2'),
+        name..'.escalation.mission_replay: the slot, then the command')
+    fits(name..'.escalation.mission_replay',e.mission_replay:format(3,2),156)
+    for _,k in ipairs({'raised','mission'}) do assert(specs(e[k])=='%s %d',name..'.escalation.'..k..': the name, a %d') end
 end
 local n=0
 for _ in pairs(T.en.emote.names) do n=n+1 end
