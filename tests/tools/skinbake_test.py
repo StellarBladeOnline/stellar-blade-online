@@ -22,7 +22,8 @@ level, the factor reaches the written map, the ring pins and the seam check. The
 skin stops at a hard edge, off the body and at its hue and chroma gate. An MI's own mask serves when it holds 95 % of the
 grown skin's area. The tone field keeps the cloth's tone offset, is clamped and keeps a dark print, not the skin beside
 it. A cloth MI's base colour parameters come by exact ParameterInfo. Each cloth MI with skin gets a MIC per group. Route B
-reads the run's plain bake. The self-check finds a texel changed outside the skin. Raster, dilation, the UV turn
+reads the run's plain bake. The self-check finds a texel changed outside the skin. bake_unit() writes a painted unit's paint
+map and its source map. It logs the kept twins of a mirrored layout. Raster, dilation, the UV turn
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
@@ -592,6 +593,34 @@ w10 = [b10.write(o9, g, 'NCE', src, v9, 8, multi=True, size=1024) for g, src in 
 t10 = b10.man['textures']; assert len(t10) == 2 and w10[0] != w10[1] and w10[2] == w10[0], w10
 assert [t10[w]['lod_group'] for w in w10[:2]] == ['TEXTUREGROUP_Project10', 'TEXTUREGROUP_World'] and t10[w10[0]]['groups'] == ['lily', 'two'], t10
 assert all(os.path.exists(t10[w]['file']) for w in w10[:2]) and not b10.fails, b10.fails
+
+# 17h. bake_unit() writes a painted unit's paint map and its source map, both named in the manifest's unit. EVE's tube
+# gets a mirrored copy (y to -y, the same UVs) of its triangles above 130 cm on the side y > 1 cm, laid after it in the
+# same mesh. The copies keep EVE's turn (w = 1) and win their UV places. The log counts the kept twins on the unit's
+# triangles before the cut to one per place: on the cut ones their indices ran out (the IndexError on V02_F1). The
+# steps from the feet on are stood in for.
+c17 = EP[EF].mean(1); k17 = np.nonzero((c17[:, 2] > 130) & (c17[:, 1] > 1))[0]; vk17 = np.unique(EF[k17]); m17 = np.full(len(EP), -1); m17[vk17] = len(EP) + np.arange(len(vk17))
+P17, N17, uv17, F17 = np.r_[EP, EP[vk17] * [1, -1, 1]], np.r_[EN, EN[vk17] * [1, -1, 1]], np.r_[EUV, EUV[vk17]], np.r_[EF, m17[EF[k17]]]
+td17 = tempfile.mkdtemp(); glb17 = os.path.join(td17, 'e.glb'); open(glb17, 'w').close(); got17 = {}
+b17 = sb.Bake.__new__(sb.Bake); b17.L = L; b17.pak = Pak5(); b17.warp = None; b17.ss = 1; b17.cache = {}; b17.WL = None; b17.fill = 'eve'; b17.out = td17
+b17.WSIGN = -np.sign(sb.winding_w(EP, EN, EUV, EF)[0].mean())   # EVE's tube turns w = -1, its mirrored copies w = 1
+b17.plan = dict(dest='/Game/S', eve_ref=dict(glb=glb17, slot='skin')); b17.man = dict(units={}, textures={})
+b17.G = {'lily': dict(ring=np.array([[5, 0, 300], [0, 5, 300], [-5, 0, 300.0]]), G=dict(mi='/G/MI_F'))}   # no seam zone on the tube
+b17.feet_texels = lambda V, F, Fall, tf, tb, vst, *a: (vst.copy(), np.zeros((len(vst), 2)), {}, 0, np.full(len(tf), -1))
+def faded17(V, F, Fall, ty, tx, tf, tst, *a): got17.update(ty=ty, tx=tx, tst=tst); return np.zeros((len(ty), 3), np.float32), np.zeros((len(ty), 4), np.float32)
+b17.faded_maps = faded17; b17.holes = lambda *a: (np.ones(a[-1], np.float32), None, None); b17.bake_group = lambda u, out, g: {}
+b17.paint = lambda u, V, F, tf, tb, ty, tx, SZ, eve_col: (tx % 2).astype(np.float32)
+real17 = sb.glb_slots, sb.land, sb.regions; n17 = len(sb.LOG)
+sb.glb_slots = lambda p, sl: dict(P=P17, N=N17, uv=uv17, F=F17, names=np.full((len(P17), 1), 'Bip001-Spine'), w=np.ones((len(P17), 1)))
+sb.land = lambda m, WL: (m['P'], m['N'], S.unit(np.stack([-m['P'][:, 1], m['P'][:, 0], np.zeros(len(m['P']))], 1)), {})
+sb.regions = lambda P, *a: np.zeros(len(P), int)
+try: b17.bake_unit(dict(name='U', base='/Game/T/E_A', meshes=[[glb17, 'skin']], mis=[dict(path='/Game/E/MI_X')], plain=False))
+finally: sb.glb_slots, sb.land, sb.regions = real17
+u17 = b17.man['units']['U']; ty17, tx17 = got17['ty'], got17['tx']
+pm17, sm17 = (np.round(sb.image(u17[k + '_map'], cache=False)[..., 0] * 255) for k in ('paint', 'source'))
+assert (pm17[ty17, tx17] == 255 * (tx17 % 2)).all() and (sm17[ty17, tx17] == got17['tst']).all() and (got17['tst'] == 1).any(), u17
+tw17 = f"   {len(k17)} triangles share a UV place with a triangle of their own mesh 1 cm or more away"
+assert any(l.startswith(tw17) and l.endswith(f"y < 0 for {len(k17)}, y >= 0 for 0; its UV keeps EVE's turn (w = 1) for {len(k17)}") for l in sb.LOG[n17:]), sb.LOG[n17:]
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
 # DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's
