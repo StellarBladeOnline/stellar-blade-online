@@ -7,8 +7,9 @@
 -- realm at's extra words, sbo realm probe) is in online/mmo/mmo.lua. The realm bodies' pass (online/mmo/bodies/
 -- bodies.lua) runs at the end of each realm tick: SB's tables for her outfit (ItemTable, EquipmentTable,
 -- EquipmentMaterialTable) read once a session through UE4SS (ForEachRow, then FindRow, each field turned plain), her
--- view bits from photo mode and core/link.lua's Link.solo (bit 4, inside an interior, has no source yet: no module says
--- when EVE is inside an SBO Xion room). realm_frame: the bodies' frame work (online/mmo/bodies/frame.lua, the name
+-- view bits from photo mode and core/link.lua's Link.solo through Bodies.view_bits (SBO Xion is no solo area; bit
+-- 4, inside an interior, has no source yet: no module says when EVE is inside an SBO Xion room).
+-- realm_frame: the bodies' frame work (online/mmo/bodies/frame.lua, the name
 -- tags turned to her camera, her gun mode's shots read), run by main/frame.lua's loop. Read late from other modules:
 -- fight.gunmode's gun (the rifle out: realm at's stance) and gunshot (her shots and reloads), vehicles.bike's bike (her
 -- ride: realm at's state bit 3). realm_travel(what, x, y, z): online/mmo/mmo.lua's travel, a move of EVE declared to
@@ -22,7 +23,7 @@ local function her() -- EVE, or nil while no pawn stands (a loading screen, the 
     local ok,eve=pcall(function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end)
     return ok and eve or nil
 end
-local Link=require('core.link')
+local Bodies=require('online.mmo.bodies.bodies')
 local Loader=require('main.loader')
 local gun,gunshot,bike=Loader.get(M,'fight.gunmode','gun'),Loader.get(M,'fight.gunmode','gunshot'),
     Loader.get(M,'vehicles.bike','bike')
@@ -66,16 +67,14 @@ local function camera()
     return ok and at or nil
 end
 local work -- The bodies' frame work (online/mmo/bodies/frame.lua), made below.
-local bodies=require('online.mmo.bodies.bodies').new({
+local bodies=Bodies.new({
     read=function(name) return M.link and M.link.read_file(name) end,
     write=function(name,text) return M.link~=nil and M.link.write_file(name,text) end,
     ask=ask,her=her,status=function() return M.link and M.link.status() end,
     address=U.address,valid=U.valid,log=M.log,skel=require('core.skeleton_size'),camera=camera,
     view=function()
-        local bits=M.photo_state()~='0' and 1 or 0
-        local ok,solo=pcall(function() return M.link and Link.solo((M.link.zone())) end)
-        if ok and solo then bits=bits|2 end
-        return bits
+        local ok,zone_type,area=pcall(function() if M.link then return M.link.zone() end end)
+        return Bodies.view_bits(M.photo_state(),ok and zone_type or nil,ok and area or nil)
     end,
     outfit=require('online.mmo.bodies.outfit').new({rows=table_rows}),
     load=require('online.mmo.bodies.load'),

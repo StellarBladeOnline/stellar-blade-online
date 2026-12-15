@@ -122,6 +122,11 @@ FName=function(s) return s end
 local Paths=require('online.mmo.bodies.paths')
 local Looks=require('online.mmo.bodies.looks')
 local Bodies=require('online.mmo.bodies.bodies')
+-- The view bits: SBO Xion's zone (type 5, like SB's solo areas) hides no body; an SB solo area and photo mode still do.
+assert(Bodies.view_bits('0',5,'Zone_SBO_Xion')==0,'SBO Xion counted as a solo area')
+assert(Bodies.view_bits('0',5,'Zone_Xion_10')==2 and Bodies.view_bits('0',2,nil)==2,'an SB solo area')
+assert(Bodies.view_bits('0',1,'Zone_Xion_10')==0 and Bodies.view_bits('0',nil,nil)==0,'an open area')
+assert(Bodies.view_bits('1',5,'Zone_SBO_Xion')==1 and Bodies.view_bits('1',3,'Zone_E03')==3,'photo mode')
 asset(Bodies.LOCO)
 mesh(Paths.FACE)
 mesh(Paths.BASE_BODY)
