@@ -1086,7 +1086,7 @@ assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==SUIT_MID and c.bHiddenInGam
 assert(path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true)
 assert(logged(w,'stage: fit mode on for lily, her own suit CH_P_EVE_08, in CH_P_EVE_03_Body, lit as her body:'
     .." channels 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck,"
-    .." her skin on 56 EVE skin materials"),w.log[#w.log]) -- Lily's rows carry characters/skins.lua.
+    .." her skin on 83 EVE skin materials and 8 suit mesh keys"),w.log[#w.log]) -- Lily's rows carry characters/skins.lua.
 w.worn=nil -- The wear sets the row aside for the equipped suit.
 w.cb(s)
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false,"EVE in the equipped suit: SB's record")
