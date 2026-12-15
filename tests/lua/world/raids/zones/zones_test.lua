@@ -111,7 +111,7 @@ assert(same(Draw.tiers(2),{[1]=60,[2]=40}))
 assert(same(Draw.tiers(3),{[1]=25,[2]=35,[3]=40}))
 assert(same(Draw.tiers(6),{[1]=6.25,[2]=6.25,[3]=6.25,[4]=6.25,[5]=35,[6]=40}))
 
--- the draw is the same for the same seed, and the seed changes per zone and per kill
+-- the draw is the same for the same seed. The seed changes per zone and per kill.
 local z6=List.of('G6')
 local k1,t1=Draw.draw(z6,12345)
 local k2,t2=Draw.draw(z6,12345)

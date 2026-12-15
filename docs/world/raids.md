@@ -34,8 +34,8 @@ Two spots stand at least 190 m apart, so EVE leaves one zone's 100 m leash befor
   the draw distance follows 0.15 s later. If the warp is not in memory or does not start, it follows at once. A spawn
   refused because EVE stands in another of SB's zones is asked again after 2 s. The spawn waits until the load
   answers. EVE within 60 m ends that wait.
-- The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %,
-  one below has 35 %, and the lower tiers share 25 %. A body is likelier near its home tier. Scarlet has the same
+- The boss comes from 22 bodies (`zones/bodies.lua`) at a raid tier (`zones/draw.lua`). The zone's max tier has 40 %
+  and the one below 35 %. The lower tiers share 25 %. A body is likelier near its home tier. Scarlet has the same
   small weight at every tier. The draw is seeded by the save and the zone's kill count, so a zone keeps its boss
   until it is killed.
 - The raid tier adds 2 to 10 to the MaxHP rate and 0.3 to 1.5 to the attack rate.

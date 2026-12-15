@@ -346,7 +346,7 @@ assert(#v4.warms==2 and v4.warms[2]=='off')
 local v5=world(); local ask5=v5.o.ask
 v5.o.ask=function() return false,'busy' end
 walk(v5,15000); v5.f.tick(); v5.o.ask=ask5; v5.clock=2; v5.f.tick(); assert(#v5.warms==1)
--- a resting zone: no load, and the classes of the dead boss stay until EVE leaves
+-- a resting zone: no load. The classes of the dead boss stay until EVE leaves.
 local v6=world(); walk(v6,0); v6.f.tick(); v6.status='raid=up why=none tier=1 guid=1'; v6.f.tick()
 v6.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; v6.f.tick(); v6.clock=5; v6.f.tick(); v6.f.tick()
 assert(#v6.ledger==1 and #v6.warms==1 and #v6.asks==1)

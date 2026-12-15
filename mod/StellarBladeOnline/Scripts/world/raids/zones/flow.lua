@@ -11,7 +11,7 @@
 -- the zone rests REST s from that time. Until SP's ledger takes the pay the kill's key waits in the pending file
 -- (sbo-raidz-<steamid>-<index>.txt, written as raid.lua's): a Lua reload or a restart pays it under that key. No entry
 -- price. Single play only (no Coop session, never in Online: D5 pays Online from the server wallet), never during
--- sbo off, photo mode or a raid of raid.lua, and only on a coop save with SP installed. A refused spawn, or a boss
+-- sbo off, photo mode or a raid of raid.lua. Only on a coop save with SP installed. A refused spawn, or a boss
 -- ended by a map load or EVE's death, waits RETRY s. A spawn refused because EVE stands in another of SB's zones (why
 -- zone) waits ZONE s only: CORE m out she can be past the spot's border.
 local Bodies=require('world.raids.zones.bodies')
@@ -42,7 +42,7 @@ local function parse(status)
     return s
 end
 
--- A zone's kill key, and the parts of one: zone id, tier, day, unix; nil for another key.
+-- A zone's kill key; the parts of one: zone id, tier, day, unix (nil for another key).
 function F.key(id,tier,unix) return string.format('raidz%st%d@%s#%d',id,tier,os.date('%Y-%m-%d',unix),unix) end
 function F.parts(key)
     local id,tier,d,u=tostring(key):match('^raidz(%w+)t(%d)@([%d%-]+)#(%d+)$')
@@ -325,7 +325,7 @@ function F.new(o)
     end
 
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
-    -- sbo raid zones: one line per zone: its id, map, max tier, place or none yet, and its state now.
+    -- sbo raid zones: one line per zone: its id, map, max tier, place or none yet; its state now.
     function self.status()
         local out={}
         local lines=o.sp.keys('raidz')

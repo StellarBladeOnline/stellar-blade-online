@@ -6,8 +6,8 @@
 -- highest raid tier it rolls), at ({x, y, z} in cm, read in game with sbo raid spot at the zone) and yaw (degrees the
 -- boss faces; nil: 0). A zone with at nil is not up. Schizo walked every spot in game on 2026-12-09 (no quest target,
 -- NPC or trigger within 150 m) and kept G2 292 m from G1 and W4 197 m from W1. The areas were picked on a guide map,
--- away from every marked quest, boss lair, camp, exit and shop, and off the routes between story places; the note
--- beside each says where to look.
+-- away from every marked quest, boss lair, camp, exit and shop. They are off the routes between story places. The
+-- note beside each says where to look.
 local L={}
 L.LIST={
     {id='W3',world='WasteLandA',max=2,at={2889,-5080,2246},yaw=nil}, -- south, between Camp #2 and Supply Camp #7
