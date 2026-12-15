@@ -663,16 +663,30 @@ for _,tab in ipairs(M.hub_tabs()) do
 end
 assert(opened=='screen','the tree page is not on the Modes tab') -- Its first row opens the tree screen.
 -- the tree screen (export class_tree_screen): the page's first row closes the SBO menu at the next classes tick, then
--- the screen opens with the game's input; Back closes it; sbo class screen opens it too
+-- the screen opens with the game's input; Back closes it and goes back one menu: the SBO menu opens again on the tab
+-- and page it was opened from once the screen gave the input back. sbo class screen opens it too; Back from there
+-- opens no menu
 assert(M.class_tree_screen~=Loader.STUB and M.class_tree_screen.is_open()==false)
-local real_menu,menu_up=M.menu,true
-M.menu={is_open=function() return menu_up end,close=function() menu_up=false end}
+local real_menu,menu_up,reopened=M.menu,true,{}
+M.menu={is_open=function() return menu_up end,close=function() menu_up=false end,
+    tab=function() return menu_up and 'modes' or nil end,
+    open=function(tab,page) -- The hub's refusal while another screen holds the input.
+        if kit_input and kit_holder~='sbo_menu' then return false,'busy' end
+        reopened[#reopened+1]={tab,page}; menu_up=true; return true
+    end}
 kit_ready,kit_off=true,false
 assert(spot(M.class_tree_page,'screen').select()==true and not M.class_tree_screen.is_open() and menu_up)
 M.classes.tick()
 assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_grid)
 assert(kit_input and kit_holder=='class_tree')
-M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open())
+M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
+for _=1,4 do clock=clock+0.25; M.classes.tick() end
+assert(#reopened==1 and reopened[1][1]=='modes' and reopened[1][2]==M.class_tree_page and menu_up,#reopened)
+menu_up=false
+ran,answer=M.run('class','screen'); assert(ran and M.class_tree_screen.is_open(),tostring(answer))
+M.class_tree_screen.nav('back')
+for _=1,4 do clock=clock+0.25; M.classes.tick() end
+assert(#reopened==1 and not menu_up,'sbo class screen: Back opened the menu')
 M.menu=real_menu
 ran,answer=M.run('class','screen'); assert(ran and M.class_tree_screen.is_open(),tostring(answer))
 M.class_tree_screen.stop(); assert(not M.class_tree_screen.is_open())

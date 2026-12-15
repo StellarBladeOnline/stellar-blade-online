@@ -13,7 +13,8 @@
 -- The class tree page (ui/steps_page.lua, export class_tree_page, under the class page) and sbo class buy their steps.
 -- The class tree screen (ui/tree/view.lua, export class_tree_screen) shows the class's skills in the shape of SB's
 -- skill tree with SB's art and buys them too: the page's first row asks it, the next classes tick closes the SBO menu
--- and opens it; sbo class screen opens it at once. Its art is wanted from the keep when the module is made, its kit
+-- and opens it, Back (Esc, pad Circle, a right click) opens the menu again on that page; sbo class screen opens it at
+-- once, its Back opens no menu. Its art is wanted from the keep when the module is made, its kit
 -- groups added at the first classes tick with the kit. The classes tick and frame drive it; class_rows.tick stops it
 -- after sbo off.
 -- The page also buys a skill's variant (progress/skill_variants.lua) with world.raids' grade points (export
@@ -143,12 +144,14 @@ local function open_trainer()
     return ok~=false,why
 end
 -- The class tree screen asked by the page: opened at the next classes tick, again until this clock while another
--- screen holds the input.
-local screen_until=nil
+-- screen holds the input. screen_from: the SBO menu's tab and page it was asked from; back_to: those of the open
+-- screen, where Back goes (nil: opened by sbo class screen); back_until: the menu opened there again at each classes
+-- tick until this clock, while the screen still holds the input (its late give-back).
+local screen_until,screen_from,back_to,back_until=nil,nil,nil,nil
 M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock,screen=function()
     if not M.kit or M.kit.off() then return false,'off' end
     if not M.classes.state() then return false,'class' end
-    screen_until=os.clock()+1
+    screen_until,screen_from=os.clock()+1,{M.menu.tab(),M.class_tree_page}
     return true
 end})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
@@ -199,7 +202,7 @@ local function screen()
             local s=M.open_screen()
             return s~=nil and s~=M.class_tree_screen
         end,
-        say=M.tell})
+        say=M.tell,back=function() if back_to then back_until=os.clock()+1 end end})
 end
 local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
@@ -367,12 +370,20 @@ function M.classes.tick()
     if screen_until then
         if M.menu.is_open() then M.menu.close() end
         local ok,why=M.class_tree_screen.open()
+        if ok then back_to,back_until=screen_from,nil end
         if ok or why~='busy' or os.clock()>=screen_until then
             screen_until=nil
             if not ok then M.tell(function(w) return StepsPage.screen_why(w.classes,why) end) end
         end
     end
     M.class_tree_screen.tick()
+    if back_until and not M.class_tree_screen.is_open() then
+        local ok,why=M.menu.open(back_to[1],back_to[2])
+        if ok or os.clock()>=back_until then
+            back_until=nil
+            if not ok then log('class tree: the SBO menu did not open again: '..tostring(why)) end
+        end
+    end
     aria.tick()
     use.tick()
     if M.link then dressing.tick() end
@@ -469,7 +480,11 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
-    screen=function() return M.class_tree_screen.open() end,
+    screen=function()
+        local ok,why=M.class_tree_screen.open()
+        if ok then back_to=nil end -- No menu to go back to.
+        return ok,why
+    end,
     look={cape=paint.cape,skin=paint.skin},
     here=function()
         local m=me()
