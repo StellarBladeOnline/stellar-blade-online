@@ -687,6 +687,16 @@ ran,answer=M.run('class','screen'); assert(ran and M.class_tree_screen.is_open()
 M.class_tree_screen.nav('back')
 for _=1,4 do clock=clock+0.25; M.classes.tick() end
 assert(#reopened==1 and not menu_up,'sbo class screen: Back opened the menu')
+-- sbo class screen within the second after a Back from the page's screen: its own Back opens no menu (no stale
+-- go-back left from the first)
+menu_up=true
+assert(spot(M.class_tree_page,'screen').select()==true)
+M.classes.tick(); assert(M.class_tree_screen.is_open())
+M.class_tree_screen.nav('back')
+ran,answer=M.run('class','screen'); assert(ran and M.class_tree_screen.is_open(),tostring(answer))
+M.class_tree_screen.nav('back')
+for _=1,4 do clock=clock+0.25; M.classes.tick() end
+assert(#reopened==1 and not menu_up,'sbo class screen: a stale Back opened the menu')
 M.menu=real_menu
 ran,answer=M.run('class','screen'); assert(ran and M.class_tree_screen.is_open(),tostring(answer))
 M.class_tree_screen.stop(); assert(not M.class_tree_screen.is_open())

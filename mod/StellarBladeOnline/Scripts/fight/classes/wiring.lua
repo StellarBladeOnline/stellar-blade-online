@@ -482,7 +482,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
     screen=function()
         local ok,why=M.class_tree_screen.open()
-        if ok then back_to=nil end -- No menu to go back to.
+        if ok then back_to,back_until=nil,nil end -- No menu to go back to, nor a go-back left from a Back before.
         return ok,why
     end,
     look={cape=paint.cape,skin=paint.skin},
