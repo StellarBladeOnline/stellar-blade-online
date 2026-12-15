@@ -5,11 +5,13 @@
 -- every 60 s while signed in, not seated, the API client ready and free; the banner shows one announcement at a time,
 -- the lowest id first, for 8, 12 or 20 s from when it shows, with one sound; a lost or new view shows it again from the
 -- start; an announcement that ends while shown goes at once; sbo off hides it and calls nothing; a failure is logged
--- once.
+-- once. The Notices block: none before a sign-in, then Read again (its value says the last answer) and the notices;
+-- Read again asks them at the next tick.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notices=require('online.notices.notices')
 local T=require('ui.text')
 local FAR=9e15//1 -- A to far ahead of the fake PC clock.
+local NULL=setmetatable({},{__tostring=function() return 'null' end}) -- The API client's JSON null.
 
 -- A world of fakes: s.t the clock, s.ms the PC's ms, s.calls the GETs asked, s.done the answer that waits, s.up the
 -- banner shown, s.head and s.text its words, s.shows its shows, s.sounds, s.logs.
@@ -23,7 +25,7 @@ local function setup(status)
             return true
         end,
         ready=function() return s.ready end,
-        busy=function() return s.busy or s.done~=nil end}
+        busy=function() return s.busy or s.done~=nil end,null=NULL}
     s.banner={up=function() return s.view end,
         put=function(head,text,level) s.head,s.text,s.level=head,text,level end,
         show=function(now) assert(now==s.t); s.up=true; s.shows=s.shows+1 end,
@@ -241,4 +243,51 @@ assert(asks==4 and #s.logs==2)
 s.api.call=call
 s.tick(240)
 assert(#s.calls==1 and s.calls[1]=='GET /v1/notices')
+
+-- The Notices block: none before the first sign-in; then Read again first, Not read yet until the first answer.
+local w=T.en.notices
+s=setup('auth=signing 0 0 0\n')
+s.tick()
+assert(s.n.block(T.en)==nil)
+s.status='auth=ok 0 0 0\n'
+s.tick()
+local b=s.n.block(T.en)
+assert(b.id=='notices' and b.label=='Notices' and #b.rows==1)
+local r=b.rows[1]
+assert(r.id=='refresh' and r.text=='Read again' and r.shown=='Not read yet' and r.desc==w.about and r.press==s.n.ask)
+-- Two notices, one new: the count, then the notices newest first.
+s.answer(200,{notices={{id=4,kind='message',sanction_id=NULL,at=1764120000,read_at=NULL,body={text='Hello'}},
+    {id=3,kind='message',sanction_id=NULL,at=1764000000,read_at=1764000100,body={text='Older'}}}})
+b=s.n.block(T.en)
+assert(#b.rows==3 and b.rows[1].shown=='2' and b.rows[2].id=='4' and b.rows[2].shown=='New' and b.rows[3].id=='3')
+assert(b.rows[2].desc=='Hello Written on 2025-11-26.',b.rows[2].desc)
+local st=s.n.state()
+assert(st.notices==2 and st.new==1)
+-- Read again while signed in: the notices at the next tick.
+s.tick()
+assert(s.calls[2]=='GET /v1/announcements')
+s.answer(200,{announcements={}})
+local ok,why=b.rows[1].press()
+assert(ok==true and why=='Reading your notices from the SBO server.',why)
+s.tick()
+assert(#s.calls==3 and s.calls[3]=='GET /v1/notices')
+-- A failed answer: its words, the notices kept.
+s.answer(500,nil)
+b=s.n.block(T.en)
+assert(b.rows[1].shown==w.failed and #b.rows==3)
+-- Asked again 60 s later (the announcements answered meanwhile); an empty answer: None.
+for _=1,240 do
+    s.tick()
+    if s.done and s.calls[#s.calls]=='GET /v1/announcements' then s.answer(200,{announcements={}}) end
+end
+assert(s.calls[#s.calls]=='GET /v1/notices' and s.done)
+s.answer(200,{notices={}})
+b=s.n.block(T.en)
+assert(b.rows[1].shown=='None' and #b.rows==1)
+-- Signed out: Read again refuses with the way to sign in; the block stays for this Lua load.
+s.status='auth=off 0 0 0\n'
+s.tick()
+ok,why=s.n.ask()
+assert(ok==false and why==w.signed_out)
+assert(s.n.block(T.en).id=='notices')
 print('notices_test ok')

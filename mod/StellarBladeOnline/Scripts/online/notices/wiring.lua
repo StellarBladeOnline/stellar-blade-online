@@ -5,8 +5,8 @@
 -- main/pass.lua calls each 250 ms (after sbo off it only hides the banner); sbo notices. Late reads, each at call time:
 -- online.entry's entry_api (the SBO server's API client; nil while that module is off: no call), online.mmo's
 -- realm_announcements (the relay's list; nil while off: that source is not read) and realm (seated on the relay: no
--- announcements call). notices_block (the Online page's Notices block) and notices_banner (the banner, its build step)
--- are set by the steps that build them; nil until then. Log lines start with [SBO][NT].
+-- announcements call). notices_block: the Online page's Notices block (main/input.lua lists it). notices_banner (the
+-- banner) is set by its build step; nil until then. Log lines start with [SBO][NT].
 return {
 uses={'online.entry','online.mmo'},
 exports={'notices_tick','notices_block','notices_banner'},
@@ -31,7 +31,7 @@ local notices=require('online.notices.notices').new({
     clock=os.clock,
     now_ms=function() return os.time()*1000 end,
     log=function(line) M.print('[SBO][NT] '..tostring(line)..'\n') end})
-M.notices_tick=notices.tick
+M.notices_tick,M.notices_block=notices.tick,notices.block
 return require('online.notices.commands').new({state=notices.state})
 end,
 }

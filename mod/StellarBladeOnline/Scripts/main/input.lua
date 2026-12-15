@@ -295,10 +295,11 @@ local page_built,page=pcall(function()
         theme=require('ui.kit.kit').THEME,pointer=function() if M.kit then return M.kit.pointer() end end,
         mouse_wheel=function() return M.mouse_wheel and M.mouse_wheel() end,
         act=function(...) return M.menu.act(...) end,bind=function(...) return M.menu.bind(...) end,
-        -- The modules' blocks of the SBO category: each export a function(words) -> its block or nil.
+        -- The modules' blocks of the SBO category: each export a function(words) -> its block or nil (online.mmo's
+        -- SBO name, the staff tools, the characters, online.notices' Notices).
         blocks=function(words)
             local list={}
-            for _,name in ipairs({'name_block','staff_block','character_block'}) do
+            for _,name in ipairs({'name_block','staff_block','character_block','notices_block'}) do
                 local b=type(M[name])=='function' and M[name](words) or nil
                 if type(b)=='table' then list[#list+1]=b end
             end
