@@ -20,7 +20,7 @@ for _,c in ipairs({{'raidzW3t1@2026-12-14#1765650000',100,1},{'raidzG3t6@2026-12
     assert(got==c[2],c[1]..': '..got)
 end
 for _,kind in ipairs({'buy','spend'}) do
-    for _,key in ipairs({'wt-1','raid4@2026-12-14#1','raidzW3t1@2026-12-14#1'}) do
+    for _,key in ipairs({'wt-1','raid4@2026-12-14#1','raidzW3t1@2026-12-14#1','class-respec-vitalist-1'}) do
         assert(Xp.line({kind=kind,key=key,amount=5,state='done'},6)==0)
     end
 end
