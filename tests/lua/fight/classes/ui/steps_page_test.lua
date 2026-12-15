@@ -5,7 +5,8 @@
 -- no title without a class; the rows and their values; a skill unfolds and folds under the focus, one at a time; one
 -- Select buys one step or opens a skill, by the menu's words (pad and keyboard give the same ones) or by click; each
 -- refusal says why; a second click on rows that moved buys nothing; a file that cannot be read is one row. What each
--- kind of node says, its delays as the rows have them. Every refusal has its words.
+-- kind of node says, its delays as the rows have them. The variant row: its price, what it does, a purchase with grade
+-- points, a switch, each refusal. Every refusal has its words.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local StepsPage=require('fight.classes.ui.steps_page')
 local Nodes=require('fight.classes.progress.skill_nodes')
@@ -17,9 +18,17 @@ local x=t.steps
 local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
 local class,tier,now,file,held,full,writes=nil,nil,0,nil,false,false,0
 local store
+local points,spent,busy=0,{},nil -- The grade points of world.raids' fake export, the keys spent, the switch's refusal.
+local grades={have=function() return points end,spend=function(key,n)
+    if spent[key] then return false,'already spent' end
+    if points<n then return false,points..' grade points: it costs '..n end
+    points,spent[key]=points-n,n
+    return true
+end}
 local function new(text)
     file=text
     store=require('fight.classes.progress.store').new({save=function() return 'a' end,
+        grades=function() return grades end,busy=function() return busy,7 end,
         read=function() if held then return nil,true end return file end,
         write=function(_,s) if full then return false end writes=writes+1 file=s return true end,
         keep=function() return true end,tier=function() return tier end,day=function() return '2026-12-14' end,
@@ -68,10 +77,11 @@ nav('select'); assert(drawn.detail==HOW..'At most 2000 XP a day, missions not co
 go('Heal pulse'); nav('select')
 assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Tier 1: cooldown|Escalation tier 1\n'
     ..'Tier 2: healing|Escalation tier 2\nTier 3: shield|Escalation tier 3\nTier 4: healing|Escalation tier 4\n'
-    ..'Tier 5: charges|Escalation tier 5\nMastery: healing|Escalation tier 6\nVital'),rows())
+    ..'Tier 5: charges|Escalation tier 5\nMastery: healing|Escalation tier 6\nSlow pulse|60 grade points\n'
+    ..'Vital'),rows())
 nav('select'); assert(lit().label=='Heal pulse' and rows()==FOLDED)
 nav('select'); go('Vital strike'); nav('select') -- One skill at a time: the rows above the focus go.
-assert(lit().label=='Vital strike' and #drawn.specs==10 and drawn.focus==3 and writes==0)
+assert(lit().label=='Vital strike' and #drawn.specs==11 and drawn.focus==3 and writes==0)
 go('Tier 5: cost'); nav('left')
 assert(drawn.detail=='Vital strike costs 450 Burst, not 600. Buy all steps of the node before it first.',drawn.detail)
 -- one press, one step. Left and right buy nothing
@@ -118,6 +128,36 @@ full=false; nav('right'); assert(drawn.detail=='Open: 1000 XP' and writes==2)
 nav('select') -- A closed skill opens, then unfolds. A passive's nodes open at the tiers 2, 4 and 6.
 assert(drawn.detail=='Second wind is open.' and lit().value=='0 / 29' and writes==3)
 nav('select'); go('Tier 2: healing'); go('Mastery: cooldown'); assert(lit().value=='Escalation tier 6')
+-- the variant: left and right say what it does. Select buys it with grade points and it is on, then switches it.
+-- Refused with too few points, none to read, in a fight or while the skill cools down. A passive's costs 90
+new(HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0\n'); enter(); writes=0
+go('Heal pulse'); nav('select'); go('Slow pulse')
+local SLOW='Heals 60% more. Its cooldown is 8 s longer.'
+assert(lit().value=='60 grade points')
+nav('left'); assert(drawn.detail==SLOW and writes==0,drawn.detail)
+points=59; nav('select'); assert(drawn.detail=='Grade points missing: 1.' and points==59 and writes==0,drawn.detail)
+local have=grades.have
+grades.have=function() end; nav('select'); assert(drawn.detail==x.why_grades and writes==0)
+grades.have=have; points=100; busy='fight'; nav('select')
+assert(drawn.detail==t.why_fight and points==100 and writes==0,drawn.detail)
+busy='wait'; nav('select'); assert(drawn.detail=='This tool is ready again in 7 s.' and writes==0,drawn.detail)
+busy=nil; nav('select')
+assert(drawn.detail=='Slow pulse is on.' and points==40 and spent['class-variant-heal_pulse']==60,drawn.detail)
+assert(file==HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:on\n' and lit().value=='On',file)
+go('Tier 1: cooldown'); nav('left') -- The node's numbers are the variant's: 12 + 8 s.
+assert(drawn.detail=='Heal pulse is ready 3 s sooner. Now 20 s, next step 19.7 s. XP missing: 499.',drawn.detail)
+go('Slow pulse'); busy='fight'; nav('select'); assert(drawn.detail==t.why_fight and lit().value=='On')
+busy=nil; nav('select'); assert(drawn.detail=='Slow pulse is off.' and lit().value=='Off' and points==40)
+assert(file==HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:off\n',file)
+nav('select'); assert(lit().value=='On' and points==40 and writes==3)
+full=true; nav('select'); assert(drawn.detail==x.why_write and lit().value=='On'); full=false
+-- a skill open from the start with no line, a spend whose write failed: the next Select finds it paid
+new(HEAD); points,spent=100,{}; go('Vital strike'); nav('select'); go('Blood price')
+full=true; nav('select'); assert(drawn.detail==x.why_write and points==40 and lit().value=='60 grade points')
+full=false; nav('select'); assert(drawn.detail=='Blood price is on.' and points==40,drawn.detail)
+assert(file==HEAD..'vitalist earned=0 xp=0 vital_strike=0.0.0.0.0.0:on\n',file)
+new(HEAD..'vitalist earned=0 xp=0 second_wind=0.0.0\n'); go('Second wind'); nav('select'); go('Last breath')
+assert(lit().value=='90 grade points')
 -- a node whose last step does not exist yet, a full one and one that sells nothing
 local function note(id,bought,node)
     for c in pairs(Skills.OF) do for _,s in ipairs(Skills.list(c)) do if s==id then class=c end end end
@@ -218,10 +258,13 @@ hovered=drawn.focus
 local function click(after) now=now+after; tab.tick(after); tab.draw(); tab.nav('click'); tab.draw() end
 click(1); assert(lit().label=='Vital strike' and drawn.specs[hovered].label~='Vital strike','the rows moved')
 click(0.2); assert(writes==0 and file==FILE,'the second click of a double click')
-click(0.6); assert(writes==1 and file:find('vital_strike=10.10.10.10.10.1',1,true),'a later click buys')
+-- The variant row stands where the mastery stood before the variants.
+points,spent=60,{}
+click(0.6); assert(writes==1 and file:find('vital_strike=10.10.10.10.10.0:on',1,true),'a later click buys')
 -- every slot, wherever the list stands and whether the hover scrolled it first: the second click buys a step of the
--- node that the first one bought, or nothing
+-- node that the first one bought, or nothing. No grade points: a variant row buys nothing
 local steps=0
+points,spent=0,{}
 for _,skill in ipairs({'heal_pulse','vital_strike','second_wind'}) do for start=1,10 do
     for _,hover in ipairs({false,true}) do for slot=1,11 do
         new(skill=='second_wind' and FILE:gsub('\n$',' second_wind=0.0.0\n') or FILE)
@@ -275,13 +318,13 @@ local function source(path)
 end
 local given,n={broken=true,held=true},0
 for why in (source('store.lua')..source('steps.lua')):gmatch("return [^\n]-'(%a+)'") do given[why]=true end
-for _,why in ipairs({'before','tier','unread','xp','closed','write','broken','held'}) do
+for _,why in ipairs({'before','tier','unread','xp','closed','write','broken','held','points','grades'}) do
     assert(given[why] and x['why_'..why] and StepsPage.why(t,why,7)~=why,why..': no words')
 end
 for k in pairs(x) do
     local why=k:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],k..': nobody gives it') end
 end
-assert(n==9,n..' reasons')
+assert(n==11,n..' reasons')
 assert(StepsPage.why(t,'sbo off is active')=='sbo off is active')
 print('classes steps_page_test ok')

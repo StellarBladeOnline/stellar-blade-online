@@ -943,6 +943,36 @@ for name in pairs(CULTURES) do
             note('steps.opened',y.opened:format(c.tools[id]))
         end
     end
+    -- The variant row under each unfolded skill: its name, its price, on and off, what it does with exactly the numbers
+    -- of the data (steps.lua's Steps.says, from progress/skill_variants.lua) in two lines, the notes of a switch.
+    local Steps=require('fight.classes.progress.steps')
+    local v=c.variants
+    for _,class in ipairs(require('fight.classes.classes').LIST) do
+        at.class,at.tier,at.xp=class.id,6,0
+        for _,id in ipairs(require('fight.classes.burst.skills').list(class.id)) do
+            local says=Steps.says(id)
+            assert(select(2,v.does[id]:gsub('%%d',''))==#says,name..'.classes.variants.does.'..id..': '..#says..' %d')
+            local text=v.does[id]:format(table.unpack(says))
+            for _,n in ipairs(says) do assert(text:find(tostring(n),1,true),name..'.classes.variants.does.'..id) end
+            for _,state in ipairs({'nil',false,true}) do
+                local list={}
+                for i in ipairs(Nodes[id].nodes) do list[i]=0 end
+                if state~='nil' then list.variant=state end
+                at.skills={[id]=list}
+                local function find()
+                    for _,r in ipairs(page.rows(w)) do if r.id==id..'_variant' then return r end end
+                end
+                if not find() then for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end end
+                local r=assert(find(),id..'_variant is not listed')
+                row(r,'variant '..tostring(state)..':')
+                assert(select(2,r.step(1))==text)
+            end
+            note('variants.now_on '..id,v.now_on:format(v.names[id]))
+            note('variants.now_off '..id,v.now_off:format(v.names[id]))
+        end
+    end
+    note('steps.why_points',y.why_points:format(90))
+    note('steps.why_grades',y.why_grades)
     fits(name..'.classes.steps.title',page.title(w),LABEL)
     fits(name..'.classes.steps.steps',y.steps:format(10,10,12000),VALUE)
     for _,state in ipairs({'broken','held'}) do at.state=state row(page.rows(w)[1],state) end

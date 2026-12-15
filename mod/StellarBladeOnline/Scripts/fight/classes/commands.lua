@@ -2,23 +2,26 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill>
--- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill]. status: the class of this
--- save, its tools with the wheel's cooldowns and the seconds left, then Field dressing likewise, whether their rows are
--- in, what the held grenade button does, the four Burst buttons (each skill's Burst, its cooldown with its steps, the
--- charges left and the lock) with the native part's burst line and the tier band. pick: as the class page does
--- (ui/page.lua). tool: as the wheel does. tree: the class's XP, its skills and the steps of each node. take: opens that
--- skill, or buys one step of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel
--- with no button held. Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band
--- (auto: the tiers' again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the
--- Burst gauge, try gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and
--- the page does not show them. The console speaks English: the words of en.
+-- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill>
+-- <on|off|buy>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left, then Field
+-- dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does, the four
+-- Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the native part's
+-- burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does. tree: the class's
+-- XP, its skills, the steps of each node and the variant bought, on or off. take: opens that skill, or buys one step
+-- of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no button held.
+-- Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers'
+-- again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try
+-- gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not
+-- show them. variant buys a skill's variant with grade points or switches it, as the class tree page does. The console
+-- speaks English: the words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
 -- (wheel/button.lua's); burst: line() the four buttons, put(i, id) a skill on button i (nil: the class's own) and
 -- fill() the gauge, both true, or false and why, with no why while a friend is linked; rows() whether the tools' rows
 -- are in; open() opens the class wheel, true or false and why; dressing() the seconds until Field dressing may start
--- again and those it still runs (tools/dressing.lua's left).
+-- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
+-- this save, false with no why while a friend is linked.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local StepsPage=require('fight.classes.ui.steps_page')
@@ -33,7 +36,7 @@ local ids={}
 for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-    ..'|burst <1-4> <skill|auto>|burst fill]'
+    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -60,8 +63,14 @@ function Commands.new(o)
         if Classes.dresses(id) then
             tools[#tools+1]=wait(t.field_dressing,Classes.DRESSING.cooldown,o.dressing())
         end
+        local on={}
+        for _,skill in ipairs(Skills.list(id)) do
+            local bought=o.bought(skill)
+            if bought and bought.variant then on[#on+1]=t.variants.names[skill] end
+        end
         local band,fixed=o.band()
-        return 'class: '..id..' ('..table.concat(tools,'; ')..'), rows '..(o.rows() and 'in' or 'not in')
+        return 'class: '..id..' ('..table.concat(tools,'; ')..')'
+            ..(on[1] and ', variants: '..table.concat(on,', ') or '')..', rows '..(o.rows() and 'in' or 'not in')
             ..', grenade button: '..o.button()..burst..', band '..Use.BANDS[band]..(fixed and ' (fixed)' or '')
     end
     local function tree(class)
@@ -70,8 +79,10 @@ function Commands.new(o)
         local out={'class tree: '..class..', XP '..p.xp}
         for _,id in ipairs(Skills.list(class)) do
             local bought=p.skills[id]
+            local v=bought and bought.variant
             out[#out+1]=t.tools[id]..(bought and ' '..table.concat(bought,'.')
                 or ': '..t.steps.open:format(o.store.open_price(id)))
+                ..(v~=nil and ', '..t.variants.names[id]..' '..(v and 'on' or 'off') or '')
         end
         return true,table.concat(out,'; ')
     end
@@ -107,6 +118,20 @@ function Commands.new(o)
             if not o.try(not off and name or nil,node,n) then return false,NOT_LINKED:format(sub) end
             return true,off and 'class try: off' or ('class try: %s %d steps of node %d. They cost nothing and are not '
                 ..'saved. sbo class try off ends it'):format(t.tools[name],n,node)
+        end
+        if sub=='variant' then
+            if not (Nodes[name or ''] and (extra=='on' or extra=='off' or extra=='buy') and more==nil) then
+                return false,USE
+            end
+            local ok,why,n=o.variant(name,extra)
+            local called=t.variants.names[name]
+            if ok then
+                return true,'class variant: '..(extra=='off' and t.variants.now_off or t.variants.now_on):format(called)
+            end
+            if why==nil then return false,NOT_LINKED:format(sub) end
+            if why=='bought' then return false,called..' is bought already' end
+            if why=='unbought' then return false,called..' is not bought: sbo class variant '..name..' buy' end
+            return false,StepsPage.why(t,why,n)
         end
         if extra~=nil then return false,USE end
         if sub==nil or sub=='status' and name==nil then return true,line() end

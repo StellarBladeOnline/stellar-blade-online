@@ -3,12 +3,15 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/steps.lua: what the steps bought make of a skill (skill_nodes.lua), what a step costs and why
 -- it cannot be bought. Pure. bought is a list with the steps of each node, 0 to 10, nil for none. Steps past the ones
--- a node sells give nothing.
+-- a node sells give nothing. bought.variant true: the skill's variant (skill_variants.lua) is on.
 local Classes=require('fight.classes.classes')
 local Nodes=require('fight.classes.progress.skill_nodes')
+local Variants=require('fight.classes.progress.skill_variants')
 local Steps={
     STEPS=10, -- The steps of a node.
     PRICES={500,500,1000,800,1600},PASSIVE={300,600}, -- The XP of a step of nodes 1 to 5, of a passive's 1 and 2.
+    VARIANT=60,VARIANT_PASSIVE=90, -- The grade points of a variant of an active, of a passive.
+    SOONEST=3, -- An active's cooldown is never shorter, its variant's neither.
 }
 local TOOLS={}
 for _,c in ipairs(Classes.LIST) do
@@ -44,6 +47,17 @@ function Steps.values(id,bought)
     for _,name in ipairs(type(e.more)=='table' and e.more or {e.more}) do
         v[name]=map(v[name],function(x) return x*(1+filled/100) end)
     end
+    if bought and bought.variant then
+        for _,c in ipairs(Variants[id]) do
+            for _,name in ipairs(type(c[1])=='table' and c[1] or {c[1]}) do
+                v[name]=map(v[name],function(x)
+                    x=x*(c.times or 1)+(c.plus or 0)
+                    return c.most and math.min(x,c.most) or x
+                end)
+            end
+        end
+        if not e.passive then v.cooldown=math.max(v.cooldown,Steps.SOONEST) end
+    end
     v.near=v[e.near] or TOOLS[id] and TOOLS[id].near
     return v
 end
@@ -75,6 +89,20 @@ function Steps.tool(id,bought)
     return {id=id,row=t.row,lock=t.lock,cooldown=e.passive and v.cooldown or t.cooldown,near=v.near,
         active=v[e.active] or t.active,charges=v.charges,renew=e.renew,also=also}
 end
+
+-- The numbers that the words of a variant show, in order: for each change its times as a percentage more or less (none
+-- for times 0), its plus without a sign, its most.
+function Steps.says(id)
+    local out={}
+    for _,c in ipairs(Variants[id]) do
+        if c.times and c.times~=0 then out[#out+1]=math.floor(math.abs(c.times-1)*100+0.5) end
+        if c.plus then out[#out+1]=math.abs(c.plus) end
+        if c.most then out[#out+1]=c.most end
+    end
+    return out
+end
+-- The grade points of a skill's variant.
+function Steps.variant_price(id) return Nodes[id].passive and Steps.VARIANT_PASSIVE or Steps.VARIANT end
 
 -- The XP of a step.
 function Steps.price(id,node,step)

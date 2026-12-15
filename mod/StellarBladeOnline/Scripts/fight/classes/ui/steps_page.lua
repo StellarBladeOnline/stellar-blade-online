@@ -5,9 +5,10 @@
 -- SBO menu's Modes tab (ui/kit/hub_help.lua says its shape). No title without a class. Rows: the class's XP, then its
 -- skills. Select on an open skill lists its nodes below it and folds those of the one before. Select on a closed one
 -- opens it. Select on a node buys one step. Left, right and Select say what a node does, then what it gives now and
--- after the next step with its price, or why that step cannot be bought. While the progress file cannot be read there
--- is one row that says so.
--- Words: the steps, tools and says tables in the classes table of ui/text/.
+-- after the next step with its price, or why that step cannot be bought. Below its nodes the skill's variant
+-- (progress/skill_variants.lua): its price in grade points, then whether it is on. Select buys it, then switches it.
+-- Left and right say what it does. While the progress file cannot be read there is one row that says so.
+-- Words: the steps, tools, says and variants tables in the classes table of ui/text/.
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Skills=require('fight.classes.burst.skills')
 local Steps=require('fight.classes.progress.steps')
@@ -107,7 +108,7 @@ local function now(t,id,bought,i)
     if not name then return nil end
     local function shown(step)
         local steps={table.unpack(bought)}
-        steps[i]=step
+        steps[i],steps.variant=step,bought.variant
         local v=Steps.values(id,steps)[name]
         local text=type(v)=='table' and '+'..num(v[3]-at(id,name,i-1)) or num(v*(s[3]=='percent' and s[4] or 1))
         return s[3] and t.steps[s[3]]:format(text) or text
@@ -194,6 +195,19 @@ function Page.new(o)
                         local ok,why=o.store.buy(class,id,i)
                         if why=='write' or not o.store.of(class) then return false,Page.why(t,why) end
                         return ok,says()
+                    end)
+            end
+            if bought and unfolded==id then
+                local v=t.variants
+                local name=v.names[id]
+                local function says() return v.does[id]:format(table.unpack(Steps.says(id))) end
+                add(id..'_variant',name,bought.variant==nil and v.price:format(Steps.variant_price(id))
+                    or bought.variant and v.on or v.off,says,function()
+                        if guarded() then return true,says() end
+                        local want=bought.variant==nil and 'buy' or bought.variant and 'off' or 'on'
+                        local ok,why,n=o.store.variant(class,id,want)
+                        if not ok then return false,Page.why(t,why,n) end
+                        return true,(want=='off' and v.now_off or v.now_on):format(name)
                     end)
             end
         end

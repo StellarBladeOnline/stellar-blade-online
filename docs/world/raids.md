@@ -222,6 +222,7 @@ The points are the paid sum less the spent sum.
 | `spend(key, amount)` | True the first time for that key. False and why: too few points, `already spent` for a key spent before, a bad key or amount (a key has no space and at most 120 bytes, the amount is a whole number of 1 or more), or a `have()` refusal |
 
 While `world.raids` is off its stub answers nil. A module that buys with points lists `world.raids` in `uses`.
+[Classes](../fight/classes.md#variants) spend them on skill variants, under the keys `class-variant-<skill>`.
 
 ## Sword glow
 

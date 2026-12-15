@@ -2,7 +2,8 @@
 
 Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three skills. They
 start from the game's Burst buttons or from a wheel on the held grenade button. A skill on the wheel is a tool below. A
-class earns XP. The player spends it on the [nodes](#the-nodes) of its skills, each bought in 10 steps.
+class earns XP. The player spends it on the [nodes](#the-nodes) of its skills, each bought in 10 steps. Raid
+[grade points](../world/raids.md#grade-points) buy a [variant](#variants) of each skill.
 
 The choice, the 17 tools of the wheel and `sbo class` worked in a game test on 14 December 2026 (6b891ef76). The wheel,
 the grenade button on a keyboard and the rows for a locked enemy worked in a second one that day (1d21fd7ae). No pad
@@ -22,8 +23,8 @@ Mending field:
   after a reload of the Lua part. The missions pay once. XP over 25,000 is lost.
 - The longest frame gap in the minute of the purchases was 46 ms.
 
-Not tried: Field dressing, a pad, a Coop session, the slow of Barrier at tier 5, Scanner on a raid boss at a phase
-change, a story mission finished in play.
+Not tried: Field dressing, the variants, a pad, a Coop session, the slow of Barrier at tier 5, Scanner on a raid boss
+at a phase change, a story mission finished in play.
 
 ## What players see
 
@@ -59,23 +60,25 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 | Class XP | `1200 / 25000`, from Escalation tier 6 the number alone | says where XP comes from and the XP of a day |
 | each skill, those on the buttons first | the steps bought of those sold, as `12 / 59`, or `Open: 1000 XP` | lists its nodes below it or folds them in again. A closed skill: opens it |
 | each node of the skill that is unfolded, as `Tier 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `Escalation tier 3` or `Later` | buys one step |
+| the [variant](#variants) of the skill that is unfolded, below its nodes, as `Slow pulse` | `60 grade points`, then `On` or `Off` | buys it with grade points, then switches it on or off |
 
 - One press buys one step, by pad, keyboard or mouse. Nothing asks again, since every step can be bought in the end.
 - Left, right and Select say what the node does, what it gives now and after its next step. Then comes the price or why
   the step cannot be bought.
 - One skill is unfolded at a time. For 0.5 s after the rows moved, a Select buys and opens nothing. The second click of
   a double click would land on another row.
-- It works during a fight too. A step counts from the skill's next use.
+- It works during a fight too. A step counts from the skill's next use. A variant does not: see [Variants](#variants).
+- Left and right on a variant row say what it does, with its numbers.
 - While the progress file cannot be read, the page has one row that says so. Select says why.
 
 The player's own saves and Online have no class: the pages have no row there. `sbo class` then says why.
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. Field dressing follows in the same form for a class that has it. Then whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. Field dressing follows in the same form for a class that has it. Then the variants that are on, as `variants: Slow pulse`, whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class, as the wheel does |
-| `sbo class tree` | logs the class's XP and its skills with the steps of each node, as `Heal pulse 10.10.4.0.0.0` |
+| `sbo class tree` | logs the class's XP and its skills with the steps of each node and a variant bought, as `Heal pulse 10.10.4.0.0.0, Slow pulse on` |
 | `sbo class take <skill> [1-6]` | buys the next step of that node, as the page does. Without a node it opens the skill |
 | `sbo class wheel` | a test word: opens the class wheel with no button held |
 | `sbo class ready` | a test word: every tool and Field dressing are ready again. The game's own cooldown of a Burst button runs on |
@@ -84,10 +87,11 @@ The player's own saves and Online have no class: the pages have no row there. `s
 | `sbo class burst fill` | a test word: gives 2,400 Burst once through the game's own effect row, which waits 3.5 s |
 | `sbo class try <skill> <1-6> <0-10>` | a test word: that node has that many steps until a Lua reload. They cost nothing, need no tier and are not saved. A closed skill works while it has some. The page and the file show the bought ones |
 | `sbo class try off` | ends every `try` |
+| `sbo class variant <skill> <on\|off\|buy>` | a test word: buys that skill's variant with grade points or switches it, as the page does, with the same refusals. `on` and `off` need it bought, `buy` needs it not bought |
 
-`ready`, `band`, `burst` and `try` are refused with a friend linked. A band, a skill on a button or steps tried before
-the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status` ([Online locks the
-settings](../players/settings.md#online-locks-the-settings)).
+`ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
+tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
+([Online locks the settings](../players/settings.md#online-locks-the-settings)).
 
 ## The class wheel
 
@@ -208,15 +212,16 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/burst/slots.lua` | the four Burst buttons pointed at the class's skills and put back |
 | `fight/classes/burst/watch.lua` | the start of a skill on a Burst button, the closed gauge opened |
 | `fight/classes/progress/skill_nodes.lua` | every skill: its Burst, its button's cooldown, its numbers with the table fields that hold them, its nodes. Data only |
-| `fight/classes/progress/steps.lua` | what the steps bought make of a skill, what a step costs, why it cannot be bought |
-| `fight/classes/progress/store.lua` | the XP and the steps of one save: the file, the limits, a purchase |
+| `fight/classes/progress/skill_variants.lua` | the variant of every skill: what it does to the skill's numbers. Data only |
+| `fight/classes/progress/steps.lua` | what the steps bought and a variant make of a skill, what a step and a variant cost, why a step cannot be bought |
+| `fight/classes/progress/store.lua` | the XP, the steps and the variants of one save: the file, the limits, a purchase |
 | `fight/classes/progress/xp.lua` | the XP read from the Beta Seeds ledger, the story missions and the skills used, the notice that a step can be bought |
 | `fight/classes/rows/list.lua` | the skills' table rows as the native part writes them, for the read-back |
 | `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
 | `fight/classes/rows/live.lua` | writes the numbers of the steps bought into the live rows |
 | `fight/classes/wheel/button.lua` | the grenade button: asks the native part for it, polls the hold each frame, reads the grenades and the locked enemy's distance |
 | `fight/classes/wheel/keys.lua` | the player's buttons of the grenade action, read from the game's input settings |
-| `fight/classes/wiring.lua` | the save's key, the two files, where the tools are off, what the skills read of other modules, the test words' state, the exports `classes`, `classes_page`, `class_tree_page` and `class_rows` |
+| `fight/classes/wiring.lua` | the save's key, the two files, where the tools are off, what the skills read of other modules (the grade points of `world.raids` among them), the test words' state, the exports `classes`, `classes_page`, `class_tree_page` and `class_rows` |
 | `native/src/fight/classes/classes_rows.h` | the rows: the `classes` batch |
 | `native/src/fight/classes/wheel/hold.h` | the detour's bytes, the game's checks it repeats and the hold from the ask to the release |
 | `native/src/fight/classes/wheel/grenade.h` | the list of the grenades carried and the guard of a choice |
@@ -368,7 +373,7 @@ of one class are 60 % at most together.
 
 ```
 v2 day=2026-12-14 got=1240 used=34 missions=2.5 last=pay:wt-12
-vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0 vital_strike=3.0.0.0.0.0 second_wind=0.0.0
+vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0:on vital_strike=3.0.0.0.0.0 second_wind=0.0.0:off
 ```
 
 | Word | Meaning |
@@ -380,6 +385,7 @@ vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0 vital_strike=3.0.0.0.0.0 
 | `earned` | all XP the class ever got, for the catch-up bonus |
 | `xp` | the XP it can spend |
 | a skill's id | the skill is open, with the steps of each node. The first two of a class are open without a word |
+| `:on`, `:off` after the steps | the skill's [variant](#variants) is bought and on or off. Without it the variant is not bought. Optional: a file without it reads as before |
 
 - A class with no XP and no step has no line.
 - A file that does not parse in full is never written over. No XP counts and nothing can be bought until it is repaired
@@ -389,6 +395,54 @@ vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0 vital_strike=3.0.0.0.0.0 
 - A file of the first format (`v1`, from the test builds with levels) is copied beside it under the same name with
   `.old.txt` for `.txt`. Once that copy is on disk a new file starts from zero. Without it the file stays as it is.
 - The key is the slot: a new game in it finds the old classes.
+- A build from before the variants reads a file with `:on` or `:off` as damaged: no steps and no XP. It never writes
+  over it. The file is not lost. The newer build reads it again in full.
+
+### Variants
+
+Each skill has one variant (`progress/skill_variants.lua`), bought once with the raid
+[grade points](../world/raids.md#grade-points) of the coop save: 60 for a skill on a button, 90 for Second wind. A
+variant is another way to play the skill: it gives something and takes something. It is a switch. The skill runs as
+itself or as its variant.
+
+| Skill | Variant | What changes |
+|---|---|---|
+| Heal pulse | Slow pulse | heals 60 % more, the button's cooldown 8 s longer |
+| Vital strike | Blood price | 40 % more damage, heals nothing |
+| Second wind | Last breath | ready again in half the time, heals half |
+| Mending field | Wide field | 50 % wider, heals 30 % less |
+| Sentry | Heavy sentry | hits twice as hard, waits twice as long between hits, costs 100 less |
+| Shield boost | Quick plate | costs 200 less, runs half as long |
+| Brace | Iron stance | cuts 50 % more damage, 60 % at most, runs half as long |
+| Barrier | Long wall | runs 60 % longer, costs 200 more |
+| Beta battery | Trickle cell | half the Beta, half the button's cooldown, half the cost |
+| Shockwave | Focused wave | 50 % more damage, its second hit too, 40 % less reach |
+| Ricochet | Short fuse | 60 % more damage, runs half as long |
+| Scanner | Bright mark | the mark 10 points stronger, runs half as long |
+| Long shot | Snap shot | hits at once, 35 % less damage |
+| Counter window | Narrow window | the window twice as much longer, runs half as long |
+| Surge | Red surge | 50 % more attack, hits heal nothing |
+| Stasis | Cheap freeze | costs 200 less, holds 30 % shorter in every band |
+| Shield breaker | Wide break | 50 % more reach, breaks a third less of a shield and of a boss's |
+| Slow field | Deep field | 25 % less reach, runs 40 % longer in every band |
+
+- `Steps.values` puts the variant on the numbers after the steps bought: the numbers of the nodes, then each change of
+  the variant in order (times, plus, at most). So every node still counts. A reach that shrinks also shrinks the range
+  within which the skill needs an enemy.
+- The limits of the class design hold: Iron stance stops at a 60 % cut. No skill on a button gets a cooldown under 3 s.
+  `steps_test.lua` checks the limits of the nodes at every sold step with each variant on.
+- The wheel's cooldowns are those of `classes.lua`, as with the steps. A variant changes them only for Second wind.
+- The page's row of a variant shows its price until it is bought, then `On` or `Off`. Select buys it and it is on.
+  Later Select switches it. Left and right say what it does: the numbers in the words come from `Steps.says`, which
+  reads the data, so the words cannot drift from it (`tests/lua/ui/text_test.lua` compares them in every language).
+- A purchase and a switch are refused in a fight (an enemy within 30 m fights EVE) and while that skill cools down or
+  runs, with the seconds left. A purchase is refused with too few grade points and while `world.raids` cannot give
+  them (another save, Online, its module off, a damaged wallet).
+- The points are spent first, under the key `class-variant-<skill>`, then the progress file is written. A write that
+  fails leaves the key spent: the next Select finds it spent and does not pay again.
+- The live rows get the variant's numbers with the next 250 ms pass, as a step does. The game reads a row when an
+  effect starts, so a switch counts from the skill's next use.
+- `sbo class try` keeps the bought variant on the tried steps.
 
 ### How steps reach the game
 
@@ -545,24 +599,25 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the 3 s of a skill with two charges |
 | `burst/watch_test.lua` | the poll, a start, the gauge |
-| `progress/steps_test.lua` | each skill with no step and with all, the limits, the prices and their sum, each reason a step is refused |
-| `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus |
+| `progress/steps_test.lua` | each skill with no step and with all, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
+| `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |
 | `progress/xp_test.lua` | each ledger line, skill XP, the story missions, the notice |
 | `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` with the same value, never both |
-| `rows/live_test.lua` | the numbers written once, at most 20 rows a pass, a row that cannot be found |
+| `rows/live_test.lua` | the numbers written once, a variant switched, at most 20 rows a pass, a row that cannot be found |
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself |
 | `tools/dressing_test.lua` | Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
-| `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved |
+| `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
-| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, when the rows are asked |
+| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
 
-`tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language.
+`tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language. It
+also checks that each variant's words have exactly the numbers of `Steps.says`.
 
 `tests/native/fight/classes/classes_rows_test.cpp` builds each row as the game would hold it and checks its numbers and
 that nothing of the copied row is left. `tests/native/rows/rows_test.cpp` runs the whole batch.

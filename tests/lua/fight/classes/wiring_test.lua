@@ -22,6 +22,7 @@
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
 -- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
 -- Field dressing (tools/dressing.lua): under 30 % HP by itself, its notice, its wait over a class change and another save.
+-- A skill's variant bought with grade points and switched.
 -- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.
 dofile('tests/lua/main/fixture.lua')
@@ -525,20 +526,54 @@ friend_linked=true; quarter(); num('Mark','CalculationValue',-26)
 assert(M.run('class','try','scanner','3','9')==false and M.run('class','try','off')==false)
 friend_linked=false; quarter(); num('Mark','CalculationValue',-35)
 assert(M.run('class','try','off')); quarter(); num('Mark','CalculationValue',-26); num('Mark','LifeTime',10.4)
+-- a variant: the page buys it with world.raids' grade points (export raid_grades) out of a fight while the skill is
+-- ready, the live row has its numbers with the next pass, sbo class names it, the test word switches it, refused with a
+-- friend linked. world.raids off: its stub has no points
+local real,points,spent=M.raid_grades,100,{}
+M.raid_grades={have=function() return points end,spend=function(key,n)
+    if spent[key] then return false,'already spent' end
+    points,spent[key]=points-n,n
+    return true
+end}
+assert(M.run('class','ready'))
+Player.engaged=function() return true end
+ok,note=spot(M.class_tree_page,'scanner_variant').select()
+assert(ok==false and note==W.classes.why_fight and points==100,note)
+Player.engaged=function() return false end
+assert(M.classes.use(1)==true)
+ok,note=spot(M.class_tree_page,'scanner_variant').select()
+assert(ok==false and note==W.classes.why_wait:format(35) and points==100,note)
+assert(M.run('class','ready'))
+ok,note=spot(M.class_tree_page,'scanner_variant').select()
+assert(ok and note=='Bright mark is on.' and points==40 and spent['class-variant-scanner']==60,note)
+holds(0,0,'1.0','-','lancer earned=20000 xp=7500 scanner=10.1.0.0.0.0:on long_shot=1.0.0.0.0.0\n')
+assert(spot(M.class_tree_page,'scanner_variant').value=='On')
+quarter(); num('Mark','CalculationValue',-36); num('Mark','LifeTime',5.2)
+ran,line=M.run('class'); assert(ran and line:find('ready), variants: Bright mark, rows in',1,true),line)
+friend_linked=true
+ran,line=M.run('class','variant','scanner','off')
+assert(ran==false and line=='sbo class variant is a test word: not with a friend linked',line)
+friend_linked=false
+ran,line=M.run('class','variant','scanner','off'); assert(ran and line=='class variant: Bright mark is off.',line)
+quarter(); num('Mark','CalculationValue',-26); num('Mark','LifeTime',10.4)
+M.raid_grades=require('main.loader').STUB
+ran,line=M.run('class','variant','long_shot','buy'); assert(ran==false and line==W.classes.steps.why_grades,line)
+M.raid_grades=real
 -- the Modes tab lists the page: it opens on its first row
 local opened
 for _,tab in ipairs(M.hub_tabs()) do
     if tab.id=='modes' then tab.enter(M.class_tree_page,function(row) opened=row.id; return true end); tab.enter() end
 end
 assert(opened=='xp','the tree page is not on the Modes tab')
--- a replay save has the class, the steps and the XP of the save it was made from, one of an unknown save none
+-- a replay save has the class, the steps, the variants and the XP of the save it was made from, one of an unknown
+-- save none
 local source=M.story_replay.source
 files['sbo-class-7656-4.txt']=nil
 status=COOP:gsub('index=2','index=4')..READY; assert(M.classes.state()==nil and M.classes_page.title(W)=='Class')
 M.story_replay.source=function() return 2 end
 assert(M.classes.state()=='lancer' and spot(M.class_tree_page,'xp').value=='7500 / 25000')
 assert(M.run('class','take','long_shot','1'))
-holds(0,0,'1.0','-','lancer earned=20000 xp=7000 scanner=10.1.0.0.0.0 long_shot=2.0.0.0.0.0\n')
+holds(0,0,'1.0','-','lancer earned=20000 xp=7000 scanner=10.1.0.0.0.0:off long_shot=2.0.0.0.0.0\n')
 assert(files['sbo-class-progress-7656-4.txt']==nil)
 M.story_replay.source=function() return false end
 local id,no_key=M.classes.state(); assert(id==nil and no_key=='save' and M.class_tree_page.title(W)==nil)

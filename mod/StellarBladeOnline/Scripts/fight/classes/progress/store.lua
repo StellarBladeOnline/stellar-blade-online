@@ -5,10 +5,12 @@
 -- steps of the nodes (steps.lua) and on opening a skill. The first two skills of a class are open from the start.
 -- The file (o.read, o.write), one line for each class with XP or a skill:
 --   v2 day=2026-12-14 got=1240 used=34 missions=2.5 last=pay:wt-12
---   vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0 vital_strike=3.0.0.0.0.0 second_wind=0.0.0
+--   vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0:on vital_strike=3.0.0.0.0.0 second_wind=0.0.0:off
 -- got is the XP counted that day before the catch-up bonus, used the part of it from skills. missions is the highest
 -- <tier>.<missions done> that was paid. last is the newest ledger line counted (xp.lua), - for none and ? while the
--- ledger was never read. earned is all the XP a class ever got, xp what it can spend. A named skill is open.
+-- ledger was never read. earned is all the XP a class ever got, xp what it can spend. A named skill is open. :on or
+-- :off after its steps: its variant (skill_variants.lua) is bought, on or off. A build older than the variants reads
+-- such a file as damaged and never writes over it.
 -- A file of the first format (v1) goes to o.keep as it is. Once that is on disk a new file starts from zero. One that
 -- does not parse in full is never written over: no XP and no steps until it is repaired and read again (another save,
 -- a Lua reload). One that cannot be read (another program holds it) is read again every AGAIN s.
@@ -18,6 +20,7 @@ local Nodes=require('fight.classes.progress.skill_nodes')
 local Steps=require('fight.classes.progress.steps')
 local Xp=require('fight.classes.progress.xp')
 local Store={
+    KEY='class-variant-', -- Before the skill's id: the key of a variant's grade points.
     LIMIT=25000,       -- The XP a class can hold until tier 6. What is over it is lost.
     USED=200,          -- The XP of a day from using skills, all classes together.
     BONUS=3,           -- The catch-up bonus: times the XP for a class with less than half of the best one's,
@@ -42,10 +45,12 @@ end
 function Store.daily(tier) return 2000+1000*(tier or 0) end
 
 local function int(v) return math.tointeger(tonumber(v)) end
--- The skills of a class line, ' heal_pulse=1.0.0.0.0.0 ...', by id. nil when one is wrong.
+local VARIANT={[':on']=true,[':off']=false} -- The variant's word after a skill's steps, its state. None: not bought.
+local function variant(bought) return bought.variant==nil and '' or bought.variant and ':on' or ':off' end
+-- The skills of a class line, ' heal_pulse=1.0.0.0.0.0:on ...', by id. nil when one is wrong.
 local function skills_of(class,text)
     local out,read={},''
-    for id,list in text:gmatch(' ([%l_]+)=([%d.]+)') do
+    for id,list,word in text:gmatch(' ([%l_]+)=([%d.]+)(%S*)') do
         if CLASS[id]~=class or out[id] then return nil end
         local bought={}
         for n in list:gmatch('%d+') do
@@ -54,7 +59,8 @@ local function skills_of(class,text)
             bought[#bought+1]=n
         end
         if #bought~=#Nodes[id].nodes then return nil end
-        out[id],read=bought,read..' '..id..'='..table.concat(bought,'.')
+        bought.variant=VARIANT[word]
+        out[id],read=bought,read..' '..id..'='..table.concat(bought,'.')..variant(bought)
     end
     return read==text and out or nil
 end
@@ -87,7 +93,8 @@ function Store.text(s)
         if p and (p.earned>0 or p.xp>0 or next(p.skills)) then
             local line={('%s earned=%d xp=%d'):format(c.id,p.earned,p.xp)}
             for _,id in ipairs(Skills.list(c.id)) do
-                if p.skills[id] then line[#line+1]=id..'='..table.concat(p.skills[id],'.') end
+                local bought=p.skills[id]
+                if bought then line[#line+1]=id..'='..table.concat(bought,'.')..variant(bought) end
             end
             out[#out+1]=table.concat(line,' ')..'\n'
         end
@@ -98,7 +105,9 @@ end
 -- o: save() the save's key (its own file), nil where classes are off; read(key) that file's text, or nil and true when
 -- it is there and cannot be read; write(key, text) true once on disk; keep(key, text) the same for the file of the
 -- first format; tier() the escalation tier, nil while closed, false while it cannot be told; day() the PC's date as
--- 2026-12-14; clock() in seconds; say(id) a notice: day (the XP of the day is full); log(text).
+-- 2026-12-14; clock() in seconds; say(id) a notice: day (the XP of the day is full); log(text); grades() world.raids'
+-- raid_grades, {have, spend}; busy(id) why a skill's variant may not change now (fight, or wait and the seconds), or
+-- nil.
 function Store.new(o)
     local self={}
     local key,s,state=nil,nil,nil -- The save's key, its file (Store.parse's) and state() past nosave.
@@ -143,7 +152,10 @@ function Store.new(o)
         if not class then return new end
         local p=s.classes[class] or NONE
         local q={earned=p.earned,xp=p.xp,skills={}}
-        for id,bought in pairs(p.skills) do q.skills[id]={table.unpack(bought)} end
+        for id,bought in pairs(p.skills) do
+            q.skills[id]={table.unpack(bought)}
+            q.skills[id].variant=bought.variant
+        end
         new.classes[class]=q
         return new,q
     end
@@ -222,6 +234,39 @@ function Store.new(o)
         p.xp=p.xp-price
         if not put(new) then return false,'write' end
         o.log(id..what..' for '..price..' XP')
+        return true
+    end
+    -- The variant of the class's skill: want buy (its grade points are spent, then it is on), on or off. True, or
+    -- false, why and its number: class, closed, bought (buy, bought before), unbought (on or off, not bought), busy's,
+    -- grades (no points can be read or spent here), points and those missing, write, or the state. A spend whose write
+    -- failed is found spent on the next try, which does not pay again.
+    function self.variant(class,id,want)
+        load()
+        if not s then return false,self.state() end
+        if not class or CLASS[id]~=class then return false,'class' end
+        local bought=self.bought(id)
+        if not bought then return false,'closed' end
+        if want=='buy' then
+            if bought.variant~=nil then return false,'bought' end
+        elseif bought.variant==nil then return false,'unbought'
+        elseif bought.variant==(want=='on') then return true end
+        local busy,n=o.busy(id)
+        if busy then return false,busy,n end
+        if want=='buy' then
+            local price,g=Steps.variant_price(id),o.grades()
+            local have=g.have()
+            if not have then return false,'grades' end
+            local paid,no=g.spend(Store.KEY..id,price)
+            if not paid and no~='already spent' then
+                if have<price then return false,'points',price-have end
+                return false,'grades'
+            end
+        end
+        local new,p=edit(class)
+        p.skills[id]=p.skills[id] or zeros(id)
+        p.skills[id].variant=want~='off'
+        if not put(new) then return false,'write' end
+        o.log(id..' variant '..want)
         return true
     end
     -- Whether the class could buy a step or open a skill now.

@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/store.lua over fake files: the text of the file and every wrong line; the first format kept
 -- beside; a damaged, a held and an absent file, a failed write; a step bought, a skill opened and each refusal; what
--- can be bought; XP up to the day's and the class's limit, the catch-up bonus, a new day, another save.
+-- can be bought; XP up to the day's and the class's limit, the catch-up bonus, a new day, another save. A variant: its
+-- word in the file, bought with grade points once, switched, each refusal.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Store=require('fight.classes.progress.store')
 
@@ -13,7 +14,8 @@ for _,text in ipairs({HEAD,(HEAD:gsub('last=%-','last=?')),
         'v2 day=2026-12-14 got=1240 used=34 missions=2.5 last=pay:wt-12\n'
         ..'vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0 vital_strike=3.0.0.0.0.0 second_wind=0.0.0\n'
         ..'splicer earned=5 xp=5\n',
-        'v2 day=2026-12-14 got=0 used=0 missions=6.14 last=buy:sword\nsplicer earned=1000 xp=0 slow_field=0.0.0.0.0.0\n'
+        'v2 day=2026-12-14 got=0 used=0 missions=6.14 last=buy:sword\nsplicer earned=1000 xp=0 slow_field=0.0.0.0.0.0\n',
+        HEAD..'vitalist earned=1 xp=1 heal_pulse=10.0.0.0.0.0:on vital_strike=0.0.0.0.0.0 second_wind=0.0.0:off\n',
         }) do
     assert(Store.text(Store.parse(text))==text,text)
     assert(Store.text(Store.parse((text:gsub('\n','\r\n'))))==text,'a file edited by hand')
@@ -39,7 +41,10 @@ for _,bad in ipairs({'what','wizard earned=1 xp=1','vitalist earned=1','vitalist
         'vitalist earned=1 xp=1 heal_pulse=-1.0.0.0.0.0','vitalist earned=1 xp=1 heal_pulse=',
         'vitalist earned=1 xp=1 second_wind=0.0.0.0.0.0','vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0 ',
         'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0 x','vitalist earned=1 xp=1 heal_pulse',
-        'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0 heal_pulse=0.0.0.0.0.0'}) do
+        'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0 heal_pulse=0.0.0.0.0.0',
+        'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:','vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:ON',
+        'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:on:on','vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:x',
+        'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0 :on','vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0on'}) do
     assert(Store.parse(HEAD..'tachyon earned=5 xp=5\n'..bad..'\n')==nil,bad)
 end
 
@@ -213,4 +218,61 @@ p=start(HEAD..'mechanist earned=90000 xp=0\nvitalist earned=24990 xp=24990\n',1)
 assert(p.add('vitalist',{xp=100}) and p.of('vitalist').xp==25000 and file():find('got=4 ',1,true))
 p=start(HEAD..'mechanist earned=90000 xp=0\n',1)
 assert(p.add('vitalist',{missions={1,1}}) and p.of('vitalist').xp==1200 and file():find('got=0 ',1,true))
+-- A variant. The file names it after the skill's steps; one without the word is not bought. Bought once: a spend that
+-- was written before the progress file failed is found spent and not paid again. Refused for another class's skill, a
+-- closed one, when bought or not bought, by busy, with no grade points or too few, in a damaged file
+s=Store.parse(HEAD..'vitalist earned=1 xp=1 heal_pulse=1.0.0.0.0.0:on vital_strike=0.0.0.0.0.0:off\n')
+assert(s.classes.vitalist.skills.heal_pulse.variant==true and s.classes.vitalist.skills.vital_strike.variant==false)
+assert(Store.parse(HEAD..'vitalist earned=1 xp=1 heal_pulse=1.0.0.0.0.0\n').classes.vitalist.skills.heal_pulse.variant==nil)
+local wallet={points=0,spent={},spends=0}
+local busy
+local function shop()
+    return Store.new({save=function() return g.key end,read=function(k) return files[k] end,
+        write=function(k,text) if g.full then return false end files[k]=text return true end,
+        keep=function() return true end,tier=function() return 1 end,day=function() return g.day end,
+        clock=function() return g.now end,say=function() end,log=function(m) logs[#logs+1]=m end,
+        grades=function() return {have=function() if not wallet.off then return wallet.points end end,spend=function(key,n)
+            wallet.spends=wallet.spends+1
+            if wallet.spent[key] then return false,'already spent' end
+            if wallet.points<n then return false,'too few' end
+            wallet.points,wallet.spent[key]=wallet.points-n,n
+            return true
+        end} end,
+        busy=function() return busy end})
+end
+g.key='v'
+files.v=HEAD..'vitalist earned=1 xp=1\n'
+p=shop()
+assert(select(2,p.variant('vitalist','sentry','buy'))=='class' and select(2,p.variant(nil,'heal_pulse','buy'))=='class')
+assert(select(2,p.variant('vitalist','second_wind','buy'))=='closed')
+assert(select(2,p.variant('vitalist','heal_pulse','on'))=='unbought')
+local ok,why,n=p.variant('vitalist','heal_pulse','buy')
+assert(not ok and why=='points' and n==60 and wallet.spends==1)
+wallet.off=true
+assert(select(2,p.variant('vitalist','heal_pulse','buy'))=='grades' and wallet.spends==1)
+wallet.off,wallet.points,busy=nil,200,'fight'
+assert(select(2,p.variant('vitalist','heal_pulse','buy'))=='fight' and wallet.spends==1)
+busy,g.full=nil,true
+ok,why=p.variant('vitalist','heal_pulse','buy')
+assert(not ok and why=='write' and wallet.points==140 and p.bought('heal_pulse').variant==nil)
+g.full=false
+assert(p.variant('vitalist','heal_pulse','buy') and wallet.points==140 and p.bought('heal_pulse').variant==true)
+assert(files.v==HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:on\n',files.v)
+assert(select(2,p.variant('vitalist','heal_pulse','buy'))=='bought')
+assert(p.variant('vitalist','heal_pulse','on') and wallet.spends==3,'on when on: nothing asked')
+busy='wait'
+assert(select(2,p.variant('vitalist','heal_pulse','off'))=='wait')
+busy=nil
+assert(p.variant('vitalist','heal_pulse','off') and p.bought('heal_pulse').variant==false)
+assert(files.v==HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:off\n',files.v)
+assert(p.of('vitalist').skills.heal_pulse.variant==false and p.buy('vitalist','heal_pulse',1)==false)
+-- A step bought keeps the variant's word. Another class's variant at the same time
+files.v=HEAD..'vitalist earned=900 xp=900 heal_pulse=0.0.0.0.0.0:on\nlancer earned=1 xp=1\n'
+p=shop()
+assert(p.buy('vitalist','heal_pulse',1) and files.v:find(' heal_pulse=1.0.0.0.0.0:on\n',1,true),files.v)
+assert(p.variant('lancer','long_shot','buy') and wallet.points==80)
+assert(files.v:find('\nlancer earned=1 xp=1 long_shot=0.0.0.0.0.0:on\n',1,true),files.v)
+files.v='what'
+p=shop()
+assert(select(2,p.variant('vitalist','heal_pulse','off'))=='broken' and files.v=='what')
 print('classes store_test ok')

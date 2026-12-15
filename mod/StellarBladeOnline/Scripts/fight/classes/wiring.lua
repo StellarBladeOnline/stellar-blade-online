@@ -10,6 +10,8 @@
 -- (story.replay) has the files of the save it was made from. XP comes from Survival Protocol's Beta Seeds ledger, the
 -- story missions Escalation counts and the skills used in a fight (progress/xp.lua). Escalation's tier opens the nodes.
 -- The class tree page (ui/steps_page.lua, export class_tree_page, under the class page) and sbo class buy their steps.
+-- The page also buys a skill's variant (progress/skill_variants.lua) with world.raids' grade points (export
+-- raid_grades) and switches it out of a fight.
 -- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
 -- class_rows, with the native link only: main/pass.lua asks them at the title and ticks them). classes.tick writes the
 -- numbers of the steps bought into the live rows (rows/live.lua).
@@ -92,6 +94,12 @@ local store=require('fight.classes.progress.store').new({
     write=function(key,text) return M.link.write_file(progress_file(key),text)==true end,
     keep=function(key,text) return M.link.write_file(progress_file(key..'.old'),text)==true end,
     say=function() M.tell(function(w) return w.classes.day_full end) end, -- Its only notice: day.
+    grades=function() return M.raid_grades end, -- The stub of an off world.raids has no points: refused.
+    busy=function(id) -- A variant changes out of a fight, while its skill neither cools down nor runs.
+        if fighting() then return 'fight' end
+        local left,runs=use.left(id)
+        if left>0 or runs>0 then return 'wait',math.ceil(math.max(left,runs)) end
+    end,
 })
 local StepsPage=require('fight.classes.ui.steps_page')
 local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fighting=fighting,clock=os.clock,log=log,
@@ -139,7 +147,7 @@ local tried_steps={}
 local function bought(id)
     local own,tried=store.bought(id),not linked() and tried_steps[id]
     if not tried then return own end
-    local out={}
+    local out={variant=own and own.variant}
     for i in ipairs(Nodes[id].nodes) do out[i]=tried[i] or own and own[i] or 0 end
     return out
 end
@@ -301,6 +309,12 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         return true
     end,
     band=use.band,fix=use.fix,button=button.line,dressing=dressing.left,
+    variant=function(id,want)
+        if linked() then return false end
+        local class,why=M.classes.state()
+        if not class then return false,why or 'class' end
+        return store.variant(class,id,want)
+    end,
     ready=function()
         if not use.ready() then return false end
         dressed.reset()

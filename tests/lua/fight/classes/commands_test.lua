@@ -2,15 +2,22 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class over a fake choice and fake tools: the status line with the wheel's cooldowns,
--- a closed skill and the Burst buttons, pick, tool, wheel, the test words ready, band, burst and try. tree and take
--- over the real progress/store.lua on a fake file.
+-- a closed skill and the Burst buttons, pick, tool, wheel, the test words ready, band, burst, try and variant. tree,
+-- take and variant over the real progress/store.lua on a fake file.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local now,off,refuse,picks=nil,nil,nil,0
 local used,left,rows,band,linked={},{},true,nil,nil
 local opened=0
 local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
 local key,file,held,tier='a',nil,false,nil
+local points,busy=0,nil -- The grade points of world.raids' fake export and why a variant may not change now.
+local grades={have=function() return points end,spend=function(_,n)
+    if points<n then return false,'too few' end
+    points=points-n
+    return true
+end}
 local store=require('fight.classes.progress.store').new({save=function() return key end,
+    grades=function() return grades end,busy=function() return busy,4 end,
     read=function() if held then return nil,true end return file end,write=function(_,text) file=text return true end,
     keep=function() return true end,tier=function() return tier end,day=function() return '2026-12-14' end,
     clock=os.clock,say=function() end,log=function() end})
@@ -36,6 +43,7 @@ local c=require('fight.classes.commands').new({
     fix=function(b) if linked then return false end band=b; return true end,
     ready=function() if linked then return false end left={}; return true end,
     dressing=function() return table.unpack(dressing) end,
+    variant=function(id,want) if linked then return false end return store.variant(now,id,want) end,
     burst={line=function() return '1 own' end,
         put=function(i,id)
             if linked or barred then return false,barred end
@@ -73,7 +81,7 @@ ok,said=c.class('band','auto')
 assert(ok and band==nil and said==READY,said)
 linked=true
 for _,w in ipairs({{'ready'},{'band','a'},{'band','auto'},{'burst','1','surge'},{'burst','fill'},
-        {'try','heal_pulse','1','10'},{'try','off'}}) do
+        {'try','heal_pulse','1','10'},{'try','off'},{'variant','heal_pulse','buy'},{'variant','heal_pulse','off'}}) do
     ok,said=c.class(table.unpack(w))
     assert(ok==false and said=='sbo class '..w[1]..' is a test word: not with a friend linked' and band==nil,said)
 end
@@ -154,6 +162,30 @@ assert(ok and said=='class try: Heal pulse 10 steps of node 2. They cost nothing
 assert(c.class('try','scanner','6','0') and tried.scanner[6]==0)
 ok,said=c.class('try','second_wind','4','1'); assert(ok==false and said=='Second wind has 3 nodes',said)
 ok,said=c.class('try','off'); assert(ok and said=='class try: off' and next(tried)==nil,said)
+-- variant: bought with grade points, then on; switched; shown by status and tree. Vital strike has no tool of the
+-- wheel and still shows. Each refusal
+save('d',HEAD..'vitalist earned=1 xp=1\n')
+ok,said=c.class('variant','heal_pulse','on')
+assert(ok==false and said=='Slow pulse is not bought: sbo class variant heal_pulse buy',said)
+ok,said=c.class('variant','heal_pulse','buy'); assert(ok==false and said=='Grade points missing: 60.',said)
+ok,said=c.class('variant','second_wind','buy')
+assert(ok==false and said=='This skill is still closed. Open it on the Class tree page.',said)
+points,busy=100,'fight'
+ok,said=c.class('variant','heal_pulse','buy'); assert(ok==false and said=='Not during a fight.' and points==100,said)
+busy='wait'
+ok,said=c.class('variant','heal_pulse','buy'); assert(ok==false and said=='This tool is ready again in 4 s.',said)
+busy=nil
+ok,said=c.class('variant','vital_strike','buy')
+assert(ok and said=='class variant: Blood price is on.' and points==40,said)
+ok,said=c.class('variant','vital_strike','buy'); assert(ok==false and said=='Blood price is bought already',said)
+ok,said=c.class()
+assert(ok and said==(READY:gsub('%), rows','), variants: Blood price, rows',1)),said)
+ok,said=c.class('variant','vital_strike','off'); assert(ok and said=='class variant: Blood price is off.',said)
+assert(file==HEAD..'vitalist earned=1 xp=1 vital_strike=0.0.0.0.0.0:off\n',file)
+ok,said=c.class(); assert(ok and said==READY,said)
+ok,said=c.class('tree')
+assert(ok and said=='class tree: vitalist, XP 1; Heal pulse 0.0.0.0.0.0; Vital strike 0.0.0.0.0.0, Blood price off; '
+    ..'Second wind: Open: 1000 XP',said)
 -- a damaged file and one that another program holds
 for state,why in pairs({broken='why_broken',held='why_held'}) do
     save(state,'what'); held=state=='held'
@@ -188,12 +220,14 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'try','scanner','1'},{'try','scanner','1','11'},{'try','scanner','1','-1'},{'try','scanner','1','1.0'},
         {'try','scanner','7','1'},{'try','off','1'},{'ready','x'},{'wheel','1'},{'band'},{'band','d'},{'band','a','x'},
         {'burst'},{'burst','1'},{'burst','0','surge'},{'burst','5','surge'},{'burst','1.0','surge'},
-        {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'}}) do
+        {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'},
+        {'variant'},{'variant','heal_pulse'},{'variant','heal_pulse','x'},{'variant','Heal','on'},
+        {'variant','heal_pulse','on','x'}}) do
     ok,said=c.class(table.unpack(bad))
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
         ..'|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-        ..'|burst <1-4> <skill|auto>|burst fill]',said)
+        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>]',said)
 end
 assert(picks==0 and #used==4 and #puts==3 and fills==1)
 print('classes commands_test ok')
