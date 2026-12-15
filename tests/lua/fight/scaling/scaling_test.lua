@@ -27,7 +27,7 @@ for n=1,4 do
 end
 
 -- A fake world: f.n players, f.run in an SP run, f.seq SP's wave seq (nil: no wave file), f.pair the open world's
--- linked pair, f.party false: online.modes.sp off (its view answers nil), f.tier the save's difficulty tier.
+-- linked pair, f.party false: online.modes.sp off (its view answers nil).
 local function world(settings)
     local f={n=1,run=false,seq=nil,pair=false,party=true,asked={},refuse=nil,off=false}
     local party={n=function() return f.n end,in_run=function() return f.run end,
@@ -37,7 +37,6 @@ local function world(settings)
             scaling_online=true},
         party=function() if f.party then return party end end,
         pair=function() return f.pair end,
-        tier=function() return f.tier end,
         ask=function(line)
             if f.refuse then return false,f.refuse end
             f.asked[#f.asked+1]=line
@@ -227,24 +226,6 @@ do
         f.s.tick()
         assert(f.s.n()==1 and last(f)=='scaling off',tostring(last(f)))
     end
-end
-
--- scaling_by_tier: a save with a difficulty tier scales the open world with scaling_online off, from Dawn (1) on. One
--- player stays at 1. The tier says nothing in an SP run: scaling_sp decides there.
-do
-    local f=world({enemy_hp_scale=1.35,enemy_balance_scale=1.15,boss_hp_scale=2.0,scaling_online=false,scaling_sp=false})
-    f.party,f.tier=false,1
-    f.s.tick()
-    assert(f.s.n()==1 and #f.asked==0)
-    f.pair=true
-    f.s.tick()
-    assert(f.s.n()==2 and last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))
-    f.tier=nil
-    f.s.tick()
-    assert(f.s.n()==1 and last(f)=='scaling off',tostring(last(f)))
-    f.party,f.run,f.seq,f.n,f.tier=true,true,1,2,6
-    f.s.tick()
-    assert(f.s.n()==1 and last(f)=='scaling off','scaling_sp off in a run')
 end
 
 -- The status line: the native part's scaling= line, else what Lua wants.

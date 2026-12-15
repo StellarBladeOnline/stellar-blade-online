@@ -2,11 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Enemy scaling (fight/scaling/): every enemy raised by the player count, n from online.modes.sp's
--- sp_party export (SP runs, its fake count) or the Coop session's linked pair. story.escalation's tier turns it on out
--- of an SP run. main/pass.lua ticks M.scaling every
+-- sp_party export (SP runs, its fake count) or the Coop session's linked pair. main/pass.lua ticks M.scaling every
 -- 250 ms; it asks nothing after sbo off. sbo scaling is commands.lua's. scaling_on: true while enemies are raised.
 return {
-uses={'online.modes.sp','story.escalation'},
+uses={'online.modes.sp'},
 exports={'scaling','scaling_on'},
 new=function(M)
 local print=M.print
@@ -23,7 +22,6 @@ M.scaling=Scaling.new({
         local _,linked=link.friend()
         return (mode=='host' or mode=='guest') and (linked==true or (link.loopback and link.loopback()==true))
     end,
-    tier=function() return M.escalation.tier() end, -- nil with none and with that module off.
     ask=function(line) return M.ask(line)() end,
     off=function() return M.off end,
     status=function() return M.link and M.link.status() end,

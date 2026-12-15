@@ -130,8 +130,7 @@ M.OPTIONS={
     -- press counts on a shared boss (first: the first one on any screen; host: the host's only).
     toggle('same_spawns','on'),range('enemy_extra',0,3,1,0),toggle('bosses','on'),
     {key='boss_finish',values={'first','host'},default='first'},
-    -- scaling_online: enemy scaling by the player count outside SP runs, off by default (decision F5). A save with a
-    -- difficulty tier scales there whatever it says. A play rule: the
+    -- scaling_online: enemy scaling by the player count outside SP runs, off by default (decision F5). A play rule: the
     -- host's for every game of a Coop session, the server's in Online. At once: fight/scaling/scaling.lua reads it.
     toggle('scaling_online','off'),
     range('enemy_hp_scale',1,4,0.05,1.35),range('enemy_balance_scale',1,4,0.05,1.15),

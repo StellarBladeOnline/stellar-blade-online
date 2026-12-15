@@ -515,8 +515,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   spawn probe`, the `spawn_filter` setting with the `filter` word it adds, and the `same_place`, `aggro`, `same_spawns`,
   `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` play rules (in solo a case's lines,
   as `sbo-settings.txt` holds them; `tests/lua/main/fixture.lua` turns `scaling_online` on unless a case names it),
-  the 100 sent for the pair scales and the bosses while `scaling_online` is off and the save has no difficulty tier;
-  `main/menu_test` covers their rows,
+  the 100 sent for the pair scales and the bosses while `scaling_online` is off; `main/menu_test` covers their rows,
   with the `shared_quests`,
   `shared_world` and `shared_story` rows, and `sbo pvp` (its words, the `pvp_spike` and `shared_enemies` refusals,
   status; `pvp_spike=off` ending an earlier load's PvP test at a reload). For phase 3 it covers `boss_finish=host`

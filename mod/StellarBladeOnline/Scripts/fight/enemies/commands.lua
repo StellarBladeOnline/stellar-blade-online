@@ -7,8 +7,7 @@
 -- (fight/enemies/wiring.lua's fight_asks). o: link, settings, native_tick, ask (a line for the native part), sbo_slot,
 -- fight_auto_off() (sbo fight off cancels that ask), spectate_auto_off() (sbo spectate on or off cancels the load's
 -- spectate ask) and spectate() (fight/enemies/spectate.lua's object, built with the Steam link only), scaling_on()
--- (true while fight.scaling is loaded, which raises the enemies: on and record send scale 100 100 and bosses 100),
--- tier() (this save's difficulty tier, nil with none).
+-- (true while fight.scaling is loaded, which raises the enemies: on and record send scale 100 100 and bosses 100).
 -- sbo spectate.
 local Fight={}
 -- sbo fight (Phase 11, experimental): its line for the native part, or nil when the arguments are off. A change is
@@ -65,8 +64,8 @@ function Fight.new(o)
     -- refuses). All but test carry fight_chars, none for auto (the native part's rule: every common enemy). Before
     -- them, in this order: guest_kills=confirmed and kill_credit=fought as one word each with on and replay (the modes
     -- that kill on the other side's word), and the host's scaling as "scale" and two whole percents with on and record
-    -- (the modes that can host; 100 each while fight.scaling raises, or with the play rule scaling_online
-    -- off on a save with no difficulty tier), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
+    -- (the modes that can host; 100 each while fight.scaling raises or the play rule scaling_online is
+    -- off), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
     -- boss_hp_scale in whole percents after them (then boss_finish=host as "finish-host"; first, the default, adds
     -- nothing), hit_reactions=on as "reactions" and stagger_resist=on as "resist"
     -- after those, then with on only same_spawns=on as "spawns", and with it an
@@ -98,9 +97,8 @@ function Fight.new(o)
             if (sub=='on' or sub=='replay') and settings.kill_credit=='fought' then line=line..' fought' end
             if sub=='on' or sub=='record' then
                 -- fight.scaling raises every enemy by the player count once the pair links: 100 here, no double scaling.
-                -- Where fight.scaling would not raise outside an SP run (the play rule scaling_online off, the default,
-                -- and no difficulty tier), 100 too.
-                local raised=o.scaling_on and o.scaling_on() or not (settings.scaling_online or o.tier())
+                -- Without scaling outside an SP run (the play rule scaling_online off, the default), 100 too.
+                local raised=o.scaling_on and o.scaling_on() or not settings.scaling_online
                 line=line..string.format(' scale %d %d',raised and 100 or math.floor(settings.enemy_hp_scale*100+0.5),
                     raised and 100 or math.floor(settings.enemy_balance_scale*100+0.5))
                     ..(settings.same_place and ' place' or '')

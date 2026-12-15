@@ -7,15 +7,11 @@ Module `fight.scaling`. Untested in game.
 Enemies get tougher with each player. In a Survival Protocol run, the count is SP's player count. In the open world, it
 is 2 while the pair of a Coop session is linked, else 1. `sbo sp players <1-4>` sets a fake count for tests.
 
-On a save with a [difficulty tier](tiers.md#the-difficulty-tier) the open world always scales, whatever the rule
-`scaling_online` says. That is every enemy: a plain one, a tier enemy and a boss. A guest of a Coop session takes the
-host's count, so the host's save decides for both games.
-
-Two [play rules](../players/settings.md#play-rules) turn it on or off elsewhere: `scaling_sp` (on by default) in a
-Survival Protocol run and `scaling_online` (off by default) in the rest of play on a save with no difficulty tier
+Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
+Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale
 (decision F5). Where a rule is off, n stays 1. The host of a Coop session can turn `scaling_online` on in the menu
 (Combat, Scale enemies to players) or in his `sbo-settings.txt`: both games then scale the open world by the player
-count on such a save too. His rules line carries it to the guest. The four scales are play rules too. In
+count. His rules line carries it to the guest. The four scales are play rules too. In
 solo and Coop they come from `sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server
 decides them.
 
@@ -41,8 +37,7 @@ after sbo off, `build` off the pinned build, `fault`, or the latch's word).
 ## How it works
 
 - `mod/StellarBladeOnline/Scripts/fight/scaling/scaling.lua` decides n every 250 ms (`main/pass.lua` ticks `M.scaling`).
-  - With `scaling_sp` off in an SP run, n is 1. Out of a run n is 1 with `scaling_online` off and no difficulty tier. It
-    reads the tier from `M.escalation.tier()`, at each tick.
+  - With `scaling_sp` off in an SP run, or `scaling_online` off out of one, n is 1.
   - In an SP run (`sp_party.in_run()`), n moves only when SP's wave seq (`sp_party.wave().seq`) rises. A joiner or a
     leaver counts from the next wave, so an enemy alive at the change keeps its raise.
   - Out of a run, n is `sp_party.n()`. While `online.modes.sp` is off, n is 2 while the pair is linked, else 1.
@@ -75,8 +70,7 @@ after sbo off, `build` off the pinned build, `fault`, or the latch's word).
 
 - `tests/lua/fight/scaling/scaling_test.lua`: the formula against the table above, the line, n moved only at a wave
   start in an SP run, off at one player, a refused ask asked again, nothing after sbo off, n kept at 1 by the rules
-  per mode, the open world scaled by a difficulty tier with `scaling_online` off, a scale line
-  from a member who is not the host refused.
+  per mode, a scale line from a member who is not the host refused.
 - `tests/lua/fight/scaling/commands_test.lua`: `sbo scaling`.
 - `tests/lua/fight/scaling/wiring_test.lua`: the module loads through `main.lua` and ticks.
 - `tests/lua/fight/scaling/off_test.lua`: a failure of this module at load turns this module off alone.
