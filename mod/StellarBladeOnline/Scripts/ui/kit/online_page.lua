@@ -131,9 +131,10 @@ local function lines(cat)
 end
 local function first(list) for i,line in ipairs(list) do if not line.head then return i end end end
 Page.lines,Page.first=lines,first -- The SBO menu's Settings tab (ui/kit/hub_settings.lua) places its cursor with them.
--- The modules' blocks as the SBO category's sections: list is o.blocks's answer, {{id=, label=, rows={{id=, text=,
--- shown=, desc=, kind= ('option' or 'rolling'), press=function(dir) -> ok, note}}}}; cache keeps each row's table by
--- block and row id, so the cursor follows a row from one draw to the next. A block with no row is left out.
+-- The modules' blocks as the SBO category's sections: list is o.blocks's answer, {{id=, label=, own=, rows={{id=,
+-- text=, shown=, desc=, kind= ('option' or 'rolling'), press=function(dir) -> ok, note}}}}; cache keeps each row's
+-- table by block and row id, so the cursor follows a row from one draw to the next. A block with no row is left out.
+-- A block with own true keeps it on its section: Page.with_blocks gives it a category of its own.
 function Page.blocks(list,cache)
     local sections={}
     for _,b in ipairs(list or {}) do
@@ -145,16 +146,23 @@ function Page.blocks(list,cache)
             row.kind,row.text,row.shown,row.desc,row.press=r.kind or 'option',r.text,r.shown or '',r.desc,r.press
             rows[#rows+1]=row
         end
-        if #rows>0 then sections[#sections+1]={id=b.id,label=b.label,rows=rows} end
+        if #rows>0 then sections[#sections+1]={id=b.id,label=b.label,own=b.own,rows=rows} end
     end
     return sections
 end
--- The categories with the SBO category of the blocks before Help (the last), when a block shows.
+-- The categories with the blocks before Help (the last), when a block shows: each own block a category of its own
+-- (fight.classes' Classes), its label the category's word, then the SBO category of the others.
 function Page.with_blocks(cats,sections)
-    if #sections==0 then return cats end
     local at=#cats+1
     if cats[#cats] and cats[#cats].id=='help' then at=#cats end
-    table.insert(cats,at,{id=Online.BLOCKS,sections=sections})
+    local rest={}
+    for _,sec in ipairs(sections) do
+        if sec.own then
+            table.insert(cats,at,{id=sec.id,label=sec.label,sections={sec}})
+            at=at+1
+        else rest[#rest+1]=sec end
+    end
+    if #rest>0 then table.insert(cats,at,{id=Online.BLOCKS,sections=rest}) end
     return cats
 end
 -- The categories with the forecast's sections (Page.blocks's) in Display after Sky, when Display shows.
@@ -858,6 +866,21 @@ function Page.new(o)
     end
     -- No engine call: the key thread reads it.
     function self.shown() return shown end
+    -- The cursor on category id in the left list, drawn (pause_tab.lua's enter_online: a return from fight.classes'
+    -- tree screen). An id not shown now leaves the cursor where it is.
+    function self.focus(id)
+        if off or not shown then return end
+        local ok,why=pcall(function()
+            for i,cat in ipairs(cats) do
+                if cat.id==id then
+                    leave_sub()
+                    cur.sub,cur.list,cur.cat,cur.row,cur.top=nil,true,i,first(lines(cat)),0
+                end
+            end
+            draw()
+        end)
+        if not ok then fail(why) end
+    end
     -- Where the cursor is: in the list or the rows, its category and its row (the row itself: a write that shows or
     -- hides another row moves its line, not the cursor).
     local function where()

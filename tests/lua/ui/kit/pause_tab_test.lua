@@ -21,7 +21,8 @@
 -- off while shown closes and opens the SBO menu; sbo off hides it with SB's close. The page's nav and click get the
 -- clock; their 'close' (the Online tab written off on the page) closes the pause menu with no SBO menu. An F-key goes
 -- to the page's capture only while the page shows. Their 'away' and a row's id close the pause menu, then run that row
--- once unpaused (o.away), or give up after 2 s; a run that raises is one line.
+-- once unpaused (o.away), or give up after 2 s; a run that raises is one line. enter_online (fight.classes' return
+-- from its tree screen) enters the page as RB does and focuses the category asked; false with no pause menu or no page.
 -- A freed pause menu or button (the crash of 25 November 2026): no read of it from the frame's hover look, a click or
 -- LB and RB; a rebuilt row gets ours again; another widget at the kept button's address is not asked.
 -- Another mod's button after ours: ours is found by its name, never made again or moved. A new pause menu whose row
@@ -708,5 +709,23 @@ do
     construct(m); construct(m2); construct(m)
     for _=1,20 do s.tab.slow() end
     assert(#b==11 and #b2==11 and b[9]==online and b[10]==shop,'Ours once per pause menu: '..#b..' and '..#b2)
+end
+-- A return to the Online page (fight.classes' Back from its tree screen, after the pause menu it asked opened): the
+-- page entered as RB enters it, the cursor on the category asked; false with no pause menu yet, while not paused and
+-- with no page.
+do
+    reset()
+    local p=fake_page()
+    p.page.focus=function(id) p.calls[#p.calls+1]='focus '..id end
+    s=new(p.page); s.tab.tick(0)
+    assert(s.tab.enter_online(1,'classes')==false and s.enters==0,'No pause menu yet')
+    local m=menu(); construct(m)
+    s.paused=false; assert(s.tab.enter_online(1,'classes')==false and s.enters==0,'Not paused'); s.paused=true
+    s.now=1
+    assert(s.tab.enter_online(2,'classes')==true and s.tab.page_shown() and s.entered[1]==9)
+    assert(table.concat(p.calls,',')=='build,show true,focus classes',table.concat(p.calls,','))
+    assert(logged('online page shown (from tab 1, by a return)'))
+    reset(); s=new(); s.tab.tick(0); construct(menu())
+    assert(s.tab.enter_online(3,'classes')==false and s.opens==0,'No page: nothing')
 end
 print('pause_tab_test ok')

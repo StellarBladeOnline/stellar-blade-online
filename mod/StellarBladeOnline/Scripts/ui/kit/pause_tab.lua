@@ -447,6 +447,17 @@ function Tab.new(o)
         clicked=o.tab~=nil
         enter(now,'a click',tab)
     end
+    -- The Online page entered from the pause menu open now, as RB enters it, its cursor on category cat in the left
+    -- list (fight.classes: Back from its tree screen opened from that list asked the pause menu, then calls this once
+    -- SB shows a tab). True once the page shows; false while no pause menu of ours is up, the game runs or the page
+    -- cannot show (an entry refused takes the path before the page, as RB's).
+    function self.enter_online(now,cat)
+        if not (self.armed() and o.paused() and online() and pages[9]) then return false end
+        enter(now,'a return',9)
+        if showing~=9 then return false end
+        pages[9].focus(cat)
+        return true
+    end
     -- A navigation word on the game thread while the page shows ('up', 'down', 'left', 'right', 'select', 'back'), at
     -- now: Open the SBO menu closes the pause menu and opens the SBO menu, a row that needs the game world closes
     -- it and runs that row; back in the list and the Online tab written off on the page close the pause menu.
