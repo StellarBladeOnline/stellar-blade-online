@@ -293,6 +293,8 @@ function M.pad_event(what)
         if what=='up' or what=='down' or what=='select' or what=='back' then M.saves_ui.nav(what) end
     elseif what=='menu' and M.hud_shown then
         log('pad: menu') -- Logged even when the hold does nothing here: the log shows it reached Lua.
+        -- Over SB's camp phone screen as menu_key: the pad's route when SB's interact key is not R2.
+        if M.phone.press(os.clock()) then return end
         if M.seat_hint() then return M.lobby_key() end
         if not M.lift_press() then M.spot_press() end -- The Xion lift's ride, else a module's spot.
     elseif (what=='left' or what=='right') and M.spectate and M.spectate.watching() then

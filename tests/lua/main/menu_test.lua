@@ -1162,10 +1162,15 @@ end)()
     key('F5'); assert(phc.calls==2 and not kit_shown.sbo_menu,"F5: SB's close asked")
     ph.answer,kit_paused=1,false; quarter(); assert(kit_shown.sbo_menu,'F5: the coop line')
     key('ESCAPE'); quarter()
+    -- View held 1 s (the pad's event 7) over the screen does the same: the pad's route when SB's interact key is not R2.
+    ph.answer,kit_paused=2,true; quarter(); clock=clock+0.1
+    pad(7); assert(phc.calls==3 and not kit_shown.sbo_menu,"View held: SB's close asked")
+    ph.answer,kit_paused=1,false; quarter(); assert(kit_shown.sbo_menu,'View held: the coop line')
+    key('ESCAPE'); quarter()
     -- Away from a booth: no read, R2 does nothing.
     bt.me.at.X=3000; quarter(); local calls=ph.calls; quarter()
     assert(ph.calls==calls,'Away: no read')
-    pad(17); assert(phc.calls==2 and not kit_shown.sbo_menu)
+    pad(17); assert(phc.calls==3 and not kit_shown.sbo_menu)
     in_world,kit_ready,status_text,bt.me,bt.world=false,false,plain,{at={X=0,Y=0,Z=0},map='/game/e04'},{}
 end)()
 io.stdout:write('menu_test ok\n')
