@@ -39,6 +39,7 @@ using RemixZoneRow = const uint8_t *(*)(const uint64_t *zone); // game/sbo.h's k
 std::atomic<uint64_t> remix_word{0};
 std::atomic<uint32_t> remix_want{0}, remix_ready{0}; // Bit i: kGuests[i] asked by the hook since the load; in memory.
 std::atomic<uint32_t> remix_swaps{0}, remix_cold{0}; // Since the map load: remixes made; kept for a body not loaded.
+std::atomic<uint32_t> remix_gates[rx::kGateCount] = {}; // Since the map load: remix.h's Gate counts.
 std::atomic<bool> remix_faulted{false}, remix_refused{false};
 // For the status line: the state (RemixState), the map's tier, the bodies asked and ready. The game thread writes it.
 enum class RemixState : uint8_t { off, dawn, held, on, faulted, refused };
@@ -73,29 +74,31 @@ void remix_say(std::string line) {
 // ---- The hook ----
 // The spawn's remix: the character NewActor gets. chr when no rule lets one through.
 __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const float *place, uint32_t id, uint8_t index) {
+  ++remix_gates[rx::kGateCalls];
   const int g = rx::choose(uint32_t(word), uint8_t(word >> 32), uint32_t(chr), id, index);
   if (g < 0)
     return chr;
+  ++remix_gates[rx::kGateDrawn];
   const uint64_t holder = at<uint64_t>(base + (fight::kTables - game::kImageBase));
   const uint64_t tables = game::plausible(holder) ? at<uint64_t>(holder + fight::kTablesAt) : 0;
   if (!game::plausible(tables))
-    return chr;
+    return ++remix_gates[rx::kGateRow], chr;
   const auto row_by_id = [&](uint32_t spawn) {
     return reinterpret_cast<uintptr_t>(game_function<SpawnRow>(kSpawnRow)(reinterpret_cast<void *>(tables), 0, spawn));
   };
   const uintptr_t row = row_by_id(id);
   if (!game::plausible(row))
-    return chr;
+    return ++remix_gates[rx::kGateRow], chr;
   uint8_t block[rx::kRowRead];
   std::memcpy(block, reinterpret_cast<const void *>(row), sizeof block);
   const uint32_t none = at<uint32_t>(base + (world::kNoneName - game::kImageBase));
   if (!rx::row_ok(block, none))
-    return chr;
+    return ++remix_gates[rx::kGateRow], chr;
   // The row's own zone: Public only (ZoneTable +0x25), by the lookup Execute makes itself at 0x141c11f39.
   const uint64_t zone = game::get<uint64_t>(block, rx::kZone);
   const uint8_t *zone_row = game_function<RemixZoneRow>(lobby::kCurrentZoneRow)(&zone);
   if (!zone_row || zone_row[lobby::kZoneType] != fight::tiers::kZonePublic)
-    return chr;
+    return ++remix_gates[rx::kGateZone], chr;
   // Design 2.4: no remix near a story boss's spawn point. The registry is only read: SB makes it when it is not there
   // (0x141a98bc0), so without it nothing is asked and no boss holds the spawn back.
   const bool registry = game::plausible(at<uintptr_t>(base + (travel::kRegistryAt - game::kImageBase)));
@@ -111,7 +114,7 @@ __declspec(noinline) int32_t remix_decide(uint64_t word, int32_t chr, const floa
                                                                             x.at, rot) == 1;
   }
   if (rx::near_boss(place, bosses, n))
-    return chr;
+    return ++remix_gates[rx::kGateBoss], chr;
   const uint32_t bit = 1u << g;
   remix_want.fetch_or(bit);
   if (!(remix_ready.load() & bit)) {
@@ -308,6 +311,8 @@ __declspec(noinline) void remix_frame(uint64_t now) {
     remix_epoch_seen = epoch;
     remix_let_go();
     remix_swaps = 0, remix_cold = 0;
+    for (auto &g : remix_gates)
+      g = 0;
   }
   if (load || !remix_fixed || remix_group_seed != remix_seed) {
     const bool changed = remix_group_seed != remix_seed || remix_group_tier != remix_tier;
@@ -379,7 +384,13 @@ std::string remix_status_words() {
   static const char *const kWords[] = {"off", "dawn", "held", "on", "faulted", "refused"};
   const uint32_t v = remix_view.load();
   return rx::status_words(kWords[std::min<uint32_t>(v & 0xff, 5)], uint8_t(v >> 8), remix_swaps, remix_cold, v >> 24,
-                          v >> 16 & 0xff);
+                          v >> 16 & 0xff) +
+         [] {
+           uint32_t g[rx::kGateCount];
+           for (size_t i = 0; i < rx::kGateCount; ++i)
+             g[i] = remix_gates[i].load();
+           return rx::gate_words(g);
+         }();
 }
 } // namespace
 } // namespace sbo::pose
