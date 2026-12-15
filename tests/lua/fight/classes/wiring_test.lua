@@ -677,7 +677,7 @@ M.menu={is_open=function() return menu_up end,close=function() menu_up=false end
 kit_ready,kit_off=true,false
 assert(spot(M.class_tree_page,'screen').select()==true and not M.class_tree_screen.is_open() and menu_up)
 M.classes.tick()
-assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_grid)
+assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and (kit_shown.class_tree_grid2 or kit_shown.class_tree_grid3))
 assert(kit_input and kit_holder=='class_tree')
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
 for _=1,4 do clock=clock+0.25; M.classes.tick() end

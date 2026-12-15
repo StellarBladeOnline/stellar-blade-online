@@ -101,6 +101,8 @@ function Model.new(o)
         return true
     end
     function self.cols(w) return select(4,read(w)) or {} end
+    -- The class played (its emblem in the screen's middle), nil for none.
+    function self.class() return o.state() end
     function self.focus()
         read()
         return fc,fr

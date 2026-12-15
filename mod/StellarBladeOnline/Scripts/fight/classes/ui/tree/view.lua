@@ -2,44 +2,62 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree/view.lua: the class tree screen (export class_tree_screen), model.lua drawn with ui/kit parts
--- in the shape of SB's skill tree (layout.lua) and SB's own art (icons.lua). Kit group GROUP holds the background, the
--- class's name and XP, the panel of the focused node (its skill, the node, its value, what it does, the answer of the
--- last Select when it is not the note) and the key hints: SB's hint parts (ui/kit/parts.lua), which show the glyphs of the last device (D-pad,
--- Cross and Circle on a pad, keys on the keyboard), as ui/kit/guide.lua's; the kit's keys only where no part is alive. Kit group GRID holds the nodes and their lines, built once for MAX columns at the
--- places of MAX columns and moved right by half a pitch a column the class has less, so its columns stay centred.
--- A node: SB's frame, the skill's icon, its label beside it (layout.lua's Layout.label) and a zone that takes the mouse (b.row, 76 units high
--- across the node's middle). Every line any skill of the column can need is built; those of the class show.
+-- in the look of SB's skill page (the pause menu's WB_Skill_Master; the study of 15 Dec 2026): one round tree in SB's
+-- ring (layout.lua), SB's own art (icons.lua). Kit group GROUP holds the background, the ring (its dark sphere, its rim
+-- and its glow), the focus wedge behind the focused skill's branch (SB's sector, turned to the branch), the middle
+-- (SB's frame_center with the class's emblem, a picture of the mod folder, and the class's name), the XP where SB shows
+-- its SP, the panel of the focused node top left where SB describes the focused skill (its skill, the node as `Tier 2:
+-- healing`, its value and what it does, the answer of the last Select when it is not the note) and the key hints at
+-- SB's place, bottom right: SB's hint parts (ui/kit/parts.lua), which show the glyphs of the last device, as
+-- ui/kit/guide.lua's; the kit's keys only where no part is alive. One kit group a number of skills a class can have
+-- (GRID..n: 2 or 3) holds the nodes and lines of a tree of that many branches; the one of the class's count shows.
+-- A node: SB's frame, the skill's icon, its steps beside it (layout.lua's Layout.label; a tier's or a variant's words
+-- only in the panel) and a zone that takes the mouse (b.row, 76 units high across the node's middle). Every line any skill of the
+-- branch can need is built; those of the class show, lit (SB's white-blue) once the outer node has a step.
 -- Textures come from the keep only (core/keep.lua: wiring.lua wants icons.lua's paths when the module is made), set
 -- once each time a node's look changes. Before the keep serves one, a frame is flat colour and an icon hidden. A
--- refused texture is said once a path.
+-- refused texture is said once a path. The emblem comes from o.emblem(class) (wiring.lua's import of the picture), set
+-- once a class; without it the middle shows SB's frame alone.
 -- Open, the screen holds the game's input with the mouse cursor. The game is not paused. Select does nothing for
 -- Model.ARM s after the open (the Enter that opened it). The input comes back BACK s after a close. It closes on Back,
 -- in a fight, in a cutscene or with EVE down, with no class, when its view goes (a map change) and on stop() (sbo off).
 -- o: kit, model (model.lua's), words() (ui/text's table), keep (core/keep.lua), log(line), now() in seconds,
 -- fighting(), away(), busy() (another SBO screen is open), say(f) (a notice: f(words) its text), back() or nil (run
--- after a close by Back only: wiring.lua goes back to the menu that opened the screen).
+-- after a close by Back only: wiring.lua goes back to the menu that opened the screen), emblem(class) -> Texture2D or
+-- nil (nil: none).
 local Skills=require('fight.classes.burst.skills')
 local Layout=require('fight.classes.ui.tree.layout')
 local Icons=require('fight.classes.ui.tree.icons')
 local Parts=require('ui.kit.parts')
 local THEME=require('ui.kit.kit').THEME
 local View={GROUP='class_tree',GRID='class_tree_grid',BACK=0.15,HOVER=0.1}
-View.MAX=0 -- The most skills a class has.
-for class in pairs(Skills.OF) do View.MAX=math.max(View.MAX,#Skills.list(class)) end
-local AREA={160,200,2320,1800} -- The tree's area: SB's background under it.
-local PANEL_X,PANEL_Y,PANEL_W,PANEL_H,WRAP=2600,240,1080,1640,1000
-local ICON,LINE=120,6
-local HINT_X,HINT_Y,HINT_STEP=PANEL_X+40,1990,360
+View.COUNTS={} -- The numbers of skills a class can have, ascending: one grid each.
+do
+    local seen={}
+    for class in pairs(Skills.OF) do
+        local n=#Skills.list(class)
+        if n>0 and not seen[n] then seen[n]=true; View.COUNTS[#View.COUNTS+1]=n end
+    end
+    table.sort(View.COUNTS)
+end
+View.MAX=View.COUNTS[#View.COUNTS] or 0 -- The most skills a class has.
+local CX,CY,RING,MID=Layout.CX,Layout.CY,Layout.RING,Layout.MIDDLE
+-- The focused node's words where SB's skill page describes its focused skill: top left, left of the ring.
+local PANEL_X,PANEL_Y,WRAP=150,300,840
+local ICON,LINE=96,4
+-- SB's hint bar's row (WB_Common_Indicator, bottom right, its last hint ending about 3670 in a 3840 capture).
+local HINT_X,HINT_Y,HINT_STEP=2560,1990,370
+local EMBLEM=200 -- The class's emblem inside SB's frame_center.
 -- The key hints' resource actions in SB's hint widget (as ui/kit/guide.lua's): move, buy, close.
 local HINT_ACTIONS={{'UI_DPad_Up','UI_DPad_Down'},{'Positive'},{'Negative'}}
 -- A node's look by state: its frame (a FRAME key of icons.lua) and its icon's tint.
 local LOOK={closed={'closed','dim'},open={'get','white'},buy={'normal','white'},full={'get','teal'},
     locked={'locked','dim'},variant_off={'normal','white'},variant_on={'get','teal'},variant_buy={'normal','white'}}
--- Every pair of rows that a line may join in column c: those of each class's skill there, open.
-local function pairs_of(c)
+-- Every pair of rows that a line may join in branch c of a tree of n: those of each such class's skill there, open.
+local function pairs_of(c,n)
     local out,seen={},{}
     for class in pairs(Skills.OF) do
-        local id=Skills.list(class)[c]
+        local id=#Skills.list(class)==n and Skills.list(class)[c]
         if id then
             for _,l in ipairs(Layout.lines({{rows=Layout.rows(id,true)}})) do
                 local key=l.from..'-'..l.to
@@ -61,45 +79,53 @@ function View.new(o)
     local function words() return o.words() end
     kit.add(View.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={}
-        v.back=b.image(AREA[1],AREA[2],AREA[3],AREA[4],nil,THEME.panel)
-        v.name=b.text(200,110,'','title',THEME.white)
-        v.xp=b.text(2480,120,'','item',THEME.text,{X=1,Y=0})
-        b.panel(PANEL_X,PANEL_Y,PANEL_W,PANEL_H)
-        local x=PANEL_X+60
-        v.title=b.text(x,PANEL_Y+60,'','title',THEME.white)
-        v.line=b.text(x,PANEL_Y+200,'','item',THEME.grey)
-        v.value=b.text(x,PANEL_Y+280,'','item',THEME.teal)
-        v.note=b.text(x,PANEL_Y+380,'','body',THEME.text,nil,{wrap=WRAP})
-        v.said=b.text(x,PANEL_Y+PANEL_H-260,'','status',THEME.warn,nil,{wrap=WRAP})
+        v.back=b.image(0,0,3840,2160,nil,THEME.panel)
+        local x0,y0=CX-RING/2,CY-RING/2
+        v.sphere=b.image(x0,y0,RING,RING,nil,THEME.clear)
+        v.wedge=b.image(x0,y0,RING,RING,nil,THEME.clear,{X=0.5,Y=0.5})
+        v.ring=b.image(x0,y0,RING,RING,nil,THEME.clear)
+        v.glow=b.image(x0,y0,RING,RING,nil,THEME.clear)
+        v.middle=b.image(CX-MID/2,CY-MID/2,MID,MID,nil,THEME.panel)
+        v.emblem=b.image(CX-EMBLEM/2,CY-EMBLEM/2-30,EMBLEM,EMBLEM,nil,THEME.white)
+        v.name=b.text(CX,CY+70,'','item',THEME.white,{X=0.5,Y=0.5})
+        v.xp=b.text(3700,120,'','title',THEME.warn,{X=1,Y=0})
+        v.title=b.text(PANEL_X,PANEL_Y,'','title',THEME.white)
+        v.line=b.text(PANEL_X,PANEL_Y+90,'','item',THEME.warn)
+        v.value=b.text(PANEL_X,PANEL_Y+160,'','item',THEME.beta)
+        v.note=b.text(PANEL_X,PANEL_Y+250,'','body',THEME.grey,nil,{wrap=WRAP})
+        v.said=b.text(PANEL_X,PANEL_Y+640,'','status',THEME.warn,nil,{wrap=WRAP})
         v.hints=b.hints(HINT_X,HINT_Y,HINT_STEP,{{'arrows',''},{'enter',''},{'escape',''}})
         return v
     end)
-    kit.add(View.GRID,{x=0,y=0,w=AREA[1]+AREA[3],h=2160,hit=true,fixed=true},function(b)
-        local v={lines={},nodes={}}
-        local half,inset=Layout.NODE/2,(Layout.NODE-ICON)/2
-        for c=1,View.MAX do
-            v.lines[c]={}
-            for _,p in ipairs(pairs_of(c)) do
-                local x,y=Layout.at(c,p[1],View.MAX)
-                local x2,y2=Layout.at(c,p[2],View.MAX)
-                local img=b.image(x,y-LINE/2,math.sqrt((x2-x)^2+(y2-y)^2),LINE,nil,THEME.rail,{X=0,Y=0.5})
-                img.turn(math.deg(math.atan(y2-y,x2-x)))
-                v.lines[c][p[1]..'-'..p[2]]=img
+    -- One grid a number of skills: built once, the one of the class's count shown.
+    for _,n in ipairs(View.COUNTS) do
+        kit.add(View.GRID..n,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
+            local v={lines={},nodes={}}
+            local half,inset=Layout.NODE/2,(Layout.NODE-ICON)/2
+            for c=1,n do
+                v.lines[c]={}
+                for _,p in ipairs(pairs_of(c,n)) do
+                    local x,y=Layout.at(c,p[1],n)
+                    local x2,y2=Layout.at(c,p[2],n)
+                    local img=b.image(x,y-LINE/2,math.sqrt((x2-x)^2+(y2-y)^2),LINE,nil,THEME.rail,{X=0,Y=0.5})
+                    img.turn(math.deg(math.atan(y2-y,x2-x)))
+                    v.lines[c][p[1]..'-'..p[2]]=img
+                end
             end
-        end
-        for c=1,View.MAX do
-            v.nodes[c]={}
-            for r=0,Layout.ROWS-1 do
-                local x,y=Layout.at(c,r,View.MAX)
-                local lx,ly,ax=Layout.label(c,r,View.MAX)
-                v.nodes[c][r]={frame=b.image(x-half,y-half,Layout.NODE,Layout.NODE,nil,THEME.panel),
-                    icon=b.image(x-half+inset,y-half+inset,ICON,ICON,nil,THEME.white),
-                    count=b.text(lx,ly,'','num',THEME.text,{X=ax,Y=0.5}),
-                    zone=b.row(x-half,y-38,Layout.NODE,0)}
+            for c=1,n do
+                v.nodes[c]={}
+                for r=0,Layout.ROWS-1 do
+                    local x,y=Layout.at(c,r,n)
+                    local lx,ly,ax=Layout.label(c,r,n)
+                    v.nodes[c][r]={frame=b.image(x-half,y-half,Layout.NODE,Layout.NODE,nil,THEME.panel),
+                        icon=b.image(x-half+inset,y-half+inset,ICON,ICON,nil,THEME.white),
+                        count=b.text(lx,ly,'','num',THEME.text,{X=ax,Y=0.5}),
+                        zone=b.row(x-half,y-38,Layout.NODE,0)}
+                end
             end
-        end
-        return v
-    end)
+            return v
+        end)
+    end
     -- The keep's object for a path, nil while it does not serve it. The keep off: said once.
     local function served(p)
         if not keep.wanted(p) then
@@ -124,15 +150,30 @@ function View.new(o)
         if not l then l={view=view}; looks[view]=l end
         return l
     end
+    -- The grid of n branches shown, every other one hidden (n nil: none).
+    local grid_n=nil
+    local function show_grid(n)
+        if n==grid_n then return end
+        for _,k in ipairs(View.COUNTS) do kit.show(View.GRID..k,k==n) end
+        grid_n=n
+    end
+    -- An image of the group with SB's texture of RING key: white once it shows, else clear (a flat ring would cover
+    -- the tree).
+    local function art(img,key)
+        img.tint(paint(look(img),Icons.art(key)) and THEME.white or THEME.clear)
+    end
+    local emblem_of=nil -- The class whose emblem the middle shows.
     local function draw()
-        local v,g=open and kit.view(View.GROUP),open and kit.view(View.GRID)
-        if not (v and g) then return end
+        local v=open and kit.view(View.GROUP)
+        if not v then return end
         local w=words()
         local t=w.classes
         local cols=model.cols(w)
         local n=#cols
+        show_grid(n)
+        local g=kit.view(View.GRID..n)
+        if not g then return end
         local fc,fr=model.focus()
-        kit.move(View.GRID,(View.MAX-n)*Layout.PITCH_X/2,0)
         local p=model.panel(w)
         v.name.set(p.name)
         v.xp.set(p.xp_label..'  '..p.xp)
@@ -150,7 +191,17 @@ function View.new(o)
         end
         local bg=look(v.back)
         v.back.tint(paint(bg,Icons.art('back')) and THEME.white or THEME.panel)
-        for c=1,View.MAX do
+        art(v.sphere,'sphere'); art(v.ring,'ring'); art(v.glow,'glow'); art(v.wedge,'wedge')
+        -- SB's sector points up: turned to the focused branch.
+        v.wedge.turn(Layout.angle(fc,n)-Layout.ANGLE)
+        v.middle.tint(paint(look(v.middle),Icons.art('middle')) and THEME.white or THEME.panel)
+        local class=model.class and model.class()
+        if class~=emblem_of then
+            local e=class and o.emblem and o.emblem(class)
+            v.emblem.show(e~=nil and v.emblem.texture(e))
+            emblem_of=class
+        end
+        for c=1,n do
             local col=cols[c]
             for r,node in pairs(g.nodes[c]) do
                 local d=col and col.nodes[r]
@@ -163,7 +214,9 @@ function View.new(o)
                     node.frame.tint(focused and not framed and THEME.beta or framed and THEME.white or THEME.panel)
                     node.icon.show(paint(icon,Icons.icon(col.id)))
                     node.icon.tint(THEME[l[2]])
-                    node.count.set(d.count)
+                    -- Steps only ('3/10'): a tier's or a variant's words are the panel's, a long one would cross the
+                    -- next branch.
+                    node.count.set(tostring(d.count):match('^%d+ ?/ ?%d+$') and d.count or '')
                 else node.icon.show(false) end
             end
             for key,line in pairs(g.lines[c]) do
@@ -172,15 +225,15 @@ function View.new(o)
                 local on=false
                 for k,r in ipairs(col and col.rows or {}) do on=on or r==from and col.rows[k+1]==to end
                 line.show(on)
-                if on then line.tint(col.nodes[to].bought and THEME.teal or THEME.rail) end
+                if on then line.tint(col.nodes[to].bought and THEME.beta or THEME.rail) end
             end
         end
     end
     -- The zone under the mouse: c, r of a present node, nil for none. The last hovered one asked first.
     local function under()
-        local g=kit.view(View.GRID)
-        if not g then return nil end
         local cols=model.cols()
+        local g=kit.view(View.GRID..#cols)
+        if not g then return nil end
         if last_hover then
             local c,r=last_hover[1],last_hover[2]
             if cols[c] and cols[c].nodes[r] and g.nodes[c][r].zone.hovered() then return c,r end
@@ -196,7 +249,7 @@ function View.new(o)
         open,said=false,''
         for _,rec in pairs(hint_parts) do kit.drop(rec) end
         hint_parts={}
-        kit.show(View.GROUP,false); kit.show(View.GRID,false)
+        kit.show(View.GROUP,false); show_grid(nil)
         kit.sound('close')
         back_at=now()+View.BACK
         log('class tree: closed'..(why and ': '..why or ''))
@@ -210,7 +263,7 @@ function View.new(o)
         local ok,why=model.open()
         if not ok then return false,why end
         open,said,last_hover,back_at=true,'',nil,nil
-        kit.show(View.GROUP,true); kit.show(View.GRID,true)
+        kit.show(View.GROUP,true)
         kit.input(true,View.GROUP,true,true)
         held=true
         kit.sound('open')
