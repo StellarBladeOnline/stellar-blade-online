@@ -250,6 +250,8 @@ function Economy.new(o)
     end
     self.raid_pay=step('raid','pay',0)
     self.raid_spend=step('raid','spend',1)
+    -- fight.classes' respec at Lieutenant Aria: one spend line, key class-respec-<class>-<n>. Returns as raid_spend.
+    self.class_spend=step('class','spend',1)
     -- Lily's gift (online.tour): one ledger pay line, key tour-lily, so once on this coop save. raid_pay's returns: the
     -- new total, and already paid when the line was there.
     local tour=step('tour','pay',1)

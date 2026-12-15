@@ -5,12 +5,13 @@
 -- steps of the nodes (steps.lua) and on opening a skill. The first two skills of a class are open from the start.
 -- The file (o.read, o.write), one line for each class with XP or a skill:
 --   v2 day=2026-12-14 got=1240 used=34 missions=2.5 last=pay:wt-12
---   vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0:on vital_strike=3.0.0.0.0.0 second_wind=0.0.0:off
+--   vitalist earned=20110 xp=1200 resets=1 heal_pulse=10.10.4.0.0.0:on vital_strike=3.0.0.0.0.0 second_wind=0.0.0:off
 -- got is the XP counted that day before the catch-up bonus, used the part of it from skills. missions is the highest
 -- <tier>.<missions done> that was paid. last is the newest ledger line counted (xp.lua), - for none and ? while the
 -- ledger was never read. earned is all the XP a class ever got, xp what it can spend. A named skill is open. :on or
 -- :off after its steps: its variant (skill_variants.lua) is bought, on or off. A build older than the variants reads
--- such a file as damaged and never writes over it.
+-- such a file as damaged and never writes over it. resets is the count of the class's respecs (respec.lua), written
+-- only past 0: a file with no respec reads as before.
 -- A file of the first format (v1) goes to o.keep as it is. Once that is on disk a new file starts from zero. One that
 -- does not parse in full is never written over: no XP and no steps until it is repaired and read again (another save,
 -- a Lua reload). One that cannot be read (another program holds it) is read again every AGAIN s.
@@ -19,6 +20,7 @@ local Skills=require('fight.classes.burst.skills')
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Steps=require('fight.classes.progress.steps')
 local Xp=require('fight.classes.progress.xp')
+local Respec=require('fight.classes.progress.respec')
 local Store={
     KEY='class-variant-', -- Before the skill's id: the key of a variant's grade points.
     LIMIT=25000,       -- The XP a class can hold until tier 6. What is over it is lost.
@@ -27,7 +29,7 @@ local Store={
     BONUS_END=223000,  -- until it earned that much.
     AGAIN=1,
 }
-local NONE={earned=0,xp=0,skills={}} -- A class with no line. Not to be changed.
+local NONE={earned=0,xp=0,skills={},resets=0} -- A class with no line. Not to be changed.
 local CLASS,FREE={},{} -- By skill: its class. The steps of one that is open from the start while none is bought.
 local function zeros(id)
     local out={}
@@ -64,7 +66,8 @@ local function skills_of(class,text)
     end
     return read==text and out or nil
 end
--- The file's text as {day, got, used, missions={tier, count}, last, classes={[id]={earned, xp, skills={[id]=bought}}}},
+-- The file's text as {day, got, used, missions={tier, count}, last, classes={[id]={earned, xp, skills={[id]=bought},
+-- resets}}},
 -- or nil when one line is wrong.
 function Store.parse(text)
     local first,rest=(text or ''):match('^([^\r\n]+)(.*)$')
@@ -79,9 +82,12 @@ function Store.parse(text)
         local id,earned,xp,skills=line:match('^(%a+) earned=(%d+) xp=(%d+)(.*)$')
         earned,xp=int(earned),int(xp)
         if not (earned and xp) or not Classes.BY[id] or s.classes[id] then return nil end
+        local resets,after=(skills or ''):match('^ resets=(%d+)(.*)$')
+        resets=int(resets)
+        if resets then skills=after end
         skills=skills_of(id,skills)
         if not skills then return nil end
-        s.classes[id]={earned=earned,xp=xp,skills=skills}
+        s.classes[id]={earned=earned,xp=xp,skills=skills,resets=resets or 0}
     end
     return s
 end
@@ -90,8 +96,10 @@ function Store.text(s)
         s.missions[2],s.last)}
     for _,c in ipairs(Classes.LIST) do
         local p=s.classes[c.id]
-        if p and (p.earned>0 or p.xp>0 or next(p.skills)) then
+        local resets=p and p.resets or 0
+        if p and (p.earned>0 or p.xp>0 or next(p.skills) or resets>0) then
             local line={('%s earned=%d xp=%d'):format(c.id,p.earned,p.xp)}
+            if resets>0 then line[1]=line[1]..(' resets=%d'):format(resets) end
             for _,id in ipairs(Skills.list(c.id)) do
                 local bought=p.skills[id]
                 if bought then line[#line+1]=id..'='..table.concat(bought,'.')..variant(bought) end
@@ -151,7 +159,7 @@ function Store.new(o)
         for id,p in pairs(s.classes) do new.classes[id]=p end
         if not class then return new end
         local p=s.classes[class] or NONE
-        local q={earned=p.earned,xp=p.xp,skills={}}
+        local q={earned=p.earned,xp=p.xp,skills={},resets=p.resets}
         for id,bought in pairs(p.skills) do
             q.skills[id]={table.unpack(bought)}
             q.skills[id].variant=bought.variant
@@ -256,6 +264,7 @@ function Store.new(o)
             local price,g=Steps.variant_price(id),o.grades()
             local have=g.have()
             if not have then return false,'grades' end
+            -- One key a skill for good: after a respec the variant bought again is free (already spent). Schizo to confirm.
             local paid,no=g.spend(Store.KEY..id,price)
             if not paid and no~='already spent' then
                 if have<price then return false,'points',price-have end
@@ -268,6 +277,34 @@ function Store.new(o)
         if not put(new) then return false,'write' end
         o.log(id..' variant '..want)
         return true
+    end
+    -- The Beta Seeds a respec of the class costs now and the XP it gives back, nil when its tree holds nothing to clear
+    -- or the state is not open.
+    function self.respec_price(class)
+        load()
+        local p=s and (s.classes[class] or NONE)
+        if not p or not Respec.any(p,FREE) then return nil end
+        local spent=Respec.spent(p)
+        return Respec.price(spent),spent
+    end
+    -- Clears the class's tree and gives back the XP spent in it, once pay(key, price) took the Beta Seeds: pay returns
+    -- true, or false, why and its number. The key holds the count of respecs, so a write that failed after the pay is
+    -- paid again with the same key, which SP's ledger answers as already bought. True, the price and the XP back, or
+    -- false, why and its number: nothing (no XP spent, no step, no skill opened), pay's, write, or the state.
+    function self.respec(class,pay)
+        load()
+        if not s then return false,self.state() end
+        local p=s.classes[class] or NONE
+        if not Respec.any(p,FREE) then return false,'nothing' end
+        local spent=Respec.spent(p)
+        local price,key=Respec.price(spent),Respec.key(class,p.resets or 0)
+        local ok,why,n=pay(key,price)
+        if not ok then return false,why,n end
+        local new=edit()
+        new.classes[class]=Respec.clear(p,FREE)
+        if not put(new) then return false,'write' end
+        o.log(class..' respec: '..spent..' XP back for '..price..' Beta Seeds, key '..key)
+        return true,price,spent
     end
     -- Whether the class could buy a step or open a skill now.
     function self.can(class)

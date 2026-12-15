@@ -677,6 +677,19 @@ f.status='mod=x steamid=7656\nslot=coop index=2\n'
 f.export=nil
 n,nw=f.e.points()
 assert(n==nil and nw:find('Night Operation is off',1,true),nw)
+-- fight.classes' view (sp_class): a respec spends once under its class- key; the raid and class keys stay apart
+f=fake()
+assert(f.e.class_spend('class-respec-vitalist-1',30)==20 and f.wallet==20)
+n,nw=f.e.class_spend('class-respec-vitalist-1',30)
+assert(n==20 and nw=='already bought' and f.wallet==20,tostring(nw))
+assert(f.files[L]=='spend class-respec-vitalist-1 30 50 done\n',f.files[L])
+ok,said=f.e.class_spend('raid1@x',5)
+assert(not ok and f.wallet==20,tostring(said))
+ok,said=f.e.raid_spend('class-respec-vitalist-1',5)
+assert(not ok and f.wallet==20,tostring(said))
+ok,said=f.e.class_spend('class-respec-vitalist-2',0)
+assert(not ok and said=='the amount is a whole number of 1 or more' and f.wallet==20,tostring(said))
+assert(#f.e.ledger_keys('raid')==0)
 -- online.tour's view (sp_tour): Lily's gift once on this save, under a key world.raids never reads
 f=fake()
 assert(f.e.tour_pay(15)==65 and f.wallet==65 and f.files[L]=='pay tour-lily 15 50 done\n',f.files[L])

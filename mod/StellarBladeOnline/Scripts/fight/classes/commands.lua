@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6>
 -- <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle
--- <on|off>|drone <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
+-- <on|off>|drone <on|off>|respec [yes]|trainer [here]]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
 -- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
 -- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
 -- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
@@ -15,7 +15,10 @@
 -- not show them. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle
 -- off turns the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long
 -- Shot hit with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks
--- English: the words of en.
+-- English: the words of en. respec: the class being played, the XP spent in its tree and the Beta Seeds a respec costs;
+-- respec yes runs it as Lieutenant Aria's page does (ui/trainer_page.lua). Not a test word: it changes only this
+-- player's own save and wallet. trainer opens Aria's page; trainer here sets her place where EVE stands, for this
+-- session, and gives the line to paste into trainer/aria.lua.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
@@ -24,7 +27,8 @@
 -- are in; open() opens the class wheel, true or false and why; dressing() the seconds until Field dressing may start
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
--- drone(on) whether Long Shot fires the drone's missile.
+-- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
+-- classes.respec_price); trainer() opens Aria's page; here() her place's line, or nil and why.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local StepsPage=require('fight.classes.ui.steps_page')
@@ -39,7 +43,8 @@ local ids={}
 for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>]'
+    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>'
+    ..'|respec [yes]|trainer [here]]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -137,6 +142,30 @@ function Commands.new(o)
             return false,StepsPage.why(t,why,n)
         end
         if extra~=nil then return false,USE end
+        if sub=='respec' and (name==nil or name=='yes') then
+            local id,why=o.state()
+            if not id then return false,Page.why(t,why or 'none') end
+            if name==nil then
+                local price,spent=o.respec_price()
+                if not price then return false,t.why_nothing end
+                return true,('class respec: %s, %d XP spent, %d Beta Seeds. sbo class respec yes runs it')
+                    :format(id,spent,price)
+            end
+            local ok,no,n=o.respec()
+            if not ok then return false,Page.why(t,no,n) end
+            return true,'class respec: '..t.trainer.done:format(n,no)
+        end
+        if sub=='trainer' and (name==nil or name=='here') then
+            if name==nil then
+                local ok,why=o.trainer()
+                if not ok then return false,why end
+                return true,"class trainer: Lieutenant Aria's page is open"
+            end
+            local at,why=o.here()
+            if not at then return false,why end
+            return true,'class trainer: Lieutenant Aria stands here until the mod reloads. Paste into trainer/aria.lua: '
+                ..at
+        end
         if sub==nil or sub=='status' and name==nil then return true,line() end
         if sub=='tool' and (name=='1' or name=='2' or name=='3') then
             local id,i=o.state(),math.tointeger(tonumber(name))

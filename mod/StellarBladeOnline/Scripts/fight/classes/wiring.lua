@@ -31,10 +31,17 @@
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
 -- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
+-- classes.respec() clears the tree of the class being played for Beta Seeds through Survival Protocol's ledger (export
+-- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
+-- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save, never in Online: a display body painted navy
+-- and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's M.SPOTS) and sbo
+-- class trainer open her page. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
+-- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
+-- Her place is not read yet (Aria.AT nil): sbo class trainer here sets it until the mod reloads.
 return {
 uses={'fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
     'story.replay','world.raids'},
-exports={'classes','classes_page','class_tree_page','class_rows'},
+exports={'classes','classes_page','class_tree_page','class_rows','class_spot'},
 new=function(M)
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
 -- where classes are off. A replay of an unknown save has none.
@@ -113,7 +120,23 @@ local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fightin
     end,
     say=function() M.tell(function(w) return w.classes.steps.enough end) end})
 local Page=require('fight.classes.ui.page')
-M.classes_page=Page.new({state=M.classes.state,pick=M.classes.pick})
+local class_page=Page.new({state=M.classes.state,pick=M.classes.pick})
+-- Lieutenant Aria's page (ui/trainer_page.lua): the class page export shows it from her press or sbo class trainer
+-- until the SBO menu closes, so the Modes tab (main/ui.lua's list) opens it with no change there.
+local at_trainer=false
+local trainer_page=require('fight.classes.ui.trainer_page').new({state=M.classes.state,pick=M.classes.pick,
+    price=function() return M.classes.respec_price() end,respec=function() return M.classes.respec() end,
+    points=function() return (M.sp_class.points()) end,clock=os.clock})
+local function shown_page() return at_trainer and trainer_page or class_page end
+M.classes_page={title=function(w) return shown_page().title(w) end,rows=function(w) return shown_page().rows(w) end}
+-- Opens Aria's page on the Modes tab: true, or false and why.
+local function open_trainer()
+    at_trainer=true
+    local ok,why,shown,en=M.menu.toggle('modes',M.classes_page)
+    if not M.menu.is_open() then at_trainer=false end
+    if why then M.report(ok,why); M.say(shown or why,en) end
+    return ok~=false,why
+end
 M.class_tree_page=StepsPage.new({state=M.classes.state,store=store,tier=tier,clock=os.clock})
 -- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
@@ -272,14 +295,35 @@ local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
 end
+-- Lieutenant Aria's body and spot.
+local Aria=require('fight.classes.trainer.aria')
+local me=require('core.where').me
+local body=nil -- trainer/body.lua, loaded at her first build: it reads the engine (UEHelpers).
+local function game() body=body or require('fight.classes.trainer.body') return body end
+local paint=require('fight.classes.trainer.paint').new({U=U,log=log})
+local aria=Aria.new({me=me,skel=require('core.skeleton_size'),
+    game={load=function(p) return game().load(p) end,spawn=function(...) return game().spawn(...) end,
+        same=function(d) return game().same(d) end,remove=function(d) return game().remove(d) end,
+        sweep=function(...) return game().sweep(...) end},
+    shown=function() return (save())~=nil end, -- A coop save only: never Online, never the player's own saves.
+    open=function() open_trainer() end,
+    store=M.link and M.link.store('sbo-class-trainer-body.txt') or {load=function() end,save=function() end},
+    log=log,off=function() return M.off end,
+    paint=function(d) return paint.apply(d.mesh) end})
+M.class_spot={hint=aria.hint,press=aria.press}
 if M.class_rows then
     local tick=M.class_rows.tick
     function M.class_rows.tick(off)
-        if off then point({}) end
+        if off then
+            point({})
+            aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
+        end
         tick(off)
     end
 end
 function M.classes.tick()
+    if at_trainer and not M.menu.is_open() then at_trainer=false end
+    aria.tick()
     use.tick()
     if M.link then dressing.tick() end
     write_steps()
@@ -288,6 +332,35 @@ function M.classes.tick()
     wheel.tick()
     button.tick()
     xp.tick()
+end
+-- The respec of the class being played: true, the price and the XP back, or false, why and its number: the state's
+-- why or none, cooling and the seconds, fight, seeds and the count missing, seeds_off (SP off or its wallet unread),
+-- seeds_busy (SP refused with seeds enough, its reason in the log), or store.respec's.
+function M.classes.respec()
+    local id,why=M.classes.state()
+    if not id then return false,why or 'none' end
+    local left=cooling()
+    if left then return false,'cooling',math.ceil(left) end
+    if fighting() then return false,'fight' end
+    local ok,no,n=store.respec(id,function(key,price)
+        local sp=M.sp_class -- Read now: the stub of an off online.modes.sp answers nothing.
+        local total,said=sp.spend(key,price) -- A key already spent answers the total: paid.
+        if total then return true end
+        local have=sp.points()
+        if not have then return false,'seeds_off' end
+        if have<price then return false,'seeds',price-have end
+        if not said then return false,'seeds_off' end
+        log('respec not paid: '..tostring(said)) -- SP's own words, English: the player sees seeds_busy.
+        return false,'seeds_busy'
+    end)
+    if ok then tried_steps,tried={},{} end -- Steps tried or put on a button over the old tree go.
+    return ok,no,n
+end
+-- The Beta Seeds a respec of the class being played costs and the XP it gives back, or nil.
+function M.classes.respec_price()
+    local id=M.classes.state()
+    if not id then return nil end
+    return store.respec_price(id)
 end
 function M.classes.frame()
     button.frame()
@@ -343,6 +416,14 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
             if why then return false,why end
             return watch.fill()
         end},
-    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end})
+    rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
+    respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
+    here=function()
+        local m=me()
+        if not (m and m.map==Aria.MAP) then return nil,'stand in SBO Xion first' end
+        local place=game().here()
+        if not place then return nil,'EVE cannot be read now' end
+        return aria.here(place)
+    end})
 end,
 }

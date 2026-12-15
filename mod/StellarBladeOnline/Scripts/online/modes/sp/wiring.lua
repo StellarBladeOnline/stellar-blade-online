@@ -19,6 +19,7 @@
 -- The world export (sp_world): SP's world tier lines and their pay through this save's ledger, for fight.tiers.
 -- The raid export (sp_raid): SP's raid lines, the one ledger, the way out of SBO Xion and the arena trip, for
 -- world.raids.
+-- The class export (sp_class): the wallet and the spend of a class respec through the one ledger, for fight.classes.
 -- The waiting notice (ui/notice.lua) is a line on the screen's right edge in a solo run while we host with no one linked.
 -- The party export (sp_party): the player count (a fake one from sbo sp players), the run's phase and SP's wave file.
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
@@ -33,7 +34,8 @@
 -- installed SP.
 return {
 uses={'online.modes.nightop','online.lobby','world.raids'},
-exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_tour','sp_party','sp_frame','sp_menu','sp_wheel'},
+exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_class','sp_tour','sp_party','sp_frame','sp_menu',
+    'sp_wheel'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
@@ -216,6 +218,9 @@ M.sp_raid={list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay
         return id,why
     end,
     result=economy.raid_result}
+-- fight.classes' view: points() the wallet or nil and why; spend(key, amount) a respec's class-respec-<class>-<n>
+-- line through the one ledger (a key already done gives the total and already bought); busy() as sp_world's.
+M.sp_class={points=economy.points,spend=economy.class_spend,busy=economy.busy}
 -- The guide's view (online.tour): installed() SP with its SBO mode is here, pay(amount) Lily's one gift on this save.
 M.sp_tour={installed=function() return economy.installed()==true end,pay=economy.tour_pay}
 -- The party's view (online.group reads it): n() the players, in_run() true while the run's phase is run, wave() SP's

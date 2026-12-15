@@ -275,4 +275,61 @@ assert(files.v:find('\nlancer earned=1 xp=1 long_shot=0.0.0.0.0.0:on\n',1,true),
 files.v='what'
 p=shop()
 assert(select(2,p.variant('vitalist','heal_pulse','off'))=='broken' and files.v=='what')
+-- A respec: resets in the file, the price paid once through pay(key, amount), the XP back, the tree cleared
+local RS=HEAD..'vitalist earned=20110 xp=20110 resets=2 heal_pulse=0.0.0.0.0.0:on\n'
+assert(Store.text(Store.parse(RS))==RS and Store.parse(RS).classes.vitalist.resets==2)
+assert(Store.parse(HEAD..'vitalist earned=1 xp=1\n').classes.vitalist.resets==0)
+assert(Store.text(Store.parse(HEAD..'vitalist earned=0 xp=0 resets=1\n'))==HEAD..'vitalist earned=0 xp=0 resets=1\n')
+for _,bad in ipairs({'vitalist earned=1 xp=1 resets=','vitalist earned=1 xp=1 resets=x',
+        'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0 resets=1','vitalist earned=1 xp=1 resets=1 resets=1'}) do
+    assert(Store.parse(HEAD..bad..'\n')==nil,bad)
+end
+local paid={}
+local ledger={} -- As SP's ledger: a key spent once, then already bought.
+local pay_answer=nil
+local function pay(key,amount)
+    paid[#paid+1]=key..' '..amount
+    if pay_answer then return table.unpack(pay_answer) end
+    if ledger[key] then return 500,'already bought' end
+    ledger[key]=true
+    return 500
+end
+local TREE=HEAD..'vitalist earned=6000 xp=1250 heal_pulse=10.0.0.0.0.0:on second_wind=1.0.0:off\n'
+    ..'lancer earned=40 xp=10 long_shot=0.0.0.0.0.0\n'
+p=start(TREE,1)
+local price,spent=p.respec_price('vitalist')
+assert(price==100+math.ceil(4750/256) and spent==4750,tostring(price))
+ok,why,n=p.respec('vitalist',pay)
+assert(ok==true and why==price and n==4750 and #paid==1 and paid[1]=='class-respec-vitalist-1 '..price,paid[1])
+assert(line('vitalist')=='vitalist earned=6000 xp=6000 resets=1 heal_pulse=0.0.0.0.0.0:on',line('vitalist'))
+assert(line('lancer')=='lancer earned=40 xp=10 long_shot=0.0.0.0.0.0','another class is untouched')
+v=p.of('vitalist')
+assert(v.xp==6000 and v.skills.second_wind==nil and steps(v.skills.heal_pulse)=='0.0.0.0.0.0')
+assert(logs[#logs]:find('vitalist respec: 4750 XP back for '..price..' Beta Seeds, key class-respec-vitalist-1',1,true))
+-- Nothing left to clear: refused, nothing paid
+ok,why=p.respec('vitalist',pay)
+assert(ok==false and why=='nothing' and #paid==1 and p.respec_price('vitalist')==nil)
+-- A step bought later keeps resets; the next respec has the next key
+assert(p.buy('vitalist','heal_pulse',1))
+assert(line('vitalist')=='vitalist earned=6000 xp=5500 resets=1 heal_pulse=1.0.0.0.0.0:on',line('vitalist'))
+assert(p.respec('vitalist',pay) and paid[2]=='class-respec-vitalist-2 102',paid[2])
+assert(line('vitalist')=='vitalist earned=6000 xp=6000 resets=2 heal_pulse=0.0.0.0.0.0:on')
+-- pay refuses: the file stays, its why and number come back
+p=start(TREE,1); paid={}
+pay_answer={false,'seeds',40}
+local before=file()
+ok,why,n=p.respec('vitalist',pay)
+assert(ok==false and why=='seeds' and n==40 and file()==before)
+pay_answer=nil
+-- The write fails after pay: the next try pays with the same key (already bought) and then writes
+ledger={}; paid={}
+g.full=true
+ok,why=p.respec('vitalist',pay)
+assert(ok==false and why=='write' and file()==before and #paid==1)
+g.full=nil
+assert(p.respec('vitalist',pay) and #paid==2 and paid[2]==paid[1] and paid[2]:find('class-respec-vitalist-1 ',1,true))
+assert(line('vitalist'):find('^vitalist earned=6000 xp=6000 resets=1 '))
+-- No save: the state
+g.key=nil
+ok,why=p.respec('vitalist',pay); assert(ok==false and why=='nosave' and p.respec_price('vitalist')==nil)
 print('classes store_test ok')
