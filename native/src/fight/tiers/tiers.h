@@ -473,7 +473,7 @@ private:
 
 // sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
 // DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters> td=<deaths>
-// tb=<bodies>.
+// tb=<bodies>. tiers_worker.inc adds the remix words (fight/tiers/remix/remix.h's status_words).
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint, const std::vector<Died> &died,
                                const std::vector<Body> &bodies) {
@@ -780,7 +780,9 @@ struct Group {
   // only`): this save's world tiers are off, so no Monster rolls.
   uint8_t base = 0;
   bool only = false;
-  void start(uint32_t s, bool n) { lines = {}, seed = s, nearby = n, base = 0, only = false; }
+  // `tiers remix off`: no enemy remix (fight/tiers/remix/remix.h) for this group. On by default.
+  bool remix = true;
+  void start(uint32_t s, bool n) { lines = {}, seed = s, nearby = n, base = 0, only = false, remix = true; }
   // False for a line Tiers::set() refuses.
   bool add(int n, const Line &l) {
     if (!Tiers().set(n, l))

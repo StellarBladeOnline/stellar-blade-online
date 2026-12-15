@@ -419,6 +419,7 @@
 #include "online/modes/sp/show.h"
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
+#include "fight/tiers/remix/remix.h"
 #include "fight/scaling/scaling.h"
 #include "fight/classes/burst/burst.h"
 #include "fight/classes/wheel/grenade.h"
@@ -546,6 +547,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/sp/show_game.inc"
 // After fight_game_shared.inc and theater_game.inc: its job calls, JobVtable and the theater's last read.
 #include "fight/tiers/tiers_game.inc"
+#include "fight/tiers/remix/remix_game.inc" // After tiers_game.inc: its group, hold, loads and latch.
 #include "world/raids/raid_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
 #include "glue/tick/worker.inc"
@@ -1140,6 +1142,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // or their first fault (the job then ends at its next turn).
   if (game_pinned && !tiers_faulted && !blocked)
     tiers_tick();
+  // World tiers' enemy remixes, their own latch: each frame the map's tier fixed and Execute's call to NewActor turned
+  // to our hook while they are on, turned back after sbo off, world tiers' latch or their own first fault.
+  if (game_pinned)
+    remix_tick();
   // Raid bosses, their own latch: each frame the guards read and the job's arm while a boss is asked, up or owes a
   // despawn. After sbo off only until the job's last run despawned our bosses; none after their first fault (a job
   // already pushed makes that last run).

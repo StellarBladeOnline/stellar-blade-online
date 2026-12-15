@@ -12,7 +12,8 @@ bool tiers_fault_logged = false;
 } // namespace
 
 // "tiers on", "tiers off", "tiers set <1-12> ...", "tiers force <0-7>", "tiers seed <n>", "tiers seed <n> near",
-// "tiers base <0-6>" and "tiers base <1-6> only" (link/protocol.h's Request::tiers 1 to 8).
+// "tiers base <0-6>", "tiers base <1-6> only", "tiers remix on" and "tiers remix off" (link/protocol.h's
+// Request::tiers 1 to 10). The remix words go into the group being sent, like base.
 // tiers.lua sends a group at each change: seed (which starts it in tiers_next), base while this save has a difficulty
 // tier, up to 12 sets, then on, which hands the
 // whole group to the job. So a group sent again while on never leaves the job off or with part of its lines. Off stops
@@ -49,13 +50,37 @@ std::string ask_tiers(const sbo::Request &request) {
   case 8:
     tiers_next.base = uint8_t(request.number), tiers_next.only = request.tiers == 8;
     return {};
+  case 9:
+  case 10:
+    tiers_next.remix = request.tiers == 9;
+    return {};
   default:
     return "tiers: refused";
   }
 }
 
-// Each worker pass: the fault, said once.
+// The remixes' lines (fight/tiers/remix/remix_game.inc): the game thread's, then the fault once.
+void remix_pass() {
+  static bool fault_said = false;
+  std::vector<std::string> lines;
+  {
+    std::lock_guard<std::mutex> lock(remix_said_m);
+    lines.swap(remix_said);
+  }
+  for (const std::string &l : lines)
+    say(l);
+  if (!remix_faulted || std::exchange(fault_said, true))
+    return;
+  char text[300];
+  std::snprintf(text, sizeof text, "tiers remix: fault 0x%08llx at %s reading 0x%llx, off until the game restarts",
+                static_cast<unsigned long long>(remix_fault_code.load()), fault_where(remix_fault_rva).c_str(),
+                static_cast<unsigned long long>(remix_fault_address.load()));
+  say(text);
+}
+
+// Each worker pass: the fault, said once, then the remixes' lines.
 void tiers_pass() {
+  remix_pass();
   static bool map_logged = false;
   if (tiers_beat.latched() && tiers_map_said[0] && !std::exchange(map_logged, true))
     say(tiers_map_said);
@@ -98,7 +123,7 @@ std::string tiers_status() {
                     : blocked              ? "off"
                     : !tiers_on            ? "none"
                                            : fight::tiers::hold_word(h);
-  return fight::tiers::status_line(state, why, run, v, paint, died, bodies);
+  return fight::tiers::status_line(state, why, run, v, paint, died, bodies) + remix_status_words();
 }
 
 } // namespace sbo::pose

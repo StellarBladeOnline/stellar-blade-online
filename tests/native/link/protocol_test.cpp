@@ -2204,6 +2204,9 @@ int main() {
   // The difficulty tier, with an optional only: no enemy rolls.
   assert(parse_request("tiers base 0").tiers == 7 && parse_request("tiers base 6").number == 6);
   assert(parse_request("tiers base 3 only").tiers == 8 && parse_request("tiers base 3 only").number == 3);
+  // The group's enemy remixes (fight/tiers/remix/remix.h).
+  assert(parse_request("tiers remix on").command == Command::tiers && parse_request("tiers remix on").tiers == 9);
+  assert(parse_request("tiers remix off\r\n").command == Command::tiers && parse_request("tiers remix off").tiers == 10);
   uint32_t mil = 0;
   assert(millionths("0.25", 10'000'000, mil) && mil == 250'000 && millionths("3", 10'000'000, mil) && mil == 3'000'000);
   for (const std::string &bad :
@@ -2222,7 +2225,8 @@ int main() {
         std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go"),
         std::string("tiers base"), std::string("tiers base 7"), std::string("tiers base -1"),
         std::string("tiers base 0 only"), std::string("tiers base 3  only"), std::string("tiers base 3 on"),
-        std::string("tiers base only")})
+        std::string("tiers base only"), std::string("tiers remix"), std::string("tiers remix  on"),
+        std::string("tiers remix maybe"), std::string("tiers remix on 1"), std::string("tiers remixon")})
     assert(parse_request(bad).command != Command::tiers);
   // The class wheel (fight/classes/wheel/hold.h): "tool on <pad bits> <key> <key>", "tool off", "tool grenade <0-31>".
   const Request wt = parse_request("tool on 65535 82 255");

@@ -1192,7 +1192,8 @@ inline std::string masked(std::string_view text) {
 // (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-12> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
 // millionths() reads them, EffectTable ids 0 to 2^31-1), "tiers seed <0 to 2^32-1>" with an optional " near" (the
 // pair is linked: a kill within 50 m pays), "tiers base <0-6>" (the difficulty tier the rolls and raises follow),
-// "tiers base <1-6> only" (that tier alone, no enemy rolls) and the test word "tiers force <0-7>". For raid bosses
+// "tiers base <1-6> only" (that tier alone, no enemy rolls), "tiers remix on" and "tiers remix off" (the group's enemy
+// remixes, fight/tiers/remix/remix.h) and the test word "tiers force <0-7>". For raid bosses
 // (world/raids/raid.h) "raid spawn" with its ten fields (eleven for a pair), "raid drop" and "raid warm" with object
 // paths or off. For Enemy scaling (fight/scaling/scaling.h) "scaling set <n 1-4> <hp> <balance> <attack> <boss>"
 // (scales 1 to 10 as millionths() reads them) and "scaling off". For the class wheel (fight/classes/wheel/hold.h)
@@ -1391,7 +1392,8 @@ struct Request {
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
   uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-7), 5 seed, 6 seed
-                                // near (number: the seed), 7 base, 8 base only (number: the difficulty tier).
+                                // near (number: the seed), 7 base, 8 base only (number: the difficulty tier),
+                                // 9 remix on, 10 remix off.
   std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
   std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
   uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
@@ -1912,6 +1914,8 @@ inline Request parse_request(std::string text) {
       r.command = Command::sprun, r.sprun = 2, r.number = static_cast<uint32_t>(tier), r.stage = w[3];
   } else if (text == "tiers on" || text == "tiers off") {
     r.command = Command::tiers, r.tiers = text.size() == 8 ? 1 : 2;
+  } else if (text == "tiers remix on" || text == "tiers remix off") {
+    r.command = Command::tiers, r.tiers = text.size() == 14 ? 9 : 10;
   } else if (text.rfind("tiers set ", 0) == 0) {
     std::string w[8];
     uint64_t n = 0, id[3] = {};
