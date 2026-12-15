@@ -8,7 +8,8 @@
 // reliable queue at a change, its resends and the give-up with bye lost. Wire 4 (DESIGN 8.2, 16): the newest aseq per
 // slot with its wrap and resets, the elapsed math, the viewer's range rules, look and outfit per member, rb_gap, one
 // profile a second, her presence from the latest state (Mine) and a tier flip that keeps who. Wire 5: travel on the
-// reliable queue, travel load first after a welcome that followed a map change, bye removed.
+// reliable queue, travel load first after a welcome that followed a map change, bye removed. Wire 6: an announce
+// handed on once with its text cleaned, its log line without the text.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
 
@@ -159,6 +160,22 @@ int main() {
   const std::vector<std::string> world = s.take_world();
   assert(world.size() == 2 && world[0] == "wx a" && world[1] == "wx b" && s.take_world().empty());
   assert(s.take_lines().empty());
+  // An announce (wire 6) goes to take_announces() once, its text cleaned; its log line never holds the text.
+  {
+    Session a = seated();
+    a.take_lines();
+    std::string ann(1, char(kAnnounce));
+    le(ann, 1, 4), ann += char(1), le(ann, 1795564800000ull, 8), le(ann, 1795565400000ull, 8);
+    ann += char(3), ann += "a\x01" "b";
+    assert(a.take_announces().empty());
+    a.take(parse(rel(1, ann)), 10, 0);
+    const std::vector<Announce> got = a.take_announces();
+    assert(got.size() == 1 && got[0].id == 1 && got[0].level == 1 && got[0].from_ms == 1795564800000ull &&
+           got[0].to_ms == 1795565400000ull && got[0].text == "a?b");
+    assert(a.take_announces().empty() && a.take_world().empty());
+    const std::vector<std::string> said = a.take_lines();
+    assert(said.size() == 1 && said[0] == "announce: 1 warn until 1795565400000");
+  }
   // A rename (wire 3, the relay's rename line): a new roster_add for a slot the same SteamID holds is a rename. The
   // same slot with another SteamID is a new player.
   s.take(parse(rel(7, add(4, 76561198100000001ull, "Lyra", 1)) + rel(8, add(4, 76561198100000003ull, "Ana"))), 2320,

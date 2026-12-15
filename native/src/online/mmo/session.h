@@ -12,13 +12,14 @@
 // a second with the newest values. The reliable layer's sending half (relay.md
 // "Reliable layer"): numbers from 0, at most 64 in flight, every one resent after 500 ms with the wait doubled, the
 // wait back to 500 ms at an ack that frees one, bye lost after the fifth send waited 8 s. Wire 5: her declared moves
-// (travel) on the same reliable queue, travel load first in a session opened after a map change. It gets opened
-// plaintexts and gives plaintexts: the glue seals and opens (glue/realm.h). Pure:
-// tests/native/online/mmo/session_test.cpp checks it.
+// (travel) on the same reliable queue, travel load first in a session opened after a map change. Wire 6: the relay's
+// announcements, each handed on once (online/mmo/announce.h keeps them). It gets opened plaintexts and gives
+// plaintexts: the glue seals and opens (glue/realm.h). Pure: tests/native/online/mmo/session_test.cpp checks it.
 #pragma once
 
 #include "link/protocol.h" // clean
 #include "online/mmo/acts/acts.h"     // LatestValue, the anim modes
+#include "online/mmo/announce.h"      // Announce
 #include "online/mmo/bodies/table.h"  // Slots
 #include "online/mmo/wire.h"
 
@@ -281,6 +282,8 @@ public:
   std::vector<std::string> take_lines() { return std::move(lines_); }
   // The world lines (wire 2, online/mmo/world.h) since the last call, in order.
   std::vector<std::string> take_world() { return std::move(world_); }
+  // The announcements (wire 6) since the last call, in order, their text cleaned.
+  std::vector<Announce> take_announces() { return std::move(announces_); }
 
 private:
   struct Set {
@@ -381,6 +384,11 @@ private:
     case kWorld:
       world_.push_back(m.text);
       break;
+    case kAnnounce: // The log line never holds the text.
+      announces_.push_back(Announce{uint32_t(m.id), m.level, m.from_ms, m.to_ms, clean(m.text, kMaxAnnounce)});
+      lines_.push_back("announce: " + std::to_string(m.id) + " " + level_word(m.level) + " until " +
+                       std::to_string(m.to_ms));
+      break;
     default: // near: none in milestone 1.
       break;
     }
@@ -426,6 +434,7 @@ private:
   std::array<int64_t, kClockSamples> measures_{};
   size_t samples_ = 0, next_sample_ = 0;
   std::vector<std::string> lines_, world_;
+  std::vector<Announce> announces_;
 };
 
 // realm at's words past the place (link/protocol.h): Lua's state bits (2, 3, 5, 6, 7), the gun stance and the newest
