@@ -612,6 +612,7 @@ return {
         refused_busy='다른 화면이 입력을 잡고 있는 동안에는 Survival Protocol 메뉴가 열리지 않습니다.',
         won_title='프로토콜 완료',won_raid='레이드 보스 처치',won_waves='생존한 웨이브',won_seeds='획득한 Beta Seeds',
         won_back='Stellar Blade Online으로 돌아가기',won_go='돌아가기',won_new='상점 신규: %s',
+        won_open='새로 열림',won_opened='Survival Protocol: 티어 %s이(가) 열렸습니다.',won_done='Survival Protocol: 프로토콜 완료.',
         won_timer='%d초 후 Stellar Blade Online으로 돌아갑니다'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'}},
