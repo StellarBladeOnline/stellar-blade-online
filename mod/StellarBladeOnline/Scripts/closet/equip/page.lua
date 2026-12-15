@@ -29,7 +29,8 @@
 --     pad_device=fn -> true while SB reads a pad, or nil,
 --     custom_rows=fn -> Rows.list rows of the Custom sort (the custom outfits) or nil, pause_top=fn(on) ->
 --     'set'|'off'|nil (closet/native.lua's M.pause_top), top_presses=fn -> SB's kept sort presses since the last call
---     or nil, pause_sticks=fn(on) -> 'set'|'off'|nil (closet/native.lua's M.pause_sticks),
+--     or nil, page_presses=fn -> up, down (SB's kept L2 and R2 since the last call, closet/native.lua's
+--     M.page_presses) or nil, pause_sticks=fn(on) -> 'set'|'off'|nil (closet/native.lua's M.pause_sticks),
 --     list_close=fn -> 'asked'|'off'|nil, why (closet/wiring.lua's sbo_equip_list_close: SB's own list close) or nil,
 --     room=fn -> true while the closet pass so far leaves room for the rested row's studio wear (none: always)}
 -- EquipPage.new(o) -> {shown, showing, sorting, pad, key, click, tick, forget, stop, filter, sort, hold}
@@ -77,6 +78,9 @@
 --     options page, which hides SB's list frame, tab strip and hint bar as a first entry; its back opens the Custom
 --     list again. R3, G and a click on SB's Favorite hint mark the custom outfit under the cursor a favourite there
 --     (region_fav: its star marked in place, no new open).
+--     L2 and R2 (SB's page jumps, pad or SB's keys) on the Custom list and a region page (not Mix and Match's, where
+--     they step the region; not in the camera mode): kept from SB by hold 1 and counted natively (o.page_presses),
+--     they move our list RegionList.ROWS.full rows up (L2) or down (R2). Without the count the pad's LT and RT do.
 --     Back on the Custom list alone (Esc, B, a right click; Schizo 1 Dec 2026: one press) asks SB's own list close
 --     (o.list_close, SB's Cancel of its list state natively): SB's grid comes with the Nano Suit tile focused. Without
 --     the native close (an older DLL, sbo off) back shows SB's list as before.
@@ -3621,6 +3625,15 @@ function EquipPage.new(o)
         if region_view() and on_region()=='base' then return true end -- A base body with nothing to shape: no page.
         return colour()
     end
+    -- Our list where SB's own would page with L2 and R2 (the Custom sort, a region page) outside the camera mode;
+    -- Mix and Match's lists step their region with them instead (pace.mix_region).
+    -- (pace's: page.lua's function is at Lua's 200 locals.)
+    function pace.pages_list()
+        local e=pace.mix_view()
+        return on_region()~=nil and not cam_on and not (e and e.tile=='mix')
+    end
+    -- n pages up (down negative) by the list's whole rows, as SB's own L2 and R2.
+    function pace.page_by(n) if region.wheel then region.wheel(n*RegionList.ROWS.full) end end
     -- A word on a region page: back closes it, select wears; Body's Colour key (the Right arrow; the pad's D-pad Right
     -- is read in the tick) opens the Shape page off a pack piece (on_shape); the moves are the list's own.
     local function region_word(word,pad)
@@ -3630,7 +3643,12 @@ function EquipPage.new(o)
         if word=='menu' then frame_start(); return true end -- The pad's View held: Make preview.
         if word=='select' then return region_select() end
         if word=='tab_left' or word=='tab_right' then return false end -- LB, RB: SB's top tabs, not read here.
-        if word=='sub_left' or word=='sub_right' then return pace.mix_region(word=='sub_left' and -1 or 1) end
+        if word=='sub_left' or word=='sub_right' then
+            if not pace.pages_list() then return pace.mix_region(word=='sub_left' and -1 or 1) end
+            -- The native count pages (the tick: pad and SB's keys); without it (an older DLL) the pad's LT and RT do.
+            if pad and not pace.page_live then pace.page_by(word=='sub_left' and 1 or -1) end
+            return true
+        end
         if pace.mix_view() then -- The arrows the category, X the Colour key (the pad's are read in the tick).
             if not pad and (word=='left' or word=='right') then pace.mix_step('cat_'..word) end
             -- Review of b4548f6d6: X in the camera mode opened Colour and dropped the mode; the pad's Square is guarded.
@@ -4445,6 +4463,16 @@ function EquipPage.new(o)
             end
             local stats=pace.stats_on
             if stats then hint_wait,click_at,clicked,sb_click=nil,nil,nil,nil end
+            -- Schizo 15 Dec 2026: L2 and R2 paged SB's stock list, not Custom (hold 1 keeps them from SB). The native
+            -- part counts them (o.page_presses, pad or SB's keys); read each tick, our list pages where SB's would.
+            if o.page_presses then
+                local pu,pd=o.page_presses()
+                pace.page_live=pu~=nil
+                if pu and pu+pd>0 then
+                    sense.at=t
+                    if pace.pages_list() and not stats then pace.page_by(pu-pd) end
+                end
+            end
             lap('f_rd_in') -- The native reads apart from SB's list read (f_reads) for the game check.
             -- Game check (test-all, 9 Dec: f_reads 39 ms at 19:57:35 with no collector said, 15-29 ms with it): the
             -- first f_reads over 8 ms says its pad levels' share and the heap's change (down: the collector ran), once.
