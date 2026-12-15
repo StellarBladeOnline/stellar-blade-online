@@ -123,6 +123,19 @@ function M.top_presses()
     if got>=2 then return got-2 end
     return nil,'sbo_equip_top_read answered '..got
 end
+-- The page presses (closet/equip/page.lua pages its own lists, native/src/closet/equip_hold.h PagePresses): SB's L2
+-- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level. M.page_presses() the kept
+-- presses since the last call as up (L2) and down (R2), 0 to 16 each, the rest at the next call
+-- (sbo_equip_page_read, 290 arguments: 2 + up + 17 * down, 1 off then nil). An older DLL without it: nil and why.
+local PAGE_ZEROS={}
+for i=1,290 do PAGE_ZEROS[i]=0 end
+local page_read=loaded and package.loadlib(dll,'sbo_equip_page_read')
+function M.page_presses()
+    if type(page_read)~='function' then return nil,'the native part has no sbo_equip_page_read' end
+    local n=select('#',page_read(table.unpack(PAGE_ZEROS)))-2
+    if n>=0 then return n%17,n//17 end
+    return nil,'sbo_equip_page_read answered 1'
+end
 -- The closet's stick hold (closet/equip/page.lua's camera mode, native/src/closet/equip_hold.h pauses_sticks): while
 -- on, SB's right stick turns and zooms the studio no more (the closet camera pans with it). M.pause_sticks(on)
 -- answers as M.pause_hold (sbo_equip_sticks_on or _off, 2 arguments). An older DLL without them: nil and why.
