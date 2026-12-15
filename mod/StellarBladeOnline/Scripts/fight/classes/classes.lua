@@ -6,8 +6,9 @@
 -- ui/text/), row (its EffectTable row, SBO's own; {a, b, c} where control lasts shorter on high tiers: one row a tier
 -- band), cooldown in seconds, active (how long it runs in seconds, 0 for an instant one; {a, b, c} with the rows, on a
 -- normal enemy), near (it needs an enemy within that many metres; nil: it needs none), lock (its row, or its three, on
--- the enemy EVE is locked on to, used while that one is within near; row takes the nearest). The numbers are those
--- before any step (progress/steps.lua). cooldown is the wheel's.
+-- the enemy EVE is locked on to, used while that one is within near; row takes the nearest), shot ({nearest, locked}:
+-- the rows tools/use.lua asks in place of row and lock while its drone shot is on). The numbers are those before any
+-- step (progress/steps.lua). cooldown is the wheel's.
 -- The mending field is an actor of its own. Its row on EVE ends at once, so it is an instant tool.
 local Classes={LIST={
     {id='vitalist',pair='healing',tools={
@@ -27,7 +28,7 @@ local Classes={LIST={
         {id='shockwave',row=9101044,cooldown=30,active=0,near=6}}},
     {id='lancer',pair='attack',tools={
         {id='scanner',row=9101051,lock=9101055,cooldown=35,active=10,near=15},
-        {id='long_shot',row=9101053,lock=9101056,cooldown=35,active=1,near=40}}},
+        {id='long_shot',row=9101053,lock=9101056,shot={9101236,9101237},cooldown=35,active=1,near=40}}},
     {id='tachyon',pair='balanced',tools={
         {id='counter_window',row=9101061,cooldown=30,active=8},
         {id='surge',row=9101062,cooldown=60,active=10}}},

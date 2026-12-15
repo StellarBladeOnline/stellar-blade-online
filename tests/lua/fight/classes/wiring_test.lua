@@ -170,7 +170,17 @@ local function swap(of,name,value,key)
 end
 swap(M.race,'armed',true,'mode')
 swap(M.sbo,'in_lobby',true,'mode')
-swap(M.gun,'out',true,'rifle')
+-- SBO's rifle out bars nothing (Schizo, 15 December), unless sbo class rifle off asked for the old bar.
+do
+    local out=M.gun.out
+    M.gun.out=function() return true end
+    assert(M.classes.use(1)==true and M.run('class','ready')==true,'The rifle out')
+    assert(M.run('class','rifle','off')==true)
+    no('rifle')
+    assert(M.run('class','rifle','on')==true)
+    assert(M.classes.use(1)==true and M.run('class','ready')==true,'sbo class rifle on')
+    M.gun.out=out
+end
 swap(M,'riding',true,'bike')
 swap(M.class_rows,'ready',false,'rows')
 for _,state in ipairs({'open','countdown','playing'}) do
@@ -233,8 +243,13 @@ local asked=#asks
 wh.mouse={1920+200,1080+150}; frame()
 assert(kit_views.wheel.name.s=='Long shot: ready',kit_views.wheel.name.s)
 key('LEFT_MOUSE_BUTTON')
-assert(not M.wheel.is_open() and #asks==asked+1 and asks[#asks]=='228 SBApplyEffectMe 9101053')
+-- Long Shot fires the drone's missile (SBOClass_DroneShot) unless sbo class drone off
+assert(not M.wheel.is_open() and #asks==asked+1 and asks[#asks]=='228 SBApplyEffectMe 9101236')
 frame(); frame(); assert(not kit_input,'The game has its input again')
+assert(M.run('class','drone','off')==true and M.run('class','ready')==true)
+assert(M.classes.use(2)==true and asks[#asks]=='228 SBApplyEffectMe 9101053','sbo class drone off')
+assert(M.run('class','drone','on')==true and M.run('class','ready')==true)
+assert(M.classes.use(2)==true and asks[#asks]=='228 SBApplyEffectMe 9101236','sbo class drone on')
 -- the opener's button: the seconds move, the stick points, its release uses; the input waits for the button
 for _=1,8 do quarter() end
 local down=true
@@ -262,9 +277,13 @@ assert(M.classes.open('pad',held)==true)
 local out=M.gun.out
 M.gun.out=function() return true end
 quarter(); frame()
-assert(not M.wheel.is_open() and #asks==asked,'The rifle out')
+assert(M.wheel.is_open() and #asks==asked,'The rifle out keeps the wheel')
+M.run('class','rifle','off')
+quarter(); frame()
+assert(not M.wheel.is_open() and #asks==asked,'sbo class rifle off')
 local opened,no_wheel=M.classes.open('pad',held)
 assert(opened==false and no_wheel=='rifle' and fed()==W.classes.why_rifle)
+M.run('class','rifle','on')
 M.gun.out=out
 down=false; frame(); frame(); down=true
 assert(M.classes.open('pad',held)==true)
@@ -338,10 +357,13 @@ M.run('class','ready')
 ct.lock=16; assert(M.classes.use(1)==true and asks[#asks]=='228 SBApplyEffectMe 9101051')
 M.run('class','ready')
 ct.lock=0
--- the rifle out: the button is the game's at once
+-- the rifle out: the button stays ours. After sbo class rifle off it is the game's at once
 out=M.gun.out
 M.gun.out=function() return true end
+quarter(); assert(#tools_asked()==2,tools_asked()[3])
+M.run('class','rifle','off')
 quarter(); assert(tools_asked()[3]=='tool off')
+M.run('class','rifle','on')
 M.gun.out=out
 quarter(); assert(tools_asked()[4]=='tool on 2 82 0')
 -- a cutscene, SBO's UI off and a wheel that did not build: the button is the game's
@@ -653,7 +675,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=105/105 asks=1 spawns=0\n'
+local IN='classes=rows added=109/109 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -774,7 +796,10 @@ local function off_and_on(what,off,on)
     on(); quarter(); points('Burst1 VitalStrike - -')
 end
 local out=M.gun.out
-off_and_on('the rifle',function() M.gun.out=function() return true end end,function() M.gun.out=out end)
+M.gun.out=function() return true end
+quarter(); points('Burst1 VitalStrike - -') -- The rifle out keeps the class's skills on the buttons.
+off_and_on('sbo class rifle off',function() M.run('class','rifle','off') end,function() M.run('class','rifle','on') end)
+M.gun.out=out
 off_and_on('a match',function() link_match={state='playing',mode='ffa'} end,function() link_match=nil end)
 off_and_on('another save',function() status=here:gsub('slot=coop','slot=main') end,function() status=here end)
 off_and_on('a save with no class',function() status=here:gsub('index=2','index=5') end,function() status=here end)

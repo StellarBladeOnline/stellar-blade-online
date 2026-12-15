@@ -17,7 +17,8 @@ local Use={BANDS={'a','b','c'}}
 -- whether the skills' rows are in; barred() the why_ word while the skills are off where EVE is (mode, rifle, bike), or
 -- nil; target() EVE's GUID and her controller, or nil while she cannot use one; enemy(metres) whether an enemy is that
 -- near; locked(metres) whether the enemy she is locked on to is; tier() the highest tier about EVE, 0 to 6;
--- linked() whether a friend is linked; apply(pc, guid, row); log(text).
+-- linked() whether a friend is linked; apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
+-- Shot) fires it from EVE's drone: its shot rows in place of row and lock. Left out: false.
 function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
@@ -88,7 +89,9 @@ function Use.new(o)
         -- The enemy she is locked on to first. A lock that cannot be read or is too far takes the nearest one. The game
         -- does all of Vital Strike, so it has no row here.
         local seen,locked=pcall(function() return t.lock~=nil and o.locked(t.near)==true end)
-        if t.row and not ask(t.id,pc,guid,seen and locked and t.lock or t.row,band) then return false end
+        local row,lock=t.row,t.lock
+        if t.shot and o.drone and o.drone()==true then row,lock=t.shot[1],t.shot[2] end
+        if row and not ask(t.id,pc,guid,seen and locked and lock or row,band) then return false end
         o.cooldown.start(t.id,seconds,type(active)=='table' and active[band] or active,t.renew)
         for _,a in ipairs(t.also) do ask(t.id,pc,guid,a.row,band) end
         return true

@@ -3,7 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by hand. mod/.../fight/classes/rows/list.lua lists the same rows for the read-back.
 // The class skills' batch (kClassesRecipe): 11 TargetFilterTable rows, then 80 EffectTable rows, then the 11 rows of
-// the Burst skills, then one CharacterTable row, then the 2 EffectTable rows of Field dressing (9101234, 9101235). The
+// the Burst skills, then one CharacterTable row, then the 2 EffectTable rows of Field dressing (9101234, 9101235), then
+// the 4 rows of Long Shot's drone shot (2 effects 9101236 and 9101237, a hit result 9102202, a projectile 9102401). The
 // skills of fight/classes/classes.lua start the first 45 effects (9101001 to 9101096) and Field. A skill is one row put
 // on EVE (core/effect.lua). She is the caster of every row it starts, so the damage counts as hers. The batch needs no
 // pak and nothing of Survival Protocol.
@@ -41,13 +42,30 @@
 // (+0x3f2, set by 0x14264fd50 of its FBoolPropertyParams at 0x145df9220) set. Dressing keeps the template's 0
 // (classes_rows_test.cpp's model of Item_Heal_Grenade_Area), so the heal ends when EVE goes down.
 //
+// Long Shot's drone shot (fight/classes/tools/use.lua asks it unless sbo class drone off) is SBOClass_DroneShot, or
+// SBOClass_DroneShotLock on the locked enemy: Long Shot's rows with no effect on the target, but a projectile at it.
+// 0x141bd3e60 (called by 0x141bc8d40 at 0x141bc9339, once the StartDelayTime is over) runs when the row's
+// ActiveProjectileTargetFilterAlias (+0x54c, its FNameProperty params at 0x145df73f8) and ActiveProjectileAlias
+// (+0x554, params 0x145df73d0) are both set: 0x141c73660 picks the targets of that filter, then 0x141ad2ce0 makes one
+// projectile for each, the effect's actor its main actor and the target its other actor. SB's own P_Protector_Crowd2_1
+// shoots the Crowd exospine's guided shots at enemies this way. SBOClass_DroneMissile copies the missile of EVE's drone
+// gun, P_Eve_Gun_ShootMissile1_Projectile1: a guided missile from her gun socket (SC_GunShoot) that follows the other
+// actor, 2000 to 6000 cm/s, 3 s at most. Its hit result (SkillResultAliasWhenProjectileHit, +0xcc, params 0x145e020b0)
+// is SBOClass_DroneShotHit, the missile's own hit with its show, stun and push, whose effects on the target
+// (ResultTargetCommonEffect +0x28, params 0x145e13b10) are SBOClass_LongShotHit and SB's projectile count. The gun's
+// damage (SkillDamage_EveRange) is left out, so the hit deals Long Shot's numbers alone. So are the exospines' gun
+// effects on EVE (ResultSelfCommonEffect +0x18, params 0x145e13b38; ResultSelfWeakpointHitEffect +0x298, params
+// 0x145e14570). The projectile's start is one of ESBProjectileTarget's MainActor, OtherActor, SkillTargetLocation,
+// InputTransform, SetLocation and StartToDestDirection (its names at 0x145e4cec0 to 0x145e4cfc8): no projectile starts
+// at EVE's drone body, so the shot leaves from where the drone sits as her gun.
+//
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
 // mending field's rows keep the healing grenade's flag and shows, the two BreakerStun rows what HitStun dispels. The
 // comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so none goes into
 // a save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
 // IDs 9101001 to 9101299 and 9101901 to 9101949 are free in both tables, 9102001 to 9102299 in the Burst skills' three,
-// 9102301 in CharacterTable. An SB update that takes one refuses the batch (Why::id).
+// 9102301 in CharacterTable, 9102401 in ProjectileTable. An SB update that takes one refuses the batch (Why::id).
 //
 // Offsets read in Ghidra on build 26123051 from the property params: SBEffectTableProperty (FStructParams 0x146db3b10,
 // 0x588 bytes), SBSkillTargetFilterTableProperty (0x146db3b60, 0xb8 bytes), SBSkillTableProperty (0x146db3c50, 0x308
@@ -484,6 +502,22 @@ constexpr Patch kClassesPatches[] = {
     {0x1f0, Kind::names, 0, "SBOClass_DressingHeal"}, // LoopTargetEffectAliasArray
     // SBOClass_DressingHeal
     {0x174, Kind::f32, 10.0f, nullptr}, // CalculationValue
+    // Long Shot's drone shot.
+    // SBOClass_DroneShot
+    {0x1c0, Kind::names, 0, ""},                     // ActiveTargetEffectAliasArray
+    {0x54c, Kind::name, 0, "SBOClass_One4000"},      // ActiveProjectileTargetFilterAlias
+    {0x554, Kind::name, 0, "SBOClass_DroneMissile"}, // ActiveProjectileAlias
+    // SBOClass_DroneShotLock
+    {0x1b8, Kind::name, 0, "SBOClass_Lock4000"}, // ActiveTargetFilterAlias
+    {0x54c, Kind::name, 0, "SBOClass_Lock4000"}, // ActiveProjectileTargetFilterAlias
+    // SBOClass_DroneShotHit
+    {0x018, Kind::string, 0, ""}, // ResultSelfCommonEffect
+    {0x028, Kind::string, 0,
+     "[{\"Alias\":\"SBOClass_LongShotHit\"}, "
+     "{\"Alias\":\"M_Common_HitProjectileCheck\"}]"}, // ResultTargetCommonEffect
+    {0x298, Kind::string, 0, ""}, // ResultSelfWeakpointHitEffect
+    // SBOClass_DroneMissile
+    {0x0cc, Kind::name, 0, "SBOClass_DroneShotHit"}, // SkillResultAliasWhenProjectileHit
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -591,6 +625,10 @@ constexpr Row kClassesRecipe[] = {
     {Table::character, "SBOClass_Field", "Item_HealGrenade", 9102301u, 229, 1},
     {Table::effect, "SBOClass_Dressing", "SBOClass_ShieldFlow", 9101234u, 230, 2},
     {Table::effect, "SBOClass_DressingHeal", "SBOClass_SurgeHeal", 9101235u, 232, 1},
+    {Table::effect, "SBOClass_DroneShot", "SBOClass_LongShot", 9101236u, 233, 3},
+    {Table::effect, "SBOClass_DroneShotLock", "SBOClass_DroneShot", 9101237u, 236, 2},
+    {Table::result, "SBOClass_DroneShotHit", "P_Eve_Gun_ShootMissile1_Projectile1_Hit1", 9102202u, 238, 3},
+    {Table::projectile, "SBOClass_DroneMissile", "P_Eve_Gun_ShootMissile1_Projectile1", 9102401u, 241, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

@@ -88,6 +88,8 @@ The player's own saves and Online have no class: the pages have no row there. `s
 | `sbo class try <skill> <1-6> <0-10>` | a test word: that node has that many steps until a Lua reload. They cost nothing, need no tier and are not saved. A closed skill works while it has some. The page and the file show the bought ones |
 | `sbo class try off` | ends every `try` |
 | `sbo class variant <skill> <on\|off\|buy>` | a test word: buys that skill's variant with grade points or switches it, as the page does, with the same refusals. `on` and `off` need it bought, `buy` needs it not bought |
+| `sbo class rifle <on\|off>` | `off` turns every class skill off while SBO's rifle is out, as before 15 December, until `on` or a Lua reload. `on` is the default: the skills run with the rifle out ([With the rifle out](#with-the-rifle-out)) |
+| `sbo class drone <on\|off>` | `off` makes Long shot hit with nothing seen, as before 15 December, until `on` or a Lua reload. `on` is the default: Long shot fires the missile of EVE's drone ([Long shot's drone shot](#long-shots-drone-shot)). Allowed with a friend linked |
 
 `ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
 tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
@@ -130,8 +132,8 @@ says so each time. It has no button, costs no XP and has no nodes. It does not s
 down.
 
 - It runs where the tools run (see [A tool used](#a-tool-used)): on a coop save with a class chosen, alone or in a Coop
-  session. A race, a match lobby, PvP, the SBO lobby, SBO's rifle out and the bike stop it, as they stop the tools. So
-  do a cutscene and photo mode.
+  session. A race, a match lobby, PvP, the SBO lobby and the bike stop it, as they stop the tools. So do a cutscene and
+  photo mode. SBO's rifle out does not.
 - Its 180 s run on the clock of the tools' cooldowns. They stand still while the game is paused. They go on after a
   change of the class or of the save, so neither makes it ready sooner. A Lua reload does.
 - It holds no tool and no change of the class back while it cools down.
@@ -239,6 +241,63 @@ off` it gives nil and why. On a coop save its third answer is the save's key. `M
 false and why. A choice is refused while a skill of the class cools down or its effect runs, with the seconds left. It
 is also refused while an enemy within 30 m fights EVE.
 
+## With the rifle out
+
+Every class skill runs with SBO's rifle out ([Gun mode](gunmode.md)): the wheel and its tools, the Burst buttons and
+Field dressing (Schizo, 15 December). Before that the rifle turned them all off. That bar came with the console tools
+on 13 December (94f9120b1), before the wheel and the Burst buttons existed. No log, test or Ghidra read asked for it.
+`sbo class rifle off` puts it back until `sbo class rifle on` or a Lua reload.
+
+- The tools and Field dressing put an effect row on EVE (`core/effect.lua`). No skill of hers starts, so the rifle stays
+  in her hands.
+- The class wheel opens on the held grenade button with the rifle at low ready, on the pad and on the keyboard. In
+  firing mode (RMB or LT held) the game opens no grenade wheel. SB's `FUN_141e34d00` returns while EVE's character has
+  1 at `+0x27b0`, her drone aim, and the object of `FUN_142321b70` has its byte at `+0xaf0` set. `FUN_141a8d1c0` sets
+  `+0x27b0` and shows `UI_GetNotice_Cancel_ActiveTpsMode` when it leaves 1. Gun mode's firing mode is that aim
+  (`gun_fire=native`, the default). `wheel/hold.h` makes the same check, so the button stays the game's there. Let go
+  of RMB or LT, then hold the grenade button.
+- While the wheel is up it holds the game's input, as without the rifle. Q, E, the mouse buttons, LB, RB, A and B go to
+  the wheel. Gun mode reads its keys through the player controller (`fight/gunmode/input.lua`), which hears none of
+  them then. A click uses a tool and fires no round. A right click turns the page and does not aim.
+- The Burst buttons are R1 with a face button on a pad and the game's own Burst keys on the keyboard. Gun mode masks no
+  Beta or Burst action, unless the player bound one to B or, past the second skill, to Triangle: those are the rifle's
+  reload keys. Triangle with L1 or R1 held is a skill, not a reload (`keep_actions` and `skill_mods` in
+  `fight/gunmode/config.lua`). A class skill on a button plays the cast of EVE's MeleeCombatBuff
+  (`P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1`), which gun mode counts as a sword move (`_Burst_` in
+  `fight/gunmode/clip.lua`). Her sword replaces the rifle for that cast. The rifle comes back after it. In firing mode
+  R1 or L1 with Circle is a dodge of the game's aim. Start a Burst skill at low ready.
+
+## Long shot's drone shot
+
+The Lancer's gun is EVE's drone. Long shot fires its missile (Schizo, 15 December). Before that the nearest enemy
+within 40 m took 7 x attack after 1 s with nothing seen. `sbo class drone off` puts that back until `sbo class drone on`
+or a Lua reload. This is the switch for the game test: nothing of it has run in game yet.
+
+- The wheel and a Burst button ask `SBOClass_DroneShot` (9101236), or `SBOClass_DroneShotLock` (9101237) on the enemy
+  EVE is locked on to, in place of `SBOClass_LongShot` and `SBOClass_LongShotLock` (`shot` in `classes.lua`,
+  `tools/use.lua`). Each is Long shot's row with its wait, its range and its filter. It puts nothing on the enemy
+  itself. It names a projectile and the filter of its targets.
+- SB's `0x141bd3e60`, called by `0x141bc8d40` once the wait is over, makes one projectile for each target of
+  `ActiveProjectileTargetFilterAlias` (+0x54c): `ActiveProjectileAlias` (+0x554), from the effect's actor (EVE) to the
+  target. SB's own `P_Protector_Crowd2_1` fires the Crowd exospine's shots this way.
+- The projectile `SBOClass_DroneMissile` (ProjectileTable 9102401) copies `P_Eve_Gun_ShootMissile1_Projectile1`, the
+  missile of EVE's drone gun: a guided missile that follows the enemy, 2,000 to 6,000 cm/s, 3 s at
+  most. The normal shot is a straight slug at 20,000 cm/s. The missile looks unlike it and flies long enough to be
+  seen: about 1.2 s over 40 m in a straight line.
+- Its hit result `SBOClass_DroneShotHit` (SkillResultTable 9102202) copies the missile's own hit: its show, its 0.2 s
+  stun and its push. On the enemy it starts `SBOClass_LongShotHit` (Long shot's 7 x attack) and SB's
+  `M_Common_HitProjectileCheck`. It leaves out the gun's damage (`SkillDamage_EveRange`), `Check_Dialogue` and the
+  exospines' gun effects on EVE, so the hit deals Long shot's numbers alone.
+- The steps reach the drone shot as they reach Long shot: the hit (`LongShotHit`), the range (the filters `One4000`
+  and `Lock4000`, which both rows name for their targets) and the wait (`StartDelayTime` of all four rows). Snap shot
+  fires at once. Two charges fire two missiles.
+- No projectile row starts at EVE's drone body. `ESBProjectileTarget` has `MainActor`, `OtherActor`,
+  `SkillTargetLocation`, `InputTransform`, `SetLocation` and `StartToDestDirection`. The missile leaves EVE's gun
+  socket `SC_GunShoot`, where the drone sits as her gun.
+- The damage comes when the missile arrives, about 1.2 s after the wait at 40 m. A missile that hits nothing within its
+  3 s deals nothing.
+- The Lancer's Reload passive (design 3.6) is not built: no skill gives back gun or drone ammo yet.
+
 ## A tool used
 
 `M.classes.use(i)` uses tool `i` of the wheel. It gives true, or false, why and the seconds left. A refusal is said on
@@ -246,7 +305,7 @@ screen in the menu's words, asks nothing of the game and starts no cooldown. The
 
 1. A class is chosen on a coop save, out of Online. The skills' rows are in.
 2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
-3. SBO's rifle is put away. EVE is not on the bike.
+3. EVE is not on the bike. After `sbo class rifle off` SBO's rifle is put away too.
 4. The skill is open. It is ready, its own effect has ended and 1 s has passed since another one.
 5. EVE is in the world and alive, with no warp or respawn under way and no cutscene: the status line's `theater=` names
    none and no level sequence holds her.
@@ -519,17 +578,18 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 105 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 109 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 83 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing |
-| SkillResultTable | 1 | 9102201 |
+| EffectTable | 85 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot |
+| SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
 | SkillActiveStepTable | 4 | 9102101 to 9102104 |
 | SkillTable | 5 | 9102001 to 9102005 |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
+| ProjectileTable | 1 | 9102401, the drone missile |
 
 The keep (`core/keep.lua`) loads what the Mending field's effects show ahead: the first field of a session gave a 280 ms
 frame in the game test.
@@ -556,7 +616,7 @@ gives the addresses that show how SB runs them.
 | Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
 | Shockwave | `SBOClass_Shockwave` | 4.5 x attack and a flinch to enemies within 6 m |
 | Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 26 % more damage and shows its weak point |
-| Long shot | `SBOClass_LongShot` | after 1 s the nearest enemy within 40 m takes 7 x attack |
+| Long shot | `SBOClass_DroneShot` | after 1 s the drone missile `SBOClass_DroneMissile` flies to the nearest enemy within 40 m. Its hit `SBOClass_DroneShotHit` deals 7 x attack. With `sbo class drone off`, `SBOClass_LongShot`: after 1 s that enemy takes 7 x attack |
 | Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer |
 | Surge | `SBOClass_Surge` | 10 s: attack +15 %, a hit heals 1.5 % of max HP, at most every 0.4 s |
 | Stasis | `SBOClass_StasisA`, `B`, `C` | the nearest enemy within 15 m at a tenth of its speed |
@@ -600,12 +660,12 @@ What sets these numbers:
 |---|---|
 | `classes_test.lua` | the classes, the tools and their words |
 | `choice_test.lua` | the file of the choice, the refusals |
-| `commands_test.lua` | `sbo class` |
+| `commands_test.lua` | `sbo class`, its `rifle` and `drone` words |
 | `own_test.lua` | a skill is its own class's alone: opened, improved, used and read from the file. Second wind is the Vitalist's |
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the 3 s of a skill with two charges |
 | `burst/watch_test.lua` | the poll, a start, the gauge |
-| `progress/steps_test.lua` | each skill with no step and with all, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
+| `progress/steps_test.lua` | each skill with no step and with all, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |
 | `progress/xp_test.lua` | each ledger line, skill XP, the story missions, the notice |
 | `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` with the same value, never both |
@@ -614,12 +674,12 @@ What sets these numbers:
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself |
 | `tools/dressing_test.lua` | Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
-| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add |
+| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
-| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
+| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
 
 `tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language. It

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/rows/rows.lua: the class tools' rows are asked at the title on the coop save files only, once, with
--- their six tables. ready() is true once they are in and read back as written, by the next Lua load too. A
+-- their seven tables. ready() is true once they are in and read back as written, by the next Lua load too. A
 -- refusal that stays, a fault or a row that reads back other than written keeps it false. A gate that stayed shut
 -- leaves it open. Fakes with neutral names stand in for UE4SS's globals.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -13,7 +13,7 @@ function FName(text) return {text=text} end
 local Rows=require('fight.classes.rows.rows')
 local by_name={}
 for _,r in ipairs(Rows.ROWS) do by_name[r.table..' '..r.name]=r end -- One name stands in two tables.
-assert(#Rows.ROWS==105)
+assert(#Rows.ROWS==109)
 
 -- The tables: FindRow gives the row as written, but for the field spoil names.
 local spoil
@@ -37,7 +37,7 @@ local function data_table(address,name)
         end}
 end
 local ADDRESS={EffectTable=0x5b000,TargetFilterTable=0x59000,SkillTable=0x56000,SkillActiveStepTable=0x57000,
-    SkillResultTable=0x5a000,CharacterTable=0x50000}
+    SkillResultTable=0x5a000,CharacterTable=0x50000,ProjectileTable=0x5e000}
 local TABLES={}
 for name,address in pairs(ADDRESS) do TABLES[name]=data_table(address,name) end
 local classes={}
@@ -48,7 +48,7 @@ function StaticFindObject(path)
     end
     return TABLES[path:match('%.(%w+)$')]
 end
-local IN='classes=rows added=105/105 char=1/1 skills=5/5 stance=0/0\n'
+local IN='classes=rows added=109/109 char=1/1 skills=5/5 stance=0/0\n'
 local function new(line)
     local t={said={},asked={},line=line}
     t.rows=Rows.new({log=function(m) t.said[#t.said+1]=m end,status=function() return t.line end,
@@ -63,7 +63,7 @@ local function new(line)
     return t
 end
 
--- Only at the title and only on the coop save files. Then once, with the six tables and nothing else.
+-- Only at the title and only on the coop save files. Then once, with the seven tables and nothing else.
 local a=new('classes=off\n')
 a.rows.tick(false)
 a.rows.title(false,true)
@@ -83,7 +83,7 @@ a.rows.title(true,true)
 assert(#a.asked==1 and not a.rows.ready())
 a.line=IN
 a.run(a.rows.ready)
-assert(a.heard('105/105 authored rows'),table.concat(a.said,' | '))
+assert(a.heard('109/109 authored rows'),table.concat(a.said,' | '))
 a.rows.title(true,true)
 assert(#a.asked==1,'once a game run')
 -- sbo off: the rows stay for the game run, the tick asks nothing.

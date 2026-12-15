@@ -24,7 +24,7 @@ local u=Use.new({state=function()
     target=function() if g.target_raises then error('no world') end if g.guid then return g.guid,PC end return nil,'x' end,
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
     locked=function(m) if g.lock_raises then error('unread') end return g.lock~=nil and g.lock<=m end,
-    tier=function() return g.tier end,linked=function() return g.linked==true end,
+    tier=function() return g.tier end,linked=function() return g.linked==true end,drone=function() return g.drone end,
     apply=function(pc,guid,row)
         if g.apply_raises then error('refused') end
         assert(pc==PC and guid==228)
@@ -93,6 +93,12 @@ g.lock_raises=nil
 u.ready(); assert(u.use(2)==true and applied[#applied]==9101091,'a tool with no lock row')
 g.id,g.lock='lancer',40; u.ready(); assert(u.use(2)==true and applied[#applied]==9101056)
 u.ready(); assert(u.use(1)==true and applied[#applied]==9101051)
+-- Long Shot's drone shot: its own rows, on the locked enemy and the nearest one. The Scanner has none.
+g.drone=true
+u.ready(); assert(u.use(2)==true and applied[#applied]==9101237,'the drone shot at the locked enemy')
+g.lock=41; u.ready(); assert(u.use(2)==true and applied[#applied]==9101236,'the drone shot at the nearest one')
+u.ready(); assert(u.use(1)==true and applied[#applied]==9101051)
+g.drone=nil
 g.id,g.lock='splicer',nil
 g.tier=6
 assert(u.fix(1)==true and select(2,u.band())==true)

@@ -192,5 +192,16 @@ L.ROWS={
     -- Field dressing (fight/classes/tools/dressing.lua).
     effect('Dressing',9101234,{{'LifeTime','f',3.5},{'LoopTargetEffectAliasArray','N','SBOClass_DressingHeal'}}),
     effect('DressingHeal',9101235,{{'CalculationValue','f',10}}),
+    -- Long Shot's drone shot (tools/use.lua): the missile of EVE's drone gun flies to the enemy, its hit deals
+    -- LongShotHit.
+    effect('DroneShot',9101236,{{'ActiveTargetEffectAliasArray','N',''},
+        {'ActiveProjectileTargetFilterAlias','n','SBOClass_One4000'},
+        {'ActiveProjectileAlias','n','SBOClass_DroneMissile'}}),
+    effect('DroneShotLock',9101237,{{'ActiveTargetFilterAlias','n','SBOClass_Lock4000'},
+        {'ActiveProjectileTargetFilterAlias','n','SBOClass_Lock4000'}}),
+    row('SkillResultTable','DroneShotHit',9102202,{{'ResultSelfCommonEffect','s',''},
+        {'ResultTargetCommonEffect','s','[{"Alias":"SBOClass_LongShotHit"}, {"Alias":"M_Common_HitProjectileCheck"}]'},
+        {'ResultSelfWeakpointHitEffect','s',''}}),
+    row('ProjectileTable','DroneMissile',9102401,{{'SkillResultAliasWhenProjectileHit','n','SBOClass_DroneShotHit'}}),
 }
 return L
