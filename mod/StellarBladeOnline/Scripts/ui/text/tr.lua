@@ -862,6 +862,10 @@ return {
         why_enemy='Yeterince yakında düşman yok.',
         why_wheel='Sınıf çarkı şu anda açılamıyor.',
         day_full="Sınıfların bugünün bütün XP'sini kazandı.",
+        screen={row='Yetenek ağacı',row_note='Sınıfının yetenek ağacını açar.',move='Hareket Et',
+            buy='Bir adım satın al',close='Kapat',why_busy='Başka bir SBO ekranı açık.',
+            why_fight='Yetenek ağacı çatışmada kapanır.',why_away='Yetenek ağacı ara sahnede kapanır.',
+            why_off='SBO ekranları kapalı. Nedeni UE4SS.log içinde.'},
         steps={
             why_points='Eksik derece puanı: %d.',
             why_grades='Derece puanları şu an kullanılamaz.',

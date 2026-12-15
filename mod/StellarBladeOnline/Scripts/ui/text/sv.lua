@@ -844,6 +844,11 @@ return {
         why_enemy='Ingen fiende är tillräckligt nära.',
         why_wheel='Klasshjulet kan inte öppnas just nu.',
         day_full='Dina klasser har tjänat all XP för i dag.',
+        screen={row='Färdighetsträd',row_note='Öppnar färdighetsträdet för din klass.',move='Flytta',
+            buy='Köp ett steg',close='Stäng',why_busy='En annan SBO-skärm är öppen.',
+            why_fight='Färdighetsträdet stängs under en strid.',
+            why_away='Färdighetsträdet stängs under en mellansekvens.',
+            why_off='SBO-skärmarna är avstängda. UE4SS.log säger varför.'},
         steps={
             why_points='Rangpoäng som saknas: %d.',
             why_grades='Rangpoäng kan inte användas just nu.',

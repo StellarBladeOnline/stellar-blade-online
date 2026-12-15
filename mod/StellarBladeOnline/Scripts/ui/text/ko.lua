@@ -765,6 +765,9 @@ return {
         why_enemy='가까이에 적이 없습니다.',
         why_wheel='지금은 클래스 휠을 열 수 없습니다.',
         day_full='클래스가 오늘의 경험치를 모두 얻었습니다.',
+        screen={row='스킬 트리',row_note='클래스의 스킬 트리를 엽니다.',move='이동',buy='단계 구매',close='닫기',
+            why_busy='다른 SBO 화면이 열려 있습니다.',why_fight='전투 중에는 스킬 트리가 닫힙니다.',why_away='컷신 중에는 스킬 트리가 닫힙니다.',
+            why_off='SBO 화면이 꺼져 있습니다. 이유는 UE4SS.log에 있습니다.'},
         steps={
             why_points='부족한 등급 포인트: %d.',
             why_grades='지금은 등급 포인트를 쓸 수 없습니다.',

@@ -883,6 +883,11 @@ return {
         why_enemy='Nessun nemico è abbastanza vicino.',
         why_wheel='La ruota della classe non può aprirsi ora.',
         day_full="Le tue classi hanno ottenuto tutta l'ESP di oggi.",
+        screen={row='Albero delle abilità',row_note="Apre l'albero delle abilità della tua classe.",move='Muovi',
+            buy='Compra un passo',close='Chiudi',why_busy="Un'altra schermata SBO è aperta.",
+            why_fight="L'albero delle abilità si chiude in combattimento.",
+            why_away="L'albero delle abilità si chiude durante una scena.",
+            why_off='Le schermate SBO sono spente. UE4SS.log dice perché.'},
         steps={
             why_points='Punti grado mancanti: %d.',
             why_grades='I punti grado non si possono usare ora.',
