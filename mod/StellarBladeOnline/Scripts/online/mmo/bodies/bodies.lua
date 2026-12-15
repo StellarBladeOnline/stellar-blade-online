@@ -31,6 +31,7 @@
 -- -> number; status() -> the native status text; skel (core.skeleton_size); log(line); view() -> bits (1 photo, 2 SB
 -- solo area, 4 inside); camera() -> her camera's place {X,Y,Z} or nil; valid(object) -> it or nil; outfit
 -- (outfit.lua's); load (load.lua); build (build.lua's).
+local Link=require('core.link')
 local Display=require('online.mmo.bodies.display')
 local Ponytail=require('online.mmo.bodies.ponytail')
 local Paths=require('online.mmo.bodies.paths')
@@ -60,6 +61,15 @@ Bodies.CDO={gameplay='/Script/Engine.Default__GameplayStatics',niagara='/Script/
 Bodies.FX_A_PASS=1 -- Show assets loaded a pass (each 0.25 s).
 -- An FName's text as the engine splits it: a trailing _<digits> (no leading 0 unless the digit is alone, at most 9
 -- digits) leaves the base name with number digits + 1; else the whole text with number 0.
+-- The realm view bits the native part takes (bodies_game.inc): 1 her photo mode, 2 an SB solo area (every body
+-- hides). photo: main's photo_state() ('0' off); zone_type, area: core/link.lua's zone(). SBO Xion's zone row has
+-- type 5 for SB's arrival rules (world/maps/sboxion), so Link.solo counts it. It is the realm's own map: no solo area.
+Bodies.XION_AREA='Zone_SBO_Xion'
+function Bodies.view_bits(photo,zone_type,area)
+    local bits=photo~='0' and 1 or 0
+    if Link.solo(zone_type) and area~=Bodies.XION_AREA then bits=bits|2 end
+    return bits
+end
 function Bodies.split_name(text)
     local base,digits=text:match('^(.+)_(%d+)$')
     if digits and #digits<=9 and (#digits==1 or digits:sub(1,1)~='0') then
