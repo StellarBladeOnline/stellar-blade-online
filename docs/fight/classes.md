@@ -88,6 +88,7 @@ The player's own saves and Online have no class: the pages have no row there. `s
 | `sbo class try <skill> <1-6> <0-10>` | a test word: that node has that many steps until a Lua reload. They cost nothing, need no tier and are not saved. A closed skill works while it has some. The page and the file show the bought ones |
 | `sbo class try off` | ends every `try` |
 | `sbo class variant <skill> <on\|off\|buy>` | a test word: buys that skill's variant with grade points or switches it, as the page does, with the same refusals. `on` and `off` need it bought, `buy` needs it not bought |
+| `sbo class rifle <on\|off>` | `off` turns every class skill off while SBO's rifle is out, as before 15 December, until `on` or a Lua reload. `on` is the default: the skills run with the rifle out ([With the rifle out](#with-the-rifle-out)) |
 
 `ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
 tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
@@ -130,8 +131,8 @@ says so each time. It has no button, costs no XP and has no nodes. It does not s
 down.
 
 - It runs where the tools run (see [A tool used](#a-tool-used)): on a coop save with a class chosen, alone or in a Coop
-  session. A race, a match lobby, PvP, the SBO lobby, SBO's rifle out and the bike stop it, as they stop the tools. So
-  do a cutscene and photo mode.
+  session. A race, a match lobby, PvP, the SBO lobby and the bike stop it, as they stop the tools. So do a cutscene and
+  photo mode. SBO's rifle out does not.
 - Its 180 s run on the clock of the tools' cooldowns. They stand still while the game is paused. They go on after a
   change of the class or of the save, so neither makes it ready sooner. A Lua reload does.
 - It holds no tool and no change of the class back while it cools down.
@@ -239,6 +240,32 @@ off` it gives nil and why. On a coop save its third answer is the save's key. `M
 false and why. A choice is refused while a skill of the class cools down or its effect runs, with the seconds left. It
 is also refused while an enemy within 30 m fights EVE.
 
+## With the rifle out
+
+Every class skill runs with SBO's rifle out ([Gun mode](gunmode.md)): the wheel and its tools, the Burst buttons and
+Field dressing (Schizo, 15 December). Before that the rifle turned them all off. That bar came with the console tools
+on 13 December (94f9120b1), before the wheel and the Burst buttons existed. No log, test or Ghidra read asked for it.
+`sbo class rifle off` puts it back until `sbo class rifle on` or a Lua reload.
+
+- The tools and Field dressing put an effect row on EVE (`core/effect.lua`). No skill of hers starts, so the rifle stays
+  in her hands.
+- The class wheel opens on the held grenade button with the rifle at low ready, on the pad and on the keyboard. In
+  firing mode (RMB or LT held) the game opens no grenade wheel. SB's `FUN_141e34d00` returns while EVE's character has
+  1 at `+0x27b0`, her drone aim, and the object of `FUN_142321b70` has its byte at `+0xaf0` set. `FUN_141a8d1c0` sets
+  `+0x27b0` and shows `UI_GetNotice_Cancel_ActiveTpsMode` when it leaves 1. Gun mode's firing mode is that aim
+  (`gun_fire=native`, the default). `wheel/hold.h` makes the same check, so the button stays the game's there. Let go
+  of RMB or LT, then hold the grenade button.
+- While the wheel is up it holds the game's input, as without the rifle. Q, E, the mouse buttons, LB, RB, A and B go to
+  the wheel. Gun mode reads its keys through the player controller (`fight/gunmode/input.lua`), which hears none of
+  them then. A click uses a tool and fires no round. A right click turns the page and does not aim.
+- The Burst buttons are R1 with a face button on a pad and the game's own Burst keys on the keyboard. Gun mode masks no
+  Beta or Burst action, unless the player bound one to B or, past the second skill, to Triangle: those are the rifle's
+  reload keys. Triangle with L1 or R1 held is a skill, not a reload (`keep_actions` and `skill_mods` in
+  `fight/gunmode/config.lua`). A class skill on a button plays the cast of EVE's MeleeCombatBuff
+  (`P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1`), which gun mode counts as a sword move (`_Burst_` in
+  `fight/gunmode/clip.lua`). Her sword replaces the rifle for that cast. The rifle comes back after it. In firing mode
+  R1 or L1 with Circle is a dodge of the game's aim. Start a Burst skill at low ready.
+
 ## A tool used
 
 `M.classes.use(i)` uses tool `i` of the wheel. It gives true, or false, why and the seconds left. A refusal is said on
@@ -246,7 +273,7 @@ screen in the menu's words, asks nothing of the game and starts no cooldown. The
 
 1. A class is chosen on a coop save, out of Online. The skills' rows are in.
 2. No race, no match lobby (score attack, the Doro races, PvP), not in the SBO lobby, no `sbo pvp`.
-3. SBO's rifle is put away. EVE is not on the bike.
+3. EVE is not on the bike. After `sbo class rifle off` SBO's rifle is put away too.
 4. The skill is open. It is ready, its own effect has ended and 1 s has passed since another one.
 5. EVE is in the world and alive, with no warp or respawn under way and no cutscene: the status line's `theater=` names
    none and no level sequence holds her.
@@ -619,7 +646,7 @@ What sets these numbers:
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
-| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
+| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
 
 `tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language. It

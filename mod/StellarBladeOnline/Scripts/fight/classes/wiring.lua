@@ -18,9 +18,9 @@
 -- numbers of the steps bought into the live rows (rows/live.lua).
 -- classes.use(i) uses tool i of the class (tools/use.lua) and says a refusal on screen. main/pass.lua runs
 -- classes.tick for the cooldowns (tools/cooldown.lua) and the XP while SBO is on. The tools are off in a race, a match
--- lobby, the SBO lobby and the PvP test, with SBO's rifle out and on the bike. They run in raids, world tiers,
--- Survival Protocol and Night Operation. The tier band is the highest of world tiers', the raid boss's and the
--- Survival Protocol run's.
+-- lobby, the SBO lobby and the PvP test and on the bike. They run with SBO's rifle out (fight.gunmode), unless sbo
+-- class rifle off asked otherwise. They run in raids, world tiers, Survival Protocol and Night Operation. The tier band
+-- is the highest of world tiers', the raid boss's and the Survival Protocol run's.
 -- A module of these that is off answers nothing, so it bars nothing and has no tier.
 -- classes.open(device, held) opens the class wheel (ui/wheel.lua) and says a refusal on screen. It refuses and closes
 -- where the tools are off, while EVE is down and in a cutscene. Whether a wheel is up: M.wheel.is_open().
@@ -152,6 +152,9 @@ local function bought(id)
     return out
 end
 local button
+-- sbo class rifle off: the skills are off while SBO's rifle is out, as before 15 December. Until sbo class rifle on or
+-- the mod reloads.
+local rifle_bar=false
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
     bought=bought,
@@ -160,7 +163,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         local match=M.link.match() -- Score attack, the Doro races and the PvP modes: one match lobby each.
         if match and match.state~='searching' or M.race.armed()==true or M.sbo.in_lobby()==true
             or status():find('\nfight=%a+ mode=pvp ') then return 'mode' end
-        if M.gun.out()==true then return 'rifle' end
+        if rifle_bar and M.gun.out()==true then return 'rifle' end
         if M.riding()==true then return 'bike' end
     end,
     target=target,
@@ -309,6 +312,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         return true
     end,
     band=use.band,fix=use.fix,button=button.line,dressing=dressing.left,
+    rifle=function(on) rifle_bar=not on end,
     variant=function(id,want)
         if linked() then return false end
         local class,why=M.classes.state()

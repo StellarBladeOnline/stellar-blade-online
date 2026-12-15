@@ -1,19 +1,20 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill>
--- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill>
--- <on|off|buy>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left, then Field
+-- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|take <skill> [1-6]|try <skill> <1-6>
+-- <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle
+-- <on|off>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left, then Field
 -- dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does, the four
 -- Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the native part's
 -- burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does. tree: the class's
--- XP, its skills, the steps of each node and the variant bought, on or off. take: opens that skill, or buys one step
--- of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no button held.
--- Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers'
--- again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try
--- gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not
--- show them. variant buys a skill's variant with grade points or switches it, as the class tree page does. The console
--- speaks English: the words of en.
+-- XP, its skills, the steps of each node and the variant bought, on or off. take: opens that skill, or buys one step of
+-- that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no button held. Test
+-- words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the tiers' again),
+-- burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge, try gives a
+-- node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does not show
+-- them. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle off turns
+-- the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. The console speaks
+-- English: the words of en.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
@@ -21,7 +22,7 @@
 -- fill() the gauge, both true, or false and why, with no why while a friend is linked; rows() whether the tools' rows
 -- are in; open() opens the class wheel, true or false and why; dressing() the seconds until Field dressing may start
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
--- this save, false with no why while a friend is linked.
+-- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')
 local StepsPage=require('fight.classes.ui.steps_page')
@@ -36,7 +37,7 @@ local ids={}
 for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>]'
+    ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -157,6 +158,11 @@ function Commands.new(o)
             if sub=='ready' then ok=o.ready() else ok=o.fix(name~='auto' and BAND[name] or nil) end
             if not ok then return false,NOT_LINKED:format(sub) end
             return true,line()..(sub=='ready' and '. The game\'s own cooldown of a Burst button runs on' or '')
+        end
+        if sub=='rifle' and (name=='on' or name=='off') then
+            o.rifle(name=='on')
+            return true,'class rifle: '..(name=='on' and "the class skills run with SBO's rifle out"
+                or "the class skills are off while SBO's rifle is out, until sbo class rifle on or a Lua reload")
         end
         if sub~='pick' or not (name=='none' or Classes.BY[name or '']) then return false,USE end
         local ok,why,n=o.pick(name~='none' and name or nil)

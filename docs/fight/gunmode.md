@@ -144,7 +144,8 @@ rifle changes:
 | Space | A | In firing mode: jump, still firing |
 | B | Triangle | Reload: the magazine is topped up from the spares |
 | E (held) | L1 (held) | Guard: the sword replaces the rifle until the guard ends |
-| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword |
+| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword. With a [class](classes.md#with-the-rifle-out) these start its skills |
+| The grenade key, held | The grenade button, held | With a [class](classes.md#with-the-rifle-out), out of firing mode: the class wheel |
 | RMB, or the game's own strong attack key | Triangle | Near a target that allows it: the Ambush and the other takedowns, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
