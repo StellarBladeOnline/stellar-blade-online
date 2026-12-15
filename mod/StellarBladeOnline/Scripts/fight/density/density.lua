@@ -8,7 +8,7 @@
 -- stops after o.budget seconds a tick (os.clock).
 --
 -- g, the game side, at each tick: hold() why nothing runs (a word) or nil; tier() 1-6 or nil; coop() whether a guest
--- shares this game's world; epoch() the zone and its reset count as one word; eve() her place or nil; names() the
+-- shares this game's world; epoch() the zone and its reset count as one word, or nil with no zone now; eve() her place or nil; names() the
 -- EventSpawnTable row names; row(name) its plain values (rules.lua's R.kind), with point= its SpawnPointName and
 -- id= its Id;
 -- spawn_points() the spawn point objects of her world; point(object, eve) its name and place, or nil past SCAN_CM;
@@ -37,8 +37,9 @@ function Density.new(o)
     -- Index rows until the budget is gone: true once every row is in.
     local function index_rows(g,until_)
         if not names then
+            local t=clock()
             names=g.names()
-            log(string.format('index: %d EventSpawnTable rows',#names))
+            log(string.format('index: %d EventSpawnTable rows, their names read in %.1f ms',#names,(clock()-t)*1000))
         end
         while at<=#names and clock()<until_ do
             local name=names[at]
@@ -89,6 +90,8 @@ function Density.new(o)
         local until_=now+budget
         if not index_rows(g,until_) then return hold('on','index',tier) end
         local e=g.epoch()
+        -- No zone now (the world and SB's logic name different zones): wait, so that its return makes nothing again.
+        if not e then return hold('on','zone',tier) end
         if e~=epoch then
             if epoch then log(string.format('zone reset %s: %d extras made in %s forgotten',e,made_n,epoch)) end
             epoch,made,made_n,alive,tried,points,scan,next_scan,next_bodies=e,{},0,{},{},nil,nil,-math.huge,-math.huge

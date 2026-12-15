@@ -146,6 +146,14 @@ ticks(d,g,2)
 g.epoch_='Zone_A:1'
 ticks(d,g,2)
 assert(#g.created==2 and g.created[2].key==0xE0000204,string.format('again with 0x%08X',g.created[2].key or 0))
+-- No zone for a moment (the world and SB's logic name different zones): it waits, and the same zone reset after it
+-- makes nothing again.
+g.epoch_=nil
+ticks(d,g,2)
+assert(select(2,d.state())=='zone','no zone: '..d.line())
+g.epoch_='Zone_A:1'
+ticks(d,g,4)
+assert(#g.created==2,'the same zone reset again: '..d.line())
 
 -- Ground refused: tried once, not again in this zone reset.
 d,g=new(),world(1,2)

@@ -20,4 +20,44 @@ for _,f in ipairs(queued) do f() end
 assert(#loops==before+1 and loops[#loops].ms==250 and before>=2,'its 250 ms loop comes after the runtime\'s')
 loops[#loops].f()
 assert(M.density.line():find('^density=held why=nosave '),M.density.line())
+-- On Dusk the game side holds: a guest, an SP trip or Night Operation, a solo area, photo mode, a cutscene; then no
+-- EVE in the fixture's world.
+local tick=loops[#loops].f
+M.escalation={tier=function() return 2 end}
+local function why(w) tick(); assert(M.density.line():find('^density=held why='..w..' '),w..': '..M.density.line()) end
+local zone_type=0
+rawset(M.link,'zone',function() return zone_type,'Zone_WLAN_10' end)
+link_mode='guest'
+why('guest')
+link_mode='none'
+M.sp_world={busy=function() return true end}
+why('busy')
+M.sp_world={busy=function() return false end}
+zone_type=3
+why('solo')
+zone_type=0
+photo_mode=true
+why('photo')
+photo_mode=false
+local status=status_text
+status_text=status..'theater=play\n'
+loops[2].f()
+why('cutscene')
+status_text=status
+loops[2].f() -- The link's 250 ms pass reads the status again.
+local UE=require('UEHelpers')
+UE.GetPlayer=UE.GetPlayer or function() return nil end -- No EVE in the fixture's world.
+why('load')
+-- sbo off or the module off: no tick.
+local real,n=M.density.tick,0
+M.density.tick=function(...) n=n+1 return real(...) end
+M.off=true
+tick()
+M.off=nil
+M.off_modules['fight.density']='test'
+tick()
+M.off_modules['fight.density']=nil
+assert(n==0,'ticked while off')
+tick()
+assert(n==1,'ticks again')
 io.stdout:write('fight.density wiring_test ok\n')

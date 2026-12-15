@@ -70,11 +70,13 @@ local g={
         local _,linked=M.link.friend()
         return M.link.mode()=='host' and linked==true
     end,
-    -- The zone and our zone resets (camp rest, death) from the engine line, as online/group/group.lua reads them.
+    -- The zone and our zone resets (camp rest, death) from the engine line, as online/group/group.lua reads them; nil
+    -- with no area (no engine line, or the world and SB's logic name different zones).
     epoch=function()
         local _,area=M.link.zone()
+        if not area then return nil end
         local resets=('\n'..(M.link.status() or '')):match('\nengine=[^\r\n]* rest=(%d+):')
-        return (area or 'none')..':'..(resets or '0')
+        return area..':'..(resets or '0')
     end,
     eve=function()
         local eve=Player.her()

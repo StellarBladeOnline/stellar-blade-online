@@ -60,7 +60,8 @@ Solo on a coop save and on the host of a Coop session. It holds (status line `de
    load. One create a tick at most. An anchor whose ground was refused is not tried again in this zone reset.
 
 The zone reset comes from the engine line: the area and the reset count of ` rest=<n>:`. A new one forgets the extras
-made.
+made. While the line has no area (no engine line, or the world and SB's logic name different zones) it waits with
+`why=zone`, so that the same zone reset after it makes nothing again.
 
 ## Numbers
 
@@ -92,11 +93,12 @@ of the 16 pairs the shared enemies hold, besides the extras of `enemy_extra`.
 
 `density=<on|off|held> why=<word> tier=<1-6> rows=<read>/<all> points=<n> anchors=<alive>/<n> made=<n> next=<key>`
 
-`why` while on: `index` (rows being read), `scan` (spawn points being read), `wait` (no place now), `made`, `ground`
+`why` while on: `index` (rows being read), `zone` (no area on the engine line), `scan` (spawn points being read), `wait` (no place now), `made`, `ground`
 (the last place was refused after the navmesh), `full` (the near cap), `spent` (the zone reset's total), `keys` (n
 ran out).
 
-Log lines: `index: <n> EventSpawnTable rows`, `made 0x<key>: <character> (<Id>) at x,y,z, <m> m from EVE, <m> m from
+Log lines: `index: <n> EventSpawnTable rows, their names read in <ms> ms` (one ForEachRow in one tick: over 50 ms is
+a fail of the game test), `made 0x<key>: <character> (<Id>) at x,y,z, <m> m from EVE, <m> m from
 <point>; ...`, `<point>: no extra (<why>)` and `zone reset <epoch>: <n> extras made in <epoch> forgotten`.
 
 ## What it does not do yet
@@ -125,7 +127,8 @@ Test first in WLAN_10 (40 usable anchors, no scripted rows), not in WLA_10 (near
 4. Rest at a camp. Expect `zone reset ...: <n> extras made in ... forgotten`. The extra must be gone. New ones come in the
    new reset.
 5. `sbo density off`: `density=off why=word`, no new `made` lines. `sbo density on` brings it back.
-6. Watch the frame gap line: no gap over 50 ms at the index or the scans.
+6. Watch the frame gap line: no gap over 50 ms at the index or the scans. The `index:` line gives the time of the
+   names' read.
 7. On Dawn: `density=held why=dawn` and no `made` line.
 8. Coop (after 1 to 7): the host's `made` lines, the guest's game shows the same extra (her log: `spawned` for the
    key). A guest's own `sbo density` says `why=guest`.

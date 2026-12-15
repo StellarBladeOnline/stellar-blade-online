@@ -19,7 +19,7 @@ local R={}
 
 R.SLOT=4 -- The key's low byte and the spawn index: stage 4b's extras use 1 to 3 (game/spawn_sync.h's kMaxPer).
 R.BASE=0xE0000000 -- game/spawn_sync.h's kExtraBase: a key no EventSpawnTable row has, which same spawns shares.
-R.MAX_N=0xFFFFE -- game/spawn_sync.h's kMaxOrigins: n stays under the summons' range (0xF0000000).
+R.MAX_N=0xFFFFE -- One under game/spawn_sync.h's kMaxOrigins (0xFFFFF): n stays under the summons' range (0xF0000000).
 -- By difficulty tier, 1 Dawn to 6 Extinction (story.escalation). SHARE: the anchors in a thousand that get one extra.
 -- NEAR: the extras this game made in this zone reset that may stand within NEAR_CM of EVE at once, solo and in a Coop
 -- session.
