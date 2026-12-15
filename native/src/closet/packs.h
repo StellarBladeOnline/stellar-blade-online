@@ -37,10 +37,20 @@ struct PackList {
 // kMaxCnsPacks; empty text without packs. A path with a byte outside ASCII (UTF-8, as glue/steam.cpp lists it) is one
 // Lua's io.open cannot open, since it takes the ANSI code page: its line ends in a tab and its copy's name, numbered
 // from 1 in list order. glue/steam.cpp writes the pack's bytes there. A path with a byte below 0x20 (a tab, a line end)
-// is left out: no line can carry it.
+// is left out: no line can carry it. Then each sidecar (a .closet.json under ~mods, its path all printable ASCII: Lua
+// reads it in place) the same way, sorted, the first kMaxCnsPacks: closet/packs.lua reads one that Vortex left in a
+// mod's folder of an older load order prefix.
 // shortcut: the cap takes the first by sorted path while log_paks() reads the first in listing order, so past
-// kMaxCnsPacks packs the two sets can differ; sort the listing first if anyone installs that many.
+// kMaxCnsPacks packs (4096; an install of 1051 was seen) the two sets can differ; sort the listing first if anyone
+// installs that many.
 inline PackList pack_list(std::vector<PackFile> files) {
+  std::vector<PackFile> sides;
+  for (const PackFile &f : files) {
+    const std::string path = paks_detail::lower(f.path);
+    if (path.rfind("~mods/", 0) == 0 && paks_detail::ends(path, ".closet.json") &&
+        std::all_of(path.begin(), path.end(), [](char c) { return c >= 0x20 && c < 0x7f; }))
+      sides.push_back(f);
+  }
   files.erase(std::remove_if(files.begin(), files.end(),
                              [](const PackFile &f) {
                                return !cns_pack(f.path) || std::any_of(f.path.begin(), f.path.end(), [](char c) {
@@ -60,6 +70,9 @@ inline PackList pack_list(std::vector<PackFile> files) {
     }
     out.text += "\n";
   }
+  std::sort(sides.begin(), sides.end(), [](const PackFile &a, const PackFile &b) { return a.path < b.path; });
+  for (size_t k = 0; k < sides.size() && k < kMaxCnsPacks; ++k)
+    out.text += std::to_string(sides[k].size) + " " + std::to_string(sides[k].time) + " " + sides[k].path + "\n";
   return out;
 }
 

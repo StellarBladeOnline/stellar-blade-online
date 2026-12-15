@@ -1,0 +1,168 @@
+{
+ "Format": 1,
+ "Entries": {
+  "maid_cns_653": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    1
+   ],
+   "Pieces": [
+    {
+     "Slot": "Headwear",
+     "Name": "Hat",
+     "Materials": [
+      7
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Name": "Dress",
+     "Materials": [
+      2
+     ],
+     "Occupies": [
+      "Sleeves"
+     ]
+    },
+    {
+     "Slot": "Collar",
+     "Name": "Collar and Cuffs",
+     "Materials": [
+      3
+     ],
+     "Occupies": [
+      "BraceletL",
+      "BraceletR"
+     ]
+    },
+    {
+     "Slot": "Garter",
+     "Name": "Garters and Stockings",
+     "Materials": [
+      0
+     ],
+     "Occupies": [
+      "Legs"
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Pasties",
+     "Materials": [
+      5
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Panties",
+     "Materials": [
+      6
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Shoes",
+     "Materials": [
+      4
+     ]
+    }
+   ],
+   "Variant": 1,
+   "Variants": {
+    "2": {
+     "Hide": [
+      4
+     ],
+     "Pieces": [
+      {
+       "Slot": "Headwear",
+       "Name": "Hat",
+       "Materials": [
+        7
+       ]
+      },
+      {
+       "Slot": "Chest",
+       "Name": "Dress",
+       "Materials": [
+        0
+       ],
+       "Occupies": [
+        "Sleeves"
+       ]
+      },
+      {
+       "Slot": "Collar",
+       "Name": "Collar and Cuffs",
+       "Materials": [
+        2
+       ],
+       "Occupies": [
+        "BraceletL",
+        "BraceletR"
+       ]
+      },
+      {
+       "Slot": "Garter",
+       "Name": "Garters and Stockings",
+       "Materials": [
+        1
+       ],
+       "Occupies": [
+        "Legs"
+       ]
+      },
+      {
+       "Slot": "UndergarmentTop",
+       "Name": "Pasties",
+       "Materials": [
+        5
+       ]
+      },
+      {
+       "Slot": "UndergarmentBottom",
+       "Name": "Panties",
+       "Materials": [
+        6
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Shoes",
+       "Materials": [
+        3
+       ]
+      }
+     ],
+     "Expect": {
+      "Sections": 8,
+      "Materials": [
+       "MI_CH_P_EVE_59_01",
+       "MI_CH_P_EVE_49_Cloth01",
+       "MI_CH_P_EVE_59_02",
+       "MI_CH_P_EVE_Nikke_04_03",
+       "CH_P_EVE_56_UV1",
+       "pasties",
+       "panties",
+       "Hat"
+      ]
+     }
+    }
+   },
+   "Expect": {
+    "Sections": 8,
+    "Materials": [
+     "MI_CH_P_EVE_49_Cloth01",
+     "CH_P_EVE_56_UV1",
+     "MI_CH_P_EVE_59_01",
+     "MI_CH_P_EVE_59_02",
+     "MI_CH_P_EVE_Nikke_04_03",
+     "pasties",
+     "panties",
+     "Hat"
+    ]
+   }
+  }
+ }
+}
