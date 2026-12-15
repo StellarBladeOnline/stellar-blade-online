@@ -65,6 +65,10 @@ assert(got(2,'F:Base Color Tint')==nil,'skin never navy')
 local w=got(2,'F:BaseTint')
 assert(w and w.R==1 and w.G==0.8 and w.B==0.7 and w.A==0,'skin warm, its own A')
 assert(got(3,'F:UOffset')==0.375 and got(0,'F:UOffset')==nil and got(2,'F:UOffset')==nil,'UOffset on the cape only')
+-- her red Basecolor parts: Desaturation (a scalar of MA_CH_Monster_Normal and MA_CH_Standard) greys the navy slots
+assert(Paint.GREY==1)
+assert(got(0,'F:Desaturation')==1 and got(1,'F:Desaturation')==1,'the suit and the mask grey under the navy')
+assert(got(2,'F:Desaturation')==nil and got(3,'F:Desaturation')==nil,'not the skin, not the cape')
 assert(#logs==4 and logs[1]:find('slot 0 Material CH_NPC_Guard_Female_01_01',1,true)
     and logs[1]:find('Base Color Tint=1,0.61,0.57,1',1,true) and logs[1]:find('EmissiveColor=3,1,0,0',1,true)
     and logs[3]:find('slot 2 Material CH_NPC_Guard_Female_01_03: skin, BaseTint=0.92,0.68,0.69,0 warmed to 1,0.8,0.7,0',
@@ -79,6 +83,15 @@ assert(paint.skin(false)==true)
 w=set[#set]
 assert(w.i==2 and w.n=='F:BaseTint' and w.R==nil and w.v.R==0.92 and w.v.B==0.69 and w.v.A==0,'skin off: its own tint')
 assert(paint.skin(true)==true and set[#set].v.R==1 and set[#set].v.G==0.8)
+-- live: Desaturation on every body slot of her last spawn; a cape scalar by its name
+assert(paint.grey(0.5)==true and got(0,'F:Desaturation')==1 and set[#set].v==0.5 and set[#set-1].v==0.5)
+assert(set[#set-1].i==0 and set[#set].i==1 and set[#set].n=='F:Desaturation')
+assert(paint.cape(0.2,'scale')==true and set[#set].i==3 and set[#set].n=='F:scale' and set[#set].v==0.2)
+for _,s in ipairs({'UOffset','scale','Exponet','Intensity','CapeIntensity','HDR_Intensity','Noise_UV'}) do
+    local found=false
+    for _,t in ipairs(Paint.CAPE_TUNE) do found=found or t==s end
+    assert(found,s)
+end
 -- the next spawn of the session paints without the log lines, with the values set live
 paint.skin(false)
 n=#set
@@ -86,4 +99,5 @@ assert(paint.apply(mesh)==4 and #logs==4)
 local last={}
 for k=n+1,#set do last[set[k].i..set[k].n]=set[k].v end
 assert(last['3F:UOffset']==0.1 and last['2F:BaseTint']==nil,'skin off: left as it was, cape at the live value')
+assert(last['3F:scale']==0.2 and last['0F:Desaturation']==0.5 and last['1F:Desaturation']==0.5,'the live values')
 print('classes trainer paint_test ok')

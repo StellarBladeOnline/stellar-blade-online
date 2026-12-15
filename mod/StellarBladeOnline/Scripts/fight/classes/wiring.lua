@@ -470,7 +470,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
     respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
     screen=function() return M.class_tree_screen.open() end,
-    look={cape=paint.cape,skin=paint.skin},
+    look={cape=paint.cape,grey=paint.grey,skin=paint.skin},
     here=function()
         local m=me()
         if not (m and m.map==Aria.MAP) then return nil,'stand in SBO Xion first' end
