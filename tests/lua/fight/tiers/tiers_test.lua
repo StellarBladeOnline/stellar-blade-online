@@ -693,4 +693,32 @@ for _,status in ipairs({SLOT..'tiers=off why=none run=5 seen=0 raised=0 kept=0 t
     assert(s.traited==n and s.trait_stops==stops+1,status)
 end
 
+-- sbo tiers bosshp: on by default. Off sends the boss lines with no HP (a new group), solo and in the host's line, so
+-- every game gives a boss its attack raise only. On again sends the lines as SP has them. A guest is told the host
+-- decides: her game runs his lines.
+do
+    s=world()
+    assert(s.tiers.boss_hp()==true)
+    tick(s)
+    assert(asks(s)==GROUP)
+    local on,guest=s.tiers.boss_hp(false)
+    assert(on==false and guest==false and s.tiers.boss_hp()==false)
+    tick(s)
+    assert(asks(s)==GROUP:gsub('tiers set 7 0%.5 0%.5','tiers set 7 0 0.5'):gsub('tiers set 8 1 1','tiers set 8 0 1'))
+    s.tiers.boss_hp(true)
+    tick(s)
+    assert(asks(s)==GROUP)
+    local HOST='76561198000000001'
+    local h=world()
+    h.mode,h.pair,h.host='host',true,HOST
+    h.tiers.boss_hp(false)
+    tick(h)
+    assert(h.sent[1]==('on %d;1 0.5 0.25 0 0 0;2 1 0.5 7 0 0;3 2 1 7 8 9;7 0 0.5 0 0 0;8 0 1 5 0 0')
+        :format(Tiers.seed_of('5')),h.sent[1])
+    local g=world('slot=coop index=1\nmod=x steamid=43\ntiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
+    g.mode,g.host='guest',HOST
+    on,guest=g.tiers.boss_hp(true)
+    assert(on==true and guest==true)
+end
+
 print('ok')

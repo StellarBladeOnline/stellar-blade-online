@@ -1,12 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-6|boss>|trait [<name> <on|off>]]. status: the
--- flow's line. on and off: the setting of this coop save. pay: the open kills now. force: the next eligible spawn gets
--- that tier (a test word). trait: the tier traits' switches (traits.lua), for this game launch.
+-- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-6|boss>|trait [<name> <on|off>]|bosshp [on|off]].
+-- status: the flow's line. on and off: the setting of this coop save. pay: the open kills now. force: the next eligible
+-- spawn gets that tier (a test word). trait: the tier traits' switches (traits.lua), for this game launch. bosshp: the
+-- story bosses' MaxHP raise from Dusk on (tiers.lua's boss_hp), for this game launch.
 -- o: tiers (fight/tiers/tiers.lua's), traits (optional: traits.lua's).
 local Commands={}
-local USE='Use: sbo tiers [status|on|off|pay|force <1-6|boss>|trait [<name> <on|off>]]'
+local USE='Use: sbo tiers [status|on|off|pay|force <1-6|boss>|trait [<name> <on|off>]|bosshp [on|off]]'
 function Commands.new(o)
     local self={}
     function self.tiers(sub,extra,more)
@@ -18,6 +19,13 @@ function Commands.new(o)
             return true,o.traits.state()
         end
         if more~=nil then return false,USE end
+        if sub=='bosshp' then
+            if extra~=nil and extra~='on' and extra~='off' then return false,USE end
+            local on,guest=o.tiers.boss_hp(extra and extra=='on')
+            local word='world tiers: boss HP raise '..(on and 'on' or 'off')
+            if guest then return true,word..' here. The host of the Coop session decides' end
+            return true,word..' (from Dusk on, for this game launch)'
+        end
         if sub=='force' then
             if extra==nil then return false,USE end
             return o.tiers.force(extra)
