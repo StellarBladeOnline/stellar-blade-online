@@ -32,7 +32,8 @@ local HUB={combat=true,cutscene=true,photo=true,busy=true,empty=true} -- Words o
 -- o: {kit, words=function() -> ui/text words, settings (main.lua's), theme, actions (set, reset, act, away, bind),
 -- tabs=function() -> the tabs, combat, cutscene, photo, loading, booth=function() -> booth.near's {id, class, d}
 -- or nil, log, uidev=function() -> SB's input device: 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense; nil unread,
--- glyph=function(pad) -> SB's interact glyph (a Texture2D or nil) and its key's name (main/interact.lua)}.
+-- glyph=function(pad) -> SB's interact glyph (a Texture2D or nil) and its key's name (main/interact.lua),
+-- sb_has=function() -> true while SB's gate gives SB's interactable the interact button (main/interact.lua)}.
 function Hub.new(o)
     local kit=o.kit
     -- The hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route opens the
@@ -193,10 +194,14 @@ function Hub.new(o)
             -- The booth's hint is menu_key's name, on a pad too: the booth is SB's camp phone, whose own prompt has
             -- SB's interact button. A hall seat's and a module's spot's: SB's interact glyph for the device SB used
             -- last (o.uidev 3 to 6 a pad), the press SB's interact button (main/input.lua); no glyph: the key's name.
+            -- While SB's gate reads 1 (o.sb_has: SB's own prompt has that button) the route that still reaches it:
+            -- menu_key, or on a pad View held 1 s, which a DualSense (5) sends from its touchpad (native/src/ui/pad.h).
             local key,tex=o.settings.menu_key.name,nil
             if interact_at and o.glyph then
                 local d=o.uidev and o.uidev()
-                tex,key=o.glyph(d~=nil and d>=3 and d<=6)
+                local pad=d~=nil and d>=3 and d<=6
+                if not (o.sb_has and o.sb_has()) then tex,key=o.glyph(pad)
+                elseif pad then key=d==5 and w.line.hold_touchpad or w.line.hold_view end
             end
             local drawn=tex~=nil and h.icon.texture(tex)
             h.icon.show(drawn)

@@ -1105,6 +1105,17 @@ end)()
     down=true; loops[1].f(); down=false; loops[1].f()
     assert(kiosk.presses==3 and logged('interact: press left to SB (SB has an interactable in reach)'),
         'SB\'s prompt wins')
+    -- The right trigger is the bike's drift (drift_keys) and sbo fly's fly key: on the bike or in flight a press is
+    -- never the kiosk's.
+    cv.PC.InputActionStateMap=nil
+    local riding,active=M.riding,M.flight.active
+    M.riding=function() return true end
+    down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and logged('interact: press left to SB (EVE rides the bike)'),'On the bike: no press')
+    M.riding,M.flight.active=riding,function() return true end
+    down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and logged('interact: press left to SB (EVE flies)'),'In flight: no press')
+    M.flight.active=active
     cv.PC.IsInputKeyDown,cv.PC.InputActionStateMap=nil,nil
     disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\n'; clock=clock+2.5; quarter()
     assert(kit_views.line_hint.text.s=='F  Survival Protocol','SP\'s spot comes first')

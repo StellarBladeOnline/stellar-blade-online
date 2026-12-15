@@ -176,8 +176,8 @@ end
 -- frame while their hint shows (M.menu.interact, ui/kit/hub.lua): a press goes to lobby_key, the lift or the spot, as
 -- menu_key and View held 1 s do. SB's prompt wins: while SB's gate reads 1 (an interactable of SB's in reach) the
 -- press is SB's alone. None while the game is paused or shows a menu, while one of our screens or the chat box is open
--- and while gun mode's rifle is out (the right trigger is its fire, TPSFire). No hint: the keys are read again at the
--- next one (a rebind in SB's options).
+-- and while the right trigger is SBO's own: gun mode's rifle out (its fire, TPSFire), EVE on the bike (drift_keys) or
+-- in sbo fly (its fly key). No hint: the keys are read again at the next one (a rebind in SB's options).
 local U=require('core.unreal')
 M.interact=require('main.interact').new({find=U.find,controller=U.controller,name=function(s) return FName(s) end,
     log=log})
@@ -187,7 +187,8 @@ function M.interact_tick()
     if not M.interact.poll() then return end
     local why=M.interact.sb_has() and 'SB has an interactable in reach' or (M.kit.paused() or M.kit.menu_held())
         and 'a game menu is up' or (M.box.is_open() or M.open_screen() or M.menu.is_open()) and 'a screen is open'
-        or M.gun.out() and 'the rifle is out'
+        or M.gun.out() and 'the rifle is out' or M.riding() and 'EVE rides the bike'
+        or M.flight.active() and 'EVE flies'
     if why then return log('interact: press left to SB ('..why..')') end
     log('interact: press')
     if M.seat_hint() then return M.lobby_key() end -- A hall seat (online/lobby's seat_hint).

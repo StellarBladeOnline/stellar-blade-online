@@ -70,10 +70,12 @@ local booth=nil
 
 local keys={menu_key={name='F5'},closet_key={name='F1'}}
 local glyph_tex,glyph_key,glyph_asked='tex F','F',nil -- SB's interact glyph (main/interact.lua's glyph).
+local sb_has=false -- SB's gate (main/interact.lua's sb_has): an interactable of SB's in reach.
 local dev=nil -- SB's input device (core/link.lua's uidev): 1 or 2 a keyboard, 3 to 6 a pad, 5 a DualSense.
 local menu=Hub.new{kit=kit,words=function() return T.en end,settings=keys,actions=actions,
   uidev=function() return dev end,
   glyph=function(pad) glyph_asked=pad; return glyph_tex,glyph_key end,
+  sb_has=function() return sb_has end,
   tabs=function() return {online,closet_hidden,settings,help} end,combat=function() return flag.fight end,
   cutscene=function() return flag.scene end,photo=function() return flag.photo end,loading=function() return flag.loading end,
   booth=function() return booth end,log=log}
@@ -193,6 +195,17 @@ assert(hv.icon.on==false and hv.text.s=='F  '..T.en.sit and hv.side.s=='','no te
 glyph_tex='refused'; menu.slow(true,{word='sit'})
 assert(hv.icon.on==false and hv.text.s=='F  '..T.en.sit,'a refused brush: the key\'s name')
 glyph_tex,glyph_key='tex F','F'
+-- While SB's gate reads 1 the interact button is SB's (its own prompt shows): the hint names the route that still
+-- reaches the spot, menu_key or View held 1 s (the touchpad on a DualSense), never SB's glyph.
+sb_has=true; glyph_asked=nil
+dev=1; menu.slow(true,{word='sit'})
+assert(glyph_asked==nil and hv.icon.on==false and hv.text.s=='F5  '..T.en.sit and menu.interact().word=='sit',
+  'SB\'s interactable in reach: F5 on the keyboard')
+dev=5; menu.slow(true,{word='sit'})
+assert(hv.text.s==T.en.line.hold_touchpad..'  '..T.en.sit,'SB\'s interactable in reach: the touchpad on a DualSense')
+dev=4; menu.slow(true,{word='sit'})
+assert(hv.text.s==T.en.line.hold_view..'  '..T.en.sit,'SB\'s interactable in reach: View on another pad')
+sb_has,dev=false,nil
 -- No hint while a game menu is held as the world runs.
 kit_held=true; menu.slow(true,{word='sit'})
 assert(last_of('show line_hint')=='show line_hint false' and menu.interact()==nil,'menu held')

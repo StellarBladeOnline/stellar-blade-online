@@ -183,7 +183,8 @@ if M.settings then
     M.menu=require('ui.kit.hub').new({kit=M.kit,words=M.words,settings=M.settings,theme=Ui.THEME,actions=actions,
         tabs=M.hub_tabs,combat=combat,cutscene=cutscene,photo=function() return M.photo_state()~='0' end,
         loading=function() return not M.hud_shown end,booth=booth,log=log,uidev=M.link.uidev,
-        glyph=function(pad) return M.interact.glyph(pad) end}) -- SB's interact glyph (main/input.lua's M.interact).
+        glyph=function(pad) return M.interact.glyph(pad) end, -- SB's interact glyph (main/input.lua's M.interact).
+        sb_has=function() return M.interact.sb_has() end})
     -- The SBO menu's HUD entry (ui/kit/menu_hud.lua), next to the D-pad marker: main/frame.lua ticks it. The shared entry
     -- and the shared kit are never off, so its Construct hook's guard is sbo off.
     local MenuHud=require('ui.kit.menu_hud')
