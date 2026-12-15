@@ -7,7 +7,8 @@
 -- once after each sign-in. Each live announcement shows once a Lua load, the lowest id first, for SHOW[level] s counted
 -- from when it shows. A lost or rebuilt banner view hides it: it shows again from the start once the view is back. An
 -- announcement that ends while shown goes at once. The notices go to online/notices/inbox.lua: block() is the Online
--- page's Notices block, its Read again row asks them again.
+-- page's Notices block, its Read again row asks them again. When the notices asked at a sign-in hold new ones, the
+-- banner says how many after the live announcements, as an info one.
 local Board=require('online.notices.board')
 local Inbox=require('online.notices.inbox')
 local Notices={POLL=60,RETRY=60,SHOW={info=8,warn=12,urgent=20},SOUND={info='chat',warn='alert',urgent='alert'},
@@ -29,10 +30,13 @@ function Notices.new(o)
     local inbox=Inbox.new()
     local was,ever=false,false -- Signed in at the last tick; at any tick of this Lua load.
     local want,want_at=false,0 -- The notices are wanted from want_at on.
+    local tell=false -- The notices wanted are a sign-in's: the banner says how many are new.
+    local items={} -- The new notices' counts the banner has yet to say, oldest first.
     local read=nil -- The last notices answer: nil before the first, 'ok' or 'failed'.
     local ann_at=0 -- The clock of the next announcements call.
     local failed={} -- route -> the failure line last logged.
-    local current=nil -- The item on the banner: {id, level, text, view, at}; view nil while hidden.
+    local current=nil -- The item on the banner: {id, level, text, view, at} or a count's {mine, level, k, view, at};
+                      -- view nil while hidden.
 
     local function fail(route,line)
         if failed[route]~=line then failed[route]=line o.log(line) end
@@ -52,7 +56,12 @@ function Notices.new(o)
         if b then b.hide() end
     end
     local function put(b)
-        b.put(o.words().notices.levels[current.level],current.text,current.level)
+        local t=o.words().notices
+        if current.mine then
+            b.put(t.head,current.k==1 and t.arrived_one or t.arrived:format(current.k),current.level)
+        else
+            b.put(t.levels[current.level],current.text,current.level)
+        end
         b.show(o.clock())
     end
 
@@ -64,7 +73,7 @@ function Notices.new(o)
         end
         local clock,now_ms=o.clock(),o.now_ms()
         local now=signed(o.status())
-        if now and not was then want,want_at=true,clock end -- Each sign-in asks the notices.
+        if now and not was then want,want_at,tell=true,clock,true end -- Each sign-in asks the notices.
         was,ever=now,ever or now
         board.set('relay',o.relay())
         local api=now and o.api()
@@ -73,8 +82,9 @@ function Notices.new(o)
                 want_at=clock+Notices.RETRY -- Asked again then unless an answer clears want.
                 call(Notices.NOTICES,Notices.RETRY,function(status,v)
                     if status~=200 or type(v)~='table' or type(v.notices)~='table' then read='failed'; return false end
-                    inbox.take(v.notices,api.null)
-                    want,read=false,'ok'
+                    local new=inbox.take(v.notices,api.null)
+                    if tell and new>0 then items[#items+1]=new end
+                    want,read,tell=false,'ok',false
                     return true
                 end)
             elseif o.seated()~=true and clock>=ann_at then
@@ -88,7 +98,7 @@ function Notices.new(o)
         end
         local b=o.banner()
         local view=b and b.up()
-        if current and not board.live(current.id,now_ms) then -- Ended while shown: gone, never done.
+        if current and not current.mine and not board.live(current.id,now_ms) then -- Ended while shown: never done.
             if current.view then hide() end
             current=nil
         end
@@ -101,16 +111,17 @@ function Notices.new(o)
                 put(b)
             elseif clock-current.at>=Notices.SHOW[current.level] then
                 hide()
-                board.done(current.id)
+                if current.mine then table.remove(items,1) else board.done(current.id) end
                 current=nil
             end
         end
         if not current and view then
             local r=board.next(now_ms)
-            if r then
-                current={id=r.id,level=r.level,text=r.text,view=view,at=clock}
+            if r then current={id=r.id,level=r.level,text=r.text,view=view,at=clock}
+            elseif items[1] then current={mine=true,level='info',k=items[1],view=view,at=clock} end
+            if current then
                 put(b)
-                o.sound(Notices.SOUND[r.level])
+                o.sound(Notices.SOUND[current.level])
             end
         end
     end
@@ -118,7 +129,7 @@ function Notices.new(o)
     function self.ask()
         local t=o.words().notices
         if not signed(o.status()) then return false,t.signed_out end
-        want,want_at=true,o.clock()
+        want,want_at,tell=true,o.clock(),false
         return true,t.asked
     end
     -- The Online page's Notices block in words w (ui/kit/online_page.lua's Page.blocks): nil until a sign-in this Lua

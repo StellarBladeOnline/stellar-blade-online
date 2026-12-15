@@ -6,7 +6,8 @@
 -- the lowest id first, for 8, 12 or 20 s from when it shows, with one sound; a lost or new view shows it again from the
 -- start; an announcement that ends while shown goes at once; sbo off hides it and calls nothing; a failure is logged
 -- once. The Notices block: none before a sign-in, then Read again (its value says the last answer) and the notices;
--- Read again asks them at the next tick.
+-- Read again asks them at the next tick. New notices at a sign-in: the banner says how many after the live
+-- announcements.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notices=require('online.notices.notices')
 local T=require('ui.text')
@@ -290,4 +291,68 @@ s.tick()
 ok,why=s.n.ask()
 assert(ok==false and why==w.signed_out)
 assert(s.n.block(T.en).id=='notices')
+
+-- New notices at a sign-in: after the announcement shown, Notices with how many for 8 s, the chat sound.
+local function unread(n)
+    local list={}
+    for k=1,n do list[k]={id=k,kind='message',sanction_id=NULL,at=1764120000,read_at=NULL,body={text='m'}} end
+    list[#list+1]={id=99,kind='message',sanction_id=NULL,at=1764000000,read_at=1764000100,body={text='old'}}
+    return {notices=list}
+end
+s=setup('auth=ok 0 0 0\n')
+s.relay={ann(1,'warn','Restart')}
+s.tick()
+assert(s.text=='Restart' and s.calls[1]=='GET /v1/notices')
+s.answer(200,unread(2))
+s.tick(47)
+assert(s.text=='Restart' and s.up)
+s.tick()
+assert(s.up and s.head=='Notices' and s.text=='2 new notices. Read them on the Online tab of the pause menu.'
+    and s.level=='info' and s.shows==2 and s.sounds[2]=='chat',s.text)
+s.tick(31)
+assert(s.up)
+s.tick()
+assert(not s.up and s.shows==2)
+s.tick(400)
+assert(not s.up and s.shows==2,'said once')
+-- One new: its own words. None new: no banner.
+s=setup('auth=ok 0 0 0\n')
+s.tick()
+s.answer(200,unread(1))
+s.tick()
+assert(s.up and s.text=='1 new notice. Read it on the Online tab of the pause menu.')
+s=setup('auth=ok 0 0 0\n')
+s.tick()
+s.answer(200,unread(0))
+s.tick(40)
+assert(s.shows==0)
+-- Read again with new notices: no banner. A second sign-in asks again and says them.
+s.tick()
+if s.done then s.answer(200,{announcements={}}) end
+assert(s.n.ask())
+s.tick()
+assert(s.calls[#s.calls]=='GET /v1/notices')
+s.answer(200,unread(3))
+s.tick(40)
+assert(s.shows==0,'a press: no banner')
+s.status='auth=signing 0 0 0\n'
+s.tick()
+s.status='auth=ok 0 0 0\n'
+s.tick()
+if s.done and s.calls[#s.calls]=='GET /v1/announcements' then s.answer(200,{announcements={}}); s.tick() end
+assert(s.calls[#s.calls]=='GET /v1/notices' and s.done,s.calls[#s.calls])
+s.answer(200,unread(2))
+s.tick()
+assert(s.up and s.text=='2 new notices. Read them on the Online tab of the pause menu.')
+-- A lost view hides it; it shows again from the start, with no second sound.
+s.view=nil
+s.tick()
+assert(not s.up)
+s.view={}
+s.tick()
+assert(s.up and s.shows==2 and #s.sounds==1)
+s.tick(31)
+assert(s.up)
+s.tick()
+assert(not s.up)
 print('notices_test ok')
