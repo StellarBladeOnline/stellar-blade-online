@@ -157,7 +157,8 @@ For a fight and a cutscene it says why on screen.
 
 The frames, the locks and the background are SB's own textures under `/Game/Art/UI/Texture/Skill/`. Each skill's icon
 is a picture of the mod folder, `Scripts/fight/classes/icons/<skill>.png` (256 px, white on alpha, drawn with Gemini in
-the emblems' style), imported once as the emblems are. Until it imported, or when it failed, the node shows the skill's
+the emblems' style), imported once as the emblems are. The folder holds all 64 skills of the class design (8 classes, 4 actives and 4 passives
+each). Only the skills built today show on the tree. The others wait for their skill. Until it imported, or when it failed, the node shows the skill's
 SB icon (`skill_icon/SI_*`) listed in `fight/classes/ui/tree/icons.lua`. The textures come from the keep
 (`core/keep.lua`) only. Until it serves them, a frame is flat colour and an icon is not shown.
 
