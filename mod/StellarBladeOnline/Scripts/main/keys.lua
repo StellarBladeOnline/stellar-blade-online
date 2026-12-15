@@ -90,6 +90,7 @@ if M.settings then
                 elseif M.lobby.is_open() then
                     if M.lobby.is_open()~='popup' then M.lobby_room() end
                 elseif M.open_screen() then M.open_screen().close()
+                elseif M.phone.press(os.clock()) then -- SB's camp phone screen: closed, then the coop line.
                 elseif M.sbo.in_lobby() and not M.menu.is_open() then M.lobby_key()
                 elseif M.lift_press() then -- The Xion lift rides (main/input.lua).
                 elseif M.spot_press() then -- A module's page at its spot (main/input.lua).
