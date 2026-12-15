@@ -264,6 +264,7 @@ function Store.new(o)
             local price,g=Steps.variant_price(id),o.grades()
             local have=g.have()
             if not have then return false,'grades' end
+            -- One key a skill for good: after a respec the variant bought again is free (already spent). Schizo to confirm.
             local paid,no=g.spend(Store.KEY..id,price)
             if not paid and no~='already spent' then
                 if have<price then return false,'points',price-have end
