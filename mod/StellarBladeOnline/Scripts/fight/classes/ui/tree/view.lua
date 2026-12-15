@@ -4,9 +4,10 @@
 -- fight/classes/ui/tree/view.lua: the class tree screen (export class_tree_screen), model.lua drawn with ui/kit parts
 -- in the shape of SB's skill tree (layout.lua) and SB's own art (icons.lua). Kit group GROUP holds the background, the
 -- class's name and XP, the panel of the focused node (its skill, the node, its value, what it does, the answer of the
--- last Select) and the key hints. Kit group GRID holds the nodes and their lines, built once for MAX columns at the
+-- last Select when it is not the note) and the key hints: SB's hint parts (ui/kit/parts.lua), which show the glyphs of the last device (D-pad,
+-- Cross and Circle on a pad, keys on the keyboard), as ui/kit/guide.lua's; the kit's keys only where no part is alive. Kit group GRID holds the nodes and their lines, built once for MAX columns at the
 -- places of MAX columns and moved right by half a pitch a column the class has less, so its columns stay centred.
--- A node: SB's frame, the skill's icon, its steps under it and a zone that takes the mouse (b.row, 76 units high
+-- A node: SB's frame, the skill's icon, its label beside it (layout.lua's Layout.label) and a zone that takes the mouse (b.row, 76 units high
 -- across the node's middle). Every line any skill of the column can need is built; those of the class show.
 -- Textures come from the keep only (core/keep.lua: wiring.lua wants icons.lua's paths when the module is made), set
 -- once each time a node's look changes. Before the keep serves one, a frame is flat colour and an icon hidden. A
@@ -19,6 +20,7 @@
 local Skills=require('fight.classes.burst.skills')
 local Layout=require('fight.classes.ui.tree.layout')
 local Icons=require('fight.classes.ui.tree.icons')
+local Parts=require('ui.kit.parts')
 local THEME=require('ui.kit.kit').THEME
 local View={GROUP='class_tree',GRID='class_tree_grid',BACK=0.15,HOVER=0.1}
 View.MAX=0 -- The most skills a class has.
@@ -26,9 +28,12 @@ for class in pairs(Skills.OF) do View.MAX=math.max(View.MAX,#Skills.list(class))
 local AREA={160,200,2320,1800} -- The tree's area: SB's background under it.
 local PANEL_X,PANEL_Y,PANEL_W,PANEL_H,WRAP=2600,240,1080,1640,1000
 local ICON,LINE=120,6
+local HINT_X,HINT_Y,HINT_STEP=PANEL_X+40,1990,360
+-- The key hints' resource actions in SB's hint widget (as ui/kit/guide.lua's): move, buy, close.
+local HINT_ACTIONS={{'UI_DPad_Up','UI_DPad_Down'},{'Positive'},{'Negative'}}
 -- A node's look by state: its frame (a FRAME key of icons.lua) and its icon's tint.
 local LOOK={closed={'closed','dim'},open={'get','white'},buy={'normal','white'},full={'get','teal'},
-    locked={'locked','dim'},variant_off={'normal','white'},variant_on={'get','teal'},variant_buy={'normal','dim'}}
+    locked={'locked','dim'},variant_off={'normal','white'},variant_on={'get','teal'},variant_buy={'normal','white'}}
 -- Every pair of rows that a line may join in column c: those of each class's skill there, open.
 local function pairs_of(c)
     local out,seen={},{}
@@ -50,6 +55,8 @@ function View.new(o)
     local self={}
     local open,held,back_at,hover_at,last_hover,said=false,false,nil,0,nil,''
     local told,keep_told={},false
+    local P,hint_parts=Parts.new(kit,log,'class tree'),{} -- SB's key hints, by slot.
+    kit.warm_part(Parts.ASSET.hint)
     local function words() return o.words() end
     kit.add(View.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={}
@@ -63,7 +70,7 @@ function View.new(o)
         v.value=b.text(x,PANEL_Y+280,'','item',THEME.teal)
         v.note=b.text(x,PANEL_Y+380,'','body',THEME.text,nil,{wrap=WRAP})
         v.said=b.text(x,PANEL_Y+PANEL_H-260,'','status',THEME.warn,nil,{wrap=WRAP})
-        v.hints=b.hints(PANEL_X+40,1990,360,{{'arrows',''},{'enter',''},{'escape',''}})
+        v.hints=b.hints(HINT_X,HINT_Y,HINT_STEP,{{'arrows',''},{'enter',''},{'escape',''}})
         return v
     end)
     kit.add(View.GRID,{x=0,y=0,w=AREA[1]+AREA[3],h=2160,hit=true,fixed=true},function(b)
@@ -83,9 +90,10 @@ function View.new(o)
             v.nodes[c]={}
             for r=0,Layout.ROWS-1 do
                 local x,y=Layout.at(c,r,View.MAX)
+                local lx,ly,ax=Layout.label(c,r,View.MAX)
                 v.nodes[c][r]={frame=b.image(x-half,y-half,Layout.NODE,Layout.NODE,nil,THEME.panel),
                     icon=b.image(x-half+inset,y-half+inset,ICON,ICON,nil,THEME.white),
-                    count=b.text(x,y+84,'','num',THEME.text,{X=0.5,Y=0}),
+                    count=b.text(lx,ly,'','num',THEME.text,{X=ax,Y=0.5}),
                     zone=b.row(x-half,y-38,Layout.NODE,0)}
             end
         end
@@ -120,15 +128,25 @@ function View.new(o)
         if not (v and g) then return end
         local w=words()
         local t=w.classes
-        local cols=model.cols()
+        local cols=model.cols(w)
         local n=#cols
         local fc,fr=model.focus()
         kit.move(View.GRID,(View.MAX-n)*Layout.PITCH_X/2,0)
         local p=model.panel(w)
         v.name.set(p.name)
         v.xp.set(p.xp_label..'  '..p.xp)
-        v.title.set(p.title); v.line.set(p.line); v.value.set(p.value); v.note.set(p.note); v.said.set(said)
-        v.hints[1].set(t.screen.move); v.hints[2].set(t.screen.buy); v.hints[3].set(t.screen.close)
+        v.title.set(p.title); v.line.set(p.line); v.value.set(p.value); v.note.set(p.note)
+        v.said.set(said~=p.note and said or '') -- A refusal or news, not the note again.
+        local labels,specs={t.screen.move,t.screen.buy,t.screen.close},{}
+        for i,label in ipairs(labels) do
+            specs[i]=Parts.hint(HINT_X+(i-1)*HINT_STEP,HINT_Y,label,HINT_ACTIONS[i][1],HINT_ACTIONS[i][2])
+        end
+        P.sync(hint_parts,View.GROUP,specs,#labels)
+        for i,label in ipairs(labels) do
+            local game=kit.alive(hint_parts[i])
+            v.hints[i].set(game and '' or label)
+            v.hints.icons[i].show(not game)
+        end
         local bg=look(v.back)
         v.back.tint(paint(bg,Icons.art('back')) and THEME.white or THEME.panel)
         for c=1,View.MAX do
@@ -175,6 +193,8 @@ function View.new(o)
     local function close(why)
         if not open then return end
         open,said=false,''
+        for _,rec in pairs(hint_parts) do kit.drop(rec) end
+        hint_parts={}
         kit.show(View.GROUP,false); kit.show(View.GRID,false)
         kit.sound('close')
         back_at=now()+View.BACK

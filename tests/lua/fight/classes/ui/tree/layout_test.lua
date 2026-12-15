@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree/layout.lua, pure: the rows a skill has (the root, its nodes at their tiers, its variant once
--- open), where a node stands (8 columns fit the tree's area), the lines between the rows of a column and the moves of
--- the focus by arrows.
+-- open), where a node stands (the most skills a class has, 3, fit the tree's area), where its label stands (clear of
+-- every line and node), the lines between the rows of a column and the moves of the focus by arrows.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Layout=require('fight.classes.ui.tree.layout')
 local function list(t) return table.concat(t,',') end
@@ -16,10 +16,14 @@ assert(list(Layout.rows('second_wind',false))=='0,2,4,6')
 -- at
 local x,y=Layout.at(1,0,1)
 assert(x==1320-36 and y==1800,x..' '..y)
-x=Layout.at(1,0,8); assert(x==269,x)
-x=Layout.at(1,1,8); assert(x==341,x)
-for c=1,8 do for r=0,7 do
-    x,y=Layout.at(c,r,8)
+local Skills=require('fight.classes.burst.skills')
+local MAX=0
+for class in pairs(Skills.OF) do MAX=math.max(MAX,#Skills.list(class)) end
+assert(MAX==3,MAX)
+x=Layout.at(1,0,3); assert(x==1320-Layout.PITCH_X-36,x)
+x=Layout.at(1,1,3); assert(x==1320-Layout.PITCH_X+36,x)
+for c=1,MAX do for r=0,7 do
+    x,y=Layout.at(c,r,MAX)
     local h=Layout.NODE/2
     assert(x-h>=160 and x+h<=2480 and y-h>=200 and y+h<=2000,c..' '..r..': '..x..' '..y)
 end end
@@ -61,6 +65,40 @@ end
 local all=0
 for c,cl in ipairs(cols) do for _,r in ipairs(cl.rows) do all=all+1; assert(seen[c..','..r],c..','..r) end end
 assert(all==8+7+5)
+-- labels: beside the node, on the side no line of its column leaves to; a label of LABEL_W units (21 columns of num
+-- 30 at about 20 units each, the longest label in the 22 languages) crosses no line of its column or a neighbouring
+-- one, no node and stays in the tree's area, for every row pair a skill can join
+local LABEL_W,LABEL_H=420,40
+local all_lines={}
+for _,rows in ipairs({{0,1,2,3,4,5,6,7},{0,2,4,6,7}}) do
+    for _,ln in ipairs(Layout.lines({{rows=rows},{rows=rows},{rows=rows}})) do all_lines[#all_lines+1]=ln end
+end
+local function inside(px,py,x0,y0,x1,y1) return px>=x0 and px<=x1 and py>=y0 and py<=y1 end
+for cc=1,MAX do for rr=0,7 do
+    local lx,ly,ax=Layout.label(cc,rr,MAX)
+    local nx,ny=Layout.at(cc,rr,MAX)
+    assert(ly==ny and (ax==0 or ax==1))
+    assert(ax==(rr%2==0 and 1 or 0),'even rows left, odd rows right')
+    local x0=ax==0 and lx or lx-LABEL_W
+    local x1,y0,y1=x0+LABEL_W,ly-LABEL_H/2,ly+LABEL_H/2
+    assert(x0>=160 and x1<=2480,cc..' '..rr..': '..x0..'..'..x1)
+    for _,ln in ipairs(all_lines) do
+        if math.abs(ln.c-cc)<=1 then
+            local fx,fy=Layout.at(ln.c,ln.from,MAX)
+            local tx,ty=Layout.at(ln.c,ln.to,MAX)
+            local steps=math.ceil(ln.len/5)
+            for k=0,steps do
+                local px,py=fx+(tx-fx)*k/steps,fy+(ty-fy)*k/steps
+                assert(not inside(px,py,x0,y0,x1,y1),cc..' '..rr..': line '..ln.c..' '..ln.from..'-'..ln.to)
+            end
+        end
+    end
+    local h=Layout.NODE/2
+    for c2=1,MAX do for r2=0,7 do
+        local qx,qy=Layout.at(c2,r2,MAX)
+        assert(x1<qx-h or x0>qx+h or y1<qy-h or y0>qy+h,cc..' '..rr..': node '..c2..' '..r2)
+    end end
+end end
 -- first
 local c,r=Layout.first(cols); assert(c==1 and r==0)
 print('classes tree layout_test ok')

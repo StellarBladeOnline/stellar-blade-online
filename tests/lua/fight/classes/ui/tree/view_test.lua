@@ -78,6 +78,25 @@ function kit.sound(name) kit.sounds[#kit.sounds+1]=name end
 function kit.input(on,who,mouse,again)
     kit.inputs[#kit.inputs+1]=tostring(on)..' '..who..(mouse and ' mouse' or '')..(again and ' again' or '')
 end
+-- SB's hint parts (ui/kit/parts.lua): each made part records its class, place and what its fill set.
+_G.FText=function(t) return t end
+_G.FName=function(t) return t end
+kit.parts,kit.warmed,kit.part_why={},{},nil
+function kit.part(group,class_path,x,y,_,_,fill)
+    if kit.part_why then return nil,kit.part_why end
+    local w={actions={}}
+    function w.SetText(_,t) w.text=t end
+    function w.SetResourceAction(_,a) w.actions[1]=a end
+    function w.SetResourceAction2(_,a) if a~='None' then w.actions[2]=a end end
+    function w.SetButtonClickable(_,on) w.clickable=on end
+    local rec={o=w,group=group,class=class_path,x=x,y=y}
+    if fill then fill(w) end
+    kit.parts[#kit.parts+1]=rec
+    return rec
+end
+function kit.alive(rec) return rec and not rec.dropped and rec.o or nil end
+function kit.drop(rec) if rec then rec.dropped=true end end
+function kit.warm_part(p) kit.warmed[#kit.warmed+1]=p end
 local keep={wanted_=true,ready=false,gets=0}
 function keep.wanted() return keep.wanted_ end
 function keep.serves() return keep.wanted_ and keep.ready end
@@ -86,11 +105,17 @@ function keep.get(p) keep.gets=keep.gets+1 return 'tex:'..p end
 -- the store on fake files, as steps_page_test.lua builds it
 local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
 local class,tier,file,writes='vitalist',2,nil,0
+local points=0
+local grades={have=function() return points end,spend=function(_,n)
+    if points<n then return false,'few' end
+    points=points-n
+    return true
+end}
 local store
 local function new(text)
     file=text
     store=require('fight.classes.progress.store').new({save=function() return 'a' end,
-        grades=function() return {have=function() return 0 end,spend=function() return false end} end,
+        grades=function() return grades end,
         busy=function() end,read=function() return file end,
         write=function(_,t) writes=writes+1 file=t return true end,keep=function() return true end,
         tier=function() return tier end,day=function() return '2026-12-14' end,clock=function() return clock end,
@@ -125,15 +150,32 @@ class=nil; ok,why=view.open(); assert(ok==false and why=='class'); class='vitali
 assert(#kit.inputs==0)
 
 -- open: the input with the mouse, the columns centred, the panel's words
+local Parts=require('ui.kit.parts')
+assert(kit.warmed[1]==Parts.ASSET.hint)
+kit.part_why='part WB_Common_IndicatorBtnDefault_C: the UI is not up'
 ok=view.open(); assert(ok and view.is_open())
+-- no hint part yet: the kit's keys and labels show
+assert(#kit.parts==0 and v.hints[1].s==s.move and v.hints[2].s==s.buy and v.hints[3].s==s.close)
+assert(v.hints.icons[1].on and v.hints.icons[3].on)
+kit.part_why=nil
+view.tick()
+-- SB's hint parts: the glyphs of the last device (D-pad, Cross, Circle on a pad); the kit's keys hidden
+assert(#kit.parts==3,#kit.parts)
+local want={{{'UI_DPad_Up','UI_DPad_Down'},s.move},{{'Positive'},s.buy},{{'Negative'},s.close}}
+for i,p in ipairs(kit.parts) do
+    assert(p.group==View.GROUP and p.class==Parts.CLASS.hint and p.o.text==want[i][2] and p.o.clickable==false)
+    assert(table.concat(p.o.actions,' ')==table.concat(want[i][1],' '),i)
+    assert(v.hints[i].s=='' and v.hints.icons[i].on==false,i)
+end
+view.tick(); assert(#kit.parts==3,'made once')
 assert(kit.inputs[1]=='true class_tree mouse again' and kit.shown.class_tree and kit.shown.class_tree_grid)
 assert(kit.moved.class_tree_grid[1]==0) -- Vitalist has 3 skills, as many as the most.
 assert(v.name.s=='Vitalist' and v.title.s=='Heal pulse' and v.xp.s=='Class XP  90000 / 25000',v.xp.s)
-assert(v.hints[1].s==s.move and v.hints[2].s==s.buy and v.hints[3].s==s.close)
 local function node(c,r) return g.nodes[c][r] end
 assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,1).frame.on and node(3,2).frame.on)
 assert(g.lines[3]['0-2'].on and not g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['6-7'].on)
-assert(node(1,1).count.s=='0/10')
+assert(node(1,1).count.s=='0/10' and node(1,0).count.s=='0 / 59',node(1,0).count.s)
+assert(node(1,3).count.s==W.classes.steps.tier:format(W.difficulty[3]),node(1,3).count.s) -- The page's words.
 -- no texture before the keep serves: frames flat, icons hidden
 assert(textures==0 and not node(1,1).icon.on and node(1,1).frame.tint_c==require('ui.kit.kit').THEME.panel)
 
@@ -143,7 +185,9 @@ view.nav('select'); assert(writes==0)
 clock=clock+1
 view.nav('select'); assert(writes==1 and store.of('vitalist').skills.heal_pulse[1]==1)
 assert(node(1,1).count.s=='1/10' and g.lines[1]['0-1'].tint_c==require('ui.kit.kit').THEME.teal)
-assert(v.said.s==StepsPage.note(W.classes,'heal_pulse',1,store.of('vitalist'),2,W.difficulty),v.said.s)
+-- the note once: the orange line stays empty when Select says the note again
+assert(v.note.s==StepsPage.note(W.classes,'heal_pulse',1,store.of('vitalist'),2,W.difficulty),v.note.s)
+assert(v.said.s=='',v.said.s)
 -- the same by click on the hovered zone
 node(1,1).zone.hover=true
 view.nav('click'); assert(writes==2 and store.of('vitalist').skills.heal_pulse[1]==2)
@@ -152,6 +196,26 @@ view.nav('click'); assert(writes==2,'a click on no node buys nothing')
 -- a refusal is said in the panel
 view.nav('up'); view.nav('select'); assert(v.said.s==W.classes.steps.why_before and writes==2,v.said.s)
 view.nav('down'); assert(v.said.s=='')
+-- the variant (row 7): Up from row 6 reaches it; it shows its price, then On and Off; one press buys it (Select or a
+-- click), a refusal says why
+model.point(1,6); view.nav('up'); assert(select(2,model.focus())==7)
+local va=W.classes.variants
+assert(node(1,7).frame.on and node(1,7).count.on and node(1,7).count.s==va.price:format(60),node(1,7).count.s)
+assert(node(1,7).icon.tint_c==require('ui.kit.kit').THEME.white,'a variant to buy is not dimmed as a locked node')
+local w0=writes
+view.nav('select'); assert(writes==w0 and v.said.s==W.classes.steps.why_points:format(60),v.said.s)
+points=60
+view.nav('select'); assert(writes==w0+1 and points==0 and node(1,7).count.s==va.on,node(1,7).count.s)
+assert(v.said.s==va.now_on:format(va.names.heal_pulse),v.said.s)
+node(1,7).zone.hover=true
+view.nav('click'); assert(writes==w0+2 and node(1,7).count.s==va.off and points==0)
+node(1,7).zone.hover=false
+view.nav('select'); assert(node(1,7).count.s==va.on)
+-- a closed skill opened says so once: its note is now the same words
+model.point(3,0); view.nav('select')
+assert(v.note.s==W.classes.steps.opened:format(W.classes.tools.second_wind) and v.said.s=='',v.said.s)
+view.nav('select'); assert(v.said.s=='','an open root says its note once')
+model.point(1,1)
 
 -- hover: after 0.1 s on another zone the focus moves there; a still mouse moves nothing
 node(2,3).zone.hover=true
@@ -183,7 +247,7 @@ for cc,col in ipairs(cols) do for _,rr in ipairs(col.rows) do
     node(cc,rr).zone.hover=true; clock=clock+0.1; view.frame(); node(cc,rr).zone.hover=false
     local fc,fr=model.focus(); assert(fc==cc and fr==rr,'mouse: '..cc..','..rr)
 end end
-assert(all==20)
+assert(all==21) -- Second wind opened above: its variant too.
 
 -- textures: once the keep serves; each set once; a refused one said once
 keep.ready=true
@@ -224,6 +288,10 @@ clock=clock+View.BACK; view.tick(); assert(kit.inputs[#kit.inputs]=='false class
 -- sbo off: the input back at once
 view.open(); k=#kit.inputs; view.stop()
 assert(not view.is_open() and kit.inputs[k+1]=='false class_tree')
+for _,p in ipairs(kit.parts) do assert(p.dropped,'every hint part dropped at the close') end
+local made=#kit.parts
+view.open(); assert(#kit.parts==made+3,'made again at the next open'); view.close()
+for _,p in ipairs(kit.parts) do assert(p.dropped) end
 -- a class of two skills: its columns move right by half a pitch
 class='lancer'; view.open()
 assert(kit.moved.class_tree_grid[1]==Layout.PITCH_X/2 and not node(3,0).frame.on and node(2,0).frame.on)
@@ -258,6 +326,11 @@ for name in pairs(cultures) do
     local x=w.classes.screen
     assert(columns(x.row)<=34,name..' row')
     for _,key in ipairs({'move','buy','close'}) do assert(columns(x[key])<=14,name..' '..key..': '..x[key]) end
+    -- a node's label fits layout.lua's 420 units beside it: 21 columns of num 30
+    local st,va=w.classes.steps,w.classes.variants
+    local labels={st.later,va.price:format(60),va.on,va.off}
+    for k=1,6 do labels[#labels+1]=st.tier:format(w.difficulty[k]) end
+    for _,label in ipairs(labels) do assert(columns(label)<=21,name..' label: '..label) end
     for id,e in pairs(Nodes) do
         for i in ipairs(e.nodes) do
             local bought={}

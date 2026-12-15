@@ -51,6 +51,11 @@ assert(#cols==3 and cols[1].id=='heal_pulse' and cols[2].id=='vital_strike' and 
 assert(cols[1].nodes[0].state=='open' and cols[2].nodes[0].state=='open' and cols[3].nodes[0].state=='closed')
 assert(cols[1].nodes[7] and cols[1].nodes[7].kind=='variant' and not cols[3].nodes[7])
 assert(table.concat(cols[3].rows,',')=='0,2,4,6' and cols[3].nodes[4].i==2 and cols[3].nodes[4].kind=='node')
+-- counts in the page's words (steps_page.lua's Page.value, short): no tier read yet, every node needs its tier
+local D=W.difficulty
+local wc=m.cols(W)
+assert(wc[1].nodes[0].count=='0 / 59' and wc[1].nodes[1].count==x.tier:format(D[1]),wc[1].nodes[1].count)
+assert(wc[1].nodes[6].count==x.tier:format(D[6]) and wc[3].nodes[0].count=='')
 assert(cols[1].nodes[0].count=='0/59' and cols[1].nodes[1].count=='0/10' and cols[1].nodes[6].count=='0/9')
 assert(cols[3].nodes[0].count=='' and cols[1].nodes[0].bought and not cols[3].nodes[0].bought)
 assert(not cols[1].nodes[1].bought and not cols[1].nodes[7].bought)
@@ -65,9 +70,20 @@ new(HEAD..'vitalist earned=5000 xp=5000 heal_pulse=10.0.0.0.0.0\n')
 cols=m.cols()
 assert(cols[1].nodes[1].state=='full' and cols[1].nodes[2].state=='buy' and cols[1].nodes[3].state=='locked')
 assert(cols[1].nodes[1].count=='10/10' and cols[1].nodes[0].count=='10/59' and cols[1].nodes[1].bought)
+wc=m.cols(W)
+assert(wc[1].nodes[1].count=='10/10' and wc[1].nodes[2].count=='0/10' and wc[1].nodes[0].count=='10 / 59')
+assert(wc[1].nodes[3].count==x.tier:format(D[3]) and wc[1].nodes[6].count==x.tier:format(D[6]),wc[1].nodes[3].count)
+tier=false; assert(m.cols(W)[1].nodes[3].count=='0/10','tier unread: the steps'); tier=2
 tier=false; cols=m.cols(); assert(cols[1].nodes[2].state=='locked')
 tier=6; new(HEAD..'tachyon earned=99999 xp=99999 surge=10.10.10.10.10.0\n'); class='tachyon'
 cols=m.cols(); assert(cols[2].id=='surge' and cols[2].nodes[6].state=='locked') -- Sold none: later.
+assert(m.cols(W)[2].nodes[6].count==x.later,m.cols(W)[2].nodes[6].count)
+class='lancer'; new(HEAD..'lancer earned=99999 xp=99999 scanner=10.10.10.10.10.0 long_shot=3.0.0.0.0.0\n')
+wc=m.cols(W); assert(wc[1].id=='scanner' and wc[1].nodes[6].count=='0/9' and wc[2].nodes[6].count==x.later)
+tier=1; wc=m.cols(W)
+assert(wc[1].nodes[6].count==x.tier:format(D[6]) and wc[2].nodes[1].count=='3/10' and wc[2].nodes[0].count=='3 / 50')
+assert(wc[2].nodes[2].count==x.tier:format(D[2]) and wc[2].nodes[6].count==x.later,wc[2].nodes[2].count)
+tier=6
 class,tier='vitalist',2
 -- point and move
 new(HEAD..'vitalist earned=5000 xp=5000 heal_pulse=3.0.0.0.0.0:off\n')
@@ -116,16 +132,21 @@ ok,said=m.select(W); assert(ok==false and said==x.why_xp:format(990),said)
 -- a closed skill's nodes say it is closed
 m.point(3,2); p=m.panel(W); assert(p.note==x.why_closed,p.note)
 ok,said=m.select(W); assert(ok==false and said==x.why_closed,said)
--- the variant: buy, then on, then off
-new(HEAD..'vitalist earned=10 xp=10\n'); points,spent=100,{}; writes=0
+-- the variant: buy, then on, then off; its label the page's value
+new(HEAD..'vitalist earned=10 xp=10\n'); points,spent=10,{}; writes=0
 m.point(1,7)
+assert(m.cols(W)[1].nodes[7].count==t.variants.price:format(60),m.cols(W)[1].nodes[7].count)
+ok,said=m.select(W); assert(ok==false and said==x.why_points:format(50) and writes==0,said)
+points=100
 p=m.panel(W)
 assert(p.line==t.variants.names.heal_pulse and p.value==t.variants.price:format(60),p.value)
 assert(p.note==t.variants.does.heal_pulse:format(table.unpack(Steps.says('heal_pulse'))))
 ok,said=m.select(W); assert(ok and said==t.variants.now_on:format('Slow pulse') and points==40,said)
 assert(m.cols()[1].nodes[7].bought and m.cols()[1].nodes[7].state=='variant_on' and m.panel(W).value==t.variants.on)
+assert(m.cols(W)[1].nodes[7].count==t.variants.on)
 ok,said=m.select(W); assert(ok and said==t.variants.now_off:format('Slow pulse'),said)
 assert(m.cols()[1].nodes[7].state=='variant_off' and m.panel(W).value==t.variants.off)
+assert(m.cols(W)[1].nodes[7].count==t.variants.off)
 ok,said=m.select(W); assert(ok and m.cols()[1].nodes[7].state=='variant_on' and points==40 and writes==3)
 new(HEAD..'vitalist earned=10 xp=10\n'); points=0; m.point(2,7)
 ok,said=m.select(W); assert(ok==false and said==x.why_points:format(60),said)
