@@ -78,6 +78,25 @@ function kit.sound(name) kit.sounds[#kit.sounds+1]=name end
 function kit.input(on,who,mouse,again)
     kit.inputs[#kit.inputs+1]=tostring(on)..' '..who..(mouse and ' mouse' or '')..(again and ' again' or '')
 end
+-- SB's hint parts (ui/kit/parts.lua): each made part records its class, place and what its fill set.
+_G.FText=function(t) return t end
+_G.FName=function(t) return t end
+kit.parts,kit.warmed,kit.part_why={},{},nil
+function kit.part(group,class_path,x,y,_,_,fill)
+    if kit.part_why then return nil,kit.part_why end
+    local w={actions={}}
+    function w.SetText(_,t) w.text=t end
+    function w.SetResourceAction(_,a) w.actions[1]=a end
+    function w.SetResourceAction2(_,a) if a~='None' then w.actions[2]=a end end
+    function w.SetButtonClickable(_,on) w.clickable=on end
+    local rec={o=w,group=group,class=class_path,x=x,y=y}
+    if fill then fill(w) end
+    kit.parts[#kit.parts+1]=rec
+    return rec
+end
+function kit.alive(rec) return rec and not rec.dropped and rec.o or nil end
+function kit.drop(rec) if rec then rec.dropped=true end end
+function kit.warm_part(p) kit.warmed[#kit.warmed+1]=p end
 local keep={wanted_=true,ready=false,gets=0}
 function keep.wanted() return keep.wanted_ end
 function keep.serves() return keep.wanted_ and keep.ready end
@@ -125,11 +144,27 @@ class=nil; ok,why=view.open(); assert(ok==false and why=='class'); class='vitali
 assert(#kit.inputs==0)
 
 -- open: the input with the mouse, the columns centred, the panel's words
+local Parts=require('ui.kit.parts')
+assert(kit.warmed[1]==Parts.ASSET.hint)
+kit.part_why='part WB_Common_IndicatorBtnDefault_C: the UI is not up'
 ok=view.open(); assert(ok and view.is_open())
+-- no hint part yet: the kit's keys and labels show
+assert(#kit.parts==0 and v.hints[1].s==s.move and v.hints[2].s==s.buy and v.hints[3].s==s.close)
+assert(v.hints.icons[1].on and v.hints.icons[3].on)
+kit.part_why=nil
+view.tick()
+-- SB's hint parts: the glyphs of the last device (D-pad, Cross, Circle on a pad); the kit's keys hidden
+assert(#kit.parts==3,#kit.parts)
+local want={{{'UI_DPad_Up','UI_DPad_Down'},s.move},{{'Positive'},s.buy},{{'Negative'},s.close}}
+for i,p in ipairs(kit.parts) do
+    assert(p.group==View.GROUP and p.class==Parts.CLASS.hint and p.o.text==want[i][2] and p.o.clickable==false)
+    assert(table.concat(p.o.actions,' ')==table.concat(want[i][1],' '),i)
+    assert(v.hints[i].s=='' and v.hints.icons[i].on==false,i)
+end
+view.tick(); assert(#kit.parts==3,'made once')
 assert(kit.inputs[1]=='true class_tree mouse again' and kit.shown.class_tree and kit.shown.class_tree_grid)
 assert(kit.moved.class_tree_grid[1]==0) -- Vitalist has 3 skills, as many as the most.
 assert(v.name.s=='Vitalist' and v.title.s=='Heal pulse' and v.xp.s=='Class XP  90000 / 25000',v.xp.s)
-assert(v.hints[1].s==s.move and v.hints[2].s==s.buy and v.hints[3].s==s.close)
 local function node(c,r) return g.nodes[c][r] end
 assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,1).frame.on and node(3,2).frame.on)
 assert(g.lines[3]['0-2'].on and not g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['6-7'].on)
@@ -224,6 +259,10 @@ clock=clock+View.BACK; view.tick(); assert(kit.inputs[#kit.inputs]=='false class
 -- sbo off: the input back at once
 view.open(); k=#kit.inputs; view.stop()
 assert(not view.is_open() and kit.inputs[k+1]=='false class_tree')
+for _,p in ipairs(kit.parts) do assert(p.dropped,'every hint part dropped at the close') end
+local made=#kit.parts
+view.open(); assert(#kit.parts==made+3,'made again at the next open'); view.close()
+for _,p in ipairs(kit.parts) do assert(p.dropped) end
 -- a class of two skills: its columns move right by half a pitch
 class='lancer'; view.open()
 assert(kit.moved.class_tree_grid[1]==Layout.PITCH_X/2 and not node(3,0).frame.on and node(2,0).frame.on)
