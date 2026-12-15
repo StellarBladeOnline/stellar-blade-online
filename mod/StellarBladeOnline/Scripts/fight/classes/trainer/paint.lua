@@ -8,14 +8,15 @@
 -- Her materials' parameters, read in the extracted assets of build 26123051 (base paks, 15 Dec 2026):
 --   CH_NPC_Guard_Female_01_01 and _02 (parent MA_CH_Monster_Normal) and _Mask (parent MA_CH_Standard): 'Base Color
 --     Tint', a multiplier of the Basecolor texture, near white in SB's own values ((1,0.61,0.57) on _01). Both masters
---     also have 'EmissiveColor' and 'EmissivePower'. _01 sets EmissiveColor (3,1,0) at EmissivePower 50: her orange glow.
+--     also have 'EmissiveColor' and 'EmissivePower'. _01 sets EmissiveColor (3,1,0,0) at EmissivePower 50: her
+--     orange glow.
 --   MI_CH_NPC_Rael_Cape (parent MA_CH_NPC_Rael_Cape): no tint of the body. 'LogoTint' (1.35,0.28,0) is its orange.
 --   _03 (parent MA_Skin_NPC) is skin.
 -- BODY names get NAVY (TEAL on a TRIM slot): a material without one keeps its look. GLOW names are recoloured to TEAL
--- times the largest of their old R, G and B, so the glow keeps its strength; a GLOW name whose old R, G and B are all 0
--- (the material lacks it, or it does not glow) is left. TRIM is empty: the glow and the cape's logo are her trim. The
--- first paint of a session logs one line a slot (its index, its material, the value of each name before the paint,
--- (0,0,0,1) where the material lacks it).
+-- times the largest of their old R, G and B, so the glow keeps its strength, with their old A (0 on _01's
+-- EmissiveColor); a GLOW name whose old R, G and B are all 0 (the material lacks it, or it does not glow) is left.
+-- TRIM is empty: the glow and the cape's logo are her trim. The first paint of a session logs one line a slot (its
+-- index, its material, the value of each name before the paint, (0,0,0,1) where the material lacks it).
 -- About ten slots once a spawn: well inside the 8 ms of a frame.
 --
 -- The game's parts, read again in Ghidra (SB-Win64-Shipping.exe, build 26123051) on 14 Dec 2026, as closet/colour.lua
@@ -88,7 +89,7 @@ function Paint.new(o)
                             local top=ok and type(v)=='table' and math.max(tonumber(v.R) or 0,tonumber(v.G) or 0,
                                 tonumber(v.B) or 0) or 0
                             if top>0 then
-                                glow[t]={R=Paint.TEAL.R*top,G=Paint.TEAL.G*top,B=Paint.TEAL.B*top,A=Paint.TEAL.A}
+                                glow[t]={R=Paint.TEAL.R*top,G=Paint.TEAL.G*top,B=Paint.TEAL.B*top,A=tonumber(v.A) or 0}
                             end
                         end
                         if first then
