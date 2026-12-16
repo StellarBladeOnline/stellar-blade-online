@@ -12,7 +12,7 @@ local Json=require('online.entry.json')
 local Api={WAIT=60,FILE='sbo-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
 Api.null=Json.null
 
--- A flat object of strings and integers as JSON, its keys sorted (a body of the routes).
+-- A flat object of strings, integers, booleans and Api.null as JSON, its keys sorted (a body of the routes).
 function Api.encode(t)
     local keys={}
     for k in pairs(t) do keys[#keys+1]=k end
@@ -20,7 +20,8 @@ function Api.encode(t)
     local parts={}
     for _,k in ipairs(keys) do
         local v=t[k]
-        if math.type(v)=='integer' then v=tostring(v)
+        if math.type(v)=='integer' or type(v)=='boolean' then v=tostring(v)
+        elseif v==Api.null then v='null'
         else
             v='"'..tostring(v):gsub('[%c"\\]',function(c)
                 if c=='"' or c=='\\' then return '\\'..c end

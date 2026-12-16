@@ -13,8 +13,8 @@ target_include_directories(StellarBladeOnline PRIVATE src) # Includes name their
 set_target_properties(StellarBladeOnline PROPERTIES PREFIX "")
 set(SBO_VERSION "dev" CACHE STRING "Version baked into the DLL (tools/install.py passes git describe)")
 target_compile_definitions(StellarBladeOnline PRIVATE SBO_VERSION="${SBO_VERSION}")
-# The owner's test build only (tools/install.py --auth-local, which --zip refuses): the SBO sign-in goes to
-# http://127.0.0.1:8787 (online/auth/login.h's kEndpoint). A release never sets it.
+# The owner's test build only (tools/install.py --auth-local, which --zip refuses): the SBO sign-in, on in every build
+# (link/protocol.h's kSignIn), goes to http://127.0.0.1:8787 (online/auth/login.h's kEndpoint). A release never sets it.
 option(SBO_AUTH_LOCAL "Owner's test build: the SBO sign-in talks to sbo-api on 127.0.0.1:8787" OFF)
 if(SBO_AUTH_LOCAL)
   target_compile_definitions(StellarBladeOnline PRIVATE SBO_AUTH_LOCAL)

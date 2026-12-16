@@ -67,14 +67,18 @@ local function text_of(v) return type(v)=='string' and v or nil end
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
--- the title stage (M.entry_title: its loading) or nil, creator() -> characters' character_title (open, close, enter,
--- leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
+-- the title stage (M.entry_title: its loading) or nil, travel(what) -> online.mmo's realm_travel (each map load
+-- declared to the SBO relay first, realm wire 5; nil for none), creator() -> characters' character_title (open,
+-- close, enter, leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
 -- map, here false), moving() -> EVE's movement mode is not MOVE_None,
 -- words() -> ui/text's entry words, now() -> Unix s (os.time by default), studio() -> the Online map
 -- (online/entry/map/map.lua's gate, rows, tick and stop) or nil.
 function Flow.new(o)
     local api,log,now=o.api,o.log,o.now or os.time
     local self={}
+    -- Each map load is declared first, for the relay's log. How the SBO server judges a move is its own rule. Most of
+    -- these loads come before the realm turns on in SBO Xion, so they are logged as not declared: no realm session.
+    local function load_declared() if o.travel then o.travel('load') end end
     local screen='closed' -- closed, wait, message, slots, delete, creator.
     local cursor,body,note=1,nil,nil -- body: {key, arg} of a message; note: {key, arg} under the list or the field.
     local slots={} -- The server's three entries: nil (empty) or the character.
@@ -83,6 +87,8 @@ function Flow.new(o)
     local gen=0 -- Raised at each close: an answer of an older generation is dropped.
     local load=nil -- The load after Play ({step=, char=, passes=}) or Back's way to the title ({step='title'}).
     local typed='' -- The field's text as the view last gave it.
+    local played=nil -- The character id the server selected at the last Play (played()).
+    local played_equip=nil -- The server's equipped map (slot -> item) of that Play's GET /v1/me/online (equipped()).
     local black=false -- SB's loading screen is up with our lines.
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
     -- idle=}.
@@ -331,8 +337,10 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
+            played,played_equip=c.id,nil
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
+                played_equip=type(state.equipped)=='table' and state.equipped or {}
                 local id=text_of(state.character)
                 local took,terr=o.wear(id)
                 log('entry: flow: the slot\'s character '..tostring(id)..(took==true and ' handed to the characters module'
@@ -345,6 +353,7 @@ function Flow.new(o)
                     ..place.map..' '..place.camp..' ('..why..')')
                 local zone=o.zone_index(Map.ZONE)
                 if not zone then return stop_load(Map.ZONE..' is no name in this game (the Online map\'s rows are not in)') end
+                load_declared()
                 local asked,aerr=o.request('saves online play '..zone)
                 if not asked then return stop_load('saves online play refused: '..tostring(aerr)) end
                 log('entry: flow: saves online play asked: SB reloads the Online save (its steps go to sbo-link.log)')
@@ -354,6 +363,12 @@ function Flow.new(o)
         end)
     end
 
+    -- The character id of the last Play the server selected, or nil before one in this Lua load (Survival Protocol's
+    -- start route names it).
+    function self.played() return played end
+    -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil from a Play's select
+    -- until its GET /v1/me/online answers.
+    function self.equipped() return played_equip end
     function self.is_open() return screen~='closed' end
     function self.loading() return load~=nil or trip~=nil end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.
@@ -398,7 +413,10 @@ function Flow.new(o)
         if screen~='closed' and not load and not trip and on_map() then
             local zone=o.zone_index(Map.ZONE)
             local asked,why=false,Map.ZONE..' is no name in this game'
-            if zone then asked,why=o.request('saves online back '..zone) end
+            if zone then
+                load_declared()
+                asked,why=o.request('saves online back '..zone)
+            end
             if asked then
                 log('entry: flow: saves online back asked: SB returns to the title under its own black')
                 down()
@@ -460,6 +478,7 @@ function Flow.new(o)
         trip.passes=trip.passes+1
         if trip.step=='shell' then
             if o.saves()=='online' then
+                load_declared()
                 local ok,why=o.continue()
                 if not ok then return stop_trip('Continue: '..tostring(why)) end
                 log('entry: flow: the shell is in (saves=online); Continue asked for the Online map')
@@ -557,6 +576,7 @@ function Flow.new(o)
             else load.idle=0 end
             if o.world()~=true or title then load.passes=0; return end
             if load.passes<Flow.SETTLE then return end
+            load_declared()
             local ok,why=o.enter_xion()
             log('entry: flow: SBO Xion warp: '..tostring(why))
             if not ok then
@@ -577,6 +597,7 @@ function Flow.new(o)
                 down()
             elseif load.passes%Flow.XION_RETRY==0 and (load.tries or 1)<Flow.XION_TRIES then
                 load.tries=(load.tries or 1)+1
+                load_declared()
                 local _,why=o.enter_xion()
                 log(('entry: flow: SBO Xion warp again (%d of %d): %s'):format(load.tries,Flow.XION_TRIES,tostring(why)))
             end

@@ -3,8 +3,9 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Wine test of the realm wire's Windows side, built and run by tools/wine_realm.py. glue/realm_crypt.h's CNG
 // AES-128-GCM against SBO-Server docs/relay.md's two test vectors (seal the game's ping, open the relay's pong), a
-// flipped tag bit, another session and a datagram out of size refused; then glue/realm.h's UDP socket: two sockets on
-// 127.0.0.1 send each other a datagram, non-blocking, with nothing waiting at first.
+// flipped tag bit, another session and a datagram out of size refused; the wire 5 vector of a sealed travel (a rel 0
+// with travel put to -63228 151213 -15800, seq 2); then glue/realm.h's UDP socket: two sockets on 127.0.0.1 send
+// each other a datagram, non-blocking, with nothing waiting at first.
 // With "live <port> <session hex8> <key hex32>" it also plays one session against a running sbo-world on 127.0.0.1
 // (a seat the caller took over the control socket): hello until the welcome, presence and pings for 6 s, then bye
 // leave three times. It prints the welcome's channel, the roster, each world line with what online/mmo/world.h did
@@ -56,7 +57,7 @@ int live(int port, uint32_t session, const char *key) {
   check(cipher.key(key_of(key)) && sock.open(to), "live: key and socket");
   sbo::mmo::Session s;
   sbo::mmo::Replay replay;
-  s.open(0, 0, "wine");
+  s.open(0, 0, sbo::mmo::kNoOutfit, "wine");
   sbo::mmo::Presence here;
   uint64_t seq = 0, start = GetTickCount64(), dropped = 0, rtt_min = 999999;
   bool welcomed = false;
@@ -139,6 +140,13 @@ int main(int argc, char **argv) {
         "open: 28 bytes is refused");
   check(c.seal(1, 1, 0, std::string()).empty() && c.seal(1, 1, 0, std::string(1201, 'x')).empty(),
         "seal: empty and 1201 bytes are refused");
+  // Wire 5: a sealed travel, game to relay. The same bytes as the third block of SBO-Server docs/relay.md "Test
+  // vectors" (same key and session).
+  const std::string travel = sbo::mmo::rel_msg(0, sbo::mmo::travel_msg(4, true, -63228, 151213, -15800));
+  check(travel == unhex("2200004604010409ffffad4e020048c2ffff"), "wire 5: the travel plaintext");
+  check(c.seal(0x0a1b2c3du, 2, sbo::mmo::kGameDir, travel) ==
+            unhex("3d2c1b0a0200000000000000" "b3de309eb4a28bd999e70664b87574bfa8de" "4f5bd26e0d9d851f746ca68badd0cc5c"),
+        "seal: the wire 5 travel vector");
 
   // Two sockets on 127.0.0.1: b bound to a port Winsock picks, a connected to it, then b connected back to a.
   {

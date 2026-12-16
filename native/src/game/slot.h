@@ -347,4 +347,11 @@ inline std::string line(int index, int marker, bool world, Saves saves) {
          " saves=" + saves_name(saves);
 }
 
+// Whether the shared fight may run on this slot line (line() above): on a coop save, or on the Online save while a
+// Survival Protocol run is on (sp_party, the run's party id, not 0: her decision F3 of 2026-12-08, the shared fight and
+// the revive in an SP arena of Online). Plain Online play keeps it off.
+inline bool fight_slot(const std::string &where, uint32_t sp_party) {
+  return where.rfind("slot=coop ", 0) == 0 || (sp_party != 0 && where.rfind("slot=online ", 0) == 0);
+}
+
 } // namespace sbo::slot

@@ -613,7 +613,8 @@ return {
         bad_name='Dette navnet er ikke tillatt.',bad_model='Denne figuren er ikke tilgjengelig.',
         delete_title='Slett %s',
         delete_about='Skriv navnet %s for å slette denne figuren. Du kan gjenopprette den i 7 dager.',
-        name_differs='Navnet stemmer ikke.'},
+        name_differs='Navnet stemmer ikke.',
+        equip_refused='SBO-serveren tok ikke imot denne delen av antrekket. Andre spillere ser antrekket den har.'},
     lift={placed='Heis satt her.',removed='Heis fjernet.',
         no_bottom='Heisen har ennå ikke noe stopp i SBO Xion.',
         no_top='Heisen har ennå ikke noe stopp i Xion.',
@@ -674,7 +675,11 @@ return {
         won_seeds='Opptjente Beta Seeds',won_back='Tilbake til Stellar Blade Online',won_go='Tilbake',
         won_new='Nytt i butikken: %s',won_timer='Tilbake til Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-vert · åpen for å bli med (%d/%d)'},start={pair_only='Survival Protocol er foreløpig for 2 spillere'}},
+    sp={notice={open='SP-vert · åpen for å bli med (%d/%d)'},start={pair_only='Survival Protocol er foreløpig for 2 spillere'},online={refused='Survival Protocol: SBO-serveren avviste runden (%s).',
+        no_answer='Survival Protocol: SBO-serveren svarer ikke. Prøv igjen om litt.',
+        bought='Survival Protocol: %s kjøpt. %d Beta Seeds igjen.',
+        buy_refused='Survival Protocol: SBO-serveren avviste kjøpet (%s).',
+        home='Survival Protocol: EVE kom ikke tilbake til SBO Xion. Gå til tittelskjermen og velg Spill.'}},
     splegacy={tag='EVE  //  KAMPSIMULERING  //  %s',beta='%s  //  BETA',subtitle='20 bølger.   Ett liv.   Ingen nåde.',
         audio='LYD',saved='LAGRET AUTOMATISK',music_head='MUSIKK',music='Musikk',soon='KOMMER I EN SENERE OPPDATERING',
         collect_row='SAMLE ALLE ANDRE BELØNNINGER FOR Å LÅSE OPP  (%d / %d)',
@@ -729,7 +734,10 @@ return {
         expired='SBO-innloggingen din har utløpt: offentlig spill er stengt til serveren svarer. Økter med Bare '
             ..'venner og Invitasjon virker fortsatt.',
         host_bad='Kunne ikke bli med: verten for den offentlige økten har ingen gyldig SBO-innlogging.',
-        player_refused='En spiller uten gyldig SBO-innlogging ble avvist.'},
+        player_refused='En spiller uten gyldig SBO-innlogging ble avvist.',
+        integrity='SBOs filer avviker fra versjon %s. Installer SBO på nytt for å spille online. Økter med Bare '
+            ..'venner og Invitasjon virker fortsatt.',
+        update='SBO %s er ute. Oppdater SBO for å spille online. Økter med Bare venner og Invitasjon virker fortsatt.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -745,7 +753,8 @@ return {
         replaced='Du gikk inn i den delte verdenen fra et annet spill.',
         lost='Mistet SBO-serveren. Spillet ditt fortsetter alene.',
         name_required='Velg et SBO-navn for å gå inn i den delte verdenen: skriv sbo name etterfulgt av navnet du vil ha.',
-        kicked='Teamet har fjernet deg fra den delte verdenen.'},
+        kicked='Teamet har fjernet deg fra den delte verdenen.',
+        removed='SBO-serveren fjernet deg fra den delte verdenen etter en bevegelsessjekk. SBO går inn igjen når serveren tillater det.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-navn',
@@ -777,7 +786,7 @@ return {
         head='Team',
         role='Rolle',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
         about='Rollen din i SBO-teamet. Skriv sbo gm i konsollen for teamkommandoene. Hver handling trenger en grunn og havner i moderasjonsloggen.',
         watch='Skjult observasjon',
         on='På',

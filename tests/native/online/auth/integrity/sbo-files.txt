@@ -1,0 +1,5 @@
+Scripts/A/b.lua
+Scripts/a/c.lua
+Scripts/main.lua
+Scripts/version.lua
+StellarBladeOnline.dll

@@ -22,7 +22,9 @@
 -- z (cm), yaw (degrees); tell(fn(words) -> text); log(line); item_rows() -> {ItemTable row name = Id} (raises when
 -- unread); at_state() -> state bits, stance (0|1), or nil for the four-word realm at; shot() -> the newest shot's clip
 -- id and the clock it was seen at, or nil (online/mmo/bodies/frame.lua's take_shot); clock() -> seconds (os.clock by
--- default); bodies() (optional); bench(switches) (optional).
+-- default); bodies() (optional); bench(switches) (optional). travel(what, x, y, z) declares a move of EVE to the SBO
+-- relay before it happens (realm wire 5): realm travel <what> [<x> <y> <z>] while realm is on, nothing while off.
+-- The kinds are Mmo.TRAVEL's. The native part declares SB's own warps and respawns itself.
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')
 local Mmo={}
@@ -38,6 +40,8 @@ Mmo.NAME_BYTES=48 -- api.md: at most 48 bytes of UTF-8.
 Mmo.CHARACTER_REFUSED='character: the stored character needs the SBO sign-in of the local test build'
 Mmo.CHARACTER_BAD='character: an id is 1 to 32 bytes of a-z, 0-9 and _'
 Mmo.LOOK_BAD='look: a whole number from 0 to 4294967295'
+-- realm travel's kinds (online/mmo/travel/declare.h), as link/protocol.h reads them.
+Mmo.TRAVEL={warp=true,respawn=true,load=true,put=true,sp=true}
 function Mmo.new(o)
     local self={}
     local sent_map,seen_note,seen_name=nil,nil,nil
@@ -153,6 +157,22 @@ function Mmo.new(o)
         if math.type(n)~='integer' or n<0 or n>0xffffffff then return false,Mmo.LOOK_BAD end
         local ok,why=o.ask('realm look '..n)
         return ok,ok and 'look '..n or why
+    end
+    -- A move of EVE declared before it happens: what (Mmo.TRAVEL), then her target's x, y and z in cm or none. True
+    -- once asked; false and why while realm is off, for an unknown kind or a partial place.
+    function self.travel(what,x,y,z)
+        if not Mmo.TRAVEL[what] then return false,'realm travel: no kind '..tostring(what) end
+        local place=x~=nil or y~=nil or z~=nil
+        if place and not (type(x)=='number' and type(y)=='number' and type(z)=='number') then
+            return false,'realm travel: x, y and z or none'
+        end
+        local r=Rule.read(o.status())
+        if not (r and r.phase~='off') then return false,'realm travel: realm is off' end
+        local line='realm travel '..what
+        if place then
+            line=line..string.format(' %d %d %d',math.floor(x+0.5),math.floor(y+0.5),math.floor(z+0.5))
+        end
+        return o.ask(line)
     end
     -- The chr= line now (Rule.read_character's), nil before the native part wrote one.
     function self.character_state() return Rule.read_character(o.status()) end

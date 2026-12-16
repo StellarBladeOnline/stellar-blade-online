@@ -2,12 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO sign-in for public play, as the native part says it in sbo-status.txt (online/auth/login.h's
--- status_line): auth=<state> <asks refused> <bad hosts> <players refused>[ <ban reason>]. read() parses the line,
--- tracker() turns each change into the notices to show (their words are T.<language>.auth).
+-- status_line): auth=<state> <asks refused> <bad hosts> <players refused>[ <ban reason or version>]. read() parses
+-- the line, tracker() turns each change into the notices to show (their words are T.<language>.auth). integrity: the
+-- SBO server refused SBO's files, the reason is the version to reinstall; update: its version gate refused this SBO,
+-- the reason is the version to install.
 local Auth={}
-local STATES={off=true,signing=true,ok=true,banned=true,unreachable=true,expired=true}
+local STATES={off=true,signing=true,ok=true,banned=true,unreachable=true,expired=true,integrity=true,update=true}
 -- The outcomes a rise of the refused asks says again: public play stays closed in each.
-local CLOSED={banned=true,unreachable=true,expired=true}
+local CLOSED={banned=true,unreachable=true,expired=true,integrity=true,update=true}
 -- {state=,asks=,hosts=,players=,reason=} from the first auth= line of a status text, or nil: no line, an unknown state
 -- word or a count that is not digits. The owner's local test build (tools/install.py --auth-local) writes
 -- auth=local <state> ...: the same fields follow the word.
@@ -21,11 +23,12 @@ function Auth.read(text)
     return {state=state,asks=tonumber(asks),hosts=tonumber(hosts),players=tonumber(players),
         reason=reason~='' and reason or nil}
 end
--- step(info) gives the notices of this read as a list of {key=,arg=} (arg: the ban reason, nil when none). The first
--- step only remembers, so a Lua reload shows nothing old. off forgets the outcome last shown; signing shows when it
--- starts and no outcome was shown since the last off; ok, banned (with its reason), unreachable and expired show when
--- they differ from the outcome last shown; a rise of the refused asks shows banned, unreachable or expired again; a
--- rise of the bad hosts shows host_bad, of the players refused player_refused.
+-- step(info) gives the notices of this read as a list of {key=,arg=} (arg: the ban reason or the version of integrity
+-- and update, nil when none). The first step only remembers, so a Lua reload shows nothing old. off forgets the
+-- outcome last shown; signing shows when it starts and no outcome was shown since the last off; ok, banned (with its
+-- reason), unreachable, expired, integrity and update (with their version) show when they differ from the outcome last
+-- shown; a rise of the refused asks shows a closed outcome again; a rise of the bad hosts shows host_bad, of the
+-- players refused player_refused.
 function Auth.tracker()
     local last,shown -- The info of the previous step; the outcome last shown, as key and reason.
     return function(info)
@@ -34,7 +37,8 @@ function Auth.tracker()
         if last then
             if info.state=='signing' and last.state~='signing' and not shown then out[1]={key='signing'}
             elseif outcome and (outcome~=shown or CLOSED[info.state] and info.asks>last.asks) then
-                out[1]={key=info.state,arg=info.state=='banned' and info.reason or nil}
+                out[1]={key=info.state,arg=(info.state=='banned' or info.state=='integrity' or info.state=='update')
+                    and info.reason or nil}
             end
             if info.hosts>last.hosts then out[#out+1]={key='host_bad'} end
             if info.players>last.players then out[#out+1]={key='player_refused'} end

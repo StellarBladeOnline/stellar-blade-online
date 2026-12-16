@@ -150,6 +150,19 @@ teleport=nil -- A game call that returns nothing is no refusal.
 assert(Engine.put({X=1,Y=2,Z=3},0)==true and stops==2)
 teleport=false
 assert(Engine.put({X=1,Y=2,Z=3},0)==false and stops==2,'No stop call after a refusal')
+-- The put declares before it teleports (realm wire 5): Engine.travel, online.mmo's realm_travel the wiring hands
+-- over, gets put and the place before K2_TeleportTo runs; with no Engine.travel the put still runs.
+teleport=true
+local order={}
+Engine.travel=function(what,x,y,z) order[#order+1]=string.format('%s %s %s %s',what,x,y,z) end
+local real=walker.K2_TeleportTo
+walker.K2_TeleportTo=function(...) order[#order+1]='teleport'; return real(...) end
+assert(Engine.put({X=-63228,Y=151213,Z=-15800},90)==true)
+assert(#order==2 and order[1]=='put -63228 151213 -15800' and order[2]=='teleport','Declared first: '
+    ..table.concat(order,', '))
+Engine.travel=nil
+assert(Engine.put({X=1,Y=2,Z=3},0)==true and #order==3)
+walker.K2_TeleportTo=real
 -- The respawn's pieces: the controller, the standalone test on it and SB's request with the GUID and false.
 local asked={}
 local pc=object({ServerRequest_ActorRespawn=function(_,me,camp) asked[#asked+1]={me,camp} end})

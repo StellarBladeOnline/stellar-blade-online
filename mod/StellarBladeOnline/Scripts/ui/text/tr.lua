@@ -622,7 +622,8 @@ return {
         bad_name='Bu ada izin verilmiyor.',bad_model='Bu karakter kullanılamıyor.',
         delete_title='Sil: %s',
         delete_about='Bu karakteri silmek için %s adını yaz. 7 gün boyunca geri yükleyebilirsin.',
-        name_differs='Ad eşleşmiyor.'},
+        name_differs='Ad eşleşmiyor.',
+        equip_refused='SBO sunucusu bu kıyafet parçasını kabul etmedi. Diğer oyuncular sunucunun tuttuğu kıyafeti görür.'},
     lift={placed='Asansör buraya kuruldu.',removed='Asansör kaldırıldı.',
         no_bottom='Asansörün SBO Xion\'da henüz durağı yok.',
         no_top='Asansörün Xion\'da henüz durağı yok.',
@@ -684,7 +685,11 @@ return {
         won_seeds='Kazanılan Beta Seeds',won_back="Stellar Blade Online'a dön",won_go='Dön',
         won_new='Mağazada yeni: %s',won_timer="%d sn sonra Stellar Blade Online'a dönüş"},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={pair_only='Survival Protocol şimdilik 2 oyuncu içindir'}},
+    sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={pair_only='Survival Protocol şimdilik 2 oyuncu içindir'},online={refused='Survival Protocol: SBO sunucusu oyunu reddetti (%s).',
+        no_answer='Survival Protocol: SBO sunucusu yanıt vermiyor. Birazdan yeniden deneyin.',
+        bought='Survival Protocol: %s satın alındı. %d Beta Seeds kaldı.',
+        buy_refused='Survival Protocol: SBO sunucusu satın almayı reddetti (%s).',
+        home='Survival Protocol: EVE SBO Xion\'a dönemedi. Başlık ekranına dönüp Oyna\'yı seçin.'}},
     splegacy={tag='EVE  //  SAVAŞ SİMÜLASYONU  //  %s',beta='%s  //  BETA',
         subtitle='20 dalga.   Tek can.   Merhamet yok.',audio='SES',saved='OTOMATİK KAYDEDİLİR',music_head='MÜZİK',
         music='Müzik',soon='GELECEK BİR GÜNCELLEMEDE',collect_row='AÇMAK İÇİN DİĞER TÜM ÖDÜLLERİ TOPLA  (%d / %d)',
@@ -738,7 +743,9 @@ return {
         expired='SBO girişinin süresi doldu: herkese açık oyun, sunucu yanıt verene kadar kapalı. Yalnızca arkadaşlar '
             ..'ve Davet oturumları çalışmaya devam ediyor.',
         host_bad='Katılınamadı: o herkese açık oturumun ev sahibinin geçerli bir SBO girişi yok.',
-        player_refused='Geçerli SBO girişi olmayan bir oyuncu reddedildi.'},
+        player_refused='Geçerli SBO girişi olmayan bir oyuncu reddedildi.',
+        integrity='SBO dosyaları %s sürümünden farklı. SBO\'yu yeniden kur. Yalnızca arkadaşlar ve Davet oturumları çalışmaya devam ediyor.',
+        update='SBO %s çıktı. Çevrim içi oynamak için SBO\'yu güncelle. Yalnızca arkadaşlar ve Davet oturumları çalışmaya devam ediyor.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -754,7 +761,8 @@ return {
         replaced='Ortak dünyaya başka bir oyundan katıldın.',
         lost='SBO sunucusu kaybedildi. Oyunun tek başına sürüyor.',
         name_required='Ortak dünyaya katılmak için bir SBO adı seç: sbo name ve istediğin adı yaz.',
-        kicked='Ekip seni ortak dünyadan çıkardı.'},
+        kicked='Ekip seni ortak dünyadan çıkardı.',
+        removed='SBO sunucusu bir hareket denetiminden sonra seni ortak dünyadan çıkardı. Sunucu izin verince SBO yeniden katılır.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO adı',
@@ -786,7 +794,7 @@ return {
         head='Ekip',
         role='Rol',
         admin='Yönetici',
-        moderator='Moderatör',
+        moderator='Moderatör',senior='Kıdemli moderatör',junior='Yardımcı moderatör',
         about='SBO ekibindeki rolün. Ekip komutları için konsola sbo gm yaz. Her işlem bir gerekçe ister ve moderasyon kaydına girer.',
         watch='Gizli izleme',
         on='Açık',

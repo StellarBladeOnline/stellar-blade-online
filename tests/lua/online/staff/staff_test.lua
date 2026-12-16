@@ -19,6 +19,8 @@ r=Staff.read('realm=off watch=0 signin=0\ngm=- note=0:- msg=- busy=1\n')
 assert(r.role==nil and r.msg==nil and r.busy and not r.watch and not r.signin and next(r.roster)==nil)
 assert(Staff.read('realm=off\n')==nil)
 local function says(word,msg) return Staff.text(W,{word=word,msg=msg}) end
+-- The four ranks of 2026-12-08 in words.
+assert(says('me','senior')=='Staff role: Senior moderator.' and says('me','junior')=='Staff role: Junior moderator.')
 assert(says('me','moderator')=='Staff role: Moderator.' and says('done','kicked')=='Done: kicked' and
     says('refused','no')=='Refused: no' and says('world','x')=='The world server did not answer: x')
 assert(says('profile','Ana Lia\tchat #7 no end')=='Profile of Ana Lia. Sanctions in force: chat #7 no end.')

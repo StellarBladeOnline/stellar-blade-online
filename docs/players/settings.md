@@ -430,17 +430,17 @@ name is in use (until the game restarts), while the title's Online flow is open 
   session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
 - A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
   refused: no setting changes in Online`.
-- These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`,
-  `sbo look <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`,
-  `sbo world`, `sbo scenes` and `sbo daynight` (all but `status`), `sbo weather` (all but `status` and
-  `forecast`), `sbo bike tune`, `sbo scaling` and `sbo tiers` (all but `status`), `sbo sp players`, `sbo nightop
-  start` with `noaggro` or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby
-  hop`, `back`, `view`, `seq` and `parts`, `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but
-  `status`), and the test words `sbo fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`,
-  `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`,
-  `nier`, `orcal` and `enya`. The developer test words are refused too: `sbo realm benchset`, `sbo loopback`,
-  `sbo record`, `sbo replay`, `sbo bench ghosts`, `sbo realm with`, `probe`, `mirror` and `bench`. The `off` of
-  these last eight stays open, so a test started before Online can still be stopped. Every other word runs as in solo.
+- These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look
+  <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`, `sbo world`, `sbo
+  scenes` and `sbo daynight` (all but `status`), `sbo weather` (all but `status` and `forecast`), `sbo bike tune`,
+  `sbo scaling` and `sbo tiers` (all but `status`), `sbo sp players`, `sbo sp clerk go`, `sbo nightop start` with
+  `noaggro` or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby hop`, `back`,
+  `view`, `seq` and `parts`, `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but `status`), and the test
+  words `sbo fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`, `no`, `recruiter`,
+  `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`, `nier`, `orcal` and
+  `enya`. The developer test words are refused too: `sbo realm benchset`, `sbo loopback`, `sbo record`, `sbo replay`,
+  `sbo bench ghosts`, `sbo realm with`, `probe`, `mirror` and `bench`. The `off` of these last eight stays open, so a
+  test started before Online can still be stopped. Every other word runs as in solo.
 
 A staff member with the `dev` power of the SBO server (an admin by default) can still run the test words in Online. The
 settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers` and the rules stay refused for staff too. Her game asks

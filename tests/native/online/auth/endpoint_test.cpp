@@ -37,6 +37,8 @@ int main() {
   assert(status_line(State::ok, 0, 0, 0, "") == "auth=ok 0 0 0");
   std::puts("endpoint_test ok");
 #endif
+  // Every build signs in for public play (link/protocol.h's kSignIn). SBO_AUTH_LOCAL only picks where it goes.
+  static_assert(sbo::kSignIn);
   // Both builds never follow a redirect: WINHTTP_OPTION_REDIRECT_POLICY_NEVER, 0 in winhttp.h.
   static_assert(kRedirectPolicy == 0);
   // A sign-in or JWKS job starts no read past 60 s.

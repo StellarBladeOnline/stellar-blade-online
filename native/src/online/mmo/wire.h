@@ -1,9 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The SBO realm wire, revision 4, the game's side: the datagram header and the AES-GCM nonce, the messages the game
+// The SBO realm wire, revision 5, the game's side: the datagram header and the AES-GCM nonce, the messages the game
 // sends, the strict reader of what the relay sends (mid and far entries included) and the 64-datagram replay window.
-// Written from SBO-Server's docs/relay.md ("Realm wire, revision 4"), never from the server's code. No Windows types
+// Written from SBO-Server's docs/relay.md and the anti-cheat plan's contract C3 (revision 5), never from the server's
+// code. No Windows types
 // and no cipher here: the glue seals and opens (glue/realm.h). tests/native/online/mmo/wire_test.cpp checks it.
 #pragma once
 
@@ -20,8 +21,9 @@ namespace sbo::mmo {
 
 // relay.md's kRealmWire: the join's wire, the hello's and the welcome's. 2: world. 3: SBO names (the hello's name is
 // ignored, the game sends none), the staff lines and the close reason kicked. 4: the action record in presence and mid
-// entries, the outfit record in hello, profile and roster_add, far entries with state and anim.
-constexpr uint16_t kRealmWire = 4;
+// entries, the outfit record in hello, profile and roster_add, far entries with state and anim. 5: travel (game to
+// relay, inside a rel) and the close reason removed.
+constexpr uint16_t kRealmWire = 5;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
 constexpr size_t kMaxName = 48, kMaxChat = 200;
@@ -38,14 +40,14 @@ enum Kind : uint8_t {
   kHello = 0x01, kPresence = 0x02, kPing = 0x03, kWelcome = 0x11, kPong = 0x12, kMid = 0x13, kFar = 0x14,
   kAck = 0x21, kRel = 0x22, kBye = 0x23,
   kChatOut = 0x41, kProfile = 0x43, kRosterAdd = 0x51, kRosterRemove = 0x52, kNear = 0x53, kChannel = 0x54, kChatIn = 0x55,
-  kNotice = 0x56, kPullAsk = 0x57, kWorld = 0x58,
+  kNotice = 0x56, kPullAsk = 0x57, kWorld = 0x58, kTravel = 0x46,
 };
-// bye's reason byte.
-enum class Bye : uint8_t { leave, server_stop, replaced, timeout, lost, wire, caps, flood, kicked };
+// bye's reason byte. removed (9, wire 5): the relay's referee ended her session.
+enum class Bye : uint8_t { leave, server_stop, replaced, timeout, lost, wire, caps, flood, kicked, removed };
 inline const char *word(Bye b) {
   static const char *const kWords[] = {"leave", "server_stop", "replaced", "timeout", "lost",
-                                       "wire",  "caps",        "flood",    "kicked"};
-  return static_cast<uint8_t>(b) < 9 ? kWords[static_cast<uint8_t>(b)] : "?";
+                                       "wire",  "caps",        "flood",    "kicked",  "removed"};
+  return static_cast<uint8_t>(b) < 10 ? kWords[static_cast<uint8_t>(b)] : "?";
 }
 // notice's code, 1 to 9 (0: none).
 inline const char *notice_word(uint16_t code) {
@@ -154,6 +156,22 @@ inline std::string profile_msg(uint32_t look, const Outfit &outfit, const std::s
   return m + n;
 }
 
+// travel (0x46, wire 5), inside a rel: a move of EVE the game declares before the relay sees it. what: 1 warp, 2
+// respawn, 3 load, 4 put, 5 sp (online/mmo/travel/declare.h); then has_target (0 or 1) and the target's x, y and z in
+// cm as i32, all 0 with no target. 14 bytes after the kind (C3). The relay's strict read refuses an axis beyond
+// +-kMaxTravelCm with the whole datagram: such a target goes out as no target.
+constexpr int32_t kMaxTravelCm = 1048576;
+inline std::string travel_msg(uint8_t what, bool has_target, int32_t x, int32_t y, int32_t z) {
+  using wire_detail::put;
+  const auto in = [](int32_t v) { return v >= -kMaxTravelCm && v <= kMaxTravelCm; };
+  has_target = has_target && in(x) && in(y) && in(z);
+  if (!has_target)
+    x = y = z = 0;
+  std::string m(1, char(kTravel));
+  put(m, what, 1), put(m, has_target, 1), put(m, uint32_t(x), 4), put(m, uint32_t(y), 4), put(m, uint32_t(z), 4);
+  return m;
+}
+
 // One mid or far entry, in the mid entry's units: a far entry's 50 cm steps become cm, its yaw byte the high byte of
 // the u16 yaw; far entries carry no velocity, age or action record.
 struct Entry {
@@ -258,7 +276,7 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
         size = 3, m.rel = uint16_t(get(q + 1, 2));
         break;
       case kBye:
-        if (!has(2) || q[1] > 8)
+        if (!has(2) || q[1] > 9)
           return false;
         size = 2, m.bye = Bye(q[1]);
         break;

@@ -5,16 +5,20 @@
 // tick.cpp includes this file right before it.
 namespace sbo::pose {
 namespace {
+// Our Survival Protocol run's party id, 0 out of a run: glue/steam.cpp copies it here (set_sp_party) when Lua's
+// sprun party sets the link's.
+std::atomic<uint32_t> fight_sp_party{0};
 // Why the shared fight may not run now, or empty: the pinned build, before sbo off, on a coop save (a save loaded
-// from the coop copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a coop
-// save the reason starts with fight::kNoCoopSave, which sbo fight on waits out.
+// from the coop copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop), or on the
+// Online save while an SP run is on (slot::fight_slot). Off those the reason starts with fight::kNoCoopSave, which sbo
+// fight on waits out.
 std::string fight_gate(int marker) {
   if (!pinned)
     return engine_reason;
   if (blocked)
     return "sbo off";
   const std::string where = slot::line(loaded_slot(), marker, lua.world, saves_now());
-  return where.rfind("slot=coop ", 0) == 0 ? std::string() : std::string(fight::kNoCoopSave) + " (" + where + ")";
+  return slot::fight_slot(where, fight_sp_party) ? std::string() : std::string(fight::kNoCoopSave) + " (" + where + ")";
 }
 // Where a fault (fault_filter's rva) was: in an SB call, its address as the decompiles name it; in this DLL, its
 // offset; else (ntdll under ApplyStat's heap, say) the address itself.
@@ -53,4 +57,6 @@ bool swap_slot(uint64_t at, uint64_t from, uint64_t to, uint64_t &held) {
   return true;
 }
 } // namespace
+// glue/tick.h's: our SP run's party id for fight_gate.
+void set_sp_party(uint32_t party) { fight_sp_party = party; }
 } // namespace sbo::pose
