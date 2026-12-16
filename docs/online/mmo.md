@@ -156,8 +156,10 @@ it at Confirm.
   centimetres, her yaw, her velocity, the state flags, the animation class and her newest action record (wire 4).
   While the realm sender runs on the game thread, the place, the velocity, the native state bits, the animation class
   and the records come from its latest state. A latest state older than 500 ms (a load, a fault) gives way to
-  `realm at`'s place. Lua's state bits of `realm at` (photo, bike, menu, passage, interior) are added to it. Its gun
-  stance (the rifle out) sets the rifle bit and the aim mode (air, swim, glide, climb and interaction keep theirs).
+  `realm at`'s place. Lua asks `realm at` when its words change, once more at the next 250 ms pass (her stop, no
+  speed), at once after a `realm map` and at least once a second. Lua's state bits of `realm at` (photo, bike, menu,
+  passage, interior) are added to it. Its gun stance (the rifle out) sets the rifle bit and the aim mode (air, swim,
+  glide, climb and interaction keep theirs).
   Its newest gun shot is a record too: one `aseq` counts over the game thread's records and the shots, a newer one of
   either gets the next `aseq` and an older one is dropped. Lua reads gun mode's `gunshot` export once a frame: a count
   that changed keeps the clip's id (`P_Eve_GunNikke_Shoot` or `P_Eve_GunNikke_Reload`) and the time, sent once as

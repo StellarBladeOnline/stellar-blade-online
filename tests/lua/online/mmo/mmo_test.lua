@@ -5,7 +5,8 @@
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
 -- Lua load finds; state() with the weather region of a realm region; sbo realm's words. The tick's time by part
 -- (online/mmo/took.lua, issue #226): each tick starts, marks its parts and finishes with the realm's state; the minute's
--- line goes to the log. The bodies' pass gets the status text the tick read.
+-- line goes to the log. The bodies' pass gets the status text the tick read. realm at goes when its words change, once
+-- more at the next tick, again after Mmo.AT_AGAIN and at once after a realm map or a stretch with the realm off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
@@ -294,6 +295,43 @@ assert(asks[#asks]=='realm at 100 -201 3000 270 0 1 -','the shot is sent once: '
 shot,clock_now={1823,1.0},80.0
 g.tick()
 assert(asks[#asks]=='realm at 100 -201 3000 270 0 1 1823,65535')
+do
+    local now,px,a=0,100,{}
+    local k=Mmo.new({ask=function(l) a[#a+1]=l return true end,status=function() return status end,
+        her=function() return eve end,map_of=function() return map end,place=function() return px,0,0,0 end,
+        tell=function() end,log=function() end,item_rows=function() return {} end,clock=function() return now end})
+    local on='realm=on joined=1 map=77c240fe r=77c240fe ch=2 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    status,map=on,'/game/sbo_world/xion_p'
+    local function ats()
+        local n=0
+        for _,l in ipairs(a) do if l:find('^realm at ') then n=n+1 end end
+        return n
+    end
+    local function at(t) now=t; k.tick() end
+    at(0)
+    at(0.25)
+    assert(ats()==2,'the first realm at, then the same words once more')
+    at(0.5)
+    at(0.75)
+    at(1.0)
+    assert(ats()==2,'unchanged words wait: '..ats())
+    at(1.25)
+    assert(ats()==3,'again once Mmo.AT_AGAIN passed')
+    px=150; at(1.5)
+    px=200; at(1.75)
+    assert(ats()==5 and a[#a]=='realm at 200 0 0 0','each move goes')
+    at(2.0)
+    at(2.25)
+    assert(ats()==6,'her stop goes once')
+    map='/game/sbo_world/xion_q'
+    at(2.5)
+    assert(a[#a-1]:find('^realm map ') and a[#a]=='realm at 200 0 0 0','a realm map: the realm at at once')
+    status=on:gsub('realm=on','realm=off')
+    at(2.75)
+    status=on
+    at(3.0)
+    assert(a[#a]=='realm at 200 0 0 0' and ats()==8,'back from the realm off: at once')
+end
 do
     local seen,logged,line_now={},{},nil
     local took={start=function() seen[#seen+1]='start' end,mark=function(name) seen[#seen+1]=name end,
