@@ -68,7 +68,7 @@ return {
     hint={move='Mover',select='Selecionar',back='Voltar',default='Padrão'},
     sit='Sentar',stand='Levantar',
     lift_operate='Acionar',
-    line={hold_view='Segure Exibir',hold_touchpad='Segure o touchpad',prompt='Linha coop',free='A linha está livre. Hospede uma sessão ou entre no jogo de um amigo.',
+    line={talk='Conversar',hold_view='Segure Exibir',hold_touchpad='Segure o touchpad',prompt='Linha coop',free='A linha está livre. Hospede uma sessão ou entre no jogo de um amigo.',
         open='Sua sessão está aberta. Convide um amigo por aqui.',linked='Em linha com %s.'},
     confirm_host='Selecione de novo em até 3 s para hospedar uma sessão coop.',
     confirm_leave='Selecione de novo em até 3 s para sair.',

@@ -153,7 +153,7 @@ end
 -- The modules' spots, in this order: Survival Protocol's cabinet and vending kiosk (online/modes/sp/xion/spots.lua),
 -- the raid kiosk (world/raids/kiosk.lua), Lily (online/tour/lily.lua) and Lieutenant Aria, the class trainer
 -- (fight/classes/trainer/aria.lua). Each export has hint()
--- ({say=function(words)} at the spot, else nil)
+-- ({say=function(words)} at the spot, an NPC's with npc={X,Y,Z}: its point for the talk prompt; else nil)
 -- and press() (true when the press was its own). An export no module set is skipped.
 M.SPOTS={'sp_spots','raid_kiosk','class_spot','tour_spot'}
 -- The SBO menu's hint of the first spot EVE stands at, or nil.

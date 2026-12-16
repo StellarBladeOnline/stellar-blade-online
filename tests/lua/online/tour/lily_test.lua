@@ -54,6 +54,8 @@ fake(); f.shown=false; passes(20); assert(f.loads==0 and f.lily.hint()==nil and 
 fake(); f.missing='face'; passes(30)
 assert(f.made==0 and #f.logs==1 and f.logs[1]:find('SBO_Lily_Artemis_Face is missing',1,true),f.logs[1])
 assert(f.lily.hint().say(require('ui.text').en)=='Lily' and f.lily.press() and f.opened==1)
+local npc=f.lily.hint().npc -- Her point, where the SBO menu draws the talk prompt.
+assert(npc.X==A.X and npc.Y==A.Y and npc.Z==A.Z,'the talk prompt at her')
 f.me.map='/game/x'; passes(1); f.me.map=Lily.MAP; f.missing=nil; passes(N+1); assert(f.made==1)
 -- a spawn that raises and a refused size leave nothing held
 fake(); f.raise=true; passes(30); assert(#f.logs==1 and f.claims==0 and f.alive==0)

@@ -67,7 +67,7 @@ return {
     hint={move='Beveg',select='Velg',back='Tilbake',default='Standard'},
     sit='Sett deg',stand='Reis deg',
     lift_operate='Betjen',
-    line={hold_view='Hold inne Vis',hold_touchpad='Hold inne styreflaten',prompt='Coop-linje',free='Linjen er ledig. Vær vert for en økt, eller bli med i en venns spill.',
+    line={talk='Snakk',hold_view='Hold inne Vis',hold_touchpad='Hold inne styreflaten',prompt='Coop-linje',free='Linjen er ledig. Vær vert for en økt, eller bli med i en venns spill.',
         open='Økten din er åpen. Inviter en venn herfra.',linked='Koblet til %s.'},
     confirm_host='Velg igjen innen 3 s for å være vert for en coop-økt.',
     confirm_leave='Velg igjen innen 3 s for å forlate økten.',
