@@ -172,7 +172,7 @@ local function wire(raising, real, fields)
     end
     local wiring = require('closet.wiring')
     wiring.new(M)
-    M.link, M.kit = {store = function() end}, {}
+    M.link, M.kit = {store = function() end}, {menu_held = function() return false end}
     wiring.build.equip(M, {})
     -- Every part runs at each tick of the page (tests/lua/closet/equip/page_test.lua checks the first show's spread).
     package.loaded['closet.equip.page'].WARM = 0
@@ -694,6 +694,11 @@ local tests = {
         eq(given.thumbs.paused(), true)
         M.pause_page = nil
         eq(given.dress.paused(), true, 'no pause_page at all')
+        -- A game menu held while the world runs (no_pause: kit.menu_held) closes the gates as the pause does.
+        M.kit.paused = function() return false end
+        eq(given.dress.paused(), false, 'no pause, no menu')
+        M.kit.menu_held = function() return true end
+        eq(given.head.paused(), true, 'a menu held') eq(given.dress.paused(), true) eq(given.thumbs.paused(), true)
     end,
     -- Task 10: sbo closet thumbs' run from Make preview pictures (menu=true) on the Equipment page is not refused for
     -- the pause (closet/thumbs.lua's 'screen' wait reads the wiring's paused); on another tab it is. The real

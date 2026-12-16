@@ -36,6 +36,7 @@ return {
         shared_story='Histoire partagée (expérimental)',
         revive='Mon partenaire peut me relever',
         cutscene_wait="Pause aux cinématiques de l'hôte",
+        no_pause='Le monde continue dans les menus',
         collide='Partenaire solide',
         follow_host="Suivre l'hôte",follow_key="Rejoindre l'hôte",menu='Menu SBO',hangup='Raccrocher',
         status_overlay="Ligne d'état",race_key='Poser un point de contrôle',

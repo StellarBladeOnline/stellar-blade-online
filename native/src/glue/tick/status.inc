@@ -22,6 +22,7 @@ void block() {
   region_tabs_undo("sbo off");
   pause_tab_undo("sbo off");
   options_block(); // The game thread puts a forced option back; options_pass gives the slots back after that.
+  nopause_block(); // The game thread takes the pause detour out at its next frame, or once no SB menu is held.
   pad_hook_undo("sbo off");
   sound_undo("sbo off"); // Her sounds' slots back; nothing recorded after it.
   worldfx_undo("sbo off"); // Her world effects' slots back, the same way.
@@ -110,6 +111,10 @@ std::string status() {
     s += fishbook_line;
   // The photo hunt's photo check (online/modes/photohunt/game.lua): the last ask's answer, by its number, or its none.
   s += photohunt_status();
+  // SB's own pauses in a Coop session (online/session/nopause.h): 1 while the detour holds a swallowed tag, so Lua
+  // knows an SB menu is up while the world runs.
+  if (game_pinned)
+    s += nopause_held ? " nopause_held=1" : " nopause_held=0";
   s += pad_slate ? " pad=slate" : " pad=xinput"; // sbo_pad's source: the game's controller events, or XInput.
   if (nightop_on && !blocked) // Last, so Lua's unanchored remote= match still holds.
     s += poller.rule_asked() ? " nightop=rule" : " nightop=on";

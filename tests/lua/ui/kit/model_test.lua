@@ -251,7 +251,7 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'photo_freeze_max photo_ghost '
     ..'photo_name_tag photo_pause head:partner name_tag partner_bar partner_arrow partner_card card_details head:ghost cloth dyes '
     ..'effects drone sounds faces collide send_rate head:session who_can_join max_players revive spectate '
-    ..'cutscene_wait follow_host shared_world '
+    ..'cutscene_wait no_pause follow_host shared_world '
     ..'shared_story hide_popups '
     ..'head:modes scoreattack fishing race_match photohunt '
     ..'head:saves '
@@ -313,6 +313,10 @@ assert(M.read('spectate=OFF\n').spectate=='off' and M.read('spectate=x\n').spect
 -- The wait during the host's cutscene: on by default, a toggle in effect at once.
 on('cutscene_wait')
 assert(values.cutscene_wait=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
+-- No pause in a Coop session: on by default, a toggle in effect at once (main/pass.lua asks nopause on or off).
+on('no_pause')
+assert(values.no_pause=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
+assert(M.read('no_pause=OFF\n').no_pause=='off' and M.read('no_pause=x\n').no_pause=='on')
 -- Follow the host: ask by default, always or off, wrapping, in effect at once; its key F7, rebound as the others.
 on('follow_host')
 assert(values.follow_host=='ask' and select(3,menu.change(NONE,values,1))=='always'
