@@ -67,6 +67,12 @@ int main() {
   restore(list, kept, 1);
   assert(same(list[0], u"EVE_Title"));
 
+  // The entry playing renamed: replayed; another entry or none: not.
+  Kept two[2];
+  two[0].index = 0;
+  two[1].index = 3;
+  assert(replay(two, 2, 0) && replay(two, 2, 3) && !replay(two, 2, 1) && !replay(two, 2, -1) && !replay(two, 0, 0));
+
   // The movie's path from the exe's.
   assert(movie_path(L"C:\\Games\\StellarBlade\\SB\\Binaries\\Win64\\SB-Win64-Shipping.exe") ==
          L"C:\\Games\\StellarBlade\\SB\\Content\\Movies\\SBO_Title.bk2");
