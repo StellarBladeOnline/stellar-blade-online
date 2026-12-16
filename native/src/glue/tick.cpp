@@ -390,6 +390,7 @@
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
 #include "online/entry/map/map_rows.h"
+#include "world/maps/outlands/outlands_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
@@ -397,6 +398,7 @@
 #include "online/modes/nightop/shop_ui.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
+#include "world/maps/outlands/outlands.h"
 #include "online/saves/play.h"
 #include "online/modes/sp/run.h"
 #include "online/modes/sp/text.h"
@@ -506,6 +508,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
+#include "world/maps/outlands/warp_game.inc" // Likewise.
 #include "online/saves/play_game.inc" // Likewise.
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
@@ -540,6 +543,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/nightop/nightop_worker.inc"
 #include "world/teamshop/teamshop_worker.inc"
 #include "world/maps/sboxion/warp_worker.inc" // After saves_worker_shared.inc: its saves_now.
+#include "world/maps/outlands/warp_worker.inc" // Likewise.
 #include "online/saves/play_worker.inc"      // Likewise. Also after fight_worker_shared.inc: its fault_where.
 #include "online/modes/sp/run_worker.inc"      // Likewise.
 #include "fight/tiers/tiers_worker.inc"         // After fight_worker_shared.inc: its fault_where.
@@ -1030,6 +1034,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // none after sbo off or its first fault.
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
+  // Outlands' warp, its own latch: a request taken each frame, its guards and SB's call in that frame; none after sbo
+  // off or its first fault.
+  if (game_pinned && !outlands_faulted && !blocked)
+    outlands_tick();
   // The Online save's reload from the Online map, its own latch: a request taken each frame, its guards and SB's call in
   // that frame; after sbo off only a request not taken yet (the title's slot list); none after its first fault.
   if (game_pinned && !oplay_faulted && (!blocked || oplay_waiting()))

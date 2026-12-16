@@ -261,6 +261,7 @@ private:
     case Command::nightshop:
     case Command::teamshop:
     case Command::sboxion:
+    case Command::outlands:
     case Command::sprun:
     case Command::tiers:
     case Command::raid:

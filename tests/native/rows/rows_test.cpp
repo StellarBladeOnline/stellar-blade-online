@@ -45,6 +45,9 @@
 // The Online map's batch (online/entry/map/map_rows.h, written by hand): one WorldTable row, one ZoneTable row naming
 // it, then the ZoneEnvSpawnTable arrival row whose ZoneList names the zone; a whole run; a taken env ID stops it after
 // the zone row.
+// Outlands' batch (world/maps/outlands/outlands_rows.h, written by hand): one WorldTable row, then two ZoneTable rows
+// naming it, type 5, with SB's events and NPC transit of their donors cleared; IDs no other batch holds; a whole run; a
+// taken ID of the second zone stops it after the first.
 #include "rows/rows.h"
 #include "fight/bosses/lion_rows.h"
 #include "eve/bolt_rows.h"
@@ -57,6 +60,7 @@
 #include "world/maps/sboxion/sboxion_rows.h"
 #include "online/modes/sp/sp_rows.h"
 #include "online/entry/map/map_rows.h"
+#include "world/maps/outlands/outlands_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -204,6 +208,7 @@ struct Game {
     for (const Batch *b : kSpBatches)
       donor_rows(*b);
     donor_rows(kOnlinemap);
+    donor_rows(kOutlands);
   }
   uint64_t vtable_at = 0;
 
@@ -1710,6 +1715,46 @@ int main() {
     assert(describe(kOnlinemap, b) == "onlinemap rows refused SBO_Online_Arrival: ID 4000000001 taken; 2/3 added");
   }
   {
+    // outlands_rows_build: Outlands' batch (world/maps/outlands/outlands_rows.h) on its own Builder adds its world row,
+    // then its two zone rows naming it, type 5, NpcTransitType 0 and no EnterEvents and no ActiveEvents (their donors
+    // Zone_WLA_10 and Zone_WLB_10 hold SB's), each from its template with its ID in the table's ID map. Their other
+    // fields stay the donors': the template's filler bytes at +0xb0 (EnterZoneEffectTargetType) read back unchanged.
+    // No ID is one a hall, SBO Xion or the Online map holds.
+    Game g;
+    Builder ob(kOutlands);
+    const Answer a = ob.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == kOutlandsRows && kOutlandsRows == 3 &&
+           g.adds.size() == 3 && g.puts.empty());
+    verify(g, ob, kOutlands, 0);
+    const Game::Add &world = g.adds[0];
+    assert(world.table == size_t(Table::world) &&
+           g.string_field(world, 0x18) == "/Game/SBO_World/Outlands_P.Outlands_P");
+    for (size_t i = 1; i < 3; ++i) {
+      const Game::Add &zone = g.adds[i];
+      assert(zone.table == size_t(Table::zone) && Game::field<uint64_t>(zone, 0x14) == world.name &&
+             zone.block[0x25] == 5 && zone.block[0x26] == 0);
+      assert(g.list_field(zone, 0x60, Kind::names).empty() && Game::field<int32_t>(zone, 0x68) == 0 &&
+             g.list_field(zone, 0x80, Kind::names).empty() && Game::field<int32_t>(zone, 0x88) == 0);
+      assert(zone.block[0xb0] != 0); // The donor's byte: no patch touches EnterZoneEffectTargetType.
+    }
+    assert(g.id_name(g.tables[size_t(Table::world)], 7133) == g.name("SBO_Outlands") &&
+           g.id_name(g.tables[size_t(Table::zone)], 1000133) == g.name("Zone_SBO_Outlands_WL") &&
+           g.id_name(g.tables[size_t(Table::zone)], 1000134) == g.name("Zone_SBO_Outlands_GD"));
+    for (const Batch *other : {&kHalls, &kSboxion, &kOnlinemap})
+      for (size_t i = 0; i < other->count; ++i)
+        for (size_t k = 0; k < kOutlandsRows; ++k)
+          assert(other->rows[i].id != kOutlandsRecipe[k].id && std::strcmp(other->rows[i].name, kOutlandsRecipe[k].name));
+    assert(describe(kOutlands, a) == "outlands rows: 3/3 added through SB's AddRow 0x1441815b0, 0 refused");
+    assert(ob.run(g, kBase, g.tables, g.block).added == kOutlandsRows && g.adds.size() == 3);
+    // outlands_refuses_taken_id: a zone ID a later SB update takes stops the batch at that zone, the rows before it in.
+    Game h;
+    h.ids[{h.tables[size_t(Table::zone)], 1000134u}] = h.name("Other");
+    Builder hb(kOutlands);
+    const Answer b = hb.run(h, kBase, h.tables, h.block);
+    assert(b.state == State::refused && b.why == Why::id && b.row == 2 && b.added == 2 && h.adds.size() == 2);
+    assert(describe(kOutlands, b) == "outlands rows refused Zone_SBO_Outlands_GD: ID 1000134 taken; 2/3 added");
+  }
+  {
     // template_free_rows: a row with no template starts from InitializeStruct alone (no copy), its patches over the
     // struct's defaults; a later row of the batch may take it as its template once AddRow put it in. A list of bytes
     // (TEnumAsByte values) lands in the pool, one byte an item; a byte list item that is no number from 0 to 255
@@ -2106,7 +2151,7 @@ int main() {
     const Batch *const others[] = {&kLion,   &kGardener, &kTendril, &kBolt,    &kMxiii,     &kShop,
                                    &kSignal, &kMxspawn,  &kMxenv,   &kMxupper, &kMxmiddle,  &kMxlower,
                                    &kMxnames, &kMxlily,  &kMxrecords, &kHalls, &kTeamshop, &kNikke,
-                                   &kSboxion};
+                                   &kSboxion, &kOutlands};
     std::set<std::pair<size_t, std::string>> names;
     std::set<std::pair<size_t, uint32_t>> ids;
     for (const Batch *b : others)
