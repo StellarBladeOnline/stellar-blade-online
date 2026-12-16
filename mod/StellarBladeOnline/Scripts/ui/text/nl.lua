@@ -67,7 +67,7 @@ return {
     hint={move='Verplaatsen',select='Selecteren',back='Terug',default='Standaard'},
     sit='Gaan zitten',stand='Opstaan',
     lift_operate='Bedienen',
-    line={hold_view='Houd Weergave ingedrukt',hold_touchpad='Houd touchpad ingedrukt',prompt='Cooplijn',free='De lijn is vrij. Host een sessie of doe mee met een vriend.',
+    line={talk='Praten',hold_view='Houd Weergave ingedrukt',hold_touchpad='Houd touchpad ingedrukt',prompt='Cooplijn',free='De lijn is vrij. Host een sessie of doe mee met een vriend.',
         open='Je sessie is open. Nodig hier een vriend uit.',linked='Verbonden met %s.'},
     confirm_host='Selecteer binnen 3 s opnieuw om een coopsessie te hosten.',
     confirm_leave='Selecteer binnen 3 s opnieuw om de sessie te verlaten.',

@@ -16,6 +16,7 @@ local HubModel=require('ui.kit.hub_model')
 local HubView=require('ui.kit.hub_view')
 local T=require('ui.text')
 local Line=require('core.line')
+local P=require('ui.kit.hud_parts')
 local Hub={}
 Hub.BACK=0.15 -- Seconds before the game's input comes back after a close.
 Hub.COMBAT=1 -- Seconds between two combat reads while open.
@@ -23,6 +24,11 @@ Hub.HINT_W,Hub.HINT_Y=700,1830 -- The booth hint's width and top, in the kit's 3
 -- shortcut: the hint's text width is estimated, about 23 units a column (Bold 40, as ui/text_test.lua counts them), not
 -- measured; measure it (GetDesiredSize) if a language's line still runs past the box in the game.
 local COLUMN=23
+-- An SBO NPC's talk prompt, as SB shows its own on an NPC: SB's interact glyph (F, or R2 on a pad) and the word Talk
+-- beside it, no panel, the glyph centred on the NPC's point on screen. Its glyph's side and the word's gap, in the
+-- kit's units. shortcut: sized from Schizo's screenshot of SB's prompt on the SP clerk (16 December), not read from
+-- SB's widget; read it there if it shows a size apart from SB's.
+Hub.TALK_H,Hub.TALK_GAP,Hub.TALK_W=64,80,600
 local GROUP,BODY,WHO=HubView.GROUP,HubView.BODY,'sbo_menu'
 local WHY={off='the SBO menu is off (the UI stopped, see the log): use the sbo commands',
     world='the SBO menu opens in the game world only',
@@ -49,6 +55,11 @@ function Hub.new(o)
         icon.show(false)
         return {panel=panel,text=b.text(Hub.HINT_W/2,45,'','item',nil,{X=0.5,Y=0.5}),icon=icon,
             side=b.text(108,45,'','item',nil,{X=0,Y=0.5})}
+    end)
+    kit.add('npc_hint',{x=0,y=0,w=Hub.TALK_W,h=Hub.TALK_H},function(b)
+        local icon=b.image(0,0,Hub.TALK_H,Hub.TALK_H)
+        icon.show(false)
+        return {icon=icon,word=b.text(Hub.TALK_GAP,Hub.TALK_H/2,'','item',nil,{X=0,Y=0.5})}
     end)
     local v=HubView.new{kit=kit,log=o.log,theme=o.theme}
     local model=HubModel.new()
@@ -158,7 +169,7 @@ function Hub.new(o)
         return open and cur.tab.capturing~=nil and cur.tab.capturing()==true
     end
     -- The hall seat's, the lift's or the module spot's at ({word} or {say}) while its hint shows, else nil (menu.slow).
-    local interact_at
+    local interact_at,npc_at,npc_on
     function menu.interact() return interact_at end
     function menu.capture(name)
         if not menu.capturing() then return false end
@@ -192,9 +203,26 @@ function Hub.new(o)
         local phone=at~=nil and at.phone==true
         local hint=world and at~=nil and not open and not kit.off() and (phone or not kit.paused()
             and not kit.menu_held())
-        kit.show('line_hint',hint)
-        local h=hint and kit.view('line_hint')
-        interact_at=h and not phone and (at.say or at.word) and at or nil
+        -- An SBO NPC's spot ({say, npc=its point}): the talk prompt at the NPC instead of the line at the bottom,
+        -- unless SB's gate reads 1 (SB's own prompt shows): then the line names the route that still reaches it.
+        local talk=hint and not phone and at.npc~=nil and (at.say or at.word)~=nil and not (o.sb_has and o.sb_has())
+        kit.show('line_hint',hint and not talk)
+        local h=hint and not talk and kit.view('line_hint')
+        local n=talk and kit.view('npc_hint')
+        npc_at=n and at.npc or nil
+        if not npc_at then npc_on=false; kit.show('npc_hint',false) end
+        interact_at=(h or n) and not phone and (at.say or at.word) and at or nil
+        if n then
+            -- SB's interact glyph for the device SB used last (o.uidev 3 to 6 a pad); no glyph: the key's name.
+            local d=o.uidev and o.uidev()
+            local tex,key=nil,o.settings.menu_key.name
+            if o.glyph then tex,key=o.glyph(d~=nil and d>=3 and d<=6) end
+            local drawn=tex~=nil and n.icon.texture(tex)
+            n.icon.show(drawn)
+            local word=o.words().line.talk
+            n.word.set(drawn and word or key..'  '..word)
+            n.word.move(drawn and Hub.TALK_GAP or 0,Hub.TALK_H/2)
+        end
         if h then
             local w=o.words()
             local word=at.say and at.say(w) or at.word and w[at.word] or w.line.prompt
@@ -253,12 +281,22 @@ function Hub.new(o)
         local dt=last_tick and now-last_tick or 0
         last_tick=now
         for _,e in ipairs(list) do e.tab.tick(dt) end
+        -- The NPC's talk prompt follows its point on screen each frame; hidden while the point is off screen or behind.
+        if not npc_at then return end
+        local view=not (open or kit.off()) and kit.project(npc_at,now)
+        local on,x,y=false,nil,nil
+        if view then on,x,y=P.place(view,npc_on) end
+        npc_on=on
+        if on then kit.move('npc_hint',x-Hub.TALK_H/2,y-Hub.TALK_H/2) end
+        kit.show('npc_hint',on)
     end
     -- sbo off: closed forced (kit.stop gives the game its input back), the hint hidden.
     function menu.stop()
         if open then leave(finish,true) end
         back_at=nil
+        npc_at,npc_on=nil,false
         kit.show('line_hint',false)
+        kit.show('npc_hint',false)
     end
     for _,k in ipairs({'set','reset','act','away','bind'}) do
         menu[k]=function(...) return o.actions[k](...) end

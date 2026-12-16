@@ -101,7 +101,10 @@ function Aria.new(o)
         end
     end
     function self.hint()
-        if o.shown() and near(Aria.TALK) then return {say=function(w) return w.classes.trainer.hint end} end
+        -- npc: her point (EVE's capsule centre where she stands, her hip), where the SBO menu draws the talk prompt.
+        if o.shown() and near(Aria.TALK) then
+            return {say=function(w) return w.classes.trainer.hint end,npc={X=at.X,Y=at.Y,Z=at.Z}}
+        end
     end
     function self.press()
         if not (o.shown() and near(Aria.TALK)) then return false end

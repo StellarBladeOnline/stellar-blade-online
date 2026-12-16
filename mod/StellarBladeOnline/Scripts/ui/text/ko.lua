@@ -64,7 +64,7 @@ return {
     hint={move='이동',select='선택',back='뒤로',default='기본값'},
     sit='앉기',stand='일어서기',
     lift_operate='작동',
-    line={hold_view='보기 버튼 길게 누르기',hold_touchpad='터치 패드 길게 누르기',prompt='코옵 회선',free='회선이 비어 있습니다. 세션을 열거나 친구 게임에 참가하세요.',open='세션이 열려 있습니다. 여기서 친구를 초대하세요.',
+    line={talk='대화',hold_view='보기 버튼 길게 누르기',hold_touchpad='터치 패드 길게 누르기',prompt='코옵 회선',free='회선이 비어 있습니다. 세션을 열거나 친구 게임에 참가하세요.',open='세션이 열려 있습니다. 여기서 친구를 초대하세요.',
         linked='%s 님과 연결되어 있습니다.'},
     confirm_host='3초 안에 다시 선택하면 코옵 세션을 엽니다.',
     confirm_leave='3초 안에 다시 선택하면 나갑니다.',confirm_remove='%s 내보내기 및 차단: 3초 안에 다시 선택하세요.',

@@ -52,6 +52,8 @@ at(6000); passes(1); assert(f.alive==0 and f.claims==0 and f.kept=='')
 -- the spot: 2 m gives her hint and a press opens her page once; 3 m none
 at(200)
 assert(f.aria.hint().say(W)==W.classes.trainer.hint and f.aria.press()==true and f.opened==1)
+local npc=f.aria.hint().npc -- Her point, where the SBO menu draws the talk prompt.
+assert(npc.X==Aria.AT.X and npc.Y==Aria.AT.Y and npc.Z==Aria.AT.Z,'the talk prompt at her')
 at(300); assert(f.aria.hint()==nil and f.aria.press()==false and f.opened==1)
 -- off a coop save (Online, the player's own saves): no body, no spot
 at(0); passes(N+1); assert(f.alive==1)

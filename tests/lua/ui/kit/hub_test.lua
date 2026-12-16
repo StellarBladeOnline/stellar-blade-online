@@ -252,6 +252,41 @@ kit_held=false
 booth=nil
 menu.slow(true); assert(last_of('show line_hint')=='show line_hint false')
 
+-- An SBO NPC's spot (npc: its point, fight/classes/trainer/aria.lua and online/tour/lily.lua): SB's prompt on an NPC,
+-- SB's interact glyph and Talk at the NPC's point each frame, no line at the bottom; R2's glyph on a pad.
+local proj=nil -- The engine's projection of the point, or nil (behind the camera or no camera).
+kit.project=function(at)
+  return proj and {camera={X=0,Y=0,Z=0},rotation={Pitch=0,Yaw=0},anchor=at,width=3840,height=2160,screen=proj}
+end
+kit.move=function(name,x,y) calls[#calls+1]=string.format('move %s %g %g',name,x,y) end
+local npc={say=function() return T.en.classes.trainer.hint end,npc={X=1000,Y=0,Z=0}}
+local nv=views.npc_hint
+dev,sb_has,glyph_tex,glyph_key,glyph_asked=nil,false,'tex F','F',nil
+menu.slow(true,npc)
+assert(last_of('show line_hint')=='show line_hint false' and glyph_asked==false and nv.icon.on==true
+  and nv.icon.t=='tex F' and nv.word.s==T.en.line.talk and nv.word.x==Hub.TALK_GAP and menu.interact()==npc,
+  'an NPC: the glyph and Talk, no line, the press its own')
+proj={x=1920,y=1080}; menu.tick(clock)
+assert(last_of('move npc_hint')=='move npc_hint 1888 1048' and last_of('show npc_hint')=='show npc_hint true',
+  'the glyph centred on the NPC\'s point')
+proj=nil; menu.tick(clock); assert(last_of('show npc_hint')=='show npc_hint false','no point on screen: hidden')
+proj={x=1920,y=1080}
+dev=4; glyph_tex,glyph_key='tex RT','Gamepad_RightTrigger'; menu.slow(true,npc)
+assert(glyph_asked==true and nv.icon.t=='tex RT' and nv.word.s==T.en.line.talk,'a pad: R2\'s glyph')
+dev=1; glyph_tex,glyph_key=nil,'F'; menu.slow(true,npc)
+assert(glyph_asked==false and nv.icon.on==false and nv.word.s=='F  '..T.en.line.talk and nv.word.x==0,
+  'no glyph: the key\'s name before Talk')
+sb_has=true; menu.slow(true,npc)
+assert(last_of('show line_hint')=='show line_hint true' and last_of('show npc_hint')=='show npc_hint false'
+  and views.line_hint.text.s=='F5  '..T.en.classes.trainer.hint,'SB\'s prompt in reach: the line names menu_key')
+sb_has,glyph_tex,glyph_key,dev=false,'tex F','F',nil
+menu.slow(true,npc); menu.tick(clock); assert(last_of('show npc_hint')=='show npc_hint true')
+assert(menu.open()==true); menu.tick(clock); assert(last_of('show npc_hint')=='show npc_hint false','the menu open')
+menu.close(); clock=clock+1; menu.tick(clock)
+menu.slow(true); assert(last_of('show npc_hint')=='show npc_hint false','left the NPC')
+menu.slow(true,npc); menu.stop(); menu.tick(clock)
+assert(last_of('show npc_hint')=='show npc_hint false','sbo off')
+
 -- No tab listed: open refuses, nothing raises.
 local empty=Hub.new{kit=kit,words=function() return T.en end,settings={menu_key={name='F5'}},actions=actions,
   tabs=function() return {closet_hidden} end,combat=function() return false end,cutscene=function() return false end,

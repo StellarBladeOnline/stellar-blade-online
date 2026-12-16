@@ -67,7 +67,7 @@ return {
     hint={move='Déplacer',select='Choisir',back='Retour',default='Par défaut'},
     sit="S'asseoir",stand='Se lever',
     lift_operate='Actionner',
-    line={hold_view='Maintenez Affichage',hold_touchpad='Maintenez le pavé tactile',prompt='Ligne coop',free='La ligne est libre. Hébergez une session ou rejoignez un ami.',
+    line={talk='Parler',hold_view='Maintenez Affichage',hold_touchpad='Maintenez le pavé tactile',prompt='Ligne coop',free='La ligne est libre. Hébergez une session ou rejoignez un ami.',
         open='Votre session est ouverte. Invitez un ami depuis cette ligne.',linked='En ligne avec %s.'},
     confirm_host='Choisissez encore dans les 3 s pour héberger une session coop.',
     confirm_leave='Choisissez encore dans les 3 s pour quitter.',
