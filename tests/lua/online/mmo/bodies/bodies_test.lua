@@ -82,6 +82,8 @@ end
 BASE.GetAnimInstance=function(self) return rawget(self,'anim') end
 local abp_meshes={} -- The meshes given the realm class.
 BASE.SetAnimClass=function(self,c)
+    -- A class the engine collected is freed memory: SB's InitAnim (0x1441137c0) reads it and the game crashes (#229).
+    if c and c.alive==false then error('SetAnimClass with a collected class: '..c.name) end
     if c and c.name=='SBO_Realm_AnimBP_C' then
         abp_meshes[#abp_meshes+1]=self
         rawset(self,'anim',rawget(self,'anim') or new(self.name..'_anim'))
@@ -708,5 +710,57 @@ do
     assert(files['sbo-realm-display.txt']:find('\nbody 202 '),'the body built from the given text')
     B12.pass()
     assert(reads==1,'no text: one status read')
+end
+-- A class the engine collected (issue #229): after a map change or once the last body that ran it is freed, the realm
+-- AnimBP and a hair AnimBP can be freed memory. A new body and a tier change find each class again: SetAnimClass
+-- never takes a collected one (it crashed the game).
+do
+    local function prop(name,offset,bool)
+        return {GetFName=function() return {ToString=function() return name end} end,
+            GetOffset_Internal=function() return offset end,GetByteMask=bool and function() return 1 end or nil}
+    end
+    local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
+        prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5)}
+    local function realm_class()
+        return new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
+            GetSuperStruct=function() return nil end})
+    end
+    local function line(slot,tier,who) return ('b %d %s %d 3 %s - 0'):format(slot,tier,who,ZERO) end
+    local function runs() return rawget(abp_meshes[#abp_meshes],'anim').class_of end
+    local hair=Looks[3].hair_anim
+    local function collect(class)
+        class.alive=false
+        memory[hair].alive=false
+        asset(hair)
+        local again=realm_class()
+        memory[Bodies.ANIMBP]=again
+        return again
+    end
+    local first=realm_class()
+    memory[Bodies.ANIMBP]=first
+    eve=her('EVE13')
+    camera=nil
+    local B13=fresh()
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({line(210,'f',210)})
+    passes(B13)
+    assert(runs()==first,'the first body runs the class')
+    files['sbo-realm-bodies.txt']=bodies_file({})
+    passes(B13,2)
+    local second=collect(first)
+    local made=#abp_meshes
+    files['sbo-realm-bodies.txt']=bodies_file({line(211,'f',211)})
+    passes(B13)
+    assert(#abp_meshes==made+1 and runs()==second,'a new body runs the class found again')
+    files['sbo-realm-bodies.txt']=bodies_file({line(211,'s',211)})
+    passes(B13,2)
+    local third=collect(second)
+    local mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({line(211,'f',211)})
+    passes(B13,2)
+    assert(runs()==third,'back to the full tier: the class found again')
+    local set=0
+    for i=mark+1,#calls do if calls[i]:find('SetAnimClass '..hair:match('[^.]+$'),1,true) then set=set+1 end end
+    assert(set==1,'the hair AnimBP found again: '..set)
 end
 print('online/mmo/bodies bodies_test ok')

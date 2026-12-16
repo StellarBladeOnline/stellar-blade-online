@@ -109,7 +109,7 @@ function Bodies.new(o)
     local gear={} -- [key]=mesh, or false when it does not load (the gear meshes of paths.lua).
     local GEAR_PATHS={sword=Paths.SWORD,rifle=Paths.RIFLE,bike=Paths.BIKE}
     local GEAR_BITS={sword=1,rifle=2,bike=4} -- build.lua's Build.SWORD, RIFLE, BIKE.
-    local realm -- nil: not looked up yet; false: missing; else {class=, lines=} (Display.text's realm).
+    local realm -- nil: not looked up yet; false: missing; else the display file's lines (Display.text's realm).
     local fx -- nil: not looked up yet; else {fn=, cdo=, socks=} (Display.text's fx, without its assets).
     local fx_assets,fx_queue,fx_queued,fx_failed={},{},{},{} -- [index]=object; the asks waiting; the ones that failed.
     local function log(line) if o.log then o.log('realm bodies: '..line) end end
@@ -185,16 +185,29 @@ function Bodies.new(o)
         if not ok then log('show socket names: '..tostring(why)) end
         return fx
     end
+    -- The realm AnimBP's class now, with the display file's lines. The class is found again at each call: the engine
+    -- collects it once no body runs it (a map change, the last body freed). A class kept from an earlier call is then
+    -- freed memory, which SetAnimClass reads (issue #229: the game crashed). The lines stay: the class's variable
+    -- offsets and two /Script/Engine UFunctions.
     local function realm_of()
-        if realm~=nil then return realm or nil end
-        local ok,got,why=pcall(lookup) -- A raise here would stop every pass: single-node bodies instead.
-        if ok and got then
-            realm=got
-            return realm
+        if realm==false then return nil end
+        if realm==nil then
+            local ok,got,why=pcall(lookup) -- A raise here would stop every pass: single-node bodies instead.
+            if ok and got then
+                realm=got.lines
+                return got
+            end
+            if not ok then why=tostring(got) end
+            realm=false
+            log('the realm AnimBP does not load ('..(why or 'no '..Bodies.ANIMBP)..'): single-node bodies')
+            return nil
         end
-        if not ok then why=tostring(got) end
-        realm=false
-        log('the realm AnimBP does not load ('..(why or 'no '..Bodies.ANIMBP)..'): single-node bodies')
+        local ok,class=pcall(took.timed,o.load.class_of,Bodies.ANIMBP)
+        if ok and class then return {class=class,lines=realm} end
+        if not said.realm_again then
+            said.realm_again=true
+            log('the realm AnimBP does not load again ('..tostring(class)..'): single-node bodies')
+        end
         return nil
     end
     -- The steps of a body: {key, path, kind} each, resolved one a pass. A roster look by its row, look 0 from the
@@ -240,15 +253,16 @@ function Bodies.new(o)
                 if g['mat'..i] then s.materials[#s.materials+1]={slot=m.slot,object=g['mat'..i]} end
             end
             if r.hair and g.piece1 then
-                s.pieces[1]={mesh=g.piece1,anim=g.anim1,socket='Bip001-Head',loc=r.location,rot=r.rotation}
+                s.pieces[1]={mesh=g.piece1,anim=g.anim1,anim_path=r.hair_anim,socket='Bip001-Head',loc=r.location,
+                    rot=r.rotation}
             end
         else
             s.physics=g.physics
             local parts,by_part=b.parts,{}
             for i,p in ipairs(parts.pieces) do
                 if g['piece'..i] then
-                    local piece={mesh=g['piece'..i],anim=g['anim'..i],socket=p.socket,loc=p.loc,rot=p.rot,
-                        cloth=g['cloth'..i],materials={},acc=p.part=='ear' or p.part=='face'}
+                    local piece={mesh=g['piece'..i],anim=g['anim'..i],anim_path=p.anim,socket=p.socket,loc=p.loc,
+                        rot=p.rot,cloth=g['cloth'..i],materials={},acc=p.part=='ear' or p.part=='face'}
                     s.pieces[#s.pieces+1]=piece
                     by_part[p.part]=piece
                 end
@@ -269,6 +283,16 @@ function Bodies.new(o)
         if b.stuck then return end
         if (b.handle.switched or ALL_ON)~=switches then b.handle.switched,b.handle.tier=switches,nil end
         if b.handle.tier==b.tier then return end
+        if b.tier=='f' then -- The classes found again (realm_of's reason): the simple tier ran neither of them.
+            local r=realm_of()
+            b.handle.anim_class=r and r.class or nil
+            for _,m in ipairs(b.handle.meshes) do
+                if m.anim_path then
+                    local found,class=pcall(o.load.class_of,m.anim_path)
+                    m.anim=found and class or false -- False: the piece stays with no AnimBP.
+                end
+            end
+        end
         local ok,why=pcall(o.build.tier,b.handle,b.tier,switches)
         if not ok then
             b.stuck=true
@@ -494,7 +518,7 @@ function Bodies.new(o)
             end
             fx_lines={fn=f.fn,cdo=f.cdo,socks=f.socks,assets=loaded}
         end
-        local lines=realm and realm.lines or nil
+        local lines=realm or nil
         local body=Display.text(0,listed,addresses,lines,fx_lines)
         if body~=written then
             gen=gen+1
