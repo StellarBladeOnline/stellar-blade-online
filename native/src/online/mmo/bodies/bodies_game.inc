@@ -10,7 +10,9 @@
 // each root placed D late (smooth.h), the moves replayed (replay.h) with SB's single-node calls or, on a body that runs
 // the realm AnimBP (DESIGN 10.3), as dynamic montages through the montage UFunctions with the AnimBP's variables
 // written each frame, each body hidden or shown on change (rules.h), the audible set and the realm body set handed to
-// the notify gate (notify_game.inc), then the audible bodies' show keys and footsteps (showkeys.h, footstep.h).
+// the notify gate (notify_game.inc), then the audible bodies' show keys and footsteps (showkeys.h, footstep.h). A
+// display object that fails its check is counted in refused= and named with its reason in one log line, each once a
+// game run (display.h's Refused); FNames compare with case ignored, as the engine compares them.
 // Under its own SEH latch: the first fault hides every body it can, gives the hook slots back and stops the part for
 // the run (one log line); the realm session keeps running. sbo off does the same without the log line: Lua's pass
 // stops with sbo off, so the bodies stay hidden until a map change or the sweep of the next Lua load.
@@ -173,7 +175,14 @@ std::atomic<uint32_t> realm_count_drawn{0}, realm_count_full{0}, realm_count_sim
     realm_count_refused{0};
 std::array<std::atomic<uint16_t>, mb::Replay::kNeed> realm_need_ids{};
 std::atomic<uint32_t> realm_need_count{0};
+// The realm AnimBP path's counts (DESIGN 10.3): bodies whose variables were written and bodies that waited (their
+// instance not ready), each once until a take rebuilds it (RealmBody's abp_seen); montage UFunctions called through
+// ProcessEvent.
+std::atomic<uint32_t> realm_count_abp_set{0}, realm_count_abp_wait{0}, realm_count_abp_calls{0};
 bool realm_bodies_said = false, realm_hook_said = false; // The worker's: the fault and refusal lines said.
+// The display objects refused (realm_take, under realm_bodies_m): each counted and logged once a game run.
+mb::Refused realm_refused;
+std::vector<std::string> realm_refused_lines; // Under realm_bodies_m, for the worker's log.
 
 // The game thread's own.
 struct RealmBody {
@@ -195,6 +204,7 @@ struct RealmBody {
   mb::JumpPulse jump;
   mb::MontageCall waiting;
   uint16_t waiting_id = 0;
+  mb::AbpSeen abp_seen; // Counted once in abp_set and abp_wait.
 };
 // The realm AnimBP's lines of the display (DESIGN 10.3), checked when taken: the montage UFunctions alive and named,
 // the slot FNames named DefaultSlot and UpperSlot. ok false: every body stays single-node.
@@ -269,26 +279,86 @@ bool realm_named(uint64_t object, const char *want) {
                            sizeof text, len) &&
          std::string_view(text, len) == want;
 }
+// An FName's text for a refusal line, ? when the pool does not give it.
+std::string realm_fname_text(int32_t index, int32_t number) {
+  char text[256];
+  size_t len = 0;
+  return acts_name(index, number, text, sizeof text, len) ? std::string(text, len) : std::string("?");
+}
+std::string realm_hex(uint64_t v) {
+  char text[24];
+  std::snprintf(text, sizeof text, "0x%llx", static_cast<unsigned long long>(v));
+  return text;
+}
+// A refused display object (what names its line and the object): counted and logged the first time this game run.
+void realm_refuse(const std::string &what, const std::string &why) {
+  if (!realm_refused.first(what))
+    return;
+  ++realm_count_refused;
+  realm_refused_lines.push_back("realm bodies: refused " + what + ": " + why);
+}
 
 // A new display: its clips checked by name, its bodies by their objects' ties (the mesh's owner is the actor, the
-// anim instance's outer is the mesh and the mesh's instance), each kept with its index and serial.
-bool realm_fname_is(const mb::DisplaySlot &n, const char *want) {
-  char text[64];
-  size_t len = 0;
-  return n.has && acts_name(n.index, n.number, text, sizeof text, len) && std::string_view(text, len) == want;
+// anim instance's outer is the mesh and the mesh's instance), each kept with its index and serial. Each object that
+// fails says why once (realm_refuse).
+// A display FName named want as the engine compares FNames (case ignored), else refused.
+bool realm_fname_is(const mb::DisplaySlot &n, const char *want, const std::string &what) {
+  if (!n.has) {
+    realm_refuse(what, "missing from the display");
+    return false;
+  }
+  const std::string text = realm_fname_text(n.index, n.number);
+  if (mb::fname_text_is(text, want))
+    return true;
+  realm_refuse(what + " FName " + std::to_string(n.index) + " " + std::to_string(n.number),
+               "names " + text + ", not " + want);
+  return false;
 }
 void realm_show(RealmBody &b, bool hidden) {
   game_function<RealmSetHidden>(kRealmSetHidden)(at<uint64_t>(b.actor + kRealmRoot), hidden, kRealmPropagate);
   b.hidden_now = hidden;
 }
-// An object of the display alive and named want, kept with its index and serial; else none.
-RealmObject realm_object(uint64_t object, const char *want) {
+// An object of the display alive and named want, kept with its index and serial; else none (want null: a clip id
+// clips_table.h does not hold).
+RealmObject realm_object(uint64_t object, const char *want, const std::string &what) {
   RealmObject o;
-  if (object && pilot::live(acts_read, objects, object, &o.index, &o.serial) && realm_named(object, want))
+  if (!object)
+    return o;
+  if (!pilot::live(acts_read, objects, object, &o.index, &o.serial))
+    realm_refuse(what + " " + realm_hex(object), "not alive in the object array");
+  else if (!realm_named(object, want)) {
+    const std::string name =
+        realm_fname_text(at<int32_t>(object + kObjectFName), at<int32_t>(object + kObjectFName + 4));
+    realm_refuse(what + " " + realm_hex(object),
+                 "named " + name + (want ? ", not " + std::string(want) : ", an id clips_table.h does not hold"));
+  }
+  else
     o.object = object;
-  else if (object)
-    ++realm_count_refused;
   return o;
+}
+// A UFunction the realm AnimBP needs: missing from the display is refused too.
+RealmObject realm_needed(uint64_t object, const char *want, const char *what) {
+  if (!object)
+    realm_refuse(what, "missing from the display");
+  return realm_object(object, want, what);
+}
+// Why a display body's objects do not tie up, null when they do; each object kept with its index and serial.
+const char *realm_body_fault(RealmBody &rb, const mb::DisplayBody &b) {
+  if (!pilot::live(acts_read, objects, b.actor, &rb.actor_index, &rb.actor_serial))
+    return "its actor is not alive";
+  if (!pilot::live(acts_read, objects, b.mesh, &rb.mesh_index, &rb.mesh_serial))
+    return "its mesh is not alive";
+  if (!pilot::live(acts_read, objects, b.anim, &rb.instance_index, &rb.instance_serial))
+    return "its anim instance is not alive";
+  if (at<uint64_t>(b.mesh + kRealmOwner) != b.actor)
+    return "its mesh's owner is not its actor";
+  if (at<uint64_t>(b.anim + kRealmOuter) != b.mesh)
+    return "its anim instance's outer is not its mesh";
+  if (at<uint64_t>(b.mesh + kRealmInstance) != b.anim)
+    return "its mesh runs another anim instance";
+  if (!game::plausible(at<uint64_t>(b.actor + kRealmRoot)))
+    return "its actor has no root component";
+  return nullptr;
 }
 // The sounds and effects' lines (DESIGN 10.10): each asset alive and named as its path's object, each socket FName
 // naming its kShowSockets row, the UFunctions and default objects named, each sword alive on its body's actor.
@@ -303,55 +373,54 @@ void realm_take_fx(const mb::Display &d) {
     if (!d.assets[i] || dot == std::string_view::npos)
       continue;
     const std::string name(path.substr(dot + 1));
-    realm_fx_assets[i] = realm_object(d.assets[i], name.c_str());
+    realm_fx_assets[i] = realm_object(d.assets[i], name.c_str(), "asset " + std::to_string(i));
     realm_fx.assets[i] = realm_fx_assets[i].object;
   }
   realm_fx.socks.assign(std::min(d.socks.size(), kSockets), mb::DisplaySlot());
   for (size_t i = 1; i < realm_fx.socks.size(); ++i)
-    if (d.socks[i].has) {
-      if (realm_fname_is(d.socks[i], mb::kShowSockets[i]))
-        realm_fx.socks[i] = d.socks[i];
-      else
-        ++realm_count_refused;
-    }
+    if (d.socks[i].has && realm_fname_is(d.socks[i], mb::kShowSockets[i], "sock " + std::to_string(i)))
+      realm_fx.socks[i] = d.socks[i];
   RealmFxCalls &c = realm_fx_calls;
-  c.sound = realm_object(d.fx.sound, "SpawnSoundAttached");
-  c.system = realm_object(d.fx.system, "SpawnSystemAttached");
-  c.emitter = realm_object(d.fx.emitter, "SpawnEmitterAttached");
-  c.begin = realm_object(d.fx.begin, "BeginTrails");
-  c.end = realm_object(d.fx.end, "EndTrails");
-  c.gameplay = realm_object(d.fx.gameplay, "Default__GameplayStatics");
-  c.niagara = realm_object(d.fx.niagara, "Default__NiagaraFunctionLibrary");
+  c.sound = realm_object(d.fx.sound, "SpawnSoundAttached", "fn sound");
+  c.system = realm_object(d.fx.system, "SpawnSystemAttached", "fn system");
+  c.emitter = realm_object(d.fx.emitter, "SpawnEmitterAttached", "fn emitter");
+  c.begin = realm_object(d.fx.begin, "BeginTrails", "fn begin");
+  c.end = realm_object(d.fx.end, "EndTrails", "fn end");
+  c.gameplay = realm_object(d.fx.gameplay, "Default__GameplayStatics", "cdo gameplay");
+  c.niagara = realm_object(d.fx.niagara, "Default__NiagaraFunctionLibrary", "cdo niagara");
   realm_weapons.fill(RealmObject());
   for (const mb::DisplayWeapon &w : d.weapons) {
     const RealmBody &b = realm_bodies[w.slot];
+    const std::string what = "weapon " + std::to_string(w.slot) + " " + realm_hex(w.component);
     RealmObject o;
-    if (b.ok && pilot::live(acts_read, objects, w.component, &o.index, &o.serial) &&
-        at<uint64_t>(w.component + kRealmOwner) == b.actor)
-      o.object = w.component, realm_weapons[w.slot] = o;
+    if (!b.ok)
+      realm_refuse(what, "its body did not pass the checks");
+    else if (!pilot::live(acts_read, objects, w.component, &o.index, &o.serial))
+      realm_refuse(what, "not alive in the object array");
+    else if (at<uint64_t>(w.component + kRealmOwner) != b.actor)
+      realm_refuse(what, "its owner is not the body's actor");
     else
-      ++realm_count_refused;
+      o.object = w.component, realm_weapons[w.slot] = o;
   }
   realm_keys.resolve(realm_fx);
 }
 __declspec(noinline) void realm_take(const mb::Display &d) {
   RealmAnimBP a;
   a.vars = d.vars, a.play = d.fn_play, a.stop = d.fn_stop, a.slots[0] = d.slots[0], a.slots[1] = d.slots[1];
-  a.ok = d.vars.has && pilot::live(acts_read, objects, d.fn_play, &a.play_index, &a.play_serial) &&
-         realm_named(d.fn_play, "PlaySlotAnimationAsDynamicMontage") &&
-         pilot::live(acts_read, objects, d.fn_stop, &a.stop_index, &a.stop_serial) &&
-         realm_named(d.fn_stop, "Montage_Stop") && realm_fname_is(d.slots[0], "DefaultSlot") &&
-         realm_fname_is(d.slots[1], "UpperSlot");
-  if (d.vars.has && !a.ok)
-    ++realm_count_refused;
+  if (d.vars.has) { // Each check runs, so each refused part says itself.
+    const RealmObject play = realm_needed(d.fn_play, "PlaySlotAnimationAsDynamicMontage", "fn play"),
+                      stop = realm_needed(d.fn_stop, "Montage_Stop", "fn stop");
+    const bool slot0 = realm_fname_is(d.slots[0], "DefaultSlot", "slot 0"),
+               slot1 = realm_fname_is(d.slots[1], "UpperSlot", "slot 1");
+    a.play_index = play.index, a.play_serial = play.serial, a.stop_index = stop.index, a.stop_serial = stop.serial;
+    a.ok = play.object && stop.object && slot0 && slot1;
+  }
   realm_animbp = a;
   realm_clip_object.fill(0);
   for (const mb::DisplayClip &c : d.clips) {
-    int32_t i = 0, s = 0;
-    if (pilot::live(acts_read, objects, c.object, &i, &s) && realm_named(c.object, realm_clip_name(c.id)))
-      realm_clip_object[c.id] = c.object, realm_clip_index[c.id] = i, realm_clip_serial[c.id] = s;
-    else
-      ++realm_count_refused;
+    const RealmObject o = realm_object(c.object, realm_clip_name(c.id), "clip " + std::to_string(c.id));
+    if (o.object)
+      realm_clip_object[c.id] = o.object, realm_clip_index[c.id] = o.index, realm_clip_serial[c.id] = o.serial;
   }
   for (uint16_t id = 0; id < 4096; ++id)
     realm_replay.resolve(id, realm_clip_object[id] != 0);
@@ -372,14 +441,10 @@ __declspec(noinline) void realm_take(const mb::Display &d) {
       rb.hidden_now = kept.hidden_now, rb.placed = kept.placed, rb.drawn = kept.drawn;
     rb.listed = true, rb.tier = b.tier, rb.who = b.who, rb.actor = b.actor, rb.mesh = b.mesh, rb.anim = b.anim;
     rb.animbp = b.animbp && realm_animbp.ok, rb.single = !b.animbp;
-    rb.ok = pilot::live(acts_read, objects, b.actor, &rb.actor_index, &rb.actor_serial) &&
-            pilot::live(acts_read, objects, b.mesh, &rb.mesh_index, &rb.mesh_serial) &&
-            pilot::live(acts_read, objects, b.anim, &rb.instance_index, &rb.instance_serial) &&
-            at<uint64_t>(b.mesh + kRealmOwner) == b.actor &&
-            at<uint64_t>(b.anim + kRealmOuter) == b.mesh && at<uint64_t>(b.mesh + kRealmInstance) == b.anim &&
-            game::plausible(at<uint64_t>(b.actor + kRealmRoot));
+    const char *fault = realm_body_fault(rb, b);
+    rb.ok = !fault;
     if (!rb.ok) {
-      ++realm_count_refused;
+      realm_refuse("body " + std::to_string(b.slot) + " " + realm_hex(b.actor), fault);
       if (same && kept.ok && !kept.hidden_now && realm_still(kept.actor, kept.actor_index, kept.actor_serial))
         realm_show(rb, true); // A body drawn before, refused after its switch: out of sight, never frozen in place.
     }
@@ -454,6 +519,7 @@ bool realm_montage(RealmBody &b, const mb::MontageCall &m, uint16_t id, uint64_t
     RealmStopParms parms;
     parms.blend_out = m.blend_out;
     event(b.anim, realm_animbp.stop, &parms);
+    ++realm_count_abp_calls;
     return true;
   }
   const uint64_t clip = realm_clip_object[id];
@@ -469,6 +535,7 @@ bool realm_montage(RealmBody &b, const mb::MontageCall &m, uint16_t id, uint64_t
   parms.blend_in = m.blend_in, parms.blend_out = m.blend_out, parms.rate = m.rate, parms.loops = m.loops;
   parms.start = m.start_s;
   event(b.anim, realm_animbp.play, &parms);
+  ++realm_count_abp_calls;
   return true;
 }
 void realm_play(RealmBody &b, const mb::Play &p, uint64_t now) {
@@ -770,9 +837,12 @@ __declspec(noinline) void realm_bodies_frame() {
         b.waiting = mb::MontageCall(), b.waiting_id = 0; // A hidden body drops its move, as a single-node one does.
       else if (realm_animbp_ready(b)) {
         realm_vars(b, s, now);
+        if (b.abp_seen.first_set())
+          ++realm_count_abp_set;
         if (b.waiting.kind != mb::MontageCall::none && realm_montage(b, b.waiting, b.waiting_id, now))
           b.waiting = mb::MontageCall(), b.waiting_id = 0;
-      }
+      } else if (b.abp_seen.first_wait())
+        ++realm_count_abp_wait;
     } else if (b.single) {
       if (!b.on_loco && b.clip_end_us && now >= b.clip_end_us)
         realm_locomotion(b);
@@ -946,13 +1016,15 @@ std::string realm_bodies_status() {
   int len = std::snprintf(line, sizeof line,
                           "realm_bodies slots=%u drawn=%u full=%u simple=%u audible=%u plays=%u skipped=%u gate=%u "
                           "refused=%u hooks=%u fx=%u fx_capped=%u fx_missing=%u steps=%u steps_capped=%u "
-                          "rb_late=%u rb_gap=%u rb_need=",
+                          "abp_set=%u abp_wait=%u abp_calls=%u rb_late=%u rb_gap=%u rb_need=",
                           unsigned(realm_count_slots), unsigned(realm_count_drawn), unsigned(realm_count_full),
                           unsigned(realm_count_simple), unsigned(realm_count_audible), unsigned(realm_count_plays),
                           unsigned(realm_count_skipped), unsigned(realm_gate_swallowed), unsigned(realm_count_refused),
                           unsigned(realm_hooks_held), unsigned(realm_count_fx), unsigned(realm_count_fx_capped),
                           unsigned(realm_count_fx_missing), unsigned(realm_count_steps),
-                          unsigned(realm_count_steps_capped), unsigned(realm_count_late), unsigned(realm_count_gaps));
+                          unsigned(realm_count_steps_capped), unsigned(realm_count_abp_set),
+                          unsigned(realm_count_abp_wait), unsigned(realm_count_abp_calls), unsigned(realm_count_late),
+                          unsigned(realm_count_gaps));
   std::string out(line, size_t(std::max(len, 0)));
   const uint32_t needs = std::min<uint32_t>(realm_need_count.load(std::memory_order_acquire), mb::Replay::kNeed);
   for (uint32_t k = 0; k < needs; ++k)
@@ -967,12 +1039,16 @@ std::string realm_bodies_status() {
     out += "-";
   return out;
 }
-// The bodies' log lines, each once: the fault, a hook slot that held another value; the bench's line of each second.
+// The bodies' log lines, each once: the fault, a hook slot that held another value, each refused display object; the
+// bench's line of each second.
 void realm_bodies_lines(std::vector<std::string> &out) {
   {
     std::lock_guard<std::mutex> lock(realm_bodies_m);
     if (!realm_bench_text.empty())
       out.push_back(std::move(realm_bench_text)), realm_bench_text.clear();
+    for (std::string &line : realm_refused_lines)
+      out.push_back(std::move(line));
+    realm_refused_lines.clear();
   }
   char line[200];
   if (realm_bodies_faulted && !realm_bodies_said) {
