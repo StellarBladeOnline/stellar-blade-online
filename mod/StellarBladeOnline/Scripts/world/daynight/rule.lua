@@ -31,6 +31,11 @@ Rule.MAPS={
         stars='layer'},
     ['/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p']={cycle='on',hz=2,heading=200,sky='creator',
         stars='creator'},
+    -- Outlands (world/maps/outlands): SB's Wasteland sky set E03_ENV streams in it as its own tile, so the
+    -- Wasteland's values and dome.
+    ['/game/sbo_world/outlands_p']={cycle='on',hz=8,heading=0,sky='real',
+        domes={'/Game/Art/BG/WorldMap/E03_WasteLand_P/E03_SubLevel_ENV/E03_ENV.E03_ENV:PersistentLevel.Sky_Sphere'},
+        stars='layer'},
     ['/game/art/bg/worldmap/level_p/f02']={cycle='on',hz=8,heading=88,sky='real',
         domes={BG..'F02/F02_ENV.F02_ENV:PersistentLevel.SM_SkySphere'},stars='creator'},
     ['/game/art/bg/worldmap/level_p/f01']={cycle='on',hz=8,heading=88,sky='real',

@@ -24,7 +24,9 @@ local function region(name,maps,flags)
     end
 end
 local LOBBY='/game/sbo_lobby/'
-region('wasteland',{'/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p'},{})
+-- Outlands (world/maps/outlands), the Online world map of the Wasteland, Exile's Road and the Great Desert: one row for
+-- the whole map, the Wasteland's, in the first build.
+region('wasteland',{'/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p','/game/sbo_world/outlands_p'},{})
 region('desert',{'/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'},{})
 region('eidos7',{'/game/art/bg/worldmap/level_p/f02'},{})
 region('eidos9',{'/game/art/bg/worldmap/level_p/f01'},{})
