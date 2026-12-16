@@ -114,6 +114,11 @@ IK.CFG={
     -- rifle space (cm; -X is toward the muzzle, +Z up): the rifle moved this far from the authored place, clear of her
     -- in-game body (G1 v4d: stock heel 2.3 cm into her neck, grip base 0.5 cm from the right breast)
     pin_nudge={aim={X=-3,Y=0,Z=-1},carry={X=-2,Y=0,Z=0}},
+    -- the run (want 'carry' and 'reload'): her chest leans over her rising legs and the rifle hangs from her chest, so it
+    -- went through her thigh. From this speed (cm/s) to that one it is lifted (cm, rifle +Z) and its muzzle comes up
+    -- (degrees) about the butt. Measured on her body over 12 frames of each clip (Blender): 6.6 cm inside the leg in the
+    -- run before, 17 cm clear now; in the sprint 7.5 cm inside before, 0.9 cm clear now.
+    pin_run={from=150,to=350,lift=12,pitch=45},
     pin_anchor='Bip001-Spine2',
     -- 'bone': the IK targets go out in pin_anchor's bone space (TwoBoneIK_0/1 effector and joint targets on
     -- Bip001-Spine2 in ABP_NGM_Spike), so the graph follows her spine every frame; 'component': component space
@@ -140,6 +145,12 @@ IK.CFG={
 -- the reload stands on the carry pose (fight/gunmode/overlay.lua CLIPS.reload)
 IK.CFG.pin_left.reload=IK.CFG.pin_left.carry
 IK.CFG.pin_nudge.reload=IK.CFG.pin_nudge.carry
+
+-- The share of pin_run at a level speed (cm/s), 0 to 1.
+function IK.run(speed)
+    local R=IK.CFG.pin_run
+    return math.max(0,math.min(1,(speed-R.from)/(R.to-R.from)))
+end
 
 function IK.new(g)
     local self={}
@@ -262,6 +273,14 @@ function IK.new(g)
                 local bw=add(Rp,qrot(Rq,B))
                 local hr,hp=math.rad(RL.roll*w)/2,math.rad(RL.pitch*w)/2
                 Rq=qmul(qmul(Rq,{math.sin(hr),0,0,math.cos(hr)}),{0,math.sin(hp),0,math.cos(hp)})
+                Rp=sub(bw,qrot(Rq,B))
+            end
+            local run=self.want~='aim' and self.run or 0
+            if run>0 then
+                local R,B=IK.CFG.pin_run,IK.CFG.pin_butt
+                local bw=add(Rp,qrot(Rq,{X=B.X,Y=B.Y,Z=B.Z+R.lift*run}))
+                local h=math.rad(R.pitch*run)/2
+                Rq=qmul(Rq,{0,math.sin(h),0,math.cos(h)})
                 Rp=sub(bw,qrot(Rq,B))
             end
             self.rifle_now={p=Rp,q=Rq} -- (the reload's left hand path is in this rifle frame)

@@ -225,7 +225,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/weather/commands',
                               'world/teamshop/commands', 'world/teamshop/shop',
                               'fight/gunmode/commands',
-                              *(f'fight/gunmode/{name}' for name in ('aim', 'aimrot', 'ammo', 'config', 'data',
+                              *(f'fight/gunmode/{name}' for name in ('aim', 'aimrot', 'ammo', 'clip', 'config', 'data',
                                                                      'facts', 'g0', 'g1', 'g1_gates', 'ik', 'input',
                                                                      'laser', 'mode', 'morph', 'nikke',
                                                                      'overlay', 'probe', 'release_check', 'rifle',
