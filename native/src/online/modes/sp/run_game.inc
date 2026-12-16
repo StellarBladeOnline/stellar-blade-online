@@ -24,6 +24,7 @@ using SprunIsType5 = uint8_t (*)(void *client);
 using SprunZoneRowOf = uint8_t *(*)(const uint64_t *zone);
 using SprunDifficultyOf = uint8_t (*)(uint64_t alias);
 using SprunReload = uint8_t (*)(void *client, uint64_t, uint64_t, uint8_t difficulty, uint8_t, uint8_t);
+using SprunNewestPick = int32_t (*)(void *client); // 0x141cf3750, as the entry calls it at 0x141ce42e3.
 std::atomic<bool> sprun_faulted{false};
 std::atomic<uint64_t> sprun_fault_code{0}, sprun_fault_rva{0}, sprun_fault_address{0};
 std::mutex sprun_m;    // The worker's request.
@@ -93,9 +94,10 @@ sprun::Screens sprun_screens(uintptr_t client) {
 }
 // The guards' reads, in one frame. SB's functions are called only once the client, the world and the tables are
 // made: their getters allocate while their global is null.
-sprun::Reads sprun_reads(uintptr_t client, bool coop_saves) {
+sprun::Reads sprun_reads(uintptr_t client, const sprun::Ask &ask) {
   sprun::Reads r;
-  r.coop = coop_saves;
+  r.coop = ask.coop;
+  r.online = ask.online;
   r.ready = game::plausible(client) && game::plausible(sprun_global(travel::kWorldAt)) &&
             game::plausible(sprun_global(travel::kTablesAt));
   r.names = at<uint8_t>(base + (sprun::kNamesReady - game::kImageBase)) != 0;
@@ -105,8 +107,10 @@ sprun::Reads sprun_reads(uintptr_t client, bool coop_saves) {
   if (!r.ready)
     return r;
   r.slot = at<int32_t>(client + slot::kEntered);         // +0x54: the entered slot.
-  r.newest = sprun::newest_slot(sprun_read, at<uintptr_t>(client + sprun::kSlotList),
-                                at<int32_t>(client + slot::kCacheCount)); // +0xa08 list, +0xa10 count.
+  // +0xa08 list, +0xa10 count. In Online SB's own pick, the slot the entry will read (run.h, gate G2).
+  r.newest = r.online ? game_function<SprunNewestPick>(sprun::kPickNewest)(reinterpret_cast<void *>(client))
+                      : sprun::newest_slot(sprun_read, at<uintptr_t>(client + sprun::kSlotList),
+                                           at<int32_t>(client + slot::kCacheCount));
   r.flow = at<int32_t>(client + travel::kFlow);          // +0xa00: 2 in game.
   r.phase = at<int32_t>(client + travel::kPhase);        // +0xb9c: 0xe playing.
   r.warp = at<uint8_t>(client + travel::kWarp);          // +0xa20: a warp is written.
@@ -201,7 +205,7 @@ bool sprun_key(uintptr_t client, const char *word, uint64_t &key) {
 // sbo sp list (sprun list): the stage map's key texts for the log.
 __declspec(noinline) sprun::Why sprun_list() {
   const uintptr_t client = sprun_global(travel::kClientAt);
-  const sprun::Reads r = sprun_reads(client, sprun_work.coop);
+  const sprun::Reads r = sprun_reads(client, sprun_work);
   if (!r.ready)
     return sprun::Why::client;
   if (!r.names)
@@ -226,7 +230,7 @@ __declspec(noinline) sprun::Why sprun_save() {
   if (const sprun::Why w = sprun::trip_refusal(sprun_trip); w != sprun::Why::none)
     return w;
   const uintptr_t client = sprun_global(travel::kClientAt);
-  const sprun::Reads r = sprun_reads(client, sprun_work.coop);
+  const sprun::Reads r = sprun_reads(client, sprun_work);
   uint64_t key = 0;
   const bool key_ok = r.ready && r.names && sprun_key(client, sprun_work.stage, key);
   if (const sprun::Why w = sprun::start_guard(r, key_ok); w != sprun::Why::none)
@@ -267,7 +271,7 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
   sprun_mine.saved = true;
   sprun_publish();
   const uintptr_t client = sprun_global(travel::kClientAt);
-  const sprun::Reads r = sprun_reads(client, sprun_work.coop);
+  const sprun::Reads r = sprun_reads(client, sprun_work);
   // The key lives in this frame: the entry reads it again after its warp (0x141ce4197 passes RDX on to the find).
   uint64_t key = 0;
   const bool key_ok = r.ready && r.names && sprun_key(client, sprun_work.stage, key);
@@ -299,7 +303,7 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
 // Xion the reload alone, in this frame.
 __declspec(noinline) sprun::Why sprun_back() {
   const uintptr_t client = sprun_global(travel::kClientAt);
-  const sprun::Reads r = sprun_reads(client, sprun_work.coop);
+  const sprun::Reads r = sprun_reads(client, sprun_work);
   const sprun::Plan p = sprun::back_plan(r, sprun_trip, sprun_slot_at_start);
   if (p.call == sprun::Call::none)
     return p.why;

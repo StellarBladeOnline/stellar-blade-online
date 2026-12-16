@@ -32,7 +32,8 @@
 -- within 16 columns, its notices within 200 bytes, a name for each closet/colour.lua role and for Off and each swatch,
 -- the roles within a row's title column, the swatches within its value column, the Shape page's value
 -- (closet/shape.lua) at 100 within its value column, a preset with no name within the title column;
--- the SBO sign-in's notices within 200 bytes, banned with a 60-byte reason and with no_reason; the shared world's
+-- the SBO sign-in's notices within 200 bytes, banned with a 60-byte reason and with no_reason, integrity and update
+-- ending with the last sentence of the language's own unreachable (PENDING's languages not yet); the shared world's
 -- notices, each of T.en's keys in every table, within 200 bytes with channel 65535 and a ban's end date; the weather
 -- forecast's header, regions and spells within the Online page's columns.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -1038,17 +1039,43 @@ for name in pairs(CULTURES) do
 end
 
 -- The SBO sign-in's notices (online/auth/wiring.lua) within the feed's 200 bytes in every language: banned with a
--- reason of online/auth/login.h's kMaxBanReason (60 bytes) and with no_reason, every other word as it is.
+-- reason of online/auth/login.h's kMaxBanReason (60 bytes) and with no_reason, integrity and update with a version of
+-- 60 bytes, every other word as it is.
 local REASON=('r'):rep(60)
+local WITH={banned=true,integrity=true,update=true}
 for name in pairs(CULTURES) do
     local a=T.pick(name).auth
-    local lines={a.banned:format(REASON),a.banned:format(a.no_reason)}
-    for k,text in pairs(a) do if k~='banned' then lines[#lines+1]=text end end
+    local lines={a.banned:format(REASON),a.banned:format(a.no_reason),a.integrity:format(REASON),
+        a.update:format(REASON)}
+    for k,text in pairs(a) do if not WITH[k] then lines[#lines+1]=text end end
     for _,line in ipairs(lines) do
         assert(#line<=200 and Chat.clean(line)==line,name..'.auth: '..#line..' bytes: '..line)
     end
 end
 assert(T.en.auth.banned:format(T.en.auth.no_reason)=='SBO has banned this account from public play: no reason given')
+-- A refused sign-in (integrity, update) closes public play like unreachable does: in every language both lines end with
+-- the last sentence of its own auth.unreachable (the Friends only and Invitation sessions that stay open).
+local SENTENCE={ja='。',['zh-Hans']='。',['zh-Hant']='。',th=' '} -- What comes before a sentence; '. ' elsewhere.
+-- Languages that still say Solo and Coop stay open: with the copied ending their integrity line (ja, ru, th: update
+-- too) passes 200 bytes, so its first sentences need shortening first. Each must still miss the ending, so a fixed
+-- language leaves the list.
+local PENDING={}
+local wrong={}
+for name in pairs(CULTURES) do
+    local a,sep=T.pick(name).auth,SENTENCE[name] or '. '
+    local at=0
+    repeat local _,b=a.unreachable:find(sep,at+1,true); if b and b<#a.unreachable then at=b end
+    until not b or b>=#a.unreachable
+    local tail=sep..a.unreachable:sub(at+1)
+    for _,k in ipairs{'integrity','update'} do
+        if (a[k]:sub(-#tail)==tail)==(PENDING[name] or false) then
+            wrong[#wrong+1]=name..'.auth.'..k..(PENDING[name] and ' ends like auth.unreachable: drop it from PENDING'
+                or ' does not end with "'..tail:sub(#sep+1)..'": '..a[k])
+        end
+    end
+end
+table.sort(wrong)
+assert(#wrong==0,'\n'..table.concat(wrong,'\n'))
 -- The shared world's notices (online/mmo/mmo.lua) in every language: T.en's keys, joined with channel 65535 and banned
 -- with an end date or no_end, all within the feed's 200 bytes.
 for name in pairs(CULTURES) do

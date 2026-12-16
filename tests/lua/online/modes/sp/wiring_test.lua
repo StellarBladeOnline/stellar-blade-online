@@ -177,4 +177,15 @@ M.off=true
 pcall(M.sp.tick)
 local ok,why=m.open('rewards')
 assert(m.is_open()==false and ok==false and why=='sbo off is active until the game restarts',tostring(why))
+-- wiring_online_economy: in Online (M.online()) the economy is the SBO server's (economy/online.lua): the local wallet's
+-- calls (world.raids' wallet, fight.tiers' batches) answer nil and why; out of Online they are the local economy's again.
+local was_online=M.online
+M.online=function() return true end
+local n,nw=M.sp_raid.points()
+assert(n==nil and tostring(nw):find('not in Online',1,true),tostring(nw))
+local paid,pw=M.sp_world.pay('wt-1',5)
+assert(paid==nil and tostring(pw):find('not in Online',1,true),tostring(pw))
+M.online=was_online
+n,nw=M.sp_raid.points()
+assert(n==nil and not tostring(nw):find('not in Online',1,true),tostring(nw))
 io.stdout:write('online.modes.sp wiring_test ok\n')

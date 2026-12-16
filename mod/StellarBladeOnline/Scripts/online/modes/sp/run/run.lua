@@ -22,6 +22,9 @@ Run.RETURN=120 -- Seconds for SB's reload to bring EVE back to the coop save.
 -- Seconds from returned=1 out of SBO Xion to SP's request and sprun start. returned=1 comes on the frame SB's map
 -- load ends. A start on that frame crashed SB in the stage's load on 3 December (a null object at +0x1371).
 Run.SETTLE=5
+-- Seconds for the SBO server's run id in Online (the ask phase): over the API client's own 60 s (online/entry/api.lua's
+-- WAIT), whose end answers status 0, so a call that may still make a run is never forgotten here first.
+Run.ASK=70
 -- SBO Xion's map, as world/maps/sboxion/data.lua's D.MAP names it (core/unreal.lua's map_of).
 local XION='/game/sbo_world/xion_p'
 local ROLE={solo='none',host='host',guest='guest'} -- The link mode each role needs.
@@ -46,8 +49,10 @@ end
 -- or false and why off a coop save; mode() host, guest, none or nil (no Steam link yet); off() true after sbo off;
 -- tables() nil, or what SP's data lacks (a list: its rows not all in, the condition pak's files missing, SP's
 -- old tables pak to set aside);
--- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); tell(build) (optional: a notice,
--- main/base.lua's M.tell); log(m); clock() in seconds.
+-- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's, economy/online.lua's in Online);
+-- tell(build) (optional: a notice, main/base.lua's M.tell); log(m); clock() in seconds. Online (DESIGN 2026-12-08, all
+-- optional): online() true in Online, where the SBO server makes the run id (the ask phase, economy.ask) and the way
+-- back ends in SBO Xion: home() asks world.maps.sboxion's warp (true, or false and why).
 function Run.new(o)
     local self={}
     local t={phase='idle'} -- The trip: phase (idle, xion, start, run, back), tier, role, kind, stage, run, why.
@@ -59,6 +64,7 @@ function Run.new(o)
     local party_sent=0 -- The party id the native part has from us (sprun party), 0 for off.
 
     local function line() return Enemy.parse(o.status(),'sprun') end
+    local function online() return o.online~=nil and o.online()==true end
     -- The native part's trip: 'run' (SB's entry returned 1, no way back asked yet), 'back' (SB's reload under way)
     -- or nil.
     local function native(s)
@@ -66,9 +72,26 @@ function Run.new(o)
         if s.back=='1' then return 'back' end
         if s.start=='1' and s.back=='-' then return 'run' end
     end
-    -- The trip ends: why for the page (nil after a way back that came home).
+    -- The trip ends: why for the page (nil after a way back that came home). In Online a run the server made and no
+    -- arena played is closed with quit (left for a guest) through the outbox, so the account is not held until it
+    -- expires. Then, once EVE left SBO Xion and the game is not at the title, the phase home warps her back to SBO
+    -- Xion before the trip ends (SB's reload lands on the Online save's own place: Ghidra gate G4).
     local function finish(why)
-        o.log(why and 'run over: '..why or 'run over: EVE is back on the coop save')
+        if t.online and t.run and not t.closed and (t.phase=='ask' or t.phase=='xion' or t.phase=='start') then
+            t.closed=true
+            o.economy.abandon(t.run,t.role)
+        end
+        if t.online and t.away and not t.homed then
+            local s=line()
+            if not (s and s.left=='1') then
+                t.homed,t.home_why,t.phase,t.awaited,drop=true,why,'home',nil,true -- No request left for the warp's load.
+                t.home_at,t.due,t.again=o.clock(),o.clock()+Run.RETURN,nil
+                o.log((why and 'run over: '..why..': ' or 'run over: ')..'EVE goes back to SBO Xion in '..Run.SETTLE..' s')
+                return
+            end
+        end
+        if t.online then o.log(why and 'run over: '..why or 'run over: EVE is back in SBO Xion')
+        else o.log(why and 'run over: '..why or 'run over: EVE is back on the coop save') end
         local s=line()
         ended_at=s and s.asks
         -- world.raids waits on left(): a failed leave says why, an arena trip that ended is over.
@@ -105,7 +128,7 @@ function Run.new(o)
     end
     -- SP's request, then sprun start. A refusal ends the trip.
     local function start_now()
-        local ok,run=o.economy.request(t.tier,t.role,t.kind,t.run,t.party)
+        local ok,run=o.economy.request(t.tier,t.role,t.kind,t.run,t.party,t.open)
         if not ok then return finish('the run did not start: '..tostring(run)) end
         t.run,drop=run,false
         -- The shop's offers before the run: the win screen names what the run's seeds and clear add to it.
@@ -127,22 +150,36 @@ function Run.new(o)
     -- SP has no request to answer: EVE goes back.
     local function take_up(n,s)
         if n=='back' then
-            t={phase='back',due=o.clock()+Run.RETURN}
+            t={phase='back',due=o.clock()+Run.RETURN,online=online() or nil,away=online() or nil}
             o.log('a way back is under way: watched again ('..s.line..')')
             return
         end
         local r=o.economy.requested()
         t={phase='run',tier=r and r.tier or tonumber(s.tier),role=r and r.role,run=r and r.run,kind=r and r.kind,
-            party=r and r.party}
+            party=r and r.party,online=online() or nil,away=online() or nil}
         if r then drop=false else t.seen=o.clock() end
         o.log('a run is on: watched again ('..(r and 'run '..r.run or 'no request on disk: EVE goes back')..')')
     end
 
+    -- After the SBO server's run id in Online: out of SBO Xion first, else the start at once.
+    local function go()
+        local me=o.me()
+        if me and me.map==XION then
+            local asked,aw=ask('sprun back',Run.ANSWER)
+            if not asked then return finish(aw) end
+            t.phase='xion'
+            return
+        end
+        t.away=true
+        start_now()
+    end
     -- sbo sp start <tier>, the page's start and the cabinet's start. role: solo (the default), host or guest (an online
     -- session's; a guest's tier is not checked here, SP decides). kind: nil, or raid (world.raids' arena trip). party:
-    -- the run id players of the run share (a guest's: the host's, from his start line), our own run id when nil. True,
-    -- what happens and the run id the request carries (taken now, written to SP's request later), or false and why.
-    function self.start(tier,role,kind,party)
+    -- the run id players of the run share (a guest's: the host's, from his start line), our own run id when nil. guest:
+    -- the host's linked guest's SteamID or nil (Online: the server lists her for the join). True, what happens and the
+    -- run id the request carries (taken now, written to SP's request later; nil in Online until the server answers), or
+    -- false and why.
+    function self.start(tier,role,kind,party,guest)
         role=role or 'solo'
         if math.type(tier)~='integer' or tier<1 or tier>6 then return false,'the tier is a whole number from 1 to 6' end
         if not ROLE[role] then return false,'the role is solo, host or guest' end
@@ -158,6 +195,7 @@ function Run.new(o)
         end
         local ok,why=o.slot('sbo sp start')
         if not ok then return false,why end
+        if kind~=nil and online() then return false,'sbo sp start: a raid is not in Online' end
         local mode=o.mode()
         if mode==nil then return false,'sbo sp start: the Steam link is not ready yet: try again in a moment' end
         if mode~=ROLE[role] then
@@ -179,6 +217,14 @@ function Run.new(o)
         -- Night Operation busy, an SBO lobby record open, an unpaid result: before EVE leaves SBO Xion for nothing.
         ok,why=o.economy.check(tier,role)
         if not ok then return false,why end
+        if online() then -- The SBO server makes the run (the ask phase), then go().
+            t={phase='ask',tier=tier,role=role,stage=entry.stage,party=party,guest=guest,online=true,
+                tiers=tiers,due=o.clock()+Run.ASK}
+            out,out_why=false,nil
+            o.log('run: tier '..tier..' '..role..': the SBO server is asked for a run')
+            return true,'Survival Protocol: tier '..tier..': the SBO server is asked for a run, then EVE leaves for '
+                ..'the arena'
+        end
         local run,rw=o.economy.run_id()
         if not run then return false,rw end
         -- tiers: SP's tiers before the run. The win screen names the tiers its clear opens (economy.opened).
@@ -207,6 +253,7 @@ function Run.new(o)
         local s=line()
         if t.phase~='idle' or native(s) then return false,BUSY end
         if o.off() then return false,'SBO is off until the game restarts' end
+        if online() then return false,'a raid is not in Online' end
         local ok,why=o.slot('a raid')
         if not ok then return false,why end
         local me=o.me()
@@ -237,10 +284,10 @@ function Run.new(o)
             if not n then return false,'sbo sp back: no Survival Protocol run is under way' end
             take_up(n,s)
         end
-        if t.phase=='xion' or t.phase=='start' then
+        if t.phase=='ask' or t.phase=='xion' or t.phase=='start' then
             return false,'sbo sp back: the start is under way: wait for its answer'
         end
-        if t.phase=='back' then return true,'Survival Protocol: EVE is on the way back' end
+        if t.phase=='back' or t.phase=='home' then return true,'Survival Protocol: EVE is on the way back' end
         drop=true -- SP keeps the run it armed. A request left on disk would arm the next map load.
         local asked,why=back_now()
         if not asked then return false,why end
@@ -278,6 +325,61 @@ function Run.new(o)
     end
 
     local steps={}
+    -- Online: the SBO server's run id (economy.ask, asked again while the API client is busy), then go(). An answer
+    -- that comes after the trip ended closes the server's run with quit.
+    function steps.ask()
+        if t.answer then
+            local a=t.answer
+            t.answer=nil
+            if not a.run then
+                if o.tell then
+                    o.tell(function(w) return a.word and w.sp.online.refused:format(a.word) or w.sp.online.no_answer end)
+                end
+                return finish('the run did not start: '..tostring(a.why))
+            end
+            t.run,t.open=a.run,a.open
+            o.log('run '..a.run..': the SBO server made it (open='..tostring(a.open)..')')
+            return go()
+        end
+        if t.sent then
+            if o.clock()>=t.due then return finish('the run did not start: no answer of the SBO server in '..Run.ASK..' s') end
+            return
+        end
+        local mine=t
+        local ok,why,again=o.economy.ask(t.tier,t.role,t.party,t.guest,function(run,v,word)
+            if t~=mine then
+                if run then o.economy.abandon(run,mine.role) end
+                return
+            end
+            mine.answer=run and {run=run,open=v} or {why=v,word=word}
+        end)
+        if ok then t.sent=true return end
+        if again and o.clock()<t.due then return end
+        if o.tell then o.tell(function(w) return w.sp.online.no_answer end) end
+        finish('the run did not start: '..tostring(why))
+    end
+    -- Online: world.maps.sboxion's warp to SBO Xion, Run.SETTLE s after the trip's end, asked again every Run.RETRY s
+    -- until it goes or Run.RETURN s passed; then the trip ends with the end that led here.
+    function steps.home(s)
+        if s and s.left=='1' then return finish(t.home_why or "the game left for the title before SBO Xion") end
+        local now=o.clock()
+        if now-t.home_at<Run.SETTLE or (t.again and now<t.again) then return end
+        local ok,why=false,'no way to SBO Xion'
+        if o.home then ok,why=o.home() end
+        if ok then
+            o.log('the warp to SBO Xion is asked: '..tostring(why))
+            return finish(t.home_why)
+        end
+        if now>=t.due then
+            if o.tell then o.tell(function(w) return w.sp.online.home end) end
+            return finish((t.home_why and t.home_why..'; ' or '')..'EVE did not get back to SBO Xion: '..tostring(why))
+        end
+        if t.said~=why then
+            t.said=why
+            o.log('the warp to SBO Xion waits: '..tostring(why)..': asked again every '..Run.RETRY..' s')
+        end
+        t.again=now+Run.RETRY
+    end
     function steps.xion(s)
         if t.awaited then
             local a,why=answer(s)
@@ -289,7 +391,7 @@ function Run.new(o)
         end
         if s and s.returned=='1' then
             if not t.home then
-                t.home=o.clock()
+                t.home,t.away=o.clock(),t.online
                 o.log('EVE is back on the coop save: the run starts in '..Run.SETTLE..' s')
             end
             if o.clock()-t.home<Run.SETTLE then return end
@@ -339,9 +441,9 @@ function Run.new(o)
         -- tier the run opened goes on screen as its own notice (won_opened names one tier). A won run that opened none says it was won. A summary that
         -- raised leaves t.won nil: ended=clear still says won.
         if not (t.won and t.won.shown) and o.tell then
-            local got,names=pcall(o.economy.opened,t.tiers)
-            if not got then
-                o.log('run '..t.run..': the opened tiers were not read: '..tostring(names))
+            local got,names,nw=pcall(o.economy.opened,t.tiers)
+            if not got or not names then -- Online's economy has no opened: nil and why.
+                o.log('run '..t.run..': the opened tiers were not read: '..tostring(got and nw or names))
                 names={}
             end
             if #names>0 then

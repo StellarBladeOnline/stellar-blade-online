@@ -808,4 +808,40 @@ assert(#f.e.won('r1',before,at_start).opened==0,'a run that opened nothing')
 f.export=nil
 before=f.e.shelf()
 assert(type(before)=='table' and next(before)==nil,'shelf without a wallet')
+-- An Online run's result (the SBO server's run id sp-<n>, slot written 0) on coop save 0: the local economy neither
+-- pays it into that save's wallet nor holds the next Coop run for it (DESIGN 5.7; economy/online.lua posts it).
+f=fake()
+f.status='mod=x steamid=7656\nslot=coop index=0\n'
+f.files[R]=result({run='sp-12',slot='0'})
+f.e.tick()
+assert(f.wallet==50,'an Online run was paid into the local wallet: '..f.wallet)
+assert(f.files['F\\sbo-sp-ledger-7656-0.txt']==nil,'an Online run reached the local ledger')
+local fine,why=f.e.check(1,'solo')
+assert(fine==true,'an Online result held the next Coop run: '..tostring(why))
+assert(f.e.request(1,'solo'),'the next Coop request was refused')
+
+-- paid_up: Online's guard (the slot is online there). A Coop run of this SteamID the ledger does not hold yet keeps
+-- SP's Online request from writing over it; once paid, an Online run, another SteamID or no file let it go.
+f=fake()
+f.status='mod=x steamid=7656\nslot=online index=0\n'
+assert(f.e.paid_up('7656')==true,'no sbo-result.txt')
+f.files[R]=result({run='r7'})
+local up,uw=f.e.paid_up('7656')
+assert(up==false and uw:find('not paid yet',1,true),tostring(uw))
+assert(f.e.paid_up('7657')==true,'another SteamID')
+f.files[R]='version=1\nrun=r7\n'
+up,uw=f.e.paid_up('7656')
+assert(up==false and uw:find('ignored',1,true),tostring(uw))
+f.locked={[R]=true}
+up,uw=f.e.paid_up('7656')
+assert(up==false and uw:find('not read',1,true),tostring(uw))
+f.locked=nil
+f.files[R]=result({run='sp-4',slot='0'})
+assert(f.e.paid_up('7656')==true,'an Online run is the server\'s')
+f.files[R]=result({run='r7'})
+f.status='mod=x steamid=7656\nslot=coop index=2\n'
+f.e.tick()
+assert(f.files[L]=='pay r7 40 50 done\n',f.files[L])
+f.status='mod=x steamid=7656\nslot=online index=0\n'
+assert(f.e.paid_up('7656')==true,'a paid Coop run')
 print('economy_test ok')

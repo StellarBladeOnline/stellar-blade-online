@@ -635,7 +635,8 @@ return {
         create_about='Выберите имя и персонажа. Другие игроки видят имя над вашей головой.',
         bad_name='Это имя недопустимо.',bad_model='Этот персонаж недоступен.',delete_title='Удалить: %s',
         delete_about='Введите имя %s, чтобы удалить этого персонажа. Его можно восстановить в течение 7 дней.',
-        name_differs='Имя не совпадает.'},
+        name_differs='Имя не совпадает.',
+        equip_refused='Сервер SBO не принял эту часть наряда. Другие игроки видят наряд, который хранит сервер.'},
     lift={placed='Лифт установлен здесь.',removed='Лифт убран.',
         no_bottom='У лифта ещё нет остановки в SBO Xion.',
         no_top='У лифта ещё нет остановки в Ксионе.',
@@ -728,7 +729,11 @@ return {
         won_open='Теперь открыт',won_opened='Survival Protocol: уровень %s теперь открыт.',won_done='Survival Protocol: протокол завершён.',
         won_timer='Возврат в Stellar Blade Online через %d с'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Хост SP · открыто для входа (%d/%d)'},start={pair_only='Survival Protocol пока рассчитан на 2 игроков'}},
+    sp={notice={open='Хост SP · открыто для входа (%d/%d)'},start={pair_only='Survival Protocol пока рассчитан на 2 игроков'},online={refused='Survival Protocol: сервер SBO отклонил забег (%s).',
+        no_answer='Survival Protocol: сервер SBO не отвечает. Попробуйте ещё раз через минуту.',
+        bought='Survival Protocol: Куплено: %s. Осталось Beta Seeds: %d.',
+        buy_refused='Survival Protocol: сервер SBO отклонил покупку (%s).',
+        home='Survival Protocol: EVE не вернулась в SBO Xion. Выйдите на титульный экран и выберите «Играть».'}},
     splegacy={tag='EVE  //  БОЕВАЯ СИМУЛЯЦИЯ  //  %s',beta='%s  //  БЕТА',
         subtitle='20 волн.   Одна жизнь.   Никакой пощады.',audio='ЗВУК',saved='СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ',
         music_head='МУЗЫКА',music='Музыка',soon='В ОДНОМ ИЗ СЛЕДУЮЩИХ ОБНОВЛЕНИЙ',
@@ -1103,7 +1108,9 @@ return {
         expired='Ваш вход в SBO истёк: открытые сессии закрыты до ответа сервера. «Только друзья» и «По приглашению» '
             ..'работают.',
         host_bad='Не удалось присоединиться: у хоста этой открытой сессии нет действующего входа в SBO.',
-        player_refused='Игрок без действующего входа в SBO отклонён.'},
+        player_refused='Игрок без действующего входа в SBO отклонён.',
+        integrity='Файлы SBO изменены. Нужна SBO %s. «Только друзья» и «По приглашению» работают.',
+        update='Вышла SBO %s. Обновите SBO. «Только друзья» и «По приглашению» работают.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -1119,7 +1126,8 @@ return {
         replaced='Вы вошли в общий мир из другой игры.',
         lost='Связь с сервером SBO потеряна. Ваша игра идёт дальше одна.',
         name_required='Выберите имя SBO, чтобы войти в общий мир: введите sbo name и нужное имя.',
-        kicked='Команда модерации удалила вас из общего мира.'},
+        kicked='Команда модерации удалила вас из общего мира.',
+        removed='Сервер SBO удалил вас из общего мира после проверки перемещений. SBO снова войдёт, когда сервер это разрешит.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Имя SBO',
@@ -1151,7 +1159,7 @@ return {
         head='Команда',
         role='Роль',
         admin='Админ',
-        moderator='Модератор',
+        moderator='Модератор',senior='Старший модератор',junior='Младший модератор',
         about='Ваша роль в команде SBO. Введите в консоли sbo gm, чтобы увидеть команды. Каждое действие требует причины и попадает в журнал модерации.',
         watch='Скрытое наблюдение',
         on='Вкл.',

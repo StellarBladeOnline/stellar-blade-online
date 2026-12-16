@@ -661,7 +661,8 @@ return {
         bad_name='Dieser Name ist nicht erlaubt.',
         bad_model='Dieser Charakter ist nicht verfügbar.',delete_title='%s löschen',
         delete_about='Gib den Namen %s ein, um diesen Charakter zu löschen. Du kannst ihn 7 Tage lang wiederherstellen.',
-        name_differs='Der Name stimmt nicht überein.'},
+        name_differs='Der Name stimmt nicht überein.',
+        equip_refused='Der SBO-Server hat dieses Outfitteil nicht angenommen. Andere Spieler sehen das Outfit, das er hält.'},
     lift={placed='Aufzug hier aufgestellt.',removed='Aufzug entfernt.',
         no_bottom='Der Aufzug hat noch keine Station in SBO Xion.',
         no_top='Der Aufzug hat noch keine Station in Xion.',
@@ -753,7 +754,11 @@ return {
         won_open='Jetzt offen',won_opened='Survival Protocol: Die Stufe %s ist jetzt offen.',won_done='Survival Protocol: Protokoll abgeschlossen.',
         won_timer='Zurück zu Stellar Blade Online in %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-Host · offen zum Beitreten (%d/%d)'},start={pair_only='Survival Protocol ist vorerst nur für 2 Spieler'}},
+    sp={notice={open='SP-Host · offen zum Beitreten (%d/%d)'},start={pair_only='Survival Protocol ist vorerst nur für 2 Spieler'},online={refused='Survival Protocol: der SBO-Server hat den Lauf abgelehnt (%s).',
+        no_answer='Survival Protocol: der SBO-Server antwortet nicht. Versuche es gleich noch einmal.',
+        bought='Survival Protocol: %s gekauft. Noch %d Beta Seeds.',
+        buy_refused='Survival Protocol: der SBO-Server hat den Kauf abgelehnt (%s).',
+        home='Survival Protocol: EVE ist nicht nach SBO Xion zurückgekehrt. Geh zum Titel und wähle Spielen.'}},
     splegacy={tag='EVE  //  KAMPFSIMULATION  //  %s',beta='%s  //  BETA',
         subtitle='20 Wellen.   Ein Leben.   Keine Gnade.',audio='AUDIO',saved='AUTOMATISCH GESPEICHERT',
         music_head='MUSIK',music='Musik',soon='KOMMT IN EINEM SPÄTEREN UPDATE',
@@ -1138,7 +1143,9 @@ return {
         expired='Deine SBO-Anmeldung ist abgelaufen: Das öffentliche Spiel bleibt geschlossen, bis der Server '
             ..'antwortet. Sitzungen mit Nur Freunde und Einladung laufen weiter.',
         host_bad='Beitritt nicht möglich: Der Host dieser öffentlichen Sitzung hat keine gültige SBO-Anmeldung.',
-        player_refused='Ein Spieler ohne gültige SBO-Anmeldung wurde abgelehnt.'},
+        player_refused='Ein Spieler ohne gültige SBO-Anmeldung wurde abgelehnt.',
+        integrity='Die Dateien von SBO weichen von %s ab. Installiere SBO neu für Online. Sitzungen mit Nur Freunde und Einladung laufen weiter.',
+        update='SBO %s ist erschienen. Aktualisiere SBO, um Online zu spielen. Sitzungen mit Nur Freunde und Einladung laufen weiter.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -1154,7 +1161,8 @@ return {
         replaced='Du bist der geteilten Welt aus einem anderen Spiel beigetreten.',
         lost='Verbindung zum SBO-Server verloren. Dein Spiel läuft allein weiter.',
         name_required='Wähle einen SBO-Namen, um der geteilten Welt beizutreten: Gib sbo name und den gewünschten Namen ein.',
-        kicked='Das Team hat dich aus der geteilten Welt entfernt.'},
+        kicked='Das Team hat dich aus der geteilten Welt entfernt.',
+        removed='Der SBO-Server hat dich nach einer Bewegungsprüfung aus der geteilten Welt entfernt. SBO tritt wieder bei, sobald der Server es erlaubt.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-Name',
@@ -1186,7 +1194,7 @@ return {
         head='Team',
         role='Rolle',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Obermoderator',junior='Juniormoderator',
         about='Deine Teamrolle bei SBO. Gib sbo gm in der Konsole ein, um die Teambefehle zu sehen. Jede Aktion braucht einen Grund und landet im Moderationsprotokoll.',
         watch='Verdeckte Beobachtung',
         on='An',

@@ -645,7 +645,8 @@ return {
         create_about='Valitse nimi ja hahmo. Muut pelaajat näkevät nimen pääsi yläpuolella.',
         bad_name='Tämä nimi ei ole sallittu.',bad_model='Tämä hahmo ei ole saatavilla.',delete_title='Poista %s',
         delete_about='Kirjoita nimi %s poistaaksesi tämän hahmon. Voit palauttaa sen 7 päivän ajan.',
-        name_differs='Nimi ei täsmää.'},
+        name_differs='Nimi ei täsmää.',
+        equip_refused='SBO-palvelin ei hyväksynyt tätä asun osaa. Muut pelaajat näkevät asun, jonka se pitää.'},
     lift={placed='Hissi asetettu tähän.',removed='Hissi poistettu.',
         no_bottom='Hissillä ei ole vielä pysäkkiä SBO Xionissa.',
         no_top='Hissillä ei ole vielä pysäkkiä Xionissa.',
@@ -735,7 +736,11 @@ return {
         won_open='Nyt auki',won_opened='Survival Protocol: taso %s on nyt auki.',won_done='Survival Protocol: protokolla suoritettu.',
         won_timer='Paluu Stellar Blade Onlineen %d s kuluttua'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'}},
+    sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'},online={refused='Survival Protocol: SBO-palvelin hylkäsi kierroksen (%s).',
+        no_answer='Survival Protocol: SBO-palvelin ei vastaa. Yritä hetken päästä uudelleen.',
+        bought='Survival Protocol: %s ostettu. Beta Seedsejä jäljellä %d.',
+        buy_refused='Survival Protocol: SBO-palvelin hylkäsi oston (%s).',
+        home='Survival Protocol: EVE ei palannut SBO Xioniin. Palaa aloitusruutuun ja valitse Pelaa.'}},
     splegacy={tag='EVE  //  TAISTELUSIMULAATIO  //  %s',beta='%s  //  BETA',
         subtitle='20 aaltoa.   Yksi elämä.   Ei armoa.',audio='ÄÄNI',saved='TALLENNETAAN AUTOMAATTISESTI',
         music_head='MUSIIKKI',music='Musiikki',soon='TULOSSA MYÖHEMMÄSSÄ PÄIVITYKSESSÄ',
@@ -1114,7 +1119,10 @@ return {
         expired='SBO-kirjautumisesi vanheni: julkinen peli pysyy suljettuna, kunnes palvelin vastaa. Vain kaverit- ja '
             ..'Kutsu-istunnot toimivat yhä.',
         host_bad='Liittyminen ei onnistunut: sen julkisen istunnon isännällä ei ole voimassa olevaa SBO-kirjautumista.',
-        player_refused='Pelaaja ilman voimassa olevaa SBO-kirjautumista hylättiin.'},
+        player_refused='Pelaaja ilman voimassa olevaa SBO-kirjautumista hylättiin.',
+        integrity='SBO:n tiedostot poikkeavat versiosta %s. Asenna SBO uudelleen pelataksesi verkossa. Vain kaverit- '
+            ..'ja Kutsu-istunnot toimivat yhä.',
+        update='SBO %s on julkaistu. Päivitä SBO pelataksesi verkossa. Vain kaverit- ja Kutsu-istunnot toimivat yhä.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -1130,7 +1138,8 @@ return {
         replaced='Liityit jaettuun maailmaan toisesta pelistä.',
         lost='Yhteys SBO-palvelimeen katkesi. Pelisi jatkuu yksin.',
         name_required='Valitse SBO-nimi päästäksesi jaettuun maailmaan: kirjoita sbo name ja haluamasi nimi.',
-        kicked='Ylläpito poisti sinut jaetusta maailmasta.'},
+        kicked='Ylläpito poisti sinut jaetusta maailmasta.',
+        removed='SBO-palvelin poisti sinut jaetusta maailmasta liiketarkistuksen jälkeen. SBO liittyy uudelleen, kun palvelin sallii sen.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-nimi',
@@ -1162,7 +1171,7 @@ return {
         head='Ylläpito',
         role='Rooli',
         admin='Ylläpitäjä',
-        moderator='Valvoja',
+        moderator='Valvoja',senior='Päävalvoja',junior='Apuvalvoja',
         about='Roolisi SBO:n ylläpidossa. Kirjoita konsoliin sbo gm nähdäksesi ylläpidon komennot. Jokainen toimi tarvitsee syyn ja menee valvontalokiin.',
         watch='Piilotarkkailu',
         on='Päällä',

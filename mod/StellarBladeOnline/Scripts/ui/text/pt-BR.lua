@@ -650,7 +650,8 @@ return {
         bad_name='Este nome não é permitido.',
         bad_model='Esta personagem não está disponível.',delete_title='Excluir %s',
         delete_about='Digite o nome %s para excluir esta personagem. Você pode restaurá-la por 7 dias.',
-        name_differs='O nome não confere.'},
+        name_differs='O nome não confere.',
+        equip_refused='O servidor do SBO não aceitou esta peça da roupa. Os outros jogadores veem a roupa que ele guarda.'},
     lift={placed='Elevador colocado aqui.',removed='Elevador removido.',
         no_bottom='O elevador ainda não tem parada em SBO Xion.',
         no_top='O elevador ainda não tem parada em Xion.',
@@ -740,7 +741,11 @@ return {
         won_open='Agora aberto',won_opened='Survival Protocol: o nível %s já está aberto.',won_done='Survival Protocol: protocolo concluído.',
         won_timer='Volta ao Stellar Blade Online em %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Host do SP · aberto para entrar (%d/%d)'},start={pair_only='Survival Protocol aceita 2 jogadores por enquanto'}},
+    sp={notice={open='Host do SP · aberto para entrar (%d/%d)'},start={pair_only='Survival Protocol aceita 2 jogadores por enquanto'},online={refused='Survival Protocol: o servidor SBO recusou a partida (%s).',
+        no_answer='Survival Protocol: o servidor SBO não responde. Tente de novo em um instante.',
+        bought='Survival Protocol: %s comprado. Restam %d Beta Seeds.',
+        buy_refused='Survival Protocol: o servidor SBO recusou a compra (%s).',
+        home='Survival Protocol: EVE não voltou para SBO Xion. Volte ao título e escolha Jogar.'}},
     splegacy={tag='EVE  //  SIMULAÇÃO DE COMBATE  //  %s',beta='%s  //  BETA',
         subtitle='20 ondas.   Uma vida.   Sem piedade.',audio='ÁUDIO',saved='SALVO AUTOMATICAMENTE',music_head='MÚSICA',
         music='Música',soon='CHEGA EM UMA PRÓXIMA ATUALIZAÇÃO',
@@ -1124,7 +1129,10 @@ return {
         expired='Seu login no SBO expirou: o jogo público fica fechado até o servidor responder. Sessões Só amigos e '
             ..'Convite continuam funcionando.',
         host_bad='Não foi possível entrar: o anfitrião dessa sessão pública não tem um login válido no SBO.',
-        player_refused='Um jogador sem um login válido no SBO foi recusado.'},
+        player_refused='Um jogador sem um login válido no SBO foi recusado.',
+        integrity='Os arquivos do SBO diferem da versão %s. Reinstale o SBO para jogar online. Sessões Só amigos e '
+            ..'Convite continuam funcionando.',
+        update='Saiu o SBO %s. Atualize o SBO para jogar online. Sessões Só amigos e Convite continuam funcionando.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -1140,7 +1148,8 @@ return {
         replaced='Você entrou no mundo compartilhado de outro jogo.',
         lost='Servidor do SBO perdido. Seu jogo continua sozinho.',
         name_required='Escolha um nome SBO para entrar no mundo compartilhado: digite sbo name seguido do nome que você quer.',
-        kicked='A equipe tirou você do mundo compartilhado.'},
+        kicked='A equipe tirou você do mundo compartilhado.',
+        removed='O servidor do SBO tirou você do mundo compartilhado após uma verificação de movimento. O SBO entra de novo quando o servidor permitir.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Nome SBO',
@@ -1172,7 +1181,7 @@ return {
         head='Equipe',
         role='Função',
         admin='Admin',
-        moderator='Moderador',
+        moderator='Moderador',senior='Moderador sênior',junior='Moderador júnior',
         about='Sua função na equipe do SBO. Digite sbo gm no console para os comandos da equipe. Cada ação precisa de um motivo e entra no registro de moderação.',
         watch='Observação oculta',
         on='Sim',

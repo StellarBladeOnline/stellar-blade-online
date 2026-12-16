@@ -652,7 +652,8 @@ return {
         bad_name='Este nombre no está permitido.',
         bad_model='Este personaje no está disponible.',delete_title='Borrar a %s',
         delete_about='Escribe el nombre %s para borrar este personaje. Puedes restaurarlo durante 7 días.',
-        name_differs='El nombre no coincide.'},
+        name_differs='El nombre no coincide.',
+        equip_refused='El servidor de SBO no aceptó esta pieza del atuendo. Los demás jugadores ven el atuendo que guarda.'},
     lift={placed='Elevador colocado aquí.',removed='Elevador retirado.',
         no_bottom='El elevador aún no tiene parada en SBO Xion.',
         no_top='El elevador aún no tiene parada en Xion.',
@@ -743,7 +744,11 @@ return {
         won_open='Ahora abierto',won_opened='Survival Protocol: el nivel %s ya está abierto.',won_done='Survival Protocol: protocolo completado.',
         won_timer='Vuelta a Stellar Blade Online en %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Host SP · abierto para unirse (%d/%d)'},start={pair_only='Survival Protocol admite 2 jugadores por ahora'}},
+    sp={notice={open='Host SP · abierto para unirse (%d/%d)'},start={pair_only='Survival Protocol admite 2 jugadores por ahora'},online={refused='Survival Protocol: el servidor SBO rechazó la partida (%s).',
+        no_answer='Survival Protocol: el servidor SBO no responde. Inténtalo de nuevo en un momento.',
+        bought='Survival Protocol: %s comprado. Quedan %d Beta Seeds.',
+        buy_refused='Survival Protocol: el servidor SBO rechazó la compra (%s).',
+        home='Survival Protocol: EVE no volvió a SBO Xion. Vuelve al título y elige Jugar.'}},
     splegacy={tag='EVE  //  SIMULACIÓN DE COMBATE  //  %s',beta='%s  //  BETA',
         subtitle='20 oleadas.   Una vida.   Sin piedad.',audio='AUDIO',saved='GUARDADO AUTOMÁTICAMENTE',
         music_head='MÚSICA',music='Música',soon='LLEGARÁ EN UNA PRÓXIMA ACTUALIZACIÓN',
@@ -1130,7 +1135,9 @@ return {
         expired='Tu inicio de sesión en SBO expiró: el juego público sigue cerrado hasta que el servidor responda. '
             ..'Las sesiones Solo amigos e Invitación siguen funcionando.',
         host_bad='No se pudo entrar: el anfitrión de esa sesión pública no tiene un inicio de sesión válido en SBO.',
-        player_refused='Se rechazó a un jugador sin un inicio de sesión válido en SBO.'},
+        player_refused='Se rechazó a un jugador sin un inicio de sesión válido en SBO.',
+        integrity='Los archivos de SBO no coinciden con %s. Reinstala SBO para jugar en línea. Las sesiones Solo amigos e Invitación siguen funcionando.',
+        update='Ya salió SBO %s. Actualiza SBO para jugar en línea. Las sesiones Solo amigos e Invitación siguen funcionando.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -1147,7 +1154,8 @@ return {
         replaced='Entraste al mundo compartido desde otro juego.',
         lost='Se perdió el servidor de SBO. Tu partida sigue sola.',
         name_required='Elige un nombre SBO para entrar al mundo compartido: escribe sbo name seguido del nombre que quieras.',
-        kicked='El equipo te sacó del mundo compartido.'},
+        kicked='El equipo te sacó del mundo compartido.',
+        removed='El servidor de SBO te sacó del mundo compartido tras una revisión de movimiento. SBO volverá a entrar cuando el servidor lo permita.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Nombre SBO',
@@ -1179,7 +1187,7 @@ return {
         head='Equipo',
         role='Rol',
         admin='Admin',
-        moderator='Moderador',
+        moderator='Moderador',senior='Moderador sénior',junior='Moderador júnior',
         about='Tu rol en el equipo de SBO. Escribe sbo gm en la consola para ver los comandos del equipo. Cada acción necesita un motivo y queda en el registro de moderación.',
         watch='Observación oculta',
         on='Sí',

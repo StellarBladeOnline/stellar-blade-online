@@ -596,7 +596,8 @@ return {
         slot_taken='ช่องนี้มีตัวละครอยู่แล้ว',purged='ตัวละครนี้ถูกลบถาวรแล้ว',
         create_about='เลือกชื่อและตัวละคร ผู้เล่นอื่นจะเห็นชื่อนี้เหนือศีรษะของคุณ',
         bad_name='ใช้ชื่อนี้ไม่ได้',bad_model='ตัวละครนี้ใช้ไม่ได้',delete_title='ลบ %s',
-        delete_about='พิมพ์ชื่อ %s เพื่อลบตัวละครนี้ กู้คืนได้ภายใน 7 วัน',name_differs='ชื่อไม่ตรงกัน'},
+        delete_about='พิมพ์ชื่อ %s เพื่อลบตัวละครนี้ กู้คืนได้ภายใน 7 วัน',name_differs='ชื่อไม่ตรงกัน',
+        equip_refused='เซิร์ฟเวอร์ SBO ไม่รับชิ้นชุดนี้ ผู้เล่นอื่นจะเห็นชุดที่เซิร์ฟเวอร์เก็บไว้'},
     lift={placed='วางลิฟต์ไว้ที่นี่แล้ว',removed='นำลิฟต์ออกแล้ว',
         no_bottom='ลิฟต์ยังไม่มีจุดจอดใน SBO Xion',
         no_top='ลิฟต์ยังไม่มีจุดจอดในไซโยน',
@@ -692,7 +693,11 @@ return {
         won_open='เปิดแล้ว',won_opened='Survival Protocol: ระดับ %s เปิดแล้ว',won_done='Survival Protocol: โปรโตคอลสำเร็จ',
         won_timer='กลับสู่ Stellar Blade Online ใน %d วิ'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={pair_only='Survival Protocol รองรับผู้เล่น 2 คนในตอนนี้'}},
+    sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={pair_only='Survival Protocol รองรับผู้เล่น 2 คนในตอนนี้'},online={refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธรอบนี้ (%s)',
+        no_answer='Survival Protocol: เซิร์ฟเวอร์ SBO ไม่ตอบกลับ ลองใหม่อีกครั้งในอีกสักครู่',
+        bought='Survival Protocol: ซื้อ %s แล้ว เหลือ Beta Seeds %d',
+        buy_refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธการซื้อ (%s)',
+        home='Survival Protocol: EVE ไม่ได้กลับไปที่ SBO Xion ออกไปหน้าไตเติลแล้วเลือกเล่น'}},
     splegacy={tag='EVE  //  การจำลองการต่อสู้  //  %s',beta='%s  //  เบต้า',
         subtitle='20 ระลอก   ชีวิตเดียว   ไม่มีความปรานี',audio='เสียง',saved='บันทึกอัตโนมัติ',music_head='ดนตรี',
         music='ดนตรี',soon='มาในอัปเดตถัดไป',collect_row='สะสมรางวัลอื่นทั้งหมดเพื่อปลดล็อก  (%d / %d)',
@@ -1057,7 +1062,9 @@ return {
         unreachable='SBO ไม่ตอบ: ปิดเล่นสาธารณะชั่วคราว เพื่อนเท่านั้นและคำเชิญยังเล่นได้',
         expired='ล็อกอิน SBO หมดอายุ: ปิดเล่นสาธารณะ เพื่อนเท่านั้นและคำเชิญยังเล่นได้',
         host_bad='เข้าร่วมไม่ได้: โฮสต์ของเซสชันสาธารณะนี้ไม่มีล็อกอิน SBO ที่ใช้ได้',
-        player_refused='ปฏิเสธผู้เล่นที่ไม่มีล็อกอิน SBO ที่ใช้ได้'},
+        player_refused='ปฏิเสธผู้เล่นที่ไม่มีล็อกอิน SBO ที่ใช้ได้',
+        integrity='ลง SBO %s ใหม่ เพื่อนเท่านั้นและคำเชิญยังเล่นได้',
+        update='อัปเดตเป็น SBO %s เพื่อนเท่านั้นและคำเชิญยังเล่นได้'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -1073,7 +1080,8 @@ return {
         replaced='คุณเข้าโลกร่วมจากเกมอื่น',
         lost='ขาดการเชื่อมต่อกับ SBO เกมของคุณเล่นต่อคนเดียว',
         name_required='เลือกชื่อ SBO เพื่อเข้าโลกร่วม: พิมพ์ sbo name ตามด้วยชื่อที่ต้องการ',
-        kicked='ทีมงานนำคุณออกจากโลกร่วมแล้ว'},
+        kicked='ทีมงานนำคุณออกจากโลกร่วมแล้ว',
+        removed='SBO นำคุณออกจากโลกร่วมหลังตรวจการเคลื่อนที่ แล้วจะเข้าใหม่ภายหลัง'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='ชื่อ SBO',
@@ -1105,7 +1113,7 @@ return {
         head='ทีมงาน',
         role='บทบาท',
         admin='แอดมิน',
-        moderator='ผู้ดูแล',
+        moderator='ผู้ดูแล',senior='ผู้ดูแลอาวุโส',junior='ผู้ดูแลฝึกหัด',
         about='บทบาทของคุณในทีมงาน SBO พิมพ์ sbo gm ในคอนโซลเพื่อดูคำสั่งของทีม ทุกการกระทำต้องมีเหตุผลและถูกบันทึกในบันทึกการดูแล',
         watch='การสังเกตแบบซ่อน',
         on='เปิด',

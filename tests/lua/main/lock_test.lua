@@ -17,18 +17,20 @@ assert(Lock.refused('bike','tune','top','3000') and Lock.refused('bike','tune'))
 assert(not Lock.refused('bike') and not Lock.refused('bike','status'),'Her ride and its status stay open')
 for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'tiers','force','2'},{'keys','reset'},
         {'look','dyes','off'},{'world','off'},{'quests','force','3'},{'scenes','off'},{'spectate','off'},
-        {'daynight','hour','6'},{'weather','set','rain'},{'sp','players','4'},{'nightop','start','easy','noaggro'},
+        {'daynight','hour','6'},{'weather','set','rain'},{'sp','players','4'},{'sp','clerk','go'},
+        {'nightop','start','easy','noaggro'},
         {'race','drive','grip','2'},{'travel','spot','1','2','3'},{'saves','online','x','1'},{'xion','gate'},
         {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'lobby','hop'},
         {'loopback','100','20','5'},{'record'},{'replay'},{'replay','eidos7','2'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
         {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
         {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'raid','gap','1'},{'class','pick','vitalist'},
         {'class','tool','1'},{'class','wheel'},{'class','ready'},{'class','band','a'},{'class','take','1'},
-        {'class','reset'},{'class','tree'}}) do
+        {'class','reset'},{'class','tree'},{'realm','travel','put','1','2','3'},{'realm','travel'}}) do
     assert(Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},
         {'weather','forecast'},{'xion','status'},{'saves','probe'},{'nightop','start','easy'},{'sp','start','2'},
+        {'sp','clerk'},{'sp','clerk','status'},{'sp','clerk','here'},
         {'travel','host'},{'race','start','a'},{'host'},{'join'},{'leave'},{'chat'},{'character','list'},
         {'emote','wave'},{'gun'},{'status'},{'report'},{'loopback','off'},{'record','off'},{'replay','off'},
         {'bench'},{'bench','off'},{'realm'},{'realm','on'},{'realm','off'},{'realm','status'},{'realm','with','off'},
@@ -67,6 +69,11 @@ handler(nil,{'fight','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fight on is refused in Online'),last())
 handler(nil,{'fly','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fly on is refused in Online'),last())
+-- realm travel is refused from the console in Online (her declared moves are the mod's own, realm wire 5). The staff's
+-- dev path never takes it.
+handler(nil,{'realm','travel','put','1','2','3'}); flush()
+assert(last():find('^%[SBO%] STOP: sbo realm travel put 1 2 3 is refused in Online'),last())
+assert(not Lock.dev('realm','travel','put','1','2','3'))
 assert(#asked==n,'Nothing asked of the native part')
 sbo('bike','status'); assert(last():find('^%[SBO%] OK: bike: '),last())
 -- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay.

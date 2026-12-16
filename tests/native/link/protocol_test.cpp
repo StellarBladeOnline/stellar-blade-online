@@ -1373,6 +1373,20 @@ int main() {
                             "realm with 1", "realm with 00000000000000000", "realm with 765611981000000011",
                             "realm with on", "realm with 76561198100000001 x"})
       assert(parse_request(bad).command == Command::none);
+    // realm travel <warp|respawn|load|put|sp> [<x> <y> <z>] (wire 5): the kind (1 to 5) in map_hash, on with a
+    // target in at, each axis within kMaxSpotAt.
+    r = parse_request("realm travel put -63228 151213 -15800");
+    assert(r.command == Command::realm && r.realm == RealmAsk::travel && r.map_hash == 4 && r.on &&
+           r.at[0] == -63228 && r.at[1] == 151213 && r.at[2] == -15800);
+    r = parse_request("realm travel load");
+    assert(r.command == Command::realm && r.realm == RealmAsk::travel && r.map_hash == 3 && !r.on);
+    assert(parse_request("realm travel warp").map_hash == 1 && parse_request("realm travel respawn").map_hash == 2 &&
+           parse_request("realm travel sp 1 2 3").map_hash == 5 && parse_request("realm travel sp 1 2 3").on);
+    assert(parse_request("realm travel put -10000000 10000000 0").on);
+    for (const char *bad : {"realm travel", "realm travel jump", "realm travel put 1 2", "realm travel put 1 2 x",
+                            "realm travel put 1 2 3 4", "realm travel put 10000001 0 0", "realm travel Put",
+                            "realm travel load 1"})
+      assert(parse_request(bad).command == Command::none);
     // The realm sender: realm probe on|off, realm outfit <48 hex>, realm at's three extra words.
     r = parse_request("realm probe on");
     assert(r.command == Command::realm && r.realm == RealmAsk::probe && r.on);

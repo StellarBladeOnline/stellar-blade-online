@@ -17,6 +17,8 @@
 -- Continue SB refused and a load that ends on another map each show 'failed' and release the pick once asked; Back
 -- during the rows or the shell calls the load off; Back past Continue does nothing; a missing pak says no_map. Back on
 -- the map asks SB's return to the title (EVE freed if it never comes); sbo off on the map frees EVE, asks nothing.
+-- A map load declares load first (o.travel, online.mmo's realm_travel: realm wire 5): Continue, saves online play, the
+-- SBO Xion warp and saves online back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Flow=require('online.entry.flow')
 local Shell=require('online.entry.shell')
@@ -24,7 +26,7 @@ local Json=require('online.entry.json')
 local Map=require('online.entry.map.data')
 local T=require('ui.text')
 
-local calls,logs,asked,wrote,ev={},{},{},{},{}
+local calls,logs,asked,wrote,ev,loads={},{},{},{},{},{}
 local api={}
 function api.call(verb,path,body,done)
     calls[#calls+1]={verb=verb,path=path,body=body,done=done}
@@ -70,15 +72,17 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     request=function(line)
         if env.refuse and line:find(env.refuse,1,true) then return false,'no link' end
         asked[#asked+1]=line
+        if line:find('^saves online play ') or line:find('^saves online back ') then loads[#loads+1]=line end
         return true,'asked'
     end,
+    travel=function(what) loads[#loads+1]='travel '..what; return true end,
     zone_index=function(alias) env.zone=alias; return env.zone_id end,
     wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
     saves=function() return env.saves end,
-    continue=function() env.continued=env.continued+1; return true end,
+    continue=function() env.continued=env.continued+1; loads[#loads+1]='continue'; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
     xion='/game/sbo_world/xion_p',stage=function() return stage end,words=function() return T.en.entry end,
-    enter_xion=function() env.xion=env.xion+1; return true,'sbo xion: asked' end,
+    enter_xion=function() env.xion=env.xion+1; loads[#loads+1]='xion'; return true,'sbo xion: asked' end,
     realm_on=function() env.realm=env.realm+1; return true end,studio=function() return studio end,
     creator=function() return chars end,moving=function() return env.moving end,
     pawn=function(on,here) ev[#ev+1]='pawn '..tostring(on)..(here and ' here' or ''); return true end})
@@ -151,6 +155,7 @@ assert(env.continued==0 and f.is_open(),'Continue waits for saves=online')
 env.saves='online'
 f.tick()
 assert(env.continued==1 and f.is_open() and kind()=='wait' and env.black and has('Continue asked for the Online map'))
+assert(#loads==2 and loads[1]=='travel load' and loads[2]=='continue','a map load declares load first')
 f.nav('back')
 assert(f.is_open() and f.loading(),'Back past Continue does nothing')
 f.tick()
@@ -292,14 +297,19 @@ ev={}
 f.nav('pick',nil,1)
 assert(kind()=='wait' and ev[1]=='show Loading SBO Xion... | Ana \u{B7} Level 3',ev[1])
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c1/select')
+assert(f.played()==nil,'no character is played before the server selects one')
 answer(200,{character_id='c1'})
+assert(f.played()=='c1','the selected character is played (Survival Protocol names it in Online)')
 assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
+assert(f.equipped()==nil)
 answer(200,STATE)
+assert(f.equipped().suit_0=='Recovery_HP_Potion','the Play keeps the server\'s equipped map (online/entry/equip.lua)')
 -- The character's shell, then SB's reload of it asked with Zone_SBO_Online's FName index; the screen closes, the
 -- loading screen stays.
 assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online play 4321' and env.zone==Map.ZONE)
+assert(loads[#loads-1]=='travel load' and loads[#loads]=='saves online play 4321')
 assert(not f.is_open() and f.loading() and env.black and env.continued==1)
 -- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
 assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))
@@ -318,6 +328,7 @@ for _=1,Flow.SETTLE-1 do f.tick() end
 assert(env.xion==0 and env.black)
 f.tick()
 assert(env.xion==1 and env.realm==0 and env.black)
+assert(loads[#loads-1]=='travel load' and loads[#loads]=='xion')
 f.tick()
 assert(env.xion==1 and env.realm==0 and env.black)
 -- SB refused the first warp (not in game yet): asked again each XION_RETRY passes, XION_TRIES warps at most.
@@ -333,7 +344,9 @@ env.map=Map.MAP -- The opens below list on the map.
 -- The characters module off (its stub answers nothing) or a refused id: said, the load goes on.
 env.wear_answer=nil
 assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
-f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
+f.nav('select'); answer(200,{character_id='c1'})
+assert(f.equipped()==nil,'a new Play drops the last Play\'s equipped map until its GET answers')
+answer(200,STATE)
 assert(has("the slot's character raven not handed: the characters module is off") and f.loading())
 f.close(); f.stop()
 env.wear_answer=false
@@ -508,6 +521,7 @@ assert(kind()=='slots')
 ev={}
 f.nav('back')
 assert(asked[#asked]=='saves online back 4321' and not f.is_open() and f.loading() and not env.black)
+assert(loads[#loads-1]=='travel load' and loads[#loads]=='saves online back 4321')
 assert(not table.concat(ev,','):find('pawn') and has('saves online back asked'))
 assert(not f.open(),'no open while SB returns')
 env.title,env.world,env.map=true,false,nil

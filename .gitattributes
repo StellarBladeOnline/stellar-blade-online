@@ -10,3 +10,5 @@ assets/**/*.bk2 filter=lfs diff=lfs merge=lfs -text
 assets/**/*.png filter=lfs diff=lfs merge=lfs -text
 # cmd.exe misreads a batch file with LF line ends.
 *.bat text eol=crlf
+# The sign-in file check fixture (a copy of SBO-Server's): its bytes are hashed, never converted.
+tests/native/online/auth/integrity/** -text

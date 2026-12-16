@@ -12,10 +12,11 @@
 -- realm_frame: the bodies' frame work (online/mmo/bodies/frame.lua, the name
 -- tags turned to her camera, her gun mode's shots read), run by main/frame.lua's loop. Read late from other modules:
 -- fight.gunmode's gun (the rifle out: realm at's stance) and gunshot (her shots and reloads), vehicles.bike's bike (her
--- ride: realm at's state bit 3).
+-- ride: realm at's state bit 3). realm_travel(what, x, y, z): online/mmo/mmo.lua's travel, a move of EVE declared to
+-- the SBO relay before it happens (realm wire 5); world.maps.sboxion, vehicles.bike and online.entry call it.
 return {
 uses={'fight.gunmode','vehicles.bike'},
-exports={'realm','name_block','realm_frame'},
+exports={'realm','name_block','realm_frame','realm_travel'},
 new=function(M)
 local U=require('core.unreal')
 local function her() -- EVE, or nil while no pawn stands (a loading screen, the tests' fixture).
@@ -121,6 +122,7 @@ M.realm=require('online.mmo.mmo').new({
 work=require('online.mmo.bodies.frame').new({tagged=bodies.tagged,camera=camera,
     gunshot=function() local f=gunshot(); if f then return f() end end})
 M.realm_frame=work.tick
+M.realm_travel=M.realm.travel
 -- The Online page's SBO name block (main/input.lua lists it).
 function M.name_block(w) return M.realm.name_block(w) end
 return require('online.mmo.commands').new({realm=M.realm})

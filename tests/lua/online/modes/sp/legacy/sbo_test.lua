@@ -62,4 +62,28 @@ do
     for _=1,4 do t=t+0.25 net.tick() end
     assert(reads-r0==4,'linked: link file opens in 4 ticks: '..(reads-r0))
 end
+
+-- (SBO Online) a request with online=1 arms the run with the SBO server's open, never progress.txt (unlocked); a
+-- request without it reads unlocked as before. M.online reads the server's state SBO writes, nil without the file.
+do
+    local files={[SBO_DIR..'\\StellarBladeOnline.dll']='x',[MODS..'\\mods.txt']='StellarBladeOnline : 1\r\n'}
+    SBO.init({dir=MODS..'\\StellarBladeOnline\\SurvivalProtocol',io=fake(files)})
+    local REQ='version=1\nrun=sp-4\nsteamid=7656\nslot=0\ntier=2\nrole=%s\n'
+    files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('guest')..'online=1\nopen=0\n'
+    local req=assert(SBO.request())
+    assert(req.online==true and req.open==false)
+    local a=assert(SBO.arm(req,nil,function() return true end))
+    assert(a.open==false and a.online==true,'Online: open came from progress.txt')
+    files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('solo')..'online=1\nopen=1\n'
+    a=assert(SBO.arm(assert(SBO.request()),nil,function() return false end))
+    assert(a.open==true,'Online: a tier the server opened was refused by progress.txt')
+    files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('solo')
+    local r2,why,word=SBO.arm(assert(SBO.request()),nil,function() return false end)
+    assert(r2==nil and word=='locked' and SBO.request().online==nil,'Coop: progress.txt no longer decides')
+    assert(SBO.online()==nil)
+    files[SBO_DIR..'\\sbo-sp-online.txt']='version=1\ntier=1|1|2|1|20\ntier=2|0|0|0|9\nowned=d1_c1\n'
+    local on=assert(SBO.online())
+    assert(on.tiers[1].open and on.tiers[1].clears==2 and on.tiers[2].best==9 and not on.tiers[2].open)
+    assert(on.owned.d1_c1 and not on.owned.d1_c2)
+end
 print('online/modes/sp/legacy/sbo_test ok')

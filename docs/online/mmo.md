@@ -1,10 +1,11 @@
 # SBO shared world
 
-The shared world puts players of one map in channels on the SBO server's relay, `sbo-world`. In this build it runs in
-the owner's local test build only (`tools/install.py --auth-local`, see [SBO sign-in](auth.md)). It talks to her own
-`sbo-api` on 127.0.0.1:8787. Other players of her channel fill the realm's body slots (see Realm bodies).
+The shared world puts players of one map in channels on the SBO server's relay, `sbo-world`. It needs the SBO sign-in,
+which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.stellarbladeonline.com`. The owner's local
+test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
+fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 4) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 5) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
 
 ## Commands
@@ -181,6 +182,25 @@ it at Confirm.
 - The game's reliable messages (`rel`) are numbered from 0, with at most 64 in flight. Each one is sent again after
   500 ms, with the wait doubled at each resend. An ack that frees one sets the wait back to 500 ms. With no ack 8 s
   after the fifth send, the game sends `bye lost` three times and joins again after the backoff.
+- Her declared moves (wire 5): `travel` (0x46, inside `rel`, 15 bytes) tells the relay's referee that EVE is about to
+  jump, so it counts no teleport. It carries a kind (1 warp, 2 respawn, 3 load, 4 put, 5 sp), whether a target
+  follows and the target's x, y and z in cm. A target beyond 1,048,576 cm on an axis goes out as no target. The
+  declarations come from:
+  - SB's warp start `FUN_141cdfe70`: while the realm is on, a detour on it declares each warp SB accepted (`warp`).
+    A camp travel names a camp and goes out with no target. So does a warp whose place is all zero. Every other warp
+    (SB's position warps, SBO's own spot warp) goes out with its place. The detour's bytes go back when the realm is off, at `sbo off` and after its
+    first fault.
+  - The world's camp process type (world +0x1c4): a rise to 2, the death screen's respawn request, declares
+    `respawn` with no target.
+  - A session opened on another map than the last one declares `load` first.
+  - Lua: SBO Xion's put (the recovery and the Tetrapod door), the move onto her parked bike (`put` with the target)
+    and each map load of the title's Online flow (`load`), through online.mmo's `realm_travel` export
+    (`realm travel <kind> [<x> <y> <z>]`). Nothing is asked while the realm is off. `sbo realm travel` is refused
+    from the console in Online.
+  A declaration made with no live session is logged as not declared. The staff teleport (`sbo gm tp`) is declared
+  by sbo-api. A `load` names no target. The relay records it. How the SBO server judges a move is its own rule,
+  kept in the server's private docs. Most of the Online flow's loads come before the realm turns on in SBO Xion, so
+  they are logged as not declared.
 
 EVE's place also comes from Lua every 250 ms (`K2_GetActorLocation` and `K2_GetActorRotation`): `presence` uses it while
 the realm sender's latest state is missing or stale.
@@ -204,6 +224,7 @@ reads that field yet.
 | 404 | No shared world on this map. | Waits for a map change |
 | 409 | Your host is not in the shared world. (after 8 tries) | Tries again every 7 s |
 | 428 | Choose an SBO name to join the shared world: type sbo name followed by the name you want. | Nothing until a name is set, then one more join |
+| 403 removed | The removed notice above, once a streak | No join before `retry_after` (60 s without one), a map change included |
 | 429 | none | Waits `retry_after`, then tries once more |
 | 503 full | The shared world is full. | Tries again after 60 s, 120 s, 240 s, then every 300 s |
 | No answer, 503 | The SBO server cannot be reached. Friends only and Invitation sessions still work. | The same backoff |
@@ -218,6 +239,10 @@ A live session that ends:
 - `bye wire`, `bye caps`, `bye flood`: the realm closes. The log names the reason.
 - `bye kicked` (close reason 8): staff closed her session. Notice: Staff removed you from the shared world. The realm
   closes until `sbo realm on`. sbo-api checks her sanctions at that join.
+- `bye removed` (close reason 9, wire 5): the server's movement referee ended her session. Notice: The SBO server
+  took you out of the shared world after a movement check. SBO joins again once the server allows it. The game joins
+  at once. sbo-api answers 403 `removed` with `retry_after`: no join before that time, a map change included. The
+  notice is not said again.
 
 A refusal, a ban, an update, the host's absence, a replaced seat or a closed session waits for `sbo realm on`: a map
 change does not join again. A join answer that comes after a map change is dropped. The game joins on the new map.
@@ -259,7 +284,9 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/hash.lua` | FNV-1a 32 of a map path |
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
-| `native/src/online/mmo/wire.h` | Realm wire 4: header, nonce, the game's messages (`profile` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 5: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
+| `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/character.h` | `GET` and `PUT /v1/me/character`: every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/session.h` | One session's timers, the look and outfit, the reliable send and receive, the roster, the mid and far sets per slot for the bodies' table, the clock sample; `Mine`, her presence from the latest state |
@@ -286,5 +313,8 @@ each answer, so Lua takes two equal answers in a row once each, as on the `name=
 (`realm look <n>`), the session's start and end, each roster change, each world line, each chat line, each relay notice and each notice Lua shows. It never holds the
 key, the token or a full SteamID.
 
-`tools/wine_realm.py` checks the CNG sealing under wine against `docs/relay.md`'s two test vectors. With `--live` it
-also plays one session against a running `sbo-world`.
+`tools/wine_realm.py` checks the CNG sealing under wine against `docs/relay.md`'s two test vectors and a sealed wire 5
+`travel`. With `--live` it also plays one session against a running `sbo-world`.
+
+Each declaration gets a log line: `realm travel warp to <x> <y> <z>`, `realm travel respawn`, `realm travel load`,
+with `not declared: no realm session` when no session was live.

@@ -9,7 +9,9 @@ fight's probe, a pilot test, the force target test, sbo freeze, the shared quest
 exe that is not the game but takes sbo fight pilot off, logs the save name's state (off) once, and logs a clean process
 exit; that ReadProcessMemory behaves as the poller needs; and that the copy request's clipboard call is read back. Runs
 with no display, so the clipboard stays inside wine and the desktop's is never touched. Never touches the game folder or
-the game's prefix.""" import argparse import os
+the game's prefix."""
+import argparse
+import os
 import shutil
 import subprocess
 import sys
