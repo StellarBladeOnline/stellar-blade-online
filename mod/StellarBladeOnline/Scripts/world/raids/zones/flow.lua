@@ -329,17 +329,15 @@ function F.new(o)
 
     -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. mine: EVE's
     -- difficulty tier at the kill, nil without one. body: the boss's key in bodies.lua and god: a god spot's, for its
-    -- grade points (none without body). Without mine the kill's own line (a try that SP's ledger refused can leave it
-    -- pending) is no kill of that day: a retry asks the same amount. A key paid already pays nothing again (the ledger's, the wallet's). True once
+    -- grade points (none without body). The kill's own line (a try that SP's ledger refused can leave it pending) is no
+    -- kill of that day, with or without mine: a retry asks the same amount (Schizo's rule of 2026-12-16). A key paid already pays nothing again (the ledger's, the wallet's). True once
     -- paid; false and why while SP's ledger or the wallet's write refuses.
     function self.pay(id,tier,unix,mine,body,god)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
         if not lines then return false,kw end
         local day=os.date('%Y-%m-%d',unix)
-        -- shortcut: with a difficulty tier the retry's own line still counts as a kill of its day (the tier side's
-        -- tested amount); without one it does not (raid-zones' fix). Pick one rule once both sides agree.
-        local _,_,today=F.kills(lines,id,day,not mine and key or nil)
+        local _,_,today=F.kills(lines,id,day,key)
         if o.grades and body then
             local ok,gw=o.grades.kill(key,Grades.reward(Grades.rank(Bodies.of(body).home,god),tier,not today,mine))
             if not ok then return false,gw end

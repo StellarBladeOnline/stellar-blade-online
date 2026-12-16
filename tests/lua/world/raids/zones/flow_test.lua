@@ -510,10 +510,12 @@ for _,c in ipairs({{2,nil,10},{nil,1,5},{nil,nil,15}}) do
     k.status='raid=killed why=none tier=3 guid=1 hp=0 killer=1'; k.f.tick()
     assert(k.f.state().phase=='idle' and #k.ledger==1 and k.ledger[1].amount==c[3],k.ledger[1] and k.ledger[1].amount)
 end
--- a retry with its own line in the ledger already: that line is not counted against the cap
+-- a retry with its own line in the ledger already, with a difficulty tier: that line is no kill of its day and is not
+-- counted against the cap. The retry asks the first kill's amount (Schizo's rule of 2026-12-16): 5, cut to the 3 left of
+-- the cap of 100 after the other zone's 97.
 k=world(); k.tier=1; assert(kill(k,1)); k.ledger[2]={key='raidzW1t1@'..day..'#1',amount=97,state='done'}
 local asked; k.o.sp.pay=function(_,amount) asked=amount return 500,'already paid' end
-assert(kill(k,1) and asked==2,asked) -- of the cap of 100 the other zone took 97
+assert(kill(k,1) and asked==3,asked)
 -- the test boss pays nothing
 g=up(1,6); g.status='raid=killed why=none tier=6 guid=1 hp=0 killer=1'; g.f.tick()
 assert(#g.ledger==0 and g.tier==1)

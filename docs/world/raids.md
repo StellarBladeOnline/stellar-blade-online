@@ -56,6 +56,8 @@ another spot.
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
   pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it. A pending pay survives
   a Lua reload or a game restart: its key waits in a pending file (see Files).
+  The waiting kill's own ledger line is no kill of its day: the retry pays the amount the first try asked, with or
+  without a difficulty tier.
 - A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 1.8 s: her
   row gives 134.5 s and she has no death animation. She goes down with her own knockdown animation, which SB's show
   `Condition/Result_State_KnockDown_S_Bw_Boss` plays. 1.2 s later SB's large monster warp
