@@ -10,7 +10,7 @@ local Box=require('fight.classes.ui.talk_box')
 local Talk=require('fight.classes.trainer.talk')
 local W=require('ui.text').en
 local T=W.classes.trainer.talk
-local t,fight,kept,pages=0,false,'lancer',0
+local t,fight,kept,pages,trees=0,false,'lancer',0,0
 local function txt() local s='' return {set=function(v) s=v end,get=function() return s end} end
 local function row()
     local r={label='',state='normal',hover=false}
@@ -28,9 +28,11 @@ function kit.view() return view end
 function kit.off() return false end
 function kit.show(_,on) kit.shown=on end
 function kit.input(on) kit.inputs[#kit.inputs+1]=on end
+local function holds() return kit.inputs[#kit.inputs]==true end
 function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
 local talk=Talk.new({words=function() return W end,state=function() return 'lancer' end,price=function() end,
-    respec=function() return true end,page=function() pages=pages+1 return true end,tree=function() return true end,
+    respec=function() return true end,page=function() assert(not holds(),'her page opens with the input given back') pages=pages+1 return true end,
+    tree=function() assert(not holds(),'the tree opens with the input given back') trees=trees+1 return true end,
     store={load=function() return kept end,save=function(s) kept=s end},say=function() end,
     now=function() return t end,rand=function() return 1 end})
 local box=Box.new({kit=kit,talk=talk,words=function() return W end,now=function() return t end,
@@ -49,11 +51,11 @@ box.nav('down'); assert(view.rows[2].state=='focus' and view.rows[1].state=='nor
 -- the mouse: a hovered row takes the focus each HOVER s
 view.rows[3].hover=true; t=t+1; box.frame(); assert(view.rows[3].state=='focus','the mouse points')
 view.rows[3].hover=false
--- a click on Change class: her page, the box hidden, the input given back BACK s later
+-- a click on Change class: the input given back, then her page; the box hidden
 view.rows[1].hover=true; box.nav('click'); view.rows[1].hover=false
 assert(pages==1 and not box.is_open() and not kit.shown,'a click picks: the page, the box hidden')
-assert(#kit.inputs==1,'the input not given back at once')
-t=t+Box.BACK; box.tick(); assert(kit.inputs[2]==false,'given back BACK s later')
+assert(kit.inputs[2]==false and #kit.inputs==2,'the input given back once, before the page')
+t=t+Box.BACK; box.tick(); assert(#kit.inputs==2,'nothing more to give back')
 -- back from the page: the closing talk shows again with the input
 talk.back(); box.tick()
 assert(box.is_open() and kit.inputs[3]==true and view.line.get()==T.kept[1][1][2],'the closing talk, the input held')
@@ -63,4 +65,10 @@ fight=false
 -- stop: the input back at once
 talk.start(); box.tick(); local n=#kit.inputs
 box.stop(); assert(not box.is_open() and kit.inputs[n+1]==false,'stop: the input back at once')
+-- Class tree: the input given back before the tree screen opens
+t=t+Box.BACK; box.tick()
+talk.start(); box.tick()
+while view.rows[1].label=='' do box.nav('select') end
+box.nav('down'); assert(view.rows[2].label==T.rows.tree)
+box.nav('select'); assert(trees==1 and not kit.shown and not holds(),'the tree: the input back, the box hidden')
 print('talk_box_test: ok')
