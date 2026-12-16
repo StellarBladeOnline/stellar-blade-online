@@ -13,8 +13,10 @@
 -- A v1 file is from when raid bosses raised the tier: tier 1 again. A v2 file is from when a tier had 14 missions: its
 -- marks go to the 13 as Missions.migrate says, nothing done is lost. Either is kept beside the new one (o.keep).
 -- A new game in the slot of a save with a file starts on tier 1 again, the old file kept beside the new one (o.keep).
--- Its sign has three parts. The New Game+ count is 0. Mission 1 reads held and not done. The file has tier 2 or more, a
--- count above 0 or mission 1 done. Never in a replay save.
+-- Its sign has three parts. The New Game+ count is 0. Mission 1 reads held and not done while mission 3 reads not held:
+-- Quest_Epic_01 is held without Quest_Epic_02. The file has tier 2 or more, a count above 0 or a mission after 1 done.
+-- Never in a replay save. Mission 1 alone says nothing: a load fills the kills after the quests (ending.h), so a save
+-- past Abaddon reads it held and not done for a while.
 -- A mission counts only against enemies of the tier. While they fight below it (o.low) for STOOD s, what was seen not
 -- done is dropped and nothing is ticked: a mission done there then reads done without having been seen not done. One still
 -- not done is seen again once they are at the tier.
@@ -33,7 +35,7 @@ function Tier.parse(text)
     local old=v=='2'
     local size=old and #Missions.OLD+1 or Missions.COUNT
     if n and #fresh==size and #done==size then
-        if old then fresh,done=Missions.migrate(fresh),Missions.migrate(done) end
+        if old then fresh,done=Missions.migrate(fresh,done) end
         return {tier=math.tointeger(tonumber(n)),cycle=math.tointeger(tonumber(cycle)),fresh=fresh,done=done},old
     end
     if text:match('^v1 tier=[0-6] last=%S+%s*$') then return start(1,0),true end
@@ -101,7 +103,7 @@ function Tier.new(o)
         local read=stood(held) and reads or nil
         -- A new game in this slot: tier 1 again. The file stays as it is until the old one is kept.
         if s and not replay and not old and count==0 and stood(since) and read and read:sub(1,1)=='1'
-            and (s.tier>1 or s.cycle>0 or s.done:sub(1,1)=='1') then
+            and read:sub(3,3)=='0' and (s.tier>1 or s.cycle>0 or s.done:find('1',2,true)) then
             o.log('a new game on save '..key..': tier 1 again')
             old,s=Tier.text(s),start(1,0)
         end

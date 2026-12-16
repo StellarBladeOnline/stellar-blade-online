@@ -195,12 +195,16 @@ A file that starts with `v1` is from the time when raid bosses raised the tier. 
 starts with `v2` is from the time of 14 missions (`Quest_Epic_01` to `13`, then the story's end). Its marks move to the
 13 and nothing done is lost: `Quest_Epic_02` gives missions 1 to 3, 04, 06 and 08 give 4 to 6, `Quest_Epic_10` gives 8
 and 9, 12 gives 10 and the story's end gives the three finales. Secret Garden starts `open`. The marks of the talks, of
-Burning Xion and of `Quest_Epic_13` go. Either old file is kept beside the new one and the log says so once.
+Burning Xion and of `Quest_Epic_13` go. A `fresh` mark of a quest says nothing of a kill inside it, which may be behind
+already. So Abaddon (mission 1) takes the `fresh` mark of `Quest_Epic_01`, and the Corrupter (2) and the second Belial
+fight (8) take none: they are `open` unless done. Either old file is kept beside the new one and the log says so once.
 
 The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
 slot with a file starts on Dawn again. Its sign has three parts, each read stood for 3 s. The New Game+ count is 0.
-Mission 1 reads held and not done. The file has tier 2 or more, a New Game+ count above 0 or mission 1 done. The log says
-so. The old file is kept beside the new one first.
+Mission 1 reads held and not done while mission 3 reads not held: `Quest_Epic_01` is held without `Quest_Epic_02`. The
+file has tier 2 or more, a New Game+ count above 0 or a mission after 1 done. The log says so. Mission 1 alone is no sign:
+a load fills the kill achievements after the quests (ending.h), so a save past Abaddon reads mission 1 held and not done
+for a while. The old file is kept beside the new one first.
 
 An old file goes to `sbo-escalation-<SteamID>-<coop index>.old.txt`. When that one is there already it goes to
 `.old2.txt`, then `.old3.txt` and on to `.old9.txt`, so a second new game in a row never writes over the first old file.

@@ -274,7 +274,10 @@ pays 400 XP a mission. The nodes of tier 1 can be bought. A raid kill pays 100 X
   chosen at that moment. With no class its XP is lost.
 - The file keeps the highest tier and count of missions that was paid. A tier that rose also pays what was left of the
   tiers before it. Missions done before the file existed are paid once. With no class chosen the missions wait. A tier
-  has 13 story missions. A paid count of 14 in a file from when a tier had 14 counts as all 13.
+  has 13 story missions. A paid count of 14 in a file from when a tier had 14 counts as all 13. The file does not say
+  which count it is of, so a paid count of 13 or less from then stays as it is: a player in the middle of a tier at the
+  update may get no XP for one mission of that tier. The escalation file moved to 13 the same way can count fewer
+  missions done than were paid. Those pay nothing until the count passes the paid one. No XP is paid twice.
 - Skill XP waits in memory for the next write, 30 s after the last one at most. It goes to the class that used the
   skill, also when another one was chosen since. Nothing is read or written in a frame.
 - While the difficulty file does not read or `story.escalation` is off, nothing counts. The ledger's lines and the

@@ -55,10 +55,18 @@ assert(#list==13 and table.concat(list,' ',1,4)=='fresh done fresh open',table.c
 assert(Missions.count(s(ALL,NONE))==0 and Missions.count(s(ALL,'1100000000001'))==3)
 -- a file of 14 (Quest_Epic_01 to 13, then the end): Quest_Epic_02 gives 1 to 3, 04, 06 and 08 one each, Quest_Epic_10
 -- 8 and 9, 12 mission 10, the end the three finales. Secret Garden was none. The talks, Burning Xion and 13 go
-assert(Missions.migrate(('0'):rep(14))==NONE and Missions.migrate(('1'):rep(14))=='1111110111111')
-assert(Missions.migrate('01000000000000')=='1110000000000')
-assert(Missions.migrate('00010101000000')=='0001110000000')
-assert(Missions.migrate('10101010101010')==NONE,'the talks, Burning Xion and Quest_Epic_13 give nothing')
-assert(Missions.migrate('00000000010000')=='0000000110000' and Missions.migrate('00000000000100')=='0000000001000')
-assert(Missions.migrate('00000000000001')=='0000000000111')
+local function done(old) return select(2,Missions.migrate(('0'):rep(14),old)) end
+assert(done(('0'):rep(14))==NONE and done(('1'):rep(14))=='1111110111111')
+assert(done('01000000000000')=='1110000000000')
+assert(done('00010101000000')=='0001110000000')
+assert(done('10101010101010')==NONE,'the talks, Burning Xion and Quest_Epic_13 give nothing')
+assert(done('00000000010000')=='0000000110000' and done('00000000000100')=='0000000001000')
+assert(done('00000000000001')=='0000000000111')
+-- the fresh marks: a quest seen not done says nothing of a kill inside it. Abaddon takes Quest_Epic_01's, the
+-- Corrupter and the second Belial fight none. A mission done keeps its fresh mark
+local f,d=Missions.migrate('01000000010000',('0'):rep(14))
+assert(f=='0010000010000' and d==NONE,f)
+f=Missions.migrate('10000000000000',('0'):rep(14)); assert(f=='1000000000000',f)
+f,d=Missions.migrate(('0'):rep(14),'01000000010000'); assert(f==d and d=='1110000110000',f)
+assert(Missions.migrate(('1'):rep(14),('0'):rep(14))=='1011110011111')
 print('escalation_missions_test ok')

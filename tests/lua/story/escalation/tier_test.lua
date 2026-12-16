@@ -119,24 +119,31 @@ key=nil; pass(); unread=true; key='f'; pass(); unread=false; pass(1); assert(t.s
 -- or opens and does not parse: never read again
 key=nil; pass(); unread=true; key='e'; pass(); unread=false; files.e='v2 ti'; pass(1)
 assert(t.state()=='broken'); files.e=line(5,NONE,NONE); pass(5); assert(t.tier()==nil)
--- a new game in the slot of a save with a file: count 0, mission 1 held and not done, the file at tier 2 or more, with
--- a count above 0 or with mission 1 done. Once all stood 3 s: tier 1 again, the old file kept beside it first
-local FIRST='1'..('0'):rep(12)
-for k,text in pairs({g=line(4,ALL,NONE),h=line(1,FIRST,FIRST,0),i=line(1,NONE,NONE,2)}) do
+-- a new game in the slot of a save with a file: count 0, mission 1 held and not done without mission 3 (Quest_Epic_01
+-- without 02), the file at tier 2 or more, with a count above 0 or with a mission after 1 done. Once all stood 3 s: tier
+-- 1 again, the old file kept beside it first
+local FIRST,TWO='1'..('0'):rep(12),'11'..('0'):rep(11)
+for k,text in pairs({g=line(4,ALL,NONE),h=line(1,TWO,'01'..('0'):rep(11),0),i=line(1,NONE,NONE,2)}) do
     files[k]=text; key=nil; pass(); key=k; count=0; reads=START; pass(); pass(2.9)
     assert(files[k]==text and not files[k..'.old'] and t.tier()==(k=='g' and 4 or 1)); n=#logs; pass(0.1)
     assert(files[k..'.old']==text and files[k]==line(1,ALL,NONE,0) and t.tier()==1,k)
     assert(logs[n+1]:find('a new game on save '..k,1,true) and logs[n+2]:find('kept',1,true))
 end
 -- two in a row: the second old file is kept beside the first, which stays
-key=nil; pass(); key='h'; read('2'..('1'):rep(12)); assert(files.h==line(1,ALL,FIRST,0))
-read(START); assert(files['h.old+']==line(1,ALL,FIRST,0) and files['h.old']==line(1,FIRST,FIRST,0))
+key=nil; pass(); key='h'; read('22'..('1'):rep(11)); assert(files.h==line(1,ALL,TWO,0))
+read(START); assert(files['h.old+']==line(1,ALL,TWO,0) and files['h.old']==line(1,TWO,'01'..('0'):rep(11),0))
 assert(files.h==line(1,ALL,NONE,0))
 -- not a new game: a first run whose mission 1 is not done yet, a New Game+, mission 1 done, a replay save
 files.j=line(1,ALL,NONE,0); key='j'; read(START); assert(files.j==line(1,ALL,NONE,0) and not files['j.old'])
 files.j=line(3,ALL,NONE); key=nil; pass(); key='j'; count=1; read(START); assert(files.j==line(3,ALL,NONE))
 count=0; read('2'..('1'):rep(12)); assert(files.j==line(3,'0'..('1'):rep(12),NONE,0) and not files['j.old'])
 replay=true; key=nil; pass(); key='j'; read(START); assert(t.tier()==3 and not files['j.old']); replay=nil
+-- not a new game either: a load of a save past Abaddon fills the kills after the quests, so missions 1 and 2 read held
+-- and not done for a while. Quest_Epic_02 is held then (mission 3): the file stays
+files.w=line(2,ALL,('1'):rep(12)..'0',0); key=nil; pass(); key='w'; count=0; read('1110000000000'); pass(9)
+assert(files.w==line(2,ALL,('1'):rep(12)..'0',0) and not files['w.old'] and t.tier()==2)
+files.x=line(1,FIRST,FIRST,0); key=nil; pass(); key='x'; read(START); pass(9)
+assert(files.x==line(1,ALL,FIRST,0) and not files['x.old'],'Abaddon alone done: maybe a save in Quest_Epic_01 past him')
 -- no count: no step. It stands 3 s as the other reads do. The missions done stay over a change of it
 n=#said; files.g=line(4,ALL,START,3); key=nil; pass(); key='g'; count=nil; read('22'..('0'):rep(11))
 assert(files.g==line(4,ALL,START,3) and t.tier()==4)

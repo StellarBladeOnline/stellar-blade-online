@@ -17,11 +17,19 @@ local function mark(list,i) return list:sub(1,i-1)..'1'..list:sub(i+1) end
 -- Quest_Epic_01 to 13 and 14 the story's end. Quest_Epic_02 (2) gives missions 1 to 3, Quest_Epic_10 (10) 8 and 9, the
 -- end all three finales. Mission 7 (Secret Garden) was no mission: 0. The talks, Burning Xion and Quest_Epic_13 go.
 Missions.OLD={2,2,2,4,6,8,0,10,10,12,14,14,14}
--- A list of 14 marks of a v2 file as one of COUNT.
-function Missions.migrate(list)
-    local out={}
-    for i,from in ipairs(Missions.OLD) do out[i]=from>0 and list:sub(from,from) or '0' end
-    return table.concat(out)
+-- The same for the fresh marks. A quest seen not done says nothing of a kill inside it, which may be behind already:
+-- Abaddon (1) takes Quest_Epic_01's mark, the story's first quest. The Corrupter (2) and the second Belial fight (8)
+-- take none. A mission done keeps its fresh mark.
+Missions.OLD_FRESH={1,0,2,4,6,8,0,0,10,12,14,14,14}
+-- The fresh and done marks of a v2 file (14 each) as two of COUNT.
+function Missions.migrate(fresh,done)
+    local f,d={},{}
+    for i,from in ipairs(Missions.OLD) do
+        d[i]=from>0 and done:sub(from,from) or '0'
+        local at=Missions.OLD_FRESH[i]
+        f[i]=(d[i]=='1' or at>0 and fresh:sub(at,at)=='1') and '1' or '0'
+    end
+    return table.concat(f),table.concat(d)
 end
 
 -- One read of the missions (0 not held, 1 not done, 2 done; nil: not read): the state after it, nil when nothing
