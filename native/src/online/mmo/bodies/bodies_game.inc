@@ -175,6 +175,9 @@ std::atomic<uint32_t> realm_count_drawn{0}, realm_count_full{0}, realm_count_sim
     realm_count_refused{0};
 std::array<std::atomic<uint16_t>, mb::Replay::kNeed> realm_need_ids{};
 std::atomic<uint32_t> realm_need_count{0};
+// The realm AnimBP path's counts (DESIGN 10.3): frames its variables were written and frames a body waited (its
+// instance not ready), summed over its bodies; montage UFunctions called through ProcessEvent.
+std::atomic<uint32_t> realm_count_abp_set{0}, realm_count_abp_wait{0}, realm_count_abp_calls{0};
 bool realm_bodies_said = false, realm_hook_said = false; // The worker's: the fault and refusal lines said.
 // The display objects refused (realm_take, under realm_bodies_m): each counted and logged once a game run.
 mb::Refused realm_refused;
@@ -514,6 +517,7 @@ bool realm_montage(RealmBody &b, const mb::MontageCall &m, uint16_t id, uint64_t
     RealmStopParms parms;
     parms.blend_out = m.blend_out;
     event(b.anim, realm_animbp.stop, &parms);
+    ++realm_count_abp_calls;
     return true;
   }
   const uint64_t clip = realm_clip_object[id];
@@ -529,6 +533,7 @@ bool realm_montage(RealmBody &b, const mb::MontageCall &m, uint16_t id, uint64_t
   parms.blend_in = m.blend_in, parms.blend_out = m.blend_out, parms.rate = m.rate, parms.loops = m.loops;
   parms.start = m.start_s;
   event(b.anim, realm_animbp.play, &parms);
+  ++realm_count_abp_calls;
   return true;
 }
 void realm_play(RealmBody &b, const mb::Play &p, uint64_t now) {
@@ -830,9 +835,11 @@ __declspec(noinline) void realm_bodies_frame() {
         b.waiting = mb::MontageCall(), b.waiting_id = 0; // A hidden body drops its move, as a single-node one does.
       else if (realm_animbp_ready(b)) {
         realm_vars(b, s, now);
+        ++realm_count_abp_set;
         if (b.waiting.kind != mb::MontageCall::none && realm_montage(b, b.waiting, b.waiting_id, now))
           b.waiting = mb::MontageCall(), b.waiting_id = 0;
-      }
+      } else
+        ++realm_count_abp_wait;
     } else if (b.single) {
       if (!b.on_loco && b.clip_end_us && now >= b.clip_end_us)
         realm_locomotion(b);
@@ -1006,13 +1013,15 @@ std::string realm_bodies_status() {
   int len = std::snprintf(line, sizeof line,
                           "realm_bodies slots=%u drawn=%u full=%u simple=%u audible=%u plays=%u skipped=%u gate=%u "
                           "refused=%u hooks=%u fx=%u fx_capped=%u fx_missing=%u steps=%u steps_capped=%u "
-                          "rb_late=%u rb_gap=%u rb_need=",
+                          "abp_set=%u abp_wait=%u abp_calls=%u rb_late=%u rb_gap=%u rb_need=",
                           unsigned(realm_count_slots), unsigned(realm_count_drawn), unsigned(realm_count_full),
                           unsigned(realm_count_simple), unsigned(realm_count_audible), unsigned(realm_count_plays),
                           unsigned(realm_count_skipped), unsigned(realm_gate_swallowed), unsigned(realm_count_refused),
                           unsigned(realm_hooks_held), unsigned(realm_count_fx), unsigned(realm_count_fx_capped),
                           unsigned(realm_count_fx_missing), unsigned(realm_count_steps),
-                          unsigned(realm_count_steps_capped), unsigned(realm_count_late), unsigned(realm_count_gaps));
+                          unsigned(realm_count_steps_capped), unsigned(realm_count_abp_set),
+                          unsigned(realm_count_abp_wait), unsigned(realm_count_abp_calls), unsigned(realm_count_late),
+                          unsigned(realm_count_gaps));
   std::string out(line, size_t(std::max(len, 0)));
   const uint32_t needs = std::min<uint32_t>(realm_need_count.load(std::memory_order_acquire), mb::Replay::kNeed);
   for (uint32_t k = 0; k < needs; ++k)

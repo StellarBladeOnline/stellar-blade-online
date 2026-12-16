@@ -283,8 +283,8 @@ delay from her move to its replay. See SBO-Server's `world/README.md`.
 realm_acts records=<n> superseded=<n> unknown=<n> tears=<n> pairs=<n> shows=<n>
 realm_outfit gen=<n> suit=<row> hair=<row> ear=<row> face=<row> colours=<a>,<b>,<c>,<d> pony=<0|1|2>
 realm_bodies slots=<n> drawn=<n> full=<n> simple=<n> audible=<n> plays=<n> skipped=<n> gate=<n> refused=<n> hooks=<n>
-             fx=<n> fx_capped=<n> fx_missing=<n> steps=<n> steps_capped=<n> rb_late=<n> rb_gap=<n> rb_need=<ids>
-             rb_fx=<indexes>
+             fx=<n> fx_capped=<n> fx_missing=<n> steps=<n> steps_capped=<n> abp_set=<n> abp_wait=<n> abp_calls=<n>
+             rb_late=<n> rb_gap=<n> rb_need=<ids> rb_fx=<indexes>
 ```
 
 `realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. `realm_bodies` shows while a
@@ -312,6 +312,8 @@ case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 | `hooks` | Hooks held for the bodies |
 | `fx`, `fx_capped`, `fx_missing` | Show keys started, dropped by a cap, waiting for an asset or a socket |
 | `steps`, `steps_capped` | Footsteps played, footsteps over the cap |
+| `abp_set`, `abp_wait` | Frames the realm AnimBP's variables were written, frames a body on it waited because its anim instance was not ready (both summed over its bodies) |
+| `abp_calls` | `PlaySlotAnimationAsDynamicMontage` and `Montage_Stop` calls on realm AnimBP bodies |
 | `rb_late` | Moves started late (part of the clip skipped) |
 | `rb_gap` | Moves never seen (a jump in `aseq`) |
 | `rb_need`, `rb_fx` | Clip ids and show asset indexes Lua loads next |
