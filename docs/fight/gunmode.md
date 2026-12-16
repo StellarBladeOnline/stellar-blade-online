@@ -73,7 +73,8 @@ rifle changes:
   block row below cannot carry its value this way: after such a reload it stays changed until the game restarts.
   `UE4SS.log` says so. `SkillPriorityTable` is only read, for the names of her dash attacks.
   The strong follow-ups of a perfect dodge or parry (`Data.FOLLOW`) stay as shipped. They are refused only while the key
-  was down before the dodge ([Keys](#keys)).
+  was down before the dodge ([Keys](#keys)). When the native part cannot tell her clips, they stay refused with the
+  plain strong attacks.
   The command row `P_Eve_BlockSword_Normal_StrongAttack1_1` starts one of the refused skills. The takedowns' rows stay
   as shipped. All of it goes back with the keys: in a pause, with EVE down and with the rifle away. `UE4SS.log` has the
   line `strong attack rows refused` with the dash attacks it read. When a row does not take the change, gun mode logs
@@ -170,6 +171,7 @@ When the native part cannot tell the clips (an older DLL, or after its fault), `
 once. Gun mode then goes by the keys and `IsRunningSkill`: a skill that starts within 0.25 s of an `AttackStrong` press
 (`strong_wait`) or within 0.6 s of a Beta or Burst press (`skill_wait`), while no other skill runs. A press in the game's
 aim keeps the rifle: there L1 or R1 with Circle is a dodge. Pad skill buttons moved in the key options are not read.
+No clip tells a dodge then, so the strong follow-ups of a perfect dodge or parry stay refused.
 
 The rifle folds away the same way while EVE drinks a potion, so the game's own drinking animation shows. The game plays
 it as a blend space override. Gun mode reads `IsOverriddenBlendSpacePlayerActive` for it. The aim key

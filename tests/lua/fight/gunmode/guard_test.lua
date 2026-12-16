@@ -255,7 +255,7 @@ end
 
 -- 9. A takedown out of a running skill, which SB ends and replaces in one go: IsRunningSkill never reads false, only her
 --    clip changes. From a dodge, from a guard that was let go or is still held (longer than stow_max) and from the
---    takedown before it. At any time after the press, and with no press gun mode saw.
+--    takedown before it. At any time after the press and with no press gun mode saw.
 do
     local function runs(gun,sword,w,why)
         for _=1,8 do
@@ -306,7 +306,7 @@ do
             w.pawn.skill=false; frames(gun,30)
         end)==1 and sword.bOwnerNoSee==true,'the last round')
     end
-    -- A clip SB holds at its end after the skill is over, and one that never ends with the skill: the rifle comes back.
+    -- A clip SB holds at its end after the skill is over and one that never ends with the skill: the rifle comes back.
     w,gun,sword=world()
     plays(w,LINK); frames(gun,60); w.pawn.skill=false; frames(gun,40)
     assert(sword.bOwnerNoSee==true and w.scale==1,'a held clip')
@@ -418,8 +418,9 @@ do
         end
     end
 end
--- 15. A short tap in a dodge: SB keeps the command for a while (config.lua's skill_wait) and the skill takes the dodge's
---     place up to then. The sword for all of it.
+-- 15. A short tap in a dodge: SB keeps the command. Its skill takes the dodge's place later, here up to 30 frames
+--     after the keys are up. The sword for all of it. config.lua's skill_wait is no bound on how long SB keeps a
+--     command.
 do
     for _,c in ipairs({{R1,'Gamepad_FaceButton_Right'},{'F4'}}) do
         for _,late in ipairs({3,18,24,30}) do
@@ -477,6 +478,12 @@ do
     w.down.RightMouseButton=nil; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','the key is up')
     w.down.RightMouseButton=true; plays(w); frames(gun,2); plays(w,DODGE); frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1')
     gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away')
+    -- Without her clips no clip tells a dodge. The strong follow-ups stay refused with the plain strong attacks.
+    w,gun,sword=world(true)
+    assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1','refused without her clips: '..row(w))
+    w.paused=true; frames(gun,2); assert(row(w)=='JustEvadeStrongAttack1','paused without her clips')
+    w.paused=false; frames(gun,2); assert(row(w)=='SBO_GunMode:JustEvadeStrongAttack1','after the pause without her clips')
+    gun.toggle_now(); frames(gun,60); assert(row(w)=='JustEvadeStrongAttack1','rifle away without her clips')
 end
 -- 18. Without her clips a press counts a skill of the frame before it, whenever that skill started: a dodge is no
 --     takedown and the press reloads. A takedown that starts on the frame of the press is one.

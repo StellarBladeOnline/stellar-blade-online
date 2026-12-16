@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The clips EVE plays now, by name, and what they say of her sword. SB plays her moves in slots of its own, never as a
+-- The clips EVE plays now by name and what they say of her sword. SB plays her moves in slots of its own, never as a
 -- montage, so GetCurrentActiveMontage never names them (native/src/game/anim.h). The native part reads the slots
 -- (native/src/fight/gunmode/clip.h's sbo_gun_clip).
 local Clip={}
