@@ -47,8 +47,9 @@ inline std::string tidy(std::string t, size_t max) {
   return t;
 }
 
-// The stf claim of an API token: "admin", "moderator" or "" (no claim, or a token that does not read). The token is not
-// verified here: the claim only shows the staff block and the sbo gm words. Every staff route checks her staff row.
+// The stf claim of an API token: "admin", "senior", "moderator", "junior" (SBO-Server's four staff roles, her answer of
+// 2026-12-08) or "" (no claim, or a token that does not read). The token is not verified here: the claim only shows
+// the staff block and the sbo gm words. Every staff route checks her staff row and the role's powers.
 inline std::string role_of(std::string_view token) {
   const size_t a = token.find('.'), b = a == std::string_view::npos ? a : token.find('.', a + 1);
   std::string body;
@@ -56,9 +57,10 @@ inline std::string role_of(std::string_view token) {
   if (b == std::string_view::npos || !b64url(token.substr(a + 1, b - a - 1), body) || !fields(body, f))
     return std::string();
   const auto it = f.find("stf");
-  return it != f.end() && it->second.kind == 's' && (it->second.text == "admin" || it->second.text == "moderator")
-             ? it->second.text
-             : std::string();
+  const bool known = it != f.end() && it->second.kind == 's' &&
+                     (it->second.text == "admin" || it->second.text == "senior" || it->second.text == "moderator" ||
+                      it->second.text == "junior");
+  return known ? it->second.text : std::string();
 }
 
 // One staff request. what: me, who (a profile), act (POST /v1/staff/actions), tp (POST /v1/staff/teleport) or dev
@@ -180,7 +182,7 @@ inline bool integer(const std::map<std::string, Value> &f, const char *key, int6
 //   me
 //   who <slot>
 //   kick <slot> <why>                     name_reset <slot> <why>
-//   warn|note <slot> <rule> <why>         mute <slot> 24h|7d <rule> <why>
+//   warn|note <slot> <rule> <why>         mute <slot> 1h|24h|7d <rule> <why> (1h: a junior's longest)
 //   ban <slot> 24h|3d|7d|30d|permanent <rule> <why>
 //   unban <sanction id> <why>             weather_end <override id> <why>
 //   weather <region> <kind> <minutes 1-360> <peak 0-100, 0 for none> <why>
@@ -261,7 +263,8 @@ inline std::string build(std::string_view line, const std::function<uint64_t(int
       return "usage";
     body = "{\"action\":\"" + verb + "\",\"target\":\"" + id + "\",\"rule\":\"" + w[2] + "\"" + reason;
   } else if (verb == "mute" || verb == "ban") {
-    const bool ok = verb == "mute" ? one_of(w[2], {"24h", "7d"}) : one_of(w[2], {"24h", "3d", "7d", "30d", "permanent"});
+    const bool ok = verb == "mute" ? one_of(w[2], {"1h", "24h", "7d"})
+                                   : one_of(w[2], {"24h", "3d", "7d", "30d", "permanent"});
     if (!ok || !rule(w[3]))
       return "usage";
     body = "{\"action\":\"" + verb + "\",\"target\":\"" + id + "\",\"duration\":\"" + w[2] + "\",\"rule\":\"" + w[3] +

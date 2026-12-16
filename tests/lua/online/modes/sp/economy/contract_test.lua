@@ -155,4 +155,12 @@ local qp=C.request_text({run='r1',steamid='7656',slot=1,tier=3,role='guest',part
 assert(qp:find('\nparty=host-run-7\n',1,true) and assert(C.request(qp)).party=='host-run-7')
 assert(rq.party==nil and not q:find('party=',1,true) and C.request(q..'party=a b\n')==nil)
 assert(C.request((q:gsub('tier=[^\n]*\n','')))==nil and C.request(nil)==nil and C.request('')==nil)
+-- An Online request (DESIGN 5.7): online=1 and the server's open; a Coop request has neither line and reads none.
+local qo=C.request_text({run='sp-4',steamid='7656',slot=0,tier=2,role='guest',online=true,open=false})
+assert(qo:find('\nonline=1\nopen=0\n',1,true),qo)
+local ro=assert(C.request(qo))
+assert(ro.online==true and ro.open==false and ro.run=='sp-4' and ro.slot==0)
+assert(assert(C.request(C.request_text({run='sp-4',steamid='7656',slot=0,tier=2,role='solo',online=true,open=true}))).open)
+assert(not q:find('online=',1,true) and rq.online==nil and rq.open==nil)
+assert(C.request(q..'online=1\n')==nil and C.request(q..'online=2\nopen=1\n')==nil)
 print('contract_test ok')

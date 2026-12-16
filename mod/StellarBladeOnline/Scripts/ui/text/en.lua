@@ -752,7 +752,8 @@ return {
         bad_name='This name is not allowed.',bad_model='This character is not available.',
         delete_title='Delete %s',
         delete_about='Type the name %s to delete this character. You can restore it for 7 days.',
-        name_differs='The name does not match.'},
+        name_differs='The name does not match.',
+        equip_refused='The SBO server did not take this outfit piece. Other players see the outfit it holds.'},
     lift={placed='Lift placed here.',removed='Lift removed.',
         no_bottom='The lift has no end in SBO Xion yet.',
         no_top='The lift has no end in Xion yet.',
@@ -827,8 +828,14 @@ return {
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start.pair_only:
-    -- sbo sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua).
-    sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'}},
+    -- sbo sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua). online: SP in
+    -- Online (online/modes/sp/economy/online.lua, run/run.lua): the server's refusal of a run (its word), no answer, a
+    -- purchase done (the reward, the Beta Seeds left) or refused (its word), the way back that did not reach SBO Xion.
+    sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'},online={refused='Survival Protocol: the SBO server refused the run (%s).',
+        no_answer='Survival Protocol: the SBO server does not answer. Try again in a moment.',
+        bought='Survival Protocol: %s bought. %d Beta Seeds left.',
+        buy_refused='Survival Protocol: the SBO server refused the purchase (%s).',
+        home='Survival Protocol: EVE did not get back to SBO Xion. Quit to the title and Play again.'}},
     -- Survival Protocol's own menu, HUD and banners (online/modes/sp/legacy/: spmenu.lua, announcer.lua, hazards.lua):
     -- the menu's header tag (an arena code, BETA in the beta), its panels, a tier's detail lines, the reward fanfare, the
     -- invite popup's empty row, the Tachy partner's hint, the loading screen, the modifier and roster heads and the
@@ -888,9 +895,13 @@ return {
         expired='Your SBO sign-in expired: public play stays closed until the server answers. Friends only and '
             ..'Invitation sessions still work.',
         host_bad="Could not join: that public session's host has no valid SBO sign-in.",
-        player_refused='A player without a valid SBO sign-in was refused.'},
+        player_refused='A player without a valid SBO sign-in was refused.',
+        integrity='SBO\'s files differ from version %s. Reinstall SBO to play Online. Friends only and Invitation '
+            ..'sessions still work.',
+        update='SBO %s is out. Update SBO to play Online. Friends only and Invitation sessions still work.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
-    -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
+    -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s; removed: the server's
+    -- movement referee ended her session (realm wire 5's bye removed).
     mmo={
         joined='Joined the shared world, channel %d.',
         refused='The SBO server refused the join.',
@@ -904,7 +915,8 @@ return {
         replaced='You joined the shared world from another game.',
         lost='Lost the SBO server. Your game goes on alone.',
         name_required='Choose an SBO name to join the shared world: type sbo name followed by the name you want.',
-        kicked='Staff removed you from the shared world.'},
+        kicked='Staff removed you from the shared world.',
+        removed='The SBO server took you out of the shared world after a movement check. SBO joins again once the server allows it.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO name',
@@ -936,7 +948,7 @@ return {
         head='Staff',
         role='Role',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Senior moderator',junior='Junior moderator',
         about='Your staff role on SBO. Type sbo gm in the console for the staff commands. Each action needs a reason and goes into the moderation log.',
         watch='Hidden watch',
         on='On',

@@ -17,6 +17,7 @@ if M.link then
             local key,arg=n.key,n.arg
             M.tell(function(w)
                 if key=='banned' then return w.auth.banned:format(arg or w.auth.no_reason) end
+                if key=='integrity' or key=='update' then return w.auth[key]:format(arg or '?') end
                 return w.auth[key]
             end)
         end

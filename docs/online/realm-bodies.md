@@ -152,7 +152,7 @@ SBO-Server's `world/tools/loadtest.py full40` checks both numbers within 15 % on
 
 ## Timing on the viewer
 
-The game thread draws each root D late: 100 ms plus the measured jitter, 250 ms at most. It keeps the last four
+The game thread draws each root D late: 200 ms plus the measured jitter, 250 ms at most. It keeps the last four
 samples and blends between the two around the drawn time. Past the last one the velocity carries the body up to
 300 ms, then it holds. A body more than 2 m from its target, or between two samples more than 10 m apart, snaps. A far
 body is drawn 500 ms late between its 2 Hz samples.
@@ -287,8 +287,9 @@ realm_bodies slots=<n> drawn=<n> full=<n> simple=<n> audible=<n> plays=<n> skipp
              rb_fx=<indexes>
 ```
 
-`realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. `realm_bodies` shows while a
-body is drawn or an asset is asked.
+`realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. Each `realm on` publishes it
+again with a new `gen` once two reads agree, also when the outfit did not change. `realm_bodies` shows while a body is
+drawn or an asset is asked.
 
 | Field | Counts |
 | --- | --- |

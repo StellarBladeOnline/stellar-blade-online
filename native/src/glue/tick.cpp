@@ -310,6 +310,11 @@
 // sbo_closet_sb hands Lua SB's equipped suit, hair, earring and face accessory of our EVE (closet/sb_equip.h), one
 // character a call, for the closet's presets: a read of SB's own map, never a write.
 //
+// Her declared moves (realm wire 5, online/mmo/travel/declare_game.inc): while the realm is on, a detour on SB's warp
+// start puts each warp SB accepted in an outbox. Each frame a rise of the world's camp process type to 2 puts a
+// respawn there. The worker drains it into the realm session (glue/realm.h). The detour's bytes go back once the
+// realm is off, at sbo off and after its fault.
+//
 // This file is one translation unit made of the parts in the module folders and glue/tick/, included below in this
 // order: a part sees what the parts before it declare, and the game thread's parts share one anonymous namespace. Each
 // part is named for the thread it runs on: *_game.inc for the game (or SB's logic) thread, *_worker.inc for our worker.
@@ -519,6 +524,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // last read, the controller reach, anim_live's way and swap_slot.
 #include "online/mmo/acts/acts_game.inc"
 #include "online/mmo/bodies/notify_game.inc" // After fight_worker_shared.inc: its swap_slot and slot_value.
+#include "online/mmo/travel/declare_game.inc" // After fight_worker_shared.inc: its fault_where.
 // After acts_game.inc, notify_game.inc, pose_game_shared.inc and worker.inc: acts_name, the gate, clock_us and read_file.
 #include "online/mmo/bodies/bodies_game.inc"
 #include "fight/enemies/fight_worker.inc"
@@ -1052,6 +1058,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // after its fault only to give the show slot back.
   if (game_pinned && (realm_hooked || (!realm_faulted && !blocked && (realm_want || realm_probe))))
     realm_tick();
+  // Her declared moves (realm wire 5), their own latch: the detour on SB's warp start written while the realm is on,
+  // its bytes back once not wanted, after sbo off and after its fault too; the respawn edge each frame while wanted.
+  if (game_pinned && (declare_patched || (!declare_faulted && !declare_refused && !blocked && declare_want)))
+    declare_tick();
   // The realm's bodies, their own latch: each frame until sbo off or their fault, then once to hide the bodies and
   // give the notify slots back.
   if (game_pinned && !realm_bodies_done)

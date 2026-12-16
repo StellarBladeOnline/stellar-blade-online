@@ -461,5 +461,15 @@ int main() {
   assert(field(kBase, read, kLoadMode) == kUnread);
   assert(field(kBase, read, kPlayerGuid) == kUnread);
 
+  // fight_slot: the shared fight on a coop save; on the Online save only while an SP run is on (party not 0, her
+  // decision F3); never on the player's own saves, at the title or on an unread line.
+  {
+    const std::string coop = line(2, kNone, true, Saves::coop), online = line(0, kNotRead, true, Saves::online);
+    assert(online.rfind("slot=online ", 0) == 0);
+    assert(fight_slot(coop, 0) && fight_slot(coop, 77));
+    assert(!fight_slot(online, 0) && fight_slot(online, 77));
+    assert(!fight_slot(line(2, kNone, true, Saves::main), 77) && !fight_slot(line(0, kNotRead, false, Saves::online), 77));
+    assert(!fight_slot(line(kUnread, kNotRead, true, Saves::online), 77));
+  }
   std::puts("save_slot_test: ok");
 }

@@ -6,7 +6,7 @@
 -- renamed, SB's menu studio BP_Studio_GameMenu and its light volume UIStudio_NEW_ENV kept, nothing else). Units: cm
 -- and degrees.
 local D={}
-D.PAK='zSBO_Online' -- The container: zSBO_Online.utoc, .ucas and .pak, built outside the repository.
+D.PAK='zSBO_Online' -- The container: zSBO_Online.utoc, .ucas and .pak, in assets/sbo (Git LFS).
 D.UMAP='/Game/SBO_Online/Online_Studio' -- The persistent level, World object Online_Studio.
 D.MAP='/game/sbo_online/online_studio' -- The same as core/unreal.lua's map_of gives it.
 D.WORLD,D.WORLD_ID='SBO_Online',7132

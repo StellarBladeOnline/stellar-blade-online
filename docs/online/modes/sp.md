@@ -186,7 +186,8 @@ restarts. Only his test graph shows that list. No other SBO module edits these r
 
 `sbo sp clerk` (or `sbo sp clerk status`) gives his step and the `spclerk` line. `sbo sp clerk here` moves him to
 EVE and logs the place as a `KIOSK={...}` line, to set his place after a game test. `sbo sp clerk go`, a test tool,
-moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines start with
+moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. It declares no travel to the SBO relay, so Online
+refuses it like the other test words. The log lines start with
 `[SBO][SP] clerk:`.
 
 ## A run from the coop save

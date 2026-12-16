@@ -348,6 +348,34 @@ int main() {
   assert((r.quick == std::vector<std::string>{"Recovery_HP_Potion", "None", "None"}) && r.suit[0] == "None" &&
          done.cleared == 2);
   assert(r.map == "B07" && r.loc[0] == 1); // No place given: the template's.
+  // A new character: the server names no equip, its items are the open SB cosmetics (online/entry/shell.lua's item
+  // lines for the answer's "open"). B07 1's one worn outfit piece is equip 5 BS_Green_Suit, an open cosmetic (ItemTable
+  // Id 2000020, ApplyEquipType NanoSuit): it stays worn with its suit slot. The hair, not open here, is cleared.
+  assert(sh::parse("sbo-online 1\nitem BS_Green_Suit 1\nitem BS_07 1\nend\n", d).empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.equips.size() == 1 && r.equips[5] == "BS_Green_Suit" && r.worn["BS_Green_Suit"] && !r.counts.count("Hair_000"));
+  assert(r.suit[0] == "BS_Green_Suit" && r.quick[0] == "None" && done.cleared == 2);
+  // A server row that names a hair and no suit (a suit PUT lost before she quit, or a row saved before the open
+  // cosmetics): the template's suit, held, stays worn beside the server's hair (her decision 1: no empty outfit).
+  assert(sh::parse("sbo-online 1\nitem BS_Green_Suit 1\nitem Hair_000 1\nitem Hair_001 1\nequip 8 Hair_001\nend\n", d)
+             .empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.equips.size() == 2 && r.equips[5] == "BS_Green_Suit" && r.equips[8] == "Hair_001");
+  assert(r.worn["BS_Green_Suit"] && r.worn["Hair_001"] && !r.worn["Hair_000"] && done.equips == 2);
+  assert(r.equip_guids[5] == r.saved["BS_Green_Suit"]);
+  // Only the suit comes back: a server row naming equip 10 keeps the template's suit, never its hair (a piece she took
+  // off is no row on the server). A suit she does not hold stays cleared.
+  assert(sh::parse("sbo-online 1\nitem BS_Green_Suit 1\nitem Hair_000 1\nitem Ear_01 1\nequip 10 Ear_01\nend\n", d)
+             .empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.equips.size() == 2 && r.equips[5] == "BS_Green_Suit" && r.equips[10] == "Ear_01" && !r.worn["Hair_000"]);
+  assert(sh::parse("sbo-online 1\nitem Hair_001 1\nequip 8 Hair_001\nend\n", d).empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.equips.size() == 1 && r.equips[8] == "Hair_001");
   // A count under the kept charge: the charge held to it, as SB's removes hold ItemChargeCount <= ItemCount.
   assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 2\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).empty());
@@ -389,7 +417,8 @@ int main() {
   assert(r.counts.empty() && r.equips.empty() && done.items == 0 && done.equips == 0);
   assert((r.quick == std::vector<std::string>{"None", "None", "None"}) && r.suit[0] == "None");
   assert(done.skipped.size() == 4);
-  // Only dropped equip, quick and suit lines beside the template's items: no equips or slots, not the template's.
+  // Only dropped equip, quick and suit lines beside the template's items: no slots and no equip of the template's but
+  // its held suit (no empty outfit).
   assert(sh::parse("sbo-online 1\nitem Hair_000 1\nitem Recovery_HP_Potion 1\nitem BS_Green_Suit 1\n"
                    "equip 9 Gear_HighHpDamageAdditiveRate_Common\nquick 0 Gear_HighHpDamageAdditiveRate_Common\n"
                    "suit 0 Gear_HighHpDamageAdditiveRate_Common\nend\n",
@@ -397,7 +426,7 @@ int main() {
              .empty());
   assert(sh::write(tmpl, d, save, done).empty());
   r = read_back(save);
-  assert(r.counts.size() == 3 && r.equips.empty() && done.equips == 0);
+  assert(r.counts.size() == 3 && r.equips.size() == 1 && r.equips[5] == "BS_Green_Suit" && done.equips == 1);
   assert((r.quick == std::vector<std::string>{"None", "None", "None"}) && r.suit[0] == "None");
   // The server's charge: a new pouch item and a kept one charged as it says, never above the count.
   assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 9 5\nitem Grenade_A 4 2\nitem Hair_000 1\nend\n", d)
