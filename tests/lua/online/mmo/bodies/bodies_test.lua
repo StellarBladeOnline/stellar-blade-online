@@ -45,6 +45,20 @@ local function new(name,fields)
     end})
 end
 BASE.IsValid=function(self) return self.alive end
+-- SB's Actor takes (bNewActorEnableCollision, inFastUpdate): its parameter list at 0x1464cb620 holds two bools (Ghidra,
+-- build 26123051). UE4SS refuses a call with one ("UFunction expected 2 parameters, received 1").
+BASE.SetActorEnableCollision=function(self,...)
+    local n=select('#',...)
+    if n~=2 then error('UFunction expected 2 parameters, received '..n) end
+    calls[#calls+1]=self.name..' SetActorEnableCollision '..tostring((...))..' '..tostring(select(2,...))
+end
+-- SB's PrimitiveComponent takes (InCollisionProfileName, bUpdateOverlaps): its function params at 0x146e64550 name two
+-- properties (Ghidra, build 26123051).
+BASE.SetCollisionProfileName=function(self,...)
+    local n=select('#',...)
+    if n~=2 then error('UFunction expected 2 parameters, received '..n) end
+    calls[#calls+1]=self.name..' SetCollisionProfileName '..describe((...))..' '..tostring(select(2,...))
+end
 BASE.IsA=function(self,class) return rawget(self,'class_of')==class end
 BASE.type=function() return 'UObject' end
 BASE.GetFullName=function(self) return 'Object '..(self.path or self.name) end
@@ -108,6 +122,11 @@ FName=function(s) return s end
 local Paths=require('online.mmo.bodies.paths')
 local Looks=require('online.mmo.bodies.looks')
 local Bodies=require('online.mmo.bodies.bodies')
+-- The view bits: SBO Xion's zone (type 5, like SB's solo areas) hides no body; an SB solo area and photo mode still do.
+assert(Bodies.view_bits('0',5,'Zone_SBO_Xion')==0,'SBO Xion counted as a solo area')
+assert(Bodies.view_bits('0',5,'Zone_Xion_10')==2 and Bodies.view_bits('0',2,nil)==2,'an SB solo area')
+assert(Bodies.view_bits('0',1,'Zone_Xion_10')==0 and Bodies.view_bits('0',nil,nil)==0,'an open area')
+assert(Bodies.view_bits('1',5,'Zone_SBO_Xion')==1 and Bodies.view_bits('1',3,'Zone_E03')==3,'photo mode')
 asset(Bodies.LOCO)
 mesh(Paths.FACE)
 mesh(Paths.BASE_BODY)
@@ -200,7 +219,7 @@ assert(called('SetSkeletalMesh '..kaya.face:match('[^.]+$')) and called('SetMast
 assert(called('SetSkeletalMesh '..kaya.hair:match('[^.]+$')) and called('SetAnimClass '..kaya.hair_anim:match('[^.]+$')))
 assert(called('K2_SetRelativeRotation {Pitch=-90,Roll=-90,Yaw=0}'),'hair rotation')
 assert(called('K2_AttachToComponent C2 Bip001-Head'),'hair at the head socket')
-assert(called('Actor_1 SetActorEnableCollision false') and called('C2 SetCollisionProfileName NoCollision'),
+assert(called('Actor_1 SetActorEnableCollision false false') and called('C2 SetCollisionProfileName NoCollision true'),
     'no collision')
 assert(called('C2 K2_SetRelativeLocation {X=0,Y=0,Z=-90}') and called('C2 K2_SetRelativeRotation {Pitch=0,Roll=0,Yaw=-90}'),
     'mesh offset from her Mesh')
