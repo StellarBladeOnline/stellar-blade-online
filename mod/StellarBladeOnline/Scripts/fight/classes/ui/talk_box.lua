@@ -5,7 +5,8 @@
 -- Roxanne's: the speaker and the line low in the middle, as SB's subtitles; the choice list's rows lower right of the
 -- middle, as SB's choice list (Schizo's screenshot, 15 December). Kit group GROUP. Open, the box holds the game's input
 -- with the mouse cursor (pad and keyboard move and pick; the mouse points and clicks). The game is not paused: Coop and
--- Online never wait on it. The input comes back BACK s after the talk closed or went to a page. It closes in a fight,
+-- Online never wait on it. The input comes back BACK s after the talk closed, at once before it opens her page or the
+-- class tree screen (an SBO screen does not open while another one holds the input). It closes in a fight,
 -- in a cutscene or with EVE down, when its view goes and on stop() (sbo off).
 local THEME=require('ui.kit.kit').THEME
 local Box={GROUP='aria_talk',BACK=0.15,HOVER=0.05,ROWS=4,
@@ -38,6 +39,12 @@ function Box.new(o)
         end
     end
     local shown=false
+    talk.on_leave(function()
+        if shown then shown=false; kit.show(Box.GROUP,false) end
+        back_at=nil
+        if held then kit.input(false,Box.GROUP) end
+        held=false
+    end)
     -- The talk's state onto the screen: shown and the input held while it is open, hidden and given back otherwise.
     local function sync()
         local on=talk.is_open()

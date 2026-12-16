@@ -20,7 +20,7 @@
 #   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV, sets its CompressionQuality and saves it.
 #   cook     UE4Editor-Cmd -run=cook for WindowsNoEditor into <work>/cooked. The log must say 0 errors.
 #   pack     retoc to-zen --version UE4_26 of only SB/Content/Sound/SBO/Aria into <out>. retoc must list no other path.
-#            retoc verify must pass.
+#            Each asset must keep its own package id (retoc 0.1.2 gave them all one). retoc verify must pass.
 # No step writes in the game folder: the master Test-all session installs.
 import json, os, re, shutil, subprocess, sys, tempfile, time, wave
 
@@ -187,6 +187,14 @@ def step_pack(work, out, retoc):
     want = REL.replace(os.sep, '/') + '/'
     outside = [p for p in paths if not p.replace('../', '').lstrip('./').startswith(want)]
     if not paths or outside: sys.exit('paths outside %s: %s' % (want, outside or 'none listed'))
+    # retoc 0.1.2 gave every package of this pak one package id, so the game found none of the waves (game test of
+    # 2026-12-16). Each cooked .uasset must keep its own id and path.
+    assets = len([f for f in os.listdir(src) if f.endswith('.uasset')])
+    bundles = [line.split() for line in listing.splitlines() if 'ExportBundleData' in line]
+    ids, names = {b[1] for b in bundles}, {b[-1] for b in bundles}
+    if not (len(ids) == len(names) == len(bundles) == assets):
+        sys.exit('retoc packed %d assets as %d package ids and %d paths: use retoc 0.1.5 or later'
+                 % (assets, len(ids), len(names)))
     print('pack: %d paths under %s' % (len(paths), want))
     retoc_run('verify', utoc)
     shutil.rmtree(stage)

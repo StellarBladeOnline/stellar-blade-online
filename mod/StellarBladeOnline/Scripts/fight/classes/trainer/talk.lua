@@ -84,7 +84,10 @@ function Talk.new(o)
         local t=T().talk
         return {{id='yes',text=t.rows.yes},{id='no',text=t.rows.no}}
     end
+    local leave=nil -- Called before her page or the tree screen opens: the box gives the input back first.
+    function self.on_leave(f) leave=f end
     local function away(kind,fn)
+        if leave then leave() end
         local ok,why=fn()
         if ok==false then
             o.say(function() return why end)
