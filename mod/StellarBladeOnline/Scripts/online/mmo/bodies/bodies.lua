@@ -13,7 +13,8 @@
 -- realm display <gen> asked; realm view <bits> on each change of her photo mode, SB solo area or interior, while the
 -- native part's realm_bodies line shows. The realm AnimBP (zSBO_Realm_P, DESIGN 10.3): its class is looked up at the
 -- first body of a Lua load; loaded, every body runs it and the display file carries its layout (read once a class), the
--- montage UFunctions and the slot FNames; missing, every body is single-node (one log line). A body with
+-- montage UFunctions and the slot FNames; missing, every body is single-node (one log line). How a body's meshes are
+-- lit as her Mesh (build.lua's look) is one log line a Lua load for each new wording. A body with
 -- resize=true claims the real size (core/skeleton_size.lua) for online.mmo; the last one gone releases it. A new EVE
 -- (a map load, a respawn) frees every body and the clip cache. After a Lua reload the actors listed in
 -- sbo-realm-actors.txt are swept at the first pass. Name tags (DESIGN 10.7): a full body with a name, drawn and under
@@ -318,6 +319,10 @@ function Bodies.new(o)
         if h.why and not said.why then
             said.why=true
             log('slot '..slot..': '..h.why..': single-node')
+        end
+        if h.lit and not said['lit '..h.lit] then -- Once a Lua load for each way the bodies are lit.
+            said['lit '..h.lit]=true
+            log('slot '..slot..': '..h.lit)
         end
         actors_file()
         if b.resize and not claimed then
