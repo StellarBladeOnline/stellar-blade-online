@@ -835,16 +835,17 @@ for name in pairs(CULTURES) do
         assert(label:find(tier,1,true) and label:find(tostring(i),1,true),name..'.escalation.tier '..i..': '..label)
         local raised=e.raised:format(tier,i)
         assert(raised:find(tier,1,true) and Chat.clean(raised)==raised,name..'.escalation.raised '..i..': '..raised)
-        local done=e.mission:format(tier,14)
-        assert(done:find(tier,1,true) and done:find('14.*14') and Chat.clean(done)==done,name..'.escalation.mission '..i)
+        local done=e.mission:format(tier,13)
+        assert(done:find(tier,1,true) and done:find('13.*13') and Chat.clean(done)==done,name..'.escalation.mission '..i)
     end
-    fits(name..'.escalation.done',e.done:format(14),LABEL)
+    fits(name..'.escalation.done',e.done:format(13),LABEL)
+    assert(e.how:find('13',1,true) and not e.how:find('14',1,true),name..'.escalation.how: 13 missions')
     for _,k in ipairs({'broken_why','how','top'}) do
         fits(name..'.escalation.'..k,e[k],156)
         assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
     end
-    assert(#e.areas==14,name..'.escalation.areas: 14 missions')
-    for i,area in ipairs(e.areas) do fits(name..'.escalation.areas.'..i,i..'  '..area,LABEL) end
+    assert(e.areas==nil and #e.names==13,name..'.escalation.names: 13 missions')
+    for i,text in ipairs(e.names) do fits(name..'.escalation.names.'..i,i..'  '..text,LABEL) end
     for _,k in ipairs({'is_done','is_open'}) do fits(name..'.escalation.'..k,e[k],VALUE) end
     for _,k in ipairs({'mission_fresh','end_fresh','mission_open','mission_end'}) do
         assert(specs(e[k])=='%d',name..'.escalation.'..k..': the slot')

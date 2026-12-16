@@ -11,8 +11,8 @@
 -- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. An old file (a v1 file, the file of the game before a new
 -- game in that slot) is kept beside it as <the same>.old.txt, or .old2.txt to .old9.txt when that one is there.
 -- The New Game+ count is link.cycles()'s, read only while EVE is in the world. The story missions are the status line
--- missions=<14 digits or -> (native/src/story/escalation/missions.h). Its place 14, the story's end, is the native
--- ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
+-- missions=<13 digits or -> (native/src/story/escalation/missions.h). Its places 11 to 13, the finales, are each the
+-- native ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
 -- Above tier 1 a mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on
 -- a guest). Tier 1 is the game's own enemies: nothing fights below it.
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
@@ -23,6 +23,7 @@ exports={'escalation','escalation_page'},
 new=function(M)
 local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
 local Tier=require('story.escalation.tier')
+local Missions=require('story.escalation.missions')
 local me=require('core.where').me
 local function status() return '\n'..(M.link and M.link.status() or '') end
 local function hidden() return M.off==true or M.online()==true end
@@ -45,7 +46,7 @@ local function reads()
     local mine=M.link and M.link.cycles()
     return mine and mine.count,status():match('\nending=([01])')
 end
-local PLACES='\nmissions=('..('[012]'):rep(14)..')'
+local PLACES='\nmissions=('..('[012]'):rep(Missions.COUNT)..')%f[^012]' -- Never the first 13 of a line of 14.
 local tier=Tier.new({
     save=key,
     read=function(k)
@@ -82,15 +83,19 @@ local tier=Tier.new({
     clock=os.clock,log=log,
 })
 M.escalation=tier
--- The game's title of mission i in the player's language: the TitleName of its QuestTable row (build 26123051), the
--- story's end by that of its last chapter, Quest_Epic_14_1 to _3 (one title). Kept once found: names[words][i].
+-- The game's title of mission i in the player's language where one whole quest is the mission: the TitleName key of
+-- its QuestTable row (build 26123051). The parts of a quest and the finales have none: the page shows SBO's name. Kept
+-- once found: names[words][i].
 local QUESTS='/Game/Local/Localize/QuestStringTable.QuestStringTable'
+local TITLES={[4]='Quest_Epic_04_Title',[5]='Quest_Epic_06_Title',[6]='Quest_Epic_08_Title',
+    [7]='Quest_Epic_Hidden',[10]='Quest_Epic_12_Title'} -- Quest_Epic_Hidden's title key has no _Title.
 local names={}
 local function name(i)
+    if not TITLES[i] then return nil end
     local words=M.words()
     local of=names[words] or {}
     names[words]=of
-    of[i]=of[i] or M.game_words(('Quest_Epic_%02d%s_Title'):format(i,i==14 and '_1' or ''),QUESTS)
+    of[i]=of[i] or M.game_words(TITLES[i],QUESTS)
     return of[i]
 end
 local raids,sp=require('main.loader').get(M,'world.raids','raid'),require('main.loader').view(M,'sp')

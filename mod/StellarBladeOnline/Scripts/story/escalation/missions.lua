@@ -3,23 +3,36 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/missions.lua: the story missions of one difficulty tier. A mission is done at a tier when it was
 -- seen not done there first (fresh) and done after that. New Game+ starts each one again, so any order counts. A state
--- s is {tier, cycle, fresh, done}: cycle the New Game+ count the fresh marks are of, the last two one digit a mission:
--- 1 to 13 are the main quests, 14 the story's end (native/src/story/escalation/missions.h). Pure.
--- A replay save holds only the mission REPLAY (Quest_Epic_02, Eidos 7), without the ones before it.
-local Missions={COUNT=14,REPLAY=2}
+-- s is {tier, cycle, fresh, done}: cycle the New Game+ count the fresh marks are of, the last two one digit a mission
+-- (native/src/story/escalation/missions.h): 1 Eidos 7 to Abaddon, 2 Eidos 7 to the Corrupter, 3 Eidos 7 to Gigas
+-- (Quest_Epic_02), 4 Altess Levoire, 5 Matrix 11, 6 Abyss Levoire, 7 Secret Garden, 8 Spire 4 to the second Belial
+-- fight, 9 Spire 4 to the end (Quest_Epic_10), 10 Last Fragment, 11 to 13 the finales (FINALE on). Pure.
+-- A replay save of Eidos 7 holds only missions REPLAY.from to REPLAY.to, without the ones before or after them. It
+-- starts at Quest_Epic_02, whose place REPLAY.gate is.
+local Missions={COUNT=13,FINALE=11,REPLAY={from=1,to=3,gate=3}}
 Missions.NONE=('0'):rep(Missions.COUNT)
 local ALL=('1'):rep(Missions.COUNT)
 local function mark(list,i) return list:sub(1,i-1)..'1'..list:sub(i+1) end
+-- The place in a file of 14 (v2, story/escalation/tier.lua) each mission takes its marks from: there 1 to 13 were
+-- Quest_Epic_01 to 13 and 14 the story's end. Quest_Epic_02 (2) gives missions 1 to 3, Quest_Epic_10 (10) 8 and 9, the
+-- end all three finales. Mission 7 (Secret Garden) was no mission: 0. The talks, Burning Xion and Quest_Epic_13 go.
+Missions.OLD={2,2,2,4,6,8,0,10,10,12,14,14,14}
+-- A list of 14 marks of a v2 file as one of COUNT.
+function Missions.migrate(list)
+    local out={}
+    for i,from in ipairs(Missions.OLD) do out[i]=from>0 and list:sub(from,from) or '0' end
+    return table.concat(out)
+end
 
 -- One read of the missions (0 not held, 1 not done, 2 done; nil: not read): the state after it, nil when nothing
--- changes, then whether all are done. Without the story's first quest the read counts for nothing: the game clears the
--- quests while a save loads. only: a replay save, where the mission of that number alone counts, in place of the first
--- too.
+-- changes, then whether all are done. Without the story's first quest (place 1 not held) the read counts for nothing:
+-- the game clears the quests while a save loads. only: a replay save (REPLAY), where its missions alone count once its gate is held.
 function Missions.step(s,reads,only)
     local fresh,done=s.fresh,s.done
-    local first=only or 1
-    if reads and reads:sub(first,first)~='0' then
-        for i=first,only or Missions.COUNT do
+    local gate,from,to=1,1,Missions.COUNT
+    if only then gate,from,to=only.gate,only.from,only.to end
+    if reads and reads:sub(gate,gate)~='0' then
+        for i=from,to do
             local seen=fresh:sub(i,i)=='1'
             if reads:sub(i,i)~='2' then
                 if not seen then fresh=mark(fresh,i) end
@@ -33,9 +46,10 @@ function Missions.step(s,reads,only)
 end
 -- The state with every fresh mark dropped but those of the missions done, for the New Game+ count cycle.
 function Missions.forget(s,cycle) return {tier=s.tier,cycle=cycle,fresh=s.done,done=s.done} end
--- The state without the fresh mark of mission i, unless it is done.
-function Missions.unseen(s,i)
-    return {tier=s.tier,cycle=s.cycle,fresh=s.fresh:sub(1,i-1)..s.done:sub(i,i)..s.fresh:sub(i+1),done=s.done}
+-- The state without the fresh marks of the missions only.from to only.to (REPLAY), but those of the missions done.
+function Missions.unseen(s,only)
+    local a,b=only.from,only.to
+    return {tier=s.tier,cycle=s.cycle,fresh=s.fresh:sub(1,a-1)..s.done:sub(a,b)..s.fresh:sub(b+1),done=s.done}
 end
 function Missions.count(s) return select(2,s.done:gsub('1','')) end
 -- Each mission as open (not seen not done yet at this tier), fresh or done.
