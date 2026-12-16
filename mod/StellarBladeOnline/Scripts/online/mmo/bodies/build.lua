@@ -54,7 +54,7 @@ function Build.new(o)
         local at=o.value(eve:K2_GetActorLocation())
         local actor=o.valid(eve:GetWorld():SpawnActor(o.find(ACTOR),{X=at.X,Y=at.Y,Z=at.Z},{Pitch=0,Yaw=0,Roll=0}))
         assert(actor,'the body actor could not be spawned')
-        actor:SetActorEnableCollision(false)
+        actor:SetActorEnableCollision(false,false) -- SB's Actor takes (bNewActorEnableCollision, inFastUpdate).
         actor.Tags={FName(Build.TAG)}
         return actor
     end
@@ -92,7 +92,8 @@ function Build.new(o)
         local ok,got=pcall(function()
             local root=add(actor,SCENE)
             local body=add(actor,SKINNED)
-            body:SetCollisionProfileName(FName('NoCollision'))
+            -- SB's PrimitiveComponent takes (InCollisionProfileName, bUpdateOverlaps): true is the engine's default.
+            body:SetCollisionProfileName(FName('NoCollision'),true)
             body:SetCollisionEnabled(0)
             local her=o.valid(eve.Mesh)
             if her then -- Her capsule centre to her mesh, as the wire's place is her capsule centre.
