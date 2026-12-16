@@ -373,6 +373,7 @@
 #include "online/mmo/bodies/notify.h"
 #include "online/mmo/bodies/replay.h"
 #include "online/mmo/bodies/rules.h"
+#include "online/mmo/bodies/serial.h"     // A realm object's serial kept as 0 (issue #231).
 #include "online/mmo/bodies/showkeys.h"    // The shows' sound, Niagara and trail keys.
 #include "online/mmo/bodies/smooth.h"
 #include "game/travel.h"
