@@ -64,7 +64,7 @@ raids::Env raid_env() {
   return e;
 }
 
-// The logic actor of guid through FindActor, checked as tiers_read checks it, and its FSBActor; false when gone.
+// The logic actor of guid through FindActor (checked as tiers_read checks it) and its FSBActor; false when gone.
 bool raid_find(uint64_t logic, uint32_t guid, uint64_t &la, uint64_t &fsb) {
   la = reinterpret_cast<uintptr_t>(
       game_function<FindActor>(kFindActor)(reinterpret_cast<void *>(logic), int32_t(guid)));
@@ -577,7 +577,7 @@ __declspec(noinline) void raid_gap(uint64_t ms, uint64_t now) {
 
 constexpr uint64_t kRaidLookMs = 250;
 uint64_t raid_look_next = 0; // The game thread's.
-// Once per kRaidLookMs while not loading: the character of each boss up, 0 with none, and raid_seen's once-per-boss
+// Once per kRaidLookMs while not loading: the character of each boss up (0 with none) and raid_seen's once-per-boss
 // work. A logic task in flight: a later frame tries again.
 __declspec(noinline) void raid_look() {
   uint32_t guid[raids::Raid::kBodies];

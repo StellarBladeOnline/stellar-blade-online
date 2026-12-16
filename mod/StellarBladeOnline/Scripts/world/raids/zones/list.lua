@@ -7,10 +7,11 @@
 -- approved them on 2026-12-13), at ({x, y, z} in cm, read in game with sbo raid spot at the zone) and yaw (degrees the
 -- boss faces; nil: 0). A zone with at nil is not up. Schizo walked every spot in game on 2026-12-09 (no quest target,
 -- NPC or trigger within 150 m) and kept G2 292 m from G1 and W4 197 m from W1. The areas were picked on a guide map,
--- away from every marked quest, boss lair, camp, exit and shop, and off the routes between story places; the note
--- beside each says where to look.
--- god and open count only with a difficulty tier (story.escalation, every coop save it can read; L.now): god, the map's one god spot, whose boss always
--- comes at raid tier 6 with flow.lua's F.GOD; open, the zone's max in place of max. So only a god spot rolls tier 6.
+-- away from every marked quest, boss lair, camp, exit and shop. They are off the routes between story places. The
+-- note beside each says where to look.
+-- god and open count only with a difficulty tier (story.escalation, every coop save it can read; L.now): god, the map's
+-- one god spot, whose boss always comes at raid tier 6 with flow.lua's F.GOD; open, the zone's max in place of max. So
+-- only a god spot rolls tier 6.
 local L={}
 L.LIST={
     -- south, between Camp #2 and Supply Camp #7

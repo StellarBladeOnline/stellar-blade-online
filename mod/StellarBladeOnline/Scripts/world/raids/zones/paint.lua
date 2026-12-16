@@ -70,7 +70,7 @@ function Paint.new(o)
     end
     local function restore(address,r)
         -- The mesh too: streaming may have dropped it (a call on a freed component is not caught by pcall). Only
-        -- while slot 0 is still our instance: a death show can swap the slots for death materials, and setting the
+        -- while slot 0 is still our instance: a death show can swap the slots for death materials. Setting the
         -- saved ones back would undo its fade. Tachy's raid death swaps none. Not in fight/tiers.
         if U.valid(r.actor) and U.valid(r.mesh) then
             local ok,ours=pcall(function()

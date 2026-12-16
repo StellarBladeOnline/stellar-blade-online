@@ -7,8 +7,10 @@ local F=require('world.raids.zones.flow')
 local Bodies=require('world.raids.zones.bodies')
 local MAP='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'
 
-local function world()
-    local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},ledger={},logs={},
+-- from: an earlier world whose ledger and disk this one keeps, as a Lua reload does.
+local function world(from)
+    local w={clock=0,unix=1765300000,status='raid=idle why=none tier=0',asks={},told={},logs={},
+        ledger=from and from.ledger or {},disk=from and from.disk or {},path='sbo-raidz-made-up.txt',
         me={map=MAP,at={X=0,Y=0,Z=0}},mode='none',online=false,photo=nil,busy=false,titles={},
         seed=42, -- the save: its SteamID and coop index
         blinks=0,words={},rows={}, -- say's keys and apply's calls; tier: EVE's difficulty tier, nil without one
@@ -44,6 +46,10 @@ local function world()
         title=function(n) w.titles[#w.titles+1]=n end,
         tell=function(id,...) w.told[#w.told+1]={id,...} end,log=function(m) w.logs[#w.logs+1]=m end,
         clock=function() return w.clock end,unix=function() return w.unix end,
+        path=function() return w.path end,
+        files={read=function(p) return w.disk[p] end,write=function(p,text) w.disk[p]=text; return true end,
+            remove=function(p) w.disk[p]=nil; return true end,
+            rename=function(a,b) w.disk[b],w.disk[a]=w.disk[a],nil; return true end},
         zones={{id='G6',world='WasteLandB',max=6,at={0,0,0},yaw=90},{id='G3',world='WasteLandB',max=6,at={100000,0,0}}},
     }
     w.f=F.new(w.o)
@@ -183,6 +189,117 @@ assert(not try10 and tw10:find('waits for its pay') and not tw10:find('try off')
 refuse=nil; w10.f.tick()
 assert(w10.f.state().phase=='idle' and #w10.ledger==1 and w10.ledger[1].key==F.key('G6',st10.tier,kill10))
 w10.f.tick(); assert(#w10.asks==1,'the zone rests after the paid kill')
+-- SP's ledger as it is: a refused pay can leave the kill's line pending. The retry finds the key held (already paid)
+-- once SP settles the line. The kill's own line is not a kill of that day: the retry pays 5 x tier as the first try
+-- asked. The paid notice comes once, when the line is done. An unclear line is not told.
+for _,settled in ipairs({'done','unclear'}) do
+    local wr=world(); walk(wr,0); wr.f.tick()
+    local fail=true
+    wr.o.sp.pay=function(key,amount)
+        for _,e in ipairs(wr.ledger) do
+            if e.key==key then e.state=settled; return 500+e.amount,'already paid' end
+        end
+        wr.ledger[#wr.ledger+1]={kind='pay',key=key,amount=amount,state=fail and 'pending' or 'done'}
+        if fail then return nil,'seeds not written' end
+        return 500+amount
+    end
+    wr.status='raid=up why=none tier=1 guid=18'; wr.f.tick()
+    wr.status='raid=killed why=none tier=1 guid=18 hp=0 killer=1'; wr.f.tick()
+    local str,kr=wr.f.state(),wr.unix
+    assert(str.phase=='pay' and #wr.ledger==1 and wr.ledger[1].state=='pending' and #wr.told==1)
+    fail=false; wr.unix=wr.unix+5; wr.f.tick(); wr.f.tick()
+    assert(wr.f.state().phase=='idle' and #wr.ledger==1 and wr.ledger[1].amount==5*str.tier)
+    local key=F.key('G6',str.tier,kr)
+    local logged={}
+    for _,m in ipairs(wr.logs) do if m:find('^raid zone: raidz') then logged[#logged+1]=m end end
+    assert(#logged==1 and logged[1]=='raid zone: '..key..' paid '..5*str.tier,logged[1])
+    local told={}
+    for _,e in ipairs(wr.told) do if e[1]=='paid' then told[#told+1]=e end end
+    if settled=='done' then
+        assert(#told==1 and told[1][2]==5*str.tier and told[1][3]==500+5*str.tier,#told)
+    else
+        assert(#told==0,#told)
+    end
+end
+-- An unpaid zone kill waits on disk in the pending file (raid.lua's way): a Lua reload or a game restart pays it
+-- under the same key. SP's ledger keeps it from paying twice. The file goes once the kill is paid.
+local refusing=true
+local function settling(w) -- SP's ledger: a refused pay leaves the kill's line pending, a retry settles it
+    w.o.sp.pay=function(key,amount)
+        for _,e in ipairs(w.ledger) do
+            if e.key==key then e.state='done'; return 500+e.amount,'already paid' end
+        end
+        w.ledger[#w.ledger+1]={kind='pay',key=key,amount=amount,state=refusing and 'pending' or 'done'}
+        if refusing then return nil,'seeds not written' end
+        return 500+amount
+    end
+end
+local wp=world(); settling(wp); walk(wp,0); wp.f.tick()
+wp.status='raid=up why=none tier=1 guid=19'; wp.f.tick()
+wp.status='raid=killed why=none tier=1 guid=19 hp=0 killer=1'; wp.f.tick()
+local stp=wp.f.state()
+local keyp=F.key('G6',stp.tier,wp.unix)
+assert(stp.phase=='pay' and wp.disk[wp.path]==keyp and #wp.ledger==1,tostring(wp.disk[wp.path]))
+refusing=false
+local wq=world(wp); settling(wq); wq.unix=wp.unix+30; wq.f.tick()
+local paidq=0
+for _,e in ipairs(wq.told) do if e[1]=='paid' then paidq=paidq+1 end end
+assert(wq.f.state().phase=='idle' and #wq.ledger==1 and wq.ledger[1].amount==5*stp.tier and paidq==1)
+assert(wq.disk[wq.path]==nil and next(wq.disk)==nil)
+local wq2=world(wq); wq2.f.tick(); assert(#wq2.ledger==1 and #wq2.told==0 and #wq2.asks==0)
+-- SP's own tick (every 2 s; first in main/pass.lua after a restart) can settle the pending line before the retry.
+-- It tells its own notice for each line its settle makes done. The retry then finds the line done before its pay: it
+-- tells nothing. One notice in all, in session and after a reload.
+local function sptick(w)
+    for _,e in ipairs(w.ledger) do
+        if e.state=='pending' then e.state='done'; w.told[#w.told+1]={'sp',e.amount,500+e.amount} end
+    end
+end
+local function notices(w)
+    local n={paid=0,sp=0}
+    for _,e in ipairs(w.told) do if n[e[1]] then n[e[1]]=n[e[1]]+1 end end
+    return n
+end
+for _,reload in ipairs({false,true}) do
+    local ws=world(); settling(ws); refusing=true; walk(ws,0); ws.f.tick()
+    ws.status='raid=up why=none tier=1 guid=20'; ws.f.tick()
+    ws.status='raid=killed why=none tier=1 guid=20 hp=0 killer=1'; ws.f.tick()
+    local tiers,keys=ws.f.state().tier,F.key('G6',ws.f.state().tier,ws.unix)
+    assert(ws.f.state().phase=='pay' and ws.ledger[1].state=='pending' and notices(ws).paid==0)
+    refusing=false
+    local wr2=reload and world(ws) or ws
+    if reload then settling(wr2) end
+    sptick(wr2); wr2.unix=ws.unix+5; wr2.f.tick()
+    local n=notices(wr2)
+    assert(n.paid==0 and n.sp==1,'paid '..n.paid..', sp '..n.sp)
+    assert(wr2.f.state().phase=='idle' and #wr2.ledger==1 and wr2.ledger[1].amount==5*tiers and next(wr2.disk)==nil)
+    assert(wr2.logs[#wr2.logs]=='raid zone: '..keys..' paid '..5*tiers,wr2.logs[#wr2.logs])
+end
+-- a kill paid at once leaves no file
+assert(next(w.disk)==nil and #w.ledger==2)
+-- sbo raid try reads the file first: a waiting kill refuses it, the next tick pays the kill
+local wt=world(); wt.disk[wt.path]=F.key('G6',2,wt.unix-10); walk(wt,500000)
+local okt,whyt=wt.f.try('raven',2)
+assert(not okt and whyt:find('waits for its pay') and #wt.asks==0,whyt)
+wt.f.tick(); assert(#wt.ledger==1 and wt.ledger[1].amount==10 and wt.disk[wt.path]==nil)
+-- a bad file is logged and removed; no file path yet (off a coop save): the flow waits
+local wb=world(); wb.disk[wb.path]='raidzG6t9@2025-12-09#1'; walk(wb,500000); wb.f.tick()
+assert(wb.disk[wb.path]==nil and wb.f.state().phase=='idle' and wb.logs[1]:find('bad pending file'),wb.logs[1])
+local wn=world(); wn.path=nil; walk(wn,0); wn.f.tick(); assert(#wn.asks==0)
+wn.path='sbo-raidz-made-up.txt'; wn.f.tick(); assert(#wn.asks==1)
+-- The pay rule: 5 x tier for the first kill of a zone on a day. A later kill of that zone that day pays 2 x tier. A
+-- kill of another zone or on another day does not count.
+local function paid(lines,id,tier,unix)
+    local p=world(); p.ledger=lines
+    assert(p.f.pay(id,tier,unix))
+    return p.ledger[#p.ledger].amount
+end
+local U=1765300000
+local function line(id,unix) return {kind='pay',key=F.key(id,3,unix),amount=15,state='done'} end
+assert(paid({},'G6',3,U)==15,'first kill of the zone today')
+assert(paid({line('G6',U)},'G6',3,U+60)==6,'second kill of the zone that day')
+assert(paid({line('G3',U)},'G6',3,U+60)==15,'a kill of another zone')
+assert(paid({line('G6',U)},'G6',3,U+86400)==15,'the zone on the next day')
 -- a kill not by EVE: the same boss is not asked again for 30 s
 local w11=world(); walk(w11,0); w11.f.tick()
 w11.status='raid=up why=none tier=1 guid=15'; w11.f.tick()
@@ -267,7 +384,7 @@ assert(#v4.warms==2 and v4.warms[2]=='off')
 local v5=world(); local ask5=v5.o.ask
 v5.o.ask=function() return false,'busy' end
 walk(v5,15000); v5.f.tick(); v5.o.ask=ask5; v5.clock=2; v5.f.tick(); assert(#v5.warms==1)
--- a resting zone: no load, and the classes of the dead boss stay until EVE leaves
+-- a resting zone: no load. The classes of the dead boss stay until EVE leaves.
 local v6=world(); walk(v6,0); v6.f.tick(); v6.status='raid=up why=none tier=1 guid=1'; v6.f.tick()
 v6.status='raid=killed why=none tier=1 guid=1 hp=0 killer=1'; v6.f.tick(); v6.clock=5; v6.f.tick(); v6.f.tick()
 assert(#v6.ledger==1 and #v6.warms==1 and #v6.asks==1)

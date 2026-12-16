@@ -192,6 +192,12 @@ local zones=require('world.raids.zones.flow').new({
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     blink=function() blink.tick(paint.actors()) end,
     grades=grades,
+    -- The unpaid zone kill's file, beside raid.lua's: this coop save's own.
+    path=function()
+        local id,index=ids()
+        return M.folder and id and index and M.folder..'\\sbo-raidz-'..id..'-'..index..'.txt' or nil
+    end,
+    files=require('core.link').files,
 })
 paint=require('world.raids.zones.paint').new({U=U,
     ctx=function() local pc=U.controller() return pc and pc.Pawn end,clock=os.clock,log=log})

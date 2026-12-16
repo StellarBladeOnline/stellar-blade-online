@@ -10,7 +10,7 @@
 namespace sbo::pose {
 
 namespace {
-// Under raid_m: off with sbo off or off the pinned build, and the game half's fault latched.
+// Under raid_m: off with sbo off or off the pinned build. A fault of the game half is latched.
 void raid_sync() {
   raid_core.set_off(blocked || !game_pinned);
   if (raid_faulted && raid_core.state() != raids::State::fault)

@@ -307,8 +307,8 @@ int main() {
     assert(has(r.status_line(), "raid=fault"));
   }
 
-  { // The job's last run after sbo off or a latch: each live boss despawns in that run, a pair's two at once, and
-    // the core ends off or faulted. A boss already dead is not sent; a second finish sends nothing.
+  { // The job's last run after sbo off or a latch: each live boss despawns in that run (a pair's two at once).
+    // The core ends off or faulted. A boss already dead is not sent; a second finish sends nothing.
     constexpr uint32_t kSecond = 901;
     for (const bool off : {true, false}) {
       Raid r;

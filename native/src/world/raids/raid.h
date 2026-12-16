@@ -39,7 +39,7 @@ constexpr int32_t kLifeDead = 3;     // ESBActorLifeState_Dead at FSBActor +0x26
 constexpr int32_t kRespawning = 2;   // world +0x1c4 from a respawn request on
 constexpr float kMaxRate = 50;       // catalogue hp and atk rates: 0 to 50
 // FSBActor stats (fight/tiers/tiers.h reads the same): 1 HP; 4 MaxHPRate, MaxHP = (1 + stat 4) x stat 3 (SetStat
-// 0x141a68770), and HP gains the raise too; 28 PhysicAttackRate, which derives stat 26.
+// 0x141a68770) with the raise added to HP too; 28 PhysicAttackRate, which derives stat 26.
 constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatAttackRate = 28;
 // Read for the fight's log lines: 2 MaxHP (FSBActor +0x120) and 26 PhysicAttackPower (+0x180), which is
 // (1 + stat 28) x stat 27. SetStat 0x141a68770 writes both.
@@ -146,7 +146,7 @@ inline bool floor_row(int32_t id) { return id >= kFirstFloor && id <= kLastFloor
 //   under /Game/Art/Show/. The answer is its slot, -1 when the show is not found.
 // - FUN_14228a790(registry, handle, FSBActor +0x4a4): the actor it plays on.
 // kCoverMs later the body is hidden with FUN_142044220(ASBCharacter *, byte hide, byte), as SB's shows hide a character
-// (FUN_142434590). It sets the character's +0x3042, which keeps it hidden, and AActor::bHidden (+0x58, bit 0x20). The
+// (FUN_142434590). It sets the character's +0x3042 (which keeps it hidden) and AActor::bHidden (+0x58, bit 0x20). The
 // last byte counts only for a show again. SB pools its characters (FUN_142405a40). Taking one from the pool again
 // (FUN_142121f40) clears +0x3042 through FUN_142121710, then bHidden through the vtable's +0x338 (0x142043d70): the next
 // Tachy is in sight. It does not clear a component's own hidden flag. The show's particles have no follow flag: they

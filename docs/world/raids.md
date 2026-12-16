@@ -54,7 +54,8 @@ another spot.
 - EVE farther than 100 m, or on another map: `raid drop`. The boss comes back whole at the next visit.
 - A kill by EVE pays 5 x tier for the first kill of that zone on a day, else 2 x tier, under
   `raidz<zone>t<tier>@<day>#<unix>`. There is no entry price. The zone then rests 900 s. While SP's ledger refuses the
-  pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it.
+  pay (a Night Operation run or its shop), the kill waits and is paid once the ledger takes it. A pending pay survives
+  a Lua reload or a game restart: its key waits in a pending file (see Files).
 - A dead boss's body goes after the time its row gives, 10 s at most. Tachy's goes after 1.8 s: her
   row gives 134.5 s and she has no death animation. She goes down with her own knockdown animation, which SB's show
   `Condition/Result_State_KnockDown_S_Bw_Boss` plays. 1.2 s later SB's large monster warp
@@ -217,8 +218,8 @@ made from, as its class does. A replay save whose source is not known has no gra
 - A damaged file (another head line, a line that does not parse, a key twice, more spent than paid) is never written
   over. It gives no points and no spend. Its kills pay their seeds only and the log says so. It is read again at each
   ask, so a mended file counts at once.
-- An arena kill whose pay waits is in the pending file and survives a Lua reload. A zone kill whose pay waits is kept
-  in memory: a game restart loses its seeds. Its points are paid already.
+- An arena kill whose pay waits is in the pending file and survives a Lua reload. A zone kill whose pay waits keeps
+  its key in `sbo-raidz-<steamid>-<index>.txt` and survives a Lua reload or a restart. Its points are paid already.
 
 **For other modules.** The export `raid_grades` has two calls:
 
@@ -279,6 +280,7 @@ The money goes through SP's ledger for this save (see [Survival Protocol](../onl
 `raidwarp<tier>#<unix>`, `raidback<tier>#<unix>` and `raid<tier>@<day>#<kill id>`. The pending file
 `sbo-raid-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` holds the step under way (`trip`, `kill` or `back`). It
 is written through a `.tmp` and a rename. A Lua reload finishes that step with the same key, so it pays once.
+The raid zones keep an unpaid kill's key the same way in `sbo-raidz-<steamid>-<index>.txt`.
 The grade points are in `sbo-raid-grades-<steamid>-<index>.txt` (see [Grade points](#grade-points)).
 
 ## Commands and page
@@ -307,8 +309,9 @@ The [sword glow](#sword-glow) rows come last.
 (the flow, the refunds, a reload, an arena win's grade points), `grades_test` (the ranks, the pay table, the wallet's
 file, a kill paid once, a spend once, a damaged file kept, a failed write or read tried again), `kiosk_test`,
 `spots_test`, `commands_test`, `ui/page_test`, `wiring_test` and `off_test`. `zones/zones_test` checks the bodies,
-zones, draw odds and pay. `zones/flow_test` checks the zone flow without a difficulty tier and with one. It also checks a zone
-kill's grade points. `zones/gap_test` checks the gap rule's rows and `zones/blink_test` the god spot's blink.
+zones, draw odds and pay. `zones/flow_test` checks the zone flow without a difficulty tier and with one. It also checks
+a zone kill's grade points, its pay rule and a reload with an unpaid kill. `zones/gap_test` checks the gap rule's rows
+and `zones/blink_test` the god spot's blink.
 `glow/glow_test` checks the sword glow's unlocks, pick and notice. `glow/sword_test` checks what is written to the sword,
 given back and left alone.
 `zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.
