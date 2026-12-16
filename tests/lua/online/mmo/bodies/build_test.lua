@@ -4,7 +4,8 @@
 -- online/mmo/bodies/build.lua's spawn lights every mesh of a realm body (body, face, a socket piece, a follower piece)
 -- as her own Mesh (#223): her four lighting channels, her custom depth and its stencil. The shadow stays the tier's
 -- (on for a full body, even when hers is off). When only channel 3 differs, channel 0 is turned over and back. Channels
--- that do not read leave the meshes on the engine's. A refused call leaves the body built, said in h.lit. The fake
+-- that do not read leave the meshes on the engine's. A refused call leaves the body built, said in h.lit. The gear
+-- (sword, bike) that gear() makes later is lit as her Mesh too; a refused call leaves it made and shown. The fake
 -- components refuse a call with another number of parameters than SB's UFunction has (UPrimitiveComponent,
 -- build 26123051: SetLightingChannels 3, SetCastShadow 1, SetRenderCustomDepth 1, SetCustomDepthStencilValue 1).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -111,4 +112,23 @@ assert(h.lit=='not lit as her mesh: SetLightingChannels refused',tostring(h.lit)
 -- No Mesh of hers: nothing to copy, no words.
 h=B.spawn(SPEC,eve(nil))
 assert(bits(h.body)=='1000' and h.lit==nil)
+
+-- Gear made after the spawn (sword in the hand, bike under her) is lit as her Mesh too.
+h=B.spawn(SPEC,eve(her_mesh(true,true,false,true)))
+B.gear(h,Build.SWORD|Build.BIKE,{sword='S',bike='K'},'hand')
+for _,key in ipairs({'sword','bike'}) do
+    local c=assert(h.gear[key],key..' made').c
+    assert(bits(c)=='1101',key..' channels '..bits(c))
+    assert(c.bRenderCustomDepth==true and c.CustomDepthStencilValue==10,key..' custom depth')
+end
+-- A refused call leaves the gear made and drawn.
+h=B.spawn(SPEC,eve(her_mesh(true,true,false,true)))
+refuse.SetLightingChannels=true
+B.gear(h,Build.SWORD,{sword='S'},'hand')
+refuse.SetLightingChannels=nil
+assert(h.gear.sword and h.gear.sword.on==true,'the sword is made and shown')
+-- No Mesh of hers: the gear keeps the engine's.
+h=B.spawn(SPEC,eve(nil))
+B.gear(h,Build.SWORD,{sword='S'},'hand')
+assert(bits(h.gear.sword.c)=='1000')
 print('build_test ok')

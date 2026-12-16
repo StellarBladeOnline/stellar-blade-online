@@ -21,12 +21,12 @@
 -- on the body mesh 200 cm over her feet, as the partner's (online/partner/puppet.lua). Gear (DESIGN 10.2): by the gear
 -- bits of sbo-realm-bodies.txt (online/mmo/bodies/feed.h), EVE's sword or gun mode's rifle at the hand socket on the
 -- full tier, the bike under her on both tiers; each made once on the body, shown and hidden after, never ticking (its
--- reference pose: no wheel motion). The body bench's switches (DESIGN 13, sbo realm benchset) on the full tier: post
--- off sets the post-process AnimBP off as on the simple tier, hair off clears the hair AnimBPs, springs off sets the
--- Alpha of each SB spring bone node of the realm AnimBP (a struct property AnimGraphNode_SpringBone* of its class,
--- UE4SS reflection) to 0, springs on back to the Alpha read first. o: find(path) -> a class;
--- identity() -> an identity transform; valid(object) -> it or nil; value(v) -> v unwrapped; label(actor, size) -> a
--- text component (core/unreal.lua's U.label).
+-- reference pose: no wheel motion), each lit as her own Mesh like the body. The body bench's switches (DESIGN 13, sbo
+-- realm benchset) on the full tier: post off sets the post-process AnimBP off as on the simple tier, hair off clears
+-- the hair AnimBPs, springs off sets the Alpha of each SB spring bone node of the realm AnimBP (a struct property
+-- AnimGraphNode_SpringBone* of its class, UE4SS reflection) to 0, springs on back to the Alpha read first.
+-- o: find(path) -> a class; identity() -> an identity transform; valid(object) -> it or nil; value(v) -> v unwrapped;
+-- label(actor, size) -> a text component (core/unreal.lua's U.label).
 local Build={}
 Build.TAG='SBORealmBody'
 Build.ANIM_BLUEPRINT,Build.SINGLE_NODE,Build.ONLY_WHEN_RENDERED,Build.KEEP_RELATIVE=0,1,3,0
@@ -130,9 +130,10 @@ function Build.new(o)
     -- spec: {body=, physics=, materials={{slot=, object=}}, face=, pieces={{mesh=, anim=, socket=, loc=, rot=,
     -- materials={{index=, object=}}, cloth=, acc=true on an earring or face accessory}}, loco=, anim_class= (the realm
     -- AnimBP's class or nil), pony=true on an EVE body}. Returns {actor=, name=, path=, root=, body=, anim=, abp=,
-    -- tier='f', meshes=, lit=} (abp: it runs anim_class; false with why= when the class gave no anim instance and the
-    -- body went single-node; meshes: {c=, anim=, acc=} each, the body first, each lit as her Mesh (look); lit: the
-    -- words for the log, nil without her Mesh); raises with nothing left behind.
+    -- tier='f', meshes=, lit=, lead=} (abp: it runs anim_class; false with why= when the class gave no anim instance
+    -- and the body went single-node; meshes: {c=, anim=, acc=} each, the body first, each lit as her Mesh (look); lit:
+    -- the words for the log, nil without her Mesh; lead: her Mesh, which gear() lights its pieces as); raises with
+    -- nothing left behind.
     function self.spawn(spec,eve)
         local actor=spawn_at(eve)
         local ok,got=pcall(function()
@@ -191,7 +192,8 @@ function Build.new(o)
             end
             root:SetHiddenInGame(true,true) -- Until the native part's first placement.
             return {actor=actor,name=actor:GetFullName(),path=path_of(actor),root=root,body=body,anim=anim,
-                abp=abp,why=why,tier='f',meshes=meshes,loco=spec.loco,anim_class=spec.anim_class,pony=spec.pony,lit=lit}
+                abp=abp,why=why,tier='f',meshes=meshes,loco=spec.loco,anim_class=spec.anim_class,pony=spec.pony,lit=lit,
+                lead=her}
         end)
         if not ok then
             pcall(function() actor:K2_DestroyActor() end)
@@ -241,7 +243,8 @@ function Build.new(o)
     end
     -- The gear of h for the bits (Build.SWORD, RIFLE, BIKE): meshes {sword=, rifle=, bike=} (nil: not loaded, never
     -- drawn); hand the hand socket's name. The sword and the rifle only on the full tier (DESIGN 10.4: no weapon on the
-    -- simple one). Raises on a failed call; a piece made stays on h.gear.
+    -- simple one). Each piece lit as her Mesh (h.lead) when it is made: a refused call leaves it drawn as it is. Raises
+    -- on a failed call; a piece made stays on h.gear.
     function self.gear(h,bits,meshes,hand)
         h.gear=h.gear or {}
         for _,g in ipairs(GEAR) do
@@ -254,6 +257,8 @@ function Build.new(o)
                 c:SetComponentTickEnabled(false)
                 c.VisibilityBasedAnimTickOption=Build.ONLY_WHEN_RENDERED
                 c:SetSkeletalMesh(meshes[g.key],true)
+                local lead=o.valid(h.lead)
+                if lead then pcall(look,c,lead) end
                 if not g.hand then
                     c:K2_SetRelativeLocationAndRotation(Build.BIKE_SEAT,{Pitch=Build.BIKE_PITCH,Yaw=0,Roll=0},false,{},
                         false)
