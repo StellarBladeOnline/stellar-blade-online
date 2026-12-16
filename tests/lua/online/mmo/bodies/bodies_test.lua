@@ -12,7 +12,9 @@
 -- back and forth on the same actor, the realm view word on each change. Name tags (10.7): on full bodies with a name,
 -- drawn and under 30 m from her camera only, the text kept up with the name. Gear (10.2): by the file's gear bits, the
 -- sword or the rifle at the hand socket on the full tier, the bike on both tiers, shown and hidden with no rebuild.
--- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on.
+-- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on. The realm
+-- tick's time by part (online/mmo/took.lua, issue #226): each pass marks its parts in order, each asset load is timed
+-- with its path. A pass given the tick's status text reads no status of its own.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local calls={}
@@ -147,8 +149,8 @@ local view=0
 local camera=nil -- Her camera's place, nil: none (no tag).
 local n_tag=0
 local Build=require('online.mmo.bodies.build')
-local function fresh()
-    return Bodies.new({read=function(n) return files[n] end,write=function(n,t) files[n]=t; return true end,
+local function fresh(took)
+    return Bodies.new({took=took,read=function(n) return files[n] end,write=function(n,t) files[n]=t; return true end,
         ask=function(l) asks[#asks+1]=l; return true end,her=function() return eve end,
         address=U.address,valid=U.valid,status=function() return status end,
         skel={claim=function(who,body) skel[#skel+1]='claim '..who..' '..body.name; return true,'real size on' end,
@@ -672,5 +674,39 @@ do
     assert(called('SetAnimation Proto_Jump_Start'),'the core set once cold is off')
     assert(count(logs,'the spring bones stay')==0)
     BASE.AnimGraphNode_SpringBone,BASE.AnimGraphNode_SpringBone_1=nil,nil
+end
+-- The pass's parts in order. Each load timed with its path: the body's steps, the core clips.
+do
+    local marks,timed={},{}
+    eve=her('EVE11')
+    local B11=fresh({mark=function(name) marks[#marks+1]=name end,
+        timed=function(f,path) timed[#timed+1]=path; return f(path) end})
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({b(201,3,3)})
+    B11.pass()
+    assert(table.concat(marks,' ')=='read plan build clips fx gear bodies display view',table.concat(marks,' '))
+    passes(B11)
+    local function has(path) for _,p in ipairs(timed) do if p==path then return true end end end
+    assert(has(Bodies.LOCO) and has(Looks[3].body) and has(Looks[3].hair_anim),'the body\'s steps timed')
+    local c=clips['Proto_Jump_Start']
+    assert(has(c.path..'.'..c.name),'a core clip timed')
+end
+do
+    local reads=0
+    eve=her('EVE12')
+    local B12=Bodies.new({read=function(n) return files[n] end,write=function(n,t) files[n]=t; return true end,
+        ask=function() return true end,her=function() return eve end,address=U.address,valid=U.valid,
+        status=function() reads=reads+1; return status end,skel={claim=function() return true,'' end},
+        log=function() end,view=function() return 0 end,camera=function() return nil end,
+        outfit=require('online.mmo.bodies.outfit').new({rows=function() return {} end}),
+        load=require('online.mmo.bodies.load'),
+        build=Build.new({find=class,valid=U.valid,value=function(v) return v end,identity=function() return {} end})})
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({b(202,3,3)})
+    for _=1,20 do B12.pass(status) end
+    assert(reads==0,'the tick\'s status text: no read of its own, '..reads)
+    assert(files['sbo-realm-display.txt']:find('\nbody 202 '),'the body built from the given text')
+    B12.pass()
+    assert(reads==1,'no text: one status read')
 end
 print('online/mmo/bodies bodies_test ok')

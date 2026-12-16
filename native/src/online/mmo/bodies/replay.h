@@ -14,7 +14,8 @@
 // A body on the realm AnimBP (DESIGN 10.3) takes each play as a montage call (montage_for): a clip goes to DefaultSlot
 // or UpperSlot by the sender's slot (montage_slot), blends in 100 ms and out 150 ms at rate 1, once from its start
 // (the loop bit: until the next record); id 0 stops every montage in 150 ms; ids 1 and 2 set JumpKind for a 250 ms
-// pulse (JumpPulse) and play no montage. Its variables come from the body slot each frame (anim_vars).
+// pulse (JumpPulse) and play no montage. Its variables come from the body slot each frame (anim_vars). Its share of
+// the status counts abp_set and abp_wait is one each at most (AbpSeen).
 #pragma once
 
 #include "online/mmo/acts/latest.h"         // Act, kArgShow, kArgLoop, kArgHold
@@ -27,6 +28,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 namespace sbo::mmo::bodies {
 
@@ -248,6 +250,15 @@ struct JumpPulse {
       kind = 0;
     return kind;
   }
+};
+
+// A realm AnimBP body's share of the status counts abp_set and abp_wait: true the first frame its variables are
+// written and the first frame it waits for its anim instance, false after, until a take rebuilds the body. A sum of
+// frames would change the realm_bodies line at each read of the status, a Lua log line each 250 ms.
+struct AbpSeen {
+  bool set = false, waited = false;
+  bool first_set() { return !std::exchange(set, true); }
+  bool first_wait() { return !std::exchange(waited, true); }
 };
 
 // The realm AnimBP's variables from a body slot's velocity (cm/s), yaw (degrees / 360 * 65536), state and anim bytes

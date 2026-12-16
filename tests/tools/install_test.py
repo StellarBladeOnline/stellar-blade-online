@@ -283,6 +283,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/session/join', 'online/session/shield', 'online/session/nopause',
                               'online/saves/saves', 'online/lobby/sbo', 'online/auth/auth',
                               'online/mmo/commands', 'online/mmo/hash', 'online/mmo/mmo', 'online/mmo/rule',
+                              'online/mmo/took',
                               'online/mmo/bodies/clips', 'online/mmo/bodies/shows', 'online/mmo/bodies/paths',
                               'online/mmo/bodies/bodies', 'online/mmo/bodies/build', 'online/mmo/bodies/outfit',
                               'online/mmo/bodies/load', 'online/mmo/bodies/ponytail', 'online/mmo/bodies/display',
