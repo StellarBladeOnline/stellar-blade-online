@@ -403,6 +403,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/zones/home', 'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
                               'world/raids/zones/rules', 'world/raids/zones/title',
                               'fight/scaling/commands', 'fight/scaling/scaling',
+                              'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
+                              'story/escalation/ui/page',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
                               'online/entry/equip', 'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',

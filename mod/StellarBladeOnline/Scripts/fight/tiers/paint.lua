@@ -148,7 +148,7 @@ function Paint.new(o)
                 end
             end
         end)
-        -- Slot 0 is read after a raise too: an OnMaterials call before it already made the slots our instances, and
+        -- Slot 0 is read after a raise too: an OnMaterials call before it already made the slots our instances.
         -- restore() gives the saved materials back only while slot 0 is ours.
         if rec then
             pcall(function()

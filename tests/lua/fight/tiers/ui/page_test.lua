@@ -58,8 +58,8 @@ assert(ok==false and said==f.refuse)
 f.native,f.why='off','a Survival Protocol trip is on'
 ok,said=row('state').select()
 assert(ok==false and said==f.why)
--- each reason the page knows: the strings fight/tiers/tiers.lua and its wiring give, the hold words of
--- native/src/fight/tiers/tiers.h, and its words in every language
+-- each reason the page knows is a string fight/tiers/tiers.lua or its wiring gives or a hold word of
+-- native/src/fight/tiers/tiers.h. It has its words in every language.
 local function source(path)
     local h=assert(io.open(path,'rb'))
     local s=h:read('a')

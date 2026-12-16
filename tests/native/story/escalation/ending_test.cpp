@@ -69,7 +69,7 @@ Image image(const std::vector<int32_t> &ids, int32_t size) {
 
 int main() {
   static_assert(kNestEnding == 10144 && kContainer == 0x2670);
-  // Empty: never made, and every element freed again.
+  // Empty: never made, or every element freed again.
   assert(image({}, 1).done() == 0);
   Image m = image({10144, 1}, 4);
   m.put(kBox + 0x8c, int32_t(2));

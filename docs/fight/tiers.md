@@ -247,7 +247,7 @@ SB turns each slot into a dynamic material instance on the first call.
 ## Speed and size
 
 Each tier enemy also gets its SP tier's speed and size (Schizo, 2026-12-10). `fight/tiers/body.lua` is a copy of SP's
-code. `paint.lua` applies them with the colour and gives them back with the look: off, a fault, sbo off, and 8 s after
+code. `paint.lua` applies them with the colour and gives them back with the look: off, a fault, sbo off and 8 s after
 the enemy left the list (its death, no tier any more, a map change).
 
 | Tier | SP name | Speed | Size |
@@ -262,7 +262,7 @@ the enemy left the list (its death, no tier any more, a map change).
 - The speed goes through the enemy's own `CustomTimeDilation` up to 1.08 and the rest through its movement
   (`MaxWalkSpeed`, `MaxAcceleration`, the yaw of `RotationRate`). A faster animation would wait at SB's hit frames,
   which run on world time. Tier 6 takes its whole speed as dilation, as SP's erratic Revenant. No enemy runs past 1.6.
-- Only the enemy's own dilation changes, never the world's, and never below the value it had. Nothing slows.
+- Only the enemy's own dilation changes, never the world's and never below the value it had. Nothing slows.
 - SB sets an enemy's dilation itself through its time scale command (`FSBChangeTimeScale::Execute`, 0x141b1e390).
   While SB slows the enemy, its tier leaves the dilation alone. A look given back resets the dilation only while the
   enemy still holds the tier's: a value SB set since stays. Once SB's slow ends, `paint.lua`'s look at the enemy sets

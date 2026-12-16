@@ -51,7 +51,7 @@ function Tier.new(o)
     local again=nil -- When the file that cannot be read is read again.
     local count,since=nil,0 -- cycle()'s answer and since when it stands.
     local reads,held=nil,0 -- missions()'s answer and since when it stands.
-    local below,told=nil,false -- Since when the enemies fight below the tier (nil: they do not), and whether it was logged.
+    local below,told=nil,false -- Since when the enemies fight below the tier (nil: they do not). told: it was logged.
     local unwritten=false -- The failed write was logged.
     local function load()
         local k,r=o.save()

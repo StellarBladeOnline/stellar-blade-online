@@ -148,7 +148,7 @@ b.apply(i,2,false)
 i.CustomTimeDilation=1.0
 b.hold(i)
 assert(near(i.CharacterMovement.MaxWalkSpeed,600*1.55/1.08))
--- after a reset, and on a boss: nothing
+-- after a reset and on a boss: nothing
 b.reset(i)
 b.hold(i)
 assert(i.CustomTimeDilation==1.0 and i.CharacterMovement.MaxWalkSpeed==600)

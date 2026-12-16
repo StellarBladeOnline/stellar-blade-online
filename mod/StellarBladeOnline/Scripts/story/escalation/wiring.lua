@@ -70,7 +70,7 @@ local tier=Tier.new({
     end,
     missions=function() return (M.link.status() or ''):match(PLACES) end,
     cycle=function() return me() and (reads()) or nil end,
-    low=function(n) return n>1 and (M.tiers.base() or 0)<n end,
+    low=function(n) return n>1 and (M.tiers.base() or 0)<n end, -- fight.tiers' stub gives nil while it is off.
     -- mission: the tier and the missions done there; raised: the new tier. Each tier by its name.
     say=function(id,n,done)
         M.tell(function(w)

@@ -16,7 +16,7 @@ std::atomic<uint64_t> missions_fault_code{0}, missions_fault_rva{0}, missions_fa
 constexpr uint64_t kMissionsMs = 1000;
 uint64_t missions_next = 0; // The game thread's.
 
-// missions.h's Game: plain reads (a fault is the SEH guard's, and latches), this thread's ID and SB's getter of the
+// missions.h's Game: plain reads (a fault is the SEH guard's and latches), this thread's ID and SB's getter of the
 // local player's quest unit, which only reads while the world exists.
 struct MissionsGame {
   bool read(uint64_t address, void *out, size_t n) {

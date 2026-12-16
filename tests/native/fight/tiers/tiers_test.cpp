@@ -182,7 +182,7 @@ int main() {
       }
   }
   { // same_roll: one seed gives a spawn the same tier on every game, whatever each game rolled before: a game that
-    // rolled the spawn under another seed first (a host who played solo, a guest who joins late), and a respawn on one
+    // rolled the spawn under another seed first (a host who played solo, a guest who joins late) and a respawn on one
     // game only. Another seed rolls otherwise; over many spawns the odds hold.
     Tiers a, b;
     Group none;
@@ -593,7 +593,7 @@ int main() {
     assert(t.view().elig == 1);
   }
   { // tiered: the seen eligible Monsters that got a tier, over the same set as elig, so tiered/elig is the rate.
-    // raised counts each raise of the launch: a boss, and a pooled body back alive raised again. tiered does not.
+    // raised counts each raise of the launch: a boss and a pooled body back alive raised again. tiered does not.
     Tiers t;
     Group g7 = six(3);
     g7.add(7, line(1, 1)); // boss tier 1
