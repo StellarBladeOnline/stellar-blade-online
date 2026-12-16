@@ -543,7 +543,7 @@ local tests={
         eq(count(env.logs,'closet/compat/robe.closet.json: Format'),1,'its line names the closet folder: '
             ..table.concat(env.logs,' | '))
     end,
-    -- Game check 6 Dec 2026: commit 17f6c160a gave four Ayane pieces an OnlyOn in closet/compat, but the next session
+    -- Game check 6 Dec 2026: commit 17f6c160a gave four Ayane pieces an OnlyOn in closet/compat. The next session
     -- took the pack from the index (its stamp unchanged), so the pieces came without it and listed on every base body.
     -- A changed sidecar reads the pack again. The real compat sidecar and the pack's real id and path.
     a_changed_compat_sidecar_reads_its_pack_again=function()

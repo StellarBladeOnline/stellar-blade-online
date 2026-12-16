@@ -83,7 +83,7 @@ It reads no other pack format.
 ## How it works
 
 The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua`,
-`shape.lua` and `light.lua`, which make engine calls.
+`shape.lua`, `light.lua`, `selftest.lua` and `tone.lua`, which make engine calls.
 
 | File | Holds |
 | --- | --- |
@@ -99,6 +99,8 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `colour.lua` | `sbo closet colour`: the palette, each slot's role, the swatches and the dynamic material instances on the worn pieces |
 | `shape.lua` | `sbo closet shape`: the morph names of the worn meshes, the Shape page's rows and the morph values on EVE's body and the added pieces |
 | `light.lua` | The light channels, shadow and custom depth of an added mesh, copied from her body. On the engine's default channel it draws black in SB's menu studio |
+| `selftest.lua` | `sbo closet selftest`: the stress test. It wears varied looks one after another, reads each back from the engine and logs one PASS, FAIL or SKIP line a check in `UE4SS.log`. Her own look goes back at the end |
+| `tone.lua` | `sbo closet tone`: one log of EVE's skin as drawn on the player pawn and in the menu studio, to compare her head with her body. It names each mesh, its lighting channels, its materials and their parameter values. It changes nothing |
 | `options.lua` | `sbo closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
 | `presets.lua` | `sbo closet preset` and `sbo closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |

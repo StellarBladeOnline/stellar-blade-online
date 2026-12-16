@@ -1965,7 +1965,7 @@ return run('page', {
         B.focus_id = 'mix'; p.tick()
         p.pad('select') eq(p.showing_grid(), true, 'again the grid')
     end,
-    -- Game check of 5893766e1: SB's detail panel kept its slot's texts (Exospine) over the grid, and SB's InvenClose at
+    -- Game check of 5893766e1: SB's detail panel kept its slot's texts (Exospine) over the grid. SB's InvenClose at
     -- each back from a region swung the camera to its slot close-up. The grid Hides the panel (a region list shows it
     -- again); SB's list frame is drawn closed once, at the grid's own close.
     the_grid_hides_sbs_detail_and_closes_sbs_list_frame_once = function()
@@ -2542,7 +2542,7 @@ return run('page', {
         end)
     end,
     -- Game check of 9143fd6f6: the Right arrow on a base body with nothing to shape (no closet/shape.lua slider, no
-    -- controls) opened an empty Shape page, and the online page turned off. No Shape hint, nothing opens.
+    -- controls) opened an empty Shape page. The online page turned off. No Shape hint, nothing opens.
     nothing_to_shape_opens_no_shape_page = function()
         for _, how in ipairs({'x', 'dpad', 'key'}) do
             local p, s, _, _, _, _, R = on_button({}, 'mix')
@@ -3323,7 +3323,7 @@ return run('page', {
         L.kind = 'lily'; L.sb(); p.tick()
         eq(ST.mirror_on, true) eq(ST.mirror_slots, nil, "Lily's SB row")
     end,
-    -- A stacked page opened over SB's suit row: no list read there, and the row's slots are not kept.
+    -- A stacked page opened over SB's suit row: no list read there; the row's slots are not kept.
     a_stacked_page_drops_the_sb_rows_slots = function()
         local p, s, L, _, ST = make({FullOutfit = 'x'})
         L.sb(); p.tick()

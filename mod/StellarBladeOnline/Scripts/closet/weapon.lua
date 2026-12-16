@@ -22,7 +22,7 @@ Weapon.RESCAN=1 -- s between two looks for a sword that was not found on the sam
 -- not readable yet (no line said). ready (fn -> true once the catalogue was read; default: it is not empty), clock
 -- (default os.clock). name (fn(obj) -> its full name; '?' without), quiet (fn -> true: the 'no sword' line held, no world
 -- yet), missed (fn(pawn, components) at each look that found no sword: a diagnostic). any (true: the studio's: the
--- first valid component listed is the sword whatever it holds, as SB's menu model's Mesh_Weapon holds none, and Blood
+-- first valid component listed is the sword whatever it holds, as SB's menu model's Mesh_Weapon holds none; Blood
 -- Edge is put on it when nothing is picked). unread (fn -> how many packs the last read could not open,
 -- closet/packs.lua's unread; default none): a pick not found while one is unread may be in it, so its line is kept.
 -- loading (fn(path) -> true while an async load brings the pick's mesh in; default never): the sword waits for it.
@@ -219,7 +219,7 @@ function Weapon.new(o)
     end
 
     -- At load: the store's line, read once. A catalogue not read yet (closet/packs.lua: {} until its first read ends,
-    -- over several frames) keeps it, and tick settles it once read; a read catalogue without it means its pack is gone.
+    -- over several frames) keeps it; tick settles it once read. A read catalogue without it means its pack is gone.
     function self.restore()
         pending=false
         kept=o.store()

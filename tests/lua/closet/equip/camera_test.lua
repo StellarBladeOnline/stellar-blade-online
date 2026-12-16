@@ -143,6 +143,15 @@ local function make()
         pointer = function() return s.at[1], s.at[2] end})
     return s.cam, s
 end
+-- The studio a holds the asset held and raises an engine error on each write of it.
+local function refuse(a, held)
+    a.SequenceResourceDataAsset = nil
+    setmetatable(a, {__index = function(_, k) if k == 'SequenceResourceDataAsset' then return held end end,
+        __newindex = function(t, k, v)
+            if k == 'SequenceResourceDataAsset' then error('the property is read only', 0) end
+            rawset(t, k, v)
+        end})
+end
 local function zoom(s) return s.actor.TargetSplineProgress end
 local function yaw(s) return s.actor.TargetCameraRotationYaw end
 local function pan(s) return s.actor.roots[1].RelativeLocation.Y - 15.5 end
@@ -1211,6 +1220,26 @@ return run('camera', {
         s3.actor.SequenceResourceDataAsset = NO_SEQS
         cam3.tick(0.016, true)
         eq(s3.actor.SequenceResourceDataAsset, SEQS, 'back at the first read, with no hold in this Lua load')
+    end,
+    -- That put-back at the first read logs an engine error (the camera's first one) instead of dropping it.
+    sbs_sequences_put_back_logs_an_engine_error = function()
+        local cam, s = make()
+        refuse(s.actor, NO_SEQS)
+        cam.tick(0.016, true)
+        same(s.logs, {"camera: SB's studio sequences not put back: the property is read only"})
+    end,
+    -- Review of ad45ade1f: a hold's end that could not put SB's asset back left the empty one on the same studio. The
+    -- next hold takes SB's by its path, so its end puts SB's back.
+    a_failed_put_back_is_mended_by_the_next_hold = function()
+        local cam, s = make()
+        local a = s.actor
+        cam.top_view() eq(a.SequenceResourceDataAsset, NO_SEQS)
+        refuse(a, NO_SEQS)
+        cam.top_view(false)
+        setmetatable(a, nil) a.SequenceResourceDataAsset = NO_SEQS
+        eq(s.logs[#s.logs], 'camera: the property is read only', 'the failed put-back logged')
+        cam.top_view() cam.top_view(false)
+        eq(a.SequenceResourceDataAsset, SEQS, "the next hold's end: SB's back")
     end,
     -- The fallback, when the studio refuses the asset: a sequence that moves the held view is stopped by SB's own stop
     -- (UIStudio_Accessory_Start stopped through its player left the camera on its finish spline, a close-up: log of

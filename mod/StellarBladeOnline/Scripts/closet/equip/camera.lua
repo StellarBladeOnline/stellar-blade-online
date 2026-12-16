@@ -391,6 +391,8 @@ function Cam.new(o)
         local ran,why=pcall(function()
             local a,none=s.a,U.find(Cam.NO_SEQS)
             local asset=assert(U.valid(a.SequenceResourceDataAsset),'no asset on the studio')
+            -- A put-back that failed (let_seqs) left the empty one here: SB's by its path.
+            if full(asset)==full(none) then asset=U.find(Cam.SEQS) end
             if a:IsPlayingAnyLevelSequence()==true then a:StopAllLevelSequence() end
             seqs_out={a=a,full=s.full,asset=asset}
             a.SequenceResourceDataAsset=none
@@ -461,12 +463,14 @@ function Cam.new(o)
                 if n and Cam.BODY[n] then at.spots[#at.spots+1]={c=c,name=n,i=c.Intensity} end
             end)
         end)
-        pcall(function() -- A Lua reload in a hold left this studio without its asset (Cam.SEQ's note): SB's back.
+        -- A Lua reload in a hold left this studio without its asset (Cam.SEQ's note): SB's back.
+        local back,why=pcall(function()
             local q=U.valid(a.SequenceResourceDataAsset)
             if q and full(q):find(Cam.NO_SEQS:match('[^.]+$'),1,true) then
                 a.SequenceResourceDataAsset=U.find(Cam.SEQS)
             end
         end)
+        if not back then fail("SB's studio sequences not put back: "..tostring(why)) end
         carrier=pan~=0 or height~=0
         lit=preset~='game' or factor~=1
         for _,r in ipairs(at.roots) do if U.text(r.c:GetFName())==Cam.LIGHT_ROOT then at.light=r end end

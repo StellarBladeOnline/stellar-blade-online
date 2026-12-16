@@ -187,7 +187,7 @@ run('mirror_test', {
         for _, p in ipairs(asked) do ok(not p:find(':', 1, true), 'never a load try: ' .. p) end
     end,
     -- The studio face is lit by channel 1 only, the body by 0 and 1 (game check of 9c2aa929): the face takes the
-    -- body's channels whatever wears it (covered too), and its own come back with give_back.
+    -- body's channels whatever wears it (covered too). Its own come back with give_back.
     the_face_is_lit_as_the_body = function()
         local w = world()
         local f = w.a.Mesh_Face_Jali
