@@ -9,6 +9,7 @@
 #     --map <bonemaps/<id>.json> --sbfbx <folder holding io_scene_fbx of sbfbx_5> --out <folder>
 #     [--rest eve|kaya] [--joints eve|kaya] [--hair <bonemaps/<id>_hair.json> --hair-skeleton <the hair rig's skeleton json>]
 #     [--hair-mesh <the hair rig's mesh glb>, for a hair map with weights_from]
+#     [--face-normal <the face skin's normal map png> --body-normal <the body skin's normal map png>, for a map with seam]
 #
 # The glb and JSON inputs are eve-extract exports of the game's paks (export and json modes). Bones keep EVE's names,
 # parents and local rotations (CH_P_EVE_08's mesh ref pose, else the skeleton's). The 8 breast bones of mode Skeleton
@@ -38,6 +39,8 @@
 # offset; a hair chain may keep the rig chain's own length or give the top of her strand to a second rig chain.
 # A map's 'lengths' gives a Bip001 bone another segment length (cm, or {"ratio": x} of hers) in variant B: the joint
 # moves, the bones under it follow, her skin is stretched along the segment before the turn (README).
+# A map's 'seam' names the face's and the body's skin slots: on the face's lowest skin ring the custom normals of both
+# turn so their shading normals (vertex frame and normal map at UV0) meet, faded over 1.5 cm (seam.py, README).
 # The script ends with a self-check and exits 1 when it fails.
 import bpy, bmesh, sys, os, re, json, struct, importlib.util, collections
 import numpy as np
@@ -1000,6 +1003,43 @@ stats = {'body': finish(body, BW, 'body', KBG, arm)}; OBJ = {'body': (body, arm,
 if FACE: stats['face'] = finish(face, FW, 'face', KFG, arm); OBJ['face'] = (face, arm, set(EN))
 if HAIR: stats['hair'] = finish(hair, HWT, 'hair', KBG, harm); OBJ['hair'] = (hair, harm, set(HN))
 for o in body_arms + face_arms: bpy.data.objects.remove(o)
+
+# ---- top seam (map 'seam', seam.py): the face's and the body's shading normals meet on the face's lowest skin ring ----
+SEAM = MAP.get('seam')
+if SEAM and FACE:
+    _sp = importlib.util.spec_from_file_location('sbo_seam', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'seam.py'))
+    SE = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(SE)
+    def seam_side(ob, slot):
+        me = ob.data; co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
+        lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv)
+        me.calc_loop_triangles(); tri = np.zeros(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', tri)
+        uv = np.zeros(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+        n = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', n)
+        names = [m.name.lower() for m in me.materials]; vs = vertex_slots(me)
+        return dict(P=co.reshape(-1, 3) @ C3 * 100.0, tris=tri.reshape(-1, 3), lv=lv, uv=np.stack([uv[:, 0], 1 - uv[:, 1]], 1),
+                    skin=np.array([0 <= s < len(names) and names[s] == slot.lower() for s in vs]), N=n.reshape(-1, 3) @ C3)
+    def seam_frame(part, N):
+        """Stores the loop normals N (UE axes) when they changed, then the tangents sbfbx_5 writes: MikkT on the last UV layer."""
+        me = OBJ[part][0].data; cur = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cur)
+        same = np.abs(N @ C3 - cur.reshape(-1, 3)).max(1) < 1e-7
+        if not same.all():   # a set stores every corner again (16-bit, up to 0.035 deg off): the others get their own data back
+            raw = np.zeros(len(me.loops) * 2, int); me.attributes['custom_normal'].data.foreach_get('value', raw)
+            me.normals_split_custom_set((N @ C3).tolist()); me.update()
+            new = np.zeros(len(me.loops) * 2, int); me.attributes['custom_normal'].data.foreach_get('value', new)
+            new = new.reshape(-1, 2); new[same] = raw.reshape(-1, 2)[same]
+            me.attributes['custom_normal'].data.foreach_set('value', new.ravel()); me.update()
+        me.calc_tangents(uvmap=me.uv_layers[-1].name)
+        n = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', n)
+        t = np.zeros(len(me.loops) * 3); me.loops.foreach_get('tangent', t)
+        s = np.zeros(len(me.loops)); me.loops.foreach_get('bitangent_sign', s); me.free_tangents()
+        return n.reshape(-1, 3) @ C3, t.reshape(-1, 3) @ C3, s
+    if '--face-normal' not in A or '--body-normal' not in A: FAIL.append('seam: the map has a seam, give --face-normal and --body-normal')
+    else:
+        sides = {'face': seam_side(face, SEAM['face_slot']), 'body': seam_side(body, SEAM['body_slot'])}
+        st = SE.fix(sides['face'], sides['body'], SE.image(arg('--face-normal')), SE.image(arg('--body-normal')), seam_frame)
+        for line in SE.report('seam', st): log(line)
+        if SE.failed(st): FAIL.append(f'seam: a ring spot without a body vertex, a face/body shading angle over {SE.LIMIT_DEG} degrees '
+                                      f'or a normal outside the ring and its fade zone turned')
 
 # ---- self-check ----
 for part, (ob, am, skel_names) in OBJ.items():
