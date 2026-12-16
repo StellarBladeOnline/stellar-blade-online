@@ -25,6 +25,8 @@
 -- the display file gets the five UFunctions the native part spawns with, the two default objects the static ones run
 -- on and every socket name of shows.lua as an FName; each show asset the native part asks (rb_fx) loads, one a pass,
 -- and gets an asset line; a body's sword, while shown, a weapon line (trails and keys aimed at the weapon go on it).
+-- pass(text) takes the status text the realm tick read (online/mmo/mmo.lua). A status() after the tick's realm at read
+-- sbo-status.txt from disk a second time (core/link.lua's request drops the pass's copy). Without text, status().
 -- The body bench (DESIGN 13): bench(switches) takes sbo realm benchset's post, hair, springs and cold
 -- ({post=false, ...}, {} for all on); each body takes the switches again at the next pass (build.lua's tier); cold on
 -- skips the core clips at the first slot, so the clips load the first time an id arrives (the cold run).
@@ -370,7 +372,7 @@ function Bodies.new(o)
         clips,queue,queued,failed,cored={},{},{},{},false
         pcall(o.build.drop_keeper)
     end
-    function self.pass()
+    function self.pass(text)
         if not swept then self.sweep() end
         local eve=o.her()
         local addr=eve and o.address(eve)
@@ -382,7 +384,7 @@ function Bodies.new(o)
             end
             her_addr=addr
         end
-        local st=Display.status(o.status())
+        local st=Display.status(text or o.status())
         local file=st and st.slots>0 and eve and (Display.read_bodies(o.read(Display.BODIES)) or last_file) or nil
         last_file=file -- A file caught while the worker renames it: the last one read stands in.
         took.mark('read')

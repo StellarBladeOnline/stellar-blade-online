@@ -22,7 +22,7 @@
 -- z (cm), yaw (degrees); tell(fn(words) -> text); log(line); item_rows() -> {ItemTable row name = Id} (raises when
 -- unread); at_state() -> state bits, stance (0|1), or nil for the four-word realm at; shot() -> the newest shot's clip
 -- id and the clock it was seen at, or nil (online/mmo/bodies/frame.lua's take_shot); clock() -> seconds (os.clock by
--- default); bodies() (optional); bench(switches) (optional); took (online/mmo/took.lua's, optional): each tick's time by
+-- default); bodies(text) (optional: the status text this tick read); bench(switches) (optional); took (online/mmo/took.lua's, optional): each tick's time by
 -- part, its minute line logged.
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')
@@ -116,7 +116,7 @@ function Mmo.new(o)
             end
         end
         took.mark('outfit')
-        if o.bodies then o.bodies() end
+        if o.bodies then o.bodies(text) end
         local said=took.finish(last~=nil and last.phase~='off')
         if said and o.log then o.log(said) end
     end

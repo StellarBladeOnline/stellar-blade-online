@@ -5,7 +5,7 @@
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
 -- Lua load finds; state() with the weather region of a realm region; sbo realm's words. The tick's time by part
 -- (online/mmo/took.lua, issue #226): each tick starts, marks its parts and finishes with the realm's state; the minute's
--- line goes to the log.
+-- line goes to the log. The bodies' pass gets the status text the tick read.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
@@ -200,6 +200,13 @@ assert(not ok_spike and why_spike==Mmo.USE and not ms.command('spike','300') and
 ms.tick()
 ms.tick()
 assert(passes==2,'the bodies pass runs at each tick: '..passes)
+do
+    local given
+    local mt=Mmo.new({ask=function() return true end,status=function() return 'realm=off signin=1\nrealm_bodies slots=1' end,
+        her=function() return nil end,map_of=function() end,bodies=function(text) given=text end})
+    mt.tick()
+    assert(given=='realm=off signin=1\nrealm_bodies slots=1','the bodies pass gets the tick\'s status text')
+end
 
 -- The realm sender: sbo realm probe on|off; each new realm_outfit gen sends one realm outfit <hex> (acts/items.lua's
 -- record, the ItemTable read through o.item_rows), the same gen none; realm at's three extra words: the state bits and
