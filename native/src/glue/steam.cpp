@@ -76,6 +76,7 @@ bool write_text(const std::wstring &path, const std::string &bytes) {
 namespace {
 using sbo::pose::write_text;
 std::wstring folder;           // This DLL's folder, with its trailing separator.
+std::wstring dll_file;         // This DLL's file: the SBO sign-in's file check hashes it.
 wchar_t log_path[MAX_PATH];    // sbo-link.log, kept for the last line written at process exit.
 // The chat's two files (UI-DESIGN 5.2) and their temporaries: sbo-say.txt, Lua's typed line, taken at every pass;
 // sbo-chat.txt, our lines for Lua, written only while Lua has taken the last. Each lives about 250 ms at most. Beside
@@ -294,6 +295,17 @@ std::string exe_stamp() {
   auto nt = reinterpret_cast<const IMAGE_NT_HEADERS *>(base + dos->e_lfanew);
   char text[16];
   wsprintfA(text, "%08lx", static_cast<unsigned long>(nt->FileHeader.TimeDateStamp));
+  return text;
+}
+// The game exe's SizeOfImage as %08x, the SBO sign-in's image field; "unknown" when the header cannot be read.
+std::string exe_image() {
+  auto base = reinterpret_cast<const unsigned char *>(GetModuleHandleW(nullptr));
+  auto dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+  if (!base || dos->e_magic != IMAGE_DOS_SIGNATURE)
+    return "unknown";
+  auto nt = reinterpret_cast<const IMAGE_NT_HEADERS *>(base + dos->e_lfanew);
+  char text[16];
+  wsprintfA(text, "%08lx", static_cast<unsigned long>(nt->OptionalHeader.SizeOfImage));
   return text;
 }
 
@@ -686,6 +698,9 @@ sbo::auth::Cancel cancel_ticket = nullptr; // Resolved with the ticket call.
 sbo::net::Job job, keys_job;
 std::string keys_kid;
 uint64_t keys_at = 0;
+// The file check's hash states of the last sign-in (glue/auth.h's hash_prepare) and how many Lua loads were seen.
+sbo::net::Prepared prepared;
+uint32_t lua_loads_seen = 0;
 std::string auth_status = sbo::auth::status_line(sbo::auth::State::off, 0, 0, 0, "");
 // The SBO shared world (online/mmo/, glue/realm.h), on the worker only: Lua's realm requests, the join with the API
 // token above, the UDP session and its status line.
@@ -893,6 +908,29 @@ std::string utc_of(int64_t unix_s) {
   return text;
 }
 
+// The game folder with its trailing separator: the exe's path without its last four parts (its name, Win64,
+// Binaries, SB). "" when the exe's path cannot be read.
+std::wstring game_root() {
+  wchar_t exe[MAX_PATH];
+  DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  std::wstring dir(exe, n && n < MAX_PATH ? n : 0);
+  for (int up = 0; up < 4 && !dir.empty(); ++up) // The exe's name, Win64, Binaries, SB.
+    dir.resize(dir.find_last_of(L"\\/") == std::wstring::npos ? 0 : dir.find_last_of(L"\\/"));
+  return dir.empty() ? dir : dir + L"\\";
+}
+
+// SBO's files hashed again (glue/auth.h's hash_prepare), with a log line of what was read.
+void prepare_hashes() {
+  sbo::net::hash_free(prepared);
+  prepared = sbo::net::hash_prepare(folder, dll_file);
+  event(std::string("sign-in check: ") + (prepared.dll ? "DLL hashed" : "DLL not hashed") + ", " +
+        (prepared.listed ? std::to_string(prepared.files) + " Lua files of " + sbo::auth::kFileList + " hashed (" +
+                               std::to_string(prepared.bytes) + " bytes, " + std::to_string(prepared.missing) +
+                               " missing)"
+                         : std::string("no ") + sbo::auth::kFileList + ": no Lua file hashed") +
+        (prepared.lua ? "" : ", Lua not hashed"));
+}
+
 // The Web API ticket's handle cancelled (once) and forgotten.
 void drop_ticket() {
   if (ticket_handle && cancel_ticket)
@@ -937,11 +975,22 @@ void ticket_pass(uint64_t now_ms, int64_t now) {
     const size_t size = sbo::auth::web_size(web_ticket);
     if (web_ticket.result == 1 && size) {
       job.ticket_hex = sbo::auth::hex(web_ticket.bytes, size);
+      // SBO's files as they are on disk now, at each sign-in and renewal: a Lua load the DLL never saw (one that
+      // writes no new sbo-session.txt token) cannot keep the hashes of the clean files.
+      prepare_hashes();
+      job.gate = sbo::auth::Gate{sbo::mmo::semver(SBO_VERSION), sbo::kProtocol, link->build(), exe_stamp(), exe_image(),
+                                 sbo::auth::build_name(SBO_VERSION)};
+      job.game_root = game_root();
+      job.dll = sbo::net::auth_detail::duplicate(prepared.dll);
+      job.lua = sbo::net::auth_detail::duplicate(prepared.lua);
+      job.note.clear();
       if (sbo::net::start(job)) {
         web_came.store(false);
         return;
       }
       job.ticket_hex.clear();
+      sbo::net::hash_free(job.dll);
+      sbo::net::hash_free(job.lua);
       why = "no thread for the sign-in";
     } else {
       why = "Steam refused the ticket (result " + std::to_string(web_ticket.result) + ")";
@@ -964,13 +1013,23 @@ void end_login(uint64_t now_ms, int64_t now) {
   auth_keys = sbo::auth::keyring(job.jwks.status, job.jwks.body, auth_keys, sbo::auth::fallback_key());
   const sbo::auth::Answer answer = sbo::auth::parse_answer(job.login.status, job.login.body);
   sbo::auth::Proof proof;
-  if (answer.outcome == sbo::auth::Outcome::ok && sbo::auth::parse_proof(answer.proof, proof) &&
-      sbo::auth::check(answer.proof, link->me(), proof.iat, auth_keys, sbo::net::es256_verify)) {
+  if (!job.note.empty())
+    event("sign-in check: " + job.note);
+  if (login.stale()) { // Started before the last Lua load: its hashes are of the older one.
+    login.end_failed(sbo::auth::Outcome::unreachable, "", now_ms, now);
+    event("sign-in dropped: it started before the new Lua load");
+  } else if (answer.outcome == sbo::auth::Outcome::ok && sbo::auth::parse_proof(answer.proof, proof) &&
+             sbo::auth::check(answer.proof, link->me(), proof.iat, auth_keys, sbo::net::es256_verify)) {
     login.end_ok(answer.proof, answer.token, proof.iat, proof.exp, time(nullptr));
     event("signed in until " + utc_of(proof.exp));
   } else if (answer.outcome == sbo::auth::Outcome::banned) {
     login.end_failed(sbo::auth::Outcome::banned, answer.reason, now_ms, now);
     event("sign-in refused: banned");
+  } else if (answer.outcome == sbo::auth::Outcome::integrity || answer.outcome == sbo::auth::Outcome::update) {
+    login.end_failed(answer.outcome, answer.version, now_ms, now);
+    event(answer.outcome == sbo::auth::Outcome::integrity
+              ? "sign-in refused: SBO's files differ from " + answer.version + " (" + answer.parts + ")"
+              : "sign-in refused: update SBO to " + answer.version);
   } else {
     const std::string code = answer.outcome == sbo::auth::Outcome::ok ? "proof did not verify" : answer.code;
     login.end_failed(sbo::auth::Outcome::unreachable, code, now_ms, now);
@@ -1012,6 +1071,18 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     held_ask.clear();
     keys_kid.clear();
   } else {
+    // A new Lua load (Q10 a): the sign-in drops in every mode, the realm leaves and joins again once a new sign-in
+    // holds. A sign-in that was held signs in again at once on its own (login.h's again()) with a new challenge and
+    // SBO's files hashed again (ticket_pass). The first load drops nothing.
+    if (const uint32_t loads = sbo::pose::lua_loads(); loads != lua_loads_seen) {
+      if (lua_loads_seen) { // At game start the token a previous run left counts once: nothing is held then.
+        if (login.running() || !login.token().empty())
+          event("new Lua load: the SBO sign-in dropped");
+        login.drop();
+        realm_link.again(now_ms);
+      }
+      lua_loads_seen = loads;
+    }
     const bool held = !held_ask.empty();
     if (sbo::auth::take(request, held_ask, login, now_ms, now) == sbo::auth::Ask::refuse) {
       ++asks_refused;
@@ -1020,8 +1091,11 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     if (held && held_ask.empty())
       event("held public request dropped");
     wanted = !held_ask.empty() || link->public_play() || realm_link.wants_sign_in();
-    if (!login.running() && login.due(wanted, now_ms, now))
+    if (!login.running() && login.due(wanted, now_ms, now)) {
+      if (login.again())
+        event("sign-in again after the new Lua load");
       start_login(now_ms, now);
+    }
     ticket_pass(now_ms, now);
     if (job.phase.load(std::memory_order_acquire) == 2)
       end_login(now_ms, now);
@@ -1342,6 +1416,7 @@ bool step() {
       if (const sbo::Request ask = sbo::parse_request(request); ask.sprun == 4) { // The party id: the link's own.
         if (link)
           link->set_party(ask.number);
+        sbo::pose::set_sp_party(static_cast<uint32_t>(ask.number)); // The shared fight's gate (glue/tick.h).
         event(ask.number ? "SP party: run " + std::to_string(ask.number) : std::string("SP party: off"));
       } else {
         event(sbo::pose::ask_sprun(ask));
@@ -1789,6 +1864,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
       !n || n == MAX_PATH)
     return TRUE; // Loaded but idle.
   folder.assign(path, n);
+  dll_file = folder;
   folder.resize(folder.find_last_of(L"\\/") + 1);
   std::wstring log = folder + L"sbo-link.log";
   if (log.size() + 4 >= MAX_PATH)

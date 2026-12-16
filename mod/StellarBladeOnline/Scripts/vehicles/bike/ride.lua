@@ -230,7 +230,8 @@ end
 -- (online/group/travel.lua's camp_near, nil without the link); fetch (vehicles/bike/fetch.lua's, nil without the link);
 -- game_text(key, table) (SB's text for a string table's key in the game's language, nil when unread or with
 -- ui_language=english); drove() (online/modes/race/drive.lua's active: whether the races' drive runs); sound
--- (vehicles/bike/sound.lua's player, nil for none); clip(path) (a kit pak clip in memory, or nil).
+-- (vehicles/bike/sound.lua's player, nil for none); clip(path) (a kit pak clip in memory, or nil); travel(what, x, y,
+-- z) (online.mmo's realm_travel: the move onto the parked bike declared to the SBO relay in Online; nil for none).
 function Ride.new(o)
     local log,ask,status,drive=o.log,o.ask,o.status,o.drive
     local none={save=function() end,load=function() end,clear=function() end}
@@ -744,6 +745,7 @@ function Ride.new(o)
             local went,said=pcall(function()
                 local at,yaw=Park.seat(value_of(e:K2_GetActorLocation()),value_of(e:K2_GetActorRotation()).Yaw,
                     value_of(part:K2_GetComponentLocation()),value_of(part:K2_GetComponentRotation()).Yaw,place)
+                if o.travel then o.travel('put',at.X,at.Y,at.Z) end -- In Online, declared to the SBO relay first.
                 return e:K2_TeleportTo(at,{Pitch=0,Yaw=yaw,Roll=0})
             end)
             log(went and said~=false and 'bike mount: onto the parked bike'

@@ -608,7 +608,8 @@ return {
         bad_name='Det här namnet är inte tillåtet.',
         bad_model='Den här figuren är inte tillgänglig.',delete_title='Radera %s',
         delete_about='Skriv namnet %s för att radera den här figuren. Du kan återställa den i 7 dagar.',
-        name_differs='Namnet stämmer inte.'},
+        name_differs='Namnet stämmer inte.',
+        equip_refused='SBO-servern tog inte emot den här delen av utstyrseln. Andra spelare ser utstyrseln den har.'},
     lift={placed='Hissen placerad här.',removed='Hissen borttagen.',
         no_bottom='Hissen har ännu inget stopp i SBO Xion.',
         no_top='Hissen har ännu inget stopp i Xion.',
@@ -668,7 +669,11 @@ return {
         won_seeds='Intjänade Beta Seeds',won_back='Tillbaka till Stellar Blade Online',won_go='Tillbaka',
         won_new='Nytt i butiken: %s',won_timer='Tillbaka till Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-värd · öppen för att gå med (%d/%d)'},start={pair_only='Survival Protocol är för 2 spelare tills vidare'}},
+    sp={notice={open='SP-värd · öppen för att gå med (%d/%d)'},start={pair_only='Survival Protocol är för 2 spelare tills vidare'},online={refused='Survival Protocol: SBO-servern avvisade rundan (%s).',
+        no_answer='Survival Protocol: SBO-servern svarar inte. Försök igen om en stund.',
+        bought='Survival Protocol: %s köpt. %d Beta Seeds kvar.',
+        buy_refused='Survival Protocol: SBO-servern avvisade köpet (%s).',
+        home='Survival Protocol: EVE kom inte tillbaka till SBO Xion. Gå till titelskärmen och välj Spela.'}},
     splegacy={tag='EVE  //  STRIDSSIMULERING  //  %s',beta='%s  //  BETA',subtitle='20 vågor.   Ett liv.   Ingen nåd.',
         audio='LJUD',saved='SPARAS AUTOMATISKT',music_head='MUSIK',music='Musik',soon='KOMMER I EN SENARE UPPDATERING',
         collect_row='SAMLA ALLA ANDRA BELÖNINGAR FÖR ATT LÅSA UPP  (%d / %d)',
@@ -721,7 +726,9 @@ return {
         expired='Din SBO-inloggning har gått ut: offentligt spel förblir stängt tills servern svarar. Sessioner med '
             ..'Bara vänner och Inbjudan fungerar fortfarande.',
         host_bad='Kunde inte gå med: värden för den offentliga sessionen har ingen giltig SBO-inloggning.',
-        player_refused='En spelare utan giltig SBO-inloggning nekades.'},
+        player_refused='En spelare utan giltig SBO-inloggning nekades.',
+        integrity='SBO:s filer skiljer sig från %s. Installera om SBO för att spela online. Sessioner med Bara vänner och Inbjudan fungerar fortfarande.',
+        update='SBO %s har kommit ut. Uppdatera SBO för att spela online. Sessioner med Bara vänner och Inbjudan fungerar fortfarande.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -737,7 +744,8 @@ return {
         replaced='Du gick in i den delade världen från ett annat spel.',
         lost='Tappade SBO-servern. Ditt spel fortsätter ensamt.',
         name_required='Välj ett SBO-namn för att gå in i den delade världen: skriv sbo name följt av namnet du vill ha.',
-        kicked='Teamet har tagit bort dig från den delade världen.'},
+        kicked='Teamet har tagit bort dig från den delade världen.',
+        removed='SBO-servern tog bort dig från den delade världen efter en rörelsekontroll. SBO går in igen när servern tillåter det.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-namn',
@@ -769,7 +777,7 @@ return {
         head='Team',
         role='Roll',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
         about='Din roll i SBO-teamet. Skriv sbo gm i konsolen för teamets kommandon. Varje åtgärd kräver ett skäl och hamnar i moderationsloggen.',
         watch='Dold observation',
         on='På',

@@ -634,7 +634,8 @@ return {
         bad_name='Ce nom n\'est pas autorisé.',
         bad_model='Ce personnage n\'est pas disponible.',delete_title='Supprimer %s',
         delete_about='Tapez le nom %s pour supprimer ce personnage. Vous pouvez le restaurer pendant 7 jours.',
-        name_differs='Le nom ne correspond pas.'},
+        name_differs='Le nom ne correspond pas.',
+        equip_refused='Le serveur SBO n\'a pas accepté cette pièce de tenue. Les autres joueurs voient la tenue qu\'il garde.'},
     lift={placed='Ascenseur posé ici.',removed='Ascenseur retiré.',
         no_bottom='L\'ascenseur n\'a pas encore d\'arrêt dans SBO Xion.',
         no_top='L\'ascenseur n\'a pas encore d\'arrêt dans Xion.',
@@ -697,7 +698,11 @@ return {
         won_seeds='Beta Seeds gagnés',won_back='Retour à Stellar Blade Online',won_go='Retour',
         won_new='Nouveau dans la boutique : %s',won_timer='Retour à Stellar Blade Online dans %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Hôte SP · ouvert aux joueurs (%d/%d)'},start={pair_only='Survival Protocol se joue à 2 joueurs pour l’instant'}},
+    sp={notice={open='Hôte SP · ouvert aux joueurs (%d/%d)'},start={pair_only='Survival Protocol se joue à 2 joueurs pour l’instant'},online={refused='Survival Protocol: le serveur SBO a refusé la partie (%s).',
+        no_answer='Survival Protocol: le serveur SBO ne répond pas. Réessayez dans un instant.',
+        bought='Survival Protocol: %s acheté. Il reste %d Beta Seeds.',
+        buy_refused='Survival Protocol: le serveur SBO a refusé l’achat (%s).',
+        home='Survival Protocol: EVE n’est pas revenue à SBO Xion. Revenez au titre et choisissez Jouer.'}},
     splegacy={tag='EVE  //  SIMULATION DE COMBAT  //  %s',beta='%s  //  BÊTA',
         subtitle='20 vagues.   Une vie.   Aucune pitié.',audio='AUDIO',saved='ENREGISTRÉ AUTOMATIQUEMENT',
         music_head='MUSIQUE',music='Musique',soon='DANS UNE PROCHAINE MISE À JOUR',
@@ -755,7 +760,9 @@ return {
         expired='Votre connexion SBO a expiré : le jeu public reste fermé tant que le serveur ne répond pas. Les '
             ..'sessions Amis seulement et Sur invitation fonctionnent toujours.',
         host_bad="Impossible de rejoindre : l'hôte de cette session publique n'a pas de connexion SBO valide.",
-        player_refused='Un joueur sans connexion SBO valide a été refusé.'},
+        player_refused='Un joueur sans connexion SBO valide a été refusé.',
+        integrity='Les fichiers SBO diffèrent de %s. Réinstallez SBO pour jouer en ligne. Les sessions Amis seulement et Sur invitation fonctionnent toujours.',
+        update='SBO %s est sorti. Mettez SBO à jour pour jouer en ligne. Les sessions Amis seulement et Sur invitation fonctionnent toujours.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -772,7 +779,8 @@ return {
         replaced='Vous avez rejoint le monde partagé depuis un autre jeu.',
         lost='Serveur SBO perdu. Votre partie continue seule.',
         name_required='Choisissez un nom SBO pour rejoindre le monde partagé : tapez sbo name suivi du nom voulu.',
-        kicked='L\'équipe de modération vous a retiré du monde partagé.'},
+        kicked='L\'équipe de modération vous a retiré du monde partagé.',
+        removed='Le serveur SBO vous a retiré du monde partagé après un contrôle des déplacements. SBO le rejoint de nouveau dès que le serveur le permet.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='Nom SBO',
@@ -804,7 +812,7 @@ return {
         head='Équipe',
         role='Rôle',
         admin='Admin',
-        moderator='Modérateur',
+        moderator='Modérateur',senior='Modérateur principal',junior='Modérateur junior',
         about='Votre rôle dans l\'équipe SBO. Tapez sbo gm dans la console pour les commandes d\'équipe. Chaque action demande un motif et entre dans le journal de modération.',
         watch='Observation cachée',
         on='Oui',

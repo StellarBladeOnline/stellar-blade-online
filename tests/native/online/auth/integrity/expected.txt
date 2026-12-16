@@ -1,0 +1,6 @@
+nonce 00112233445566778899aabbccddeeff0123456789abcdeffedcba9876543210
+range SB/Content/Paks/~mods/zTest_P.pak 0
+range SB/Content/Paks/~mods/zTest_P.pak 69000
+dll 6fc22fa5e24cb73d91c525dfa3e19d08b9ab80fc85d5099d1969e229165bc808
+lua 262295cb4f5bc02c9eed074832e2d6781f560575e8065219b04043e43038b5e8
+paks 184e65dc225dd54fce7f2251d7b039472cdefad1cee990677cc83bbfa4aa1357

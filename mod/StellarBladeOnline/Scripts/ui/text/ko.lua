@@ -538,7 +538,8 @@ return {
         purging='영구 삭제 중입니다. 더 이상 복원할 수 없습니다.',slot_taken='이 슬롯에는 이미 캐릭터가 있습니다.',purged='이 캐릭터는 완전히 삭제되었습니다.',
         create_about='이름과 캐릭터를 고르세요. 다른 플레이어는 머리 위에서 이름을 봅니다.',
         bad_name='이 이름은 사용할 수 없습니다.',bad_model='이 캐릭터는 사용할 수 없습니다.',delete_title='%s 삭제',
-        delete_about='이 캐릭터를 삭제하려면 이름 %s을(를) 입력하세요. 7일 동안 복원할 수 있습니다.',name_differs='이름이 일치하지 않습니다.'},
+        delete_about='이 캐릭터를 삭제하려면 이름 %s을(를) 입력하세요. 7일 동안 복원할 수 있습니다.',name_differs='이름이 일치하지 않습니다.',
+        equip_refused='SBO 서버가 이 의상 부위를 받지 않았습니다. 다른 플레이어에게는 서버의 의상이 보입니다.'},
     lift={placed='여기에 리프트를 설치했습니다.',removed='리프트를 제거했습니다.',
         no_bottom='리프트에 아직 SBO Xion 정류장이 없습니다.',
         no_top='리프트에 아직 자이온 정류장이 없습니다.',
@@ -597,7 +598,11 @@ return {
         won_back='Stellar Blade Online으로 돌아가기',won_go='돌아가기',won_new='상점 신규: %s',
         won_timer='%d초 후 Stellar Blade Online으로 돌아갑니다'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'}},
+    sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'},online={refused='Survival Protocol: SBO 서버가 런을 거부했습니다 (%s).',
+        no_answer='Survival Protocol: SBO 서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.',
+        bought='Survival Protocol: %s 구매 완료. 남은 Beta Seeds: %d.',
+        buy_refused='Survival Protocol: SBO 서버가 구매를 거부했습니다 (%s).',
+        home='Survival Protocol: EVE가 SBO Xion으로 돌아가지 못했습니다. 타이틀로 나가서 플레이를 선택하세요.'}},
     splegacy={tag='EVE  //  전투 시뮬레이션  //  %s',beta='%s  //  베타',subtitle='20 웨이브.   목숨은 하나.   자비는 없다.',audio='오디오',
         saved='자동 저장됨',music_head='음악',music='음악',soon='향후 업데이트 예정',collect_row='다른 보상을 모두 모으면 해금  (%d / %d)',
         beat_row='%s 을(를) 한 번 클리어하면 해금',track_count='트랙  %d / %d',now='재생 중:   %s',stopped='-   (정지됨)',
@@ -639,7 +644,9 @@ return {
         unreachable='SBO 서버가 응답하지 않습니다: 응답할 때까지 공개 플레이를 할 수 없습니다. 친구만, 초대 세션은 계속 됩니다.',
         expired='SBO 로그인이 만료되었습니다: 서버가 응답할 때까지 공개 플레이를 할 수 없습니다. 친구만, 초대 세션은 계속 됩니다.',
         host_bad='참가할 수 없습니다: 그 공개 세션의 호스트에게 유효한 SBO 로그인이 없습니다.',
-        player_refused='유효한 SBO 로그인이 없는 플레이어를 거부했습니다.'},
+        player_refused='유효한 SBO 로그인이 없는 플레이어를 거부했습니다.',
+        integrity='SBO 파일이 버전 %s와 다릅니다. 온라인은 SBO를 재설치하세요. 친구만, 초대 세션은 계속 됩니다.',
+        update='SBO %s가 나왔습니다. 온라인은 SBO를 업데이트하세요. 친구만, 초대 세션은 계속 됩니다.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -655,7 +662,8 @@ return {
         replaced='다른 게임에서 공유 월드에 들어왔습니다.',
         lost='SBO 서버와 연결이 끊겼습니다. 게임은 혼자 계속됩니다.',
         name_required='공유 월드에 들어가려면 SBO 이름을 정하세요: sbo name 뒤에 원하는 이름을 입력하세요.',
-        kicked='스태프가 당신을 공유 월드에서 내보냈습니다.'},
+        kicked='스태프가 당신을 공유 월드에서 내보냈습니다.',
+        removed='SBO 서버가 이동 검사 후 당신을 공유 월드에서 내보냈습니다. 서버가 허용하면 SBO가 다시 들어갑니다.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO 이름',
@@ -687,7 +695,7 @@ return {
         head='스태프',
         role='역할',
         admin='관리자',
-        moderator='모더레이터',
+        moderator='모더레이터',senior='선임 모더레이터',junior='보조 모더레이터',
         about='SBO 스태프로서의 역할입니다. 스태프 명령은 콘솔에 sbo gm을 입력하세요. 모든 조치에는 사유가 필요하며 모더레이션 기록에 남습니다.',
         watch='숨은 관찰',
         on='켜짐',
