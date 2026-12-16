@@ -10,7 +10,8 @@
 -- EVisibilityBasedAnimTickOption's enumerator table 0x14665ff00, Ghidra, build 26123051), its physics asset and
 -- materials. The face on the body with SetMasterPoseComponent(body); each piece (hair, ponytail, accessories) at its
 -- socket with its relative place and its AnimBP, or with the body's pose when it has no socket; a ponytail's cloth
--- collision set before its mesh. Everything hidden in game until the native part's first placement shows it. The clip
+-- collision set before its mesh. Each of those meshes lit as her own Mesh (look: her lighting channels and custom
+-- depth). Everything hidden in game until the native part's first placement shows it. The clip
 -- keeper: one hidden, never ticking actor whose keeper components each hold a clip through SetAnimation (the Doro way,
 -- core/actors.lua), so the engine never unloads a clip a body may play. The simple tier (DESIGN 10.4) on the same
 -- actor: the body single-node on the locomotion blend space, every mesh without shadow at its last LOD, the hair
@@ -20,12 +21,12 @@
 -- on the body mesh 200 cm over her feet, as the partner's (online/partner/puppet.lua). Gear (DESIGN 10.2): by the gear
 -- bits of sbo-realm-bodies.txt (online/mmo/bodies/feed.h), EVE's sword or gun mode's rifle at the hand socket on the
 -- full tier, the bike under her on both tiers; each made once on the body, shown and hidden after, never ticking (its
--- reference pose: no wheel motion). The body bench's switches (DESIGN 13, sbo realm benchset) on the full tier: post
--- off sets the post-process AnimBP off as on the simple tier, hair off clears the hair AnimBPs, springs off sets the
--- Alpha of each SB spring bone node of the realm AnimBP (a struct property AnimGraphNode_SpringBone* of its class,
--- UE4SS reflection) to 0, springs on back to the Alpha read first. o: find(path) -> a class;
--- identity() -> an identity transform; valid(object) -> it or nil; value(v) -> v unwrapped; label(actor, size) -> a
--- text component (core/unreal.lua's U.label).
+-- reference pose: no wheel motion), each lit as her own Mesh like the body. The body bench's switches (DESIGN 13, sbo
+-- realm benchset) on the full tier: post off sets the post-process AnimBP off as on the simple tier, hair off clears
+-- the hair AnimBPs, springs off sets the Alpha of each SB spring bone node of the realm AnimBP (a struct property
+-- AnimGraphNode_SpringBone* of its class, UE4SS reflection) to 0, springs on back to the Alpha read first.
+-- o: find(path) -> a class; identity() -> an identity transform; valid(object) -> it or nil; value(v) -> v unwrapped;
+-- label(actor, size) -> a text component (core/unreal.lua's U.label).
 local Build={}
 Build.TAG='SBORealmBody'
 Build.ANIM_BLUEPRINT,Build.SINGLE_NODE,Build.ONLY_WHEN_RENDERED,Build.KEEP_RELATIVE=0,1,3,0
@@ -44,6 +45,50 @@ Build.BIKE_SEAT,Build.BIKE_PITCH={X=1.53,Y=0.52,Z=2.95},0.69
 local GEAR={{key='sword',bit=Build.SWORD,hand=true},{key='rifle',bit=Build.RIFLE,hand=true},
     {key='bike',bit=Build.BIKE}}
 local ACTOR,SCENE,SKINNED='/Script/Engine.Actor','/Script/Engine.SceneComponent','/Script/Engine.SkeletalMeshComponent'
+-- online.mmo's copy of characters/fit.lua's Fit.look (December 2026), without the shadow: a realm body's shadow is its
+-- tier's (DESIGN 10.4). The mesh c lit as leader (her own Mesh): the leader's four lighting channels and custom depth
+-- with its stencil. A new component has the engine's defaults. SB's characters sit on channels 0, 1 and 3: on the menu
+-- stage a follower on 000 or 110 drew black (characters/fit.lua, 2026-12-08). In SBO Xion a realm body on the defaults
+-- drew grey skin and black eyes (#223, 2026-12-15). The group's ghost of the same Raven drew her normal skin: its
+-- meshes take channels 0 and 1 with custom depth stencil 10 (online/partner/puppet.lua's light). bChannel3 is written
+-- on the field, then SetLightingChannels sets channels 0 to 2. When only bChannel3 changed, channel 0 is turned over
+-- and back, so that SetLightingChannels runs with a change and passes the channels on. Channels that do not
+-- read as booleans on the leader are left as they are, said in the words. Returns words for the log.
+-- UPrimitiveComponent's parts (SB-Win64-Shipping.exe, build 26123051, Ghidra; class 0x1448f8eb0): SetLightingChannels
+-- (FFunctionParams 0x146e64be0: bChannel0, bChannel1, bChannel2), SetRenderCustomDepth (0x146e65270: bValue),
+-- SetCustomDepthStencilValue (0x146e646e0: Value); its LightingChannels (struct property 0x146627430, +0x29e),
+-- bRenderCustomDepth (bool property 0x1466273c8) and CustomDepthStencilValue (int property 0x146626ea8, +0x2a0).
+-- FLightingChannels' bChannel3: bool property 0x1465453b8, its SetBit 0x1417c31c0.
+local function look(c,leader)
+    local function bit(x) return x and '1' or '0' end
+    local function read(o)
+        local out={}
+        pcall(function()
+            local l=o.LightingChannels
+            for i=0,3 do out[i+1]=l['bChannel'..i] end
+        end)
+        for i=1,4 do if type(out[i])~='boolean' then return nil end end
+        return out
+    end
+    local function word(ch) return ch and bit(ch[1])..bit(ch[2])..bit(ch[3])..bit(ch[4]) or 'unread' end
+    local want,had=read(leader),read(c)
+    local said
+    if want then
+        pcall(function() c.LightingChannels.bChannel3=want[4] end)
+        if had and had[1]==want[1] and had[2]==want[2] and had[3]==want[3] and had[4]~=want[4] then
+            c:SetLightingChannels(not want[1],want[2],want[3])
+        end
+        c:SetLightingChannels(want[1],want[2],want[3])
+        local got=read(c)
+        said='channels '..word(want)..(word(got)~=word(want) and ', read back '..word(got) or '')
+    else
+        said='channels left '..word(had)..' (hers did not read)'
+    end
+    local depth,stencil=leader.bRenderCustomDepth==true,tonumber(leader.CustomDepthStencilValue) or 0
+    c:SetRenderCustomDepth(depth)
+    c:SetCustomDepthStencilValue(stencil)
+    return string.format('%s, custom depth %s stencil %d',said,bit(depth),stencil)
+end
 function Build.new(o)
     local self={}
     local keeper -- {actor=, name=}
@@ -85,8 +130,10 @@ function Build.new(o)
     -- spec: {body=, physics=, materials={{slot=, object=}}, face=, pieces={{mesh=, anim=, socket=, loc=, rot=,
     -- materials={{index=, object=}}, cloth=, acc=true on an earring or face accessory}}, loco=, anim_class= (the realm
     -- AnimBP's class or nil), pony=true on an EVE body}. Returns {actor=, name=, path=, root=, body=, anim=, abp=,
-    -- tier='f', meshes=} (abp: it runs anim_class; false with why= when the class gave no anim instance and the body
-    -- went single-node; meshes: {c=, anim=, acc=} each, the body first); raises with nothing left behind.
+    -- tier='f', meshes=, lit=, lead=} (abp: it runs anim_class; false with why= when the class gave no anim instance
+    -- and the body went single-node; meshes: {c=, anim=, acc=} each, the body first, each lit as her Mesh (look); lit:
+    -- the words for the log, nil without her Mesh; lead: her Mesh, which gear() lights its pieces as); raises with
+    -- nothing left behind.
     function self.spawn(spec,eve)
         local actor=spawn_at(eve)
         local ok,got=pcall(function()
@@ -133,9 +180,20 @@ function Build.new(o)
                 for _,m in ipairs(p.materials or {}) do c:SetMaterial(m.index,m.object) end
                 meshes[#meshes+1]={c=c,anim=p.socket and p.anim,acc=p.acc}
             end
+            local lit -- The body's words. A refused call leaves the body drawn as it is.
+            if her then
+                local done,refused=pcall(function()
+                    for _,m in ipairs(meshes) do
+                        local said=look(m.c,her)
+                        lit=lit or 'lit as her mesh: '..said
+                    end
+                end)
+                if not done then lit='not lit as her mesh: '..tostring(refused) end
+            end
             root:SetHiddenInGame(true,true) -- Until the native part's first placement.
             return {actor=actor,name=actor:GetFullName(),path=path_of(actor),root=root,body=body,anim=anim,
-                abp=abp,why=why,tier='f',meshes=meshes,loco=spec.loco,anim_class=spec.anim_class,pony=spec.pony}
+                abp=abp,why=why,tier='f',meshes=meshes,loco=spec.loco,anim_class=spec.anim_class,pony=spec.pony,lit=lit,
+                lead=her}
         end)
         if not ok then
             pcall(function() actor:K2_DestroyActor() end)
@@ -185,7 +243,8 @@ function Build.new(o)
     end
     -- The gear of h for the bits (Build.SWORD, RIFLE, BIKE): meshes {sword=, rifle=, bike=} (nil: not loaded, never
     -- drawn); hand the hand socket's name. The sword and the rifle only on the full tier (DESIGN 10.4: no weapon on the
-    -- simple one). Raises on a failed call; a piece made stays on h.gear.
+    -- simple one). Each piece lit as her Mesh (h.lead) when it is made: a refused call leaves it drawn as it is. Raises
+    -- on a failed call; a piece made stays on h.gear.
     function self.gear(h,bits,meshes,hand)
         h.gear=h.gear or {}
         for _,g in ipairs(GEAR) do
@@ -198,6 +257,8 @@ function Build.new(o)
                 c:SetComponentTickEnabled(false)
                 c.VisibilityBasedAnimTickOption=Build.ONLY_WHEN_RENDERED
                 c:SetSkeletalMesh(meshes[g.key],true)
+                local lead=o.valid(h.lead)
+                if lead then pcall(look,c,lead) end
                 if not g.hand then
                     c:K2_SetRelativeLocationAndRotation(Build.BIKE_SEAT,{Pitch=Build.BIKE_PITCH,Yaw=0,Roll=0},false,{},
                         false)

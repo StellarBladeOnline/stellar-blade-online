@@ -5,8 +5,9 @@
 -- unknown look and a mesh with no Skeleton as EVE's base suit (one line a look), the keeper holding each clip, the
 -- reload sweep, the display file's lines, the real-size claim, a slot reused by another player, a new EVE, no
 -- collision, the core clips at the first slot, rb_need, a name change with no rebuild, a session end, her Mesh's
--- offset, realm view and realm display. The realm AnimBP: missing, every body is single-node with one log line; loaded,
--- each body runs it (URO on, shadows on, EvePonytail on EVE bodies) and the display file carries one vars line read
+-- offset, realm view and realm display, the line on how the bodies are lit said once. The realm AnimBP: missing,
+-- every body is single-node with one log line; loaded, each body runs it (URO on, shadows on, EvePonytail on EVE
+-- bodies) and the display file carries one vars line read
 -- once per class, the two UFunctions and the two slot FNames. Tiers (DESIGN 10.4): a simple body's setup, the flip
 -- back and forth on the same actor, the realm view word on each change. Name tags (10.7): on full bodies with a name,
 -- drawn and under 30 m from her camera only, the text kept up with the name. Gear (10.2): by the file's gear bits, the
@@ -278,6 +279,8 @@ files['sbo-realm-bodies.txt']=bodies_file({b(191,2,3),b(7,8,2)})
 passes(B)
 assert(not called('SetSkeletalMesh RavenNoSkel') and count(logs,'look 2: ')==1)
 assert(files['sbo-realm-display.txt']:find('\nbody 7 8 '))
+-- How the bodies are lit as her Mesh (build.lua's look; here her channels do not read): one line for many bodies.
+assert(count(logs,'lit as her mesh: channels left unread')==1,'the lit line is said once a load')
 -- session end clears all: the native part says no slot; the real size is released.
 status=''
 passes(B,2)
