@@ -196,7 +196,7 @@ starts with `v2` is from the time of 14 missions (`Quest_Epic_01` to `13`, then 
 13 and nothing done is lost: `Quest_Epic_02` gives missions 1 to 3, 04, 06 and 08 give 4 to 6, `Quest_Epic_10` gives 8
 and 9, 12 gives 10 and the story's end gives the three finales. Secret Garden starts `open`. The marks of the talks, of
 Burning Xion and of `Quest_Epic_13` go. A `fresh` mark of a quest says nothing of a kill inside it, which may be behind
-already. So Abaddon (mission 1) takes the `fresh` mark of `Quest_Epic_01`, and the Corrupter (2) and the second Belial
+already. So Abaddon (mission 1) takes the `fresh` mark of `Quest_Epic_01`. The Corrupter (2) and the second Belial
 fight (8) take none: they are `open` unless done. Either old file is kept beside the new one and the log says so once.
 
 The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
