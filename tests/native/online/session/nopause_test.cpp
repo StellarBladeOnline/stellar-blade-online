@@ -229,6 +229,24 @@ int main() {
     std::memcpy(pad, other, kRel32Size);
     assert(!padding_ready(pad, kPadSize, r, kRel32Size));
   }
+  // The refusal's cause in the worker's line: one text for each check, which names the check's step.
+  {
+    const Refusal causes[] = {Refusal::prologue,   Refusal::reach, Refusal::pad,   Refusal::relay,
+                              Refusal::trampoline, Refusal::write, Refusal::entry, Refusal::overwritten};
+    for (const Refusal a : causes) {
+      assert(*refusal_text(a) != '\0');
+      for (const Refusal b : causes)
+        assert(a == b || std::strcmp(refusal_text(a), refusal_text(b)) != 0);
+    }
+    assert(std::strstr(refusal_text(Refusal::prologue), "0x1422b07b0's first 15 bytes"));
+    assert(std::strstr(refusal_text(Refusal::reach), "rel32"));
+    assert(std::strstr(refusal_text(Refusal::pad), "the 8 bytes before 0x1422b07b0"));
+    assert(std::strstr(refusal_text(Refusal::relay), "the 12 bytes at 0x1422afac4"));
+    assert(std::strstr(refusal_text(Refusal::trampoline), "trampoline"));
+    assert(std::strstr(refusal_text(Refusal::write), "VirtualProtect"));
+    assert(std::strstr(refusal_text(Refusal::entry), "compare-and-swap"));
+    assert(std::strstr(refusal_text(Refusal::overwritten), "another hook"));
+  }
 
   std::puts("nopause_test: ok");
   return 0;

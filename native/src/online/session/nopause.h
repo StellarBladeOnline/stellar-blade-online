@@ -242,4 +242,22 @@ inline Patch patch(bool want, bool blocked, bool faulted, bool refused, bool pat
     return Patch::keep;
   return on == patched ? Patch::keep : on ? Patch::write : Patch::restore;
 }
+
+// Which check refused the patch for the run, set by nopause_game.inc where that check fails, in the order it runs
+// them: the prologue, the pad's rel32 reach to the relay, the pad, the relay, the trampoline's memory, the three writes
+// (VirtualProtect), the entry's compare-and-swap. overwritten: at a restore the entry held another hook's bytes.
+enum class Refusal : uint8_t { none, prologue, reach, pad, relay, trampoline, write, entry, overwritten };
+constexpr const char *kRefusalTexts[] = {
+    "no cause recorded",
+    "0x1422b07b0's first 15 bytes are not build 26123051's",
+    "the relay at 0x1422afac4 is out of rel32 reach of the 8 bytes before 0x1422b07b0",
+    "the 8 bytes before 0x1422b07b0 hold neither int3 padding nor our jump",
+    "the 12 bytes at 0x1422afac4 hold neither int3 padding nor our jump",
+    "VirtualAlloc gave no memory for the trampoline",
+    "VirtualProtect would not make the relay, the pad or the entry at 0x1422b07b0 writable",
+    "the compare-and-swap found other bytes than push rsi at 0x1422b07b0",
+    "another hook's bytes replaced our jump at 0x1422b07b0 and stay there"};
+static_assert(sizeof kRefusalTexts / sizeof *kRefusalTexts == size_t(Refusal::overwritten) + 1);
+// The cause the worker's "nopause refused" line names.
+inline const char *refusal_text(Refusal why) { return kRefusalTexts[size_t(why)]; }
 } // namespace sbo::nopause
