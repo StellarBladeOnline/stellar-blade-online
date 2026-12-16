@@ -11,15 +11,16 @@ local Xp={
     RAID=100, -- A raid kill, for each pay tier: the lower of the boss's tier and the player's, at least 1.
     SEEDS=10, -- A seed of a Survival Protocol run or of world tier kills.
     MISSION=400, -- A story mission done, for each difficulty tier.
-    MISSIONS=14, -- The story missions of a tier (story.escalation).
+    MISSIONS=13, -- The story missions of a tier (story.escalation).
 }
 
 -- The XP owed for story missions at that tier (nil or false: not known) with done missions done there, after paid
--- {tier, count}: what is left of the tiers passed since, then those of this one. 0 at or below paid.
+-- {tier, count}: what is left of the tiers passed since, then those of this one. 0 at or below paid. A count of a file
+-- from when a tier had 14 missions counts as all of them.
 function Xp.missions(paid,tier,done)
     local sum=0
     for t=paid[1],tier or 0 do
-        sum=sum+t*((t<tier and Xp.MISSIONS or done)-(t==paid[1] and paid[2] or 0))
+        sum=sum+t*((t<tier and Xp.MISSIONS or done)-(t==paid[1] and math.min(paid[2],Xp.MISSIONS) or 0))
     end
     return Xp.MISSION*math.max(0,sum)
 end
