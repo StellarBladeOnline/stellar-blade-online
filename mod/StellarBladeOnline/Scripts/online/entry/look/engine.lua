@@ -3,11 +3,6 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The title look's calls into the game (online/entry/look/look.lua holds the logic;
 -- tests/lua/online/entry/look/look_test.lua gives it a fake of this file). Read on build 26123051 (2026-12-15):
--- - UBinkMediaPlayer (/Script/BinkMediaPlayer) has the UFunctions GetUrl, OpenUrl, SetLooping and Play (its function
---   table names at 0x145abac60). OpenUrl (exec 0x1415218f0) writes URL (+0x88) and re-opens the player
---   (0x141511cb0): a path that FPaths::IsRelative (0x142904cc0) calls absolute (X:\, / or \\) is made full and,
---   if the platform file finds it, handed to BinkOpen (0x1415118d0). So an absolute path to a loose .bk2 outside the
---   game's Movies folder plays as well.
 -- - SB's music plays through SoundClasses under /Game/Sound/SoundAsset/SoundClass/ (BGM, BGM_SYSTEM, ...).
 --   mute is online.entry's copy of online/modes/sp/legacy/main.lua's rlBgmBus (a SoundMix with each music class at
 --   volume 0, pushed on the world), with the classes found once a Lua load by one FindAllOf('SoundClass') and its
@@ -41,33 +36,7 @@ local function statics()
     return assert(kept('statics',function() return StaticFindObject(STATICS) end),'no GameplayStatics')
 end
 
-function E.players() return FindAllOf('BinkMediaPlayer') or {} end
-function E.url(p) return p:GetUrl():ToString() end
-function E.open(p,url)
-    p:OpenUrl(url)
-    p:SetLooping(true)
-    p:Play()
-    return true
-end
 function E.alive(x) return valid(x)~=nil end
--- One line on SB's media objects: each MediaPlayer's URL and each FileMediaSource's FilePath (UE 4.26 MediaAssets).
--- Two FindAllOf: look.lua calls it once a title visit, only when no Bink player plays EVE_Title.
-function E.probe()
-    local parts={}
-    for _,m in ipairs(FindAllOf('MediaPlayer') or {}) do
-        local ok,u=pcall(function() return m:GetUrl():ToString() end)
-        parts[#parts+1]='MediaPlayer '..m:GetFullName()..' url='..tostring(ok and u or '?')
-    end
-    for _,f in ipairs(FindAllOf('FileMediaSource') or {}) do
-        local ok,u=pcall(function() return f.FilePath:ToString() end)
-        parts[#parts+1]='FileMediaSource '..f:GetFullName()..' path='..tostring(ok and u or '?')
-    end
-    for _,b in ipairs(FindAllOf('BinkMediaPlayer') or {}) do
-        local ok,u=pcall(function() return b:GetUrl():ToString() end)
-        parts[#parts+1]='BinkMediaPlayer '..b:GetFullName()..' url='..tostring(ok and u or '?')
-    end
-    return #parts>0 and table.concat(parts,' | ') or 'no MediaPlayer, FileMediaSource or BinkMediaPlayer'
-end
 
 -- In memory, else the asset registry helpers' GetAsset (a mod pak's assets are not in the cooked registry).
 function E.asset(path)

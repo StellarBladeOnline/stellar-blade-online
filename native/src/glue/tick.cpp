@@ -374,6 +374,7 @@
 #include "online/session/options.h"
 #include "online/entry/newest.h"
 #include "online/entry/title.h"
+#include "online/entry/movie.h"
 #include "ui/pad.h"
 #include "ui/pause_tab.h"
 #include "online/photo/photo_freeze.h"
@@ -510,6 +511,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/session/phone_game.inc" // After debug_game_shared.inc: its FindUi and ui_reads.
 #include "characters/stage_game.inc" // After freeze_game_shared.inc: its MakeName.
 #include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
+#include "online/entry/movie_game.inc" // After fight_game_shared.inc: its fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
 #include "world/teamshop/teamshop_game.inc" // After debug_game_shared.inc and rows_game.inc: its UI calls and names.
 // After debug_game_shared.inc and fight_game_shared.inc: its UI finder and game_function.
@@ -616,6 +618,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "world/daynight/sky_worker.inc" // Likewise.
 #include "characters/stage_worker.inc" // Likewise.
 #include "online/entry/title_worker.inc" // Likewise.
+#include "online/entry/movie_worker.inc" // After fight_worker_shared.inc: its swap_slot and slot_value.
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
 #include "world/weather/weather_game.inc" // After weather_worker.inc and theater_game.inc: their handover fields.
 #include "online/session/options_worker.inc" // After options_game.inc and world_worker_shared.inc: its flags and hex.

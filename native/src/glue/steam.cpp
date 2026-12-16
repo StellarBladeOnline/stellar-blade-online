@@ -1643,6 +1643,7 @@ bool step() {
     sbo::pose::sky_pass();
     sbo::pose::stage_pass();
     sbo::pose::title_pass();
+    sbo::pose::movie_pass();
     sbo::pose::weather_pass();
     if (const std::string kept = sbo::pose::keep_pass(); !kept.empty())
       event(kept);
