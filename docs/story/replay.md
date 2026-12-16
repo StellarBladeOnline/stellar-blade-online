@@ -22,14 +22,14 @@ after a backup of the replay save ([Coop saves](../players/saves.md#coop-saves))
 coop saves. Once a coop save was loaded, that means a restart first. Without a fifth save of your own it is refused too.
 
 Nothing played in the replay save goes back to another save file of the game.
-[Difficulty](escalation.md#in-a-replay-save) counts its mission for the save it came from. The
-[class](../fight/classes.md), its XP and its steps are also those of that save. `sbo saves export` refuses slot 5 while
+[Difficulty](escalation.md#in-a-replay-save) counts its three missions (Abaddon, the Corrupter, Gigas) for the save it
+came from. The [class](../fight/classes.md), its XP and its steps are also those of that save. `sbo saves export` refuses slot 5 while
 the mark below is there. It also refuses any save whose quests do not name `Quest_Epic_01`, the story's first quest. A
 replay save starts with no quest and the mod asks for `Quest_Epic_02` only, so it does not name that one.
 
 Steam Cloud copies `StellarBladeCoop04.sav` to your other PCs. It does not copy the mark. On such a PC, or with the mark
 deleted, the export still refuses the replay save. The quest below is not asked for there and a session is not refused,
-so do not host or join with it. Its mission does not count there either. Make the replay save again on that PC.
+so do not host or join with it. Its missions do not count there either. Make the replay save again on that PC.
 
 The command is refused:
 

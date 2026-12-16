@@ -46,7 +46,7 @@ function Missions.step(s,reads,only)
 end
 -- The state with every fresh mark dropped but those of the missions done, for the New Game+ count cycle.
 function Missions.forget(s,cycle) return {tier=s.tier,cycle=cycle,fresh=s.done,done=s.done} end
--- The state without the fresh marks of the missions only.from to only.to (REPLAY), but those of the missions done.
+-- The state without the fresh marks of the missions only.from to only.to (REPLAY). Those of the missions done stay.
 function Missions.unseen(s,only)
     local a,b=only.from,only.to
     return {tier=s.tier,cycle=s.cycle,fresh=s.fresh:sub(1,a-1)..s.done:sub(a,b)..s.fresh:sub(b+1),done=s.done}

@@ -10,8 +10,8 @@
 // (FUN_141c5c400, FUN_141c58ca0). The map is empty while a save loads (FUN_141c5a760 clears it), so all 0 is never proof
 // that no mission was started: story/escalation/ decides what a read counts for.
 // A mission is held while its quest is in the map. A whole quest is done once it is complete. A mission that ends at a
-// boss is done once the kill achievement is in the set, but only while its quest is held: the set of the last save may
-// still stand while a load cleared the quests. The three finales (save Lily, kill Lily, kill the Elder) all read the
+// boss is done once the kill achievement is in the set. That counts only while its quest is held: the set of the last
+// save may still stand while a load cleared the quests. The three finales (save Lily, kill Lily, kill the Elder) all read the
 // story's end: until SBO replays the finale, any ending counts for all three.
 //
 // The offsets are game/quests/engine.h's: Ghidra, build 26123051, 2026-12-14. No Windows types.
