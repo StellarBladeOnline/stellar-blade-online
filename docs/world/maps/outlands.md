@@ -39,7 +39,7 @@ Xion.
 
 `sbo outlands <point>` puts EVE at one of the test points below. From another map, SBO Xion included, the native
 part makes SB's URL warp into the point's zone (`outlands enter <zone index> <x> <y> <z> <yaw>`). Its guard is SBO
-Xion's with two changes: it takes the Online save only, and it starts from a zone of type 3, 5 or 6 only when that
+Xion's with two changes. It takes the Online save only. It starts from a zone of type 3, 5 or 6 only when that
 zone is SBO Xion's or one of Outlands' two. Inside Outlands the point is reached by a put 10 cm over it with no load.
 Each put is declared to the SBO relay first.
 
@@ -65,8 +65,8 @@ switch-off. `sbo outlands recover [on|death|off]` sets the recovery's mode until
 World Composition streams the tiles around EVE after the load. At each arrival and each staff move her move input is
 held. The hold ends after 8 s, or after 1 s once two passes in a row read no streaming level pending
 (`IsStreamingStatePending`). If she is not walking then, a line traced down from 100 m over the point finds the
-ground and she is put on it. The copied tiles of Exile's Road are not built yet, so `plana` and `planb` hold a planned
-height and rely on that trace.
+ground and she is put on it. `plana` and `planb` were set from the planned ground of Exile's Road's copied tiles before
+build 1 of the pak. They rely on that trace.
 
 ## Falls and deaths
 

@@ -14,7 +14,7 @@
 // Great Desert part). Both donors are Zone_Public with no StartPointAlias, no LoadLevels, no TransitZone, no
 // AdditiveDesignLevel and bRestoreLevelWhenLeave true, the value SBO Xion's donor Zone_NK_Boss_Scarlet holds too, so it
 // is not patched. Their events are SB's (Zone_WLA_10: four EnterEvents, among them the character spawn
-// WLA_10_E_CharS_264, and the ActiveEvents WLA_10_E_ActorEff_030; Zone_WLB_10: nine EnterEvents): the copies get empty
+// WLA_10_E_CharS_264, plus the ActiveEvents WLA_10_E_ActorEff_030; Zone_WLB_10: nine EnterEvents): the copies get empty
 // EnterEvents and ActiveEvents (LeaveEvents, DeactiveEvents and ZoneSpawnEvents are empty in both donors already) and
 // NpcTransitType None in place of TargetEnemy, as SBO Xion's donor holds. Each copy gets WorldAlias SBO_Outlands and
 // ZoneType 5, Zone_BossChallenge: SB keeps an asked zone of that type at the arrival with no SBZoneVolume at the place,

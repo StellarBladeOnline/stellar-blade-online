@@ -38,11 +38,11 @@ D.ROWS={
 -- Landscape ground (the 8 m height grid of the Wasteland and Desert landscape tiles of the paks, World Composition
 -- positions applied), 2 m above it: rim, the notch of the north rim at (650, 0) m, ground 3302; x7, the revived x7
 -- strip at (1000, -80) m, ground -3170; outer, the Desert's outer plane at (2450, -400) m, ground -4214.
--- Exile's Road's copied tiles, whose ground is planned, not built yet: plana at (1890, -300) m on the corridor's plan A
--- tiles (Wasteland plain copies shifted to -42 m, relief 2.6 to 6.3 m), 10 m above the plan; planb at (1890, 1000) m,
--- where plan B's rows y0 and y1 and its two columns meet (Desert dune copies whose Desert-side edge meets -7 m, relief
--- 25 to 37 m), 40 m above the plan. The arrival hold puts EVE on the ground found there (Arrival, D.HOLD).
--- xion: SBO Xion's city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city
+-- Exile's Road's copied tiles, set from the planned ground before build 1 of the pak: plana at (1890, -300) m on the
+-- corridor's plan A tiles (Wasteland plain copies shifted to -42 m, relief 2.6 to 6.3 m), 10 m above the plan; planb at
+-- (1890, 1000) m, where plan B's rows y0 and y1 and its two columns meet (Desert dune copies whose Desert-side edge
+-- meets -7 m, relief 25 to 37 m), 40 m above the plan. The arrival hold puts EVE on the ground found there (Arrival,
+-- D.HOLD). xion: SBO Xion's city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city
 -- (SBSpawnPoint_Xion_Camp_10_02), the staff's way back into Zone_SBO_Xion.
 D.POINTS={
     camp={zone=D.WL,X=13150.161,Y=12276.364,Z=103.43188,Yaw=-10.0004},
@@ -80,8 +80,8 @@ D.BLACK_IN,D.BLACK,D.BLACK_OUT,D.LEAD=0.3,1,0.5,2
 -- no tick, while EVE stands in Outlands on the Online save. SB's logic in the kept tiles would otherwise run under
 -- SBO's world row: warps to SB's maps, shops, loot written to the Online shell, battle areas and quest markers. Each
 -- class is found by its path once its level is in (StaticFindObject finds no class before). The names and packages
--- are SB's, read in the level dumps of E03's level-design tiles and the scan of E05's levels (build 26123051), and in
--- the paks' file list for the five Desert battle areas.
+-- are SB's, read in the level dumps of E03's level-design tiles, the scan of E05's levels (build 26123051) and, for
+-- the five Desert battle areas, the paks' file list.
 local ZONE_ENV,AREA='/Game/GameDesign/Level/ZoneEnv/','/Game/GameDesign/Level/AreaControlVolume/'
 local function bp(folder,name) return folder..name..'.'..name..'_C' end
 D.SWITCH_OFF={

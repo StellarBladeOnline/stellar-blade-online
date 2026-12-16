@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Outlands' copy of world/maps/sboxion/engine.lua's zone_index, move, put, black, controller, standalone, respawn,
--- screen, hide and revived, and of world/xionlift/engine.lua's hold and unhold: outlands owns them; a fix here does
+-- screen, hide and revived, plus world/xionlift/engine.lua's hold and unhold: outlands owns them; a fix here does
 -- not reach theirs.
 -- Outlands' engine reads and writes (world/maps/outlands/outlands.lua's world), on the game thread: the zone's FName
 -- index for the native request, the recovery's calls (world/maps/outlands/recover.lua), the arrival hold's calls
@@ -137,7 +137,7 @@ function Engine.ground(x,y,top,bottom)
     if blocked~=true or not hit.ImpactPoint then return nil end
     return U.value_of(hit.ImpactPoint).Z
 end
--- The switch-off's calls. class(path): a class object, or nil while no level holding one of its actors is in, and the
+-- The switch-off's calls. class(path): a class object (nil while no level holding one of its actors is in) with the
 -- route of the lookup (core/unreal.lua's class_at: the soft path, a name-hash find that never loads, once proven on her
 -- pawn's class; else the walk of StaticFindObject, 25 to 35 ms in game for a path not in memory). actors(cls, name):
 -- its actors in EVE's world, subclasses included (core/unreal.lua's actors_of). off(a): the actor hidden, with no

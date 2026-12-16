@@ -233,7 +233,7 @@ for _,g in ipairs({
     {'zone none type 1',function() engine=IDLE:gsub('zonetype=5 area=Zone_SBO_Outlands_WL','zonetype=1 area=none') end},
     {'zone Zone_SBO_Outlands_WL type 1',function() engine=IDLE:gsub('zonetype=5','zonetype=1') end},
     {'zone none type 0',function() engine=IDLE:gsub('zonetype=5 area=Zone_SBO_Outlands_WL','zonetype=0 area=none') end},
-    -- SBO Xion's zone is type 5 too, but no zone of Outlands: a staff warp back there is under way.
+    -- SBO Xion's zone is type 5 too. It is no zone of Outlands: a staff warp back there is under way.
     {'zone Zone_SBO_Xion type 5',function() engine=IDLE:gsub('Zone_SBO_Outlands_WL','Zone_SBO_Xion') end},
 }) do
     r=fresh()

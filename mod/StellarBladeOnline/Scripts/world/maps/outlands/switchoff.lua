@@ -9,12 +9,12 @@
 -- SWITCH_OFF class's actor is hidden, with no collision and no tick (world.off), once a sweep finds it. A sweep runs
 -- every D.SWEEP s: each class found so far gives its actors (world.actors, the engine's class hash), a new one is
 -- switched off. A class is looked for (world.class, core/unreal.lua's class_at) until it is found, in turn, since a
--- class exists only once a level holding one of its actors is in: LOOKS classes a sweep by the soft path, and no more
--- after one lookup by the walk (its route when the soft path is not proven), which costs a frame. An actor is known by
--- its address from one sweep to the next; one gone from its class's list is forgotten (its tile streamed out), so a new
--- actor at the same address later is switched off again. A class whose actors do not read (it went with its levels) is
--- looked for again. Each sweep that switched some off logs one line with the counts by kind. A map change forgets
--- everything. sbo off puts every actor still there back as it was (world.back).
+-- class exists only once a level holding one of its actors is in. A sweep looks for LOOKS classes by the soft path. It
+-- stops after one lookup by the walk (its route when the soft path is not proven), which costs a frame. An actor is
+-- known by its address from one sweep to the next; one gone from its class's list is forgotten (its tile streamed out),
+-- so a new actor at the same address later is switched off again. A class whose actors do not read (it went with its
+-- levels) is looked for again. Each sweep that switched some off logs one line with the counts by kind. A map change
+-- forgets everything. sbo off puts every actor still there back as it was (world.back).
 -- shortcut: the soft path's cost was not measured in this sweep, so LOOKS caps the lookups a sweep; a class found late
 -- leaves its actors on for up to (#SWITCH_OFF / LOOKS) sweeps; raise LOOKS if her test shows no hitch.
 -- tests/lua/world/maps/outlands/switchoff_test.lua covers it.

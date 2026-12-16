@@ -10,9 +10,9 @@
 -- The first build of Outlands has no fall volume of its own and SB's level-design tiles it keeps carry no zone of
 -- SBO's, so nothing of SB catches a fall out of the world map. SB's logic update 0x141ba1810 (build 26123051) counts
 -- the time EVE stays in falling mode at logic +0x344 and applies the effect of its constant Falling_Effect_Dead once
--- the count reaches the threshold at logic +0x340 (Falling_Time_Dead, compiled default 10.0 s at 0x1425f3d98). The same
--- function writes 0 to the count on the first frame she does not fall (0x141ba1b7c), so putting her on the ground is
--- enough: nothing of SB is written.
+-- the count reaches the threshold at logic +0x340 (Falling_Time_Dead, compiled default 10.0 s stored at 0x1425f3d9f).
+-- The same function writes 0 to the count on the first frame she does not fall (0x141ba1b7c), so putting her on the
+-- ground is enough: nothing of SB is written.
 -- The floor: data.lua's FLOOR, under the lowest landscape ground of both parts.
 -- The ground point: each pass, world.move() gives EVE's place, yaw and movement mode from one read. A pass on which
 -- she walks (mode 1 or 2) at or above the floor joins a streak. The oldest of STREAK passes in a row is the
