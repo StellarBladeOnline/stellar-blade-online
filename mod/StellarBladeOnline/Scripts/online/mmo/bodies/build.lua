@@ -51,8 +51,8 @@ local ACTOR,SCENE,SKINNED='/Script/Engine.Actor','/Script/Engine.SceneComponent'
 -- stage a follower on 000 or 110 drew black (characters/fit.lua, 2026-12-08). In SBO Xion a realm body on the defaults
 -- drew grey skin and black eyes (#223, 2026-12-15). The group's ghost of the same Raven drew her normal skin: its
 -- meshes take channels 0 and 1 with custom depth stencil 10 (online/partner/puppet.lua's light). bChannel3 is written
--- on the field, then SetLightingChannels sets 0 to 2 and makes the render state again when one of them changed. When
--- only bChannel3 changed, channel 0 is turned over and back so the render state is made again too. Channels that do not
+-- on the field, then SetLightingChannels sets channels 0 to 2. When only bChannel3 changed, channel 0 is turned over
+-- and back, so that SetLightingChannels runs with a change and passes the channels on. Channels that do not
 -- read as booleans on the leader are left as they are, said in the words. Returns words for the log.
 -- UPrimitiveComponent's parts (SB-Win64-Shipping.exe, build 26123051, Ghidra; class 0x1448f8eb0): SetLightingChannels
 -- (FFunctionParams 0x146e64be0: bChannel0, bChannel1, bChannel2), SetRenderCustomDepth (0x146e65270: bValue),
