@@ -34,7 +34,7 @@ Lock.WORDS={
 Lock.DEV={
     -- Debug, test and developer words that change play.
     fly=true,slowmo=true,glide=true,chainspin=true,devmenu=true,devinfo=true,shortcut=true,pvp=true,no=true,
-    recruiter=true,revive=true,scene=true,lines=true,lily=true,mxiii=true,xion=only('status'),
+    recruiter=true,revive=true,scene=true,lines=true,lily=true,mxiii=true,xion=only('status'),outlands=only('status'),
     leviathan=true,lion=true,gardener=true,tendril=true,mann=true,nier=true,orcal=true,enya=true,
     gift=only(),saves=only('probe'),travel=never('spot','probe'),race=never('look','probe','drive'),
     lobby=never('hop','back','view','seq','parts'),

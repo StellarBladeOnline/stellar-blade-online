@@ -164,7 +164,7 @@ return {
         ['world.daynight']='Dag en nacht',['world.weather']='Weer',['cutmenus']="Geschrapte menu's",['online.saves']='Opgeslagen coopgames',
         ['world.teamshop']='Teamwinkel',['fight.gunmode']='Geweermodus',['online.modes.scoreattack']='Scorejacht',
         ['online.modes.fishing']='Viswedstrijd',['online.modes.photohunt']='Fotojacht',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Personages',['world.xionlift']='Xion-lift',
         ['online.auth']='SBO-aanmelding',['online.mmo']='Gedeelde wereld',['online.staff']='Teamhulpmiddelen',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Wereldniveaus',['world.raids']='Raidbazen',

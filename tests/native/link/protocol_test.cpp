@@ -2012,7 +2012,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 28);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 29);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2028,7 +2028,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 28 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 29 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2054,6 +2054,10 @@ int main() {
   const Request tt = parse_request(rows("traits", {words[41]}));
   assert(tt.command == Command::rows && tt.batch == 27 && tt.tables[41] != 0 && tt.tables[40] == 0 &&
          !std::strcmp(kRowWords[27], "traits"));
+  // Outlands' batch (28) names its two tables only: WorldTable and ZoneTable.
+  const Request ol = parse_request(rows("outlands", {words[37], words[38]}));
+  assert(ol.command == Command::rows && ol.batch == 28 && ol.tables[37] != 0 && ol.tables[38] != 0 &&
+         ol.tables[16] == 0 && !std::strcmp(kRowWords[28], "outlands"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
@@ -2149,6 +2153,17 @@ int main() {
         "sboxion enter 4294967296 1 2 3 4", "sboxion enter 4660 1 2 3 4 5", "sboxion leave", "sboxion leave 0",
         "sboxion leave 4660 1", "sboxion leave  4660", "sboxion status 4660", "sboxion go 4660 1 2 3 4"})
     assert(parse_request(bad).command != Command::sboxion);
+  // outlands enter: the same fields and limits as sboxion enter; no other verb.
+  const Request oe = parse_request("outlands enter 4661 13150 12276 113 -10\r\n");
+  assert(oe.command == Command::outlands && oe.on && oe.index == 4661 && oe.at[0] == 13150 && oe.at[1] == 12276 &&
+         oe.at[2] == 113 && oe.at[3] == -10);
+  assert(parse_request("outlands enter 4661 -1000000 -10000000 -26000 360").command == Command::outlands);
+  for (const char *bad :
+       {"outlands", "outlands enter", "outlands enter 4661", "outlands enter 0 1 2 3 4", "outlands enter 4661 1 2 3",
+        "outlands enter 4661 1 2 3 361", "outlands enter 4661 10000001 2 3 4", "outlands enter 4661 1.5 2 3 4",
+        "outlands enter 4294967296 1 2 3 4", "outlands enter 4661 1 2 3 4 5", "outlands leave 4661",
+        "outlands status", "outlands go 4661 1 2 3 4"})
+    assert(parse_request(bad).command != Command::outlands);
   // SP's run (online/modes/sp/run.h): list, start with a tier 1-6 and a stage word of 1 to 40 letters, digits or
   // underscores, back. The tier goes in number, the word in stage.
   const Request pl = parse_request("sprun list\r\n");

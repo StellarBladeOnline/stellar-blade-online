@@ -45,6 +45,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `online.modes.fishing` | Fishing tournament | `online/modes/fishing/` | `online/modes/fishing/` | [Fishing tournament](../online/modes/fishing.md) | `online/modes/fishing/records.lua`, its copy of score attack's records; `online/modes/fishing/rows.lua`, the names of SB's 40 fish rows; `native/src/online/modes/fishing/fishing.h`, its copy of the set walk of `cutmenus/items.h` |
 | `online.modes.photohunt` | Photo hunt | `online/modes/photohunt/` | `online/modes/photohunt/` | [Photo hunt](../online/modes/photohunt.md) | `online/modes/photohunt/records.lua`, its copy of score attack's records |
 | `world.maps.sboxion` | SBO Xion | `world/maps/sboxion/` | `world/maps/sboxion/` | [SBO Xion](../world/maps/sboxion.md) | Its rows in `world/maps/sboxion/sboxion_rows.h`; `world/maps/sboxion/recover.lua`, its copy of score attack's in-place respawn and of the group's ground read; `world/maps/sboxion/engine.lua`, its copy of the lobby's black call |
+| `world.maps.outlands` | Outlands | `world/maps/outlands/` | `world/maps/outlands/` | [Outlands](../world/maps/outlands.md) | Its rows in `world/maps/outlands/outlands_rows.h`; `world/maps/outlands/recover.lua`, its copy of SBO Xion's recovery; `world/maps/outlands/engine.lua`, its copy of SBO Xion's engine calls and of the Xion lift's input hold; `native/src/world/maps/outlands/outlands.h`, `warp_game.inc` and `warp_worker.inc`, its copy of SBO Xion's way in |
 | `closet` | Stellar Closet | `closet/` | `closet/` (`keys.h`, `packs.h` and the mouse wheel's part `wheel_game.inc`) | [Stellar Closet](../closet/closet.md) | `closet/dress.lua` (the ghost's resolve and skeleton guard), `closet/colour.lua`, `closet/shape.lua`, `closet/thumbs.lua`, its copies |
 | `characters` | Characters | `characters/` | `characters/` (`stage.h` and its parts `stage_game.inc` and `stage_worker.inc`: SB's menu stage entered and left) | [Characters](../characters/characters.md) | `characters/fit.lua`, its copy of `closet/head/made.lua`'s put |
 | `world.xionlift` | Xion lift | `world/xionlift/` | none | [Xion lift](../world/xionlift.md) | `world/xionlift/spot.lua`, its copy of the bike's record key and read; `world/xionlift/engine.lua`, its copy of SBO Xion's put and black calls |
@@ -103,9 +104,10 @@ patches, its recipes, its counts and its `Batch` constants):
 | `online/modes/sp/sp_rows.h` | `sp1` to `sp7` | `tools/sp/rows/gen.py` |
 | `online/entry/map/map_rows.h` | `onlinemap` | hand |
 | `fight/tiers/traits_rows.h` | `traits` | hand |
+| `world/maps/outlands/outlands_rows.h` | `outlands` | hand |
 
 `rows/rows.h` keeps the engine, the generated `kTables` and one line per batch word naming its header. `glue/tick.cpp`
-includes the twelve headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
+includes the thirteen headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
 and shop batches are asked by the Lion object, so their lists stay in `fight/bosses/lion_rows.lua`.
 
 A module that needs rows another module owns gets a generated copy in its own folder, never a `require` of the other

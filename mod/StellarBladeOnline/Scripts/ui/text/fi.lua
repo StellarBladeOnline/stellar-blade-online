@@ -163,7 +163,7 @@ return {
         ['world.daynight']='Päivä ja yö',['world.weather']='Sää',['cutmenus']='Poistetut valikot',['online.saves']='Coop-tallennukset',
         ['world.teamshop']='Tiimin kauppa',['fight.gunmode']='Kivääritila',['online.modes.scoreattack']='Pistejahti',
         ['online.modes.fishing']='Kalastuskilpailu',['online.modes.photohunt']='Valokuvajahti',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Hahmot',['world.xionlift']='Xionin hissi',
         ['online.auth']='SBO-kirjautuminen',['online.mmo']='Jaettu maailma',['online.staff']='Ylläpidon työkalut',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Maailman tasot',['world.raids']='Raid-pomot',

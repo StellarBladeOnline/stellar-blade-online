@@ -1168,7 +1168,9 @@ inline std::string masked(std::string_view text) {
 // (world/maps/sboxion/sboxion.lua, world/maps/sboxion/sboxion.h) "sboxion enter <zone FName index> <x> <y> <z> <yaw>"
 // (SB's URL warp into that type-5 zone on the game thread, EVE placed there: an index above 0 within 32 bits, the
 // place in whole centimetres within kMaxSpotAt, the yaw in whole degrees within kMaxSpotYaw) and "sboxion leave <zone
-// FName index>" (SB's reload of the entered slot, only from that zone); for Lily's signal choice
+// FName index>" (SB's reload of the entered slot, only from that zone); for Outlands (world/maps/outlands/outlands.lua,
+// world/maps/outlands/outlands.h) "outlands enter <zone FName index> <x> <y> <z> <yaw>" (SB's URL warp into that
+// type-5 zone on the Online save, EVE placed there, the same limits as sboxion enter); for Lily's signal choice
 // (world/maps/matrix13/quest/on_time.lua, the same header) "lily on" and "lily off"; for the mod's own quests
 // (world/maps/matrix13/quest/on_time.lua, story/quests/own.h) "signal watch" (the reads only, from then on), "signal
 // acquire" (acquire On Time), "signal complete" (its M01 task's Complete), "signal prologue" (acquire the prologue),
@@ -1194,7 +1196,7 @@ enum class Command {
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
   pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
-  closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling
+  closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling, outlands
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
@@ -1219,13 +1221,14 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // kTendril, kBolt, kMxiii, kShop, kSignal, kMxspawn, kMxenv, kMxupper, kMxmiddle, kMxlower, kMxnames, kMxlily,
 // kMxrecords, kHalls, kTeamshop, kNikke, kSboxion, then Survival Protocol's kSp1 to kSp7 of
 // online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h, then the tier traits'
-// kTraits of fight/tiers/traits_rows.h), in Request::batch's order.
-constexpr size_t kRowWordCount = 28;
+// kTraits of fight/tiers/traits_rows.h, then Outlands' kOutlands of world/maps/outlands/outlands_rows.h), in
+// Request::batch's order.
+constexpr size_t kRowWordCount = 29;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
-                                                  "sp6",    "sp7", "onlinemap", "traits"};
+                                                  "sp6",    "sp7", "onlinemap", "traits", "outlands"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
 constexpr size_t kLionTableCount = 45;
 constexpr const char *kLionTables[kLionTableCount] = {
@@ -1332,7 +1335,7 @@ struct Request {
                                          // closet on, race hold on and race tick on (true) or off (race: text holds
                                          // hold or tick); host
                                          // ... ask.
-                                         // sboxion: enter (true) or leave.
+                                         // sboxion: enter (true) or leave. outlands: true (enter).
   bool lily = false;                     // roxanne: lily on or off (Lily's list) rather than Roxanne's.
   uint8_t signal = 0;                    // signal: its word's index in kSignalWords.
   bool rule = false;                     // nightop rule.
@@ -1372,11 +1375,11 @@ struct Request {
   std::string alias;            // travel, items: the camp's or item's alias (for the log), and its FName. travel
                                 // spot: the world's, or empty. rest: the zone.
   uint32_t index = 0, number = 0; // travel, items: the FName (travel spot: index 0 without a world). sbo arm: the
-                                  // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion: the
-                                  // zone's index.
+                                  // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion,
+                                  // outlands: the zone's index.
   bool spot = false;            // travel spot: SB's position warp to at, no camp.
-  Spot at{};                    // travel spot, sboxion enter: the place in whole centimetres and the yaw in whole
-                                // degrees.
+  Spot at{};                    // travel spot, sboxion enter, outlands enter: the place in whole centimetres and
+                                // the yaw in whole degrees.
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
@@ -1878,6 +1881,14 @@ inline Request parse_request(std::string text) {
       ok = signed_number(w[3 + i], i < 3 ? kMaxSpotAt : kMaxSpotYaw, r.at[i]);
     if (ok)
       r.command = Command::sboxion, r.on = enter, r.index = static_cast<uint32_t>(index);
+  } else if (text.rfind("outlands enter ", 0) == 0) {
+    std::string w[7];
+    uint64_t index = 0;
+    bool ok = split(text, w, 7, nullptr) && number(w[2], index) && index && index <= UINT32_MAX;
+    for (size_t i = 0; ok && i < r.at.size(); ++i)
+      ok = signed_number(w[3 + i], i < 3 ? kMaxSpotAt : kMaxSpotYaw, r.at[i]);
+    if (ok)
+      r.command = Command::outlands, r.on = true, r.index = static_cast<uint32_t>(index);
   } else if (text == "sprun list" || text == "sprun back") {
     r.command = Command::sprun, r.sprun = text[6] == 'l' ? 1 : 3;
   } else if (text == "sprun party off") {

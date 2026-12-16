@@ -67,12 +67,13 @@ Bodies.FX_A_PASS=1 -- Show assets loaded a pass (each 0.25 s).
 -- An FName's text as the engine splits it: a trailing _<digits> (no leading 0 unless the digit is alone, at most 9
 -- digits) leaves the base name with number digits + 1; else the whole text with number 0.
 -- The realm view bits the native part takes (bodies_game.inc): 1 her photo mode, 2 an SB solo area (every body
--- hides). photo: main's photo_state() ('0' off); zone_type, area: core/link.lua's zone(). SBO Xion's zone row has
--- type 5 for SB's arrival rules (world/maps/sboxion), so Link.solo counts it. It is the realm's own map: no solo area.
-Bodies.XION_AREA='Zone_SBO_Xion'
+-- hides). photo: main's photo_state() ('0' off); zone_type, area: core/link.lua's zone(). SBO Xion's zone row and
+-- Outlands' two have type 5 for SB's arrival rules (world/maps/sboxion, world/maps/outlands), so Link.solo counts
+-- them. They are the realm's own maps: no solo area.
+Bodies.REALM_AREAS={Zone_SBO_Xion=true,Zone_SBO_Outlands_WL=true,Zone_SBO_Outlands_GD=true}
 function Bodies.view_bits(photo,zone_type,area)
     local bits=photo~='0' and 1 or 0
-    if Link.solo(zone_type) and area~=Bodies.XION_AREA then bits=bits|2 end
+    if Link.solo(zone_type) and not Bodies.REALM_AREAS[area] then bits=bits|2 end
     return bits
 end
 function Bodies.split_name(text)

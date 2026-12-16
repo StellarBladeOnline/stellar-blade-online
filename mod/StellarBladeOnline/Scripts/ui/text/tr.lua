@@ -165,7 +165,7 @@ return {
         ['online.saves']='Coop kayıtları',
         ['world.teamshop']='Takım mağazası',['fight.gunmode']='Tüfek modu',['online.modes.scoreattack']='Skor avı',
         ['online.modes.fishing']='Balıkçılık turnuvası',['online.modes.photohunt']='Fotoğraf avı',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Karakterler',['world.xionlift']='Xion asansörü',
         ['online.auth']='SBO girişi',['online.mmo']='Ortak dünya',['online.staff']='Ekip araçları',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Dünya seviyeleri',['world.raids']='Akın bossları',
