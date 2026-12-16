@@ -133,6 +133,10 @@ replaced.
   `Init` slot (`0x145ab9e48`, SB's `Init` `0x141515450`) for a hook. For each `Init` call the hook renames every
   playlist name that starts with `EVE_Title` or `TITLE_mov` to `SBO_Title` in place. It gives the caller's list back
   after the call. The streamer has copied the names by then, so it opens `Movies/SBO_Title.bk2` and loops it.
+  SB starts the title streamer at boot, before the DLL's first pass. So the DLL also hooks the streamer's tick
+  (`0x145ab9e58`, SB's tick `0x141515610`). At the first tick the hook renames the stock names in the streamer's own
+  list. If the movie playing was one of them, it calls SB's close (`0x141516c40`) and steps the index back. SB's tick
+  then opens that entry again as `SBO_Title`.
   `sbo off` and a fault put SB's `Init` back in the slot. Without the file the slot is never swapped and SB's movie
   stays. The log names each list the streamer gets: `title movie: SB plays <names>`.
 - Music (`online/entry/look/look.lua` over `online/entry/look/engine.lua`): `/Game/Sound/SBO/Title/Music/Title_loop`,

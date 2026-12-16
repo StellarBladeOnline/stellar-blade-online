@@ -14,6 +14,14 @@
 // included. The caller's list is given back unchanged right after the call. SB's movie files are never touched: SBO's
 // movie is its own file, SB/Content/Movies/SBO_Title.bk2.
 //
+// SB inits the title streamer at boot, before the DLL's first pass swaps the Init slot (game test 2026-12-16: the swap
+// came 12 s after launch and no Init followed). So the streamer's tick is hooked too: slot 2, kTickSlot, holds the
+// tick 0x141515610, bool(streamer, float dt). The tick checks the Bink handle +0x68: when it is 0 it calls SB's close
+// kClose 0x141516c40 (the texture back to its pool, BinkClose of +0x68, +0x68 set to 0), wraps the index +0x64 at the
+// list's end and opens the next name with 0x141515ad0. The hook renames the stock names of the streamer's own list in
+// place (its buffers are copies of Num chars, 0x140e4b610). When the name playing was renamed it calls kClose and
+// steps the index back by one, so SB's tick, in the same call, opens that entry again as SBO_Title.
+//
 // This part has no Windows call: online/entry/movie_game.inc swaps the slot and runs the hook;
 // tests/native/online/entry/movie_test.cpp checks it.
 #pragma once
@@ -29,6 +37,10 @@ constexpr uint64_t kVtable = 0x145ab9e48; // The Bink movie streamer's vtable (d
 constexpr uint64_t kInitSlot = kVtable;   // Slot 0: IMovieStreamer::Init.
 constexpr uint64_t kInit = 0x141515450;   // What SB keeps in the slot: the streamer's Init.
 constexpr size_t kOwnList = 0x20;         // The streamer's own TArray<FString> of names (count +0x28).
+constexpr size_t kOwnCount = 0x28, kIndex = 0x64, kHandle = 0x68; // Its count, the playing index, the Bink handle.
+constexpr uint64_t kTickSlot = kVtable + 0x10; // Slot 2: the tick.
+constexpr uint64_t kTick = 0x141515610;        // What SB keeps in it.
+constexpr uint64_t kClose = 0x141516c40;       // The streamer's close, void(streamer).
 
 // UE's FString as 0x140e49760 copies it: the chars at +0, Num (with the terminator) at +8, Max at +0xc.
 struct Name {
@@ -91,6 +103,14 @@ inline void restore(Name *list, const Kept *kept, int count) {
     std::memcpy(each.data, kept[i].text, size_t(kept[i].num) * sizeof(char16_t));
     each.num = kept[i].num;
   }
+}
+
+// Whether the entry playing (index) was renamed: then the movie playing is SB's and is opened again as ours.
+inline bool replay(const Kept *kept, int count, int32_t index) {
+  for (int i = 0; i < count; ++i)
+    if (kept[i].index == index)
+      return true;
+  return false;
 }
 
 // The list's names for the log, ", " between them, ASCII only (others '?'); at most size-1 chars.
