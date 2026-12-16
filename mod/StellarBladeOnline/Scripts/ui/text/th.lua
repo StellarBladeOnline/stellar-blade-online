@@ -154,7 +154,7 @@ return {
         ['cutmenus']='เมนูที่ถูกตัด',['online.saves']='เซฟ coop',
         ['world.teamshop']='ร้านค้าทีม',['fight.gunmode']='โหมดปืนไรเฟิล',['online.modes.scoreattack']='ล่าคะแนน',
         ['online.modes.fishing']='การแข่งขันตกปลา',['online.modes.photohunt']='ล่าภาพถ่าย',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='ตัวละคร',['world.xionlift']='ลิฟต์ไซโยน',
         ['online.auth']='ล็อกอิน SBO',['online.mmo']='โลกร่วม',['online.staff']='เครื่องมือทีมงาน',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='ระดับโลก',['world.raids']='บอสเรด',

@@ -159,7 +159,7 @@ return {
         ['online.saves']='Sparfiler för coop',
         ['world.teamshop']='Lagets butik',['fight.gunmode']='Gevärsläge',['online.modes.scoreattack']='Poängjakt',
         ['online.modes.fishing']='Fisketävling',['online.modes.photohunt']='Fotojakt',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Karaktärer',['world.xionlift']='Xion-hissen',
         ['online.auth']='SBO-inloggning',['online.mmo']='Delad värld',['online.staff']='Teamverktyg',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Världsnivåer',['world.raids']='Raid-bossar',

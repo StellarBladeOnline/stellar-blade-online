@@ -67,6 +67,8 @@ if M.link then
         if not M.off then M.guarded('teamshop',M.teamshop.tick) end
         -- SBO Xion's rows' wait and read-back, then its watch while EVE is there: likewise.
         if not M.off then M.guarded('sboxion',M.sboxion.tick) end
+        -- Outlands' rows' wait and read-back, then its watch while EVE is there: likewise.
+        if not M.off and M.outlands then M.guarded('outlands',M.outlands.tick) end
         -- The Xion lift's ends, its cabin near EVE and its arrivals after a map change: likewise.
         if not M.off and M.lift then M.guarded('lift',M.lift.tick) end
         -- Gun mode's rounds: their rows asked once a coop save has loaded (never at the title), their wait and

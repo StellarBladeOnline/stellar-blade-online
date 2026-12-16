@@ -178,7 +178,7 @@ return {
         ['online.saves']='Coop saves',
         ['world.teamshop']='Team shop',['fight.gunmode']='Gun mode',['online.modes.scoreattack']='Score attack',
         ['online.modes.fishing']='Fishing tournament',['online.modes.photohunt']='Photo hunt',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Characters',['world.xionlift']='Xion lift',
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',

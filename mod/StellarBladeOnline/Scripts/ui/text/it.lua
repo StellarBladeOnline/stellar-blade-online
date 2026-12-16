@@ -166,6 +166,7 @@ return {
         ['world.teamshop']='Negozio della squadra',['fight.gunmode']='Modalità fucile',
         ['online.modes.scoreattack']='Caccia ai punti',['online.modes.fishing']='Torneo di pesca',
         ['online.modes.photohunt']='Caccia alle foto',['world.maps.sboxion']='SBO Xion',
+        ['world.maps.outlands']='Outlands',
         ['closet']='Stellar Closet',
         ['characters']='Personaggi',['world.xionlift']='Ascensore di Xion',['online.auth']='Accesso a SBO',
         ['online.mmo']='Mondo condiviso',['online.staff']='Strumenti dello staff',

@@ -155,7 +155,7 @@ return {
         ['world.daynight']='النهار والليل',['world.weather']='الطقس',['cutmenus']='القوائم المحذوفة',['online.saves']='ملفات الحفظ التعاونية',
         ['world.teamshop']='متجر الفريق',['fight.gunmode']='وضع البندقية',['online.modes.scoreattack']='سباق النقاط',
         ['online.modes.fishing']='بطولة صيد السمك',['online.modes.photohunt']='صيد الصور',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='الشخصيات',['world.xionlift']='مصعد زيون',
         ['online.auth']='تسجيل الدخول إلى SBO',['online.mmo']='العالم المشترك',['online.staff']='أدوات الفريق',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='مستويات العالم',['world.raids']='زعماء الغارات',

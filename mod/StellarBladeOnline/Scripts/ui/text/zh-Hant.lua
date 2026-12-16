@@ -143,6 +143,7 @@ return {
         ['online.saves']='合作存檔',
         ['world.teamshop']='團隊商店',['fight.gunmode']='步槍模式',['online.modes.scoreattack']='得分挑戰',
         ['online.modes.fishing']='釣魚大賽',['online.modes.photohunt']='拍照尋寶',['world.maps.sboxion']='SBO Xion',
+        ['world.maps.outlands']='Outlands',
         ['closet']='Stellar Closet',
         ['characters']='角色',['world.xionlift']='曦安升降梯',['online.auth']='SBO登入',['online.mmo']='共享世界',
         ['online.staff']='工作人員工具',

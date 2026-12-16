@@ -63,6 +63,7 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # EVE (each call with its log line, sbo spectate test's one ActorRespawn and the header's two mentions).
 # SBO Xion's recovery (world/maps/sboxion, a copy of score attack's respawn call): engine.lua's one ActorRespawn on our
 # own EVE in place after a death in SBO Xion and its header, recover.lua's log line of that call and its header.
+# Outlands' recovery (world/maps/outlands, its copy of SBO Xion's): the same two in its engine.lua and its recover.lua.
 # SP's clerk (online/modes/sp/xion/clerk.lua, a copy of sbo recruiter's spawn): its guarded call (kind 0 on its spawn
 # row Test_Dialogue_01_E_CharS_022 only, kind 5 on its filter LV_TempTestMap_LevelTargetFilter_001 only; Clerk.allowed),
 # its header's two mentions, one comment and its two log lines.
@@ -143,7 +144,8 @@ RATIONED = {'MultiplayTest_ZoneE_059': {'online/modes/nightop/recruiter.lua': 1}
                                'cutmenus/mailbox.lua': 2, 'vehicles/bike/fetch.lua': 1,
                                'fight/gunmode/probe.lua': 5, 'fight/gunmode/nikke.lua': 2,
                                'online/modes/scoreattack/run.lua': 5, 'fight/enemies/spectate.lua': 7,
-                               'world/maps/sboxion/engine.lua': 2, 'world/maps/sboxion/recover.lua': 2}}
+                               'world/maps/sboxion/engine.lua': 2, 'world/maps/sboxion/recover.lua': 2,
+                               'world/maps/outlands/engine.lua': 2, 'world/maps/outlands/recover.lua': 2}}
 
 # Calls are matched with every string literal turned into '', so log prose such as 'heal: CreateSBZoneEvent(2, ...)' is
 # not one. Lua allows space after the ':' and a string or table argument without '(': obj: f(x), obj:f'x', obj:f{}.
@@ -248,6 +250,7 @@ GM, GP = f'{SCRIPTS}/fight/gunmode/mode.lua', f'{SCRIPTS}/fight/gunmode/probe.lu
 SA = f'{SCRIPTS}/online/modes/scoreattack/run.lua'
 SP = f'{SCRIPTS}/fight/enemies/spectate.lua'
 XE, XR = f'{SCRIPTS}/world/maps/sboxion/engine.lua', f'{SCRIPTS}/world/maps/sboxion/recover.lua'
+OE, OR = f'{SCRIPTS}/world/maps/outlands/engine.lua', f'{SCRIPTS}/world/maps/outlands/recover.lua'
 CK = f'{SCRIPTS}/online/modes/sp/xion/clerk.lua'
 SL = f'{SCRIPTS}/online/modes/sp/legacy/main.lua'
 SH, SG, WG = ('native/src/game/sbo.h', 'native/src/online/lobby/sbo_game.inc',
@@ -294,6 +297,10 @@ XION_ENGINE = padded('world/maps/sboxion/engine.lua',
                      'function Engine.respawn(pc,me) pc:ServerRequest_ActorRespawn(me,false) end\n')
 XION_RECOVER = padded('world/maps/sboxion/recover.lua',
                       "log('respawn: ServerRequest_ActorRespawn(%d, false) asked')\n")
+OUTLANDS_ENGINE = padded('world/maps/outlands/engine.lua',
+                         'function Engine.respawn(pc,me) pc:ServerRequest_ActorRespawn(me,false) end\n')
+OUTLANDS_RECOVER = padded('world/maps/outlands/recover.lua',
+                          "log('respawn: ServerRequest_ActorRespawn(%d, false) asked')\n")
 CLERK = padded('online/modes/sp/xion/clerk.lua', GUARDED.replace('NightOp', 'Clerk'))
 SP_MAIN = padded('online/modes/sp/legacy/main.lua', GUARDED.replace('NightOp', 'RL_ZONE'))
 GUN_PROBE = padded('fight/gunmode/probe.lua', "pc:ServerRequest_ChangeBulletItem(pawn,FName('Bullet_Nikke'))\n")
@@ -308,7 +315,8 @@ CLEAN = {N: NIGHTOP, R: RECRUITER, NR: RUN, GR: GROUP, NS: SHOP, LI: LION, EN: E
          H: 'get(api.create_lobby, "SteamAPI_ISteamMatchmaking_CreateLobby");\n', W: 'int main() { return 0; }\n',
          SH: SEQ_CONST, SG: SEQ_CALL, WG: WORLD_CALL,
          IT: padded('core/items.lua', ''), EF: padded('core/effect.lua', ''), GM: GUN, GP: GUN_PROBE, SA: SCORE,
-         SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, CK: CLERK, SL: SP_MAIN}
+         SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, OE: OUTLANDS_ENGINE, OR: OUTLANDS_RECOVER, CK: CLERK,
+         SL: SP_MAIN}
 CE = f'{SCRIPTS}/fight/bosses/enemy.lua'
 CLEAN[CE] = padded('fight/bosses/enemy.lua', '')  # fight.bosses' copy of core/enemy.lua (November 2026).
 assert scan_of(CLEAN) == [], scan_of(CLEAN)  # A blank line in zone_event and Steam's Matchmaking are fine.

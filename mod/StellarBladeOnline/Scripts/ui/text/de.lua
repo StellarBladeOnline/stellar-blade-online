@@ -168,7 +168,7 @@ return {
         ['world.daynight']='Tag und Nacht',['world.weather']='Wetter',['cutmenus']='Entfernte Menüs',['online.saves']='Koop-Speicherstände',
         ['world.teamshop']='Team-Shop',['fight.gunmode']='Gewehrmodus',['online.modes.scoreattack']='Punktejagd',
         ['online.modes.fishing']='Angelturnier',['online.modes.photohunt']='Fotojagd',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Figuren',['world.xionlift']='Xion-Aufzug',
         ['online.auth']='SBO-Anmeldung',['online.mmo']='Geteilte Welt',['online.staff']='Team-Werkzeuge',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Weltstufen',['world.raids']='Raid-Bosse',
