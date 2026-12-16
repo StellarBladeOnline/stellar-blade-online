@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The story missions' states (story/escalation/missions.h) against fake memory laid out like the pinned build: an empty
-// map, each state of a quest, quests outside the story, the ending's place, free slots skipped through the allocation
-// bits (inline, then on the heap past 128 slots), nothing read off a coop save, on SB's logic thread or before the world
-// or the manager exist, and damaged memory ending in unread.
+// map, each state of a quest, the kill achievements, quests that are no mission, the three finales, free slots skipped
+// through the allocation bits (inline, then on the heap past 128 slots), nothing read off a coop save, on SB's logic
+// thread or before the world or the manager exist, and damaged memory ending in unread.
 #include "story/escalation/missions.h"
 
 #include <cassert>
@@ -16,8 +16,10 @@
 #include <vector>
 
 using namespace sbo::quest;
+using sbo::escalation::kMission;
 using sbo::escalation::missions;
 using sbo::escalation::missions_line;
+using sbo::escalation::wanted;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kManager = 0x10000, kWorld = 0x18000, kUnit = 0x20000, kHeapBits = 0x22000,
@@ -50,7 +52,9 @@ struct Game {
     assert(manager == kManager);
     return kUnit;
   }
-  std::string line(int ending = 0, bool coop = true) { return missions_line(missions(*this, kBase, coop, ending)); }
+  std::string line(int ending = 0, bool coop = true, int kills = 0) {
+    return missions_line(missions(*this, kBase, coop, ending, kills));
+  }
 };
 uint64_t quest_at(size_t slot) { return kQuests + 0x100 * slot; }
 
@@ -90,37 +94,55 @@ Game game(const std::vector<std::pair<int32_t, int32_t>> &held) {
 } // namespace
 
 int main() {
-  const std::string none = "missions=00000000000000", unread = "missions=-";
+  static_assert(sbo::escalation::kMissions == 13 && wanted(14) && wanted(30));
+  static_assert(!wanted(0) && !wanted(16) && !wanted(24) && !wanted(26) && !wanted(27));
+  const std::string none = "missions=0000000000000", unread = "missions=-";
   assert(game({}).line() == none);
   // Held and not done, then done: complete and reward taken. The ID says the place, not the slot.
   for (int32_t state : {-1, 0, 1, 2, 5})
-    assert(game({{14, state}}).line() == "missions=10000000000000");
+    assert(game({{17, state}}).line() == "missions=0001000000000");
   for (int32_t state : {3, 4})
-    assert(game({{14, state}}).line() == "missions=20000000000000");
-  assert(game({{26, 4}, {20, 1}, {15, 3}}).line() == "missions=02000010000020");
-  // Place 14 is the ending's, unread when it is.
-  assert(game({}).line(1) == "missions=00000000000002" && game({}).line(-1) == unread);
-  // Other quests change nothing, the ones beside the range (Quest_Sub_019, Quest_Epic_14_1) included.
-  assert(game({{7, 3}, {13, 3}, {27, 4}, {164, 3}}).line() == none);
+    assert(game({{17, state}}).line() == "missions=0002000000000");
+  assert(game({{25, 4}, {21, 1}, {19, 3}}).line() == "missions=0000210002000");
+  // Missions 1 and 2 end at a kill: Quest_Epic_01 done is not Abaddon dead, the achievement is.
+  for (int32_t state : {1, 4})
+    assert(game({{14, state}}).line() == "missions=1000000000000");
+  assert(game({{14, 4}}).line(0, true, 0b001) == "missions=2000000000000");
+  // Quest_Epic_02 holds missions 1 (a replay save starts there) to 3; each ends on its own.
+  assert(game({{15, 1}}).line() == "missions=1110000000000");
+  assert(game({{14, 4}, {15, 1}}).line(0, true, 0b011) == "missions=2210000000000");
+  assert(game({{15, 4}}).line(0, true, 0b010) == "missions=1220000000000");
+  // Quest_Epic_10 holds missions 8 (the second Belial fight) and 9; Quest_Epic_Hidden is mission 7.
+  assert(game({{30, 4}, {23, 1}}).line(0, true, 0b100) == "missions=0000002210000");
+  assert(game({{23, 4}}).line() == "missions=0000000120000");
+  // A kill without its quest held counts for nothing: the set of the last save may outlive a load.
+  assert(game({}).line(0, true, 0b111) == none);
+  // The three finales are the ending's, unread when it or the kills are.
+  assert(game({}).line(1) == "missions=0000000000222" && game({}).line(-1) == unread);
+  assert(game({{14, 1}}).line(0, true, -1) == unread);
+  // Quests that are no mission change nothing: the talks Quest_Epic_03, 05, 07 and 09 (16, 18, 20, 22), Burning Xion
+  // (24), Quest_Epic_13 (26), the finales' own quests (27 to 29), Quest_Sub_019 (164).
+  assert(game({{7, 3}, {13, 3}, {16, 3}, {18, 4}, {20, 4}, {22, 3}}).line() == none);
+  assert(game({{24, 4}, {26, 4}, {27, 4}, {28, 4}, {29, 4}, {164, 3}}).line() == none);
   // A whole story.
   {
     std::vector<std::pair<int32_t, int32_t>> all;
-    for (int32_t id = 14; id <= 26; ++id)
+    for (int32_t id = 14; id <= 30; ++id)
       all.push_back({id, 4});
-    assert(game(all).line(1) == "missions=22222222222222");
+    assert(game(all).line(1, true, 0b111) == "missions=2222222222222");
   }
   // A free slot keeps its old key and a pointer to freed memory: the bits say so, inline and on the heap.
   {
-    Game g = game({{14, 4}, {15, 4}, {16, 1}});
+    Game g = game({{17, 4}, {19, 4}, {21, 1}});
     g.regions.erase(quest_at(1));
     g.put<uint32_t>(kUnit + kMapBits, 0b101);
-    assert(g.line() == "missions=20100000000000");
+    assert(g.line() == "missions=0002010000000");
     std::vector<std::pair<int32_t, int32_t>> many(130, {200, 3});
-    many[128] = {17, 3}, many[129] = {18, 3};
+    many[128] = {17, 3}, many[129] = {19, 3};
     g = game(many);
-    assert(g.line() == "missions=00022000000000");
+    assert(g.line() == "missions=0002200000000");
     g.put<uint32_t>(kHeapBits + 16, 0b10);
-    assert(g.line() == "missions=00002000000000");
+    assert(g.line() == "missions=0000200000000");
   }
   // Off a coop save and before the world or the manager exist the unit's getter is never called.
   {
@@ -134,9 +156,9 @@ int main() {
       h.put(at_image(global), uint64_t(0));
       assert(h.line() == unread && h.units == 0);
     }
-    assert(g.units == 0 && g.line() == "missions=20000000000000" && g.units == 1);
+    assert(g.units == 0 && g.line() == "missions=1000000000000" && g.units == 1);
     g.put<uint32_t>(at_image(kLogicThread), g.me + 1); // The logic task runs on its own thread.
-    assert(g.line() == "missions=20000000000000");
+    assert(g.line() == "missions=1000000000000");
   }
   // A unit with no owner, bad counts or pointers, a held mission that is no quest object or has no known state: unread,
   // never "not held".
@@ -166,10 +188,14 @@ int main() {
     }
   }
   // The IDs are the story's in the table the shared quests were built from.
-  for (uint32_t id = 14; id <= 26; ++id) {
-    char name[16];
-    std::snprintf(name, sizeof name, "Quest_Epic_%02u", unsigned(id - 13));
-    assert(row(id) && std::string(row(id)->alias) == name);
+  const char *names[][2] = {{"Quest_Epic_01", "Quest_Epic_02"}, {"Quest_Epic_02", ""}, {"Quest_Epic_02", ""},
+                            {"Quest_Epic_04", ""}, {"Quest_Epic_06", ""}, {"Quest_Epic_08", ""},
+                            {"Quest_Epic_Hidden", ""}, {"Quest_Epic_10", ""}, {"Quest_Epic_10", ""},
+                            {"Quest_Epic_12", ""}, {"", ""}, {"", ""}, {"", ""}};
+  for (int i = 0; i < sbo::escalation::kMissions; ++i) {
+    const int32_t ids[2] = {kMission[i].quest, kMission[i].also};
+    for (int k = 0; k < 2; ++k)
+      assert(ids[k] ? row(ids[k]) && std::string(row(ids[k])->alias) == names[i][k] : !*names[i][k]);
   }
   std::puts("missions_test ok");
 }

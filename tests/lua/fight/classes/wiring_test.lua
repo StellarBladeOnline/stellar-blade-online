@@ -427,7 +427,7 @@ local function begin()
     M.escalation.missions=function()
         if not M.escalation.tier() then return nil end
         local out={}
-        for i=1,14 do out[i]=i<=(esc.done or 0) and 'done' or i%2==0 and 'fresh' or 'open' end
+        for i=1,13 do out[i]=i<=(esc.done or 0) and 'done' or i%2==0 and 'fresh' or 'open' end
         return out
     end
     for _,name in ipairs({'read_file','write_file'}) do
@@ -499,8 +499,8 @@ ledger={{kind='pay',key='wt-9',amount=1,state='done'},{kind='pay',key='wt-10',am
 quarter(); holds(2000,0,'1.0','pay:wt-10','lancer earned=10 xp=10\n')
 seconds(20); assert(told(W.classes.day_full)==1)
 -- the tier rises with every step of tier 1 bought: one notice
-files[FILE]=file(0,0,'1.14','-','lancer earned=15000 xp=5000 scanner=10.0.0.0.0.0 long_shot=10.0.0.0.0.0\n'); ledger={}
-esc={state='open',tier=1,done=14}; begin()
+files[FILE]=file(0,0,'1.13','-','lancer earned=15000 xp=5000 scanner=10.0.0.0.0.0 long_shot=10.0.0.0.0.0\n'); ledger={}
+esc={state='open',tier=1,done=13}; begin()
 local was_told=told(W.classes.steps.enough)
 seconds(20); assert(told(W.classes.steps.enough)==was_told)
 esc.tier,esc.done=2,0; seconds(20); assert(told(W.classes.steps.enough)==was_told+1)

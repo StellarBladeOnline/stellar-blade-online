@@ -75,7 +75,8 @@ function Store.parse(text)
     local day,got,used,tier,count,last=(first or ''):match(
         '^v2 day=(%d%d%d%d%-%d%d%-%d%d) got=(%d+) used=(%d+) missions=([1-6])%.(%d%d?) last=(%S+)$')
     got,used,count=int(got),int(used),int(count)
-    if not (got and used) or count>Xp.MISSIONS or not (last=='-' or last=='?' or last:match('^%a+:.')) then
+    -- A count up to 14 is of a file from when a tier had 14 story missions (Xp.missions takes it as all).
+    if not (got and used) or count>14 or not (last=='-' or last=='?' or last:match('^%a+:.')) then
         return nil
     end
     local s={day=day,got=got,used=used,missions={int(tier),count},last=last,classes={}}

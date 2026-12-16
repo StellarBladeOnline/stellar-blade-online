@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo difficulty: alone or with status, the difficulty tier, its 14 missions and the raw reads. No word sets a tier.
+-- sbo difficulty: alone or with status, the difficulty tier, its 13 missions and the raw reads. No word sets a tier.
 local Commands={}
 local USE='Use: sbo difficulty [status]'
 local WHY={nosave='no tier: no coop save is loaded',broken='no tier: the file of this save cannot be read'}

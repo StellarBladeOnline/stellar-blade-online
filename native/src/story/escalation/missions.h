@@ -3,12 +3,16 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // missions() is story.escalation's copy of story.quests' walk of the quest unit (story/quests/own.h's look).
 //
-// The state of each story mission on the loaded coop save: the main quests Quest_Epic_01 to Quest_Epic_13 (QuestTable
-// IDs 14 to 26) in the local player's quest unit, then the story's end (ending.h). Reads only, through a Game:
+// The state of each of the 13 story missions on the loaded coop save, from the local player's quest unit, the kill
+// achievements (ending.h's kills()) and the story's end (ending.h). Reads only, through a Game:
 // read(address, out, n), thread() and unit(manager), FUN_141c5fad0. That getter makes the world when it is missing, so
 // the world is read first. A finished quest stays in the unit's ID map and a load puts it back with its state
 // (FUN_141c5c400, FUN_141c58ca0). The map is empty while a save loads (FUN_141c5a760 clears it), so all 0 is never proof
 // that no mission was started: story/escalation/ decides what a read counts for.
+// A mission is held while its quest is in the map. A whole quest is done once it is complete. A mission that ends at a
+// boss is done once the kill achievement is in the set. That counts only while its quest is held: the set of the last
+// save may still stand while a load cleared the quests. The three finales (save Lily, kill Lily, kill the Elder) all read the
+// story's end: until SBO replays the finale, any ending counts for all three.
 //
 // The offsets are game/quests/engine.h's: Ghidra, build 26123051, 2026-12-14. No Windows types.
 #pragma once
@@ -23,19 +27,50 @@
 
 namespace sbo::escalation {
 
-constexpr int32_t kFirstMission = 14, kLastMission = 26; // Quest_Epic_01's and Quest_Epic_13's ID.
-constexpr int kMissions = 14;                            // Those 13 quests, then the ending.
+constexpr int kMissions = 13;
 constexpr uint32_t kMissionsUnread = ~0u;
 constexpr uint64_t kUnitOf = 0x141c5fad0; // The local player's quest unit, or 0.
 
+// One mission. quest: the QuestTable ID whose hold makes it held, 0 for a finale. also: another quest whose hold counts
+// too, 0 none. kill: the index in ending.h's kKills whose completion is done, -1 when the quest's completion is.
+struct Mission {
+  int32_t quest, also;
+  int kill;
+};
+constexpr Mission kMission[kMissions] = {
+    {14, 15, 0},  // 1 Eidos 7 to Abaddon: Quest_Epic_01 or Quest_Epic_02 (a replay save starts at 02), 900124
+    {15, 0, 1},   // 2 Eidos 7 to the Corrupter: Quest_Epic_02, 900125
+    {15, 0, -1},  // 3 Eidos 7 to Gigas: Quest_Epic_02 (Scavenger Adam)
+    {17, 0, -1},  // 4 Quest_Epic_04 (Altess Levoire)
+    {19, 0, -1},  // 5 Quest_Epic_06 (Alpha Signal, Matrix 11)
+    {21, 0, -1},  // 6 Quest_Epic_08 (Abyss Levoire)
+    {30, 0, -1},  // 7 Quest_Epic_Hidden (Secret Garden)
+    {23, 0, 2},   // 8 Spire 4 to the second Belial fight: Quest_Epic_10, 900138
+    {23, 0, -1},  // 9 Spire 4 to the end: Quest_Epic_10 (Eye of the Hurricane)
+    {25, 0, -1},  // 10 Quest_Epic_12 (Last Fragment)
+    {0, 0, -1},   // 11 Save Lily (Quest_Epic_14_1): the story's end
+    {0, 0, -1},   // 12 Kill Lily (Quest_Epic_14_2): the story's end
+    {0, 0, -1},   // 13 Kill the Elder (Quest_Epic_14_3): the story's end
+};
+constexpr int32_t kLastQuest = 30; // The highest ID above.
+
+// Whether the quest of that ID is read for a mission.
+constexpr bool wanted(int32_t id) {
+  for (const Mission &m : kMission)
+    if (id > 0 && (id == m.quest || id == m.also))
+      return true;
+  return false;
+}
+
 // The missions as one word, 2 bits each from bit 0: 0 not held, 1 held and not done, 2 done. kMissionsUnread when one
-// of them cannot be read and off a coop save. coop: a coop save is loaded; ending: ending.h's answer, -1 unread.
-template <class Game> uint32_t missions(Game &g, uint64_t base, bool coop, int ending) {
+// of them cannot be read and off a coop save. coop: a coop save is loaded; ending: ending.h's answer, -1 unread; kills:
+// ending.h's kills(), -1 unread.
+template <class Game> uint32_t missions(Game &g, uint64_t base, bool coop, int ending, int kills) {
   const auto get = [&g](uint64_t at, auto &out) { return g.read(at, &out, sizeof out); };
   const auto global = [base](uint64_t address) { return base + (address - quest::kImageBase); };
   uint32_t logic = 0;
   uint64_t world = 0, manager = 0;
-  if (!coop || ending < 0 || !get(global(quest::kLogicThread), logic) ||
+  if (!coop || ending < 0 || kills < 0 || !get(global(quest::kLogicThread), logic) ||
       (logic && g.thread() == logic) || !get(global(quest::kWorldGlobal), world) ||
       !get(global(quest::kManagerGlobal), manager) || !game::plausible(world) || !game::plausible(manager))
     return kMissionsUnread;
@@ -56,7 +91,7 @@ template <class Game> uint32_t missions(Game &g, uint64_t base, bool coop, int e
     std::memcpy(words, u + quest::kMapBits, 16);
   else if (nwords && !g.read(heap, words, 4 * nwords))
     return kMissionsUnread;
-  uint32_t out = uint32_t(ending ? 2 : 0) << 2 * (kMissions - 1);
+  uint8_t held[kLastQuest + 1] = {}; // By quest ID: 0 not held, 1 held and not done, 2 complete.
   for (int32_t s = 0; s < slots; ++s) {
     if (!(words[s / 32] >> (s % 32) & 1)) // A free slot keeps its old key and quest.
       continue;
@@ -65,18 +100,28 @@ template <class Game> uint32_t missions(Game &g, uint64_t base, bool coop, int e
     uint64_t object = 0, vtable = 0;
     if (!get(element, id))
       return kMissionsUnread;
-    if (id < kFirstMission || id > kLastMission)
+    if (!wanted(id))
       continue;
     if (!get(element + 8, object) || !game::plausible(object) || !get(object, vtable) ||
         vtable != global(quest::kQuestVtable) || !get(object + quest::kQuestState, state) || state < -1 ||
         state > quest::kFailed)
       return kMissionsUnread;
-    out |= uint32_t(quest::complete(int8_t(state)) ? 2 : 1) << 2 * (id - kFirstMission);
+    held[id] = quest::complete(int8_t(state)) ? 2 : 1;
+  }
+  uint32_t out = 0;
+  for (int i = 0; i < kMissions; ++i) {
+    const Mission &m = kMission[i];
+    uint32_t digit = 0;
+    if (!m.quest)
+      digit = ending ? 2 : 0;
+    else if (held[m.quest] || (m.also && held[m.also]))
+      digit = m.kill >= 0 ? (kills >> m.kill & 1 ? 2 : 1) : held[m.quest] == 2 ? 2 : 1;
+    out |= digit << 2 * i;
   }
   return out;
 }
 
-// sbo-status.txt's line: missions=<14 digits, the first mission first>, or missions=- when not read.
+// sbo-status.txt's line: missions=<13 digits, the first mission first>, or missions=- when not read.
 inline std::string missions_line(uint32_t word) {
   if (word == kMissionsUnread)
     return "missions=-";

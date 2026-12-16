@@ -61,4 +61,25 @@ template <class Read> int completed(uint64_t container, int32_t id, Read &&read)
   return 0;
 }
 
+// The kill achievements that end three story missions (missions.h), AchievementTable rows of build 26123051. Each has
+// bMaintainNewGamePlus false (row byte +0xe4, read by FUN_141cfa010), so New Game+ does not carry it.
+constexpr int32_t kKills[] = {
+    900124, // Kill_Character_DED_M_Opener_01: Abaddon, Eidos 7 (DED10)
+    900125, // Kill_Character_DED_M_GrubShooterElite_01: the Corrupter, Eidos 7 (DED20)
+    900138, // Kill_Character_SE_M_WeaponMasterA_01: the second Belial fight, Raphael Space Center (SE_06)
+};
+constexpr int kKillCount = int(sizeof kKills / sizeof kKills[0]);
+
+// Bit i set: kKills[i] is in the container's set. -1: one of them unread.
+template <class Read> int kills(uint64_t container, Read &&read) {
+  int out = 0;
+  for (int i = 0; i < kKillCount; ++i) {
+    const int found = completed(container, kKills[i], read);
+    if (found < 0)
+      return -1;
+    out |= found << i;
+  }
+  return out;
+}
+
 } // namespace sbo::escalation
