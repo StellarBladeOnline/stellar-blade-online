@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there). After ending_game.inc and quests_worker_shared.inc:
 // the ending's last read, the save-slot line.
 // The story missions' states (story/escalation/missions.h), for story/escalation/: the status line
-// missions=<14 digits or ->. Read once a second on the game thread while EVE plays on a coop save, under its own SEH
+// missions=<13 digits or ->. Read once a second on the game thread while EVE plays on a coop save, under its own SEH
 // latch. No line after sbo off, off the pinned build and after a fault.
 
 namespace sbo::pose {
@@ -35,7 +35,7 @@ __declspec(noinline) uint32_t missions_body(bool coop) {
       at<int32_t>(client + travel::kPhase) != travel::kPlaying)
     return escalation::kMissionsUnread;
   MissionsGame g;
-  return escalation::missions(g, base, coop, ending_seen);
+  return escalation::missions(g, base, coop, ending_seen, kills_seen);
 }
 // After ending_tick, so both reads are of the same second. A logic task in flight may change the quests: the next frame
 // tries again and the last answer stands until then. A word of the worker over a second old (stuck in a file or Steam
@@ -52,7 +52,7 @@ void missions_tick() {
     missions_faulted = true;
   }
 }
-// Worker, every pass: hands the save-slot line's verdict to the game thread and gives "\nmissions=<14 digits or ->",
+// Worker, every pass: hands the save-slot line's verdict to the game thread and gives "\nmissions=<13 digits or ->",
 // empty when there is no line. The latch's fault goes to the log once.
 std::string missions_status() {
   static bool told = false;
