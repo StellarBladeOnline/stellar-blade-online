@@ -258,10 +258,11 @@ uint32_t realm_bench_ticks = 0, realm_bench_plays = 0, realm_bench_skipped = 0, 
 std::string realm_bench_text; // Under realm_bodies_m.
 
 
-// The object still the one first seen: alive at its index with its serial.
-bool realm_still(uint64_t object, int32_t index, int32_t serial) {
+// The object still the one first seen: alive at its index with its serial. A serial kept as 0 takes the object's
+// first serial once (serial.h: SB gives it on the first weak pointer, the realm AnimBP's first montage among them).
+bool realm_still(uint64_t object, int32_t index, int32_t &serial) {
   int32_t i = 0, s = 0;
-  return pilot::live(acts_read, objects, object, &i, &s) && i == index && s == serial;
+  return pilot::live(acts_read, objects, object, &i, &s) && i == index && mb::same_serial(serial, s);
 }
 // A clip id's object name: the locomotion blend space for 0, else its row of clips_table.h.
 const char *realm_clip_name(uint16_t id) {
@@ -435,7 +436,7 @@ __declspec(noinline) void realm_take(const mb::Display &d) {
     }
     // A tier switch on the same actor (DESIGN 10.4: no rebuild) keeps the place and the hidden state; the anim
     // instance (SetAnimationMode makes a new one) and its move state start again.
-    const RealmBody kept = rb;
+    RealmBody kept = rb; // Not const: realm_still may set a serial kept as 0 (serial.h).
     rb = RealmBody();
     if (same && kept.ok)
       rb.hidden_now = kept.hidden_now, rb.placed = kept.placed, rb.drawn = kept.drawn;
@@ -483,7 +484,7 @@ void realm_speed(RealmBody &b, const mb::BodySlot &s, const mb::Samples &samples
 }
 // The realm AnimBP's instance of b, only while it is the one first seen, still the mesh's and the mesh runs no
 // parallel task (the instance's variables and montages are read there).
-bool realm_animbp_ready(const RealmBody &b) {
+bool realm_animbp_ready(RealmBody &b) {
   return realm_still(b.anim, b.instance_index, b.instance_serial) && at<uint64_t>(b.mesh + kRealmInstance) == b.anim &&
          !at<uint64_t>(b.mesh + kAnimTask) && !at<uint64_t>(b.mesh + kAnimTask2);
 }
@@ -569,14 +570,14 @@ void realm_play(RealmBody &b, const mb::Play &p, uint64_t now) {
   b.clip_end_us = loop || hold || !len ? 0 : now + uint64_t(len > p.start_ms ? len - p.start_ms : 0) * 1000;
 }
 
-bool realm_alive(const RealmObject &o) { return o.object && realm_still(o.object, o.index, o.serial); }
+bool realm_alive(RealmObject &o) { return o.object && realm_still(o.object, o.index, o.serial); }
 // One show key on b's body mesh, or on its sword for a trail or a key aimed at the weapon (DESIGN 10.10). Nothing when
 // an object it needs is gone: the key is lost.
 void realm_spawn(const mb::Spawn &sp) {
   if (sp.kind == 4) // The place may hold a trail of a body dropped since: never ended through this one.
     realm_trails[sp.trail] = RealmObject();
   RealmBody &b = realm_bodies[sp.slot];
-  const RealmObject &asset = realm_fx_assets[sp.asset];
+  RealmObject &asset = realm_fx_assets[sp.asset];
   if (!b.ok || b.hidden_now || !realm_alive(asset))
     return;
   uint64_t parent = b.mesh;
@@ -587,7 +588,7 @@ void realm_spawn(const mb::Spawn &sp) {
   }
   const mb::DisplaySlot sock = sp.sock && sp.kind != 4 ? realm_fx.socks[sp.sock] : mb::DisplaySlot();
   const auto event = game_function<RealmProcessEvent>(kRealmProcessEvent);
-  const RealmFxCalls &c = realm_fx_calls;
+  RealmFxCalls &c = realm_fx_calls;
   const mb::ShowKey &key = *sp.key;
   if (sp.kind == 2 && realm_alive(c.sound) && realm_alive(c.gameplay)) {
     RealmSoundParms p;
