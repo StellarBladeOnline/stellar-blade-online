@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/legacy/main.lua and coop.lua: wave 1 and the co-op wave size. Match 12-07: the arena's starter waited
+-- online/modes/sp/legacy/main.lua and coop.lua: wave 1 and the Coop wave size. Match 12-07: the arena's starter waited
 -- unaware (InteractionState 1), rlRecountable read it as dead and wave 1 was never counted. Wave 1 is the starter and 2
 -- seeded adds. Each player past the first adds half the wave's size, rounded up, none on waves 10 and 20. A linked guest
 -- uses the host's size (his line's xs). A wave with its extras holds at most RL_ARENA_MAX (20) bodies, a safety net only.

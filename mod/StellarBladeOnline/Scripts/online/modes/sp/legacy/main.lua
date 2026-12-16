@@ -4441,7 +4441,7 @@ local function spread(newMobs)
             gates[g] = { X = ARENA.X + math.cos(ang) * r, Y = ARENA.Y + math.sin(ang) * r, Z = gz }
         end
         local start = math.random(RL_GATES)
-        -- (sp-coop-fixes) spawn hide: the gates are this game's own pick (not shared in co-op), so the first gate is one
+        -- (sp-coop-fixes) spawn hide: the gates are this game's own pick (not shared in Coop), so the first gate is one
         -- outside the camera's view when there is one; the bodies are shown off-camera spots first, STEP_S apart at most
         -- (all within 0.6 s, inside the gate puffs)
         local cam = nil

@@ -137,7 +137,7 @@ assert(not legacy.halt('sbo off'),'halt with no shield on')
 assert(writes==0,'halt with no shield on wrote bCanBeDamaged')
 off=false; run(1)
 
--- f. sbo off inside a boss entrance shield: halt() ends it, its pending end changes nothing after sbo on.
+-- f. sbo off inside a boss entrance shield: halt() ends it, its pending end changes nothing once SP runs again.
 begin()
 env.rlBossEntranceShield({IsValid=function() return true end,GetAddress=function() return 6 end,
     GetClass=function() return {GetFName=function() return name end} end})
@@ -147,7 +147,7 @@ off=true; run(8)
 legacy.halt('sbo off')
 assert(pawn.bCanBeDamaged==true,'sbo off left the boss entrance shield on')
 off=false; writes=0; run(8)
-assert(writes==0,'a shield end still pending wrote bCanBeDamaged after sbo on')
+assert(writes==0,'a shield end still pending wrote bCanBeDamaged once SP ran again')
 env.rlRunActive=false; run(1)
 
 -- h. The pause menu inside a boss entrance shield: the pause shield's end leaves Eve unhurtable while the entrance
