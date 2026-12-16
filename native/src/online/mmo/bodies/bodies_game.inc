@@ -175,8 +175,9 @@ std::atomic<uint32_t> realm_count_drawn{0}, realm_count_full{0}, realm_count_sim
     realm_count_refused{0};
 std::array<std::atomic<uint16_t>, mb::Replay::kNeed> realm_need_ids{};
 std::atomic<uint32_t> realm_need_count{0};
-// The realm AnimBP path's counts (DESIGN 10.3): frames its variables were written and frames a body waited (its
-// instance not ready), summed over its bodies; montage UFunctions called through ProcessEvent.
+// The realm AnimBP path's counts (DESIGN 10.3): bodies whose variables were written and bodies that waited (their
+// instance not ready), each once until a take rebuilds it (RealmBody's abp_seen); montage UFunctions called through
+// ProcessEvent.
 std::atomic<uint32_t> realm_count_abp_set{0}, realm_count_abp_wait{0}, realm_count_abp_calls{0};
 bool realm_bodies_said = false, realm_hook_said = false; // The worker's: the fault and refusal lines said.
 // The display objects refused (realm_take, under realm_bodies_m): each counted and logged once a game run.
@@ -203,6 +204,7 @@ struct RealmBody {
   mb::JumpPulse jump;
   mb::MontageCall waiting;
   uint16_t waiting_id = 0;
+  mb::AbpSeen abp_seen; // Counted once in abp_set and abp_wait.
 };
 // The realm AnimBP's lines of the display (DESIGN 10.3), checked when taken: the montage UFunctions alive and named,
 // the slot FNames named DefaultSlot and UpperSlot. ok false: every body stays single-node.
@@ -835,10 +837,11 @@ __declspec(noinline) void realm_bodies_frame() {
         b.waiting = mb::MontageCall(), b.waiting_id = 0; // A hidden body drops its move, as a single-node one does.
       else if (realm_animbp_ready(b)) {
         realm_vars(b, s, now);
-        ++realm_count_abp_set;
+        if (b.abp_seen.first_set())
+          ++realm_count_abp_set;
         if (b.waiting.kind != mb::MontageCall::none && realm_montage(b, b.waiting, b.waiting_id, now))
           b.waiting = mb::MontageCall(), b.waiting_id = 0;
-      } else
+      } else if (b.abp_seen.first_wait())
         ++realm_count_abp_wait;
     } else if (b.single) {
       if (!b.on_loco && b.clip_end_us && now >= b.clip_end_us)

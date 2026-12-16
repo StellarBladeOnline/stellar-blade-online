@@ -64,8 +64,8 @@ single-node calls. Its status line `realm_bodies` gives `slots`, `drawn`, `full`
 (notifies swallowed), `refused` (display objects that failed the check, each once a game run with a
 `realm bodies: refused` log line that names it and why), `hooks`, `fx` (show keys started), `fx_capped`,
 `fx_missing` (keys whose asset or socket was not loaded yet), `steps` (footsteps played), `steps_capped`, `abp_set`
-and `abp_wait` (frames the realm AnimBP's variables were written, frames a body waited for its anim instance),
-`abp_calls` (montage calls), `rb_late`,
+and `abp_wait` (bodies whose realm AnimBP variables were written, bodies that waited for their anim instance, each
+counted once until the body is rebuilt), `abp_calls` (montage calls), `rb_late`,
 `rb_gap`, `rb_need` (clip ids Lua loads next) and `rb_fx` (show asset indexes Lua loads next). Lua sweeps the actors
 listed in `sbo-realm-actors.txt` after a Lua reload.
 

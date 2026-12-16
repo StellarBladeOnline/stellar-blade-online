@@ -312,7 +312,7 @@ case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 | `hooks` | Hooks held for the bodies |
 | `fx`, `fx_capped`, `fx_missing` | Show keys started, dropped by a cap, waiting for an asset or a socket |
 | `steps`, `steps_capped` | Footsteps played, footsteps over the cap |
-| `abp_set`, `abp_wait` | Frames the realm AnimBP's variables were written, frames a body on it waited because its anim instance was not ready (both summed over its bodies) |
+| `abp_set`, `abp_wait` | Bodies on the realm AnimBP whose variables were written, bodies on it that waited because their anim instance was not ready. Each body counts once in each until a take rebuilds it. A count of frames would change the line at each read of the status, a Lua log line each 250 ms |
 | `abp_calls` | `PlaySlotAnimationAsDynamicMontage` and `Montage_Stop` calls on realm AnimBP bodies |
 | `rb_late` | Moves started late (part of the clip skipped) |
 | `rb_gap` | Moves never seen (a jump in `aseq`) |
