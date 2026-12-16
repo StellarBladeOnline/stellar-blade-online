@@ -560,8 +560,12 @@ def main(A):
     with open(os.path.join(out, f"check__{g}{'__control' if c.control else ''}.tsv"), 'w') as f:
         f.write('\t'.join(cols) + '\n')
         for r in rows: f.write('\t'.join('; '.join(r.get(k, [])) if k == 'fails' else str(r.get(k, '')) for k in cols) + '\n')
-    import resource
-    print(f'TOTAL {time.time() - t0:.1f} s, init {tinit:.1f} s, peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB, exit {code}', flush=True)
+    try:
+        import resource  # Unix only: Windows has no peak RSS here.
+        rss = f'{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB'
+    except ImportError:
+        rss = 'unknown on this OS'
+    print(f'TOTAL {time.time() - t0:.1f} s, init {tinit:.1f} s, peak RSS {rss}, exit {code}', flush=True)
     return code
 
 if __name__ == '__main__':
