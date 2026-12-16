@@ -26,14 +26,15 @@
 // ParticleSystemComponent.BeginTrails and EndTrails (begin, end); cdo the default objects of GameplayStatics and
 // NiagaraFunctionLibrary the static ones run on; asset a show key's asset Lua loaded (index into shows_table.h's
 // kShowAssets, 1 up); sock a socket name of kShowSockets (index 1 up) as an FName; weapon the sword component of a
-// body (the trails and the keys aimed at the weapon go on it). Pure:
-// tests/native/online/mmo/bodies/display_test.cpp checks it.
+// body (the trails and the keys aimed at the weapon go on it). The FName compare and the once-a-run refusals of the
+// game part's checks are at the end. Pure: tests/native/online/mmo/bodies/display_test.cpp checks it.
 #pragma once
 
 #include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace sbo::mmo::bodies {
@@ -209,5 +210,32 @@ inline bool parse_display(std::string_view text, Display &out) {
   out = std::move(d);
   return true;
 }
+
+// The game part's checks of a display (bodies_game.inc's realm_take). An FName's pool text against a wanted name, ASCII
+// case ignored as the engine's FName equality ignores it: one pool entry holds "Weapon" and "weapon" (her display file
+// of 2026-12-16 gives both socket names the comparison index 11496659), so an exact compare refused one of them.
+inline bool fname_text_is(std::string_view text, std::string_view want) {
+  if (text.size() != want.size())
+    return false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char a = text[i] >= 'A' && text[i] <= 'Z' ? char(text[i] - 'A' + 'a') : text[i];
+    const char b = want[i] >= 'A' && want[i] <= 'Z' ? char(want[i] - 'A' + 'a') : want[i];
+    if (a != b)
+      return false;
+  }
+  return true;
+}
+// The display objects refused, each said once a game run: first(what) is true the first time what (the line and its
+// object, "clip 1028 0x124ce76c0") is refused; the caller then counts it in refused= and logs one line. A display
+// taken again counts nothing new.
+class Refused {
+public:
+  static constexpr size_t kMax = 512;
+  // shortcut: past kMax distinct refusals the rest go unsaid; that many means a deeper fault the first lines show.
+  bool first(const std::string &what) { return seen_.size() < kMax && seen_.insert(what).second; }
+
+private:
+  std::unordered_set<std::string> seen_;
+};
 
 } // namespace sbo::mmo::bodies

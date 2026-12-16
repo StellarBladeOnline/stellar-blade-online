@@ -61,7 +61,8 @@ while she is not inside. On an AnimBP body it writes
 dynamic montage (`PlaySlotAnimationAsDynamicMontage` through `ProcessEvent`, blend in 100 ms, out 150 ms); a stop is
 `Montage_Stop` with 150 ms, a jump sets `JumpKind` for 250 ms. A single-node body replays the moves with SB's
 single-node calls. Its status line `realm_bodies` gives `slots`, `drawn`, `full`, `simple`, `audible`, `plays`, `skipped`, `gate`
-(notifies swallowed), `refused` (objects that failed the check), `hooks`, `fx` (show keys started), `fx_capped`,
+(notifies swallowed), `refused` (display objects that failed the check, each once a game run with a
+`realm bodies: refused` log line that names it and why), `hooks`, `fx` (show keys started), `fx_capped`,
 `fx_missing` (keys whose asset or socket was not loaded yet), `steps` (footsteps played), `steps_capped`, `rb_late`,
 `rb_gap`, `rb_need` (clip ids Lua loads next) and `rb_fx` (show asset indexes Lua loads next). Lua sweeps the actors
 listed in `sbo-realm-actors.txt` after a Lua reload.

@@ -290,6 +290,12 @@ realm_bodies slots=<n> drawn=<n> full=<n> simple=<n> audible=<n> plays=<n> skipp
 `realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. `realm_bodies` shows while a
 body is drawn or an asset is asked.
 
+Each refused object also gives one log line in `sbo-link.log`, once a game run, with the line of the display file and
+the reason, for example `realm bodies: refused clip 1028 0x124ce76c0: not alive in the object array` or
+`realm bodies: refused fn play 0x464a9a80: named Foo, not PlaySlotAnimationAsDynamicMontage`. A refused `fn play`,
+`fn stop`, `slot 0` or `slot 1` leaves the realm AnimBP's bodies without moves. Socket and slot names compare with
+case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
+
 | Field | Counts |
 | --- | --- |
 | `records` | Records the sender made |
@@ -302,7 +308,7 @@ body is drawn or an asset is asked.
 | `audible` | Bodies in the audible set |
 | `plays`, `skipped` | Moves started, moves skipped (too late in their clip) |
 | `gate` | Clip notifies swallowed on realm bodies |
-| `refused` | Objects that failed the check against the object array |
+| `refused` | Objects of Lua's display file that failed the check against the object array, each counted once a game run |
 | `hooks` | Hooks held for the bodies |
 | `fx`, `fx_capped`, `fx_missing` | Show keys started, dropped by a cap, waiting for an asset or a socket |
 | `steps`, `steps_capped` | Footsteps played, footsteps over the cap |
