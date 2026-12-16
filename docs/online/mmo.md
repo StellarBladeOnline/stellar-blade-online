@@ -259,6 +259,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/hash.lua` | FNV-1a 32 of a map path |
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
+| `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
 | `native/src/online/mmo/wire.h` | Realm wire 4: header, nonce, the game's messages (`profile` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/character.h` | `GET` and `PUT /v1/me/character`: every answer as one word, one fresh sign-in after a 401 |

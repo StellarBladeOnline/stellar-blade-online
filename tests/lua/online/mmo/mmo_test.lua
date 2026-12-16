@@ -3,7 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/mmo.lua and rule.lua on fakes: the realm= line read; the map hash sent once per map, 0 on the title screen;
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
--- Lua load finds; state() with the weather region of a realm region; sbo realm's words.
+-- Lua load finds; state() with the weather region of a realm region; sbo realm's words. The tick's time by part
+-- (online/mmo/took.lua, issue #226): each tick starts, marks its parts and finishes with the realm's state; the minute's
+-- line goes to the log.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
@@ -285,4 +287,22 @@ assert(asks[#asks]=='realm at 100 -201 3000 270 0 1 -','the shot is sent once: '
 shot,clock_now={1823,1.0},80.0
 g.tick()
 assert(asks[#asks]=='realm at 100 -201 3000 270 0 1 1823,65535')
+do
+    local seen,logged,line_now={},{},nil
+    local took={start=function() seen[#seen+1]='start' end,mark=function(name) seen[#seen+1]=name end,
+        finish=function(on) seen[#seen+1]='finish '..tostring(on); return line_now end}
+    local h=Mmo.new({ask=function() return true end,status=function() return status end,her=function() return eve end,
+        map_of=function() return map end,place=function() return 1,2,3,4 end,tell=function() end,
+        log=function(l) logged[#logged+1]=l end,item_rows=function() return {} end,
+        bodies=function() seen[#seen+1]='bodies' end,took=took})
+    h.tick()
+    assert(table.concat(seen,' ')=='start status her place at outfit bodies finish true',table.concat(seen,' '))
+    assert(#logged==0,'no line before the minute')
+    line_now='realm tick, last 60 s: 1 ticks'
+    status='realm=off joined=0 map=77c240fe r=77c240fe ch=0 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    seen={}
+    h.tick()
+    assert(table.concat(seen,' ')=='start status her outfit bodies finish false',table.concat(seen,' '))
+    assert(logged[1]==line_now,'the minute line logged')
+end
 print('online.mmo mmo_test ok')

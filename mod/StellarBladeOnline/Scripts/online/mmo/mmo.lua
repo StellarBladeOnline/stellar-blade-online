@@ -22,9 +22,11 @@
 -- z (cm), yaw (degrees); tell(fn(words) -> text); log(line); item_rows() -> {ItemTable row name = Id} (raises when
 -- unread); at_state() -> state bits, stance (0|1), or nil for the four-word realm at; shot() -> the newest shot's clip
 -- id and the clock it was seen at, or nil (online/mmo/bodies/frame.lua's take_shot); clock() -> seconds (os.clock by
--- default); bodies() (optional); bench(switches) (optional).
+-- default); bodies() (optional); bench(switches) (optional); took (online/mmo/took.lua's, optional): each tick's time by
+-- part, its minute line logged.
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')
+local Took=require('online.mmo.took')
 local Mmo={}
 Mmo.USE='Use: sbo realm [on|off|status|with <steamid>|with off|probe on|probe off|mirror <0-18>|mirror off|'
     ..'bench <0-64> [full|simple|mix]|bench off|benchset <word> <value>]'
@@ -44,6 +46,7 @@ function Mmo.new(o)
     local last,named=nil,nil -- The last realm= and name= lines read.
     local sent_outfit=nil -- The gen of the last realm_outfit line sent back.
     local items=Items.new({rows=function() return o.item_rows() end,log=o.log})
+    local took=o.took or Took.NONE
     -- The realm's state for other modules: {joined, region (the map hash), wx (weather region index or nil), channel,
     -- roster}. joined holds 60 s past a lost session (online/mmo/join.h).
     function self.state()
@@ -52,6 +55,7 @@ function Mmo.new(o)
         return {joined=r.joined,region=r.map,wx=Rule.wx(r.map),channel=r.channel,roster=r.roster}
     end
     function self.tick()
+        took.start()
         local text=o.status()
         last,named=Rule.read(text),Rule.read_name(text)
         if named and named.note~=seen_name then -- Each name answer once; none from the line a new Lua load finds.
@@ -63,12 +67,14 @@ function Mmo.new(o)
                 o.tell(function(w) return w.sboname and Rule.name_text(w.sboname,info) end)
             end
         end
+        took.mark('status')
         local eve=o.her()
         local hash=Rule.map(eve and o.map_of(eve))
         -- Asked when it differs from the native part's (0 before any) and was not just asked: a Lua load finds the
         -- native part's hash in the status line.
         local held=last and last.map or 0
         if hash==held then sent_map=nil elseif hash~=sent_map and o.ask('realm map '..hash) then sent_map=hash end
+        took.mark('her')
         if last and last.phase~='off' and eve and hash~=0 then -- realm on, as the native part holds it.
             local x,y,z,yaw=o.place(eve)
             if x then
@@ -86,7 +92,9 @@ function Mmo.new(o)
                     end
                     at=string.format('%s %d %d %s',at,st,stance,shot)
                 end
+                took.mark('place')
                 o.ask(at)
+                took.mark('at')
             end
         end
         local fit=Rule.read_outfit(text) -- Her outfit, as the sender read it: its record to the worker once a gen.
@@ -107,7 +115,10 @@ function Mmo.new(o)
                 end)
             end
         end
+        took.mark('outfit')
         if o.bodies then o.bodies() end
+        local said=took.finish(last~=nil and last.phase~='off')
+        if said and o.log then o.log(said) end
     end
     -- sbo name: her SBO name asked; sbo name <pseudo>: checked, then set. Its answer comes as a notice.
     function self.name(text)
