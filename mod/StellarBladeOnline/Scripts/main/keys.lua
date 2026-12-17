@@ -240,7 +240,8 @@ if M.settings then
     -- Swiss, Nordic, Spanish, Italian and Portuguese layouts '/' is Shift+7: both open the search, so the hint's '/'
     -- is the key the player types. A layout that puts '/' elsewhere (Czech, Hungarian) has the hint's click.
     local function search()
-        if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('search') end) end
+        if M.sanction_card.is_open() or not M.closet_equip.shown() then return end
+        ExecuteInGameThread(function() M.closet_equip.key('search') end)
     end
     if Key.OEM_TWO then bind('OEM_TWO',nil,search) end
     bind('SEVEN','SHIFT',search)
