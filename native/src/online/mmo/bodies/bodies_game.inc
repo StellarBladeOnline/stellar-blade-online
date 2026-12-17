@@ -783,21 +783,9 @@ __declspec(noinline) void realm_bodies_frame() {
       sample.stamp_us = s.stamp_us, sample.x = s.x, sample.y = s.y, sample.z = s.z, sample.yaw = s.yaw;
       sample.vx = s.vx, sample.vy = s.vy, sample.vz = s.vz;
       realm_samples[i].push(sample);
-      sbo::mmo::acts::Act taken[sbo::mmo::acts::kPrevActs + 1];
-      const size_t took = realm_replay.on_record(uint8_t(i), s.act, s.act_arrival_us, s.act_age, s.half_rtt_ms, now,
-                                                 d_us, s.prev.data(), s.prev_n, taken);
-      if (took)
+      if (realm_replay.on_record(uint8_t(i), s.act, s.act_arrival_us, s.act_age, s.half_rtt_ms, now, d_us,
+                                 s.prev.data(), s.prev_n))
         realm_keys.cut(uint8_t(i)); // A newer move: the last show's waiting keys go.
-      for (size_t k = 0; k < took; ++k) { // Oldest first.
-        const sbo::mmo::acts::Act &a = taken[k];
-        const mb::ShowRow *row = a.arg & sbo::mmo::acts::kArgShow ? mb::show_row(a.action) : nullptr;
-        if (row && !row->first_clip) { // A show with no clip: its keys from when its record says it started.
-          const int64_t lead = mb::Replay::lead_us(a, s.act_arrival_us, s.act_age, s.half_rtt_ms, now, d_us);
-          const uint64_t back = uint64_t(lead < 0 ? -lead : 0);
-          realm_keys.start(uint8_t(i), a.action, lead >= 0 ? now + uint64_t(lead) : now > back ? now - back : 0,
-                           realm_heard);
-        }
-      }
     }
     realm_count_slots = slots;
   }
@@ -870,15 +858,18 @@ __declspec(noinline) void realm_bodies_frame() {
     RealmBody &b = realm_bodies[plays[k].slot];
     // A body gone or hidden drops its move; a simple body (either tier says so) plays none (DESIGN 10.4).
     if (b.ok && !b.hidden_now && b.tier != 2 && realm_slots[plays[k].slot].tier != 2) {
-      realm_play(b, plays[k], now);
-      if (realm_probe.load(std::memory_order_relaxed)) {
-        char line[160];
-        std::snprintf(line, sizeof line, "realm play: slot=%u aseq=%u action=%u start=%u t=%llu",
-                      unsigned(plays[k].slot), unsigned(plays[k].aseq), // The play's own record.
-                      unsigned(plays[k].action), unsigned(plays[k].start_ms), static_cast<unsigned long long>(now));
-        acts_say(line);
+      if (!plays[k].keys) { // A keys play (a show with no anim key) plays no move.
+        realm_play(b, plays[k], now);
+        if (realm_probe.load(std::memory_order_relaxed)) {
+          char line[160];
+          std::snprintf(line, sizeof line, "realm play: slot=%u aseq=%u action=%u start=%u t=%llu",
+                        unsigned(plays[k].slot), unsigned(plays[k].aseq), // The play's own record.
+                        unsigned(plays[k].action), unsigned(plays[k].start_ms), static_cast<unsigned long long>(now));
+          acts_say(line);
+        }
       }
-      if (plays[k].show) // The show's first clip starts: its keys count from it (last frame's audible bodies only).
+      // A show's first clip or keys play starts: its keys count from it (last frame's audible bodies only).
+      if (plays[k].show)
         realm_keys.start(plays[k].slot, plays[k].show, now - std::min<uint64_t>(now, plays[k].start_ms * 1000ull),
                          realm_heard);
     }

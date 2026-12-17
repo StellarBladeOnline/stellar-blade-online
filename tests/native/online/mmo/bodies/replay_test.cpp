@@ -7,9 +7,10 @@
 // their times and id 0 back to locomotion; wire 6's history (#233): a waiting play is never cancelled by a newer
 // record, the older records a jump skipped play oldest first at their own times, plays of one frame leave in aseq
 // order, a newer record cuts only a show's later keys that start after it, a record never starts before the slot's
-// last one. The realm AnimBP's side: a sender slot listed upper goes to UpperSlot, a jump sets JumpKind for a pulse
-// and plays no montage, a stop blends out in 150 ms, a loop plays until the next record, the AnimBP's variables from a
-// body slot, a body counted once in abp_set and abp_wait.
+// last one, a show with keys but no anim key gets one keys play in that order. The realm AnimBP's side: a sender slot
+// listed upper goes to UpperSlot, a jump sets JumpKind for a pulse and plays no montage, a stop blends out in 150 ms, a
+// loop plays until the next record, the AnimBP's variables from a body slot, a body counted once in abp_set and
+// abp_wait.
 #include "online/mmo/bodies/replay.h"
 
 #include <cassert>
@@ -19,15 +20,20 @@ using namespace sbo::mmo::bodies;
 using sbo::mmo::acts::Act;
 
 namespace {
-constexpr uint16_t kClip = 100, kLong = 101, kShow = 200;
+constexpr uint16_t kClip = 100, kLong = 101, kShow = 200, kKeysShow = 201, kEmpty = 202;
 uint32_t fake_len(uint16_t id) { return id == kClip ? 500 : id == kLong ? 10000 : 0; }
 const ShowKey kKeys[] = {
     {1, 0, 0, 0, kClip, 0, 0, 0, 0, 1, 1, 1, {0, 0, 0}, {0, 0, 0}},
     {2, 100, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, {0, 0, 0}, {0, 0, 0}}, // A sound key: no play.
     {1, 300, 0, 0, kLong, 0, 0, 0, 0, 1, 1, 1, {0, 0, 0}, {0, 0, 0}},
+    {2, 50, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, {0, 0, 0}, {0, 0, 0}}, // kKeysShow's only key, a sound.
 };
 const ShowRow kRow = {"Fake_Show", kShow, 0, 3, kClip};
-const ShowRow *fake_show(uint16_t id) { return id == kShow ? &kRow : nullptr; }
+const ShowRow kKeysRow = {"Fake_Keys", kKeysShow, 3, 1, 0}; // Keys but no anim key (as Eve_FoldSword).
+const ShowRow kEmptyRow = {"Fake_Empty", kEmpty, 0, 0, 0};  // No key at all (as shows 325 and 401).
+const ShowRow *fake_show(uint16_t id) {
+  return id == kShow ? &kRow : id == kKeysShow ? &kKeysRow : id == kEmpty ? &kEmptyRow : nullptr;
+}
 Replay fresh() {
   Replay r(ReplayTables{fake_len, fake_show, kKeys});
   r.resolve(kClip, true);
@@ -194,19 +200,29 @@ int main() {
     r.on_record(1, act(9, kLong, 180), T + 30'000, 0, 0, T + 30'000, D);
     assert(r.due(T + 30'000, out, 32) == 1 && out[0].aseq == 9 && out[0].start_ms == 60);
   }
+  { // A show with keys but no anim key (#233 review): one play that starts its keys only (no move, not counted), at its
+    // record's start and in aseq order with the slot's other plays. An older show's first clip never starts its keys
+    // after a newer show's. A show with no key at all leaves no play.
+    Replay r = fresh();
+    r.on_record(1, act(1, kShow, 40, sbo::mmo::acts::kArgShow), T, 0, 0, T, D);                       // At +80.
+    r.on_record(1, act(2, kKeysShow, 20, sbo::mmo::acts::kArgShow), T + 10'000, 0, 0, T + 10'000, D); // At +110.
+    r.on_record(2, act(1, kEmpty, 20, sbo::mmo::acts::kArgShow), T, 0, 0, T, D);
+    assert(r.due(T + 80'000, out, 32) == 1 && out[0].show == kShow && !out[0].keys && out[0].action == kClip);
+    assert(r.due(T + 109'000, out, 32) == 0);
+    assert(r.due(T + 110'000, out, 32) == 1 && out[0].keys && out[0].show == kKeysShow && out[0].aseq == 2);
+    assert(r.due(T + 400'000, out, 32) == 0 && r.plays() == 1); // kShow's anim key at +380 started after it: cut.
+  }
   { // history: last aseq 2, newest 5 with 4 and 3 older: three plays oldest first at their own times, no gap.
     Replay r = fresh();
     r.on_record(1, act(2, kClip, 120), T, 0, 0, T, D);
     r.due(T, out, 32);
     const Act prev[] = {act(4, kLong, 60), act(3, kClip, 80)};
-    Act taken[sbo::mmo::acts::kPrevActs + 1];
-    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2, taken) == 3);
-    assert(taken[0].aseq == 3 && taken[1].aseq == 4 && taken[2].aseq == 5 && taken[0].ago_ms == 80 && r.gaps() == 0);
+    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2) == 3 && r.gaps() == 0);
     assert(r.due(T + 40'000, out, 32) == 1 && out[0].aseq == 3 && out[0].action == kClip);
     assert(r.due(T + 60'000, out, 32) == 1 && out[0].aseq == 4 && out[0].action == kLong);
     assert(r.due(T + 100'000, out, 32) == 1 && out[0].aseq == 5 && out[0].action == kLong);
     // The same newest again with its history (each frame's table copy): nothing.
-    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2, taken) == 0);
+    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2) == 0);
   }
   { // A history shorter than the jump: last 2, newest 10 with 9 to 6: five plays, 5 to 3 never seen (3 gaps).
     Replay r = fresh();
@@ -222,8 +238,7 @@ int main() {
   { // No aseq yet (a first record, after a drop): the newest alone, even with a history.
     Replay r = fresh();
     const Act prev[] = {act(4, kLong, 60), act(3, kLong, 80)};
-    Act taken[sbo::mmo::acts::kPrevActs + 1];
-    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2, taken) == 1 && taken[0].aseq == 5);
+    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2) == 1);
     assert(r.due(T + 200'000, out, 32) == 1 && out[0].aseq == 5 && r.gaps() == 0);
   }
   { // Late records due in the same frame leave in aseq order: the newest montage call of a frame is the last one.

@@ -71,10 +71,11 @@ counted once until the body is rebuilt), `abp_calls` (montage calls), `rb_late`,
 listed in `sbo-realm-actors.txt` after a Lua reload.
 
 Sounds and effects play for the audible set only: the nearest 8 full bodies within 30 m of her, none while the bodies
-hide. When a show's first clip starts on such a body, the native part starts the show's sound, Niagara and trail keys
-of `shows_table.h` at their times (`online/mmo/bodies/showkeys.h`): `SpawnSoundAttached` and `SpawnSystemAttached` on
-the body mesh at the key's socket, a trail through `SpawnEmitterAttached` on the body's sword, then `BeginTrails`
-between its two sockets and `EndTrails` at the key's end. Keys aimed at the weapon also go on the sword; with no sword
+hide. When a show's first clip starts on such a body (a show with no clip: at its record's time), the native part
+starts the show's sound, Niagara and trail keys of `shows_table.h` at their times (`online/mmo/bodies/showkeys.h`):
+`SpawnSoundAttached` and `SpawnSystemAttached` on the body mesh at the key's socket, a trail through
+`SpawnEmitterAttached` on the body's sword, then `BeginTrails` between its two sockets and `EndTrails` at the key's
+end. Keys aimed at the weapon also go on the sword; with no sword
 shown they are skipped. A key more than 100 ms late is dropped. Caps: 16 keys a second a body, 4 spawns a frame, 8
 trails at once. A body that leaves the set drops its waiting keys and ends its trails. For this Lua adds to
 `sbo-realm-display.txt` the five UFunctions (`fn sound|system|emitter|begin|end`), the two default objects the static
