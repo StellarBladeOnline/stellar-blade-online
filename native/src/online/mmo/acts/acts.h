@@ -70,6 +70,47 @@ inline int8_t lean_byte(float w) {
   return int8_t(std::clamp<long>(std::lround(double(w) * 127), -127, 127));
 }
 
+// Her MoveInputDirectionAngle (degrees: the Y of SB's IdleRun_BS_Peaceful2D_Roll, an axis of -30..30) as the
+// presence's roll byte (#234): x 4 rounded, clamped to +-120 (30 degrees), 0 when not finite. Steps of 0.25 degree.
+inline int8_t roll_byte(float deg) {
+  if (!std::isfinite(deg))
+    return 0;
+  return int8_t(std::lround(std::clamp(double(deg) * 4, -120.0, 120.0)));
+}
+
+// The offset of the float property named want that class cls declares itself (its supers are not walked), 0 when none.
+// UE 4.26's FindFProperty as KismetSystemLibrary.SetFloatPropertyByName's exec 0x144824970 inlines it with its field
+// iterator 0x14234af10 (SetIntPropertyByName's exec 0x144825140 and iterator 0x14234ac40 the second read; Ghidra,
+// build 26123051): UStruct ChildProperties +0x50 the first FField, FField ClassPrivate +0x08 its FFieldClass, whose
+// CastFlags +0x10 hold all of 0x1008101 for a float property (0x1008081 for an int), FField Next +0x20, NamePrivate
+// +0x28 (index, number), FProperty Offset_Internal +0x4c. At most kMaxFields fields (EVE's AnimBP class has 556).
+// read(address, out, n) -> false when it cannot read; name(index, number, text, cap, len) decodes an FName.
+constexpr size_t kChildProps = 0x50, kFieldClass = 0x08, kFieldCast = 0x10, kFieldNext = 0x20, kFieldName = 0x28,
+                 kPropOffset = 0x4c, kMaxFields = 4096;
+constexpr uint64_t kFloatCast = 0x1008101;
+template <class Read, class Name> int32_t float_offset(Read &&read, Name &&name, uint64_t cls, std::string_view want) {
+  uint64_t f = 0;
+  if (!read(cls + kChildProps, &f, sizeof f))
+    return 0;
+  for (size_t i = 0; f && i < kMaxFields; ++i) {
+    uint64_t field_class = 0, cast = 0;
+    if (!read(f + kFieldClass, &field_class, sizeof field_class) ||
+        !read(field_class + kFieldCast, &cast, sizeof cast))
+      return 0;
+    int32_t n[2] = {};
+    char text[256];
+    size_t len = 0;
+    if ((cast & kFloatCast) == kFloatCast && read(f + kFieldName, n, sizeof n) &&
+        name(n[0], n[1], text, sizeof text, len) && std::string_view(text, len) == want) {
+      int32_t offset = 0;
+      return read(f + kPropOffset, &offset, sizeof offset) && offset > 0 ? offset : 0;
+    }
+    if (!read(f + kFieldNext, &f, sizeof f))
+      return 0;
+  }
+  return 0;
+}
+
 // One custom animation slot as one frame read it: guid_a before the other fields, guid_b after.
 struct Slot {
   bool playing = false;

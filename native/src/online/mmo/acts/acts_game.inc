@@ -24,13 +24,18 @@
 //   (character), called by the probe only. CurrentWallSlideSideValue float +0xc98 (property params 0x145d81730, gen
 //   flags 0x0a float): GetWallSlideSideValue (native pair 0x145d8adf0, exec 0x1426885a0) returns it; SB's AnimBP feeds
 //   it to IdleRun_BS_Peaceful2D's Y (#234).
-// - ACharacter: JumpCurrentCount +0x3e8 (property params 0x14651b770), CharacterMovement +0x330 (0x14651b660). Its
+// - ACharacter: JumpCurrentCount +0x3e8 (property params 0x14651b770), CharacterMovement +0x330 (0x14651b660), Mesh
+//   +0x328 (params 0x14651b540; IsPlayingRootMotion's exec 0x144718340 reads it at 0x14471835e). Its
 //   MovementMode +0x19c (0x146519ff8): 3 falling (IsFalling, vtable +0x568, 0x1440ab6f0), 4 swimming (vtable +0x578,
 //   0x1440ab710); CustomMovementMode +0x19d (the probe logs both).
 // - AActor RootComponent +0x178 (0x1464ca8f0); USceneComponent ComponentToWorld at +0x1f0: rotation quaternion
 //   +0x1f0, translation +0x200 (K2_GetComponentLocation, exec 0x14490cf80).
 // - MeshInfoList +0x1fa8 (TArray, count +0x1fb0; params 0x145d7be90), SBMeshInfo 0x2f0 bytes with MeshComponent
 //   +0x28 (struct params 0x146d9b160); USkinnedMeshComponent SkeletalMesh +0x568 (0x14665d7e0).
+// - USkeletalMeshComponent AnimScriptInstance +0x890 (params 0x146656c98; GetAnimInstance's exec 0x1449209e0 reads it
+//   at 0x1449209f5); UObject ClassPrivate +0x10. Her mesh runs SB's AnimBP CH_P_EVE_01_AnimBP_New_C (pak), whose own
+//   float MoveInputDirectionAngle is the Y of IdleRun_BS_Peaceful2D_Roll: acts.h's float_offset finds it by name once
+//   a class, the way SetFloatPropertyByName's exec 0x144824970 does (#234).
 // - Her logic actor: the singleton at 0x1470373d0 (FUN_141a98b50), its actor manager +0xc8, the actor array +0x28,
 //   its count +0x30, the local player's index +0x3c (CreateActor FUN_141aad480 at 0x141aad59f). FSBActor life state
 //   +0x2600 (SetLifeState FUN_141a85f10), ESBActorLifeState_Coma 2 (enumerators 0x145e279d0).
@@ -56,6 +61,9 @@ constexpr size_t kBattle = 0x2a38, kTps = 0x1528, kSprint = 0x10ec, kGlide = 0x1
                  kSkeletalMesh = 0x568;
 // ASBCharacter::CurrentWallSlideSideValue (float), GetWallSlideSideValue exec 0x1426885a0, params 0x145d81730.
 constexpr size_t kWallSlide = 0xc98;
+// ACharacter::Mesh (params 0x14651b540, exec 0x144718340); USkeletalMeshComponent::AnimScriptInstance (params
+// 0x146656c98, exec 0x1449209e0); UObject ClassPrivate (SetFloatPropertyByName's exec reads it at 0x144824b52).
+constexpr size_t kCharMesh = 0x328, kAnimScript = 0x890, kObjClass = 0x10;
 constexpr uint8_t kMoveFalling = 3, kMoveSwimming = 4;
 constexpr uint64_t kLogicAt = 0x1470373d0;         // The logic singleton FUN_141a98b50 returns.
 constexpr size_t kManagerAt = 0xc8, kActorsAt = 0x28, kActorsCount = 0x30, kLocalAt = 0x3c, kLifeAt = 0x2600;
@@ -116,6 +124,9 @@ std::vector<std::string> realm_pending; // Probe lines not handed over yet.
 uint64_t realm_next_second = 0, realm_next_life = 0;
 bool realm_down = false;
 uint32_t realm_outfit_gen = 0;
+// Her anim instance's class and its MoveInputDirectionAngle offset (0: none), found again when the class changes.
+uint64_t realm_roll_class = 0;
+int32_t realm_roll_at = 0;
 
 bool acts_read(uint64_t address, void *out, size_t n) { return safe_read(address, out, n); }
 bool acts_live(uint64_t object, int32_t *index, int32_t *serial) {
@@ -303,6 +314,14 @@ __declspec(noinline) void realm_frame() {
   v.state = acts::state_bits(f, at<uint8_t>(her + kBattle) != 0, cutscene, realm_down);
   v.anim = acts::anim_byte(f);
   v.lean = acts::lean_byte(at<float>(her + kWallSlide));
+  const uint64_t anim_instance = acts_at<uint64_t>(acts_at<uint64_t>(her + kCharMesh) + kAnimScript);
+  const uint64_t anim_class = acts_at<uint64_t>(anim_instance + kObjClass);
+  if (anim_class != realm_roll_class) {
+    const auto read = [](uint64_t a, void *out, size_t n) { return ActsMem().read(a, out, n); };
+    realm_roll_class = anim_class;
+    realm_roll_at = anim_class ? acts::float_offset(read, acts_name, anim_class, "MoveInputDirectionAngle") : 0;
+  }
+  v.roll = realm_roll_at ? acts::roll_byte(at<float>(anim_instance + uint64_t(realm_roll_at))) : 0;
   v.acts = realm_watch.recent(), v.act_seen_us = realm_watch.recent_us(); // The last five records (realm wire 6).
   v.at_us = now;
   acts::publish(realm_latest_block, v);
@@ -383,12 +402,13 @@ __declspec(noinline) void realm_frame() {
     char line[400];
     std::snprintf(line, sizeof line,
                   "realm probe: records=%u superseded=%u unknown=%u tears=%u pairs=%u shows=%u dropped=%u "
-                  "anim=0x%02x state=0x%04x move=%u/%u speed=%.1f player=%u option=%d life_down=%d slots=%d",
+                  "anim=0x%02x state=0x%04x move=%u/%u speed=%.1f player=%u option=%d life_down=%d slots=%d "
+                  "roll=%d roll_at=0x%x",
                   c.records, c.superseded, c.unknown, c.tears, c.same_frame_pairs, c.shows,
                   unsigned(realm_shows_dropped), unsigned(v.anim), unsigned(v.state), unsigned(mode),
                   unsigned(acts_at<uint8_t>(movement + kCustomMode)),
                   double(game_function<SpeedBody>(kSpeedBody)(her)), fsb ? unsigned(at<uint8_t>(fsb + acts::kPlayerFlag)) : 0u,
-                  int(option), int(realm_down), int(count));
+                  int(option), int(realm_down), int(count), int(v.roll), unsigned(realm_roll_at));
     acts_say(line);
   }
 }

@@ -5,7 +5,7 @@
 // and the jumps their fixed ids, the loop and hold bits, an unknown name counted and logged once, the newest record
 // within a presence, same-frame pairs, a show replacing its clip's record, a second key of a recorded show, the age
 // saturated, aseq wrapping, the last five records kept for the presence (wire 6); the anim byte's priority and the
-// native state bits.
+// native state bits; the lean and roll bytes; the float property walk on fake memory.
 #include "online/mmo/acts/acts.h"
 
 #include <cassert>
@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string_view>
+#include <vector>
 
 using namespace sbo::mmo::acts;
 
@@ -35,6 +36,21 @@ const sbo::mmo::bodies::ShowRow *fake_row(uint16_t id) {
   return id == 600 ? &kRows[0] : id == 601 ? &kRows[1] : nullptr;
 }
 Watch make() { return Watch(fake_name, fake_clip, fake_row); }
+// Fake game memory for float_offset: 0x1000 bytes from 0x10000, every read outside refused.
+struct FakeMem {
+  std::vector<uint8_t> bytes = std::vector<uint8_t>(0x1000);
+  template <class T> void put(uint64_t a, T v) { std::memcpy(&bytes[a - 0x10000], &v, sizeof v); }
+  bool read(uint64_t a, void *out, size_t n) const {
+    if (a < 0x10000 || a + n > 0x11000)
+      return false;
+    std::memcpy(out, &bytes[a - 0x10000], n);
+    return true;
+  }
+  // A field at f: its field class fc, next field, name index (number 0) and offset.
+  void field(uint64_t f, uint64_t fc, uint64_t next, uint32_t name, int32_t offset) {
+    put(f + 0x08, fc), put(f + 0x20, next), put(f + 0x28, name), put<uint32_t>(f + 0x2c, 0), put(f + 0x4c, offset);
+  }
+};
 // The show names of the gun filter's case: index 7 SB's NIKKE shot show, 8 another show; the reads counted.
 int gun_reads = 0;
 bool gun_name(int32_t index, int32_t, char *out, size_t cap, size_t &len) {
@@ -205,6 +221,30 @@ int main() {
     assert(lean_byte(0.2f) == 25 && lean_byte(-0.2f) == -25 && lean_byte(0.009f) == 0 && lean_byte(-0.01f) == 0);
     assert(lean_byte(0.011f) == 1 && lean_byte(-1.5f) == -127 && lean_byte(1.0f) == 127);
     assert(lean_byte(std::nanf("")) == 0 && lean_byte(INFINITY) == 0 && lean_byte(-INFINITY) == 0);
+  }
+  { // roll_byte (#234): her MoveInputDirectionAngle x 4 rounded, clamped to +-120 (the Roll space's -30..30), 0 when
+    // not finite.
+    assert(roll_byte(30.f) == 120 && roll_byte(-7.3f) == -29 && roll_byte(45.f) == 120 && roll_byte(-30.f) == -120);
+    assert(roll_byte(0.1f) == 0 && roll_byte(1e30f) == 120 && roll_byte(-1e30f) == -120 && roll_byte(0.f) == 0);
+    assert(roll_byte(std::nanf("")) == 0 && roll_byte(INFINITY) == 0 && roll_byte(-INFINITY) == 0);
+  }
+  { // float_offset: the class's own fields in order, the first float field of that name gives its offset. An int
+    // field of the name, a float field of another name, a missing name, a broken chain and a looping chain give 0.
+    FakeMem m;
+    const uint64_t cls = 0x10000, int_class = 0x10800, float_class = 0x10840;
+    m.put<uint64_t>(int_class + 0x10, 0x1008081), m.put<uint64_t>(float_class + 0x10, 0x1008101 | 0x8000);
+    m.put<uint64_t>(cls + 0x50, 0x10100);
+    m.field(0x10100, int_class, 0x10200, 3, 0x300);   // int "Loop".
+    m.field(0x10200, float_class, 0x10300, 2, 0x304); // float "B".
+    m.field(0x10300, float_class, 0, 3, 0x2f8);       // float "Loop".
+    const auto read = [&m](uint64_t a, void *out, size_t n) { return m.read(a, out, n); };
+    assert(float_offset(read, fake_name, cls, "Loop") == 0x2f8 && float_offset(read, fake_name, cls, "B") == 0x304);
+    assert(float_offset(read, fake_name, cls, "A") == 0 && float_offset(read, fake_name, cls, "Zed") == 0);
+    m.put<uint64_t>(0x10200 + 0x20, 0x20000); // The chain leaves the readable memory: 0.
+    assert(float_offset(read, fake_name, cls, "Loop") == 0 && float_offset(read, fake_name, cls, "B") == 0x304);
+    m.put<uint64_t>(0x10200 + 0x20, 0x10100); // A loop: the walk stops after kMaxFields fields.
+    assert(float_offset(read, fake_name, cls, "Loop") == 0);
+    assert(float_offset(read, fake_name, 0x20000, "B") == 0); // No class.
   }
   { // same_frame_pair_counted
     Watch w = make();
