@@ -1237,6 +1237,19 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Wasteland',
             'Ending: save Lily','Ending: kill Lily','Ending: kill Elder Naytiba'}},
+    -- Nova at the raid kiosk (world/raids/nova/talk.lua, world/raids/nova/ui/talk_box.lua): who, her name on the
+    -- subtitles; hint, the SBO menu's hint at the kiosk; first, the first talk; back, the return visits (one at
+    -- random); later, her answer to Not now (approved 17 December; Nova is subtitles only); rows, the choice list;
+    -- party_off, Find a party's refusal while no party finder exists.
+    nova={talk={who="Nova",hint="Talk to Nova",
+        first={"You're the one Lily sent? Good. I'm Nova. I put squads together.",
+            "The Wasteland is open, and it's bigger than any one fighter. Out there you'll want people at your back.",
+            "When you want company, I'll find you a party. No pressure. Some prefer to go alone. For a while."},
+        back={"Looking for a squad?","Back again. Ready for some company?",
+            "Starfall Squad's growing. Want me to find you a party?"},
+        later={"Suit yourself. I'll be here."},
+        rows={party="Find a party",later="Not now"},
+        party_off="Find a party is not available yet."}},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.

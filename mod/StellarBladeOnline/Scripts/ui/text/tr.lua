@@ -1101,6 +1101,17 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Çorak Topraklar',
             "Son: Lily'yi kurtar","Son: Lily'yi öldür","Son: Elder Naytiba'yı öldür"}},
+    nova={talk={who="Nova",hint="Nova ile konuş",
+        first={"Lily'nin gönderdiği sen misin? Güzel. Ben Nova. Takımları ben kurarım.",
+            "Çorak Topraklar açıldı ve tek bir savaşçıdan çok daha büyük. Orada arkanı kollayacak insanlar "..
+            "isteyeceksin.",
+            "Yanında birini istediğinde sana bir grup bulurum. Baskı yok. Bazıları yalnız gitmeyi seçer. Bir "..
+            "süreliğine."},
+        back={"Takım mı arıyorsun?","Yine geldin. Biraz eşlikçiye hazır mısın?",
+            "Starfall Squad büyüyor. Sana bir grup bulayım mı?"},
+        later={"Sen bilirsin. Ben buradayım."},
+        rows={party="Grup bul",later="Şimdi değil"},
+        party_off="Grup bul henüz kullanılamıyor."}},
     raids={near='Akın: boss geldi.',
         graded='+%d derece puanı, toplam %d.',grades='Derece puanı',
         grades_note='Yenilen her akın bossu derece puanı verir. Yüksek seviye daha çok verir.',

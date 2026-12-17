@@ -1116,6 +1116,17 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Ermo',
             'Final: salvar Lily','Final: matar Lily','Final: matar Elder Naytiba'}},
+    nova={talk={who="Nova",hint="Falar com a Nova",
+        first={"Você é quem a Lily mandou? Ótimo. Eu sou a Nova. Eu monto esquadrões.",
+            "O Ermo está aberto e é maior do que qualquer lutador sozinho. Lá fora você vai querer gente na sua "..
+            "retaguarda.",
+            "Quando quiser companhia, eu acho um grupo para você. Sem pressão. Tem gente que prefere ir sozinha. "..
+            "Por um tempo."},
+        back={"Procurando um esquadrão?","Voltou. Pronta para ter companhia?",
+            "O Starfall Squad está crescendo. Quer que eu ache um grupo?"},
+        later={"Você que sabe. Eu fico aqui."},
+        rows={party="Encontrar grupo",later="Agora não"},
+        party_off="Encontrar grupo ainda não está disponível."}},
     raids={near='Raide: o chefe chegou.',
         graded='+%d pontos de grau, %d no total.',grades='Pontos de grau',
         grades_note='Cada chefe de raide derrotado dá pontos de grau. Mais nível, mais pontos.',

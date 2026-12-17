@@ -1126,6 +1126,17 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Terra desolata',
             'Finale: salva Lily','Finale: uccidi Lily','Finale: uccidi Elder Naytiba'}},
+    nova={talk={who="Nova",hint="Parla con Nova",
+        first={"Sei tu quella che manda Lily? Bene. Sono Nova. Metto insieme le squadre.",
+            "La Terra desolata è aperta ed è più grande di qualsiasi combattente da solo. Là fuori vorrai gente "..
+            "alle spalle.",
+            "Quando vorrai compagnia, ti troverò un gruppo. Nessuna fretta. Alcuni preferiscono andare da soli. "..
+            "Per un po'."},
+        back={"Cerchi una squadra?","Di nuovo qui. Pronta per un po' di compagnia?",
+            "La Starfall Squad cresce. Vuoi che ti trovi un gruppo?"},
+        later={"Come vuoi. Io sono qui."},
+        rows={party="Trova un gruppo",later="Non ora"},
+        party_off="Trova un gruppo non è ancora disponibile."}},
     raids={near='Raid: il boss è qui.',
         graded='+%d punti grado, %d in totale.',grades='Punti grado',
         grades_note='Ogni boss dei raid sconfitto dà punti grado. Più livello, più punti.',

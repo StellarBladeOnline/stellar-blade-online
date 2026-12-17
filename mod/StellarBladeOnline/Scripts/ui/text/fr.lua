@@ -1125,6 +1125,17 @@ return {
         names={'Eidos 7 : Abaddon','Eidos 7 : Corrupter','Eidos 7 : Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4 : Belial','Spire 4 : Demogorgon','Terres désolées',
             'Fin : sauver Lily','Fin : tuer Lily','Fin : tuer Elder Naytiba'}},
+    nova={talk={who="Nova",hint="Parler à Nova",
+        first={"C'est toi que Lily m'envoie ? Bien. Je suis Nova. Je forme les escouades.",
+            "Les Terres désolées sont ouvertes, et elles dépassent n'importe quel combattant seul. Là-bas, il te "..
+            "faudra du monde.",
+            "Quand tu voudras de la compagnie, je te trouverai un groupe. Rien ne presse. Certains préfèrent "..
+            "partir seuls. Un temps."},
+        back={"Tu cherches une escouade ?","Encore toi. Prêt pour un peu de compagnie ?",
+            "Le Starfall Squad grandit. Je te trouve un groupe ?"},
+        later={"Comme tu veux. Je serai là."},
+        rows={party="Trouver un groupe",later="Pas maintenant"},
+        party_off="Trouver un groupe n'est pas encore disponible."}},
     raids={near='Raid : le boss est là.',
         graded='+%d points de grade, %d au total.',grades='Points de grade',
         grades_note='Chaque boss de raid vaincu rapporte des points de grade.',

@@ -20,9 +20,15 @@
 -- fight.classes has its class: one of an unknown save has none.
 -- raid_icons(): the map icon data of the zones in open areas (zones/icons.lua), world.areas' area_open read late. With
 -- world.areas off its stub gives nil: no area is open, no icon.
+-- Nova (nova/), the raid NPC at the kiosk, Online save only: SB's interact button, menu_key or View held at the kiosk
+-- starts her talk (kiosk.lua), subtitles only. Her talk box is the export nova_talk (main/base.lua's open_screen gives
+-- it the keys), ticked in M.raid.tick. The first talk completes the Wasteland unlock event: nova_met() true once Nova
+-- was met on this Steam account (nil while the SteamID cannot be read), for online.tour and world.areas. shortcut: one
+-- local file an account, sbo-nova-<SteamID>.txt; it moves to the Online save's ledger with ESC-4 (Q86). Find a party
+-- says it is not there yet: no party finder exists (Q28, Q52).
 return {
 uses={'online.modes.sp','online.group','story.escalation','fight.classes','story.replay','world.areas'},
-exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades','raid_icons'},
+exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades','raid_icons','nova_talk','nova_met'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
@@ -207,8 +213,54 @@ blink=require('world.raids.zones.blink').new({U=U,clock=os.clock,random=math.ran
     eve=function() local pc=U.controller() return pc and U.valid(pc.Pawn) end})
 local home=require('world.raids.zones.home').new({U=U,clock=os.clock,log=log})
 local look=require('world.raids.zones.look')
+-- Nova's talk (nova/talk.lua) and its box (nova/ui/talk_box.lua), made at the first tick with the kit.
+local Player=require('core.player')
+local function account()
+    return ('\n'..(M.link and M.link.status() or '')):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+end
+local function nova_file(id) return 'sbo-nova-'..id..'.txt' end
+M.nova_met=function()
+    local id=account()
+    if not id then return nil end
+    return ((M.link.read_file(nova_file(id))) or ''):find('met=1',1,true)~=nil
+end
+local FIGHT=3000 -- cm: an engaged enemy that near is a fight (copy of story.adam's, main/ui.lua's).
+local function fighting()
+    local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
+    return read and yes==true
+end
+-- Whether EVE is down or in a cutscene (copy of story.adam's main/ui.lua cutscene read).
+local function away()
+    local text='\n'..(M.link and M.link.status() or '')
+    if text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]') then return true end
+    local theater=text:match('theater=(%S+)') -- '-' plays too: its name was not read.
+    if theater and theater~='none' and theater~='fault' then return true end
+    local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
+    return read and held
+end
+local nova=require('world.raids.nova.talk').new({words=M.words,met=function() return M.nova_met()==true end,
+    mark=function()
+        local id=account()
+        if id then M.link.write_file(nova_file(id),'met=1\n') end
+    end,
+    party=function() return false,M.words().nova.talk.party_off end, -- No party finder screen exists yet.
+    say=M.tell,now=os.clock})
+local nova_box=nil
+M.nova_talk={is_open=function() return nova_box~=nil and nova_box.is_open() end,
+    close=function() if nova_box then nova_box.close() end end,
+    stop=function() if nova_box then nova_box.stop() else nova.stop() end end,
+    nav=function(w) if nova_box then nova_box.nav(w) end end,
+    tick=function()
+        if not nova_box and M.kit then
+            nova_box=require('world.raids.nova.ui.talk_box').new({kit=M.kit,talk=nova,words=M.words,log=log,
+                now=os.clock,fighting=fighting,away=away})
+        end
+        if M.off then return M.nova_talk.stop() end
+        if nova_box then nova_box.tick() end
+    end}
 local raid_tick=M.raid.tick
 M.raid.tick=function()
+    M.nova_talk.tick() -- First: a fault further on never leaves her box holding the input.
     glow.tick()
     raid_tick()
     gap_rows.tick(M.off)
@@ -237,6 +289,11 @@ M.raid_kiosk=require('world.raids.kiosk').new({
     installed=installed,
     under_way=function() return M.raid.state().phase~='idle' end,
     open=open,
+    nova={shown=function() return M.off~=true and M.online()==true end, -- Nova is Online's.
+        open=function()
+            local why=not nova_box and 'the UI is not up yet' or not nova.start() and 'her talk is open already'
+            if why then M.report(false,why); M.say(why) end
+        end},
 })
 local Icons=require('world.raids.zones.icons')
 M.raid_icons=function() return Icons.icons(function(world) return M.area_open(world) end) end
