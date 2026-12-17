@@ -431,8 +431,8 @@ public:
   // kSignIn: Lua refuses realm on where request() would), the watch flag, gap= and bad= (session.h) and lost= (her
   // records that got no aseq, Mine::lost). Then the name= line (online/mmo/name.h), the chr= line
   // (online/mmo/character.h), the gm= line (online/staff/staff.h) and the ann= line of the relay's live announcements
-  // (online/mmo/announce.h, read by online.notices) and the rcard= line of the last sanction card (online/mmo/card.h,
-  // read by online.notices) on lines of their own; for staff, gmr= with each roster slot and its name as hex (the staff
+  // (online/mmo/announce.h, read by online.notices), the rcard= line of the last sanction card and the rmute= line of
+  // her chat mute's last message (online/mmo/card.h, both read by online.notices) on lines of their own; for staff, gmr= with each roster slot and its name as hex (the staff
   // block and sbo gm's confirmations show them).
   std::string status(uint64_t now_ms) const {
     const bool live = socket_.is_open();
@@ -446,7 +446,8 @@ public:
            " bad=" + std::to_string(live ? session_.bad() : 0) + " lost=" + std::to_string(mine_.lost()) + "\n" +
            namer_.status_line() + "\n" +
            chooser_.status_line() + "\n" + desk_.status_line(role_) + "\n" + announces_.line() + "\n" +
-           sbo::mmo::card_line("rcard", realm_.cards(), realm_.card()) +
+           sbo::mmo::card_line("rcard", realm_.cards(), realm_.card()) + "\n" +
+           sbo::mmo::mute_line(mutes_, muted_, mute_) +
            (role_.empty() ? std::string() : "\n" + roster_line()) + sender_lines();
   }
 
@@ -717,6 +718,11 @@ private:
       world_.push_back(std::move(line));
     for (const sbo::mmo::Announce &a : session_.take_announces())
       announces_.take(a);
+    for (const std::optional<sbo::mmo::Card> &m : session_.take_mutes()) { // The rmute= line says the last one.
+      ++mutes_, muted_ = m.has_value();
+      if (m)
+        mute_ = *m;
+    }
     announces_.sweep(now_ms); // kReplayMs after the welcome: the ones the replay left out ended unheard.
     if (session_.end() != sbo::mmo::End::none) {
       event(std::string("realm session ended: ") +
@@ -760,6 +766,10 @@ private:
   std::string note_word_;
   std::vector<std::string> world_; // World lines not taken yet.
   sbo::mmo::Announces announces_; // Kept across sessions: each new session's replay settles them.
+  // Her chat mute's messages since the DLL loaded, whether the last one muted her and the card of the last mute.
+  uint32_t mutes_ = 0;
+  bool muted_ = false;
+  sbo::mmo::Card mute_;
 };
 
 } // namespace sbo::net

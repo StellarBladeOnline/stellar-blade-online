@@ -12,6 +12,7 @@ The realm wire number (`kRealmWire` in `native/src/online/mmo/wire.h`) is separa
 her lean, her turn roll and up to four older action records to `presence` and to `mid` entries. Wire 7 keeps wire 6's
 layout as it is and adds the relay's `announce` message (see Announcements from the server). Wire 8 keeps wire 7's
 layout as it is. The `bye` the relay sends with the reason `kicked` carries the sanction card (see The sanction card).
+The relay's `mute` and `mute_end` bring her chat mute at once (see The chat mute).
 The SBO server answers a join of another wire with 426 `old_wire`, which shows the update notice.
 
 ## Commands
@@ -274,22 +275,23 @@ shared world or banned her. It never holds the staff member's name, SteamID or r
 
 | Field | Wire | Range | Meaning |
 | --- | --- | --- | --- |
-| `kind` | u8 | 0 `kick`, 1 `ban`, 2 `ban_owner` | A kick (no sanction), a play ban on her SteamID, a play ban on the owner of the Steam license she plays through |
+| `kind` | u8 | 0 `kick`, 1 `ban`, 2 `ban_owner`, 3 `mute` | A kick (no sanction), a play ban on her SteamID, a play ban on the owner of the Steam license she plays through, a chat mute (in `mute` only) |
 | `appeal` | u8 | 0 or 1 | 1: she can appeal from the Notices page |
 | `until` | i64 | 0, -1, or 1 to 9999999999000 | UTC ms of the end. 0 for a kick, -1 for no end |
 | `case` | u64 | 0 to 2^53 - 1 | The case number, 0 for none |
 | `rule` | u8 length + ASCII | 0 to 16 bytes of `0-9 A-Z a-z . ( ) -` | The rule of the terms as staff typed it, empty for none |
-| `reason` | u8 length + UTF-8 | 1 to 200 bytes | What she reads, a text `chat_clean()` keeps as it is |
+| `reason` | u8 length + UTF-8 | 0 to 200 bytes | What she reads, a text `chat_clean()` keeps as it is. Empty when the server's cleaning left nothing: the game shows its own words, "No reason given." in her language |
 
 On the wire the card follows the reason byte: `card_kind`, `appeal`, `until`, `case`, `rule_len`, `rule`, `len`,
-`reason`, 22 + `rule_len` + `len` bytes in all (23 to 238). A `bye` with another reason stays 2 bytes. So does every
+`reason`, 22 + `rule_len` + `len` bytes in all (22 to 238). A `bye` with another reason stays 2 bytes. So does every
 `bye` the game sends. The strict reader drops the whole datagram when a `bye kicked`:
 
 - is shorter than its card (a revision 7 relay's 2 bytes included);
 - has a field out of its range or a rule byte outside the set;
 - has a reason that `chat_clean()` would change;
 - breaks a rule between the fields. A kick has `until` 0 and no appeal. A ban ends at -1 or at least 1. An appeal
-  comes only with `ban` and an end. `ban_owner` has no rule, no case and no appeal.
+  comes only with `ban` and an end. `ban_owner` has no rule, no case and no appeal;
+- holds a card of kind `mute`.
 
 The game then hears nothing more and ends the session after 15 s of silence.
 
@@ -299,11 +301,32 @@ JSON read. The realm keeps the last card and counts them on the `rcard=` line, a
 
 ```
 rcard=0
-rcard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as hex>
+rcard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as hex or ->
 ```
 
 The sign-in's card is on the `acard=` line (see [SBO sign-in](auth.md#bans)). online.notices reads both (see
 [Announcements and notices](notices.md#the-sanction-card)).
+
+### The chat mute
+
+When staff mute her chat while she is seated, the relay sends at once `mute` (0x5a, inside a `rel`): the card of the
+chat sanction that holds, of kind 3 `mute`, laid out as the card of `bye kicked` (21 + `rule_len` + `len` bytes, 21
+to 237). Its `until` is -1 or at least 1. Its `appeal` is 0: the Notices page offers the appeal of a chat sanction. A
+new `mute` replaces the last one: a lift that leaves another chat sanction sends the card of that one. `mute_end`
+(0x5b, 1 byte, inside a `rel`) says the mute ended: a lift ended it or its end passed. The relay drops her chat lines
+until the end of the mute, as before. The strict reader drops the whole datagram when a `mute` is shorter than its
+card, holds a card of another kind, an appeal or an `until` of 0, or breaks a rule of the card.
+
+The session hands each one on once, with a log line that names the end only (`realm chat mute: until <ms>`, `until no
+end` or `ended`), never the reason, the rule or the case. The realm counts them on the `rmute=` line, after `rcard=`:
+
+```
+rmute=0
+rmute=<n> mute 0 <until ms> <case> <rule as hex or -> <reason as hex or ->
+rmute=<n> end
+```
+
+online.notices says each new one once (see [Announcements and notices](notices.md#the-chat-mute)).
 
 ### Kicked: the card, then the title
 
@@ -413,8 +436,8 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
-| `native/src/online/mmo/wire.h` | Realm wire 8: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries and the card of `bye kicked`, the replay window |
-| `native/src/online/mmo/card.h` | The sanction card: its fields, the rules every reader applies, its JSON read and the `rcard=` line |
+| `native/src/online/mmo/wire.h` | Realm wire 8: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries and the card of `bye kicked` and `mute`, the replay window |
+| `native/src/online/mmo/card.h` | The sanction card: its fields, the rules every reader applies, its JSON read, the `rcard=` line and the `rmute=` line |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |

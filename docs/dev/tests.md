@@ -1472,10 +1472,11 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   mid and far entries and on the outfit record, the batch caps 35 and 119, the lean, the roll and the older records
   of a presence and of mid entries read in sequence with their implied `aseq`; revision 7's `announce` with
   SBO-Server's two shared vectors, each rule that drops it and a text of 200 bytes kept; revision 8's sanction card in
-  `bye kicked`: the design's three vectors (a ban, a kick, a ban of the license owner) read field by field and encoded
-  again byte for byte; a message after it read as the next one; each rule that drops it: revision 7's 2-byte `bye
-  kicked`, a short read, each range, a rule byte outside the set, a reason `chat_clean()` would change and each rule
-  between the fields (`wire.h`);
+  `bye kicked`: relay.md's four vectors (a ban, a kick, a ban of the license owner, a kick with an empty reason) read
+  field by field and encoded again byte for byte; a message after it read as the next one; each rule that drops it:
+  revision 7's 2-byte `bye kicked`, a short read, each range, a mute's card, a rule byte outside the set, a reason
+  `chat_clean()` would change and each rule between the fields; relay.md's `mute` and `mute_end` vectors read, a
+  message after each, each rule that drops a `mute` (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
   lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
@@ -1486,7 +1487,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   read with its own ago and those younger than 500 ms in the presence, the records lost before an aseq, her lean and
   roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to far to mid flip that
   keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text; the card
-  of `bye kicked` kept with the session's end (`session.h`);
+  of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log lines that name
+  the end only (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);
@@ -1498,7 +1500,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   refusal's with no card before the return), none after any other `bye`, a silent end, no welcome, a lost session or a
   403 `banned` without a card;
 - `online_mmo_card_test`: the card object of sbo-api's 403 `banned` read with each range and each rule between its
-  fields, the signed `until` of -1 and the `rcard=` line (`card.h`);
+  fields, the signed `until` of -1, an empty reason, the `rcard=` line, a mute's card and the `rmute=` line
+  (`card.h`);
 - `online_mmo_json_test`: online.mmo's copy of `online_auth_json_test` (`json.h`).
 
 `tools/wine_realm.py` builds `tests/wine/realm.cpp` and runs it under Proton's wine: `glue/realm_crypt.h` against the two

@@ -13,8 +13,8 @@
 // "Reliable layer"): numbers from 0, at most 64 in flight, every one resent after 500 ms with the wait doubled, the
 // wait back to 500 ms at an ack that frees one, bye lost after the fifth send waited 8 s. Wire 5: her declared moves
 // (travel) on the same reliable queue, travel load first in a session opened after a map change. Wire 7: the relay's
-// announcements, each handed on once (online/mmo/announce.h keeps them). Wire 8: bye kicked's sanction card, kept. It
-// gets opened plaintexts and gives plaintexts: the glue seals and opens (glue/realm.h). Pure:
+// announcements, each handed on once (online/mmo/announce.h keeps them). Wire 8: bye kicked's sanction card, kept; her
+// chat mute's card and its end, each handed on once. It gets opened plaintexts and gives plaintexts: the glue seals and opens (glue/realm.h). Pure:
 // tests/native/online/mmo/session_test.cpp checks it.
 #pragma once
 
@@ -29,6 +29,7 @@
 #include <cstdint>
 #include <deque>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -289,6 +290,8 @@ public:
   std::vector<std::string> take_world() { return std::move(world_); }
   // The announcements (wire 7) since the last call, in order, their text cleaned.
   std::vector<Announce> take_announces() { return std::move(announces_); }
+  // Her chat mute's messages (wire 8) since the last call, in order: the card of a mute, nullopt for its end.
+  std::vector<std::optional<Card>> take_mutes() { return std::move(mutes_); }
 
 private:
   struct Set {
@@ -397,6 +400,14 @@ private:
       lines_.push_back("announce: " + std::to_string(m.id) + " " + level_word(m.level) + " until " +
                        std::to_string(m.to_ms));
       break;
+    case kMute: // The log line names the end only: never the reason, the rule or the case.
+      mutes_.emplace_back(m.card);
+      lines_.push_back("chat mute: until " + (m.card.until == -1 ? std::string("no end") : std::to_string(m.card.until)));
+      break;
+    case kMuteEnd:
+      mutes_.emplace_back(std::nullopt);
+      lines_.push_back("chat mute: ended");
+      break;
     default: // near: none in milestone 1.
       break;
     }
@@ -444,6 +455,7 @@ private:
   size_t samples_ = 0, next_sample_ = 0;
   std::vector<std::string> lines_, world_;
   std::vector<Announce> announces_;
+  std::vector<std::optional<Card>> mutes_;
 };
 
 // realm at's words past the place (link/protocol.h): Lua's state bits (2, 3, 5, 6, 7), the gun stance and the newest
