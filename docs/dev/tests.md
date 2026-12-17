@@ -2446,10 +2446,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   a third-party `SBOverhaul_P.pak` and `RoguelikeMode_P` moved, the built-ins left at 0 or 1) and a byte-for-byte
   restore. Then the cases that must lose nothing: entries Vortex deployed again during the run, a second run after a
   partial restore, a later `--restore` that finishes the job, a file of someone else in `SBO-contained`, a link whose
-  target is missing. A failed move, an error from the launch and a failing `tasklist` roll back, or leave the setup
-  with the restore command while the game runs. It also checks the lock, a `state.json` that cannot be read, a
-  read-only `mods.txt`, the `fsync` of `state.json`, Ctrl+C, a game that never starts, the refusals outside Windows
-  and the `pythonw` log and message boxes.
+  target is missing, a `mods.txt` deployed as a hard link or a symlink, an entry that cannot be moved back. A failed
+  move, an error from the launch and a failing `tasklist` roll back, or leave the setup with the restore command while
+  the game runs. It also checks the lock (also deleted during a run), a `state.json` that cannot be read, a read-only
+  `mods.txt`, the `fsync` of `state.json`, Ctrl+C, a game that never starts, the refusals outside Windows and the
+  `pythonw` log and message boxes.
 
 `tests/wine/smoke.cpp` is run by hand through `tools/wine_smoke.py` ([Building](building.md#toolswine_smokepy)). It is
 outside the gate: `tools/install.py` does not run it.

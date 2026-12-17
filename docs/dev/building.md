@@ -361,8 +361,9 @@ open, stays in the stash under "Could not move back". The other entries still go
 `--restore` again. Until everything is back, `SBO-contained/state.json` stays, `--restore` exits
 with an error and a new contained run refuses to start.
 
-`SBO-contained.lock`, beside `SBO-contained`, lets one run or `--restore` go on at a time. A run that was killed
-leaves it behind. When no run is going on, delete it, then run `--restore`.
+`SBO-contained.lock`, beside `SBO-contained`, lets one run or `--restore` go on at a time. It holds the process id
+and the start time of its run, which the tool shows when it refuses. A run that was killed leaves it behind. When no
+run is going on, delete it, then run `--restore`.
 
 `tests/tools/contained_test.py` checks the tool on a fake game folder ([Tests](tests.md#python-tests)).
 
