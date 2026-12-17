@@ -742,7 +742,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   left click going to the pause menu's Online tab while a pause menu holds it), the focus watchdog's reset, the Lua
   frame time line with its longest frame and 250 ms pass, their counts over 16 ms and over 50 ms, and the longest call
   of five modules, and the gap lines (a frame over 100 ms after the last, with the 250 ms pass in the gap or none, at
-  most 200 a minute), then `INSTALL.md` and `docs/players/interface.md` both saying the mod reads any controller the
+  most 200 a minute), the sanction card's input while it shows (through online.notices' wiring: every pad word to its
+  nav alone, Enter and Esc as select and back, a left click as click, a right click the kit's alone, an F-key, the
+  arrows, Space, a camera key, Delete and Tab reaching nothing under it), then `INSTALL.md` and `docs/players/interface.md` both saying the mod reads any controller the
   game reads. The Online page's act and bind reach the SBO menu's own code with the words and values read again at
   each call: a value written and logged as the menu writes it, a confirm in French with the SBO menu never opened
   (Leave's and Host a session's), a key refused on a clash as the file holds it now, a key taken with `host_key=none`
