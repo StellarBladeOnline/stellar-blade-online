@@ -5,7 +5,7 @@
 // version's x.y.z; then the realm on a fake clock: a join only with realm on, a map and a token; each answer's action
 // and notice (DESIGN 4.1); the backoff steps; never more than 8 joins in 60 s; each end of a session (DESIGN 4.2);
 // the joined flag's 60 s grace and the lost notice; a map change; the status line. Wire 5: bye removed and the 403
-// removed that refuses her joins for retry_after.
+// removed that refuses her joins for retry_after. bye kicked's return to the title, asked once after the notice's time.
 #include "online/mmo/join.h"
 
 #include <cassert>
@@ -173,6 +173,36 @@ int main() {
     assert(a.pass(30, true, false) == Do::nothing);
     a.want(true, 40);
     assert(a.pass(40, true, false) == Do::post);
+  }
+  // bye kicked: SB's return to the title asked once, kKickTitleMs after it, while the kicked notice shows. A second
+  // kick in that wait does not move it or ask a second one.
+  {
+    Realm a = posted(0);
+    a.answer(read_answer(200, kSeat), 10);
+    a.welcomed();
+    a.ended(End::bye, Bye::kicked, 20);
+    assert(kKickTitleMs == 4000 && !a.take_title(20) && !a.take_title(20 + kKickTitleMs - 1));
+    a.want(true, 30);
+    assert(a.pass(30, true, false) == Do::post);
+    a.answer(read_answer(200, kSeat), 40);
+    a.welcomed();
+    a.ended(End::bye, Bye::kicked, 1000);
+    assert(a.take_title(20 + kKickTitleMs) && !a.take_title(1000 + kKickTitleMs) && !a.take_title(9999999));
+  }
+  // bye removed and a lost session never ask the return to the title.
+  {
+    Realm a = posted(0);
+    a.answer(read_answer(200, kSeat), 10);
+    a.welcomed();
+    a.ended(End::bye, Bye::removed, 20);
+    assert(!a.take_title(20 + kKickTitleMs) && !a.take_title(9999999));
+    Realm b = posted(0);
+    b.answer(read_answer(200, kSeat), 10);
+    b.welcomed();
+    b.take_notice();
+    b.ended(End::silent, Bye::leave, 20);
+    b.tick(20 + kGraceMs);
+    assert(b.take_notice() == "lost" && !b.take_title(20 + kGraceMs) && !b.take_title(9999999));
   }
   // bye removed (wire 5): the removed notice, joined dropped at once, a join at once; its 403 removed waits
   // retry_after with no second notice, then the next join; a map change in that wait does not join early.

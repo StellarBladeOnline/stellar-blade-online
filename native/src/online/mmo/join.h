@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm join over HTTPS (relay.md "Join over HTTPS") and the realm's state between joins: the join body, every
-// answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag and the
-// status line. A join happens only while realm is on and the map has a hash. The glue posts the body with the API
-// token of the SBO sign-in and opens the UDP session (glue/realm.h). Pure: tests/native/online/mmo/join_test.cpp
-// checks it.
+// answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag, the time
+// of the return to the title after bye kicked and the status line. A join happens only while realm is on and the
+// map has a hash. The glue posts the body with the API token of the SBO sign-in and opens the UDP session
+// (glue/realm.h). Pure: tests/native/online/mmo/join_test.cpp checks it.
 #pragma once
 
 #include "link/protocol.h" // clean
@@ -27,6 +27,8 @@ namespace sbo::mmo {
 constexpr char kJoinPath[] = "/v1/realm/join";
 constexpr uint64_t kHostAbsentMs = 7000, kGraceMs = 60000, kJoinWindowMs = 60000;
 constexpr int kHostAbsentTries = 8, kJoinsPerWindow = 8;
+// bye kicked: the kicked notice stays on screen this long, then the glue asks SB's return to the title (take_title).
+constexpr uint64_t kKickTitleMs = 4000;
 // The backoff after full, an unreachable server and a lost session: 60 s, 120 s, 240 s, then 300 s.
 constexpr uint64_t kBackoffMs[] = {60000, 120000, 240000, 300000};
 
@@ -372,6 +374,8 @@ public:
     }
     if (e == End::bye && b == Bye::kicked) { // Staff closed her session (wire 3): no join until realm on again.
       lost_ms_ = 0;
+      if (!title_ms_) // A second kick while the return waits asks nothing more.
+        title_ms_ = now_ms + kKickTitleMs;
       close("kicked");
       return;
     }
@@ -398,6 +402,14 @@ public:
   // joined: from the welcome until the session is given up, kGraceMs after a loss (DESIGN 4.3).
   bool joined(uint64_t now_ms) const {
     return wanted_ && (phase_ == Phase::on || (lost_ms_ && now_ms < lost_ms_ + kGraceMs));
+  }
+  // True once, kKickTitleMs after bye kicked: the glue then asks SB's return to the title (online.saves' kick ask,
+  // which refuses it off the Online save). bye removed and a lost session never ask it.
+  bool take_title(uint64_t now_ms) {
+    if (!title_ms_ || now_ms < title_ms_)
+      return false;
+    title_ms_ = 0;
+    return true;
   }
   // Each pass: the lost notice once the grace ran out.
   void tick(uint64_t now_ms) {
@@ -444,6 +456,7 @@ private:
   Phase phase_ = Phase::off;
   uint32_t map_ = 0, gen_ = 0, posted_gen_ = 0; // gen_: one more at each new map or group.
   uint64_t next_ms_ = 0, lost_ms_ = 0, removed_until_ = 0; // removed_until_: no join before it (403 removed).
+  uint64_t title_ms_ = 0; // When take_title answers true after bye kicked, 0 for none.
   size_t step_ = 0;
   int tries_ = 0;
   int64_t until_ = 0;
