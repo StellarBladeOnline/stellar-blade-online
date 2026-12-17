@@ -57,7 +57,8 @@ function Display.status(text)
 end
 -- sbo-realm-display.txt's text. bodies: {{slot=, who=, actor=, mesh=, anim= (addresses as numbers), tier='f'|'s'|'n',
 -- abp=true on the realm AnimBP}} in slot order; clips: {[id]=address}; realm (nil while its class does not load):
--- {vars={speed=, direction=, mode=, jump_kind= (offsets), sprint=, battle=, lock_on=, rifle= ({offset, mask})},
+-- {vars={speed=, direction=, mode=, jump_kind=, roll= (offsets), sprint=, battle=, lock_on=, rifle=, wallslide=
+-- ({offset, mask})},
 -- play=, stop= (UFunction addresses), slots={[0]={index, number}, [1]={index, number}}}. A body's weapon= (its
 -- sword's address) gives a weapon line. fx (nil: none): {fn={sound=, system=, emitter=, begin=, ['end']=},
 -- cdo={gameplay=, niagara=} (addresses, each may be nil), socks={[index]={index, number}}, assets={[index]=address}}.
@@ -73,8 +74,8 @@ function Display.text(gen,bodies,clips,realm,fx)
     if realm then
         local v=realm.vars
         local function bit(b) return ('0x%x:0x%x'):format(b[1],b[2]) end
-        out[#out+1]=('vars 0x%x 0x%x 0x%x %s %s %s %s 0x%x'):format(v.speed,v.direction,v.mode,bit(v.sprint),
-            bit(v.battle),bit(v.lock_on),bit(v.rifle),v.jump_kind)
+        out[#out+1]=('vars 0x%x 0x%x 0x%x %s %s %s %s 0x%x 0x%x %s'):format(v.speed,v.direction,v.mode,
+            bit(v.sprint),bit(v.battle),bit(v.lock_on),bit(v.rifle),v.jump_kind,v.roll,bit(v.wallslide))
         out[#out+1]=('fn play 0x%x'):format(realm.play)
         out[#out+1]=('fn stop 0x%x'):format(realm.stop)
         for i=0,1 do out[#out+1]=('slot %d %d %d'):format(i,realm.slots[i][1],realm.slots[i][2]) end

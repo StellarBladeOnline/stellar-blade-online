@@ -1,11 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 5: the header and nonce of its two test vectors, the
+// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 6: the header and nonce of its two test vectors, the
 // size of each message the game sends, every relay message read back, each rule that drops a whole datagram, the
-// replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 4,
-// the hello's wire number now 5), the viewer's range rules on mid and far entries and on the outfit record, the batch
-// caps 38 and 119; revision 5's travel and the close reason removed.
+// replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 6),
+// the viewer's range rules on mid and far entries and on the outfit record, the batch caps 35 and 119; revision 5's
+// travel and the close reason removed; revision 6's lean and roll bytes and up to four older action records in presence
+// and mid entries.
 #include "online/mmo/wire.h"
 
 #include <cassert>
@@ -56,11 +57,17 @@ Outfit outfit_of(const char *h) {
   std::memcpy(o.data(), b.data(), o.size());
   return o;
 }
-// A mid entry of 31 bytes: slot, place, yaw, velocity, state, anim, age, then the action record.
-std::string mid_entry(uint8_t slot, uint16_t state, uint8_t anim, uint16_t action) {
+// A mid entry of 34 bytes and 5 per older record: slot, place, yaw, velocity, state, anim, age, the action record,
+// lean, roll, prev_n, then the older records (action, ago, arg).
+std::string mid_entry(uint8_t slot, uint16_t state, uint8_t anim, uint16_t action, int8_t lean = 0,
+                      std::initializer_list<uint16_t> prev = {}, int8_t roll = 0) {
   std::string e(1, char(slot));
   le(e, 100, 4), le(e, 200, 4), le(e, 300, 4), le(e, 0, 2), le(e, 0, 6), le(e, state, 2);
   e += char(anim), e += char(1), e += char(7), le(e, action, 2), le(e, 50, 2), e += char(0);
+  e += char(lean), e += char(roll), e += char(prev.size());
+  uint16_t ago = 60;
+  for (uint16_t a : prev)
+    le(e, a, 2), le(e, ago, 2), e += char(0x10), ago += 10;
   return e;
 }
 } // namespace
@@ -79,17 +86,18 @@ int main() {
   assert(hex(reinterpret_cast<const uint8_t *>(ping.data()), ping.size()) == "03e8030000");
   assert(hello_msg(0, 0, kNoOutfit, "").size() == 33 && hello_msg(1, 7, kNoOutfit, "EVE").size() == 36);
   const std::string hello = hello_msg(0, 0x01020304, kNoOutfit, "EVE");
-  // wire 5 in hello.
-  assert(kRealmWire == 5 && hello == bytes({0x01, 5, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
+  // wire 6 in hello.
+  assert(kRealmWire == 6 && hello == bytes({0x01, 6, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
   // Since revision 3 the game sends an empty name: sbo-api names her (relay.md "Join over HTTPS", n=).
-  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 5, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
+  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 6, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
   assert(hello_msg(0, 0, kNoOutfit, std::string(60, 'a')).size() == 33 + 48);
   // A 48-byte cut never splits a character: 47 ASCII bytes then a 2-byte é keeps 47.
   assert(hello_msg(0, 0, kNoOutfit, std::string(47, 'a') + "\xc3\xa9").size() == 33 + 47);
   Presence p;
   p.map = 0x77c240fe, p.x = -100, p.y = 2, p.z = 3, p.yaw = 0x4000, p.vx = -1, p.state = 0x0102, p.anim = 9, p.look = 5;
   const std::string pres = presence_msg(0x0201, p);
-  assert(pres.size() == 40 && pres[0] == char(kPresence) && pres.substr(1, 2) == bytes({1, 2}));
+  assert(pres.size() == 43 && pres[0] == char(kPresence) && pres.substr(1, 2) == bytes({1, 2}));
+  assert(pres[40] == 0 && pres[41] == 0 && pres[42] == 0); // No lean, no roll, no older record.
   assert(pres.substr(3, 4) == bytes({0xfe, 0x40, 0xc2, 0x77}) && pres.substr(7, 4) == bytes({0x9c, 0xff, 0xff, 0xff}));
   assert(pres.substr(19, 2) == bytes({0, 0x40}) && pres.substr(21, 2) == bytes({0xff, 0xff}));
   assert(pres.substr(27, 2) == bytes({2, 0}) && pres[29] == 9); // Bits 8 to 15 never go out: the relay would drop it.
@@ -118,7 +126,7 @@ int main() {
   std::string all;
   all += char(kWelcome), le(all, 1, 2), le(all, 0x77c240fe, 4), le(all, 3, 2), le(all, 1795564800000ull, 8);
   all += char(kPong), le(all, 1000, 4), le(all, 1795564800123ull, 8);
-  all += char(kMid), le(all, 9, 2), all += char(1), all += std::string(31, '\0');
+  all += char(kMid), le(all, 9, 2), all += char(1), all += std::string(34, '\0');
   all += char(kFar), le(all, 9, 2), all += char(0);
   all += char(kAck), le(all, 4, 2);
   {
@@ -189,8 +197,11 @@ int main() {
            rel(0, bytes({kNotice, 10, 0, 0, 0, 0, 0})),           // Notice code 10.
            rel(0, bytes({kNear, 9}) + std::string(72, '\0')),     // Near over 8.
            bytes({kFar, 0, 0, 120}) + std::string(1200, '\0'),   // Far over 119.
-           bytes({kMid, 0, 0, 39}) + std::string(39 * 31, '\0'), // Mid over 38.
-           bytes({kMid, 0, 0, 2}) + std::string(31, '\0'),       // Mid shorter than its count.
+           bytes({kMid, 0, 0, 36}) + std::string(36 * 34, '\0'), // Mid over 35.
+           bytes({kMid, 0, 0, 2}) + std::string(34, '\0'),       // Mid shorter than its count.
+           bytes({kMid, 0, 0, 1}) + mid_entry(1, 0, 0, 16).substr(0, 33), // An entry shorter than 34 bytes.
+           bytes({kMid, 0, 0, 1}) + mid_entry(1, 0, 0, 16, 0, {16, 17}).substr(0, 43), // Shorter than its prev_n.
+           bytes({kMid, 0, 0, 1}) + mid_entry(1, 0, 0, 16).substr(0, 33) + '\5' + std::string(25, '\0'), // prev_n 5.
            bytes({kFar, 0, 0, 2}) + std::string(10, '\0'),       // Far shorter than its count.
        }) {
     std::vector<In> keep = in;
@@ -217,27 +228,44 @@ int main() {
     }
   }
 
-  // SBO-Server's revision 4 byte vectors (world/tests/wire_test.cpp vectors()), copied as hex.
+  // SBO-Server's revision 6 byte vectors (world/tests/wire_test.cpp vectors()), copied as hex: the revision 4 vectors
+  // with lean -3, roll -120 and two older records {0x0123, 0x0045, 0x80} and {0x0fff, 0xffff, 0x00} after the action
+  // record.
   {
     Presence v;
     v.map = 0x03040506, v.x = 1, v.y = -1, v.z = 2, v.yaw = 0x0708, v.vx = -2, v.vy = 3, v.vz = 4, v.state = 0x00a5;
     v.anim = 0x09, v.look = 0x0a0b0c0d, v.act = {0x11, 0x0fed, 0x1234, 0x56};
-    assert(presence_msg(0x0102, v) ==
-           unhex("02020106050403010000" "00ffffffff020000000807feff03000400a500090d0c0b0a11ed0f341256"));
+    v.lean = -3, v.roll = -120, v.prev_n = 2;
+    v.prev[0] = {0x10, 0x0123, 0x0045, 0x80}, v.prev[1] = {0x0f, 0x0fff, 0xffff, 0x00};
+    const std::string pv = presence_msg(0x0102, v);
+    assert(pv == unhex("02020106050403010000" "00ffffffff020000000807feff03000400a500090d0c0b0a11ed0f341256"
+                       "fd8802" "2301450080" "ff0fffff00"));
+    assert(pv.size() == 43 + 5 * 2);
+    v.prev_n = 4, v.prev[2] = v.prev[3] = {0, 0x0abc, 7, 1};
+    assert(presence_msg(0x0102, v).size() == 63 && presence_msg(0x0102, v).substr(53) == unhex("bc0a070001bc0a070001"));
+    v.prev_n = 9; // Never more than four go out: the relay would refuse the datagram.
+    assert(presence_msg(0x0102, v).size() == 63 && presence_msg(0x0102, v)[42] == 4);
     const Outfit o = outfit_of(kOutfitHex);
-    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010500010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
+    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010600010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
     assert(rel_msg(0x0102, profile_msg(7, o, "")) == unhex("2202014307000000") + unhex(kOutfitHex) + unhex("00"));
     std::vector<In> got;
-    assert(read_text(unhex("1301020105010000" "00ffffffff020000000807feff03000400a500090c11ed0f341256"), got));
+    assert(read_text(unhex("1301020105010000" "00ffffffff020000000807feff03000400a500090c11ed0f341256"
+                           "fd8802" "2301450080" "ff0fffff00"),
+                     got));
     const Entry &m = got[0].entries.at(0);
     assert(got[0].kind == kMid && got[0].rel == 0x0201 && got[0].count == 1 && m.slot == 5 && m.x == 1 && m.y == -1 &&
            m.z == 2 && m.yaw == 0x0708 && m.vx == -2 && m.vy == 3 && m.vz == 4 && m.state == 0xa5 && m.anim == 9 &&
            m.age == 0x0c && m.act.aseq == 0x11 && m.act.action == 0x0fed && m.act.ago_ms == 0x1234 &&
            m.act.arg == 0x56);
+    // The older records' aseqs are implied: act.aseq - 1 - i.
+    assert(m.lean == -3 && m.roll == -120 && m.prev_n == 2 && m.prev[0].aseq == 0x10 && m.prev[0].action == 0x0123 &&
+           m.prev[0].ago_ms == 0x0045 && m.prev[0].arg == 0x80);
+    assert(m.prev[1].aseq == 0x0f && m.prev[1].action == 0x0fff && m.prev[1].ago_ms == 0xffff && m.prev[1].arg == 0);
     assert(read_text(unhex("1400000109ffff0200fdff04a507"), got)); // far: 50 cm steps, yaw byte, state, anim.
     const Entry &f = got[0].entries.at(0);
     assert(got[0].kind == kFar && f.slot == 9 && f.x == -50 && f.y == 100 && f.z == -150 && f.yaw == 0x0400 &&
-           f.state == 0xa5 && f.anim == 7 && f.act.action == 0 && f.age == 0);
+           f.state == 0xa5 && f.anim == 7 && f.act.action == 0 && f.age == 0 && f.lean == 0 && f.roll == 0 &&
+           f.prev_n == 0);
     assert(read_text(unhex("220201510388776655443322110700000001") + unhex(kOutfitHex) + unhex("0142"), got));
     assert(got[0].kind == kRosterAdd && got[0].slot == 3 && got[0].id == 0x1122334455667788ull && got[0].look == 7 &&
            got[0].flags == 1 && got[0].outfit == o && got[0].text == "B");
@@ -253,6 +281,30 @@ int main() {
     assert(got[0].entries[0].slot == 1 && got[0].entries[0].act.action == 0x0fff && got[0].entries[1].slot == 6);
     const std::string far = bytes({kFar, 3, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 2, 0, 0, 0, 0, 0, 0, 0, 0, 5});
     assert(read_text(far, got) && got[0].bad == 1 && got[0].entries.size() == 1 && got[0].entries[0].slot == 2);
+    // An older record with action bits 12 to 15 leaves its entry out too; the next entry still parses at its offset.
+    b = bytes({kMid, 3, 0, 2}) + mid_entry(1, 0, 0, 16, 0, {17, 0x1000}) + mid_entry(2, 0, 0, 18);
+    assert(read_text(b, got) && got[0].count == 2 && got[0].bad == 1 && got[0].entries.size() == 1 &&
+           got[0].entries[0].slot == 2 && got[0].entries[0].act.action == 18);
+  }
+  // Revision 6: mid entries of 34 bytes and 5 per older record, read in sequence. Entry 1 with none, entry 2 with four,
+  // each older record's aseq implied (act.aseq 7 - 1 - i, with the wrap), then entry 3 after them. Every roll byte
+  // reads back as sent.
+  {
+    std::string e2 = mid_entry(2, 0, 0, 20, -127, {19, 18, 17, 16}, -128);
+    e2[25] = char(1); // aseq 1: the older ones are 0, 255, 254 and 253.
+    const std::string b =
+        bytes({kMid, 3, 0, 3}) + mid_entry(1, 0, 0, 16, 25, {}, 120) + e2 + mid_entry(3, 0, 0, 30, -128, {}, 127);
+    assert(b.size() == 4 + 34 + 54 + 34);
+    std::vector<In> got;
+    assert(read_text(b, got) && got[0].bad == 0 && got[0].entries.size() == 3);
+    const Entry &a = got[0].entries[0], &c = got[0].entries[1], &d = got[0].entries[2];
+    assert(a.slot == 1 && a.lean == 25 && a.roll == 120 && a.prev_n == 0 && a.act.action == 16);
+    assert(c.slot == 2 && c.lean == -127 && c.roll == -128 && c.prev_n == 4 && c.act.aseq == 1 && c.act.action == 20);
+    assert(c.prev[0].aseq == 0 && c.prev[0].action == 19 && c.prev[0].ago_ms == 60 && c.prev[0].arg == 0x10);
+    assert(c.prev[1].aseq == 255 && c.prev[1].action == 18 && c.prev[1].ago_ms == 70);
+    assert(c.prev[2].aseq == 254 && c.prev[2].action == 17 && c.prev[3].aseq == 253 && c.prev[3].action == 16 &&
+           c.prev[3].ago_ms == 90);
+    assert(d.slot == 3 && d.lean == -128 && d.roll == 127 && d.prev_n == 0 && d.act.action == 30 && d.x == 100);
   }
   // The outfit record: ver 1, ponytail length 0 to 2, flags bits 2 to 7 and pad zero. A roster_add with another one
   // is kept with kNoOutfit (counted): its name and look still count. Colours and item ids are not checked.
@@ -275,12 +327,13 @@ int main() {
       any[i] = 0xff;
     assert(outfit_ok(any));
   }
-  // The batch caps: 38 mid entries and 119 far entries fit one plaintext of 1200 bytes; one more does not.
-  assert(kMaxMid == 38 && kMaxFar == 119 && 4 + 31 * kMaxMid <= kMaxPlain && 4 + 31 * (kMaxMid + 1) > kMaxPlain);
+  // The batch caps: 35 mid entries of 34 bytes and 119 far entries fit one plaintext of 1200 bytes; one more does not.
+  assert(kMidEntry == 34 && kMaxMid == 35 && kMaxFar == 119);
+  assert(4 + kMidEntry * kMaxMid <= kMaxPlain && 4 + kMidEntry * (kMaxMid + 1) > kMaxPlain);
   assert(4 + 10 * kMaxFar <= kMaxPlain && 4 + 10 * (kMaxFar + 1) > kMaxPlain);
   {
     std::vector<In> got;
-    assert(read_text(bytes({kMid, 0, 0, 38}) + std::string(38 * 31, '\0'), got) && got[0].entries.size() == 38);
+    assert(read_text(bytes({kMid, 0, 0, 35}) + std::string(35 * 34, '\0'), got) && got[0].entries.size() == 35);
     assert(read_text(bytes({kFar, 0, 0, 119}) + std::string(119 * 10, '\0'), got) && got[0].entries.size() == 119);
   }
 
