@@ -8,7 +8,9 @@
 -- once. The Notices block: none before a sign-in, then Read again (its value says the last answer) and the notices;
 -- Read again asks them at the next tick. New notices at a sign-in: the banner says how many after the live
 -- announcements. The Appeal row of a sanction that keeps the sign-in: a second Select within 3 s posts the appeal
--- first at the next free tick; its pane then says the server's answer.
+-- first at the next free tick; its pane then says the server's answer. A chat sanction in the notices' answer: the
+-- banner says the mute once, as a warning, with its end or none and its reason. The sanction card: each tick hands the
+-- status to the card's view (show, hide, slow); sbo off stops it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notices=require('online.notices.notices')
 local T=require('ui.text')
@@ -37,7 +39,7 @@ local function setup(status)
         seated=function() return s.seated end,status=function() return s.status end,
         banner=function() return s.banner end,sound=function(name) s.sounds[#s.sounds+1]=name end,
         words=function() return T.en end,clock=function() return s.t end,now_ms=function() return s.ms end,
-        log=function(line) s.logs[#s.logs+1]=line end})
+        log=function(line) s.logs[#s.logs+1]=line end,card=function() return s.card end})
     -- n ticks (1 by default), the clock 0.25 s further before each.
     function s.tick(n,off)
         for _=1,n or 1 do
@@ -476,4 +478,46 @@ s=appealing()
 s.api=nil
 ok,why=s.row().press()
 assert(ok==false and why==w.appeal_failed)
+
+-- The mute: the first chat sanction of the answer on the banner once, as a warning, after the live announcements.
+s=setup('auth=ok 0 0 0\n')
+s.tick()
+s.answer(200,{notices={},sanctions={{scope='play',['until']=NULL,reason='x'},
+    {scope='chat',['until']=1764206400,reason='Insults <b>in</b> chat'}}})
+s.tick()
+local c=T.en.card
+assert(s.up and s.level=='warn' and s.head==c.mute_title and s.text==c.mute_body:format(os.date('%Y-%m-%d %H:%M',
+    1764206400))..' '..c.reason:format('Insults bin/b chat'),s.text)
+s.tick(48)
+assert(not s.up,'gone after 12 s')
+assert(s.n.ask())
+s.tick()
+s.answer(200,{notices={},sanctions={{scope='chat',['until']=1764206400,reason='Insults <b>in</b> chat'}}})
+s.tick(4)
+assert(not s.up,'the same mute is said once a Lua load')
+assert(s.n.ask())
+s.tick()
+s.answer(200,{notices={},sanctions={{scope='chat',['until']=NULL,reason='Spam'}}})
+s.tick()
+assert(s.up and s.text==c.mute_body_permanent..' '..c.reason:format('Spam'))
+
+-- The sanction card: each tick hands the status to its view; the shown hold's card shows, then hides once the hold
+-- ended; sbo off stops the view.
+s=setup('auth=ok 0 0 0\nrcard=1 kick 0 0 0 - 5370616d\nokick=wait 1\n')
+local seen={}
+s.card={shown=function() return seen.id end,show=function(card,hold,id) seen.card,seen.hold,seen.id=card,hold,id end,
+    hide=function(how) seen.id,seen.how=nil,how end,slow=function() seen.slows=(seen.slows or 0)+1 end,
+    stop=function() seen.stopped=true end}
+s.tick()
+assert(seen.id==nil and seen.slows==1)
+s.status='auth=ok 0 0 0\nrcard=1 kick 0 0 0 - 5370616d\nokick=shown 1\n'
+s.tick()
+assert(seen.id=='kick 1' and seen.hold==true and seen.card.reason=='Spam' and seen.slows==2)
+s.tick()
+assert(seen.id=='kick 1' and seen.slows==3,'shown once')
+s.status='auth=ok 0 0 0\nrcard=1 kick 0 0 0 - 5370616d\nokick=none 1\n'
+s.tick()
+assert(seen.id==nil and seen.how=='close')
+s.tick(1,true)
+assert(seen.stopped)
 print('notices_test ok')

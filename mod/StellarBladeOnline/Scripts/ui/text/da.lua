@@ -856,4 +856,14 @@ return {
         appeal_late='For sent at klage: der er gået mere end 6 måneder siden afgørelsen.',
         appeal_failed='SBO-serveren tog ikke imod din klage. Vælg for at prøve igen.',
         newer='Denne underretning kræver en nyere SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Fjernet fra den delte verden',title_ban='Udelukket fra Online',reason='Årsag: %s',
+        rule='Regel %s',ends='Slutter %s',permanent='Permanent',signed='SBO-holdet',signed_case='SBO-holdet, sag %s',
+        appeal='Du kan klage fra siden Underretninger.',button='Tilbage til titelmenuen',
+        owner_body='Ejeren af den Steam-licens, du spiller på, er udelukket fra Online.',
+        owner_wait='Du kan spille Online igen, når den udelukkelse slutter.',mute_title='Chat slået fra',
+        mute_body='Andre spillere ser ikke dine chatlinjer før %s.',
+        mute_body_permanent='Andre spillere ser ikke dine chatlinjer.'},
 }

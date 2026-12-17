@@ -759,4 +759,11 @@ return {
         appeal_sent='異議申し立てを送信しました。スタッフの回答は通知で届きます。',appeal_twice='この制裁には異議申し立て済みです。',
         appeal_late='異議申し立ての期限切れです。決定から6か月以上たっています。',appeal_failed='SBOサーバーが異議申し立てを受け付けませんでした。選択するともう一度試します。',
         newer='この通知を表示するには新しいSBOが必要です。'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='共有ワールドから退出',title_ban='オンラインの利用停止',reason='理由: %s',rule='規約 %s',ends='終了: %s',permanent='無期限',
+        signed='SBOスタッフ',signed_case='SBOスタッフ、案件 %s',appeal='通知ページから異議を申し立てられます。',button='タイトルへ戻る',
+        owner_body='プレイ中のSteamライセンスの所有者がオンラインの利用を停止されています。',owner_wait='その停止が終わると、再びオンラインで遊べます。',mute_title='チャット停止中',
+        mute_body='%sまで、ほかのプレイヤーにあなたのチャットは表示されません。',mute_body_permanent='ほかのプレイヤーにあなたのチャットは表示されません。'},
 }

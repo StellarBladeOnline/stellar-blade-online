@@ -84,7 +84,9 @@ function M.inbox()
         end
     end
 end
--- A pad event, routed as the keys route theirs (main/keys.lua). The host's question and the joiner's wait, while one
+-- A pad event, routed as the keys route theirs (main/keys.lua). The sanction card (online.notices' sanction_card), while
+-- it shows, takes every word before anything else: select and back press its button. The host's question and the
+-- joiner's wait, while one
 -- is open, take every word first (A is Jump and the D-pad uses items: for 1 s after it shows a press does nothing;
 -- Decline has the focus, so a stray A declines; a held stick's or D-pad's repeats never move that focus).
 -- menu (View held 1 s, the native part's event 7):
@@ -175,6 +177,7 @@ local function open_menu(p)
     if why then M.report(ok,why); M.say(shown or why,en) end
 end
 function M.pad_event(what)
+    if M.sanction_card.is_open() then return M.sanction_card.nav(what) end -- Its button alone: A or B press it.
     if what=='pause_tab' then return M.pause_tab.event(os.clock()) end
     if M.closet_equip.pad(what) then return end -- The Equipment page took it (nil from an off closet's stub).
     if M.pause_tab.page_shown() then return M.pause_tab.nav(what,os.clock()) end

@@ -11,8 +11,11 @@
 -- banner says how many after the live announcements, as an info one. The Appeal row under a sanction that keeps the
 -- sign-in or gives it back (online/notices/inbox.lua) sends POST /v1/appeals on a second Select within CONFIRM s,
 -- before any other call of the next free tick; its pane then says the SBO server's answer (sent, already appealed, too
--- late or failed: Select tries again).
+-- late or failed: Select tries again). The sanction card (online/notices/card.lua): at each tick its watch picks the
+-- card to show on the card's view (online/notices/ui/card.lua), which it hides once online.saves' hold ends. A chat
+-- sanction in the notices' answer (its sanctions list) gets the banner once a Lua load, as a warning: the mute notice.
 local Board=require('online.notices.board')
+local Card=require('online.notices.card')
 local Inbox=require('online.notices.inbox')
 local Notices={POLL=60,RETRY=60,SHOW={info=8,warn=12,urgent=20},SOUND={info='chat',warn='alert',urgent='alert'},
     ANNOUNCEMENTS='/v1/announcements',NOTICES='/v1/notices',APPEALS='/v1/appeals',CONFIRM=3,
@@ -32,7 +35,8 @@ end
 
 -- o: api() online.entry's entry_api ({call, busy, ready, null}) or nil; relay() online.mmo's realm_announcements list or
 -- nil; seated() true while the realm is joined; status() the status text or nil; banner() the banner ({up, put, show,
--- hide}) or nil; sound(name); words() the language table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
+-- hide}) or nil; card() the card's view ({shown, show, hide, slow, stop}) or nil; sound(name); words() the language
+-- table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
 function Notices.new(o)
     local self={}
     local board=Board.new({log=o.log})
@@ -41,11 +45,13 @@ function Notices.new(o)
     local want,want_at=false,0 -- The notices are wanted from want_at on.
     local tell=false -- The notices wanted are a sign-in's: the banner says how many are new.
     local items={} -- The new notices' counts the banner has yet to say, oldest first.
+    local notes,muted={},nil -- The mute notices the banner has yet to say ({head, text}); the last one's key.
+    local watch=Card.watch()
     local read=nil -- The last notices answer: nil before the first, 'ok' or 'failed'.
     local ann_at=0 -- The clock of the next announcements call.
     local failed={} -- route -> the failure line last logged.
-    local current=nil -- The item on the banner: {id, level, text, view, at} or a count's {mine, level, k, view, at};
-                      -- view nil while hidden.
+    local current=nil -- The item on the banner: {id, level, text, view, at}, a count's {mine, level, k, view, at} or a
+                      -- mute's {note, level, view, at}; view nil while hidden.
     local appeals={} -- sanction id -> 'wait' (sent at the next free tick), 'sending', 'sent', 'twice', 'late', 'failed'.
     local asked=nil -- {id, at}: the first Select of an Appeal row (its sanction id, the clock).
 
@@ -90,18 +96,32 @@ function Notices.new(o)
         local t=o.words().notices
         if current.mine then
             b.put(t.head,current.k==1 and t.arrived_one or t.arrived:format(current.k),current.level)
+        elseif current.note then
+            b.put(current.note.head,current.note.text,current.level)
         else
             b.put(t.levels[current.level],current.text,current.level)
         end
         b.show(o.clock())
     end
 
+    -- The sanction card at this tick: shown, made again or hidden as Card.watch says.
+    local function card()
+        local v=o.card and o.card()
+        if not v then return end
+        local act=watch(o.status(),v.shown())
+        if act=='hide' then v.hide('close')
+        elseif act then v.show(act.show,act.hold,act.id) end
+        v.slow()
+    end
     function self.tick(off)
         if off then
             if current then hide() end
             current=nil
+            local v=o.card and o.card()
+            if v then v.stop() end
             return
         end
+        card()
         local clock,now_ms=o.clock(),o.now_ms()
         local now=signed(o.status())
         if now and not was then want,want_at,tell=true,clock,true end -- Each sign-in asks the notices.
@@ -115,6 +135,8 @@ function Notices.new(o)
                     if status~=200 or type(v)~='table' or type(v.notices)~='table' then read='failed'; return false end
                     local new=inbox.take(v.notices,api.null)
                     if tell and new>0 then items[#items+1]=new end
+                    local m=Card.mute(o.words().card,v.sanctions,api.null)
+                    if m and m.key~=muted then muted,notes[#notes+1]=m.key,m end
                     want,read,tell=false,'ok',false
                     return true
                 end)
@@ -129,7 +151,8 @@ function Notices.new(o)
         end
         local b=o.banner()
         local view=b and b.up()
-        if current and not current.mine and not board.live(current.id,now_ms) then -- Ended while shown: never done.
+        -- An announcement that ended while shown: never done.
+        if current and not current.mine and not current.note and not board.live(current.id,now_ms) then
             if current.view then hide() end
             current=nil
         end
@@ -142,14 +165,17 @@ function Notices.new(o)
                 put(b)
             elseif clock-current.at>=Notices.SHOW[current.level] then
                 hide()
-                if current.mine then table.remove(items,1) else board.done(current.id) end
+                if current.mine then table.remove(items,1)
+                elseif current.note then table.remove(notes,1)
+                else board.done(current.id) end
                 current=nil
             end
         end
         if not current and view then
             local r=board.next(now_ms)
             if r then current={id=r.id,level=r.level,text=r.text,view=view,at=clock}
-            elseif items[1] then current={mine=true,level='info',k=items[1],view=view,at=clock} end
+            elseif items[1] then current={mine=true,level='info',k=items[1],view=view,at=clock}
+            elseif notes[1] then current={note=notes[1],level='warn',view=view,at=clock} end
             if current then
                 put(b)
                 o.sound(Notices.SOUND[current.level])

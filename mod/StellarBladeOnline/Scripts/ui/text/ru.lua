@@ -857,4 +857,14 @@ return {
         appeal_late='Слишком поздно для обжалования: с решения прошло больше 6 месяцев.',
         appeal_failed='Сервер SBO не принял обжалование. Выберите, чтобы попробовать снова.',
         newer='Для этого уведомления нужна более новая версия SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Удаление из общего мира',title_ban='Блокировка в «Онлайн»',reason='Причина: %s',
+        rule='Правило %s',ends='Окончание: %s',permanent='Бессрочно',signed='Команда SBO',
+        signed_case='Команда SBO, дело %s',appeal='Обжаловать можно на странице «Уведомления».',
+        button='В главное меню',owner_body='Владелец лицензии Steam, на которой вы играете, заблокирован в «Онлайн».',
+        owner_wait='Вы снова сможете играть в «Онлайн», когда эта блокировка закончится.',mute_title='Чат отключён',
+        mute_body='Другие игроки не видят ваши сообщения в чате до %s.',
+        mute_body_permanent='Другие игроки не видят ваши сообщения в чате.'},
 }

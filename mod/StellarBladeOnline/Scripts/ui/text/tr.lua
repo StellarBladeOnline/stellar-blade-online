@@ -865,4 +865,14 @@ return {
         appeal_late='İtiraz için çok geç: karardan bu yana 6 aydan fazla geçti.',
         appeal_failed='SBO sunucusu itirazını almadı. Yeniden denemek için seç.',
         newer='Bu bildirimi göstermek için daha yeni bir SBO gerekir.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Ortak dünyadan çıkarıldın',title_ban='Çevrim içi yasağı',reason='Sebep: %s',rule='Kural %s',
+        ends='Bitiş: %s',permanent='Kalıcı',signed='SBO ekibi',signed_case='SBO ekibi, dosya %s',
+        appeal='Bildirimler sayfasından itiraz edebilirsin.',button='Başlık menüsüne dön',
+        owner_body='Oynadığın Steam lisansının sahibi Çevrim içi modundan yasaklandı.',
+        owner_wait='Bu yasak bitince yeniden Çevrim içi oynayabilirsin.',mute_title='Sohbet susturuldu',
+        mute_body='Diğer oyuncular %s tarihine kadar sohbet satırlarını görmüyor.',
+        mute_body_permanent='Diğer oyuncular sohbet satırlarını görmüyor.'},
 }

@@ -869,4 +869,15 @@ return {
         appeal_late='Liian myöhäistä valittaa: päätöksestä on kulunut yli 6 kuukautta.',
         appeal_failed='SBO-palvelin ei ottanut valitustasi vastaan. Valitse yrittääksesi uudelleen.',
         newer='Tämä ilmoitus vaatii uudemman SBO:n.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Poistettu jaetusta maailmasta',title_ban='Porttikielto Verkkopeliin',reason='Syy: %s',
+        rule='Sääntö %s',ends='Päättyy %s',permanent='Pysyvä',signed='SBO:n ylläpito',
+        signed_case='SBO:n ylläpito, tapaus %s',appeal='Voit valittaa Ilmoitukset-sivulta.',
+        button='Palaa aloitusvalikkoon',
+        owner_body='Sen Steam-lisenssin omistajalla, jolla pelaat, on porttikielto Verkkopeliin.',
+        owner_wait='Voit pelata Verkkopeliä taas, kun se porttikielto päättyy.',mute_title='Chat mykistetty',
+        mute_body='Muut pelaajat eivät näe chat-rivejäsi ennen %s.',
+        mute_body_permanent='Muut pelaajat eivät näe chat-rivejäsi.'},
 }

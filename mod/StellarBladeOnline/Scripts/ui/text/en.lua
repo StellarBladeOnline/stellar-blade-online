@@ -1019,4 +1019,14 @@ return {
         appeal_late='Too late to appeal: more than 6 months passed since the decision.',
         appeal_failed='The SBO server did not take your appeal. Select to try again.',
         newer='This notice needs a newer SBO to show.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Removed from the shared world',title_ban='Banned from Online',reason='Reason: %s',
+        rule='Rule %s',ends='Ends %s',permanent='Permanent',signed='SBO staff',signed_case='SBO staff, case %s',
+        appeal='You can appeal from the Notices page.',button='Return to title',
+        owner_body='The owner of the Steam license you play on is banned from Online.',
+        owner_wait='You can play Online again when that ban ends.',mute_title='Chat muted',
+        mute_body='Other players do not see your chat lines until %s.',
+        mute_body_permanent='Other players do not see your chat lines.'},
 }

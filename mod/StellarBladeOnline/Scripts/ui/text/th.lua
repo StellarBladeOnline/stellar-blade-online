@@ -811,4 +811,14 @@ return {
         appeal_late='เลยกำหนดอุทธรณ์แล้ว: ผ่านไปเกิน 6 เดือนนับจากการตัดสิน',
         appeal_failed='เซิร์ฟเวอร์ SBO ไม่รับคำอุทธรณ์ของคุณ เลือกเพื่อลองอีกครั้ง',
         newer='การแจ้งเตือนนี้ต้องใช้ SBO รุ่นใหม่กว่า'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='ถูกนำออกจากโลกร่วม',title_ban='ถูกแบนจากโหมดออนไลน์',reason='เหตุผล: %s',rule='กฎข้อ %s',
+        ends='สิ้นสุด %s',permanent='ถาวร',signed='ทีมงาน SBO',signed_case='ทีมงาน SBO คดีที่ %s',
+        appeal='คุณยื่นอุทธรณ์ได้จากหน้าการแจ้งเตือน',button='กลับไปหน้าแรก',
+        owner_body='เจ้าของไลเซนส์ Steam ที่คุณใช้เล่นถูกแบนจากโหมดออนไลน์',
+        owner_wait='คุณจะเล่นออนไลน์ได้อีกครั้งเมื่อการแบนนั้นสิ้นสุด',mute_title='ปิดแชทแล้ว',
+        mute_body='ผู้เล่นคนอื่นจะไม่เห็นข้อความแชทของคุณจนถึง %s',
+        mute_body_permanent='ผู้เล่นคนอื่นจะไม่เห็นข้อความแชทของคุณ'},
 }

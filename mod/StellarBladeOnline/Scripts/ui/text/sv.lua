@@ -848,4 +848,15 @@ return {
         appeal_late='För sent att överklaga: mer än 6 månader har gått sedan beslutet.',
         appeal_failed='SBO-servern tog inte emot din överklagan. Välj för att försöka igen.',
         newer='Den här notisen kräver en nyare SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Borttagen från den delade världen',title_ban='Avstängd från Online',reason='Orsak: %s',
+        rule='Regel %s',ends='Slutar %s',permanent='Permanent',signed='SBO-teamet',
+        signed_case='SBO-teamet, ärende %s',appeal='Du kan överklaga från sidan Notiser.',
+        button='Tillbaka till titelmenyn',
+        owner_body='Ägaren till Steam-licensen du spelar på är avstängd från Online.',
+        owner_wait='Du kan spela Online igen när den avstängningen slutar.',mute_title='Chatt avstängd',
+        mute_body='Andra spelare ser inte dina chattrader förrän %s.',
+        mute_body_permanent='Andra spelare ser inte dina chattrader.'},
 }

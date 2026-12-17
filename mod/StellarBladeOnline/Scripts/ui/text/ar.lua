@@ -831,4 +831,14 @@ return {
         appeal_late='فات أوان الطعن: مضى أكثر من 6 أشهر على القرار.',
         appeal_failed='لم يقبل خادم SBO طعنك. اختر للمحاولة مرة أخرى.',
         newer='يحتاج هذا الإشعار إلى إصدار أحدث من SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='الإخراج من العالم المشترك',title_ban='حظر من «عبر الإنترنت»',reason='السبب: %s',
+        rule='القاعدة %s',ends='ينتهي في %s',permanent='دائم',signed='فريق SBO',signed_case='فريق SBO، القضية %s',
+        appeal='يمكنك الاعتراض من صفحة الإشعارات.',button='العودة إلى قائمة البداية',
+        owner_body='مالك ترخيص Steam الذي تلعب عليه محظور من «عبر الإنترنت».',
+        owner_wait='يمكنك اللعب عبر الإنترنت مجددًا عند انتهاء ذلك الحظر.',mute_title='الدردشة مكتومة',
+        mute_body='لا يرى اللاعبون الآخرون رسائل دردشتك حتى %s.',
+        mute_body_permanent='لا يرى اللاعبون الآخرون رسائل دردشتك.'},
 }

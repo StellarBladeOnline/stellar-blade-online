@@ -866,4 +866,14 @@ return {
         appeal_late='Te laat voor bezwaar: sinds de beslissing zijn meer dan 6 maanden verstreken.',
         appeal_failed='De SBO-server heeft je bezwaar niet aangenomen. Selecteer om het opnieuw te proberen.',
         newer='Dit bericht heeft een nieuwere SBO nodig.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Uit de gedeelde wereld gehaald',title_ban='Verbannen uit Online',reason='Reden: %s',
+        rule='Regel %s',ends='Eindigt %s',permanent='Permanent',signed='SBO-team',signed_case='SBO-team, zaak %s',
+        appeal='Je kunt in beroep gaan via de pagina Berichten.',button='Terug naar het titelmenu',
+        owner_body='De eigenaar van de Steam-licentie waarop je speelt, is verbannen uit Online.',
+        owner_wait='Je kunt weer Online spelen als die ban afloopt.',mute_title='Chat gedempt',
+        mute_body='Andere spelers zien je chatregels niet tot %s.',
+        mute_body_permanent='Andere spelers zien je chatregels niet.'},
 }
