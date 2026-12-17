@@ -4,13 +4,14 @@
 -- The wiring of Adam (story/adam/): the Starfall Squad's mission giver. His talk (talk/talk.lua) is drawn by
 -- ui/talk_box.lua, whose screen is the export adam_talk (main/base.lua's open_screen gives it the keys; main/pass.lua
 -- ticks it every 250 ms). His spot (spot.lua, export adam_spot) is 7 m from Lieutenant Aria in SBO Xion, Online only:
--- SB's interact button, menu_key or View held there starts his talk (main/input.lua's M.SPOTS). No body stands there yet:
--- the asset paths of SB's Adam are not in the exe (spot.lua). The export adam: talk() starts his talk (true, or false and why), seen() whether the framing line was heard on
--- this save (nil off a save of ours), for the guide's objective (online.tour). His missions page (ui/page.lua,
--- export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is the way to his talk until he has a body.
--- The class is fight.classes' (M.classes.state(): nil without one, and off a coop save, as classes are). The framing
--- line heard is one file a save, sbo-adam-<SteamID>-<coop index or online>.txt. shortcut: a local file; it moves to the
--- Online save's ledger with ESC-4 (Q86).
+-- SB's interact button, menu_key or View held there starts his talk (main/input.lua's M.SPOTS). No body stands there
+-- yet: the asset paths of SB's Adam are not in the exe (spot.lua). The export adam: talk() starts his talk (true, or
+-- false and why), seen() whether the framing line was heard on this save (nil off a save of ours), for the guide's
+-- objective (online.tour), at() his spot's place for the guide's world marker ({at, feet}, nil off the Online save).
+-- His missions page (ui/page.lua, export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is
+-- the way to his talk until he has a body. The class is fight.classes' (M.classes.state(): nil without one, and off a
+-- coop save, as classes are). The framing line heard is one file a save, sbo-adam-<SteamID>-<coop index or online>.txt.
+-- shortcut: a local file; it moves to the Online save's ledger with ESC-4 (Q86).
 return {
 uses={'fight.classes','story.escalation'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
@@ -82,6 +83,8 @@ M.adam={
         return false,'his talk is open already'
     end,
     seen=seen,
+    -- His place for the guide's world marker (online.tour): his spot's at(), nil off the Online save.
+    at=function() return M.adam_spot.at() end,
 }
 M.adam_spot=require('story.adam.spot').new({me=require('core.where').me,
     shown=function() return M.off~=true and M.online()==true end, -- Adam is Online's (Q113).

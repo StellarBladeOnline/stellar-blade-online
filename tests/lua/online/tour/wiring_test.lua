@@ -36,19 +36,23 @@ assert(M.tour.target()=='aria',tostring(M.tour.target()))
 assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
 M.classes.state=function() return 'lancer',nil,'k' end
 assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
--- the world markers (Q14): none while neither module exports a place; each with one until its first talk
+-- the world markers (Q14): Adam's at his talk spot (story.adam's adam.at()), Aria's none while fight.classes exports
+-- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end
-assert(next(M.tour.marks())==nil,'no place exported: no marker')
+local spot=M.adam_spot.at().feet
+local mk=M.tour.marks()
+assert(mk.aria==nil and mk.adam.feet.X==spot.X and mk.adam.feet.Y==spot.Y,'Adam\'s marker at his spot')
+local adam_at=M.adam.at
 M.classes.at=function() return {at={X=1,Y=2,Z=3}} end
 M.adam.at=function() return {at={X=4,Y=5,Z=6}} end
-local mk=M.tour.marks()
+mk=M.tour.marks()
 assert(mk.aria.at.X==1 and mk.adam.at.X==4,'both until their first talk')
 M.classes.state=function() return 'lancer',nil,'k' end
 mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.at.X==4,'Aria talked to: Adam only')
 M.adam.at=function() error('no body') end
 assert(next(M.tour.marks())==nil,'a raising export: no marker')
-M.classes.at,M.adam.at=nil,nil
+M.classes.at,M.adam.at=nil,adam_at
 -- the Online list today: no stops and no social steps yet, Adam's talk while story.adam is on, the optional stops
 -- after the first mission (the server's record: not yet)
 local listed={}
@@ -86,6 +90,50 @@ assert(files['sbo-tour-intro-c1.txt']=='v1 seen\n')
 played='c2'; M.tour.tick(); assert(intro.seen()==false,'the second slot gets its own intro')
 assert(select(2,M.commands.tour()):find('done=adam',1,true),'the second slot shares the account\'s tour')
 played='../x'; assert(intro.seen()==nil,'an id unfit for a file name')
+-- the intro plays at the arrival in SBO Xion, once a slot: the keys go to it (open_screen), the guide starts on Show
+-- me around, the slot's file marks it seen; the next arrival plays nothing
+played='c3'; kit_ready=true
+bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
+for _=1,3 do M.tour.tick() end
+assert(not M.tour_intro.is_open(),'not before the black lifts')
+M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
+for _=1,5 do M.tour_intro.nav('select') end
+M.tour_intro.nav('back'); assert(M.tour_intro.is_open(),'Back never skips it')
+M.tour_intro.nav('select'); M.tour_intro.nav('select')
+assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n','closed and marked seen')
+bt.me=nil; M.tour.tick(); bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
+said={}
+M.classes.state=function() return nil,nil,'k' end
+for _=1,8 do M.tour.tick() end
+assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
+assert(#said==1 and said[1]==W.tour.says:format(W.tour.lily,W.tour.reminders.aria),'one reminder: Aria waits')
+M.classes.state=state
+bt.me=nil
+-- Q10: Play the intro again on her page closes the SBO menu and plays it; seen stays seen
+local closed=0
+local close=M.menu.close
+M.menu.close=function() closed=closed+1 end
+pick('intro'); M.tour.tick()
+assert(closed==1 and M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro plays again')
+for _=1,7 do M.tour_intro.nav('select') end
+assert(not M.tour_intro.is_open() and intro.seen())
+M.menu.close=close
+-- the tour with Survival Protocol installed: listed, played again from the page; the marker on the next stop, Lily's
+-- radio line at each stop, her end line after the last, then the quest's end
+local installed=M.sp_tour.installed
+M.sp_tour.installed=function() return true end
+local Stops=require('online.tour.stops.stops')
+said={}
+pick('quest_tour'); M.tour.tick()
+assert(M.tour.target()=='tour' and M.tour.marks().stop.feet.X==Stops.LIST[1].at.X,'the marker on the kiosk')
+for _,s in ipairs(Stops.LIST) do
+    bt.me={map=Stops.MAP,at={X=s.at.X,Y=s.at.Y,Z=s.at.Z}}; M.tour.tick()
+end
+local function says(x) return W.tour.says:format(W.tour.lily,x) end
+assert(said[1]==says(W.tour.stops.vending) and said[2]==says(W.tour.stops.cabinet),tostring(said[1]))
+assert(said[3]==says(W.tour.stops.finished),tostring(said[3]))
+M.tour.tick(); assert(said[4]==says(W.tour.again) and M.tour.target()~='tour','the quest ends')
+M.sp_tour.installed,bt.me=installed,nil
 status='slot=coop index=2 marker=none saves=coop\n'; played='c1'; M.tour.tick(); assert(intro.seen()==nil)
 assert(M.tour.target()==nil,'no objective off the Online save')
 assert(next(M.tour.marks())==nil,'no marker off the Online save')

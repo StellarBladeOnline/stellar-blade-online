@@ -255,7 +255,7 @@ settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
     ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result tour_objective '
-    ..'tour_mark_aria tour_arrow_aria tour_mark_adam tour_arrow_adam '
+    ..'tour_mark_aria tour_arrow_aria tour_mark_adam tour_arrow_adam tour_mark_stop tour_arrow_stop '
     ..'code guide '
     ..'sbo_menu_body wheel line_hint npc_hint sbo_menu character_creator character_creator_name character_creator_title_id '
     ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves',
