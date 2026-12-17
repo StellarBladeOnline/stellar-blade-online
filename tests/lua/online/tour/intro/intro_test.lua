@@ -34,4 +34,13 @@ intro.nav('select'); assert(not intro.is_open() and tours==1 and dones==2,'Later
 -- stop: closed, not marked
 intro.start(); intro.nav('select'); intro.stop()
 assert(not intro.is_open() and dones==2,'stop: not marked seen')
+-- Her voice (o.voice, voice/voice.lua's keys): each line's wave as it shows, the answer's, nil (stop) when it closes.
+local said={}
+local spoken=Intro.new({words=function() return W end,tour=function() end,done=function() end,
+    voice=function(k) said[#said+1]=k or 'stop' end})
+spoken.start(); for _=1,5 do spoken.nav('select') end
+spoken.nav('next'); spoken.nav('select'); spoken.nav('select')
+assert(table.concat(said,' ')=='intro_01 intro_02 intro_03 intro_04 intro_05 intro_06 answer_tour stop',table.concat(said,' '))
+said={}; spoken.start(); spoken.stop()
+assert(table.concat(said,' ')=='intro_01 stop','stop cuts her voice')
 print('tour_intro_test ok')

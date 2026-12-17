@@ -8,7 +8,8 @@
 -- the detail line. Once this slot's intro was seen, Play the intro again plays it (Q10).
 local Page={}
 -- o: chain (chain.lua's), key(id) the name of the key a quest's words speak of (nil: they name none), off() true after
--- sbo off, intro_seen() true once this slot's intro was seen, play_intro() plays it again (true when it started).
+-- sbo off, intro_seen() true once this slot's intro was seen, play_intro() plays it again (true when it started),
+-- voice(key) (optional) plays the wave of Lily's line (voice/voice.lua's keys: skip_line).
 function Page.new(o)
     local self={}
     local asking=nil -- The skip row whose Yes and No show: 'skip' or 'skip_step'.
@@ -24,7 +25,11 @@ function Page.new(o)
         end
         -- A skip row; Select opens its Yes and No rows with Lily's skip line, Yes runs skip().
         local function skip_row(id,label,skip,note)
-            add(id,label,'',function() asking=id; return true,t.says:format(t.lily,t.skip_line) end)
+            add(id,label,'',function()
+                asking=id
+                if o.voice then o.voice('skip_line') end
+                return true,t.says:format(t.lily,t.skip_line)
+            end)
             if asking~=id then return end
             add('confirm_yes',t.confirm_yes,'',function()
                 asking=nil
