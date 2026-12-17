@@ -14,8 +14,9 @@
 // last recorded, inside the show's longest key, is not new. Watch keeps its last kPrevActs + 1 records with the times
 // they were made (recent), for the worker's presence (realm wire 6 carries up to four older ones). One made less than
 // 100 ms after the last counts as superseded: it rides in the history with the one before it. Two in one frame are a
-// same-frame pair (counted, test A's rule for a second record). Watch allocates nothing. GunShowFilter: while her gun stance is on, SB's NIKKE shot show
-// started on her is dropped before Watch sees it (the gunshot record of realm at is its one sender).
+// same-frame pair (counted, test A's rule for a second record). Watch allocates nothing. GunShowFilter: while her gun
+// stance is on, SB's NIKKE shot show started on her is dropped before Watch sees it (the gunshot record of realm at is
+// its one sender).
 #pragma once
 
 #include <algorithm>
@@ -190,7 +191,7 @@ public:
     return a;
   }
   uint64_t newest_us() const { return recent_us_[0]; }
-  // The last kPrevActs + 1 records, newest first (consecutive aseqs, ago 0), and when each was made; 0 for none.
+  // The last kPrevActs + 1 records, newest first (consecutive aseqs, ago 0). recent_us: when each was made, 0 for none.
   const std::array<Act, kPrevActs + 1> &recent() const { return recent_; }
   const std::array<uint64_t, kPrevActs + 1> &recent_us() const { return recent_us_; }
   Counters counters() const { return c_; }

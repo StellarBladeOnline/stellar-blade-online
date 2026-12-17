@@ -104,8 +104,8 @@ public:
     return int64_t(d_us) - e_us;
   }
   // A newer record of slot with prev_n older ones (newest first, consecutive aseqs): the records ahead of the slot's
-  // aseq scheduled oldest first, each at its own time, and copied into taken (oldest first, kPrevActs + 1 at most) when
-  // given. Returns how many: 0 for an older or a repeated newest (nothing changes).
+  // aseq scheduled oldest first, each at its own time. taken, when given, gets them oldest first (kPrevActs + 1 at
+  // most). Returns how many: 0 for an older or a repeated newest (nothing changes).
   size_t on_record(uint8_t slot, const acts::Act &act, uint64_t arrival_us, uint8_t act_age, uint16_t half_rtt_ms,
                    uint64_t now_us, uint32_t d_us, const acts::Act *prev = nullptr, uint8_t prev_n = 0,
                    acts::Act *taken = nullptr) {

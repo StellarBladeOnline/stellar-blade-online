@@ -37,7 +37,7 @@ int main() {
     LatestValue last;
     assert(read(l, last) && last.x == 200000 && seen > 0);
   }
-  { // five_records_round_trip (wire 6): each record and its time, newest first, and her lean.
+  { // five_records_round_trip (wire 6): each record and its time, newest first, with her lean.
     Latest l;
     LatestValue v, out;
     for (size_t i = 0; i < kPrevActs + 1; ++i)

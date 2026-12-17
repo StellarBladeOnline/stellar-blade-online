@@ -208,8 +208,8 @@ struct In {
   uint64_t server_ms = 0, id = 0; // welcome, pong: the relay's clock. roster_add, chat, pull_ask: a SteamID.
   uint8_t slot = 0, flags = 0, scope = 0, count = 0; // count: mid and far entries, near ids.
   // Viewer-side range rules (DESIGN 3: a viewer never trusts the relay): mid and far entries with state bits 8 to 15,
-  // anim bits 6 and 7 or action bits 12 to 15 (in any of their records) set are left out of entries; a roster_add's malformed outfit becomes
-  // kNoOutfit. Each counts one here.
+  // anim bits 6 and 7 or action bits 12 to 15 (in any of their records) set are left out of entries; a roster_add's
+  // malformed outfit becomes kNoOutfit. Each counts one here.
   uint8_t bad = 0;
   Bye bye = Bye::leave;
   Outfit outfit = kNoOutfit; // roster_add.

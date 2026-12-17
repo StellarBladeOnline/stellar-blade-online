@@ -6,9 +6,10 @@
 // rule with its wrap, a rebuild that keeps the aseq, saturated and future times, a dropped slot, a show's anim keys at
 // their times and id 0 back to locomotion; wire 6's history (#233): a waiting play is never cancelled by a newer
 // record, the older records a jump skipped play oldest first at their own times, plays of one frame leave in aseq
-// order, a newer record cuts only a show's later keys that start after it. The realm AnimBP's side: a sender slot listed upper goes to UpperSlot, a
-// jump sets JumpKind for a pulse and plays no montage, a stop blends out in 150 ms, a loop plays until the next
-// record, the AnimBP's variables from a body slot, a body counted once in abp_set and abp_wait.
+// order, a newer record cuts only a show's later keys that start after it. The realm AnimBP's side: a sender slot
+// listed upper goes to UpperSlot, a jump sets JumpKind for a pulse and plays no montage, a stop blends out in 150 ms, a
+// loop plays until the next record, the AnimBP's variables from a body slot, a body counted once in abp_set and
+// abp_wait.
 #include "online/mmo/bodies/replay.h"
 
 #include <cassert>

@@ -257,8 +257,8 @@ int main() {
            m.act.arg == 0x56);
     // The older records' aseqs are implied: act.aseq - 1 - i.
     assert(m.lean == -3 && m.prev_n == 2 && m.prev[0].aseq == 0x10 && m.prev[0].action == 0x0123 &&
-           m.prev[0].ago_ms == 0x0045 && m.prev[0].arg == 0x80 && m.prev[1].aseq == 0x0f && m.prev[1].action == 0x0fff &&
-           m.prev[1].ago_ms == 0xffff && m.prev[1].arg == 0);
+           m.prev[0].ago_ms == 0x0045 && m.prev[0].arg == 0x80);
+    assert(m.prev[1].aseq == 0x0f && m.prev[1].action == 0x0fff && m.prev[1].ago_ms == 0xffff && m.prev[1].arg == 0);
     assert(read_text(unhex("1400000109ffff0200fdff04a507"), got)); // far: 50 cm steps, yaw byte, state, anim.
     const Entry &f = got[0].entries.at(0);
     assert(got[0].kind == kFar && f.slot == 9 && f.x == -50 && f.y == 100 && f.z == -150 && f.yaw == 0x0400 &&

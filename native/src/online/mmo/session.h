@@ -259,7 +259,8 @@ public:
 
   // The bodies' slots of the roster (online/mmo/bodies/table.h): the tier (1 mid, 2 far, 0 none), look, outfit, newest
   // sample (stamped arrival - 4 x age) with its lean, the newest action record with the older ones of its entry, its
-  // arrival, age and half her rtt, act_epoch, the SteamID in ids and the name in names. Slots not in the roster are left as they are.
+  // arrival, age and half her rtt, act_epoch, the SteamID in ids and the name in names. Slots not in the roster are
+  // left as they are.
   void fill(bodies::Slots &slots, std::array<uint64_t, bodies::kSlots> &ids,
             std::array<std::string, bodies::kSlots> &names) {
     for (const auto &[n, member] : roster_) {
@@ -452,8 +453,8 @@ constexpr uint64_t kHistoryMs = 500;
 // one seen before the newest already sent is lost and counted. The game thread's records are every Watch record since
 // the last read (the first read takes the newest alone); Watch records that left its last kPrevActs + 1 before a read
 // count as lost too. The presence carries the newest record and up to kPrevActs older ones younger than kHistoryMs
-// (realm wire 6), and her lean while the game thread's state is fresh. ago counts from when the move was seen to now.
-// Pure: session_test.cpp checks it.
+// (realm wire 6). Her lean goes out while the game thread's state is fresh. ago counts from when the move was seen to
+// now. Pure: session_test.cpp checks it.
 class Mine {
 public:
   // latest: the game thread's last whole state, nullptr for none. at: realm at's place, nullptr while none. False when
