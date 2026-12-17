@@ -271,12 +271,17 @@ The game thread holds the ask until SB's game menu would offer Quit to Title. It
 - a cutscene (the theater of `game/theater.h`);
 - photo mode, the selfie camera included;
 - a request waiting in SB's UI manager, or a screen SB shows from its queue;
-- SB's may-pause check `0x141cd5e20` says no: EVE in Coma or Dead, a death screen's camp request, a boss challenge's
-  screen and a few states of SB's own.
+- SB's may-pause check `0x141cd5e20` says no: EVE in Coma or Dead (`+0x2600` 2 or 3), a death screen's camp request
+  (client `+0xb60`), a boss challenge's screen, a warp (client `+0xa20`), the player actor's `+0x27c8`, the world's
+  `+0x354` above 0 or the client's `+0xa18`.
+
+The kick tests no other SB screen. SB's game menu does not test them either: a camp menu, a shop or the inventory
+holds the return only where the may-pause check says no.
 
 After 5 minutes of waiting (`kKickWaitMs`) it gives up. `sbo off` ends the wait with no return. So do the title and
-a save name that no longer reads the Online save's. A second kick while one waits asks nothing more. Each step logs one `online kick:` line in `sbo-link.log`. At the title the save name goes
-back to her own and SB reads the slot list again, as after Back ([Online entry](entry.md#back-to-the-title)).
+a save name that no longer reads the Online save's. A second kick while one waits asks nothing more. Each step logs
+one `online kick:` line in `sbo-link.log`. At the title the save name goes back to her own and SB reads the slot list
+again, as after Back ([Online entry](entry.md#back-to-the-title)).
 
 `bye removed` and a lost session do not go back to the title.
 
