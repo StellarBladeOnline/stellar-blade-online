@@ -20,8 +20,8 @@ namespace sbo::auth {
 
 // kind: 0 kick (staff closed her session, no sanction), 1 ban (a play sanction on her own SteamID), 2 ban_owner (a
 // play sanction on the license owner she plays through). until: UTC ms of the end, 0 for a kick, -1 for no end.
-// case_id: the case number, 0 for none. rule: the rule of the terms as staff typed it, empty for none. reason: 1 to 200
-// bytes.
+// case_id: the case number, 0 for none. rule: the rule of the terms as staff typed it, empty for none. reason: 0 to 200
+// bytes; empty when the server's cleaning left nothing, so Lua shows its own words for it.
 enum CardKind : uint8_t { kCardKick = 0, kCardBan = 1, kCardBanOwner = 2 };
 constexpr int64_t kCardMaxUntil = 9999999999000;      // The latest end the wire and JSON carry, in UTC ms.
 constexpr uint64_t kCardMaxCase = 9007199254740991;   // 2^53 - 1: the largest integer JSON carries exactly.
@@ -48,11 +48,10 @@ inline bool card_rule_ok(const std::string &rule) {
   return true;
 }
 // Every range and every rule between the fields (the design's section 2). The reason is one that chat_clean() keeps
-// as it is: well-formed UTF-8, no control or invisible character, no space at either end, 1 to 200 bytes.
+// as it is: well-formed UTF-8, no control or invisible character, no space at either end, 0 to 200 bytes.
 inline bool card_ok(const Card &c) {
   if (c.kind > kCardBanOwner || c.until < -1 || c.until > kCardMaxUntil || c.case_id > kCardMaxCase ||
-      !card_rule_ok(c.rule) || c.reason.empty() || c.reason.size() > kCardMaxReason ||
-      chat_clean(c.reason, kCardMaxReason) != c.reason)
+      !card_rule_ok(c.rule) || c.reason.size() > kCardMaxReason || chat_clean(c.reason, kCardMaxReason) != c.reason)
     return false;
   if (c.kind == kCardKick)
     return c.until == 0 && !c.appeal;
@@ -98,8 +97,8 @@ inline bool card_json(const Value &v, Card &out) {
   return true;
 }
 
-// <word>=<n> <kind> <appeal 0|1> <until> <case> <rule as hex or -> <reason as hex>, or <word>=0 before the first card.
-// n counts the cards since the DLL loaded: Lua shows each new one once. No line end.
+// <word>=<n> <kind> <appeal 0|1> <until> <case> <rule as hex or -> <reason as hex or ->, or <word>=0 before the first
+// card. n counts the cards since the DLL loaded: Lua shows each new one once. No line end.
 inline std::string card_line(const char *word, uint32_t n, const Card &c) {
   const auto hex = [](const std::string &s) {
     static const char kDigits[] = "0123456789abcdef";

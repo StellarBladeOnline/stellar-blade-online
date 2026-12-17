@@ -173,7 +173,7 @@ kind `kick` or one that breaks a rule is dropped. The login keeps the last card 
 
 ```
 acard=0
-acard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as hex>
+acard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as hex or ->
 ```
 
 online.notices shows each new card once on SB's popup, with no pause and no dim (see

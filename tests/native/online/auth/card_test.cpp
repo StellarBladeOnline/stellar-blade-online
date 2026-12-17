@@ -37,6 +37,9 @@ int main() {
   assert(card_line("acard", 1, c) == "acard=1 ban_owner 0 -1 0 - 78");
   assert(read(card("kick", "x", "", "0", "0", "false"), c) && c.kind == kCardKick);
   assert(read(card("ban", std::string(200, 'a').c_str(), "A.b(1)-2", "9007199254740991", "9999999999000", "true"), c));
+  // An empty reason: the server's cleaning left nothing. Lua shows its own words for it. The line writes it as -.
+  assert(read(card("ban", "", "", "0", "-1", "false"), c) && c.reason.empty());
+  assert(card_line("rcard", 2, c) == "rcard=2 ban 0 -1 0 - -");
   for (const std::string &bad : {
            card("kick", "x", "", "0", "5", "false"),                  // A kick with an end.
            card("kick", "x", "", "0", "0", "true"),                   // A kick with an appeal.
@@ -51,7 +54,6 @@ int main() {
            card("ban_owner", "x", "", "0", "5", "true"),              // ban_owner with an appeal.
            card("ban", "x", "4!2", "0", "-1", "false"),               // A rule byte outside the set.
            card("ban", "x", "12345678901234567", "0", "-1", "false"), // A rule over 16 bytes.
-           card("ban", "", "", "0", "-1", "false"),                   // No reason.
            card("ban", std::string(201, 'a').c_str(), "", "0", "-1", "false"), // A reason over 200 bytes.
            card("ban", " x", "", "0", "-1", "false"),                 // A space chat_clean() trims.
            card("ban", "a\\u200bb", "", "0", "-1", "false"),          // U+200B.
