@@ -2,8 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/ui/objective_hud.lua: the first hour's objective, one line of text on the Uplink kit (ui/kit/kit.lua) at
--- the top left. The projected world marker on the target waits for a Ghidra read of the camera and actor reads it
--- needs; this file draws the line only.
+-- the top left. The world markers on Aria and Adam are ui/marker.lua's.
 local Hud={GROUP='tour_objective'}
 -- Kit layout units (3840 by 2160).
 local X,Y,W,H=160,420,1600,80

@@ -13,6 +13,12 @@ assert(O.target({class=true,adam=true})=='adam')
 assert(O.target({class=true,adam=nil})==nil,'story.adam absent: stop at Aria')
 assert(O.target({class=nil,adam=true})=='adam','fight.classes absent: Adam')
 assert(O.target({class=true,adam=false})==nil,'all done')
+-- the world markers: each NPC until its first talk, Lily's quest or not
+local function same(a,b) return table.concat(a,',')==table.concat(b,',') end
+assert(same(O.marks({at='tour',class=false,adam=true}),{'aria','adam'}),'both until their first talk')
+assert(same(O.marks({class=true,adam=true}),{'adam'}))
+assert(same(O.marks({class=false,adam=false}),{'aria'}))
+assert(same(O.marks({class=nil,adam=nil}),{}),'modules absent: none')
 -- the HUD line
 local Hud=require('online.tour.ui.objective_hud')
 local set,shown,up,kit_view={},nil,false,nil
