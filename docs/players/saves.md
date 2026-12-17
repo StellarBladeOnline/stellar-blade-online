@@ -348,7 +348,7 @@ slots, suit slots and the place. The file starts from a cleaned developer save o
   `slot=coop` stay off there for now.
 - A staff kick in Online takes the game back to the title a few seconds after its notice. The save name goes back to
   `StellarBladeSave` or `StellarBladeCoop` there, the same as after Quit to Title, so Continue and Load Game show your
-  own saves ([SBO shared world](../online/mmo.md#kicked-back-to-the-title)).
+  own saves ([SBO shared world](../online/mmo.md#kicked-the-card-then-the-title)).
 
 ## Recovery
 

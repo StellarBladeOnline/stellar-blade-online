@@ -1,9 +1,9 @@
 # Announcements and notices
 
-The module `online.notices` shows two things the SBO server holds for players in Online. SBO staff's announcements
-show as a banner over the game and its menus. The player's own notices (sanctions, lifts, appeal answers, staff
-messages) are listed on the Online page of the pause menu. Each sanction that keeps the sign-in or gives it back has
-an Appeal row there.
+The module `online.notices` shows what the SBO server holds for players in Online. SBO staff's announcements show as
+a banner over the game and its menus. The player's own notices (sanctions, lifts, appeal answers, staff messages) are
+listed on the Online page of the pause menu. Each sanction that keeps the sign-in or gives it back has an Appeal row
+there. A staff kick or a play ban shows the sanction card over the paused game. A chat mute shows on the banner.
 
 It needs the [SBO sign-in](auth.md) and online.entry's API client ([Online entry](entry.md#server-calls)).
 Its lines go to `UE4SS.log` as `[SBO][NT]`.
@@ -115,6 +115,55 @@ sbo-api refuses the sign-in of a player under a play sanction (`403 banned`). A 
 Appeal row: once it ends she signs in again and has the rest of the 6 months, as its appeal text says. A play sanction
 with no end gets no Appeal row, since the game could never send it.
 
+## The sanction card
+
+The sanction card says why staff removed her from the shared world or banned her from Online. It comes with the
+relay's `bye kicked` (realm wire 8), with a realm join refused for a ban and with a sign-in refused for a ban
+([The sanction card](mmo.md#the-sanction-card)). It never names a staff member: it is signed "SBO staff" and, when it
+has one, the case number.
+
+The module reads three lines of the status file each 250 ms: `rcard=` (the realm's last card), `acard=` (the
+sign-in's) and `okick=<none|wait|shown> <n>` (online.saves' kick hold, see
+[Kicked: the card, then the title](mmo.md#kicked-the-card-then-the-title)).
+
+- In Online, while the hold says `shown`, the game is paused. The module dims the screen with SB's loading fade
+  (`LoadingScreenFadeAuto`: from 0 to 0.7 over 0.5 s, tag None, a lifetime of 130 s) and hides its throbber and game
+  tips. It sends the fade's FGuid with `saves online dim <A> <B> <C> <D>`, so the hold ends that dim. Then the card
+  shows on SB's own popup `WB_Common_Popup` with one button (ButtonType 1): Return to title. The button asks `saves
+  online kick`. A Lua load shows the card again, since the game stays paused. The card goes once the hold ends.
+- A sign-in refused with a card shows it once per refusal, at the title or wherever the sign-in ran, with no pause and
+  no dim. Its one button is Close. The first read after a Lua load only remembers the count. While the hold's card
+  shows, it waits.
+
+The popup's title is "Removed from the shared world" for a kick, "Banned from Online" for a ban. Its lines:
+
+| Kind | Lines |
+| --- | --- |
+| `kick` | Reason: the reason. Rule n, when it has a rule |
+| `ban` | Reason: the reason. Rule n, when it has a rule. Ends date and time (her local time), or Permanent. "You can appeal from the Notices page." when it offers an appeal |
+| `ban_owner` | "The owner of the Steam license you play on is banned from Online." Ends date and time, or Permanent. "You can play Online again when that ban ends." when it has an end. Never the owner's reason, rule or case |
+
+Under the lines comes the signature: "SBO staff", or "SBO staff, case n". A `<` or `>` of the reason is dropped on
+screen: SB's rich text would read it as a tag. When SB's popup cannot be made (logged once), the kit's panel shows the
+same words.
+
+While the card shows it holds the game's input with the mouse cursor. `main/keys.lua` and `main/input.lua` give it
+every key, pad button and click first. Enter, Esc, a pad's A or B and a left click on the button press it. Every other
+key, button and click does nothing. A press in the first second after it shows does nothing: a press made in play
+before it opened never answers it.
+
+## The chat mute
+
+A chat sanction cuts her chat lines on the relay. The relay sends the game nothing. The answer of `GET /v1/notices`
+(once after each sign-in, at each Read again) lists her live sanctions: `{"scope":"chat","until":<Unix s or
+null>,"reason":}`. The first chat one shows on the banner as a warning for 12 s, after the live announcements:
+
+- head: Chat muted;
+- text: "Other players do not see your chat lines until" the end in her local date and time, or "Other players do not
+  see your chat lines." with no end, then "Reason:" and the reason.
+
+The same mute is said once a Lua load. The game never pauses for it.
+
 ## Commands
 
 | Command | What it does |
@@ -144,7 +193,10 @@ as not seated, so it asks the server. It exports:
 - `notices_tick(off)`: `main/pass.lua` calls it each 250 ms under `guarded('notices', ...)`. After `sbo off` it only
   hides the banner.
 - `notices_block(words)`: the Notices block, listed in `main/input.lua`'s blocks of the Online page.
-- `notices_banner`: the banner, set by the build step `banner`, which `main/ui.lua` runs last. It stays nil until then.
+- `notices_banner`: the banner, set by the build step `banner`, which `main/ui.lua` runs after every group of ours but
+  the card. It stays nil until then.
+- `sanction_card`: the card's input (`is_open`, `nav`), set by `new`. Its view is made by the build step `card`, which
+  `main/ui.lua` runs last, so the card draws over the banner. `notices_tick` shows, hides and remakes it.
 
 The sign-in check reads the first `auth=` line of the status file. It is the module's copy of the characters' check
 (`characters/wiring.lua`).
@@ -156,6 +208,9 @@ The sign-in check reads the first `auth=` line of the status file. It is the mod
 | `mod/StellarBladeOnline/Scripts/online/notices/board.lua` | The two announcement lists merged by id, what is live, what comes next |
 | `mod/StellarBladeOnline/Scripts/online/notices/inbox.lua` | The notices answer checked and sorted, each kind's row, which sanction offers an appeal |
 | `mod/StellarBladeOnline/Scripts/online/notices/ui/banner.lua` | The banner on the kit |
+| `mod/StellarBladeOnline/Scripts/online/notices/card.lua` | The `rcard=`, `acard=` and `okick=` lines read, which card shows when, its words, the mute notice |
+| `mod/StellarBladeOnline/Scripts/online/notices/ui/card.lua` | The card on SB's popup or the kit's panel, its dim, its button and its input |
+| `mod/StellarBladeOnline/Scripts/online/notices/engine.lua` | SB's loading fade as the dim, its throbber and tips hidden |
 | `mod/StellarBladeOnline/Scripts/online/notices/commands.lua` | `sbo notices` |
 
 The native board of the relay's announcements is online.mmo's (`native/src/online/mmo/announce.h`). Its line in
@@ -167,6 +222,8 @@ The native board of the relay's announcements is online.mmo's (`native/src/onlin
 - `[SBO][NT] /v1/announcements: http <status>, asked again in 60 s`, with `no answer` in place of `http <status>` when
   none came; the same for `/v1/notices`. Each is written once until that route answers again.
 - `[SBO][NT] <route>: not asked: <why>`: the API client refused the call, written once the same way.
+- `[SBO][NT] card: <kind> shown[ over the hold]`, `card: Return to title asked` (or `not asked: <why>`), `card: no dim:
+  <why>`: the sanction card. No line holds its reason or a staff member's name.
 - `[SBO][NT] /v1/appeals for sanction <id>: http <status> <error>: <state>`: each appeal's answer. `no answer` stands in
   place of `http <status>` when none came. The error word shows only when the answer has one. The state is `sent`,
   `twice`, `late` or `failed`. A refused call writes `not asked: <why>` after the colon.
@@ -177,7 +234,13 @@ The native board of the relay's announcements is online.mmo's (`native/src/onlin
   list ended, one past its end, bad records skipped with one line each, control bytes read as `?`.
 - `tests/lua/online/notices/notices_test.lua`: on fakes ticked each 0.25 s, the calls and their gates, the banner's
   times and sound, a lost or new view, an end while shown, `sbo off`, a failure logged once, the Notices block, Read
-  again, the new notices item after a sign-in, the Appeal row and each server answer.
+  again, the new notices item after a sign-in, the Appeal row and each server answer, the chat mute on the banner once,
+  the card's view driven at each tick and stopped at `sbo off`.
+- `tests/lua/online/notices/card_test.lua`: the `rcard=`, `acard=` and `okick=` lines, the card's words for each kind
+  in every language, which card shows when, the mute notice.
+- `tests/lua/online/notices/ui/card_test.lua`: the card on a fake SB popup and on the kit's panel: its words, one
+  button, the dim made once with its FGuid sent, the input held, the dead first second, each press, the removal and
+  the input given back, a remake after a root build.
 - `tests/lua/online/notices/inbox_test.lua`: each kind's row over the bodies of SBO-Server `docs/api.md`, a missing
   field, New for the Lua load, the newest 20 first, invalid notices left out, the Appeal row under a sanction that
   keeps the sign-in or gives it back and none under a play sanction with no end.

@@ -5,13 +5,14 @@ which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.ste
 test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
 fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 7) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 8) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
 
 The realm wire number (`kRealmWire` in `native/src/online/mmo/wire.h`) is separate from the link protocol. Wire 6 adds
 her lean, her turn roll and up to four older action records to `presence` and to `mid` entries. Wire 7 keeps wire 6's
-layout as it is and adds the relay's `announce` message (see Announcements from the server). The SBO server answers a
-join of another wire with 426 `old_wire`, which shows the update notice.
+layout as it is and adds the relay's `announce` message (see Announcements from the server). Wire 8 keeps wire 7's
+layout as it is. The `bye` the relay sends with the reason `kicked` carries the sanction card (see The sanction card).
+The SBO server answers a join of another wire with 426 `old_wire`, which shows the update notice.
 
 ## Commands
 
@@ -232,7 +233,7 @@ reads that field yet.
 | 200 | Joined the shared world, channel n. | Opens the UDP session |
 | 400, 500 | The SBO server refused the join. | Nothing until `sbo realm on` again |
 | 401 | none the first time | Signs in again and joins once more. A second 401 is refused |
-| 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Realm off for this run |
+| 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Realm off for this run. With a card (wire 8): the card's hold, as after `bye kicked` |
 | 403 update, 426 | Update SBO to join the shared world. | Realm off for this run |
 | 404 | No shared world on this map. | Waits for a map change |
 | 409 | Your host is not in the shared world. (after 8 tries) | Tries again every 7 s |
@@ -251,8 +252,9 @@ A live session that ends:
 - `bye replaced`: another game of hers took the seat. Notice: You joined the shared world from another game.
 - `bye wire`, `bye caps`, `bye flood`: the realm closes. The log names the reason.
 - `bye kicked` (close reason 8): staff closed her session. Notice: Staff removed you from the shared world. The realm
-  closes until `sbo realm on`. sbo-api checks her sanctions at that join. On the Online save the game then goes back
-  to Stellar Blade's title (see [Kicked: back to the title](#kicked-back-to-the-title)).
+  closes until `sbo realm on`. sbo-api checks her sanctions at that join. From wire 8 the bye carries the sanction
+  card. On the Online save the game pauses under the card, then goes back to Stellar Blade's title (see
+  [Kicked: the card, then the title](#kicked-the-card-then-the-title)).
 - `bye removed` (close reason 9, wire 5): the server's movement referee ended her session. Notice: The SBO server
   took you out of the shared world after a movement check. SBO joins again once the server allows it. The game joins
   at once. sbo-api answers 403 `removed` with `retry_after`: no join before that time, a map change included. The
@@ -265,13 +267,51 @@ change does not join again. A join answer that comes after a map change is dropp
 The joined flag stays on for 60 s after a lost session. Past that the notice says: Lost the SBO server. Your game
 goes on alone.
 
-### Kicked: back to the title
+### The sanction card
 
-A staff kick (`sbo gm kick`, SBO Server Manager) ends with `bye kicked`. A play ban sends the same kick. The kicked
-notice shows first. 4 s later (`kKickTitleMs` in `online/mmo/join.h`) the native part asks SB's own return to the
-title `0x141cda420` (client, 1, -1.0f), the call the game menu's Quit to Title makes (online.saves,
-`native/src/online/saves/play.h`). It has no zone test, so it works from SBO Xion, the Outlands, Matrix XIII and any
-other Online zone. Off the Online save it does nothing: solo, Coop and the coop save stay where they are.
+Realm wire 8 adds the sanction card to `bye kicked` (relay to game). It tells her why staff removed her from the
+shared world or banned her. It never holds the staff member's name, SteamID or role. No log line does either.
+
+| Field | Wire | Range | Meaning |
+| --- | --- | --- | --- |
+| `kind` | u8 | 0 `kick`, 1 `ban`, 2 `ban_owner` | A kick (no sanction), a play ban on her SteamID, a play ban on the owner of the Steam license she plays through |
+| `appeal` | u8 | 0 or 1 | 1: she can appeal from the Notices page |
+| `until` | i64 | 0, -1, or 1 to 9999999999000 | UTC ms of the end. 0 for a kick, -1 for no end |
+| `case` | u64 | 0 to 2^53 - 1 | The case number, 0 for none |
+| `rule` | u8 length + ASCII | 0 to 16 bytes of `0-9 A-Z a-z . ( ) -` | The rule of the terms as staff typed it, empty for none |
+| `reason` | u8 length + UTF-8 | 1 to 200 bytes | What she reads, a text `chat_clean()` keeps as it is |
+
+On the wire the card follows the reason byte: `card_kind`, `appeal`, `until`, `case`, `rule_len`, `rule`, `len`,
+`reason`, 22 + `rule_len` + `len` bytes in all (23 to 238). A `bye` with another reason stays 2 bytes. So does every
+`bye` the game sends. The strict reader drops the whole datagram when a `bye kicked`:
+
+- is shorter than its card (a revision 7 relay's 2 bytes included);
+- has a field out of its range or a rule byte outside the set;
+- has a reason that `chat_clean()` would change;
+- breaks a rule between the fields. A kick has `until` 0 and no appeal. A ban ends at -1 or at least 1. An appeal
+  comes only with `ban` and an end. `ban_owner` has no rule, no case and no appeal.
+
+The game then hears nothing more and ends the session after 15 s of silence.
+
+The 403 `banned` of the realm join and of the sign-in also carry the card, as JSON (`card`, with the six fields), next
+to the old `reason` and `until`. A card of kind `kick` there is dropped. `online/mmo/card.h` holds the checks and the
+JSON read. The realm keeps the last card and counts them on the `rcard=` line, after `ann=`:
+
+```
+rcard=0
+rcard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as hex>
+```
+
+The sign-in's card is on the `acard=` line (see [SBO sign-in](auth.md#bans)). online.notices reads both (see
+[Announcements and notices](notices.md#the-sanction-card)).
+
+### Kicked: the card, then the title
+
+A staff kick (`sbo gm kick`, SBO Server Manager) ends with `bye kicked` and its card. A play ban sends the same kick
+with a card of kind `ban` or `ban_owner`. A realm join refused with a 403 `banned` that holds a card does the same. The
+kicked or banned notice shows first. Then the native part asks online.saves' kick hold at once
+(`native/src/online/saves/play.h`). Off the Online save it does nothing: solo, Coop and the coop save stay where they
+are.
 
 The game thread holds the ask until SB's game menu would offer Quit to Title. It waits while any of these holds:
 
@@ -286,10 +326,21 @@ The game thread holds the ask until SB's game menu would offer Quit to Title. It
 The kick tests no other SB screen. SB's game menu does not test them either: a camp menu, a shop or the inventory
 holds the return only where the may-pause check says no.
 
-After 5 minutes of waiting (`kKickWaitMs`) it gives up. `sbo off` ends the wait with no return. So do the title and
-a save name that no longer reads the Online save's. A second kick while one waits asks nothing more. Each step logs
-one `online kick:` line in `sbo-link.log`. At the title the save name goes back to her own and SB reads the slot list
-again, as after Back ([Online entry](entry.md#back-to-the-title)).
+Once the guard passes, the game thread adds a pause tag of its own, `SBOSanctionCard`, to SB's pause-tag function
+`0x1422b07b0`, as SB's game menu does with `GameMenu`. The game freezes. The status says `okick=shown <n>`. Lua dims the
+screen with SB's loading fade and shows the card on SB's popup (see
+[Announcements and notices](notices.md#the-sanction-card)). Its one button, Return to title, asks `saves online kick`.
+The game thread then runs the guard again and SB's own return to the title `0x141cda420` (client, 1, -1.0f), the call
+the game menu's Quit to Title makes. In the same frame it removes its tag and gives the dim's entry lifetime 0, so SB
+ends the dim with its own end fade. The return has no zone test, so it works from SBO Xion, the Outlands, Matrix XIII
+and any other Online zone. 120 s after the card showed with no press (`kCardSafetyMs`) the return runs anyway. When the
+guard does not pass at the press, the return waits for it with no second card.
+
+`sbo off` removes the tag and ends the dim with no return. So does the part's first fault. After 5 minutes of waiting
+for the guard (`kKickWaitMs`) the hold gives up. So do the title and a save name that no longer reads the Online
+save's. A second kick while one waits asks nothing more. Each step logs one `online kick:` line in `sbo-link.log`. At
+the title the save name goes back to her own and SB reads the slot list again, as after Back
+([Online entry](entry.md#back-to-the-title)).
 
 `bye removed` and a lost session do not go back to the title.
 
@@ -356,13 +407,14 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
-| `native/src/online/mmo/wire.h` | Realm wire 7: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 8: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries and the card of `bye kicked`, the replay window |
+| `native/src/online/mmo/card.h` | The sanction card: its fields, the rules every reader applies, its JSON read and the `rcard=` line |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/character.h` | `GET` and `PUT /v1/me/character`: every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/session.h` | One session's timers, the look and outfit, the reliable send and receive, the roster, the mid and far sets per slot for the bodies' table, the clock sample; `Mine`, her presence from the latest state |
-| `native/src/online/mmo/join.h` | The group, the join body, every answer, the backoff, the 60 s grace, the status line |
+| `native/src/online/mmo/join.h` | The group, the join body, every answer, the backoff, the 60 s grace, the last card and the kick hold it asks, the status line |
 | `native/src/online/mmo/world.h` | The `wx` lines into the weather's override table |
 | `native/src/online/mmo/announce.h` | The board of the relay's live announcements and its `ann=` status line |
 | `native/src/online/mmo/json.h` | online.mmo's copy of `online/auth/json.h` |
