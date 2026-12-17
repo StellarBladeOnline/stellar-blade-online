@@ -3,10 +3,11 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/mmo.lua and rule.lua on fakes: the realm= line read; the map hash sent once per map, 0 on the title screen;
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
--- Lua load finds; state() with the weather region of a realm region; sbo realm's words. The tick's time by part
--- (online/mmo/took.lua, issue #226): each tick starts, marks its parts and finishes with the realm's state; the minute's
--- line goes to the log. The bodies' pass gets the status text the tick read. realm at goes when its words change, once
--- more at the next tick, again after Mmo.AT_AGAIN and at once after a realm map or a stretch with the realm off.
+-- Lua load finds; state() with the weather region of a realm region; sbo realm's words; travel(), the realm_travel
+-- export: a declared move asked only while realm is on. The tick's time by part (online/mmo/took.lua, issue #226):
+-- each tick starts, marks its parts and finishes with the realm's state; the minute's line goes to the log. The
+-- bodies' pass gets the status text the tick read. realm at goes when its words change, once more at the next tick,
+-- again after Mmo.AT_AGAIN and at once after a realm map or a stretch with the realm off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
@@ -295,6 +296,21 @@ assert(asks[#asks]=='realm at 100 -201 3000 270 0 1 -','the shot is sent once: '
 shot,clock_now={1823,1.0},80.0
 g.tick()
 assert(asks[#asks]=='realm at 100 -201 3000 270 0 1 1823,65535')
+-- realm_travel writes realm travel put x y z (whole cm), a kind alone with no place; nothing while realm is off; an
+-- unknown kind or a partial place is refused before any ask.
+do
+    local said={}
+    local t=Mmo.new({ask=function(l) said[#said+1]=l return true end,status=function() return status end,
+        her=function() return nil end,map_of=function() return nil end,tell=function() end,log=function() end})
+    status='realm=off joined=0 map=00000000 r=00000000 ch=0 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    assert(t.travel('put',1,2,3)==false and #said==0)
+    status='realm=on joined=1 map=77c240fe r=77c240fe ch=2 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    assert(t.travel('put',-63228.4,151212.6,-15800)==true and said[1]=='realm travel put -63228 151213 -15800')
+    assert(t.travel('load')==true and said[2]=='realm travel load')
+    assert(t.travel('jump',1,2,3)==false and t.travel('put',1,2)==false and #said==2)
+    status='realm=lost joined=1 map=77c240fe r=77c240fe ch=2 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    assert(t.travel('warp')==true and said[3]=='realm travel warp') -- On but between sessions: the native part says.
+end
 do
     local now,px,a=0,100,{}
     local k=Mmo.new({ask=function(l) a[#a+1]=l return true end,status=function() return status end,

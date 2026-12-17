@@ -39,9 +39,10 @@ struct Seat {
   uint16_t port = 0;
 };
 
+// removed (wire 5): 403 removed, the relay's referee ended her last session and refuses her joins for retry_after.
 enum class Answer : uint8_t {
   seat, refused, bad_token, banned, update, region_closed, host_absent, old_wire, rate_limited, full, unreachable,
-  name_required
+  name_required, removed
 };
 
 struct Read {
@@ -49,7 +50,7 @@ struct Read {
   Seat seat;
   std::string code;        // The error word for the log, cleaned; "no answer" for status 0, "http <n>" without one.
   int64_t until = 0;       // banned: Unix seconds of its end, 0 for no end.
-  uint64_t retry_ms = 0;   // rate_limited: retry_after.
+  uint64_t retry_ms = 0;   // rate_limited, removed: retry_after.
 };
 
 namespace join_detail {
@@ -124,6 +125,11 @@ inline Read read_answer(int status, std::string_view body) {
     int64_t until = 0;
     if (whole(f, "until", 1, INT64_MAX, until))
       r.until = until;
+  } else if (status == 403 && error == "removed") { // retry_after up to a day; 60 s without one.
+    r.answer = Answer::removed;
+    int64_t after = 60;
+    whole(f, "retry_after", 1, 86400, after);
+    r.retry_ms = uint64_t(after) * 1000;
   } else if (status == 403 && (error == "update_required" || error == "game_build_unsupported"))
     r.answer = Answer::update;
   else if (status == 404 && error == "region_closed")
@@ -245,7 +251,7 @@ public:
   // Each pass: sign in, post a join or nothing. signed_in: the sign-in holds a token. signing: one runs.
   Do pass(uint64_t now_ms, bool signed_in, bool signing) {
     if (!wanted_ || (phase_ != Phase::signing && phase_ != Phase::joining && phase_ != Phase::lost) ||
-        now_ms < next_ms_ || posting_)
+        now_ms < next_ms_ || now_ms < removed_until_ || posting_)
       return Do::nothing;
     if (!map_) {
       phase_ = Phase::closed, err_ = "no map";
@@ -309,6 +315,11 @@ public:
     case Answer::rate_limited:
       again(now_ms + r.retry_ms);
       return false;
+    case Answer::removed: // No join before retry_after, a map change included; the removed notice once a streak.
+      removed_until_ = now_ms + r.retry_ms;
+      tell("removed");
+      again(removed_until_);
+      return false;
     case Answer::full:
       tell("full");
       backoff(now_ms);
@@ -364,6 +375,13 @@ public:
       close("kicked");
       return;
     }
+    if (e == End::bye && b == Bye::removed) { // The referee ended it (wire 5): a join at once, which its 403 removed
+      lost_ms_ = 0;                           // answers with the wait.
+      tell("removed");
+      phase_ = Phase::signing;
+      again(now_ms);
+      return;
+    }
     if (e == End::bye && (b == Bye::wire || b == Bye::caps || b == Bye::flood)) {
       lost_ms_ = 0;
       close("refused");
@@ -392,7 +410,7 @@ public:
   const std::string &err() const { return err_; }
   int64_t until() const { return until_; }
   // The notice since the last call, "" for none: joined, refused, banned, update, no_region, host_absent, full,
-  // unreachable, replaced, lost, name_required, kicked.
+  // unreachable, replaced, lost, name_required, kicked, removed.
   std::string take_notice() { return std::move(notice_); }
 
 private:
@@ -425,7 +443,7 @@ private:
   bool told_closed_ = false, lost_told_ = false, held_ = false;
   Phase phase_ = Phase::off;
   uint32_t map_ = 0, gen_ = 0, posted_gen_ = 0; // gen_: one more at each new map or group.
-  uint64_t next_ms_ = 0, lost_ms_ = 0;
+  uint64_t next_ms_ = 0, lost_ms_ = 0, removed_until_ = 0; // removed_until_: no join before it (403 removed).
   size_t step_ = 0;
   int tries_ = 0;
   int64_t until_ = 0;

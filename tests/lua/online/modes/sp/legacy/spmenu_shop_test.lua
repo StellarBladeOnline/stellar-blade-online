@@ -51,6 +51,20 @@ assert(catalogue:find('\nitem=d1_a1|1|accessory|0|',1,true),'an earned-only acce
 local own=M.owned()
 assert(own.d1_c2 and not own.d1_c1 and not own.d1_c3,'owned in SBO')
 
+-- (SBO Online) the SBO server's state SBO wrote: its clears and owned set count, progress.txt and the local bought list
+-- (d1_c2) do not; a record writes nothing to progress.txt.
+local before=assert(io.open(dir..SEP..'progress.txt')):read('a')
+M.sbo.online=function() return {tiers={[1]={open=true,clears=0,subwins=0,best=4}},owned={d1_c3=true}} end
+M.load()
+assert(M.ONLINE==true and M.SHOP_ONLY==true)
+own=M.owned()
+assert(own.d1_c3 and not own.d1_c2 and not own.d1_c1,'Online owns from local files')
+assert(not M.unlocked(2,true),'Online: tier 2 opened by progress.txt')
+M.record(1,'clear',20,{guest=false,open=true})
+assert(assert(io.open(dir..SEP..'progress.txt')):read('a')==before,'Online wrote progress.txt')
+M.sbo.online=nil
+M.load()
+assert(M.ONLINE==false and M.owned().d1_c2,'out of Online the local bought list counts again')
 -- Standalone: the same wins own the versions again.
 M.sbo=nil
 M.load()

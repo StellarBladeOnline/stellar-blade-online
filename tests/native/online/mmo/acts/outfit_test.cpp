@@ -3,7 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/acts/outfit.h on a fake equip map (DESIGN 6.7): two agreeing reads give the names, two different reads
 // nothing; the walk stops at the map's count and at 18 entries on a cycle; the 2 s quiet rule; a read asked only on a
-// mesh or option change; the ponytail's player gate; a new outfit record replacing the old one.
+// mesh or option change; the ponytail's player gate; a publish again after realm on; a new outfit record replacing
+// the old one.
 #include "online/mmo/acts/outfit.h"
 
 #include <cassert>
@@ -147,6 +148,27 @@ int main() {
     w.tick(1000, kMeshes, 1, a, a);
     w.tick(3000, kMeshes, 1, EquipRead{}, EquipRead{});
     assert(w.status_line().find(" pony=0 player=0") != std::string::npos);
+  }
+  { // again_publishes_the_same_outfit: realm on (a new Online entry) publishes the outfit read after it, even unchanged
+    const EquipRead a = walk(outfit());
+    OutfitWatch w;
+    w.tick(1000, kMeshes, 1, a, a);
+    w.tick(3000, kMeshes, 1, EquipRead{}, EquipRead{});
+    assert(w.gen() == 1);
+    w.tick(8000, kMeshes, 1, a, a);
+    w.tick(12000, kMeshes, 1, EquipRead{}, EquipRead{});
+    assert(w.gen() == 1 && !w.wants(12000, kMeshes, 1)); // the same outfit read again: nothing new
+    w.again();
+    assert(w.wants(12000, kMeshes, 1)); // read at once
+    w.tick(12000, kMeshes, 1, EquipRead{}, EquipRead{});
+    assert(!w.due(20000)); // nothing read since: nothing to publish
+    w.tick(13000, kMeshes, 1, a, a);
+    assert(!w.due(14999) && w.due(15000));
+    w.tick(15000, kMeshes, 1, EquipRead{}, EquipRead{});
+    assert(w.gen() == 2 && w.status_line().rfind("realm_outfit gen=2 suit=Suit_A ", 0) == 0);
+    w.tick(20000, kMeshes, 1, a, a);
+    w.tick(25000, kMeshes, 1, EquipRead{}, EquipRead{});
+    assert(w.gen() == 2); // once only
   }
   { // new_record_replaces
     OutfitRecord r;

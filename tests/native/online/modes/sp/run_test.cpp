@@ -167,6 +167,14 @@ int main() {
   assert(start_guard(r, true) == Why::names);
   r = clear(), r.coop = false;
   assert(start_guard(r, true) == Why::coop);
+  // Online (Ghidra gates G1, G2): the Online save passes as a coop save does; neither saves read still refuses. The
+  // Online save's entered slot is 0 and its newest is SB's own pick (the detour's 0), set by run_game.inc.
+  r = clear(), r.coop = false, r.online = true, r.slot = r.newest = 0;
+  assert(start_guard(r, true) == Why::none);
+  r.newest = 1;
+  assert(start_guard(r, true) == Why::newest);
+  r = clear(), r.coop = false, r.online = false;
+  assert(start_guard(r, true) == Why::coop);
   r = clear(), r.slot = r.newest = -1;
   assert(start_guard(r, true) == Why::slot);
   r = clear(), r.slot = r.newest = sbo::slot::kSlots;
@@ -288,6 +296,8 @@ int main() {
   assert(xion_guard(xion()) == Why::none);
   r = xion(), r.coop = false;
   assert(xion_guard(r) == Why::coop);
+  r.online = true, r.slot = 0; // The way out of SBO Xion on the Online save.
+  assert(xion_guard(r) == Why::none);
   r = xion(), r.slot = -1;
   assert(xion_guard(r) == Why::slot);
   r = xion(), r.flow = 1;

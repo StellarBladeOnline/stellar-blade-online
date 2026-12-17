@@ -7,7 +7,8 @@
 // 15 s of silence, the relay's bye and our leave sent three times; the look in hello and presence, a profile on the
 // reliable queue at a change, its resends and the give-up with bye lost. Wire 4 (DESIGN 8.2, 16): the newest aseq per
 // slot with its wrap and resets, the elapsed math, the viewer's range rules, look and outfit per member, rb_gap, one
-// profile a second, her presence from the latest state (Mine) and a tier flip that keeps who.
+// profile a second, her presence from the latest state (Mine) and a tier flip that keeps who. Wire 5: travel on the
+// reliable queue, travel load first after a welcome that followed a map change, bye removed.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
 
@@ -474,6 +475,51 @@ int main() {
       assert(slots[4].who != 0 && (i == 0 || slots[4].who == who));
       who = slots[4].who;
     }
+  }
+  // Wire 5. travel goes out as a rel and is resent until acked: the declaration waits for the welcome like any rel.
+  {
+    Session t;
+    t.open(0, 0, kNoOutfit, "");
+    t.due(0, nullptr);
+    t.travel(4, true, -63228, 151213, -15800);
+    assert(!has(t.due(10, nullptr), kRel)); // Before the welcome: hellos only.
+    t.take(parse(welcome(1)), 20, 0);
+    const std::string put = rel_msg(0, travel_msg(4, true, -63228, 151213, -15800));
+    out = t.due(30, nullptr);
+    assert(out.size() == 1 && out[0] == put);
+    assert(t.due(529, nullptr).empty() && t.due(530, nullptr) == out); // Resent after 500 ms.
+    t.take(parse(ack_msg(1)), 600, 0);
+    assert(!has(t.due(5000, nullptr), kRel));
+    t.travel(2, false, 0, 0, 0); // The next one is rel 1.
+    out = t.due(5010, nullptr);
+    assert(out.size() == 1 && out[0] == rel_msg(1, travel_msg(2, false, 0, 0, 0)));
+  }
+  // A welcome after a map change queues travel load first: rel 0 is the load, a declaration made after the open
+  // follows it.
+  {
+    Session m;
+    m.open(0, 0, kNoOutfit, "", true);
+    m.due(0, nullptr);
+    m.travel(1, true, 1, 2, 3);
+    m.take(parse(welcome(1)), 10, 0);
+    out = m.due(20, nullptr);
+    assert(out.size() == 1 &&
+           out[0] == rel_msg(0, travel_msg(3, false, 0, 0, 0)) + rel_msg(1, travel_msg(1, true, 1, 2, 3)));
+    Session same; // The same map: no load.
+    same.open(0, 0, kNoOutfit, "");
+    same.due(0, nullptr);
+    same.take(parse(welcome(1)), 10, 0);
+    assert(!has(same.due(20, nullptr), kRel));
+  }
+  // bye removed ends with the removed word.
+  {
+    Session r;
+    r.open(0, 0, kNoOutfit, "");
+    r.take(parse(welcome(1)), 0, 0);
+    r.take(parse(std::string{char(kBye), 9}), 10, 0);
+    assert(r.end() == End::bye && r.bye() == Bye::removed && std::string(word(r.bye())) == "removed");
+    r.travel(3, false, 0, 0, 0); // Ended: nothing queued, nothing sent.
+    assert(r.due(20, nullptr).empty());
   }
   std::puts("mmo_session_test ok");
 }

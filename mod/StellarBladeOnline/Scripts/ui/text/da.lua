@@ -612,7 +612,8 @@ return {
         bad_name='Dette navn er ikke tilladt.',bad_model='Denne figur er ikke tilgængelig.',
         delete_title='Slet %s',
         delete_about='Skriv navnet %s for at slette denne figur. Du kan gendanne den i 7 dage.',
-        name_differs='Navnet passer ikke.'},
+        name_differs='Navnet passer ikke.',
+        equip_refused='SBO-serveren tog ikke imod dette stykke af outfittet. Andre spillere ser det outfit, den har.'},
     lift={placed='Elevator sat her.',removed='Elevator fjernet.',
         no_bottom='Elevatoren har endnu intet stop i SBO Xion.',
         no_top='Elevatoren har endnu intet stop i Xion.',
@@ -673,7 +674,11 @@ return {
         won_seeds='Optjente Beta Seeds',won_back='Tilbage til Stellar Blade Online',won_go='Tilbage',
         won_new='Nyt i butikken: %s',won_timer='Tilbage til Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-vært · åben for deltagelse (%d/%d)'},start={pair_only='Survival Protocol er kun for 2 spillere indtil videre'}},
+    sp={notice={open='SP-vært · åben for deltagelse (%d/%d)'},start={pair_only='Survival Protocol er kun for 2 spillere indtil videre'},online={refused='Survival Protocol: SBO-serveren afviste runden (%s).',
+        no_answer='Survival Protocol: SBO-serveren svarer ikke. Prøv igen om lidt.',
+        bought='Survival Protocol: %s købt. %d Beta Seeds tilbage.',
+        buy_refused='Survival Protocol: SBO-serveren afviste købet (%s).',
+        home='Survival Protocol: EVE kom ikke tilbage til SBO Xion. Gå til titelskærmen og vælg Spil.'}},
     splegacy={tag='EVE  //  KAMPSIMULATION  //  %s',beta='%s  //  BETA',subtitle='20 bølger.   Ét liv.   Ingen nåde.',
         audio='LYD',saved='GEMT AUTOMATISK',music_head='MUSIK',music='Musik',soon='KOMMER I EN SENERE OPDATERING',
         collect_row='SAML ALLE ANDRE BELØNNINGER FOR AT LÅSE OP  (%d / %d)',beat_row='BESEJR %s ÉN GANG FOR AT LÅSE OP',
@@ -727,7 +732,11 @@ return {
         expired='Dit SBO-login er udløbet: offentligt spil forbliver lukket, indtil serveren svarer. Sessioner med '
             ..'Kun venner og Invitation virker stadig.',
         host_bad='Kunne ikke deltage: værten for den offentlige session har ikke et gyldigt SBO-login.',
-        player_refused='En spiller uden et gyldigt SBO-login blev afvist.'},
+        player_refused='En spiller uden et gyldigt SBO-login blev afvist.',
+        integrity='SBO\'s filer afviger fra version %s. Geninstaller SBO for at spille online. Sessioner med Kun '
+            ..'venner og Invitation virker stadig.',
+        update='SBO %s er udkommet. Opdater SBO for at spille online. Sessioner med Kun venner og Invitation virker '
+            ..'stadig.'},
     -- The SBO shared world's notices (online/mmo/mmo.lua): joined with its channel, each refusal of the join, banned
     -- with the ban's end date (YYYY-MM-DD) or no_end, the loss of the server after 60 s.
     mmo={
@@ -743,7 +752,8 @@ return {
         replaced='Du gik ind i den delte verden fra et andet spil.',
         lost='Forbindelsen til SBO-serveren er tabt. Dit spil fortsætter alene.',
         name_required='Vælg et SBO-navn for at komme ind i den delte verden: skriv sbo name efterfulgt af det navn, du vil have.',
-        kicked='Holdet har fjernet dig fra den delte verden.'},
+        kicked='Holdet har fjernet dig fra den delte verden.',
+        removed='SBO-serveren har fjernet dig fra den delte verden efter et bevægelsestjek. SBO går ind igen, når serveren tillader det.'},
     -- Her SBO name (online/mmo/mmo.lua, rule.lua): the Online page's block, sbo name's answers.
     sboname={
         head='SBO-navn',
@@ -775,7 +785,7 @@ return {
         head='Hold',
         role='Rolle',
         admin='Admin',
-        moderator='Moderator',
+        moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
         about='Din rolle på SBO-holdet. Skriv sbo gm i konsollen for holdets kommandoer. Hver handling kræver en grund og kommer i moderationsloggen.',
         watch='Skjult observation',
         on='Til',

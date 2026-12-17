@@ -1,10 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 4: the header and nonce of its two test vectors, the
+// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 5: the header and nonce of its two test vectors, the
 // size of each message the game sends, every relay message read back, each rule that drops a whole datagram, the
-// replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 4),
-// the viewer's range rules on mid and far entries and on the outfit record, the batch caps 38 and 119.
+// replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 4,
+// the hello's wire number now 5), the viewer's range rules on mid and far entries and on the outfit record, the batch
+// caps 38 and 119; revision 5's travel and the close reason removed.
 #include "online/mmo/wire.h"
 
 #include <cassert>
@@ -78,9 +79,10 @@ int main() {
   assert(hex(reinterpret_cast<const uint8_t *>(ping.data()), ping.size()) == "03e8030000");
   assert(hello_msg(0, 0, kNoOutfit, "").size() == 33 && hello_msg(1, 7, kNoOutfit, "EVE").size() == 36);
   const std::string hello = hello_msg(0, 0x01020304, kNoOutfit, "EVE");
-  assert(kRealmWire == 4 && hello == bytes({0x01, 4, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
+  // wire 5 in hello.
+  assert(kRealmWire == 5 && hello == bytes({0x01, 5, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
   // Since revision 3 the game sends an empty name: sbo-api names her (relay.md "Join over HTTPS", n=).
-  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 4, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
+  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 5, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
   assert(hello_msg(0, 0, kNoOutfit, std::string(60, 'a')).size() == 33 + 48);
   // A 48-byte cut never splits a character: 47 ASCII bytes then a 2-byte é keeps 47.
   assert(hello_msg(0, 0, kNoOutfit, std::string(47, 'a') + "\xc3\xa9").size() == 33 + 47);
@@ -97,6 +99,20 @@ int main() {
   assert(profile_msg(0x01020304, kNoOutfit, "") == bytes({0x43, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({0}));
   assert(profile_msg(13, kNoOutfit, "EVE") == bytes({0x43, 13, 0, 0, 0}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
   assert(profile_msg(0, kNoOutfit, std::string(60, 'a')).size() == 30 + 48);
+  // travel encodes 14 bytes after its kind (revision 5, C3): what, has_target, then x, y and z as i32 cm. A put to
+  // -63228 151213 -15800 is the payload of docs/relay.md's sealed travel vector (tests/wine/realm.cpp).
+  {
+    const std::string t = travel_msg(4, true, -63228, 151213, -15800);
+    assert(t.size() == 15 && t[0] == char(kTravel) && kTravel == 0x46);
+    assert(hex(reinterpret_cast<const uint8_t *>(t.data()), t.size()) == "46040104" "09ffffad4e020048c2ffff");
+    assert(rel_msg(0, t) == unhex("2200004604010409ffffad4e020048c2ffff"));
+    // No target: the three axes go out as 0, whatever was passed. A target beyond the relay's +-1048576 cm on any
+    // axis goes out with no target: the relay's strict read would drop the whole datagram.
+    assert(travel_msg(3, false, 5, 6, 7) == bytes({0x46, 3, 0}) + std::string(12, '\0'));
+    assert(travel_msg(1, true, 1048577, 0, 0) == bytes({0x46, 1, 0}) + std::string(12, '\0'));
+    assert(travel_msg(1, true, 0, 0, -1048577) == bytes({0x46, 1, 0}) + std::string(12, '\0'));
+    assert(travel_msg(1, true, -1048576, 1048576, 0) == bytes({0x46, 1, 1, 0, 0, 0xf0, 0xff, 0, 0, 0x10, 0, 0, 0, 0, 0}));
+  }
 
   // Everything the relay sends, in one plaintext: welcome, pong, mid (1 entry), far (0), ack, bye, then each inner kind.
   std::string all;
@@ -152,6 +168,12 @@ int main() {
     assert(read(reinterpret_cast<const uint8_t *>("\x23\x08"), 2, k) && k.size() == 1 && k[0].bye == Bye::kicked &&
            std::strcmp(word(Bye::kicked), "kicked") == 0);
   }
+  // Revision 5: bye 9 reads as removed (the referee's act).
+  {
+    std::vector<In> k;
+    assert(read(reinterpret_cast<const uint8_t *>("\x23\x09"), 2, k) && k.size() == 1 && k[0].bye == Bye::removed &&
+           std::strcmp(word(Bye::removed), "removed") == 0);
+  }
 
   // Each rule drops the whole datagram. out keeps what it held.
   for (const std::string &bad : {
@@ -162,7 +184,7 @@ int main() {
            bytes({kRosterRemove, 1}),                            // An inner kind at the top level.
            rel(0, bytes({kAck, 0, 0})),                          // A top-level kind inside a rel.
            rel(0, bytes({kChatOut, 0, 1, 'x'})),                 // An inner kind of the game's way.
-           bytes({kBye, 9}),                                     // A close reason out of range.
+           bytes({kBye, 10}),                                    // A close reason out of range.
            rel(0, bytes({kNotice, 0, 0, 0, 0, 0, 0})),            // Notice code 0.
            rel(0, bytes({kNotice, 10, 0, 0, 0, 0, 0})),           // Notice code 10.
            rel(0, bytes({kNear, 9}) + std::string(72, '\0')),     // Near over 8.
@@ -203,7 +225,7 @@ int main() {
     assert(presence_msg(0x0102, v) ==
            unhex("02020106050403010000" "00ffffffff020000000807feff03000400a500090d0c0b0a11ed0f341256"));
     const Outfit o = outfit_of(kOutfitHex);
-    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010400010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
+    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010500010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
     assert(rel_msg(0x0102, profile_msg(7, o, "")) == unhex("2202014307000000") + unhex(kOutfitHex) + unhex("00"));
     std::vector<In> got;
     assert(read_text(unhex("1301020105010000" "00ffffffff020000000807feff03000400a500090c11ed0f341256"), got));

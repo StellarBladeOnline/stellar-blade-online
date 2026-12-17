@@ -78,6 +78,7 @@ acts::Latest realm_latest_block;
 std::atomic<uint32_t> realm_counts[6] = {}; // acts::Counters in its order, published each frame.
 std::atomic<uint32_t> realm_shows_dropped{0};
 std::atomic<bool> realm_gun_stance{false}; // realm at's stance, from the worker (ask_realm_game) when it changes.
+std::atomic<bool> realm_outfit_again{false}; // realm on, from the worker: her outfit published again (outfit.h).
 std::mutex realm_m;
 std::vector<std::string> realm_lines; // Under realm_m: probe lines for the worker's log.
 std::string realm_outfit_text;        // Under realm_m: outfit.h's status line, empty before the first.
@@ -356,6 +357,8 @@ __declspec(noinline) void realm_frame() {
   option &= 0xff;
   const uint64_t fsb = acts_logic_actor();
   acts::EquipRead a, b;
+  if (realm_outfit_again.exchange(false, std::memory_order_relaxed))
+    realm_outfit.again();
   if (fsb && realm_outfit.wants(ms, meshes, option)) {
     ActsMem m;
     acts::walk_equip(m, fsb, a);
@@ -440,6 +443,8 @@ std::string ask_realm_game(const sbo::Request &r) {
   case sbo::RealmAsk::off:
     realm_on = r.realm == sbo::RealmAsk::on;
     realm_want = realm_on || realm_mirror || realm_bench;
+    if (realm_on) // Each Online entry asks realm on: the outfit line then shows the EVE of that load.
+      realm_outfit_again.store(true, std::memory_order_relaxed);
     return std::string();
   case sbo::RealmAsk::mirror: // online/mmo/bodies/feed.h's mirror slot reads realm_latest: the sender runs for it.
     realm_mirror = r.map_hash != sbo::kRealmMirrorOff;

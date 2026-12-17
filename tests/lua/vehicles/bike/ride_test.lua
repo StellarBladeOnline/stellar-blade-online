@@ -381,6 +381,7 @@ function fetch.step(t)
     fetch.result,fetch.running=nil,false
     return table.unpack(r)
 end
+local declared={} -- Each realm_travel call (online.mmo's export) with whether EVE was teleported already.
 local function new(extra)
     local opts={log=log,ask=ask,status=status,store=store,stand_store=stand_store,drive=drive,settings=settings,
         paused=function() return world.paused end,photo=function() return world.photo end,
@@ -395,7 +396,8 @@ local function new(extra)
             assert(w=='Xion' and m==10,'Xion within 10 m')
             camp_asks=camp_asks+1
             return camp
-        end,fetch=fetch}
+        end,fetch=fetch,
+        travel=function(what,x,y,z) declared[#declared+1]={what=what,x=x,y=y,z=z,after=eve.teleported~=nil} end}
     for k,v in pairs(extra or {}) do opts[k]=v end
     return Ride.new(opts)
 end
@@ -986,10 +988,13 @@ eve=make_eve('EVE_2'); R.slow(); clock=clock+1; R.slow()  -- back on the map, se
 ok,why=R.toggle(); assert(not ok and why=='Your bike is not back yet.')
 clock=clock+1; R.slow()
 park_at({X=100,Y=0,Z=0},90); eve.mesh_at={X=0,Y=0,Z=0}
-stand_order={}
+stand_order,declared,eve.teleported={},{},nil
 ok=R.toggle()
 assert(ok and R.riding() and stand_order[1]=='stand hide' and stand_order[2]=='teleport' and find('^bike mount: onto the parked bike$'))
 assert(eve.teleported.at.X==100 and eve.teleported.at.Y==0 and eve.teleported.at.Z==94 and eve.teleported.rot.Yaw==90)
+-- In Online the move onto the parked bike is declared first (realm wire 5's put, o.travel: online.mmo's realm_travel).
+assert(#declared==1 and declared[1].what=='put' and declared[1].x==100 and declared[1].y==0 and declared[1].z==94 and
+    not declared[1].after,'Declared before the teleport')
 R.toggle(); eve.teleport_ok=false; R.toggle()
 assert(R.riding() and find('^bike mount: teleport refused, the bike came to her$')); eve.teleport_ok=true
 R.toggle(); dv.refuse='no'; ok=R.toggle(); dv.refuse=nil

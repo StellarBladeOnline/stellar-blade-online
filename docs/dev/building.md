@@ -89,7 +89,7 @@ The paks that SBO ships are in `assets/`, stored by Git LFS (see Git LFS in [CON
 
 | Set | Paks |
 | --- | --- |
-| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `zSBO_BikeKit_P` |
+| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `zSBO_BikeKit_P` |
 | `assets/sp` | `SurvivalProtocolAudio/zSBO_SPAudio_P`, `SurvivalProtocolMusic/SurvivalProtocolMusic_P`, `SurvivalProtocolOutfits/SurvivalProtocolOutfits_P` |
 
 `assets/manifest.json` gives each file's sha256, size and version: the day of the build for SBO's paks, the SP assets
@@ -173,11 +173,12 @@ game test and MotherSphere's yes.
 
 ### Local sign-in test build
 
-The SBO sign-in of a release talks TLS to `auth.stellarbladeonline.com` on port 443 (see
-[SBO sign-in](../online/auth.md)). No setting, file, environment variable or console command changes that at run time.
-To test the sign-in against the SBO server running on the builder's own PC, the CMake option `SBO_AUTH_LOCAL` (off by
-default) builds a DLL whose sign-in goes to `http://127.0.0.1:8787`, the port `sbo-api` listens on. Both endpoints are
-in `kEndpoint` in `native/src/online/auth/login.h`; `native/src/glue/auth.h` reads nothing else.
+Every build signs in (`kSignIn` in `native/src/link/protocol.h`). The SBO sign-in of a release talks TLS to
+`auth.stellarbladeonline.com` on port 443 (see [SBO sign-in](../online/auth.md)). No setting, file, environment
+variable or console command changes that at run time. To test the sign-in against the SBO server running on the
+builder's own PC, the CMake option `SBO_AUTH_LOCAL` (off by default) builds a DLL whose sign-in goes to
+`http://127.0.0.1:8787`, the port `sbo-api` listens on. Both endpoints are in `kEndpoint` in
+`native/src/online/auth/login.h`; `native/src/glue/auth.h` reads nothing else.
 
 ```
 python3 tools/install.py --auth-local --dry-run
@@ -495,7 +496,8 @@ tools/
   mxiii_rows.py             writes native/src/world/maps/matrix13/mxiii_rows.h and world/maps/matrix13/level/rows.lua
                             from data/mxiii-world.json
   online_items.py           writes the server's items file of the Online save (SBO_ONLINE_ITEMS) from SB's own
-                            ItemTable in this PC's paks, to ~/.config/sbo/online-items.txt (never committed)
+                            ItemTable in this PC's paks, to ~/.config/sbo/online-items.txt (never committed): row
+                            name, MaxAmount and the Id the relay shows in an outfit
   port/                     addresses.py lists the game addresses native/src uses; make_signatures.py writes a
                             byte signature for each into signatures.json (one entry per address with what Ghidra
                             shows there) and for UE4SS's signature targets into ue4ss.json; find.py finds them in

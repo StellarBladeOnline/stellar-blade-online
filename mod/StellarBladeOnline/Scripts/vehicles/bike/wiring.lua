@@ -2,9 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's wiring (vehicles/bike/): the ride with its own drive and paid fetch, the other players' parked bikes.
+-- The move onto her parked bike is declared through online.mmo's realm_travel first (Online: realm wire 5).
 return {
 uses={'online.lobby','online.group','online.modes.race','eve','online.modes.nightop','online.session','online.saves',
-    'fight.gunmode'},
+    'fight.gunmode','online.mmo'},
 exports={'bike','others','bike_wheel'},
 new=function(M)
 local print,log=M.print,M.log
@@ -18,6 +19,7 @@ Keep.want(Sound.paths())
 Keep.want({Ride.GET_ON,Ride.GET_OFF})
 local function kept(p) return Keep.serves(p) and Keep.get(p) or nil end
 local function eve() return U.valid(require('UEHelpers').GetPlayer()) end
+local realm_travel=require('main.loader').get(M,'online.mmo','realm_travel')
 local STATICS='/Script/Engine.Default__GameplayStatics'
 -- The bike's sounds (vehicles/bike/sound.lua), logging [BK] lines. Read on build 26123051:
 -- UGameplayStatics.SpawnSound2D (natives entry 0x14655a980, exec 0x144769050): world context, sound, volume, pitch,
@@ -65,6 +67,10 @@ M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[SBO][BK] '..tostr
     drove=function() return M.drive.active() end,
     send=M.link and function(p) return M.link.bike(p) end,
     camp=M.link and function(world,m) return M.travel and M.travel.camp_near(world,m) end,
+    travel=function(...) -- online.mmo's realm_travel, read late: off, nothing declared.
+        local t=realm_travel()
+        if t then return t(...) end
+    end,
     fetch=M.link and require('vehicles.bike.fetch').new({
         log=function(m) print('[SBO][BK] '..tostring(m)..'\n') end,
         ask=function(line) return M.ask(line)() end,status=function() return M.link.status() end,name=M.fname,
