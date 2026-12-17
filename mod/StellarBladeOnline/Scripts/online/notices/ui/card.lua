@@ -29,6 +29,7 @@ function View.new(o)
     local self={}
     local id,hold,pop,ready_at,leaving,back_at=nil,false,nil,0,nil,nil
     local now_card,quiet_said=nil,false -- The card on screen, for a remake; the quiet's failure logged once.
+    local pressed=nil -- The id of the last hold's card whose button was pressed (Card.watch shows it no more).
     local P=Parts.new(kit,o.log or function() end,'card')
     kit.warm_part(Parts.ASSET.popup)
     kit.add(View.GROUP,{x=1170,y=780,w=1500,h=600,hit=true,pivot={X=0.5,Y=0.5}},function(b)
@@ -39,6 +40,7 @@ function View.new(o)
     kit.add(View.POPUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function() return {} end)
     -- The id of the card on screen (Card.watch's), nil for none.
     function self.shown() return id end
+    function self.pressed() return pressed end
     function self.is_open() return id~=nil end
     -- The card c shown, held (online.saves' hold shows: the dim unless dimmed, Return to title) or not. true once on
     -- screen; false while neither SB's popup nor the panel can show (the kit off or not up).
@@ -103,6 +105,7 @@ function View.new(o)
     -- The button: the hold's Return to title asked, or the sign-in's card closed.
     local function press()
         if hold then
+            pressed=id
             local ok,why=o.request('saves online kick')
             o.log('card: Return to title '..(ok and 'asked' or 'not asked: '..tostring(why)))
         end

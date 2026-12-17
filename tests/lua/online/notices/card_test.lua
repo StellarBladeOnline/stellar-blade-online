@@ -4,8 +4,9 @@
 -- online/notices/card.lua, pure: the rcard= and acard= lines read (each field, the count 0, a broken line), the okick=
 -- line; the card's texts for a kick, a ban with its rule, end, appeal and case, a permanent ban, a ban of the license
 -- owner (never its rule, case or appeal), in every language with each format filled; < and > dropped for SB's rich
--- text; watch(): the hold's card while the hold shows (again after a Lua load), hidden once it ends, a refused
--- sign-in's card once per new count (none from the first read), waiting while the hold's card shows, a realm card the hold did not show (a realm join refused for a ban) once at the title with no
+-- text; watch(): the hold's card while the hold shows (again after a Lua load), never again once its button was
+-- pressed, hidden once it ends, a refused sign-in's card once per new count (none from the first read), waiting while
+-- the hold's card shows, a realm card the hold did not show (a realm join refused for a ban) once at the title with no
 -- pause; the mute notice of a chat sanction.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Card=require('online.notices.card')
@@ -67,6 +68,9 @@ assert(step(rc..'okick=shown 1\nacard=0\n',nil).id=='kick 1','again after a Lua 
 assert(step(rc..'okick=shown 1 1\nacard=0\n',nil).dimmed==true,'its dim made by an earlier Lua load')
 assert(step(rc..'okick=none 1\nacard=0\n','kick 1')=='hide')
 assert(step(rc..'okick=none 1\nacard=0\n',nil)==nil)
+-- Pressed: never shown again while the native part has not ended the hold yet (no second popup, no second dim).
+assert(step(rc..'okick=shown 1\nacard=0\n',nil,false,'kick 1')==nil)
+assert(step(rc..'okick=shown 1\nacard=0\n',nil,false,'kick 0').id=='kick 1','another kick pressed: shown')
 -- A realm card the hold did not show: a realm join refused for a ban. It waits for the title and the hold's end, then
 -- shows once with no pause, asked until it is on screen. None from the first read (a Lua load).
 step=Card.watch()

@@ -131,7 +131,8 @@ sign-in's) and `okick=<none|wait|shown> <n> <dim 0|1>` (online.saves' kick hold,
   tips. It sends the fade's FGuid with `saves online dim <A> <B> <C> <D>`, so the hold ends that dim. Then the card
   shows on SB's own popup `WB_Common_Popup` with one button (ButtonType 1): Return to title. The button asks `saves
   online kick`. A Lua load shows the card again, since the game stays paused, with no second dim once the hold's
-  line says `1` (it holds the first dim's FGuid). The card goes once the hold ends.
+  line says `1` (it holds the first dim's FGuid). The card goes once the hold ends. After the press it never shows
+  again, though the hold's line still says `shown` until the native part's next frame.
 - A sign-in refused with a card shows it once per refusal, at the title or wherever the sign-in ran, with no pause and
   no dim. Its one button is Close. The first read after a Lua load only remembers the count. While the hold's card
   shows, it waits.

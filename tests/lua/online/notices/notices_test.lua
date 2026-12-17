@@ -505,7 +505,8 @@ assert(s.up and s.text==c.mute_body_permanent..' '..c.reason:format('Spam'))
 -- ended; sbo off stops the view.
 s=setup('auth=ok 0 0 0\nrcard=1 kick 0 0 0 - 5370616d\nokick=wait 1\n')
 local seen={}
-s.card={shown=function() return seen.id end,show=function(card,hold,id) seen.card,seen.hold,seen.id=card,hold,id end,
+s.card={shown=function() return seen.id end,pressed=function() return seen.pressed end,
+    show=function(card,hold,id) seen.card,seen.hold,seen.id,seen.shows=card,hold,id,(seen.shows or 0)+1 end,
     hide=function(how) seen.id,seen.how=nil,how end,slow=function() seen.slows=(seen.slows or 0)+1 end,
     stop=function() seen.stopped=true end}
 s.tick()
@@ -515,7 +516,14 @@ s.tick()
 assert(seen.id=='kick 1' and seen.hold==true and seen.card.reason=='Spam' and seen.slows==2)
 s.tick()
 assert(seen.id=='kick 1' and seen.slows==3,'shown once')
+-- Return to title pressed: the status still says shown until the native part ends the hold; never shown again.
+seen.id,seen.pressed=nil,'kick 1'
+s.tick(3)
+assert(seen.id==nil and seen.shows==1,'not shown again after the press')
 s.status='auth=ok 0 0 0\nrcard=1 kick 0 0 0 - 5370616d\nokick=none 1\n'
+s.tick()
+assert(seen.id==nil and seen.shows==1)
+seen.id='kick 1'
 s.tick()
 assert(seen.id==nil and seen.how=='close')
 -- A realm join refused for a ban: its card at the title, with no pause, once the return ended.

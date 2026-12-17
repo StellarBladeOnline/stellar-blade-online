@@ -63,17 +63,19 @@ function Card.texts(w,c)
         sign=c.case>0 and c.kind~='ban_owner' and w.signed_case:format(c.case) or w.signed}
 end
 
--- watch() -> step(text, shown, title): what this pass does, from the status text, the id of the card on screen (nil
--- for none) and whether the title shows. {show=card, hold=true|false, id=, dimmed=}: show it (in place of another;
--- dimmed: the hold's dim was made by an earlier Lua load); 'hide': take the shown hold's card away (the hold ended: the
--- return started, sbo off or a fault); nil: nothing. The realm's card shows while the hold is shown, again after a Lua
--- load (the game stays paused). A refused sign-in's card shows once per new count, asked again at each pass until it is on screen; the first pass only remembers the count, so a Lua load shows
+-- watch() -> step(text, shown, title, pressed): what this pass does, from the status text, the id of the card on
+-- screen (nil for none), whether the title shows and the id of the hold's card whose button was pressed (nil for none).
+-- {show=card, hold=true|false, id=, dimmed=}: show it (in place of another; dimmed: the hold's dim was made by an
+-- earlier Lua load); 'hide': take the shown hold's card away (the hold ended: the return started, sbo off or a fault);
+-- nil: nothing. The realm's card shows while the hold is shown, again after a Lua load (the game stays paused), never
+-- again once pressed (the native part ends the hold at its next frame). A refused sign-in's card shows once per new
+-- count, asked again at each pass until it is on screen; the first pass only remembers the count, so a Lua load shows
 -- none again. A realm card the hold did not show does the same at the title, once no hold is under way. Both wait while
 -- the hold's card shows.
 function Card.watch()
     local seen,waiting=nil,nil -- The acard= count last read; a sign-in's card not on screen yet.
     local rseen,left=nil,nil -- The rcard= count last read; a realm card the hold did not show, for the title.
-    return function(text,shown,title)
+    return function(text,shown,title,pressed)
         local r,a,h=Card.read(text,'rcard'),Card.read(text,'acard'),Card.hold(text)
         if a then
             if seen and a.n>seen then waiting=a end
@@ -88,7 +90,7 @@ function Card.watch()
         if h and h.stage=='shown' and r and r.n>0 then
             left=nil
             local id='kick '..h.n
-            if shown~=id then return {show=r,hold=true,id=id,dimmed=h.dimmed} end
+            if shown~=id and pressed~=id then return {show=r,hold=true,id=id,dimmed=h.dimmed} end
             return nil
         end
         if shown and shown:find('^kick ') then return 'hide' end

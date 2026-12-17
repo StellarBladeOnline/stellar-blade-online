@@ -92,6 +92,7 @@ view.nav('click') -- Off the button: nothing.
 assert(#requests==1 and view.is_open())
 view.nav('select')
 assert(requests[2]=='saves online kick' and not view.is_open() and pop.anims[1]=='Accept')
+assert(view.pressed()=='kick 1','the pressed hold is kept for the watch')
 assert(sounds[#sounds]=='popup_confirm')
 -- The popup goes 0.25 s later, the input 0.15 s after the press.
 local was=#inputs
@@ -133,6 +134,12 @@ assert(said)
 now=now+View.ARM
 view.nav('back')
 assert(requests[3]=='saves online kick')
+
+-- A sign-in's card pressed is no hold: nothing kept.
+assert(view.show(owner,false,'signin 6'))
+now=now+View.ARM
+view.nav('back')
+assert(view.pressed()=='kick 2')
 
 -- SB's popup cannot be made: the kit's panel with the same words; a click on its row presses it.
 broken=true
