@@ -48,10 +48,11 @@ STANDINS = ('CH_P_EVE_01.uasset', 'CH_P_EVE_01_Skeleton.uasset')
 # Speed axis 0 to 800), clips.
 ANIM = '/Game/Art/Character/PC/CH_P_EVE_01/Animation/'
 PEACEFUL = ANIM + 'BlendSpace/IdleRun_BS_Peaceful2D'  # Class BlendSpace (2D).
+ROLL = ANIM + 'BlendSpace/IdleRun_BS_Peaceful2D_Roll'  # Class BlendSpace (2D): SB's Ground when not wall sliding.
 BATTLE = ANIM + 'BlendSpace/IdleRun_BS_Battle'  # Class BlendSpace1D.
 CLIPS = {'jump_start': ANIM + 'Proto_Jump_Start', 'jump_double': ANIM + 'Proto_Jump_Double', 'fall': ANIM + 'Proto_Fall',
          'land': ANIM + 'Proto_Jump_End'}
-REFS = (PEACEFUL, BATTLE, *CLIPS.values())
+REFS = (PEACEFUL, ROLL, BATTLE, *CLIPS.values())
 # The curves of SB's ponytail KawaiiPhysics node in CH_P_EVE_01_AnimBP_Studio (pak data, build 26123051): radius, limit
 # angle. Class CurveFloat.
 CURVES = ('/Game/Art/Character/PC/CH_P_EVE_01/Blueprints/KPhysics_Dn_Cv01_2',
@@ -90,6 +91,7 @@ def in_editor():
             got = unreal.load_asset(path)
             if got is None: raise Exception('no stand-in at ' + path)
             return got
+        roll = standin(ROLL, unreal.BlendSpace, lib.blend_space_factory)
         battle = standin(BATTLE, unreal.BlendSpace1D, lib.one_axis_blend_space_factory)
         curves = [standin(p, unreal.CurveFloat, lambda _: lib.curve_float_factory()) for p in CURVES]
         clips = {k: standin(p, unreal.AnimSequence, lib.sequence_factory) for k, p in CLIPS.items()}
@@ -100,7 +102,7 @@ def in_editor():
         f.set_editor_property('target_skeleton', skel); f.set_editor_property('parent_class', unreal.AnimInstance)
         bp = at.create_asset(ANIMBP.rsplit('/', 1)[1], ANIMBP.rsplit('/', 1)[0], unreal.AnimBlueprint, f)
         if bp is None: raise Exception('the AnimBP was not made at ' + ANIMBP)
-        err = lib.wire_realm(bp, bs, battle, clips['jump_start'], clips['jump_double'], clips['fall'], clips['land'], *curves)
+        err = lib.wire_realm(bp, bs, roll, battle, clips['jump_start'], clips['jump_double'], clips['fall'], clips['land'], *curves)
         if err: raise Exception('WireRealm: ' + err)
         eal.save_loaded_asset(bp, only_if_is_dirty=False)
         cls = eal.load_blueprint_class(ANIMBP)
