@@ -5,9 +5,9 @@ tests pass. Nothing of it has run in the game yet.
 
 ## What players see
 
-On a coop save or the Online save, Lily stands a few steps in front of the city arrival in SBO Xion. Within 2.5 m of her
+On the Online save, Lily stands a few steps in front of the city arrival in SBO Xion. Within 2.5 m of her
 the SBO menu's hint shows her name. `menu_key` (F5), or View held on a controller, opens her page. The same page is on
-the SBO menu's Modes tab, anywhere in the world. The player's own saves never show it.
+the SBO menu's Modes tab, anywhere in the world. The player's own saves and the coop saves never show it.
 
 The page starts the guide, goes on with it after a skip, or skips it (Select twice within 3 s). It lists every quest.
 Select on a done quest plays it again. After a skip, or once the guide is finished, every quest can be played again.
@@ -41,8 +41,14 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/ui/page.lua` | the page |
 | `online/tour/wiring.lua` | the save's key, each quest's signal |
 
-Progress is one line in `sbo-tour-<SteamID>-<coop index or online>.txt`. `main/pass.lua` ticks `M.tour` every 250 ms. A
-quest reads one export of the module it shows, such as `M.gun.out()`.
+The tour and the social quest are kept per account: one line in `sbo-tour-<SteamID>-online.txt`
+(`v2 state= at= done= social= owed=`). Lily's intro is kept per character slot: `sbo-tour-intro-<character id>.txt`,
+keyed by the character the title's Online flow loaded (`entry_flow.played()` of `online.entry`). A second slot shares the
+account's tour and gets its own intro. A `v1` line from the 8-quest chain belongs to an old tester: it reads as skipped
+with the social quest skipped, and its intro is unseen. Both files are interim: where the SBO server keeps first-hour
+progress is still an open question for MotherSphere.
+
+`main/pass.lua` ticks `M.tour` every 250 ms. A quest reads one export of the module it shows, such as `M.gun.out()`.
 
 Lily is a display actor like the district's NPCs: collision off, no SB character, no AI. Her body comes from SBO's pak
 `zSBO_Characters_P`. Her parts load one a pass when EVE is within 40 m. She leaves past 50 m, on another map and at

@@ -35,7 +35,7 @@ assert(f.chain.view().state=='new' and at(f)==nil and f.files.a==nil)
 f.play('character')
 assert(f.chain.view().state=='new' and #f.said==0)
 assert(f.chain.start() and at(f)=='character' and f.said[1]=='quest character')
-assert(f.files.a=='v1 state=on at=character done=none owed=0\n',f.files.a)
+assert(f.files.a=='v2 state=on at=character done=none social=none owed=0\n',f.files.a)
 -- another system's screen does not count; the quest's own counts when it closes
 f.play('closet'); assert(at(f)=='character')
 f.open.character=true; f.pass(); f.pass(); assert(at(f)=='character','the screen is still open')
@@ -83,14 +83,22 @@ f.missing.closet=true; f.pass(); assert(at(f)=='wheel')
 f=fake(); for _,q in ipairs(Quests) do f.missing[q.id]=true end
 f.chain.start(); assert(f.chain.view().state=='done')
 -- a file that does not parse, or names no quest of ours, starts again; unknown done ids are dropped
-for _,bad in ipairs({'','v2 state=on at=gun done=none owed=0\n','v1 state=on at=nope done=none owed=0\n',
+for _,bad in ipairs({'','v3 state=on at=gun done=none social=none owed=0\n',
+    'v2 state=on at=nope done=none social=none owed=0\n','v2 state=what at=none done=none social=none owed=0\n',
     'v1 state=what at=none done=none owed=0\n'}) do
     assert(Chain.parse(bad).state=='new',bad)
 end
-local s=Chain.parse('v1 state=on at=gun done=closet,nope owed=15\n')
-assert(s.done.closet and not s.done.nope and s.owed==15 and Chain.text(s)=='v1 state=on at=gun done=closet owed=15\n')
+local s=Chain.parse('v2 state=on at=gun done=closet,nope social=mute,local owed=15\n')
+assert(s.done.closet and not s.done.nope and s.owed==15 and s.social.mute and s.social['local'])
+assert(Chain.text(s)=='v2 state=on at=gun done=closet social=local,mute owed=15\n',Chain.text(s))
+-- a v1 line is an old tester's (Q4): skipped, the social quest skipped, the marks kept
+s=Chain.parse('v1 state=on at=wheel done=character owed=0')
+assert(s.state=='skipped' and s.at==nil and s.social_skipped and s.done.character,s.state)
+assert(Chain.text(s)=='v2 state=skipped at=none done=character social=skipped owed=0\n',Chain.text(s))
+f=fake({a='v1 state=done at=none done=character owed=0\n'}); assert(f.chain.view().state=='skipped')
+assert(f.chain.start() and f.files.a:find('social=skipped',1,true),f.files.a)
 -- the seeds come before Lily names the next quest
-f=fake({a='v1 state=on at=clerk done=none owed=0\n'})
+f=fake({a='v2 state=on at=clerk done=none social=none owed=0\n'})
 f.play('clerk')
 assert(#f.said==2 and f.said[1]=='paid 15 65' and f.said[2]=='quest seeds',table.concat(f.said,' / '))
 -- exactly one quest pays

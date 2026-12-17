@@ -231,6 +231,7 @@ assert(has('character created in slot 3 as tachy') and last().verb=='GET' and la
 answer(200,NEW)
 assert(kind()=='wait' and env.black and ev[#ev]=='show Loading SBO Xion... | Lin \u{B7} Level 1',ev[#ev])
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c3/select' and has('play slot 3 (tachy)'))
+assert(f.played()==nil,'no load asked yet')
 closed()
 assert(not env.black,'Back before the load lifts the loading screen')
 
@@ -300,6 +301,7 @@ answer(200,STATE)
 -- The character's shell, then SB's reload of it asked with Zone_SBO_Online's FName index; the screen closes, the
 -- loading screen stays.
 assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online play 4321' and env.zone==Map.ZONE)
+assert(f.played()=='c1','the played slot\'s character id, for online.tour\'s intro file')
 assert(not f.is_open() and f.loading() and env.black and env.continued==1)
 -- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
 assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))

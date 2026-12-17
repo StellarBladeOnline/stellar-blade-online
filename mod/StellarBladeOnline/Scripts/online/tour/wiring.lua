@@ -5,11 +5,13 @@
 -- SBO's systems one quest at a time (quests.lua, chain.lua). Her page (ui/page.lua, export tour_page) is on the SBO
 -- menu's Modes tab; at her spot (export tour_spot) menu_key or View held opens it (main/input.lua's M.SPOTS).
 -- main/pass.lua ticks M.tour every 250 ms.
--- It runs on a coop save and the Online save, never on the player's own saves. Progress is one file a save,
--- sbo-tour-<SteamID>-<coop index or online>.txt. Lily pays through online.modes.sp's ledger (sp_tour), which takes coop
--- saves only: in Online the SBO server must pay, so there the seeds stay owed.
+-- It runs on the Online save only (Schizo, 17 Dec: everything SBO goes on the Online save). The tour and the social
+-- quest are one file an account, sbo-tour-<SteamID>-online.txt; Lily's intro is one file a character slot,
+-- sbo-tour-intro-<character id>.txt, keyed by online.entry's entry_flow.played() (M.tour.intro). Both files are
+-- interim: where the server keeps first-hour progress is MotherSphere's Q86. Lily pays through online.modes.sp's
+-- ledger (sp_tour), which takes coop saves only: in Online the SBO server must pay, so there the seeds stay owed.
 return {
-uses={'online.modes.sp','online.session','characters','closet','fight.gunmode'},
+uses={'online.modes.sp','online.session','online.entry','characters','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
@@ -17,15 +19,29 @@ local sp=require('main.loader').view(M,'sp_tour')
 local me=require('core.where').me
 local Lily=require('online.tour.lily')
 local EIDOS7='/game/art/bg/worldmap/level_p/f02' -- core/regions.lua's eidos7.
--- This save's key: the SteamID and the coop index, or online; nil off a save of ours.
+-- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
-    if not (M.link and M.sbo_slot('sbo tour',true)) then return nil end
+    if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
     local id=('\n'..M.link.status()):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
-    local slot=M.slot_line()
-    local index=slot:find('^slot=online ') and 'online' or slot:match('^slot=coop index=(%d+)')
-    return id and index and id..'-'..index or nil
+    return id and id..'-online' or nil
 end
 local function file(k) return 'sbo-tour-'..k..'.txt' end
+-- Lily's intro, once a character slot: seen() and mark() on sbo-tour-intro-<character id>.txt. Off the Online save, or
+-- with no Play asked since the Lua load (entry_flow.played() nil), there is no slot: seen() nil, mark() false.
+local function slot()
+    local id=key() and M.entry_flow and M.entry_flow.played()
+    return type(id)=='string' and id:find('^[%w_-]+$') and 'sbo-tour-intro-'..id..'.txt' or nil
+end
+local intro={
+    seen=function()
+        local f=slot()
+        if f then return (M.link.read_file(f) or ''):find('^v1 seen')~=nil end
+    end,
+    mark=function()
+        local f=slot()
+        return f~=nil and M.link.write_file(f,'v1 seen\n')==true
+    end,
+}
 local function on(module) return not M.off_modules[module] end
 -- Each quest's system is here (has), and its signal (sees). An off module's stub answers nil.
 local has={
@@ -84,7 +100,7 @@ local lily=Lily.new({
     log=log,off=function() return M.off end,
 })
 M.tour_spot=lily
-M.tour={tick=function()
+M.tour={intro=intro,tick=function()
     if not M.off then chain.tick() end
     lily.tick()
 end}

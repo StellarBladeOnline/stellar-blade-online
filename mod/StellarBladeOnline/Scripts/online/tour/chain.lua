@@ -1,12 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/tour/chain.lua: Lily's quest chain on one save. She gives one quest at a time; the next one comes by itself.
+-- online/tour/chain.lua: Lily's quest chain on the Online save, one chain an account. She gives one quest at a time;
+-- the next one comes by itself.
 -- A quest whose system is not here (its module off, no Survival Protocol, no session to chat in) is passed over.
 -- Skipped or finished, every quest can be played again from the page; a replay pays nothing.
--- The file (o.read, o.write) is one line: v1 state=<new|on|skipped|done> at=<quest|none> done=<ids|none>
--- owed=<seeds>. owed is written before Lily pays and cleared once the ledger took it, so a crash between the two pays
--- at the next start. The ledger refuses a second payment by its key (economy.lua's tour_pay).
+-- The file (o.read, o.write) is one line: v2 state=<new|on|skipped|done> at=<quest|none> done=<ids|none>
+-- social=<ids|none|skipped> owed=<seeds>. social holds the social quest's steps done. owed is written before Lily pays
+-- and cleared once the ledger took it, so a crash between the two pays at the next start. The ledger refuses a second
+-- payment by its key (economy.lua's tour_pay).
+-- A v1 line (the 8-quest chain before the first hour, without social) belongs to an old tester: it reads as skipped,
+-- its social quest skipped too (Schizo's answer to Q4, 17 Dec). Lily's intro is not in this file: it has one file a
+-- character slot (wiring.lua).
 -- A file that does not parse starts the chain again: nothing but the quests' marks is lost.
 local Quests=require('online.tour.quests')
 local Chain={PAY_EVERY=5} -- s between two tries to pay.
@@ -14,19 +19,29 @@ local STATES={new=true,on=true,skipped=true,done=true}
 local BY={}
 for i,q in ipairs(Quests) do BY[q.id]=i end
 
--- The file's line: {state, at (a quest's number), done={[id]=true}, owed}.
+-- The file's line: {state, at (a quest's number), done={[id]=true}, social={[id]=true}, social_skipped, owed}.
 function Chain.parse(text)
-    local state,at,done,owed=(text or ''):match('^v1 state=(%a+) at=(%a+) done=([%a,]+) owed=(%d+)')
-    if not STATES[state or ''] or (state=='on' and not BY[at]) then return {state='new',done={},owed=0} end
-    local s={state=state,at=state=='on' and BY[at] or nil,done={},owed=math.tointeger(tonumber(owed))}
+    text=text or ''
+    local state,at,done,social,owed=text:match('^v2 state=(%a+) at=(%a+) done=([%a,]+) social=([%a_,]+) owed=(%d+)')
+    if not state then
+        state,at,done,owed=text:match('^v1 state=(%a+) at=(%a+) done=([%a,]+) owed=(%d+)')
+        if STATES[state or ''] then state,at,social='skipped','none','skipped' end
+    end
+    if not STATES[state or ''] or (state=='on' and not BY[at]) then return {state='new',done={},social={},owed=0} end
+    local s={state=state,at=state=='on' and BY[at] or nil,done={},social={},social_skipped=social=='skipped',
+        owed=math.tointeger(tonumber(owed))}
     for id in done:gmatch('%a+') do if BY[id] then s.done[id]=true end end
+    if not s.social_skipped then for id in social:gmatch('[%a_]+') do if id~='none' then s.social[id]=true end end end
     return s
 end
 function Chain.text(s)
-    local ids={}
+    local ids,social={},{}
     for _,q in ipairs(Quests) do if s.done[q.id] then ids[#ids+1]=q.id end end
-    return string.format('v1 state=%s at=%s done=%s owed=%d\n',s.state,s.at and Quests[s.at].id or 'none',
-        #ids>0 and table.concat(ids,',') or 'none',s.owed)
+    for id in pairs(s.social) do social[#social+1]=id end
+    table.sort(social)
+    return string.format('v2 state=%s at=%s done=%s social=%s owed=%d\n',s.state,s.at and Quests[s.at].id or 'none',
+        #ids>0 and table.concat(ids,',') or 'none',
+        s.social_skipped and 'skipped' or #social>0 and table.concat(social,',') or 'none',s.owed)
 end
 
 -- o: save() the save's key (its own file) or nil while no save of ours is loaded; read(key) and write(key, text) that
@@ -128,7 +143,7 @@ function Chain.new(o)
         return true
     end
     function self.status()
-        if not s then return 'tour: no coop or Online save is loaded' end
+        if not s then return 'tour: the Online save is not loaded' end
         return 'tour: '..Chain.text(s):gsub('\n','')..(again and ' again='..Quests[again].id or '')
     end
     return self
