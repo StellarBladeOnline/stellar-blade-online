@@ -51,10 +51,10 @@ M.sboxion=M.link and require('world.maps.sboxion.sboxion').new({
     say=function(name)
         M.tell(function(w) return string.format(w.xion.says,w.xion[name],w.xion[name..'_hello']) end)
     end})
--- The function wheel's entry (main/functions.lua gathers it): Warp to Xion, sbo xion. nil without the Steam link,
--- which gives a blank slot.
+-- The function wheel's entry (main/functions.lua gathers it): Warp to Xion, sbo xion; on the Online save the city
+-- arrival through sboxion.enter. nil without the Steam link, which gives no slot.
 M.sboxion_wheel=M.sboxion and require('world.maps.sboxion.ui.wheel').new({run=function(...) return M.run(...) end,
-    gate=M.sboxion.gate,words=M.words})
+    gate=M.sboxion.gate,words=M.words,online=function() return M.online() end,enter=M.sboxion.enter})
 return require('world.maps.sboxion.commands').new({xion=M.sboxion})
 end,
 }

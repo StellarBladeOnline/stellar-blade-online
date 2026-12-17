@@ -531,7 +531,7 @@ nothing pointed at closes it. A tap of D-pad Right is still gun mode. The entrie
    said as F5's.
 2. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
 3. Bike: the same as F3 or `sbo bike`.
-4. Warp to Xion: `sbo xion`.
+4. Warp to Xion: `sbo xion`. On the Online save it asks the city arrival of SBO Xion itself.
 5. Warp to last camp.
 6. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
    [Chat on a controller](#chat-on-a-controller)). Opened with the closet key, it opens for typing as Enter does,

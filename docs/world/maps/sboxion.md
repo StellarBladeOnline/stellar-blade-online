@@ -145,7 +145,8 @@ and names the two lamp levels as missing.
 | `sbo xion tetrapod probe`, `probe <n>` or `probe only <n>` | Inside SBO Xion: puts EVE inside the Tetrapod with no part solid, then makes its parts solid one each pass, from part 1, from part n or part n alone, until she dies ([The probe](#the-probe)). A test tool: its lines go to `UE4SS.log` |
 | `sbo xion npc`, `sbo xion npc <n>` or `sbo xion npc turn <degrees>` | Inside SBO Xion: the clip, by its number, or the turn of the mesh, -180 to 180, of [the NPC](#the-npcs) nearest to EVE, on its body at once and until the mod reloads. Alone, it prints that NPC's state and its clips |
 
-The [function wheel](../../players/interface.md#function-wheel) runs it too.
+The [function wheel](../../players/interface.md#function-wheel) runs it too. On the Online save the Online lock leaves
+`sbo xion` only its status. There the wheel's Warp to Xion asks the city arrival itself, with the same checks.
 
 `sbo xion` refuses with nothing asked when the save is not a coop save, without the pak,
 when the rows were refused and when EVE is already in SBO Xion. The native part then refuses the warp during a
