@@ -22,8 +22,9 @@ A run starts the game on Windows only: elsewhere it refuses before it changes an
 on any system, with --game outside Windows. After an error the tool puts everything back at once when the game does
 not run. After Ctrl+C, a kill or a crash, --restore puts everything back. Restore never overwrites: an entry that is
 back in place (Vortex deployed it again) stays, its stashed copy stays in the stash. Both are listed with their full
-paths. SBO-contained/state.json stays until the tester has kept one of them and run --restore again. Until then
---restore exits with an error and a new run refuses to start. SBO-contained.lock allows one run or --restore at a
+paths. SBO-contained/state.json stays until the tester has kept one of them and run --restore again. An entry that
+cannot be moved back (a file held open) stays in the stash too: the others go back. Until then --restore exits with an
+error and a new run refuses to start. SBO-contained.lock allows one run or --restore at a
 time. Nothing changes while SB-Win64-Shipping.exe runs.
 
 Run: python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
@@ -126,6 +127,11 @@ def restore_command(game):
     return f'"{sys.executable}" "{Path(__file__).resolve()}" --restore --game "{game}"'
 
 
+def described(error):
+    """The error's type and text. repr() leaves out the file an OSError names, its text has it."""
+    return f'{type(error).__name__}: {error}'
+
+
 def move(source, dest):
     """A rename that never replaces what is at dest. os.rename replaces a file outside Windows."""
     if os.path.lexists(dest): raise FileExistsError(errno.EEXIST, 'Already there, not replaced', str(dest))
@@ -219,9 +225,9 @@ def contain(game, keep=(), keep_mods=(), dry_run=False):
 
 def restore(game, dry_run=False):
     """Puts back every moved entry and the saved mod lists. Never overwrites: an entry that is back in place (Vortex
-    deployed it again) stays, its stashed copy stays in the stash. Removes only what it moved back and the empty
-    folders the run made. state.json stays while anything is left, so a later --restore finishes the job. True when
-    all went back."""
+    deployed it again) stays, its stashed copy stays in the stash. So does an entry that cannot be moved back. Removes
+    only what it moved back and the empty folders the run made. state.json stays while anything is left, so a later
+    --restore finishes the job. True when all went back."""
     state = game / STATE
     if not os.path.lexists(state / 'state.json'):
         rest = sorted(p.name for p in state.iterdir()) if state.is_dir() else []
@@ -238,9 +244,9 @@ def restore(game, dry_run=False):
         record = json.loads((state / 'state.json').read_text(encoding='utf-8'))
         moves, written = record['moves'], record['written']
     except (OSError, ValueError, KeyError, TypeError) as error:
-        sys.exit(f'{state / "state.json"} cannot be read ({error!r}). Nothing was moved back. Each moved entry is in '
-                 f'{state / "stash"} under its path in the game folder: move it back by hand. The saved mod lists are '
-                 f'in {state / "saved"}.')
+        sys.exit(f'{state / "state.json"} cannot be read ({described(error)}). Nothing was moved back. Each moved '
+                 f'entry is in {state / "stash"} under its path in the game folder: move it back by hand. The saved '
+                 f'mod lists are in {state / "saved"}.')
     left = []
     for source, dest in reversed(moves):
         if not os.path.lexists(game / dest): continue  # Never moved (the run stopped before it), or already back.
@@ -251,8 +257,11 @@ def restore(game, dry_run=False):
             continue
         print(f'{"Dry run: would move back" if dry_run else "Move back"} {dest} -> {source}')
         if not dry_run:
-            (game / source).parent.mkdir(parents=True, exist_ok=True)
-            move(game / dest, game / source)
+            try:
+                (game / source).parent.mkdir(parents=True, exist_ok=True)
+                move(game / dest, game / source)
+            except OSError as error:  # A file held open (an antivirus, Explorer): the other entries still go back.
+                print(f'Could not move back {game / dest}: {described(error)}. It stays in the stash.')
     for name, written_sha in written.items():
         path, saved, changed = game / MODS / name, state / 'saved' / name, state / 'changed' / name
         if os.path.lexists(saved):  # Gone once restored: a later --restore leaves the list alone.
@@ -307,17 +316,17 @@ def launch_and_wait(open_url=None, sleep=time.sleep):
 def rollback(game, error):
     """After an error in a contained run or a --restore: puts back what was moved, unless the game runs. Returns the
     message for the tester."""
-    print(f'Stopped by an error: {error!r}', flush=True)
+    said = described(error)
+    print(f'Stopped by an error: {said}', flush=True)
     try:
         if running_game():
-            return (f'Stopped by an error while Stellar Blade runs: {error!r}. Close it, then run: '
-                    f'{restore_command(game)}')
-        if restore(game): return f'Stopped by an error: {error!r}. The normal setup is back.'
-        return (f'Stopped by an error: {error!r}. Not everything went back: see the "Both exist" and "Left" lines. '
-                f'Then run: {restore_command(game)}')
+            return f'Stopped by an error while Stellar Blade runs: {said}. Close it, then run: {restore_command(game)}'
+        if restore(game): return f'Stopped by an error: {said}. The normal setup is back.'
+        return (f'Stopped by an error: {said}. Not everything went back: see the "Both exist", "Could not move back" '
+                f'and "Left" lines. Then run: {restore_command(game)}')
     except Exception as again:
-        return (f'Stopped by an error: {error!r}. Putting the normal setup back failed too: {again!r}. Once Stellar '
-                f'Blade is closed, run: {restore_command(game)}')
+        return (f'Stopped by an error: {said}. Putting the normal setup back failed too: {described(again)}. Once '
+                f'Stellar Blade is closed, run: {restore_command(game)}')
 
 
 def main(argv=None):
@@ -344,7 +353,8 @@ def main(argv=None):
     if args.dry_run:
         restore(game, True) if args.restore else contain(game, args.keep, args.keep_mod, True)
         return
-    partly = f'Not everything went back: see the "Both exist" and "Left" lines. Then run: {restore_command(game)}'
+    partly = (f'Not everything went back: see the "Both exist", "Could not move back" and "Left" lines. Then run: '
+              f'{restore_command(game)}')
     try:
         if running_game(): sys.exit(install.CLOSE_GAME)
         with locked(game):  # Released after the rollback below: a second run cannot start in between.
@@ -361,7 +371,7 @@ def main(argv=None):
     except Exception as error:  # tasklist or the lock, before the run's first change. An earlier run may be set up.
         earlier = (f' {game / STATE} still holds an earlier run. Once Stellar Blade is closed, run: '
                    f'{restore_command(game)}' if os.path.lexists(game / STATE) else '')
-        sys.exit(f'Stopped by an error before this run changed anything: {error!r}.{earlier}')
+        sys.exit(f'Stopped by an error before this run changed anything: {described(error)}.{earlier}')
     if not done: sys.exit(partly)
     if not started:
         sys.exit(f'Stellar Blade did not start within {STARTS_WITHIN} s. The normal setup is back. If Steam starts the '
@@ -393,8 +403,8 @@ def windowless(argv=None, log=LOG, show=alert):
             show(f'{stop.code}\n\nLog: {log}')
             return 1
         except Exception as error:  # main() turns every error after the first change into a message with a stop.
-            print(repr(error))
-            show(f'The contained run stopped before it changed anything: {error!r}\n\nLog: {log}')
+            print(described(error))
+            show(f'The contained run stopped before it changed anything: {described(error)}\n\nLog: {log}')
             return 1
         finally:
             sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__

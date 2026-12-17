@@ -356,7 +356,9 @@ After Ctrl+C, a kill or a crash, close the game, then run the command the tool p
 A restore never replaces an entry that is back in place, for example a mod that Vortex deployed again during the
 run. The stashed copy stays in the stash. The tool lists both copies with their full paths under "Both exist". A
 `mods.txt` or `mods.json` changed during the run is moved to `SBO-contained/changed`. Keep the copy you want, delete
-the other, then run `--restore` again. Until everything is back, `SBO-contained/state.json` stays, `--restore` exits
+the other, then run `--restore` again. An entry that cannot be moved back, such as a file another program holds
+open, stays in the stash under "Could not move back". The other entries still go back. Close that program, then run
+`--restore` again. Until everything is back, `SBO-contained/state.json` stays, `--restore` exits
 with an error and a new contained run refuses to start.
 
 `SBO-contained.lock`, beside `SBO-contained`, lets one run or `--restore` go on at a time. A run that was killed

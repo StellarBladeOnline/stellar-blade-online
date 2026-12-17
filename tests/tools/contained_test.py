@@ -339,16 +339,35 @@ def check(tmp):
     calls.clear()
     with patched(move=fail_second):
         code, out = run('--game', game)
-    assert "OSError('stopped')" in code and 'The normal setup is back' in code, (code, out)
+    assert 'OSError: stopped' in code and 'The normal setup is back' in code, (code, out)
     assert len(calls) == 3 and tree(game) == before and not state.exists()  # 2 moves in, 1 back.
 
-    # 20. An error from the launch (Steam has no steam:// handler) rolls back the same way.
+    # 20. An error from the launch (Steam has no steam:// handler) rolls back the same way. The message names the
+    # file or address of the error.
     def no_handler():
-        raise OSError('no program opens steam://')
+        raise FileNotFoundError(2, 'No program opens it', contained.LAUNCH)
 
     with patched(launch_and_wait=no_handler):
         code, out = run('--game', game)
     assert 'The normal setup is back' in code and tree(game) == before and not state.exists(), (code, out)
+    assert f"FileNotFoundError: [Errno 2] No program opens it: '{contained.LAUNCH}'" in code, code
+
+    # 20b. An entry that cannot be moved back (a file held open on Windows) stays in the stash. The other entries and
+    # the mod lists still go back. The message names the file. A later --restore finishes the job.
+    def held_open(source, dest):
+        if source.name == 'loose_P.pak': raise PermissionError(13, 'In use', str(source))
+        real_move(source, dest)
+
+    contained.contain(game)
+    out = io.StringIO()
+    with patched(move=held_open), contextlib.redirect_stdout(out):
+        assert contained.restore(game) is False
+    out = out.getvalue()
+    assert f"Could not move back {stashed / 'loose_P.pak'}: PermissionError: [Errno 13] In use: " in out, out
+    assert (stashed / 'loose_P.pak').is_file() and (state / 'state.json').is_file()
+    assert {rel: data for rel, data in tree(game).items() if not rel.startswith(contained.STATE)} == {
+        rel: data for rel, data in before.items() if rel != 'SB/Content/Paks/~mods/loose_P.pak'}
+    assert contained.restore(game) is True and tree(game) == before
 
     # 21. When the game runs at that point, nothing moves back: the message says to close it, with the command.
     running = [False]
