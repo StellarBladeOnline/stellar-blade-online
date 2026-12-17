@@ -1066,7 +1066,7 @@ return {
                     {{'eve',"I'll be back."},{'aria','See that you are. I hate training replacements.'}}},
                 -- Online and a character who is not EVE (Schizo, 17 December): first_online (the first talk in
                 -- Online; its eve line plays only for EVE), handoff (after the first class picked in Online, in place
-                -- of the end set), and the <kind>_solo sets, Aria alone, for a character who is not EVE.
+                -- of the end set), and the <kind>_solo sets, Aria alone, for a character who is not EVE in Online.
                 first_online={{{'aria',"So you're the one Lily sent. Let me guess. She called me grumpy."},
                     {'eve',"I'm EVE. Lily said you could help."},
                     {'aria',"Lieutenant Aria, Starfall Squad. I train the ones who mean to stay alive."},

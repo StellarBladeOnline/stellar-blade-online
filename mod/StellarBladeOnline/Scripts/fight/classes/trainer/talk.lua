@@ -15,8 +15,8 @@
 -- character, at least MIN s. Select or Back skips it and cuts its voice. Back on the list is End Conversation.
 -- Online (Schizo, 17 December): the first talk is first_online. The first class picked on her page (none before) plays
 -- changed_ok, then handoff in place of the end set, and calls o.handoff() once. EVE's lines play only when the
--- character is EVE; another character gets the <kind>_solo sets where they exist, Aria alone. Coop with EVE is as
--- before. ui/talk_box.lua draws view().
+-- character is EVE. In Online another character gets the <kind>_solo sets where they exist, Aria alone; the new sets
+-- are Online only (decision 1), so coop keeps its sets without EVE's lines. ui/talk_box.lua draws view().
 local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- o: words() (ui/text's table), state() the class played or nil, price() the respec's price or nil, respec() (ok,
 -- why), page() opens her page (ok, why), tree() opens the class tree screen (ok, why), store {load(), save(text)}
@@ -36,9 +36,9 @@ function Talk.new(o)
     local function T() return o.words().classes.trainer end
     local function online() return o.online~=nil and o.online()==true end
     local function eve() return o.eve==nil or o.eve() end
-    -- The kind played: its _solo sets for a character who is not EVE, where there are some.
+    -- The kind played: in Online its _solo sets for a character who is not EVE, where there are some.
     local function solo(kind)
-        if not eve() and T().talk[kind..'_solo'] then return kind..'_solo' end
+        if online() and not eve() and T().talk[kind..'_solo'] then return kind..'_solo' end
         return kind
     end
     -- Set s of kind: its lines {who, text, wave name}, EVE's only when the character is EVE. A line keeps its number
