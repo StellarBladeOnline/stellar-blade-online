@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Contained run, a tester tool: Stellar Blade with SBO, the paks SBO and SP ship, the UE4SS built-in mods as the
-player set them and an allowlist. Testers use it to tell an SBO bug from another mod's. It is not the SBO launcher: a
-plain Steam launch stays as it was, with SBO installed as tools/install.py leaves it. The changes are made before the
+player set them and an allowlist. Testers use it to tell an SBO bug from another mod's. A plain Steam launch stays
+as it was, with SBO installed as tools/install.py leaves it. The changes are made before the
 launch. They are undone once the game has exited.
 
 It saves ue4ss/Mods/mods.txt and mods.json, then turns off in them every mod but SBO, the built-ins (BUILT_INS) and
