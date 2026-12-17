@@ -71,16 +71,17 @@ int main() {
 
   // The stage pause popups SB removes only after a look in its own set (the Boss Challenge's exit and finish, the NIKKE
   // stage's pause) are allowed: they reach SB's set, so their removes come and nothing stays held.
-  assert(kAllowed == 7 && kMade == 6 && kPhotoMode == 1);
+  // The sanction card's hold (online.saves' kCardTag) is allowed too: the card freezes the game with no_pause on.
+  assert(kAllowed == 8 && kMade == 7 && kPhotoMode == 1);
   const wchar_t *const made[kMade] = {L"PhotoMode", L"LoadingBarrierVolumeBlock", L"Movie", L"BossChallengeExitPopup",
-                                      L"NikkeStagePausePopup", L"BossChallengeFinsihPause"};
+                                      L"NikkeStagePausePopup", L"BossChallengeFinsihPause", L"SBOSanctionCard"};
   for (size_t i = 0; i < kMade; ++i)
     assert(std::wcscmp(kMadeTexts[i], made[i]) == 0);
   {
-    const uint64_t exit = 0x55, nikke = 0x66, finish = 0x77;
-    const uint64_t all[kAllowed] = {freeze, photo, barrier, movie, exit, nikke, finish};
+    const uint64_t exit = 0x55, nikke = 0x66, finish = 0x77, card = 0x88;
+    const uint64_t all[kAllowed] = {freeze, photo, barrier, movie, exit, nikke, finish, card};
     Shadow g;
-    for (uint64_t tag : {exit, nikke, finish})
+    for (uint64_t tag : {exit, nikke, finish, card})
       assert(!step(g, true, tag, true, all, kAllowed, all[kPhotoMode]) && !g.held());
     assert(step(g, true, menu, true, all, kAllowed, all[kPhotoMode]) && g.held());
   }

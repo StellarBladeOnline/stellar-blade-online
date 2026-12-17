@@ -18,7 +18,8 @@
 // their removes come. The shadow forgets every tag at photo mode's end (the PhotoMode remove, FUN_1423820e0) and at
 // each map change. The allowed tags: SBO's photo-sync pause (StellarCoopFreeze), SB's PhotoMode (SB's photo mode start,
 // FUN_142381f90, starts only when the world is paused), LoadingBarrierVolumeBlock (a streaming wait), Movie (a
-// full-screen video) and the three stage popups above. This part has no Windows call;
+// full-screen video), the three stage popups above and SBO's sanction card (SBOSanctionCard: online.saves' card hold
+// freezes the game while a staff kick's card shows, in Online too). This part has no Windows call;
 // tests/native/online/session/nopause_test.cpp checks it.
 // SB also reads its set to decide what to do, at four more places (the other lookups of FUN_140f38b80 on +0x1e8).
 // FUN_141cd5f30 (0x141cd6338) goes on only while NikkeStagePausePopup is absent, as photo mode's start asks it
@@ -99,12 +100,14 @@ inline bool padding_ready(const uint8_t *at, size_t size, const uint8_t *mine, s
 // The allowed names nopause_game.inc makes with FName's MakeWithNumber, number 0 (none has a number suffix), in this
 // order after freeze_name: PhotoMode (FUN_142381f90), LoadingBarrierVolumeBlock (FUN_141cfd300), Movie (FUN_14c976090),
 // BossChallengeExitPopup (FUN_140719ae0 makes DAT_146f4aa48), NikkeStagePausePopup (FUN_140747720 makes DAT_146f4fa38)
-// and BossChallengeFinsihPause (FUN_141ce4720 makes DAT_147108320). kPhotoMode: PhotoMode's index among the allowed
-// names, whose remove empties the shadow.
-constexpr size_t kMade = 6, kAllowed = kMade + 1, kPhotoMode = 1;
+// and BossChallengeFinsihPause (FUN_141ce4720 makes DAT_147108320); then SBOSanctionCard, SBO's own name. That text is
+// online.session's copy of online.saves' kCardTag (online/saves/play.h): the card hold adds it with the same MakeName
+// call, so both make the same FName. kPhotoMode: PhotoMode's index among the allowed names, whose remove empties the
+// shadow.
+constexpr size_t kMade = 7, kAllowed = kMade + 1, kPhotoMode = 1;
 constexpr const wchar_t *kMadeTexts[kMade] = {L"PhotoMode", L"LoadingBarrierVolumeBlock", L"Movie",
                                               L"BossChallengeExitPopup", L"NikkeStagePausePopup",
-                                              L"BossChallengeFinsihPause"};
+                                              L"BossChallengeFinsihPause", L"SBOSanctionCard"};
 
 // The swallowed tags (FName ComparisonIndex and Number as one u64). Game thread only. shortcut: a 17th distinct tag
 // is swallowed without a slot (held() is already true then); raise kShadowMax if a log ever shows a full set.

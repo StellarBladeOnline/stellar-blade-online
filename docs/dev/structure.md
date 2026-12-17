@@ -27,7 +27,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `eve` | EVE's cut moves | `eve/` | `eve/` (`debug_keys.h`, the anim and debug parts) | [EVE's cut moves](../eve/eve.md) | The Shock Bolt's rows in `eve/bolt_rows.h` (its ammo list grower stays shared in `rows/shock.h`); `eve/chainspin_rows.lua`, its copy of the ChainSpin rows |
 | `story.scenes` | Cut scenes | `story/scenes/` | none | [Cut scenes](../story/scenes.md) | |
 | `world.maps.matrix13` | Matrix XIII | `world/maps/matrix13/` | `world/maps/matrix13/` | [Matrix XIII](../world/matrix13.md), [Lily's signal](../world/lily-signal.md) | Its rows in `world/maps/matrix13/mxiii_rows.h` and `world/maps/matrix13/signal_rows.h`; `world/maps/matrix13/level/boss_rows.lua`, its copy of the Lion's and the Gardener's rows |
-| `online.session` | Coop sessions | `online/session/` | `online/session/` | [Playing with a friend](../players/playing-with-a-friend.md) | |
+| `online.session` | Coop sessions | `online/session/` | `online/session/` | [Playing with a friend](../players/playing-with-a-friend.md) | `SBOSanctionCard` in `online/session/nopause.h`'s `kMadeTexts`, its copy of online.saves' `kCardTag` (`online/saves/play.h`) |
 | `online.photo` | Synced photo mode | `online/photo/` | `online/photo/` | [Synced photo mode](../players/playing-with-a-friend.md#synced-photo-mode) | |
 | `fight.enemies` | Shared enemies | `fight/enemies/` | `fight/enemies/` (and the shared `game/fight/`) | [Shared enemies](../fight/enemies.md) | |
 | `story.quests` | Shared quests | `story/quests/` | `story/quests/` (and the shared `game/quests/`) | [Shared quests](../players/playing-with-a-friend.md#shared-quests-experimental) | |
