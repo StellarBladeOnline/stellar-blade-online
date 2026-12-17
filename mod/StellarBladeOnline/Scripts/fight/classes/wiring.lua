@@ -49,8 +49,8 @@
 -- still changes only at Aria. Back on a screen opened there asks the closet's pause_open_equip for the pause menu
 -- again, then enters the Online page on Classes (ui/kit/pause_tab.lua's enter_online) once SB shows a tab.
 return {
-uses={'closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
-    'story.replay','world.raids'},
+uses={'characters','closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp',
+    'story.escalation','story.replay','world.raids'},
 exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen','class_block'},
 new=function(M)
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
@@ -427,7 +427,8 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
     end,
     page=open_trainer,tree=function() return ask_screen(nil) end,
     store=M.link and M.link.store('sbo-class-trainer-talk.txt') or {load=function() return 'none' end,save=function() end},
-    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log})})
+    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),
+    online=M.online,eve=function() return (M.character_look() or 0)==0 end}) -- An off characters module: EVE.
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')
 local me=require('core.where').me

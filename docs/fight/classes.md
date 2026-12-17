@@ -133,6 +133,16 @@ longer for a long line. A fight, a cutscene or EVE down closes the talk. The wor
 changed since the last talk, or one of three common sets. The class of the last talk is kept in
 `sbo-class-trainer-talk.txt`. `sbo class trainer` still opens her page without the talk.
 
+EVE's lines play only when the character played is EVE (`character_look` 0, or the characters module off). Another
+character hears Aria alone: the `<kind>_solo` sets (`none_solo`, `common_solo`, `changed_solo`, `respec_ask_solo`,
+`end_solo`, `end_none_solo`), and the other sets without EVE's lines. In Online the first talk is `first_online`. The
+first class picked there (none before) plays `handoff` in place of the closing talk. The Coop `first` set stays as it
+is. These new lines have no wave yet: each shows its text for its text time until the next voice batch. Aria stands
+in SBO Xion on a coop save only, so the Online sets play once she stands in Online.
+
+In Online a respec is free while the XP spent in the class's tree is under 5,000 (Schizo, 17 December). Her page
+shows Free then. In Online, once a class is picked, the No class row is gone from her page and the class page.
+
 One press buys one step. A Select in the 0.3 s after the open buys nothing: the Enter that opened it. The game is not
 paused. The screen closes in a fight, in a cutscene, with EVE down, without a class, at a map change and at `sbo off`.
 For a fight and a cutscene it says why on screen.

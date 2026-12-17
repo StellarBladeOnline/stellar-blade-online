@@ -1064,6 +1064,22 @@ return {
                 ['end']={{{'eve',"That's all for now."},{'aria','Then go. And come back in one piece.'}},
                     {{'eve','Thank you, Lieutenant.'},{'aria','Thank me by staying alive.'}},
                     {{'eve',"I'll be back."},{'aria','See that you are. I hate training replacements.'}}},
+                -- Online and a character who is not EVE (Schizo, 17 December): first_online (the first talk in
+                -- Online; its eve line plays only for EVE), handoff (after the first class picked in Online, in place
+                -- of the end set), and the <kind>_solo sets, Aria alone, for a character who is not EVE.
+                first_online={{{'aria',"So you're the one Lily sent. Let me guess. She called me grumpy."},
+                    {'eve',"I'm EVE. Lily said you could help."},
+                    {'aria',"Lieutenant Aria, Starfall Squad. I train the ones who mean to stay alive."},
+                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one."}}},
+                handoff={{{'aria',"Good. Now go see Adam. He's waiting."}}},
+                none_solo={{{'aria',"Back again, and still no discipline. Decide. The Naytiba won't wait for you."}}},
+                common_solo={{{'aria','Still in one piece. Good. What do you need?'}},
+                    {{'aria',"Word travels. They say you're getting sharper. Don't let it go to your head."}}},
+                changed_solo={{{'aria',"How's the new discipline? Strange, I expect. Comfort comes later."}}},
+                respec_ask_solo={{{'aria','Wipe it all and start again? You keep the experience. Not the habits.'}}},
+                end_solo={{{'aria','Go. And come back in one piece.'}},
+                    {{'aria','See that you come back. I hate training replacements.'}}},
+                end_none_solo={{{'aria','Think about it. Quickly.'}}},
                 end_none={{{'eve',"I'll think about it."},{'aria','Think quickly.'}}}}},
         why_nothing='This class has nothing to respec.',
         why_seeds='%d Beta Seeds missing.',
