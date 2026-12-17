@@ -139,9 +139,9 @@ def locked(game):
     except FileExistsError:
         sys.exit(f'{path} exists: another contained run or --restore is going on, or one was killed. Nothing was '
                  f'changed. If none is going on, delete {path}, then run: {restore_command(game)}')
-    with os.fdopen(handle, 'w', encoding='utf-8') as out:
-        out.write(f'Process {os.getpid()}, {time.strftime("%Y-%m-%d %H:%M:%S")}\n')
     try:
+        with os.fdopen(handle, 'w', encoding='utf-8') as out:
+            out.write(f'Process {os.getpid()}, {time.strftime("%Y-%m-%d %H:%M:%S")}\n')
         yield
     finally:
         os.remove(path)
@@ -273,9 +273,25 @@ def launch_and_wait(open_url=None, sleep=time.sleep):
         if waited >= STARTS_WITHIN: return False
         sleep(POLL)
         waited += POLL
-    print('The game runs. Everything is put back once it exits (Ctrl+C here: run --restore after it).', flush=True)
+    print('The game runs. Everything is put back once it exits.', flush=True)
     while running_game(): sleep(POLL)
     return True
+
+
+def rollback(game, error):
+    """After an error in a contained run or a --restore: puts back what was moved, unless the game runs. Returns the
+    message for the tester."""
+    print(f'Stopped by an error: {error!r}', flush=True)
+    try:
+        if running_game():
+            return (f'Stopped by an error while Stellar Blade runs: {error!r}. Close it, then run: '
+                    f'{restore_command(game)}')
+        if restore(game): return f'Stopped by an error: {error!r}. The normal setup is back.'
+        return (f'Stopped by an error: {error!r}. Not everything went back: see the "Both exist" and "Left" lines. '
+                f'Then run: {restore_command(game)}')
+    except Exception as again:
+        return (f'Stopped by an error: {error!r}. Putting the normal setup back failed too: {again!r}. Once Stellar '
+                f'Blade is closed, run: {restore_command(game)}')
 
 
 def main(argv=None):
@@ -302,16 +318,21 @@ def main(argv=None):
         return
     if running_game(): sys.exit(install.CLOSE_GAME)
     partly = f'Not everything went back: see the "Both exist" and "Left" lines. Then run: {restore_command(game)}'
-    with locked(game):
-        if args.restore:
-            if not restore(game): sys.exit(partly)
-            return
-        contain(game, args.keep, args.keep_mod)
+    with locked(game):  # Released after the rollback below: a second run cannot start in between.
         try:
-            if not launch_and_wait(): print(f'The game did not start within {STARTS_WITHIN} s.')
+            started = True
+            if not args.restore:
+                contain(game, args.keep, args.keep_mod)
+                started = launch_and_wait()
+            done = restore(game)
         except KeyboardInterrupt:
             sys.exit(f'Stopped. Stellar Blade may still run. Once it is closed, run: {restore_command(game)}')
-        if not restore(game): sys.exit(partly)
+        except Exception as error:  # A failed move, the launch, tasklist: anything after the first change.
+            sys.exit(rollback(game, error))
+    if not done: sys.exit(partly)
+    if not started:
+        sys.exit(f'Stellar Blade did not start within {STARTS_WITHIN} s. The normal setup is back. If Steam starts the '
+                 f'game later, that session is NOT contained: it runs with the normal setup.')
 
 
 LOG = Path.home() / 'SBO-contained.log'  # Where a run without a window (pythonw) adds what it did.
@@ -325,19 +346,26 @@ def alert(text):
 
 def windowless(argv=None, log=LOG, show=alert):
     """main() for pythonw, which has no console: its output is added to log under a dated line, a stop or an
-    incomplete restore shows a message box. A clean run shows nothing."""
+    incomplete restore shows a message box. A clean run shows nothing. Returns the exit code."""
     with open(log, 'a', encoding='utf-8') as out:
         sys.stdout = sys.stderr = out
         args = ' '.join(sys.argv[1:] if argv is None else argv)
         print(f'===== {time.strftime("%Y-%m-%d %H:%M:%S")} contained.py {args}')
         try:
             main(argv)
+            return 0
         except SystemExit as stop:
-            if stop.code not in (None, 0): show(f'{stop.code}\n\nLog: {log}')
-        except Exception as error:  # Shown, not lost: nobody sees a traceback without a console.
+            if stop.code in (None, 0): return 0
+            print(stop.code)
+            show(f'{stop.code}\n\nLog: {log}')
+            return 1
+        except Exception as error:  # main() turns every error after the first change into a message with a stop.
             print(repr(error))
-            show(f'The contained run failed: {error!r}\nRun: python tools/contained.py --restore\n\nLog: {log}')
+            show(f'The contained run stopped before it changed anything: {error!r}\n\nLog: {log}')
+            return 1
+        finally:
+            sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
 
 
 if __name__ == '__main__':
-    windowless() if sys.stdout is None else main()
+    sys.exit(windowless() if sys.stdout is None else main())

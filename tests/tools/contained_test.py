@@ -10,6 +10,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -258,6 +259,79 @@ def check(tmp):
     assert synced == ['state.json.tmp', 'mods.txt', 'mods.json'], synced
     assert contained.restore(game) is True and tree(game) == before
 
+    # 17. A whole run through main(): while the game runs, the entries are in the stash and the lock is held. After it
+    # exits, everything is back and the lock is gone.
+    seen = []
+
+    def play():
+        seen.append(tree(game))
+        return True
+
+    with patched(launch_and_wait=play):
+        code, out = run('--game', game)
+    assert code is None and tree(game) == before and not state.exists(), (code, out)
+    assert 'SB/Content/Paks/~mods/loose_P.pak' not in seen[0] and contained.LOCK in seen[0], sorted(seen[0])
+
+    # 18. A move that fails halfway through contain is undone at once: the run stops with the normal setup back.
+    calls.clear()
+    with patched(move=fail_second):
+        code, out = run('--game', game)
+    assert "OSError('stopped')" in code and 'The normal setup is back' in code, (code, out)
+    assert len(calls) == 3 and tree(game) == before and not state.exists()  # 2 moves in, 1 back.
+
+    # 19. An error from the launch (Steam has no steam:// handler) rolls back the same way.
+    def no_handler():
+        raise OSError('no program opens steam://')
+
+    with patched(launch_and_wait=no_handler):
+        code, out = run('--game', game)
+    assert 'The normal setup is back' in code and tree(game) == before and not state.exists(), (code, out)
+
+    # 20. When the game runs at that point, nothing moves back: the message says to close it, with the command.
+    running = [False]
+
+    def started_then_failed():
+        running[0] = True
+        raise subprocess.CalledProcessError(1, 'tasklist')
+
+    with patched(launch_and_wait=started_then_failed, running_game=lambda: running[0]):
+        code, out = run('--game', game)
+    assert f'Close it, then run: {contained.restore_command(game)}' in code, (code, out)
+    assert (state / 'state.json').is_file() and not (paks / 'loose_P.pak').exists()
+    assert not (game / contained.LOCK).exists()
+    assert run('--game', game, '--restore')[0] is None and tree(game) == before
+
+    # 21. When tasklist fails in the rollback too, nothing moves back blind: the message gives the command.
+    checks = iter([False, False])  # main()'s check, then contain()'s.
+
+    def tasklist():
+        for answer in checks: return answer
+        raise subprocess.CalledProcessError(1, 'tasklist')
+
+    with patched(launch_and_wait=no_handler, running_game=tasklist):
+        code, out = run('--game', game)
+    assert 'failed too' in code and contained.restore_command(game) in code and (state / 'state.json').is_file()
+    assert run('--game', game, '--restore')[0] is None and tree(game) == before
+
+    # 22. Ctrl+C: the game may still run, so nothing moves back. The message gives the full restore command.
+    def interrupted():
+        raise KeyboardInterrupt
+
+    with patched(launch_and_wait=interrupted):
+        code, out = run('--game', game)
+    assert 'Stellar Blade may still run' in code and contained.restore_command(game) in code, (code, out)
+    assert (state / 'state.json').is_file() and not (game / contained.LOCK).exists()
+    assert run('--game', game, '--restore')[0] is None and tree(game) == before
+
+    # 23. A game that never starts: the setup goes back, the message says that a later start is NOT contained.
+    with patched(launch_and_wait=lambda: False):
+        code, out = run('--game', game)
+    assert 'did not start within 300 s' in code and 'NOT contained' in code and tree(game) == before, (code, out)
+
+    # 24. The restore command is complete: this Python, the tool's absolute path, --restore and the game folder.
+    assert contained.restore_command(game) == (f'"{sys.executable}" "{Path(contained.__file__).resolve()}" '
+                                               f'--restore --game "{game}"')
+
     # 8. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
     states, opened = iter([False, True, True, False]), []
     with patched(running_game=lambda: next(states)):
@@ -295,6 +369,27 @@ def check(tmp):
     text = log.read_text(encoding='utf-8')
     assert len(shown) == 1 and 'Dry run: would move' in text and text.startswith('an earlier run\n'), text
     assert text.count('===== ') == 2 and f'contained.py --game {game} --dry-run' in text, text
+
+    # 12. Without a window, a game that never starts shows a box: the setup is back, a later start is NOT contained.
+    with patched(launch_and_wait=lambda: False):
+        assert contained.windowless(['--game', str(game)], log, shown.append) == 1
+    assert len(shown) == 2 and 'NOT contained' in shown[-1] and tree(game) == before, shown
+
+    # 13. Without a window, a restore that leaves entries shows a box with the command, at the end of a run and on
+    # --restore. The exit code is 1. Once the tester has chosen, --restore finishes without a box.
+    def redeploy():
+        (game / 'SB/Content/Paks/~mods/loose_P.pak').write_bytes(b'loose again')
+        return True
+
+    with patched(launch_and_wait=redeploy):
+        assert contained.windowless(['--game', str(game)], log, shown.append) == 1
+    assert 'Not everything went back' in shown[-1] and contained.restore_command(game) in shown[-1], shown
+    assert contained.windowless(['--game', str(game), '--restore'], log, shown.append) == 1
+    assert len(shown) == 4 and 'Not everything went back' in shown[-1], shown
+    (game / 'SB/Content/Paks/~mods/loose_P.pak').unlink()
+    assert contained.windowless(['--game', str(game), '--restore'], log, shown.append) == 0
+    assert len(shown) == 4 and tree(game) == before
+    assert 'Not everything went back' in log.read_text(encoding='utf-8')
 
 
 with tempfile.TemporaryDirectory() as tmp, patched(WINDOWS=True, running_game=lambda: False, launch_and_wait=no_launch):
