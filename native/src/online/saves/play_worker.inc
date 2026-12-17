@@ -62,7 +62,8 @@ std::string ask_online_list() { return ask_online(online_play::Op::list, 0, true
 // more. Refused off the pinned build, after sbo off and after the latch's fault: the answer then reads off, build or
 // fault with no call made. Off the Online save the game thread answers online with no call made.
 std::string ask_online_kick() {
-  if (oplay_kick_count && online_play::unpack(oplay_kick_done).asks != oplay_kick_count)
+  // After the latch's fault a held kick never gets its answer: the fault is said, not the wait.
+  if (!oplay_faulted && oplay_kick_count && online_play::unpack(oplay_kick_done).asks != oplay_kick_count)
     return "online kick: a return to the title already waits";
   online_play::Ask ask;
   ask.asks = oplay_kick_count = ++oplay_count;
