@@ -232,6 +232,23 @@ def check(tmp):
     assert contained.restore(game) is True and link.is_symlink() and not state.exists()
     link.unlink()
 
+    # 12b. A mods.txt deployed as a hard link or a symlink to a staging copy (Vortex) stays one. Restore writes the
+    # saved list back through it, so the staging copy holds the player's list again.
+    copy = Path(tmp) / 'staging-copy/mods.txt'
+    copy.parent.mkdir()
+    for link_to in (lambda path: os.link(copy, path), lambda path: path.symlink_to(copy)):
+        copy.write_text(MODS_TXT)
+        (mods / 'mods.txt').unlink()
+        link_to(mods / 'mods.txt')
+        contained.contain(game)
+        assert 'UltraViolenceBlood : 0' in copy.read_text()
+        assert contained.restore(game) is True and os.path.samefile(copy, mods / 'mods.txt')
+        assert copy.read_text() == MODS_TXT and tree(game) == before
+    (mods / 'mods.txt').unlink()
+    (mods / 'mods.txt').write_text(MODS_TXT)
+    shutil.rmtree(copy.parent)
+    assert tree(game) == before
+
     # 13. One run at a time: the lock of a run going on, or the one a killed run left, stops a run and a --restore
     # with the full restore command. Nothing changes, the lock stays.
     lock = game / contained.LOCK

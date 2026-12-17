@@ -256,7 +256,11 @@ def restore(game, dry_run=False):
                     changed.parent.mkdir(exist_ok=True)
                     move(path, changed)
             print(f'{"Dry run: would restore" if dry_run else "Restore"} {path}')
-            if not dry_run: os.replace(saved, path)  # Over the contained list, or the same bytes: nothing is lost.
+            if not dry_run:
+                # Written in place, as contain() wrote it: a hard link or symlink (Vortex) stays one, its other side
+                # gets the saved list back. Over the contained list, or the same bytes: nothing is lost.
+                write_synced(path, saved.read_bytes())
+                os.remove(saved)
         if os.path.lexists(changed):
             left.append(changed)
             print(f'Left: {changed}, the {name} written during the contained run. Keep the one you want as {path}, '
