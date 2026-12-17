@@ -31,7 +31,8 @@
 -- On Chat, which still needs the game's text box, it answers 'away':
 -- ui/kit/pause_tab.lua closes the pause menu, then runs the row as the SBO menu does. The Test tools and the
 -- developer pages stay in the SBO menu (F5), the menu for admins and debugging: the page has no row that opens it.
--- Lobby menu answers 'away'. Version is an info row.
+-- Lobby menu answers 'away'. SBO menu (Online only) answers 'open_menu': the pause menu closes, the SBO menu opens on
+-- its Online tab. Version is an info row.
 -- The modules' blocks (o.blocks, main/input.lua: SBO's account, the staff tools) show in a category of their own, SBO,
 -- before Help: each block a section, its rows option or rolling rows with their own words and press (Page.blocks).
 -- A row's press may answer a function as its third value: it runs once the pause menu closed, as a row of AWAY.
@@ -97,6 +98,7 @@ function Page.label(w,gw,row,ctx)
     if row.member then return w.lobby.set.mute:format(Join.name(row.name) or '') end
     if row.id=='guide' then return gw.row end
     if row.id=='lobby_menu' then return w.hub.lobby_menu end
+    if row.id=='sbo_menu' then return w.row.menu end
     if row.id=='version' then return w.lobby.set.version end
     local label=w.row[row.id or row.key] or ''
     if row.id=='remove' then label=label:format(Join.name(ctx.stranger and ctx.stranger.name) or w.ask.someone) end
@@ -891,6 +893,7 @@ function Page.new(o)
         end
         -- The page's own rows (online_model's): no model.lua owner.
         if row.id=='lobby_menu' then sound('confirm'); return 'away','lobby_menu' end
+        if row.id=='sbo_menu' then sound('confirm'); return 'open_menu' end -- ui/kit/pause_tab.lua: the SBO menu.
         if row.id=='version' then refuse(); return nil end
         ctx=o.ctx()
         local action,key,text=Page.ask(model,ctx,row,how,dir,now)

@@ -586,7 +586,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   not asked;
 - `ui/kit/online_model_test` covers the Online page's arrangement (`ui/kit/online_model.lua`): the categories in the
   solo state and in a Coop session with each section's rows, no Test tools category even with module pages in the
-  ctx, no Open the SBO menu row, every row of today's main page and Options placed once or left out with a reason
+  ctx, no Open the SBO menu row outside Online, SBO menu first in Play in Online only, every row of today's main page and Options placed once or left out with a reason
   (Options, Close and the module pages), rows hidden by their own show function, empty sections and categories
   dropped, the same order and the same row tables from call to call (the mute rows in the members' order) and no file
   of the mod but `ui/kit/online_page.lua` that requires it. Shared world, Combat and Game modes show in both states,

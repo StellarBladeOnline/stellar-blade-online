@@ -684,6 +684,12 @@ do
     page.nav('back',16); to('Session'); page.nav('right',16); to('Lobby menu')
     local a,b=page.nav('select',16); assert(a=='away' and b=='lobby_menu' and heard()=='confirm',tostring(a))
     mouse={row_at(5,{1})}; a,b=page.click(16); assert(a=='away' and b=='lobby_menu','A click too'); mouse=nil
+    -- In Online, SBO menu: first in Play; select answers 'open_menu' (ui/kit/pause_tab.lua opens the SBO menu on its
+    -- Online tab once the pause menu closed).
+    ctx.online=true
+    page.nav('back',16); to('Session'); page.nav('right',16); to('SBO menu')
+    a,b=page.nav('select',16); assert(a=='open_menu' and b==nil and heard()=='confirm',tostring(a))
+    ctx.online=nil
     ctx.version,ctx.lobby,ctx.pages=nil,nil,{PAGE}
     assert(not tab_part('Test tools'),'No Test tools item')
     -- The Online tab written off on the page: 'close', the pause menu closes as Back closes it.

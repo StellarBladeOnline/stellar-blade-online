@@ -756,7 +756,8 @@ depends on the state. With no Coop session: Session, Shared world, Combat, Game 
 Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
 Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in
 the game's Settings page. With no Coop session, Session starts with Play online: Host a session, Find a session and
-Join with a code. In the SBO lobby's world Play online also has Lobby menu. Help ends with Version, our version. In
+Join with a code. In the SBO lobby's world Play online also has Lobby menu. On the Online save Play online starts
+with SBO menu: the social rows live in the SBO menu. Help ends with Version, our version. In
 a Coop session it starts with This session: Invite a friend, Copy my code, Chat and Leave the
 session. Each row shows its value as the SBO menu shows it: On or Off, a choice, a number, a key name. The pane on the
 right shows the name of the focused row, or of the category while you are in the list. Under the name it shows what the
@@ -797,6 +798,7 @@ In the rows, up and down skip the headers and wrap around. A long category scrol
 | Find a session, Join with a code, Guide | Nothing | Shows its own rows in place of the category's ([below](#find-a-session-join-with-a-code-and-guide)) | Settings focus |
 | Chat | Nothing | Closes the pause menu, then opens the chat box once the game runs | Settings confirm |
 | Lobby menu | Nothing | Closes the pause menu, then opens the SBO lobby's menu, as the SBO menu's Lobby menu row | Settings confirm |
+| SBO menu (Online save only) | Nothing | Closes the pause menu, then opens the SBO menu on its Online tab | Settings confirm |
 | Version | Nothing | Nothing: the row shows our version | The refusal beep |
 
 A press the SBO menu would refuse changes nothing and plays the refusal beep of the game's Settings rows
