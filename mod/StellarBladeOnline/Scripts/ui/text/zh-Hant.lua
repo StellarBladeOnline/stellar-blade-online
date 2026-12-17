@@ -151,7 +151,8 @@ return {
         ['fight.scaling']='敵人強化',
         ['online.entry']='線上入口',['online.tour']='Lily的指南',['fight.classes']='職業',
         ['story.escalation']='難度',
-        ['story.replay']='劇情重玩'},
+        ['story.replay']='劇情重玩',
+        ['story.adam']='Adam'},
     fight={on='共享敵人已開啟：已連結%d個敵人。',one='共享敵人已開啟：已連結1個敵人。',
         scale='敵人生命值%d%%，平衡%d%%（主機設定）。',
         off='共享敵人已關閉。原因請見sbo-link.log。',
@@ -679,6 +680,24 @@ return {
         asked='正在寫入存檔。完成後選擇「載入遊戲」的欄位5。請單人遊玩。',
         alone='此重玩存檔僅限單人。請載入其他存檔以一起遊玩。'},
     difficulty={'黎明','黃昏','日蝕','深淵','虛空','滅絕'},
+    -- Adam's talk (story/adam/talk/talk.lua, story/adam/ui/talk_box.lua): who, his name on the subtitles; none and
+    -- first, each a list of lines (approved: answer 57 and 17 December; Adam is subtitles only); rows, the choice list;
+    -- squad_off, Squad's refusal while the Online party is not there.
+    adam={talk={who='Adam',
+        none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
+        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        rows={missions='Missions',squad='Squad',close='End Conversation'},
+        squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
+    -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
+    page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
+        none_why='Your mission record is kept by the SBO server. It is not there yet.',
+        tier='Tier: %s, %d of 6',tier_how='Left and right change the tier. Every member must have it open.',
+        tier_low='Dawn is the lowest tier.',tier_high='%s is the highest tier every member has open.',
+        is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
+        picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
+        no_class='See Lieutenant Aria for a discipline first.',
+        no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
     escalation={title='難度',no_save='請先載入合作存檔',broken='難度檔案已損壞',
         broken_why='無法讀取此存檔的難度檔案。檔案保持原樣。請修復或移除該檔案，然後重新載入存檔。',tier='%s，層級%d/6',done='此層級的任務：%d/11',
         top='你已達到最高層級',how='在此層級完成劇情任務1至10和一個結局，即可開啟下一層級。團隊首領會給予Beta Seeds，不會提升層級。',

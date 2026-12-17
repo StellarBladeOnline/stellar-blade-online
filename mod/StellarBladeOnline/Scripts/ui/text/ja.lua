@@ -161,7 +161,8 @@ return {
         ['fight.scaling']='敵の強化',
         ['online.entry']='オンラインの入口',['online.tour']='Lilyのガイド',['fight.classes']='クラス',
         ['story.escalation']='難易度',
-        ['story.replay']='ストーリー再プレイ'},
+        ['story.replay']='ストーリー再プレイ',
+        ['story.adam']='Adam'},
     fight={on='敵の共有：オン。%d体の敵をリンク中。',one='敵の共有：オン。1体の敵をリンク中。',
         scale='敵のHP%d%%、バランス%d%%（ホストの設定）。',
         off='敵の共有：オフ。理由はsbo-link.logにあります。',
@@ -748,6 +749,24 @@ return {
         asked='セーブを書き込み中です。その後「ゲームをロード」でスロット5を選び、一人でプレイしてください。',
         alone='このリプレイ用セーブは一人用です。一緒に遊ぶには別のセーブをロードしてください。'},
     difficulty={'黎明','黄昏','日蝕','深淵','虚空','絶滅'},
+    -- Adam's talk (story/adam/talk/talk.lua, story/adam/ui/talk_box.lua): who, his name on the subtitles; none and
+    -- first, each a list of lines (approved: answer 57 and 17 December; Adam is subtitles only); rows, the choice list;
+    -- squad_off, Squad's refusal while the Online party is not there.
+    adam={talk={who='Adam',
+        none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
+        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        rows={missions='Missions',squad='Squad',close='End Conversation'},
+        squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
+    -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
+    page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
+        none_why='Your mission record is kept by the SBO server. It is not there yet.',
+        tier='Tier: %s, %d of 6',tier_how='Left and right change the tier. Every member must have it open.',
+        tier_low='Dawn is the lowest tier.',tier_high='%s is the highest tier every member has open.',
+        is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
+        picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
+        no_class='See Lieutenant Aria for a discipline first.',
+        no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
     escalation={title='難易度',no_save='先に協力プレイ用セーブをロード',broken='難易度のファイルが破損',
         broken_why='このセーブの難易度のファイルを読めません。そのまま残します。修復か削除をして、セーブをロードし直してください。',tier='%s（ティア%d/6）',done='このティアのミッション：%d/11',top='最高ティアに到達しました',
         how='このティアでストーリーのミッション1～10とエンディング1つを達成すると次のティアが開きます。レイドボスの報酬はBeta Seedsです。ティアは上がりません。',

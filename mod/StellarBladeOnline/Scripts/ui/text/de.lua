@@ -176,7 +176,8 @@ return {
         ['fight.scaling']='Gegnerskalierung',
         ['online.entry']='Online-Zugang',['online.tour']='Lilys Guide',['fight.classes']='Klassen',
         ['story.escalation']='Schwierigkeit',
-        ['story.replay']='Story-Wiederholung'},
+        ['story.replay']='Story-Wiederholung',
+        ['story.adam']='Adam'},
     fight={on='Gemeinsame Gegner aktiv: %d Gegner verbunden.',one='Gemeinsame Gegner aktiv: 1 Gegner verbunden.',
         scale='LP der Gegner %d %%, Gleichgewicht %d %% (Einstellung des Hosts).',
         off='Gemeinsame Gegner aus. Der Grund steht in sbo-link.log.',
@@ -884,6 +885,24 @@ return {
         asked='Der Spielstand wird geschrieben. Wähle danach Spiel laden, Platz 5. Spiele ihn allein.',
         alone='Dieser Spielstand ist für einen Spieler. Lade einen anderen, um zusammen zu spielen.'},
     difficulty={'Morgengrauen','Dämmerung','Finsternis','Abgrund','Leere','Auslöschung'},
+    -- Adam's talk (story/adam/talk/talk.lua, story/adam/ui/talk_box.lua): who, his name on the subtitles; none and
+    -- first, each a list of lines (approved: answer 57 and 17 December; Adam is subtitles only); rows, the choice list;
+    -- squad_off, Squad's refusal while the Online party is not there.
+    adam={talk={who='Adam',
+        none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
+        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        rows={missions='Missions',squad='Squad',close='End Conversation'},
+        squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
+    -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
+    page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
+        none_why='Your mission record is kept by the SBO server. It is not there yet.',
+        tier='Tier: %s, %d of 6',tier_how='Left and right change the tier. Every member must have it open.',
+        tier_low='Dawn is the lowest tier.',tier_high='%s is the highest tier every member has open.',
+        is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
+        picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
+        no_class='See Lieutenant Aria for a discipline first.',
+        no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
     escalation={title='Schwierigkeit',no_save='Lade zuerst einen Koop-Spielstand',broken='Schwierigkeitsdatei beschädigt',
         broken_why='Die Schwierigkeitsdatei dieses Spielstands ist nicht lesbar. Sie bleibt, wie sie ist. Repariere oder entferne sie und lade den Spielstand neu.',
         tier='%s, Stufe %d von 6',done='Missionen dieser Stufe: %d von 11',

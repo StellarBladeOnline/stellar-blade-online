@@ -69,8 +69,8 @@ handler(nil,{'fly','on'}); flush()
 assert(last():find('^%[SBO%] STOP: sbo fly on is refused in Online'),last())
 assert(#asked==n,'Nothing asked of the native part')
 sbo('bike','status'); assert(last():find('^%[SBO%] OK: bike: '),last())
--- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay.
-key('F5'); assert(tabs()=='Online*|Shop',tabs())
+-- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay. Modes shows Adam's page.
+key('F5'); assert(tabs()=='Online*|Shop|Modes',tabs())
 key('ESCAPE')
 
 -- online_dev_words: the developer words split from the settings words; the settings words never take the staff path.

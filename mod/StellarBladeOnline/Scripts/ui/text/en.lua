@@ -186,7 +186,8 @@ return {
         ['fight.scaling']='Enemy scaling',
         ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes',
         ['story.escalation']='Difficulty',
-        ['story.replay']='Story replay'},
+        ['story.replay']='Story replay',
+        ['story.adam']='Adam'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -1032,6 +1033,24 @@ return {
     -- 0). names: each of the 13 missions' names. The game's own quest title replaces those of 4, 5, 6, 7 and 10 (one
     -- whole quest each) when it is read: then these are the areas they play in. The parts of a quest and the finales
     -- keep SBO's names.
+    -- Adam's talk (story/adam/talk/talk.lua, story/adam/ui/talk_box.lua): who, his name on the subtitles; none and
+    -- first, each a list of lines (approved: answer 57 and 17 December; Adam is subtitles only); rows, the choice list;
+    -- squad_off, Squad's refusal while the Online party is not there.
+    adam={talk={who='Adam',
+        none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
+        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        rows={missions='Missions',squad='Squad',close='End Conversation'},
+        squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
+    -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
+    page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
+        none_why='Your mission record is kept by the SBO server. It is not there yet.',
+        tier='Tier: %s, %d of 6',tier_how='Left and right change the tier. Every member must have it open.',
+        tier_low='Dawn is the lowest tier.',tier_high='%s is the highest tier every member has open.',
+        is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
+        picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
+        no_class='See Lieutenant Aria for a discipline first.',
+        no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
     escalation={title='Difficulty',no_save='Load a coop save first',
         broken='The difficulty file is damaged',
         broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
