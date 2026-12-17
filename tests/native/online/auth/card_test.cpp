@@ -74,6 +74,11 @@ int main() {
   a = parse_answer(403, R"({"error":"banned","reason":"x","card":)" + card("ban", "x", "", "0", "0", "false") + "}");
   assert(a.outcome == Outcome::banned && a.reason == "x" && !a.has_card);
   assert(!parse_answer(403, R"({"error":"banned"})").has_card);
+  // A license borrower's 403: the server's English reason goes. Lua shows owner_body in her language in its place.
+  a = parse_answer(403, std::string(R"({"error":"banned","reason":"The owner of the Steam license you play on is )") +
+                            R"(banned from Online.","until":null,"card":)" +
+                            card("ban_owner", "x", "", "0", "-1", "false") + "}");
+  assert(a.outcome == Outcome::banned && a.has_card && a.card.kind == kCardBanOwner && a.reason.empty());
   // The login keeps the last card and counts them for the acard= line.
   Login l;
   assert(l.cards() == 0 && card_line("acard", l.cards(), l.card()) == "acard=0");
