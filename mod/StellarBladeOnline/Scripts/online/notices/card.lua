@@ -31,11 +31,12 @@ function Card.read(text,word)
     if not (n and n>0 and Card.KINDS[kind] and stop and case and rule and reason and reason~='') then return nil end
     return {n=n,kind=kind,appeal=appeal=='1',['until']=stop,case=case,rule=rule,reason=reason}
 end
--- The okick= line: {stage= ('none', 'wait' or 'shown'), n= (the last kick asked)}, nil when the text has none.
+-- The okick= line: {stage= ('none', 'wait' or 'shown'), n= (the last kick asked), dimmed= (its dim's FGuid came
+-- already)}, nil when the text has none.
 function Card.hold(text)
-    local stage,n=('\n'..(text or '')):match('\nokick=(%a+) (%d+)')
+    local stage,n,dim=('\n'..(text or '')):match('\nokick=(%a+) (%d+) ?([01]?)')
     if not stage then return nil end
-    return {stage=stage,n=int(n) or 0}
+    return {stage=stage,n=int(n) or 0,dimmed=dim=='1'}
 end
 
 -- A text for SB's rich text blocks: no < or >, which would open a tag (the bytes the server sent stay as they are).
@@ -62,7 +63,8 @@ function Card.texts(w,c)
 end
 
 -- watch() -> step(text, shown): what this pass does, from the status text and the id of the card on screen (nil for
--- none). {show=card, hold=true|false, id=}: show it (in place of another); 'hide': take the shown hold's card away (the
+-- none). {show=card, hold=true|false, id=, dimmed=}: show it (in place of another; dimmed: the hold's dim was made by
+-- an earlier Lua load); 'hide': take the shown hold's card away (the
 -- hold ended: the return started, sbo off or a fault); nil: nothing. The realm's card shows while the hold is shown,
 -- again after a Lua load (the game stays paused). A refused sign-in's card shows once per new count, asked again at
 -- each pass until it is on screen; the first pass only remembers the count, so a Lua load shows none again. It waits
@@ -78,7 +80,7 @@ function Card.watch()
         if waiting and shown=='signin '..waiting.n then waiting=nil end
         if h and h.stage=='shown' and r and r.n>0 then
             local id='kick '..h.n
-            if shown~=id then return {show=r,hold=true,id=id} end
+            if shown~=id then return {show=r,hold=true,id=id,dimmed=h.dimmed} end
             return nil
         end
         if shown and shown:find('^kick ') then return 'hide' end

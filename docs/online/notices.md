@@ -123,14 +123,15 @@ relay's `bye kicked` (realm wire 8), with a realm join refused for a ban and wit
 has one, the case number.
 
 The module reads three lines of the status file each 250 ms: `rcard=` (the realm's last card), `acard=` (the
-sign-in's) and `okick=<none|wait|shown> <n>` (online.saves' kick hold, see
+sign-in's) and `okick=<none|wait|shown> <n> <dim 0|1>` (online.saves' kick hold, see
 [Kicked: the card, then the title](mmo.md#kicked-the-card-then-the-title)).
 
 - In Online, while the hold says `shown`, the game is paused. The module dims the screen with SB's loading fade
   (`LoadingScreenFadeAuto`: from 0 to 0.7 over 0.5 s, tag None, a lifetime of 130 s) and hides its throbber and game
   tips. It sends the fade's FGuid with `saves online dim <A> <B> <C> <D>`, so the hold ends that dim. Then the card
   shows on SB's own popup `WB_Common_Popup` with one button (ButtonType 1): Return to title. The button asks `saves
-  online kick`. A Lua load shows the card again, since the game stays paused. The card goes once the hold ends.
+  online kick`. A Lua load shows the card again, since the game stays paused, with no second dim once the hold's
+  line says `1` (it holds the first dim's FGuid). The card goes once the hold ends.
 - A sign-in refused with a card shows it once per refusal, at the title or wherever the sign-in ran, with no pause and
   no dim. Its one button is Close. The first read after a Lua load only remembers the count. While the hold's card
   shows, it waits.

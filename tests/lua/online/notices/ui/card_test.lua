@@ -118,6 +118,12 @@ pop.hover=true
 view.nav('click')
 assert(not view.is_open() and #requests==2)
 
+-- A hold whose dim an earlier Lua load made: no second dim.
+assert(view.show(ban,true,'kick 9',true) and dims==1 and #requests==2)
+now=now+View.ARM
+view.nav('select')
+assert(requests[3]=='saves online kick')
+table.remove(requests)
 -- A new hold dims again; a dim SB did not make is logged and the card still shows.
 dim_answer=nil
 assert(view.show(ban,true,'kick 2') and dims==2 and #requests==2 and view.is_open())

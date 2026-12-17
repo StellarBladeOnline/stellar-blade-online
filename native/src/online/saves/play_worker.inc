@@ -15,6 +15,7 @@ bool oplay_fault_logged = false;
 uint32_t oplay_kick_count = 0;  // The last kick asked, the worker's.
 uint32_t oplay_kick_logged = 0; // The last kick's answer said.
 uint32_t oplay_shown_logged = 0; // The last kick whose card was said shown.
+std::atomic<bool> oplay_dimmed{false}; // A dim's FGuid came for the last kick: a new Lua load does not dim again.
 } // namespace
 
 // The reload's half of "saves online play <zone FName index>" (online/saves/request.h asks it once the shell is
@@ -78,6 +79,7 @@ std::string ask_online_kick() {
     return online_play::describe(a);
   }
   ask.online = oplay_online = saves_now() == slot::Saves::online;
+  oplay_dimmed = false;
   {
     std::lock_guard<std::mutex> lock(oplay_m);
     oplay_kick = ask;
@@ -99,12 +101,14 @@ std::string ask_online_kick_dim(const std::vector<uint32_t> &guid) {
     return "online kick: dim refused: no card shows";
   std::lock_guard<std::mutex> lock(oplay_m);
   std::copy(guid.begin(), guid.end(), oplay_dim_ask);
+  oplay_dimmed = true;
   return "online kick: the card's dim kept";
 }
-// okick=<none|wait|shown> <the last kick asked>: the card hold's stage for online.notices' card. No line end.
+// okick=<none|wait|shown> <the last kick asked> <dim 0|1>: the card hold's stage for online.notices' card, and whether
+// its dim's FGuid came already (a new Lua load then shows the card with no second dim). No line end.
 std::string online_kick_status() {
   return std::string("okick=") + online_play::hold_word(online_play::Hold(oplay_hold.load())) + " " +
-         std::to_string(oplay_kick_count);
+         std::to_string(oplay_kick_count) + (oplay_dimmed ? " 1" : " 0");
 }
 
 // Each worker pass: the save name for a held kick, then one line for each answer of the game thread. The fault is said

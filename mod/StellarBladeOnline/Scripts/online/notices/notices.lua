@@ -110,7 +110,7 @@ function Notices.new(o)
         if not v then return end
         local act=watch(o.status(),v.shown())
         if act=='hide' then v.hide('close')
-        elseif act then v.show(act.show,act.hold,act.id) end
+        elseif act then v.show(act.show,act.hold,act.id,act.dimmed) end
         v.slow()
     end
     function self.tick(off)

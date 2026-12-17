@@ -40,9 +40,9 @@ function View.new(o)
     -- The id of the card on screen (Card.watch's), nil for none.
     function self.shown() return id end
     function self.is_open() return id~=nil end
-    -- The card c shown, held (online.saves' hold shows: the dim, Return to title) or not. true once on screen; false
-    -- while neither SB's popup nor the panel can show (the kit off or not up).
-    function self.show(c,held,card_id)
+    -- The card c shown, held (online.saves' hold shows: the dim unless dimmed, Return to title) or not. true once on
+    -- screen; false while neither SB's popup nor the panel can show (the kit off or not up).
+    function self.show(c,held,card_id,dimmed)
         if kit.off() or not kit.ready() then return false end
         local all=o.words()
         local w=all.card
@@ -74,7 +74,7 @@ function View.new(o)
             end
             kit.show(View.GROUP,true,clock())
         end
-        if held and not hold then -- The dim once a hold: its FGuid to the native part, which ends it with the hold.
+        if held and not hold and not dimmed then -- The dim once a hold: its FGuid to the native part, which ends it.
             local guid,why=o.dim()
             if guid then
                 o.request(string.format('saves online dim %d %d %d %d',guid[1],guid[2],guid[3],guid[4]))

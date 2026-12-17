@@ -305,7 +305,8 @@ std::string ask_online_kick_go();
 // Worker thread, the same part: the FGuid of the card's dim ("saves online dim"), ended with the card. Refused while no
 // card shows.
 std::string ask_online_kick_dim(const std::vector<uint32_t> &guid);
-// Worker thread, the same part: okick=<none|wait|shown> <n>, the card hold's stage for the status file. No line end.
+// Worker thread, the same part: okick=<none|wait|shown> <n> <dim 0|1>, the card hold's stage for the status file. No
+// line end.
 std::string online_kick_status();
 // Worker thread, SP's run (online/modes/sp/run.h): Lua's sprun list, sprun start <tier> <stage word> (SB's save, then
 // SB's stage entry) or sprun back (SB's reload of the coop slot), at the game thread's next frame. Refused off the

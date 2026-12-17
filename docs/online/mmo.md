@@ -327,8 +327,8 @@ The kick tests no other SB screen. SB's game menu does not test them either: a c
 holds the return only where the may-pause check says no.
 
 Once the guard passes, the game thread adds a pause tag of its own, `SBOSanctionCard`, to SB's pause-tag function
-`0x1422b07b0`, as SB's game menu does with `GameMenu`. The game freezes. The status says `okick=shown <n>`. Lua dims the
-screen with SB's loading fade and shows the card on SB's popup (see
+`0x1422b07b0`, as SB's game menu does with `GameMenu`. The game freezes. The status says `okick=shown <n> <dim>`.
+Lua dims the screen with SB's loading fade and shows the card on SB's popup (see
 [Announcements and notices](notices.md#the-sanction-card)). Its one button, Return to title, asks `saves online kick`.
 The game thread then runs the guard again and SB's own return to the title `0x141cda420` (client, 1, -1.0f), the call
 the game menu's Quit to Title makes. In the same frame it removes its tag and gives the dim's entry lifetime 0, so SB

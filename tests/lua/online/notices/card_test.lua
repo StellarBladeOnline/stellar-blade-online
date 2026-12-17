@@ -25,6 +25,7 @@ for _,bad in ipairs({'rcard=1 warn 0 0 0 - 78','rcard=1 kick 2 0 0 - 78','rcard=
     assert(Card.read(bad,'rcard')==nil,bad)
 end
 assert(Card.hold('okick=shown 3').stage=='shown' and Card.hold('a\nokick=wait 7\n').n==7 and Card.hold('x')==nil)
+assert(Card.hold('okick=shown 3 1').dimmed and not Card.hold('okick=shown 3 0').dimmed and Card.hold('okick=shown 3 1').n==3)
 
 -- The texts. A kick: its reason and rule, SBO staff alone (no case). < and > dropped.
 local kick={kind='kick',appeal=false,['until']=0,case=0,rule='4.2',reason='Spam <b>here</b>'}
@@ -63,6 +64,7 @@ local a=step(rc..'okick=shown 1\nacard=0\n',nil)
 assert(a.hold==true and a.id=='kick 1' and a.show.reason=='Spam')
 assert(step(rc..'okick=shown 1\nacard=0\n','kick 1')==nil)
 assert(step(rc..'okick=shown 1\nacard=0\n',nil).id=='kick 1','again after a Lua load or a lost view')
+assert(step(rc..'okick=shown 1 1\nacard=0\n',nil).dimmed==true,'its dim made by an earlier Lua load')
 assert(step(rc..'okick=none 1\nacard=0\n','kick 1')=='hide')
 assert(step(rc..'okick=none 1\nacard=0\n',nil)==nil)
 -- A refused sign-in's card: none from the first read (a Lua load), then once per new count, asked until it shows.
