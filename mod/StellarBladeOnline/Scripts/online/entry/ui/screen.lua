@@ -243,6 +243,8 @@ function Screen.new(o)
         return fv and fv.field.text() or nil
     end
     function self.is_open() return flow.is_open() end
+    -- The id of the slot's character whose load was asked last, or nil (the flow's; online.tour keys its intro by it).
+    function self.played() return flow.played() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
     -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse). Until the screen shows

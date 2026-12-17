@@ -5,48 +5,66 @@
 -- SBO's systems one quest at a time (quests.lua, chain.lua). Her page (ui/page.lua, export tour_page) is on the SBO
 -- menu's Modes tab; at her spot (export tour_spot) menu_key or View held opens it (main/input.lua's M.SPOTS).
 -- main/pass.lua ticks M.tour every 250 ms.
--- It runs on a coop save and the Online save, never on the player's own saves. Progress is one file a save,
--- sbo-tour-<SteamID>-<coop index or online>.txt. Lily pays through online.modes.sp's ledger (sp_tour), which takes coop
--- saves only: in Online the SBO server must pay, so there the seeds stay owed.
+-- It runs on the Online save only (Schizo, 17 Dec: everything SBO goes on the Online save). The tour and the social
+-- quest are one file an account, sbo-tour-<SteamID>-online.txt; Lily's intro is one file a character slot,
+-- sbo-tour-intro-<character id>.txt, keyed by online.entry's entry_flow.played() (M.tour.intro). Both files are
+-- interim: where the server keeps first-hour progress is MotherSphere's Q86. Lily pays nothing here: her gift is the
+-- SBO server's. The quests (quests.lua): the tour of SBO Xion's stops and the social quest are passed over until they
+-- are built (their lines wait for approval, the social steps for the server); Adam's talk is here while story.adam is
+-- on (its export adam: seen() the framing line heard); the optional stops wait for the first story mission, whose
+-- record is the SBO server's (first_mission() false until then).
+-- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
+-- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
+-- while fight.classes reads a save with no class (M.classes.state() nil with a key), Adam while story.adam's framing
+-- line is unheard.
 return {
-uses={'online.modes.sp','online.session','characters','closet','fight.gunmode'},
+uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
 local sp=require('main.loader').view(M,'sp_tour')
 local me=require('core.where').me
 local Lily=require('online.tour.lily')
-local EIDOS7='/game/art/bg/worldmap/level_p/f02' -- core/regions.lua's eidos7.
--- This save's key: the SteamID and the coop index, or online; nil off a save of ours.
+-- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
-    if not (M.link and M.sbo_slot('sbo tour',true)) then return nil end
+    if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
     local id=('\n'..M.link.status()):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
-    local slot=M.slot_line()
-    local index=slot:find('^slot=online ') and 'online' or slot:match('^slot=coop index=(%d+)')
-    return id and index and id..'-'..index or nil
+    return id and id..'-online' or nil
 end
 local function file(k) return 'sbo-tour-'..k..'.txt' end
+-- Lily's intro, once a character slot: seen() and mark() on sbo-tour-intro-<character id>.txt. Off the Online save, or
+-- with no Play asked since the Lua load (entry_flow.played() nil), there is no slot: seen() nil, mark() false.
+local function slot()
+    local id=key() and M.entry_flow and M.entry_flow.played()
+    return type(id)=='string' and id:find('^[%w_-]+$') and 'sbo-tour-intro-'..id..'.txt' or nil
+end
+local intro={
+    seen=function()
+        local f=slot()
+        if f then return (M.link.read_file(f) or ''):find('^v1 seen')~=nil end
+    end,
+    mark=function()
+        local f=slot()
+        return f~=nil and M.link.write_file(f,'v1 seen\n')==true
+    end,
+}
 local function on(module) return not M.off_modules[module] end
 -- Each quest's system is here (has), and its signal (sees). An off module's stub answers nil.
 local has={
-    character=function() return on('characters') end,
+    tour=function() return false end, -- shortcut: no stops yet (LILY-06 waits for Lily's lines); give it once built.
+    social=function() return false end, -- shortcut: no social steps yet (LILY-07 waits for the server); same.
+    adam=function() return on('story.adam') and type(M.adam)=='table' end,
     closet=function() return on('closet') end,
     wheel=function() return M.functions~=nil end,
-    chat=function() return M.chat.active()==true and M.settings.chat~=false end,
     gun=function() return on('fight.gunmode') and M.settings.gun_mode~=false end,
     clerk=function() return sp.installed()==true end,
-    seeds=function() return sp.installed()==true end,
-    story=function() return true end,
 }
 local sees={
-    character=function() return M.character_creator.is_open()==true end,
+    adam=function() return M.adam.seen()==true end,
     closet=function() return M.closet_equip.shown()==true end,
     wheel=function() return M.functions.is_open() end,
-    chat=function() return M.box.is_open()==true end,
     gun=function() return M.gun.out()==true end,
     clerk=function() return M.sp_menu.is_open()==true end,
-    seeds=function() return M.sp_menu.on('rewards')==true end,
-    story=function() local m=me() return m~=nil and m.map==EIDOS7 end,
 }
 -- The player's own key for a quest whose words name one.
 local keys={
@@ -55,6 +73,7 @@ local keys={
 }
 local function say(id,...)
     local a=table.pack(...)
+    if id=='quest' and not M.words().tour.quests[a[1]].say then return end -- Her line waits for approval.
     M.tell(function(w)
         local t=w.tour
         local words=id=='quest' and t.quests[a[1]].say or t[id]:format(table.unpack(a,1,a.n))
@@ -67,10 +86,10 @@ local chain=require('online.tour.chain').new({
     write=function(k,text) return M.link.write_file(file(k),text) end,
     has=function(id) return has[id]() end,
     sees=function(id) return sees[id]() end,
-    pay=function(n) return sp.pay(n) end,
-    say=say,clock=os.clock,log=log,
+    first_mission=function() return false end, -- shortcut: the mission record is the server's (ESC-4); read it then.
+    say=say,log=log,
 })
-M.tour_page=require('online.tour.ui.page').new({chain=chain,clock=os.clock,off=function() return M.off end,
+M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() return M.off end,
     key=function(id) return keys[id] and keys[id]() end})
 local Body=require('online.tour.body')
 local lily=Lily.new({
@@ -84,13 +103,48 @@ local lily=Lily.new({
     log=log,off=function() return M.off end,
 })
 M.tour_spot=lily
-M.tour={tick=function()
+-- The first hour's next target, or nil off the Online save and after sbo off. Skip the guide drops only Lily's own
+-- targets (a skipped chain has no current quest): Aria and Adam stay (Q4, Q14, Q93).
+local function target()
+    if M.off or not key() then return nil end
+    local v=chain.view()
+    if not v then return nil end
+    local class,adam=nil,nil
+    if on('fight.classes') and type(M.classes)=='table' then
+        -- state(): the class, nil, the save's key; nil and why without a key. The class is unknown (nil) with no key.
+        -- shortcut: fight.classes has no key on the Online save, so Aria is never the target there; read the SBO
+        -- server's class record (Q4, Q37) once it exists.
+        local id,_,k=M.classes.state()
+        if k then class=id~=nil end
+    end
+    if has.adam() then adam=M.adam.seen()~=true end
+    return require('online.tour.objective.objective').target({at=v.at,class=class,adam=adam})
+end
+-- The objective's line in words w (M.words() when nil, read only when there is a target), or nil.
+local function objective(w)
+    local t=target()
+    if not t then return nil end
+    local o=(w or M.words()).tour
+    return o.objective.line:format(t=='aria' and o.objective.aria or o.quests[t].name)
+end
+M.tour={intro=intro,target=target,objective=objective,tick=function()
     if not M.off then chain.tick() end
     lily.tick()
+    if M.tour.hud then
+        local line=objective()
+        M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
+    end
 end}
 return require('online.tour.commands').new({chain=chain,lily=lily,place=function()
     local m=me()
     return m and m.map==Lily.MAP and Body.here() or nil
 end})
 end,
+build={
+hud=function(M,Ui)
+    if not (M.kit and M.tour) then return end
+    M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit,theme=Ui.THEME})
+    M.tour.hud.build()
+end,
+},
 }

@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/tour/lily.lua with a fake game: her parts one after the other, the body near her place only, gone on leaving, at sbo off and
--- on a new map, a missing pak said once with the spot still working, the last load's body swept, the spot's reach.
+-- online/tour/lily.lua with a fake game: her parts one after the other, the body anywhere on SBO Xion's map, kept while
+-- EVE walks away, gone at sbo off and on a new map, a missing pak said once with the spot still working, the last load's body swept, the spot's reach.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Lily=require('online.tour.lily')
 local A=Lily.AT
@@ -39,12 +39,11 @@ passes(1); assert(f.swept=='Actor old' and f.loads==1,'one part at a time')
 passes(N-1); assert(f.made==0); passes(1)
 assert(f.made==1 and f.kept=='Actor 1' and f.claims==1 and f.yaw==A.yaw-90)
 passes(20); assert(f.made==1 and f.loads==N)
--- away, back
-f.me.at={X=A.X+Lily.FAR+1,Y=A.Y,Z=A.Z}; passes(1); assert(f.alive==0 and f.kept=='' and f.claims==0)
-passes(20); assert(f.made==1)
-f.me.at={X=A.X,Y=A.Y,Z=A.Z}; passes(N+1); assert(f.made==2 and f.alive==1)
+-- she stays while EVE walks away on the map
+f.me.at={X=A.X+6000,Y=A.Y,Z=A.Z}; passes(20); assert(f.made==1 and f.alive==1 and f.claims==1)
+f.me.at={X=A.X,Y=A.Y,Z=A.Z}
 -- the map loaded again, another map, sbo off
-f.lost=true; passes(1); f.lost=false; passes(N+1); assert(f.made==3 and f.claims==1)
+f.lost=true; passes(1); f.lost=false; passes(N+1); assert(f.made==2 and f.claims==1)
 f.me.map='/game/x'; passes(1); assert(f.alive==0 or f.claims==0)
 f.me.map=Lily.MAP; passes(N+1); local made=f.made
 f.off=true; passes(3); assert(f.claims==0 and f.made==made and not f.lily.status():find('here',1,true)); f.off=nil
@@ -60,6 +59,8 @@ f.me.map='/game/x'; passes(1); f.me.map=Lily.MAP; f.missing=nil; passes(N+1); as
 -- a spawn that raises and a refused size leave nothing held
 fake(); f.raise=true; passes(30); assert(#f.logs==1 and f.claims==0 and f.alive==0)
 fake(); f.refuse=true; passes(30); assert(#f.logs==1 and f.made==0 and f.claims==0)
+-- she loads with the hub: EVE 80 m away on SBO Xion's map
+fake(); f.me.at={X=A.X+8000,Y=A.Y,Z=A.Z}; passes(N+1); assert(f.made==1 and f.alive==1)
 -- the spot's reach
 fake(); f.me.at.X=A.X+Lily.TALK+1; assert(f.lily.hint()==nil and not f.lily.press() and f.opened==0)
 f.me=nil; assert(f.lily.hint()==nil); passes(2)
