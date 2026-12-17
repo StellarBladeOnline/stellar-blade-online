@@ -810,6 +810,15 @@ return {
                         {'eve','了解。'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','バイタリスト。皆を生かし続けること。自分を数に入れ忘れないで。'},
+                    overseer={'aria','監視者。持ち場を守りなさい。叫ぶのはセントリーに任せなさい。'},
+                    exoguard={'aria','エクソガード。皆の前に立つ。他の者が立たなくて済むように。私に後悔させないで。'},
+                    mechanist={'aria','メカニスト。ベータエネルギーは必要な時に使える。賢く使いなさい。'},
+                    descender={'aria','降下兵。懐に入りなさい。周りのすべてが代償を払う。いいわ。'},
+                    lancer={'aria','ランサー。印を付けて、遠くから仕留める。忍耐が勝つ。'},
+                    tachyon={'aria','タキオン。常に相手より速く。一度外せば、身をもって知ることになる。'},
+                    splicer={'aria','ベータ接合者。敵を鈍らせ、シールドを引き裂く。汚れ仕事。だが必要。'}},
                 kept={
                     {
                         {'aria','なら、今のを使い続けなさい。'},

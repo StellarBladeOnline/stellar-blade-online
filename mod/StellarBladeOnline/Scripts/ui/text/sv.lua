@@ -888,6 +888,15 @@ return {
                         {'eve','Uppfattat.'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','Vitalist. Du håller dem andande. Glöm inte att räkna med dig själv.'},
+                    overseer={'aria','Övervakare. Håll ställningen. Låt vakttornet sköta ropandet.'},
+                    exoguard={'aria','Exovakt. Du står längst fram så att de andra slipper. Låt mig inte ångra det.'},
+                    mechanist={'aria','Mekanist. Betaenergi på begäran. Använd den klokt.'},
+                    descender={'aria','Störtare. Kom nära, så får allt omkring dig betala. Bra.'},
+                    lancer={'aria','Lansiär. Markera dem, fäll dem på avstånd. Tålamod vinner den här.'},
+                    tachyon={'aria','Takyon. Snabbare än dem, varje gång. Missar du en gång märker du det.'},
+                    splicer={'aria','Betasplitsare. Bromsa dem, riv sönder deras sköldar. Smutsigt jobb. Nödvändigt.'}},
                 kept={
                     {
                         {'aria','Behåll den du har, då.'},

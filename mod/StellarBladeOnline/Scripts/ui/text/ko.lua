@@ -809,6 +809,15 @@ return {
                         {'eve','알겠어.'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','바이탈리스트. 너는 그들을 숨 쉬게 한다. 너 자신을 빼먹지 마.'},
+                    overseer={'aria','감독관. 자리를 지켜. 소리치는 건 감시 포탑에 맡겨.'},
+                    exoguard={'aria','엑소가드. 다른 이들이 서지 않도록 네가 앞에 선다. 후회하게 만들지 마.'},
+                    mechanist={'aria','메카니스트. 베타 에너지는 필요할 때 쓴다. 똑똑하게 써.'},
+                    descender={'aria','강하병. 가까이 붙어. 주변 전부가 대가를 치른다. 좋아.'},
+                    lancer={'aria','랜서. 표시하고 멀리서 쓰러뜨려. 이번엔 인내가 이긴다.'},
+                    tachyon={'aria','타키온. 매번 놈들보다 빠르다. 한 번 놓치면 바로 느낄 거다.'},
+                    splicer={'aria','베타 접합자. 느리게 만들고 실드를 찢어. 더러운 일이다. 필요한 일이지.'}},
                 kept={
                     {
                         {'aria','그럼 지금 걸 유지해.'},

@@ -42,7 +42,8 @@ def names():
     """Every wave the talk asks for, read from en.lua's classes.trainer.talk with lua (lua5.4, else lua)."""
     lua = shutil.which('lua5.4') or shutil.which('lua') or 'lua5.4'
     code = ("package.path='%s/?.lua;'..package.path local T=require('ui.text').en.classes.trainer.talk "
-            "for k,sets in pairs(T) do if k~='who' and k~='rows' then for s,set in ipairs(sets) do "
+            "for c,l in pairs(T.changed_to) do print(('SBO_Aria_changed_to_%%s_%%s_VO'):format(c,l[1])) end "
+            "for k,sets in pairs(T) do if k~='who' and k~='rows' and k~='changed_to' then for s,set in ipairs(sets) do "
             "for i,l in ipairs(set) do print(('SBO_Aria_%%s_%%02d_%%02d_%%s_VO'):format(k,s,i,l[1])) end end end end"
             % os.path.abspath(SCRIPTS).replace('\\', '/'))
     return sorted(run([lua, '-e', code]).split())

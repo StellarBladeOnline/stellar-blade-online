@@ -908,6 +908,15 @@ return {
                         {'eve','Selvä.'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','Vitalisti. Pidät heidät hengissä. Älä unohda laskea itseäsi mukaan.'},
+                    overseer={'aria','Valvoja. Pidä asemasi. Anna vartiotykin hoitaa huutaminen.'},
+                    exoguard={'aria','Eksovartija. Seisot edessä, jotta muiden ei tarvitse. Älä saa minua katumaan.'},
+                    mechanist={'aria','Mekanisti. Beta-energiaa tarpeen mukaan. Käytä se viisaasti.'},
+                    descender={'aria','Syöksyjä. Mene lähelle, ja kaikki ympärilläsi maksaa siitä. Hyvä.'},
+                    lancer={'aria','Peitsisoturi. Merkitse heidät, pudota kaukaa. Kärsivällisyys voittaa tämän.'},
+                    tachyon={'aria','Takyoni. Nopeampi kuin he, joka kerta. Huti kerran, niin tunnet sen.'},
+                    splicer={'aria','Beta-liittäjä. Hidasta heitä, repi heidän kilpensä auki. Likaista työtä. Välttämätöntä.'}},
                 kept={
                     {
                         {'aria','Pidä sitten se, mikä sinulla on.'},
