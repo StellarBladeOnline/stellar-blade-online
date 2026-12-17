@@ -193,5 +193,6 @@ if M.settings then
     require('main.loader').build(M,'online.entry','flow',Ui)
     require('main.loader').build(M,'online.saves','saves',Ui)
     require('main.loader').build(M,'online.lobby','screens',Ui)
+    require('main.loader').build(M,'online.notices','banner',Ui) -- Last: the banner draws over every group of ours.
 end
 end

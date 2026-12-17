@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 6: the header and nonce of its two test vectors, the
+// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 7: the header and nonce of its two test vectors, the
 // size of each message the game sends, every relay message read back, each rule that drops a whole datagram, the
 // replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 6),
 // the viewer's range rules on mid and far entries and on the outfit record, the batch caps 35 and 119; revision 5's
-// travel and the close reason removed; revision 6's lean and roll bytes and up to four older action records in presence
-// and mid entries.
+// travel and the close reason removed; revision 6's lean and roll bytes and up to four older action records in
+// presence and mid entries; revision 7's announce.
 #include "online/mmo/wire.h"
 
 #include <cassert>
@@ -86,10 +86,10 @@ int main() {
   assert(hex(reinterpret_cast<const uint8_t *>(ping.data()), ping.size()) == "03e8030000");
   assert(hello_msg(0, 0, kNoOutfit, "").size() == 33 && hello_msg(1, 7, kNoOutfit, "EVE").size() == 36);
   const std::string hello = hello_msg(0, 0x01020304, kNoOutfit, "EVE");
-  // wire 6 in hello.
-  assert(kRealmWire == 6 && hello == bytes({0x01, 6, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
+  // wire 7 in hello.
+  assert(kRealmWire == 7 && hello == bytes({0x01, 7, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
   // Since revision 3 the game sends an empty name: sbo-api names her (relay.md "Join over HTTPS", n=).
-  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 6, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
+  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 7, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
   assert(hello_msg(0, 0, kNoOutfit, std::string(60, 'a')).size() == 33 + 48);
   // A 48-byte cut never splits a character: 47 ASCII bytes then a 2-byte é keeps 47.
   assert(hello_msg(0, 0, kNoOutfit, std::string(47, 'a') + "\xc3\xa9").size() == 33 + 47);
@@ -151,10 +151,12 @@ int main() {
     le(pull, 76561198100000003ull, 8);
     all += rel(6, pull);
     all += rel(7, bytes({kWorld, 4}) + "wx a");
+    // announce (0x59, wire 7): id 1, warn, 1795564800000 to 1795565400000, "Hi" (the shared test vector).
+    all += rel(8, unhex("59010000000100880010a2010000c0af0910a2010000024869"));
   }
   all += bytes({kBye, 1});
   std::vector<In> in;
-  assert(read_text(all, in) && in.size() == 14);
+  assert(read_text(all, in) && in.size() == 15);
   assert(in[0].kind == kWelcome && in[0].wire == 1 && in[0].region == 0x77c240fe && in[0].channel == 3 &&
          in[0].server_ms == 1795564800000ull);
   assert(in[1].kind == kPong && in[1].echo == 1000 && in[1].server_ms == 1795564800123ull);
@@ -169,7 +171,18 @@ int main() {
   assert(in[10].kind == kNotice && in[10].code == 8 && std::strcmp(notice_word(8), "expired") == 0);
   assert(in[11].kind == kPullAsk && in[11].id == 76561198100000003ull);
   assert(in[12].kind == kWorld && in[12].reliable && in[12].rel == 7 && in[12].text == "wx a");
-  assert(in[13].kind == kBye && in[13].bye == Bye::server_stop && std::strcmp(word(in[13].bye), "server_stop") == 0);
+  assert(in[13].kind == kAnnounce && kAnnounce == 0x59 && in[13].reliable && in[13].rel == 8 && in[13].id == 1 &&
+         in[13].level == 1 && in[13].from_ms == 1795564800000ull && in[13].to_ms == 1795565400000ull &&
+         in[13].text == "Hi");
+  assert(in[14].kind == kBye && in[14].bye == Bye::server_stop && std::strcmp(word(in[14].bye), "server_stop") == 0);
+  // The second shared vector: id 0x01020304, urgent, from = to = 1795564800000, "Redémarrage" (12 bytes, é kept).
+  {
+    std::vector<In> a;
+    assert(read_text(rel(0, unhex("59040302010200880010a201000000880010a20100000c526564c3a96d617272616765")), a));
+    assert(a.size() == 1 && a[0].kind == kAnnounce && a[0].id == 0x01020304 && a[0].level == 2 &&
+           a[0].from_ms == 1795564800000ull && a[0].to_ms == 1795564800000ull && a[0].text == "Red\xc3\xa9marrage" &&
+           a[0].text.size() == 12);
+  }
   // Revision 3: close reason 8, kicked by staff.
   {
     std::vector<In> k;
@@ -226,11 +239,32 @@ int main() {
       std::vector<In> out;
       assert(!read_text(rel(0, bad), out));
     }
+    // An announce with level 3, a text of 0 bytes, of 201 bytes, or shorter than its length. Then a from_ms after its
+    // to_ms and a text the cleaning of 'Chat and names' would change: a byte that starts no UTF-8 character, a C0 byte,
+    // DEL, a zero-width space, a bidi override, a space at either end (relay.md "announce", Ranges).
+    const auto announce = [](uint8_t level, uint8_t len, const std::string &body, uint64_t from = 1795564800000ull) {
+      std::string a(1, char(kAnnounce));
+      le(a, 1, 4), a += char(level), le(a, from, 8), le(a, 1795565400000ull, 8), a += char(len);
+      return a + body;
+    };
+    for (const std::string &bad : {rel(0, announce(3, 2, "Hi")), rel(0, announce(1, 0, "")),
+                                   rel(0, announce(1, 201, std::string(201, 'a'))), rel(0, announce(1, 5, "abcd")),
+                                   rel(0, announce(1, 2, "Hi", 1795565400001ull)), rel(0, announce(1, 3, "a\xff" "b")),
+                                   rel(0, announce(1, 3, "a\x01" "b")), rel(0, announce(1, 2, "a\x7f")),
+                                   rel(0, announce(1, 5, "a\xe2\x80\x8b" "b")),
+                                   rel(0, announce(1, 5, "a\xe2\x80\xae" "b")), rel(0, announce(1, 3, " Hi")),
+                                   rel(0, announce(1, 3, "Hi ")),
+                                   announce(1, 2, "Hi")}) { // The last: an announce at the top level (no rel).
+      std::vector<In> keep = in;
+      assert(!read_text(bad, keep) && keep.size() == in.size());
+    }
+    std::vector<In> ok;
+    assert(read_text(rel(0, announce(0, 200, std::string(200, 'a'))), ok) && ok[0].text.size() == 200);
   }
 
   // SBO-Server's revision 6 byte vectors (world/tests/wire_test.cpp vectors()), copied as hex: the revision 4 vectors
   // with lean -3, roll -120 and two older records {0x0123, 0x0045, 0x80} and {0x0fff, 0xffff, 0x00} after the action
-  // record.
+  // record. Revision 7 leaves them as they are. The hello carries this build's wire number, 7.
   {
     Presence v;
     v.map = 0x03040506, v.x = 1, v.y = -1, v.z = 2, v.yaw = 0x0708, v.vx = -2, v.vy = 3, v.vz = 4, v.state = 0x00a5;
@@ -246,7 +280,7 @@ int main() {
     v.prev_n = 9; // Never more than four go out: the relay would refuse the datagram.
     assert(presence_msg(0x0102, v).size() == 63 && presence_msg(0x0102, v)[42] == 4);
     const Outfit o = outfit_of(kOutfitHex);
-    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010600010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
+    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010700010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
     assert(rel_msg(0x0102, profile_msg(7, o, "")) == unhex("2202014307000000") + unhex(kOutfitHex) + unhex("00"));
     std::vector<In> got;
     assert(read_text(unhex("1301020105010000" "00ffffffff020000000807feff03000400a500090c11ed0f341256"

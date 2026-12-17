@@ -749,8 +749,8 @@ end)()
     package.loaded['ui.kit.online_page']=real_page
 end)()
 
--- The Online page's SBO category: the blocks of name_block, staff_block, then character_block, each called with the
--- player's words; one that answers nil, or an off module's stub, gives no block.
+-- The Online page's SBO category: the blocks of name_block, staff_block, character_block, then notices_block, each
+-- called with the player's words; one that answers nil, or an off module's stub, gives no block.
 ;(function()
     local Loader=require('main.loader')
     local M,page_o
@@ -765,10 +765,12 @@ end)()
     M.name_block=function(words) assert(words==w); return {id='sboname'} end
     M.staff_block=function() return nil end
     M.character_block=function(words) assert(words==w); return {id='character'} end
+    M.notices_block=function(words) assert(words==w); return {id='notices'} end
     local list=page_o.blocks(w)
-    assert(#list==2 and list[1].id=='sboname' and list[2].id=='character',tostring(list[2] and list[2].id))
-    M.character_block=Loader.STUB
-    assert(#page_o.blocks(w)==1,'The stub: no block')
+    assert(#list==3 and list[1].id=='sboname' and list[2].id=='character' and list[3].id=='notices',
+        tostring(list[3] and list[3].id))
+    M.character_block,M.notices_block=Loader.STUB,Loader.STUB
+    assert(#page_o.blocks(w)==1,'The stubs: no block')
     in_world=false
 end)()
 

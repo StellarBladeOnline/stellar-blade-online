@@ -5,8 +5,13 @@ which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.ste
 test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
 fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 6) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 7) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
+
+The realm wire number (`kRealmWire` in `native/src/online/mmo/wire.h`) is separate from the link protocol. Wire 6 adds
+her lean, her turn roll and up to four older action records to `presence` and to `mid` entries. Wire 7 keeps wire 6's
+layout as it is and adds the relay's `announce` message (see Announcements from the server). The SBO server answers a
+join of another wire with 426 `old_wire`, which shows the update notice.
 
 ## Commands
 
@@ -275,6 +280,35 @@ server, then takes the relay's snapshot. A lost session keeps them until their o
 unknown region, kind or topic, a span over 6 hours, a start more than 1 hour ahead or a number out of its range, with
 one `realm world line dropped` line in `sbo-link.log`. Staff force a storm with `sbo-admin weather force`.
 
+## Announcements from the server
+
+Realm wire 7 adds the `announce` message (0x59, inside `rel`): id u32, level u8 (0 info, 1 warn, 2 urgent), from_ms
+u64, to_ms u64, len u8 (1 to 200), then len bytes of UTF-8 text. The strict reader drops the whole datagram on a level
+over 2, a from_ms after its to_ms, a length of 0 or over 200, a short read or the kind at the top level. It drops it
+too on a text that `chat_clean()` (`link/protocol.h`, the cleaning of relay.md's Chat and names) would change: bad
+UTF-8, a control or invisible character, a space at either end.
+
+The session hands each one on once. It still turns control bytes into `?`. `sbo-link.log` gets
+`realm announce: <id> <info|warn|urgent> until <to_ms>`, never the text. The native part keeps the live ones on a
+board (`online/mmo/announce.h`) that outlives the session, since the relay sends the live ones again after each first
+hello. The same id with a lower `to_ms` ends it. An announcement whose `to_ms` passed on the PC's UTC clock goes. An end
+the relay sends while no session is open (a map change, a join again) never arrives. So 4 s after a new session's
+welcome, the board drops each announcement it held at the session's open that the relay did not send again. The board
+holds at most 8. Over that it drops one the relay has not sent again in this session first, then the one that ends
+first.
+
+The board is its own line of the realm status block, between `gm=` and `gmr=`:
+
+```
+ann=-
+ann=<id>,<level 0-2>,<from_ms>,<to_ms>,<hex of the text> ...
+```
+
+Records go by id, one space apart. online.mmo reads the line with `Rule.read_announce` and exports
+`realm_announcements()`: nil when the status has no `ann=` line (an older DLL), else a list of
+`{id=, level='info'|'warn'|'urgent', from=, to=, text=}`. A record with a level over 2, a number that is no integer or
+a bad hex text is skipped. online.notices reads the export.
+
 ## The clock and the shared features
 
 Each `pong` gives a sample of the relay's clock: `server_ms + rtt / 2` minus the PC's UTC clock at receipt. The
@@ -293,7 +327,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
-| `native/src/online/mmo/wire.h` | Realm wire 6: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 7: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
@@ -301,6 +335,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `native/src/online/mmo/session.h` | One session's timers, the look and outfit, the reliable send and receive, the roster, the mid and far sets per slot for the bodies' table, the clock sample; `Mine`, her presence from the latest state |
 | `native/src/online/mmo/join.h` | The group, the join body, every answer, the backoff, the 60 s grace, the status line |
 | `native/src/online/mmo/world.h` | The `wx` lines into the weather's override table |
+| `native/src/online/mmo/announce.h` | The board of the relay's live announcements and its `ann=` status line |
 | `native/src/online/mmo/json.h` | online.mmo's copy of `online/auth/json.h` |
 | `native/src/glue/realm.h` | The join's HTTPS thread, the UDP socket, the worker's pass |
 | `native/src/glue/realm_crypt.h` | AES-128-GCM on CNG |
