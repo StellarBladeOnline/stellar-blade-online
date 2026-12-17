@@ -525,17 +525,24 @@ hold and whether a hit always closes the wheel are part of its game test ([Tests
 D-pad Right held 1 s on a controller, or F1 (`closet_key`) held on the keyboard, opens the function wheel in a
 world with the game's HUD shown and none of the mod's screens or the game's menus open. A fight or a cutscene
 refuses it. Point with the right stick or the mouse and let go of the button to run the entry. Letting go with
-nothing pointed at closes it. A tap of D-pad Right is still gun mode. The slots, in this order:
+nothing pointed at closes it. A tap of D-pad Right is still gun mode. The entries, in this order:
 
-1. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
-2. Bike: the same as F3 or `sbo bike`.
-3. Warp to Xion: `sbo xion`.
-4. Warp to last camp.
-5. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
+1. SBO menu: the SBO menu on its Online tab, as F5 opens it. It opens once the wheel has closed. Its refusals are
+   said as F5's.
+2. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
+3. Bike: the same as F3 or `sbo bike`.
+4. Warp to Xion: `sbo xion`.
+5. Warp to last camp.
+6. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
    [Chat on a controller](#chat-on-a-controller)). Opened with the closet key, it opens for typing as Enter does,
    without the on-screen keyboard.
-6. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
+7. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
    Survival Protocol's SBO mode is installed. A guest gets the menu; starting a run is the host's.
+8. Leave mission: shown inside a mission only. While it shows, Warp to Xion and Warp to last camp are left out. No
+   module gives this entry yet.
+
+An entry whose module is off is left out. Up to 6 entries share one page. With 7 or more, the wheel has two pages
+(LB and RB switch them): 7 entries give a page of 4 and a page of 3.
 
 Warp to Xion needs the optional `zSBO_Xion` test pak. Without it the entry says so and travels nowhere.
 
@@ -544,7 +551,7 @@ alone. In a Coop session the host may use it at any time. The guests follow the 
 `follow_host` setting says (always, ask or off). A warp to a camp on the same map within 150 m starts no follow. A guest's press is refused: the host leads. With no such camp it
 asks you to rest at one first.
 
-A slot whose module is off shows blank. `UE4SS.log` says `functions: <entry> (release): ...` for the entry run.
+`UE4SS.log` says `functions: <entry> (release): ...` for the entry run.
 
 ## Session chat
 
