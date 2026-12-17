@@ -15,12 +15,13 @@ skeleton `/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Skeleton`. The mod give
   the way Ground does in SB's player AnimBP `CH_P_EVE_01_AnimBP_New`: a BlendListByBool on `Wallslide` (SB's
   `IsWallslide`). While it is on, Ground plays `IdleRun_BS_Peaceful2D` (X `Speed`, Y `Direction`: the sender's wall
   slide value) and blends to it in 0.2 s. While it is off, Ground plays `IdleRun_BS_Peaceful2D_Roll` (X `Speed`, Y
-  `Roll`: the sender's `MoveInputDirectionAngle`, the turn roll) and blends to it in 0.5 s. Jump plays
-  `Proto_Jump_Start`, DoubleJump `Proto_Jump_Double`, Fall `Proto_Fall` (looped), Land `Proto_Jump_End`. Ground goes to Jump when `JumpKind` is 1 and to Fall when `Mode` is 1
-  (in the air). Fall goes to Jump when `JumpKind` is 1: `Mode` comes with each frame's slot, the jump record after
-  the draw delay. Jump and Fall go to DoubleJump when `JumpKind` is 2. Jump and DoubleJump go to Fall at their clip's
-  end. Fall goes to Land when `Mode` is no longer 1, Land back to Ground at its clip's end. Each transition blends in
-  150 ms.
+  `Roll`: the sender's `MoveInputDirectionAngle`, the turn roll) and blends to it in 0.5 s. Both players are in the sync
+  group `Eve_Step` as in SB, so the one that comes back takes up the other's step. Jump plays `Proto_Jump_Start`,
+  DoubleJump `Proto_Jump_Double`, Fall `Proto_Fall` (looped), Land `Proto_Jump_End`. Ground goes to Jump when `JumpKind`
+  is 1 and to Fall when `Mode` is 1 (in the air). Fall goes to Jump when `JumpKind` is 1: `Mode` comes with each frame's
+  slot, the jump record after the draw delay. Jump and Fall go to DoubleJump when `JumpKind` is 2. Jump and DoubleJump
+  go to Fall at their clip's end. Fall goes to Land when `Mode` is no longer 1, Land back to Ground at its clip's end.
+  Each transition blends in 150 ms.
 - The machine's pose goes through the montage slot `DefaultSlot` into a cached pose. A layered blend takes that cache
   as its base. Its upper layer is the cache through the montage slot `UpperSlot`, from `Bip001-Spine1`, `Bip001-Prop1`
   and `Bip001-Prop2` (depth 1, SB's own upper-body filter). The mod plays moves as dynamic montages in those two slots.

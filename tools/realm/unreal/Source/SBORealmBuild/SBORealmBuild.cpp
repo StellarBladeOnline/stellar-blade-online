@@ -274,10 +274,19 @@ FString USBORealmBuildLibrary::WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceB
 	// Ground: Battle picks the battle blend space (X Speed) or SB's own Ground choice. SB's player AnimBP
 	// CH_P_EVE_01_AnimBP_New (pak data, build 26123051) has AnimGraphNode_BlendListByBool_4 on IsWallslide: true plays
 	// IdleRun_BS_Peaceful2D (X Speed, Y the wall slide value) with BlendTime 0.2 s, false IdleRun_BS_Peaceful2D_Roll
-	// (X Speed, Y MoveInputDirectionAngle) with 0.5 s. Here Wallslide, Direction and Roll carry those values.
+	// (X Speed, Y MoveInputDirectionAngle) with 0.5 s. Here Wallslide, Direction and Roll carry those values. SB keeps
+	// both players in the sync group Eve_Step (CanBeLeader, Local: FAnimationGroupReference's defaults). The list only
+	// updates a pose with weight, so without the group the returning player resumes at its old time and the feet jump
+	// during the blend. With it the returning player follows the leader's step.
 	UEdGraph& G = *Ground->BoundGraph;
-	UAnimGraphNode_BlendSpacePlayer* Calm = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Peaceful](UAnimGraphNode_BlendSpacePlayer* N) { N->Node.BlendSpace = Peaceful; });
-	UAnimGraphNode_BlendSpacePlayer* Tilt = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Roll](UAnimGraphNode_BlendSpacePlayer* N) { N->Node.BlendSpace = Roll; });
+	UAnimGraphNode_BlendSpacePlayer* Calm = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Peaceful](UAnimGraphNode_BlendSpacePlayer* N) {
+		N->Node.BlendSpace = Peaceful;
+		N->SyncGroup.GroupName = TEXT("Eve_Step");
+	});
+	UAnimGraphNode_BlendSpacePlayer* Tilt = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Roll](UAnimGraphNode_BlendSpacePlayer* N) {
+		N->Node.BlendSpace = Roll;
+		N->SyncGroup.GroupName = TEXT("Eve_Step");
+	});
 	UAnimGraphNode_BlendSpacePlayer* Fight = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Battle](UAnimGraphNode_BlendSpacePlayer* N) { N->Node.BlendSpace = Battle; });
 	// The node's constructor adds both poses with their BlendTime entries (true pose 0, false pose 1).
 	UAnimGraphNode_BlendListByBool* ByWall = Place<UAnimGraphNode_BlendListByBool>(G, -400, [](UAnimGraphNode_BlendListByBool* N) {
