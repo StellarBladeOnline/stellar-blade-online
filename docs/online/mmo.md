@@ -157,9 +157,9 @@ it at Confirm.
   lists none. A match lobby is no group. When the group changes while realm is on, the game leaves the session and
   joins again with the new group. A member whose host has no seat yet gets 409 and tries again every 7 s.
 - Over UDP, sealed with AES-128-GCM and the join's key: `hello` with an empty name, then `presence` 10 times a second,
-  `ping` every 2 s and `ack` for each reliable message. `presence` (42 to 62 bytes) carries the map's hash, EVE's
+  `ping` every 2 s and `ack` for each reliable message. `presence` (43 to 63 bytes) carries the map's hash, EVE's
   place in centimetres, her yaw, her velocity, the state flags, the animation class and her newest action record
-  (wire 4), then her lean and up to four older records younger than 500 ms (wire 6, see Realm bodies).
+  (wire 4), then her lean, her turn roll and up to four older records younger than 500 ms (wire 6, see Realm bodies).
   While the realm sender runs on the game thread, the place, the velocity, the native state bits, the animation class
   and the records come from its latest state. A latest state older than 500 ms (a load, a fault) gives way to
   `realm at`'s place. Lua asks `realm at` when its words change, once more at the next 250 ms pass (her stop, no
@@ -178,8 +178,8 @@ it at Confirm.
   after the first `hello` sends one `profile` (0x43) with an empty name, inside `rel`, after the `welcome`. The relay
   takes one a second, counted from the last one it took: the next one goes 1 s after the relay's ack of the last one.
   A later change waits. The one sent then holds the newest values. The same value sends nothing.
-- Other players: `roster_add` gives each slot's SteamID, look, outfit record and name. `mid` entries (33 to 53 bytes, 10
-  a second, at most 36 a batch) and `far` entries (10 bytes, 2 a second, at most 119 a batch) give each slot's place and
+- Other players: `roster_add` gives each slot's SteamID, look, outfit record and name. `mid` entries (34 to 54 bytes, 10
+  a second, at most 35 a batch) and `far` entries (10 bytes, 2 a second, at most 119 a batch) give each slot's place and
   state. A slot is a full body while it is in one of the last three mid sets, a simple body while it is in the far set
   only. Each slot keeps its newest action record with the older ones of its entry: a record is newer when its `aseq` is
   ahead by 1 to 127 modulo 256. The `aseq` is forgotten when another SteamID takes the slot, at `roster_remove` and when

@@ -31,8 +31,8 @@ slots 192 to 255 the bench.
 
 ## The wire
 
-Revision 4 puts two records inside existing messages. Revision 6 adds the lean byte and up to four older action
-records after the action record. None has a kind byte. Every number is little-endian.
+Revision 4 puts two records inside existing messages. Revision 6 adds the lean and roll bytes and up to four older
+action records after the action record. None has a kind byte. Every number is little-endian.
 
 ### The action record
 
@@ -45,15 +45,16 @@ Six bytes at the end of `presence` (offset 34) and of each `mid` entry (offset 2
 | 3 | `ago` | u16 | Milliseconds from the moment the sender saw the move to the moment the presence left. Stops at 65535 |
 | 5 | `arg` | u8 | Bits 0 to 3 the sender's animation slot (0 to 15), bit 4 loop, bit 5 hold (the last frame stays until the next record), bit 6 reserved (0), bit 7 show |
 
-### The lean and the older records
+### The lean, the roll and the older records
 
 Revision 6 puts these right after the action record.
 
 | In `presence` | In a `mid` entry | Field | Type | Meaning |
 | --- | --- | --- | --- | --- |
 | 40 | 31 | `lean` | i8 | The sender's wall slide value x 127 (see The lean). Every value is valid |
-| 41 | 32 | `prev_n` | u8 | How many older records follow, 0 to 4 |
-| 42 | 33 | `prev` | `prev_n` x 5 B | The records before the newest one, newest first |
+| 41 | 32 | `roll` | i8 | The sender's turn roll in 0.25 degree steps (see The roll). Every value is valid |
+| 42 | 33 | `prev_n` | u8 | How many older records follow, 0 to 4 |
+| 43 | 34 | `prev` | `prev_n` x 5 B | The records before the newest one, newest first |
 
 An older record is the action record without its `aseq`: `action` (u16), `ago` (u16), `arg` (u8), with the same
 meanings. Its `aseq` is the newest one's less 1 for the first, less 2 for the second and so on, modulo 256. The viewer
@@ -106,9 +107,9 @@ zeros. An item id the viewer's game does not know counts as none for that part.
 | Message | Way | Size |
 | --- | --- | --- |
 | `hello` 0x01 | Game to relay | 33 B plus the name |
-| `presence` 0x02 | Game to relay | 42 B plus 5 for each older record (42 to 62 B) |
+| `presence` 0x02 | Game to relay | 43 B plus 5 for each older record (43 to 63 B) |
 | `profile` 0x43, inside `rel` | Game to relay | 30 B plus the name |
-| `mid` 0x13 entry | Relay to game | 33 B plus 5 for each older record (33 to 53 B), 36 at most and 1200 B at most in one batch |
+| `mid` 0x13 entry | Relay to game | 34 B plus 5 for each older record (34 to 54 B), 35 at most and 1200 B at most in one batch |
 | `far` 0x14 entry | Relay to game | 10 B, 119 at most in one batch. Place in 50 cm steps, yaw in one byte, `state` and `anim`, no action record |
 | `roster_add` 0x51, inside `rel` | Relay to game | 40 B plus the name |
 
@@ -201,6 +202,21 @@ side. SB keeps it within 0.2, so the byte stays within 25. The sender sends 0 wh
 AnimBP then sees no wall slide. The viewer writes `lean / 127` to the realm AnimBP's `Direction`. In the open the body
 runs on the blend space's Y 0 clips. Along a wall it plays SB's `Proto_*_Slide_*` clips on the side she gives.
 
+### The roll
+
+`roll` is the sender's `MoveInputDirectionAngle` x 4, rounded and clamped to 120 (30 degrees). That float is a
+variable of SB's player AnimBP `CH_P_EVE_01_AnimBP_New`: the Y it gives `IdleRun_BS_Peaceful2D_Roll`, whose axis runs
+from -30 to 30 degrees with the `Proto_*_Roll_L` and `Proto_*_Roll_R` clips at its ends. SB eases it toward the angle
+between her facing and her move input. It scales it by how long she has run (full after 2 s). The target is 0 while
+she stands or slides along a wall. The sender reads her mesh's anim instance (`ACharacter` + 0x328, then
+`USkeletalMeshComponent` + 0x890) each frame. It finds the variable's offset by name once a class, the way SB's
+`SetFloatPropertyByName` walks a class. A class without the variable sends 0.
+
+The viewer writes `roll / 4` to the realm AnimBP's `Roll`, clamped to -30 to 30. A `lean` other than 0 sets its
+`Wallslide`: `lean` is 0 exactly where SB's `IsWallslide` is false. SB's Ground plays the roll blend space unless
+`IsWallslide` holds, then the wall slide one. The realm pak built for this DLL copies that switch in its Ground
+(`tools/realm/README.md`).
+
 ## The body build
 
 Lua builds each drawn slot as a plain actor (`/Script/Engine.Actor`, tag `SBORealmBody`, collision off) at the place
@@ -290,7 +306,7 @@ Viewers whose `looks.lua` lacks the new look draw EVE's base suit for it.
 
 | Word | Does |
 | --- | --- |
-| `sbo realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second. Adds the `realm_acts` status line. Refused after `sbo off` |
+| `sbo realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second, with her `roll=` byte and `roll_at=` (the variable's offset, 0 for none). Adds the `realm_acts` status line. Refused after `sbo off` |
 | `sbo realm mirror <0-18>` / `off` | Draws her own sender in slot 191, 3 m to her right, in that look (0 is EVE in her outfit). It needs no sign-in and no session |
 | `sbo realm bench <0-64> [full\|simple\|mix]` / `off` | Puts up to 64 bodies in slots 192 to 255 on a ring around her, with or without a session. `mix` makes even bodies full and odd ones simple. Bench 0 gives the line with no body. Writes one `realm bench:` line a second to `sbo-link.log` |
 | `sbo realm benchset <word> <value>` | Changes one bench setting until `bench off`: `ring <1-300>` (metres, 5 by default), `acts <0-8>` (records a second per body), `look <0-18\|mix>`, `post`, `hair`, `springs`, `sounds` and `cold` with `on` or `off` |
@@ -370,6 +386,6 @@ case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 - More than five records between two worker passes lose the oldest (counted in `lost=`). A record waits 500 ms at
   most for a presence that arrives: three lost presences in a row lose it (counted as a gap on the viewer).
 - A show's sound, Niagara and trail keys are still cut when a newer record arrives, not when it plays.
-- The lean comes with the newest sample. It is not drawn D late like the place: up to 200 ms early.
-- SB's turn roll (`IdleRun_BS_Peaceful2D_Roll`, Y `MoveInputDirectionAngle`) is not drawn. It needs a realm pak
-  rebuild and the angle on the wire.
+- The lean and the roll come with the newest sample. They are not drawn D late like the place: up to 200 ms early.
+- The DLL and the realm pak go together. A realm pak built before `Roll` and `Wallslide` makes every full body
+  single-node (one log line: `the realm AnimBP has no Roll`).
