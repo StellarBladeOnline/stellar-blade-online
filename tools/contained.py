@@ -16,10 +16,14 @@ After a crash or a kill, --restore puts everything back. A second contained run 
 never overwrites: an entry that is back in place (Vortex deployed it again) stays, its stashed copy is kept and
 listed. Nothing runs while SB-Win64-Shipping.exe runs.
 
-Run: python tools/contained.py [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
-     python tools/contained.py --restore [--dry-run]
-     pythonw tools/contained.py   (no window: output in ~/SBO-launcher.log, a message box only when something
-                                   needs the player)
+A tester tool, for telling an SBO bug from another mod's: it is not the SBO launcher. A plain Steam launch stays as
+it was. A contained run starts the game on Windows only: elsewhere it refuses before it changes anything. --dry-run
+and --restore run on any system, with --game outside Windows.
+
+Run: python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
+     python tools/contained.py --restore [--game FOLDER] [--dry-run]
+     pythonw tools/contained.py   (no window: output added to ~/SBO-contained.log, a message box only when something
+                                   needs the tester)
      python tools/contained.py @keep.txt    (one argument per line, such as --keep=*CNS*)"""
 import argparse
 import hashlib
@@ -35,8 +39,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's folder out.
 import install  # noqa: E402
 
-STEAM = Path(r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade')
-GAME = STEAM if sys.platform == 'win32' else install.GAME
+WINDOWS = sys.platform == 'win32'  # A contained run starts the game only there. The tests set it.
+STEAM = Path(r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade')  # --game's default, on Windows only.
 LAUNCH = 'steam://rungameid/3489700'  # Stellar Blade's Steam app id.
 MODS = 'SB/Binaries/Win64/ue4ss/Mods'
 PAK_FOLDERS = ('SB/Content/Paks/~mods', 'SB/Content/Paks/LogicMods')
@@ -53,7 +57,7 @@ POLL = 5
 
 
 def running_game():
-    if sys.platform != 'win32': return install.running_game()
+    if not WINDOWS: return install.running_game()
     # Bytes: its "no tasks" line is in the language and code page of this Windows.
     # CREATE_NO_WINDOW: under pythonw each tasklist would flash a console window.
     return b'SB-Win64' in subprocess.run(['tasklist', '/NH', '/FI', 'IMAGENAME eq SB-Win64*'], capture_output=True,
@@ -202,7 +206,7 @@ def launch_and_wait(open_url=None, sleep=time.sleep):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      fromfile_prefix_chars='@')
-    parser.add_argument('--game', type=Path, default=GAME, help='Stellar Blade folder (default: %(default)s)')
+    parser.add_argument('--game', type=Path, help=f'Stellar Blade folder (default on Windows: {STEAM}, none elsewhere)')
     parser.add_argument('--keep', action='append', default=[], metavar='PATTERN',
                         help='also keep the ~mods or LogicMods entries whose name matches, case ignored, such as '
                              '"*CNS*" (repeatable)')
@@ -211,6 +215,12 @@ def main(argv=None):
     parser.add_argument('--restore', action='store_true', help='put the normal setup back after a crash or a kill')
     parser.add_argument('--dry-run', action='store_true', help='print every move, change nothing, start nothing')
     args = parser.parse_args(argv)
+    if not (WINDOWS or args.dry_run or args.restore):
+        sys.exit('A contained run starts Stellar Blade through Steam on Windows only. Nothing was changed. --dry-run '
+                 'and --restore run on this system too, with --game.')
+    if args.game is None and not WINDOWS: sys.exit('Give the Stellar Blade folder with --game: outside Windows there is '
+                                                   'no default. Nothing was changed.')
+    args.game = Path(os.path.abspath(args.game or STEAM))
     if args.restore: return restore(args.game, args.dry_run)
     if running_game(): sys.exit(install.CLOSE_GAME)
     contain(args.game, args.keep, args.keep_mod, args.dry_run)
@@ -222,7 +232,7 @@ def main(argv=None):
     if not restore(args.game): sys.exit(f'Restored, except some entries left in {args.game / STATE}: see the log.')
 
 
-LOG = Path.home() / 'SBO-launcher.log'  # Where a run without a window (pythonw) writes what it did.
+LOG = Path.home() / 'SBO-contained.log'  # Where a run without a window (pythonw) adds what it did.
 
 
 def alert(text):
@@ -232,17 +242,18 @@ def alert(text):
 
 
 def windowless(argv=None, log=LOG, show=alert):
-    """main() for pythonw, which has no console: its output goes to log, a stop or an incomplete restore shows a
-    message box. A clean run shows nothing."""
-    with open(log, 'w', encoding='utf-8') as out:
+    """main() for pythonw, which has no console: its output is added to log under a dated line, a stop or an
+    incomplete restore shows a message box. A clean run shows nothing."""
+    with open(log, 'a', encoding='utf-8') as out:
         sys.stdout = sys.stderr = out
+        print(f'===== {time.strftime("%Y-%m-%d %H:%M:%S")} contained.py {" ".join(sys.argv[1:] if argv is None else argv)}')
         try:
             main(argv)
         except SystemExit as stop:
             if stop.code not in (None, 0): show(f'{stop.code}\n\nLog: {log}')
         except Exception as error:  # Shown, not lost: nobody sees a traceback without a console.
             print(repr(error))
-            show(f'The SBO launcher failed: {error!r}\nRun: python tools/contained.py --restore\n\nLog: {log}')
+            show(f'The contained run failed: {error!r}\nRun: python tools/contained.py --restore\n\nLog: {log}')
 
 
 if __name__ == '__main__':
