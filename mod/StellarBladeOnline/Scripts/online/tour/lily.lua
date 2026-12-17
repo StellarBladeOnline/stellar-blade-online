@@ -8,11 +8,13 @@
 -- fails, one log line says so and her spot works without a body.
 -- The spot: EVE within TALK cm of her. The SBO menu's hint names her; menu_key or View held opens her page
 -- (main/input.lua's M.SPOTS).
+-- She loads with the hub: once EVE stands on SBO Xion's map (behind the entry load's black), wherever she stands there,
+-- and stays until another map, a reload of the map or sbo off.
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again: nothing
 -- holds a mesh between two passes, so the engine may collect one. Her size is a claim on core/skeleton_size.lua, as
 -- online/mmo/bodies/bodies.lua holds for a body with resize. The actor's path stays in the store, so the next Lua load
 -- (Ctrl+R) removes the body this one left.
-local Lily={NEAR=4000,FAR=5000,TALK=250,WHO='online.tour'}
+local Lily={TALK=250,WHO='online.tour'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Lily.MAP='/game/sbo_world/xion_p'
 -- The open street 9 m from the city arrival (world/maps/sboxion/data.lua's D.ARRIVALS.city), turned to it: EVE's capsule
@@ -91,9 +93,7 @@ function Lily.new(o)
             return gone()
         end
         if body and not o.game.same(body) then gone() end -- The map was loaded again.
-        if body then
-            if not near(Lily.FAR) then gone() end
-        elseif not failed and o.shown() and near(Lily.NEAR) then
+        if not body and not failed and o.shown() then
             local ok,why=pcall(build)
             if not ok then stop(why) end
         end

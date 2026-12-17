@@ -53,8 +53,8 @@ progress is still an open question for MotherSphere.
 `main/pass.lua` ticks `M.tour` every 250 ms. A quest reads one export of the module it shows, such as `M.gun.out()`.
 
 Lily is a display actor like the district's NPCs: collision off, no SB character, no AI. Her body comes from SBO's pak
-`zSBO_Characters_P`. Her parts load one a pass when EVE is within 40 m. She leaves past 50 m, on another map and at
-`sbo off`. Without the pak one log line says so. Her spot then works with no body.
+`zSBO_Characters_P`. Her parts load one a pass as soon as EVE is on SBO Xion's map, behind the entry load. She stays there
+wherever EVE walks. She leaves on another map, when the map loads again and at `sbo off`. Without the pak one log line says so. Her spot then works with no body.
 
 Her place in `lily.lua` is computed from the city arrival (4 m ahead of it). It needs a check in the game.
 
