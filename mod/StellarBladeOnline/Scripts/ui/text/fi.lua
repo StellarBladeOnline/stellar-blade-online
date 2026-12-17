@@ -865,7 +865,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Taistelet yhä vaistolla, EVE?'},
+                        {'aria','Taistelet yhä vaistolla?'},
                         {'eve','Se on toiminut tähän asti.'},
                         {'aria','Tähän asti. Valitse oppi, ennen kuin onnesi loppuu.'},
                     },
@@ -884,7 +884,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Raportoi.'},
+                        {'aria','Raportoi.'},
                         {'eve','Yhä pystyssä.'},
                         {'aria','Hyvä. Pidetään se niin.'},
                     },
@@ -896,7 +896,7 @@ return {
                     {
                         {'aria','Huhut kiertävät. Sanotaan, että terävöidyt.'},
                         {'eve','Minulla on ollut hyvä opettaja.'},
-                        {'aria','Mielistely ei vie sinua mihinkään, EVE. Harjoitus vie.'},
+                        {'aria','Mielistely ei vie sinua mihinkään. Harjoitus vie.'},
                     },
                 },
                 changed_ok={
@@ -926,7 +926,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Ei ole mitään peruttavaa, EVE.'},
+                        {'aria','Ei ole mitään peruttavaa.'},
                     },
                 },
                 respec_done={

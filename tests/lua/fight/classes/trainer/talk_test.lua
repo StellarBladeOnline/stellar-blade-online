@@ -33,6 +33,20 @@ for k,sets in pairs(T) do
         end
     end
 end
+-- Aria never says EVE's name, in any language (Schizo, 17 December): her voice says "you".
+for name,words in pairs(require('ui.text')) do
+    if type(words)=='table' and words.classes then
+        for k,sets in pairs(words.classes.trainer.talk) do
+            if k~='who' and k~='rows' and k~='changed_to' then
+                for s,set in ipairs(sets) do for i,l in ipairs(set) do
+                    for _,eve in ipairs({'EVE','\u{30A4}\u{30F4}','\u{C774}\u{BE0C}'}) do -- EVE, Japanese, Korean
+                        assert(l[1]~='aria' or not l[2]:find(eve,1,true),('%s %s %d %d names EVE'):format(name,k,s,i))
+                    end
+                end end
+            end
+        end
+    end
+end
 -- first talk: the first set, the class saved
 local t=fake(nil,nil)
 assert(t.start() and line()==T.first[1][1][2],'no talk saved: the first set')

@@ -850,7 +850,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Kæmper du stadig på instinkt, EVE?'},
+                        {'aria','Kæmper du stadig på instinkt?'},
                         {'eve','Det har virket indtil nu.'},
                         {'aria','Indtil nu. Vælg en disciplin, før heldet slipper op.'},
                     },
@@ -869,7 +869,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapportér.'},
+                        {'aria','Rapportér.'},
                         {'eve','Stadig på benene.'},
                         {'aria','Godt. Lad os holde det sådan.'},
                     },
@@ -881,7 +881,7 @@ return {
                     {
                         {'aria','Rygterne går. De siger, du bliver skarpere.'},
                         {'eve','Jeg har haft en god lærer.'},
-                        {'aria','Smiger fører dig ingen vegne, EVE. Træning gør.'},
+                        {'aria','Smiger fører dig ingen vegne. Træning gør.'},
                     },
                 },
                 changed_ok={
@@ -911,7 +911,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Der er intet at fortryde, EVE.'},
+                        {'aria','Der er intet at fortryde.'},
                     },
                 },
                 respec_done={

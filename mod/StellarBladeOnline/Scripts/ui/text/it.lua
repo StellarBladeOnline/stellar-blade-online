@@ -884,7 +884,7 @@ return {
                 },
                 none={
                     {
-                        {'aria',"Combatti ancora d'istinto, EVE?"},
+                        {'aria',"Combatti ancora d'istinto?"},
                         {'eve','Finora ha funzionato.'},
                         {'aria','Finora. Scegli una disciplina prima che la fortuna finisca.'},
                     },
@@ -903,7 +903,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapporto.'},
+                        {'aria','Rapporto.'},
                         {'eve','Ancora in piedi.'},
                         {'aria','Bene. Che resti così.'},
                     },
@@ -915,7 +915,7 @@ return {
                     {
                         {'aria','Le voci corrono. Dicono che ti stai affinando.'},
                         {'eve','Ho avuto una buona insegnante.'},
-                        {'aria',"L'adulazione non ti porta lontano, EVE. L'addestramento sì."},
+                        {'aria',"L'adulazione non ti porta lontano. L'addestramento sì."},
                     },
                 },
                 changed_ok={
@@ -945,7 +945,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria',"Non c'è niente da annullare, EVE."},
+                        {'aria',"Non c'è niente da annullare."},
                     },
                 },
                 respec_done={

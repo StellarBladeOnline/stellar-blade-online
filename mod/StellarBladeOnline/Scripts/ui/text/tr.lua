@@ -863,7 +863,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Hâlâ içgüdüyle mi dövüşüyorsun, EVE?'},
+                        {'aria','Hâlâ içgüdüyle mi dövüşüyorsun?'},
                         {'eve','Şimdiye kadar işe yaradı.'},
                         {'aria','Şimdiye kadar. Şansın bitmeden bir disiplin seç.'},
                     },
@@ -882,7 +882,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapor ver.'},
+                        {'aria','Rapor ver.'},
                         {'eve','Hâlâ ayaktayım.'},
                         {'aria','İyi. Öyle kalsın.'},
                     },
@@ -894,7 +894,7 @@ return {
                     {
                         {'aria','Haberler yayılıyor. Keskinleştiğini söylüyorlar.'},
                         {'eve','İyi bir öğretmenim vardı.'},
-                        {'aria','Dalkavukluk seni bir yere götürmez, EVE. Eğitim götürür.'},
+                        {'aria','Dalkavukluk seni bir yere götürmez. Eğitim götürür.'},
                     },
                 },
                 changed_ok={
@@ -924,7 +924,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Geri alınacak bir şey yok, EVE.'},
+                        {'aria','Geri alınacak bir şey yok.'},
                     },
                 },
                 respec_done={

@@ -845,7 +845,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Slåss du fortfarande på instinkt, EVE?'},
+                        {'aria','Slåss du fortfarande på instinkt?'},
                         {'eve','Det har fungerat hittills.'},
                         {'aria','Hittills. Välj en disciplin innan lyckan tar slut.'},
                     },
@@ -864,7 +864,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapportera.'},
+                        {'aria','Rapportera.'},
                         {'eve','Fortfarande på benen.'},
                         {'aria','Bra. Låt oss hålla det så.'},
                     },
@@ -876,7 +876,7 @@ return {
                     {
                         {'aria','Ryktet går. De säger att du blir vassare.'},
                         {'eve','Jag har haft en bra lärare.'},
-                        {'aria','Smicker tar dig ingen vart, EVE. Träning gör.'},
+                        {'aria','Smicker tar dig ingen vart. Träning gör.'},
                     },
                 },
                 changed_ok={
@@ -906,7 +906,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Det finns inget att ångra, EVE.'},
+                        {'aria','Det finns inget att ångra.'},
                     },
                 },
                 respec_done={

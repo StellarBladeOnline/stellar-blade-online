@@ -879,7 +879,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','¿Sigues luchando por instinto, EVE?'},
+                        {'aria','¿Sigues luchando por instinto?'},
                         {'eve','Hasta ahora me ha funcionado.'},
                         {'aria','Hasta ahora. Elige una disciplina antes de que se te acabe la suerte.'},
                     },
@@ -898,7 +898,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Informe.'},
+                        {'aria','Informe.'},
                         {'eve','Sigo en pie.'},
                         {'aria','Bien. Que siga así.'},
                     },
@@ -910,7 +910,7 @@ return {
                     {
                         {'aria','Las noticias vuelan. Dicen que cada vez eres más afilada.'},
                         {'eve','He tenido una buena maestra.'},
-                        {'aria','La adulación no te llevará a ninguna parte, EVE. El entrenamiento sí.'},
+                        {'aria','La adulación no te llevará a ninguna parte. El entrenamiento sí.'},
                     },
                 },
                 changed_ok={
@@ -940,7 +940,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','No hay nada que deshacer, EVE.'},
+                        {'aria','No hay nada que deshacer.'},
                     },
                 },
                 respec_done={

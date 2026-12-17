@@ -858,7 +858,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Wciąż walczysz na instynkt, EVE?'},
+                        {'aria','Wciąż walczysz na instynkt?'},
                         {'eve','Jak dotąd działało.'},
                         {'aria','Jak dotąd. Wybierz dyscyplinę, zanim skończy ci się szczęście.'},
                     },
@@ -877,7 +877,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Meldunek.'},
+                        {'aria','Meldunek.'},
                         {'eve','Wciąż stoję.'},
                         {'aria','Dobrze. Niech tak zostanie.'},
                     },
@@ -889,7 +889,7 @@ return {
                     {
                         {'aria','Wieści się niosą. Podobno stajesz się ostrzejsza.'},
                         {'eve','Miałam dobrą nauczycielkę.'},
-                        {'aria','Pochlebstwa cię nie zaprowadzą, EVE. Trening tak.'},
+                        {'aria','Pochlebstwa cię nie zaprowadzą. Trening tak.'},
                     },
                 },
                 changed_ok={
@@ -919,7 +919,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Nie ma czego cofać, EVE.'},
+                        {'aria','Nie ma czego cofać.'},
                     },
                 },
                 respec_done={

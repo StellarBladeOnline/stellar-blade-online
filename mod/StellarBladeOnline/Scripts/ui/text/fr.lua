@@ -884,7 +884,7 @@ return {
                 },
                 none={
                     {
-                        {'aria',"Tu te bats encore à l'instinct, EVE ?"},
+                        {'aria',"Tu te bats encore à l'instinct ?"},
                         {'eve',"Ça a marché jusqu'ici."},
                         {'aria',"Jusqu'ici. Choisis une discipline avant que ta chance s'épuise."},
                     },
@@ -903,7 +903,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapport.'},
+                        {'aria','Rapport.'},
                         {'eve','Toujours debout.'},
                         {'aria',"Bien. Qu'il en reste ainsi."},
                     },
@@ -915,7 +915,7 @@ return {
                     {
                         {'aria',"Les nouvelles circulent. On dit que tu t'affûtes."},
                         {'eve',"J'ai eu un bon professeur."},
-                        {'aria',"La flatterie ne te mènera nulle part, EVE. L'entraînement, si."},
+                        {'aria',"La flatterie ne te mènera nulle part. L'entraînement, si."},
                     },
                 },
                 changed_ok={
@@ -945,7 +945,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria',"Il n'y a rien à défaire, EVE."},
+                        {'aria',"Il n'y a rien à défaire."},
                     },
                 },
                 respec_done={

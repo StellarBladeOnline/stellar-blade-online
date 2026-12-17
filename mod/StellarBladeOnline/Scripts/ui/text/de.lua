@@ -884,7 +884,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Kämpfst du immer noch aus dem Bauch, EVE?'},
+                        {'aria','Kämpfst du immer noch aus dem Bauch?'},
                         {'eve','Bisher hat es funktioniert.'},
                         {'aria','Bisher. Wähl eine Disziplin, bevor dein Glück aufgebraucht ist.'},
                     },
@@ -903,7 +903,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Bericht.'},
+                        {'aria','Bericht.'},
                         {'eve','Noch auf den Beinen.'},
                         {'aria','Gut. Dabei bleibt es.'},
                     },
@@ -915,7 +915,7 @@ return {
                     {
                         {'aria','Man hört so einiges. Es heißt, du wirst schärfer.'},
                         {'eve','Ich hatte eine gute Lehrerin.'},
-                        {'aria','Schmeichelei bringt dich nicht weiter, EVE. Training schon.'},
+                        {'aria','Schmeichelei bringt dich nicht weiter. Training schon.'},
                     },
                 },
                 changed_ok={
@@ -945,7 +945,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Es gibt nichts rückgängig zu machen, EVE.'},
+                        {'aria','Es gibt nichts rückgängig zu machen.'},
                     },
                 },
                 respec_done={

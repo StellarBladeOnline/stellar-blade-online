@@ -863,7 +863,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Nog steeds op instinct vechten, EVE?'},
+                        {'aria','Nog steeds op instinct vechten?'},
                         {'eve','Tot nu toe werkt het.'},
                         {'aria','Tot nu toe. Kies een discipline voordat je geluk op is.'},
                     },
@@ -882,7 +882,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapport.'},
+                        {'aria','Rapport.'},
                         {'eve','Nog overeind.'},
                         {'aria','Goed. Zo houden we het.'},
                     },
@@ -894,7 +894,7 @@ return {
                     {
                         {'aria','Het gerucht gaat dat je scherper wordt.'},
                         {'eve','Ik had een goede leraar.'},
-                        {'aria','Vleierij brengt je nergens, EVE. Training wel.'},
+                        {'aria','Vleierij brengt je nergens. Training wel.'},
                     },
                 },
                 changed_ok={
@@ -924,7 +924,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Er valt niets ongedaan te maken, EVE.'},
+                        {'aria','Er valt niets ongedaan te maken.'},
                     },
                 },
                 respec_done={
