@@ -652,6 +652,18 @@ return {
         later='To zadanie otworzy się później w przewodniku.',again='Tak to działa. Wracaj, kiedy chcesz.',
         finished='To wszystko, co mogę ci pokazać. Reszta należy do ciebie.',
         objective={line='Dalej: %s',aria='Zdobądź dyscyplinę u porucznik Arii'},
+        intro={lines={
+            'Jesteś! Witaj w SBO Xion. Jestem Lily. Pilnuję, żeby wszystko tu działało.',
+            'Ostatnio dużo nowych twarzy. Spokojnie, ogarnę cię.',
+            'To Adam. Kiedy będziesz gotowy ruszyć, to on wysyła cię na misje.',
+            'A ta zrzędliwa pani obok niego? Porucznik Aria. Szkoli wszystkich, którzy chcą walczyć. Najpierw '..
+                'porozmawiaj z nią.',
+            'Jest milsza, niż wygląda. Trochę.',
+            'Chcesz się szybko rozejrzeć, zanim pójdziesz? To tylko kilka minut.'},
+            rows={tour='Oprowadź mnie',
+                later='Później'},
+            answers={tour='Świetnie! Idź za znacznikami. Poprowadzę cię przez radio.',
+                later='Nie ma sprawy. Znajdź mnie, jeśli zmienisz zdanie.'}},
         quests={
             tour={name='Wycieczka po SBO Xion',
                 how='Idź za znacznikiem do każdego przystanku. Lily mówi przez radio, gdy dotrzesz.'},

@@ -797,6 +797,18 @@ return {
         later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
         finished='That was everything I can show you. The rest is yours.',
         objective={line='Next: %s',aria='Get a discipline from Lieutenant Aria'},
+        intro={lines={
+            'There you are! Welcome to SBO Xion. I\'m Lily. I keep things running around here.',
+            'Lots of new faces lately. Don\'t worry, I\'ll get you sorted.',
+            'That\'s Adam. When you\'re ready to head out, he\'s the one who sends you on missions.',
+            'And the grumpy lady next to him? Lieutenant Aria. She trains everyone who wants to fight. Talk to her '..
+                'first.',
+            'She\'s nicer than she looks. A little.',
+            'Want a quick look around before you go? It only takes a few minutes.'},
+            rows={tour='Show me around',
+                later='Later'},
+            answers={tour='Great! Follow the markers. I\'ll talk you through it on the radio.',
+                later='No problem. Find me if you change your mind.'}},
         quests={
             tour={name='Tour of SBO Xion',
                 how='Follow the marker to each stop. Lily speaks on the radio when you arrive.'},

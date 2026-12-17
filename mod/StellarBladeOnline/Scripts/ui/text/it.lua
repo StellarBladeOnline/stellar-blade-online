@@ -671,6 +671,18 @@ return {
         later='Questa missione si apre più avanti nella guida.',again='Ecco come funziona. Torna quando vuoi.',
         finished='Questo è tutto quello che posso mostrarti. Il resto è tuo.',
         objective={line='Prossimo: %s',aria='Ottieni una disciplina dalla tenente Aria'},
+        intro={lines={
+            'Eccoti! Benvenuto a SBO Xion. Sono Lily. Sono io che faccio funzionare tutto qui.',
+            'Tante facce nuove ultimamente. Tranquillo, ti sistemo io.',
+            'Quello è Adam. Quando sei pronto a partire, è lui che ti manda in missione.',
+            'E la signora scorbutica accanto a lui? Il tenente Aria. Addestra chiunque voglia combattere. Parla '..
+                'prima con lei.',
+            'È più gentile di quanto sembri. Un po\'.',
+            'Vuoi dare un\'occhiata in giro prima di andare? Ci vogliono solo pochi minuti.'},
+            rows={tour='Fammi fare un giro',
+                later='Più tardi'},
+            answers={tour='Ottimo! Segui gli indicatori. Ti guido io via radio.',
+                later='Nessun problema. Cercami se cambi idea.'}},
         quests={
             tour={name='Giro di SBO Xion',
                 how='Segui l\'indicatore fino a ogni tappa. Lily parla via radio quando arrivi.'},

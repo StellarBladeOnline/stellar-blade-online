@@ -665,6 +665,18 @@ return {
         later='Esta missão abre mais tarde no guia.',again='É assim que funciona. Volta quando quiseres.',
         finished='É tudo o que te posso mostrar. O resto é contigo.',
         objective={line='Seguinte: %s',aria='Obtém uma disciplina junto da tenente Aria'},
+        intro={lines={
+            'Aí está você! Bem-vindo a SBO Xion. Eu sou a Lily. Eu mantenho tudo funcionando por aqui.',
+            'Muitas caras novas ultimamente. Não te preocupes, eu trato de ti.',
+            'Aquele é o Adam. Quando estiveres pronto para sair, é ele quem te manda em missões.',
+            'E a senhora rabugenta ao lado dele? A tenente Aria. Treina todos os que querem lutar. Fala primeiro com '..
+                'ela.',
+            'É mais simpática do que parece. Um pouco.',
+            'Queres dar uma volta antes de ir? Só leva uns minutos.'},
+            rows={tour='Mostra-me o sítio',
+                later='Depois'},
+            answers={tour='Ótimo! Segue os marcadores. Eu guio-te pelo rádio.',
+                later='Sem problema. Procura-me se mudares de ideias.'}},
         quests={
             tour={name='Visita a SBO Xion',
                 how='Segue o marcador até cada paragem. A Lily fala pelo rádio quando chegas.'},

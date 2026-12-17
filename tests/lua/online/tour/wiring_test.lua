@@ -86,6 +86,21 @@ assert(files['sbo-tour-intro-c1.txt']=='v1 seen\n')
 played='c2'; M.tour.tick(); assert(intro.seen()==false,'the second slot gets its own intro')
 assert(select(2,M.commands.tour()):find('done=adam',1,true),'the second slot shares the account\'s tour')
 played='../x'; assert(intro.seen()==nil,'an id unfit for a file name')
+-- the intro plays at the arrival in SBO Xion, once a slot: the keys go to it (open_screen), the guide starts on Show
+-- me around, the slot's file marks it seen; the next arrival plays nothing
+played='c3'; kit_ready=true
+bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
+for _=1,3 do M.tour.tick() end
+assert(not M.tour_intro.is_open(),'not before the black lifts')
+M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
+for _=1,5 do M.tour_intro.nav('select') end
+M.tour_intro.nav('back'); assert(M.tour_intro.is_open(),'Back never skips it')
+M.tour_intro.nav('select'); M.tour_intro.nav('select')
+assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n','closed and marked seen')
+bt.me=nil; M.tour.tick(); bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
+for _=1,8 do M.tour.tick() end
+assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
+bt.me=nil
 status='slot=coop index=2 marker=none saves=coop\n'; played='c1'; M.tour.tick(); assert(intro.seen()==nil)
 assert(M.tour.target()==nil,'no objective off the Online save')
 assert(next(M.tour.marks())==nil,'no marker off the Online save')

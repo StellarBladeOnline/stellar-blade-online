@@ -649,6 +649,17 @@ return {
         later='Denne quest åbner senere i guiden.',again='Sådan fungerer det. Kom tilbage, når du vil.',
         finished='Det var alt, hvad jeg kan vise dig. Resten er dit.',
         objective={line='Næste: %s',aria='Få en disciplin af løjtnant Aria'},
+        intro={lines={
+            'Der er du! Velkommen til SBO Xion. Jeg hedder Lily. Jeg holder tingene kørende her.',
+            'Mange nye ansigter for tiden. Bare rolig, jeg skal nok få dig på plads.',
+            'Det er Adam. Når du er klar til at tage afsted, er det ham, der sender dig på missioner.',
+            'Og den gnavne dame ved siden af ham? Løjtnant Aria. Hun træner alle, der vil kæmpe. Tal med hende først.',
+            'Hun er sødere, end hun ser ud. Lidt.',
+            'Vil du se dig lidt omkring, før du går? Det tager kun et par minutter.'},
+            rows={tour='Vis mig rundt',
+                later='Senere'},
+            answers={tour='Fedt! Følg markørerne. Jeg guider dig over radioen.',
+                later='Intet problem. Find mig, hvis du skifter mening.'}},
         quests={
             tour={name='Rundtur i SBO Xion',
                 how='Følg markøren til hvert stop. Lily taler i radioen, når du når frem.'},

@@ -660,6 +660,17 @@ return {
             again='İşte böyle çalışıyor. İstediğin zaman geri gel.',
         finished='Sana gösterebileceğim her şey bu kadardı. Gerisi senin.',
         objective={line='Sıradaki: %s',aria='Teğmen Aria\'dan bir disiplin al'},
+        intro={lines={
+            'İşte buradasın! SBO Xion\'a hoş geldin. Ben Lily. Buralarda her şeyin yürümesini ben sağlarım.',
+            'Son zamanlarda bir sürü yeni yüz var. Merak etme, seni ayarlarım.',
+            'Bu Adam. Yola çıkmaya hazır olduğunda seni görevlere o gönderir.',
+            'Ya yanındaki huysuz hanım? Teğmen Aria. Savaşmak isteyen herkesi o eğitir. Önce onunla konuş.',
+            'Göründüğünden daha iyidir. Biraz.',
+            'Gitmeden önce şöyle bir etrafa bakmak ister misin? Sadece birkaç dakika sürer.'},
+            rows={tour='Etrafı göster',
+                later='Sonra'},
+            answers={tour='Harika! İşaretleri takip et. Seni telsizden yönlendiririm.',
+                later='Sorun değil. Fikrini değiştirirsen beni bul.'}},
         quests={
             tour={name='SBO Xion turu',
                 how='İşareti izleyerek her durağa git. Vardığında Lily telsizden konuşur.'},

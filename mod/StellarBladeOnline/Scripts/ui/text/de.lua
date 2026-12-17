@@ -677,6 +677,18 @@ return {
         later='Diese Quest öffnet sich später im Guide.',again='So funktioniert das. Komm jederzeit wieder.',
         finished='Mehr kann ich dir nicht zeigen. Den Rest machst du allein.',
         objective={line='Als Nächstes: %s',aria='Hol dir eine Disziplin bei Leutnant Aria'},
+        intro={lines={
+            'Da bist du ja! Willkommen in SBO Xion. Ich bin Lily. Ich halte hier alles am Laufen.',
+            'In letzter Zeit viele neue Gesichter. Keine Sorge, ich bringe dich auf Kurs.',
+            'Das ist Adam. Wenn du bereit bist loszuziehen, schickt er dich auf Missionen.',
+            'Und die mürrische Dame neben ihm? Leutnant Aria. Sie trainiert alle, die kämpfen wollen. Sprich zuerst '..
+                'mit ihr.',
+            'Sie ist netter, als sie aussieht. Ein bisschen.',
+            'Willst du dich kurz umsehen, bevor du gehst? Dauert nur ein paar Minuten.'},
+            rows={tour='Zeig mir alles',
+                later='Später'},
+            answers={tour='Super! Folge den Markierungen. Ich führe dich über Funk.',
+                later='Kein Problem. Such mich, wenn du es dir anders überlegst.'}},
         quests={
             tour={name='Rundgang durch SBO Xion',
                 how='Folge der Markierung zu jedem Halt. Lily meldet sich per Funk, wenn du ankommst.'},

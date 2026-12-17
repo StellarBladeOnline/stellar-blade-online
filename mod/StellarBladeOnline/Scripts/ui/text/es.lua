@@ -668,6 +668,18 @@ return {
         later='Esta misión se abre más adelante en la guía.',again='Así funciona. Vuelve cuando quieras.',
         finished='Eso es todo lo que puedo enseñarte. El resto es tuyo.',
         objective={line='Siguiente: %s',aria='Consigue una disciplina con la teniente Aria'},
+        intro={lines={
+            '¡Ahí estás! Bienvenido a SBO Xion. Soy Lily. Yo me encargo de que todo funcione por aquí.',
+            'Muchas caras nuevas últimamente. Tranquilo, te pondré al día.',
+            'Ese es Adam. Cuando estés listo para salir, él es quien te envía a las misiones.',
+            '¿Y la señora gruñona a su lado? La teniente Aria. Entrena a todos los que quieren luchar. Habla primero '..
+                'con ella.',
+            'Es más amable de lo que parece. Un poco.',
+            '¿Quieres echar un vistazo antes de irte? Solo son unos minutos.'},
+            rows={tour='Enséñame el lugar',
+                later='Más tarde'},
+            answers={tour='¡Genial! Sigue los marcadores. Te guío por radio.',
+                later='No pasa nada. Búscame si cambias de idea.'}},
         quests={
             tour={name='Recorrido por SBO Xion',
                 how='Sigue el marcador hasta cada parada. Lily habla por radio cuando llegas.'},

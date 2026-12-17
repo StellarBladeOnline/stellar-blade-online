@@ -645,6 +645,17 @@ return {
         later='Det här uppdraget öppnas senare i guiden.',again='Så fungerar det. Kom tillbaka när du vill.',
         finished='Det var allt jag kan visa dig. Resten är ditt.',
         objective={line='Nästa: %s',aria='Hämta en disciplin hos löjtnant Aria'},
+        intro={lines={
+            'Där är du! Välkommen till SBO Xion. Jag heter Lily. Jag håller igång allt här.',
+            'Många nya ansikten på sistone. Oroa dig inte, jag ska hjälpa dig på traven.',
+            'Det där är Adam. När du är redo att ge dig ut är det han som skickar dig på uppdrag.',
+            'Och den sura damen bredvid honom? Löjtnant Aria. Hon tränar alla som vill slåss. Prata med henne först.',
+            'Hon är snällare än hon ser ut. Lite.',
+            'Vill du se dig omkring innan du går? Det tar bara några minuter.'},
+            rows={tour='Visa mig runt',
+                later='Senare'},
+            answers={tour='Toppen! Följ markörerna. Jag guidar dig över radion.',
+                later='Inga problem. Leta upp mig om du ändrar dig.'}},
         quests={
             tour={name='Rundtur i SBO Xion',
                 how='Följ markören till varje stopp. Lily pratar i radion när du kommer fram.'},

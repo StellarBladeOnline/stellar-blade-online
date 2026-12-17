@@ -661,6 +661,18 @@ return {
         later='Tämä tehtävä aukeaa myöhemmin oppaassa.',again='Näin se toimii. Tule takaisin milloin vain.',
         finished='Tässä kaikki, mitä voin näyttää. Loput on sinun.',
         objective={line='Seuraavaksi: %s',aria='Hae kurinala luutnantti Arialta'},
+        intro={lines={
+            'Siinä sinä olet! Tervetuloa SBO Xioniin. Olen Lily. Minä pidän paikat käynnissä täällä.',
+            'Paljon uusia kasvoja viime aikoina. Älä huoli, minä autan sinut alkuun.',
+            'Tuo on Adam. Kun olet valmis lähtemään, hän lähettää sinut tehtäviin.',
+            'Entä se äreä nainen hänen vieressään? Luutnantti Aria. Hän kouluttaa kaikki, jotka haluavat taistella. '..
+                'Puhu hänelle ensin.',
+            'Hän on mukavampi kuin näyttää. Vähän.',
+            'Haluatko vilkaista ympärillesi ennen lähtöä? Se vie vain muutaman minuutin.'},
+            rows={tour='Näytä paikat',
+                later='Myöhemmin'},
+            answers={tour='Hienoa! Seuraa merkkejä. Opastan sinua radiossa.',
+                later='Ei hätää. Etsi minut, jos muutat mielesi.'}},
         quests={
             tour={name='Kierros SBO Xionissa',
                 how='Seuraa merkkiä jokaiselle pysäkille. Lily puhuu radiossa, kun saavut.'},

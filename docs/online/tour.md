@@ -49,6 +49,17 @@ exists yet: Aria stands only on a coop save and Adam has no body or spot. Until 
 every 250 ms with the tour's tick. They hide while the game is paused, off the Online save and at `sbo off`.
 `M.tour.marks()` lists the markers to draw.
 
+## Lily's intro
+
+Once a character slot, one second after EVE stands in SBO Xion (the "Loading SBO Xion..." black is down by then), Lily
+speaks her intro as subtitles: her name and the line low in the middle of the screen. Six lines in four beats, each
+advanced with A, Enter or a left click. Back skips nothing: the intro cannot be skipped. While it shows, it holds the
+game's input (UI-only input mode), so EVE does not move and the camera does not turn. Under the last line two rows:
+Show me around and Later, reached with the D-pad or arrow keys and Select, or with a mouse click. Show me around plays
+Lily's answer and starts the guide. Later plays hers and leaves the guide on her page. Then the slot's intro file marks
+it seen. An intro closed before its end (its view gone, `sbo off`) is not marked and plays at the next arrival.
+The camera pans of beats 2 and 3 are not built: Adam and Aria do not stand in SBO Xion on the Online save yet.
+
 `sbo tour` and `sbo tour status` log the chain and whether Lily stands. `sbo tour here` puts her where EVE stands in SBO
 Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua`.
 
@@ -61,6 +72,8 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/lily.lua` | when her body stands, her spot |
 | `online/tour/body.lua` | the engine calls that load her parts and make the actor |
 | `online/tour/ui/page.lua` | the page |
+| `online/tour/intro/intro.lua` | Lily's intro: its lines, the choice, the answer (copy of Adam's talk) |
+| `online/tour/ui/intro_box.lua` | the intro's subtitles and rows, the input held (copy of Adam's talk box) |
 | `online/tour/objective/objective.lua` | the first hour's next target |
 | `online/tour/ui/objective_hud.lua` | the objective's HUD line |
 | `online/tour/ui/marker.lua` | the world markers on Aria and Adam (copy of the partner marker) |
@@ -88,6 +101,8 @@ social quest is finished (not on a skip). That route does not exist yet.
 
 ## Tests
 
-`tests/lua/online/tour/`: `chain_test.lua` (the Online list, order, replay, skip, skip a step, optional stops, v1 lines, bad files), `lily_test.lua` (her
-body's life and her spot), `ui/page_test.lua`, `objective/objective_test.lua` (the target, the markers' list and the HUD line), `ui/marker_test.lua` (the marker and the arrow on a fake kit), `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the signals through
-`main.lua`) and `off_test.lua` (a failure at load turns this module off alone).
+`tests/lua/online/tour/`: `chain_test.lua` (the Online list, order, replay, skip, skip a step, optional stops, v1 lines,
+bad files), `lily_test.lua` (her body's life and her spot), `ui/page_test.lua`, `intro/intro_test.lua` and
+`ui/intro_box_test.lua` (the intro), `objective/objective_test.lua` (the target, the markers' list and the HUD line),
+`ui/marker_test.lua` (the marker and the arrow on a fake kit), `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the
+signals through `main.lua`) and `off_test.lua` (a failure at load turns this module off alone).

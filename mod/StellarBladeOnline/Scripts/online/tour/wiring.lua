@@ -18,9 +18,11 @@
 -- while fight.classes reads a save with no class (M.classes.state() nil with a key), Adam while story.adam's framing
 -- line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
 -- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
+-- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, export tour_intro: main/base.lua's open_screen gives it the
+-- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
 return {
 uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
-exports={'tour','tour_page','tour_spot'},
+exports={'tour','tour_page','tour_spot','tour_intro'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
 local sp=require('main.loader').view(M,'sp_tour')
@@ -104,6 +106,32 @@ local lily=Lily.new({
     log=log,off=function() return M.off end,
 })
 M.tour_spot=lily
+-- Lily's intro: the logic. Its box is made at the first tick with the kit (main/ui.lua makes it after every new).
+-- shortcut: no camera pans on beats 2 and 3 (LILY-03): neither Adam nor Aria stands in SBO Xion on the Online save
+-- yet. Their places there are Q8's. Add the pans once both stand there.
+local talk=require('online.tour.intro.intro').new({words=M.words,
+    tour=function() chain.start() end,
+    done=function() if not intro.mark() then log('intro: not marked seen') end end})
+local box=nil
+local function noop() end
+M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
+    close=function() if box then box.close() end end,
+    stop=function() if box then box.stop() else talk.stop() end end,
+    nav=function(w) if box then box.nav(w) end end,
+    tick=noop,frame=noop}
+local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's loading screen lifts first.
+local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
+-- Each tick: the box. The intro starts once an arrival is ARRIVE passes old with this slot's intro not seen.
+local function intro_tick()
+    if not box and M.kit then
+        box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock})
+    end
+    if M.off then return M.tour_intro.stop() end
+    local m=me()
+    here=m and m.map==Lily.MAP and here+1 or 0
+    if here==ARRIVE and box and intro.seen()==false and talk.start() then log('intro: plays') end
+    if box then box.tick() end
+end
 -- The first hour's next target, or nil off the Online save and after sbo off. Skip the guide drops only Lily's own
 -- targets (a skipped chain has no current quest): Aria and Adam stay (Q4, Q14, Q93).
 -- The objective's inputs ({at, class, adam}, as objective.lua's target() takes them), or nil off the Online save and
@@ -152,6 +180,7 @@ end
 M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function()
     if not M.off then chain.tick() end
     lily.tick()
+    intro_tick()
     if M.tour.hud then
         local line=objective()
         M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)

@@ -659,6 +659,18 @@ return {
         later='Deze quest opent later in de gids.',again='Zo werkt het. Kom gerust altijd terug.',
         finished='Dat was alles wat ik je kan laten zien. De rest is van jou.',
         objective={line='Volgende: %s',aria='Haal een discipline bij luitenant Aria'},
+        intro={lines={
+            'Daar ben je! Welkom in SBO Xion. Ik ben Lily. Ik zorg dat alles hier draait.',
+            'Veel nieuwe gezichten de laatste tijd. Geen zorgen, ik help je op weg.',
+            'Dat is Adam. Als je klaar bent om op pad te gaan, stuurt hij je op missies.',
+            'En de chagrijnige dame naast hem? Luitenant Aria. Ze traint iedereen die wil vechten. Praat eerst met '..
+                'haar.',
+            'Ze is aardiger dan ze eruitziet. Een beetje.',
+            'Even rondkijken voor je gaat? Het duurt maar een paar minuten.'},
+            rows={tour='Laat me rondkijken',
+                later='Later'},
+            answers={tour='Top! Volg de markeringen. Ik praat je bij via de radio.',
+                later='Geen probleem. Zoek me op als je van gedachten verandert.'}},
         quests={
             tour={name='Rondleiding door SBO Xion',
                 how='Volg de markering naar elke stop. Lily praat via de radio als je aankomt.'},

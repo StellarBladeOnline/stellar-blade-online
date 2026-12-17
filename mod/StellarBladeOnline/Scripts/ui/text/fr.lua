@@ -671,6 +671,18 @@ return {
         later="Cette quête s'ouvre plus tard dans le guide.",again='Voilà comment ça marche. Reviens quand tu veux.',
         finished='C\'est tout ce que je peux te montrer. Le reste t\'appartient.',
         objective={line='Ensuite : %s',aria='Obtiens une discipline auprès de la lieutenante Aria'},
+        intro={lines={
+            'Te voilà ! Bienvenue à SBO Xion. Moi, c\'est Lily. C\'est moi qui fais tourner la boutique ici.',
+            'Beaucoup de nouvelles têtes ces temps-ci. T\'inquiète, je vais t\'installer.',
+            'Là, c\'est Adam. Quand tu seras prêt à partir, c\'est lui qui t\'envoie en mission.',
+            'Et la dame grincheuse à côté ? La lieutenante Aria. Elle entraîne tous ceux qui veulent se battre. Va '..
+                'la voir d\'abord.',
+            'Elle est plus gentille qu\'elle n\'en a l\'air. Un peu.',
+            'Un petit tour avant de partir ? Ça ne prend que quelques minutes.'},
+            rows={tour='Fais-moi visiter',
+                later='Plus tard'},
+            answers={tour='Super ! Suis les marqueurs. Je te guide à la radio.',
+                later='Pas de souci. Viens me voir si tu changes d\'avis.'}},
         quests={
             tour={name='Visite de SBO Xion',
                 how='Suis le marqueur jusqu\'à chaque étape. Lily parle à la radio quand tu arrives.'},
