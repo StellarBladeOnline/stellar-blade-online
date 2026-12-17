@@ -1101,6 +1101,17 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Ödland',
             'Ende: Lily retten','Ende: Lily töten','Ende: Elder Naytiba töten'}},
+    nova={talk={who="Nova",hint="Mit Nova sprechen",
+        first={"Dich hat Lily geschickt? Gut. Ich bin Nova. Ich stelle Trupps zusammen.",
+            "Das Ödland ist offen, und es ist größer als jeder einzelne Kämpfer. Da draußen willst du Leute im "..
+            "Rücken haben.",
+            "Wenn du Gesellschaft willst, finde ich dir eine Gruppe. Kein Druck. Manche gehen lieber allein. Eine "..
+            "Weile."},
+        back={"Suchst du einen Trupp?","Schon wieder da. Bereit für Gesellschaft?",
+            "Der Starfall Squad wächst. Soll ich dir eine Gruppe suchen?"},
+        later={"Wie du willst. Ich bin hier."},
+        rows={party="Gruppe finden",later="Nicht jetzt"},
+        party_off="Gruppe finden gibt es noch nicht."}},
     raids={near='Raid: Der Boss ist da.',
         graded='+%d Rangpunkte, insgesamt %d.',grades='Rangpunkte',
         grades_note='Jeder besiegte Raid-Boss bringt Rangpunkte. Höhere Stufen bringen mehr.',

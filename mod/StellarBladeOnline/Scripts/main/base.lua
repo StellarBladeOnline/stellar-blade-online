@@ -15,6 +15,7 @@ M.notice=require('ui.kit.notice').new()
 function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.is_open() and M.create
     or M.menu.is_open() and M.menu
     or M.adam_talk.is_open() and M.adam_talk -- story/adam/ui/talk_box.lua
+    or M.nova_talk.is_open() and M.nova_talk -- Nova's talk, world/raids/nova/ui/talk_box.lua
     or M.character_creator.is_open() and M.character_creator
     or M.class_tree_screen.is_open() and M.class_tree_screen -- fight/classes/ui/tree/view.lua
     or M.sp_menu.is_open() and M.sp_menu

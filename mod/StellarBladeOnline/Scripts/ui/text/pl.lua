@@ -1069,6 +1069,17 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Pustkowie',
             'Finał: ocal Lily','Finał: zabij Lily','Finał: zabij Elder Naytiba'}},
+    nova={talk={who="Nova",hint="Porozmawiaj z Novą",
+        first={"To ciebie przysłała Lily? Dobrze. Jestem Nova. Składam oddziały.",
+            "Pustkowie jest otwarte i jest większe niż jakikolwiek samotny wojownik. Tam będziesz chciała mieć "..
+            "kogoś za plecami.",
+            "Kiedy zechcesz towarzystwa, znajdę ci drużynę. Bez presji. Niektórzy wolą chodzić sami. Przez jakiś "..
+            "czas."},
+        back={"Szukasz oddziału?","Znowu tutaj. Gotowa na towarzystwo?",
+            "Starfall Squad rośnie. Mam ci znaleźć drużynę?"},
+        later={"Jak chcesz. Będę tutaj."},
+        rows={party="Znajdź drużynę",later="Nie teraz"},
+        party_off="Znajdź drużynę nie jest jeszcze dostępne."}},
     raids={near='Rajd: boss jest tutaj.',
         graded='+%d pkt rangi, łącznie %d.',grades='Punkty rangi',
         grades_note='Każdy pokonany boss rajdu daje punkty rangi. Wyższy poziom daje więcej.',

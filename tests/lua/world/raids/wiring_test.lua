@@ -280,5 +280,39 @@ ok,why=M.raid_grades.have()
 assert(ok==nil and why:find('unknown save') and not M.raid_grades.spend('x',1),tostring(why))
 M.story_replay.source=source
 assert(M.raid_grades.have()==0)
+-- Nova at the kiosk (a made-up kiosk place, this test only): Online, the press starts her talk and marks her met on
+-- this account; nova_met() reads it; off Online the kiosk is SP's again.
+local Spots=require('world.raids.spots')
+local nova_text=nil
+local read,write=M.link.read_file,M.link.write_file
+M.link.read_file=function(name)
+    if name=='sbo-nova-76561198000000000.txt' then return nova_text end
+    return read(name)
+end
+M.link.write_file=function(name,text)
+    if name=='sbo-nova-76561198000000000.txt' then nova_text=text return true end
+    return write(name,text)
+end
+assert(M.nova_met()==false,'not met yet')
+Spots.KIOSK.at={100,200,300}
+bt.me={map=Spots.XION,at={X=100,Y=200,Z=300}}
+online_was=M.online
+M.online=function() return true end
+assert(M.raid_kiosk.hint().say(EN)==EN.nova.talk.hint,'Online: the kiosk hint names Nova')
+M.raid.tick() -- Her box is made with the kit.
+assert(M.raid_kiosk.press()==true,'Online: the press is Nova\'s')
+M.raid.tick() -- The box would show her talk now: the fixture's kit has no view for its group.
+assert(table.concat(printed,'|'):find('nova talk: no view',1,true),'her box was asked to show the talk')
+local is_open=M.nova_talk.is_open
+M.nova_talk.is_open=function() return true end
+assert(M.open_screen()==M.nova_talk,'open, her talk holds the keys')
+M.nova_talk.is_open=is_open
+assert(nova_text=='met=1\n' and M.nova_met()==true,'the first talk marks her met')
+M.nova_talk.stop(); assert(not M.nova_talk.is_open())
+M.online=online_was
+assert(M.raid_kiosk.hint()==nil or M.raid_kiosk.hint().say(EN)==EN.raids.title,'off Online: not Nova')
+Spots.KIOSK.at=nil
+status=''; assert(M.nova_met()==nil,'no SteamID: nil')
+M.link.read_file,M.link.write_file=read,write
 M.escalation=nil; bt.me=me
 io.stdout:write('world.raids wiring_test ok\n')
