@@ -1208,6 +1208,12 @@ return {
         names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Wasteland',
             'Ending: save Lily','Ending: kill Lily','Ending: kill Elder Naytiba'}},
+    -- Lily's radio line in a closed area of the Online save (world/areas/lines.lua). lily: her name. says: her
+    -- line on screen (her name, the words).
+    areas={lily='Lily',says='%s: %s',
+        wasteland="Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam.",
+        desert="Hold on. The Great Desert opens after Matrix 11. Talk to Adam.",
+        other="That area's still sealed. Adam can send you there once you're ready."},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.

@@ -437,7 +437,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
-                              'world/areas/commands', 'world/areas/rule',
+                              'world/areas/commands', 'world/areas/lines', 'world/areas/rule',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
