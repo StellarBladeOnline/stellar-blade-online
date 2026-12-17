@@ -11,7 +11,7 @@ the SBO menu's Modes tab, anywhere in the world. The player's own saves and the 
 
 The page starts the guide, goes on with it after a skip, or skips it with Skip the guide. During the guide, Skip this
 step leaves the current quest not done and goes on with the next one. Each skip asks first: Select opens a Yes and a No
-row under it, and only Yes skips. It lists every quest.
+row under it. Only Yes skips. It lists every quest.
 Select on a done quest plays it again. After a skip, or once the guide is finished, every quest can be played again.
 
 | Quest | Done when | Today |
@@ -34,8 +34,10 @@ passed over: Survival Protocol when it is not installed, a module that is off. I
 
 On the Online save a HUD line at the top left names the first hour's next target: Lily's tour stop or social step
 while one is her current quest, else "Get a discipline from Lieutenant Aria" while the character has no class
-(`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). It hides once all are done,
-after Skip the guide, while the game is paused and at `sbo off`. A projected marker on the target in the world is not
+(`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). `fight.classes` reads no class
+on the Online save yet: the class record will be the SBO server's. Until then Aria is never the target there. Skip the
+guide drops only Lily's tour stop and social step: Aria and Adam stay. The line hides once all are done, while the game
+is paused and at `sbo off`. A projected marker on the target in the world is not
 built: the camera and actor reads it needs wait for a check in Ghidra. The target is `M.tour.target()` for the map
 icons.
 
@@ -59,7 +61,7 @@ The tour and the social quest are kept per account: one line in `sbo-tour-<Steam
 (`v2 state= at= done= social=`). Lily's intro is kept per character slot: `sbo-tour-intro-<character id>.txt`,
 keyed by the character the title's Online flow loaded (`entry_flow.played()` of `online.entry`). A second slot shares the
 account's tour and gets its own intro. A `v1` line from the 8-quest chain belongs to an old tester: it reads as skipped
-with the social quest skipped, and its intro is unseen. Both files are interim: where the SBO server keeps first-hour
+with the social quest skipped. Its intro is unseen. Both files are interim: where the SBO server keeps first-hour
 progress is still an open question for MotherSphere.
 
 `main/pass.lua` ticks `M.tour` every 250 ms. A quest reads one export of the module it shows, such as `M.gun.out()`.

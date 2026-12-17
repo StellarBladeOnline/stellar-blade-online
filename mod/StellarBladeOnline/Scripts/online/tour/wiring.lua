@@ -15,7 +15,8 @@
 -- record is the SBO server's (first_mission() false until then).
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
 -- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
--- while fight.classes says no class (M.classes.state() nil), Adam while story.adam's framing line is unheard.
+-- while fight.classes reads a save with no class (M.classes.state() nil with a key), Adam while story.adam's framing
+-- line is unheard.
 return {
 uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot'},
@@ -102,13 +103,20 @@ local lily=Lily.new({
     log=log,off=function() return M.off end,
 })
 M.tour_spot=lily
--- The first hour's next target, or nil off the Online save, after sbo off or once the guide is skipped.
+-- The first hour's next target, or nil off the Online save and after sbo off. Skip the guide drops only Lily's own
+-- targets (a skipped chain has no current quest): Aria and Adam stay (Q4, Q14, Q93).
 local function target()
     if M.off or not key() then return nil end
     local v=chain.view()
-    if not v or v.state=='skipped' then return nil end
+    if not v then return nil end
     local class,adam=nil,nil
-    if on('fight.classes') and type(M.classes)=='table' then class=M.classes.state()~=nil end
+    if on('fight.classes') and type(M.classes)=='table' then
+        -- state(): the class, nil, the save's key; nil and why without a key. The class is unknown (nil) with no key.
+        -- shortcut: fight.classes has no key on the Online save, so Aria is never the target there; read the SBO
+        -- server's class record (Q4, Q37) once it exists.
+        local id,_,k=M.classes.state()
+        if k then class=id~=nil end
+    end
     if has.adam() then adam=M.adam.seen()~=true end
     return require('online.tour.objective.objective').target({at=v.at,class=class,adam=adam})
 end

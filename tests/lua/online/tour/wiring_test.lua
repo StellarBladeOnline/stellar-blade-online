@@ -26,11 +26,15 @@ status='slot=coop index=2 marker=none saves=coop\n'
 M.tour.tick(); assert(M.tour_page.title(W)==nil,'a coop save has no guide')
 status='slot=online index=0 marker=none saves=online\n'
 M.tour.tick(); assert(M.tour_page.title(W)==W.tour.title)
--- the objective: Aria without a class, then Adam, then nothing (below, once his framing line is heard)
+-- the objective: fight.classes has no key on the Online save (no class record yet), so Aria is no target: Adam
+assert(M.classes.state()==nil and select(3,M.classes.state())==nil)
+assert(M.tour.target()=='adam',tostring(M.tour.target()))
+-- a save fight.classes reads: Aria without a class, then Adam, then nothing (below, once his framing line is heard)
+local state=M.classes.state
+M.classes.state=function() return nil,nil,'k' end
 assert(M.tour.target()=='aria',tostring(M.tour.target()))
 assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
-local state=M.classes.state
-M.classes.state=function() return 'lancer' end
+M.classes.state=function() return 'lancer',nil,'k' end
 assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
 -- the Online list today: no stops and no social steps yet, Adam's talk while story.adam is on, the optional stops
 -- after the first mission (the server's record: not yet)
@@ -39,6 +43,16 @@ for _,r in ipairs(M.tour_page.rows(W)) do if r.id:find('^quest_') then listed[#l
 assert(table.concat(listed,',')=='quest_adam',table.concat(listed,','))
 for _,r in ipairs(M.tour_page.rows(W)) do if r.id=='start' then r.select() end end
 assert(#said==0,'Lily gives Adam\'s quest without a line until hers is approved')
+assert(files['sbo-tour-7656-online.txt']=='v2 state=on at=adam done=none social=none\n',files['sbo-tour-7656-online.txt'])
+-- Skip the guide keeps Aria and Adam as targets; Resume goes on with Adam
+local function pick(id) for _,r in ipairs(M.tour_page.rows(W)) do if r.id==id then return r.select() end end error(id) end
+pick('skip'); pick('confirm_yes')
+assert(select(2,M.commands.tour()):find('state=skipped',1,true))
+assert(M.tour.target()=='adam',tostring(M.tour.target()))
+M.classes.state=function() return nil,nil,'k' end
+assert(M.tour.target()=='aria',tostring(M.tour.target()))
+M.classes.state=function() return 'lancer',nil,'k' end
+pick('start')
 assert(files['sbo-tour-7656-online.txt']=='v2 state=on at=adam done=none social=none\n',files['sbo-tour-7656-online.txt'])
 -- Adam's framing line heard (story.adam's file): done. The optional stops wait for the first mission (the server's
 -- record: not yet), so the guide waits with no line and no pay.
