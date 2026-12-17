@@ -1,0 +1,105 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The wiring of Adam (story/adam/): the Starfall Squad's mission giver. His talk (talk/talk.lua) is drawn by
+-- ui/talk_box.lua, whose screen is the export adam_talk (main/base.lua's open_screen gives it the keys; main/pass.lua
+-- ticks it every 250 ms). Adam has no body and no spot yet: the asset paths of his body and his place need Ghidra and
+-- Q8. The export adam: talk() starts his talk (true, or false and why), seen() whether the framing line was heard on
+-- this save (nil off a save of ours), for the guide's objective (online.tour). His missions page (ui/page.lua,
+-- export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is the way to his talk until he has a body.
+-- The class is fight.classes' (M.classes.state(): nil without one, and off a coop save, as classes are). The framing
+-- line heard is one file a save, sbo-adam-<SteamID>-<coop index or online>.txt. shortcut: a local file; it moves to the
+-- Online save's ledger with ESC-4 (Q86).
+return {
+uses={'fight.classes','story.escalation'},
+exports={'adam','adam_talk','adam_page'},
+new=function(M)
+local log=function(m) M.print('[SBO][ADAM] '..tostring(m)..'\n') end
+local Player=require('core.player')
+-- This save's key (online.tour's key()): the SteamID and the coop index, or online; nil off a save of ours.
+local function key()
+    if not (M.link and M.sbo_slot('sbo adam',true)) then return nil end
+    local id=('\n'..M.link.status()):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+    local slot=M.slot_line()
+    local index=slot:find('^slot=online ') and 'online' or slot:match('^slot=coop index=(%d+)')
+    return id and index and id..'-'..index or nil
+end
+local function file(k) return 'sbo-adam-'..k..'.txt' end
+local function seen()
+    local k=key()
+    if not k then return nil end
+    return ((M.link.read_file(file(k))) or ''):find('framing=1',1,true)~=nil
+end
+local function mark()
+    local k=key()
+    if k then M.link.write_file(file(k),'framing=1\n') end
+end
+local FIGHT=3000 -- cm: an engaged enemy that near is a fight (fight.classes' copy of the SBO menu's, main/ui.lua).
+local function fighting()
+    local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
+    return read and yes==true
+end
+-- Whether EVE is down or in a cutscene (fight.classes' copy of main/ui.lua's cutscene read).
+local function away()
+    local text='\n'..(M.link and M.link.status() or '')
+    if text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]') then return true end
+    local theater=text:match('theater=(%S+)') -- '-' plays too: its name was not read.
+    if theater and theater~='none' and theater~='fault' then return true end
+    local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
+    return read and held
+end
+local talk=require('story.adam.talk.talk').new({words=M.words,class=function() return M.classes.state() end,
+    seen=function() return seen()==true end,mark=mark,
+    missions=function()
+        local ok,why,shown=M.menu.toggle('modes',M.adam_page)
+        if ok then return true end
+        return false,shown or why
+    end,
+    squad=function() return false,M.words().adam.talk.squad_off end,
+    say=M.tell,now=os.clock})
+local box=nil -- ui/talk_box.lua's, made at the first tick with the kit (main/ui.lua makes it after every new).
+local function noop() end
+M.adam_talk={is_open=function() return box~=nil and box.is_open() end,
+    close=function() if box then box.close() end end,
+    stop=function() if box then box.stop() else talk.stop() end end,
+    nav=function(w) if box then box.nav(w) end end,
+    tick=function()
+        if not box and M.kit then
+            box=require('story.adam.ui.talk_box').new({kit=M.kit,talk=talk,words=M.words,log=log,now=os.clock,
+                fighting=fighting,away=away})
+        end
+        if M.off then return M.adam_talk.stop() end
+        if box then box.tick() end
+    end,
+    frame=noop}
+M.adam={
+    -- Starts his talk: true, or false and why. Adam has no body yet: nothing calls it in the world.
+    talk=function()
+        if M.off then return false,M.OFF end
+        if not box then return false,'the UI is not up yet' end
+        if talk.start() then return true end
+        return false,'his talk is open already'
+    end,
+    seen=seen,
+}
+-- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
+-- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the
+-- squad is the player alone until the Online party exists (Q52); then members() lists each member's top.
+M.adam_page=require('story.adam.ui.page').new({
+    hidden=function() return M.off==true or M.online()~=true end, -- Adam is Online's (Q113).
+    members=function() return {M.escalation.top(),n=1} end,
+    open=function(i) return M.escalation.open(i) end,
+    done_at=function(i,t) return M.escalation.done_at(i,t) end,
+    name=function(i) return M.escalation.name(i) end,
+    talk=function()
+        M.menu.close()
+        return M.adam.talk()
+    end,
+    start=function()
+        local p=M.words().adam.page
+        if not M.classes.state() then return false,p.no_class end
+        return false,p.no_instance -- MIS-1 (Ghidra) and the mission instances (server, Q58) are not there yet.
+    end,
+})
+end,
+}

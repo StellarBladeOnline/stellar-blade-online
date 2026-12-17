@@ -434,6 +434,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/replay/commands',
                               'fight/density/commands', 'fight/density/density', 'fight/density/rules',
                               'fight/density/settle',
+                              'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
+                              'story/adam/squad/ready', 'story/adam/ui/talk_box',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -450,7 +452,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
                                                                    'online/tour', 'fight/classes', 'story/escalation',
-                                                                   'story/replay', 'fight/density')),
+                                                                   'story/replay', 'fight/density', 'story/adam')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and

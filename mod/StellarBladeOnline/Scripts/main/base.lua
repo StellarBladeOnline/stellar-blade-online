@@ -10,10 +10,11 @@ M.notice=require('ui.kit.notice').new()
 -- Steam link, built by main/ui.lua and the modules' build steps. The SBO lobby itself (M.sbo) and its hall maps' rows
 -- (M.halls) are built by online/lobby/wiring.lua.
 -- The screen that holds the keys, while one is open: the Sessions screen, the Create a session screen, the SBO menu
--- (ui/kit/hub.lua), the character creator, Survival Protocol's menu (online/modes/sp/ui/menu.lua) or the title's Online
+-- (ui/kit/hub.lua), Adam's talk, the character creator, Survival Protocol's menu (online/modes/sp/ui/menu.lua) or the title's Online
 -- flow (online/entry/ui/screen.lua; an off module's stub reads nil here).
 function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.is_open() and M.create
     or M.menu.is_open() and M.menu
+    or M.adam_talk.is_open() and M.adam_talk -- story/adam/ui/talk_box.lua
     or M.character_creator.is_open() and M.character_creator
     or M.class_tree_screen.is_open() and M.class_tree_screen -- fight/classes/ui/tree/view.lua
     or M.sp_menu.is_open() and M.sp_menu

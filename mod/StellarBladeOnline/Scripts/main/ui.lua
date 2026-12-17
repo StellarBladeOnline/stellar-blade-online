@@ -91,7 +91,7 @@ if M.settings then
     -- (the class tree's none without a class either), Difficulty's none in Online.
     local modes=require('ui.kit.hub_help').new({id='modes',plain=true,rows=main,words=M.words,
         pages=function() return exported({'tour_page','classes_page','class_tree_page','sp_page','tiers_page',
-            'escalation_page','raid_page'}) end,
+            'escalation_page','raid_page','adam_page'}) end,
         close=close,sound=sound,log=log})
     -- The Shop tab's rows: the team shop and Night Operation's shop, an off module's left out (its stub opens nothing).
     -- An open is read at call time and runs in pcall: a throw is a refusal, logged once per shop.

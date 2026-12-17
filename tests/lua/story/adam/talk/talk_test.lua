@@ -1,0 +1,42 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/adam/talk/talk.lua: without a class the none line, then End Conversation alone (no Missions); the first talk
+-- with a class plays the framing line and marks it heard, the second opens the list at once; Missions leaves the talk
+-- (closed) after on_leave, a refusal keeps the list and is said; Squad says its refusal; Back ends the talk; a line
+-- gives way to the next list on its time.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Talk=require('story.adam.talk.talk')
+local W=require('ui.text').en
+local T=W.adam.talk
+local t,class,heard,marks,said,left=0,nil,false,0,{},0
+local missions_ok=true
+local talk=Talk.new({words=function() return W end,class=function() return class end,
+    seen=function() return heard end,mark=function() heard=true marks=marks+1 end,
+    missions=function() if missions_ok then return true end return false,'no page' end,
+    squad=function() return false,T.squad_off end,
+    say=function(f) said[#said+1]=f() end,now=function() return t end})
+talk.on_leave(function() left=left+1 end)
+-- no class: the none line, then End only
+assert(talk.start() and talk.view().text==T.none[1],'no class: the none line')
+assert(not talk.start(),'open already')
+talk.nav('select')
+local v=talk.view()
+assert(#v.rows==1 and v.rows[1]==T.rows.close,'no class: End Conversation alone, no Missions')
+assert(marks==0,'no class: the framing line is not marked')
+talk.nav('select'); assert(not talk.is_open(),'End closes')
+-- first talk with a class: the framing line, marked
+class='blade'
+talk.start(); assert(talk.view().text==T.first[1] and marks==1,'first talk: framing, marked')
+t=t+60; talk.tick()
+v=talk.view(); assert(v.rows and v.rows[1]==T.rows.missions and v.rows[2]==T.rows.squad and v.rows[3]==T.rows.close,
+    'the line gives way to the list on its time')
+talk.nav('back'); assert(not talk.is_open(),'Back on the list ends the talk')
+-- second talk: no framing, the list at once
+talk.start(); v=talk.view(); assert(v.rows and v.rows[1]==T.rows.missions and marks==1,'second talk: the list at once')
+talk.nav('down'); talk.nav('select'); assert(said[1]==T.squad_off and talk.view().rows,'Squad: refused, the list stays')
+talk.nav('up'); missions_ok=false; talk.nav('select')
+assert(left==1 and said[2]=='no page' and talk.view().rows,'Missions refused: said, the list stays')
+missions_ok=true; talk.nav('select'); assert(left==2 and not talk.is_open(),'Missions: the talk leaves for the page')
+talk.start(); talk.nav('point',3); talk.nav('select'); assert(not talk.is_open(),'the mouse points at End')
+print('adam_talk_test ok')
