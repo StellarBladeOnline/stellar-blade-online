@@ -48,7 +48,8 @@ for path, commit, subject, note, files in (
          'fix(Lua): fall back to ProcessEvent when the EngineTick hook\n never runs', 'after 0001',
          lua_mod + ['UE4SS/src/UE4SSProgram.cpp']),
         (tool.PATCHES[2], tool.PATCHED, "fix(Lua): keep other threads off a mod's hook thread",
-         'after 0001 and 0002', lua_mod + ['deps/first/LuaRaw/src/lauxlib.c'])):
+         'after 0001 and 0002', lua_mod + ['deps/first/LuaRaw/include/lua.h', 'deps/first/LuaRaw/src/lapi.c',
+                                        'deps/first/LuaRaw/src/lauxlib.c'])):
     patch = path.read_text(encoding='utf-8')
     assert patch.startswith(f'From {commit} Mon Sep 17 00:00:00 2001\nFrom: MotherSphere <'), patch[:60]
     assert f'\nSubject: [PATCH] {subject}\n' in patch, patch[:300]
@@ -65,10 +66,10 @@ assert tool.check_commit(tool.COMMIT + '\n') is None
 assert stop(tool.check_commit, 'f' * 40 + '\n') == (
     f'Tag v4.0.0 is commit {"f" * 40}, not {tool.COMMIT}: refused. Nothing was built.')
 
-# git am of the patches must give commit 666a7a3d on every PC: UE4SS's CMakeLists.txt compiles its short hash into the
+# git am of the patches must give commit 95e99202 on every PC: UE4SS's CMakeLists.txt compiles its short hash into the
 # DLL. The committer is the first patch's author. No user or system Git config is read: commit.gpgsign=true or
 # am.messageid=true would give another commit.
-assert tool.PATCHED == '666a7a3da31f8524b43f0ca8e4e169dc5c21ddff'
+assert tool.PATCHED == '95e99202754d36f9c40df07a50c1434ff29d112b'
 assert tool.check_commit(tool.PATCHED + '\n', tool.PATCHED, 'The patched source') is None
 assert stop(tool.check_commit, tool.COMMIT + '\n', tool.PATCHED, 'The patched source') == (
     f'The patched source is commit {tool.COMMIT}, not {tool.PATCHED}: refused. Nothing was built.')

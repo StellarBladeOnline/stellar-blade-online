@@ -2262,25 +2262,28 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `tools/ue4ss_build.py`, the package's DLL has the pinned SHA-256. Without it, a made-up DLL stands in and the output
   says the real check was skipped;
 - `ue4ss_build_test.py`: `tools/ue4ss_build.py` without network, Git or the toolchain. The three files in
-  `ue4ss/patches/` are `git format-patch` output of commits 9a61a393, 20d323ee and 666a7a3d, each with its subject,
+  `ue4ss/patches/` are `git format-patch` output of commits 9a61a393, 20d323ee and 95e99202, each with its subject,
   its note below `---` and the files it changes: `LuaMod.hpp` and `LuaMod.cpp` in each, `UE4SSProgram.cpp` in 0001 and
-  0002, Lua's `lauxlib.c` in 0003. A tag that is not commit `30afe5ff` is refused. So is a patched source that is not
-  commit `666a7a3d`. `git am` keeps the author's date as commit date. It runs with the patch's author
+  0002, Lua's `lua.h`, `lapi.c` and `lauxlib.c` in 0003. A tag that is not commit `30afe5ff` is refused. So is a patched source that is not
+  commit `95e99202`. `git am` keeps the author's date as commit date. It runs with the patch's author
   as committer and with no user or system Git config. It checks the clone, configure and build command lines (the
   `UE4SS` target only) and the variables that map local folders and pass `/Brepro` to the linker. The default output is
   the path `tools/ue4ss.py` reads. Over a fake `subprocess.run`: a used work folder, a path with a space, extra
   arguments, a missing tool and a missing xwin folder stop it before any command. A moved tag stops it after the clone.
   Another patched commit stops it after `git am`. A whole run calls clone, tag check, `git am`, patched-commit check,
   configure and build in that order and prints the DLL's hash against the pin;
-- `ue4ss_hook_thread_test.py`: the hook-thread fix of patch 0003 (issue 237). `is_off_game_thread` and `luaL_unref`,
-  as the patch writes them, are built with the host's C++ compiler over stand-ins for UE4SS and the Lua API. Before the
-  game thread is known, no thread is off it. After that, the game thread is not off it. A `std::thread` is.
-  `luaL_unref` makes its five API calls inside one lock and takes no lock for `LUA_REFNIL`. In the patch's text: the
-  native pre- and post-hooks, `script_hook` and `process_event_hook` check the thread before any Lua call.
-  `script_hook` only tries the lock off the game thread. 25 `lua_xmove` calls onto the hook thread are gone. The 2 left
-  move a console command's function into another mod's state. `ensure_hook_thread_exists` creates the thread under
-  `m_thread_actions_mutex` and hands out no anchor ref. `luaL_ref` locks after its nil case and unlocks just before
-  its return. UE4SS has no C++ unit tests of its own: the rest needs the Windows build and a game test;
+- `ue4ss_hook_thread_test.py`: the hook-thread fix of patch 0003 (issue 237). `is_off_game_thread`, `luaL_ref`,
+  `luaL_unref`, `lua_ref_ue4ss` and `lua_unref_ue4ss`, as the patch writes them, are built with the host's C++ compiler
+  over stand-ins for UE4SS and Lua's internals. Before the game thread is known, no thread is off it. After that, the
+  game thread is not off it. A `std::thread` is. Over 5,000 random calls, `luaL_ref` and `luaL_unref` give the refs and
+  the registry that Lua 5.4.7's own code gives. Each call takes the lock once. A `nil` value and `LUA_REFNIL` take none.
+  A memory error in `luaL_ref` under a stand-in for `lua_pcall` leaves the lock free. In the patch's text: the two new
+  API calls call no other API function under their lock. `lauxlib.c` takes no lock any more. The native pre- and
+  post-hooks, `script_hook` and `process_event_hook` check the thread before any Lua call. `script_hook` only tries the
+  lock off the game thread. 25 `lua_xmove` calls onto the hook thread are gone. The 2 left move a console command's
+  function into another mod's state. `ensure_hook_thread_exists` creates the thread under `m_thread_actions_mutex` and
+  hands out no anchor ref. `uninstall` holds that lock while it walks and erases the native hooks. UE4SS has no C++
+  unit tests of its own: the rest needs the Windows build and a game test;
 - `mxiii_rows_test.py`: `tools/mxiii_rows.py`'s two outputs match `data/mxiii-world.json`, its checks refuse bad rows,
   and the data holds the camps, bosses and mechanism rows the cooked map expects, with no warp switch left and the
   names of every new door, EnvC and ZoneEvent row chained. After a change to the data file, run

@@ -1,4 +1,4 @@
-From 666a7a3da31f8524b43f0ca8e4e169dc5c21ddff Mon Sep 17 00:00:00 2001
+From 95e99202754d36f9c40df07a50c1434ff29d112b Mon Sep 17 00:00:00 2001
 From: MotherSphere <mothersphere.colony@gmail.com>
 Date: Thu, 17 Dec 2026 03:30:00 +0100
 Subject: [PATCH] fix(Lua): keep other threads off a mod's hook thread
@@ -11,10 +11,12 @@ between the calls of the other.
 
 A crash in Stellar Blade shows it. A native UFunction hooked with
 RegisterHook was called from Blueprint bytecode on a task-graph worker.
-lua_unreal_script_function_hook_pre ran on that worker while the game
-thread ran the same mod's Lua on the hook thread. The pre-hook's
-lua_rawgeti(L, -2, 1) in transfer_stack_object found no table at -2.
-It read address 0xc.
+lua_unreal_script_function_hook_pre ran on that worker while another OS
+thread used the same mod's hook thread. The dump does not show which
+one: the game thread running the mod's Lua, the async thread
+registering a callback there or a second worker in the same hook. The
+pre-hook's lua_rawgeti(L, -2, 1) in transfer_stack_object found no
+table at -2. It read address 0xc.
 
 Hooks now run their Lua on the game thread only, once UE4SS knows that
 thread (first engine tick):
@@ -34,25 +36,35 @@ async thread of LoopAsync and ExecuteWithDelay, a keybind or main.lua.
 The threads of one mod share one registry. So the ref is now taken on
 the caller's own stack. RegisterConsoleCommandHandler and
 RegisterConsoleCommandGlobalHandler do the same when the command is
-this mod's. A command first registered by another mod still gets the
-function moved into that mod's state.
+this mod's.
 
-luaL_ref and luaL_unref hold the Lua lock for the whole operation. Each
-reads and writes the registry's free list in several API calls. Two
-threads could take the same slot.
+luaL_ref and luaL_unref read and write the registry's free list in
+several API calls. Two threads could take the same slot. That work is
+now one API call each, lua_ref_ue4ss and lua_unref_ue4ss in lapi.c.
+Each takes the Lua lock once, as every API call does. A memory error
+inside leaves the lock to the code that catches it, as in lua_rawseti.
 
 ensure_hook_thread_exists keeps the registry anchor of the hook thread
 for the mod's life and returns LUA_REFNIL. Before, the first native hook
 or NotifyOnNewObject callback of a mod stored the anchor. Its removal
 released the anchor while m_hook_lua still pointed at the thread. The
 function now creates the thread under m_thread_actions_mutex: the first
-call can come from any thread. The removal of a native hook erases from
-g_hooked_script_function_data under the same lock, which RegisterHook
-holds while it adds to it.
+call can come from any thread. RegisterHook holds the same lock while
+it adds to g_hooked_script_function_data. The removal of a native hook
+and uninstall now hold it while they walk or erase that list.
 
-A Lua hook on a function that runs only off the game thread no longer
-fires. Its warning names the function. A keybind registered from Lua
-that runs on the hook thread still runs on it from the keybind thread.
+Limits of this patch:
+
+- a Lua hook on a function that runs only off the game thread no longer
+  fires. Its warning names the function. After UnregisterHook its
+  native hooks, its data and its refs stay until the mod stops: the
+  removal waits for a call on the game thread;
+- with HookEngineTick = 0 or in patch 0002's fallback, UE4SS never
+  learns the game thread. Hooks then run on any thread as before;
+- a keybind registered from Lua that runs on the hook thread still runs
+  on it from the keybind thread;
+- a console command first registered by another mod still gets the
+  function moved into that mod's state, an independent lua_State.
 ---
 Stellar Blade Online: tools/ue4ss_build.py applies this patch with git am
 after 0001 and 0002 on UE4SS-RE/RE-UE4SS tag v4.0.0 (commit 30afe5ff) to
@@ -60,9 +72,11 @@ build the UE4SS.dll of SBO's UE4SS package. Issue:
 https://github.com/StellarBladeOnline/stellar-blade-online/issues/237
 
  UE4SS/include/Mod/LuaMod.hpp    |   1 +
- UE4SS/src/Mod/LuaMod.cpp        | 179 +++++++++++++++++++-------------
- deps/first/LuaRaw/src/lauxlib.c |  11 ++
- 3 files changed, 120 insertions(+), 71 deletions(-)
+ UE4SS/src/Mod/LuaMod.cpp        | 189 ++++++++++++++++++++------------
+ deps/first/LuaRaw/include/lua.h |   5 +
+ deps/first/LuaRaw/src/lapi.c    |  63 +++++++++++
+ deps/first/LuaRaw/src/lauxlib.c |  37 ++-----
+ 5 files changed, 196 insertions(+), 99 deletions(-)
 
 diff --git a/UE4SS/include/Mod/LuaMod.hpp b/UE4SS/include/Mod/LuaMod.hpp
 index a3cd738b..c101497d 100644
@@ -77,16 +91,17 @@ index a3cd738b..c101497d 100644
          static inline std::vector<LuaCancellableCallbackData> m_static_construct_object_lua_callbacks;
          static inline uint64_t m_next_static_construct_callback_id{1};
 diff --git a/UE4SS/src/Mod/LuaMod.cpp b/UE4SS/src/Mod/LuaMod.cpp
-index c0054cef..18860b39 100644
+index c0054cef..bb63e7b1 100644
 --- a/UE4SS/src/Mod/LuaMod.cpp
 +++ b/UE4SS/src/Mod/LuaMod.cpp
-@@ -99,6 +99,14 @@ namespace RC
+@@ -99,6 +99,15 @@ namespace RC
          }
      }
  
 +    // A UFunction or Blueprint code can run on a task-graph worker. A mod's hook thread is one lua_State, and the game thread runs Lua on it.
 +    // Two OS threads on one lua_State corrupt its stack: the Lua lock covers one API call, not a sequence of them. So hooks run their Lua on
-+    // the game thread only. Before UE4SS knows that thread (first engine tick), this is false and hooks run on any thread as before.
++    // the game thread only. UE4SS learns that thread at the first engine tick. Before it, and for good with HookEngineTick = 0 or when the
++    // EngineTick hook is never reached (patch 0002's fallback), this is false: hooks run on any thread as before.
 +    static auto is_off_game_thread() -> bool
 +    {
 +        return Unreal::IsGameThreadInitialized() && !Unreal::IsInGameThreadRaw();
@@ -95,7 +110,7 @@ index c0054cef..18860b39 100644
      struct LuaUnrealScriptFunctionData
      {
          Unreal::CallbackId pre_callback_id;
-@@ -114,6 +122,7 @@ namespace RC
+@@ -114,6 +123,7 @@ namespace RC
          // Will be non-nullptr if the UFunction has a return value
          Unreal::FProperty* return_property{};
          std::atomic<bool> scheduled_for_removal{false};
@@ -103,7 +118,7 @@ index c0054cef..18860b39 100644
  
          LuaUnrealScriptFunctionData(Unreal::CallbackId pre_id,
                                      Unreal::CallbackId post_id,
-@@ -139,6 +148,17 @@ namespace RC
+@@ -139,6 +149,17 @@ namespace RC
              // Check if this hook has been scheduled for removal (Lua state may be invalid)
              if (lua_data.scheduled_for_removal) return;
  
@@ -121,11 +136,12 @@ index c0054cef..18860b39 100644
              // Use the stored registry index to put a Lua function on the Lua stack
              // This is the function that was provided by the Lua call to "RegisterHook"
              lua_data.lua.registry().get_function_ref(lua_data.lua_callback_ref);
-@@ -236,6 +256,12 @@ namespace RC
+@@ -236,6 +257,13 @@ namespace RC
  
      static auto lua_unreal_script_function_hook_post(Unreal::UnrealScriptFunctionCallableContext context, void* custom_data) -> void
      {
-+        // The pre-hook skipped this call and pushed nothing. Removal waits for a call on the game thread.
++        // The pre-hook skipped this call and pushed nothing. Removal waits for a call on the game thread: the native hooks hold no lock, so a
++        // removal here could free the data while the game thread runs the same hook. A hook whose function never runs there stays until the mod stops.
 +        if (is_off_game_thread())
 +        {
 +            return;
@@ -134,7 +150,7 @@ index c0054cef..18860b39 100644
          // Fetch the data corresponding to this UFunction
          auto& lua_data = *static_cast<LuaUnrealScriptFunctionData*>(custom_data);
  
-@@ -243,6 +269,8 @@ namespace RC
+@@ -243,6 +271,8 @@ namespace RC
          auto remove_if_scheduled = [&] -> bool {
              if (lua_data.scheduled_for_removal)
              {
@@ -143,7 +159,7 @@ index c0054cef..18860b39 100644
                  const auto function_name_no_prefix = get_function_name_without_prefix(lua_data.unreal_function->GetFullName());
  
                  Output::send<LogLevel::Verbose>(STR("Unregistering native pre-hook ({}) for {}\n"), lua_data.pre_callback_id, function_name_no_prefix);
-@@ -765,15 +793,21 @@ namespace RC
+@@ -765,15 +795,21 @@ namespace RC
          property_type_table.make_local();
      }
  
@@ -168,7 +184,7 @@ index c0054cef..18860b39 100644
          }
  
          // Thread already exists and is already anchored
-@@ -2324,12 +2358,10 @@ Overloads:
+@@ -2324,12 +2360,10 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto [hook_lua, thread_ref] = make_hook_state(mod);
  
@@ -183,7 +199,7 @@ index c0054cef..18860b39 100644
  
              if (class_name.contains(STR(' ')))
              {
-@@ -2393,10 +2425,8 @@ Overloads:
+@@ -2393,10 +2427,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -195,7 +211,7 @@ index c0054cef..18860b39 100644
              if (!LuaMod::find_function_hook_data(LuaMod::m_custom_event_callbacks, Unreal::FName(event_name, Unreal::FNAME_Add)))
              {
                  LuaMod::m_custom_event_callbacks.emplace_back(LuaMod::FunctionHookData{
-@@ -2443,10 +2473,8 @@ Overloads:
+@@ -2443,10 +2475,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -207,7 +223,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_load_map_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2470,10 +2498,8 @@ Overloads:
+@@ -2470,10 +2500,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -219,7 +235,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_load_map_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2497,10 +2523,8 @@ Overloads:
+@@ -2497,10 +2525,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -231,7 +247,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_init_game_state_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2525,10 +2549,8 @@ Overloads:
+@@ -2525,10 +2551,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -243,7 +259,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_init_game_state_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2553,10 +2575,8 @@ Overloads:
+@@ -2553,10 +2577,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -255,7 +271,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_begin_play_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2581,10 +2601,8 @@ Overloads:
+@@ -2581,10 +2603,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -267,7 +283,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_begin_play_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2609,10 +2627,8 @@ Overloads:
+@@ -2609,10 +2629,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -279,7 +295,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_end_play_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -2637,10 +2653,8 @@ Overloads:
+@@ -2637,10 +2655,8 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
  
@@ -291,7 +307,7 @@ index c0054cef..18860b39 100644
  
              LuaMod::m_end_play_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
                      .lua = hook_lua,
-@@ -3153,8 +3167,7 @@ Overloads:
+@@ -3153,8 +3169,7 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
              callback = &LuaMod::m_process_console_exec_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
@@ -301,7 +317,7 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3174,8 +3187,7 @@ Overloads:
+@@ -3174,8 +3189,7 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
              callback = &LuaMod::m_process_console_exec_post_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
@@ -311,7 +327,7 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3195,8 +3207,7 @@ Overloads:
+@@ -3195,8 +3209,7 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
              callback = &LuaMod::m_call_function_by_name_with_arguments_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
@@ -321,7 +337,7 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3216,8 +3227,7 @@ Overloads:
+@@ -3216,8 +3229,7 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
              callback = &LuaMod::m_call_function_by_name_with_arguments_post_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
@@ -331,7 +347,7 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3237,8 +3247,7 @@ Overloads:
+@@ -3237,8 +3249,7 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
              callback = &LuaMod::m_local_player_exec_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
@@ -341,7 +357,7 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3258,8 +3267,7 @@ Overloads:
+@@ -3258,8 +3269,7 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto hook_lua = get_hook_lua(mod);
              callback = &LuaMod::m_local_player_exec_post_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
@@ -351,14 +367,15 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3293,8 +3301,14 @@ Overloads:
+@@ -3293,8 +3303,15 @@ Overloads:
              {
                  callback = &iter->second;
              }
 -            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
 -            const int32_t lua_function_ref = callback->lua->registry().make_ref();
 +            // The handler runs on callback->lua. When that is this mod's hook thread, the ref is taken on the caller's own stack, as in the other
-+            // Register functions. A command first registered by another mod keeps that mod's state, which has its own registry.
++            // Register functions. A command first registered by another mod runs on that mod's state: the function still moves there with lua_xmove,
++            // as before this patch. That state is not this one (G(from) != G(to)), which Lua does not allow. This patch leaves that case as it was.
 +            const bool own_hook_thread = callback->lua == get_mod_ref(lua)->m_hook_lua;
 +            if (!own_hook_thread)
 +            {
@@ -368,14 +385,15 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(&lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -3328,8 +3342,14 @@ Overloads:
+@@ -3328,8 +3345,15 @@ Overloads:
              {
                  callback = &iter->second;
              }
 -            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
 -            const int32_t lua_function_ref = callback->lua->registry().make_ref();
 +            // The handler runs on callback->lua. When that is this mod's hook thread, the ref is taken on the caller's own stack, as in the other
-+            // Register functions. A command first registered by another mod keeps that mod's state, which has its own registry.
++            // Register functions. A command first registered by another mod runs on that mod's state: the function still moves there with lua_xmove,
++            // as before this patch. That state is not this one (G(from) != G(to)), which Lua does not allow. This patch leaves that case as it was.
 +            const bool own_hook_thread = callback->lua == get_mod_ref(lua)->m_hook_lua;
 +            if (!own_hook_thread)
 +            {
@@ -385,7 +403,7 @@ index c0054cef..18860b39 100644
              callback->registry_indexes.emplace_back(&lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
              return 0;
          });
-@@ -4102,6 +4122,12 @@ Overloads:
+@@ -4102,6 +4126,12 @@ Overloads:
                                     [[maybe_unused]] Unreal::UFunction* Function,
                                     [[maybe_unused]] void* Parms) -> void
      {
@@ -398,7 +416,7 @@ index c0054cef..18860b39 100644
          // Only tried, not waited for: this hook can run inside script_hook or a NotifyOnNewObject callback, which hold m_thread_actions_mutex, and waiting
          // there would reverse the lock order.
          // ProcessEvent runs constantly, so actions skipped now run on a later call.
-@@ -4337,22 +4363,20 @@ Overloads:
+@@ -4337,22 +4367,20 @@ Overloads:
              auto mod = get_mod_ref(lua);
              auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod); // operates on LuaMod::m_lua incrementing its stack via lua_newthread
  
@@ -425,7 +443,7 @@ index c0054cef..18860b39 100644
                  has_post_callback = true;
              }
  
-@@ -4489,8 +4513,7 @@ Overloads:
+@@ -4489,8 +4517,7 @@ Overloads:
              auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
  
              lua_pushvalue(L, callback_idx);
@@ -435,7 +453,7 @@ index c0054cef..18860b39 100644
  
              SimpleLuaAction simpleAction{hook_lua, func_ref, lua_thread_registry_index};
              if (method == GameThreadExecutionMethod::EngineTick)
-@@ -4605,8 +4628,7 @@ Overloads:
+@@ -4605,8 +4632,7 @@ Overloads:
                  auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
  
                  lua_pushvalue(L, 3);
@@ -445,7 +463,7 @@ index c0054cef..18860b39 100644
  
                  DelayedGameThreadAction action{};
                  action.lua = hook_lua;
-@@ -4640,8 +4662,7 @@ Overloads:
+@@ -4640,8 +4666,7 @@ Overloads:
                  auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
  
                  lua_pushvalue(L, 2);
@@ -455,7 +473,7 @@ index c0054cef..18860b39 100644
  
                  DelayedGameThreadAction action{};
                  action.lua = hook_lua;
-@@ -4748,8 +4769,7 @@ Overloads:
+@@ -4748,8 +4773,7 @@ Overloads:
              auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
  
              lua_pushvalue(L, 3);
@@ -465,7 +483,7 @@ index c0054cef..18860b39 100644
  
              DelayedGameThreadAction action{};
              action.lua = hook_lua;
-@@ -4803,8 +4823,7 @@ Overloads:
+@@ -4803,8 +4827,7 @@ Overloads:
              auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
  
              lua_pushvalue(L, 1);
@@ -475,7 +493,7 @@ index c0054cef..18860b39 100644
  
              DelayedGameThreadAction action{};
              action.lua = hook_lua;
-@@ -4882,8 +4901,7 @@ Overloads:
+@@ -4882,8 +4905,7 @@ Overloads:
              auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
  
              lua_pushvalue(L, 1);
@@ -485,7 +503,7 @@ index c0054cef..18860b39 100644
  
              DelayedGameThreadAction action{};
              action.lua = hook_lua;
-@@ -4939,8 +4957,7 @@ Overloads:
+@@ -4939,8 +4961,7 @@ Overloads:
  
              // After get_integer() pops the first arg, the function is now at index 1
              lua_pushvalue(L, 1);
@@ -495,7 +513,37 @@ index c0054cef..18860b39 100644
  
              DelayedGameThreadAction action{};
              action.lua = hook_lua;
-@@ -6448,7 +6465,17 @@ Overloads:
+@@ -6311,6 +6332,9 @@ Overloads:
+         });
+ 
+ 
++        // RegisterHook adds to g_hooked_script_function_data from any thread, remove_if_scheduled erases from it on the game thread. Both hold this lock.
++        std::unique_lock<std::recursive_mutex> hook_data_guard{m_thread_actions_mutex};
++
+         // Mark all hooks for this mod as scheduled_for_removal FIRST
+         // This prevents hooks from firing Lua code with a potentially invalid Lua state
+         // The pre-hook checks this flag and returns early if true
+@@ -6345,6 +6369,7 @@ Overloads:
+                 item->unreal_function->UnregisterHook(item->post_callback_id);
+             }
+         }
++        hook_data_guard.unlock();
+ 
+         // Remove any pending game thread actions for this mod BEFORE closing Lua state
+         // Otherwise process_event_hook may try to execute actions with an invalid Lua state
+@@ -6399,9 +6424,11 @@ Overloads:
+         // 1. We already unregistered the hooks (callbacks won't fire)
+         // 2. If any post-hooks were pending, FirePostCallbacks skips them due to UnregistrationRequested
+         // 3. The Lua state is closed, so we don't need to call luaL_unref
++        hook_data_guard.lock();
+         std::erase_if(g_hooked_script_function_data, [&](const std::unique_ptr<LuaUnrealScriptFunctionData>& item) {
+             return item->mod == this;
+         });
++        hook_data_guard.unlock();
+ 
+         clear_delayed_actions();
+     }
+@@ -6448,7 +6475,17 @@ Overloads:
  
      static auto script_hook([[maybe_unused]] Unreal::Hook::TCallbackIterationData<void>& CallbackIterationData, [[maybe_unused]] Unreal::UObject* Context, Unreal::FFrame& Stack, [[maybe_unused]] void* RESULT_DECL) -> void
      {
@@ -514,7 +562,7 @@ index c0054cef..18860b39 100644
  
          auto execute_hook = [&](std::vector<LuaMod::FunctionHookData>& callback_container, bool precise_name_match) {
              if (callback_container.empty())
-@@ -6462,6 +6489,16 @@ Overloads:
+@@ -6462,6 +6499,16 @@ Overloads:
              }
              auto data = precise_name_match ? LuaMod::find_function_hook_data(callback_container, node)
                                             : LuaMod::find_function_hook_data(callback_container, node->GetNamePrivate());
@@ -531,53 +579,151 @@ index c0054cef..18860b39 100644
              if (data)
              {
                  const auto& callback_data = data->callback_data;
+diff --git a/deps/first/LuaRaw/include/lua.h b/deps/first/LuaRaw/include/lua.h
+index 2be6a427..7f8086b6 100644
+--- a/deps/first/LuaRaw/include/lua.h
++++ b/deps/first/LuaRaw/include/lua.h
+@@ -523,4 +523,9 @@ void LuaLock(lua_State* L);
+ void LuaUnlock(lua_State* L);
+ void LuaLockInitial(lua_State* L);
+ 
++/* The free-list work of luaL_ref and luaL_unref in one API call (lapi.c). */
++LUA_API int (lua_ref_ue4ss) (lua_State *L, int idx, lua_Integer freelist);
++LUA_API void (lua_unref_ue4ss) (lua_State *L, int idx, lua_Integer freelist,
++                                int ref);
++
+ #endif
+diff --git a/deps/first/LuaRaw/src/lapi.c b/deps/first/LuaRaw/src/lapi.c
+index 332e97d1..0a98ee25 100644
+--- a/deps/first/LuaRaw/src/lapi.c
++++ b/deps/first/LuaRaw/src/lapi.c
+@@ -930,6 +930,69 @@ LUA_API void lua_rawseti (lua_State *L, int idx, lua_Integer n) {
+ }
+ 
+ 
++/*
++** UE4SS: the free-list work of 'luaL_ref' and 'luaL_unref' (lauxlib.c) in
++** one API call. The threads of one state run on several OS threads and share
++** its registry. Done in several API calls, two threads could take the same
++** slot. These take the lock once, as every API call does: an error (memory)
++** in 'luaH_setint' leaves it to the code that catches the error, as in
++** 'lua_rawseti'.
++*/
++static void rawgetint (lua_State *L, Table *t, lua_Integer n, TValue *v) {
++  const TValue *slot = luaH_getint(t, n);
++  if (isempty(slot))  /* as 'finishrawget' */
++    setnilvalue(v);
++  else
++    setobj(L, v, slot);
++}
++
++
++LUA_API int lua_ref_ue4ss (lua_State *L, int idx, lua_Integer freelist) {
++  Table *t;
++  TValue head;
++  lua_Integer ref;
++  lua_lock(L);
++  api_checknelems(L, 1);
++  t = gettable(L, idx);
++  rawgetint(L, t, freelist, &head);
++  if (ttisnil(&head)) {  /* first access? */
++    ref = 0;  /* list is empty */
++    setivalue(&head, 0);  /* initialize as an empty list */
++    luaH_setint(L, t, freelist, &head);  /* ref = t[freelist] = 0 */
++  }
++  else if (!tointeger(&head, &ref))  /* ref = t[freelist] */
++    ref = 0;  /* as 'lua_tointeger' */
++  if (ref != 0) {  /* any free element? */
++    rawgetint(L, t, ref, &head);  /* remove it from list */
++    luaH_setint(L, t, freelist, &head);  /* (t[freelist] = t[ref]) */
++    luaC_barrierback(L, obj2gco(t), &head);
++  }
++  else  /* no free elements */
++    ref = (int)luaH_getn(t) + 1;  /* get a new reference */
++  luaH_setint(L, t, ref, s2v(L->top.p - 1));
++  luaC_barrierback(L, obj2gco(t), s2v(L->top.p - 1));
++  L->top.p--;
++  lua_unlock(L);
++  return (int)ref;
++}
++
++
++LUA_API void lua_unref_ue4ss (lua_State *L, int idx, lua_Integer freelist,
++                              int ref) {
++  Table *t;
++  TValue v;
++  lua_lock(L);
++  t = gettable(L, idx);
++  rawgetint(L, t, freelist, &v);
++  lua_assert(ttisinteger(&v));
++  luaH_setint(L, t, ref, &v);  /* t[ref] = t[freelist] */
++  luaC_barrierback(L, obj2gco(t), &v);
++  setivalue(&v, ref);
++  luaH_setint(L, t, freelist, &v);  /* t[freelist] = ref */
++  lua_unlock(L);
++}
++
++
+ LUA_API int lua_setmetatable (lua_State *L, int objindex) {
+   TValue *obj;
+   Table *mt;
 diff --git a/deps/first/LuaRaw/src/lauxlib.c b/deps/first/LuaRaw/src/lauxlib.c
-index 923105ed..c222be89 100644
+index 923105ed..8c5fb2a2 100644
 --- a/deps/first/LuaRaw/src/lauxlib.c
 +++ b/deps/first/LuaRaw/src/lauxlib.c
-@@ -661,12 +661,20 @@ LUALIB_API char *luaL_buffinitsize (lua_State *L, luaL_Buffer *B, size_t sz) {
+@@ -661,43 +661,24 @@ LUALIB_API char *luaL_buffinitsize (lua_State *L, luaL_Buffer *B, size_t sz) {
  ** t[freelist] is the index of a first free index, or zero if list is
  ** empty; t[t[freelist]] is the index of the second element; etc.
  */
 +/*
 +** UE4SS: the threads of one state run on several OS threads (game thread,
-+** async thread, keybinds) and share its registry. 'luaL_ref' and
-+** 'luaL_unref' read and write the free list in several API calls, so two
-+** threads could take the same slot. They hold the Lua lock for the whole
-+** operation: UE4SS's lock is a recursive critical section (luauser.c).
++** async thread, keybinds) and share its registry. Done in several API
++** calls, two threads could take the same slot. 'lua_ref_ue4ss' and
++** 'lua_unref_ue4ss' (lapi.c) do the free-list work in one API call.
 +*/
  LUALIB_API int luaL_ref (lua_State *L, int t) {
-   int ref;
+-  int ref;
    if (lua_isnil(L, -1)) {
      lua_pop(L, 1);  /* remove from stack */
      return LUA_REFNIL;  /* 'nil' has a unique fixed reference */
    }
-+  lua_lock(L);
-   t = lua_absindex(L, t);
-   if (lua_rawgeti(L, t, freelist) == LUA_TNIL) {  /* first access? */
-     ref = 0;  /* list is empty */
-@@ -685,18 +693,21 @@ LUALIB_API int luaL_ref (lua_State *L, int t) {
-   else  /* no free elements */
-     ref = (int)lua_rawlen(L, t) + 1;  /* get a new reference */
-   lua_rawseti(L, t, ref);
-+  lua_unlock(L);
-   return ref;
+-  t = lua_absindex(L, t);
+-  if (lua_rawgeti(L, t, freelist) == LUA_TNIL) {  /* first access? */
+-    ref = 0;  /* list is empty */
+-    lua_pushinteger(L, 0);  /* initialize as an empty list */
+-    lua_rawseti(L, t, freelist);  /* ref = t[freelist] = 0 */
+-  }
+-  else {  /* already initialized */
+-    lua_assert(lua_isinteger(L, -1));
+-    ref = (int)lua_tointeger(L, -1);  /* ref = t[freelist] */
+-  }
+-  lua_pop(L, 1);  /* remove element from stack */
+-  if (ref != 0) {  /* any free element? */
+-    lua_rawgeti(L, t, ref);  /* remove it from list */
+-    lua_rawseti(L, t, freelist);  /* (t[freelist] = t[ref]) */
+-  }
+-  else  /* no free elements */
+-    ref = (int)lua_rawlen(L, t) + 1;  /* get a new reference */
+-  lua_rawseti(L, t, ref);
+-  return ref;
++  return lua_ref_ue4ss(L, t, freelist);
  }
  
  
  LUALIB_API void luaL_unref (lua_State *L, int t, int ref) {
-   if (ref >= 0) {
-+    lua_lock(L);
-     t = lua_absindex(L, t);
-     lua_rawgeti(L, t, freelist);
-     lua_assert(lua_isinteger(L, -1));
-     lua_rawseti(L, t, ref);  /* t[ref] = t[freelist] */
-     lua_pushinteger(L, ref);
-     lua_rawseti(L, t, freelist);  /* t[freelist] = ref */
-+    lua_unlock(L);
-   }
+-  if (ref >= 0) {
+-    t = lua_absindex(L, t);
+-    lua_rawgeti(L, t, freelist);
+-    lua_assert(lua_isinteger(L, -1));
+-    lua_rawseti(L, t, ref);  /* t[ref] = t[freelist] */
+-    lua_pushinteger(L, ref);
+-    lua_rawseti(L, t, freelist);  /* t[freelist] = ref */
+-  }
++  if (ref >= 0)
++    lua_unref_ue4ss(L, t, freelist, ref);
  }
  
+ /* }====================================================== */
 -- 
 2.56.1
 

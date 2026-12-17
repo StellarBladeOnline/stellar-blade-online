@@ -2,11 +2,13 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""The hook-thread fix of ue4ss/patches/0003 (issue 237). is_off_game_thread and luaL_unref as the patch writes them,
-compiled with the host's C++ compiler over stand-ins for UE4SS and the Lua API. The order of the checks in the hooks,
-the registrations that no longer push onto the hook thread and the registry anchor are read in the patch's text. The
-rest needs the Windows build and a game test. UE4SS has no C++ unit tests of its own.
+"""The hook-thread fix of ue4ss/patches/0003 (issue 237). is_off_game_thread, luaL_ref, luaL_unref, lua_ref_ue4ss and
+lua_unref_ue4ss as the patch writes them, compiled with the host's C++ compiler over stand-ins for UE4SS and Lua's
+internals. The refs are compared with Lua 5.4.7's own luaL_ref and luaL_unref. The order of the checks in the hooks, the
+registrations that no longer push onto the hook thread, the registry anchor and uninstall's lock are read in the
+patch's text. The rest needs the Windows build and a game test. UE4SS has no C++ unit tests of its own.
 Run: python3 tests/tools/ue4ss_hook_thread_test.py"""
+import re
 import shutil
 import subprocess
 import sys
@@ -92,15 +94,37 @@ assert '            luaL_ref(mod->lua().get_lua_state(), LUA_REGISTRYINDEX);\n  
        '        }\n\n        // Thread already exists and is already anchored' in anchor, anchor
 assert 'thread_ref' not in anchor, anchor
 
-# luaL_ref holds the lock from after its nil case to its return. Its middle is not in the patch: only the ends are read.
-ref_start = hunk_with(lauxlib, 'LUALIB_API int luaL_ref (lua_State *L, int t) {')
-assert '    return LUA_REFNIL;  /* \'nil\' has a unique fixed reference */\n  }\n  lua_lock(L);\n' \
-       '  t = lua_absindex(L, t);' in ref_start, ref_start
-ref_end = hunk_with(lauxlib, 'LUALIB_API void luaL_unref (')
-assert '  lua_rawseti(L, t, ref);\n  lua_unlock(L);\n  return ref;\n}' in ref_end, ref_end
-unref = function(ref_end, 'LUALIB_API void luaL_unref (lua_State *L, int t, int ref) {', '}')
+# uninstall walks and erases g_hooked_script_function_data under the lock that RegisterHook and the hook's removal hold.
+marks = hunk_with(lua_mod, 'std::unique_lock<std::recursive_mutex> hook_data_guard{m_thread_actions_mutex};')
+assert 'hook_data_guard{m_thread_actions_mutex};\n\n        // Mark all hooks for this mod as scheduled_for_removal FIRST' \
+    in marks, marks
+unhooks = hunk_with(lua_mod, 'hook_data_guard.unlock();\n\n        // Remove any pending game thread actions')
+assert 'UnregisterHook(item->post_callback_id);\n            }\n        }\n        hook_data_guard.unlock();' in unhooks
+erase = hunk_with(lua_mod, 'hook_data_guard.lock();')
+assert erase.index('hook_data_guard.lock();') < erase.index('std::erase_if(g_hooked_script_function_data') \
+    < erase.index('hook_data_guard.unlock();'), erase
 
-CHECK = '''#include <cstdio>
+# luaL_ref and luaL_unref leave the free-list work to one API call each in lapi.c. Each takes the lock once and calls no
+# other API function inside it, as every API call does: a memory error in luaH_setint leaves the lock to the code that
+# catches it. A second lock level around nested API calls would stay held for good and block every other Lua thread.
+aux = hunk_with(lauxlib, 'LUALIB_API int luaL_ref (lua_State *L, int t) {')
+assert 'lua_lock' not in aux and 'lua_unlock' not in aux, aux
+aux = '\n'.join([function(aux, 'LUALIB_API int luaL_ref (lua_State *L, int t) {', '}'),
+                 function(aux, 'LUALIB_API void luaL_unref (lua_State *L, int t, int ref) {', '}')])
+lapi = hunk_with(new_side('deps/first/LuaRaw/src/lapi.c'), 'LUA_API int lua_ref_ue4ss (')
+kernel = [function(lapi, 'static void rawgetint (lua_State *L, Table *t, lua_Integer n, TValue *v) {', '}'),
+          function(lapi, 'LUA_API int lua_ref_ue4ss (lua_State *L, int idx, lua_Integer freelist) {', '}'),
+          function(lapi, 'LUA_API void lua_unref_ue4ss (lua_State *L, int idx, lua_Integer freelist,', '}')]
+for body in kernel:
+    calls = re.findall(r'\b(lua_\w+)\s*\(', body.split('\n', 1)[1])
+    assert set(calls) <= {'lua_lock', 'lua_unlock', 'lua_assert'}, calls
+    assert calls.count('lua_lock') == calls.count('lua_unlock') == (body is not kernel[0]), body
+kernel = '\n'.join(kernel)
+
+CHECK = """#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <new>
 #include <thread>
 namespace Unreal
 {
@@ -110,20 +134,82 @@ namespace Unreal
 }
 %s
 
-// The Lua API calls luaL_unref makes, each counted with the depth of the lock around it.
-struct lua_State { int depth{}; int calls{}; int unlocked_calls{}; };
+// Stand-ins for Lua's internals. A table is a map. luaH_setint throws std::bad_alloc, as Lua throws LUA_ERRMEM, when a
+// full table needs a new key. The lock counts its depth and how often it was taken.
+typedef long long lua_Integer;
+struct TValue { int tt; lua_Integer i; };  // tt: 0 nil, 1 integer.
+struct Table { std::map<lua_Integer, TValue> slots; bool full{}; };
+struct lua_State { int depth{}; int locks{}; Table registry{}; TValue stack[4]{}; struct { TValue* p; } top{stack}; };
+#define LUA_API
 #define LUALIB_API
 #define LUA_REGISTRYINDEX (-1001000)
-#define freelist 3
-#define lua_lock(L) (++(L)->depth)
+#define LUA_REFNIL (-1)
+#define lua_lock(L) (++(L)->locks, ++(L)->depth)
 #define lua_unlock(L) (--(L)->depth)
 #define lua_assert(x) ((void)0)
-static void api(lua_State* L) { ++L->calls; L->unlocked_calls += L->depth == 0; }
-static int lua_absindex(lua_State* L, int i) { api(L); return i; }
-static int lua_rawgeti(lua_State* L, int, long long) { api(L); return 3; }
-static void lua_rawseti(lua_State* L, int, long long) { api(L); }
-static void lua_pushinteger(lua_State* L, long long) { api(L); }
+#define api_checknelems(L, n) ((void)0)
+#define s2v(o) (o)
+#define obj2gco(t) (t)
+#define luaC_barrierback(L, p, v) ((void)0)
+#define isempty(v) ((v)->tt == 0)
+#define ttisnil(v) ((v)->tt == 0)
+#define ttisinteger(v) ((v)->tt == 1)
+#define setnilvalue(v) ((v)->tt = 0)
+#define setobj(L, a, b) (*(a) = *(b))
+#define setivalue(v, x) ((v)->tt = 1, (v)->i = (x))
+#define tointeger(v, p) ((v)->tt == 1 ? (*(p) = (v)->i, 1) : 0)
+static Table* gettable(lua_State* L, int) { return &L->registry; }
+static const TValue* luaH_getint(Table* t, lua_Integer k)
+{
+    static const TValue absent{};
+    const auto it = t->slots.find(k);
+    return it == t->slots.end() ? &absent : &it->second;
+}
+static void luaH_setint(lua_State*, Table* t, lua_Integer k, TValue* v)
+{
+    if (t->full && !t->slots.count(k)) throw std::bad_alloc{};
+    t->slots[k] = *v;
+}
+static unsigned long long luaH_getn(Table* t)
+{
+    unsigned long long n = 0;
+    while (t->slots.count(n + 1) && t->slots[n + 1].tt) ++n;
+    return n;
+}
+static int lua_isnil(lua_State* L, int) { return L->top.p[-1].tt == 0; }
+static void lua_pop(lua_State* L, int n) { L->top.p -= n; }
 %s
+#define freelist 3  // lauxlib.c defines it after lua.h.
+%s
+
+// Lua 5.4.7's luaL_ref and luaL_unref, on a map: the free list in t[freelist], a new ref at the border + 1.
+static TValue get(std::map<lua_Integer, TValue>& t, lua_Integer k)
+{
+    const auto it = t.find(k);
+    return it == t.end() ? TValue{} : it->second;
+}
+static int reference_ref(std::map<lua_Integer, TValue>& t, TValue v)
+{
+    if (!v.tt) return LUA_REFNIL;
+    lua_Integer ref = 0;
+    if (!get(t, freelist).tt) t[freelist] = TValue{1, 0};
+    else ref = get(t, freelist).i;
+    if (ref) t[freelist] = get(t, ref);
+    else while (get(t, ++ref).tt) {}
+    t[ref] = v;
+    return int(ref);
+}
+static void reference_unref(std::map<lua_Integer, TValue>& t, int ref)
+{
+    if (ref < 0) return;
+    t[ref] = get(t, freelist);
+    t[freelist] = TValue{1, ref};
+}
+static int ref(lua_State* L, TValue v)
+{
+    *L->top.p++ = v;
+    return luaL_ref(L, LUA_REGISTRYINDEX);
+}
 
 #define EXPECT(x) if (!(x)) { std::printf("failed: %%s\\n", #x); return 1; }
 int main()
@@ -137,15 +223,62 @@ int main()
     std::thread([&] { worker_off = is_off_game_thread(); }).join();
     EXPECT(worker_off);                                                    // A worker does not.
 
+    // The same refs and the same table as Lua's own code, over a run that takes, frees and takes slots again.
     lua_State L{};
-    luaL_unref(&L, LUA_REGISTRYINDEX, 5);
-    EXPECT(L.calls == 5 && L.unlocked_calls == 0 && L.depth == 0);         // One lock around all five calls.
-    luaL_unref(&L, LUA_REGISTRYINDEX, -1);
-    EXPECT(L.calls == 5 && L.depth == 0);                                  // LUA_REFNIL: no call, no lock.
+    std::map<lua_Integer, TValue> expected{{1, {1, 1}}, {2, {1, 2}}};      // LUA_RIDX_MAINTHREAD, LUA_RIDX_GLOBALS.
+    L.registry.slots = expected;
+    int live[64]{}, count = 0;
+    std::srand(237);
+    for (int i = 1; i <= 5000; ++i)
+    {
+        if (count < 64 && (count == 0 || std::rand() %% 3))
+        {
+            const TValue v = std::rand() %% 10 ? TValue{1, 1000 + i} : TValue{};  // A nil now and then: LUA_REFNIL.
+            const int locks = L.locks, got = ref(&L, v), want = reference_ref(expected, v);
+            EXPECT(got == want && L.locks == locks + (v.tt ? 1 : 0) && L.depth == 0 && L.top.p == L.stack);
+            if (got >= 0) live[count++] = got;
+        }
+        else
+        {
+            const int k = std::rand() %% count, locks = L.locks;
+            luaL_unref(&L, LUA_REGISTRYINDEX, live[k]);
+            reference_unref(expected, live[k]);
+            EXPECT(L.locks == locks + 1 && L.depth == 0);
+            live[k] = live[--count];
+        }
+    }
+    const int locks = L.locks;
+    luaL_unref(&L, LUA_REGISTRYINDEX, LUA_REFNIL);
+    EXPECT(L.locks == locks);                                              // LUA_REFNIL: no call, no lock.
+    EXPECT(L.registry.slots.size() == expected.size() && L.registry.slots.size() > 40);
+    for (const auto& [k, v] : expected)
+    {
+        EXPECT(L.registry.slots[k].tt == v.tt && L.registry.slots[k].i == v.i);
+    }
+
+    // A memory error in luaL_ref. lua_pcall takes the lock, lets it go while the C function runs and lets it go once after
+    // the error: the level held when the error was thrown. So the lock must be free again.
+    L.registry.full = true;
+    while (L.registry.slots.count(luaH_getn(&L.registry) + 1)) L.registry.slots.erase(luaH_getn(&L.registry) + 1);
+    L.registry.slots[freelist] = TValue{1, 0};                             // No free slot: luaL_ref needs a new key.
+    int status = 0;
+    lua_lock(&L);                                                          // lua_pcall.
+    try
+    {
+        lua_unlock(&L);                                                    // The C function runs unlocked.
+        ref(&L, TValue{1, 7});
+        lua_lock(&L);
+    }
+    catch (const std::bad_alloc&)
+    {
+        status = 4;                                                        // LUA_ERRMEM.
+    }
+    lua_unlock(&L);
+    EXPECT(status == 4 && L.depth == 0);
     std::printf("ok\\n");
     return 0;
 }
-''' % ('namespace RC\n{\n' + gate + '\n}\nusing RC::is_off_game_thread;', unref)
+""" % ('namespace RC\n{\n' + gate + '\n}\nusing RC::is_off_game_thread;', kernel, aux)
 
 compiler = shutil.which('g++') or shutil.which('clang++')
 if not compiler:

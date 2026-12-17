@@ -62,8 +62,9 @@ answers [issue 237](https://github.com/StellarBladeOnline/stellar-blade-online/i
 Survival Protocol run (`EXCEPTION_ACCESS_VIOLATION` reading 0xc in `luaH_getint`). UE4SS runs all Lua hooks and
 game-thread actions of a mod on one Lua thread. Its Lua lock covers one API call, not a sequence of calls. A native
 function hooked with `RegisterHook` was called from Blueprint code on a task-graph worker. Its Lua callback ran there
-while the game thread ran the same mod's Lua on the same Lua thread, so the Lua stack moved under the callback. The dump
-does not name the hooked function. With the patch:
+while another OS thread used the same mod's Lua thread, so the Lua stack moved under the callback. The dump names
+neither the hooked function nor that other thread. That thread was the game thread running the mod's Lua, the async
+thread registering a callback there or a second worker in the same hook. The patch covers each case. With the patch:
 
 - hooks run their Lua on the game thread only, once UE4SS knows that thread at the first engine tick. On another
   thread a native or Blueprint hook skips its Lua callback and logs one warning per hook. `process_event_hook` runs no
@@ -71,17 +72,34 @@ does not name the hooked function. With the patch:
 - `RegisterHook`, `NotifyOnNewObject`, `ExecuteInGameThread` and the other functions that register a callback take
   its registry ref on the caller's own Lua thread. They no longer push onto the hook thread from the async thread, a
   keybind or `main.lua`;
-- `luaL_ref` and `luaL_unref` hold the Lua lock for their whole run, so two threads cannot take the same registry slot;
+- `luaL_ref` and `luaL_unref` do their free-list work in one Lua API call each, `lua_ref_ue4ss` and `lua_unref_ue4ss`
+  in `lapi.c`. So two threads cannot take the same registry slot. Each call takes the Lua lock once, as every API call
+  does: a memory error inside leaves no lock held;
 - the hook thread keeps its registry anchor until the mod stops. Before, the removal of the first hook could release
-  it.
+  it;
+- `uninstall` walks and erases the list of native hooks under `m_thread_actions_mutex`, the lock `RegisterHook` and the
+  removal of a hook hold.
 
-A keybind registered from Lua that runs on the hook thread still runs on that thread from the keybind thread. The
-patch's commit message gives the details.
+Limits:
+
+- the patch needs the game thread's id, which UE4SS reads at the first engine tick. With `HookEngineTick = 0`, or when
+  patch 0002's fallback runs the actions from ProcessEvent because the EngineTick hook is never reached, UE4SS never
+  reads it. Hooks then run on any thread as before. SBO's settings have `HookEngineTick = 1`. In the log of the crash
+  session the tick hook ran: it logged `Unhooking FName constructor`;
+- after `UnregisterHook`, a hook whose function never runs on the game thread keeps its native hooks, its data and its
+  two registry refs until the mod stops. A removal on a worker could free the data while the game thread runs the same
+  hook;
+- a keybind registered from Lua on the hook thread still runs on that thread from the keybind thread. SBO and the mods
+  of the package register their keybinds from `main.lua`;
+- a console command that another mod registered first still gets the function moved into that mod's own `lua_State`
+  with `lua_xmove`, which Lua does not allow between two states. UE4SS does this without the patch too.
+
+The patch's commit message gives the details.
 
 Each patch file is `git format-patch` output of a commit on tag v4.0.0. The note below its `---` line says where SBO
 uses it. `git am` leaves that note out of the commit. Applied to v4.0.0, patch 0001 alone gives the source tree
-`874b6855`. Patches 0001 and 0002 give the tree `cb1ffa58`. All three in order give the tree `fc3a0bd4`.
-`tools/ue4ss_build.py` applies them as commit `666a7a3d` on any PC. UE4SS compiles the short hash of the source commit
+`874b6855`. Patches 0001 and 0002 give the tree `cb1ffa58`. All three in order give the tree `b9e392e8`.
+`tools/ue4ss_build.py` applies them as commit `95e99202` on any PC. UE4SS compiles the short hash of the source commit
 into the DLL.
 
 Git does not hold the DLL. It is 27,089,920 bytes. `tools/ue4ss.py` pins its SHA-256 in `DLL_SHA256`
@@ -98,7 +116,7 @@ same toolchain: clang-cl and lld-link of LLVM 23.1.5, CMake 4.5.1, Ninja 1.13.2,
 `x86_64-pc-windows-msvc`, the MSVC CRT 14.44.35220 and the Windows SDK 10.0.26100 from xwin.
 
 A build with the tool does not give the pinned bytes. It has patches 0002 and 0003, which the pin does not have. Its
-DLL holds `666a7a3d` where the pinned one holds `9a61a393`.
+DLL holds `95e99202` where the pinned one holds `9a61a393`.
 Its layout also depends on the absolute path of the work folder. The `patternsleuth` and `patternsleuth_scanner` crates
 sit outside the Cargo workspace of `patternsleuth_bind`. So Cargo hashes their absolute path into the names of the Rust
 symbols. A tool build in another folder with the same toolchain had the same size and the same strings as the pinned
@@ -195,7 +213,7 @@ Every value in the set is a game fact: read it in Ghidra on the new build first.
 
 The files from the UE4SS release and from the two forks keep their MIT license. `UE4SS.dll` is a modified build of UE4SS
 (see [UE4SS.dll](#ue4ssdll)). It stays under UE4SS's MIT license, as do the patches in `ue4ss/patches/`. Patch 0003
-also changes `deps/first/LuaRaw/src/lauxlib.c`, a Lua 5.4 file under Lua.org's MIT license. The package
+also changes three Lua 5.4 files under Lua.org's MIT license: `lua.h`, `lapi.c` and `lauxlib.c` in `deps/first/LuaRaw/`. The package
 carries the release's `ue4ss/LICENSE`. NOTICE gives the MIT text and credits Rev-OG-UwU's and Chrisr0's repositories
 under "UE4SS files for Stellar Blade". Each signature script and `VTableLayout.ini` keeps its own header.
 `MemberVariableLayout.ini`, `tools/port/ue4ss.json` and the scripts that `find.py` writes are SBO's own work under the
