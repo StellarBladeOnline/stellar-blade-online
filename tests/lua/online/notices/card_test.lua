@@ -7,7 +7,8 @@
 -- text; watch(): the hold's card while the hold shows (again after a Lua load), never again once its button was
 -- pressed, hidden once it ends, a refused sign-in's card once per new count (none from the first read), waiting while
 -- the hold's card shows, a realm card the hold did not show (a realm join refused for a ban) once at the title with no
--- pause; the mute notice of a chat sanction.
+-- pause; a reason the server's cleaning left empty read as no_reason; the rmute= line read, mute_watch() saying each
+-- new message once (none from the first read); the notice of a live mute's card; the mute notice of a chat sanction.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Card=require('online.notices.card')
 local T=require('ui.text')
@@ -21,7 +22,9 @@ assert(c.n==2 and c.kind=='ban' and c.appeal and c['until']==1764724800000 and c
 assert(Card.read('rcard=0','rcard').n==0 and Card.read('acard=0','rcard')==nil and Card.read(nil,'rcard')==nil)
 local owner=Card.read('acard=1 ban_owner 0 -1 0 - 78','acard')
 assert(owner.kind=='ban_owner' and owner['until']==-1 and owner.rule=='' and owner.reason=='x')
-for _,bad in ipairs({'rcard=1 warn 0 0 0 - 78','rcard=1 kick 2 0 0 - 78','rcard=1 kick 0 0 0 - -','rcard=1 kick 0 0 0 - 7',
+-- A reason the server's cleaning left empty: - on the line.
+assert(Card.read('rcard=1 kick 0 0 0 - -','rcard').reason=='')
+for _,bad in ipairs({'rcard=1 warn 0 0 0 - 78','rcard=1 kick 2 0 0 - 78','rcard=1 mute 0 -1 0 - 78','rcard=1 kick 0 0 0 - 7',
         'rcard=1 kick 0 0 0 4 78','rcard=x kick 0 0 0 - 78','rcard=1 kick 0 0 0 - 78 9','rcard=1 kick 0 0.5 0 - 78'}) do
     assert(Card.read(bad,'rcard')==nil,bad)
 end
@@ -46,6 +49,9 @@ assert(t.title==w.title_ban and t.sign==w.signed and not t.desc:find('Secret') a
 assert(t.desc==w.owner_body..'\n'..w.ends:format(os.date('%Y-%m-%d %H:%M',1764724800))..'\n'..w.owner_wait)
 t=Card.texts(w,owner)
 assert(t.desc==w.owner_body..'\n'..w.permanent)
+-- No reason left after the server's cleaning: the words' own.
+t=Card.texts(w,{kind='ban',appeal=false,['until']=-1,case=0,rule='',reason=''})
+assert(t.desc==w.reason:format(w.no_reason)..'\n'..w.permanent)
 -- Every language fills each format.
 for lang,tw in pairs(T) do
     if type(tw)=='table' and tw.card then
@@ -54,6 +60,12 @@ for lang,tw in pairs(T) do
             assert(x.title~='' and x.desc~='' and x.sign~='' and not x.desc:find('%%s'),lang)
         end
         assert(Card.mute(tw.card,{{scope='chat',['until']=1,reason='r'}},nil).text:find('r',1,true),lang)
+        for _,live in ipairs({{['until']=1795651200000,case=31,rule='2.1',reason=''},
+                {['until']=-1,case=0,rule='',reason='r'}}) do
+            local x=Card.muted(tw.card,live)
+            assert(x.head~='' and x.text~='' and not (x.head..x.text):find('%%s'),lang)
+        end
+        assert(tw.card.chat_open~='' and tw.card.no_reason~='',lang)
     end
 end
 
@@ -106,15 +118,41 @@ assert(step(rc..'acard=4 ban 0 -1 0 - 78\nokick=none 2\n',nil).id=='signin 4')
 step=Card.watch()
 assert(step('realm=on\n',nil)==nil and step('realm=on\n',nil)==nil)
 
+-- The rmute= line: none yet, a mute's card, its end; a card of another kind, an appeal, until 0 or a broken line: none.
+assert(Card.mute_read('rmute=0').n==0 and Card.mute_read('x=1')==nil)
+local live=Card.mute_read('a=1\nrmute=2 mute 0 1795651200000 31 322e31 5370616d\n')
+assert(live.n==2 and live.kind=='mute' and live['until']==1795651200000 and live.case==31 and live.rule=='2.1' and
+    live.reason=='Spam')
+assert(Card.mute_read('rmute=3 end').ended and Card.mute_read('rmute=3 end').n==3)
+for _,bad in ipairs({'rmute=1 ban 0 -1 0 - 78','rmute=1 mute 1 5 0 - 78','rmute=1 mute 0 0 0 - 78','rmute=0 end',
+        'rmute=x end','rmute=1 ended'}) do
+    assert(Card.mute_read(bad)==nil,bad)
+end
+-- mute_watch(): each new message once; none from the first read.
+local hear=Card.mute_watch()
+assert(hear('rmute=2 mute 0 -1 0 - 78')==nil,'the first read only remembers')
+assert(hear('rmute=2 mute 0 -1 0 - 78')==nil)
+assert(hear('rmute=3 end').ended and hear('rmute=3 end')==nil)
+assert(hear('rmute=4 mute 0 -1 0 - 78').reason=='x' and hear('x=1')==nil)
+-- A live mute's notice: its end, its reason, rule and case; its key the end in s, as mute()'s.
+local note=Card.muted(w,live)
+local stop=os.date('%Y-%m-%d %H:%M',1795651200)
+assert(note.head==w.mute_head:format(stop) and note.key=='1795651200')
+assert(note.text==w.reason:format('Spam')..'\n'..w.rule:format('2.1')..' · '..w.signed_case:format(31),note.text)
+note=Card.muted(w,{['until']=-1,case=0,rule='',reason='<i>'})
+assert(note.head==w.mute_head_permanent and note.text==w.reason:format('i')..'\n'..w.signed and note.key=='-1')
+assert(Card.mute_head(w,nil)==w.mute_head_permanent and Card.mute_head(w,1795651200)==w.mute_head:format(stop))
+
 -- The mute: the first chat sanction with its end or none and its reason; another scope, a bad end or no reason: none.
 local NULL={}
 local m=Card.mute(w,{{scope='play',['until']=NULL,reason='x'},{scope='chat',['until']=1764206400,reason='a<b>'}},NULL)
-assert(m.head==w.mute_title and m.text==w.mute_body:format(os.date('%Y-%m-%d %H:%M',1764206400))..' '..
-    w.reason:format('ab'))
-assert(m.key==Card.mute(w,{{scope='chat',['until']=1764206400,reason='a<b>'}},NULL).key)
+assert(m.head==w.mute_head:format(os.date('%Y-%m-%d %H:%M',1764206400)) and m.text==w.reason:format('ab')..'\n'..
+    w.signed)
+assert(m.key==Card.mute(w,{{scope='chat',['until']=1764206400,reason='a<b>'}},NULL).key and m.key=='1764206400')
+assert(m.key==Card.muted(w,{['until']=1764206400000,case=0,rule='',reason='other'}).key,'one key either way')
 m=Card.mute(w,{{scope='chat',['until']=NULL,reason='Spam'}},NULL)
-assert(m.text==w.mute_body_permanent..' '..w.reason:format('Spam') and m.key~=Card.mute(w,{{scope='chat',
-    ['until']=1,reason='Spam'}},NULL).key)
+assert(m.head==w.mute_head_permanent and m.text==w.reason:format('Spam')..'\n'..w.signed and
+    m.key~=Card.mute(w,{{scope='chat',['until']=1,reason='Spam'}},NULL).key)
 assert(Card.mute(w,nil,NULL)==nil and Card.mute(w,{{scope='chat',['until']='soon',reason='x'}},NULL)==nil)
 assert(Card.mute(w,{{scope='chat',['until']=1}},NULL)==nil and Card.mute(w,{{scope='build',['until']=1,reason='x'}},NULL)==nil)
 print('notices_card_test ok')

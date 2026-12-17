@@ -36,7 +36,9 @@ The slot is the roster slot of a player of her channel in the shared world. The 
 - `sbo gm who <slot>`: that player's SBO name and the sanctions in force. The server logs the look.
 - `sbo gm kick <slot> <reason>`: closes her shared world session (`bye kicked`). On the Online save her game pauses
   under the sanction card, then goes back to the title ([SBO shared world](mmo.md#kicked-the-card-then-the-title)).
-- `sbo gm mute <slot> 1h|24h|7d <rule> <reason>`: drops her chat lines for that time. A junior mutes for 1 hour.
+- `sbo gm mute <slot> 1h|24h|7d <rule> <reason>`: drops her chat lines for that time. A junior mutes for 1 hour. Her
+  game shows the mute at once with its end, the reason, the rule and the case, signed "SBO staff"
+  ([Announcements and notices](notices.md#the-chat-mute)).
 - `sbo gm ban <slot> 24h|3d|7d|30d|permanent <rule> <reason>`: a play ban, for an admin or a senior.
 - `sbo gm warn <slot> <rule> <reason>` and `sbo gm note <slot> <rule> <reason>`.
 - `sbo gm unban <sanction id> <reason>`: lifts a sanction, for an admin or a senior.

@@ -877,7 +877,7 @@ return {
         signed_case='SBO:n ylläpito, tapaus %s',appeal='Voit valittaa Ilmoitukset-sivulta.',
         button='Palaa aloitusvalikkoon',
         owner_body='Sen Steam-lisenssin omistajalla, jolla pelaat, on porttikielto Verkkopeliin.',
-        owner_wait='Voit pelata Verkkopeliä taas, kun se porttikielto päättyy.',mute_title='Chat mykistetty',
-        mute_body='Muut pelaajat eivät näe chat-rivejäsi ennen %s.',
-        mute_body_permanent='Muut pelaajat eivät näe chat-rivejäsi.'},
+        owner_wait='Voit pelata Verkkopeliä taas, kun se porttikielto päättyy.',
+        mute_head='Chat mykistetty %s asti',mute_head_permanent='Chat mykistetty',
+        chat_open='Chat on taas auki.',no_reason='Syytä ei annettu.'},
 }

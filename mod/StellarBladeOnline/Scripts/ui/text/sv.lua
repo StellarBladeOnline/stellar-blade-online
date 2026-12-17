@@ -856,7 +856,7 @@ return {
         signed_case='SBO-teamet, ärende %s',appeal='Du kan överklaga från sidan Notiser.',
         button='Tillbaka till titelmenyn',
         owner_body='Ägaren till Steam-licensen du spelar på är avstängd från Online.',
-        owner_wait='Du kan spela Online igen när den avstängningen slutar.',mute_title='Chatt avstängd',
-        mute_body='Andra spelare ser inte dina chattrader förrän %s.',
-        mute_body_permanent='Andra spelare ser inte dina chattrader.'},
+        owner_wait='Du kan spela Online igen när den avstängningen slutar.',
+        mute_head='Chatt avstängd till %s',mute_head_permanent='Chatt avstängd',
+        chat_open='Chatten är öppen igen.',no_reason='Ingen orsak angiven.'},
 }

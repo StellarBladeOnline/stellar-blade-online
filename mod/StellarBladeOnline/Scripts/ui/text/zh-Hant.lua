@@ -709,6 +709,7 @@ return {
     -- names a staff member.
     card={title_kick='已被移出共享世界',title_ban='已被禁止使用線上模式',reason='原因：%s',rule='規則 %s',ends='結束：%s',permanent='永久',
         signed='SBO工作人員',signed_case='SBO工作人員，案件 %s',appeal='你可以在通知頁面提出申訴。',button='返回標題畫面',
-        owner_body='你所用Steam授權的擁有者已被禁止使用線上模式。',owner_wait='該禁令結束後，你可以再次線上遊玩。',mute_title='聊天已禁言',
-        mute_body='在%s之前，其他玩家看不到你的聊天內容。',mute_body_permanent='其他玩家看不到你的聊天內容。'},
+        owner_body='你所用Steam授權的擁有者已被禁止使用線上模式。',owner_wait='該禁令結束後，你可以再次線上遊玩。',
+        mute_head='聊天禁言至 %s',mute_head_permanent='聊天已禁言',
+        chat_open='聊天已重新開放。',no_reason='未提供原因。'},
 }

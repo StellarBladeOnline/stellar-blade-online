@@ -1026,7 +1026,7 @@ return {
         rule='Rule %s',ends='Ends %s',permanent='Permanent',signed='SBO staff',signed_case='SBO staff, case %s',
         appeal='You can appeal from the Notices page.',button='Return to title',
         owner_body='The owner of the Steam license you play on is banned from Online.',
-        owner_wait='You can play Online again when that ban ends.',mute_title='Chat muted',
-        mute_body='Other players do not see your chat lines until %s.',
-        mute_body_permanent='Other players do not see your chat lines.'},
+        owner_wait='You can play Online again when that ban ends.',
+        mute_head='Muted in the chat until %s',mute_head_permanent='Muted in the chat',
+        chat_open='The chat is open again.',no_reason='No reason given.'},
 }

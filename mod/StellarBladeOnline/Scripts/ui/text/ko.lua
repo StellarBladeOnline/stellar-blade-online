@@ -769,6 +769,6 @@ return {
     card={title_kick='공유 월드에서 퇴장',title_ban='온라인 이용 정지',reason='사유: %s',rule='규칙 %s',ends='종료: %s',permanent='영구',
         signed='SBO 스태프',signed_case='SBO 스태프, 사건 %s',appeal='알림 페이지에서 이의를 제기할 수 있습니다.',button='타이틀로 돌아가기',
         owner_body='플레이 중인 Steam 라이선스의 소유자가 온라인 이용 정지 상태입니다.',owner_wait='그 정지가 끝나면 다시 온라인으로 플레이할 수 있습니다.',
-        mute_title='채팅 제한',mute_body='%s까지 다른 플레이어에게 당신의 채팅이 보이지 않습니다.',
-        mute_body_permanent='다른 플레이어에게 당신의 채팅이 보이지 않습니다.'},
+        mute_head='%s까지 채팅 제한',mute_head_permanent='채팅 제한',
+        chat_open='채팅이 다시 열렸습니다.',no_reason='사유가 제시되지 않았습니다.'},
 }

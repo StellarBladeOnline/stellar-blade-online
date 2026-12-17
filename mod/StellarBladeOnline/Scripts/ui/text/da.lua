@@ -863,7 +863,7 @@ return {
         rule='Regel %s',ends='Slutter %s',permanent='Permanent',signed='SBO-holdet',signed_case='SBO-holdet, sag %s',
         appeal='Du kan klage fra siden Underretninger.',button='Tilbage til titelmenuen',
         owner_body='Ejeren af den Steam-licens, du spiller på, er udelukket fra Online.',
-        owner_wait='Du kan spille Online igen, når den udelukkelse slutter.',mute_title='Chat slået fra',
-        mute_body='Andre spillere ser ikke dine chatlinjer før %s.',
-        mute_body_permanent='Andre spillere ser ikke dine chatlinjer.'},
+        owner_wait='Du kan spille Online igen, når den udelukkelse slutter.',
+        mute_head='Chat slået fra indtil %s',mute_head_permanent='Chat slået fra',
+        chat_open='Chatten er åben igen.',no_reason='Ingen årsag angivet.'},
 }

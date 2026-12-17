@@ -884,7 +884,7 @@ return {
         rule='Regra %s',ends='Termina a %s',permanent='Permanente',signed='Equipa do SBO',
         signed_case='Equipa do SBO, caso %s',appeal='Podes recorrer na página Avisos.',
         button='Voltar ao menu inicial',owner_body='O dono da licença Steam com que jogas está banido do Online.',
-        owner_wait='Podes voltar a jogar Online quando esse banimento terminar.',mute_title='Chat silenciado',
-        mute_body='Os outros jogadores não veem as tuas mensagens de chat até %s.',
-        mute_body_permanent='Os outros jogadores não veem as tuas mensagens de chat.'},
+        owner_wait='Podes voltar a jogar Online quando esse banimento terminar.',
+        mute_head='Chat silenciado até %s',mute_head_permanent='Chat silenciado',
+        chat_open='O chat voltou a estar aberto.',no_reason='Nenhum motivo indicado.'},
 }

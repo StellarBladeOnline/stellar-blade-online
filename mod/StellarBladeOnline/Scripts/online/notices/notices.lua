@@ -12,8 +12,11 @@
 -- sign-in or gives it back (online/notices/inbox.lua) sends POST /v1/appeals on a second Select within CONFIRM s,
 -- before any other call of the next free tick; its pane then says the SBO server's answer (sent, already appealed, too
 -- late or failed: Select tries again). The sanction card (online/notices/card.lua): at each tick its watch picks the
--- card to show on the card's view (online/notices/ui/card.lua), which it hides once online.saves' hold ends. A chat
--- sanction in the notices' answer (its sanctions list) gets the banner once a Lua load, as a warning: the mute notice.
+-- card to show on the card's view (online/notices/ui/card.lua), which it hides once online.saves' hold ends. Her chat
+-- mute: the relay's card of it (the rmute= line, realm wire 8) shows at once on the banner as a warning, in front of
+-- what waits, with the chat's feed saying until when; its end shows as an info with the feed saying the chat is open
+-- again (only after a mute was said). A chat sanction in the notices' answer (its sanctions list) gets the same banner
+-- once a Lua load after the sign-in: the fallback while she was not seated. One mute is said once either way.
 local Board=require('online.notices.board')
 local Card=require('online.notices.card')
 local Inbox=require('online.notices.inbox')
@@ -36,7 +39,8 @@ end
 -- o: api() online.entry's entry_api ({call, busy, ready, null}) or nil; relay() online.mmo's realm_announcements list or
 -- nil; seated() true while the realm is joined; status() the status text or nil; banner() the banner ({up, put, show,
 -- hide}) or nil; card() the card's view ({shown, pressed, show, hide, slow, stop}) or nil; title() true while the title
--- shows; sound(name); words() the language table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
+-- shows; sound(name); tell(build) a line into the chat's feed (main/base.lua's M.tell: build(words) gives it);
+-- words() the language table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
 function Notices.new(o)
     local self={}
     local board=Board.new({log=o.log})
@@ -45,7 +49,10 @@ function Notices.new(o)
     local want,want_at=false,0 -- The notices are wanted from want_at on.
     local tell=false -- The notices wanted are a sign-in's: the banner says how many are new.
     local items={} -- The new notices' counts the banner has yet to say, oldest first.
-    local notes,muted={},nil -- The mute notices the banner has yet to say ({head, text}); the last one's key.
+    -- The mute notices the banner has yet to say ({head, text, live}: live for the relay's, which go first); the key of
+    -- the last mute said; whether a mute was said with no end since.
+    local notes,muted,said={},nil,false
+    local mutes=Card.mute_watch()
     local watch=Card.watch()
     local read=nil -- The last notices answer: nil before the first, 'ok' or 'failed'.
     local ann_at=0 -- The clock of the next announcements call.
@@ -104,6 +111,31 @@ function Notices.new(o)
         b.show(o.clock())
     end
 
+    -- A new message of her chat mute from the relay: its notice at once, in front of what waits, with a line in the
+    -- chat's feed. An announcement or a count cut short shows again from the start later. An end says so only after a
+    -- mute was said.
+    local function mute()
+        local m=mutes(o.status())
+        if not m then return end
+        local t=o.words().card
+        local note
+        if m.ended then
+            if not said then return end
+            note,muted,said={head=t.chat_open,text='',level='info',live=true},nil,false
+            o.tell(function(w) return w.card.chat_open end)
+        else
+            note=Card.muted(t,m)
+            if note.key==muted then return end
+            note.level,note.live,muted,said='warn',true,note.key,true
+            local stop=m['until']~=-1 and m['until']//1000 or nil
+            o.tell(function(w) return Card.mute_head(w.card,stop) end)
+        end
+        notes={note} -- Every mute notice that waits is older than this one.
+        if current then
+            if current.view then hide() end
+            current=nil
+        end
+    end
     -- The sanction card at this tick: shown, made again or hidden as Card.watch says.
     local function card()
         local v=o.card and o.card()
@@ -122,6 +154,7 @@ function Notices.new(o)
             return
         end
         card()
+        mute()
         local clock,now_ms=o.clock(),o.now_ms()
         local now=signed(o.status())
         if now and not was then want,want_at,tell=true,clock,true end -- Each sign-in asks the notices.
@@ -136,7 +169,7 @@ function Notices.new(o)
                     local new=inbox.take(v.notices,api.null)
                     if tell and new>0 then items[#items+1]=new end
                     local m=Card.mute(o.words().card,v.sanctions,api.null)
-                    if m and m.key~=muted then muted,notes[#notes+1]=m.key,m end
+                    if m and m.key~=muted then muted,said,notes[#notes+1]=m.key,true,m end
                     want,read,tell=false,'ok',false
                     return true
                 end)
@@ -172,10 +205,11 @@ function Notices.new(o)
             end
         end
         if not current and view then
-            local r=board.next(now_ms)
+            local r=not (notes[1] and notes[1].live) and board.next(now_ms)
             if r then current={id=r.id,level=r.level,text=r.text,view=view,at=clock}
-            elseif items[1] then current={mine=true,level='info',k=items[1],view=view,at=clock}
-            elseif notes[1] then current={note=notes[1],level='warn',view=view,at=clock} end
+            elseif items[1] and not (notes[1] and notes[1].live) then
+                current={mine=true,level='info',k=items[1],view=view,at=clock}
+            elseif notes[1] then current={note=notes[1],level=notes[1].level or 'warn',view=view,at=clock} end
             if current then
                 put(b)
                 o.sound(Notices.SOUND[current.level])

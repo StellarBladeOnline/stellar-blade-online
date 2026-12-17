@@ -872,7 +872,7 @@ return {
         ends='Bitiş: %s',permanent='Kalıcı',signed='SBO ekibi',signed_case='SBO ekibi, dosya %s',
         appeal='Bildirimler sayfasından itiraz edebilirsin.',button='Başlık menüsüne dön',
         owner_body='Oynadığın Steam lisansının sahibi Çevrim içi modundan yasaklandı.',
-        owner_wait='Bu yasak bitince yeniden Çevrim içi oynayabilirsin.',mute_title='Sohbet susturuldu',
-        mute_body='Diğer oyuncular %s tarihine kadar sohbet satırlarını görmüyor.',
-        mute_body_permanent='Diğer oyuncular sohbet satırlarını görmüyor.'},
+        owner_wait='Bu yasak bitince yeniden Çevrim içi oynayabilirsin.',
+        mute_head='Sohbet %s tarihine kadar susturuldu',mute_head_permanent='Sohbet susturuldu',
+        chat_open='Sohbet yeniden açık.',no_reason='Sebep belirtilmedi.'},
 }

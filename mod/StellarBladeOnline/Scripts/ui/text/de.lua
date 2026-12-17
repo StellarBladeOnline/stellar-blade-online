@@ -892,7 +892,7 @@ return {
         rule='Regel %s',ends='Endet %s',permanent='Dauerhaft',signed='SBO-Team',signed_case='SBO-Team, Fall %s',
         appeal='Du kannst auf der Seite Hinweise Einspruch einlegen.',button='Zum Titelmenü',
         owner_body='Der Besitzer der Steam-Lizenz, mit der du spielst, ist für Online gesperrt.',
-        owner_wait='Du kannst wieder Online spielen, wenn diese Sperre endet.',mute_title='Chat stummgeschaltet',
-        mute_body='Andere Spieler sehen deine Chatzeilen bis %s nicht.',
-        mute_body_permanent='Andere Spieler sehen deine Chatzeilen nicht.'},
+        owner_wait='Du kannst wieder Online spielen, wenn diese Sperre endet.',
+        mute_head='Chat stummgeschaltet bis %s',mute_head_permanent='Chat stummgeschaltet',
+        chat_open='Der Chat ist wieder offen.',no_reason='Kein Grund angegeben.'},
 }

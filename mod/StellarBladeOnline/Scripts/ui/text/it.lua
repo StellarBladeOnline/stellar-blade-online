@@ -890,7 +890,7 @@ return {
         signed_case='Staff di SBO, caso %s',appeal='Puoi fare ricorso dalla pagina Avvisi.',
         button='Torna al menu iniziale',
         owner_body='Il proprietario della licenza Steam con cui giochi è escluso da Online.',
-        owner_wait='Potrai tornare a giocare Online quando l’esclusione finisce.',mute_title='Chat silenziata',
-        mute_body='Gli altri giocatori non vedono i tuoi messaggi in chat fino al %s.',
-        mute_body_permanent='Gli altri giocatori non vedono i tuoi messaggi in chat.'},
+        owner_wait='Potrai tornare a giocare Online quando l’esclusione finisce.',
+        mute_head='Chat silenziata fino al %s',mute_head_permanent='Chat silenziata',
+        chat_open='La chat è di nuovo aperta.',no_reason='Nessun motivo indicato.'},
 }

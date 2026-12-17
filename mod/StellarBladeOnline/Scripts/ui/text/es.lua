@@ -890,7 +890,7 @@ return {
         signed_case='Equipo de SBO, caso %s',appeal='Puedes apelar desde la página Avisos.',
         button='Volver al menú de título',
         owner_body='El propietario de la licencia de Steam con la que juegas tiene prohibido el acceso a En línea.',
-        owner_wait='Podrás volver a jugar En línea cuando termine esa prohibición.',mute_title='Chat silenciado',
-        mute_body='Los demás jugadores no ven tus mensajes de chat hasta el %s.',
-        mute_body_permanent='Los demás jugadores no ven tus mensajes de chat.'},
+        owner_wait='Podrás volver a jugar En línea cuando termine esa prohibición.',
+        mute_head='Chat silenciado hasta el %s',mute_head_permanent='Chat silenciado',
+        chat_open='El chat vuelve a estar abierto.',no_reason='No se indicó ningún motivo.'},
 }

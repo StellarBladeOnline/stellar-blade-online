@@ -873,7 +873,7 @@ return {
         rule='Regel %s',ends='Eindigt %s',permanent='Permanent',signed='SBO-team',signed_case='SBO-team, zaak %s',
         appeal='Je kunt in beroep gaan via de pagina Berichten.',button='Terug naar het titelmenu',
         owner_body='De eigenaar van de Steam-licentie waarop je speelt, is verbannen uit Online.',
-        owner_wait='Je kunt weer Online spelen als die ban afloopt.',mute_title='Chat gedempt',
-        mute_body='Andere spelers zien je chatregels niet tot %s.',
-        mute_body_permanent='Andere spelers zien je chatregels niet.'},
+        owner_wait='Je kunt weer Online spelen als die ban afloopt.',
+        mute_head='Chat gedempt tot %s',mute_head_permanent='Chat gedempt',
+        chat_open='De chat is weer open.',no_reason='Geen reden opgegeven.'},
 }

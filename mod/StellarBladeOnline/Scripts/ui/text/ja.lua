@@ -764,6 +764,7 @@ return {
     -- names a staff member.
     card={title_kick='共有ワールドから退出',title_ban='オンラインの利用停止',reason='理由: %s',rule='規約 %s',ends='終了: %s',permanent='無期限',
         signed='SBOスタッフ',signed_case='SBOスタッフ、案件 %s',appeal='通知ページから異議を申し立てられます。',button='タイトルへ戻る',
-        owner_body='プレイ中のSteamライセンスの所有者がオンラインの利用を停止されています。',owner_wait='その停止が終わると、再びオンラインで遊べます。',mute_title='チャット停止中',
-        mute_body='%sまで、ほかのプレイヤーにあなたのチャットは表示されません。',mute_body_permanent='ほかのプレイヤーにあなたのチャットは表示されません。'},
+        owner_body='プレイ中のSteamライセンスの所有者がオンラインの利用を停止されています。',owner_wait='その停止が終わると、再びオンラインで遊べます。',
+        mute_head='%sまでチャット停止中',mute_head_permanent='チャット停止中',
+        chat_open='チャットが再び使えるようになりました。',no_reason='理由は示されていません。'},
 }

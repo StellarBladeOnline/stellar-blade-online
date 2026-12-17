@@ -863,7 +863,7 @@ return {
         rule='Regel %s',ends='Slutter %s',permanent='Permanent',signed='SBO-teamet',signed_case='SBO-teamet, sak %s',
         appeal='Du kan klage fra siden Varsler.',button='Tilbake til tittelmenyen',
         owner_body='Eieren av Steam-lisensen du spiller på, er utestengt fra Online.',
-        owner_wait='Du kan spille Online igjen når den utestengingen slutter.',mute_title='Chat dempet',
-        mute_body='Andre spillere ser ikke chatlinjene dine før %s.',
-        mute_body_permanent='Andre spillere ser ikke chatlinjene dine.'},
+        owner_wait='Du kan spille Online igjen når den utestengingen slutter.',
+        mute_head='Chat dempet til %s',mute_head_permanent='Chat dempet',
+        chat_open='Chatten er åpen igjen.',no_reason='Ingen grunn oppgitt.'},
 }

@@ -37,6 +37,7 @@ local notices=require('online.notices.notices').new({
     banner=function() return M.notices_banner end,
     card=function() return view end,
     sound=function(name) if M.kit then M.kit.sound(name) end end,
+    tell=function(build) M.tell(build) end, -- Her chat mute's line in the chat's feed (main/base.lua).
     words=M.words,
     clock=os.clock,
     now_ms=function() return os.time()*1000 end,

@@ -870,7 +870,7 @@ return {
         signed_case='Zespół SBO, sprawa %s',appeal='Możesz się odwołać na stronie Powiadomienia.',
         button='Wróć do menu tytułowego',
         owner_body='Właściciel licencji Steam, na której grasz, ma blokadę trybu Online.',
-        owner_wait='Znów zagrasz Online, gdy ta blokada się skończy.',mute_title='Czat wyciszony',
-        mute_body='Inni gracze nie widzą twoich wiadomości na czacie do %s.',
-        mute_body_permanent='Inni gracze nie widzą twoich wiadomości na czacie.'},
+        owner_wait='Znów zagrasz Online, gdy ta blokada się skończy.',
+        mute_head='Czat wyciszony do %s',mute_head_permanent='Czat wyciszony',
+        chat_open='Czat jest znów otwarty.',no_reason='Nie podano powodu.'},
 }

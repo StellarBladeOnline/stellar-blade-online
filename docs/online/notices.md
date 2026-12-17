@@ -3,7 +3,8 @@
 The module `online.notices` shows what the SBO server holds for players in Online. SBO staff's announcements show as
 a banner over the game and its menus. The player's own notices (sanctions, lifts, appeal answers, staff messages) are
 listed on the Online page of the pause menu. Each sanction that keeps the sign-in or gives it back has an Appeal row
-there. A staff kick or a play ban shows the sanction card over the paused game. A chat mute shows on the banner.
+there. A staff kick or a play ban shows the sanction card over the paused game. A chat mute shows on the banner and
+in the chat's feed.
 
 It needs the [SBO sign-in](auth.md) and online.entry's API client ([Online entry](entry.md#server-calls)).
 Its lines go to `UE4SS.log` as `[SBO][NT]`.
@@ -159,15 +160,27 @@ before it opened never answers it.
 
 ## The chat mute
 
-A chat sanction cuts her chat lines on the relay. The relay sends the game nothing. The answer of `GET /v1/notices`
-(once after each sign-in, at each Read again) lists her live sanctions: `{"scope":"chat","until":<Unix s or
-null>,"reason":}`. The first chat one shows on the banner as a warning for 12 s, after the live announcements:
+A chat sanction cuts her chat lines on the relay. When staff mute her while she is seated, the relay sends the card of
+her mute at once (realm wire 8, the `rmute=` line: see [SBO shared world](mmo.md#the-chat-mute)). Its notice shows on
+the banner at once as a warning for 12 s, in front of what waits. An announcement or a count it cuts short shows again
+from the start after it:
 
-- head: Chat muted;
-- text: "Other players do not see your chat lines until" the end in her local date and time, or "Other players do not
-  see your chat lines." with no end, then "Reason:" and the reason.
+- head: "Muted in the chat until" the end in her local date and time, or "Muted in the chat" with no end;
+- text: "Reason:" and the reason, then the rule ("Rule 4.2", when it has one) with "SBO staff" or "SBO staff, case n".
 
-The same mute is said once a Lua load. The game never pauses for it.
+The chat's feed gets the head as a line too, or the line above EVE while the UI is down. When the mute ends, by a lift
+or at its end, the banner says "The chat is open again." as an info for 8 s, as does the feed. The end is said only
+after a mute was said this Lua load. A reason the SBO server's cleaning left empty reads "No reason given." in her
+language.
+
+The relay's messages count on the `rmute=` line. The first read of a Lua load only takes the count: the mute in force
+then is said by the notices. The answer of `GET /v1/notices` (once after each sign-in, at each Read again) lists her
+live sanctions: `{"scope":"chat","until":<Unix s or null>,"reason":}`. The first chat one shows on the banner as a
+warning for 12 s, after the live announcements, with the same head and the reason over "SBO staff": that answer holds
+no rule and no case. It is the fallback for a mute that came while she was not seated.
+
+One mute is said once a Lua load, from the relay or from the notices: both name it by its end. The game never pauses
+for it.
 
 ## Commands
 
@@ -196,7 +209,7 @@ call time. With online.entry off the module calls nothing. With online.mmo off i
 as not seated, so it asks the server. It exports:
 
 - `notices_tick(off)`: `main/pass.lua` calls it each 250 ms under `guarded('notices', ...)`. After `sbo off` it only
-  hides the banner.
+  hides the banner. The chat mute's feed line goes through the runtime's `M.tell` (`main/base.lua`).
 - `notices_block(words)`: the Notices block, listed in `main/input.lua`'s blocks of the Online page.
 - `notices_banner`: the banner, set by the build step `banner`, which `main/ui.lua` runs after every group of ours but
   the card. It stays nil until then.
@@ -213,7 +226,7 @@ The sign-in check reads the first `auth=` line of the status file. It is the mod
 | `mod/StellarBladeOnline/Scripts/online/notices/board.lua` | The two announcement lists merged by id, what is live, what comes next |
 | `mod/StellarBladeOnline/Scripts/online/notices/inbox.lua` | The notices answer checked and sorted, each kind's row, which sanction offers an appeal |
 | `mod/StellarBladeOnline/Scripts/online/notices/ui/banner.lua` | The banner on the kit |
-| `mod/StellarBladeOnline/Scripts/online/notices/card.lua` | The `rcard=`, `acard=` and `okick=` lines read, which card shows when, its words, the mute notice |
+| `mod/StellarBladeOnline/Scripts/online/notices/card.lua` | The `rcard=`, `acard=`, `okick=` and `rmute=` lines read, which card shows when, its words, each new chat mute message once, the mute notices |
 | `mod/StellarBladeOnline/Scripts/online/notices/ui/card.lua` | The card on SB's popup or the kit's panel, its dim, its button and its input |
 | `mod/StellarBladeOnline/Scripts/online/notices/engine.lua` | SB's loading fade as the dim, its throbber and tips hidden |
 | `mod/StellarBladeOnline/Scripts/online/notices/commands.lua` | `sbo notices` |
@@ -240,9 +253,11 @@ The native board of the relay's announcements is online.mmo's (`native/src/onlin
 - `tests/lua/online/notices/notices_test.lua`: on fakes ticked each 0.25 s, the calls and their gates, the banner's
   times and sound, a lost or new view, an end while shown, `sbo off`, a failure logged once, the Notices block, Read
   again, the new notices item after a sign-in, the Appeal row and each server answer, the chat mute on the banner once,
-  the card's view driven at each tick and stopped at `sbo off`.
-- `tests/lua/online/notices/card_test.lua`: the `rcard=`, `acard=` and `okick=` lines, the card's words for each kind
-  in every language, which card shows when, the mute notice.
+  the relay's mute at once in front of an announcement with its feed line, its end said only after a mute was said,
+  one mute said once from either source, the card's view driven at each tick and stopped at `sbo off`.
+- `tests/lua/online/notices/card_test.lua`: the `rcard=`, `acard=`, `okick=` and `rmute=` lines, the card's words for
+  each kind in every language, an empty reason, which card shows when, each new chat mute message once, the mute
+  notices.
 - `tests/lua/online/notices/ui/card_test.lua`: the card on a fake SB popup and on the kit's panel: its words, one
   button, the dim made once with its FGuid sent, the input held, the dead first second, each press, the removal and
   the input given back, a remake after a root build.

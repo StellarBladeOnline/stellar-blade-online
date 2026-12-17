@@ -9,8 +9,10 @@
 -- Read again asks them at the next tick. New notices at a sign-in: the banner says how many after the live
 -- announcements. The Appeal row of a sanction that keeps the sign-in: a second Select within 3 s posts the appeal
 -- first at the next free tick; its pane then says the server's answer. A chat sanction in the notices' answer: the
--- banner says the mute once, as a warning, with its end or none and its reason. The sanction card: each tick hands the
--- status to the card's view (show, hide, slow); sbo off stops it.
+-- banner says the mute once, as a warning, with its end or none and its reason. The relay's mute (the rmute= line): at
+-- once on the banner in front of an announcement, its reason, rule and case, a line in the chat's feed; its end said
+-- only after a mute was said; none from the first read; one mute said once whichever way it came. The sanction card:
+-- each tick hands the status to the card's view (show, hide, slow); sbo off stops it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notices=require('online.notices.notices')
 local T=require('ui.text')
@@ -21,7 +23,7 @@ local NULL=setmetatable({},{__tostring=function() return 'null' end}) -- The API
 -- banner shown, s.head and s.text its words, s.shows its shows, s.sounds, s.logs.
 local function setup(status)
     local s={t=0,ms=1000000,status=status or 'auth=off 0 0 0\n',relay=nil,seated=false,ready=true,busy=false,
-        calls={},sounds={},logs={},up=false,shows=0,view={}}
+        calls={},sounds={},logs={},up=false,shows=0,view={},feed={}}
     s.api={call=function(verb,path,body,done)
             assert(verb~='GET' or body==nil)
             s.calls[#s.calls+1]=verb..' '..path
@@ -39,7 +41,8 @@ local function setup(status)
         seated=function() return s.seated end,status=function() return s.status end,title=function() return s.title end,
         banner=function() return s.banner end,sound=function(name) s.sounds[#s.sounds+1]=name end,
         words=function() return T.en end,clock=function() return s.t end,now_ms=function() return s.ms end,
-        log=function(line) s.logs[#s.logs+1]=line end,card=function() return s.card end})
+        log=function(line) s.logs[#s.logs+1]=line end,card=function() return s.card end,
+        tell=function(build) s.feed[#s.feed+1]=build(T.en) end})
     -- n ticks (1 by default), the clock 0.25 s further before each.
     function s.tick(n,off)
         for _=1,n or 1 do
@@ -486,8 +489,9 @@ s.answer(200,{notices={},sanctions={{scope='play',['until']=NULL,reason='x'},
     {scope='chat',['until']=1764206400,reason='Insults <b>in</b> chat'}}})
 s.tick()
 local c=T.en.card
-assert(s.up and s.level=='warn' and s.head==c.mute_title and s.text==c.mute_body:format(os.date('%Y-%m-%d %H:%M',
-    1764206400))..' '..c.reason:format('Insults bin/b chat'),s.text)
+local function until_s(t) return c.mute_head:format(os.date('%Y-%m-%d %H:%M',t)) end
+assert(s.up and s.level=='warn' and s.head==until_s(1764206400) and
+    s.text==c.reason:format('Insults bin/b chat')..'\n'..c.signed,s.text)
 s.tick(48)
 assert(not s.up,'gone after 12 s')
 -- The same mute in a later answer: never said again this Lua load. Another end or reason: said.
@@ -502,10 +506,68 @@ end
 again({{scope='chat',['until']=1764206400,reason='Insults <b>in</b> chat'}})
 assert(not s.up,'the same mute is said once a Lua load')
 again({{scope='chat',['until']=1764300000,reason='Insults <b>in</b> chat'}})
-assert(s.up and s.text==c.mute_body:format(os.date('%Y-%m-%d %H:%M',1764300000))..' '..c.reason:format('Insults bin/b chat'))
+assert(s.up and s.head==until_s(1764300000) and s.text==c.reason:format('Insults bin/b chat')..'\n'..c.signed)
 s.tick(48)
 again({{scope='chat',['until']=NULL,reason='Spam'}})
-assert(s.up and s.text==c.mute_body_permanent..' '..c.reason:format('Spam'))
+assert(s.up and s.head==c.mute_head_permanent and s.text==c.reason:format('Spam')..'\n'..c.signed)
+assert(#s.feed==0,'the sign-in\'s mute goes on the banner only')
+
+-- The relay's mute (realm wire 8): the first read only remembers the count (a Lua load says none again).
+local SPAM='5370616d'
+local function muted(n,stop,rule,case,reason)
+    return 'auth=ok 0 0 0\nrmute='..n..' mute 0 '..stop..' '..case..' '..rule..' '..reason..'\n'
+end
+s=setup(muted(1,1795651200000,'322e31',31,SPAM))
+s.tick()
+s.answer(200,{notices={}})
+s.tick(2)
+assert(not s.up and #s.feed==0)
+-- An announcement on the banner. A new mute: at once, in front of it, as a warning with its reason, rule and case;
+-- one line in the chat's feed with its end.
+s.relay={ann(1,'info','Maintenance')}
+s.tick()
+assert(s.up and s.text=='Maintenance')
+s.status=muted(2,1795651200000,'322e31',31,SPAM)
+s.tick()
+assert(s.up and s.level=='warn' and s.head==until_s(1795651200) and
+    s.text==c.reason:format('Spam')..'\n'..c.rule:format('2.1')..' · '..c.signed_case:format(31),s.text)
+assert(#s.feed==1 and s.feed[1]==until_s(1795651200) and s.sounds[#s.sounds]=='alert')
+s.tick(48)
+assert(s.up and s.text=='Maintenance','the announcement cut short shows again from the start')
+s.tick(32)
+assert(not s.up)
+-- Its end: the chat is open again, on the banner as an info and in the feed.
+s.status='auth=ok 0 0 0\nrmute=3 end\n'
+s.tick()
+assert(s.up and s.level=='info' and s.head==c.chat_open and s.text=='' and s.feed[2]==c.chat_open)
+s.tick(40)
+assert(not s.up)
+-- A mute with no end, no rule, no case and a reason the server's cleaning left empty.
+s.status=muted(4,-1,'-',0,'-')
+s.tick()
+assert(s.up and s.head==c.mute_head_permanent and s.text==c.reason:format(c.no_reason)..'\n'..c.signed)
+assert(s.feed[3]==c.mute_head_permanent)
+-- An end with no mute said since the Lua load: nothing. The fallback's mute said: its end is said.
+s=setup(muted(5,1795651200000,'-',0,SPAM))
+s.tick()
+s.status='auth=ok 0 0 0\nrmute=6 end\n'
+s.tick()
+s.answer(200,{notices={}})
+s.tick(2)
+assert(not s.up and #s.feed==0,'never said muted: no end said')
+s=setup(muted(5,1795651200000,'-',0,SPAM))
+s.tick()
+s.answer(200,{notices={},sanctions={{scope='chat',['until']=1795651200,reason='Spam'}}})
+s.tick()
+assert(s.up and s.head==until_s(1795651200))
+s.tick(48)
+-- The same mute from the relay after the sign-in said it: not said again.
+s.status=muted(6,1795651200000,'-',0,SPAM)
+s.tick()
+assert(not s.up and #s.feed==0)
+s.status='auth=ok 0 0 0\nrmute=7 end\n'
+s.tick()
+assert(s.up and s.head==c.chat_open and s.feed[1]==c.chat_open)
 
 -- The sanction card: each tick hands the status to its view; the shown hold's card shows, then hides once the hold
 -- ended; sbo off stops the view.

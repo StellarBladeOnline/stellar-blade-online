@@ -890,7 +890,7 @@ return {
         rule='Règle %s',ends='Fin : %s',permanent='Sans fin',signed='Équipe SBO',signed_case='Équipe SBO, dossier %s',
         appeal='Vous pouvez faire appel depuis la page Avis.',button='Retour au menu titre',
         owner_body='Le propriétaire de la licence Steam sur laquelle vous jouez est interdit du mode En ligne.',
-        owner_wait='Vous pourrez rejouer En ligne à la fin de cette interdiction.',mute_title='Chat coupé',
-        mute_body='Les autres joueurs ne voient pas vos messages de chat jusqu’au %s.',
-        mute_body_permanent='Les autres joueurs ne voient pas vos messages de chat.'},
+        owner_wait='Vous pourrez rejouer En ligne à la fin de cette interdiction.',
+        mute_head='Chat coupé jusqu’au %s',mute_head_permanent='Chat coupé',
+        chat_open='Le chat est de nouveau ouvert.',no_reason='Aucun motif indiqué.'},
 }
