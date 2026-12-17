@@ -250,7 +250,19 @@ def check(tmp):
         assert 'cannot be read' in code and str(state / 'stash') in code, (code, out)
     shutil.rmtree(state)
 
-    # 15. A mod list that cannot be written stops the run before the first move.
+    # 15. Leftovers without a state.json (an older version renamed it after a partial restore): a run refuses,
+    # --restore lists them with an error. Nothing is lost.
+    (stashed / 'old_P.pak').parent.mkdir(parents=True)
+    (stashed / 'old_P.pak').write_bytes(b'kept by an older version')
+    (state / 'state.restored-20261216T182000Z.json').write_text('{}')
+    held = tree(game)
+    for argv in (('--game', game), ('--game', game, '--restore')):
+        code, out = run(*argv)
+        assert code and tree(game) == held, (code, out)
+    assert 'is not empty' in run('--game', game)[0] and 'state.restored-20261216T182000Z.json' in out, out
+    shutil.rmtree(state)
+
+    # 16. A mod list that cannot be written stops the run before the first move.
     if getattr(os, 'geteuid', lambda: 1)() == 0:
         print('contained_test: not tested: a read-only mods.txt (root writes it anyway)')
     else:
@@ -261,7 +273,7 @@ def check(tmp):
             (mods / 'mods.txt').chmod(0o644)
         assert 'cannot be written' in code and tree(game) == before and not state.exists(), (code, out)
 
-    # 16. state.json and the saved lists reach the disk (fsync) before the first move.
+    # 17. state.json and the saved lists reach the disk (fsync) before the first move.
     synced, real_fsync = [], os.fsync
 
     def fsync(handle):
@@ -276,7 +288,7 @@ def check(tmp):
     assert synced == ['state.json.tmp', 'mods.txt', 'mods.json'], synced
     assert contained.restore(game) is True and tree(game) == before
 
-    # 17. A whole run through main(): while the game runs, the entries are in the stash and the lock is held. After it
+    # 18. A whole run through main(): while the game runs, the entries are in the stash and the lock is held. After it
     # exits, everything is back and the lock is gone.
     seen = []
 
@@ -289,14 +301,14 @@ def check(tmp):
     assert code is None and tree(game) == before and not state.exists(), (code, out)
     assert 'SB/Content/Paks/~mods/loose_P.pak' not in seen[0] and contained.LOCK in seen[0], sorted(seen[0])
 
-    # 18. A move that fails halfway through contain is undone at once: the run stops with the normal setup back.
+    # 19. A move that fails halfway through contain is undone at once: the run stops with the normal setup back.
     calls.clear()
     with patched(move=fail_second):
         code, out = run('--game', game)
     assert "OSError('stopped')" in code and 'The normal setup is back' in code, (code, out)
     assert len(calls) == 3 and tree(game) == before and not state.exists()  # 2 moves in, 1 back.
 
-    # 19. An error from the launch (Steam has no steam:// handler) rolls back the same way.
+    # 20. An error from the launch (Steam has no steam:// handler) rolls back the same way.
     def no_handler():
         raise OSError('no program opens steam://')
 
@@ -304,7 +316,7 @@ def check(tmp):
         code, out = run('--game', game)
     assert 'The normal setup is back' in code and tree(game) == before and not state.exists(), (code, out)
 
-    # 20. When the game runs at that point, nothing moves back: the message says to close it, with the command.
+    # 21. When the game runs at that point, nothing moves back: the message says to close it, with the command.
     running = [False]
 
     def started_then_failed():
@@ -318,7 +330,7 @@ def check(tmp):
     assert not (game / contained.LOCK).exists()
     assert run('--game', game, '--restore')[0] is None and tree(game) == before
 
-    # 21. When tasklist fails in the rollback too, nothing moves back blind: the message gives the command.
+    # 22. When tasklist fails in the rollback too, nothing moves back blind: the message gives the command.
     checks = iter([False, False])  # main()'s check, then contain()'s.
 
     def tasklist():
@@ -330,7 +342,7 @@ def check(tmp):
     assert 'failed too' in code and contained.restore_command(game) in code and (state / 'state.json').is_file()
     assert run('--game', game, '--restore')[0] is None and tree(game) == before
 
-    # 22. Ctrl+C: the game may still run, so nothing moves back. The message gives the full restore command.
+    # 23. Ctrl+C: the game may still run, so nothing moves back. The message gives the full restore command.
     def interrupted():
         raise KeyboardInterrupt
 
@@ -340,27 +352,27 @@ def check(tmp):
     assert (state / 'state.json').is_file() and not (game / contained.LOCK).exists()
     assert run('--game', game, '--restore')[0] is None and tree(game) == before
 
-    # 23. A game that never starts: the setup goes back, the message says that a later start is NOT contained.
+    # 24. A game that never starts: the setup goes back, the message says that a later start is NOT contained.
     with patched(launch_and_wait=lambda: False):
         code, out = run('--game', game)
     assert 'did not start within 300 s' in code and 'NOT contained' in code and tree(game) == before, (code, out)
 
-    # 24. The restore command is complete: this Python, the tool's absolute path, --restore and the game folder.
+    # 25. The restore command is complete: this Python, the tool's absolute path, --restore and the game folder.
     assert contained.restore_command(game) == (f'"{sys.executable}" "{Path(contained.__file__).resolve()}" '
                                                f'--restore --game "{game}"')
 
-    # 25. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
+    # 26. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
     states, opened = iter([False, True, True, False]), []
     with patched(running_game=lambda: next(states)):
         assert launch_and_wait(opened.append, lambda s: None) is True and opened == [contained.LAUNCH]
     assert launch_and_wait(opened.append, lambda s: None) is False
 
-    # 26. Nothing changes while the game runs.
+    # 27. Nothing changes while the game runs.
     with patched(running_game=lambda: True):
         code, out = run('--game', game)
     assert code == contained.install.CLOSE_GAME and tree(game) == before, out
 
-    # 27. Outside Windows a contained run refuses before it changes anything, with --game or without. --dry-run and
+    # 28. Outside Windows a contained run refuses before it changes anything, with --game or without. --dry-run and
     # --restore run there with --game only: no default points at a game folder.
     with patched(WINDOWS=False):
         for argv in ((), ('--game', game)):
@@ -368,12 +380,12 @@ def check(tmp):
             assert 'on Windows only' in code and tree(game) == before, (code, out)
         for argv in (('--dry-run',), ('--restore',)):
             code, out = run(*argv)
-            assert 'with --game' in code and tree(game) == before, (code, out)
+            assert 'outside Windows there is no default' in code and tree(game) == before, (code, out)
         code, out = run('--game', game, '--dry-run')
         assert code is None and 'Dry run: would move' in out and tree(game) == before, out
         assert 'Nothing to restore' in run('--game', game, '--restore')[1]
 
-    # 28. Without a window (pythonw), the output is added to the log under a dated line and a stop shows a message
+    # 29. Without a window (pythonw), the output is added to the log under a dated line and a stop shows a message
     # box. The log keeps the earlier runs.
     shown, log, real = [], Path(tmp) / 'contained.log', (sys.stdout, sys.stderr)
     log.write_text('an earlier run\n', encoding='utf-8')
@@ -387,12 +399,12 @@ def check(tmp):
     assert len(shown) == 1 and 'Dry run: would move' in text and text.startswith('an earlier run\n'), text
     assert text.count('===== ') == 2 and f'contained.py --game {game} --dry-run' in text, text
 
-    # 29. Without a window, a game that never starts shows a box: the setup is back, a later start is NOT contained.
+    # 30. Without a window, a game that never starts shows a box: the setup is back, a later start is NOT contained.
     with patched(launch_and_wait=lambda: False):
         assert contained.windowless(['--game', str(game)], log, shown.append) == 1
     assert len(shown) == 2 and 'NOT contained' in shown[-1] and tree(game) == before, shown
 
-    # 30. Without a window, a restore that leaves entries shows a box with the command, at the end of a run and on
+    # 31. Without a window, a restore that leaves entries shows a box with the command, at the end of a run and on
     # --restore. The exit code is 1. Once the tester has chosen, --restore finishes without a box.
     def redeploy():
         (game / 'SB/Content/Paks/~mods/loose_P.pak').write_bytes(b'loose again')
