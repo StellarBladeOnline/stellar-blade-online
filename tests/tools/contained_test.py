@@ -107,10 +107,10 @@ def check(tmp):
 
     # 2. Contain: only SBO's and SP's shipped paks by exact name, Vortex's files and the allowlist stay. Third-party
     # paks whose names look like theirs move, so do the other files of SP's folder and SP's old tables pak.
-    # Only SBO, the built-ins and --keep-mod stay as they are: no mod is turned on.
+    # Only SBO, the built-ins and --keep-mod stay as they are: no mod is turned on. --keep ignores case.
     shipped = {*contained.install.asset_names('sbo'), *contained.install.asset_names('sp')}
     assert all(f'SB/Content/Paks/~mods/{name}' in shipped for name in OURS), OURS
-    moves = contained.contain(game, keep=['*CNS*', 'CustomNanosuitSystem'], keep_mods=['CNSToggle'])
+    moves = contained.contain(game, keep=['*cns*', 'customnanosuitsystem'], keep_mods=['CNSToggle'])
     left = sorted(p.name for p in paks.iterdir())
     assert left == ['ABE-1. Base Assets and CNS', 'CustomNanosuitSystem', 'SBORealm', 'SurvivalProtocolMusic',
                     'vortex.deployment.stellarblade-uesortablepak.json', 'zMXIII_P.utoc', 'zSBO_Online.pak',
@@ -139,8 +139,9 @@ def check(tmp):
     assert 'is not empty' in code and contained.restore_command(game) in code, (code, out)
 
     # 4. Restore puts back every file byte for byte and removes SBO-contained.
+    held = tree(game)
     code, out = run('--game', game, '--restore', '--dry-run')
-    assert 'Dry run: would move back' in out and (game / contained.STATE).is_dir(), out
+    assert 'Dry run: would move back' in out and tree(game) == held, out
     assert contained.restore(game) is True
     assert tree(game) == before and not (game / contained.STATE).exists()
     assert 'Nothing to restore' in run('--game', game, '--restore')[1]
@@ -229,6 +230,14 @@ def check(tmp):
     link.symlink_to(Path(tmp) / 'staging/Linked')
     contained.contain(game)
     assert not os.path.lexists(link) and (stashed / 'Linked').is_symlink()
+    # Deployed again during the run, also with its target missing: both links stay, restore lists them.
+    link.symlink_to(Path(tmp) / 'staging/Linked again')
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert contained.restore(game) is False
+    assert f'Both exist, left in the stash: {stashed / "Linked"}' in out.getvalue(), out.getvalue()
+    assert link.is_symlink() and (stashed / 'Linked').is_symlink()
+    link.unlink()
     assert contained.restore(game) is True and link.is_symlink() and not state.exists()
     link.unlink()
 
