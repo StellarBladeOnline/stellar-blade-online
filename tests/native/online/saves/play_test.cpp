@@ -3,11 +3,14 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's reload from the Online map (online/saves/play.h): one case for each guard in its order, the answer
 // word both ways and the log lines. The kick's return to the title: its guard in order, what waits and what ends its
-// hold, the give-up after kKickWaitMs and its lines.
+// hold, the give-up after kKickWaitMs and its lines. The sanction card's hold: its stage words, its end at the button or
+// after kCardSafetyMs, the dim's entry ended by its FGuid in SB's auto list.
 #include "online/saves/play.h"
 
 #include <cassert>
 #include <cstdio>
+#include <cstring>
+#include <string>
 
 namespace op = sbo::online_play;
 
@@ -145,6 +148,30 @@ int main() {
   a.why = op::Why::cutscene;
   assert(op::describe(a) == "online kick: no return to the title after 300 s: cutscene");
   assert(std::string(op::why_word(op::Why::pause)) == "pause");
+  // The card hold: its words, its end at the button or 120 s after it showed, never before.
+  assert(std::string(op::hold_word(op::Hold::none)) == "none" && std::string(op::hold_word(op::Hold::wait)) == "wait" &&
+         std::string(op::hold_word(op::Hold::shown)) == "shown");
+  assert(op::kCardSafetyMs == 120000 && !op::hold_ends(false, 1000, 1000 + op::kCardSafetyMs - 1) &&
+         op::hold_ends(false, 1000, 1000 + op::kCardSafetyMs) && op::hold_ends(true, 1000, 1000));
+  assert(std::wstring(op::kCardTag) == L"SBOSanctionCard");
+  // The dim's entry: lifetime 0 on the entry of its FGuid only (0x40 bytes each, FGuid at +0, lifetime at +0x14).
+  {
+    uint8_t list[3 * op::kEntry] = {};
+    const uint32_t mine[4] = {1, 2, 3, 4}, other[4] = {1, 2, 3, 5};
+    const float life = 130.0f;
+    for (int i = 0; i < 3; ++i) {
+      std::memcpy(list + i * op::kEntry, i == 1 ? mine : other, sizeof mine);
+      std::memcpy(list + i * op::kEntry + op::kLife, &life, sizeof life);
+    }
+    assert(op::end_dim(list, 3, mine) == 1 && op::end_dim(list, 3, {9, 9, 9, 9}) == 0);
+    float got[3];
+    for (int i = 0; i < 3; ++i)
+      std::memcpy(&got[i], list + i * op::kEntry + op::kLife, sizeof got[i]);
+    assert(got[0] == life && got[1] == 0.0f && got[2] == life);
+    assert(op::end_dim(list, -1, mine) == -1 && op::end_dim(list, op::kMaxEntries + 1, mine) == -1);
+    assert(op::kEntry == 0x40 && op::kLife == 0x14 && op::kAutoList == 0x3b0 && op::kAutoCount == 0x3b8 &&
+           op::kUiManager == 0x1470375a8);
+  }
   std::printf("online_play_test ok\n");
   return 0;
 }

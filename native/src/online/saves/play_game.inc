@@ -31,6 +31,17 @@ uint32_t oplay_kick_taken = 0;             // The game thread's: the last kick t
 online_play::Ask oplay_kick_held;          // The game thread's: the kick it holds, asks 0 for none.
 uint64_t oplay_kick_since = 0;             // The game thread's: when it took it (GetTickCount64).
 std::atomic<bool> oplay_online{false};     // The worker's at each pass: the save name reads StellarBladeOnln.
+// The card hold (play.h): its stage for the okick= line, the kick the card's button pressed for, the dim's FGuid as
+// Lua sent it (under oplay_m, all 0 for none). The game thread's: its copy of the FGuid taken with the requests, when
+// the card showed (0 before), its FName, whether its tag is in SB's set.
+std::atomic<uint8_t> oplay_hold{uint8_t(online_play::Hold::none)};
+std::atomic<uint32_t> oplay_kick_pressed{0};
+uint32_t oplay_dim_ask[4] = {0, 0, 0, 0};
+uint32_t oplay_dim[4] = {0, 0, 0, 0};
+uint64_t oplay_shown_ms = 0;
+uint64_t oplay_card_name = 0; // FName kCardTag (ComparisonIndex, Number), made once.
+bool oplay_card_held = false;
+bool oplay_card_done = false; // The card ended (pressed or timed out) while the guard waits: the return alone.
 
 uintptr_t oplay_global(uint64_t where) { return at<uintptr_t>(base + (where - game::kImageBase)); }
 // The guard's reads and SB's reload, in this frame. Out of line, since clang-cl catches a fault only in a function the
@@ -77,12 +88,12 @@ __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) 
              ? online_play::Why::none
              : online_play::Why::game;
 }
-// The kick's guard reads (online_play::kick_guard) and, once they pass, SB's return to the title, in this frame. Out
-// of line for the __try. SB's may-pause check runs only once the client, the world and the tables are made (its getters
-// allocate while their global is null) and every other guard passes (online_play::asks_may_pause): it looks up the
-// player actor through 0x141aae0d0 and calls into it, which SB does only while it plays.
-__declspec(noinline) online_play::Why oplay_kick_call(bool online) {
-  const uintptr_t client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
+// The kick's guard reads (online_play::kick_guard) in this frame. SB's may-pause check runs only once the client, the
+// world and the tables are made (its getters allocate while their global is null) and every other guard passes
+// (online_play::asks_may_pause): it looks up the player actor through 0x141aae0d0 and calls into it, which SB does only
+// while it plays. client: the client read.
+online_play::Why oplay_kick_reads(bool online, uintptr_t &client) {
+  client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
   online_play::Reads r;
   r.online = online;
   if (game::plausible(client)) // The title ends the hold even when the reads below cannot be made.
@@ -104,28 +115,104 @@ __declspec(noinline) online_play::Why oplay_kick_call(bool online) {
   }
   if (online_play::asks_may_pause(r)) // 0x141cd5e20 (client, 0), as 0x141fcaa50 asks it: 1 for yes. Asked last.
     r.may_pause = game_function<PlayMayPause>(online_play::kMayPause)(reinterpret_cast<void *>(client), 0) == 1;
-  const online_play::Why why = online_play::kick_guard(r);
+  return online_play::kick_guard(r);
+}
+// The card's pause tag added (on) or removed through SB's pause-tag function 0x1422b07b0 (freeze_game_shared.inc's
+// kPauseTag), its FName made once with MakeName 0x14293dde0. false (nothing done) while SB's tag registry or the player
+// controller is not made: SB's function would do nothing then.
+bool oplay_card_tag(bool on) {
+  if (!oplay_card_name) {
+    const NameView name{online_play::kCardTag, uint32_t(std::size(online_play::kCardTag) - 1), false};
+    game_function<MakeName>(kMakeName)(&oplay_card_name, &name, 1, 0); // 1: FNAME_Add.
+    if (!oplay_card_name)                                              // "None": never a tag of ours.
+      return false;
+  }
+  FreezeGame g; // Its ready(): SB's tag registry (globals block +0) and the player controller 0x142321ee0.
+  if (!g.ready())
+    return false;
+  game_function<PauseTag>(kPauseTag)(on, &oplay_card_name, true); // 0x1422b07b0 (add, &tag, notify), as GameMenu's.
+  oplay_card_held = on;
+  return true;
+}
+// The kick's guard and, once it passes, the card's pause in this frame: none once the tag is in SB's set. Out of line
+// for the __try.
+__declspec(noinline) online_play::Why oplay_kick_hold(bool online) {
+  uintptr_t client = 0;
+  const online_play::Why why = oplay_kick_reads(online, client);
+  if (why != online_play::Why::none)
+    return why;
+  return oplay_card_tag(true) ? online_play::Why::none : online_play::Why::client; // client: wait for the registry.
+}
+// The kick's guard again and, once it passes, SB's return to the title, in this frame. Out of line for the __try.
+__declspec(noinline) online_play::Why oplay_kick_call(bool online) {
+  uintptr_t client = 0;
+  const online_play::Why why = oplay_kick_reads(online, client);
   if (why != online_play::Why::none)
     return why;
   // 0x141cda420 (client, 1, -1.0f), as the game menu's Quit to Title.
   game_function<PlayReturn>(online_play::kReturn)(reinterpret_cast<void *>(client), true, online_play::kReturnTime);
   return online_play::Why::none;
 }
-// The held kick at this frame: its guard and, once it passes, SB's return. Held to the next frame while the guard waits
-// (online_play::waits) and kKickWaitMs has not passed since it was taken. sbo off ends it with no call.
+// The card's end: its pause tag out of SB's set, the dim's entry given lifetime 0 (play.h's end_dim) so SB's loading
+// controller ends it with its end fade. Out of line for the __try.
+__declspec(noinline) void oplay_card_release() {
+  if (oplay_card_held)
+    oplay_card_tag(false);
+  uint32_t guid[4];
+  std::memcpy(guid, oplay_dim, sizeof guid);
+  std::memset(oplay_dim, 0, sizeof oplay_dim);
+  if (!(guid[0] | guid[1] | guid[2] | guid[3]))
+    return;
+  const uintptr_t m = oplay_global(online_play::kUiManager); // 0x1470375a8: the UI manager, never made here.
+  if (!game::plausible(m))
+    return;
+  const uintptr_t list = at<uintptr_t>(m + online_play::kAutoList); // +0x3b0: the auto list, +0x3b8 its count.
+  if (game::plausible(list))
+    online_play::end_dim(reinterpret_cast<uint8_t *>(list), at<int32_t>(m + online_play::kAutoCount), guid);
+}
+// The held kick at this frame. Waiting: its guard; once it passes the card's pause (stage shown). Shown: the card's
+// button or kCardSafetyMs, then the guard and SB's return, the card's end in the same frame. A guard that waits then
+// holds the return alone (no second card), as the kick did before the card. Held to the next frame while the guard
+// waits (online_play::waits) and kKickWaitMs has not passed since it was taken. sbo off ends it with no call, the
+// card's end made. The first fault makes the card's end once more, apart, its tag removed even if not seen added.
 void oplay_kick_step() {
   online_play::Answer a;
   a.asks = oplay_kick_held.asks, a.op = online_play::Op::kick, a.why = online_play::Why::off;
+  const uint64_t now = GetTickCount64();
+  bool shown = oplay_shown_ms != 0;
   if (!blocked) {
     a.why = online_play::Why::fault; // What a fault leaves.
+    const bool online = oplay_kick_held.online && oplay_online; // Online at the ask and at the last pass.
     __try {
-      a.why = oplay_kick_call(oplay_kick_held.online && oplay_online); // Online at the ask and at the last pass.
+      if (!shown && oplay_card_done) {
+        a.why = oplay_kick_call(online);
+      } else if (!shown) {
+        a.why = oplay_kick_hold(online);
+        if (a.why == online_play::Why::none)
+          oplay_shown_ms = now ? now : 1, shown = true;
+      } else if (online_play::hold_ends(oplay_kick_pressed == oplay_kick_held.asks, oplay_shown_ms, now)) {
+        a.why = oplay_kick_call(online);
+        oplay_card_release();
+        shown = false, oplay_shown_ms = 0, oplay_card_done = true;
+      }
     } __except (fault_filter(GetExceptionInformation(), oplay_fault_code, oplay_fault_rva, oplay_fault_address)) {
       oplay_faulted = true;
     }
-    if (!online_play::kick_done(a.why, oplay_kick_since, GetTickCount64()))
+    oplay_hold = uint8_t(shown ? online_play::Hold::shown : online_play::Hold::wait);
+    if (!oplay_faulted &&
+        (shown || (a.why != online_play::Why::none && !online_play::kick_done(a.why, oplay_kick_since, now))))
       return;
+    if (oplay_faulted && oplay_card_name && !oplay_card_done) // A fault inside the add may come after it.
+      oplay_card_held = true;
   }
+  if (oplay_shown_ms || oplay_card_held) { // sbo off or a fault while the card shows: its end, no return.
+    __try {
+      oplay_card_release();
+    } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
+    }
+  }
+  oplay_shown_ms = 0, oplay_card_held = false, oplay_card_done = false;
+  oplay_hold = uint8_t(online_play::Hold::none);
   oplay_kick_held.asks = 0;
   oplay_kick_done = online_play::pack(a);
 }
@@ -140,9 +227,19 @@ void oplay_tick() {
   if (!oplay_m.try_lock())
     return;
   ask = oplay_ask, kick = oplay_kick;
+  const bool fresh = kick.asks != oplay_kick_taken;
+  if (fresh) // A new kick's card has no dim yet.
+    std::memset(oplay_dim_ask, 0, sizeof oplay_dim_ask);
+  else if (oplay_dim_ask[0] | oplay_dim_ask[1] | oplay_dim_ask[2] | oplay_dim_ask[3])
+    std::memcpy(oplay_dim, oplay_dim_ask, sizeof oplay_dim), std::memset(oplay_dim_ask, 0, sizeof oplay_dim_ask);
   oplay_m.unlock();
-  if (kick.asks != oplay_kick_taken) // A kick's return: held from this frame (the worker asks none while one is held).
+  if (fresh)
+    std::memset(oplay_dim, 0, sizeof oplay_dim);
+  if (fresh) { // A kick's return: held from this frame (the worker asks none while one is held).
     oplay_kick_taken = kick.asks, oplay_kick_held = kick, oplay_kick_since = GetTickCount64();
+    oplay_shown_ms = 0, oplay_card_done = false;
+    oplay_hold = uint8_t(online_play::Hold::wait);
+  }
   if (oplay_kick_held.asks)
     oplay_kick_step();
   if (oplay_faulted || ask.asks == oplay_taken)

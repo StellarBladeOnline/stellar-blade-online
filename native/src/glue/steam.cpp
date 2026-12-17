@@ -802,7 +802,7 @@ std::string status_text() {
   std::string head = link ? link->status(sbo::Counters{cb333.load(), cb505.load(), cb506.load(), cb1251.load()})
                           : "mod=" + sbo::token(SBO_VERSION) + " proto=" +
                                 std::to_string(sbo::kProtocol) + " steam=waiting\n";
-  head += auth_status + "\n" + realm_link.status(GetTickCount64()) + "\n";
+  head += auth_status + "\n" + realm_link.status(GetTickCount64()) + "\n" + sbo::pose::online_kick_status() + "\n";
   const std::string camps = sbo::pose::camps_status();
   const std::string camp_text = sbo::pose::camp_text_status();
   const std::string uidev = sbo::pose::uidev_status();
@@ -1476,6 +1476,10 @@ bool step() {
       } else if (ask.saves == sbo::SavesAsk::online_back) { // On the Online map: SB's return to the title.
         OnlineView view;
         event(online_request.back(view, ask.index));
+      } else if (ask.saves == sbo::SavesAsk::online_kick) { // The sanction card's Return to title.
+        event(sbo::pose::ask_online_kick_go());
+      } else if (ask.saves == sbo::SavesAsk::online_dim) { // The FGuid of the card's dim.
+        event(sbo::pose::ask_online_kick_dim(ask.chars));
       } else {
         GameView game;
         event(coop_saves.ask(ask.saves, account.get(), game, ask.slot, ask.target));

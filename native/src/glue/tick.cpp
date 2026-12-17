@@ -507,7 +507,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
-#include "online/saves/play_game.inc" // Likewise.
+#include "online/saves/play_game.inc" // Likewise. Also after freeze_game_shared.inc: its pause tag and MakeName.
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
 #include "online/modes/sp/text_game.inc"

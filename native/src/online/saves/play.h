@@ -28,9 +28,11 @@
 // calls 0x141cd7310 (client) again at the title, under StartLobby's own condition, so Continue and Load Game see her
 // own saves. 0x141cd7310 empties the list (+0xa08) and reads each save file again. Read in Ghidra on build 26123051.
 //
-// The kick's return (Op::kick): kKickTitleMs after a staff kick (online/mmo/join.h's take_title) glue/steam.cpp asks
-// the same call 0x141cda420 (client, 1, -1.0f) from any zone, only on the Online save. The game thread holds the ask
-// (play_game.inc) and makes the call in the first frame where SB's game menu would offer Quit to Title. The hold ends
+// The kick's return (Op::kick): when a sanction card comes (online/mmo/join.h's take_title: bye kicked or a 403
+// banned with its card, realm wire 8) glue/steam.cpp asks the kick hold, only on the Online save. The game thread holds
+// the ask (play_game.inc) until the first frame where SB's game menu would offer Quit to Title. It then pauses the game
+// with a pause tag of its own (the card hold below) and the card shows. Its button makes the same call 0x141cda420
+// (client, 1, -1.0f) from any zone. The hold ends
 // with no call at the title (flow 1, read as soon as the client is made) or once the worker's last pass read another
 // save name than StellarBladeOnln. SB opens that menu through 0x141fcaa50 (the UI manager at client +0x48). It refuses
 // while the manager's +0xc0 holds a waiting request, while its +0xa0 object's +0x28 holds a screen SB shows (cleared
@@ -47,9 +49,31 @@
 // runs last, once every other kick guard passes (asks_may_pause). A wait longer than kKickWaitMs gives up with a log
 // line. At the title the Online save's name goes back through request.h's pass, as after Back. Read in Ghidra on build
 // 26123051.
+//
+// The card hold. Once the kick's guard passes, the game thread adds its tag kCardTag to SB's pause-tag function
+// 0x1422b07b0 (bool add, const FName *tag, bool notify), as SB's game menu does with GameMenu (its logic start
+// 0x141d8fdd0 adds it at 0x141d8fdf6, its end 0x141d90ee0 removes it at 0x141d91031). The function keeps a set of tag
+// names at the registry's +0x1e8 (the registry from 0x141a98bc0; count +0x1f0, free +0x21c); the first tag added pauses
+// through the player controller (0x142321ee0, its virtual +0xae0 with true), removing the last one unpauses. With no
+// registry or no controller it does nothing: the hold waits then. The hold is shown: Lua dims the screen with SB's
+// loading fade (USBBlueprintLibrary::LoadingScreenFadeAuto, its FGuid sent back with "saves online dim") and shows the
+// card on SB's popup. The card's Return to title ("saves online kick") or kCardSafetyMs with no press runs the kick
+// guard again and, when it passes, SB's return 0x141cda420. In the same frame the tag goes and the dim's entry gets
+// lifetime 0, so SB's loading controller ends it with its own end fade. SB's Quit to Title runs while the GameMenu tag
+// holds (0x141fb07a4 in the Settings slot action 0x141fb0320), so the return runs under the card's pause. sbo off and
+// the part's first fault remove the tag and end the dim with no return. SB's may-pause check 0x141cd5e20 reads no pause
+// tag: the card's own pause does not hold the guard. Read in Ghidra on build 26123051.
+//
+// The dim's entry: LoadingScreenFadeAuto's impl 0x14c91ad10 appends it to the UI manager's auto list (the manager
+// +0x3b0, count +0x3b8, 0x40 bytes each: the FGuid at +0, a ready byte at +0x10, the lifetime in s as a float at
+// +0x14). The loading controller's tick 0x1424ea330 counts the lifetime down once ready and, below 0, runs its end fade
+// 0x1424ea8f0 and drops the entry. The UI manager is the global 0x1470375a8 (its getter 0x1421343b0, which makes one
+// when it is null, is never called here). online.saves' copy of online/lobby/loading.h's auto list facts. Read in
+// Ghidra on build 26123051.
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 #include <string>
 
@@ -96,6 +120,11 @@ constexpr uint64_t kUiAsked = 0xc0;          // int32 in the UI manager: a waiti
 constexpr uint64_t kUiQueue = 0xa0;          // The UI manager's screen queue, run by its tick 0x141fc9660.
 constexpr uint64_t kUiShown = 0x28;          // In that queue: the screen it shows, 0 for none.
 constexpr uint64_t kKickWaitMs = 300000;     // The kick's return gives up after this long waiting.
+constexpr uint64_t kCardSafetyMs = 120000;   // The card shown this long with no press: the return runs anyway.
+constexpr wchar_t kCardTag[] = L"SBOSanctionCard"; // The card hold's pause tag, an FName of its own.
+constexpr uint64_t kUiManager = 0x1470375a8; // The UI manager's global (0x1421343b0's).
+constexpr size_t kAutoList = 0x3b0, kAutoCount = 0x3b8, kEntry = 0x40, kLife = 0x14; // Its auto list (see above).
+constexpr int kMaxEntries = 64; // More means the count is not the list's: nothing touched.
 
 // What the game thread read in the frame of the call (the client's offsets as sboxion.h names them).
 struct Reads {
@@ -187,6 +216,30 @@ inline bool waits(Why w) {
 // Whether the kick's hold, taken at since_ms, ends at now_ms with this guard answer.
 inline bool kick_done(Why w, uint64_t since_ms, uint64_t now_ms) {
   return !waits(w) || now_ms - since_ms >= kKickWaitMs;
+}
+
+// The card hold's stage, for Lua's okick= line: none, wait (the guard holds the ask), shown (paused, the card shows).
+enum class Hold : uint8_t { none, wait, shown };
+inline const char *hold_word(Hold h) { return h == Hold::wait ? "wait" : h == Hold::shown ? "shown" : "none"; }
+// Whether the shown card ends at now_ms: its button pressed, or kCardSafetyMs since it showed at shown_ms.
+inline bool hold_ends(bool pressed, uint64_t shown_ms, uint64_t now_ms) {
+  return pressed || now_ms - shown_ms >= kCardSafetyMs;
+}
+// The dim's entry of FGuid guid among the n of the auto list at list gets lifetime 0: how many did, or -1 (nothing
+// touched) for an n out of range.
+inline int end_dim(uint8_t *list, int n, const uint32_t (&guid)[4]) {
+  if (n < 0 || n > kMaxEntries)
+    return -1;
+  int ended = 0;
+  for (int i = 0; i < n; ++i) {
+    uint8_t *entry = list + size_t(i) * kEntry;
+    if (std::memcmp(entry, guid, sizeof guid) != 0)
+      continue;
+    const float zero = 0.0f;
+    std::memcpy(entry + kLife, &zero, sizeof zero);
+    ++ended;
+  }
+  return ended;
 }
 
 // A request as the worker hands it over: its number, what it asks, the zone's FName and whether the save name read
