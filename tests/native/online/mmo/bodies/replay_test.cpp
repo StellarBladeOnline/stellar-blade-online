@@ -296,17 +296,21 @@ int main() {
     assert(montage_for(p).loops == 1);
   }
   { // vars_from_slot: speed from the ground velocity (capped at 800), direction the sender's lean (her wall slide
-    // value, #234), the anim byte's mode, sprint and rifle bits, lock-on for mode 7, battle from state bit 0.
-    AnimVars v = anim_vars(300, 400, 0, 0x0001, 0x10 | 1);
+    // value, #234), roll the sender's roll / 4 in degrees clamped to -30..30, wallslide a lean other than 0 (SB's
+    // IsWallslide), the anim byte's mode, sprint and rifle bits, lock-on for mode 7, battle from state bit 0.
+    AnimVars v = anim_vars(300, 400, 0, -29, 0x0001, 0x10 | 1);
     assert(v.speed == 500.f && v.mode == 1 && v.sprint && !v.rifle && !v.lock_on && v.battle);
-    assert(v.direction == 0.f); // Running sideways in the open: no lean (the velocity used to give 0.8).
-    v = anim_vars(900, 0, -127, 0, 0x20 | 7);
+    assert(v.direction == 0.f && !v.wallslide); // Running sideways in the open: no lean (the velocity gave 0.8).
+    assert(v.roll == -7.25f);                   // SB's -7.3 degrees sent as -29.
+    v = anim_vars(900, 0, -127, 120, 0, 0x20 | 7);
     assert(v.speed == 800.f && v.mode == 7 && v.lock_on && v.rifle && !v.sprint && !v.battle);
-    assert(v.direction == -1.f);
-    v = anim_vars(0, 500, 25, 0, 0); // Along a wall on her right: SB's value 0.2 sent as 25.
-    assert(v.direction == 25.f / 127.f);
-    v = anim_vars(3, 4, -128, 0, 0); // -128 reads as -1.
-    assert(v.speed == 5.f && v.direction == -1.f);
+    assert(v.direction == -1.f && v.wallslide && v.roll == 30.f);
+    v = anim_vars(0, 500, 25, 0, 0, 0); // Along a wall on her right: SB's value 0.2 sent as 25.
+    assert(v.direction == 25.f / 127.f && v.wallslide && v.roll == 0.f);
+    v = anim_vars(3, 4, -128, -128, 0, 0); // -128 reads as -1; a roll past 120 stops at -30 degrees.
+    assert(v.speed == 5.f && v.direction == -1.f && v.roll == -30.f);
+    v = anim_vars(0, 0, 1, 127, 0, 0); // The smallest lean is a wall slide.
+    assert(v.wallslide && v.roll == 30.f);
   }
   { // abp_seen_once: 600 frames, written two in three and waiting the third, count 1 in abp_set and 1 in abp_wait;
     // a rebuilt body (a new AbpSeen) counts again.

@@ -495,15 +495,17 @@ void realm_store_bit(uint64_t anim, const mb::DisplayBit &bit, bool on) {
 // The AnimBP's variables from the body's slot (replay.h's anim_vars), plain stores at the offsets Lua read.
 void realm_vars(RealmBody &b, const mb::BodySlot &s, uint64_t now) {
   const mb::DisplayVars &v = realm_animbp.vars;
-  const mb::AnimVars a = mb::anim_vars(s.vx, s.vy, s.lean, s.state, s.anim);
+  const mb::AnimVars a = mb::anim_vars(s.vx, s.vy, s.lean, s.roll, s.state, s.anim);
   *reinterpret_cast<float *>(b.anim + v.speed) = a.speed;
   *reinterpret_cast<float *>(b.anim + v.direction) = a.direction;
+  *reinterpret_cast<float *>(b.anim + v.roll) = a.roll;
   *reinterpret_cast<uint8_t *>(b.anim + v.mode) = a.mode;
   *reinterpret_cast<uint8_t *>(b.anim + v.jump_kind) = b.jump.at(now);
   realm_store_bit(b.anim, v.sprint, a.sprint);
   realm_store_bit(b.anim, v.battle, a.battle);
   realm_store_bit(b.anim, v.lock_on, a.lock_on);
   realm_store_bit(b.anim, v.rifle, a.rifle);
+  realm_store_bit(b.anim, v.wallslide, a.wallslide);
 }
 // A montage call on the AnimBP through ProcessEvent: false while the instance is not ready (it waits a frame).
 bool realm_montage(RealmBody &b, const mb::MontageCall &m, uint16_t id, uint64_t now) {

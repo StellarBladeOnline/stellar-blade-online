@@ -306,19 +306,22 @@ struct AbpSeen {
   bool first_wait() { return !std::exchange(waited, true); }
 };
 
-// The realm AnimBP's variables from a body slot's velocity (cm/s), lean, state and anim bytes (online/mmo/acts/acts.h):
-// Speed the ground speed (the blend spaces' axis ends at 800), Direction the sender's lean / 127 (her wall slide
-// value: the Y SB's own AnimBP feeds IdleRun_BS_Peaceful2D, #234; 0 in the open), clamped to -1..1; Mode anim bits 0
-// to 3, Sprint bit 4, Rifle bit 5, LockOn mode 7; Battle state bit 0 (combat).
+// The realm AnimBP's variables from a body slot's velocity (cm/s), lean, roll, state and anim bytes
+// (online/mmo/acts/acts.h): Speed the ground speed (the blend spaces' axis ends at 800), Direction the sender's lean /
+// 127 (her wall slide value: the Y SB's own AnimBP feeds IdleRun_BS_Peaceful2D, #234; 0 in the open), clamped to
+// -1..1; Roll the sender's roll / 4 (her MoveInputDirectionAngle in degrees, the Y of IdleRun_BS_Peaceful2D_Roll),
+// clamped to -30..30; Wallslide a lean other than 0 (acts.h's lean_byte is 0 exactly where SB's IsWallslide is false);
+// Mode anim bits 0 to 3, Sprint bit 4, Rifle bit 5, LockOn mode 7; Battle state bit 0 (combat).
 struct AnimVars {
-  float speed = 0, direction = 0;
+  float speed = 0, direction = 0, roll = 0;
   uint8_t mode = 0;
-  bool sprint = false, battle = false, lock_on = false, rifle = false;
+  bool sprint = false, battle = false, lock_on = false, rifle = false, wallslide = false;
 };
-inline AnimVars anim_vars(int16_t vx, int16_t vy, int8_t lean, uint16_t state, uint8_t anim) {
+inline AnimVars anim_vars(int16_t vx, int16_t vy, int8_t lean, int8_t roll, uint16_t state, uint8_t anim) {
   AnimVars v;
   v.speed = std::min(std::sqrt(float(vx) * vx + float(vy) * vy), 800.f);
   v.direction = std::clamp(float(lean) / 127.f, -1.f, 1.f);
+  v.roll = std::clamp(float(roll) / 4.f, -30.f, 30.f), v.wallslide = lean != 0;
   v.mode = anim & 0x0f, v.sprint = anim & 0x10, v.rifle = anim & 0x20, v.lock_on = v.mode == 7;
   v.battle = state & 0x01;
   return v;
