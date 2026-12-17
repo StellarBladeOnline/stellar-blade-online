@@ -11,7 +11,7 @@ code is written from those pages.
 The realm wire number (`kRealmWire` in `native/src/online/mmo/wire.h`) is separate from the link protocol. Wire 6 adds
 her lean, her turn roll and up to four older action records to `presence` and to `mid` entries. Wire 7 keeps wire 6's
 layout as it is and adds the relay's `announce` message (see Announcements from the server). The SBO server answers a
-join of an older wire with 426 `old_wire`, which shows the update notice.
+join of another wire with 426 `old_wire`, which shows the update notice.
 
 ## Commands
 
