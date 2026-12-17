@@ -261,6 +261,9 @@ int main() {
       std::vector<In> keep(1);
       assert(!read_text(bad, keep) && keep.size() == 1);
     }
+    // A reason one byte past the datagram, that byte a clean 'm': refused by the length check alone.
+    std::vector<In> keep(1);
+    assert(!read(reinterpret_cast<const uint8_t *>(good.data()), good.size() - 1, keep) && keep.size() == 1);
   }
   // Revision 5: bye 9 reads as removed (the referee's act).
   {
