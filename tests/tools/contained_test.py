@@ -359,6 +359,18 @@ def check(tmp):
     assert 'failed too' in code and contained.restore_command(game) in code and (state / 'state.json').is_file()
     assert run('--game', game, '--restore')[0] is None and tree(game) == before
 
+    # 22b. The game shows as running when restore starts, at the end of a run or in the rollback (it started again
+    # after the last check): nothing moves back. The message says to close it, with the full restore command.
+    # The answers: main()'s check, contain()'s, rollback()'s if any, then restore()'s.
+    for launch, answers in ((lambda: True, [False, False, True]), (no_handler, [False, False, False, True])):
+        checks = iter(answers)
+        with patched(launch_and_wait=launch, running_game=lambda: next(checks)):
+            code, out = run('--game', game)
+        assert contained.install.CLOSE_GAME in code and contained.restore_command(game) in code, (code, out)
+        assert (state / 'state.json').is_file() and not (paks / 'loose_P.pak').exists()
+        assert not (game / contained.LOCK).exists() and next(checks, 'all used') == 'all used'
+        assert run('--game', game, '--restore')[0] is None and tree(game) == before
+
     # 23. Ctrl+C: the game may still run, so nothing moves back. The message gives the full restore command.
     def interrupted():
         raise KeyboardInterrupt

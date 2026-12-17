@@ -225,7 +225,8 @@ def restore(game, dry_run=False):
               f'stash keeps each entry under its path in the game folder: move back by hand what belongs there, then '
               f'delete {state}.')
         return False
-    if not dry_run and running_game(): sys.exit(install.CLOSE_GAME)
+    if not dry_run and running_game():  # Also at the end of a run: the game may have started again just before.
+        sys.exit(f'{install.CLOSE_GAME} Nothing was put back. Once it is closed, run: {restore_command(game)}')
     try:
         record = json.loads((state / 'state.json').read_text(encoding='utf-8'))
         moves, written = record['moves'], record['written']
