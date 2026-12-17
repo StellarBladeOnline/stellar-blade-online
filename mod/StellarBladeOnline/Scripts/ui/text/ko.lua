@@ -587,8 +587,12 @@ return {
                 later='나중에'},
             answers={tour='좋아! 마커를 따라가. 무전으로 안내해줄게.',
                 later='괜찮아. 마음이 바뀌면 날 찾아와.'}},
+        stops={vending='여기가 키오스크야. 보급품, 부품, 늘 있는 것들. 가격은 괜찮아. 대체로.',
+            cabinet='이 캐비닛이 Survival Protocol을 운영해. Naytiba의 웨이브, 진짜 보상. 클래스를 얻으면 다시 와.',
+            finished='투어는 여기까지! Aria가 기다리고 있어. 그다음엔 Adam이 일을 줄 거야.'},
         quests={
             tour={name='SBO Xion 둘러보기',
+                say='좋아, 이제 무전으로 말할게. 마커를 따라가.',
                 how='표시를 따라 각 지점으로 가세요. 도착하면 Lily가 무전으로 말해요.'},
             social={name='다른 플레이어와 대화하기',
                 how='메시지 보내기, 채팅을 Global로 바꾸기, 파티 만들기, 그리고 Lily로 연습: 음소거, 차단, 신고. 순서는 자유예요.'},

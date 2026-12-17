@@ -683,8 +683,13 @@ return {
                 later='Plus tard'},
             answers={tour='Super ! Suis les marqueurs. Je te guide à la radio.',
                 later='Pas de souci. Viens me voir si tu changes d\'avis.'}},
+        stops={vending='Voici le kiosque. Provisions, pièces, l\'habituel. Les prix sont honnêtes. Presque.',
+            cabinet='Cette armoire gère Survival Protocol. Des vagues de Naytiba, de vraies récompenses. Reviens '..
+                'quand tu auras une classe.',
+            finished='C\'est fini pour la visite ! Aria t\'attend. Ensuite, Adam a du travail pour toi.'},
         quests={
             tour={name='Visite de SBO Xion',
+                say='OK, je suis à la radio. Suis le marqueur.',
                 how='Suis le marqueur jusqu\'à chaque étape. Lily parle à la radio quand tu arrives.'},
             social={name='Parle avec d\'autres joueurs',
                 how='Envoie un message, passe le chat en Global, crée un groupe, puis entraîne-toi sur Lily : rendre muette, bloquer, signaler. Dans n\'importe quel ordre.'},

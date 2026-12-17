@@ -689,8 +689,13 @@ return {
                 later='Später'},
             answers={tour='Super! Folge den Markierungen. Ich führe dich über Funk.',
                 later='Kein Problem. Such mich, wenn du es dir anders überlegst.'}},
+        stops={vending='Das ist der Kiosk. Vorräte, Teile, das Übliche. Die Preise sind fair. Meistens.',
+            cabinet='Dieser Schrank steuert Survival Protocol. Wellen von Naytiba, echte Belohnungen. Komm wieder, '..
+                'wenn du eine Klasse hast.',
+            finished='Das war die Tour! Aria wartet. Danach hat Adam Arbeit für dich.'},
         quests={
             tour={name='Rundgang durch SBO Xion',
+                say='Okay, ich bin jetzt am Funk. Folge der Markierung.',
                 how='Folge der Markierung zu jedem Halt. Lily meldet sich per Funk, wenn du ankommst.'},
             social={name='Sprich mit anderen Spielern',
                 how='Sende eine Nachricht, stell den Chat auf Global, gründe eine Gruppe und übe dann an Lily: stummschalten, blockieren, melden. In beliebiger Reihenfolge.'},

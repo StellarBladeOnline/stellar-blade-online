@@ -680,8 +680,13 @@ return {
                 later='Más tarde'},
             answers={tour='¡Genial! Sigue los marcadores. Te guío por radio.',
                 later='No pasa nada. Búscame si cambias de idea.'}},
+        stops={vending='Este es el quiosco. Suministros, piezas, lo de siempre. Los precios son justos. Casi siempre.',
+            cabinet='Este armario lleva Survival Protocol. Oleadas de Naytiba, recompensas de verdad. Vuelve cuando '..
+                'tengas una clase.',
+            finished='¡Fin de la visita! Aria te espera. Luego Adam tiene trabajo para ti.'},
         quests={
             tour={name='Recorrido por SBO Xion',
+                say='Vale, ya estoy en la radio. Sigue el marcador.',
                 how='Sigue el marcador hasta cada parada. Lily habla por radio cuando llegas.'},
             social={name='Habla con otros jugadores',
                 how='Envía un mensaje, cambia el chat a Global, crea un grupo y luego practica con Lily: silenciar, bloquear y denunciar. En cualquier orden.'},

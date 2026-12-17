@@ -538,8 +538,12 @@ return {
                 later='以後再說'},
             answers={tour='太好了！跟著標記走。我會用無線電幫你講解。',
                 later='沒問題。改變主意就來找我。'}},
+        stops={vending='這是販賣亭。補給、零件，老樣子。價格公道。大多數時候。',
+            cabinet='這個櫃子運行 Survival Protocol。成波的 Naytiba，真正的獎勵。有了職業再回來。',
+            finished='參觀結束！Aria 在等你。之後 Adam 有工作給你。'},
         quests={
             tour={name='遊覽SBO Xion',
+                say='好了，我現在在無線電上。跟著標記走。',
                 how='跟隨標記前往每一站。抵達時Lily會透過無線電說話。'},
             social={name='和其他玩家交流',
                 how='傳送一則訊息、把聊天切換到Global、建立隊伍，然後拿Lily練習：靜音、封鎖和檢舉。順序不限。'},

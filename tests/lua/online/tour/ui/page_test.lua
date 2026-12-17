@@ -55,7 +55,7 @@ for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)
     assert(t.name and t.how,q.id)
 end
-for _,id in ipairs({'tour','social','adam'}) do assert(W.tour.quests[id].say==nil,id) end
+for _,id in ipairs({'social','adam'}) do assert(W.tour.quests[id].say==nil,id) end
 -- no guide string names a character: the player may not be EVE (Q91)
 local function noname(t,at)
     for k,v in pairs(t) do

@@ -671,8 +671,13 @@ return {
                 later='Later'},
             answers={tour='Top! Volg de markeringen. Ik praat je bij via de radio.',
                 later='Geen probleem. Zoek me op als je van gedachten verandert.'}},
+        stops={vending='Dit is de kiosk. Voorraden, onderdelen, het gewone werk. De prijzen zijn eerlijk. Meestal.',
+            cabinet='Deze kast draait Survival Protocol. Golven Naytiba, echte beloningen. Kom terug als je een '..
+                'klasse hebt.',
+            finished='Dat was de rondleiding! Aria wacht op je. Daarna heeft Adam werk voor je.'},
         quests={
             tour={name='Rondleiding door SBO Xion',
+                say='Oké, ik zit nu op de radio. Volg de markering.',
                 how='Volg de markering naar elke stop. Lily praat via de radio als je aankomt.'},
             social={name='Praat met andere spelers',
                 how='Stuur een bericht, zet de chat op Global, start een groep en oefen dan op Lily: dempen, blokkeren en rapporteren. In elke volgorde.'},

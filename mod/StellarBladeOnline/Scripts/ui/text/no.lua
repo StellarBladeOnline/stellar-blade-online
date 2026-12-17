@@ -662,8 +662,13 @@ return {
                 later='Senere'},
             answers={tour='Flott! Følg markørene. Jeg guider deg over radioen.',
                 later='Null problem. Finn meg hvis du ombestemmer deg.'}},
+        stops={vending='Dette er kiosken. Forsyninger, deler, det vanlige. Prisene er rimelige. Stort sett.',
+            cabinet='Dette skapet driver Survival Protocol. Bølger av Naytiba, ekte belønninger. Kom tilbake når du '..
+                'har en klasse.',
+            finished='Det var omvisningen! Aria venter. Så har Adam arbeid til deg.'},
         quests={
             tour={name='Omvisning i SBO Xion',
+                say='Ok, jeg er på radioen nå. Følg markøren.',
                 how='Følg markøren til hvert stopp. Lily snakker på radioen når du kommer fram.'},
             social={name='Snakk med andre spillere',
                 how='Send en melding, bytt chatten til Global, start en gruppe, og øv deretter på Lily: demp, blokker og rapporter. I hvilken som helst rekkefølge.'},

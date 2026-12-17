@@ -809,8 +809,13 @@ return {
                 later='Later'},
             answers={tour='Great! Follow the markers. I\'ll talk you through it on the radio.',
                 later='No problem. Find me if you change your mind.'}},
+        stops={vending='This is the kiosk. Supplies, parts, the usual. Prices are fair. Mostly.',
+            cabinet='This cabinet runs Survival Protocol. Waves of Naytiba, real rewards. Come back once you\'ve got '..
+                'a class.',
+            finished='That\'s the tour! Aria\'s waiting. Then Adam has work for you.'},
         quests={
             tour={name='Tour of SBO Xion',
+                say='Okay, I\'m on the radio now. Follow the marker.',
                 how='Follow the marker to each stop. Lily speaks on the radio when you arrive.'},
             social={name='Talk with other players',
                 how='Send a message, switch the chat to Global, start a party, then mute, block and report Lily as practice. Any order.'},

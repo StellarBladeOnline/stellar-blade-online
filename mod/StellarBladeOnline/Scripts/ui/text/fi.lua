@@ -673,8 +673,13 @@ return {
                 later='Myöhemmin'},
             answers={tour='Hienoa! Seuraa merkkejä. Opastan sinua radiossa.',
                 later='Ei hätää. Etsi minut, jos muutat mielesi.'}},
+        stops={vending='Tämä on kioski. Tarvikkeita, osia, tavallista. Hinnat ovat reiluja. Enimmäkseen.',
+            cabinet='Tämä kaappi pyörittää Survival Protocolia. Naytiba-aaltoja, oikeita palkintoja. Palaa, kun '..
+                'sinulla on luokka.',
+            finished='Siinä oli kierros! Aria odottaa. Sen jälkeen Adamilla on sinulle töitä.'},
         quests={
             tour={name='Kierros SBO Xionissa',
+                say='Selvä, olen nyt radiossa. Seuraa merkkiä.',
                 how='Seuraa merkkiä jokaiselle pysäkille. Lily puhuu radiossa, kun saavut.'},
             social={name='Juttele muiden pelaajien kanssa',
                 how='Lähetä viesti, vaihda chat Globaliksi, perusta ryhmä ja harjoittele sitten Lilyllä: mykistä, estä ja ilmianna. Missä järjestyksessä tahansa.'},

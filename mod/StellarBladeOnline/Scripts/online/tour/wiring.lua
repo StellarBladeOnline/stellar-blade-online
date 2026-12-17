@@ -4,15 +4,15 @@
 -- The wiring of Lily's guide (online/tour/): Lily stands in SBO Xion (lily.lua, body.lua) and walks the player through
 -- SBO's systems one quest at a time (quests.lua, chain.lua). Her page (ui/page.lua, export tour_page) is on the SBO
 -- menu's Modes tab; at her spot (export tour_spot) menu_key or View held opens it (main/input.lua's M.SPOTS).
--- main/pass.lua ticks M.tour every 250 ms.
--- It runs on the Online save only (Schizo, 17 Dec: everything SBO goes on the Online save). The tour and the social
--- quest are one file an account, sbo-tour-<SteamID>-online.txt; Lily's intro is one file a character slot,
--- sbo-tour-intro-<character id>.txt, keyed by online.entry's entry_flow.played() (M.tour.intro). Both files are
--- interim: where the server keeps first-hour progress is MotherSphere's Q86. Lily pays nothing here: her gift is the
--- SBO server's. The quests (quests.lua): the tour of SBO Xion's stops and the social quest are passed over until they
--- are built (their lines wait for approval, the social steps for the server); Adam's talk is here while story.adam is
--- on (its export adam: seen() the framing line heard); the optional stops wait for the first story mission, whose
--- record is the SBO server's (first_mission() false until then).
+-- main/pass.lua ticks M.tour every 250 ms. It runs on the Online save only (Schizo, 17 Dec: everything SBO goes on the
+-- Online save). The tour and the social quest are one file an account, sbo-tour-<SteamID>-online.txt; Lily's intro is
+-- one file a character slot, sbo-tour-intro-<character id>.txt, keyed by online.entry's entry_flow.played()
+-- (M.tour.intro). Both files are interim: where the server keeps first-hour progress is MotherSphere's Q86. Lily pays
+-- nothing here: her gift is the SBO server's. The quests (quests.lua): the tour of SBO Xion walks its stops
+-- (stops/stops.lua: a marker leads to each, Lily's radio line plays on arrival) while Survival Protocol is installed;
+-- the social quest is passed over until its steps are built (they wait for the server); Adam's talk is here while
+-- story.adam is on (its export adam: seen() the framing line heard); the optional stops wait for the first story
+-- mission, whose record is the SBO server's (first_mission() false until then).
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
 -- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
 -- while fight.classes reads a save with no class (M.classes.state() nil with a key), Adam while story.adam's framing
@@ -52,9 +52,12 @@ local intro={
     end,
 }
 local function on(module) return not M.off_modules[module] end
+-- The tour's stops: the vending kiosk and Survival Protocol's cabinet, so they are in use while SP is installed.
+local stops=require('online.tour.stops.stops').new({me=me,here=function() return sp.installed()==true end,
+    say=function(id) M.tell(function(w) return w.tour.says:format(w.tour.lily,w.tour.stops[id]) end) end})
 -- Each quest's system is here (has), and its signal (sees). An off module's stub answers nil.
 local has={
-    tour=function() return false end, -- shortcut: no stops yet (LILY-06 waits for Lily's lines); give it once built.
+    tour=stops.here,
     social=function() return false end, -- shortcut: no social steps yet (LILY-07 waits for the server); same.
     adam=function() return on('story.adam') and type(M.adam)=='table' end,
     closet=function() return on('closet') end,
@@ -63,6 +66,7 @@ local has={
     clerk=function() return sp.installed()==true end,
 }
 local sees={
+    tour=stops.done,
     adam=function() return M.adam.seen()==true end,
     closet=function() return M.closet_equip.shown()==true end,
     wheel=function() return M.functions.is_open() end,
@@ -162,6 +166,7 @@ end
 local function marks()
     local v,out=state(),{}
     if not v then return out end
+    if v.at=='tour' then out.stop=stops.mark() end
     local from={aria=v.class==false and M.classes,adam=v.adam==true and M.adam}
     for _,id in ipairs(require('online.tour.objective.objective').marks(v)) do
         local e=from[id]
@@ -177,8 +182,16 @@ local function objective(w)
     local o=(w or M.words()).tour
     return o.objective.line:format(t=='aria' and o.objective.aria or o.quests[t].name)
 end
+local touring=false -- The tour was Lily's current quest at the last tick.
 M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function()
-    if not M.off then chain.tick() end
+    if not M.off then
+        chain.tick()
+        local v=chain.view()
+        local now=v~=nil and v.at=='tour'
+        if now and not touring then stops.reset() end -- Given or played again: from the first stop.
+        touring=now
+        if now then stops.tick() end
+    end
     lily.tick()
     intro_tick()
     if M.tour.hud then

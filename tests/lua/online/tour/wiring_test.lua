@@ -101,6 +101,22 @@ bt.me=nil; M.tour.tick(); bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 for _=1,8 do M.tour.tick() end
 assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
 bt.me=nil
+-- the tour with Survival Protocol installed: listed, played again from the page; the marker on the next stop, Lily's
+-- radio line at each stop, her end line after the last, then the quest's end
+local installed=M.sp_tour.installed
+M.sp_tour.installed=function() return true end
+local Stops=require('online.tour.stops.stops')
+said={}
+pick('quest_tour'); M.tour.tick()
+assert(M.tour.target()=='tour' and M.tour.marks().stop.feet.X==Stops.LIST[1].at.X,'the marker on the kiosk')
+for _,s in ipairs(Stops.LIST) do
+    bt.me={map=Stops.MAP,at={X=s.at.X,Y=s.at.Y,Z=s.at.Z}}; M.tour.tick()
+end
+local function says(x) return W.tour.says:format(W.tour.lily,x) end
+assert(said[1]==says(W.tour.stops.vending) and said[2]==says(W.tour.stops.cabinet),tostring(said[1]))
+assert(said[3]==says(W.tour.stops.finished),tostring(said[3]))
+M.tour.tick(); assert(said[4]==says(W.tour.again) and M.tour.target()~='tour','the quest ends')
+M.sp_tour.installed,bt.me=installed,nil
 status='slot=coop index=2 marker=none saves=coop\n'; played='c1'; M.tour.tick(); assert(intro.seen()==nil)
 assert(M.tour.target()==nil,'no objective off the Online save')
 assert(next(M.tour.marks())==nil,'no marker off the Online save')

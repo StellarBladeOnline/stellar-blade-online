@@ -660,8 +660,13 @@ return {
                 later='Senere'},
             answers={tour='Fedt! Følg markørerne. Jeg guider dig over radioen.',
                 later='Intet problem. Find mig, hvis du skifter mening.'}},
+        stops={vending='Det her er kiosken. Forsyninger, dele, det sædvanlige. Priserne er fair. For det meste.',
+            cabinet='Det her skab kører Survival Protocol. Bølger af Naytiba, rigtige belønninger. Kom tilbage, når '..
+                'du har en klasse.',
+            finished='Det var rundvisningen! Aria venter. Bagefter har Adam arbejde til dig.'},
         quests={
             tour={name='Rundtur i SBO Xion',
+                say='Okay, jeg er på radioen nu. Følg markøren.',
                 how='Følg markøren til hvert stop. Lily taler i radioen, når du når frem.'},
             social={name='Tal med andre spillere',
                 how='Send en besked, skift chatten til Global, start en gruppe, og prøv så at gøre Lily tavs, blokere og anmelde hende. I vilkårlig rækkefølge.'},

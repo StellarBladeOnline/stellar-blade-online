@@ -3,14 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.tour's copy of online/partner/hud.lua's marker and arrow (its place()), cut to still NPCs with no gauges.
 -- online/tour/ui/marker.lua: the first hour's world markers (Q14) on the Uplink kit (ui/kit/kit.lua), one for each NPC
--- still to talk to (Aria, Adam). On screen: a diamond over the NPC and the distance past 15 m. Out of view or behind:
--- an arrow on the screen's edge, turned towards the NPC, with the distance. The kit's project() reads the camera (the
--- engine's PlayerCameraManager and ProjectWorldLocationToScreen); ui/kit/hud_parts.lua places the marker or the arrow.
--- No engine call here.
+-- still to talk to (Aria, Adam) and one on the tour's next stop. On screen: a diamond over the NPC and the distance
+-- past 15 m. Out of view or behind: an arrow on the screen's edge, turned towards the NPC, with the distance. The kit's
+-- project() reads the camera (the engine's PlayerCameraManager and ProjectWorldLocationToScreen); ui/kit/hud_parts.lua
+-- places the marker or the arrow. No engine call here.
 local Parts=require('ui.kit.hud_parts')
 local M={}
 local MW,MH,AW,AH,AC=160,96,160,180,80 -- Marker and arrow sizes in layout units; the arrow's diamond centre in it.
-M.IDS={'aria','adam'}
+M.IDS={'aria','adam','stop'}
 local function group(kind,id) return 'tour_'..kind..'_'..id end
 M.group=group
 -- o: kit, theme (the kit's THEME).

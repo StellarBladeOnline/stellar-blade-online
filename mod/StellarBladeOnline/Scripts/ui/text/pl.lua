@@ -664,8 +664,13 @@ return {
                 later='Później'},
             answers={tour='Świetnie! Idź za znacznikami. Poprowadzę cię przez radio.',
                 later='Nie ma sprawy. Znajdź mnie, jeśli zmienisz zdanie.'}},
+        stops={vending='To kiosk. Zapasy, części, to co zwykle. Ceny są uczciwe. Przeważnie.',
+            cabinet='Ta szafa obsługuje Survival Protocol. Fale Naytiba, prawdziwe nagrody. Wróć, gdy będziesz mieć '..
+                'klasę.',
+            finished='To koniec wycieczki! Aria czeka. Potem Adam ma dla ciebie robotę.'},
         quests={
             tour={name='Wycieczka po SBO Xion',
+                say='Dobra, jestem już na radiu. Idź za znacznikiem.',
                 how='Idź za znacznikiem do każdego przystanku. Lily mówi przez radio, gdy dotrzesz.'},
             social={name='Porozmawiaj z innymi graczami',
                 how='Wyślij wiadomość, przełącz czat na Global, załóż drużynę, a potem poćwicz na Lily: wycisz, zablokuj i zgłoś. W dowolnej kolejności.'},

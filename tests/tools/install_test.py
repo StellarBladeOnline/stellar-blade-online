@@ -403,6 +403,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/tour/quests', 'online/tour/ui/page',
  'online/tour/objective/objective', 'online/tour/ui/objective_hud', 'online/tour/ui/marker',
                               'online/tour/intro/intro', 'online/tour/ui/intro_box',
+                              'online/tour/stops/stops',
                               'fight/classes/burst/skills', 'fight/classes/burst/slots', 'fight/classes/burst/watch',
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
                               'fight/classes/progress/skill_nodes', 'fight/classes/progress/steps',

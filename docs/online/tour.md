@@ -16,7 +16,7 @@ Select on a done quest plays it again. After a skip, or once the guide is finish
 
 | Quest | Done when | Today |
 |---|---|---|
-| Tour of SBO Xion | each stop reached | passed over: the stops wait for Lily's approved lines |
+| Tour of SBO Xion | each stop reached (vending kiosk, SP cabinet) | while Survival Protocol is installed |
 | Talk with other players | the social steps (message, Global chat, party, mute, block, report) | passed over: the steps wait for the SBO server |
 | Talk to Adam | Adam's framing line was heard (`story.adam`'s `adam.seen()`) | given while `story.adam` is on |
 | Look into the closet (optional) | the pause menu's Equipment page closes | after the first story mission |
@@ -60,6 +60,15 @@ Lily's answer and starts the guide. Later plays hers and leaves the guide on her
 it seen. An intro closed before its end (its view gone, `sbo off`) is not marked and plays at the next arrival.
 The camera pans of beats 2 and 3 are not built: Adam and Aria do not stand in SBO Xion on the Online save yet.
 
+## The tour's stops
+
+The tour (`online/tour/stops/stops.lua`) has two stops today: the vending kiosk, then Survival Protocol's cabinet. Their
+places are a copy of `online.modes.sp`'s spots, so the tour is given while Survival Protocol is installed. When Lily
+gives the tour she says her start line. A marker leads to the next stop. Within 2 m of it Lily's radio line for the stop
+plays as a notice. After the last stop her end line plays and the quest is done. The raid kiosk has no place yet and
+SBO Xion has no closet booth spot: both stops are left out until they are placed. The stops reached are kept for the
+Lua load only: a reload starts the tour again from the first stop.
+
 `sbo tour` and `sbo tour status` log the chain and whether Lily stands. `sbo tour here` puts her where EVE stands in SBO
 Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua`.
 
@@ -72,6 +81,7 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/lily.lua` | when her body stands, her spot |
 | `online/tour/body.lua` | the engine calls that load her parts and make the actor |
 | `online/tour/ui/page.lua` | the page |
+| `online/tour/stops/stops.lua` | the tour's stops, their marker and their radio lines |
 | `online/tour/intro/intro.lua` | Lily's intro: its lines, the choice, the answer (copy of Adam's talk) |
 | `online/tour/ui/intro_box.lua` | the intro's subtitles and rows, the input held (copy of Adam's talk box) |
 | `online/tour/objective/objective.lua` | the first hour's next target |
@@ -103,6 +113,7 @@ social quest is finished (not on a skip). That route does not exist yet.
 
 `tests/lua/online/tour/`: `chain_test.lua` (the Online list, order, replay, skip, skip a step, optional stops, v1 lines,
 bad files), `lily_test.lua` (her body's life and her spot), `ui/page_test.lua`, `intro/intro_test.lua` and
-`ui/intro_box_test.lua` (the intro), `objective/objective_test.lua` (the target, the markers' list and the HUD line),
-`ui/marker_test.lua` (the marker and the arrow on a fake kit), `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the
-signals through `main.lua`) and `off_test.lua` (a failure at load turns this module off alone).
+`ui/intro_box_test.lua` (the intro), `stops/stops_test.lua` (the stops), `objective/objective_test.lua` (the target, the
+markers' list and the HUD line), `ui/marker_test.lua` (the marker and the arrow on a fake kit), `tour_test.lua` (`sbo
+tour`), `wiring_test.lua` (the signals through `main.lua`) and `off_test.lua` (a failure at load turns this module off
+alone).

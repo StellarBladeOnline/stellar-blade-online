@@ -671,8 +671,13 @@ return {
                 later='Sonra'},
             answers={tour='Harika! İşaretleri takip et. Seni telsizden yönlendiririm.',
                 later='Sorun değil. Fikrini değiştirirsen beni bul.'}},
+        stops={vending='Burası kiosk. Malzeme, parça, her zamanki şeyler. Fiyatlar adil. Çoğunlukla.',
+            cabinet='Bu dolap Survival Protocol\'ü yönetir. Naytiba dalgaları, gerçek ödüller. Bir sınıfın olunca '..
+                'geri gel.',
+            finished='Tur bu kadar! Aria bekliyor. Sonra Adam\'ın sana işi var.'},
         quests={
             tour={name='SBO Xion turu',
+                say='Tamam, artık telsizdeyim. İşareti takip et.',
                 how='İşareti izleyerek her durağa git. Vardığında Lily telsizden konuşur.'},
             social={name='Diğer oyuncularla konuş',
                 how='Bir mesaj gönder, sohbeti Global\'e çevir, bir grup kur, sonra Lily üzerinde alıştırma yap: sustur, engelle ve bildir. Sıra fark etmez.'},
