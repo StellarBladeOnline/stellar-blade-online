@@ -176,9 +176,12 @@ with tempfile.TemporaryDirectory() as tmp:
     (parked / 'SB/Content/Paks/~mods/zSBO_Online.pak').write_bytes(b'sbo')
 
     # 9. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
-    states, opened = iter([False, True, True, False]), []
+    # A game process that is gone for a moment, then back (seen 2026-12-16), does not end the run.
+    states = iter([False, True, True, False, False, True, True] + [False] * 6)
+    opened, left = [], []
     contained.running_game = lambda: next(states)
     assert contained.launch_and_wait(opened.append, lambda s: None) is True and opened == [contained.LAUNCH]
+    assert list(states) == [], 'the run ended at the first gap'
     contained.running_game = lambda: False
     assert contained.launch_and_wait(opened.append, lambda s: None) is False
 

@@ -53,6 +53,7 @@ PARKED = 'SBO-parked'  # SBO's own files while the game runs without it (the nor
 LISTS = ('mods.txt', 'mods.json')  # UE4SS's mod lists: saved, then rewritten.
 STARTS_WITHIN = 300  # Seconds Steam may take to start the game.
 POLL = 5
+GONE_FOR = 30  # Seconds without a game process before the run counts as over.
 
 
 def running_game():
@@ -260,7 +261,10 @@ def launch_and_wait(open_url=None, sleep=time.sleep):
         sleep(POLL)
         waited += POLL
     print('The game runs. Everything is put back once it exits (Ctrl+C here: run --restore after it).', flush=True)
-    while running_game(): sleep(POLL)
+    gone = 0  # The game can exit and come back once while it starts: only a long absence ends the run.
+    while gone < GONE_FOR:
+        sleep(POLL)
+        gone = 0 if running_game() else gone + POLL
     return True
 
 
