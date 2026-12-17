@@ -16,7 +16,8 @@
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
 -- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
 -- while fight.classes reads a save with no class (M.classes.state() nil with a key), Adam while story.adam's framing
--- line is unheard.
+-- line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
+-- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
 return {
 uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot'},
@@ -105,7 +106,9 @@ local lily=Lily.new({
 M.tour_spot=lily
 -- The first hour's next target, or nil off the Online save and after sbo off. Skip the guide drops only Lily's own
 -- targets (a skipped chain has no current quest): Aria and Adam stay (Q4, Q14, Q93).
-local function target()
+-- The objective's inputs ({at, class, adam}, as objective.lua's target() takes them), or nil off the Online save and
+-- after sbo off.
+local function state()
     if M.off or not key() then return nil end
     local v=chain.view()
     if not v then return nil end
@@ -118,7 +121,26 @@ local function target()
         if k then class=id~=nil end
     end
     if has.adam() then adam=M.adam.seen()~=true end
-    return require('online.tour.objective.objective').target({at=v.at,class=class,adam=adam})
+    return {at=v.at,class=class,adam=adam}
+end
+local function target()
+    local v=state()
+    return v and require('online.tour.objective.objective').target(v) or nil
+end
+-- The world markers (Q14): Aria and Adam until the first talk with each, at the place their module exports
+-- (M.classes.at(), M.adam.at(): {at=the anchor over the NPC, feet=its place} or nil). shortcut: neither export exists
+-- yet (Aria stands only on a coop save, Adam has no body or spot), so no marker draws; each draws once its module
+-- exports at().
+local function marks()
+    local v,out=state(),{}
+    if not v then return out end
+    local from={aria=v.class==false and M.classes,adam=v.adam==true and M.adam}
+    for _,id in ipairs(require('online.tour.objective.objective').marks(v)) do
+        local e=from[id]
+        local ok,p=pcall(function() return type(e.at)=='function' and e.at() or nil end)
+        if ok and type(p)=='table' and p.at then out[id]=p end
+    end
+    return out
 end
 -- The objective's line in words w (M.words() when nil, read only when there is a target), or nil.
 local function objective(w)
@@ -127,12 +149,17 @@ local function objective(w)
     local o=(w or M.words()).tour
     return o.objective.line:format(t=='aria' and o.objective.aria or o.quests[t].name)
 end
-M.tour={intro=intro,target=target,objective=objective,tick=function()
+M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function()
     if not M.off then chain.tick() end
     lily.tick()
     if M.tour.hud then
         local line=objective()
         M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
+    end
+    -- shortcut: placed every 250 ms, so a marker trails a fast camera turn; a frame hook needs a main/frame.lua line.
+    if M.tour.marker then
+        local m=me()
+        M.tour.marker.draw(marks(),m and m.at,os.clock())
     end
 end}
 return require('online.tour.commands').new({chain=chain,lily=lily,place=function()
@@ -145,6 +172,8 @@ hud=function(M,Ui)
     if not (M.kit and M.tour) then return end
     M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit,theme=Ui.THEME})
     M.tour.hud.build()
+    M.tour.marker=require('online.tour.ui.marker').new({kit=M.kit,theme=Ui.THEME})
+    M.tour.marker.build()
 end,
 },
 }

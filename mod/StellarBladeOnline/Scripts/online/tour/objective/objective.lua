@@ -14,4 +14,12 @@ function Objective.target(v)
     if v.adam==true then return 'adam' end
     return nil
 end
+-- The world markers (Q14): each of Aria and Adam until the first talk with them, whatever Lily's current quest. v as
+-- target()'s. Returns a list of 'aria' and 'adam', in that order.
+function Objective.marks(v)
+    local out={}
+    if v.class==false then out[#out+1]='aria' end
+    if v.adam==true then out[#out+1]='adam' end
+    return out
+end
 return Objective

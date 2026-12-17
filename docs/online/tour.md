@@ -37,9 +37,17 @@ while one is her current quest, else "Get a discipline from Lieutenant Aria" whi
 (`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). `fight.classes` reads no class
 on the Online save yet: the class record will be the SBO server's. Until then Aria is never the target there. Skip the
 guide drops only Lily's tour stop and social step: Aria and Adam stay. The line hides once all are done, while the game
-is paused and at `sbo off`. A projected marker on the target in the world is not
-built: the camera and actor reads it needs wait for a check in Ghidra. The target is `M.tour.target()` for the map
-icons.
+is paused and at `sbo off`. The target is `M.tour.target()` for the map icons.
+
+World markers (Q14): Aria and Adam each get a marker until the first talk with them (Aria until a class is set, Adam
+until his framing line is heard), whatever Lily's current quest is. In view it is a diamond over the NPC with the
+distance past 15 m. Out of view or behind it is an arrow on the screen's edge with the distance.
+`online/tour/ui/marker.lua` is the tour's copy of the partner marker of `online/partner/hud.lua`. The kit's `project()`
+gives the camera. `ui/kit/hud_parts.lua` places the marker or the arrow. The place of each NPC comes from its module:
+`M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place}` or nil. Neither export
+exists yet: Aria stands only on a coop save and Adam has no body or spot. Until then no marker draws. The markers move
+every 250 ms with the tour's tick. They hide while the game is paused, off the Online save and at `sbo off`.
+`M.tour.marks()` lists the markers to draw.
 
 `sbo tour` and `sbo tour status` log the chain and whether Lily stands. `sbo tour here` puts her where EVE stands in SBO
 Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua`.
@@ -55,6 +63,7 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/ui/page.lua` | the page |
 | `online/tour/objective/objective.lua` | the first hour's next target |
 | `online/tour/ui/objective_hud.lua` | the objective's HUD line |
+| `online/tour/ui/marker.lua` | the world markers on Aria and Adam (copy of the partner marker) |
 | `online/tour/wiring.lua` | the save's key, each quest's signal |
 
 The tour and the social quest are kept per account: one line in `sbo-tour-<SteamID>-online.txt`
@@ -80,5 +89,5 @@ social quest is finished (not on a skip). That route does not exist yet.
 ## Tests
 
 `tests/lua/online/tour/`: `chain_test.lua` (the Online list, order, replay, skip, skip a step, optional stops, v1 lines, bad files), `lily_test.lua` (her
-body's life and her spot), `ui/page_test.lua`, `objective/objective_test.lua` (the target and the HUD line), `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the signals through
+body's life and her spot), `ui/page_test.lua`, `objective/objective_test.lua` (the target, the markers' list and the HUD line), `ui/marker_test.lua` (the marker and the arrow on a fake kit), `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the signals through
 `main.lua`) and `off_test.lua` (a failure at load turns this module off alone).
