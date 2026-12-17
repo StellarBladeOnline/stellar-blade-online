@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm sender's latest state (DESIGN 8.3), from the game thread to glue/steam.cpp's worker: her root place, yaw
-// and velocity, the state and anim bytes, and the last kPrevActs + 1 action records with the times they were seen. One writer (the game
+// and velocity, the state and anim bytes, her lean, and the last kPrevActs + 1 action records with the times they were
+// seen. One writer (the game
 // thread, online/mmo/acts/acts_game.inc), any number of readers. A sequence counter guards the copy: odd while the
 // writer copies, read() refuses an odd or changed counter. Plain atomics, no lock, no allocation.
 #pragma once
@@ -40,6 +41,7 @@ struct LatestValue {
   // Watch's last records, newest first (consecutive aseqs); ago_ms is 0 here, the worker counts it from act_seen_us.
   std::array<Act, kPrevActs + 1> acts{};
   std::array<uint64_t, kPrevActs + 1> act_seen_us{}; // 0: no record there.
+  int8_t lean = 0;             // acts.h's lean_byte of her wall slide value.
   uint64_t at_us = 0;          // When the game thread published it (the worker's freshness check).
 };
 static_assert(std::is_trivially_copyable_v<LatestValue>);

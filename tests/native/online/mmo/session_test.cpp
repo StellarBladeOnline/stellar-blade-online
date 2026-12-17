@@ -517,8 +517,11 @@ int main() {
     assert(p.prev[1].aseq == 1 && p.prev[1].action == 100 && p.prev[1].ago_ms == 200);
     assert(presence_msg(1, p).size() == 42 + 2 * 5 && me.lost() == 0);
     // A record 500 ms old or more is out of the history.
-    v.at_us = 10'450'000;
+    v.at_us = 10'450'000, v.lean = 25; // Her lean (#234) goes out while the latest state is fresh.
     assert(me.make(&v, nullptr, x, 1, 10'450'000, p) && p.act.aseq == 3 && p.prev_n == 1 && p.prev[0].ago_ms == 450);
+    assert(p.lean == 25);
+    Presence at_place;
+    assert(me.make(&v, &at_place, x, 1, 10'950'000, p) && p.lean == 0); // Stale: realm at's place, no lean.
     v.at_us = 10'600'000;
     assert(me.make(&v, nullptr, x, 1, 10'600'000, p) && p.act.ago_ms == 550 && p.prev_n == 0);
     // Watch 9 to 17 between two reads: the 5 it kept get aseqs 4 to 8, the 3 that left it count as lost.

@@ -452,7 +452,8 @@ constexpr uint64_t kHistoryMs = 500;
 // one seen before the newest already sent is lost and counted. The game thread's records are every Watch record since
 // the last read (the first read takes the newest alone); Watch records that left its last kPrevActs + 1 before a read
 // count as lost too. The presence carries the newest record and up to kPrevActs older ones younger than kHistoryMs
-// (realm wire 6). ago counts from when the move was seen to now. Pure: session_test.cpp checks it.
+// (realm wire 6), and her lean while the game thread's state is fresh. ago counts from when the move was seen to now.
+// Pure: session_test.cpp checks it.
 class Mine {
 public:
   // latest: the game thread's last whole state, nullptr for none. at: realm at's place, nullptr while none. False when
@@ -493,7 +494,7 @@ public:
     if (fresh) {
       out.x = latest->x, out.y = latest->y, out.z = latest->z, out.yaw = latest->yaw;
       out.vx = latest->vx, out.vy = latest->vy, out.vz = latest->vz;
-      out.state = uint16_t(latest->state | x.state), out.anim = latest->anim;
+      out.state = uint16_t(latest->state | x.state), out.anim = latest->anim, out.lean = latest->lean;
     } else {
       out = *at;
       out.state = x.state, out.anim = 0;

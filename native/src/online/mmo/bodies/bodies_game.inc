@@ -495,7 +495,7 @@ void realm_store_bit(uint64_t anim, const mb::DisplayBit &bit, bool on) {
 // The AnimBP's variables from the body's slot (replay.h's anim_vars), plain stores at the offsets Lua read.
 void realm_vars(RealmBody &b, const mb::BodySlot &s, uint64_t now) {
   const mb::DisplayVars &v = realm_animbp.vars;
-  const mb::AnimVars a = mb::anim_vars(s.vx, s.vy, s.yaw, s.state, s.anim);
+  const mb::AnimVars a = mb::anim_vars(s.vx, s.vy, s.lean, s.state, s.anim);
   *reinterpret_cast<float *>(b.anim + v.speed) = a.speed;
   *reinterpret_cast<float *>(b.anim + v.direction) = a.direction;
   *reinterpret_cast<uint8_t *>(b.anim + v.mode) = a.mode;

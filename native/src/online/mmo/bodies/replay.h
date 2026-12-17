@@ -292,23 +292,19 @@ struct AbpSeen {
   bool first_wait() { return !std::exchange(waited, true); }
 };
 
-// The realm AnimBP's variables from a body slot's velocity (cm/s), yaw (degrees / 360 * 65536), state and anim bytes
-// (online/mmo/acts/acts.h): Speed the ground speed (the blend spaces' axis ends at 800), Direction its share along her
-// right vector (-sin yaw, cos yaw), 0 under 10 cm/s; Mode anim bits 0 to 3, Sprint bit 4, Rifle bit 5, LockOn mode 7;
-// Battle state bit 0 (combat).
+// The realm AnimBP's variables from a body slot's velocity (cm/s), lean, state and anim bytes (online/mmo/acts/acts.h):
+// Speed the ground speed (the blend spaces' axis ends at 800), Direction the sender's lean / 127 (her wall slide
+// value: the Y SB's own AnimBP feeds IdleRun_BS_Peaceful2D, #234; 0 in the open), clamped to -1..1; Mode anim bits 0
+// to 3, Sprint bit 4, Rifle bit 5, LockOn mode 7; Battle state bit 0 (combat).
 struct AnimVars {
   float speed = 0, direction = 0;
   uint8_t mode = 0;
   bool sprint = false, battle = false, lock_on = false, rifle = false;
 };
-inline AnimVars anim_vars(int16_t vx, int16_t vy, uint16_t yaw, uint16_t state, uint8_t anim) {
+inline AnimVars anim_vars(int16_t vx, int16_t vy, int8_t lean, uint16_t state, uint8_t anim) {
   AnimVars v;
-  const float speed = std::sqrt(float(vx) * vx + float(vy) * vy);
-  v.speed = std::min(speed, 800.f);
-  if (speed >= 10.f) {
-    const float a = float(yaw) * 6.2831853f / 65536.f;
-    v.direction = std::clamp((-std::sin(a) * vx + std::cos(a) * vy) / speed, -1.f, 1.f);
-  }
+  v.speed = std::min(std::sqrt(float(vx) * vx + float(vy) * vy), 800.f);
+  v.direction = std::clamp(float(lean) / 127.f, -1.f, 1.f);
   v.mode = anim & 0x0f, v.sprint = anim & 0x10, v.rifle = anim & 0x20, v.lock_on = v.mode == 7;
   v.battle = state & 0x01;
   return v;

@@ -9,6 +9,7 @@
 #include "online/mmo/acts/acts.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string_view>
@@ -199,6 +200,11 @@ int main() {
     v.frame(g);
     assert(v.recent()[0].aseq == 1 && v.recent()[0].action == 200 && v.recent_us()[0] == 5000);
     assert(v.recent_us()[1] == 0 && v.recent()[1].action == 0);
+  }
+  { // lean_byte (#234): her wall slide value x 127, 0 within SB's 0.01 of 0 or when not finite, clamped to +-127.
+    assert(lean_byte(0.2f) == 25 && lean_byte(-0.2f) == -25 && lean_byte(0.009f) == 0 && lean_byte(-0.01f) == 0);
+    assert(lean_byte(0.011f) == 1 && lean_byte(-1.5f) == -127 && lean_byte(1.0f) == 127);
+    assert(lean_byte(std::nanf("")) == 0 && lean_byte(INFINITY) == 0 && lean_byte(-INFINITY) == 0);
   }
   { // same_frame_pair_counted
     Watch w = make();

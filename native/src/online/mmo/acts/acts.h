@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -57,6 +58,15 @@ inline uint8_t anim_byte(const Flags &f) {
 // worker.
 inline uint16_t state_bits(const Flags &, bool combat, bool cutscene, bool down) {
   return uint16_t((combat ? 0x01 : 0) | (cutscene ? 0x02 : 0) | (down ? 0x10 : 0));
+}
+
+// Her wall slide value (SB's CurrentWallSlideSideValue, the Y of the run blend space IdleRun_BS_Peaceful2D) as the
+// presence's lean byte (#234): 0 where SB's AnimBP sees no wall slide (|w| <= 0.01, its IsWallslide) or when not
+// finite, else w x 127 rounded and clamped to +-127. SB keeps |w| <= 0.2: 25 steps a side.
+inline int8_t lean_byte(float w) {
+  if (!std::isfinite(w) || std::fabs(w) <= 0.01f)
+    return 0;
+  return int8_t(std::clamp<long>(std::lround(double(w) * 127), -127, 127));
 }
 
 // One custom animation slot as one frame read it: guid_a before the other fields, guid_b after.

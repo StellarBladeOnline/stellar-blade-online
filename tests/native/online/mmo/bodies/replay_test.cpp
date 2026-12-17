@@ -260,16 +260,18 @@ int main() {
     p.arg = sbo::mmo::acts::kArgHold;
     assert(montage_for(p).loops == 1);
   }
-  { // vars_from_slot: speed from the ground velocity (capped at 800), direction its share to her right, the anim
-    // byte's mode, sprint and rifle bits, lock-on for mode 7, battle from state bit 0.
+  { // vars_from_slot: speed from the ground velocity (capped at 800), direction the sender's lean (her wall slide
+    // value, #234), the anim byte's mode, sprint and rifle bits, lock-on for mode 7, battle from state bit 0.
     AnimVars v = anim_vars(300, 400, 0, 0x0001, 0x10 | 1);
     assert(v.speed == 500.f && v.mode == 1 && v.sprint && !v.rifle && !v.lock_on && v.battle);
-    assert(v.direction > 0.79f && v.direction < 0.81f); // Yaw 0: right is +Y; 400 / 500.
-    v = anim_vars(900, 0, 16384, 0, 0x20 | 7);           // Yaw 90: right is -X.
+    assert(v.direction == 0.f); // Running sideways in the open: no lean (the velocity used to give 0.8).
+    v = anim_vars(900, 0, -127, 0, 0x20 | 7);
     assert(v.speed == 800.f && v.mode == 7 && v.lock_on && v.rifle && !v.sprint && !v.battle);
-    assert(v.direction < -0.99f);
-    v = anim_vars(3, 4, 0, 0, 0); // Standing: no direction.
-    assert(v.speed == 5.f && v.direction == 0.f);
+    assert(v.direction == -1.f);
+    v = anim_vars(0, 500, 25, 0, 0); // Along a wall on her right: SB's value 0.2 sent as 25.
+    assert(v.direction == 25.f / 127.f);
+    v = anim_vars(3, 4, -128, 0, 0); // -128 reads as -1.
+    assert(v.speed == 5.f && v.direction == -1.f);
   }
   { // abp_seen_once: 600 frames, written two in three and waiting the third, count 1 in abp_set and 1 in abp_wait;
     // a rebuilt body (a new AbpSeen) counts again.
