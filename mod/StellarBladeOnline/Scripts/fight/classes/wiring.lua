@@ -130,11 +130,13 @@ local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fightin
     end,
     say=function() M.tell(function(w) return w.classes.steps.enough end) end})
 local Page=require('fight.classes.ui.page')
-local class_page=Page.new({view=true,state=M.classes.state,pick=M.classes.pick}) -- Class changes only at Aria.
+local class_page=Page.new({view=true,state=M.classes.state,pick=M.classes.pick, -- Class changes only at Aria.
+    online=M.online})
 -- Lieutenant Aria's page (ui/trainer_page.lua): the class page export shows it from her press or sbo class trainer
 -- until the SBO menu closes, so the Modes tab (main/ui.lua's list) opens it with no change there.
 local at_trainer=false
 local trainer_page=require('fight.classes.ui.trainer_page').new({state=M.classes.state,pick=M.classes.pick,
+    online=M.online,
     price=function() return M.classes.respec_price() end,respec=function() return M.classes.respec() end,
     points=function() return (M.sp_class.points()) end,clock=os.clock})
 local function shown_page() return at_trainer and trainer_page or class_page end

@@ -10,8 +10,9 @@ local W=require('ui.text').en
 local t=W.classes
 local now,off,clock,wallet='vitalist',nil,0,300
 local price,spent=105,1250
-local respecs,refuse=0,nil
+local respecs,refuse,online=0,nil,false
 local p=TrainerPage.new({
+    online=function() return online end,
     state=function() if off then return nil,off end return now end,
     pick=function(id) now=id return true end,
     price=function() return price,spent end,
@@ -59,6 +60,11 @@ refuse={'a Survival Protocol trip is on'}
 row('respec').select(); ok,note=row('respec').select()
 assert(ok==false and note=='a Survival Protocol trip is on',tostring(note))
 refuse=nil
+-- Online: no No class row once a class is picked; with no class it stays
+online=true
+assert(row('none')==nil and row('vitalist'),'Online with a class: no No class row')
+now=nil; assert(row('none'),'Online with no class: No class stays')
+now='vitalist'; online=false; assert(row('none'),'coop keeps No class')
 -- Online under 5,000 XP spent: Free, the confirm and the note without seeds
 price,spent=0,1250
 clock=30

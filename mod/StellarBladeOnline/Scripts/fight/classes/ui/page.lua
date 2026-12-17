@@ -22,7 +22,8 @@ function Page.tools(t,class)
     return table.concat(names,', ')
 end
 -- o: state() and pick(id) (choice.lua's). view: Select picks nothing and says the class changes at Lieutenant Aria
--- (Modes > Class, Schizo 15 December).
+-- (Modes > Class, Schizo 15 December). online() (optional): true on the Online save, where No class is gone once a
+-- class is picked (Schizo, 17 December).
 function Page.new(o)
     local self={}
     function self.title(w)
@@ -46,7 +47,7 @@ function Page.new(o)
             end
             add(c.id,t.names[c.id],t.notes[c.id],function() return true,Page.tools(t,c) end)
         end
-        add(nil,t.none,t.note_none)
+        if not (o.online and o.online() and now) then add(nil,t.none,t.note_none) end
         return rows
     end
     return self
