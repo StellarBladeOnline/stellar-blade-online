@@ -2,15 +2,20 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Contained run: Stellar Blade with only SBO, the UE4SS built-in mods and an allowlist of paks, then the player's
-normal setup back. UE4SS mods and mounted paks cannot be unloaded while the game runs, so this happens before launch.
+"""Contained run: Stellar Blade with SBO and its shipped paks, SP's shipped paks, the UE4SS built-in mods as the player
+set them and an allowlist, then the player's normal setup back. UE4SS mods and mounted paks cannot be unloaded while
+the game runs, so this happens before launch.
 
 It saves ue4ss/Mods/mods.txt and mods.json, then turns off in them every mod but SBO, the built-ins (BUILT_INS) and
---keep-mod. It moves away the enabled.txt of those mods. It moves every entry of SB/Content/Paks/~mods and LogicMods
-out of Paks, into <game>/SBO-contained/stash, except SBO's and SP's paks, Vortex's deployment files and --keep.
-A move is a rename on the same disk: no copy. Then it starts the game through Steam, waits until the game exits and
-puts everything back. Nothing else in the game folder changes: SB/Binaries/Win64 (the perf dlls, UE4SS), Engine.ini
-and the root files stay as they are.
+--keep-mod. It never turns a mod on: a built-in the player set to 0 stays at 0. It moves away the enabled.txt of the
+mods it turns off. It moves every entry of SB/Content/Paks/~mods and LogicMods out of Paks, into
+<game>/SBO-contained/stash, except Vortex's deployment files, --keep and the files SBO and SP ship. Those are the
+paths of assets/manifest.json, matched by exact name (case ignored, as on Windows): a folder that holds some of them
+stays, its other entries move. SP's old tables pak RoguelikeMode_P moves like any other pak. A move is a rename on
+the same disk: no copy. Then it starts the game through Steam, waits until the game exits and puts everything back.
+
+Not contained: SB/Binaries/Win64 (UE4SS and any dll another mod puts there, such as a dinput8.dll or version.dll
+loader), paks directly in SB/Content/Paks, Engine.ini and the root files. They stay as they are.
 
 After a crash or a kill, --restore puts everything back. A second contained run refuses to start until then. Restore
 never overwrites: an entry that is back in place (Vortex deployed it again) stays, its stashed copy is kept and
@@ -35,7 +40,7 @@ import subprocess
 import sys
 import time
 from fnmatch import fnmatchcase
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's folder out.
 import install  # noqa: E402
@@ -45,11 +50,9 @@ STEAM = Path(r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade')  # -
 LAUNCH = 'steam://rungameid/3489700'  # Stellar Blade's Steam app id.
 MODS = 'SB/Binaries/Win64/ue4ss/Mods'
 PAK_FOLDERS = ('SB/Content/Paks/~mods', 'SB/Content/Paks/LogicMods')
-# UE4SS's own mods: Console (two), CheatManager, LineTrace, BPML, BPModLoader and Keybinds.
+# UE4SS's own mods: Console (two), CheatManager, LineTrace, BPML, BPModLoader and Keybinds. Left on or off as set.
 BUILT_INS = ('CheatManagerEnablerMod', 'ConsoleCommandsMod', 'ConsoleEnablerMod', 'LineTraceMod',
              'BPML_GenericFunctions', 'BPModLoaderMod', 'Keybinds')
-# SBO's and SP's paks and pak folders in ~mods: never moved.
-OURS = ('zSBO_*', 'zMXIII_P.*', 'zNGMSpike_P.*', 'SBO*', 'SurvivalProtocol*', 'RoguelikeMode_P.*')
 VORTEX = ('vortex.deployment.*',)  # Vortex's record of what it deployed: it stays, so Vortex sees its folder as before.
 STATE = 'SBO-contained'  # In the game folder, outside SB/Content/Paks: the game mounts no pak there.
 LOCK = 'SBO-contained.lock'  # Beside STATE: made only when it does not exist, so one run or --restore at a time.
@@ -71,14 +74,20 @@ def kept(name, patterns):
 
 
 def plan(game, keep=(), keep_mods=()):
-    """The moves of a contained run, as [from, to] relative to game, and the UE4SS mods left on."""
+    """The moves of a contained run, as [from, to] relative to game, and the UE4SS mods left as the player set them."""
+    ours = {path.lower() for kind in ('sbo', 'sp') for path in install.asset_names(kind)}  # Paths under game.
+    folders = {parent.as_posix() for path in ours for parent in PurePosixPath(path).parents}
     moves = []
+
+    def visit(folder):
+        for entry in sorted(folder.iterdir()):
+            rel = entry.relative_to(game).as_posix()
+            if rel.lower() in ours or kept(entry.name, (*VORTEX, *keep)): continue
+            if rel.lower() in folders and entry.is_dir(): visit(entry)  # Holds some of ours: only the rest moves.
+            else: moves.append([rel, f'{STATE}/stash/{rel}'])
+
     for folder in PAK_FOLDERS:
-        if not (game / folder).is_dir(): continue
-        for entry in sorted((game / folder).iterdir()):
-            if not kept(entry.name, (*OURS, *VORTEX, *keep)):
-                rel = entry.relative_to(game).as_posix()
-                moves.append([rel, f'{STATE}/stash/{rel}'])
+        if (game / folder).is_dir(): visit(game / folder)
     on = sorted({install.NAME, *BUILT_INS, *keep_mods})
     for flag in sorted((game / MODS).glob('*/enabled.txt')):
         if flag.parent.name not in on:
@@ -88,21 +97,22 @@ def plan(game, keep=(), keep_mods=()):
 
 
 def contained_txt(text, on):
-    """mods.txt with every mod line set to 1 for the mods in on, 0 for the others. Comments, order and the blank
-    lines stay: Keybinds stays last."""
+    """mods.txt with each mod line set to 1 turned to 0, except for the mods in on. No line turns to 1. Comments,
+    order and the blank lines stay: Keybinds stays last."""
     lines = []
     for line in text.splitlines():
-        name, colon, _ = line.partition(':')
-        if colon and name.strip() and not line.lstrip().startswith(';'):
-            line = f'{name.strip()} : {int(name.strip() in on)}'
+        name, colon, value = line.partition(':')
+        if colon and value.strip() == '1' and name.strip() not in on and not line.lstrip().startswith(';'):
+            line = f'{name.strip()} : 0'
         lines.append(line)
     return '\n'.join(lines) + '\n'
 
 
 def contained_json(text, on):
-    """mods.json with mod_enabled true only for the mods in on."""
+    """mods.json with mod_enabled turned false for the mods outside on. None turns true."""
     mods = json.loads(text)
-    for mod in mods: mod['mod_enabled'] = mod.get('mod_name') in on
+    for mod in mods:
+        if mod.get('mod_enabled') and mod.get('mod_name') not in on: mod['mod_enabled'] = False
     return json.dumps(mods, indent=4) + '\n'
 
 
@@ -155,7 +165,8 @@ def contain(game, keep=(), keep_mods=(), dry_run=False):
     if os.path.lexists(state) and (not state.is_dir() or any(state.iterdir())):
         sys.exit(f'{state} is not empty: a contained run is still set up, or a restore left entries in it. Nothing '
                  f'was changed. Run: {restore_command(game)}')
-    if not (game / MODS).is_dir(): sys.exit(f'No UE4SS Mods folder at {game / MODS}. Is --game the Stellar Blade folder?')
+    if not (game / MODS).is_dir():
+        sys.exit(f'No UE4SS Mods folder at {game / MODS}. Is --game the Stellar Blade folder?')
     moves, on = plan(game, keep, keep_mods)
     lists = {}
     for name in LISTS:
@@ -171,9 +182,11 @@ def contain(game, keep=(), keep_mods=(), dry_run=False):
         if name == 'mods.txt':
             for before, after in zip(old.decode('utf-8-sig').splitlines(), new.decode().splitlines()):
                 if before.strip() != after.strip(): print(f'  {before.strip()}  ->  {after}')
-    print(f'UE4SS mods left on: {", ".join(on)}')
-    print(f'{len(moves)} moves. Kept in place: SBO and SP paks, Vortex deployment files'
+    print(f'UE4SS mods left as they are, on or off: {", ".join(on)}. Every other one is turned off.')
+    print(f'{len(moves)} moves. Kept in place: the paks SBO and SP ship (assets/manifest.json), Vortex deployment files'
           f'{", " + ", ".join(keep) if keep else ""}.')
+    print('Not contained: SB/Binaries/Win64 (UE4SS and any dll another mod puts there) and paks directly in '
+          'SB/Content/Paks.')
     if dry_run: return moves
     if running_game(): sys.exit(install.CLOSE_GAME)
     for name in lists:

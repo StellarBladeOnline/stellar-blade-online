@@ -20,12 +20,17 @@ import contained  # noqa: E402
 
 launch_and_wait = contained.launch_and_wait  # Tested alone with a stand-in opener. Runs of main() get no_launch.
 
-MODS_TXT = ('CheatManagerEnablerMod : 1\nActorDumperMod : 0\nConsoleCommandsMod : 1\nConsoleEnablerMod : 1\n'
-            'LineTraceMod : 1\nBPML_GenericFunctions : 1\nBPModLoaderMod : 1\nCNSToggle : 1\nStellarBladeOnline : 1\n'
+# Built-ins on and off as a player may set them: a contained run leaves each as it is.
+MODS_TXT = ('CheatManagerEnablerMod : 0\nActorDumperMod : 0\nConsoleCommandsMod : 1\nConsoleEnablerMod : 1\n'
+            'LineTraceMod : 0\nBPML_GenericFunctions : 1\nBPModLoaderMod : 1\nCNSToggle : 1\nStellarBladeOnline : 1\n'
             'UltraViolenceBlood : 1\nStellarPoseStudio : 0\n\n; Built-in keybinds, do not move up!\nKeybinds : 1\n')
 MODS_JSON = json.dumps([{'mod_name': 'CNSToggle', 'mod_enabled': True},
                         {'mod_name': 'StellarBladeOnline', 'mod_enabled': True},
-                        {'mod_name': 'Keybinds', 'mod_enabled': True}], indent=4)
+                        {'mod_name': 'Keybinds', 'mod_enabled': True},
+                        {'mod_name': 'ConsoleCommandsMod', 'mod_enabled': False}], indent=4)
+# Paths of assets/manifest.json in the fake ~mods: SBO's and SP's shipped paks, kept by exact name.
+OURS = ('zSBO_Online.pak', 'zMXIII_P.utoc', 'SBORealm/zSBO_Realm_P.pak',
+        'SurvivalProtocolMusic/SurvivalProtocolMusic_P.pak')
 
 
 @contextlib.contextmanager
@@ -63,8 +68,11 @@ def make(game):
     paks, logic, mods = (game / 'SB/Content/Paks/~mods', game / 'SB/Content/Paks/LogicMods',
                          game / contained.MODS)
     files = {
-        paks / 'zSBO_Online.pak': b'sbo', paks / 'zMXIII_P.utoc': b'mx', paks / 'SBORealm/zSBO_Realm_P.pak': b'realm',
-        paks / 'SurvivalProtocolMusic/a.pak': b'sp', paks / 'vortex.deployment.stellarblade-uesortablepak.json': b'{}',
+        **{paks / name: name.encode() for name in OURS},
+        paks / 'zsbo_xion.pak': b'zSBO_Xion.pak in another case: the same file on Windows',
+        paks / 'SurvivalProtocolMusic/extra_P.pak': b'not SP', paks / 'SBOverhaul_P.pak': b'not SBO',
+        paks / 'RoguelikeMode_P.pak': b'old SP tables',
+        paks / 'vortex.deployment.stellarblade-uesortablepak.json': b'{}',
         paks / 'AAN-(REQUIRED)XXTB Core Files/x.pak': b'xxtb',
         paks / 'AAN-(REQUIRED)XXTB Core Files/__folder_managed_by_vortex': b'',
         paks / 'ABE-1. Base Assets and CNS/b.pak': b'cns', paks / 'CustomNanosuitSystem/c.pak': b'cns core',
@@ -72,6 +80,7 @@ def make(game):
         logic / 'Photo_P.pak': b'photo', logic / 'vortex.deployment.stellarblade-logicmods.json': b'{}',
         mods / 'mods.txt': MODS_TXT.encode(), mods / 'mods.json': MODS_JSON.encode(),
         mods / 'StellarBladeOnline/enabled.txt': b'', mods / 'Keybinds/enabled.txt': b'',
+        mods / 'LineTraceMod/enabled.txt': b'',
         mods / 'CNSToggle/enabled.txt': b'', mods / 'UltraViolenceBlood/enabled.txt': b'',
         mods / 'UltraViolenceBlood/Scripts/main.lua': b'-- uv',
         game / 'SB/Binaries/Win64/d3d12.dll.off': b'proxy', game / 'SB/Config/Engine.ini': b'[SystemSettings]\n',
@@ -96,12 +105,20 @@ def check(tmp):
     assert 'UltraViolenceBlood : 1  ->  UltraViolenceBlood : 0' in out, out
     assert 'zSBO_Online' not in out and 'SBORealm' not in out and 'vortex.deployment' not in out, out
 
-    # 2. Contain: only SBO's paks, Vortex's files and the allowlist stay; only SBO, the built-ins and --keep-mod stay on.
+    # 2. Contain: only SBO's and SP's shipped paks by exact name, Vortex's files and the allowlist stay. Third-party
+    # paks whose names look like theirs move, so do the other files of SP's folder and SP's old tables pak.
+    # Only SBO, the built-ins and --keep-mod stay as they are: no mod is turned on.
+    shipped = {*contained.install.asset_names('sbo'), *contained.install.asset_names('sp')}
+    assert all(f'SB/Content/Paks/~mods/{name}' in shipped for name in OURS), OURS
     moves = contained.contain(game, keep=['*CNS*', 'CustomNanosuitSystem'], keep_mods=['CNSToggle'])
     left = sorted(p.name for p in paks.iterdir())
     assert left == ['ABE-1. Base Assets and CNS', 'CustomNanosuitSystem', 'SBORealm', 'SurvivalProtocolMusic',
-                    'vortex.deployment.stellarblade-uesortablepak.json', 'zMXIII_P.utoc', 'zSBO_Online.pak'], left
+                    'vortex.deployment.stellarblade-uesortablepak.json', 'zMXIII_P.utoc', 'zSBO_Online.pak',
+                    'zsbo_xion.pak'], left
+    assert [p.name for p in (paks / 'SurvivalProtocolMusic').iterdir()] == ['SurvivalProtocolMusic_P.pak']
     stash = game / contained.STATE / 'stash'
+    for name in ('SBOverhaul_P.pak', 'RoguelikeMode_P.pak', 'SurvivalProtocolMusic/extra_P.pak'):
+        assert (stash / 'SB/Content/Paks/~mods' / name).is_file(), name
     assert (stash / 'SB/Content/Paks/~mods/AAN-(REQUIRED)XXTB Core Files/x.pak').read_bytes() == b'xxtb'
     assert (stash / 'SB/Content/Paks/~mods/AAN-(REQUIRED)XXTB Core Files/__folder_managed_by_vortex').is_file()
     assert sorted(p.name for p in (game / 'SB/Content/Paks/LogicMods').iterdir()) == [
@@ -109,11 +126,11 @@ def check(tmp):
     assert not (mods / 'UltraViolenceBlood/enabled.txt').exists()
     assert (mods / 'UltraViolenceBlood/Scripts/main.lua').is_file()  # Only the enabled.txt moves.
     assert (mods / 'CNSToggle/enabled.txt').is_file() and (mods / 'StellarBladeOnline/enabled.txt').is_file()
+    assert (mods / 'LineTraceMod/enabled.txt').is_file() and (mods / 'Keybinds/enabled.txt').is_file()
     text = (mods / 'mods.txt').read_text()
-    assert 'UltraViolenceBlood : 0' in text and 'CNSToggle : 1' in text and 'StellarBladeOnline : 1' in text, text
-    assert 'ConsoleEnablerMod : 1' in text and text.endswith('; Built-in keybinds, do not move up!\nKeybinds : 1\n')
+    assert text == MODS_TXT.replace('UltraViolenceBlood : 1', 'UltraViolenceBlood : 0'), text
     assert (game / contained.STATE / 'saved/mods.txt').read_text() == MODS_TXT
-    assert all(mod['mod_enabled'] for mod in json.loads((mods / 'mods.json').read_text()))
+    assert [m['mod_enabled'] for m in json.loads((mods / 'mods.json').read_text())] == [True, True, True, False]
     # The game folder's extras are never touched.
     for rel in ('SB/Binaries/Win64/d3d12.dll.off', 'SB/Config/Engine.ini'): assert tree(game)[rel] == before[rel]
 
@@ -128,11 +145,11 @@ def check(tmp):
     assert tree(game) == before and not (game / contained.STATE).exists()
     assert 'Nothing to restore' in run('--game', game, '--restore')[1]
 
-    # 5. Without an allowlist the CNS paks move too, and CNSToggle goes off.
+    # 5. Without an allowlist the CNS paks move too. CNSToggle goes off.
     contained.contain(game)
     assert not (paks / 'ABE-1. Base Assets and CNS').exists() and not (mods / 'CNSToggle/enabled.txt').exists()
     assert 'CNSToggle : 0' in (mods / 'mods.txt').read_text()
-    assert [m['mod_enabled'] for m in json.loads((mods / 'mods.json').read_text())] == [False, True, True]
+    assert [m['mod_enabled'] for m in json.loads((mods / 'mods.json').read_text())] == [False, True, True, False]
 
     # 6. Restore never overwrites. During the run Vortex deployed a folder and a loose pak again, mods.txt changed.
     # Those entries and their stashed copies both stay, the changed mods.txt is moved aside, everything else goes
