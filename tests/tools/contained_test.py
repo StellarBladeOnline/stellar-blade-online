@@ -64,8 +64,22 @@ def make(game):
 with tempfile.TemporaryDirectory() as tmp:
     game = Path(tmp) / 'StellarBlade'
     make(game)
+    paks, mods, parked = game / 'SB/Content/Paks/~mods', game / contained.MODS, game / contained.PARKED
+
+    # 0. Park: the normal setup runs without SBO. Its and SP's paks and its enabled.txt go into SBO-parked; the mod
+    # lists turn it off. Vortex's files and the other mods stay.
+    code, out = run('--game', game, '--park', '--dry-run')
+    assert 'Dry run: would park SB/Content/Paks/~mods/zSBO_Online.pak' in out and not parked.exists(), out
+    contained.park(game)
+    assert sorted(p.name for p in (parked / 'SB/Content/Paks/~mods').iterdir()) == [
+        'SBORealm', 'SurvivalProtocolMusic', 'zMXIII_P.utoc', 'zSBO_Online.pak']
+    assert (parked / contained.MODS / 'StellarBladeOnline/enabled.txt').is_file()
+    assert not (mods / 'StellarBladeOnline/enabled.txt').exists() and (paks / 'UltraViolence/u.pak').is_file()
+    assert (paks / 'vortex.deployment.stellarblade-uesortablepak.json').is_file()
+    NORMAL = (mods / 'mods.txt').read_text()
+    assert NORMAL == MODS_TXT.replace('StellarBladeOnline : 1', 'StellarBladeOnline : 0'), NORMAL
+    assert [m['mod_enabled'] for m in json.loads((mods / 'mods.json').read_text())] == [True, False, True]
     before = tree(game)
-    paks, mods = game / 'SB/Content/Paks/~mods', game / contained.MODS
 
     # 1. A dry run prints every move and changes nothing.
     code, out = run('--game', game, '--dry-run')
@@ -74,9 +88,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert 'Dry run: would move SB/Content/Paks/LogicMods/Photo_P.pak' in out, out
     assert f'Dry run: would move {contained.MODS}/UltraViolenceBlood/enabled.txt' in out, out
     assert 'UltraViolenceBlood : 1  ->  UltraViolenceBlood : 0' in out, out
-    assert 'zSBO_Online' not in out and 'SBORealm' not in out and 'vortex.deployment' not in out, out
+    assert not [line for line in out.splitlines() if 'would move' in line and ('zSBO' in line or 'SBORealm' in line
+                or 'vortex.deployment' in line)], out
+    assert 'Dry run: would unpark SBO-parked/SB/Content/Paks/~mods/zSBO_Online.pak' in out, out
 
-    # 2. Contain: only SBO's paks, Vortex's files and the allowlist stay; only SBO, the built-ins and --keep-mod stay on.
+    # 2. Contain: SBO comes out of SBO-parked; only SBO's paks, Vortex's files and the allowlist stay; only SBO, the built-ins and --keep-mod stay on.
     moves = contained.contain(game, keep=['*CNS*', 'CustomNanosuitSystem'], keep_mods=['CNSToggle'])
     left = sorted(p.name for p in paks.iterdir())
     assert left == ['ABE-1. Base Assets and CNS', 'CustomNanosuitSystem', 'SBORealm', 'SurvivalProtocolMusic',
@@ -92,7 +108,7 @@ with tempfile.TemporaryDirectory() as tmp:
     text = (mods / 'mods.txt').read_text()
     assert 'UltraViolenceBlood : 0' in text and 'CNSToggle : 1' in text and 'StellarBladeOnline : 1' in text, text
     assert 'ConsoleEnablerMod : 1' in text and text.endswith('; Built-in keybinds, do not move up!\nKeybinds : 1\n')
-    assert (game / contained.STATE / 'saved/mods.txt').read_text() == MODS_TXT
+    assert (game / contained.STATE / 'saved/mods.txt').read_text() == NORMAL
     assert all(mod['mod_enabled'] for mod in json.loads((mods / 'mods.json').read_text()))
     # The game folder's extras are never touched.
     for rel in ('SB/Binaries/Win64/d3d12.dll.off', 'SB/Config/Engine.ini'): assert tree(game)[rel] == before[rel]
@@ -101,7 +117,7 @@ with tempfile.TemporaryDirectory() as tmp:
     code, out = run('--game', game, '--dry-run')
     assert code and 'run --restore first' in code, (code, out)
 
-    # 4. Restore puts back every file byte for byte and removes SBO-contained.
+    # 4. Restore puts back every file byte for byte, parks SBO again and removes SBO-contained.
     code, out = run('--game', game, '--restore', '--dry-run')
     assert 'Dry run: would move back' in out and (game / contained.STATE).is_dir(), out
     assert contained.restore(game) is True
@@ -124,7 +140,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (paks / 'UltraViolence/u.pak').read_bytes() == b'uv again'
     assert (state / 'stash/SB/Content/Paks/~mods/UltraViolence/u.pak').read_bytes() == b'uv'
     assert (state / 'changed/mods.txt').read_text() == 'Vortex : 1\n'
-    assert (mods / 'mods.txt').read_text() == MODS_TXT and (paks / 'loose_P.pak').read_bytes() == b'loose'
+    assert (mods / 'mods.txt').read_text() == NORMAL and (paks / 'loose_P.pak').read_bytes() == b'loose'
     assert not (state / 'state.json').exists() and list(state.glob('state.restored-*.json'))
     after = tree(game)
     assert {rel: data for rel, data in after.items() if not rel.startswith(contained.STATE)} == {
@@ -149,14 +165,24 @@ with tempfile.TemporaryDirectory() as tmp:
     contained.os.replace = real_replace
     assert contained.restore(game) is True and tree(game) == before
 
-    # 8. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
+    # 8. A newer install put SBO in place again: the contained run uses it and drops the older parked copy; the
+    # restore parks the new one.
+    (paks / 'zSBO_Online.pak').write_bytes(b'sbo new')
+    contained.contain(game)
+    assert (paks / 'zSBO_Online.pak').read_bytes() == b'sbo new'
+    assert not (parked / 'SB/Content/Paks/~mods/zSBO_Online.pak').exists()
+    assert contained.restore(game) is True
+    assert tree(game) == {**before, f'{contained.PARKED}/SB/Content/Paks/~mods/zSBO_Online.pak': b'sbo new'}
+    (parked / 'SB/Content/Paks/~mods/zSBO_Online.pak').write_bytes(b'sbo')
+
+    # 9. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
     states, opened = iter([False, True, True, False]), []
     contained.running_game = lambda: next(states)
     assert contained.launch_and_wait(opened.append, lambda s: None) is True and opened == [contained.LAUNCH]
     contained.running_game = lambda: False
     assert contained.launch_and_wait(opened.append, lambda s: None) is False
 
-    # 9. Nothing changes while the game runs.
+    # 10. Nothing changes while the game runs.
     contained.running_game = lambda: True
     code, out = run('--game', game)
     assert code == contained.install.CLOSE_GAME and tree(game) == before, out
