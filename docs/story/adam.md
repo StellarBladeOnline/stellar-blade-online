@@ -1,8 +1,10 @@
 # Adam
 
 Module `story.adam`. Adam gives the Starfall Squad its missions in Online. This first part has his talk, his missions
-page and the squad's ready check as pure logic. He has no body and no place in the world yet: the asset paths of his
-body and his place need Ghidra and Q8. Nothing here is tested in the game yet.
+page, the squad's ready check as pure logic and his spot in SBO Xion. His spot is 7 m to the right of Lieutenant
+Aria's place (Q8). Within 2.5 m of it, on the Online save, the SBO menu's hint reads **Talk to Adam**. SB's interact
+button, menu_key or View held starts his talk there. No body stands at the spot yet: the asset paths of SB's Adam body
+are not strings in the game's exe, so Ghidra cannot confirm them. Nothing here is tested in the game yet.
 
 ## What players see
 
@@ -10,7 +12,7 @@ On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), 
 
 | Row | What it does |
 | --- | --- |
-| Talk to Adam | Closes the menu and opens his talk. While he has no body this row is the only way to his talk. |
+| Talk to Adam | Closes the menu and opens his talk, as his spot in SBO Xion does. |
 | Missions are not available yet | Shown in place of the rows below while there is no mission record. The SBO server keeps the record in Online (ESC-4). Until it does, the page shows this row. |
 | Tier | Left and right change the tier, within the tiers every squad member has open. It starts at the highest of them. The squad is the player alone until the Online party exists. |
 | 1 to 13 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 10 for the three endings). Select on another one picks it. |
