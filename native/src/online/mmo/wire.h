@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The SBO realm wire, revision 6, the game's side: the datagram header and the AES-GCM nonce, the messages the game
+// The SBO realm wire, revision 7, the game's side: the datagram header and the AES-GCM nonce, the messages the game
 // sends, the strict reader of what the relay sends (mid and far entries included) and the 64-datagram replay window.
 // Written from SBO-Server's docs/relay.md and the anti-cheat plan's contract C3 (revision 5), then the realm action
-// history design (revision 6), never from the server's code. No Windows types
+// history design (revision 6) and the live announcements (revision 7), never from the server's code. No Windows types
 // and no cipher here: the glue seals and opens (glue/realm.h). tests/native/online/mmo/wire_test.cpp checks it.
 #pragma once
 
@@ -24,8 +24,9 @@ namespace sbo::mmo {
 // ignored, the game sends none), the staff lines and the close reason kicked. 4: the action record in presence and mid
 // entries, the outfit record in hello, profile and roster_add, far entries with state and anim. 5: travel (game to
 // relay, inside a rel) and the close reason removed. 6: the lean and roll bytes and up to four older action records
-// (kPrevActs) in presence and mid entries; announce (relay to game, inside a rel).
-constexpr uint16_t kRealmWire = 6;
+// (kPrevActs) in presence and mid entries. 7: revision 6's layout unchanged plus announce (relay to game, inside a
+// rel).
+constexpr uint16_t kRealmWire = 7;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
 constexpr size_t kMaxName = 48, kMaxChat = 200;

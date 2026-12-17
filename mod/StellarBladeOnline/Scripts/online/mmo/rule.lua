@@ -58,7 +58,7 @@ function Rule.read_character(text)
     local note,word=(f.note or ''):match('^(%d+):(%S+)$')
     return {state=f.chr,id=f.id~='-' and f.id or nil,note=tonumber(note) or 0,word=word,busy=f.busy=='1'}
 end
--- The announce levels of realm wire 6.
+-- The announce levels of realm wire 7.
 Rule.LEVELS={[0]='info','warn','urgent'}
 -- The ann= line of a status text (online/mmo/announce.h's line): a list of {id=, level= (Rule.LEVELS' word), from=,
 -- to= (UTC ms), text= (UTF-8)}, {} for ann=-, or nil when the text holds none (an older DLL). A record with a level out

@@ -5,8 +5,13 @@ which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.ste
 test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
 fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 6) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 7) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
+
+The realm wire number (`kRealmWire` in `native/src/online/mmo/wire.h`) is separate from the link protocol. Wire 6 adds
+her lean, her turn roll and up to four older action records to `presence` and to `mid` entries. Wire 7 keeps wire 6's
+layout as it is and adds the relay's `announce` message (see Announcements from the server). The SBO server answers a
+join of an older wire with 426 `old_wire`, which shows the update notice.
 
 ## Commands
 
@@ -277,7 +282,7 @@ one `realm world line dropped` line in `sbo-link.log`. Staff force a storm with 
 
 ## Announcements from the server
 
-Realm wire 6 adds the `announce` message (0x59, inside `rel`): id u32, level u8 (0 info, 1 warn, 2 urgent), from_ms
+Realm wire 7 adds the `announce` message (0x59, inside `rel`): id u32, level u8 (0 info, 1 warn, 2 urgent), from_ms
 u64, to_ms u64, len u8 (1 to 200), then len bytes of UTF-8 text. The strict reader drops the whole datagram on a level
 over 2, a length of 0 or over 200, a short read or the kind at the top level.
 
@@ -320,7 +325,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
-| `native/src/online/mmo/wire.h` | Realm wire 6: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 7: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |

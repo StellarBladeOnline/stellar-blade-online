@@ -8,7 +8,7 @@
 // reliable queue at a change, its resends and the give-up with bye lost. Wire 4 (DESIGN 8.2, 16): the newest aseq per
 // slot with its wrap and resets, the elapsed math, the viewer's range rules, look and outfit per member, rb_gap, one
 // profile a second, her presence from the latest state (Mine) and a tier flip that keeps who. Wire 5: travel on the
-// reliable queue, travel load first after a welcome that followed a map change, bye removed. Wire 6: an announce
+// reliable queue, travel load first after a welcome that followed a map change, bye removed. Wire 7: an announce
 // handed on once with its text cleaned, its log line without the text.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
@@ -172,7 +172,7 @@ int main() {
   const std::vector<std::string> world = s.take_world();
   assert(world.size() == 2 && world[0] == "wx a" && world[1] == "wx b" && s.take_world().empty());
   assert(s.take_lines().empty());
-  // An announce (wire 6) goes to take_announces() once, its text cleaned; its log line never holds the text.
+  // An announce (wire 7) goes to take_announces() once, its text cleaned; its log line never holds the text.
   {
     Session a = seated();
     a.take_lines();

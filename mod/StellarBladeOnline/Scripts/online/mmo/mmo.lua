@@ -30,7 +30,7 @@
 -- (online/mmo/took.lua's, optional): each tick's time by part, its minute line logged. travel(what, x, y, z)
 -- declares a move of EVE to the SBO relay before it happens (realm wire 5): realm travel <what> [<x> <y> <z>] while
 -- realm is on, nothing while off. The kinds are Mmo.TRAVEL's. The native part declares SB's own warps and respawns
--- itself. announcements() reads the relay's live announcements from the ann= line (realm wire 6,
+-- itself. announcements() reads the relay's live announcements from the ann= line (realm wire 7,
 -- online/mmo/announce.h) for online.notices.
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')

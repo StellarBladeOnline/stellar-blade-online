@@ -16,7 +16,7 @@
 -- the SBO relay before it happens (realm wire 5); world.maps.sboxion, vehicles.bike and online.entry call it. The
 -- realm tick's time by part (online/mmo/took.lua, issue #226): one line a minute in UE4SS.log while the realm is on.
 -- realm_announcements(): online/mmo/mmo.lua's announcements, the relay's live announcements of the status file's ann=
--- line (realm wire 6); online.notices reads it.
+-- line (realm wire 7); online.notices reads it.
 return {
 uses={'fight.gunmode','vehicles.bike'},
 exports={'realm','name_block','realm_frame','realm_travel','realm_announcements'},

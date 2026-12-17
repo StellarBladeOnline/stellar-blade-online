@@ -13,7 +13,7 @@ Its lines go to `UE4SS.log` as `[SBO][NT]`.
 SBO staff write an announcement on the server with `sbo-admin announce`. It has an id, a level, a text of 1 to 200
 bytes of UTF-8 and an end. It reaches the game in two ways:
 
-- While EVE is seated in the shared world, the relay sends it at once over realm wire 6. The relay sends the live ones
+- While EVE is seated in the shared world, the relay sends it at once over realm wire 7. The relay sends the live ones
   again after each first hello. The native part keeps them on a board that writes the `ann=` line of the status file
   ([Announcements from the server](mmo.md#announcements-from-the-server)). online.mmo reads that line and exports it as
   `realm_announcements()`.
@@ -187,5 +187,5 @@ The native board of the relay's announcements is online.mmo's (`native/src/onlin
 - `tests/lua/online/notices/off_test.lua`: a failure of this module at load or in its build step turns this module off
   alone.
 - `tests/lua/online/mmo/mmo_test.lua` covers the `ann=` line read; `tests/native/online/mmo/announce_test.cpp`,
-  `wire_test.cpp` and `session_test.cpp` cover the board, the wire 6 message and its hand-on;
+  `wire_test.cpp` and `session_test.cpp` cover the board, the wire 7 message and its hand-on;
   `tests/native/online/entry/api_test.cpp` covers the three routes of the allowlist.

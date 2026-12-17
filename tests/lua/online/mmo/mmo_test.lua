@@ -4,7 +4,7 @@
 -- online/mmo/mmo.lua and rule.lua on fakes: the realm= line read; the map hash sent once per map, 0 on the title screen;
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
 -- Lua load finds; state() with the weather region of a realm region; sbo realm's words; travel(), the realm_travel
--- export: a declared move asked only while realm is on; the ann= line read (realm wire 6) and announcements(), the
+-- export: a declared move asked only while realm is on; the ann= line read (realm wire 7) and announcements(), the
 -- realm_announcements export. The tick's time by part (online/mmo/took.lua, issue #226): each tick starts, marks its
 -- parts and finishes with the realm's state; the minute's line goes to the log. The bodies' pass gets the status text
 -- the tick read. realm at goes when its words change, once more at the next tick, again after Mmo.AT_AGAIN and at

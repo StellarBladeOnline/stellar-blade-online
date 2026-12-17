@@ -12,7 +12,7 @@
 // a second with the newest values. The reliable layer's sending half (relay.md
 // "Reliable layer"): numbers from 0, at most 64 in flight, every one resent after 500 ms with the wait doubled, the
 // wait back to 500 ms at an ack that frees one, bye lost after the fifth send waited 8 s. Wire 5: her declared moves
-// (travel) on the same reliable queue, travel load first in a session opened after a map change. Wire 6: the relay's
+// (travel) on the same reliable queue, travel load first in a session opened after a map change. Wire 7: the relay's
 // announcements, each handed on once (online/mmo/announce.h keeps them). It gets opened plaintexts and gives
 // plaintexts: the glue seals and opens (glue/realm.h). Pure: tests/native/online/mmo/session_test.cpp checks it.
 #pragma once
@@ -284,7 +284,7 @@ public:
   std::vector<std::string> take_lines() { return std::move(lines_); }
   // The world lines (wire 2, online/mmo/world.h) since the last call, in order.
   std::vector<std::string> take_world() { return std::move(world_); }
-  // The announcements (wire 6) since the last call, in order, their text cleaned.
+  // The announcements (wire 7) since the last call, in order, their text cleaned.
   std::vector<Announce> take_announces() { return std::move(announces_); }
 
 private:

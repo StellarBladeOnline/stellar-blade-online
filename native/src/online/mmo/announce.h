@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The relay's live announcements (realm wire 6's announce), the game's side: a board kept across realm sessions, since
+// The relay's live announcements (realm wire 7's announce), the game's side: a board kept across realm sessions, since
 // the relay sends the live ones again after each first hello. An end comes as the same id with a lower to_ms; an
 // announcement whose to_ms passed on the PC's UTC clock goes too. An end sent while no session is open never comes, so
 // a new session's replay settles the board: kReplayMs after its welcome, an announcement held at its open that the
