@@ -1195,8 +1195,9 @@ end)()
 
 -- The sanction card (online.notices' sanction_card) while it shows: every pad word goes to its nav and nothing else;
 -- Enter and Esc go to it as select and back; a left click as click after the kit's click, a right click only the kit's
--- click; an action F-key, a navigation key, a camera key, Delete and Tab reach nothing. The Equipment page, the pause
--- menu's Online page and the chat box are up under it and get nothing. Closed: the old routes run.
+-- click; an action F-key, a navigation key, a camera key, the search's '/' (OEM_TWO, Shift+7), Delete and Tab reach
+-- nothing. The Equipment page, the pause menu's Online page and the chat box are up under it and get nothing. Closed:
+-- the old routes run.
 ;(function()
     local Loader=require('main.loader')
     local M
@@ -1222,6 +1223,7 @@ end)()
     assert(#ce.pads==pads and #pt.navs==ptn and #pt.events==pte,'the card takes every pad word first')
     navs={}
     key('RETURN'); key('ESCAPE'); key('F5'); key('UP_ARROW'); key('SPACE'); key('J'); key('DEL'); key('TAB')
+    key('OEM_TWO'); key('SEVEN','SHIFT')
     assert(table.concat(navs,' ')=='select back',table.concat(navs,' '))
     assert(#ce.keys==keys and #pt.navs==ptn and not kit_shown.sbo_menu and replies==0 and deletes==0,
         'no key reaches anything under the card')
