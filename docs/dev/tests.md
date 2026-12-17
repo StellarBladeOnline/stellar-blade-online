@@ -1469,7 +1469,7 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
 - `online_mmo_join_test`: the join body, every answer of `docs/relay.md`, a 200 whose seat breaks a rule, the action
   and notice of each answer, the backoff, at most 8 joins in 60 s, each end of a session, the 60 s grace, a map change
   and the status line (`join.h`); the return to the title asked once 4 s after `bye kicked`, a second kick in that wait
-  that does not move it, none after `bye removed` or a lost session;
+  that does not move it, none after any other `bye`, a silent end, no welcome or a lost session;
 - `online_mmo_json_test`: online.mmo's copy of `online_auth_json_test` (`json.h`).
 
 `tools/wine_realm.py` builds `tests/wine/realm.cpp` and runs it under Proton's wine: `glue/realm_crypt.h` against the two

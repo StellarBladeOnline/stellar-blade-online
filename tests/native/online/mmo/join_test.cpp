@@ -189,13 +189,27 @@ int main() {
     a.ended(End::bye, Bye::kicked, 1000);
     assert(a.take_title(20 + kKickTitleMs) && !a.take_title(1000 + kKickTitleMs) && !a.take_title(9999999));
   }
-  // bye removed and a lost session never ask the return to the title.
+  // Every other end never asks the return to the title: each bye but kicked, a silent end, no welcome.
   {
-    Realm a = posted(0);
-    a.answer(read_answer(200, kSeat), 10);
-    a.welcomed();
-    a.ended(End::bye, Bye::removed, 20);
-    assert(!a.take_title(20 + kKickTitleMs) && !a.take_title(9999999));
+    const struct {
+      End e;
+      Bye b;
+    } kEnds[] = {{End::bye, Bye::leave},  {End::bye, Bye::server_stop}, {End::bye, Bye::replaced},
+                 {End::bye, Bye::timeout}, {End::bye, Bye::lost},       {End::bye, Bye::wire},
+                 {End::bye, Bye::caps},   {End::bye, Bye::flood},       {End::bye, Bye::removed},
+                 {End::silent, Bye::leave}, {End::no_welcome, Bye::leave}};
+    for (const auto &c : kEnds) {
+      Realm a = posted(0);
+      a.answer(read_answer(200, kSeat), 10);
+      if (c.e != End::no_welcome)
+        a.welcomed();
+      a.ended(c.e, c.b, 20);
+      a.tick(20 + kGraceMs);
+      assert(!a.take_title(20 + kKickTitleMs) && !a.take_title(9999999));
+    }
+  }
+  // A lost session never asks it either, after the lost notice.
+  {
     Realm b = posted(0);
     b.answer(read_answer(200, kSeat), 10);
     b.welcomed();
