@@ -836,4 +836,12 @@ return {
         appeal_sent='이의 신청을 보냈습니다. 스태프의 답변은 알림으로 옵니다.',appeal_twice='이 제재에는 이미 이의 신청했습니다.',
         appeal_late='이의 신청 기한이 지났습니다. 결정 후 6개월이 넘었습니다.',appeal_failed='SBO 서버가 이의 신청을 받지 않았습니다. 선택하면 다시 시도합니다.',
         newer='이 알림을 표시하려면 더 새로운 SBO가 필요합니다.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='공유 월드에서 퇴장',title_ban='온라인 이용 정지',reason='사유: %s',rule='규칙 %s',ends='종료: %s',permanent='영구',
+        signed='SBO 스태프',signed_case='SBO 스태프, 사건 %s',appeal='알림 페이지에서 이의를 제기할 수 있습니다.',button='타이틀로 돌아가기',
+        owner_body='플레이 중인 Steam 라이선스의 소유자가 온라인 이용 정지 상태입니다.',owner_wait='그 정지가 끝나면 다시 온라인으로 플레이할 수 있습니다.',
+        mute_head='%s까지 채팅 제한',mute_head_permanent='채팅 제한',
+        chat_open='채팅이 다시 열렸습니다.',no_reason='사유가 제시되지 않았습니다.'},
 }

@@ -978,4 +978,15 @@ return {
         appeal_late='Troppo tardi per il ricorso: sono passati più di 6 mesi dalla decisione.',
         appeal_failed='Il server SBO non ha accettato il ricorso. Seleziona per riprovare.',
         newer='Questo avviso richiede una versione più recente di SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Rimozione dal mondo condiviso',title_ban='Esclusione da Online',reason='Motivo: %s',
+        rule='Regola %s',ends='Termina il %s',permanent='Permanente',signed='Staff di SBO',
+        signed_case='Staff di SBO, caso %s',appeal='Puoi fare ricorso dalla pagina Avvisi.',
+        button='Torna al menu iniziale',
+        owner_body='Il proprietario della licenza Steam con cui giochi è escluso da Online.',
+        owner_wait='Potrai tornare a giocare Online quando l’esclusione finisce.',
+        mute_head='Chat silenziata fino al %s',mute_head_permanent='Chat silenziata',
+        chat_open='La chat è di nuovo aperta.',no_reason='Nessun motivo indicato.'},
 }

@@ -9,7 +9,8 @@
 // slot with its wrap and resets, the elapsed math, the viewer's range rules, look and outfit per member, rb_gap, one
 // profile a second, her presence from the latest state (Mine) and a tier flip that keeps who. Wire 5: travel on the
 // reliable queue, travel load first after a welcome that followed a map change, bye removed. Wire 7: an announce
-// handed on once with its text cleaned, its log line without the text.
+// handed on once with its text cleaned, its log line without the text. Wire 8: a mute and its end handed on once each,
+// their log lines with the end only.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
 
@@ -189,6 +190,23 @@ int main() {
     assert(a.take_announces().empty() && a.take_world().empty());
     const std::vector<std::string> said = a.take_lines();
     assert(said.size() == 1 && said[0] == "announce: 1 warn until 1795565400000");
+  }
+  // Her chat mute (wire 8): mute and mute_end go to take_mutes() once each, in order; their log lines name the end
+  // only, never the reason, the rule or the case.
+  {
+    Session m = seated();
+    m.take_lines();
+    std::string mute(1, char(kMute));
+    mute += char(kCardMute), mute += char(0), le(mute, uint64_t(-1), 8), le(mute, 31, 8);
+    mute += char(5), mute += "Q9.7z", mute += char(4), mute += "Spam";
+    assert(m.take_mutes().empty());
+    m.take(parse(rel(1, mute) + rel(2, std::string(1, char(kMuteEnd)))), 10, 0);
+    const std::vector<std::optional<Card>> got = m.take_mutes();
+    assert(got.size() == 2 && got[0] && got[0]->kind == kCardMute && got[0]->until == -1 && got[0]->case_id == 31 &&
+           got[0]->rule == "Q9.7z" && got[0]->reason == "Spam" && !got[1]);
+    assert(m.take_mutes().empty());
+    const std::vector<std::string> said = m.take_lines();
+    assert(said.size() == 2 && said[0] == "chat mute: until no end" && said[1] == "chat mute: ended");
   }
   // A rename (wire 3, the relay's rename line): a new roster_add for a slot the same SteamID holds is a rename. The
   // same slot with another SteamID is a new player.
@@ -617,7 +635,18 @@ int main() {
     r.take(parse(std::string{char(kBye), 9}), 10, 0);
     assert(r.end() == End::bye && r.bye() == Bye::removed && std::string(word(r.bye())) == "removed");
     r.travel(3, false, 0, 0, 0); // Ended: nothing queued, nothing sent.
-    assert(r.due(20, nullptr).empty());
+    assert(r.due(20, nullptr).empty() && r.card().reason.empty());
+  }
+  // bye kicked (wire 8) ends with its sanction card kept for the realm (join.h's ended).
+  {
+    Session k;
+    k.open(0, 0, kNoOutfit, "");
+    k.take(parse(welcome(1)), 0, 0);
+    // A ban with no end, no case, no rule, the reason Spam.
+    const std::string bye = std::string{char(kBye), 8, 1, 0} + std::string(8, '\xff') + std::string(9, '\0') + "\x04Spam";
+    k.take(parse(bye), 10, 0);
+    assert(k.end() == End::bye && k.bye() == Bye::kicked && k.card().kind == kCardBan && k.card().until == -1 &&
+           k.card().reason == "Spam");
   }
   std::puts("mmo_session_test ok");
 }

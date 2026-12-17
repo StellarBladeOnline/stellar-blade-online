@@ -25,7 +25,9 @@ local print,log=M.print,M.log
 -- the menu's (a left click selects the row under the mouse, a right click goes back), then the left one the coop
 -- saves' question's (the choice under the mouse); closed, they are the game's. A left click over the pause menu's
 -- Online tab enters its Online page (ui/kit/pause_tab.lua). While that page shows, the navigation keys, Enter and Esc
--- go to it before anything else (E and F do nothing there). An F-key goes to its key row while one waits for a key. A
+-- go to it before anything else (E and F do nothing there). The sanction card (online.notices' sanction_card), while
+-- it shows, comes before all of them: Enter and Esc press its button, a left click presses it when over it, every
+-- other key and click of ours does nothing. An F-key goes to its key row while one waits for a key. A
 -- key callback runs on UE4SS's key thread: it only hands the press to the game thread, where the console's checks (sbo
 -- off included) apply. A modified F-key is bound before the plain one, so if UE4SS also calls the plain bind for a
 -- Shift+F5, the plain press that follows at once is the same press, dropped. The status key gives a one-line summary,
@@ -62,8 +64,8 @@ if M.settings then
         elseif modified_at[name] and os.clock()-modified_at[name]<0.2 then return end
         -- Typing, the host's question or the emote wheel open: our keys do nothing. A key row waiting for a key, in the
         -- SBO menu or on the pause menu's Online page, takes it.
-        if M.wheel.is_open() or M.box.is_open() or M.code_box.is_open() or M.approval.is_open() or M.menu.capture(name)
-            or M.pause_tab.capture(name,os.clock()) then return end
+        if M.sanction_card.is_open() or M.wheel.is_open() or M.box.is_open() or M.code_box.is_open()
+            or M.approval.is_open() or M.menu.capture(name) or M.pause_tab.capture(name,os.clock()) then return end
         for _,action in ipairs(ACTIONS) do
             if M.settings[action..'_key'].name==name then
                 log('key '..name..': '..action)
@@ -116,7 +118,8 @@ if M.settings then
     bind('RETURN',nil,function()
         ExecuteInGameThread(function()
             if os.clock()-alt_enter_at<0.2 or M.wheel.is_open() then return end
-            if M.closet_equip.shown() then -- The Equipment page; its search box's Enter while it types.
+            if M.sanction_card.is_open() then M.sanction_card.nav('select')
+            elseif M.closet_equip.shown() then -- The Equipment page; its search box's Enter while it types.
                 M.closet_equip.key(M.closet_equip.typing and M.closet_equip.typing() and 'enter' or 'select')
             elseif M.pause_tab.page_shown() then M.pause_tab.nav('select',os.clock())
             elseif M.approval.is_open() then M.approval.nav('select')
@@ -172,6 +175,7 @@ if M.settings then
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do
         bind(nav[1],nil,function()
+            if M.sanction_card.is_open() then return end -- Its button alone: Enter, Esc or a click.
             local equip=M.closet_equip.shown() and EQUIP[nav[1]]
             -- F is SB's Nano Suit sort. In the Hair Salon it is Colour & options, on a region page with a sort its
             -- Default and Favorites sort (page.key 'refresh').
@@ -222,7 +226,7 @@ if M.settings then
             {'V','light_next'},{'P','picture'},{'PAGE_UP','light_raise'},{'PAGE_DOWN','light_lower'},
             {'N','preset_save'},{'X','colour'}}) do
         bind(cam[1],cam[3],function()
-            if not M.closet_equip.shown() then return end
+            if M.sanction_card.is_open() or not M.closet_equip.shown() then return end
             ExecuteInGameThread(function()
                 if cam[3] then shifted[cam[1]]=os.clock()
                 elseif shifted[cam[1]] and os.clock()-shifted[cam[1]]<0.2 then return end
@@ -241,7 +245,8 @@ if M.settings then
     if Key.OEM_TWO then bind('OEM_TWO',nil,search) end
     bind('SEVEN','SHIFT',search)
     bind('ESCAPE',nil,function()
-        if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('back') end)
+        if M.sanction_card.is_open() then ExecuteInGameThread(function() M.sanction_card.nav('back') end)
+        elseif M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.key('back') end)
         elseif M.pause_tab.page_shown() then ExecuteInGameThread(function() M.pause_tab.nav('back',os.clock()) end)
         elseif M.wheel.is_open() then ExecuteInGameThread(function() M.wheel.nav('back') end)
         elseif M.approval.is_open() then ExecuteInGameThread(function() M.approval.nav('back') end)
@@ -258,6 +263,7 @@ if M.settings then
     -- Delete on the title's Online flow (its Delete hint): the focused character's delete screen. Nothing while its
     -- text box has the keys (Delete is the box's then) and nothing anywhere else.
     bind('DEL',nil,function()
+        if M.sanction_card.is_open() then return end
         ExecuteInGameThread(function()
             local screen=M.open_screen()
             if screen and screen==M.entry_flow and not screen.typing() then screen.nav('delete') end
@@ -266,8 +272,9 @@ if M.settings then
     -- Tab in the open chat box (online/session/chat.lua's replies): its quick strip shown, or hidden again. Nothing
     -- under one of our screens or anywhere else (Tab is the game's then).
     bind('TAB',nil,function()
-        if M.box.is_open() and not (M.pause_tab.page_shown() or M.wheel.is_open() or M.approval.is_open()
-                or M.lobby.is_open() or M.open_screen() or M.saves_ui.is_open() or M.code_box.is_open()) then
+        if M.box.is_open() and not (M.sanction_card.is_open() or M.pause_tab.page_shown() or M.wheel.is_open()
+                or M.approval.is_open() or M.lobby.is_open() or M.open_screen() or M.saves_ui.is_open()
+                or M.code_box.is_open()) then
             ExecuteInGameThread(M.box.replies)
         end
     end)
@@ -278,6 +285,13 @@ if M.settings then
     -- While our UI holds the game's input, either button first has the kit put our focus back (a click on none of our
     -- widgets gives it to the game's viewport). No gamepad button can be bound: the pad comes through the native part.
     bind('LEFT_MOUSE_BUTTON',nil,function()
+        if M.sanction_card.is_open() then
+            ExecuteInGameThread(function()
+                M.kit.click()
+                M.sanction_card.nav('click')
+            end)
+            return
+        end
         if M.pause_tab.armed() then ExecuteInGameThread(function() M.pause_tab.click(os.clock()) end) end
         if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.click('left') end); return end
         if not (M.kit.holding() or M.menu.is_open() or M.saves_ui.is_open()) then return end
@@ -292,6 +306,7 @@ if M.settings then
         end)
     end)
     bind('RIGHT_MOUSE_BUTTON',nil,function()
+        if M.sanction_card.is_open() then ExecuteInGameThread(M.kit.click); return end
         if M.closet_equip.shown() then ExecuteInGameThread(function() M.closet_equip.click('right') end); return end
         if M.kit.holding() or M.menu.is_open() then
             ExecuteInGameThread(function()

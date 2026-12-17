@@ -57,7 +57,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
 `online/entry/`: `entry`, `off`, `rules`;
-`online/notices/`: `board`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`;
+`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`, `card`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
 `spmenu_shop`, `title`, `words`;
@@ -756,7 +756,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   left click going to the pause menu's Online tab while a pause menu holds it), the focus watchdog's reset, the Lua
   frame time line with its longest frame and 250 ms pass, their counts over 16 ms and over 50 ms, and the longest call
   of five modules, and the gap lines (a frame over 100 ms after the last, with the 250 ms pass in the gap or none, at
-  most 200 a minute), then `INSTALL.md` and `docs/players/interface.md` both saying the mod reads any controller the
+  most 200 a minute), the sanction card's input while it shows (through online.notices' wiring: every pad word to its
+  nav alone, Enter and Esc as select and back, a left click as click, a right click the kit's alone, an F-key, the
+  arrows, Space, a camera key, Delete and Tab reaching nothing under it), then `INSTALL.md` and `docs/players/interface.md` both saying the mod reads any controller the
   game reads. The Online page's act and bind reach the SBO menu's own code with the words and values read again at
   each call: a value written and logged as the menu writes it, a confirm in French with the SBO menu never opened
   (Leave's and Host a session's), a key refused on a clash as the file holds it now, a key taken with `host_key=none`
@@ -1275,8 +1277,10 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   bytes; `fly` and `slowmo` on or off; `anim play` with its id, path and `once`, `loop` or `ride`, and `anim stop`;
   `bike load <clip>`, `bike free`, `bike gate on` and `bike gate off`, a mesh, a package path or a mod's clip refused;
   `shortcut list` and `shortcut load <map> <1-4>`; `hud hide on` and `hud hide off`; `pausetab on` and `pausetab off`;
-  `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`; `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz>
-  <H>` with their ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`
+  `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`;
+  `saves online kick` and `saves online dim <A> <B> <C> <D>` (four u32: three or five words, a value over 32 bits, a
+  sign or a letter refused); `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz> <H>` with their
+  ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`
   and the 8 `signal` words, in `story/quests/own.h`'s order; the `sbo` requests (`on`, `arm`, `enter`, `warp`, `abort`,
   `leave`, `seq`) and their refusals, the score request, the mode request (`mode <word> <text>`), `fishbook <ask>` (1
   to 65535, 0 and 65536 refused), `photohunt <ask> <index> <number> ...` with 1 to 3 rows or `photohunt off` (an
@@ -1452,6 +1456,9 @@ stays in memory, never the server's. Run it again only to change a vector.
 - `online_auth_login_test`: the server's answers, the requests the gate holds and the ones that drop a held one, the
   login's states, the renewal and retry waits, a ban, a PC clock hours off, the newest public ask held and the status
   line (`login.h`);
+- `online_auth_card_test`: online.auth's copy of `online_mmo_card_test` with no mute (`card.h`), then the sign-in's
+  403 `banned` with its card (a card of kind `kick` or one that breaks a rule dropped) and the login's kept card and
+  count for the `acard=` line (`login.h`);
 - `online_auth_endpoint_test` and `online_auth_endpoint_test_SBO_AUTH_LOCAL`: one test, built twice by
   `tools/install.py`, the second time with `-DSBO_AUTH_LOCAL` (see
   [Local sign-in test build](building.md#local-sign-in-test-build)). Each checks `kEndpoint` (host, port, TLS, the
@@ -1471,14 +1478,19 @@ stays in memory, never the server's. Run it again only to change a vector.
 ### SBO shared world
 
 The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), written from SBO-Server's
-`docs/relay.md`, realm wire revision 7.
+`docs/relay.md`, realm wire revision 8.
 
 - `online_mmo_wire_test`: the header and nonce of `docs/relay.md`'s two test vectors, the size of each message the
   game sends, every relay message read back, each rule that drops a whole datagram, the replay window and the wrap of
   u16 numbers; the revision 6 byte vectors of SBO-Server's `world/tests/wire_test.cpp`, the viewer's range rules on
   mid and far entries and on the outfit record, the batch caps 35 and 119, the lean, the roll and the older records
   of a presence and of mid entries read in sequence with their implied `aseq`; revision 7's `announce` with
-  SBO-Server's two shared vectors, each rule that drops it and a text of 200 bytes kept (`wire.h`);
+  SBO-Server's two shared vectors, each rule that drops it and a text of 200 bytes kept; revision 8's sanction card in
+  `bye kicked`: relay.md's four vectors (a ban, a kick, a ban of the license owner, a kick with an empty reason) read
+  field by field and encoded again byte for byte; a message after it read as the next one; each rule that drops it:
+  revision 7's 2-byte `bye kicked`, a short read, each range, a mute's card, a rule byte outside the set, a reason
+  `chat_clean()` would change and each rule between the fields; relay.md's `mute` and `mute_end` vectors read, a
+  message after each, each rule that drops a `mute` (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
   lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
@@ -1488,14 +1500,22 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   latest state with Lua's bits, the stance and gun shots under one aseq (`Mine`), every Watch record since the last
   read with its own ago and those younger than 500 ms in the presence, the records lost before an aseq, her lean and
   roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to far to mid flip that
-  keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text
-  (`session.h`);
+  keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text; the card
+  of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log lines that name
+  the end only (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);
 - `online_mmo_join_test`: the join body, every answer of `docs/relay.md`, a 200 whose seat breaks a rule, the action
   and notice of each answer, the backoff, at most 8 joins in 60 s, each end of a session, the 60 s grace, a map change
-  and the status line (`join.h`);
+  and the status line (`join.h`); the card of a 403 `banned` read (its `until` of -1 included) next to the old `reason`
+  and `until`, a card that breaks a rule, a refusal's card of kind `kick` or a wrong type dropped; the card of `bye
+  kicked` and of a 403 `banned` kept for the `rcard=` line, each asking online.saves' kick hold once at once (the
+  refusal's with no card before the return), none after any other `bye`, a silent end, no welcome, a lost session or a
+  403 `banned` without a card;
+- `online_mmo_card_test`: the card object of sbo-api's 403 `banned` read with each range and each rule between its
+  fields, the signed `until` of -1, an empty reason, the `rcard=` line, a mute's card and the `rmute=` line
+  (`card.h`);
 - `online_mmo_json_test`: online.mmo's copy of `online_auth_json_test` (`json.h`).
 
 `tools/wine_realm.py` builds `tests/wine/realm.cpp` and runs it under Proton's wine: `glue/realm_crypt.h` against the two
@@ -1588,6 +1608,15 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 ### Saves
 
 - `online_saves_watch_test`: the save watcher;
+- `online_saves_play_test`: the Online save's reload, Back's return and the title's slot list (`online/saves/play.h`):
+  each guard in its order, the answer word and the log lines; the kick's return to the title: its guard in order with
+  no zone test, `online` and `at_title` before every answer that waits, SB's may-pause check asked only once every
+  other guard passes, which answers wait and which end the hold, the give-up after 5 minutes and its `online kick:`
+  lines; the sanction card's hold: its stage words, its end at the button or 120 s after it showed and never before,
+  its pause tag's name, the dim's entry ended by its FGuid alone in a fake auto list and a count out of range refused;
+  the held kick's step over a fake SB: the wait, the card's pause, the tag out before the return, the return after the
+  card with its own 5 minutes, the tag tried again each frame while it cannot go out, `sbo off`, a kick with no card,
+  the card's end once more after a fault; the reload, Back and list requests that wait while a kick is held;
 - `game_renamed_test`: the first run after the rename to SBO: which `coop-<name>` files are the player's, their
   `sbo-<name>` names, the copies planned from our folder and the old `Mods/StellarCoop` with `sbo-renamed.txt`, and the
   old folder's path;

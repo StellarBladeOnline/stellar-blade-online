@@ -1,12 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 7: the header and nonce of its two test vectors, the
+// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 8: the header and nonce of its two test vectors, the
 // size of each message the game sends, every relay message read back, each rule that drops a whole datagram, the
 // replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 6),
 // the viewer's range rules on mid and far entries and on the outfit record, the batch caps 35 and 119; revision 5's
 // travel and the close reason removed; revision 6's lean and roll bytes and up to four older action records in
-// presence and mid entries; revision 7's announce.
+// presence and mid entries; revision 7's announce; revision 8's sanction card in bye kicked: the four bye vectors of
+// SBO-Server's docs/relay.md read and encoded again, each rule that drops it; its mute and mute_end vectors read, each
+// rule that drops a mute.
 #include "online/mmo/wire.h"
 
 #include <cassert>
@@ -86,10 +88,10 @@ int main() {
   assert(hex(reinterpret_cast<const uint8_t *>(ping.data()), ping.size()) == "03e8030000");
   assert(hello_msg(0, 0, kNoOutfit, "").size() == 33 && hello_msg(1, 7, kNoOutfit, "EVE").size() == 36);
   const std::string hello = hello_msg(0, 0x01020304, kNoOutfit, "EVE");
-  // wire 7 in hello.
-  assert(kRealmWire == 7 && hello == bytes({0x01, 7, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
+  // wire 8 in hello.
+  assert(kRealmWire == 8 && hello == bytes({0x01, 8, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
   // Since revision 3 the game sends an empty name: sbo-api names her (relay.md "Join over HTTPS", n=).
-  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 7, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
+  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 8, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
   assert(hello_msg(0, 0, kNoOutfit, std::string(60, 'a')).size() == 33 + 48);
   // A 48-byte cut never splits a character: 47 ASCII bytes then a 2-byte é keeps 47.
   assert(hello_msg(0, 0, kNoOutfit, std::string(47, 'a') + "\xc3\xa9").size() == 33 + 47);
@@ -183,11 +185,131 @@ int main() {
            a[0].from_ms == 1795564800000ull && a[0].to_ms == 1795564800000ull && a[0].text == "Red\xc3\xa9marrage" &&
            a[0].text.size() == 12);
   }
-  // Revision 3: close reason 8, kicked by staff.
+  // Revision 3: close reason 8, kicked by staff. Revision 8: its bye carries the sanction card. relay.md's four bye
+  // vectors (a ban, a kick, a ban of the license owner, a kick whose reason the server's cleaning left empty) read field
+  // by field, then encoded again byte for byte.
+  {
+    const struct {
+      const char *hex;
+      uint8_t kind;
+      bool appeal;
+      int64_t until;
+      uint64_t case_id;
+      const char *rule, *reason;
+    } kVectors[] = {
+        {"23080101007acbe19a0100000c0000000000000003342e32195370656564206861636b20696e206120507650206d61746368",
+         kCardBan, true, 1764724800000, 12, "4.2", "Speed hack in a PvP match"},
+        {"230800000000000000000000000000000000000000145370616d6d696e6720746865206368616e6e656c", kCardKick, false, 0,
+         0, "", "Spamming the channel"},
+        {"23080200ffffffffffffffff00000000000000000041546865206f776e6572206f662074686520537465616d206c6963656e7365"
+         "20796f7520706c6179206f6e2069732062616e6e65642066726f6d204f6e6c696e652e",
+         kCardBanOwner, false, -1, 0, "", "The owner of the Steam license you play on is banned from Online."},
+        {"23080000000000000000000000000000000000000000", kCardKick, false, 0, 0, "", ""},
+    };
+    const size_t kSizes[] = {50, 42, 87, 22};
+    for (size_t i = 0; i < 4; ++i) {
+      const auto &v = kVectors[i];
+      const std::string b = unhex(v.hex);
+      std::vector<In> k;
+      assert(b.size() == kSizes[i] && read_text(b, k) && k.size() == 1 && k[0].bye == Bye::kicked);
+      const Card &c = k[0].card;
+      assert(c.kind == v.kind && c.appeal == v.appeal && c.until == v.until && c.case_id == v.case_id &&
+             c.rule == v.rule && c.reason == v.reason && std::strcmp(word(Bye::kicked), "kicked") == 0);
+      std::string again = bytes({kBye, 8, c.kind, c.appeal});
+      le(again, uint64_t(c.until), 8), le(again, c.case_id, 8);
+      again += char(c.rule.size()), again += c.rule, again += char(c.reason.size()), again += c.reason;
+      assert(again == b);
+      // A message after the card is read as the next one, as after every bye.
+      assert(read_text(b + bytes({kAck, 1, 0}), k) && k.size() == 2 && k[1].kind == kAck && k[1].rel == 1);
+    }
+  }
+  // Each rule of the card drops the whole datagram: a 2-byte bye kicked (revision 7's), a short read, each range, the
+  // rule's characters, a reason chat_clean() would change and each rule between the fields.
+  {
+    const auto card = [](int kind, int appeal, int64_t until, uint64_t case_id, const std::string &rule,
+                         const std::string &reason) {
+      std::string m = bytes({kBye, 8, kind, appeal});
+      le(m, uint64_t(until), 8), le(m, case_id, 8);
+      m += char(rule.size()), m += rule, m += char(reason.size()), m += reason;
+      return m;
+    };
+    std::vector<In> ok;
+    assert(read_text(card(1, 0, -1, 0, "4.2(a)-B", "x"), ok) && read_text(card(1, 1, 1, 9007199254740991, "", "x"), ok));
+    assert(read_text(card(2, 0, 9999999999000, 0, "", std::string(200, 'a')), ok));
+    assert(read_text(card(1, 0, -1, 0, "4.2", ""), ok) && ok[0].card.reason.empty()); // len 0: no reason left.
+    const std::string good = card(0, 0, 0, 0, "", "Spam");
+    for (const std::string &bad : {
+             bytes({kBye, 8}),                                       // Revision 7's bye kicked.
+             good.substr(0, good.size() - 1),                        // A short read.
+             card(3, 0, -1, 0, "", "Spam"),                          // card_kind 3: a mute's card, never a bye's.
+             card(4, 0, -1, 0, "", "Spam"),                          // card_kind over 3.
+             card(0, 2, 0, 0, "", "Spam"),                           // appeal over 1.
+             card(1, 0, -2, 0, "", "Spam"),                          // until below -1.
+             card(1, 0, 9999999999001, 0, "", "Spam"),               // until over its bound.
+             card(1, 0, -1, 9007199254740992, "", "Spam"),           // case over 2^53 - 1.
+             card(1, 0, -1, 0, std::string(17, '1'), "Spam"),        // rule_len over 16.
+             card(1, 0, -1, 0, "4!2", "Spam"),                       // A rule byte outside the set.
+             card(0, 0, 0, 0, "", std::string(201, 'a')),            // len over 200.
+             card(0, 0, 0, 0, "", "Spam "),                          // A space chat_clean() trims.
+             card(0, 0, 0, 0, "", "Sp\x01" "am"),                    // A control byte.
+             card(0, 0, 0, 0, "", "Sp\xe2\x80\x8b" "am"),            // U+200B.
+             card(0, 0, 0, 0, "", "Sp\xc0\xaf" "am"),                // An overlong form.
+             card(0, 0, 5, 0, "", "Spam"),                           // A kick with an end.
+             card(0, 1, 0, 0, "", "Spam"),                           // A kick with an appeal.
+             card(1, 0, 0, 0, "", "Spam"),                           // A ban with until 0.
+             card(1, 1, -1, 0, "", "Spam"),                          // An appeal with no end.
+             card(2, 1, 5, 0, "", "Spam"),                           // An appeal on ban_owner.
+             card(2, 0, -1, 0, "4.2", "Spam"),                       // ban_owner with a rule.
+             card(2, 0, -1, 3, "", "Spam"),                          // ban_owner with a case.
+         }) {
+      std::vector<In> keep(1);
+      assert(!read_text(bad, keep) && keep.size() == 1);
+    }
+    // A reason one byte past the datagram, that byte a clean 'm': refused by the length check alone.
+    std::vector<In> keep(1);
+    assert(!read(reinterpret_cast<const uint8_t *>(good.data()), good.size() - 1, keep) && keep.size() == 1);
+  }
+  // Revision 8: her chat mute. relay.md's vectors: a rel 5 that holds a mute (until 1795651200000, case 31, rule 2.1,
+  // "Spamming the channel"), then a rel 6 that holds a mute_end; both read, the mute's card field by field.
   {
     std::vector<In> k;
-    assert(read(reinterpret_cast<const uint8_t *>("\x23\x08"), 2, k) && k.size() == 1 && k[0].bye == Bye::kicked &&
-           std::strcmp(word(Bye::kicked), "kicked") == 0);
+    const std::string mute = unhex("2205005a030000e42615a20100001f0000000000000003322e31145370616d6d696e6720746865206368"
+                                   "616e6e656c");
+    assert(mute.size() == 47 && read_text(mute, k) && k.size() == 1 && k[0].kind == kMute && kMute == 0x5a &&
+           k[0].reliable && k[0].rel == 5);
+    const Card &c = k[0].card;
+    assert(c.kind == kCardMute && !c.appeal && c.until == 1795651200000 && c.case_id == 31 && c.rule == "2.1" &&
+           c.reason == "Spamming the channel" && std::strcmp(card_word(c.kind), "mute") == 0);
+    const std::string end = unhex("2206005b");
+    assert(read_text(end, k) && k.size() == 1 && k[0].kind == kMuteEnd && kMuteEnd == 0x5b && k[0].rel == 6);
+    // mute_end has no field: a byte after it is the next message. So is one after a mute's reason.
+    assert(read_text(end + bytes({kAck, 1, 0}), k) && k.size() == 2 && k[1].kind == kAck);
+    assert(read_text(mute + bytes({kAck, 1, 0}), k) && k.size() == 2 && k[1].kind == kAck);
+    // Each rule that drops a mute with its datagram: a short read, a card of another kind, an appeal, until 0 and each
+    // rule of the card; both kinds are inner kinds only.
+    const auto muted = [](int kind, int appeal, int64_t until, const std::string &reason) {
+      std::string m = bytes({kMute, kind, appeal});
+      le(m, uint64_t(until), 8), le(m, 0, 8);
+      m += char(0), m += char(reason.size()), m += reason;
+      return rel(0, m);
+    };
+    assert(read_text(muted(3, 0, -1, ""), k) && k[0].card.until == -1 && k[0].card.reason.empty());
+    for (const std::string &bad : {
+             mute.substr(0, mute.size() - 1), // A short read.
+             mute.substr(0, 5),               // A card cut before its rule's length.
+             muted(1, 0, -1, "Spam"),         // A ban's card in a mute.
+             muted(0, 0, 0, "Spam"),          // A kick's card in a mute.
+             muted(4, 0, -1, "Spam"),         // card_kind over 3.
+             muted(3, 1, 1, "Spam"),          // A mute with an appeal.
+             muted(3, 0, 0, "Spam"),          // A mute with until 0.
+             muted(3, 0, -2, "Spam"),         // until below -1.
+             muted(3, 0, -1, "Spam "),        // A space chat_clean() trims.
+             bytes({kMute, 3, 0}) + std::string(18, '\0'), // A mute at the top level.
+             bytes({kMuteEnd}),               // A mute_end at the top level.
+         }) {
+      std::vector<In> keep(1);
+      assert(!read_text(bad, keep) && keep.size() == 1);
+    }
   }
   // Revision 5: bye 9 reads as removed (the referee's act).
   {
@@ -280,7 +402,7 @@ int main() {
     v.prev_n = 9; // Never more than four go out: the relay would refuse the datagram.
     assert(presence_msg(0x0102, v).size() == 63 && presence_msg(0x0102, v)[42] == 4);
     const Outfit o = outfit_of(kOutfitHex);
-    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010700010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
+    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010800010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
     assert(rel_msg(0x0102, profile_msg(7, o, "")) == unhex("2202014307000000") + unhex(kOutfitHex) + unhex("00"));
     std::vector<In> got;
     assert(read_text(unhex("1301020105010000" "00ffffffff020000000807feff03000400a500090c11ed0f341256"

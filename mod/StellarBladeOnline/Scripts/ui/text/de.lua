@@ -976,4 +976,14 @@ return {
         appeal_late='Zu spät für einen Einspruch: Seit der Entscheidung sind mehr als 6 Monate vergangen.',
         appeal_failed='Der SBO-Server hat deinen Einspruch nicht angenommen. Auswählen versucht es erneut.',
         newer='Dieser Hinweis braucht ein neueres SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Aus der geteilten Welt entfernt',title_ban='Für Online gesperrt',reason='Grund: %s',
+        rule='Regel %s',ends='Endet %s',permanent='Dauerhaft',signed='SBO-Team',signed_case='SBO-Team, Fall %s',
+        appeal='Du kannst auf der Seite Hinweise Einspruch einlegen.',button='Zum Titelmenü',
+        owner_body='Der Besitzer der Steam-Lizenz, mit der du spielst, ist für Online gesperrt.',
+        owner_wait='Du kannst wieder Online spielen, wenn diese Sperre endet.',
+        mute_head='Chat stummgeschaltet bis %s',mute_head_permanent='Chat stummgeschaltet',
+        chat_open='Der Chat ist wieder offen.',no_reason='Kein Grund angegeben.'},
 }
