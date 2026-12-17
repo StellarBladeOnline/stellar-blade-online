@@ -1021,13 +1021,16 @@ return {
         why_fight='Not during a fight.',
         -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
         -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
-        -- XP back), the note when done (the XP back, the price). why_nothing, why_seeds (the count missing),
+        -- XP back), the note when done (the XP back, the price); free, confirm_free (the class, the XP back) and
+        -- done_free (the XP back) for a free respec in Online. why_nothing, why_seeds (the count missing),
         -- why_seeds_off, why_seeds_busy and why_none are the respec's refusals.
         trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
             class_head='Class',respec_head='Respec',respec='Respec %s',
             price='%d Beta Seeds',wallet='You have %d Beta Seeds',
             confirm='Press again to respec %s for %d Beta Seeds. %d XP comes back. Its bought steps and opened skills are cleared.',
             done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
             -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list. Each
             -- other key a list of sets, a set a list of lines {who, text}, who 'aria' or 'eve' (keep it as is):
             -- first (the first talk), none (no class yet), changed (the class changed since the last talk), common,
@@ -1040,17 +1043,17 @@ return {
                 first={{{'aria',"Airborne squad, Seventh. You're the one who keeps walking out of places nobody walks out of."},
                     {'eve',"I'm EVE. Who are you?"},
                     {'aria',"Lieutenant Aria. I train survivors into soldiers. Pick a discipline. I'll make sure it sticks."}}},
-                none={{{'aria','Still fighting on instinct, EVE?'},{'eve',"It's worked so far."},
+                none={{{'aria','Still fighting on instinct?'},{'eve',"It's worked so far."},
                         {'aria','So far. Choose a discipline before your luck runs out.'}},
                     {{'aria','Back again, and still no discipline.'},{'eve',"I'm still deciding."},
                         {'aria',"Decide faster. The Naytiba won't wait for you."}}},
                 changed={{{'aria','How does the new discipline feel?'},{'eve',"Strange. But I'm getting used to it."},
                     {'aria',"That's how it should feel. Comfort comes later."}}},
-                common={{{'aria','EVE. Report.'},{'eve','Still standing.'},{'aria',"Good. Let's keep it that way."}},
+                common={{{'aria','Report.'},{'eve','Still standing.'},{'aria',"Good. Let's keep it that way."}},
                     {{'aria',"You look like you've been busy."},{'eve','The Naytiba keep coming.'},
                         {'aria','Then so do you. What do you need?'}},
                     {{'aria',"Word travels. They say you're getting sharper."},{'eve','You taught me well, Lieutenant.'},
-                        {'aria',"Flattery won't get you anywhere, EVE. Training will."}}},
+                        {'aria',"Flattery won't get you anywhere. Training will."}}},
                 changed_ok={{{'aria',"Done. Your body will fight it for a while. Don't let it."},{'eve','Understood.'}}},
                 -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
                 changed_to={vitalist={'aria',"Vitalist. You keep them breathing. Don't leave yourself out of the count."},
@@ -1063,11 +1066,27 @@ return {
                     splicer={'aria','Splicer. Slow them down, tear their shields apart. Dirty work. Necessary.'}},
                 kept={{{'aria',"Keep the one you've got, then."}}},
                 respec_ask={{{'aria',"Wipe it all and start again? You'll keep the experience. Not the habits."}}},
-                respec_nothing={{{'aria',"There's nothing to undo, EVE."}}},
+                respec_nothing={{{'aria',"There's nothing to undo."}}},
                 respec_done={{{'eve','Do it.'},{'aria',"Clean slate. Don't waste it."}}},
                 ['end']={{{'eve',"That's all for now."},{'aria','Then go. And come back in one piece.'}},
                     {{'eve','Thank you, Lieutenant.'},{'aria','Thank me by staying alive.'}},
                     {{'eve',"I'll be back."},{'aria','See that you are. I hate training replacements.'}}},
+                -- Online and a character who is not EVE (Schizo, 17 December): first_online (the first talk in
+                -- Online; its eve line plays only for EVE), handoff (after the first class picked in Online, in place
+                -- of the end set), and the <kind>_solo sets, Aria alone, for a character who is not EVE in Online.
+                first_online={{{'aria',"So you're the one Lily sent. Let me guess. She called me grumpy."},
+                    {'eve',"I'm EVE. Lily said you could help."},
+                    {'aria',"Lieutenant Aria, Starfall Squad. I train the ones who mean to stay alive."},
+                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one."}}},
+                handoff={{{'aria',"Good. Now go see Adam. He's waiting."}}},
+                none_solo={{{'aria',"Back again, and still no discipline. Decide. The Naytiba won't wait for you."}}},
+                common_solo={{{'aria','Still in one piece. Good. What do you need?'}},
+                    {{'aria',"Word travels. They say you're getting sharper. Don't let it go to your head."}}},
+                changed_solo={{{'aria',"How's the new discipline? Strange, I expect. Comfort comes later."}}},
+                respec_ask_solo={{{'aria','Wipe it all and start again? You keep the experience. Not the habits.'}}},
+                end_solo={{{'aria','Go. And come back in one piece.'}},
+                    {{'aria','See that you come back. I hate training replacements.'}}},
+                end_none_solo={{{'aria','Think about it. Quickly.'}}},
                 end_none={{{'eve',"I'll think about it."},{'aria','Think quickly.'}}}}},
         why_nothing='This class has nothing to respec.',
         why_seeds='%d Beta Seeds missing.',

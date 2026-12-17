@@ -851,6 +851,8 @@ return {
             price='%d Beta Seeds',wallet='Elinde %d Beta Seeds var',
             confirm='%s sınıfını %d Beta Seeds karşılığında sıfırlamak için tekrar bas. %d XP geri gelir. Satın alınan adımlar ve açılan yetenekler silinir.',
             done='%d XP, %d Beta Seeds karşılığında geri geldi.',nothing='Sıfırlanacak bir şey yok',respec_none='Önce bir sınıf seç',
+            free='Ücretsiz',done_free='%d XP geri geldi. Sıfırlama ücretsizdi.',
+            confirm_free='%s sınıfını ücretsiz sıfırlamak için tekrar bas. %d XP geri gelir. Satın alınan adımlar ve açılan yetenekler silinir.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Sınıf değiştir',tree='Sınıf ağacı',respec='Sıfırla',close='Konuşmayı bitir',
@@ -864,7 +866,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Hâlâ içgüdüyle mi dövüşüyorsun, EVE?'},
+                        {'aria','Hâlâ içgüdüyle mi dövüşüyorsun?'},
                         {'eve','Şimdiye kadar işe yaradı.'},
                         {'aria','Şimdiye kadar. Şansın bitmeden bir disiplin seç.'},
                     },
@@ -883,7 +885,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapor ver.'},
+                        {'aria','Rapor ver.'},
                         {'eve','Hâlâ ayaktayım.'},
                         {'aria','İyi. Öyle kalsın.'},
                     },
@@ -895,7 +897,7 @@ return {
                     {
                         {'aria','Haberler yayılıyor. Keskinleştiğini söylüyorlar.'},
                         {'eve','İyi bir öğretmenim vardı.'},
-                        {'aria','Dalkavukluk seni bir yere götürmez, EVE. Eğitim götürür.'},
+                        {'aria','Dalkavukluk seni bir yere götürmez. Eğitim götürür.'},
                     },
                 },
                 changed_ok={
@@ -925,7 +927,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Geri alınacak bir şey yok, EVE.'},
+                        {'aria','Geri alınacak bir şey yok.'},
                     },
                 },
                 respec_done={
@@ -948,6 +950,19 @@ return {
                         {'aria','Dön de görelim. Yedek eğitmekten nefret ederim.'},
                     },
                 },
+                first_online={{{'aria',"Demek Lily'nin gönderdiği sensin. Dur tahmin edeyim. Bana huysuz dedi."},
+                    {'eve','Ben EVE. Lily yardım edebileceğini söyledi.'},
+                    {'aria','Lieutenant Aria, Starfall Squad. Hayatta kalmaya niyetli olanları eğitirim.'},
+                    {'aria','Adam görevlerinle seni bekliyor. Disiplini olmayan kimseyi göndermez. Birini seç.'}}},
+                handoff={{{'aria',"Güzel. Şimdi Adam'a git. Seni bekliyor."}}},
+                none_solo={{{'aria','Yine geldin ve hâlâ disiplinin yok. Karar ver. Naytiba seni beklemez.'}}},
+                common_solo={{{'aria','Hâlâ tek parçasın. Güzel. Neye ihtiyacın var?'}},
+                    {{'aria','Haberler yayılıyor. Keskinleştiğini söylüyorlar. Bu seni şımartmasın.'}}},
+                changed_solo={{{'aria','Yeni disiplin nasıl? Tuhaf, sanırım. Rahatlık sonra gelir.'}}},
+                respec_ask_solo={{{'aria','Hepsini silip baştan mı başlayacaksın? Deneyim kalır. Alışkanlıklar kalmaz.'}}},
+                end_solo={{{'aria','Git. Ve sağ salim dön.'}},
+                    {{'aria','Geri dönmeye bak. Yedek eğitmekten nefret ederim.'}}},
+                end_none_solo={{{'aria','Düşün. Çabuk.'}}},
                 end_none={
                     {
                         {'eve','Düşüneceğim.'},

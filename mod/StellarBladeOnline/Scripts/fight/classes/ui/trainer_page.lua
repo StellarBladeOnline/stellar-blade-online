@@ -7,8 +7,9 @@
 -- it. The page shape is ui/kit/model.lua's.
 local Page=require('fight.classes.ui.page')
 local TrainerPage={CONFIRM=3}
--- o: state() and pick(id) (choice.lua's); price() the respec's price and the XP back, or nil (classes.respec_price);
--- respec() classes.respec's; points() the wallet, or nil while it cannot be read; clock() in seconds.
+-- o: state() and pick(id) (choice.lua's); price() the respec's price (0: free) and the XP back, or nil
+-- (classes.respec_price); respec() classes.respec's; points() the wallet, or nil while it cannot be read; clock() in
+-- seconds.
 function TrainerPage.new(o)
     local self={}
     local classes=Page.new(o)
@@ -39,14 +40,17 @@ function TrainerPage.new(o)
         end
         local name=t.names[id]
         local price,spent=o.price()
-        local row={id='respec',label=tr.respec:format(name),value=price and tr.price:format(price) or tr.nothing}
+        local free=price==0 -- Online, under Respec.FREE_UNDER XP spent.
+        local row={id='respec',label=tr.respec:format(name),
+            value=free and tr.free or price and tr.price:format(price) or tr.nothing}
         if not price then
             row.select=function() return false,t.why_nothing end
         else
-            row.select=twice(tr.confirm:format(name,price,spent),function()
+            local ask=free and tr.confirm_free:format(name,spent) or tr.confirm:format(name,price,spent)
+            row.select=twice(ask,function()
                 local ok,why,n=o.respec()
                 if not ok then return false,Page.why(t,why,n) end
-                return true,tr.done:format(n,why)
+                return true,free and tr.done_free:format(n) or tr.done:format(n,why)
             end)
         end
         rows[#rows+1]=row

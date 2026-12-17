@@ -11,14 +11,16 @@ local W=require('ui.text').en
 local T=W.classes.trainer.talk
 local f
 local function fake(kept,class)
-    f={kept=kept,class=class,t=0,said={},pages=0,trees=0,respecs=0}
+    f={kept=kept,class=class,t=0,said={},pages=0,trees=0,respecs=0,handoffs=0}
     f.talk=Talk.new({words=function() return W end,state=function() return f.class end,
         price=function() return f.price end,
         respec=function() f.respecs=f.respecs+1 if f.refuse then return false,f.refuse end return true end,
         page=function() f.pages=f.pages+1 return f.page_ok~=false,'no page' end,
         tree=function() f.trees=f.trees+1 return true end,
         store={load=function() return f.kept end,save=function(s) f.kept=s end},
-        say=function(fn) f.said[#f.said+1]=fn(W) end,now=function() return f.t end,rand=function() return 1 end})
+        say=function(fn) f.said[#f.said+1]=fn(W) end,now=function() return f.t end,rand=function() return 1 end,
+        online=function() return f.online==true end,eve=function() return f.eve~=false end,
+        handoff=function() f.handoffs=f.handoffs+1 end})
     return f.talk
 end
 local function line() local v=f.talk.view() return v and v.text end
@@ -30,6 +32,20 @@ for k,sets in pairs(T) do
         assert(#sets>=1,k)
         for _,set in ipairs(sets) do
             for _,l in ipairs(set) do assert((l[1]=='aria' or l[1]=='eve') and type(l[2])=='string' and #l[2]>0,k) end
+        end
+    end
+end
+-- Aria never says EVE's name, in any language (Schizo, 17 December): her voice says "you".
+for name,words in pairs(require('ui.text')) do
+    if type(words)=='table' and words.classes then
+        for k,sets in pairs(words.classes.trainer.talk) do
+            if k~='who' and k~='rows' and k~='changed_to' then
+                for s,set in ipairs(sets) do for i,l in ipairs(set) do
+                    for _,eve in ipairs({'EVE','\u{30A4}\u{30F4}','\u{C774}\u{BE0C}'}) do -- EVE, Japanese, Korean
+                        assert(l[1]~='aria' or not l[2]:find(eve,1,true),('%s %s %d %d names EVE'):format(name,k,s,i))
+                    end
+                end end
+            end
         end
     end
 end
@@ -134,4 +150,64 @@ do
     assert(c.view().text==W.classes.trainer.talk.changed_ok[1][2][2],"then EVE's Understood")
     for id,l in pairs(W.classes.trainer.talk.changed_to) do assert(l[1]=='aria' and #l[2]>0,id) end
 end
+-- Online and a character who is not EVE (Schizo, 17 December)
+-- The lines shown until the list or the close: {who, text}.
+local function heard()
+    local out={}
+    while true do
+        local v=f.talk.view()
+        if not v or v.rows then return out end
+        out[#out+1]={v.who,v.text}
+        f.talk.nav('select')
+    end
+end
+local FO=T.first_online[1]
+-- the first talk in Online: three Aria lines for another character, EVE's second for EVE; coop keeps first
+fake(nil,nil); f.online,f.eve=true,false; f.talk.start()
+local h=heard()
+assert(#h==3 and h[1][2]==FO[1][2] and h[2][2]==FO[3][2] and h[3][2]==FO[4][2],'Online, not EVE: 3 Aria lines')
+for _,l in ipairs(h) do assert(l[1]=='aria') end
+fake(nil,nil); f.online=true; f.talk.start()
+h=heard()
+assert(#h==4 and h[2][1]=='eve' and h[2][2]==FO[2][2] and h[1][2]==FO[1][2],'Online, EVE: 4 lines, EVE second')
+fake(nil,nil); f.talk.start(); assert(line()==T.first[1][1][2],'coop: first')
+assert(T.first[1][1][2]:find('^Airborne squad, Seventh'),'the coop first set keeps its line')
+-- Online, not EVE: the solo sets, no EVE line anywhere
+local function no_eve(list,what) for _,l in ipairs(list) do assert(l[1]=='aria',what..': '..l[2]) end end
+fake('none',nil); f.online,f.eve=true,false; f.talk.start(); h=heard(); no_eve(h,'none')
+assert(h[1][2]==T.none_solo[1][1][2],'no class: none_solo')
+f.talk.nav('back'); h=heard(); no_eve(h,'end_none'); assert(h[1][2]==T.end_none_solo[1][1][2])
+fake('lancer','lancer'); f.online,f.eve=true,false; f.talk.start(); h=heard(); no_eve(h,'common')
+assert(h[1][2]==T.common_solo[1][1][2],'common_solo')
+f.price=500; f.talk.nav('point',3); f.talk.nav('select'); h=heard(); no_eve(h,'respec_ask')
+assert(h[1][2]==T.respec_ask_solo[1][1][2])
+f.talk.nav('select'); h=heard(); no_eve(h,'respec_done and end')
+assert(f.respecs==1 and h[#h][2]==T.end_solo[1][1][2],'the end set: end_solo')
+-- coop, not EVE: the coop sets without EVE's lines, never a solo set (the new sets are Online only)
+fake('none',nil); f.eve=false; f.talk.start(); h=heard(); no_eve(h,'coop none')
+assert(h[1][2]==T.none[1][1][2] and h[2][2]==T.none[1][3][2],'coop, not EVE: none without EVE')
+f.talk.nav('back'); h=heard(); no_eve(h,'coop end_none'); assert(#h==1 and h[1][2]==T.end_none[1][2][2])
+fake('lancer','lancer'); f.eve=false; f.talk.start(); h=heard(); no_eve(h,'coop common')
+assert(h[1][2]==T.common[1][1][2],'coop, not EVE: common without EVE')
+f.talk.nav('back'); h=heard(); assert(h[1][2]==T['end'][1][2][2],'coop, not EVE: end without EVE')
+fake('lancer','tachyon'); f.online,f.eve=true,false; f.talk.start(); h=heard(); no_eve(h,'changed')
+assert(h[1][2]==T.changed_solo[1][1][2])
+-- not EVE, a class picked: the class's line alone, no Understood.
+f.talk.nav('select'); f.class='lancer'; f.talk.back(); h=heard(); no_eve(h,'changed_ok')
+assert(h[1][2]==T.changed_to.lancer[2] and h[2][2]==T.end_solo[1][1][2],'changed_to, then end_solo')
+-- the first pick in Online: the class's line, then handoff in place of the end set, handoff() once, then closed
+fake('none',nil); f.online,f.eve=true,false; f.talk.start(); heard(); f.talk.nav('select')
+f.class='lancer'; f.talk.back(); h=heard()
+assert(#h==2 and h[1][2]==T.changed_to.lancer[2] and h[2][2]==T.handoff[1][1][2],'first pick: handoff')
+assert(f.handoffs==1 and not f.talk.is_open(),'handoff() once, then closed')
+fake('none',nil); f.online=true; f.talk.start(); heard(); f.talk.nav('select'); f.class='lancer'; f.talk.back()
+h=heard()
+assert(#h==3 and h[2][2]==T.changed_ok[1][2][2] and h[3][2]==T.handoff[1][1][2] and f.handoffs==1,'EVE: Understood.')
+-- a later change in Online: the end set, no handoff
+fake('lancer','lancer'); f.online=true; f.talk.start(); heard(); f.talk.nav('select')
+f.class='tachyon'; f.talk.back(); h=heard()
+assert(h[1][2]==T.changed_to.tachyon[2] and h[#h][2]==T['end'][1][2][2] and f.handoffs==0,'a later change: the end set')
+-- the first pick on coop: the end set, no handoff
+fake('none',nil); f.talk.start(); heard(); f.talk.nav('select'); f.class='lancer'; f.talk.back(); h=heard()
+assert(h[#h][2]==T['end'][1][2][2] and f.handoffs==0,'coop: no handoff')
 print('talk_test: ok')

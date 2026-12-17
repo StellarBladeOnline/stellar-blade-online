@@ -853,6 +853,8 @@ return {
             price='%d Beta Seeds',wallet='Sinulla on %d Beta Seeds',
             confirm='Paina uudelleen nollataksesi luokan %s hintaan %d Beta Seeds. %d XP palautuu. Ostetut tasot ja avatut taidot poistetaan.',
             done='%d XP palautui hintaan %d Beta Seeds.',nothing='Ei nollattavaa',respec_none='Valitse ensin luokka',
+            free='Ilmainen',done_free='%d XP palautui. Nollaus oli ilmainen.',
+            confirm_free='Paina uudelleen nollataksesi luokan %s ilmaiseksi. %d XP palautuu. Ostetut tasot ja avatut taidot poistetaan.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Vaihda luokkaa',tree='Luokkapuu',respec='Nollaa',close='Lopeta keskustelu',
@@ -866,7 +868,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Taistelet yhä vaistolla, EVE?'},
+                        {'aria','Taistelet yhä vaistolla?'},
                         {'eve','Se on toiminut tähän asti.'},
                         {'aria','Tähän asti. Valitse oppi, ennen kuin onnesi loppuu.'},
                     },
@@ -885,7 +887,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Raportoi.'},
+                        {'aria','Raportoi.'},
                         {'eve','Yhä pystyssä.'},
                         {'aria','Hyvä. Pidetään se niin.'},
                     },
@@ -897,7 +899,7 @@ return {
                     {
                         {'aria','Huhut kiertävät. Sanotaan, että terävöidyt.'},
                         {'eve','Minulla on ollut hyvä opettaja.'},
-                        {'aria','Mielistely ei vie sinua mihinkään, EVE. Harjoitus vie.'},
+                        {'aria','Mielistely ei vie sinua mihinkään. Harjoitus vie.'},
                     },
                 },
                 changed_ok={
@@ -927,7 +929,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Ei ole mitään peruttavaa, EVE.'},
+                        {'aria','Ei ole mitään peruttavaa.'},
                     },
                 },
                 respec_done={
@@ -950,6 +952,19 @@ return {
                         {'aria','Katso, että palaat. Vihaan korvaajien kouluttamista.'},
                     },
                 },
+                first_online={{{'aria','Sinut siis Lily lähetti. Annas kun arvaan. Hän sanoi minua äreäksi.'},
+                    {'eve','Olen EVE. Lily sanoi, että voisit auttaa.'},
+                    {'aria','Lieutenant Aria, Starfall Squad. Koulutan niitä, jotka aikovat pysyä hengissä.'},
+                    {'aria','Adam odottaa tehtäviesi kanssa. Hän ei lähetä ketään ilman oppia. Valitse yksi.'}}},
+                handoff={{{'aria','Hyvä. Mene nyt Adamin luo. Hän odottaa.'}}},
+                none_solo={{{'aria','Taas täällä, eikä vieläkään oppia. Päätä. Naytiba ei odota sinua.'}}},
+                common_solo={{{'aria','Yhä yhtenä kappaleena. Hyvä. Mitä tarvitset?'}},
+                    {{'aria','Huhut kiertävät. Sanotaan, että terävöidyt. Älä anna sen nousta päähän.'}}},
+                changed_solo={{{'aria','Miltä uusi oppi tuntuu? Oudolta, oletan. Mukavuus tulee myöhemmin.'}}},
+                respec_ask_solo={{{'aria','Pyyhitäänkö kaikki ja aloitetaan alusta? Kokemus jää. Tavat eivät.'}}},
+                end_solo={{{'aria','Mene. Ja tule takaisin ehjänä.'}},
+                    {{'aria','Katso, että palaat. Vihaan korvaajien kouluttamista.'}}},
+                end_none_solo={{{'aria','Mieti sitä. Nopeasti.'}}},
                 end_none={
                     {
                         {'eve','Mietin asiaa.'},

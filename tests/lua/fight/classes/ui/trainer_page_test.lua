@@ -10,8 +10,9 @@ local W=require('ui.text').en
 local t=W.classes
 local now,off,clock,wallet='vitalist',nil,0,300
 local price,spent=105,1250
-local respecs,refuse=0,nil
+local respecs,refuse,online=0,nil,false
 local p=TrainerPage.new({
+    online=function() return online end,
     state=function() if off then return nil,off end return now end,
     pick=function(id) now=id return true end,
     price=function() return price,spent end,
@@ -59,14 +60,27 @@ refuse={'a Survival Protocol trip is on'}
 row('respec').select(); ok,note=row('respec').select()
 assert(ok==false and note=='a Survival Protocol trip is on',tostring(note))
 refuse=nil
+-- Online: no No class row once a class is picked; with no class it stays
+online=true
+assert(row('none')==nil and row('vitalist'),'Online with a class: no No class row')
+now=nil; assert(row('none'),'Online with no class: No class stays')
+now='vitalist'; online=false; assert(row('none'),'coop keeps No class')
+-- Online under 5,000 XP spent: Free, the confirm and the note without seeds
+price,spent=0,1250
+clock=30
+r=row('respec'); assert(r.value==t.trainer.free,r.value)
+ok,note=r.select(); assert(ok==true and note==t.trainer.confirm_free:format('Vitalist',1250),note)
+clock=31
+ok,note=row('respec').select(); assert(ok==true and respecs==2 and note==t.trainer.done_free:format(1250),note)
+price,spent=105,1250
 -- an empty tree: nothing to respec; the wallet unread: no value on the heading
 price,wallet=nil,nil
 r=row('respec')
 assert(r.value==t.trainer.nothing and row('h_respec').value=='')
-ok,note=r.select(); assert(ok==false and note==t.why_nothing and respecs==1,tostring(note))
+ok,note=r.select(); assert(ok==false and note==t.why_nothing and respecs==2,tostring(note))
 -- no class: one plain row
 now=nil
 r=row('respec')
 assert(r.label==t.trainer.respec_none and r.value=='')
-ok,note=r.select(); assert(ok==false and note==t.why_none and respecs==1)
+ok,note=r.select(); assert(ok==false and note==t.why_none and respecs==2)
 print('classes trainer_page_test ok')

@@ -53,8 +53,8 @@
 -- closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened there opens the pause menu on
 -- the Skills page again through the native part's sbo_class_open_skills (native/src/fight/classes/skills_open.h).
 return {
-uses={'closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp','story.escalation',
-    'story.replay','world.raids'},
+uses={'characters','closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp',
+    'story.escalation','story.replay','world.raids'},
 exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen','class_block',
     'class_skills_key'},
 new=function(M)
@@ -100,7 +100,7 @@ local function tier()
 end
 local function progress_file(key) return 'sbo-class-progress-'..key..'.txt' end
 local store=require('fight.classes.progress.store').new({
-    save=save,tier=tier,clock=os.clock,log=log,
+    save=save,tier=tier,clock=os.clock,log=log,online_free=M.online,
     day=function() return os.date('%Y-%m-%d') end,
     read=function(key) -- fight.classes' copy of story/escalation/wiring.lua's read.
         local name=progress_file(key)
@@ -135,11 +135,13 @@ local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fightin
     end,
     say=function() M.tell(function(w) return w.classes.steps.enough end) end})
 local Page=require('fight.classes.ui.page')
-local class_page=Page.new({view=true,state=M.classes.state,pick=M.classes.pick}) -- Class changes only at Aria.
+local class_page=Page.new({view=true,state=M.classes.state,pick=M.classes.pick, -- Class changes only at Aria.
+    online=M.online})
 -- Lieutenant Aria's page (ui/trainer_page.lua): the class page export shows it from her press or sbo class trainer
 -- until the SBO menu closes, so the Modes tab (main/ui.lua's list) opens it with no change there.
 local at_trainer=false
 local trainer_page=require('fight.classes.ui.trainer_page').new({state=M.classes.state,pick=M.classes.pick,
+    online=M.online,
     price=function() return M.classes.respec_price() end,respec=function() return M.classes.respec() end,
     points=function() return (M.sp_class.points()) end,clock=os.clock})
 local function shown_page() return at_trainer and trainer_page or class_page end
@@ -490,7 +492,8 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
     end,
     page=open_trainer,tree=function() return ask_screen(nil) end,
     store=M.link and M.link.store('sbo-class-trainer-talk.txt') or {load=function() return 'none' end,save=function() end},
-    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log})})
+    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),
+    online=M.online,eve=function() return (M.character_look() or 0)==0 end}) -- An off characters module: EVE.
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')
 local me=require('core.where').me

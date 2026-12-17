@@ -693,6 +693,8 @@ return {
             price='%d Beta Seeds',wallet='你有%d Beta Seeds',
             confirm='再按一次即可重置%s，花费%d Beta Seeds。%d XP将返还。已购买的阶段和已开启的技能会被清除。',
             done='已返还%d XP，花费%d Beta Seeds。',nothing='没有可重置的内容',respec_none='请先选择职业',
+            free='免费',done_free='已返还%d XP，本次重置免费。',
+            confirm_free='再按一次即可免费重置%s。%d XP将返还。已购买的阶段和已开启的技能会被清除。',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='更换职业',tree='职业树',respec='重置',close='结束对话',
@@ -706,7 +708,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','还在凭本能战斗吗，EVE？'},
+                        {'aria','还在凭本能战斗吗？'},
                         {'eve','到现在为止都管用。'},
                         {'aria','到现在为止。趁运气没用完，选一门专长。'},
                     },
@@ -725,7 +727,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE。汇报。'},
+                        {'aria','汇报。'},
                         {'eve','还站着。'},
                         {'aria','很好。保持下去。'},
                     },
@@ -737,7 +739,7 @@ return {
                     {
                         {'aria','消息传得快。听说你变锋利了。'},
                         {'eve','我有个好老师。'},
-                        {'aria','奉承到不了哪儿去，EVE。训练能。'},
+                        {'aria','奉承到不了哪儿去。训练能。'},
                     },
                 },
                 changed_ok={
@@ -767,7 +769,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','没有什么可撤销的，EVE。'},
+                        {'aria','没有什么可撤销的。'},
                     },
                 },
                 respec_done={
@@ -790,6 +792,19 @@ return {
                         {'aria','最好如此。我讨厌训练替补。'},
                     },
                 },
+                first_online={{{'aria','原来Lily派来的就是你。让我猜猜，她说我脾气差。'},
+                    {'eve','我是EVE。Lily说你能帮忙。'},
+                    {'aria','Lieutenant Aria，Starfall Squad。我训练那些打算活下去的人。'},
+                    {'aria','Adam带着你的任务在等你。没有专长，他谁也不派出去。选一门。'}}},
+                handoff={{{'aria','很好。现在去找Adam。他在等你。'}}},
+                none_solo={{{'aria','又来了，还是没有专长。快决定。Naytiba不会等你。'}}},
+                common_solo={{{'aria','还完好无损。很好。需要什么？'}},
+                    {{'aria','消息传得快。听说你变锋利了。别得意忘形。'}}},
+                changed_solo={{{'aria','新专长怎么样？想必还不习惯。舒服是以后的事。'}}},
+                respec_ask_solo={{{'aria','全部清掉重来？经验会留下。习惯不会。'}}},
+                end_solo={{{'aria','去吧。完整地回来。'}},
+                    {{'aria','一定要回来。我讨厌训练替补。'}}},
+                end_none_solo={{{'aria','考虑一下。快点。'}}},
                 end_none={
                     {
                         {'eve','我想想。'},

@@ -6,11 +6,16 @@
 -- the start stay open at zero steps with their variant. Every other skill closes. A variant is bought once (Schizo,
 -- 15 December): a closed skill's bought variant goes to kept, and the skill has it again, off, once reopened.
 -- p below is a class line of store.lua: {earned, xp, skills={[id]=bought}, resets, kept={[id]=true}}. free is
--- store.lua's FREE.
-local Respec={BASE=100,PER=256,KEY='class-respec-'}
+-- store.lua's FREE. In Online a respec is free while the XP spent in the tree is under FREE_UNDER (Schizo, 17
+-- December).
+local Respec={BASE=100,PER=256,KEY='class-respec-',FREE_UNDER=5000}
 -- The XP spent in the tree.
 function Respec.spent(p) return p.earned-p.xp end
-function Respec.price(spent) return Respec.BASE+(spent+Respec.PER-1)//Respec.PER end
+-- online_free: the save is the Online save.
+function Respec.price(spent,online_free)
+    if online_free and spent<Respec.FREE_UNDER then return 0 end
+    return Respec.BASE+(spent+Respec.PER-1)//Respec.PER
+end
 -- The ledger key of the next respec of a class that had resets of them: SP's ledger takes each key once.
 function Respec.key(class,resets) return Respec.KEY..class..'-'..(resets+1) end
 -- Whether p holds anything a respec clears: XP spent, a skill opened or a step bought.

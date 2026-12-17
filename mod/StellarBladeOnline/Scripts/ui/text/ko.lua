@@ -754,6 +754,8 @@ return {
             price='%d Beta Seeds',wallet='보유: %d Beta Seeds',
             confirm='한 번 더 누르면 %s을(를) %d Beta Seeds로 초기화합니다. %d XP가 돌아옵니다. 구매한 단계와 연 스킬은 지워집니다.',
             done='%d XP가 돌아왔습니다(%d Beta Seeds).',nothing='초기화할 것이 없습니다',respec_none='먼저 클래스를 고르세요',
+            free='무료',done_free='%d XP가 돌아왔습니다(무료).',
+            confirm_free='한 번 더 누르면 %s을(를) 무료로 초기화합니다. %d XP가 돌아옵니다. 구매한 단계와 연 스킬은 지워집니다.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='이브'},
                 rows={class='클래스 변경',tree='클래스 트리',respec='초기화',close='대화 종료',
@@ -767,7 +769,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','아직도 본능으로 싸우나, 이브?'},
+                        {'aria','아직도 본능으로 싸우나?'},
                         {'eve','지금까지는 통했어.'},
                         {'aria','지금까지는. 운이 다하기 전에 단련 방식을 골라.'},
                     },
@@ -786,7 +788,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','이브. 보고해.'},
+                        {'aria','보고해.'},
                         {'eve','아직 서 있어.'},
                         {'aria','좋다. 계속 그렇게 유지해.'},
                     },
@@ -798,7 +800,7 @@ return {
                     {
                         {'aria','소문은 돈다. 날카로워지고 있다더군.'},
                         {'eve','좋은 스승이 있었으니까.'},
-                        {'aria','아첨으론 아무데도 못 간다, 이브. 훈련이면 간다.'},
+                        {'aria','아첨으론 아무데도 못 간다. 훈련이면 간다.'},
                     },
                 },
                 changed_ok={
@@ -828,7 +830,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','되돌릴 게 없다, 이브.'},
+                        {'aria','되돌릴 게 없다.'},
                     },
                 },
                 respec_done={
@@ -851,6 +853,19 @@ return {
                         {'aria','그래야 할 거다. 후임 훈련은 질색이거든.'},
                     },
                 },
+                first_online={{{'aria','Lily가 보낸 게 너로군. 맞혀볼까. 내가 까칠하다고 했겠지.'},
+                    {'eve','EVE예요. Lily가 당신이 도와줄 수 있다고 했어요.'},
+                    {'aria','Lieutenant Aria, Starfall Squad. 살아남을 생각인 자들을 훈련시킨다.'},
+                    {'aria','Adam이 네 임무를 들고 기다리고 있다. 단련 방식 없이는 아무도 내보내지 않아. 하나 골라.'}}},
+                handoff={{{'aria','좋아. 이제 Adam에게 가. 기다리고 있다.'}}},
+                none_solo={{{'aria','또 왔군, 아직도 단련 방식 없이. 정해. 네이티바는 기다려주지 않아.'}}},
+                common_solo={{{'aria','아직 멀쩡하군. 좋아. 필요한 게 뭐지?'}},
+                    {{'aria','소문은 돈다. 날카로워지고 있다더군. 우쭐하지는 마.'}}},
+                changed_solo={{{'aria','새 단련 방식은 어때? 낯설겠지. 편해지는 건 나중이다.'}}},
+                respec_ask_solo={{{'aria','전부 지우고 처음부터? 경험은 남는다. 버릇은 안 남아.'}}},
+                end_solo={{{'aria','가. 멀쩡히 돌아와.'}},
+                    {{'aria','꼭 돌아와. 후임 훈련은 질색이거든.'}}},
+                end_none_solo={{{'aria','생각해 둬. 빨리.'}}},
                 end_none={
                     {
                         {'eve','생각해 볼게.'},

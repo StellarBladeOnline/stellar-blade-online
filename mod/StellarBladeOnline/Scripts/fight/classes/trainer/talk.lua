@@ -13,12 +13,17 @@
 -- set. A line plays its voice (o.voice: trainer/voice.lua, the wave SBO_Aria_<kind>_<set>_<line>_<who>_VO of
 -- zSBO_AriaVoice_P) and shows for the wave's length plus GAP s. Without its wave it shows LINE s plus PER s a
 -- character, at least MIN s. Select or Back skips it and cuts its voice. Back on the list is End Conversation.
--- ui/talk_box.lua draws view().
+-- Online (Schizo, 17 December): the first talk is first_online. The first class picked on her page (none before) plays
+-- changed_ok, then handoff in place of the end set, and calls o.handoff() once. EVE's lines play only when the
+-- character is EVE. In Online another character gets the <kind>_solo sets where they exist, Aria alone; the new sets
+-- are Online only (decision 1), so coop keeps its sets without EVE's lines. ui/talk_box.lua draws view().
 local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- o: words() (ui/text's table), state() the class played or nil, price() the respec's price or nil, respec() (ok,
 -- why), page() opens her page (ok, why), tree() opens the class tree screen (ok, why), store {load(), save(text)}
 -- (the class of the last talk, 'none' for none; nothing saved before the first talk), say(f) a notice, now() in s,
--- rand(n) 1..n, voice (optional) {play(name) the wave's seconds or nil, stop()}.
+-- rand(n) 1..n, voice (optional) {play(name) the wave's seconds or nil, stop()}; online() (optional) true on the Online
+-- save; eve() (optional, absent: true) whether the character played is EVE; handoff() (optional) called once at the
+-- first pick in Online.
 function Talk.new(o)
     local self={}
     local now,rand=o.now or os.clock,o.rand or math.random
@@ -29,15 +34,26 @@ function Talk.new(o)
     local was=nil
     local open=false
     local function T() return o.words().classes.trainer end
-    -- Set s of kind: its lines {who, text, wave name}.
+    local function online() return o.online~=nil and o.online()==true end
+    local function eve() return o.eve==nil or o.eve() end
+    -- The kind played: in Online its _solo sets for a character who is not EVE, where there are some.
+    local function solo(kind)
+        if online() and not eve() and T().talk[kind..'_solo'] then return kind..'_solo' end
+        return kind
+    end
+    -- Set s of kind: its lines {who, text, wave name}, EVE's only when the character is EVE. A line keeps its number
+    -- in the set, so its wave name stays.
     local function set(kind,s)
+        kind=solo(kind)
         local out={}
         for i,l in ipairs(T().talk[kind][s]) do
-            out[i]={l[1],l[2],('SBO_Aria_%s_%02d_%02d_%s_VO'):format(kind,s,i,l[1])}
+            if l[1]~='eve' or eve() then
+                out[#out+1]={l[1],l[2],('SBO_Aria_%s_%02d_%02d_%s_VO'):format(kind,s,i,l[1])}
+            end
         end
         return out
     end
-    local function pick(kind) return set(kind,rand(#T().talk[kind])) end
+    local function pick(kind) return set(kind,rand(#T().talk[solo(kind)])) end
     local function hush() if o.voice then o.voice.stop() end end
     local function stop()
         hush()
@@ -123,7 +139,7 @@ function Talk.new(o)
         if open then return false end
         local kept=o.store.load()
         local s=o.state()
-        local kind=(kept==nil or kept=='') and 'first' or not s and 'none'
+        local kind=(kept==nil or kept=='') and (online() and 'first_online' or 'first') or not s and 'none'
             or kept~=s and 'changed' or 'common'
         o.store.save(s or 'none')
         open,asking=true,false
@@ -137,9 +153,13 @@ function Talk.new(o)
         local first=wait=='page' and set(s~=was and s and 'changed_ok' or 'kept',1) or nil
         local to=first and s~=was and s and (T().talk.changed_to or {})[s]
         if to then first[1]={to[1],to[2],('SBO_Aria_changed_to_%s_%s_VO'):format(s,to[1])} end
+        local handoff=first and was==nil and s and online()
         wait=nil
         if s then o.store.save(s) end
-        then_end(first)
+        if not handoff then return then_end(first) end
+        for _,l in ipairs(set('handoff',1)) do first[#first+1]=l end
+        if o.handoff then o.handoff() end
+        play(first,'close')
     end
     -- Closed at once: a fight, a cutscene, EVE down, sbo off, the view gone.
     function self.stop() stop() end

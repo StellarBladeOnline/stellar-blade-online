@@ -839,6 +839,8 @@ return {
             price='%d Beta Seeds',wallet='Du har %d Beta Seeds',
             confirm='Tryk igen for at nulstille %s for %d Beta Seeds. %d XP kommer tilbage. De købte trin og åbnede færdigheder ryddes.',
             done='%d XP er tilbage for %d Beta Seeds.',nothing='Intet at nulstille',respec_none='Vælg først en klasse',
+            free='Gratis',done_free='%d XP er tilbage. Nulstillingen var gratis.',
+            confirm_free='Tryk igen for at nulstille %s gratis. %d XP kommer tilbage. De købte trin og åbnede færdigheder ryddes.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Skift klasse',tree='Klassetræ',respec='Nulstil',close='Afslut samtale',
@@ -852,7 +854,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Kæmper du stadig på instinkt, EVE?'},
+                        {'aria','Kæmper du stadig på instinkt?'},
                         {'eve','Det har virket indtil nu.'},
                         {'aria','Indtil nu. Vælg en disciplin, før heldet slipper op.'},
                     },
@@ -871,7 +873,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapportér.'},
+                        {'aria','Rapportér.'},
                         {'eve','Stadig på benene.'},
                         {'aria','Godt. Lad os holde det sådan.'},
                     },
@@ -883,7 +885,7 @@ return {
                     {
                         {'aria','Rygterne går. De siger, du bliver skarpere.'},
                         {'eve','Jeg har haft en god lærer.'},
-                        {'aria','Smiger fører dig ingen vegne, EVE. Træning gør.'},
+                        {'aria','Smiger fører dig ingen vegne. Træning gør.'},
                     },
                 },
                 changed_ok={
@@ -913,7 +915,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Der er intet at fortryde, EVE.'},
+                        {'aria','Der er intet at fortryde.'},
                     },
                 },
                 respec_done={
@@ -936,6 +938,19 @@ return {
                         {'aria','Det må du hellere. Jeg hader at træne afløsere.'},
                     },
                 },
+                first_online={{{'aria','Så det er dig, Lily sendte. Lad mig gætte. Hun kaldte mig sur.'},
+                    {'eve','Jeg er EVE. Lily sagde, du kunne hjælpe.'},
+                    {'aria','Lieutenant Aria, Starfall Squad. Jeg træner dem, der agter at overleve.'},
+                    {'aria','Adam venter med dine missioner. Han sender ingen ud uden en disciplin. Vælg en.'}}},
+                handoff={{{'aria','Godt. Gå nu til Adam. Han venter.'}}},
+                none_solo={{{'aria','Tilbage igen og stadig ingen disciplin. Beslut dig. Naytiba venter ikke på dig.'}}},
+                common_solo={{{'aria','Stadig hel. Godt. Hvad har du brug for?'}},
+                    {{'aria','Rygterne går. De siger, du bliver skarpere. Lad det ikke stige dig til hovedet.'}}},
+                changed_solo={{{'aria','Hvordan er den nye disciplin? Mærkelig, går jeg ud fra. Komfort kommer senere.'}}},
+                respec_ask_solo={{{'aria','Slette det hele og starte forfra? Du beholder erfaringen. Ikke vanerne.'}}},
+                end_solo={{{'aria','Gå. Og kom hel tilbage.'}},
+                    {{'aria','Sørg for at komme tilbage. Jeg hader at træne afløsere.'}}},
+                end_none_solo={{{'aria','Tænk over det. Hurtigt.'}}},
                 end_none={
                     {
                         {'eve','Jeg tænker over det.'},

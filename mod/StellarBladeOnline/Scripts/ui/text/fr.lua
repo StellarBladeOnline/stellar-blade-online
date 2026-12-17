@@ -872,6 +872,8 @@ return {
             price='%d Beta Seeds',wallet='Tu as %d Beta Seeds',
             confirm='Appuie encore pour réinitialiser %s pour %d Beta Seeds. %d XP reviennent. Les paliers achetés et les compétences ouvertes sont effacés.',
             done='%d XP reviennent pour %d Beta Seeds.',nothing='Rien à réinitialiser',respec_none="Choisis d'abord une classe",
+            free='Gratuit',done_free='%d XP reviennent. La réinitialisation était gratuite.',
+            confirm_free='Appuie encore pour réinitialiser %s gratuitement. %d XP reviennent. Les paliers achetés et les compétences ouvertes sont effacés.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Changer de classe',tree='Arbre de classe',respec='Réinitialiser',close='Terminer la conversation',
@@ -885,7 +887,7 @@ return {
                 },
                 none={
                     {
-                        {'aria',"Tu te bats encore à l'instinct, EVE ?"},
+                        {'aria',"Tu te bats encore à l'instinct ?"},
                         {'eve',"Ça a marché jusqu'ici."},
                         {'aria',"Jusqu'ici. Choisis une discipline avant que ta chance s'épuise."},
                     },
@@ -904,7 +906,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapport.'},
+                        {'aria','Rapport.'},
                         {'eve','Toujours debout.'},
                         {'aria',"Bien. Qu'il en reste ainsi."},
                     },
@@ -916,7 +918,7 @@ return {
                     {
                         {'aria',"Les nouvelles circulent. On dit que tu t'affûtes."},
                         {'eve',"J'ai eu un bon professeur."},
-                        {'aria',"La flatterie ne te mènera nulle part, EVE. L'entraînement, si."},
+                        {'aria',"La flatterie ne te mènera nulle part. L'entraînement, si."},
                     },
                 },
                 changed_ok={
@@ -946,7 +948,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria',"Il n'y a rien à défaire, EVE."},
+                        {'aria',"Il n'y a rien à défaire."},
                     },
                 },
                 respec_done={
@@ -969,6 +971,19 @@ return {
                         {'aria','Fais-le. Je déteste former des remplaçants.'},
                     },
                 },
+                first_online={{{'aria',"C'est donc toi que Lily envoie. Laisse-moi deviner. Elle m'a traitée de grincheuse."},
+                    {'eve',"Je suis EVE. Lily m'a dit que vous pourriez m'aider."},
+                    {'aria',"Lieutenant Aria, Starfall Squad. J'entraîne ceux qui comptent rester en vie."},
+                    {'aria',"Adam t'attend avec tes missions. Il n'envoie personne dehors sans discipline. Choisis-en une."}}},
+                handoff={{{'aria',"Bien. Maintenant, va voir Adam. Il t'attend."}}},
+                none_solo={{{'aria',"Encore toi, et toujours sans discipline. Décide-toi. Les Naytiba n'attendront pas."}}},
+                common_solo={{{'aria','Toujours en un seul morceau. Bien. De quoi as-tu besoin ?'}},
+                    {{'aria',"Les nouvelles circulent. On dit que tu t'affûtes. Que ça ne te monte pas à la tête."}}},
+                changed_solo={{{'aria',"Comment est la nouvelle discipline ? Étrange, j'imagine. Le confort viendra plus tard."}}},
+                respec_ask_solo={{{'aria',"On efface tout et on recommence ? Tu gardes l'expérience. Pas les habitudes."}}},
+                end_solo={{{'aria','Va. Et reviens en un seul morceau.'}},
+                    {{'aria','Fais en sorte de revenir. Je déteste former des remplaçants.'}}},
+                end_none_solo={{{'aria','Réfléchis-y. Vite.'}}},
                 end_none={
                     {
                         {'eve','Je vais y réfléchir.'},

@@ -851,6 +851,8 @@ return {
             price='%d Beta Seeds',wallet='Je hebt %d Beta Seeds',
             confirm='Druk nog eens om %s te resetten voor %d Beta Seeds. %d XP komt terug. Gekochte stappen en geopende vaardigheden worden gewist.',
             done='%d XP is terug voor %d Beta Seeds.',nothing='Niets te resetten',respec_none='Kies eerst een klasse',
+            free='Gratis',done_free='%d XP is terug. De reset was gratis.',
+            confirm_free='Druk nog eens om %s gratis te resetten. %d XP komt terug. Gekochte stappen en geopende vaardigheden worden gewist.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Klasse wisselen',tree='Klassenboom',respec='Resetten',close='Gesprek beëindigen',
@@ -864,7 +866,7 @@ return {
                 },
                 none={
                     {
-                        {'aria','Nog steeds op instinct vechten, EVE?'},
+                        {'aria','Nog steeds op instinct vechten?'},
                         {'eve','Tot nu toe werkt het.'},
                         {'aria','Tot nu toe. Kies een discipline voordat je geluk op is.'},
                     },
@@ -883,7 +885,7 @@ return {
                 },
                 common={
                     {
-                        {'aria','EVE. Rapport.'},
+                        {'aria','Rapport.'},
                         {'eve','Nog overeind.'},
                         {'aria','Goed. Zo houden we het.'},
                     },
@@ -895,7 +897,7 @@ return {
                     {
                         {'aria','Het gerucht gaat dat je scherper wordt.'},
                         {'eve','Ik had een goede leraar.'},
-                        {'aria','Vleierij brengt je nergens, EVE. Training wel.'},
+                        {'aria','Vleierij brengt je nergens. Training wel.'},
                     },
                 },
                 changed_ok={
@@ -925,7 +927,7 @@ return {
                 },
                 respec_nothing={
                     {
-                        {'aria','Er valt niets ongedaan te maken, EVE.'},
+                        {'aria','Er valt niets ongedaan te maken.'},
                     },
                 },
                 respec_done={
@@ -948,6 +950,19 @@ return {
                         {'aria','Zorg daar dan voor. Ik haat het om vervangers te trainen.'},
                     },
                 },
+                first_online={{{'aria','Dus jij bent degene die Lily stuurde. Laat me raden. Ze noemde me chagrijnig.'},
+                    {'eve','Ik ben EVE. Lily zei dat je kon helpen.'},
+                    {'aria','Lieutenant Aria, Starfall Squad. Ik train wie van plan is in leven te blijven.'},
+                    {'aria','Adam wacht met je missies. Hij stuurt niemand op pad zonder discipline. Kies er een.'}}},
+                handoff={{{'aria','Goed. Ga nu naar Adam. Hij wacht.'}}},
+                none_solo={{{'aria','Weer terug, en nog steeds geen discipline. Kies. De Naytiba wachten niet op je.'}}},
+                common_solo={{{'aria','Nog heel. Goed. Wat heb je nodig?'}},
+                    {{'aria','Het gerucht gaat dat je scherper wordt. Laat het niet naar je hoofd stijgen.'}}},
+                changed_solo={{{'aria','Hoe is de nieuwe discipline? Vreemd, denk ik. Gemak komt later.'}}},
+                respec_ask_solo={{{'aria','Alles wissen en opnieuw beginnen? Je houdt de ervaring. Niet de gewoontes.'}}},
+                end_solo={{{'aria','Ga. En kom heelhuids terug.'}},
+                    {{'aria','Zorg dat je terugkomt. Ik haat het om vervangers te trainen.'}}},
+                end_none_solo={{{'aria','Denk erover na. Snel.'}}},
                 end_none={
                     {
                         {'eve','Ik ga erover nadenken.'},
