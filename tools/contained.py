@@ -20,6 +20,8 @@ listed. Nothing runs while SB-Win64-Shipping.exe runs.
 Run: python tools/contained.py [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
      python tools/contained.py --restore [--dry-run]
      python tools/contained.py --park [--dry-run]
+     pythonw tools/contained.py   (no window: output in ~/SBO-launcher.log, a message box only when something
+                                   needs the player)
      python tools/contained.py @keep.txt    (one argument per line, such as --keep=*CNS*)"""
 import argparse
 import hashlib
@@ -286,8 +288,31 @@ def main(argv=None):
         if not launch_and_wait(): print(f'The game did not start within {STARTS_WITHIN} s.')
     except KeyboardInterrupt:
         sys.exit('Stopped. Once the game is closed, run: python tools/contained.py --restore')
-    restore(args.game)
+    if not restore(args.game): sys.exit(f'Restored, except some entries left in {args.game / STATE}: see the log.')
+
+
+LOG = Path.home() / 'SBO-launcher.log'  # Where a run without a window (pythonw) writes what it did.
+
+
+def alert(text):
+    """A Windows message box: the only thing a run without a window shows."""
+    import ctypes
+    ctypes.windll.user32.MessageBoxW(None, text, 'Stellar Blade Online', 0x30)  # MB_ICONWARNING
+
+
+def windowless(argv=None, log=LOG, show=alert):
+    """main() for pythonw, which has no console: its output goes to log, a stop or an incomplete restore shows a
+    message box. A clean run shows nothing."""
+    with open(log, 'w', encoding='utf-8') as out:
+        sys.stdout = sys.stderr = out
+        try:
+            main(argv)
+        except SystemExit as stop:
+            if stop.code not in (None, 0): show(f'{stop.code}\n\nLog: {log}')
+        except Exception as error:  # Shown, not lost: nobody sees a traceback without a console.
+            print(repr(error))
+            show(f'The SBO launcher failed: {error!r}\nRun: python tools/contained.py --restore\n\nLog: {log}')
 
 
 if __name__ == '__main__':
-    main()
+    windowless() if sys.stdout is None else main()

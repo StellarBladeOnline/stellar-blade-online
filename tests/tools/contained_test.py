@@ -187,4 +187,14 @@ with tempfile.TemporaryDirectory() as tmp:
     code, out = run('--game', game)
     assert code == contained.install.CLOSE_GAME and tree(game) == before, out
 
+    # 11. Without a window (pythonw), the output goes to the log and a stop shows a message box.
+    shown, log, real = [], Path(tmp) / 'launcher.log', (sys.stdout, sys.stderr)
+    contained.windowless(['--game', str(game)], log, shown.append)
+    sys.stdout, sys.stderr = real
+    assert len(shown) == 1 and shown[0].startswith(contained.install.CLOSE_GAME), shown
+    contained.running_game = lambda: False
+    contained.windowless(['--game', str(game), '--dry-run'], log, shown.append)
+    sys.stdout, sys.stderr = real
+    assert len(shown) == 1 and 'Dry run: would move' in log.read_text(encoding='utf-8')
+
 print('contained_test: ok')
