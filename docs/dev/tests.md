@@ -2440,7 +2440,16 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   exits with 2 and changes nothing. `--dry-run` changes nothing either. Then it makes a Lua module
   (`world/nm_lanterns`) and a native one in a nested category (`online/modes/nm_duel`) and checks every file and
   registration. The tool's own checks pass on the copy (`modules_test.py` and the module's Lua tests). Each file it
-  writes has LF ends. Part 11 of `install_test.py`, the shipped list, passes on the copy.
+  writes has LF ends. Part 11 of `install_test.py`, the shipped list, passes on the copy;
+- `contained_test.py`: `tools/contained.py` on a fake game folder in a temporary directory. The launch is a stand-in:
+  the test never opens `steam://`. It checks the dry run, the moves (SBO's and SP's shipped paks kept by exact name,
+  a third-party `SBOverhaul_P.pak` and `RoguelikeMode_P` moved, the built-ins left at 0 or 1) and a byte-for-byte
+  restore. Then the cases that must lose nothing: entries Vortex deployed again during the run, a second run after a
+  partial restore, a later `--restore` that finishes the job, a file of someone else in `SBO-contained`, a link whose
+  target is missing. A failed move, an error from the launch and a failing `tasklist` roll back, or leave the setup
+  with the restore command while the game runs. It also checks the lock, a `state.json` that cannot be read, a
+  read-only `mods.txt`, the `fsync` of `state.json`, Ctrl+C, a game that never starts, the refusals outside Windows
+  and the `pythonw` log and message boxes.
 
 `tests/wine/smoke.cpp` is run by hand through `tools/wine_smoke.py` ([Building](building.md#toolswine_smokepy)). It is
 outside the gate: `tools/install.py` does not run it.

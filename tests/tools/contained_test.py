@@ -349,18 +349,18 @@ def check(tmp):
     assert contained.restore_command(game) == (f'"{sys.executable}" "{Path(contained.__file__).resolve()}" '
                                                f'--restore --game "{game}"')
 
-    # 8. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
+    # 25. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
     states, opened = iter([False, True, True, False]), []
     with patched(running_game=lambda: next(states)):
         assert launch_and_wait(opened.append, lambda s: None) is True and opened == [contained.LAUNCH]
     assert launch_and_wait(opened.append, lambda s: None) is False
 
-    # 9. Nothing changes while the game runs.
+    # 26. Nothing changes while the game runs.
     with patched(running_game=lambda: True):
         code, out = run('--game', game)
     assert code == contained.install.CLOSE_GAME and tree(game) == before, out
 
-    # 10. Outside Windows a contained run refuses before it changes anything, with --game or without. --dry-run and
+    # 27. Outside Windows a contained run refuses before it changes anything, with --game or without. --dry-run and
     # --restore run there with --game only: no default points at a game folder.
     with patched(WINDOWS=False):
         for argv in ((), ('--game', game)):
@@ -373,7 +373,7 @@ def check(tmp):
         assert code is None and 'Dry run: would move' in out and tree(game) == before, out
         assert 'Nothing to restore' in run('--game', game, '--restore')[1]
 
-    # 11. Without a window (pythonw), the output is added to the log under a dated line and a stop shows a message
+    # 28. Without a window (pythonw), the output is added to the log under a dated line and a stop shows a message
     # box. The log keeps the earlier runs.
     shown, log, real = [], Path(tmp) / 'contained.log', (sys.stdout, sys.stderr)
     log.write_text('an earlier run\n', encoding='utf-8')
@@ -387,12 +387,12 @@ def check(tmp):
     assert len(shown) == 1 and 'Dry run: would move' in text and text.startswith('an earlier run\n'), text
     assert text.count('===== ') == 2 and f'contained.py --game {game} --dry-run' in text, text
 
-    # 12. Without a window, a game that never starts shows a box: the setup is back, a later start is NOT contained.
+    # 29. Without a window, a game that never starts shows a box: the setup is back, a later start is NOT contained.
     with patched(launch_and_wait=lambda: False):
         assert contained.windowless(['--game', str(game)], log, shown.append) == 1
     assert len(shown) == 2 and 'NOT contained' in shown[-1] and tree(game) == before, shown
 
-    # 13. Without a window, a restore that leaves entries shows a box with the command, at the end of a run and on
+    # 30. Without a window, a restore that leaves entries shows a box with the command, at the end of a run and on
     # --restore. The exit code is 1. Once the tester has chosen, --restore finishes without a box.
     def redeploy():
         (game / 'SB/Content/Paks/~mods/loose_P.pak').write_bytes(b'loose again')

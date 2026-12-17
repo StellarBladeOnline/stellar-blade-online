@@ -313,6 +313,57 @@ python3 tools/wine_smoke.py [--wine <wine binary>] [--prefix <scratch WINEPREFIX
 It does not touch the game folder or the game's prefix, and it refuses any prefix under a Steam `compatdata` folder.
 It keeps the run folder `build/wine/run` afterwards, so you can read its `sbo-link.log`.
 
+## tools/contained.py
+
+`tools/contained.py` is a tester tool. It starts Stellar Blade with SBO and few other mods, so a tester can tell an
+SBO bug from another mod's. It is not the SBO launcher. A plain Steam launch stays as it was, with SBO installed as
+`tools/install.py` leaves it.
+
+A contained run starts the game on Windows only. On any other system it refuses before it changes anything. On
+Windows it does this:
+
+1. It moves every entry of `SB/Content/Paks/~mods` and `SB/Content/Paks/LogicMods` into
+   `<game>/SBO-contained/stash`. It leaves the files SBO and SP ship (the paths of `assets/manifest.json`, by exact
+   name), Vortex's `vortex.deployment.*.json` and the entries that match a `--keep` pattern. A folder that holds some
+   of SBO's or SP's files stays: its other entries move. SP's old tables pak `RoguelikeMode_P` moves too.
+2. It saves `ue4ss/Mods/mods.txt` and `mods.json`, then turns off every UE4SS mod but SBO, the UE4SS built-ins and
+   `--keep-mod`. The `enabled.txt` of each mod it turns off moves into the stash. It never turns a mod on: a built-in
+   such as `ConsoleCommandsMod` stays on or off as the player set it.
+3. It starts the game with `steam://rungameid/3489700`, waits until the game exits, then puts everything back.
+
+It leaves `SB/Binaries/Win64` alone (UE4SS and any dll loader of another mod), as well as paks placed directly in
+`SB/Content/Paks` and `Engine.ini`. Those are not contained.
+
+```
+python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
+python tools/contained.py --restore [--game FOLDER] [--dry-run]
+```
+
+`--game` defaults to `C:\Program Files (x86)\Steam\steamapps\common\StellarBlade` on Windows. Elsewhere there is no
+default: `--dry-run` and `--restore` run there with `--game` only. Started with `pythonw`, the tool adds its output to
+`~/SBO-contained.log` under a dated line and shows a message box only when the tester has something to do. A game
+that does not start within 300 s ends the run with the setup back. A game Steam starts after that is not contained.
+
+### Restore
+
+The tool puts everything back when the game exits. After an error it does the same at once if the game does not run.
+After Ctrl+C, a kill or a crash, close the game, then run the command the tool printed. It has this form:
+
+```
+"<python>" "<repository>/tools/contained.py" --restore --game "<game folder>"
+```
+
+A restore never replaces an entry that is back in place, for example a mod that Vortex deployed again during the
+run. The stashed copy stays in the stash. The tool lists both copies with their full paths under "Both exist". A
+`mods.txt` or `mods.json` changed during the run is moved to `SBO-contained/changed`. Keep the copy you want, delete
+the other, then run `--restore` again. Until everything is back, `SBO-contained/state.json` stays, `--restore` exits
+with an error and a new contained run refuses to start.
+
+`SBO-contained.lock`, beside `SBO-contained`, lets one run or `--restore` go on at a time. A run that was killed
+leaves it behind. When no run is going on, delete it, then run `--restore`.
+
+`tests/tools/contained_test.py` checks the tool on a fake game folder ([Tests](tests.md#python-tests)).
+
 ## Reproducible build
 
 The same commit, built through `tools/install.py` with clang-cl 23.1.3 and xwin's Windows SDK 10.0.26100 and MSVC CRT
@@ -489,6 +540,8 @@ data/
 tools/
   compat/                   cns_coop_saves.py lets the CNS outfit mod see the unlocks on the coop saves (see
                             tools/compat/README.md)
+  contained.py              a tester tool: a Windows run of the game with SBO and few other mods, then the setup
+                            back (see tools/contained.py)
   gunmode/                  the Blender and Unreal scripts that made an earlier gun mode build's standing rifle set;
                             rebuild/ holds the Windows scripts that build the rifle layer's test pak and send test input
   install.py                checks, build, install, uninstall, release zip

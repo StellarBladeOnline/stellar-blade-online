@@ -2,28 +2,29 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Contained run: Stellar Blade with SBO and its shipped paks, SP's shipped paks, the UE4SS built-in mods as the player
-set them and an allowlist, then the player's normal setup back. UE4SS mods and mounted paks cannot be unloaded while
-the game runs, so this happens before launch.
+"""Contained run, a tester tool: Stellar Blade with SBO, the paks SBO and SP ship, the UE4SS built-in mods as the
+player set them and an allowlist. Testers use it to tell an SBO bug from another mod's. It is not the SBO launcher: a
+plain Steam launch stays as it was, with SBO installed as tools/install.py leaves it. The changes are made before the
+launch. They are undone once the game has exited.
 
 It saves ue4ss/Mods/mods.txt and mods.json, then turns off in them every mod but SBO, the built-ins (BUILT_INS) and
 --keep-mod. It never turns a mod on: a built-in the player set to 0 stays at 0. It moves away the enabled.txt of the
-mods it turns off. It moves every entry of SB/Content/Paks/~mods and LogicMods out of Paks, into
-<game>/SBO-contained/stash, except Vortex's deployment files, --keep and the files SBO and SP ship. Those are the
-paths of assets/manifest.json, matched by exact name (case ignored, as on Windows): a folder that holds some of them
-stays, its other entries move. SP's old tables pak RoguelikeMode_P moves like any other pak. A move is a rename on
-the same disk: no copy. Then it starts the game through Steam, waits until the game exits and puts everything back.
+mods it turns off. It moves every entry of SB/Content/Paks/~mods and LogicMods into <game>/SBO-contained/stash,
+except Vortex's deployment files, --keep and the files SBO and SP ship. Those are the paths of assets/manifest.json,
+matched by exact name (case ignored, as on Windows): a folder that holds some of them stays, its other entries move.
+SP's old tables pak RoguelikeMode_P moves like any other pak. A move is a rename on the same disk: no copy. Then it
+starts the game through Steam, waits until the game exits and puts everything back.
 
 Not contained: SB/Binaries/Win64 (UE4SS and any dll another mod puts there, such as a dinput8.dll or version.dll
 loader), paks directly in SB/Content/Paks, Engine.ini and the root files. They stay as they are.
 
-After a crash or a kill, --restore puts everything back. A second contained run refuses to start until then. Restore
-never overwrites: an entry that is back in place (Vortex deployed it again) stays, its stashed copy is kept and
-listed. Nothing runs while SB-Win64-Shipping.exe runs.
-
-A tester tool, for telling an SBO bug from another mod's: it is not the SBO launcher. A plain Steam launch stays as
-it was. A contained run starts the game on Windows only: elsewhere it refuses before it changes anything. --dry-run
-and --restore run on any system, with --game outside Windows.
+A run starts the game on Windows only: elsewhere it refuses before it changes anything. --dry-run and --restore run
+on any system, with --game outside Windows. After an error the tool puts everything back at once when the game does
+not run. After Ctrl+C, a kill or a crash, --restore puts everything back. Restore never overwrites: an entry that is
+back in place (Vortex deployed it again) stays, its stashed copy stays in the stash. Both are listed with their full
+paths. SBO-contained/state.json stays until the tester has kept one of them and run --restore again. Until then
+--restore exits with an error and a new run refuses to start. SBO-contained.lock allows one run or --restore at a
+time. Nothing changes while SB-Win64-Shipping.exe runs.
 
 Run: python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
      python tools/contained.py --restore [--game FOLDER] [--dry-run]
@@ -54,7 +55,7 @@ PAK_FOLDERS = ('SB/Content/Paks/~mods', 'SB/Content/Paks/LogicMods')
 BUILT_INS = ('CheatManagerEnablerMod', 'ConsoleCommandsMod', 'ConsoleEnablerMod', 'LineTraceMod',
              'BPML_GenericFunctions', 'BPModLoaderMod', 'Keybinds')
 VORTEX = ('vortex.deployment.*',)  # Vortex's record of what it deployed: it stays, so Vortex sees its folder as before.
-STATE = 'SBO-contained'  # In the game folder, outside SB/Content/Paks: the game mounts no pak there.
+STATE = 'SBO-contained'  # The stash, the saved lists and state.json: in the game folder, outside SB/Content/Paks.
 LOCK = 'SBO-contained.lock'  # Beside STATE: made only when it does not exist, so one run or --restore at a time.
 LISTS = ('mods.txt', 'mods.json')  # UE4SS's mod lists: saved, then rewritten.
 STARTS_WITHIN = 300  # Seconds Steam may take to start the game.
@@ -74,7 +75,7 @@ def kept(name, patterns):
 
 
 def plan(game, keep=(), keep_mods=()):
-    """The moves of a contained run, as [from, to] relative to game, and the UE4SS mods left as the player set them."""
+    """The moves of a contained run ([from, to] relative to game) and the UE4SS mods left as the player set them."""
     ours = {path.lower() for kind in ('sbo', 'sp') for path in install.asset_names(kind)}  # Paths under game.
     folders = {parent.as_posix() for path in ours for parent in PurePosixPath(path).parents}
     moves = []
@@ -316,7 +317,9 @@ def main(argv=None):
                              '"*CNS*" (repeatable)')
     parser.add_argument('--keep-mod', action='append', default=[], metavar='NAME',
                         help='also leave this UE4SS mod on, such as CNSToggle (repeatable)')
-    parser.add_argument('--restore', action='store_true', help='put the normal setup back after a crash or a kill')
+    parser.add_argument('--restore', action='store_true',
+                        help='put the normal setup back after Ctrl+C, a kill or a crash, or after a restore that left '
+                             'entries')
     parser.add_argument('--dry-run', action='store_true', help='print every move, change nothing, start nothing')
     args = parser.parse_args(argv)
     if not (WINDOWS or args.dry_run or args.restore):
@@ -358,8 +361,8 @@ def alert(text):
 
 
 def windowless(argv=None, log=LOG, show=alert):
-    """main() for pythonw, which has no console: its output is added to log under a dated line, a stop or an
-    incomplete restore shows a message box. A clean run shows nothing. Returns the exit code."""
+    """main() for pythonw, which has no console. Its output is added to log under a dated line. A stop or an
+    incomplete restore shows a message box, a clean run shows nothing. Returns the exit code."""
     with open(log, 'a', encoding='utf-8') as out:
         sys.stdout = sys.stderr = out
         args = ' '.join(sys.argv[1:] if argv is None else argv)
