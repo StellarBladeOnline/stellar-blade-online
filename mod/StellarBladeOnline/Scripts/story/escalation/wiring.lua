@@ -4,8 +4,10 @@
 -- The wiring of Difficulty (story/escalation/): the difficulty tier of one coop save (tier.lua), its page on the SBO
 -- menu's Modes tab (ui/page.lua, export escalation_page) and sbo difficulty. The runtime ticks M.escalation every 250 ms.
 -- fight.tiers, fight.scaling, fight.enemies, world.raids and fight.classes read M.escalation.tier(), fight.classes
--- missions() too. open(i), done_at(i,t), ever_done(i), top() and name(i) are for the modules that open missions and areas. A coop save has tier 1 at least. Both give nil off a coop save, in Online, after sbo off and while the
--- file cannot be read, so nothing changes there.
+-- missions() too. open(i), done_at(i,t), ever_done(i), top() and name(i) are for the modules that open missions and
+-- areas. A coop save has tier 1 at least. tier() and missions() give nil off a coop save, in Online, after sbo off and
+-- while the file cannot be read, so nothing changes there. The same holds for open, done_at, ever_done and top.
+-- name(i) answers there too: the game's title of mission i or SBO's name for it.
 -- The page shows only while world.raids is on and SP with its SBO mode is installed (online.modes.sp's answer). It needs
 -- no raid line of SP, as the Raid bosses page does: the raid zones have their own bosses.
 -- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. An old file (a v1 file, the file of the game before a new
