@@ -180,9 +180,9 @@ if M.settings then
     M.menu=require('ui.kit.hub').new({kit=M.kit,words=M.words,settings=M.settings,theme=Ui.THEME,actions=actions,
         tabs=M.hub_tabs,combat=combat,cutscene=cutscene,photo=function() return M.photo_state()~='0' end,
         loading=function() return not M.hud_shown end,booth=booth,log=log})
-    -- The function wheel's SBO menu entry (main/functions.lua's F.menu): the menu on its Online tab, said as menu_key's.
-    M.menu_wheel=Functions.menu({menu=function() return M.menu end,held=function() return M.kit.holding() end,
-        clock=os.clock,log=log,say=M.say})
+    -- The function wheel's SBO menu entry (main/functions.lua's F.menu): menu_key's open (main/input.lua's M.open_menu).
+    M.menu_wheel=Functions.menu({open=function() return M.open_menu() end,held=function() return M.kit.holding() end,
+        clock=os.clock})
     -- The SBO menu's HUD entry (ui/kit/menu_hud.lua), next to the D-pad marker: main/frame.lua ticks it. The shared entry
     -- and the shared kit are never off, so its Construct hook's guard is sbo off.
     local MenuHud=require('ui.kit.menu_hud')

@@ -766,7 +766,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/functions_test` covers the function wheel's pages (an off, absent or raising entry left out, the SBO menu
   first, 7 entries on 2 pages of 4 and 3, Leave mission in the place of the warps), the open on a pad and a key, its
   refusals, the run at the release with the opener's device, a quiet refusal not said, an entry off since the open, a
-  warp at the release inside a mission and the SBO menu entry's open once the wheel gave the input back;
+  warp at the release inside a mission and the SBO menu entry's open once the wheel gave the input back
+  (`main/boot_test`: menu_key's open, the lobby's key in the SBO lobby world);
 - `main/match_test` covers `sbo match` (search, create, cancel, end, join with a code, leave), search and create with
   the SBO lobby's room and hall words, `sbo mute` and `sbo unmute` with their usage line, `sbo block`,
   `sbo unblock` (a SteamID or `all`) with their usage lines and `sbo blocked` (the count from the status for one

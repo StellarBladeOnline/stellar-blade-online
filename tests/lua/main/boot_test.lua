@@ -1406,6 +1406,8 @@ pe.missing,pp.missing,ps.missing,pa.missing=false,false,false,false
     clock=clock+1
     key('F5')
     assert(lobby==1 and toggles==1,'F5 in the SBO lobby: the lobby\'s key')
+    M.menu_wheel.run(); clock=clock+2; M.menu_wheel.tick()
+    assert(lobby==2,'The function wheel\'s SBO menu entry in the SBO lobby: the lobby\'s key, as F5')
     M.sbo.in_lobby,M.lobby_key=in_lobby,lobby_key
     settings_text='closet_key=none\n'
     load_main(true)

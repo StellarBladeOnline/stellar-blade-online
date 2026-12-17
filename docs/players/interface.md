@@ -527,8 +527,8 @@ world with the game's HUD shown and none of the mod's screens or the game's menu
 refuses it. Point with the right stick or the mouse and let go of the button to run the entry. Letting go with
 nothing pointed at closes it. A tap of D-pad Right is still gun mode. The entries, in this order:
 
-1. SBO menu: the SBO menu on its Online tab, as F5 opens it. It opens once the wheel has closed. Its refusals are
-   said as F5's.
+1. SBO menu: the SBO menu on its Online tab, as F5 opens it. In the SBO lobby world it opens the lobby menu, as F5
+   does. It opens once the wheel has closed. Its refusals are said as F5's.
 2. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
 3. Bike: the same as F3 or `sbo bike`.
 4. Leave mission: shown inside a mission only, in the place of the two warps. While it shows, Warp to Xion and Warp

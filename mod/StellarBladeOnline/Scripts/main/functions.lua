@@ -35,10 +35,10 @@ function F.page(entry,w)
     end
     return Wheel.pages({{title=w.functions.title,slots=slots}})
 end
--- The SBO menu's entry (M.menu_wheel, main/ui.lua): the menu on its Online tab once the wheel gave the input back
--- (0.15 s after its release), within 1 s; then it opens or says why. tick runs each frame (main/frame.lua).
--- o: {menu=function() -> ui/kit/hub.lua's menu, held=function() -> true while a screen holds the input,
--- clock=function() -> s, log=function(line), say=function(text, en)}.
+-- The SBO menu's entry (M.menu_wheel, main/ui.lua): menu_key's open (main/input.lua's M.open_menu: the lobby menu in
+-- the SBO lobby world, the SBO menu on its Online tab elsewhere, its refusals reported and said) once the wheel gave
+-- the input back (0.15 s after its release), within 1 s. tick runs each frame (main/frame.lua).
+-- o: {open=function() -> menu_key's open, held=function() -> true while a screen holds the input, clock=function() -> s}.
 function F.menu(o)
     local due
     local self={title=function(w) return w.row.menu end} -- The SBO menu row's own words.
@@ -46,12 +46,7 @@ function F.menu(o)
     function self.tick()
         if not due or o.clock()<due and o.held() then return end
         due=nil
-        local ok,why,shown,en=o.menu().open('online')
-        if why then
-            o.log('functions: the SBO menu not opened: '..tostring(why))
-            o.say(shown or why,en)
-        end
-        return ok
+        o.open()
     end
     return self
 end

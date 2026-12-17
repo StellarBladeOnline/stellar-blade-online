@@ -83,18 +83,15 @@ assert(reads==3,'Once a second: '..reads)
 fighting=true
 now=now+0.4; assert(fight()==false and reads==3,'Its last answer until the second is up')
 now=now+0.2; assert(fight()==true and reads==4)
--- The SBO menu entry: run asks, tick opens the menu on its Online tab once the wheel gave the input back (or 1 s on).
-local clock,held,opened,ret=0,true,{},{true}
-local menu={open=function(id) opened[#opened+1]=id; return table.unpack(ret) end}
-local said2={}
-local e=F.menu({menu=function() return menu end,held=function() return held end,clock=function() return clock end,
-    log=function() end,say=function(t,en) said2[#said2+1]=t..'/'..tostring(en) end})
+-- The SBO menu entry: run asks, tick runs menu_key's open once the wheel gave the input back (or 1 s on).
+local clock,held,opened=0,true,0
+local e=F.menu({open=function() opened=opened+1 end,held=function() return held end,clock=function() return clock end})
 assert(e.title(T.en)=='SBO menu')
-e.tick(); assert(#opened==0,'Nothing asked: nothing opens')
+e.tick(); assert(opened==0,'Nothing asked: nothing opens')
 local ok,_,shown=e.run(); assert(ok==true and shown==false)
-e.tick(); assert(#opened==0,'The wheel still holds the input')
-held=false; e.tick(); assert(opened[1]=='online' and #said2==0,'Opened on Online')
-e.tick(); assert(#opened==1,'Once')
-held=true; e.run(); clock=1.5; ret={false,'world','Words','World'}; e.tick()
-assert(opened[2]=='online' and said2[1]=='Words/World','After 1 s it opens anyway; a refusal is said')
+e.tick(); assert(opened==0,'The wheel still holds the input')
+held=false; e.tick(); assert(opened==1,'Opened')
+e.tick(); assert(opened==1,'Once')
+held=true; e.run(); clock=1.5; e.tick()
+assert(opened==2,'After 1 s it opens anyway')
 print('functions_test ok')
