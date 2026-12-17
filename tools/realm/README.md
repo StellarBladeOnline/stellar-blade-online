@@ -11,7 +11,8 @@ skeleton `/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Skeleton`. The mod give
 
 - Variables: `Speed` and `Direction` (float), `Mode` and `JumpKind` (byte), `Sprint`, `Battle`, `LockOn`, `Rifle` and
   `EvePonytail` (bool).
-- A state machine `Move`. Ground plays SB's `IdleRun_BS_Peaceful2D` (X `Speed`, Y `Direction`), or
+- A state machine `Move`. Ground plays SB's `IdleRun_BS_Peaceful2D` (X `Speed`, Y `Direction`: the sender's wall
+  slide value, the Y SB's own AnimBP gives it), or
   `IdleRun_BS_Battle` (X `Speed`) while `Battle`. Jump plays `Proto_Jump_Start`, DoubleJump `Proto_Jump_Double`, Fall
   `Proto_Fall` (looped), Land `Proto_Jump_End`. Ground goes to Jump when `JumpKind` is 1 and to Fall when `Mode` is 1
   (in the air). Fall goes to Jump when `JumpKind` is 1: `Mode` comes with each frame's slot, the jump record after

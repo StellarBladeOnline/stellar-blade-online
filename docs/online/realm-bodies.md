@@ -10,7 +10,7 @@ to run. The rates and caps on this page come from the code, not from a measure i
 
 The code is the `online.mmo` module: `mod/StellarBladeOnline/Scripts/online/mmo/` and `native/src/online/mmo/`. The
 session, the join and the commands are on [SBO shared world](mmo.md). The relay's side is SBO-Server's `docs/relay.md`
-(realm wire revision 4) and `world/README.md` (the bots and the load test).
+(realm wire revision 6) and `world/README.md` (the bots and the load test).
 
 ## The parts
 
@@ -31,7 +31,8 @@ slots 192 to 255 the bench.
 
 ## The wire
 
-Revision 4 puts two records inside existing messages. They have no kind byte. Every number is little-endian.
+Revision 4 puts two records inside existing messages. Revision 6 adds the lean byte and up to four older action
+records after the action record. None has a kind byte. Every number is little-endian.
 
 ### The action record
 
@@ -43,6 +44,21 @@ Six bytes at the end of `presence` (offset 34) and of each `mid` entry (offset 2
 | 1 | `action` | u16 | 0 back to locomotion, 1 jump, 2 double jump, 3 to 15 reserved, 16 to 4095 a clip id (a show id when `arg` bit 7 is set). Bits 12 to 15 are 0 |
 | 3 | `ago` | u16 | Milliseconds from the moment the sender saw the move to the moment the presence left. Stops at 65535 |
 | 5 | `arg` | u8 | Bits 0 to 3 the sender's animation slot (0 to 15), bit 4 loop, bit 5 hold (the last frame stays until the next record), bit 6 reserved (0), bit 7 show |
+
+### The lean and the older records
+
+Revision 6 puts these right after the action record.
+
+| In `presence` | In a `mid` entry | Field | Type | Meaning |
+| --- | --- | --- | --- | --- |
+| 40 | 31 | `lean` | i8 | The sender's wall slide value x 127 (see The lean). Every value is valid |
+| 41 | 32 | `prev_n` | u8 | How many older records follow, 0 to 4 |
+| 42 | 33 | `prev` | `prev_n` x 5 B | The records before the newest one, newest first |
+
+An older record is the action record without its `aseq`: `action` (u16), `ago` (u16), `arg` (u8), with the same
+meanings. Its `aseq` is the newest one's less 1 for the first, less 2 for the second and so on, modulo 256. The viewer
+refuses a datagram with a `prev_n` over 4. An older record with action bits 12 to 15 set leaves its entry out, as the
+newest one does.
 
 ### The state and anim bytes
 
@@ -90,9 +106,9 @@ zeros. An item id the viewer's game does not know counts as none for that part.
 | Message | Way | Size |
 | --- | --- | --- |
 | `hello` 0x01 | Game to relay | 33 B plus the name |
-| `presence` 0x02 | Game to relay | 40 B |
+| `presence` 0x02 | Game to relay | 42 B plus 5 for each older record (42 to 62 B) |
 | `profile` 0x43, inside `rel` | Game to relay | 30 B plus the name |
-| `mid` 0x13 entry | Relay to game | 31 B, 38 at most in one batch |
+| `mid` 0x13 entry | Relay to game | 33 B plus 5 for each older record (33 to 53 B), 36 at most and 1200 B at most in one batch |
 | `far` 0x14 entry | Relay to game | 10 B, 119 at most in one batch. Place in 50 cm steps, yaw in one byte, `state` and `anim`, no action record |
 | `roster_add` 0x51, inside `rel` | Relay to game | 40 B plus the name |
 
@@ -119,14 +135,21 @@ Gun mode's shots and reloads are SBO montages, which A1 does not see. Lua reads 
 once a frame and sends the newest shot in the next `realm at` as `<clip id>,<ms since>`. The native part makes it a
 record like the others. While the rifle is out, SB's own NIKKE shot show is dropped so that each shot goes out once.
 
-Only the newest record rides in a presence. One made less than 100 ms after the last replaces it. The probe counts
-these (`superseded`) and the pairs made in one frame (`pairs`).
+The game thread keeps its last five records with the times they were made. At each pass the worker gives every new
+one an `aseq`, oldest first, with the gun shots in their place by time. A presence carries the newest record and up to
+four older ones younger than 500 ms, each with its own `ago`. A presence lost on the way is made up by the next one
+while its records stay in that window. The probe counts the records made less than 100 ms after the last one
+(`superseded`) and the pairs made in one frame (`pairs`). Both ride in the history. `lost=` on the `realm=` line counts
+the records that never got an `aseq`: one seen before the newest record already sent, or one of more than five made
+between two worker passes.
 
 ### The `aseq` rule
 
 A viewer keeps the newest `aseq` of each slot. A record is newer when its `aseq` is ahead by 1 to 127 modulo 256. An
-older or equal one is ignored, so the same record riding in ten presences plays once. A jump of more than 1 counts the
-moves the viewer never saw (`gap=` on the `realm=` line, `rb_gap` on the `realm_bodies` line).
+older or equal one is ignored, so the same record riding in ten presences plays once. The older records that came with
+a newer one play too when they are ahead of the slot's `aseq`, oldest first. A jump they do not cover counts the moves
+the viewer never saw (`gap=` on the `realm=` line, `rb_gap` on the `realm_bodies` line). The first record of a slot,
+and the first one after its `aseq` was forgotten, plays alone.
 
 The `aseq` is forgotten when another SteamID takes the slot, at `roster_remove` and when the slot comes back into the
 mid set. A `roster_add` for the same SteamID (a new look, outfit or name) keeps it: otherwise her last move would play
@@ -147,7 +170,9 @@ again.
 | Sound, Niagara and trail keys | The audible set only: the nearest 8 full bodies within 30 m. 16 keys a second a body, 4 spawns a frame, 8 trails at once |
 | Footsteps | 32 a second for all audible bodies |
 
-Each player sends about 1.0 KB/s up. A viewer in a channel of 40 players, all within 150 m, receives about 13.3 KB/s.
+Each player sends about 1.0 KB/s up. A viewer in a channel of 40 players, all within 150 m, receives about 14.1 KB/s
+while no older record rides. Each older record adds 5 B to her presence and to each of her mid entries while it is
+younger than 500 ms.
 SBO-Server's `world/tools/loadtest.py full40` checks both numbers within 15 % on the relay.
 
 ## Timing on the viewer
@@ -160,7 +185,18 @@ body is drawn 500 ms late between its 2 Hz samples.
 Moves follow the same delay. A record's elapsed time is `e = ago + 4 x age + rtt / 2` plus the wait since it arrived
 (`age` is the mid entry's 4 ms steps since the relay got that presence). When `e` is under D the move waits `D - e`
 and starts at the clip's start. Otherwise it starts now, `e - D` into the clip. A clip that would start less than
-150 ms before its end is skipped unless `arg` says loop or hold. A newer record drops the slot's waiting plays.
+150 ms before its end is skipped unless `arg` says loop or hold. Each older record gets its time from its own `ago`.
+A newer record never cancels a waiting play. It drops only a show's waiting anim keys after its first one that would
+start after it: her next move cut that show in her own game. Plays due in the same frame start in `aseq` order, so
+the newest one is the last montage call. The probe's `realm play:` line gives each play's own `aseq`.
+
+### The lean
+
+`lean` is the sender's `CurrentWallSlideSideValue` x 127, rounded. That float (`ASBCharacter` + 0xc98, returned by
+`GetWallSlideSideValue`) is the Y that SB's own AnimBP gives `IdleRun_BS_Peaceful2D`. It is 0 unless a wall is at her
+side. SB keeps it within 0.2, so the byte stays within 25. The sender sends 0 while its size is 0.01 or less: SB's
+AnimBP then sees no wall slide. The viewer writes `lean / 127` to the realm AnimBP's `Direction`. In the open the body
+runs on the blend space's Y 0 clips. Along a wall it plays SB's `Proto_*_Slide_*` clips on the side she gives.
 
 ## The body build
 
@@ -300,7 +336,7 @@ case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 | Field | Counts |
 | --- | --- |
 | `records` | Records the sender made |
-| `superseded` | Records replaced by a newer one before a presence left |
+| `superseded` | Records made less than 100 ms after the one before. Both ride in the presence's history |
 | `unknown` | Plays whose clip is not in the table |
 | `tears` | Slot reads skipped because the GUID changed during the read |
 | `pairs` | Two records in one frame |
@@ -316,7 +352,7 @@ case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 | `abp_set`, `abp_wait` | Bodies on the realm AnimBP whose variables were written, bodies on it that waited because their anim instance was not ready. Each body counts once in each until a take rebuilds it. A count of frames would change the line at each read of the status, a Lua log line each 250 ms |
 | `abp_calls` | `PlaySlotAnimationAsDynamicMontage` and `Montage_Stop` calls on realm AnimBP bodies |
 | `rb_late` | Moves started late (part of the clip skipped) |
-| `rb_gap` | Moves never seen (a jump in `aseq`) |
+| `rb_gap` | Moves never seen (a jump in `aseq` the older records did not cover) |
 | `rb_need`, `rb_fx` | Clip ids and show asset indexes Lua loads next |
 
 ## Known limits
@@ -328,3 +364,9 @@ case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 - The realm AnimBP's ponytail physics (one KawaiiPhysics node with SB's settings, on for look 0) is not tested in the
   game yet. Lock-on, swim, glide, climb, aim and rifle play its ground state.
 - The first show that needs an asset plays without that key. The asset loads for the next one.
+- More than five records between two worker passes lose the oldest (counted in `lost=`). A record waits 500 ms at
+  most for a presence that arrives: three lost presences in a row lose it (counted as a gap on the viewer).
+- A show's sound, Niagara and trail keys are still cut when a newer record arrives, not when it plays.
+- The lean comes with the newest sample. It is not drawn D late like the place: up to 200 ms early.
+- SB's turn roll (`IdleRun_BS_Peaceful2D_Roll`, Y `MoveInputDirectionAngle`) is not drawn. It needs a realm pak
+  rebuild and the angle on the wire.
