@@ -73,7 +73,7 @@ server decides.
 | Page | What it covers |
 | --- | --- |
 | [Story together](story/together.md) | The host's cutscenes and talks played in the guest's game with his choices, QTE results and skips; story trips; quest steps the guest makes first; the setting and `sbo scenes` |
-| [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
+| [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by missions 1 to 10 and one ending done at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Story replay](story/replay.md) | Eidos 7 again on a save of its own in coop slot 5, `sbo replay eidos7` (experimental, untested in game) |
 | [Cut scenes](story/scenes.md) | `sbo scene`, `sbo lines` |
 

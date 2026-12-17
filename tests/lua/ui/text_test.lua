@@ -835,11 +835,12 @@ for name in pairs(CULTURES) do
         assert(label:find(tier,1,true) and label:find(tostring(i),1,true),name..'.escalation.tier '..i..': '..label)
         local raised=e.raised:format(tier,i)
         assert(raised:find(tier,1,true) and Chat.clean(raised)==raised,name..'.escalation.raised '..i..': '..raised)
-        local done=e.mission:format(tier,13)
-        assert(done:find(tier,1,true) and done:find('13.*13') and Chat.clean(done)==done,name..'.escalation.mission '..i)
+        local done=e.mission:format(tier,11)
+        assert(done:find(tier,1,true) and done:find('11.*11') and Chat.clean(done)==done,name..'.escalation.mission '..i)
     end
-    fits(name..'.escalation.done',e.done:format(13),LABEL)
-    assert(e.how:find('13',1,true) and not e.how:find('14',1,true),name..'.escalation.how: 13 missions')
+    fits(name..'.escalation.done',e.done:format(11),LABEL)
+    assert(e.done:format(5):find('11',1,true) and e.how:find('10',1,true) and not e.how:find('13',1,true),
+        name..'.escalation.how: missions 1 to 10 and one ending, 11 clears')
     for _,k in ipairs({'broken_why','how','top'}) do
         fits(name..'.escalation.'..k,e[k],156)
         assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')

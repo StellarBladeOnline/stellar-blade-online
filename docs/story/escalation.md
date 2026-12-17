@@ -2,7 +2,8 @@
 
 Module `story.escalation` (the code keeps that name, so files and other modules keep working). Every coop save has a
 difficulty tier from its first moment, story finished or not: Dawn (1), Dusk (2), Eclipse (3), Abyss (4), Void (5) and
-Extinction (6). A save starts on Dawn. The next tier opens once all 13 story missions were done at the current one. Raid
+Extinction (6). A save starts on Dawn. The next tier opens once the current one is cleared: missions 1 to 10 and one of
+the three finales done at it, 11 clears. One ending is enough. Raid
 zone bosses count as above, at or below that tier. The save's enemies and bosses fight at that tier. Nothing has to be
 opened and there is no way back.
 
@@ -20,7 +21,7 @@ The page Difficulty on the SBO menu's Modes tab:
 |---|---|
 | No coop save loaded | Load a coop save first |
 | The save's file cannot be read | The difficulty file is damaged |
-| Otherwise | The tier by its name and its place (`Dusk, tier 2 of 6`), how many of the 13 missions are done there, then a row for each mission |
+| Otherwise | The tier by its name and its place (`Dusk, tier 2 of 6`), its clears of 11 there, then a row for each mission |
 
 A save with no file shows `Dawn, tier 1 of 6` at once. The page shows only while the module `world.raids` is on and
 Survival Protocol with its SBO mode is installed. It needs no raid line of Survival Protocol, so it also shows while the
@@ -70,8 +71,8 @@ run does not have to hold them all. Each mission has one of three states:
 | `fresh` | Seen not done at this tier and on this New Game+ count: it counts once it is done |
 | `done` | Done at this tier |
 
-A notice says each mission done and the count. With all 13 done the next tier opens by itself and every mission is `open`
-again. At tier 6 the list stays full.
+A notice says each mission done and the clears of 11. With missions 1 to 10 and one finale done the next tier opens by
+itself and every mission is `open` again. At tier 6 the list stays full.
 
 A read counts once the same 13 digits stood for 3 s and place 1 is not `0` (`Quest_Epic_01` or `Quest_Epic_02` is
 held). The game clears the quests while a save loads, so a read without the first quest proves nothing. Another save starts the 3 s anew. The missions done
@@ -106,7 +107,7 @@ play:
 - That these missions were seen not done there counts in the replay save alone. It is not written to the file and not
   kept over a load of another save. A replay left undone gives the save it was made from no tick. Neither does a replay
   save that was finished before.
-- When it was the last of the 13 missions at that tier, the next tier opens for that save.
+- When it was the last clear of that tier, the next tier opens for that save.
 - A save with no file gets its first file once one of the three is done in the replay.
 - Slot 5's own file is not read and not written.
 
@@ -218,6 +219,11 @@ then keeps its old tier until a file is moved away. An install keeps every `sbo-
 | `M.escalation.tier()` | 1 (Dawn) to 6 (Extinction). nil off a coop save, in Online, after `sbo off` and while the file cannot be read |
 | `M.escalation.state()` | `nosave`, `open` (the tier second) or `broken` |
 | `M.escalation.missions()` | The 13 missions at this tier, each `open`, `fresh` or `done`. nil without a tier |
+| `M.escalation.done_at(i, t)` | Whether mission i was done at tier t. A tier below the current one reads all 13 done: the file keeps the current tier's marks only. nil without a tier |
+| `M.escalation.ever_done(i)` | Whether mission i was done at any tier. nil without a tier |
+| `M.escalation.open(i)` | Whether mission i can be played: mission 1 always, any other once the one before it was done at any tier, the finales once mission 10 was. One done once stays open. A new tier locks nothing. When it is not: false, `previous`. nil without a tier |
+| `M.escalation.top()` | The highest tier open: the tier itself. nil without a tier |
+| `M.escalation.name(i)` | Mission i's name in the player's language: the game's quest title where one quest is the mission, else SBO's |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |
 

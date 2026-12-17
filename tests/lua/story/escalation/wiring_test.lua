@@ -64,7 +64,7 @@ reads('1'..NONE:sub(2)); assert(files['sbo-escalation-7656-2.txt']==line(3,ALL,N
 reads('21'..NONE:sub(3)); assert(said[1]=='at Eclipse: 1' and E.missions()[1]=='done' and E.missions()[2]=='fresh')
 text=select(2,M.commands.difficulty())
 assert(text:find('Eclipse, tier 3 of 6, missions 1 done, 2 fresh,',1,true) and text:find('missions=2100000000000)',1,true),text)
-reads(('2'):rep(13)); assert(said[2]=='at Eclipse: 13' and said[3]=='Abyss, tier 4 now' and E.tier()==4)
+reads(('2'):rep(13)); assert(said[2]=='at Eclipse: 11' and said[3]=='Abyss, tier 4 now' and E.tier()==4)
 assert(files['sbo-escalation-7656-2.txt']==line(4,NONE,NONE))
 -- enemies below the tier (a guest of a host at tier 3, or world tiers off): a mission done there is never ticked
 reads('1'..NONE:sub(2)); assert(E.missions()[1]=='fresh'); base=3
@@ -108,6 +108,8 @@ assert(asked[4]==QUESTS..'Hidden' and asked[5]==QUESTS..'12_Title')
 title='Chapter'; assert(#shown()==15 and shown()[6].label=='4  Chapter' and shown()[12].label=='10  Chapter')
 assert(shown()[3].label=='1  area' and shown()[15].label=='13  area','the parts and the finales: SBO names')
 asked={}; assert(shown()[9].label=='7  Chapter' and #asked==0,'each title is looked up once')
+-- the name export: the game's title where there is one, else SBO's name in the player's language
+assert(E.name(10)=='Chapter' and E.name(1)==M.words().escalation.names[1] and E.name(1):find('Abaddon',1,true))
 -- an old mark names no save: it counts for nobody. Neither for slot 5
 replayed('?','1110000000000'); assert(E.tier()==nil and E.state()=='nosave' and files[FIVE]==line(6,ALL,NONE))
 assert(select(2,M.commands.difficulty()):find(', a replay of an unknown save)',1,true))

@@ -4,7 +4,7 @@
 -- The wiring of Difficulty (story/escalation/): the difficulty tier of one coop save (tier.lua), its page on the SBO
 -- menu's Modes tab (ui/page.lua, export escalation_page) and sbo difficulty. The runtime ticks M.escalation every 250 ms.
 -- fight.tiers, fight.scaling, fight.enemies, world.raids and fight.classes read M.escalation.tier(), fight.classes
--- missions() too. A coop save has tier 1 at least. Both give nil off a coop save, in Online, after sbo off and while the
+-- missions() too. open(i), done_at(i,t), ever_done(i), top() and name(i) are for the modules that open missions and areas. A coop save has tier 1 at least. Both give nil off a coop save, in Online, after sbo off and while the
 -- file cannot be read, so nothing changes there.
 -- The page shows only while world.raids is on and SP with its SBO mode is installed (online.modes.sp's answer). It needs
 -- no raid line of SP, as the Raid bosses page does: the raid zones have their own bosses.
@@ -98,6 +98,8 @@ local function name(i)
     of[i]=of[i] or M.game_words(TITLES[i],QUESTS)
     return of[i]
 end
+-- The name of mission i in the player's language, the game's title where there is one.
+tier.name=function(i) return name(i) or M.words().escalation.names[i] end
 local raids,sp=require('main.loader').get(M,'world.raids','raid'),require('main.loader').view(M,'sp')
 M.escalation_page=require('story.escalation.ui.page').new({tier=tier,name=name,slot=slot,
     hidden=function() return hidden() or not (raids() and sp.installed()==true) end})

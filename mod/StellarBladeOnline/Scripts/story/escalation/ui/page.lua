@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/ui/page.lua: the Difficulty page (export escalation_page) on the SBO menu's Modes tab. Without a tier:
--- one row that says why. With one: the tier by its name and its place, how many missions are done there and a row for
+-- one row that says why. With one: the tier by its name and its place, its clears of 11 (Missions.clears) and a row for
 -- each of the 13: its number, its name (the game's quest title where one quest is the mission, else SBO's), Done or
 -- Open. Select on an open one says where it can be done. Words: the escalation table of ui/text/, the tiers' names its difficulty list.
 local Line=require('core.line')
@@ -32,17 +32,18 @@ function Page.new(o)
         if why then
             return {{id=state,label=t[why[1]],value='',select=function() return false,t[why[2]] end}}
         end
-        local done,missions=0,{}
+        local marks,missions={},{}
         for i,now in ipairs(o.tier.missions() or {}) do
             local is=now=='done'
-            if is then done=done+1 end
+            marks[i]=is and '1' or '0'
             missions[i]={id='mission'..i,label=i..'  '..Line.wrap(o.name(i) or t.names[i],LABEL-4)[1],
                 value=is and t.is_done or t.is_open,
                 select=function() return true,is and t.is_done or where(t,i,now,o.slot()) end}
         end
+        local done=Missions.clears(table.concat(marks))
         local function say() return true,n<6 and t.how or t.top end
         return {{id='tier',label=t.tier:format(w.difficulty[n],n),value='',select=say},
-            {id='done',label=n==6 and done==Missions.COUNT and t.top or t.done:format(done),value='',select=say},
+            {id='done',label=n==6 and done==Missions.CLEARS and t.top or t.done:format(done),value='',select=say},
             table.unpack(missions)}
     end
     return self
