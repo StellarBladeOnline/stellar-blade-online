@@ -233,9 +233,8 @@ void oplay_tick() {
   else if (oplay_dim_ask[0] | oplay_dim_ask[1] | oplay_dim_ask[2] | oplay_dim_ask[3])
     std::memcpy(oplay_dim, oplay_dim_ask, sizeof oplay_dim), std::memset(oplay_dim_ask, 0, sizeof oplay_dim_ask);
   oplay_m.unlock();
-  if (fresh)
-    std::memset(oplay_dim, 0, sizeof oplay_dim);
   if (fresh) { // A kick's return: held from this frame (the worker asks none while one is held).
+    std::memset(oplay_dim, 0, sizeof oplay_dim);
     oplay_kick_taken = kick.asks, oplay_kick_held = kick, oplay_kick_since = GetTickCount64();
     oplay_shown_ms = 0, oplay_card_done = false;
     oplay_hold = uint8_t(online_play::Hold::wait);
