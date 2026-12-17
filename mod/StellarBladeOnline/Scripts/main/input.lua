@@ -150,10 +150,10 @@ function M.lift_press()
     return ok
 end
 -- The modules' spots, in this order: Survival Protocol's cabinet and vending kiosk (online/modes/sp/xion/spots.lua),
--- the raid kiosk (world/raids/kiosk.lua) and Lily (online/tour/lily.lua). Each export has hint()
--- ({say=function(words)} at the spot, else nil)
+-- the raid kiosk (world/raids/kiosk.lua), Adam (story/adam/spot.lua) and Lily (online/tour/lily.lua). Each export has
+-- hint() ({say=function(words)} at the spot, an NPC's with npc={X,Y,Z}: its point for the talk prompt; else nil)
 -- and press() (true when the press was its own). An export no module set is skipped.
-M.SPOTS={'sp_spots','raid_kiosk','tour_spot'}
+M.SPOTS={'sp_spots','raid_kiosk','adam_spot','tour_spot'}
 -- The SBO menu's hint of the first spot EVE stands at, or nil.
 function M.spot_hint()
     for _,name in ipairs(M.SPOTS) do

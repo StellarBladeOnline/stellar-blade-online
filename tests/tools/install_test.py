@@ -416,7 +416,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/escalation/ui/page',
                               'story/replay/commands',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
-                              'story/adam/squad/ready', 'story/adam/ui/talk_box',
+                              'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
