@@ -11,6 +11,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -27,6 +28,8 @@ struct Act {
   uint8_t arg = 0;
 };
 constexpr uint8_t kArgSlot = 0x0f, kArgLoop = 0x10, kArgHold = 0x20, kArgShow = 0x80;
+// The older records a presence carries after its newest one (realm wire 6), newest first.
+constexpr size_t kPrevActs = 4;
 
 struct LatestValue {
   int32_t x = 0, y = 0, z = 0; // Whole centimetres.
