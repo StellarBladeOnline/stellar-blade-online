@@ -1481,7 +1481,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);
 - `online_mmo_join_test`: the join body, every answer of `docs/relay.md`, a 200 whose seat breaks a rule, the action
   and notice of each answer, the backoff, at most 8 joins in 60 s, each end of a session, the 60 s grace, a map change
-  and the status line (`join.h`);
+  and the status line (`join.h`); the return to the title asked once 4 s after `bye kicked`, a second kick in that wait
+  that does not move it, none after any other `bye`, a silent end, no welcome or a lost session;
 - `online_mmo_json_test`: online.mmo's copy of `online_auth_json_test` (`json.h`).
 
 `tools/wine_realm.py` builds `tests/wine/realm.cpp` and runs it under Proton's wine: `glue/realm_crypt.h` against the two
@@ -1574,6 +1575,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 ### Saves
 
 - `online_saves_watch_test`: the save watcher;
+- `online_saves_play_test`: the Online save's reload, Back's return and the title's slot list (`online/saves/play.h`):
+  each guard in its order, the answer word and the log lines; the kick's return to the title: its guard in order with
+  no zone test, `online` and `at_title` before every answer that waits, SB's may-pause check asked only once every
+  other guard passes, which answers wait and which end the hold, the give-up after 5 minutes and its `online kick:`
+  lines;
 - `game_renamed_test`: the first run after the rename to SBO: which `coop-<name>` files are the player's, their
   `sbo-<name>` names, the copies planned from our folder and the old `Mods/StellarCoop` with `sbo-renamed.txt`, and the
   old folder's path;

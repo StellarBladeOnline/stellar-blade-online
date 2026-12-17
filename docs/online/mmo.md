@@ -251,7 +251,8 @@ A live session that ends:
 - `bye replaced`: another game of hers took the seat. Notice: You joined the shared world from another game.
 - `bye wire`, `bye caps`, `bye flood`: the realm closes. The log names the reason.
 - `bye kicked` (close reason 8): staff closed her session. Notice: Staff removed you from the shared world. The realm
-  closes until `sbo realm on`. sbo-api checks her sanctions at that join.
+  closes until `sbo realm on`. sbo-api checks her sanctions at that join. On the Online save the game then goes back
+  to Stellar Blade's title (see [Kicked: back to the title](#kicked-back-to-the-title)).
 - `bye removed` (close reason 9, wire 5): the server's movement referee ended her session. Notice: The SBO server
   took you out of the shared world after a movement check. SBO joins again once the server allows it. The game joins
   at once. sbo-api answers 403 `removed` with `retry_after`: no join before that time, a map change included. The
@@ -263,6 +264,34 @@ change does not join again. A join answer that comes after a map change is dropp
 
 The joined flag stays on for 60 s after a lost session. Past that the notice says: Lost the SBO server. Your game
 goes on alone.
+
+### Kicked: back to the title
+
+A staff kick (`sbo gm kick`, SBO Server Manager) ends with `bye kicked`. A play ban sends the same kick. The kicked
+notice shows first. 4 s later (`kKickTitleMs` in `online/mmo/join.h`) the native part asks SB's own return to the
+title `0x141cda420` (client, 1, -1.0f), the call the game menu's Quit to Title makes (online.saves,
+`native/src/online/saves/play.h`). It has no zone test, so it works from SBO Xion, the Outlands, Matrix XIII and any
+other Online zone. Off the Online save it does nothing: solo, Coop and the coop save stay where they are.
+
+The game thread holds the ask until SB's game menu would offer Quit to Title. It waits while any of these holds:
+
+- a load, a map change, a warp or SB's in-game reload;
+- a cutscene (the theater of `game/theater.h`);
+- photo mode, the selfie camera included;
+- a request waiting in SB's UI manager, or a screen SB shows from its queue;
+- SB's may-pause check `0x141cd5e20` says no: EVE in Coma or Dead (`+0x2600` 2 or 3), a death screen's camp request
+  (client `+0xb60`), a boss challenge's screen, a warp (client `+0xa20`), the player actor's `+0x27c8`, the world's
+  `+0x354` above 0 or the client's `+0xa18`.
+
+The kick tests no other SB screen. SB's game menu does not test them either: a camp menu, a shop or the inventory
+holds the return only where the may-pause check says no.
+
+After 5 minutes of waiting (`kKickWaitMs`) it gives up. `sbo off` ends the wait with no return. So do the title and
+a save name that no longer reads the Online save's. A second kick while one waits asks nothing more. Each step logs
+one `online kick:` line in `sbo-link.log`. At the title the save name goes back to her own and SB reads the slot list
+again, as after Back ([Online entry](entry.md#back-to-the-title)).
+
+`bye removed` and a lost session do not go back to the title.
 
 ## Weather from the server
 

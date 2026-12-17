@@ -178,6 +178,7 @@ public:
   // What the worker's sign-in does for the realm at this pass (a sign-in it wants: wants_sign_in()).
   struct Ask {
     bool renew = false; // A 401 came: drop the held token, sign in again.
+    bool title = false; // kKickTitleMs after bye kicked: ask SB's return to the title (online/saves/play.h's kick).
   };
 
   // realm at's extra words, as Lua last sent them (zero for the four-word line): Lua's state bits, the gun stance, the
@@ -375,6 +376,7 @@ public:
       udp(now_ms, utc_ms, event);
     announces_.prune(utc_ms > 0 ? uint64_t(utc_ms) : 0); // An announcement past its end on the PC's UTC clock goes.
     realm_.tick(now_ms);
+    ask.title = realm_.take_title(now_ms);
     if (std::string n = realm_.take_notice(); !n.empty()) {
       ++note_, note_word_ = n;
       event("realm notice: " + n);

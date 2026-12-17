@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The Online save's reload from the Online map, SB's return to the title from it and the title's slot list read
-// again, the worker's side (online/saves/play.h): the request handed to the game thread and the log line of its
-// answer.
+// The Online save's reload from the Online map, SB's return to the title from it, the title's slot list read again
+// and the kick's return to the title, the worker's side (online/saves/play.h): the request handed to the game thread
+// and the log line of its answer.
 
 namespace sbo::pose {
 
@@ -12,6 +12,8 @@ namespace {
 uint32_t oplay_count = 0;  // The requests answered or handed over, the worker's.
 uint32_t oplay_logged = 0; // The last answer said.
 bool oplay_fault_logged = false;
+uint32_t oplay_kick_count = 0;  // The last kick asked, the worker's.
+uint32_t oplay_kick_logged = 0; // The last kick's answer said.
 } // namespace
 
 // The reload's half of "saves online play <zone FName index>" (online/saves/request.h asks it once the shell is
@@ -55,8 +57,38 @@ std::string ask_online_back(uint64_t zone) { return ask_online(online_play::Op::
 // The title's slot list read again once the save name is back (request.h's pass), after sbo off too.
 std::string ask_online_list() { return ask_online(online_play::Op::list, 0, true); }
 
-// Each worker pass: one line for each answer of the game thread. The fault is said once.
+// A staff kick's return to the title (glue/steam.cpp asks it at online/mmo/join.h's take_title), from any zone. The
+// game thread holds it until SB's game menu would offer Quit to Title (play.h). A kick while one is held asks nothing
+// more. Refused off the pinned build, after sbo off and after the latch's fault: the answer then reads off, build or
+// fault with no call made. Off the Online save the game thread answers online with no call made.
+std::string ask_online_kick() {
+  // After the latch's fault a held kick never gets its answer: the fault is said, not the wait.
+  if (!oplay_faulted && oplay_kick_count && online_play::unpack(oplay_kick_done).asks != oplay_kick_count)
+    return "online kick: a return to the title already waits";
+  online_play::Ask ask;
+  ask.asks = oplay_kick_count = ++oplay_count;
+  ask.op = online_play::Op::kick;
+  if (!game_pinned || oplay_faulted || blocked) {
+    online_play::Answer a;
+    a.asks = ask.asks, a.op = ask.op;
+    a.why = oplay_faulted ? online_play::Why::fault : !game_pinned ? online_play::Why::build : online_play::Why::off;
+    oplay_kick_done = online_play::pack(a);
+    oplay_kick_logged = a.asks;
+    return online_play::describe(a);
+  }
+  ask.online = oplay_online = saves_now() == slot::Saves::online;
+  {
+    std::lock_guard<std::mutex> lock(oplay_m);
+    oplay_kick = ask;
+  }
+  oplay_kick_asked = ask.asks;
+  return "online kick: SB's return to the title asked; the game thread makes it once SB's game menu would offer it";
+}
+
+// Each worker pass: the save name for a held kick, then one line for each answer of the game thread. The fault is said
+// once.
 void online_play_pass() {
+  oplay_online = saves_now() == slot::Saves::online; // Once it went back at the title, a held kick ends with no call.
   if (oplay_faulted) {
     if (std::exchange(oplay_fault_logged, true))
       return;
@@ -66,6 +98,10 @@ void online_play_pass() {
                   static_cast<unsigned long long>(oplay_fault_address.load()));
     say(text);
     return;
+  }
+  if (const online_play::Answer k = online_play::unpack(oplay_kick_done); k.asks && k.asks != oplay_kick_logged) {
+    oplay_kick_logged = k.asks;
+    say(online_play::describe(k));
   }
   const online_play::Answer a = online_play::unpack(oplay_done);
   if (!a.asks || a.asks == oplay_logged)

@@ -18,14 +18,35 @@
 // 0x1470373f8 (FUN_141a987d0's).
 //
 // Two more asks go the same way. "saves online back <zone>" (Back on the Online map's list) calls SB's return to the
-// title 0x141cda420 (client, 1, -1.0f) behind the same guard, as SB's game menu's Quit to Title 0x141f08320 calls it
-// (DL 1, XMM2 from 0x146750838). That caller first runs 0x141cf4080 with its popup's byte, a UI flag the call makes no
-// use of: not copied. 0x141cda420 clears the pending load (+0x868 = -1, +0x86c = 0), unloads the zone (0x141cdb310),
-// sets the target game step 3 and fades out. StartLobby 0x141cca410 then rebuilds the title's slot list
+// title 0x141cda420 (client, 1, -1.0f) behind the same guard, as SB's game menu calls it: the Settings slot's action
+// 0x141fb0320 at 0x141fb07a4, RCX the client of 0x141a987d0, DL 1, XMM2 from 0x146750838. (0x141f08320, which this
+// comment named before, is the Yes of a NIKKE coupon box popup; it makes the same call.) 0x141cda420 has no zone test.
+// It clears the pending load (+0x868 = -1, +0x86c = 0), unloads the zone (0x141cdb310), sets the target game step 3
+// and fades out. StartLobby 0x141cca410 then rebuilds the title's slot list
 // 0x141cd7310 (client) only when +0x5640 is 0. It sets the flow +0xa00 to 1. The list it builds names the files of
 // the save name read then: StellarBladeOnln. Once the name is back (online/saves/request.h's pass), the "list" ask
 // calls 0x141cd7310 (client) again at the title, under StartLobby's own condition, so Continue and Load Game see her
 // own saves. 0x141cd7310 empties the list (+0xa08) and reads each save file again. Read in Ghidra on build 26123051.
+//
+// The kick's return (Op::kick): kKickTitleMs after a staff kick (online/mmo/join.h's take_title) glue/steam.cpp asks
+// the same call 0x141cda420 (client, 1, -1.0f) from any zone, only on the Online save. The game thread holds the ask
+// (play_game.inc) and makes the call in the first frame where SB's game menu would offer Quit to Title. The hold ends
+// with no call at the title (flow 1, read as soon as the client is made) or once the worker's last pass read another
+// save name than StellarBladeOnln. SB opens that menu through 0x141fcaa50 (the UI manager at client +0x48). It refuses
+// while the manager's +0xc0 holds a waiting request, while its +0xa0 object's +0x28 holds a screen SB shows (cleared
+// when it ends), while photo mode is on (0x147037440 +0x38, the selfie camera too) and while SB's may-pause check
+// 0x141cd5e20 (client, 0) is false: the player actor's +0x27c8 set, the world's +0x354 above 0, EVE in Coma or Dead
+// (+0x2600 2 or 3), client +0xa18, +0xb60 (the death screen's camp request) or +0xa20 (a warp) set, a boss challenge's
+// screen open. With its own screen 0x51 already in the manager's list (0x141fc93f0 over +0x10/+0x18) it skips the queue
+// and may-pause tests. The kick keeps them: with the game menu open it calls only where may-pause says yes. 0x141fcaa50
+// tests no other screen of that list, so neither does the kick: a camp menu, a shop or the inventory open stops it only
+// where may-pause says no there (not measured in game yet). The kick adds the guard's in-game reads (flow, phase, warp,
+// reload) and the theater (game/theater.h: a cutscene). 0x141cd5e20 calls the getters of the world 0x1470373d0, the
+// tables 0x1470373b0 and the client 0x1470373f8, which allocate while their global is null: it runs only once all three
+// are set. It finds the player actor (client +0x58) through 0x141aae0d0 and calls its +0x10 object's slot +0x80, so it
+// runs last, once every other kick guard passes (asks_may_pause). A wait longer than kKickWaitMs gives up with a log
+// line. At the title the Online save's name goes back through request.h's pass, as after Back. Read in Ghidra on build
+// 26123051.
 #pragma once
 
 #include <cstdint>
@@ -44,29 +65,42 @@ namespace sbo::online_play {
 // file (+0x3fc8 or +0x2f9f set). game: SB's call returned 0.
 // title: the flow is not the title's (+0xa00 not 1). load: a load is asked at the title (+0x86c). kept: SB kept its
 // list at StartLobby (+0x5640 not 0), so it holds no Onln files.
+// The kick's: at_title: the flow is the title's already. menu: SB's UI manager holds a waiting request (+0xc0). screen:
+// SB shows a queued screen (+0xa0 -> +0x28). photo: photo mode is on. cutscene: the theater plays. pause: SB's
+// may-pause check 0x141cd5e20 says no.
 enum class Why : uint8_t {
-  none, off, build, fault, client, online, slot, flow, phase, warp, reload, zone, source, game, title, load, kept
+  none, off, build, fault, client, online, slot, flow, phase, warp, reload, zone, source, game, title, load, kept,
+  at_title, menu, screen, photo, cutscene, pause
 };
 inline const char *why_word(Why w) {
-  static const char *const kWords[] = {"none",  "off",   "build", "fault",  "client", "online",
-                                       "slot",  "flow",  "phase", "warp",   "reload", "zone",
-                                       "source", "game", "title", "load",   "kept"};
-  static_assert(std::size(kWords) == size_t(Why::kept) + 1);
+  static const char *const kWords[] = {"none",  "off",    "build",  "fault",    "client",   "online",
+                                       "slot",  "flow",   "phase",  "warp",     "reload",   "zone",
+                                       "source", "game",  "title",  "load",     "kept",     "at_title",
+                                       "menu",  "screen", "photo",  "cutscene", "pause"};
+  static_assert(std::size(kWords) == size_t(Why::pause) + 1);
   return size_t(w) < std::size(kWords) ? kWords[size_t(w)] : "?";
 }
 
-// What the game thread asks: SB's reload of the shell, SB's return to the title, or the title's slot list read again.
-enum class Op : uint8_t { reload, title, list };
+// What the game thread asks: SB's reload of the shell, SB's return to the title, the title's slot list read again, or
+// the kick's return to the title.
+enum class Op : uint8_t { reload, title, list, kick };
 constexpr uint64_t kReturn = 0x141cda420;    // SB's return to the title (client, bool fade, float time).
 constexpr uint64_t kSlotList = 0x141cd7310;  // SB's slot list read from the save files (client).
 constexpr uint64_t kLoadMode = 0x86c;        // int32: the title's pending load, 0 for none (game/slot.h's kLoadMode).
 constexpr uint64_t kListKept = 0x5640;       // int32: StartLobby reads the slot list again only when it is 0.
 constexpr int32_t kTitleFlow = 1;            // +0xa00 at the title: StartLobby sets it.
 constexpr float kReturnTime = -1.0f;         // 0x146750838, the game menu's value.
+constexpr uint64_t kMayPause = 0x141cd5e20;  // SB's may-pause check (client, flag 0): bool, what 0x141fcaa50 asks.
+constexpr uint64_t kUi = 0x48;               // Client +0x48: SB's UI manager, 0x141fcaa50's first argument.
+constexpr uint64_t kUiAsked = 0xc0;          // int32 in the UI manager: a waiting request, 0 for none.
+constexpr uint64_t kUiQueue = 0xa0;          // The UI manager's screen queue, run by its tick 0x141fc9660.
+constexpr uint64_t kUiShown = 0x28;          // In that queue: the screen it shows, 0 for none.
+constexpr uint64_t kKickWaitMs = 300000;     // The kick's return gives up after this long waiting.
 
 // What the game thread read in the frame of the call (the client's offsets as sboxion.h names them).
 struct Reads {
   bool ready = false, online = false;
+  bool menu = false, screen = false, photo = false, cutscene = false, may_pause = false; // The kick's.
   int32_t slot = -1, flow = 0, phase = 0, load = 0, kept = 0;
   uint8_t warp = 0, reload = 0, source_a = 0, source_b = 0;
   uint64_t zone = 0;
@@ -109,6 +143,52 @@ inline Why list_guard(const Reads &r) {
   return Why::none;
 }
 
+// The kick's guard: the Online save, not at the title yet, the UI reads made, in game and playing, no warp or reload,
+// then what SB's game menu checks before it opens. No zone test. The two answers that end the hold come before every
+// answer that waits: online needs no read, the flow is read as soon as the client is made.
+inline Why kick_guard(const Reads &r) {
+  if (!r.online)
+    return Why::online;
+  if (r.flow == kTitleFlow)
+    return Why::at_title;
+  if (!r.ready)
+    return Why::client;
+  if (r.flow != travel::kInGame)
+    return Why::flow;
+  if (r.phase != travel::kPlaying)
+    return Why::phase;
+  if (r.warp)
+    return Why::warp;
+  if (r.reload)
+    return Why::reload;
+  if (r.menu)
+    return Why::menu;
+  if (r.screen)
+    return Why::screen;
+  if (r.photo)
+    return Why::photo;
+  if (r.cutscene)
+    return Why::cutscene;
+  if (!r.may_pause)
+    return Why::pause;
+  return Why::none;
+}
+// Whether the game thread asks SB's may-pause check 0x141cd5e20 in this frame: only once every other kick guard
+// passes. It looks up the player actor and calls into it, so never in a load, an unload, a warp or a reload.
+inline bool asks_may_pause(Reads r) {
+  r.may_pause = true;
+  return kick_guard(r) == Why::none;
+}
+// Whether the kick's guard answer is a state the game leaves by itself: the game thread holds the ask.
+inline bool waits(Why w) {
+  return w == Why::client || w == Why::flow || w == Why::phase || w == Why::warp || w == Why::reload ||
+         w == Why::menu || w == Why::screen || w == Why::photo || w == Why::cutscene || w == Why::pause;
+}
+// Whether the kick's hold, taken at since_ms, ends at now_ms with this guard answer.
+inline bool kick_done(Why w, uint64_t since_ms, uint64_t now_ms) {
+  return !waits(w) || now_ms - since_ms >= kKickWaitMs;
+}
+
 // A request as the worker hands it over: its number, what it asks, the zone's FName and whether the save name read
 // StellarBladeOnln at the ask.
 struct Ask {
@@ -131,6 +211,11 @@ inline Answer unpack(uint64_t w) {
 }
 // The log line for an answer.
 inline std::string describe(const Answer &a) {
+  if (a.op == Op::kick)
+    return a.why == Why::none ? "online kick: SB's return to the title started"
+           : waits(a.why)     ? "online kick: no return to the title after " + std::to_string(kKickWaitMs / 1000) +
+                                " s: " + why_word(a.why)
+                              : std::string("online kick: no return to the title: ") + why_word(a.why);
   if (a.op == Op::title)
     return a.why == Why::none ? "online back: SB's return to the title started"
                               : std::string("online back: return refused ") + why_word(a.why);

@@ -346,6 +346,9 @@ slots, suit slots and the place. The file starts from a cleaned developer save o
   `online shell written:` names it.
 - The status line reads `slot=online ... saves=online` while the Online save is loaded. Features that wait for
   `slot=coop` stay off there for now.
+- A staff kick in Online takes the game back to the title a few seconds after its notice. The save name goes back to
+  `StellarBladeSave` or `StellarBladeCoop` there, the same as after Quit to Title, so Continue and Load Game show your
+  own saves ([SBO shared world](../online/mmo.md#kicked-back-to-the-title)).
 
 ## Recovery
 
