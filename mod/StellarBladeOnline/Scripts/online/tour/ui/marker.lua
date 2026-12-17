@@ -39,6 +39,8 @@ function M.new(o)
     -- marks: {[id]={at=the anchor over the NPC, feet=its place}} for the NPCs to mark (others hide); me: EVE's place
     -- ({X,Y,Z}) or nil; now: os.clock. Hidden all while the game is paused or on one of its screens.
     function self.draw(marks,me,now)
+        -- No NPC to mark: no pause check, which is an engine call on the game thread.
+        if next(marks)==nil then for _,id in ipairs(M.IDS) do hide(id) end return end
         local away=kit.paused() or kit.menu_held()
         for _,id in ipairs(M.IDS) do
             local t=not away and marks[id]

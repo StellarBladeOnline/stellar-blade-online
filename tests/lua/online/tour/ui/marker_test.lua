@@ -2,11 +2,12 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/ui/marker.lua on a fake kit: a marker over an NPC in view with its distance past 15 m, an arrow on the
--- edge for one behind, none for an NPC not listed, all hidden while paused or with no camera.
+-- edge for one behind, none for an NPC not listed, all hidden while paused or with no camera. With no NPC to mark it
+-- asks the engine nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Marker=require('online.tour.ui.marker')
 local shown,moved,views,texts,turned={},{},{},{},{}
-local paused,camera=false,true
+local paused,camera,asked=false,true,0
 local function node(name,k) return {set=function(s) texts[name..'.'..k]=s end,turn=function(a) turned[name]=a end} end
 local kit={
     add=function(name,place,build)
@@ -17,7 +18,7 @@ local kit={
     view=function(name) return views[name] end,
     show=function(name,on) shown[name]=on end,
     move=function(name,x,y) moved[name]={x,y} end,
-    paused=function() return paused end,menu_held=function() return false end,
+    paused=function() asked=asked+1 return paused end,menu_held=function() asked=asked+1 return false end,
     -- A camera at the origin looking along +X, 90 degrees wide, on a 3840 by 2160 screen; no engine projection.
     project=function(at) return camera and {camera={X=0,Y=0,Z=0},rotation={Pitch=0,Yaw=0},fov=90,anchor=at,
         width=3840,height=2160} or nil end,
@@ -41,6 +42,12 @@ paused=true; m.draw({aria={at={X=3000,Y=0,Z=0}}},me,0)
 assert(shown.tour_mark_aria==false and shown.tour_arrow_aria==false,'paused: hidden')
 paused,camera=false,false; m.draw({aria={at={X=3000,Y=0,Z=0}}},me,0)
 assert(shown.tour_mark_aria==false,'no camera: hidden')
-camera=true; m.draw({aria={at={X=3000,Y=0,Z=0}}},me,0); m.stop()
+camera=true; m.draw({aria={at={X=3000,Y=0,Z=0}}},me,0)
+assert(shown.tour_mark_aria==true)
+-- no NPC to mark: all hidden, no pause check
+asked=0; m.draw({},me,0)
+assert(asked==0,'empty list: no paused() or menu_held() call')
+assert(shown.tour_mark_aria==false and shown.tour_arrow_aria==false,'empty list: hidden')
+m.stop()
 assert(shown.tour_mark_aria==false and shown.tour_arrow_aria==false,'stop hides all')
 print('tour_marker_test ok')
