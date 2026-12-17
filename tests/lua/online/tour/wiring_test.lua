@@ -109,6 +109,15 @@ assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
 assert(#said==1 and said[1]==W.tour.says:format(W.tour.lily,W.tour.reminders.aria),'one reminder: Aria waits')
 M.classes.state=state
 bt.me=nil
+-- Q10: Play the intro again on her page closes the SBO menu and plays it; seen stays seen
+local closed=0
+local close=M.menu.close
+M.menu.close=function() closed=closed+1 end
+pick('intro'); M.tour.tick()
+assert(closed==1 and M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro plays again')
+for _=1,7 do M.tour_intro.nav('select') end
+assert(not M.tour_intro.is_open() and intro.seen())
+M.menu.close=close
 -- the tour with Survival Protocol installed: listed, played again from the page; the marker on the next stop, Lily's
 -- radio line at each stop, her end line after the last, then the quest's end
 local installed=M.sp_tour.installed

@@ -661,6 +661,7 @@ return {
     tour={title='O guia da Lily',lily='Lily',says='%s: %s',now='AGORA',list='MISSÕES',done='Feito',
         start='Começar o guia',resume='Continuar o guia',skip='Saltar o guia',
         skip_step='Saltar este passo',confirm_yes='Sim, saltar',confirm_no='Não, continuar',
+        intro_again='Ver a introdução outra vez',
             skipped='Saltado. Todas as missões abaixo continuam jogáveis.',
         later='Esta missão abre mais tarde no guia.',again='É assim que funciona. Volta quando quiseres.',
         finished='É tudo o que te posso mostrar. O resto é contigo.',

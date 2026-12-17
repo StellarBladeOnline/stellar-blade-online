@@ -11,8 +11,10 @@ local chain=require('online.tour.chain').new({save=function() return key end,rea
     write=function(_,t) text=t; return true end,has=function(id) return id~='social' end,
     sees=function(id) return open[id] end,first_mission=function() return first end,say=function() end,
     log=function() end})
+local seen,played=false,0
 local page=require('online.tour.ui.page').new({chain=chain,off=function() return off end,
-    key=function(id) return ({wheel='F3',gun='G'})[id] end})
+    key=function(id) return ({wheel='F3',gun='G'})[id] end,
+    intro_seen=function() return seen end,play_intro=function() played=played+1; return true end})
 local function row(id) for _,r in ipairs(page.rows(W)) do if r.id==id then return r end end end
 local function select(id) local r=assert(row(id),id); return r.select() end
 assert(page.title(W)==nil and #page.rows(W)==1)
@@ -51,6 +53,10 @@ assert(chain.skip_step() and chain.view().at=='closet')
 text,key,first='v2 state=wait at=none done=tour,adam social=none\n','c',false; chain.tick()
 assert(chain.view().state=='wait' and not row('start') and row('skip') and not row('now'))
 first=true; chain.tick(); assert(chain.view().at=='closet' and row('now').label==W.tour.quests.closet.name)
+-- the intro plays again from her page once it was seen (Q10)
+assert(row('intro')==nil,'no replay before the intro was seen')
+seen=true; assert(row('intro').label==W.tour.intro_again)
+ok=select('intro'); assert(ok and played==1)
 -- every quest has its name and words; Lily's line (say) only where it is approved
 for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)

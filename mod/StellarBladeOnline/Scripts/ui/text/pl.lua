@@ -648,6 +648,7 @@ return {
     tour={title='Przewodnik Lily',lily='Lily',says='%s: %s',now='TERAZ',list='ZADANIA',done='Gotowe',
         start='Zacznij przewodnik',resume='Kontynuuj przewodnik',skip='Pomiń przewodnik',
         skip_step='Pomiń ten krok',confirm_yes='Tak, pomiń',confirm_no='Nie, kontynuuj',
+        intro_again='Odtwórz wstęp ponownie',
             skipped='Pominięto. Wszystkie zadania poniżej nadal możesz zagrać.',
         later='To zadanie otworzy się później w przewodniku.',again='Tak to działa. Wracaj, kiedy chcesz.',
         finished='To wszystko, co mogę ci pokazać. Reszta należy do ciebie.',

@@ -98,7 +98,8 @@ local chain=require('online.tour.chain').new({
     say=say,log=log,
 })
 M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() return M.off end,
-    key=function(id) return keys[id] and keys[id]() end})
+    key=function(id) return keys[id] and keys[id]() end,
+    intro_seen=intro.seen,play_intro=function() return M.tour_intro.play() end})
 local Body=require('online.tour.body')
 local lily=Lily.new({
     me=me,game=Body,skel=require('core.skeleton_size'),
@@ -123,6 +124,13 @@ M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
     close=function() if box then box.close() end end,
     stop=function() if box then box.stop() else talk.stop() end end,
     nav=function(w) if box then box.nav(w) end end,
+    -- Lily's page (Q10): the SBO menu closes, so the intro gets the keys (open_screen asks the menu first).
+    play=function()
+        if not (box and talk.start()) then return false end
+        if M.menu then M.menu.close() end
+        log('intro: plays again')
+        return true
+    end,
     tick=noop,frame=noop}
 local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's loading screen lifts first.
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.

@@ -572,6 +572,7 @@ return {
     tour={title='Lilyのガイド',lily='Lily',says='%s：%s',now='今',list='クエスト',done='完了',
         start='ガイドを始める',resume='ガイドを続ける',skip='ガイドをスキップ',
         skip_step='このステップをスキップ',confirm_yes='はい、スキップ',confirm_no='いいえ、続ける',
+        intro_again='イントロをもう一度再生',
             skipped='スキップしました。下のクエストはすべて遊べます。',
         later='このクエストはガイドの後半で開きます。',
             again='こんな感じです。いつでも戻ってきてくださいね。',

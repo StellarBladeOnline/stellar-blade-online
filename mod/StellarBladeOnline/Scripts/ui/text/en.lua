@@ -793,6 +793,7 @@ return {
     tour={title="Lily's guide",lily='Lily',says='%s: %s',now='NOW',list='QUESTS',done='Done',
         start='Start the guide',resume='Go on with the guide',skip='Skip the guide',
         skip_step='Skip this step',confirm_yes='Yes, skip',confirm_no='No, keep going',
+        intro_again='Play the intro again',
         skipped='Skipped. Every quest below can still be played.',
         later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
         finished='That was everything I can show you. The rest is yours.',

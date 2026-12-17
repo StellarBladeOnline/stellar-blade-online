@@ -641,6 +641,7 @@ return {
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NU',list='UPPDRAG',done='Klart',
         start='Starta guiden',resume='Fortsätt med guiden',skip='Hoppa över guiden',
         skip_step='Hoppa över det här steget',confirm_yes='Ja, hoppa över',confirm_no='Nej, fortsätt',
+        intro_again='Spela upp introt igen',
             skipped='Överhoppad. Alla uppdrag nedan går fortfarande att spela.',
         later='Det här uppdraget öppnas senare i guiden.',again='Så fungerar det. Kom tillbaka när du vill.',
         finished='Det var allt jag kan visa dig. Resten är ditt.',

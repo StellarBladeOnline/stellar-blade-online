@@ -523,6 +523,7 @@ return {
     tour={title='Lily的指南',lily='Lily',says='%s：%s',now='現在',list='任務',done='完成',
         start='開始指南',resume='繼續指南',skip='跳過指南',
         skip_step='跳過這一步',confirm_yes='是，跳過',confirm_no='不，繼續',
+        intro_again='再次播放開場',
         skipped='已跳過。下面的任務仍然都可以玩。',
         later='這個任務會在指南後面開啟。',again='就是這樣。隨時回來看看。',
         finished='我能給你看的就這些了。剩下的交給你了。',

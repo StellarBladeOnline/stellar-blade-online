@@ -655,6 +655,7 @@ return {
     tour={title="Lily's gids",lily='Lily',says='%s: %s',now='NU',list='QUESTS',done='Klaar',
         start='Start de gids',resume='Ga verder met de gids',skip='Sla de gids over',
         skip_step='Deze stap overslaan',confirm_yes='Ja, overslaan',confirm_no='Nee, doorgaan',
+        intro_again='Intro opnieuw afspelen',
             skipped='Overgeslagen. Elke quest hieronder kun je nog steeds spelen.',
         later='Deze quest opent later in de gids.',again='Zo werkt het. Kom gerust altijd terug.',
         finished='Dat was alles wat ik je kan laten zien. De rest is van jou.',

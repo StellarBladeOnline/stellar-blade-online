@@ -645,6 +645,7 @@ return {
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NU',list='QUESTS',done='Færdig',
         start='Start guiden',resume='Fortsæt guiden',skip='Spring guiden over',
         skip_step='Spring dette trin over',confirm_yes='Ja, spring over',confirm_no='Nej, fortsæt',
+        intro_again='Afspil introen igen',
             skipped='Sprunget over. Alle quests nedenfor kan stadig spilles.',
         later='Denne quest åbner senere i guiden.',again='Sådan fungerer det. Kom tilbage, når du vil.',
         finished='Det var alt, hvad jeg kan vise dig. Resten er dit.',

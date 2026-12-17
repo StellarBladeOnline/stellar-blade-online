@@ -524,6 +524,7 @@ return {
     tour={title='Lily的指南',lily='Lily',says='%s：%s',now='现在',list='任务',done='完成',
         start='开始指南',resume='继续指南',skip='跳过指南',
         skip_step='跳过这一步',confirm_yes='是，跳过',confirm_no='不，继续',
+        intro_again='再次播放开场',
         skipped='已跳过。下面的任务仍然都可以玩。',
         later='这个任务会在指南后面开启。',again='就是这样。随时回来看看。',
         finished='我能给你看的就这些了。剩下的交给你了。',

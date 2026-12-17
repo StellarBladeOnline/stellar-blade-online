@@ -655,6 +655,7 @@ return {
     tour={title="Lily'nin rehberi",lily='Lily',says='%s: %s',now='ŞİMDİ',list='GÖREVLER',done='Bitti',
         start='Rehberi başlat',resume='Rehbere devam et',skip='Rehberi atla',
         skip_step='Bu adımı atla',confirm_yes='Evet, atla',confirm_no='Hayır, devam et',
+        intro_again='Girişi yeniden oynat',
             skipped='Atlandı. Aşağıdaki tüm görevler yine de oynanabilir.',
         later='Bu görev rehberde daha sonra açılır.',
             again='İşte böyle çalışıyor. İstediğin zaman geri gel.',

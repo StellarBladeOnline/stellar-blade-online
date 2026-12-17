@@ -667,6 +667,7 @@ return {
     tour={title='Le guide de Lily',lily='Lily',says='%s : %s',now='MAINTENANT',list='QUÊTES',done='Fait',
         start='Lancer le guide',resume='Reprendre le guide',skip='Passer le guide',
         skip_step='Passer cette étape',confirm_yes='Oui, passer',confirm_no='Non, continuer',
+        intro_again='Rejouer l\'introduction',
             skipped='Guide passé. Toutes les quêtes ci-dessous restent jouables.',
         later="Cette quête s'ouvre plus tard dans le guide.",again='Voilà comment ça marche. Reviens quand tu veux.',
         finished='C\'est tout ce que je peux te montrer. Le reste t\'appartient.',

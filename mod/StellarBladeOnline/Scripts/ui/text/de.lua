@@ -673,6 +673,7 @@ return {
     tour={title='Lilys Guide',lily='Lily',says='%s: %s',now='JETZT',list='QUESTS',done='Erledigt',
         start='Guide starten',resume='Guide fortsetzen',skip='Guide überspringen',
         skip_step='Diesen Schritt überspringen',confirm_yes='Ja, überspringen',confirm_no='Nein, weitermachen',
+        intro_again='Intro noch einmal abspielen',
             skipped='Übersprungen. Alle Quests unten kannst du trotzdem spielen.',
         later='Diese Quest öffnet sich später im Guide.',again='So funktioniert das. Komm jederzeit wieder.',
         finished='Mehr kann ich dir nicht zeigen. Den Rest machst du allein.',

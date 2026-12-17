@@ -571,6 +571,7 @@ return {
     tour={title='Lily의 가이드',lily='Lily',says='%s: %s',now='지금',list='퀘스트',done='완료',
         start='가이드 시작',resume='가이드 계속',skip='가이드 건너뛰기',
         skip_step='이 단계 건너뛰기',confirm_yes='예, 건너뛰기',confirm_no='아니요, 계속',
+        intro_again='인트로 다시 보기',
             skipped='건너뛰었습니다. 아래 퀘스트는 모두 그대로 플레이할 수 있습니다.',
         later='이 퀘스트는 가이드 후반에 열립니다.',
             again='이렇게 하면 돼요. 언제든 다시 오세요.',
