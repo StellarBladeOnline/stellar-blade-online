@@ -133,10 +133,10 @@ int main() {
     p->slots[4].state = 0x08;
     assert(feed.pass(4'000'000, p->slots, p->ids, p->names).find(" - 4\n") != std::string::npos);
   }
-  { // mirror_placed_3m: 300 cm on her right vector, her yaw and her act, same z.
+  { // mirror_placed_3m: 300 cm on her right vector, her yaw and her newest act, same z.
     sbo::mmo::acts::LatestValue v;
     v.x = 1000, v.y = -500, v.z = 120, v.yaw = 0, v.vx = 300, v.state = 4, v.anim = 2;
-    v.act.aseq = 6, v.act.action = 512, v.act.arg = 0x11, v.act_seen_us = 9'000'000;
+    v.acts[0].aseq = 6, v.acts[0].action = 512, v.acts[0].arg = 0x11, v.act_seen_us[0] = 9'000'000;
     const std::array<uint8_t, 24> outfit = {1, 2};
     BodySlot b;
     fill_mirror(b, v, 3, outfit, 9'250'000);
@@ -147,11 +147,11 @@ int main() {
     v.yaw = 16384; // 90 degrees: she faces +y, her right is -x.
     fill_mirror(b, v, 0, outfit, 9'250'000);
     assert(b.x == 700 && b.y == -500 && b.z == 120 && b.yaw == 16384 && b.look == 0);
-    v.act_seen_us = 0; // No record yet: no act, no ago.
-    v.act = {};
+    v.act_seen_us[0] = 0; // No record yet: no act, no ago.
+    v.acts[0] = {};
     fill_mirror(b, v, 0, outfit, 100'000'000);
     assert(b.act.aseq == 0 && b.act.action == 0 && b.act.ago_ms == 0);
-    v.act_seen_us = 1; // A record 100 s old: ago saturates.
+    v.act_seen_us[0] = 1; // A record 100 s old: ago saturates.
     fill_mirror(b, v, 0, outfit, 100'000'001);
     assert(b.act.ago_ms == 65535);
   }

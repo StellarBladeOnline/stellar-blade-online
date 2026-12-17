@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/acts/latest.h: a reader never sees half a write while a writer thread publishes. An odd counter and a
-// block never written are refused. The velocity comes from samples at least 100 ms apart.
+// block never written are refused. The last five action records and their times go through whole. The velocity comes
+// from samples at least 100 ms apart.
 #include "online/mmo/acts/latest.h"
 
 #include <cassert>
@@ -19,7 +20,7 @@ int main() {
       for (int32_t i = 1; i <= 200000; ++i) {
         LatestValue v;
         v.x = v.y = v.z = i;
-        v.act_seen_us = uint64_t(i);
+        v.act_seen_us[0] = uint64_t(i);
         publish(l, v);
       }
       done = true;
@@ -28,13 +29,24 @@ int main() {
     for (int n = 0; n < 1000000 || !done; ++n) {
       LatestValue v;
       if (read(l, v)) {
-        assert(v.x == v.y && v.y == v.z && uint64_t(v.x) == v.act_seen_us);
+        assert(v.x == v.y && v.y == v.z && uint64_t(v.x) == v.act_seen_us[0]);
         ++seen;
       }
     }
     writer.join();
     LatestValue last;
     assert(read(l, last) && last.x == 200000 && seen > 0);
+  }
+  { // five_records_round_trip (wire 6): each record and its time, newest first.
+    Latest l;
+    LatestValue v, out;
+    for (size_t i = 0; i < kPrevActs + 1; ++i)
+      v.acts[i] = Act{uint8_t(10 - i), uint16_t(100 + i), 0, uint8_t(0x80 | i)}, v.act_seen_us[i] = 5000 - 100 * i;
+    publish(l, v);
+    assert(read(l, out));
+    for (size_t i = 0; i < kPrevActs + 1; ++i)
+      assert(out.acts[i].aseq == 10 - i && out.acts[i].action == 100 + i && out.acts[i].arg == (0x80 | i) &&
+             out.act_seen_us[i] == 5000 - 100 * i);
   }
   { // none_before_the_first: a block never written gives no read (the mirror never stands at 0, 0, 0).
     Latest l;

@@ -4,7 +4,8 @@
 // online/mmo/acts/acts.h on fake slots (DESIGN 6.4 to 6.6, 16): a new play is one record, a torn read none, the stop
 // and the jumps their fixed ids, the loop and hold bits, an unknown name counted and logged once, the newest record
 // within a presence, same-frame pairs, a show replacing its clip's record, a second key of a recorded show, the age
-// saturated, aseq wrapping; the anim byte's priority and the native state bits.
+// saturated, aseq wrapping, the last five records kept for the presence (wire 6); the anim byte's priority and the
+// native state bits.
 #include "online/mmo/acts/acts.h"
 
 #include <cassert>
@@ -177,6 +178,27 @@ int main() {
     f.slots[1] = play(2, 2), f.now_us = 41000;
     w.frame(f);
     assert(w.newest(41000).action == 200 && w.counters().superseded == 1 && w.counters().same_frame_pairs == 0);
+  }
+  { // recent_five (wire 6, #233): after 7 records the last 5, newest first, with the times they were made; a show
+    // paired to its clip rewrites the newest only.
+    Watch w = make();
+    FrameIn f = at(0);
+    for (int i = 1; i <= 7; ++i) {
+      f.slots[0] = play(uint8_t(i), 1), f.now_us = uint64_t(i) * 200000;
+      w.frame(f);
+    }
+    for (size_t i = 0; i < kPrevActs + 1; ++i)
+      assert(w.recent()[i].aseq == 7 - i && w.recent()[i].action == 100 && w.recent_us()[i] == (7 - i) * 200000);
+    w.show(1'450'000, 600, 0); // Show 600 starts with clip 100, 50 ms after its record.
+    assert(w.recent()[0].aseq == 7 && w.recent()[0].action == 600 && (w.recent()[0].arg & kArgShow));
+    assert(w.recent()[1].action == 100 && !(w.recent()[1].arg & kArgShow) && w.newest(1'450'000).action == 600);
+    // Fewer than five: the others stay none (seen 0).
+    Watch v = make();
+    FrameIn g = at(5000);
+    g.slots[0] = play(1, 2);
+    v.frame(g);
+    assert(v.recent()[0].aseq == 1 && v.recent()[0].action == 200 && v.recent_us()[0] == 5000);
+    assert(v.recent_us()[1] == 0 && v.recent()[1].action == 0);
   }
   { // same_frame_pair_counted
     Watch w = make();

@@ -76,7 +76,7 @@ inline bool same_set(const Slots &a, const Names &an, const Slots &b, const Name
 }
 
 // The mirror: a full body 300 cm on her right vector (UE yaw: forward (cos, sin), right (-sin, cos)), her yaw, speed,
-// state and act, stamped now with no age. Its act's ago counts from when her game thread saw it.
+// state and newest act, stamped now with no age. Its act's ago counts from when her game thread saw it.
 inline void fill_mirror(BodySlot &b, const acts::LatestValue &v, uint32_t look, const std::array<uint8_t, 24> &outfit,
                         uint64_t now_us) {
   const double yaw = double(v.yaw) * (2 * 3.14159265358979323846 / 65536);
@@ -86,9 +86,9 @@ inline void fill_mirror(BodySlot &b, const acts::LatestValue &v, uint32_t look, 
   b.y = v.y + int32_t(std::lround(std::cos(yaw) * kMirrorCm));
   b.z = v.z, b.yaw = v.yaw, b.vx = v.vx, b.vy = v.vy, b.vz = v.vz;
   b.stamp_us = now_us, b.state = v.state, b.anim = v.anim;
-  b.act = v.act;
-  b.act.ago_ms = v.act_seen_us && now_us > v.act_seen_us
-                     ? uint16_t(std::min<uint64_t>((now_us - v.act_seen_us) / 1000, 65535))
+  b.act = v.acts[0];
+  b.act.ago_ms = v.act_seen_us[0] && now_us > v.act_seen_us[0]
+                     ? uint16_t(std::min<uint64_t>((now_us - v.act_seen_us[0]) / 1000, 65535))
                      : 0;
   b.act_arrival_us = now_us;
 }

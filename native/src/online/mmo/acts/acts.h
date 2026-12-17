@@ -11,9 +11,10 @@
 // up to 1 or 2 gives the fixed ids 1 and 2. All slots stopped (the playing byte clear, or a weight of 0 for 100 ms)
 // after a play gives id 0. A show start whose first clip is the record of the same 100 ms becomes that record (the
 // show's id with arg bit 7); a show with no such clip gets its own record after 100 ms; a second anim key of the show
-// last recorded, inside the show's longest key, is not new. Only the newest record rides in a presence: one made less
-// than 100 ms after the last supersedes it (counted), two in one frame are a same-frame pair (counted, test A's rule
-// for a second record). Watch allocates nothing. GunShowFilter: while her gun stance is on, SB's NIKKE shot show
+// last recorded, inside the show's longest key, is not new. Watch keeps its last kPrevActs + 1 records with the times
+// they were made (recent), for the worker's presence (realm wire 6 carries up to four older ones). One made less than
+// 100 ms after the last counts as superseded: it rides in the history with the one before it. Two in one frame are a
+// same-frame pair (counted, test A's rule for a second record). Watch allocates nothing. GunShowFilter: while her gun stance is on, SB's NIKKE shot show
 // started on her is dropped before Watch sees it (the gunshot record of realm at is its one sender).
 #pragma once
 
@@ -72,6 +73,8 @@ struct FrameIn {
   int32_t jumps = 0;
   uint64_t now_us = 0;
 };
+// superseded: records made under 100 ms after the one before. Since realm wire 6 both ride in the presence history:
+// nothing is lost by it.
 struct Counters {
   uint32_t records = 0, superseded = 0, unknown = 0, tears = 0, same_frame_pairs = 0, shows = 0;
 };
@@ -158,10 +161,11 @@ public:
     if (show_id == last_show_ && now_us >= last_show_at_ && now_us - last_show_at_ < show_us(*row))
       return; // A second anim key of the show already recorded.
     last_show_ = show_id, last_show_at_ = now_us;
-    if (c_.records && !(newest_.arg & kArgShow) && newest_.action == row->first_clip && row->first_clip &&
-        now_us >= newest_at_ && now_us - newest_at_ <= kPairUs) {
-      newest_.action = show_id; // The record of the play it started becomes the show's.
-      newest_.arg |= kArgShow;
+    Act &newest = recent_[0];
+    if (c_.records && !(newest.arg & kArgShow) && newest.action == row->first_clip && row->first_clip &&
+        now_us >= recent_us_[0] && now_us - recent_us_[0] <= kPairUs) {
+      newest.action = show_id; // The record of the play it started becomes the show's.
+      newest.arg |= kArgShow;
       ++c_.shows;
       return;
     }
@@ -170,12 +174,15 @@ public:
 
   // The newest record with its age at now_us; all zero before any.
   Act newest(uint64_t now_us) const {
-    Act a = newest_;
+    Act a = recent_[0];
     if (c_.records)
-      a.ago_ms = uint16_t(std::min<uint64_t>(65535, (now_us > newest_at_ ? now_us - newest_at_ : 0) / 1000));
+      a.ago_ms = uint16_t(std::min<uint64_t>(65535, (now_us > recent_us_[0] ? now_us - recent_us_[0] : 0) / 1000));
     return a;
   }
-  uint64_t newest_us() const { return newest_at_; }
+  uint64_t newest_us() const { return recent_us_[0]; }
+  // The last kPrevActs + 1 records, newest first (consecutive aseqs, ago 0), and when each was made; 0 for none.
+  const std::array<Act, kPrevActs + 1> &recent() const { return recent_; }
+  const std::array<uint64_t, kPrevActs + 1> &recent_us() const { return recent_us_; }
   Counters counters() const { return c_; }
   // An unknown clip name to log, once per name: false when none waits.
   bool take_unknown(int32_t &index, int32_t &number) {
@@ -207,16 +214,18 @@ private:
     return std::max<uint64_t>(end * 1000, kShowMinUs);
   }
   void record(uint64_t now, uint16_t action, uint8_t arg, const Slot &s) {
-    if (c_.records && now >= newest_at_ && now - newest_at_ < kPairUs)
+    if (c_.records && now >= recent_us_[0] && now - recent_us_[0] < kPairUs)
       ++c_.superseded;
     if (frame_records_)
       ++c_.same_frame_pairs;
     ++frame_records_, ++c_.records;
-    newest_ = Act{uint8_t(newest_.aseq + 1), action, 0, arg};
-    newest_at_ = now;
+    const Act made{uint8_t(recent_[0].aseq + 1), action, 0, arg};
+    std::copy_backward(recent_.begin(), recent_.end() - 1, recent_.end());
+    std::copy_backward(recent_us_.begin(), recent_us_.end() - 1, recent_us_.end());
+    recent_[0] = made, recent_us_[0] = now;
     if (seen_write_ - seen_read_ == kSeenQueue)
       ++seen_read_; // The oldest is lost.
-    seen_[seen_write_++ % kSeenQueue] = Seen{newest_, action >= 16 && !(arg & kArgShow) ? s.name_index : 0,
+    seen_[seen_write_++ % kSeenQueue] = Seen{made, action >= 16 && !(arg & kArgShow) ? s.name_index : 0,
                                              action >= 16 && !(arg & kArgShow) ? s.name_number : 0, s.rate, s.start};
   }
   void unknown(int32_t index, int32_t number) {
@@ -237,8 +246,8 @@ private:
   int32_t jumps_ = 0;
   bool active_ = false;
   uint32_t frame_records_ = 0;
-  Act newest_;
-  uint64_t newest_at_ = 0;
+  std::array<Act, kPrevActs + 1> recent_{};
+  std::array<uint64_t, kPrevActs + 1> recent_us_{};
   uint16_t last_show_ = 0, pending_show_ = 0;
   uint64_t last_show_at_ = 0, pending_at_ = 0;
   uint8_t pending_slot_ = 0;

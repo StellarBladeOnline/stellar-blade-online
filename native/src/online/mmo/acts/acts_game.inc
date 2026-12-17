@@ -298,8 +298,7 @@ __declspec(noinline) void realm_frame() {
   }
   v.state = acts::state_bits(f, at<uint8_t>(her + kBattle) != 0, cutscene, realm_down);
   v.anim = acts::anim_byte(f);
-  v.act = realm_watch.newest(realm_watch.newest_us());
-  v.act_seen_us = realm_watch.counters().records ? realm_watch.newest_us() : 0;
+  v.acts = realm_watch.recent(), v.act_seen_us = realm_watch.recent_us(); // The last five records (realm wire 6).
   v.at_us = now;
   acts::publish(realm_latest_block, v);
   const acts::Counters c = realm_watch.counters();

@@ -430,7 +430,7 @@ int main() {
     at.x = 5, at.y = 6, at.z = 7, at.yaw = 9;
     acts::LatestValue v;
     v.x = 1000, v.y = 2000, v.z = 3000, v.yaw = 0x8000, v.vx = 50, v.state = 0x01, v.anim = acts::kModeAir;
-    v.act = {3, 100, 0, 0x10}, v.act_seen_us = 9'950'000, v.at_us = 9'990'000;
+    v.acts[0] = {3, 100, 0, 0x10}, v.act_seen_us[0] = 9'950'000, v.at_us = 9'990'000;
     AtExtra x;
     x.state = 0x04;
     assert(!me.make(nullptr, nullptr, x, 0x77, 10'000'000, p));
@@ -451,17 +451,60 @@ int main() {
     assert(me.make(&v, &at, x, 0x77, 10'600'000, p) && p.act.aseq == 2 && p.act.action == 400 && p.act.arg == 0 &&
            p.act.ago_ms == 100);
     x.shot_us = 10'560'000;
-    assert(me.make(&v, &at, x, 0x77, 10'700'000, p) && p.act.aseq == 2 && me.superseded() == 0);
-    // A game thread record seen before that shot: dropped and counted. One seen after it: the next aseq.
-    v.act = {4, 101, 0, 0}, v.act_seen_us = 10'400'000;
-    assert(me.make(&v, &at, x, 0x77, 10'800'000, p) && p.act.aseq == 2 && me.superseded() == 1);
-    v.act = {5, 102, 0, 0}, v.act_seen_us = 10'750'000, v.at_us = 10'790'000;
+    assert(me.make(&v, &at, x, 0x77, 10'700'000, p) && p.act.aseq == 2 && me.lost() == 0);
+    // A game thread record seen before that shot (made before the newest one sent): lost and counted. One seen after
+    // it: the next aseq.
+    v.acts[0] = {4, 101, 0, 0}, v.act_seen_us[0] = 10'400'000;
+    assert(me.make(&v, &at, x, 0x77, 10'800'000, p) && p.act.aseq == 2 && me.lost() == 1);
+    v.acts[0] = {5, 102, 0, 0}, v.act_seen_us[0] = 10'750'000, v.at_us = 10'790'000;
     assert(me.make(&v, &at, x, 0x77, 10'800'000, p) && p.act.aseq == 3 && p.act.action == 102 && p.x == 1000);
-    // The session sends it with the record at offset 34.
+    // The session sends it with the record at offset 34, then the shot of 300 ms ago as its one older record (wire 6).
     Session w = seated();
     w.due(100, nullptr); // The roster_add's ack.
     out = w.due(200, &p);
-    assert(out.size() == 1 && out[0].size() == 42 && uint8_t(out[0][34]) == 3 && uint8_t(out[0][35]) == 102);
+    assert(out.size() == 1 && out[0].size() == 47 && uint8_t(out[0][34]) == 3 && uint8_t(out[0][35]) == 102);
+    assert(out[0][41] == 1 && uint8_t(out[0][42]) == 400 % 256 && uint8_t(out[0][43]) == 400 / 256);
+  }
+  // history (wire 6, #233): every Watch record since the last read gets a Mine aseq, oldest first, a shot between them
+  // in its place by time; the presence carries the newest and the older ones younger than 500 ms, each with its ago.
+  {
+    Mine me;
+    Presence p;
+    AtExtra x;
+    acts::LatestValue v;
+    const auto set = [&v](std::initializer_list<std::pair<acts::Act, uint64_t>> recs, uint64_t now) {
+      v.acts = {}, v.act_seen_us = {}, v.at_us = now;
+      size_t i = 0;
+      for (const auto &[a, seen] : recs)
+        v.acts[i] = a, v.act_seen_us[i++] = seen;
+    };
+    // The first read takes the newest alone: the older ones were never hers to send.
+    set({{{7, 100, 0, 0}, 9'900'000}, {{6, 99, 0, 0}, 9'800'000}}, 10'000'000);
+    assert(me.make(&v, nullptr, x, 1, 10'000'000, p) && p.act.aseq == 1 && p.act.action == 100 && p.prev_n == 0);
+    // Two records in one read: both get Mine aseqs, oldest first. The presence holds both older ones (within 500 ms).
+    set({{{9, 102, 0, 0x80}, 10'050'000}, {{8, 101, 0, 0}, 10'000'000}, {{7, 100, 0, 0}, 9'900'000}}, 10'060'000);
+    assert(me.make(&v, nullptr, x, 1, 10'100'000, p));
+    assert(p.act.aseq == 3 && p.act.action == 102 && p.act.arg == 0x80 && p.act.ago_ms == 50 && p.prev_n == 2);
+    assert(p.prev[0].aseq == 2 && p.prev[0].action == 101 && p.prev[0].ago_ms == 100);
+    assert(p.prev[1].aseq == 1 && p.prev[1].action == 100 && p.prev[1].ago_ms == 200);
+    assert(presence_msg(1, p).size() == 42 + 2 * 5 && me.lost() == 0);
+    // A record 500 ms old or more is out of the history.
+    v.at_us = 10'450'000;
+    assert(me.make(&v, nullptr, x, 1, 10'450'000, p) && p.act.aseq == 3 && p.prev_n == 1 && p.prev[0].ago_ms == 450);
+    v.at_us = 10'600'000;
+    assert(me.make(&v, nullptr, x, 1, 10'600'000, p) && p.act.ago_ms == 550 && p.prev_n == 0);
+    // Watch 9 to 17 between two reads: the 5 it kept get aseqs 4 to 8, the 3 that left it count as lost.
+    set({{{17, 117, 0, 0}, 11'040'000}, {{16, 116, 0, 0}, 11'030'000}, {{15, 115, 0, 0}, 11'020'000},
+         {{14, 114, 0, 0}, 11'010'000}, {{13, 113, 0, 0}, 11'000'000}}, 11'040'000);
+    assert(me.make(&v, nullptr, x, 1, 11'050'000, p) && me.lost() == 3 && p.act.aseq == 8 && p.act.action == 117);
+    assert(p.prev_n == 4 && p.prev[0].aseq == 7 && p.prev[0].action == 116 && p.prev[3].aseq == 4 &&
+           p.prev[3].action == 113 && p.prev[3].ago_ms == 50);
+    // A shot seen between two game thread records of the same pass takes the middle aseq.
+    set({{{19, 201, 0, 0}, 11'200'000}, {{18, 200, 0, 0}, 11'100'000}, {{17, 117, 0, 0}, 11'040'000}}, 11'200'000);
+    x.shot_id = 400, x.shot_us = 11'150'000;
+    assert(me.make(&v, nullptr, x, 1, 11'250'000, p) && p.act.aseq == 11 && p.act.action == 201);
+    assert(p.prev_n == 4 && p.prev[0].aseq == 10 && p.prev[0].action == 400 && p.prev[0].ago_ms == 100 &&
+           p.prev[1].aseq == 9 && p.prev[1].action == 200 && p.prev[2].action == 117 && me.lost() == 3);
   }
   // tier_flip_keeps_who: mid, far, then mid again: the same SteamID, so the feed's who stays.
   {
