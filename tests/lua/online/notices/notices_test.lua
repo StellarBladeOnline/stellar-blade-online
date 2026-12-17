@@ -490,15 +490,21 @@ assert(s.up and s.level=='warn' and s.head==c.mute_title and s.text==c.mute_body
     1764206400))..' '..c.reason:format('Insults bin/b chat'),s.text)
 s.tick(48)
 assert(not s.up,'gone after 12 s')
-assert(s.n.ask())
-s.tick()
-s.answer(200,{notices={},sanctions={{scope='chat',['until']=1764206400,reason='Insults <b>in</b> chat'}}})
-s.tick(4)
+-- The same mute in a later answer: never said again this Lua load. Another end or reason: said.
+local function again(sanctions)
+    if s.done then s.answer(200,{announcements={}}) end -- The announcements call the free ticks asked.
+    assert(s.n.ask())
+    s.tick()
+    assert(s.calls[#s.calls]=='GET /v1/notices' and s.done)
+    s.answer(200,{notices={},sanctions=sanctions})
+    s.tick()
+end
+again({{scope='chat',['until']=1764206400,reason='Insults <b>in</b> chat'}})
 assert(not s.up,'the same mute is said once a Lua load')
-assert(s.n.ask())
-s.tick()
-s.answer(200,{notices={},sanctions={{scope='chat',['until']=NULL,reason='Spam'}}})
-s.tick()
+again({{scope='chat',['until']=1764300000,reason='Insults <b>in</b> chat'}})
+assert(s.up and s.text==c.mute_body:format(os.date('%Y-%m-%d %H:%M',1764300000))..' '..c.reason:format('Insults bin/b chat'))
+s.tick(48)
+again({{scope='chat',['until']=NULL,reason='Spam'}})
 assert(s.up and s.text==c.mute_body_permanent..' '..c.reason:format('Spam'))
 
 -- The sanction card: each tick hands the status to its view; the shown hold's card shows, then hides once the hold
