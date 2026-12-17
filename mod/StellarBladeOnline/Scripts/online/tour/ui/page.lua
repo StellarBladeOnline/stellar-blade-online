@@ -4,7 +4,8 @@
 -- online/tour/ui/page.lua: Lily's page (export tour_page) on the SBO menu's Modes tab, where Lily in SBO Xion opens it
 -- too. Before the chain starts: Start and Skip the guide. During it: the quest she is at, Skip this step, Skip the
 -- guide. Then the quests: Select on one that is done, or on any of them after a skip, plays it again. What to do shows
--- in the detail line. Each skip asks first: Yes and No rows open under it (no timed second press).
+-- in the detail line. Each skip asks first: Yes and No rows open under it (no timed second press), Lily's skip line in
+-- the detail line.
 local Page={}
 -- o: chain (chain.lua's), key(id) the name of the key a quest's words speak of (nil: they name none), off() true after
 -- sbo off.
@@ -21,9 +22,9 @@ function Page.new(o)
                 return select()
             end}
         end
-        -- A skip row; Select opens its Yes and No rows, Yes runs skip().
+        -- A skip row; Select opens its Yes and No rows with Lily's skip line, Yes runs skip().
         local function skip_row(id,label,skip,note)
-            add(id,label,'',function() asking=id; return true end)
+            add(id,label,'',function() asking=id; return true,t.says:format(t.lily,t.skip_line) end)
             if asking~=id then return end
             add('confirm_yes',t.confirm_yes,'',function()
                 asking=nil

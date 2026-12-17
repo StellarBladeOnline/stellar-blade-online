@@ -28,9 +28,15 @@ The story starts at Adam. Lily never sends the player to walk to Eidos 7. The op
 once the first story mission is done. That record is the SBO server's, so they wait until it exists. With only them
 left, the guide waits (`state=wait`) without Lily's last line. Once the mission is done they come by themselves.
 
-The next quest comes by itself. Lily says it in one line on screen once her line for it is approved. Until then the
-quest comes without a line. The page's detail line says which key or button to use. A quest whose system is missing is
-passed over: Survival Protocol when it is not installed, a module that is off. It can be played later from the page.
+The next quest comes by itself. Lily says it in one line on screen once her line for it is approved (all but Adam's
+quest have one). Until then the quest comes without a line. Each skip's Yes and No rows show Lily's skip line in the
+detail line. When the optional stops open after the first mission, Lily says so first.
+
+At each later arrival in SBO Xion (the intro seen on this slot), Lily says one reminder line for the first hour's next
+target: Aria, Adam or the social quest. The HUD line stays.
+
+The page's detail line says which key or button to use. A quest whose system is missing is passed over: Survival
+Protocol when it is not installed, a module that is off. It can be played later from the page.
 
 On the Online save a HUD line at the top left names the first hour's next target: Lily's tour stop or social step
 while one is her current quest, else "Get a discipline from Lieutenant Aria" while the character has no class

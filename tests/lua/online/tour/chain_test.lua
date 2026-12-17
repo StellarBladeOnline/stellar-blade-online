@@ -79,6 +79,7 @@ assert(#f.chain.view().quests==1 and f.chain.replay('gun')==false)
 f.new(); assert(f.chain.view().state=='wait','the wait is in the file')
 -- the mission done: the next pass gives the first optional stop, with no Start
 f.first=true; f.pass(); assert(#f.chain.view().quests==5 and at(f)=='closet' and f.chain.view().state=='on',tostring(at(f)))
+assert(f.said[#f.said-1]=='reminder opened' and f.said[#f.said]=='quest closet','Lily says the stops opened first')
 -- an optional quest given before the record went away again: it waits again
 f.first=false; f.pass(); assert(f.chain.view().state=='wait' and at(f)==nil)
 -- every optional stop done: finished

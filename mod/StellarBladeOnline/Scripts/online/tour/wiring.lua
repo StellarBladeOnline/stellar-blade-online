@@ -83,7 +83,8 @@ local function say(id,...)
     if id=='quest' and not M.words().tour.quests[a[1]].say then return end -- Her line waits for approval.
     M.tell(function(w)
         local t=w.tour
-        local words=id=='quest' and t.quests[a[1]].say or t[id]:format(table.unpack(a,1,a.n))
+        local words=id=='quest' and t.quests[a[1]].say or id=='reminder' and t.reminders[a[1]]
+            or t[id]:format(table.unpack(a,1,a.n))
         return t.says:format(t.lily,words)
     end)
 end
@@ -125,7 +126,8 @@ M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
     tick=noop,frame=noop}
 local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's loading screen lifts first.
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
--- Each tick: the box. The intro starts once an arrival is ARRIVE passes old with this slot's intro not seen.
+-- Each tick: the box. Once an arrival is ARRIVE passes old: the intro when this slot's is not seen, else Lily's one
+-- reminder line for the first hour's next target (Aria, Adam or the social quest) when there is one.
 local function intro_tick()
     if not box and M.kit then
         box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock})
@@ -133,7 +135,14 @@ local function intro_tick()
     if M.off then return M.tour_intro.stop() end
     local m=me()
     here=m and m.map==Lily.MAP and here+1 or 0
-    if here==ARRIVE and box and intro.seen()==false and talk.start() then log('intro: plays') end
+    if here==ARRIVE then
+        local seen=intro.seen()
+        if seen==false and box and talk.start() then log('intro: plays')
+        elseif seen==true then
+            local t=M.tour.target()
+            if t=='aria' or t=='adam' or t=='social' then say('reminder',t) end
+        end
+    end
     if box then box.tick() end
 end
 -- The first hour's next target, or nil off the Online save and after sbo off. Skip the guide drops only Lily's own

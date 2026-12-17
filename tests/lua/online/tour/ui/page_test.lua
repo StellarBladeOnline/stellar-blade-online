@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/ui/page.lua in English: no title without a save, the start, the current quest, skip behind a Yes/No
--- confirm, Skip this step, a quest that waits, the optional stops' wait, a replay. The chain is the real one over a file in memory.
+-- confirm with Lily's skip line, Skip this step, a quest that waits, the optional stops' wait, a replay. The chain is
+-- the real one over a file in memory. Lily's notice lines fit the notice in every language.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('ui.text').en
 local text,key,open,off,first=nil,nil,{},false,true
@@ -29,7 +30,7 @@ ok,note=select('quest_tour'); assert(note==W.tour.quests.tour.how and chain.view
 assert(row('skip_step')==nil)
 -- skip asks first: Yes and No rows; No, or another row, forgets the question; Yes skips
 assert(row('confirm_yes')==nil)
-ok,note=select('skip'); assert(ok and note==nil and chain.view().state=='on')
+ok,note=select('skip'); assert(ok and note=='Lily: '..W.tour.skip_line and chain.view().state=='on','Lily\'s skip line')
 assert(row('confirm_yes').label==W.tour.confirm_yes and row('confirm_no').label==W.tour.confirm_no)
 select('confirm_no'); assert(row('confirm_yes')==nil and chain.view().state=='on')
 select('skip'); select('quest_gun'); assert(row('confirm_yes')==nil and chain.view().state=='on')
@@ -55,7 +56,8 @@ for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)
     assert(t.name and t.how,q.id)
 end
-for _,id in ipairs({'social','adam'}) do assert(W.tour.quests[id].say==nil,id) end
+assert(W.tour.quests.adam.say==nil,'Adam\'s quest has no approved line of Lily\'s')
+for _,id in ipairs({'tour','social','closet','wheel','gun','clerk'}) do assert(W.tour.quests[id].say,id) end
 -- no guide string names a character: the player may not be EVE (Q91)
 local function noname(t,at)
     for k,v in pairs(t) do
@@ -64,4 +66,15 @@ local function noname(t,at)
     end
 end
 for culture,t in pairs(require('ui.text')) do if type(t)=='table' and t.tour then noname(t.tour,culture..'.tour.') end end
+-- every line Lily says as a notice, with her name, within the notice's 200 bytes in every language
+for culture,t in pairs(require('ui.text')) do
+    local g=type(t)=='table' and t.tour
+    if g then
+        local lines={}
+        for _,q in pairs(g.quests) do lines[#lines+1]=q.say end
+        for _,x in pairs(g.stops) do lines[#lines+1]=x end
+        for _,x in pairs(g.reminders) do lines[#lines+1]=x end
+        for _,x in ipairs(lines) do assert(#g.says:format(g.lily,x)<=200,culture..': '..x) end
+    end
+end
 print('tour_page_test ok')

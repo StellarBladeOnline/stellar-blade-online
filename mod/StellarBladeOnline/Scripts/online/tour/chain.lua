@@ -47,7 +47,8 @@ end
 
 -- o: save() the save's key (its own file) or nil while no save of ours is loaded; read(key) and write(key, text) that
 -- file; has(id) whether the quest's system is here; sees(id) whether its signal reads true now; first_mission()
--- whether the first story mission is done; say(id, ...) a line of Lily's; log(m).
+-- whether the first story mission is done; say(id, ...) a line of Lily's ('quest' and its id, 'reminder' and its
+-- id, 'finished', 'again'); log(m).
 function Chain.new(o)
     local self={}
     local key,s=nil,nil -- The save's key and its chain; nil with no save.
@@ -93,8 +94,12 @@ function Chain.new(o)
             key,s,again,seen=k,k and Chain.parse(o.read(k)) or nil,nil,false
         end
         if not s then return end
-        -- The first mission done: the optional quests come (from OPT, so a step skipped earlier is not given again).
-        if s.state=='wait' and not again and o.first_mission()==true then return go(from(OPT)) end
+        -- The first mission done: the optional quests come (from OPT, so a step skipped earlier is not given again),
+        -- after Lily's line that they opened.
+        if s.state=='wait' and not again and o.first_mission()==true then
+            o.say('reminder','opened')
+            return go(from(OPT))
+        end
         local i=current()
         if not i then return end
         local q=Quests[i]
