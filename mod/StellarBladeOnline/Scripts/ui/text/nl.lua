@@ -658,6 +658,7 @@ return {
             skipped='Overgeslagen. Elke quest hieronder kun je nog steeds spelen.',
         later='Deze quest opent later in de gids.',again='Zo werkt het. Kom gerust altijd terug.',
         finished='Dat was alles wat ik je kan laten zien. De rest is van jou.',
+        objective={line='Volgende: %s',aria='Haal een discipline bij luitenant Aria'},
         quests={
             tour={name='Rondleiding door SBO Xion',
                 how='Volg de markering naar elke stop. Lily praat via de radio als je aankomt.'},

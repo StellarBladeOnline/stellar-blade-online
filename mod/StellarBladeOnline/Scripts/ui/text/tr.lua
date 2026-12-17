@@ -659,6 +659,7 @@ return {
         later='Bu görev rehberde daha sonra açılır.',
             again='İşte böyle çalışıyor. İstediğin zaman geri gel.',
         finished='Sana gösterebileceğim her şey bu kadardı. Gerisi senin.',
+        objective={line='Sıradaki: %s',aria='Teğmen Aria\'dan bir disiplin al'},
         quests={
             tour={name='SBO Xion turu',
                 how='İşareti izleyerek her durağa git. Vardığında Lily telsizden konuşur.'},

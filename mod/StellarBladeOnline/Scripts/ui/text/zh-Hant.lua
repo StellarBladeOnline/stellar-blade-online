@@ -526,6 +526,7 @@ return {
         skipped='已跳過。下面的任務仍然都可以玩。',
         later='這個任務會在指南後面開啟。',again='就是這樣。隨時回來看看。',
         finished='我能給你看的就這些了。剩下的交給你了。',
+        objective={line='下一步：%s',aria='從Aria中尉那裡獲得一個專精'},
         quests={
             tour={name='遊覽SBO Xion',
                 how='跟隨標記前往每一站。抵達時Lily會透過無線電說話。'},

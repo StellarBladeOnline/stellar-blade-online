@@ -660,6 +660,7 @@ return {
             skipped='Ohitettu. Kaikki alla olevat tehtävät voi silti pelata.',
         later='Tämä tehtävä aukeaa myöhemmin oppaassa.',again='Näin se toimii. Tule takaisin milloin vain.',
         finished='Tässä kaikki, mitä voin näyttää. Loput on sinun.',
+        objective={line='Seuraavaksi: %s',aria='Hae kurinala luutnantti Arialta'},
         quests={
             tour={name='Kierros SBO Xionissa',
                 how='Seuraa merkkiä jokaiselle pysäkille. Lily puhuu radiossa, kun saavut.'},

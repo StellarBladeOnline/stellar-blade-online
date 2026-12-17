@@ -13,8 +13,11 @@
 -- are built (their lines wait for approval, the social steps for the server); Adam's talk is here while story.adam is
 -- on (its export adam: seen() the framing line heard); the optional stops wait for the first story mission, whose
 -- record is the SBO server's (first_mission() false until then).
+-- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
+-- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
+-- while fight.classes says no class (M.classes.state() nil), Adam while story.adam's framing line is unheard.
 return {
-uses={'online.modes.sp','online.entry','story.adam','closet','fight.gunmode'},
+uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
@@ -99,13 +102,41 @@ local lily=Lily.new({
     log=log,off=function() return M.off end,
 })
 M.tour_spot=lily
-M.tour={intro=intro,tick=function()
+-- The first hour's next target, or nil off the Online save, after sbo off or once the guide is skipped.
+local function target()
+    if M.off or not key() then return nil end
+    local v=chain.view()
+    if not v or v.state=='skipped' then return nil end
+    local class,adam=nil,nil
+    if on('fight.classes') and type(M.classes)=='table' then class=M.classes.state()~=nil end
+    if has.adam() then adam=M.adam.seen()~=true end
+    return require('online.tour.objective.objective').target({at=v.at,class=class,adam=adam})
+end
+-- The objective's line in words w (M.words() when nil, read only when there is a target), or nil.
+local function objective(w)
+    local t=target()
+    if not t then return nil end
+    local o=(w or M.words()).tour
+    return o.objective.line:format(t=='aria' and o.objective.aria or o.quests[t].name)
+end
+M.tour={intro=intro,target=target,objective=objective,tick=function()
     if not M.off then chain.tick() end
     lily.tick()
+    if M.tour.hud then
+        local line=objective()
+        M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
+    end
 end}
 return require('online.tour.commands').new({chain=chain,lily=lily,place=function()
     local m=me()
     return m and m.map==Lily.MAP and Body.here() or nil
 end})
 end,
+build={
+hud=function(M,Ui)
+    if not (M.kit and M.tour) then return end
+    M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit,theme=Ui.THEME})
+    M.tour.hud.build()
+end,
+},
 }

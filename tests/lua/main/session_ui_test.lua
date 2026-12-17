@@ -245,14 +245,16 @@ settings_text,in_world,kit_ready='',false,false
 -- which never shows with it. The members' rows (a session of more than 2 players) after the arrow. Score attack's card,
 -- board and result panel (online/modes/scoreattack/ui/board.lua), then the fishing tournament's corner board and result
 -- panel (online/modes/fishing/ui/board.lua), then the photo hunt's card and result panel
--- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. The wheel, then the character creator's
+-- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. Lily's objective line
+-- (online/tour/ui/objective_hud.lua) after them. The wheel, then the character creator's
 -- screen, its name box and the title's two boxes (characters/ui/creator_view.lua), before the host's question, which
 -- draws over them. The Online flow (online/entry/ui/screen.lua: its title shade first) after them, under the coop
 -- saves' question.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
-    ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result code guide '
+    ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result tour_objective '
+    ..'code guide '
     ..'sbo_menu_body wheel line_hint sbo_menu character_creator character_creator_name character_creator_title_id '
     ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves',
     table.concat(kit_order,' '))

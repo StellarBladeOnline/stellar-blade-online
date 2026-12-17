@@ -31,6 +31,13 @@ The next quest comes by itself. Lily says it in one line on screen once her line
 quest comes without a line. The page's detail line says which key or button to use. A quest whose system is missing is
 passed over: Survival Protocol when it is not installed, a module that is off. It can be played later from the page.
 
+On the Online save a HUD line at the top left names the first hour's next target: Lily's tour stop or social step
+while one is her current quest, else "Get a discipline from Lieutenant Aria" while the character has no class
+(`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). It hides once all are done,
+after Skip the guide, while the game is paused and at `sbo off`. A projected marker on the target in the world is not
+built: the camera and actor reads it needs wait for a check in Ghidra. The target is `M.tour.target()` for the map
+icons.
+
 `sbo tour` and `sbo tour status` log the chain and whether Lily stands. `sbo tour here` puts her where EVE stands in SBO
 Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua`.
 
@@ -43,6 +50,8 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/lily.lua` | when her body stands, her spot |
 | `online/tour/body.lua` | the engine calls that load her parts and make the actor |
 | `online/tour/ui/page.lua` | the page |
+| `online/tour/objective/objective.lua` | the first hour's next target |
+| `online/tour/ui/objective_hud.lua` | the objective's HUD line |
 | `online/tour/wiring.lua` | the save's key, each quest's signal |
 
 The tour and the social quest are kept per account: one line in `sbo-tour-<SteamID>-online.txt`
@@ -68,5 +77,5 @@ social quest is finished (not on a skip). That route does not exist yet.
 ## Tests
 
 `tests/lua/online/tour/`: `chain_test.lua` (the Online list, order, replay, skip, skip a step, optional stops, v1 lines, bad files), `lily_test.lua` (her
-body's life and her spot), `ui/page_test.lua`, `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the signals through
+body's life and her spot), `ui/page_test.lua`, `objective/objective_test.lua` (the target and the HUD line), `tour_test.lua` (`sbo tour`), `wiring_test.lua` (the signals through
 `main.lua`) and `off_test.lua` (a failure at load turns this module off alone).

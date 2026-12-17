@@ -670,6 +670,7 @@ return {
             skipped='Saltata. Tutte le missioni qui sotto si possono comunque giocare.',
         later='Questa missione si apre più avanti nella guida.',again='Ecco come funziona. Torna quando vuoi.',
         finished='Questo è tutto quello che posso mostrarti. Il resto è tuo.',
+        objective={line='Prossimo: %s',aria='Ottieni una disciplina dalla tenente Aria'},
         quests={
             tour={name='Giro di SBO Xion',
                 how='Segui l\'indicatore fino a ogni tappa. Lily parla via radio quando arrivi.'},

@@ -670,6 +670,7 @@ return {
             skipped='Guide passé. Toutes les quêtes ci-dessous restent jouables.',
         later="Cette quête s'ouvre plus tard dans le guide.",again='Voilà comment ça marche. Reviens quand tu veux.',
         finished='C\'est tout ce que je peux te montrer. Le reste t\'appartient.',
+        objective={line='Ensuite : %s',aria='Obtiens une discipline auprès de la lieutenante Aria'},
         quests={
             tour={name='Visite de SBO Xion',
                 how='Suis le marqueur jusqu\'à chaque étape. Lily parle à la radio quand tu arrives.'},

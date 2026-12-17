@@ -576,6 +576,7 @@ return {
         later='このクエストはガイドの後半で開きます。',
             again='こんな感じです。いつでも戻ってきてくださいね。',
         finished='ご案内はここまでです。あとはあなたのものです。',
+        objective={line='次：%s',aria='Aria中尉からディシプリンを受け取る'},
         quests={
             tour={name='SBO Xionをめぐる',
                 how='マーカーに従って各地点へ。到着するとLilyが無線で話します。'},

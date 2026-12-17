@@ -644,6 +644,7 @@ return {
             skipped='Överhoppad. Alla uppdrag nedan går fortfarande att spela.',
         later='Det här uppdraget öppnas senare i guiden.',again='Så fungerar det. Kom tillbaka när du vill.',
         finished='Det var allt jag kan visa dig. Resten är ditt.',
+        objective={line='Nästa: %s',aria='Hämta en disciplin hos löjtnant Aria'},
         quests={
             tour={name='Rundtur i SBO Xion',
                 how='Följ markören till varje stopp. Lily pratar i radion när du kommer fram.'},

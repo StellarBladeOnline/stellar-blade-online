@@ -26,6 +26,12 @@ status='slot=coop index=2 marker=none saves=coop\n'
 M.tour.tick(); assert(M.tour_page.title(W)==nil,'a coop save has no guide')
 status='slot=online index=0 marker=none saves=online\n'
 M.tour.tick(); assert(M.tour_page.title(W)==W.tour.title)
+-- the objective: Aria without a class, then Adam, then nothing (below, once his framing line is heard)
+assert(M.tour.target()=='aria',tostring(M.tour.target()))
+assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
+local state=M.classes.state
+M.classes.state=function() return 'lancer' end
+assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
 -- the Online list today: no stops and no social steps yet, Adam's talk while story.adam is on, the optional stops
 -- after the first mission (the server's record: not yet)
 local listed={}
@@ -38,6 +44,8 @@ assert(files['sbo-tour-7656-online.txt']=='v2 state=on at=adam done=none social=
 files['sbo-adam-7656-online.txt']='framing=1\n'; M.tour.tick()
 assert(files['sbo-tour-7656-online.txt']=='v2 state=done at=none done=adam social=none\n',files['sbo-tour-7656-online.txt'])
 assert(said[1]=='Lily: '..W.tour.finished,said[1])
+assert(M.tour.target()==nil)
+M.classes.state=state
 -- Lily's intro: one file a character slot, keyed by the slot's character the entry flow loaded
 local intro=M.tour.intro
 local played=nil
@@ -49,6 +57,7 @@ played='c2'; M.tour.tick(); assert(intro.seen()==false,'the second slot gets its
 assert(select(2,M.commands.tour()):find('done=adam',1,true),'the second slot shares the account\'s tour')
 played='../x'; assert(intro.seen()==nil,'an id unfit for a file name')
 status='slot=coop index=2 marker=none saves=coop\n'; played='c1'; M.tour.tick(); assert(intro.seen()==nil)
+assert(M.tour.target()==nil,'no objective off the Online save')
 assert(select(2,M.commands.tour()):find('the Online save is not loaded',1,true))
 M.off=true; M.tour.tick(); assert(M.tour_page.title(W)==nil)
 io.stdout:write('tour_wiring_test ok\n')

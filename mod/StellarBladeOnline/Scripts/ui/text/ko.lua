@@ -575,6 +575,7 @@ return {
         later='이 퀘스트는 가이드 후반에 열립니다.',
             again='이렇게 하면 돼요. 언제든 다시 오세요.',
         finished='보여드릴 수 있는 건 여기까지예요. 나머지는 당신 몫이에요.',
+        objective={line='다음: %s',aria='Aria 중위에게 디서플린 받기'},
         quests={
             tour={name='SBO Xion 둘러보기',
                 how='표시를 따라 각 지점으로 가세요. 도착하면 Lily가 무전으로 말해요.'},

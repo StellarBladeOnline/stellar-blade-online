@@ -651,6 +651,7 @@ return {
             skipped='Pominięto. Wszystkie zadania poniżej nadal możesz zagrać.',
         later='To zadanie otworzy się później w przewodniku.',again='Tak to działa. Wracaj, kiedy chcesz.',
         finished='To wszystko, co mogę ci pokazać. Reszta należy do ciebie.',
+        objective={line='Dalej: %s',aria='Zdobądź dyscyplinę u porucznik Arii'},
         quests={
             tour={name='Wycieczka po SBO Xion',
                 how='Idź za znacznikiem do każdego przystanku. Lily mówi przez radio, gdy dotrzesz.'},

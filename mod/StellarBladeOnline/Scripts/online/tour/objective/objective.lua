@@ -1,0 +1,17 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/tour/objective/objective.lua: the first hour's next target, for the HUD objective line (ui/objective_hud.lua)
+-- and the map icons (export tour's target()). Lily's tour stop or social step while one is her current quest; else
+-- Aria while the character has no class; else Adam while his framing line is still to hear; else nil.
+local Objective={}
+-- v: {at (the chain's current quest id or nil), class (true: a class is set, false: none, nil: fight.classes absent),
+-- adam (true: Adam's talk is still to do, false: done, nil: story.adam absent)}. Returns 'tour', 'social', 'aria',
+-- 'adam' or nil.
+function Objective.target(v)
+    if v.at=='tour' or v.at=='social' then return v.at end
+    if v.class==false then return 'aria' end
+    if v.adam==true then return 'adam' end
+    return nil
+end
+return Objective

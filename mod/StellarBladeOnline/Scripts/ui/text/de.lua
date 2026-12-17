@@ -676,6 +676,7 @@ return {
             skipped='Übersprungen. Alle Quests unten kannst du trotzdem spielen.',
         later='Diese Quest öffnet sich später im Guide.',again='So funktioniert das. Komm jederzeit wieder.',
         finished='Mehr kann ich dir nicht zeigen. Den Rest machst du allein.',
+        objective={line='Als Nächstes: %s',aria='Hol dir eine Disziplin bei Leutnant Aria'},
         quests={
             tour={name='Rundgang durch SBO Xion',
                 how='Folge der Markierung zu jedem Halt. Lily meldet sich per Funk, wenn du ankommst.'},

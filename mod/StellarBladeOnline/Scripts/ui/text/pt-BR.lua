@@ -665,6 +665,7 @@ return {
             skipped='Pulado. Todas as missões abaixo ainda podem ser jogadas.',
         later='Esta missão abre mais tarde no guia.',again='É assim que funciona. Volte quando quiser.',
         finished='Isso é tudo que posso te mostrar. O resto é com você.',
+        objective={line='Próximo: %s',aria='Pegue uma disciplina com a tenente Aria'},
         quests={
             tour={name='Passeio por SBO Xion',
                 how='Siga o marcador até cada parada. A Lily fala pelo rádio quando você chega.'},

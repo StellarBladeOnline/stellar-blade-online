@@ -527,6 +527,7 @@ return {
         skipped='已跳过。下面的任务仍然都可以玩。',
         later='这个任务会在指南后面开启。',again='就是这样。随时回来看看。',
         finished='我能给你看的就这些了。剩下的交给你了。',
+        objective={line='下一步：%s',aria='从Aria中尉那里获得一个专精'},
         quests={
             tour={name='游览SBO Xion',
                 how='跟随标记前往每一站。到达时Lily会通过无线电说话。'},

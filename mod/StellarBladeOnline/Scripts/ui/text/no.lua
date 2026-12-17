@@ -649,6 +649,7 @@ return {
             skipped='Hoppet over. Alle questene under kan fortsatt spilles.',
         later='Denne questen åpnes senere i guiden.',again='Slik fungerer det. Kom tilbake når som helst.',
         finished='Det var alt jeg kan vise deg. Resten er din.',
+        objective={line='Neste: %s',aria='Få en disiplin av løytnant Aria'},
         quests={
             tour={name='Omvisning i SBO Xion',
                 how='Følg markøren til hvert stopp. Lily snakker på radioen når du kommer fram.'},

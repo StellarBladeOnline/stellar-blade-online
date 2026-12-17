@@ -796,6 +796,7 @@ return {
         skipped='Skipped. Every quest below can still be played.',
         later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
         finished='That was everything I can show you. The rest is yours.',
+        objective={line='Next: %s',aria='Get a discipline from Lieutenant Aria'},
         quests={
             tour={name='Tour of SBO Xion',
                 how='Follow the marker to each stop. Lily speaks on the radio when you arrive.'},
