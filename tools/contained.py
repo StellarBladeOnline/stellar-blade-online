@@ -144,18 +144,25 @@ def write_synced(path, data):
 def locked(game):
     """One contained run or --restore at a time in this game folder. A kill leaves the lock file: the message says
     what to do then."""
-    path = game / LOCK
+    path, line = game / LOCK, f'Process {os.getpid()}, {time.strftime("%Y-%m-%d %H:%M:%S")}\n'
     try:
         handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
-        sys.exit(f'{path} exists: another contained run or --restore is going on, or one was killed. Nothing was '
-                 f'changed. If none is going on, delete {path}, then run: {restore_command(game)}')
+        try:
+            held = path.read_text(encoding='utf-8').strip()
+        except (OSError, ValueError):
+            held = 'unreadable'
+        sys.exit(f'{path} exists ({held}): another contained run or --restore is going on, or one was killed. '
+                 f'Nothing was changed. If none is going on, delete {path}, then run: {restore_command(game)}')
     try:
         with os.fdopen(handle, 'w', encoding='utf-8') as out:
-            out.write(f'Process {os.getpid()}, {time.strftime("%Y-%m-%d %H:%M:%S")}\n')
+            out.write(line)
         yield
     finally:
-        os.remove(path)
+        # Only this run's own lock. The tester may have deleted it, a new run may have made its own: either way the
+        # run's own stop must not turn into an error here. A lock left behind is reported by the next run.
+        with contextlib.suppress(OSError, ValueError):
+            if path.read_text(encoding='utf-8') == line: os.remove(path)
 
 
 def contain(game, keep=(), keep_mods=(), dry_run=False):
@@ -337,19 +344,24 @@ def main(argv=None):
     if args.dry_run:
         restore(game, True) if args.restore else contain(game, args.keep, args.keep_mod, True)
         return
-    if running_game(): sys.exit(install.CLOSE_GAME)
     partly = f'Not everything went back: see the "Both exist" and "Left" lines. Then run: {restore_command(game)}'
-    with locked(game):  # Released after the rollback below: a second run cannot start in between.
-        try:
-            started = True
-            if not args.restore:
-                contain(game, args.keep, args.keep_mod)
-                started = launch_and_wait()
-            done = restore(game)
-        except KeyboardInterrupt:
-            sys.exit(f'Stopped. Stellar Blade may still run. Once it is closed, run: {restore_command(game)}')
-        except Exception as error:  # A failed move, the launch, tasklist: anything after the first change.
-            sys.exit(rollback(game, error))
+    try:
+        if running_game(): sys.exit(install.CLOSE_GAME)
+        with locked(game):  # Released after the rollback below: a second run cannot start in between.
+            try:
+                started = True
+                if not args.restore:
+                    contain(game, args.keep, args.keep_mod)
+                    started = launch_and_wait()
+                done = restore(game)
+            except KeyboardInterrupt:
+                sys.exit(f'Stopped. Stellar Blade may still run. Once it is closed, run: {restore_command(game)}')
+            except Exception as error:  # A failed move, the launch, tasklist: anything after the first change.
+                sys.exit(rollback(game, error))
+    except Exception as error:  # tasklist or the lock, before the run's first change. An earlier run may be set up.
+        earlier = (f' {game / STATE} still holds an earlier run. Once Stellar Blade is closed, run: '
+                   f'{restore_command(game)}' if os.path.lexists(game / STATE) else '')
+        sys.exit(f'Stopped by an error before this run changed anything: {error!r}.{earlier}')
     if not done: sys.exit(partly)
     if not started:
         sys.exit(f'Stellar Blade did not start within {STARTS_WITHIN} s. The normal setup is back. If Steam starts the '

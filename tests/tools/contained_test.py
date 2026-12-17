@@ -255,9 +255,26 @@ def check(tmp):
     lock.write_text('Process 1\n')
     for argv in (('--game', game), ('--game', game, '--restore')):
         code, out = run(*argv)
-        assert f'{lock} exists' in code and contained.restore_command(game) in code, (code, out)
+        assert f'{lock} exists (Process 1)' in code and contained.restore_command(game) in code, (code, out)
         assert tree(game) == {**before, contained.LOCK: b'Process 1\n'}
     lock.unlink()
+
+    # 13b. The tester deletes the lock during a run, as its message says for a stale one. The run still ends with its
+    # own stop (here a loose pak deployed again), not an error about the lock. A lock another run made since stays.
+    for other in (None, 'Process 2\n'):
+        def swap():
+            lock.unlink()
+            if other: lock.write_text(other)
+            (paks / 'loose_P.pak').write_bytes(b'loose again')
+            return True
+
+        with patched(launch_and_wait=swap):
+            code, out = run('--game', game)
+        assert 'Not everything went back' in code and contained.restore_command(game) in code, (code, out)
+        assert lock.read_text() == other if other else not lock.exists(), other
+        if other: lock.unlink()
+        (paks / 'loose_P.pak').unlink()
+        assert run('--game', game, '--restore')[0] is None and tree(game) == before
 
     # 14. A state.json that cannot be read stops --restore with a message that names the stash, not a traceback.
     (state / 'stash').mkdir(parents=True)
@@ -448,6 +465,28 @@ def check(tmp):
     assert contained.windowless(['--game', str(game), '--restore'], log, shown.append) == 0
     assert len(shown) == 4 and tree(game) == before
     assert 'Not everything went back' in log.read_text(encoding='utf-8')
+
+    # 32. Without a window, an error before the run's first change (tasklist fails before the lock) shows one box that
+    # says so. When an earlier run is still set up, the box gives the restore command. The exit code is 1.
+    def no_tasklist():
+        raise subprocess.CalledProcessError(1, 'tasklist')
+
+    with patched(running_game=no_tasklist):
+        assert contained.windowless(['--game', str(game)], log, shown.append) == 1
+        assert len(shown) == 5 and 'before this run changed anything' in shown[-1], shown
+        assert contained.restore_command(game) not in shown[-1] and tree(game) == before, shown
+        (state / 'stash').mkdir(parents=True)
+        assert contained.windowless(['--game', str(game)], log, shown.append) == 1
+    assert len(shown) == 6 and contained.restore_command(game) in shown[-1], shown
+    shutil.rmtree(state)
+
+    # 33. Without a window, an error main() does not turn into a stop (a dry run that reads a broken mods.json) shows
+    # one box. The exit code is 1. Nothing changes.
+    (mods / 'mods.json').write_text('[{')
+    assert contained.windowless(['--game', str(game), '--dry-run'], log, shown.append) == 1
+    assert len(shown) == 7 and 'before it changed anything' in shown[-1], shown
+    (mods / 'mods.json').write_text(MODS_JSON)
+    assert tree(game) == before
 
 
 with tempfile.TemporaryDirectory() as tmp, patched(WINDOWS=True, running_game=lambda: False, launch_and_wait=no_launch):
