@@ -1602,7 +1602,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   its pause tag's name, the dim's entry ended by its FGuid alone in a fake auto list and a count out of range refused;
   the held kick's step over a fake SB: the wait, the card's pause, the tag out before the return, the return after the
   card with its own 5 minutes, the tag tried again each frame while it cannot go out, `sbo off`, a kick with no card,
-  the card's end once more after a fault, and the reload, Back and list requests that wait while a kick is held;
+  the card's end once more after a fault; the reload, Back and list requests that wait while a kick is held;
 - `game_renamed_test`: the first run after the rename to SBO: which `coop-<name>` files are the player's, their
   `sbo-<name>` names, the copies planned from our folder and the old `Mods/StellarCoop` with `sbo-renamed.txt`, and the
   old folder's path;

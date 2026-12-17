@@ -110,8 +110,8 @@ std::string ask_online_kick_dim(const std::vector<uint32_t> &guid) {
   oplay_dimmed = true;
   return "online kick: the card's dim kept";
 }
-// okick=<none|wait|shown> <the last kick asked> <dim 0|1>: the card hold's stage for online.notices' card, and whether
-// its dim's FGuid came already (a new Lua load then shows the card with no second dim). No line end.
+// okick=<none|wait|shown> <the last kick asked> <dim 0|1>: the card hold's stage for online.notices' card. dim 1: its
+// dim's FGuid came already, so a new Lua load shows the card with no second dim. No line end.
 std::string online_kick_status() {
   return std::string("okick=") + online_play::hold_word(online_play::Hold(oplay_hold.load())) + " " +
          std::to_string(oplay_kick_count) + (oplay_dimmed ? " 1" : " 0");
