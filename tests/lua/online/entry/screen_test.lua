@@ -7,8 +7,8 @@
 -- date; the focused one with its bar), the pane's rows for a filled and a deleted slot with its head and text moved
 -- under them, the key hints by slot; the delete screen's text box (typing()); a click on a slot picks it; the menu's
 -- input taken, released while the creator is open, given back BACK s after the close; the shade and the top bar only
--- at the title (a message there), never over the Online map's stage; the message screen; in every language the slot
--- lines and the pane's rows within their columns.
+-- at the title (a message there), never over the Online map's stage; the message screen (a license borrower's ban as
+-- the card's owner_body); in every language the slot lines and the pane's rows within their columns.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
 local Flow=require('online.entry.flow')
@@ -193,6 +193,11 @@ s.tick()
 assert(shown.entry and v.title.s=='En ligne' and nv.text.s==w.down and v.who.s=='' and v.slots[1].name.s==''
     and v.enter2[1].s=='Réessayer' and not nv.mark.on)
 assert(shown.entry_shade,'The shade over the title')
+-- A license borrower's ban: the card's owner_body in her language.
+s.nav('select'); answer(403,{error='banned',reason='The owner of the Steam license you play on is banned from Online.',
+    card={kind='ban_owner'}})
+s.tick()
+assert(nv.text.s==lang.card.owner_body,nv.text.s)
 s.nav('back')
 assert(not shown.entry_shade and not shown.entry)
 
