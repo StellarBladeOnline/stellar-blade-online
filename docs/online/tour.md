@@ -50,8 +50,9 @@ until his framing line is heard), whatever Lily's current quest is. In view it i
 distance past 15 m. Out of view or behind it is an arrow on the screen's edge with the distance.
 `online/tour/ui/marker.lua` is the tour's copy of the partner marker of `online/partner/hud.lua`. The kit's `project()`
 gives the camera. `ui/kit/hud_parts.lua` places the marker or the arrow. The place of each NPC comes from its module:
-`M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place}` or nil. Neither export
-exists yet: Aria stands only on a coop save and Adam has no body or spot. Until then no marker draws. The markers move
+`M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place}` or nil. Adam's is his talk
+spot in SBO Xion (`story/adam/spot.lua`), on the Online save. `M.classes.at()` does not exist yet: Aria stands only on
+a coop save. Until it exists Aria gets no marker. The markers move
 every 250 ms with the tour's tick. They hide while the game is paused, off the Online save and at `sbo off`.
 `M.tour.marks()` lists the markers to draw.
 

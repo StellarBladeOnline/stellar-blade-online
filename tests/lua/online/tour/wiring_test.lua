@@ -36,19 +36,23 @@ assert(M.tour.target()=='aria',tostring(M.tour.target()))
 assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
 M.classes.state=function() return 'lancer',nil,'k' end
 assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
--- the world markers (Q14): none while neither module exports a place; each with one until its first talk
+-- the world markers (Q14): Adam's at his talk spot (story.adam's adam.at()), Aria's none while fight.classes exports
+-- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end
-assert(next(M.tour.marks())==nil,'no place exported: no marker')
+local spot=M.adam_spot.at().feet
+local mk=M.tour.marks()
+assert(mk.aria==nil and mk.adam.feet.X==spot.X and mk.adam.feet.Y==spot.Y,'Adam\'s marker at his spot')
+local adam_at=M.adam.at
 M.classes.at=function() return {at={X=1,Y=2,Z=3}} end
 M.adam.at=function() return {at={X=4,Y=5,Z=6}} end
-local mk=M.tour.marks()
+mk=M.tour.marks()
 assert(mk.aria.at.X==1 and mk.adam.at.X==4,'both until their first talk')
 M.classes.state=function() return 'lancer',nil,'k' end
 mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.at.X==4,'Aria talked to: Adam only')
 M.adam.at=function() error('no body') end
 assert(next(M.tour.marks())==nil,'a raising export: no marker')
-M.classes.at,M.adam.at=nil,nil
+M.classes.at,M.adam.at=nil,adam_at
 -- the Online list today: no stops and no social steps yet, Adam's talk while story.adam is on, the optional stops
 -- after the first mission (the server's record: not yet)
 local listed={}

@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/spot.lua: his place 6 to 8 m from Lieutenant Aria's, the two talk spots apart, the hint and the press at
--- his spot only, on SBO Xion only, nothing while not shown (off the Online save, after sbo off).
+-- his spot only, on SBO Xion only, his marker place (at()), nothing while not shown (off the Online save, after sbo
+-- off).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Spot=require('story.adam.spot')
 local A=Spot.AT
@@ -17,12 +18,15 @@ local h=s.hint()
 assert(h and h.say({adam={page={talk='Talk to Adam'}}})=='Talk to Adam','the hint at his spot')
 assert(h.npc.X==A.X and h.npc.Y==A.Y and h.npc.Z==A.Z,'the talk prompt at his point')
 assert(s.press()==true and f.opened==1,'the press at his spot opens his talk')
+local p=s.at()
+assert(p.feet.X==A.X and p.feet.Y==A.Y and p.feet.Z==A.Z-Spot.DOWN and p.at.Z==p.feet.Z+Spot.ABOVE,'his marker place')
 f.me.at.X=A.X+Spot.TALK+1
 assert(s.hint()==nil and s.press()==false and f.opened==1,'nothing beyond his reach')
 f.me.at.X=A.X; f.me.map='/game/art/bg/worldmap/level_p/f02'
 assert(s.hint()==nil and s.press()==false,'nothing on another map')
 f.me.map=Spot.MAP; f.shown=false
-assert(s.hint()==nil and s.press()==false and f.opened==1,'nothing off the Online save or after sbo off')
+assert(s.hint()==nil and s.press()==false and f.opened==1 and s.at()==nil,
+    'nothing off the Online save or after sbo off')
 f.shown=true; f.me=nil
 assert(s.hint()==nil and s.press()==false,'nothing without EVE')
 print('story.adam.spot_test ok')

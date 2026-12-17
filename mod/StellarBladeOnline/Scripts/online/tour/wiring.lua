@@ -169,9 +169,9 @@ local function target()
     return v and require('online.tour.objective.objective').target(v) or nil
 end
 -- The world markers (Q14): Aria and Adam until the first talk with each, at the place their module exports
--- (M.classes.at(), M.adam.at(): {at=the anchor over the NPC, feet=its place} or nil). shortcut: neither export exists
--- yet (Aria stands only on a coop save, Adam has no body or spot), so no marker draws; each draws once its module
--- exports at().
+-- (M.classes.at(), M.adam.at(): {at=the anchor over the NPC, feet=its place} or nil). Adam's is his talk spot's in
+-- SBO Xion (story/adam/spot.lua). shortcut: fight.classes exports no at() yet (Aria stands only on a coop save), so
+-- Aria gets no marker; hers draws once it exports at().
 local function marks()
     local v,out=state(),{}
     if not v then return out end
