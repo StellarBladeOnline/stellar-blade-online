@@ -179,6 +179,7 @@ public:
   struct Ask {
     bool renew = false; // A 401 came: drop the held token, sign in again.
     bool title = false; // A sanction card came (wire 8): ask online.saves' kick hold (online/saves/play.h's kick).
+    bool card = false;  // With title: the card shows under the hold (bye kicked), else the return runs alone.
   };
 
   // realm at's extra words, as Lua last sent them (zero for the four-word line): Lua's state bits, the gun stance, the
@@ -376,7 +377,7 @@ public:
       udp(now_ms, utc_ms, event);
     announces_.prune(utc_ms > 0 ? uint64_t(utc_ms) : 0); // An announcement past its end on the PC's UTC clock goes.
     realm_.tick(now_ms);
-    ask.title = realm_.take_title();
+    ask.title = realm_.take_title(), ask.card = realm_.title_card();
     if (std::string n = realm_.take_notice(); !n.empty()) {
       ++note_, note_word_ = n;
       event("realm notice: " + n);

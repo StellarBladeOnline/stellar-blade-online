@@ -6,7 +6,8 @@
 // and notice (DESIGN 4.1); the backoff steps; never more than 8 joins in 60 s; each end of a session (DESIGN 4.2);
 // the joined flag's 60 s grace and the lost notice; a map change; the status line. Wire 5: bye removed and the 403
 // removed that refuses her joins for retry_after. Wire 8: the sanction card of bye kicked and of a 403 banned, kept
-// for the rcard= line, each one asking online.saves' kick hold once (take_title); a refusal's card read with each rule.
+// for the rcard= line, each one asking online.saves' kick hold once (take_title, the refusal's with no card before the
+// return); a refusal's card read with each rule.
 #include "online/mmo/join.h"
 
 #include <cassert>
@@ -209,7 +210,7 @@ int main() {
     Card kick;
     kick.reason = "Spam";
     a.ended(End::bye, Bye::kicked, 20, kick);
-    assert(a.take_title() && !a.take_title() && a.cards() == 1 && a.card().reason == "Spam");
+    assert(a.take_title() && a.title_card() && !a.take_title() && a.cards() == 1 && a.card().reason == "Spam");
     assert(card_line("rcard", a.cards(), a.card()) == "rcard=1 kick 0 0 0 - 5370616d");
     a.want(true, 30);
     assert(a.pass(30, true, false) == Do::post);
@@ -222,13 +223,15 @@ int main() {
     assert(a.take_title() && !a.take_title() && a.cards() == 2);
     assert(card_line("rcard", a.cards(), a.card()) == "rcard=2 ban 1 1764724800000 12 342e32 78");
   }
-  // A 403 banned with its card: the card kept, the hold asked once, the banned notice; with no card, neither.
+  // A 403 banned with its card: the card kept, the return asked once with no card before it (the card shows at the
+  // title, with no pause), the banned notice; with no card, neither.
   {
     Realm a = posted(0);
     a.answer(answer_of(403, "banned", R"(,"until":null,"card":{"kind":"ban","reason":"x","rule":"","case":0,)"
                                       R"("until":-1,"appeal":false})"),
              10);
-    assert(a.take_notice() == "banned" && a.take_title() && !a.take_title() && a.cards() == 1 && a.card().until == -1);
+    assert(a.take_notice() == "banned" && a.take_title() && !a.title_card() && !a.take_title() && a.cards() == 1 &&
+           a.card().until == -1);
     Realm b = posted(0);
     b.answer(answer_of(403, "banned", R"(,"until":null)"), 10);
     assert(b.take_notice() == "banned" && !b.take_title() && b.cards() == 0);

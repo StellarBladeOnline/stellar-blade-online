@@ -135,6 +135,9 @@ sign-in's) and `okick=<none|wait|shown> <n> <dim 0|1>` (online.saves' kick hold,
 - A sign-in refused with a card shows it once per refusal, at the title or wherever the sign-in ran, with no pause and
   no dim. Its one button is Close. The first read after a Lua load only remembers the count. While the hold's card
   shows, it waits.
+- A realm join refused with a card returns to the title with no card in the world. Its card shows once at the title,
+  once no hold is under way, with no pause and no dim. Its one button is Close. A realm card the hold never showed
+  (the hold refused or given up) does the same. The first read after a Lua load only remembers the count.
 
 The popup's title is "Removed from the shared world" for a kick, "Banned from Online" for a ban. Its lines:
 

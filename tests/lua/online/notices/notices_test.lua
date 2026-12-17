@@ -36,7 +36,7 @@ local function setup(status)
         show=function(now) assert(now==s.t); s.up=true; s.shows=s.shows+1 end,
         hide=function() s.up=false end}
     s.n=Notices.new({api=function() return s.api end,relay=function() return s.relay end,
-        seated=function() return s.seated end,status=function() return s.status end,
+        seated=function() return s.seated end,status=function() return s.status end,title=function() return s.title end,
         banner=function() return s.banner end,sound=function(name) s.sounds[#s.sounds+1]=name end,
         words=function() return T.en end,clock=function() return s.t end,now_ms=function() return s.ms end,
         log=function(line) s.logs[#s.logs+1]=line end,card=function() return s.card end})
@@ -518,6 +518,13 @@ assert(seen.id=='kick 1' and seen.slows==3,'shown once')
 s.status='auth=ok 0 0 0\nrcard=1 kick 0 0 0 - 5370616d\nokick=none 1\n'
 s.tick()
 assert(seen.id==nil and seen.how=='close')
+-- A realm join refused for a ban: its card at the title, with no pause, once the return ended.
+s.status='auth=ok 0 0 0\nrcard=2 ban 0 -1 0 - 78\nokick=wait 2\n'
+s.tick()
+assert(seen.id==nil)
+s.status,s.title='auth=ok 0 0 0\nrcard=2 ban 0 -1 0 - 78\nokick=none 2\n',true
+s.tick()
+assert(seen.id=='realm 2' and seen.hold==false)
 s.tick(1,true)
 assert(seen.stopped)
 print('notices_test ok')

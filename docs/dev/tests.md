@@ -1492,8 +1492,9 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   and notice of each answer, the backoff, at most 8 joins in 60 s, each end of a session, the 60 s grace, a map change
   and the status line (`join.h`); the card of a 403 `banned` read (its `until` of -1 included) next to the old `reason`
   and `until`, a card that breaks a rule, a refusal's card of kind `kick` or a wrong type dropped; the card of `bye
-  kicked` and of a 403 `banned` kept for the `rcard=` line, each asking online.saves' kick hold once at once, none
-  after any other `bye`, a silent end, no welcome, a lost session or a 403 `banned` without a card;
+  kicked` and of a 403 `banned` kept for the `rcard=` line, each asking online.saves' kick hold once at once (the
+  refusal's with no card before the return), none after any other `bye`, a silent end, no welcome, a lost session or a
+  403 `banned` without a card;
 - `online_mmo_card_test`: the card object of sbo-api's 403 `banned` read with each range and each rule between its
   fields, the signed `until` of -1 and the `rcard=` line (`card.h`);
 - `online_mmo_json_test`: online.mmo's copy of `online_auth_json_test` (`json.h`).

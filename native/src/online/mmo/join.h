@@ -302,10 +302,10 @@ public:
       return close("refused");
     case Answer::refused:
       return close("refused");
-    case Answer::banned: // With a card (wire 8): shown, then the return to the title (take_title).
+    case Answer::banned: // With a card (wire 8): the return to the title (take_title), then the card at the title.
       banned_ = true, until_ = r.until;
       if (r.has_card)
-        carded(r.card);
+        carded(r.card, false);
       return close("banned");
     case Answer::name_required: // Closed until named(): sbo name or the Name block sets one.
       return close("name_required");
@@ -383,7 +383,7 @@ public:
     }
     if (e == End::bye && b == Bye::kicked) { // Staff closed her session (wire 3): no join until realm on again.
       lost_ms_ = 0;
-      carded(card); // Wire 8's reader refuses a bye kicked without its card.
+      carded(card, true); // Wire 8's reader refuses a bye kicked without its card.
       close("kicked");
       return;
     }
@@ -411,10 +411,12 @@ public:
   bool joined(uint64_t now_ms) const {
     return wanted_ && (phase_ == Phase::on || (lost_ms_ && now_ms < lost_ms_ + kGraceMs));
   }
-  // True once after each card (bye kicked, a 403 banned with its card): the glue then asks online.saves' kick hold, which
-  // shows the card over SB's pause and returns to the title at its button (refused off the Online save). bye removed
-  // and a lost session never ask it.
+  // True once after each card (bye kicked, a 403 banned with its card): the glue then asks online.saves' kick hold
+  // (refused off the Online save). bye removed and a lost session never ask it. title_card(): the last card shows over
+  // SB's pause and returns to the title at its button (bye kicked); false for a realm join refused for a ban, whose
+  // return runs alone with no pause: online.notices shows that card at the title.
   bool take_title() { return std::exchange(title_, false); }
+  bool title_card() const { return title_card_; }
   // The last card and how many came since the DLL loaded (0: none yet), for the rcard= line.
   const Card &card() const { return card_; }
   uint32_t cards() const { return cards_; }
@@ -443,8 +445,8 @@ private:
     phase_ = Phase::closed, notice_ = notice, held_ = true;
     return false;
   }
-  void carded(const Card &card) {
-    card_ = card, ++cards_, title_ = true;
+  void carded(const Card &card, bool held) {
+    card_ = card, ++cards_, title_ = true, title_card_ = held;
   }
   void tell(const char *notice) {
     if (told_ != notice)
@@ -466,7 +468,7 @@ private:
   Phase phase_ = Phase::off;
   uint32_t map_ = 0, gen_ = 0, posted_gen_ = 0; // gen_: one more at each new map or group.
   uint64_t next_ms_ = 0, lost_ms_ = 0, removed_until_ = 0; // removed_until_: no join before it (403 removed).
-  bool title_ = false; // take_title's answer: a card came since the last take.
+  bool title_ = false, title_card_ = false; // take_title's answer: a card came since the last take; title_card's.
   uint32_t cards_ = 0;
   Card card_;
   size_t step_ = 0;

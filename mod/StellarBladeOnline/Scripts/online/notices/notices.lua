@@ -35,8 +35,8 @@ end
 
 -- o: api() online.entry's entry_api ({call, busy, ready, null}) or nil; relay() online.mmo's realm_announcements list or
 -- nil; seated() true while the realm is joined; status() the status text or nil; banner() the banner ({up, put, show,
--- hide}) or nil; card() the card's view ({shown, show, hide, slow, stop}) or nil; sound(name); words() the language
--- table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
+-- hide}) or nil; card() the card's view ({shown, show, hide, slow, stop}) or nil; title() true while the title
+-- shows; sound(name); words() the language table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
 function Notices.new(o)
     local self={}
     local board=Board.new({log=o.log})
@@ -108,7 +108,7 @@ function Notices.new(o)
     local function card()
         local v=o.card and o.card()
         if not v then return end
-        local act=watch(o.status(),v.shown())
+        local act=watch(o.status(),v.shown(),o.title()==true)
         if act=='hide' then v.hide('close')
         elseif act then v.show(act.show,act.hold,act.id,act.dimmed) end
         v.slow()

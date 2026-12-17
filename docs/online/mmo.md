@@ -308,10 +308,13 @@ The sign-in's card is on the `acard=` line (see [SBO sign-in](auth.md#bans)). on
 ### Kicked: the card, then the title
 
 A staff kick (`sbo gm kick`, SBO Server Manager) ends with `bye kicked` and its card. A play ban sends the same kick
-with a card of kind `ban` or `ban_owner`. A realm join refused with a 403 `banned` that holds a card does the same. The
-kicked or banned notice shows first. Then the native part asks online.saves' kick hold at once
-(`native/src/online/saves/play.h`). Off the Online save it does nothing: solo, Coop and the coop save stay where they
-are.
+with a card of kind `ban` or `ban_owner`. The kicked or banned notice shows first. Then the native part asks
+online.saves' kick hold at once (`native/src/online/saves/play.h`). Off the Online save it does nothing: solo, Coop and
+the coop save stay where they are.
+
+A realm join refused with a 403 `banned` that holds a card asks the same return with no card before it: no pause, no
+dim. The return waits for the same guard. online.notices shows that card at the title, with no pause (see
+[Announcements and notices](notices.md#the-sanction-card)).
 
 The game thread holds the ask until SB's game menu would offer Quit to Title. It waits while any of these holds:
 

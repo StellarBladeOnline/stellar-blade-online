@@ -6,7 +6,8 @@
 -- join refused for a ban), the acard= line the sign-in's (online/auth/card.h: POST /v1/login refused for a ban), the
 -- okick= line online.saves' kick hold (online/saves/play.h: wait, then shown once the game is paused). watch() picks
 -- the card to show at each pass: the realm's while the hold is shown, with its pause; a refused sign-in's once per
--- refusal, with no pause. texts() writes a card in the player's words. mute() writes the notice of a chat sanction
+-- refusal, with no pause; a realm card the hold did not show (a realm join refused for a ban returns to the title with
+-- no card) once at the title, with no pause. texts() writes a card in the player's words. mute() writes the notice of a chat sanction
 -- (GET /v1/notices' sanctions). No text names a staff member: the card has none. Pure:
 -- tests/lua/online/notices/card_test.lua checks it.
 local Card={}
@@ -62,29 +63,39 @@ function Card.texts(w,c)
         sign=c.case>0 and c.kind~='ban_owner' and w.signed_case:format(c.case) or w.signed}
 end
 
--- watch() -> step(text, shown): what this pass does, from the status text and the id of the card on screen (nil for
--- none). {show=card, hold=true|false, id=, dimmed=}: show it (in place of another; dimmed: the hold's dim was made by
--- an earlier Lua load); 'hide': take the shown hold's card away (the
--- hold ended: the return started, sbo off or a fault); nil: nothing. The realm's card shows while the hold is shown,
--- again after a Lua load (the game stays paused). A refused sign-in's card shows once per new count, asked again at
--- each pass until it is on screen; the first pass only remembers the count, so a Lua load shows none again. It waits
--- while the hold's card shows.
+-- watch() -> step(text, shown, title): what this pass does, from the status text, the id of the card on screen (nil
+-- for none) and whether the title shows. {show=card, hold=true|false, id=, dimmed=}: show it (in place of another;
+-- dimmed: the hold's dim was made by an earlier Lua load); 'hide': take the shown hold's card away (the hold ended: the
+-- return started, sbo off or a fault); nil: nothing. The realm's card shows while the hold is shown, again after a Lua
+-- load (the game stays paused). A refused sign-in's card shows once per new count, asked again at each pass until it is on screen; the first pass only remembers the count, so a Lua load shows
+-- none again. A realm card the hold did not show does the same at the title, once no hold is under way. Both wait while
+-- the hold's card shows.
 function Card.watch()
     local seen,waiting=nil,nil -- The acard= count last read; a sign-in's card not on screen yet.
-    return function(text,shown)
+    local rseen,left=nil,nil -- The rcard= count last read; a realm card the hold did not show, for the title.
+    return function(text,shown,title)
         local r,a,h=Card.read(text,'rcard'),Card.read(text,'acard'),Card.hold(text)
         if a then
             if seen and a.n>seen then waiting=a end
             seen=a.n
         end
+        if r then
+            if rseen and r.n>rseen then left=r end
+            rseen=r.n
+        end
         if waiting and shown=='signin '..waiting.n then waiting=nil end
+        if left and shown=='realm '..left.n then left=nil end
         if h and h.stage=='shown' and r and r.n>0 then
+            left=nil
             local id='kick '..h.n
             if shown~=id then return {show=r,hold=true,id=id,dimmed=h.dimmed} end
             return nil
         end
         if shown and shown:find('^kick ') then return 'hide' end
         if waiting and not shown then return {show=waiting,hold=false,id='signin '..waiting.n} end
+        if left and not shown and title and not (h and h.stage~='none') then
+            return {show=left,hold=false,id='realm '..left.n}
+        end
     end
 end
 

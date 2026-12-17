@@ -5,8 +5,8 @@
 -- line; the card's texts for a kick, a ban with its rule, end, appeal and case, a permanent ban, a ban of the license
 -- owner (never its rule, case or appeal), in every language with each format filled; < and > dropped for SB's rich
 -- text; watch(): the hold's card while the hold shows (again after a Lua load), hidden once it ends, a refused
--- sign-in's card once per new count (none from the first read), waiting while the hold's card shows; the mute notice
--- of a chat sanction.
+-- sign-in's card once per new count (none from the first read), waiting while the hold's card shows, a realm card the hold did not show (a realm join refused for a ban) once at the title with no
+-- pause; the mute notice of a chat sanction.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Card=require('online.notices.card')
 local T=require('ui.text')
@@ -67,6 +67,24 @@ assert(step(rc..'okick=shown 1\nacard=0\n',nil).id=='kick 1','again after a Lua 
 assert(step(rc..'okick=shown 1 1\nacard=0\n',nil).dimmed==true,'its dim made by an earlier Lua load')
 assert(step(rc..'okick=none 1\nacard=0\n','kick 1')=='hide')
 assert(step(rc..'okick=none 1\nacard=0\n',nil)==nil)
+-- A realm card the hold did not show: a realm join refused for a ban. It waits for the title and the hold's end, then
+-- shows once with no pause, asked until it is on screen. None from the first read (a Lua load).
+step=Card.watch()
+assert(step(rc..'okick=none 0\n',nil,true)==nil,'the first read only remembers')
+local rb='rcard=2 ban 0 -1 0 - 78\n'
+assert(step(rb..'okick=wait 1\n',nil,false)==nil,'in the world: none')
+assert(step(rb..'okick=wait 1\n',nil,true)==nil,'the return still held: none')
+assert(step(rb..'okick=none 1\n',nil,false)==nil,'not at the title yet: none')
+a=step(rb..'okick=none 1\n',nil,true)
+assert(a.hold==false and a.id=='realm 2' and a.show.kind=='ban')
+assert(step(rb..'okick=none 1\n',nil,true).id=='realm 2','not on screen yet: asked again')
+assert(step(rb..'okick=none 1\n','realm 2',true)==nil)
+assert(step(rb..'okick=none 1\n',nil,true)==nil,'closed: never again')
+-- A bye kicked card the hold showed never shows again at the title.
+local rk='rcard=3 kick 0 0 0 - 78\n'
+assert(step(rk..'okick=shown 2\n',nil,false).id=='kick 2')
+assert(step(rk..'okick=none 2\n','kick 2',true)=='hide')
+assert(step(rk..'okick=none 2\n',nil,true)==nil)
 -- A refused sign-in's card: none from the first read (a Lua load), then once per new count, asked until it shows.
 step=Card.watch()
 assert(step('acard=2 ban 0 -1 0 - 78\nokick=none 0\n',nil)==nil,'the first read only remembers')
