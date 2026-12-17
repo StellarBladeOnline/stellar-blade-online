@@ -40,6 +40,8 @@ for _,k in ipairs({'hint','press'}) do
 end
 assert(type(M.commands.raid)=='function','sbo raid is not a word')
 assert(M.raid_page.title({raids={title='Raid bosses'}})==nil and M.raid_kiosk.hint()==nil)
+-- The map icons through world.areas' area_open: off the Online save all 12 (zones/icons_test checks closed areas).
+assert(not M.off_modules['world.areas'] and not M.online() and #M.raid_icons()==12)
 M.raid.tick()
 assert(M.raid.state().phase=='idle' and row_ticks>0)
 -- The real rows are asked at the title without one raid line of SP, once the class tools' rows are in.

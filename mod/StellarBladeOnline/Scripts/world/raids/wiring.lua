@@ -13,9 +13,11 @@
 -- leaves it on. Its export raid_glow gives online.partner the values it wrote.
 -- story.escalation's difficulty tier is read through M.escalation. A coop save has tier 1 (Dawn) at least. Without that
 -- module, or while its file cannot be read, it is nil and the zones run as they do without it. No kill raises it.
+-- raid_icons(): the map icon data of the zones in open areas (zones/icons.lua), world.areas' area_open read late. With
+-- world.areas off its stub gives nil: no area is open, no icon.
 return {
-uses={'online.modes.sp','online.group','story.escalation','fight.classes'},
-exports={'raid','raid_page','raid_kiosk','raid_glow'},
+uses={'online.modes.sp','online.group','story.escalation','fight.classes','world.areas'},
+exports={'raid','raid_page','raid_kiosk','raid_glow','raid_icons'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
@@ -186,6 +188,8 @@ M.raid_kiosk=require('world.raids.kiosk').new({
     under_way=function() return M.raid.state().phase~='idle' end,
     open=open,
 })
+local Icons=require('world.raids.zones.icons')
+M.raid_icons=function() return Icons.icons(function(world) return M.area_open(world) end) end
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
     keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
     zones=zones.status,try=zones.try,gap=zones.gap})
