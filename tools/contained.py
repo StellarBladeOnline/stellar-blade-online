@@ -4,8 +4,8 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Contained run, a tester tool: Stellar Blade with SBO, the paks SBO and SP ship, the UE4SS built-in mods as the
 player set them and an allowlist. Testers use it to tell an SBO bug from another mod's. A plain Steam launch stays
-as it was, with SBO installed as tools/install.py leaves it. The changes are made before the
-launch. They are undone once the game has exited.
+as it was, with SBO installed as tools/install.py leaves it. The changes are made before the launch. They are undone
+once the game has exited.
 
 It saves ue4ss/Mods/mods.txt and mods.json, then turns off in them every mod but SBO, the built-ins (BUILT_INS) and
 --keep-mod. It never turns a mod on: a built-in the player set to 0 stays at 0. It moves away the enabled.txt of the
@@ -24,8 +24,8 @@ not run. After Ctrl+C, a kill or a crash, --restore puts everything back. Restor
 back in place (Vortex deployed it again) stays, its stashed copy stays in the stash. Both are listed with their full
 paths. SBO-contained/state.json stays until the tester has kept one of them and run --restore again. An entry that
 cannot be moved back (a file held open) stays in the stash too: the others go back. Until then --restore exits with an
-error and a new run refuses to start. SBO-contained.lock allows one run or --restore at a
-time. Nothing changes while SB-Win64-Shipping.exe runs.
+error and a new run refuses to start. SBO-contained.lock allows one run or --restore at a time. Nothing changes while
+SB-Win64-Shipping.exe runs.
 
 Run: python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
      python tools/contained.py --restore [--game FOLDER] [--dry-run]
