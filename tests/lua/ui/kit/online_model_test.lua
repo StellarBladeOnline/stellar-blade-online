@@ -131,7 +131,7 @@ for _,cat in ipairs(O.CATEGORIES) do
         for _,row in ipairs(sec.rows) do placed[row]=(placed[row] or 0)+1 end
     end
 end
-local today={[O.MUTES]=true,[O.LOBBY]=true,[O.VERSION]=true}
+local today={[O.MUTES]=true,[O.LOBBY]=true,[O.VERSION]=true,[O.SBO_MENU]=true}
 local left={}
 for _,list in ipairs({Model.MAIN,Model.OPTIONS}) do
     for _,row in ipairs(list) do
@@ -187,6 +187,10 @@ assert(ids(lone)=='session world combat modes controls display others photo save
     'No other player and no stranger: no players category')
 assert(ids(page.categories({mode='none',values=VALUES}))==ids(page.categories(SOLO)),
     'With module pages or none: the same categories')
+-- SBO menu: first in Play in Online only (the social rows live in the SBO menu); the coop page has no such row.
+assert(find(page.categories({mode='none',values=VALUES,online=true}),'session','play')=='sbo_menu host find join_code')
+assert(find(page.categories({mode='none',values=VALUES}),'session','play')=='host find join_code','Coop: no SBO menu')
+assert(not (find(page.categories(hosting()),'session','play') or ''):find('sbo_menu',1,true),'Coop session: none')
 assert(find(page.categories({mode='none',values=VALUES,lobby=true}),'session','play')=='host find join_code lobby_menu',
     'The lobby world: Lobby menu under Play online')
 assert(find(page.categories({mode='none',values=VALUES,version='0.9.0'}),'help','help')=='guide report version',

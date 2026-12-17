@@ -599,7 +599,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   not asked;
 - `ui/kit/online_model_test` covers the Online page's arrangement (`ui/kit/online_model.lua`): the categories in the
   solo state and in a Coop session with each section's rows, no Test tools category even with module pages in the
-  ctx, no Open the SBO menu row, every row of today's main page and Options placed once or left out with a reason
+  ctx, no Open the SBO menu row outside Online, SBO menu first in Play in Online only, every row of today's main page and Options placed once or left out with a reason
   (Options, Close and the module pages), rows hidden by their own show function, empty sections and categories
   dropped, the same order and the same row tables from call to call (the mute rows in the members' order) and no file
   of the mod but `ui/kit/online_page.lua` that requires it. Shared world, Combat and Game modes show in both states,
@@ -791,9 +791,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   reason. For spectate it covers the pad's left and right that nothing else took switching the member watched (the coop
   menu open takes them first), the Left and Right arrows the same way (never A, Q or D, nothing while it does not watch)
   and the camera's frame call right after the ghost's place;
-- `main/functions_test` covers the function wheel's page (an off, absent or raising entry blank, Chat in slot 5), the
-  open on a pad and a key, its refusals, the run at the release with the opener's device, a quiet refusal not said and
-  an entry off since the open;
+- `main/functions_test` covers the function wheel's pages (an off, absent or raising entry left out, the SBO menu
+  first, 7 entries on 2 pages of 4 and 3, Leave mission in the place of the warps), the open on a pad and a key, its
+  refusals, the run at the release with the opener's device, a quiet refusal not said, an entry off since the open, a
+  warp at the release inside a mission and the SBO menu entry's open once the wheel gave the input back
+  (`main/boot_test`: menu_key's open, the lobby's key in the SBO lobby world);
 - `main/match_test` covers `sbo match` (search, create, cancel, end, join with a code, leave), search and create with
   the SBO lobby's room and hall words, `sbo mute` and `sbo unmute` with their usage line, `sbo block`,
   `sbo unblock` (a SteamID or `all`) with their usage lines and `sbo blocked` (the count from the status for one

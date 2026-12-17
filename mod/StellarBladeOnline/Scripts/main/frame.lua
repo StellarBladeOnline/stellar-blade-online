@@ -154,6 +154,7 @@ LoopInGameThreadWithDelay(1,function()
         M.guarded('menu',M.menu.tick,now)
         if M.menu_hud and os.clock()>=hud_at then hud_at=os.clock()+0.1; M.guarded('menu hud',M.menu_hud.tick,hud_key()) end
         M.guarded('wheel',M.wheel.tick,now)
+        if M.menu_wheel then M.guarded('functions',M.menu_wheel.tick) end -- The wheel's SBO menu entry, once due.
         M.guarded('lobby',M.lobby.tick,now)
         M.guarded('sessions',M.sessions.tick,now)
         M.guarded('create',M.create.tick,now)

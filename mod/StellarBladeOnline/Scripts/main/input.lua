@@ -201,6 +201,7 @@ local function open_menu(p)
     local ok,why,shown,en=M.menu.open(p=='shop' and 'shop' or 'online') -- The pause menu's Shop tab: the menu's.
     if why then M.report(ok,why); M.say(shown or why,en) end
 end
+M.open_menu=open_menu -- The function wheel's SBO menu entry opens as menu_key does (main/ui.lua's M.menu_wheel).
 function M.pad_event(what)
     if what=='pause_tab' then return M.pause_tab.event(os.clock()) end
     if M.closet_equip.pad(what) then return end -- The Equipment page took it (nil from an off closet's stub).

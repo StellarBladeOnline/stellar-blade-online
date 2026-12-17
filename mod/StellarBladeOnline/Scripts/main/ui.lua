@@ -186,6 +186,9 @@ if M.settings then
         loading=function() return not M.hud_shown end,booth=booth,log=log,uidev=M.link.uidev,
         glyph=function(pad) return M.interact.glyph(pad) end, -- SB's interact glyph (main/input.lua's M.interact).
         sb_has=function() return M.interact.sb_has() end})
+    -- The function wheel's SBO menu entry (main/functions.lua's F.menu): menu_key's open (main/input.lua's M.open_menu).
+    M.menu_wheel=Functions.menu({open=function() return M.open_menu() end,held=function() return M.kit.holding() end,
+        clock=os.clock})
     -- The SBO menu's HUD entry (ui/kit/menu_hud.lua), next to the D-pad marker: main/frame.lua ticks it. The shared entry
     -- and the shared kit are never off, so its Construct hook's guard is sbo off.
     local MenuHud=require('ui.kit.menu_hud')
