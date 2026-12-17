@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/contained.py save, contain, restore and the allowlist on a fake game folder in a temporary directory. It
-never opens steam:// and never reads the real game folder: every run gives --game, the launch is a stand-in.
-Run: python3 tests/tools/contained_test.py"""
+never opens steam:// and never touches the real game folder. Each run that gets past the checks gives --game. The
+launch is a stand-in. Run: python3 tests/tools/contained_test.py"""
 import contextlib
 import io
 import json
