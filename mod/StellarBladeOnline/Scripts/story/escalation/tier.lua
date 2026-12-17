@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/tier.lua: the difficulty tier of one coop save, 1 (Dawn) to 6 (Extinction). Every coop save has one
--- from its first moment, story finished or not. There is no way back. It rises by one when every story mission was
--- done at the tier (missions.lua). Nothing else raises it.
+-- from its first moment, story finished or not. There is no way back. It rises by one when the tier is cleared: missions
+-- 1 to 10 and one finale done at it (missions.lua). Nothing else raises it.
 -- The file (o.read, o.write) is one line: v3 tier=<1-6> cycle=<n> fresh=<13 of 0 and 1> done=<13 of 0 and 1>. cycle is
 -- the New Game+ count the fresh marks are of. With another count the slot holds another story (a New Game+, a save put
 -- in its place), so what was seen not done before says nothing about it and is dropped. No file: tier 1 with nothing
@@ -132,7 +132,7 @@ function Tier.new(o)
             local done=Missions.count(s)
             if done>before then
                 o.log('tier '..s.tier..': '..done..' missions done')
-                o.say('mission',s.tier,done)
+                o.say('mission',s.tier,Missions.clears(s.done)) -- Its clears of CLEARS.
             end
         end
         if all and s.tier<Tier.TOP and put(start(s.tier+1,s.cycle)) then
@@ -147,6 +147,22 @@ function Tier.new(o)
     end
     -- The 13 missions at this tier, each open, fresh or done (missions.lua), or nil without a tier.
     function self.missions() return self.tier() and Missions.list(s) or nil end
+    -- Each nil without a tier. done_at(i,t): whether mission i was done at tier t. ever_done(i): at any tier. open(i):
+    -- whether mission i can be played (Missions.open, the reason second). top(): the highest tier open, the tier itself.
+    local function marks() return self.tier() and Missions.marks(s,Tier.TOP) or nil end
+    function self.done_at(i,t)
+        local m=marks()
+        if m and m[t] then return m[t]:sub(i,i)=='1' end
+    end
+    function self.ever_done(i)
+        local m=marks()
+        if m then return Missions.ever(m,i) end
+    end
+    function self.open(i)
+        local m=marks()
+        if m then return Missions.open(m,i) end
+    end
+    self.top=self.tier
     -- nosave (also in a replay of no known save), open (the tier second) or broken.
     function self.state()
         load()

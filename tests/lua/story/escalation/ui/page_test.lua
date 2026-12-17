@@ -39,8 +39,9 @@ end
 key='a'; rows('Dawn, tier 1','done 0','how'); assert(next(files)=='b' and next(files,'b')==nil)
 local ALL=('1'):rep(13)
 files.c='v3 tier=5 cycle=1 fresh='..ALL..' done=0110000000001'; key='c'; rows('Void, tier 5','done 3','how')
-files.d='v3 tier=6 cycle=1 fresh='..ALL..' done=0111111111111'; key='d'; rows('Extinction, tier 6','done 12','top')
+files.d='v3 tier=6 cycle=1 fresh='..ALL..' done=0111111111111'; key='d'; rows('Extinction, tier 6','done 10','top')
 files.e='v3 tier=6 cycle=1 fresh='..ALL..' done='..ALL; key='e'; rows('Extinction, tier 6','top','top')
+files.g='v3 tier=6 cycle=1 fresh='..ALL..' done=1111111111001'; key='g'; rows('Extinction, tier 6','top','top') -- one ending
 -- a row for each mission, in the story's order: its number, the game's title of it (SBO's name without one), Done or
 -- Open. Select on an open one says where it can be done: New Game+ on the save the tier is of, missions 1 to 3 (Eidos 7)
 -- also in a replay. Coop slot 5 has none: the replay is written there. One seen not done (fresh): finish it on that

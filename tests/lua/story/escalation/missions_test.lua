@@ -20,6 +20,8 @@ for i,c in ipairs({
     {ALL,NONE,'0222222222222'},{NONE,NONE,NONE},                  -- place 1 not held: a load cleared the quests
     {ALL,'1111111111000','2222222222222',ALL,ALL,true},           -- the three finales last, with one ending
     {ALL,'1111110111111','1211112000000',ALL,ALL,true},           -- any order: Secret Garden last
+    {ALL,NONE,'2222222222121',ALL,'1111111111010',true},          -- one ending is enough: 10 and a finale
+    {ALL,NONE,'2222222221222',ALL,'1111111110111'},               -- mission 10 not done: no clear
     {ALL,ALL,nil,nil,nil,true},{ALL,ALL,'1000000000000',nil,nil,true}, -- finished stays, so a raise is tried again
 }) do
     local was=s(c[1],c[2])
@@ -69,4 +71,16 @@ assert(f=='0010000010000' and d==NONE,f)
 f=Missions.migrate('10000000000000',('0'):rep(14)); assert(f=='1000000000000',f)
 f,d=Missions.migrate(('0'):rep(14),'01000000010000'); assert(f==d and d=='1110000110000',f)
 assert(Missions.migrate(('1'):rep(14),('0'):rep(14))=='1011110011111')
+-- the clears: missions 1 to 10, then one for any finale
+assert(Missions.CLEARS==11 and Missions.clears(NONE)==0 and Missions.clears(ALL)==11)
+assert(Missions.clears('0000000000111')==1 and Missions.clears('1111111111000')==10 and Missions.clears('0100000000010')==2)
+-- the marks of each tier: those below the current one cleared, the current one's own, none above
+local marks=Missions.marks(s(ALL,'0010000000000'),6)
+assert(#marks==6 and marks[1]==ALL and marks[2]=='0010000000000' and marks[3]==NONE and marks[6]==NONE)
+-- open: mission 1 always, i once i-1 was done at any tier, the finales once 10 was. A new tier locks nothing
+local by={'0010000000000',NONE,NONE,NONE,NONE,NONE} -- 3 done on tier 1 only
+assert(Missions.open(by,1) and Missions.open(by,3) and Missions.open(by,4) and Missions.ever(by,3) and not Missions.ever(by,4))
+local shut,why=Missions.open(by,5); assert(shut==false and why=='previous')
+for i=11,13 do assert(Missions.open(by,i)==false) end
+by[2]='0000000001000'; for i=11,13 do assert(Missions.open(by,i)) end
 print('escalation_missions_test ok')

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/tier.lua over fake files: tier 1 with no file and nothing written until there is something to keep,
--- the first story run counted, the missions seen not done and then done, the raise once all 13 are, a failed write, a
+-- the first story run counted, the missions seen not done and then done, the raise once 1 to 10 and one finale are (one ending is enough), a failed write, a
 -- file of the raid rule, a file of 14 missions moved to the 13, a broken or unreadable file kept, another save, another New Game+ count, a new game in the slot
 -- of a save with a file (the old file kept, two in a row, a story finished on Dawn, a count that has not stood 3 s), a
 -- replay save that counts for the save it came from, also one of a save with no file.
@@ -48,7 +48,7 @@ assert(Tier.text(s)==text and s.tier==2 and s.cycle==12 and not old and Tier.par
 s,old=Tier.parse('v1 tier=4 last=raidzW1t2@2026-12-13#1765650000\n')
 assert(old==true and Tier.text(s)==line(1,NONE,NONE,0),'a file of the raid rule starts at tier 1')
 -- no file: tier 1 from the first moment, story finished or not. Nothing is written while there is nothing to keep
-assert(t.tier()==1 and t.state()=='open' and table.concat(t.missions(),' ')==('open '):rep(12)..'open' and t.open==nil)
+assert(t.tier()==1 and t.state()=='open' and table.concat(t.missions(),' ')==('open '):rep(12)..'open' and t.open(1)==true and t.open(2)==false)
 local ok
 count=nil; read(START); pass(9); assert(next(files)==nil and t.missions()[1]=='open','no count: nothing counts')
 count=3; read(NONE); pass(9); assert(next(files)==nil and t.tier()==1,'another count, no quest: nothing to keep')
@@ -77,18 +77,19 @@ files.c=line(2,NONE,NONE); key='c'; read(NONE); assert(files.c==line(2,NONE,NONE
 read('22'..('0'):rep(11)); full=true; local n=#logs
 read('2220'..('0'):rep(9)); pass(); assert(#logs==n+1 and #said==2 and t.missions()[3]=='fresh')
 full=false; pass(); assert(t.missions()[3]=='done' and said[3]=='mission 1 3' and #said==3); pass(5); assert(#said==3)
--- the last two in the same second: both are written before the tier rises, then both lists are empty
-read('2'..('2'):rep(10)..'10'); assert(said[4]=='mission 1 11' and t.tier()==1)
+-- the last ones in the same second: all are written before the tier rises, then both lists are empty. The notice
+-- counts the clears of 11
+read(('2'):rep(9)..'1110'); assert(said[4]=='mission 1 9' and t.tier()==1)
 n=#wrote; read(DONE)
 assert(wrote[n+1]==line(1,ALL,ALL) and wrote[n+2]==line(2,NONE,NONE) and #wrote==n+2 and t.tier()==2)
-assert(said[5]=='mission 1 13' and said[6]=='raised 2' and #said==6)
+assert(said[5]=='mission 1 11' and said[6]=='raised 2' and #said==6)
 pass(9); assert(t.tier()==2 and files.a==line(2,NONE,NONE),'done at tier 1 is not done at tier 2')
 -- the ticks written and the raise not (the game closed, or a failed write): raised later, with no read too
 files.a=line(2,ALL,ALL); t=new(); reads=nil; full=true; pass(); pass(3); pass(); assert(t.tier()==2 and #said==6)
 full=false; pass(); assert(t.tier()==3 and files.a==line(3,NONE,NONE) and said[7]=='raised 3' and #said==7)
 -- tier 6 is the top: its lists stay full
 files.a=line(6,ALL,'1'..('0'):rep(12)); t=new(); read(DONE); pass(9)
-assert(t.tier()==6 and files.a==line(6,ALL,ALL) and said[8]=='mission 6 13' and #said==8)
+assert(t.tier()==6 and files.a==line(6,ALL,ALL) and said[8]=='mission 6 11' and #said==8)
 read(START); assert(files.a==line(6,ALL,ALL) and select(2,t.state())==6)
 -- a file of the raid rule: tier 1, the old file kept beside it first, once though the write fails, one log line each
 files.d='v1 tier=5 last=k\n'; key='d'; reads=nil; pass(); assert(t.tier()==1 and t.state()=='open' and not files['d.old'])
@@ -140,8 +141,8 @@ count=0; read('2'..('1'):rep(12)); assert(files.j==line(3,'0'..('1'):rep(12),NON
 replay=true; key=nil; pass(); key='j'; read(START); assert(t.tier()==3 and not files['j.old']); replay=nil
 -- not a new game either: a load of a save past Abaddon fills the kills after the quests, so missions 1 and 2 read held
 -- and not done for a while. Quest_Epic_02 is held then (mission 3): the file stays
-files.w=line(2,ALL,('1'):rep(12)..'0',0); key=nil; pass(); key='w'; count=0; read('1110000000000'); pass(9)
-assert(files.w==line(2,ALL,('1'):rep(12)..'0',0) and not files['w.old'] and t.tier()==2)
+files.w=line(2,ALL,('1'):rep(9)..'0110',0); key=nil; pass(); key='w'; count=0; read('1110000000000'); pass(9)
+assert(files.w==line(2,ALL,('1'):rep(9)..'0110',0) and not files['w.old'] and t.tier()==2)
 files.x=line(1,FIRST,FIRST,0); key=nil; pass(); key='x'; read(START); pass(9)
 assert(files.x==line(1,ALL,FIRST,0) and not files['x.old'],'Abaddon alone done: maybe a save in Quest_Epic_01 past him')
 -- no count: no step. It stands 3 s as the other reads do. The missions done stay over a change of it
@@ -151,9 +152,9 @@ count=4; pass(); pass(2.9); assert(files.g==line(4,ALL,START,3)); pass(0.1)
 assert(files.g==line(4,'1011'..('1'):rep(9),START,4) and #said==n,'place 2 reads done: not seen not done in this one')
 -- New Game+ again: each mission starts anew there. One begun without the story's end gives no tick for that end: the
 -- game offers New Game+ on any save whose count is above 0
-files.g=line(4,ALL,('1'):rep(12)..'0',4); key=nil; pass(); key='g'; count=5; read(START)
-assert(files.g==line(4,ALL,('1'):rep(12)..'0',5) and t.tier()==4 and #said==n)
-read(DONE); assert(t.tier()==5 and files.g==line(5,NONE,NONE,5) and said[n+1]=='mission 4 13')
+files.g=line(4,ALL,('1'):rep(10)..'000',4); key=nil; pass(); key='g'; count=5; read(START)
+assert(files.g==line(4,ALL,('1'):rep(10)..'000',5) and t.tier()==4 and #said==n)
+read(DONE); assert(t.tier()==5 and files.g==line(5,NONE,NONE,5) and said[n+1]=='mission 4 11')
 -- a finished save put in the slot of one whose New Game+ had begun: nothing was played
 files.g=line(2,ALL,NONE,5); key=nil; pass(); key='g'; count=1; n=#said; read(DONE); pass(9)
 assert(files.g==line(2,NONE,NONE) and t.tier()==2 and #said==n)
@@ -218,4 +219,13 @@ assert(files['k.old']==line(2,NONE,NONE,0) and files.k==line(1,ALL,NONE,0) and t
 files.m=line(2,ALL,NONE); key=nil; pass(); key='m'; count=1; read(START); assert(files.m==line(2,ALL,NONE))
 count=0; pass(); pass(2.9); assert(files.m==line(2,ALL,NONE) and not files['m.old'] and t.tier()==2); pass(0.2)
 assert(files['m.old']==line(2,ALL,NONE) and t.tier()==1)
+-- the exports: the current tier's own marks, a tier below it cleared (the v3 file keeps the current tier's only), one
+-- above it none. Mission i opens once mission i-1 was done at any tier, the finales once mission 10 was
+files.n=line(3,ALL,'0001000000000'); key=nil; pass(); key='n'
+assert(t.top()==3 and t.done_at(4,3) and not t.done_at(1,3) and t.done_at(1,2) and t.done_at(13,1) and not t.done_at(4,4))
+assert(t.ever_done(13) and t.open(13) and t.done_at(1,7)==nil)
+files.o=line(1,ALL,'0010000000000'); key='o'
+assert(t.top()==1 and t.ever_done(3) and not t.ever_done(4) and t.open(1) and t.open(3) and t.open(4))
+local shut,why=t.open(5); assert(shut==false and why=='previous' and t.open(11)==false)
+key=nil; assert(t.top()==nil and t.open(1)==nil and t.done_at(1,1)==nil and t.ever_done(1)==nil)
 print('escalation_tier_test ok')
