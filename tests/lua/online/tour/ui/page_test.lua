@@ -5,11 +5,11 @@
 -- confirm, Skip this step, a quest that waits, a replay. The chain is the real one over a file in memory.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('ui.text').en
-local text,key,now,open,off=nil,nil,0,{},false
+local text,key,open,off=nil,nil,{},false
 local chain=require('online.tour.chain').new({save=function() return key end,read=function() return text end,
-    write=function(_,t) text=t; return true end,has=function(id) return id~='chat' end,
-    sees=function(id) return open[id] end,pay=function() return nil,'no' end,say=function() end,
-    clock=function() return now end,log=function() end})
+    write=function(_,t) text=t; return true end,has=function(id) return id~='social' end,
+    sees=function(id) return open[id] end,first_mission=function() return true end,say=function() end,
+    log=function() end})
 local page=require('online.tour.ui.page').new({chain=chain,off=function() return off end,
     key=function(id) return ({wheel='F3',gun='G'})[id] end})
 local function row(id) for _,r in ipairs(page.rows(W)) do if r.id==id then return r end end end
@@ -17,14 +17,14 @@ local function select(id) local r=assert(row(id),id); return r.select() end
 assert(page.title(W)==nil and #page.rows(W)==1)
 key='a'; chain.tick(); assert(page.title(W)==W.tour.title)
 off=true; assert(page.title(W)==nil); off=false
-assert(row('start').label==W.tour.start and row('now')==nil and row('quest_chat')==nil)
+assert(row('start').label==W.tour.start and row('now')==nil and row('quest_social')==nil)
 local ok,note=select('start')
-assert(ok and note==W.tour.quests.character.how and row('now').label==W.tour.quests.character.name and not row('start'))
-ok,note=select('quest_gun'); assert(note==W.tour.later and chain.view().at=='character')
-open.character=true; chain.tick(); open.character=nil; chain.tick()
-assert(row('quest_character').value==W.tour.done and row('now').label==W.tour.quests.closet.name)
+assert(ok and note==W.tour.quests.tour.how and row('now').label==W.tour.quests.tour.name and not row('start'))
+ok,note=select('quest_gun'); assert(note==W.tour.later and chain.view().at=='tour')
+open.tour=true; chain.tick(); open.tour=nil; chain.tick()
+assert(row('quest_tour').value==W.tour.done and row('now').label==W.tour.quests.adam.name)
 -- a done quest plays again
-ok,note=select('quest_character'); assert(note==W.tour.quests.character.how and chain.view().again)
+ok,note=select('quest_tour'); assert(note==W.tour.quests.tour.how and chain.view().again)
 -- no Skip this step during a replay
 assert(row('skip_step')==nil)
 -- skip asks first: Yes and No rows; No, or another row, forgets the question; Yes skips
@@ -41,14 +41,23 @@ select('quest_gun'); assert(chain.view().at=='gun' and row('now').label==W.tour.
 ok,note=select('now'); assert(note=='Press G, or tap D-pad Right on a controller.',note)
 ok,note=select('quest_wheel'); assert(note=='Hold F3, or hold D-pad Right on a controller.',note)
 -- Skip this step: asked first, then the next quest, the skipped one not done
-text,key=nil,'b'; chain.tick(); select('start'); assert(chain.view().at=='character')
-ok,note=select('skip_step'); assert(chain.view().at=='character' and row('confirm_yes'))
+text,key=nil,'b'; chain.tick(); select('start'); assert(chain.view().at=='tour')
+ok,note=select('skip_step'); assert(chain.view().at=='tour' and row('confirm_yes'))
 ok,note=select('confirm_yes')
-assert(chain.view().at=='closet' and note==W.tour.quests.closet.how and not row('quest_character').value:find('.'))
-assert(chain.skip_step() and chain.view().at=='wheel')
--- every quest has its words
+assert(chain.view().at=='adam' and note==W.tour.quests.adam.how and not row('quest_tour').value:find('.'))
+assert(chain.skip_step() and chain.view().at=='closet')
+-- every quest has its name and words; Lily's line (say) only where it is approved
 for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)
-    assert(t.name and t.say and t.how,q.id)
+    assert(t.name and t.how,q.id)
 end
+for _,id in ipairs({'tour','social','adam'}) do assert(W.tour.quests[id].say==nil,id) end
+-- no guide string names a character: the player may not be EVE (Q91)
+local function noname(t,at)
+    for k,v in pairs(t) do
+        if type(v)=='table' then noname(v,at..k..'.')
+        else assert(not tostring(v):upper():find('%f[%w]EVE%f[%W]'),at..k) end
+    end
+end
+for culture,t in pairs(require('ui.text')) do if type(t)=='table' and t.tour then noname(t.tour,culture..'.tour.') end end
 print('tour_page_test ok')

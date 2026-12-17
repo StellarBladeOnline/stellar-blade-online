@@ -8,17 +8,19 @@
 -- It runs on the Online save only (Schizo, 17 Dec: everything SBO goes on the Online save). The tour and the social
 -- quest are one file an account, sbo-tour-<SteamID>-online.txt; Lily's intro is one file a character slot,
 -- sbo-tour-intro-<character id>.txt, keyed by online.entry's entry_flow.played() (M.tour.intro). Both files are
--- interim: where the server keeps first-hour progress is MotherSphere's Q86. Lily pays through online.modes.sp's
--- ledger (sp_tour), which takes coop saves only: in Online the SBO server must pay, so there the seeds stay owed.
+-- interim: where the server keeps first-hour progress is MotherSphere's Q86. Lily pays nothing here: her gift is the
+-- SBO server's. The quests (quests.lua): the tour of SBO Xion's stops and the social quest are passed over until they
+-- are built (their lines wait for approval, the social steps for the server); Adam's talk is here while story.adam is
+-- on (its export adam: seen() the framing line heard); the optional stops wait for the first story mission, whose
+-- record is the SBO server's (first_mission() false until then).
 return {
-uses={'online.modes.sp','online.session','online.entry','characters','closet','fight.gunmode'},
+uses={'online.modes.sp','online.entry','story.adam','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
 local sp=require('main.loader').view(M,'sp_tour')
 local me=require('core.where').me
 local Lily=require('online.tour.lily')
-local EIDOS7='/game/art/bg/worldmap/level_p/f02' -- core/regions.lua's eidos7.
 -- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
     if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
@@ -45,24 +47,20 @@ local intro={
 local function on(module) return not M.off_modules[module] end
 -- Each quest's system is here (has), and its signal (sees). An off module's stub answers nil.
 local has={
-    character=function() return on('characters') end,
+    tour=function() return false end, -- shortcut: no stops yet (LILY-06 waits for Lily's lines); give it once built.
+    social=function() return false end, -- shortcut: no social steps yet (LILY-07 waits for the server); same.
+    adam=function() return on('story.adam') and type(M.adam)=='table' end,
     closet=function() return on('closet') end,
     wheel=function() return M.functions~=nil end,
-    chat=function() return M.chat.active()==true and M.settings.chat~=false end,
     gun=function() return on('fight.gunmode') and M.settings.gun_mode~=false end,
     clerk=function() return sp.installed()==true end,
-    seeds=function() return sp.installed()==true end,
-    story=function() return true end,
 }
 local sees={
-    character=function() return M.character_creator.is_open()==true end,
+    adam=function() return M.adam.seen()==true end,
     closet=function() return M.closet_equip.shown()==true end,
     wheel=function() return M.functions.is_open() end,
-    chat=function() return M.box.is_open()==true end,
     gun=function() return M.gun.out()==true end,
     clerk=function() return M.sp_menu.is_open()==true end,
-    seeds=function() return M.sp_menu.on('rewards')==true end,
-    story=function() local m=me() return m~=nil and m.map==EIDOS7 end,
 }
 -- The player's own key for a quest whose words name one.
 local keys={
@@ -71,6 +69,7 @@ local keys={
 }
 local function say(id,...)
     local a=table.pack(...)
+    if id=='quest' and not M.words().tour.quests[a[1]].say then return end -- Her line waits for approval.
     M.tell(function(w)
         local t=w.tour
         local words=id=='quest' and t.quests[a[1]].say or t[id]:format(table.unpack(a,1,a.n))
@@ -83,8 +82,8 @@ local chain=require('online.tour.chain').new({
     write=function(k,text) return M.link.write_file(file(k),text) end,
     has=function(id) return has[id]() end,
     sees=function(id) return sees[id]() end,
-    pay=function(n) return sp.pay(n) end,
-    say=say,clock=os.clock,log=log,
+    first_mission=function() return false end, -- shortcut: the mission record is the server's (ESC-4); read it then.
+    say=say,log=log,
 })
 M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() return M.off end,
     key=function(id) return keys[id] and keys[id]() end})
