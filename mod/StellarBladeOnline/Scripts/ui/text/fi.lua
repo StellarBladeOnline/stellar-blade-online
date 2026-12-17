@@ -170,7 +170,7 @@ return {
         ['fight.scaling']='Vihollisten skaalaus',
         ['online.entry']='Verkkopelin sisäänkäynti',['online.tour']='Lilyn opas',['fight.classes']='Luokat',
         ['story.escalation']='Vaikeustaso',
-        ['story.replay']='Tarina uudelleen'},
+        ['story.replay']='Tarina uudelleen',['world.areas']='Alueet'},
     fight={on='Jaetut viholliset päällä: %d vihollista yhdistetty.',
         one='Jaetut viholliset päällä: 1 vihollinen yhdistetty.',
         scale='Vihollisten HP %d %%, tasapaino %d %% (isännän asetus).',

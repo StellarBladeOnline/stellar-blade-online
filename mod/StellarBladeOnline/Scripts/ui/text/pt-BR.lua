@@ -172,7 +172,7 @@ return {
         ['fight.scaling']='Escalonamento de inimigos',
         ['online.entry']='Entrada online',['online.tour']='O guia da Lily',['fight.classes']='Classes',
         ['story.escalation']='Dificuldade',
-        ['story.replay']='Repetir história'},
+        ['story.replay']='Repetir história',['world.areas']='Áreas'},
     fight={on='Inimigos compartilhados ativados: %d inimigos vinculados.',
         one='Inimigos compartilhados ativados: 1 inimigo vinculado.',
         scale='PV dos inimigos %d %%, equilíbrio %d %% (configuração do anfitrião).',

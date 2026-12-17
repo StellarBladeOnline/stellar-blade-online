@@ -170,7 +170,7 @@ return {
         ['fight.scaling']='Skalowanie wrogów',
         ['online.entry']='Wejście do gry online',['online.tour']='Przewodnik Lily',['fight.classes']='Klasy',
         ['story.escalation']='Poziom trudności',
-        ['story.replay']='Powtórka fabuły'},
+        ['story.replay']='Powtórka fabuły',['world.areas']='Obszary'},
     fight={on='Wspólni wrogowie: włączono, połączono %d wrogów.',one='Wspólni wrogowie: włączono, połączono 1 wroga.',
         scale='PŻ wrogów %d%%, równowaga %d%% (ustawienie hosta).',
         off='Wspólni wrogowie: wyłączono. sbo-link.log podaje powód.',

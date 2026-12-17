@@ -171,7 +171,7 @@ return {
         ['fight.scaling']='Vijandschaling',
         ['online.entry']='Online-ingang',['online.tour']="Lily's gids",['fight.classes']='Klassen',
         ['story.escalation']='Moeilijkheid',
-        ['story.replay']='Verhaal herspelen'},
+        ['story.replay']='Verhaal herspelen',['world.areas']='Gebieden'},
     fight={on='Gedeelde vijanden aan: %d vijanden gekoppeld.',one='Gedeelde vijanden aan: 1 vijand gekoppeld.',
         scale='HP vijanden %d %%, balans %d %% (instelling van de host).',
         off='Gedeelde vijanden uit. sbo-link.log zegt waarom.',

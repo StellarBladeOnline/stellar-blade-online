@@ -151,7 +151,7 @@ return {
         ['fight.scaling']='敵人強化',
         ['online.entry']='線上入口',['online.tour']='Lily的指南',['fight.classes']='職業',
         ['story.escalation']='難度',
-        ['story.replay']='劇情重玩'},
+        ['story.replay']='劇情重玩',['world.areas']='區域'},
     fight={on='共享敵人已開啟：已連結%d個敵人。',one='共享敵人已開啟：已連結1個敵人。',
         scale='敵人生命值%d%%，平衡%d%%（主機設定）。',
         off='共享敵人已關閉。原因請見sbo-link.log。',

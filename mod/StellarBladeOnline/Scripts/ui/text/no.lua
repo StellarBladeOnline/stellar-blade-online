@@ -171,7 +171,7 @@ return {
         ['fight.scaling']='Fiendeskalering',
         ['online.entry']='Online-inngang',['online.tour']='Lilys guide',['fight.classes']='Klasser',
         ['story.escalation']='Vanskelighetsgrad',
-        ['story.replay']='Historien på nytt'},
+        ['story.replay']='Historien på nytt',['world.areas']='Områder'},
     fight={on='Delte fiender slått på: %d fiender koblet sammen.',one='Delte fiender slått på: 1 fiende koblet sammen.',
         scale='Fiende-HP %d %%, balanse %d %% (vertens innstilling).',
         off='Delte fiender slått av. sbo-link.log sier hvorfor.',

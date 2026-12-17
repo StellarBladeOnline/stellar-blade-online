@@ -158,7 +158,7 @@ return {
         ['fight.scaling']='적 강화',
         ['online.entry']='온라인 입구',['online.tour']='Lily의 가이드',['fight.classes']='클래스',
         ['story.escalation']='난이도',
-        ['story.replay']='스토리 다시 하기'},
+        ['story.replay']='스토리 다시 하기',['world.areas']='지역'},
     fight={on='적 공유 켜짐: 적 %d마리 연결.',one='적 공유 켜짐: 적 1마리 연결.',
         scale='적 생명력 %d%%, 균형 %d%%(호스트 설정).',
         off='적 공유 꺼짐. 이유는 sbo-link.log 참고.',

@@ -412,6 +412,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page',
                               'story/replay/commands',
+                              'world/areas/commands', 'world/areas/rule',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -428,7 +429,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
                                                                    'online/tour', 'fight/classes', 'story/escalation',
-                                                                   'story/replay')),
+                                                                   'story/replay', 'world/areas')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files

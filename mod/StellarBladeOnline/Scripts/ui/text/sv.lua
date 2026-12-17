@@ -167,7 +167,7 @@ return {
         ['fight.scaling']='Fiendeskalning',
         ['online.entry']='Onlineingång',['online.tour']='Lilys guide',['fight.classes']='Klasser',
         ['story.escalation']='Svårighetsgrad',
-        ['story.replay']='Spela om'},
+        ['story.replay']='Spela om',['world.areas']='Områden'},
     fight={on='Delade fiender på: %d fiender länkade.',one='Delade fiender på: 1 fiende länkad.',
         scale='Fiendernas hälsa %d %%, balans %d %% (värdens inställning).',
         off='Delade fiender av. sbo-link.log säger varför.',

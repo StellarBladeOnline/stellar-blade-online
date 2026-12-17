@@ -173,7 +173,7 @@ return {
         ['fight.scaling']='Renforcement des ennemis',
         ['online.entry']='Entrée en ligne',['online.tour']='Le guide de Lily',['fight.classes']='Classes',
         ['story.escalation']='Difficulté',
-        ['story.replay']='Rejouer une zone'},
+        ['story.replay']='Rejouer une zone',['world.areas']='Zones'},
     fight={on='Ennemis partagés actifs : %d ennemis liés.',one='Ennemis partagés actifs : 1 ennemi lié.',
         scale="PV des ennemis %d %%, équilibre %d %% (réglage de l'hôte).",
         off='Ennemis partagés coupés. sbo-link.log dit pourquoi.',

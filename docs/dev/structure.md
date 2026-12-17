@@ -60,6 +60,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `fight.classes` | Classes | `fight/classes/` | `fight/classes/` (`classes_rows.h`, the class skills' `classes` rows batch; `wheel/`, the held grenade button; `burst/`, the start of a skill on a Burst button and the gauge) | [Classes](../fight/classes.md) | `native/src/fight/classes/wheel/hold.h` and `wheel_game.inc`, their copies of online.session's detour method (`online/session/nopause.h`, `nopause_game.inc`); `fight/classes/wheel/keys.lua`, its copy of the closet's walk of the input settings (`closet/equip/hints.lua`); `fight/classes/wiring.lua`, its copies of story.escalation's file read (`story/escalation/wiring.lua`) and of `main/ui.lua`'s cutscene check |
 | `story.escalation` | Difficulty | `story/escalation/` | `story/escalation/` (`ending.h`, the lookup of the story's last achievement; `missions.h`, the main quests' states) | [Difficulty](../story/escalation.md) | `native/src/story/escalation/missions.h`, its copy of story.quests' walk of the quest unit (`story/quests/own.h`) |
 | `story.replay` | Story replay | `story/replay/` | `story/replay/` (`glue/steam.cpp` includes `ask.h`, the file side) | [Story replay](../story/replay.md) | `native/src/story/replay/replay.h`, its copy of online.saves' place, map and camp edits (`online/saves/shell.h`); `native/src/story/replay/quest.h`, its copy of story.quests' walk of the quest unit (`story/quests/own.h`) |
+| `world.areas` | Areas | `world/areas/` | none | [Areas](../world/areas.md) | |
 
 ## Shared pieces
 

@@ -176,7 +176,7 @@ return {
         ['fight.scaling']='Gegnerskalierung',
         ['online.entry']='Online-Zugang',['online.tour']='Lilys Guide',['fight.classes']='Klassen',
         ['story.escalation']='Schwierigkeit',
-        ['story.replay']='Story-Wiederholung'},
+        ['story.replay']='Story-Wiederholung',['world.areas']='Gebiete'},
     fight={on='Gemeinsame Gegner aktiv: %d Gegner verbunden.',one='Gemeinsame Gegner aktiv: 1 Gegner verbunden.',
         scale='LP der Gegner %d %%, Gleichgewicht %d %% (Einstellung des Hosts).',
         off='Gemeinsame Gegner aus. Der Grund steht in sbo-link.log.',

@@ -172,7 +172,7 @@ return {
         ['fight.scaling']='Düşman ölçekleme',
         ['online.entry']='Çevrim içi giriş',['online.tour']="Lily'nin rehberi",['fight.classes']='Sınıflar',
         ['story.escalation']='Zorluk',
-        ['story.replay']='Hikâye tekrarı'},
+        ['story.replay']='Hikâye tekrarı',['world.areas']='Bölgeler'},
     fight={on='Ortak düşmanlar açık: %d düşman bağlandı.',one='Ortak düşmanlar açık: 1 düşman bağlandı.',
         scale='Düşman canı %%%d, denge %%%d (ev sahibinin ayarı).',
         off='Ortak düşmanlar kapandı. Nedeni sbo-link.log dosyasında.',

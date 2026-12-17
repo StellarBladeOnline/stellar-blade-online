@@ -153,7 +153,7 @@ return {
         ['fight.scaling']='敌人强化',
         ['online.entry']='在线入口',['online.tour']='Lily的指南',['fight.classes']='职业',
         ['story.escalation']='难度',
-        ['story.replay']='剧情重玩'},
+        ['story.replay']='剧情重玩',['world.areas']='区域'},
     fight={on='共享敌人已启用：已关联%d个敌人。',one='共享敌人已启用：已关联1个敌人。',
         scale='敌人生命%d%%，平衡%d%%（房主的设置）。',
         off='共享敌人已关闭。原因见sbo-link.log。',
