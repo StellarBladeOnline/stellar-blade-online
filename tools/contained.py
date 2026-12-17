@@ -58,8 +58,9 @@ POLL = 5
 def running_game():
     if sys.platform != 'win32': return install.running_game()
     # Bytes: its "no tasks" line is in the language and code page of this Windows.
-    return b'SB-Win64' in subprocess.run(['tasklist', '/NH', '/FI', 'IMAGENAME eq SB-Win64*'],
-                                         capture_output=True, check=True).stdout
+    # CREATE_NO_WINDOW: under pythonw each tasklist would flash a console window.
+    return b'SB-Win64' in subprocess.run(['tasklist', '/NH', '/FI', 'IMAGENAME eq SB-Win64*'], capture_output=True,
+                                         check=True, creationflags=subprocess.CREATE_NO_WINDOW).stdout
 
 
 def kept(name, patterns):
