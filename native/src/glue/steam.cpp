@@ -1185,7 +1185,7 @@ void realm_pass(uint64_t now_ms) {
       [](const std::string &line) { event(line); });
   if (ask.renew)
     login.lapse(); // A 401: the next auth_pass signs in again.
-  if (ask.title) // 4 s after a staff kick: SB's return to the title, on the Online save only (online/saves/play.h).
+  if (ask.title) // A sanction card came: the kick hold, its card, then SB's return to the title (online/saves/play.h).
     event(sbo::pose::ask_online_kick());
   if (std::string answer; realm_link.take_entry(answer)) // The Online flow's answer, for online/entry/api.lua.
     if (!write_text(folder + L"sbo-entry-api.txt", answer))

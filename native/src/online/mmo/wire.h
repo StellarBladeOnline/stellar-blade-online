@@ -1,15 +1,17 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The SBO realm wire, revision 7, the game's side: the datagram header and the AES-GCM nonce, the messages the game
+// The SBO realm wire, revision 8, the game's side: the datagram header and the AES-GCM nonce, the messages the game
 // sends, the strict reader of what the relay sends (mid and far entries included) and the 64-datagram replay window.
 // Written from SBO-Server's docs/relay.md and the anti-cheat plan's contract C3 (revision 5), then the realm action
-// history design (revision 6) and the live announcements (revision 7), never from the server's code. No Windows types
-// and no cipher here: the glue seals and opens (glue/realm.h). tests/native/online/mmo/wire_test.cpp checks it.
+// history design (revision 6), the live announcements (revision 7) and the sanction card design (revision 8: the card
+// in bye kicked, online/mmo/card.h), never from the server's code. No Windows types and no cipher here: the glue seals
+// and opens (glue/realm.h). tests/native/online/mmo/wire_test.cpp checks it.
 #pragma once
 
 #include "link/protocol.h"           // chat_clean
 #include "online/mmo/acts/latest.h" // Act, the 6-byte action record
+#include "online/mmo/card.h"        // Card, card_ok
 
 #include <algorithm>
 #include <array>
@@ -26,8 +28,8 @@ namespace sbo::mmo {
 // entries, the outfit record in hello, profile and roster_add, far entries with state and anim. 5: travel (game to
 // relay, inside a rel) and the close reason removed. 6: the lean and roll bytes and up to four older action records
 // (kPrevActs) in presence and mid entries. 7: revision 6's layout unchanged plus announce (relay to game, inside a
-// rel).
-constexpr uint16_t kRealmWire = 7;
+// rel). 8: revision 7's layout unchanged plus the sanction card in bye kicked (relay to game).
+constexpr uint16_t kRealmWire = 8;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
 constexpr size_t kMaxName = 48, kMaxChat = 200;
@@ -213,6 +215,7 @@ struct In {
   uint8_t slot = 0, flags = 0, scope = 0, count = 0; // count: mid and far entries, near ids.
   uint8_t level = 0;                  // announce: 0 info, 1 warn, 2 urgent.
   uint64_t from_ms = 0, to_ms = 0;    // announce: its UTC span in ms. id holds its u32 id.
+  Card card;                          // bye kicked (wire 8): the sanction card.
   // Viewer-side range rules (DESIGN 3: a viewer never trusts the relay): mid and far entries with state bits 8 to 15,
   // anim bits 6 and 7 or action bits 12 to 15 (in any of their records) set are left out of entries; a roster_add's
   // malformed outfit becomes kNoOutfit. Each counts one here.
@@ -312,6 +315,20 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
         if (!has(2) || q[1] > 9)
           return false;
         size = 2, m.bye = Bye(q[1]);
+        if (m.bye == Bye::kicked) { // Wire 8: card_kind u8, appeal u8, until i64, case u64, rule_len u8, rule, len u8,
+          // reason. 22 + rule_len + len bytes (23 to 238); a 2-byte bye kicked is a short read.
+          if (!has(22) || q[20] > kCardMaxRule || !has(size_t(22) + q[20]) || q[3] > 1 ||
+              !has(size_t(22) + q[20] + q[21 + q[20]]))
+            return false;
+          const size_t rule = q[20], len = q[21 + rule];
+          m.card.kind = q[2], m.card.appeal = q[3] == 1, m.card.until = int64_t(get(q + 4, 8));
+          m.card.case_id = get(q + 12, 8);
+          m.card.rule.assign(reinterpret_cast<const char *>(q + 21), rule);
+          m.card.reason.assign(reinterpret_cast<const char *>(q + 22 + rule), len);
+          if (!card_ok(m.card)) // Each range, the rule's characters, the reason chat_clean() keeps, the rules between.
+            return false;
+          size = 22 + rule + len;
+        }
         break;
       default:
         return false;

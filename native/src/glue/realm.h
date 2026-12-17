@@ -178,7 +178,7 @@ public:
   // What the worker's sign-in does for the realm at this pass (a sign-in it wants: wants_sign_in()).
   struct Ask {
     bool renew = false; // A 401 came: drop the held token, sign in again.
-    bool title = false; // kKickTitleMs after bye kicked: ask SB's return to the title (online/saves/play.h's kick).
+    bool title = false; // A sanction card came (wire 8): ask online.saves' kick hold (online/saves/play.h's kick).
   };
 
   // realm at's extra words, as Lua last sent them (zero for the four-word line): Lua's state bits, the gun stance, the
@@ -376,7 +376,7 @@ public:
       udp(now_ms, utc_ms, event);
     announces_.prune(utc_ms > 0 ? uint64_t(utc_ms) : 0); // An announcement past its end on the PC's UTC clock goes.
     realm_.tick(now_ms);
-    ask.title = realm_.take_title(now_ms);
+    ask.title = realm_.take_title();
     if (std::string n = realm_.take_notice(); !n.empty()) {
       ++note_, note_word_ = n;
       event("realm notice: " + n);
@@ -430,8 +430,9 @@ public:
   // kSignIn: Lua refuses realm on where request() would), the watch flag, gap= and bad= (session.h) and lost= (her
   // records that got no aseq, Mine::lost). Then the name= line (online/mmo/name.h), the chr= line
   // (online/mmo/character.h), the gm= line (online/staff/staff.h) and the ann= line of the relay's live announcements
-  // (online/mmo/announce.h, read by online.notices) on lines of their own; for staff, gmr= with each roster slot and its
-  // name as hex (the staff block and sbo gm's confirmations show them).
+  // (online/mmo/announce.h, read by online.notices) and the rcard= line of the last sanction card (online/mmo/card.h,
+  // read by online.notices) on lines of their own; for staff, gmr= with each roster slot and its name as hex (the staff
+  // block and sbo gm's confirmations show them).
   std::string status(uint64_t now_ms) const {
     const bool live = socket_.is_open();
     return sbo::mmo::status_line(realm_.phase(), realm_.joined(now_ms), realm_.map(), live ? session_.region() : 0,
@@ -443,7 +444,8 @@ public:
            " watch=" + (watch_ ? "1" : "0") + " gap=" + std::to_string(live ? session_.gaps() : 0) +
            " bad=" + std::to_string(live ? session_.bad() : 0) + " lost=" + std::to_string(mine_.lost()) + "\n" +
            namer_.status_line() + "\n" +
-           chooser_.status_line() + "\n" + desk_.status_line(role_) + "\n" + announces_.line() +
+           chooser_.status_line() + "\n" + desk_.status_line(role_) + "\n" + announces_.line() + "\n" +
+           sbo::mmo::card_line("rcard", realm_.cards(), realm_.card()) +
            (role_.empty() ? std::string() : "\n" + roster_line()) + sender_lines();
   }
 
@@ -721,7 +723,7 @@ private:
              : session_.end() == sbo::mmo::End::silent ? "silent"
                                                        : "no welcome") +
             (dropped_ ? ", " + std::to_string(dropped_) + " datagrams dropped" : std::string()));
-      realm_.ended(session_.end(), session_.bye(), now_ms);
+      realm_.ended(session_.end(), session_.bye(), now_ms, session_.card());
       socket_.close();
       dropped_ = 0;
     }

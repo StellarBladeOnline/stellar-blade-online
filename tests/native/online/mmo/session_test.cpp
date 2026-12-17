@@ -617,7 +617,18 @@ int main() {
     r.take(parse(std::string{char(kBye), 9}), 10, 0);
     assert(r.end() == End::bye && r.bye() == Bye::removed && std::string(word(r.bye())) == "removed");
     r.travel(3, false, 0, 0, 0); // Ended: nothing queued, nothing sent.
-    assert(r.due(20, nullptr).empty());
+    assert(r.due(20, nullptr).empty() && r.card().reason.empty());
+  }
+  // bye kicked (wire 8) ends with its sanction card kept for the realm (join.h's ended).
+  {
+    Session k;
+    k.open(0, 0, kNoOutfit, "");
+    k.take(parse(welcome(1)), 0, 0);
+    // A ban with no end, no case, no rule, the reason Spam.
+    const std::string bye = std::string{char(kBye), 8, 1, 0} + std::string(8, '\xff') + std::string(9, '\0') + "\x04Spam";
+    k.take(parse(bye), 10, 0);
+    assert(k.end() == End::bye && k.bye() == Bye::kicked && k.card().kind == kCardBan && k.card().until == -1 &&
+           k.card().reason == "Spam");
   }
   std::puts("mmo_session_test ok");
 }
