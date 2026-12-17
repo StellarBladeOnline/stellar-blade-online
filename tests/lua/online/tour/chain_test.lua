@@ -72,11 +72,19 @@ assert(f.chain.replay('nope')==false)
 -- the optional stops wait for the first story mission: not given, not listed, not replayed
 f=fake(); f.first=false; f.missing.tour=true; f.missing.social=true
 f.chain.start(); assert(at(f)=='adam')
-f.play('adam'); assert(f.chain.view().state=='done' and at(f)==nil,tostring(at(f)))
+local n=#f.said
+f.play('adam'); assert(f.chain.view().state=='wait' and at(f)==nil,tostring(at(f)))
+assert(#f.said==n,'no finished line while the optional stops wait: '..tostring(f.said[#f.said]))
 assert(#f.chain.view().quests==1 and f.chain.replay('gun')==false)
-f.first=true; assert(#f.chain.view().quests==5 and f.chain.start() and at(f)=='closet')
--- an optional quest given before the record went away again: the next one
-f.first=false; f.pass(); assert(f.chain.view().state=='done')
+f.new(); assert(f.chain.view().state=='wait','the wait is in the file')
+-- the mission done: the next pass gives the first optional stop, with no Start
+f.first=true; f.pass(); assert(#f.chain.view().quests==5 and at(f)=='closet' and f.chain.view().state=='on',tostring(at(f)))
+-- an optional quest given before the record went away again: it waits again
+f.first=false; f.pass(); assert(f.chain.view().state=='wait' and at(f)==nil)
+-- every optional stop done: finished
+f.first=true; f.pass(); assert(at(f)=='closet')
+for _,id in ipairs({'closet','wheel','gun','clerk'}) do f.play(id) end
+assert(f.chain.view().state=='done' and f.said[#f.said]=='finished',f.said[#f.said])
 
 -- skip, then every quest still replays and the chain goes on where it was
 f=fake(); f.chain.start(); f.open.tour=true; f.pass(); f.open.tour=nil

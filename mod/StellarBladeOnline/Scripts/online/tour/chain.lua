@@ -4,10 +4,11 @@
 -- online/tour/chain.lua: Lily's quest chain on the Online save, one chain an account. She gives one quest at a time;
 -- the next one comes by itself.
 -- A quest whose system is not here (its module off, no Survival Protocol, no session to chat in) is passed over.
--- An optional quest (opt) is passed over until the first story mission is done (o.first_mission()).
+-- An optional quest (opt) is passed over until the first story mission is done (o.first_mission()). A chain with only
+-- such quests left waits (state wait) and goes on by itself with them once the mission is done.
 -- Skipped or finished, every quest can be played again from the page. Lily pays nothing here: her gift is the SBO
 -- server's, once an account, at the end of the social quest (Schizo's answer to Q20).
--- The file (o.read, o.write) is one line: v2 state=<new|on|skipped|done> at=<quest|none> done=<ids|none>
+-- The file (o.read, o.write) is one line: v2 state=<new|on|wait|skipped|done> at=<quest|none> done=<ids|none>
 -- social=<ids|none|skipped>. social holds the social quest's steps done.
 -- A v1 line (the 8-quest chain before the first hour, without social) belongs to an old tester: it reads as skipped,
 -- its social quest skipped too (Schizo's answer to Q4, 17 Dec). Lily's intro is not in this file: it has one file a
@@ -15,9 +16,10 @@
 -- A file that does not parse starts the chain again: nothing but the quests' marks is lost.
 local Quests=require('online.tour.quests')
 local Chain={}
-local STATES={new=true,on=true,skipped=true,done=true}
+local STATES={new=true,on=true,wait=true,skipped=true,done=true}
 local BY={}
-for i,q in ipairs(Quests) do BY[q.id]=i end
+local OPT=nil -- The first optional quest's number.
+for i,q in ipairs(Quests) do BY[q.id]=i; OPT=OPT or q.opt and i or nil end
 
 -- The file's line: {state, at (a quest's number), done={[id]=true}, social={[id]=true}, social_skipped}.
 function Chain.parse(text)
@@ -59,13 +61,21 @@ function Chain.new(o)
     local function from(i)
         for k=i,#Quests do if not s.done[Quests[k].id] and here(k) then return k end end
     end
+    -- An optional quest not done whose system is here waits for the first mission.
+    local function waits()
+        if o.first_mission()==true then return false end
+        for k=OPT or 1,#Quests do
+            if Quests[k].opt and not s.done[Quests[k].id] and o.has(Quests[k].id) then return true end
+        end
+        return false
+    end
     local function go(i)
         seen=false
         s.at=i
-        s.state=i and 'on' or 'done'
+        s.state=i and 'on' or waits() and 'wait' or 'done'
         save()
-        if i then o.say('quest',Quests[i].id) else o.say('finished') end
-        o.log('tour: '..(i and 'quest '..Quests[i].id or 'done'))
+        if i then o.say('quest',Quests[i].id) elseif s.state=='done' then o.say('finished') end
+        o.log('tour: '..(i and 'quest '..Quests[i].id or s.state))
     end
     local function finish()
         if again then
@@ -83,6 +93,8 @@ function Chain.new(o)
             key,s,again,seen=k,k and Chain.parse(o.read(k)) or nil,nil,false
         end
         if not s then return end
+        -- The first mission done: the optional quests come (from OPT, so a step skipped earlier is not given again).
+        if s.state=='wait' and not again and o.first_mission()==true then return go(from(OPT)) end
         local i=current()
         if not i then return end
         local q=Quests[i]

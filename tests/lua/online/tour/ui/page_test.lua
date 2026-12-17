@@ -2,13 +2,13 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/ui/page.lua in English: no title without a save, the start, the current quest, skip behind a Yes/No
--- confirm, Skip this step, a quest that waits, a replay. The chain is the real one over a file in memory.
+-- confirm, Skip this step, a quest that waits, the optional stops' wait, a replay. The chain is the real one over a file in memory.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('ui.text').en
-local text,key,open,off=nil,nil,{},false
+local text,key,open,off,first=nil,nil,{},false,true
 local chain=require('online.tour.chain').new({save=function() return key end,read=function() return text end,
     write=function(_,t) text=t; return true end,has=function(id) return id~='social' end,
-    sees=function(id) return open[id] end,first_mission=function() return true end,say=function() end,
+    sees=function(id) return open[id] end,first_mission=function() return first end,say=function() end,
     log=function() end})
 local page=require('online.tour.ui.page').new({chain=chain,off=function() return off end,
     key=function(id) return ({wheel='F3',gun='G'})[id] end})
@@ -46,6 +46,10 @@ ok,note=select('skip_step'); assert(chain.view().at=='tour' and row('confirm_yes
 ok,note=select('confirm_yes')
 assert(chain.view().at=='adam' and note==W.tour.quests.adam.how and not row('quest_tour').value:find('.'))
 assert(chain.skip_step() and chain.view().at=='closet')
+-- the optional stops wait for the first mission: no Start (they come by themselves), Skip the guide still offered
+text,key,first='v2 state=wait at=none done=tour,adam social=none\n','c',false; chain.tick()
+assert(chain.view().state=='wait' and not row('start') and row('skip') and not row('now'))
+first=true; chain.tick(); assert(chain.view().at=='closet' and row('now').label==W.tour.quests.closet.name)
 -- every quest has its name and words; Lily's line (say) only where it is approved
 for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)

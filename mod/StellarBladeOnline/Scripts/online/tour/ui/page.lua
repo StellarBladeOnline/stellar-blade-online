@@ -44,14 +44,14 @@ function Page.new(o)
                 end)
             end
         end
-        if v.state~='on' and v.state~='done' then
+        if v.state=='new' or v.state=='skipped' then
             add('start',v.state=='new' and t.start or t.resume,'',function()
                 o.chain.start()
                 local at=(o.chain.view() or {}).at
                 return true,at and words(at)
             end)
         end
-        if v.state=='new' or v.state=='on' then
+        if v.state=='new' or v.state=='on' or v.state=='wait' then
             skip_row('skip',t.skip,o.chain.skip,function() return t.skipped end)
         end
         rows[#rows+1]={id='h_quests',head=true,label=t.list}

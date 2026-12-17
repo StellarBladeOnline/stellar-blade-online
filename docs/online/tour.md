@@ -25,7 +25,8 @@ Select on a done quest plays it again. After a skip, or once the guide is finish
 | Visit Survival Protocol (optional) | Survival Protocol's menu closes | after the first story mission |
 
 The story starts at Adam. Lily never sends the player to walk to Eidos 7. The optional stops are given and listed only
-once the first story mission is done. That record is the SBO server's, so they wait until it exists.
+once the first story mission is done. That record is the SBO server's, so they wait until it exists. With only them
+left, the guide waits (`state=wait`) without Lily's last line. Once the mission is done they come by themselves.
 
 The next quest comes by itself. Lily says it in one line on screen once her line for it is approved. Until then the
 quest comes without a line. The page's detail line says which key or button to use. A quest whose system is missing is

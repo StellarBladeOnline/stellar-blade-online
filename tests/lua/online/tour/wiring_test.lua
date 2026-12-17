@@ -40,10 +40,11 @@ assert(table.concat(listed,',')=='quest_adam',table.concat(listed,','))
 for _,r in ipairs(M.tour_page.rows(W)) do if r.id=='start' then r.select() end end
 assert(#said==0,'Lily gives Adam\'s quest without a line until hers is approved')
 assert(files['sbo-tour-7656-online.txt']=='v2 state=on at=adam done=none social=none\n',files['sbo-tour-7656-online.txt'])
--- Adam's framing line heard (story.adam's file): done, and the guide ends with no pay
+-- Adam's framing line heard (story.adam's file): done. The optional stops wait for the first mission (the server's
+-- record: not yet), so the guide waits with no line and no pay.
 files['sbo-adam-7656-online.txt']='framing=1\n'; M.tour.tick()
-assert(files['sbo-tour-7656-online.txt']=='v2 state=done at=none done=adam social=none\n',files['sbo-tour-7656-online.txt'])
-assert(said[1]=='Lily: '..W.tour.finished,said[1])
+assert(files['sbo-tour-7656-online.txt']=='v2 state=wait at=none done=adam social=none\n',files['sbo-tour-7656-online.txt'])
+assert(#said==0,tostring(said[1]))
 assert(M.tour.target()==nil)
 M.classes.state=state
 -- Lily's intro: one file a character slot, keyed by the slot's character the entry flow loaded
