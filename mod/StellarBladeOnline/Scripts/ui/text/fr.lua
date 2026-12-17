@@ -922,6 +922,15 @@ return {
                         {'eve','Compris.'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria',"Vitaliste. Tu les gardes en vie. Ne t'oublie pas dans le compte."},
+                    overseer={'aria','Superviseuse. Tiens le terrain. Laisse la sentinelle faire le bruit.'},
+                    exoguard={'aria',"Exogarde. Tu te tiens devant pour que les autres n'aient pas à le faire. Ne me le fais pas regretter."},
+                    mechanist={'aria',"Mécaniste. De l'énergie Bêta à la demande. Dépense-la intelligemment."},
+                    descender={'aria',"Plongeuse. Approche-toi, et tout ce qui t'entoure en paie le prix. Bien."},
+                    lancer={'aria','Lancière. Marque-les, abats-les de loin. La patience gagne celle-ci.'},
+                    tachyon={'aria',"Tachyon. Plus rapide qu'eux, à chaque fois. Rate une fois et tu le sentiras."},
+                    splicer={'aria','Splicer Bêta. Ralentis-les, déchire leurs boucliers. Sale boulot. Nécessaire.'}},
                 kept={
                     {
                         {'aria','Alors garde celle que tu as.'},

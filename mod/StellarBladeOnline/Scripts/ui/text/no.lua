@@ -889,6 +889,15 @@ return {
                         {'eve','Forstått.'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','Vitalist. Du holder dem i live. Ikke glem å telle med deg selv.'},
+                    overseer={'aria','Oppsyn. Hold stillingen. La vakttårnet gjøre ropingen.'},
+                    exoguard={'aria','Eksovakt. Du står fremst så de andre slipper. Ikke få meg til å angre.'},
+                    mechanist={'aria','Mekanist. Beta-energi på forespørsel. Bruk den smart.'},
+                    descender={'aria','Stuper. Kom tett på, så betaler alt rundt deg for det. Bra.'},
+                    lancer={'aria','Lansener. Merk dem, fell dem på avstand. Tålmodighet vinner denne.'},
+                    tachyon={'aria','Takyon. Raskere enn dem, hver gang. Bommer du én gang, merker du det.'},
+                    splicer={'aria','Beta-spleiser. Sakk dem ned, riv skjoldene deres i filler. Skittent arbeid. Nødvendig.'}},
                 kept={
                     {
                         {'aria','Behold den du har, da.'},

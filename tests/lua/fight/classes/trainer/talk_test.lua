@@ -26,7 +26,7 @@ local function skip(n) for _=1,n do f.talk.nav('select') end end
 local function rows() local v=f.talk.view() assert(v and v.rows,'the list shows') return v.rows end
 -- every set: lines of {aria|eve, text}
 for k,sets in pairs(T) do
-    if k~='who' and k~='rows' then
+    if k~='who' and k~='rows' and k~='changed_to' then
         assert(#sets>=1,k)
         for _,set in ipairs(sets) do
             for _,l in ipairs(set) do assert((l[1]=='aria' or l[1]=='eve') and type(l[2])=='string' and #l[2]>0,k) end
@@ -64,12 +64,12 @@ skip(#T['end'][1]); assert(not f.talk.is_open() and f.talk.view()==nil,'then clo
 -- Back on the list: the same; with no class: end_none
 fake('none',nil); f.talk.start(); skip(#T.none[1]); f.talk.nav('back')
 assert(line()==T.end_none[1][1][2],'Back with no class: end_none')
--- Change class: waits for her page, then changed_ok + the end set
+-- Change class: waits for her page, then changed_to's line, changed_ok's rest and the end set
 fake('none',nil); f.talk.start(); skip(#T.none[1]); f.talk.nav('select')
 assert(f.pages==1 and f.talk.waiting()=='page' and not f.talk.is_open() and f.talk.view()==nil,'her page: waiting')
 f.talk.nav('select'); assert(f.talk.waiting()=='page','no input while waiting')
 f.class='lancer'; f.talk.back()
-assert(line()==T.changed_ok[1][1][2] and f.kept=='lancer','a class picked: changed_ok')
+assert(line()==T.changed_to.lancer[2] and f.kept=='lancer','a class picked: its changed_to line, then changed_ok')
 skip(#T.changed_ok[1]); assert(line()==T['end'][1][1][2],'then the end set')
 -- the page closed with no change: kept
 fake('lancer','lancer'); f.talk.start(); skip(3); f.talk.nav('select'); f.talk.back()
@@ -115,4 +115,23 @@ local s0=stops
 f.t=f.t+1.0+Talk.GAP-0.01; v.tick(); assert(#played==2,'a voiced line holds for its length plus GAP')
 f.t=f.t+0.02; v.tick(); assert(#played==3 and stops>s0,'then the next, the last cut')
 s0=stops; v.stop(); assert(stops>s0,'stop hushes the voice')
+-- Change class to another class: changed_to's line of that class, its wave, then EVE's Understood.
+do
+    local cls,names,tt='vitalist',{},0
+    local c=Talk.new({words=function() return W end,state=function() return cls end,price=function() end,
+        respec=function() return true end,page=function() return true end,tree=function() return true end,
+        store={load=function() return 'vitalist' end,save=function() end},say=function() end,
+        now=function() return tt end,rand=function() return 1 end,
+        voice={play=function(n) names[#names+1]=n return 0.1 end,stop=function() end}})
+    c.start()
+    while not c.view().rows do tt=tt+10; c.tick() end
+    c.nav('select'); assert(c.waiting()=='page','Change class: her page')
+    cls='lancer'; c.back()
+    local v=c.view()
+    assert(v.who=='aria' and v.text==W.classes.trainer.talk.changed_to.lancer[2],'the Lancer line')
+    assert(names[#names]=='SBO_Aria_changed_to_lancer_aria_VO','its wave')
+    tt=tt+10; c.tick()
+    assert(c.view().text==W.classes.trainer.talk.changed_ok[1][2][2],"then EVE's Understood")
+    for id,l in pairs(W.classes.trainer.talk.changed_to) do assert(l[1]=='aria' and #l[2]>0,id) end
+end
 print('talk_test: ok')

@@ -8,7 +8,8 @@
 -- picked at random. The start set: first (no talk saved yet), none (no class), changed (the class is not the one of
 -- the last talk) or common. Change class opens her page, Class tree the class tree screen: the talk waits hidden
 -- (waiting()) until wiring.lua calls back() once that page or screen closed, then plays changed_ok (the class changed
--- meanwhile) or kept, then the end set. Respec asks in the list (Yes, No); Yes runs the respec, then done and the end
+-- meanwhile; its first line is changed_to's line of the class picked, wave SBO_Aria_changed_to_<class>_<who>_VO) or
+-- kept, then the end set. Respec asks in the list (Yes, No); Yes runs the respec, then done and the end
 -- set. A line plays its voice (o.voice: trainer/voice.lua, the wave SBO_Aria_<kind>_<set>_<line>_<who>_VO of
 -- zSBO_AriaVoice_P) and shows for the wave's length plus GAP s. Without its wave it shows LINE s plus PER s a
 -- character, at least MIN s. Select or Back skips it and cuts its voice. Back on the list is End Conversation.
@@ -134,6 +135,8 @@ function Talk.new(o)
         if not (open and wait) then return end
         local s=o.state()
         local first=wait=='page' and set(s~=was and s and 'changed_ok' or 'kept',1) or nil
+        local to=first and s~=was and s and (T().talk.changed_to or {})[s]
+        if to then first[1]={to[1],to[2],('SBO_Aria_changed_to_%s_%s_VO'):format(s,to[1])} end
         wait=nil
         if s then o.store.save(s) end
         then_end(first)

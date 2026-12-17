@@ -740,6 +740,15 @@ return {
                         {'eve','明白。'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','活力師。你讓他們活著。別把自己漏算了。'},
+                    overseer={'aria','監督者。守住陣地。讓哨衛去吵。'},
+                    exoguard={'aria','外骨骼衛士。你站在前面，好讓別人不必站。別讓我後悔。'},
+                    mechanist={'aria','機械師。貝塔能量隨用隨取。用得聰明點。'},
+                    descender={'aria','空降者。貼近，周圍的一切都要付出代價。很好。'},
+                    lancer={'aria','槍騎兵。標記，遠程擊倒。這次耐心獲勝。'},
+                    tachyon={'aria','快子。每次都比它們快。失手一次，你就會明白。'},
+                    splicer={'aria','貝塔剪接者。拖慢它們，撕開護盾。髒活。必要的活。'}},
                 kept={
                     {
                         {'aria','那就留著現在這個。'},

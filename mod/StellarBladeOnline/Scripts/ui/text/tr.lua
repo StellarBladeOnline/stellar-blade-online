@@ -901,6 +901,15 @@ return {
                         {'eve','Anlaşıldı.'},
                     },
                 },
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria','Vitalist. Onları ayakta tutuyorsun. Kendini saymayı unutma.'},
+                    overseer={'aria','Gözetmen. Mevziyi tut. Bağırmayı nöbetçiye bırak.'},
+                    exoguard={'aria','Ekzo Muhafız. Öne sen geçersin ki diğerleri geçmesin. Beni pişman etme.'},
+                    mechanist={'aria','Mekanist. İstendiğinde Beta enerjisi. Akıllıca harca.'},
+                    descender={'aria','İnişçi. Yaklaş, çevrendeki her şey bedelini öder. İyi.'},
+                    lancer={'aria','Mızrakçı. İşaretle, uzaktan indir. Bunu sabır kazanır.'},
+                    tachyon={'aria','Takyon. Onlardan hızlısın, her seferinde. Bir kez ıskala, hissedersin.'},
+                    splicer={'aria','Beta Ekleyici. Yavaşlat, kalkanlarını parçala. Kirli iş. Gerekli.'}},
                 kept={
                     {
                         {'aria','O zaman elindekini koru.'},
