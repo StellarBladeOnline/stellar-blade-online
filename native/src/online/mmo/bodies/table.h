@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm's 256 body slots (DESIGN 8.3), from glue/steam.cpp's worker to the game thread: per slot the tier, who
 // (counted up when the slot's SteamID changes; no SteamID leaves the worker), the look, the outfit record, the newest
-// place sample and the newest action record with its arrival. One writer (the worker's realm_pass, through
+// place sample with its lean, and the newest action record with its arrival and up to four older ones (realm wire 6). One writer (the worker's realm_pass, through
 // glue/tick.h's realm_table_write), one reader (the game thread, online/mmo/bodies/bodies_game.inc). A sequence
 // counter guards the copy, the weather's way (glue/tick/weather_worker_shared.inc): odd while the worker writes; the
 // reader copies when the counter is even and changed. It refuses a copy the writer touched. It never waits.
@@ -33,6 +33,9 @@ struct BodySlot {
   uint16_t state = 0;
   uint8_t anim = 0;
   acts::Act act;
+  std::array<acts::Act, acts::kPrevActs> prev{}; // The records before act that came with it, newest first.
+  uint8_t prev_n = 0;
+  int8_t lean = 0;             // The sender's wall slide value x 127 (the newest sample's).
   uint64_t act_arrival_us = 0; // When the record arrived, on the game thread's clock.
   uint8_t act_age = 0;         // The mid entry's age ticks.
   uint8_t act_epoch = 0;       // Counted up when the session forgot the slot's aseq (a mid re-entry, another player).
@@ -59,7 +62,7 @@ inline bool copy_if_new(const Table &t, uint32_t &last, Slots &out) {
   const uint32_t before = t.seq.load(std::memory_order_acquire);
   if (before == last || (before & 1))
     return false;
-  Slots copy; // 20 KB on the stack, no allocation (no thread_local: the DLL loads into threads that already run).
+  Slots copy; // 32 KB on the stack, no allocation (no thread_local: the DLL loads into threads that already run).
   std::memcpy(static_cast<void *>(copy.data()), static_cast<const void *>(t.slots.data()), sizeof copy);
   std::atomic_thread_fence(std::memory_order_acquire);
   if (t.seq.load(std::memory_order_relaxed) != before)

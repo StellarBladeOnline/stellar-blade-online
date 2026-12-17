@@ -258,8 +258,8 @@ public:
   uint32_t bad() const { return bad_; }
 
   // The bodies' slots of the roster (online/mmo/bodies/table.h): the tier (1 mid, 2 far, 0 none), look, outfit, newest
-  // sample (stamped arrival - 4 x age), the newest action record with its arrival, age and half her rtt, act_epoch,
-  // the SteamID in ids and the name in names. Slots not in the roster are left as they are.
+  // sample (stamped arrival - 4 x age) with its lean, the newest action record with the older ones of its entry, its
+  // arrival, age and half her rtt, act_epoch, the SteamID in ids and the name in names. Slots not in the roster are left as they are.
   void fill(bodies::Slots &slots, std::array<uint64_t, bodies::kSlots> &ids,
             std::array<std::string, bodies::kSlots> &names) {
     for (const auto &[n, member] : roster_) {
@@ -273,6 +273,7 @@ public:
       b.x = w.at.x, b.y = w.at.y, b.z = w.at.z, b.yaw = w.at.yaw, b.vx = w.at.vx, b.vy = w.at.vy, b.vz = w.at.vz;
       b.state = w.at.state, b.anim = w.at.anim, b.stamp_us = w.stamp_us;
       b.act = w.act, b.act_arrival_us = w.act_us, b.act_age = w.act_age, b.act_epoch = w.epoch;
+      b.prev = w.prev, b.prev_n = w.prev_n, b.lean = w.at.lean;
       b.half_rtt_ms = uint16_t(std::min<uint32_t>(rtt_ / 2, 65535));
       ids[n] = member.id, names[n] = member.name;
     }
@@ -289,13 +290,16 @@ private:
     uint32_t count = 0;
     uint64_t batches = 0;
   };
-  // A slot as the wire left it: when it was last in the mid and far sets, its newest sample and action record.
+  // A slot as the wire left it: when it was last in the mid and far sets, its newest sample and action record with the
+  // older records of its entry.
   struct Seen {
     bool in_mid = false, in_far = false, has_act = false;
     uint16_t mid_tick = 0, far_tick = 0;
     Entry at;
     uint64_t stamp_us = 0, act_us = 0;
     acts::Act act;
+    std::array<acts::Act, acts::kPrevActs> prev{};
+    uint8_t prev_n = 0;
     uint8_t act_age = 0;
     uint8_t epoch = 0; // Counted up at each aseq reset, so the game thread forgets the slot's aseq too.
   };
@@ -329,9 +333,9 @@ private:
       const uint8_t ahead = uint8_t(e.act.aseq - w.act.aseq);
       if (ahead == 0 || ahead > 127)
         return; // The same record again or an older one.
-      gaps_ += ahead - 1u;
+      gaps_ += ahead - 1u - std::min<uint32_t>(e.prev_n, ahead - 1u); // Wire 6: the older records cover the rest.
     }
-    w.has_act = true, w.act = e.act, w.act_us = clock_us, w.act_age = e.age;
+    w.has_act = true, w.act = e.act, w.act_us = clock_us, w.act_age = e.age, w.prev = e.prev, w.prev_n = e.prev_n;
   }
   void far_entry(const Entry &e, uint64_t clock_us) {
     Seen &w = seen_[e.slot];

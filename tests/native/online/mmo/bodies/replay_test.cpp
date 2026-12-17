@@ -4,7 +4,9 @@
 // online/mmo/bodies/replay.h on fake tables: an early move waits, a late one starts inside its clip, a clip started
 // past its length is skipped unless it loops or holds, 16 plays a frame, an unresolved id asked of Lua, the newest aseq
 // rule with its wrap, a rebuild that keeps the aseq, saturated and future times, a dropped slot, a show's anim keys at
-// their times and id 0 back to locomotion. The realm AnimBP's side: a sender slot listed upper goes to UpperSlot, a
+// their times and id 0 back to locomotion; wire 6's history (#233): a waiting play is never cancelled by a newer
+// record, the older records a jump skipped play oldest first at their own times, plays of one frame leave in aseq
+// order, a newer record cuts only a show's later keys that start after it. The realm AnimBP's side: a sender slot listed upper goes to UpperSlot, a
 // jump sets JumpKind for a pulse and plays no montage, a stop blends out in 150 ms, a loop plays until the next
 // record, the AnimBP's variables from a body slot, a body counted once in abp_set and abp_wait.
 #include "online/mmo/bodies/replay.h"
@@ -153,6 +155,65 @@ int main() {
     r.on_record(1, act(2, kClip, 120), T + 100'000, 0, 0, T + 100'000, D);
     assert(r.due(T + 100'000, out, 32) == 1 && out[0].action == kClip);
     assert(r.due(T + 400'000, out, 32) == 0);
+  }
+  { // a newer record keeps a show's later key that started before it
+    Replay r = fresh();
+    r.on_record(1, act(1, kShow, 120, sbo::mmo::acts::kArgShow), T, 0, 0, T, D);
+    r.due(T, out, 32);
+    r.on_record(1, act(2, kClip, 120), T + 400'000, 0, 0, T + 400'000, D); // It starts at +400, the key at +300.
+    assert(r.due(T + 300'000, out, 32) == 1 && out[0].action == kLong && out[0].aseq == 1);
+    assert(r.due(T + 400'000, out, 32) == 1 && out[0].action == kClip && out[0].aseq == 2);
+  }
+  { // 2026-12-16: clip A waits 100 ms; 50 ms later clip B arrives, starting 150 ms after A's arrival. Both play, A
+    // first (a newer record used to drop A).
+    Replay r = fresh();
+    assert(r.on_record(1, act(1, kClip, 20), T, 0, 0, T, D) == 1);
+    assert(r.on_record(1, act(2, kLong, 20), T + 50'000, 0, 0, T + 50'000, D) == 1);
+    assert(r.due(T + 99'000, out, 32) == 0);
+    assert(r.due(T + 100'000, out, 32) == 1 && out[0].action == kClip && out[0].aseq == 1 && out[0].start_ms == 0);
+    assert(r.due(T + 149'000, out, 32) == 0);
+    assert(r.due(T + 150'000, out, 32) == 1 && out[0].action == kLong && out[0].aseq == 2 && out[0].start_ms == 0);
+  }
+  { // history: last aseq 2, newest 5 with 4 and 3 older: three plays oldest first at their own times, no gap.
+    Replay r = fresh();
+    r.on_record(1, act(2, kClip, 120), T, 0, 0, T, D);
+    r.due(T, out, 32);
+    const Act prev[] = {act(4, kLong, 60), act(3, kClip, 80)};
+    Act taken[sbo::mmo::acts::kPrevActs + 1];
+    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2, taken) == 3);
+    assert(taken[0].aseq == 3 && taken[1].aseq == 4 && taken[2].aseq == 5 && taken[0].ago_ms == 80 && r.gaps() == 0);
+    assert(r.due(T + 40'000, out, 32) == 1 && out[0].aseq == 3 && out[0].action == kClip);
+    assert(r.due(T + 60'000, out, 32) == 1 && out[0].aseq == 4 && out[0].action == kLong);
+    assert(r.due(T + 100'000, out, 32) == 1 && out[0].aseq == 5 && out[0].action == kLong);
+    // The same newest again with its history (each frame's table copy): nothing.
+    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2, taken) == 0);
+  }
+  { // A history shorter than the jump: last 2, newest 10 with 9 to 6: five plays, 5 to 3 never seen (3 gaps).
+    Replay r = fresh();
+    r.on_record(1, act(2, kClip, 120), T, 0, 0, T, D);
+    r.due(T, out, 32);
+    const Act prev[] = {act(9, kLong, 30), act(8, kLong, 40), act(7, kLong, 50), act(6, kLong, 60)};
+    assert(r.on_record(1, act(10, kLong, 20), T, 0, 0, T, D, prev, 4) == 5 && r.gaps() == 3);
+    assert(r.due(T + 100'000, out, 32) == 5 && out[0].aseq == 6 && out[4].aseq == 10);
+    // Only the records ahead of the slot's: last 10, newest 12 with 11, 10 and 9: one older taken.
+    const Act more[] = {act(11, kLong, 30), act(10, kLong, 40), act(9, kLong, 50)};
+    assert(r.on_record(1, act(12, kLong, 20), T, 0, 0, T, D, more, 3) == 2 && r.gaps() == 3);
+  }
+  { // No aseq yet (a first record, after a drop): the newest alone, even with a history.
+    Replay r = fresh();
+    const Act prev[] = {act(4, kLong, 60), act(3, kLong, 80)};
+    Act taken[sbo::mmo::acts::kPrevActs + 1];
+    assert(r.on_record(1, act(5, kLong, 20), T, 0, 0, T, D, prev, 2, taken) == 1 && taken[0].aseq == 5);
+    assert(r.due(T + 200'000, out, 32) == 1 && out[0].aseq == 5 && r.gaps() == 0);
+  }
+  { // Late records due in the same frame leave in aseq order: the newest montage call of a frame is the last one.
+    Replay r = fresh();
+    r.on_record(1, act(1, kClip, 120), T, 0, 0, T, D);
+    r.due(T, out, 32);
+    const Act prev[] = {act(3, kLong, 250), act(2, kLong, 300)};
+    assert(r.on_record(1, act(4, kLong, 200), T, 0, 0, T, D, prev, 2) == 3);
+    assert(r.due(T, out, 32) == 3 && out[0].aseq == 2 && out[1].aseq == 3 && out[2].aseq == 4);
+    assert(out[0].start_ms == 180 && out[1].start_ms == 130 && out[2].start_ms == 80);
   }
   { // stop_returns_to_locomotion: id 0 is a play of action 0
     Replay r = fresh();

@@ -62,6 +62,15 @@ std::string entry(uint8_t slot, uint8_t aseq, uint16_t action, uint8_t age = 0, 
   e += char(anim), e += char(age), e += char(aseq), le(e, action, 2), le(e, ago, 2), e += char(0);
   return e + std::string(2, '\0');
 }
+// One mid entry with a lean and older records (wire 6), each ago 40 + 10 x i, arg 0.
+std::string entry_h(uint8_t slot, uint8_t aseq, uint16_t action, int8_t lean, std::initializer_list<uint16_t> prev) {
+  std::string e = entry(slot, aseq, action).substr(0, 31);
+  e += char(lean), e += char(prev.size());
+  uint16_t ago = 40;
+  for (uint16_t a : prev)
+    le(e, a, 2), le(e, ago, 2), e += char(0), ago += 10;
+  return e;
+}
 // count: the entries in it, by default all of 33 bytes.
 std::string mid(uint16_t tick, const std::string &entries, int count = -1) {
   std::string s(1, char(kMid));
@@ -377,6 +386,25 @@ int main() {
     w.take(parse(mid(1, entry(6, 1, 16) + entry(4, 1, 16))), 200, 0, 2000);
     assert(slot_of(w, 6).look == 7 && slots[6].outfit == o && slots[4].look == 0 && slots[4].outfit == kNoOutfit);
     assert(w.members().at(6).group && w.members().at(6).look == 7);
+  }
+  // history (wire 6, #233): a mid entry's lean and older records go into the slot with the newest record; a jump the
+  // history covers is no gap: last aseq 2, newest 10 with 4 older (9 to 6) leaves 3 never seen (5 to 3). A mid
+  // re-entry still resets the aseq; its history goes along for the game thread to ignore.
+  {
+    Session w = seated();
+    w.take(parse(mid(1, entry(4, 2, 16))), 100, 0, 1000);
+    w.take(parse(mid(2, entry_h(4, 10, 20, -25, {19, 18, 17, 16}), 1)), 200, 0, 2000);
+    const bodies::BodySlot &b = slot_of(w, 4);
+    assert(b.act.aseq == 10 && b.act.action == 20 && b.lean == -25 && b.prev_n == 4 && w.gaps() == 3);
+    assert(b.prev[0].aseq == 9 && b.prev[0].action == 19 && b.prev[0].ago_ms == 40 && b.prev[3].aseq == 6 &&
+           b.prev[3].action == 16 && b.prev[3].ago_ms == 70 && b.act_arrival_us == 2000);
+    w.take(parse(mid(3, entry_h(4, 11, 21, 3, {20}), 1)), 300, 0, 3000); // One ahead: nothing missed.
+    assert(slot_of(w, 4).prev_n == 1 && slots[4].prev[0].aseq == 10 && slots[4].lean == 3 && w.gaps() == 3);
+    const uint8_t epoch = slots[4].act_epoch;
+    w.take(parse(mid(7, entry_h(4, 30, 22, 0, {21, 20}), 1)), 700, 0, 7000); // Absent from ticks 4 to 6.
+    assert(slot_of(w, 4).act.aseq == 30 && slots[4].act_epoch != epoch && slots[4].prev_n == 2 && w.gaps() == 3);
+    w.take(parse(far(9, 4)), 900, 0, 9000); // A far sample: no lean.
+    assert(slot_of(w, 4).tier == 2 && slots[4].lean == 0);
   }
   // rb_gap_counted: aseq 4 then 7 is a gap of 2 (two moves never seen).
   {

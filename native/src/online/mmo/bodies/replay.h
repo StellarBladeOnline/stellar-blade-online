@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // A realm body's moves on the viewer (DESIGN 8.2, 10.6): each slot keeps its newest aseq (newer is ahead by 1 to 127
-// modulo 256; a jump of more than 1 is counted as a gap). A newer record's elapsed time is e = ago + 4 x age + half rtt
-// plus the wait since its arrival. Moves follow the draw delay D of the positions: e < D waits D - e and starts at 0;
-// e >= D starts now at e - D (the skipped part counts in late_ms). A show id (arg bit 7) gives one play per anim key of
-// the show, each at its own time after the show's start; the first one carries the show id (its sound, effect and
-// trail keys start with it, showkeys.h). A newer record drops the slot's waiting plays. At most 16 plays leave a
-// frame; the rest wait a frame and start later in the clip. A clip that starts past its length less 150 ms is skipped
+// modulo 256). A newer record comes with up to four older ones (realm wire 6): those ahead of the slot's aseq are taken
+// too, oldest first; a jump they do not cover is counted as a gap. The first record of a slot (or after a drop) is
+// taken alone. A record's elapsed time is e = ago + 4 x age + half rtt plus the wait since its arrival. Moves follow
+// the draw delay D of the positions: e < D waits D - e and starts at 0; e >= D starts now at e - D (the skipped part
+// counts in late_ms). A show id (arg bit 7) gives one play per anim key of the show, each at its own time after the
+// show's start; the first one carries the show id (its sound, effect and trail keys start with it, showkeys.h). A
+// newer record never cancels a waiting play: it drops only the slot's waiting later keys of a show (after its first)
+// that would start after it, keys her own game never played since her next move cut the show. Plays due together
+// leave earliest first, then in the order they were scheduled (aseq order). At most 16 plays leave a frame; the rest
+// wait a frame and start later in the clip. A clip that starts past its length less 150 ms is skipped
 // unless arg says loop or hold. A clip id with no object yet is asked of Lua (need) and leaves no
 // play: the body stays on locomotion. Ids 0 (locomotion), 1 and 2 (jumps) need no object here: the game part maps
 // them. Fixed arrays, no allocation. Pure: tests/native/online/mmo/bodies/replay_test.cpp checks it.
@@ -39,6 +43,9 @@ struct Play {
   uint64_t at_us = 0;
   uint8_t arg = 0;
   uint16_t show = 0; // The show id on the play of a show's first anim key: its keys start with it (showkeys.h).
+  uint8_t aseq = 0;   // Its record's.
+  bool later = false; // A show's anim key after its first one.
+  uint32_t order = 0; // Counted at each schedule: plays due at the same time leave in this order.
 };
 // The tables a Replay reads: the real ones by default, fakes in the tests.
 struct ReplayTables {
@@ -96,36 +103,34 @@ public:
     const int64_t e_us = int64_t((uint64_t(act.ago_ms) + 4u * act_age + half_rtt_ms) * 1000u + waited);
     return int64_t(d_us) - e_us;
   }
-  // A newer record of slot: its plays scheduled. False for an older or a repeated one (nothing changes).
-  bool on_record(uint8_t slot, const acts::Act &act, uint64_t arrival_us, uint8_t act_age, uint16_t half_rtt_ms,
-                 uint64_t now_us, uint32_t d_us) {
+  // A newer record of slot with prev_n older ones (newest first, consecutive aseqs): the records ahead of the slot's
+  // aseq scheduled oldest first, each at its own time, and copied into taken (oldest first, kPrevActs + 1 at most) when
+  // given. Returns how many: 0 for an older or a repeated newest (nothing changes).
+  size_t on_record(uint8_t slot, const acts::Act &act, uint64_t arrival_us, uint8_t act_age, uint16_t half_rtt_ms,
+                   uint64_t now_us, uint32_t d_us, const acts::Act *prev = nullptr, uint8_t prev_n = 0,
+                   acts::Act *taken = nullptr) {
     if (act.action >= resolved_.size()) // Bits 12 to 15 are zero on the wire.
-      return false;
+      return 0;
+    size_t older = 0;
     if (has_[slot]) {
       const uint8_t ahead = uint8_t(act.aseq - aseq_[slot]);
       if (ahead == 0 || ahead > 127)
-        return false;
-      gaps_ += ahead - 1u;
+        return 0;
+      older = std::min<size_t>({prev ? prev_n : 0u, size_t(ahead - 1u), acts::kPrevActs});
+      gaps_ += uint32_t(ahead - 1u - older);
     }
     has_[slot] = true, aseq_[slot] = act.aseq;
-    forget(slot);
-    const int64_t lead = lead_us(act, arrival_us, act_age, half_rtt_ms, now_us, d_us);
-    if (!(act.arg & acts::kArgShow)) {
-      schedule(slot, act.action, act.arg, lead, now_us, 0);
-      return true;
+    size_t n = 0;
+    for (size_t i = older + 1; i-- > 0;) {
+      const acts::Act &a = i ? prev[i - 1] : act;
+      if (a.action >= resolved_.size())
+        continue;
+      take(slot, a, lead_us(a, arrival_us, act_age, half_rtt_ms, now_us, d_us), now_us);
+      if (taken)
+        taken[n] = a;
+      ++n;
     }
-    const ShowRow *row = t_.show(act.action);
-    if (!row)
-      return true;
-    uint16_t show = act.action; // On the first anim key's play only.
-    for (uint16_t k = 0; k < row->key_count; ++k) {
-      const ShowKey &key = t_.keys[row->first_key + k];
-      if (key.kind == 1 && key.clip) {
-        schedule(slot, key.clip, act.arg, lead + int64_t(key.at_ms) * 1000, now_us, show);
-        show = 0;
-      }
-    }
-    return true;
+    return n;
   }
 
   // The plays due at now_us, earliest first, at most max and 16 a frame.
@@ -135,7 +140,9 @@ public:
     while (n < max) {
       size_t best = kPending;
       for (size_t i = 0; i < kPending; ++i)
-        if (used_[i] && pending_[i].at_us <= now_us && (best == kPending || pending_[i].at_us < pending_[best].at_us))
+        if (used_[i] && pending_[i].at_us <= now_us &&
+            (best == kPending || pending_[i].at_us < pending_[best].at_us ||
+             (pending_[i].at_us == pending_[best].at_us && pending_[i].order < pending_[best].order)))
           best = i;
       if (best == kPending)
         break;
@@ -178,9 +185,33 @@ private:
       if (used_[i] && pending_[i].slot == slot)
         used_[i] = false;
   }
-  void schedule(uint8_t slot, uint16_t action, uint8_t arg, int64_t lead_us, uint64_t now_us, uint16_t show) {
+  // One record's plays. A show's later keys of the slot still waiting that would start after this record are cut.
+  void take(uint8_t slot, const acts::Act &act, int64_t lead, uint64_t now_us) {
+    const int64_t start = int64_t(now_us) + lead;
+    for (size_t i = 0; i < kPending; ++i)
+      if (used_[i] && pending_[i].slot == slot && pending_[i].later &&
+          int64_t(pending_[i].at_us) - int64_t(pending_[i].start_ms) * 1000 > start)
+        used_[i] = false;
+    if (!(act.arg & acts::kArgShow)) {
+      schedule(slot, act.action, act.arg, lead, now_us, 0, act.aseq, false);
+      return;
+    }
+    const ShowRow *row = t_.show(act.action);
+    if (!row)
+      return;
+    uint16_t show = act.action; // On the first anim key's play only.
+    for (uint16_t k = 0; k < row->key_count; ++k) {
+      const ShowKey &key = t_.keys[row->first_key + k];
+      if (key.kind == 1 && key.clip) {
+        schedule(slot, key.clip, act.arg, lead + int64_t(key.at_ms) * 1000, now_us, show, act.aseq, !show);
+        show = 0;
+      }
+    }
+  }
+  void schedule(uint8_t slot, uint16_t action, uint8_t arg, int64_t lead_us, uint64_t now_us, uint16_t show,
+                uint8_t aseq, bool later) {
     Play p;
-    p.slot = slot, p.action = action, p.arg = arg, p.show = show;
+    p.slot = slot, p.action = action, p.arg = arg, p.show = show, p.aseq = aseq, p.later = later, p.order = order_++;
     if (lead_us >= 0)
       p.at_us = now_us + uint64_t(lead_us);
     else
@@ -203,7 +234,7 @@ private:
   std::array<bool, kPending> used_{};
   std::array<bool, 256> has_{};
   std::array<uint8_t, 256> aseq_{};
-  uint32_t plays_ = 0, skipped_ = 0, gaps_ = 0, late_n_ = 0;
+  uint32_t plays_ = 0, skipped_ = 0, gaps_ = 0, late_n_ = 0, order_ = 0;
   uint64_t late_sum_ms_ = 0;
 };
 
