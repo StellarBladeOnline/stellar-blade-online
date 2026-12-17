@@ -75,7 +75,7 @@ std::string ask_online_kick() {
     oplay_kick_logged = a.asks;
     return online_play::describe(a);
   }
-  ask.online = saves_now() == slot::Saves::online;
+  ask.online = oplay_online = saves_now() == slot::Saves::online;
   {
     std::lock_guard<std::mutex> lock(oplay_m);
     oplay_kick = ask;
@@ -84,8 +84,10 @@ std::string ask_online_kick() {
   return "online kick: SB's return to the title asked; the game thread makes it once SB's game menu would offer it";
 }
 
-// Each worker pass: one line for each answer of the game thread. The fault is said once.
+// Each worker pass: the save name for a held kick, then one line for each answer of the game thread. The fault is said
+// once.
 void online_play_pass() {
+  oplay_online = saves_now() == slot::Saves::online; // Once it went back at the title, a held kick ends with no call.
   if (oplay_faulted) {
     if (std::exchange(oplay_fault_logged, true))
       return;

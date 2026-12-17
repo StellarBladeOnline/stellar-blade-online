@@ -103,6 +103,15 @@ int main() {
     c.set(x);
     assert(op::kick_guard(x) == c.why);
   }
+  // Off the Online save or at the title the hold ends before any answer that waits: the save name that went back at
+  // the title, or the title's flow, ends it even when the UI reads fail.
+  {
+    op::Reads x = k;
+    x.online = false, x.ready = false, x.may_pause = false, x.cutscene = true, x.flow = 0;
+    assert(op::kick_guard(x) == op::Why::online && op::kick_done(op::Why::online, 1000, 1000));
+    x.online = true, x.flow = op::kTitleFlow;
+    assert(op::kick_guard(x) == op::Why::at_title && op::kick_done(op::Why::at_title, 1000, 1000));
+  }
   // SB's may-pause check runs only where every other guard passes: never in a load frame, an unload, a warp, a
   // reload, a menu, a screen, photo mode or a cutscene.
   {

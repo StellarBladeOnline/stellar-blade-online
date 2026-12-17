@@ -274,8 +274,8 @@ The game thread holds the ask until SB's game menu would offer Quit to Title. It
 - SB's may-pause check `0x141cd5e20` says no: EVE in Coma or Dead, a death screen's camp request, a boss challenge's
   screen and a few states of SB's own.
 
-After 5 minutes of waiting (`kKickWaitMs`) it gives up. `sbo off` ends the wait with no return. A second kick while
-one waits asks nothing more. Each step logs one `online kick:` line in `sbo-link.log`. At the title the save name goes
+After 5 minutes of waiting (`kKickWaitMs`) it gives up. `sbo off` ends the wait with no return. So do the title and
+a save name that no longer reads the Online save's. A second kick while one waits asks nothing more. Each step logs one `online kick:` line in `sbo-link.log`. At the title the save name goes
 back to her own and SB reads the slot list again, as after Back ([Online entry](entry.md#back-to-the-title)).
 
 `bye removed` and a lost session do not go back to the title.

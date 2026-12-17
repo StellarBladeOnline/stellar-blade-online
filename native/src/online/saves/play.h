@@ -30,7 +30,9 @@
 //
 // The kick's return (Op::kick): kKickTitleMs after a staff kick (online/mmo/join.h's take_title) glue/steam.cpp asks
 // the same call 0x141cda420 (client, 1, -1.0f) from any zone, only on the Online save. The game thread holds the ask
-// (play_game.inc) and makes the call in the first frame where SB's game menu would offer Quit to Title. SB opens that
+// (play_game.inc) and makes the call in the first frame where SB's game menu would offer Quit to Title. The hold ends
+// with no call at the title (flow 1, read as soon as the client is made) or once the worker's last pass read another
+// save name than StellarBladeOnln. SB opens that
 // menu through 0x141fcaa50 (the UI manager at client +0x48). It refuses while the manager's +0xc0 holds a waiting
 // request, while its +0xa0 object's +0x28 holds a screen SB shows (cleared when it ends), while photo mode is on
 // (0x147037440 +0x38, the selfie camera too) and while SB's may-pause check 0x141cd5e20 (client, 0) is false: the
@@ -139,15 +141,16 @@ inline Why list_guard(const Reads &r) {
   return Why::none;
 }
 
-// The kick's guard: the Online save, not at the title yet, in game and playing, no warp or reload, then what SB's
-// game menu checks before it opens. No zone test.
+// The kick's guard: the Online save, not at the title yet, the UI reads made, in game and playing, no warp or reload,
+// then what SB's game menu checks before it opens. No zone test. The two answers that end the hold come before every
+// answer that waits: online needs no read, the flow is read as soon as the client is made.
 inline Why kick_guard(const Reads &r) {
-  if (!r.ready)
-    return Why::client;
   if (!r.online)
     return Why::online;
   if (r.flow == kTitleFlow)
     return Why::at_title;
+  if (!r.ready)
+    return Why::client;
   if (r.flow != travel::kInGame)
     return Why::flow;
   if (r.phase != travel::kPlaying)

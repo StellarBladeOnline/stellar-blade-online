@@ -30,6 +30,7 @@ std::atomic<uint64_t> oplay_kick_done{0};  // The answer to the last kick that e
 uint32_t oplay_kick_taken = 0;             // The game thread's: the last kick taken.
 online_play::Ask oplay_kick_held;          // The game thread's: the kick it holds, asks 0 for none.
 uint64_t oplay_kick_since = 0;             // The game thread's: when it took it (GetTickCount64).
+std::atomic<bool> oplay_online{false};     // The worker's at each pass: the save name reads StellarBladeOnln.
 
 uintptr_t oplay_global(uint64_t where) { return at<uintptr_t>(base + (where - game::kImageBase)); }
 // The guard's reads and SB's reload, in this frame. Out of line, since clang-cl catches a fault only in a function the
@@ -84,13 +85,14 @@ __declspec(noinline) online_play::Why oplay_kick_call(bool online) {
   const uintptr_t client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
   online_play::Reads r;
   r.online = online;
+  if (game::plausible(client)) // The title ends the hold even when the reads below cannot be made.
+    r.flow = at<int32_t>(client + travel::kFlow); // +0xa00: 1 at the title, 2 in game.
   r.ready = game::plausible(client) && game::plausible(oplay_global(travel::kWorldAt)) && // 0x1470373d0: the world.
             game::plausible(oplay_global(travel::kTablesAt));                             // 0x1470373b0: the tables.
   const uintptr_t ui = r.ready ? at<uintptr_t>(client + online_play::kUi) : 0; // +0x48: SB's UI manager.
   const uintptr_t queue = game::plausible(ui) ? at<uintptr_t>(ui + online_play::kUiQueue) : 0; // +0xa0: its queue.
   r.ready = r.ready && game::plausible(queue);
   if (r.ready) {
-    r.flow = at<int32_t>(client + travel::kFlow);                 // +0xa00: 1 at the title, 2 in game.
     r.phase = at<int32_t>(client + travel::kPhase);               // +0xb9c: SetEnterGameFlowState's, 0xe playing.
     r.warp = at<uint8_t>(client + travel::kWarp);                 // +0xa20: a warp is written.
     r.reload = at<uint8_t>(client + slot::kReloading);            // +0x2f9c: SB's in-game reload under way.
@@ -117,7 +119,7 @@ void oplay_kick_step() {
   if (!blocked) {
     a.why = online_play::Why::fault; // What a fault leaves.
     __try {
-      a.why = oplay_kick_call(oplay_kick_held.online);
+      a.why = oplay_kick_call(oplay_kick_held.online && oplay_online); // Online at the ask and at the last pass.
     } __except (fault_filter(GetExceptionInformation(), oplay_fault_code, oplay_fault_rva, oplay_fault_address)) {
       oplay_faulted = true;
     }
