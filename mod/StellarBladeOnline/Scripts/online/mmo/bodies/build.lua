@@ -127,13 +127,14 @@ function Build.new(o)
         if loco then body:PlayAnimation(loco,true) end
         return assert(o.valid(body:GetAnimInstance()),'the body has no anim instance'),false,why
     end
-    -- spec: {body=, physics=, materials={{slot=, object=}}, face=, pieces={{mesh=, anim=, socket=, loc=, rot=,
-    -- materials={{index=, object=}}, cloth=, acc=true on an earring or face accessory}}, loco=, anim_class= (the realm
-    -- AnimBP's class or nil), pony=true on an EVE body}. Returns {actor=, name=, path=, root=, body=, anim=, abp=,
-    -- tier='f', meshes=, lit=, lead=} (abp: it runs anim_class; false with why= when the class gave no anim instance
-    -- and the body went single-node; meshes: {c=, anim=, acc=} each, the body first, each lit as her Mesh (look); lit:
-    -- the words for the log, nil without her Mesh; lead: her Mesh, which gear() lights its pieces as); raises with
-    -- nothing left behind.
+    -- spec: {body=, physics=, materials={{slot=, object=}}, face=, pieces={{mesh=, anim=, anim_path=, socket=, loc=,
+    -- rot=, materials={{index=, object=}}, cloth=, acc=true on an earring or face accessory}}, loco=, anim_class=
+    -- (the realm AnimBP's class or nil), pony=true on an EVE body}. Returns {actor=, name=, path=, root=, body=,
+    -- anim=, abp=, tier='f', meshes=, lit=, lead=} (abp: it runs anim_class; false with why= when the class gave no
+    -- anim instance and the body went single-node; meshes: {c=, anim=, anim_path=, acc=} each, the body first, each
+    -- lit as her Mesh (look); anim_path: bodies.lua finds the class again before a tier change; lit: the words for
+    -- the log, nil without her Mesh; lead: her Mesh, which gear() lights its pieces as); raises with nothing left
+    -- behind.
     function self.spawn(spec,eve)
         local actor=spawn_at(eve)
         local ok,got=pcall(function()
@@ -178,7 +179,7 @@ function Build.new(o)
                     c:SetMasterPoseComponent(body,false)
                 end
                 for _,m in ipairs(p.materials or {}) do c:SetMaterial(m.index,m.object) end
-                meshes[#meshes+1]={c=c,anim=p.socket and p.anim,acc=p.acc}
+                meshes[#meshes+1]={c=c,anim=p.socket and p.anim,anim_path=p.socket and p.anim_path,acc=p.acc}
             end
             local lit -- The body's words. A refused call leaves the body drawn as it is.
             if her then
