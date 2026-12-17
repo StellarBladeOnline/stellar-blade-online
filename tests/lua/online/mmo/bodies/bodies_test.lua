@@ -308,9 +308,11 @@ assert(count(logs,'the realm AnimBP does not load')==1,'the fallback is said onc
 do
     local Display=require('online.mmo.bodies.display')
     local realm={vars={speed=0x2e8,direction=0x2ec,mode=0x2f0,sprint={0x2f1,1},battle={0x2f2,1},lock_on={0x2f3,1},
-        rifle={0x2f4,1},jump_kind=0x2f5},play=0x7000,stop=0x7100,slots={[0]={310,0},[1]={4021,0}}}
+        rifle={0x2f4,1},jump_kind=0x2f5,roll=0x2f8,wallslide={0x2fc,1}},play=0x7000,stop=0x7100,
+        slots={[0]={310,0},[1]={4021,0}}}
     assert(Display.text(5,{{slot=3,who=2,actor=0x10,mesh=0x20,anim=0x30,tier='f',abp=true}},{[0]=0x99},realm)==
-        'gen 5\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\nfn play 0x7000\nfn stop 0x7100\n'..
+        'gen 5\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n'..
+        'fn play 0x7000\nfn stop 0x7100\n'..
         'slot 0 310 0\nslot 1 4021 0\nbody 3 2 0x10 0x20 0x30 f a\nclip 0 0x99\n')
 end
 
@@ -324,6 +326,7 @@ do
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
         prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true),
         prop('EvePonytail',0x2f6,true)}
     local cls=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) walks=walks+1; for _,p in ipairs(props) do f(p) end end,
         GetSuperStruct=function() return nil end})
@@ -342,7 +345,8 @@ do
     assert(called('SetAnimationMode 0') and called('SetCastShadow true'))
     local text=files['sbo-realm-display.txt']
     assert(select(2,text:gsub('\nvars ',''))==1 and walks==1,'one vars line, the layout read once: '..walks)
-    assert(text:find('\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n',1,true),text)
+    assert(text:find('\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n',1,true),
+        text)
     assert(text:find('\nfn play 0x%x+\n') and text:find('\nfn stop 0x%x+\n'))
     assert(text:find('\nslot 0 1100 0\n',1,true) and text:find('\nslot 1 900 0\n',1,true),text)
     assert(text:find('\nbody 10 10 0x%x+ 0x%x+ 0x%x+ f a\n') and text:find('\nbody 11 11 0x%x+ 0x%x+ 0x%x+ f a\n'),text)
@@ -379,7 +383,8 @@ do
     assert(count(logs,'the realm AnimBP does not load')==logs_said+1,'said once')
 end
 
--- Tiers and name tags, with the realm AnimBP loaded.
+-- animbp without Roll falls back: a realm pak built before the turn roll (#234) has no Roll or Wallslide; the bodies
+-- are built single-node, one log line names Roll, no vars line.
 do
     local function prop(name,offset,bool)
         return {GetFName=function() return {ToString=function() return name end} end,
@@ -387,6 +392,29 @@ do
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
         prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5)}
+    memory[Bodies.ANIMBP]=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
+        GetSuperStruct=function() return nil end})
+    eve=her('EVE4R')
+    local logs_said=count(logs,'the realm AnimBP has no Roll')
+    local single=count(calls,'SetAnimationMode 1')
+    local B3R=fresh()
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({b(12,12,0)})
+    passes(B3R)
+    assert(count(calls,'SetAnimationMode 1')>single,'a single-node body built')
+    assert(count(logs,'the realm AnimBP has no Roll')==logs_said+1,'one line names Roll')
+    assert(not files['sbo-realm-display.txt']:find('\nvars ',1,true),'no vars line')
+end
+
+-- Tiers and name tags, with the realm AnimBP loaded.
+do
+    local function prop(name,offset,bool)
+        return {GetFName=function() return {ToString=function() return name end} end,
+            GetOffset_Internal=function() return offset end,GetByteMask=bool and function() return 1 end or nil}
+    end
+    local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
+        prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true)}
     memory[Bodies.ANIMBP]=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
         GetSuperStruct=function() return nil end})
     FText=function(t) return t end
@@ -646,6 +674,7 @@ do
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
         prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true),
         prop('AnimGraphNode_SpringBone',0x400),prop('AnimGraphNode_SpringBone_1',0x500)}
     memory[Bodies.ANIMBP]=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
         GetSuperStruct=function() return nil end})
@@ -720,7 +749,8 @@ do
             GetOffset_Internal=function() return offset end,GetByteMask=bool and function() return 1 end or nil}
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
-        prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5)}
+        prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true)}
     local function realm_class()
         return new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
             GetSuperStruct=function() return nil end})

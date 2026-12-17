@@ -5,7 +5,7 @@ which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.ste
 test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
 fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 5) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 6) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
 
 ## Commands
@@ -71,10 +71,11 @@ counted once until the body is rebuilt), `abp_calls` (montage calls), `rb_late`,
 listed in `sbo-realm-actors.txt` after a Lua reload.
 
 Sounds and effects play for the audible set only: the nearest 8 full bodies within 30 m of her, none while the bodies
-hide. When a show's first clip starts on such a body, the native part starts the show's sound, Niagara and trail keys
-of `shows_table.h` at their times (`online/mmo/bodies/showkeys.h`): `SpawnSoundAttached` and `SpawnSystemAttached` on
-the body mesh at the key's socket, a trail through `SpawnEmitterAttached` on the body's sword, then `BeginTrails`
-between its two sockets and `EndTrails` at the key's end. Keys aimed at the weapon also go on the sword; with no sword
+hide. When a show's first clip starts on such a body (a show with no clip: at its record's time), the native part
+starts the show's sound, Niagara and trail keys of `shows_table.h` at their times (`online/mmo/bodies/showkeys.h`):
+`SpawnSoundAttached` and `SpawnSystemAttached` on the body mesh at the key's socket, a trail through
+`SpawnEmitterAttached` on the body's sword, then `BeginTrails` between its two sockets and `EndTrails` at the key's
+end. Keys aimed at the weapon also go on the sword; with no sword
 shown they are skipped. A key more than 100 ms late is dropped. Caps: 16 keys a second a body, 4 spawns a frame, 8
 trails at once. A body that leaves the set drops its waiting keys and ends its trails. For this Lua adds to
 `sbo-realm-display.txt` the five UFunctions (`fn sound|system|emitter|begin|end`), the two default objects the static
@@ -156,16 +157,18 @@ it at Confirm.
   lists none. A match lobby is no group. When the group changes while realm is on, the game leaves the session and
   joins again with the new group. A member whose host has no seat yet gets 409 and tries again every 7 s.
 - Over UDP, sealed with AES-128-GCM and the join's key: `hello` with an empty name, then `presence` 10 times a second,
-  `ping` every 2 s and `ack` for each reliable message. `presence` (40 bytes) carries the map's hash, EVE's place in
-  centimetres, her yaw, her velocity, the state flags, the animation class and her newest action record (wire 4).
+  `ping` every 2 s and `ack` for each reliable message. `presence` (43 to 63 bytes) carries the map's hash, EVE's
+  place in centimetres, her yaw, her velocity, the state flags, the animation class and her newest action record
+  (wire 4), then her lean, her turn roll and up to four older records younger than 500 ms (wire 6, see Realm bodies).
   While the realm sender runs on the game thread, the place, the velocity, the native state bits, the animation class
   and the records come from its latest state. A latest state older than 500 ms (a load, a fault) gives way to
   `realm at`'s place. Lua asks `realm at` when its words change, once more at the next 250 ms pass (her stop, no
   speed), at once after a `realm map` and at least once a second. Lua's state bits of `realm at` (photo, bike, menu,
   passage, interior) are added to it. Its gun stance (the rifle out) sets the rifle bit and the aim mode (air, swim,
   glide, climb and interaction keep theirs).
-  Its newest gun shot is a record too: one `aseq` counts over the game thread's records and the shots, a newer one of
-  either gets the next `aseq` and an older one is dropped. Lua reads gun mode's `gunshot` export once a frame: a count
+  Its newest gun shot is a record too: one `aseq` counts over the game thread's records and the shots. Each new one
+  of either gets the next `aseq` in the order they were seen. One seen before the newest record already sent is
+  dropped and counted in `lost=`. Lua reads gun mode's `gunshot` export once a frame: a count
   that changed keeps the clip's id (`P_Eve_GunNikke_Shoot` or `P_Eve_GunNikke_Reload`) and the time, sent once as
   `<id>,<ms since>` in the next `realm at`, so the replay starts as late as the shot did. While the stance holds, the
   game thread drops SB's NIKKE shot show (`P_Eve_GunNikke_ShootSlug1`) its show hook sees, so each shot is sent once.
@@ -175,15 +178,15 @@ it at Confirm.
   after the first `hello` sends one `profile` (0x43) with an empty name, inside `rel`, after the `welcome`. The relay
   takes one a second, counted from the last one it took: the next one goes 1 s after the relay's ack of the last one.
   A later change waits. The one sent then holds the newest values. The same value sends nothing.
-- Other players: `roster_add` gives each slot's SteamID, look, outfit record and name. `mid` entries (31 bytes, 10 a
-  second, at most 38 a batch) and `far` entries (10 bytes, 2 a second, at most 119 a batch) give each slot's place and
+- Other players: `roster_add` gives each slot's SteamID, look, outfit record and name. `mid` entries (34 to 54 bytes, 10
+  a second, at most 35 a batch) and `far` entries (10 bytes, 2 a second, at most 119 a batch) give each slot's place and
   state. A slot is a full body while it is in one of the last three mid sets, a simple body while it is in the far set
-  only. Each slot keeps its newest action record: a record is newer when its `aseq` is ahead by 1 to 127 modulo 256.
-  The `aseq` is forgotten when another SteamID takes the slot, at `roster_remove` and when the slot comes back into the
-  mid set. A `roster_add` for the same SteamID keeps it, so her last move does not play again. The viewer checks the
-  relay's bytes again: a mid or far entry with state bits 8 to 15, animation bits 6 and 7 or action bits 12 to 15 set
-  is left out, a malformed outfit record counts as version 1 and zeros. Both count in `bad=`. `gap=` counts the moves
-  a jump of `aseq` skipped.
+  only. Each slot keeps its newest action record with the older ones of its entry: a record is newer when its `aseq` is
+  ahead by 1 to 127 modulo 256. The `aseq` is forgotten when another SteamID takes the slot, at `roster_remove` and when
+  the slot comes back into the mid set. A `roster_add` for the same SteamID keeps it, so her last move does not play
+  again. The viewer checks the relay's bytes again: a mid or far entry with state bits 8 to 15, animation bits 6 and 7
+  or action bits 12 to 15 set is left out, a malformed outfit record counts as version 1 and zeros. Both count in
+  `bad=`. `gap=` counts the moves a jump of `aseq` skipped that the entry's older records did not cover.
 - The game's reliable messages (`rel`) are numbered from 0, with at most 64 in flight. Each one is sent again after
   500 ms, with the wait doubled at each resend. An ack that frees one sets the wait back to 500 ms. With no ack 8 s
   after the fifth send, the game sends `bye lost` three times and joins again after the backoff.
@@ -290,7 +293,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
-| `native/src/online/mmo/wire.h` | Realm wire 5: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 6: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
@@ -307,6 +310,7 @@ The status line, written at each change:
 ```
 realm=<off|signing|joining|hello|on|lost|closed> joined=<0|1> map=<hex8> r=<hex8> ch=<n> n=<roster> rtt=<ms>
       mid=<n> far=<n> err=<word or -> note=<count>:<notice> until=<unix s> signin=<0|1> watch=<0|1> gap=<n> bad=<n>
+      lost=<n>
 name=<none|set|reset|sanctioned|-> shown=<hex of her name or -> next=<unix s> note=<count>:<word> why=<word or ->
      until=<unix s> busy=<0|1>
 chr=<none|set|-> id=<id or -> note=<count>:<word> busy=<0|1>

@@ -35,8 +35,8 @@ Build.ANIM_BLUEPRINT,Build.SINGLE_NODE,Build.ONLY_WHEN_RENDERED,Build.KEEP_RELAT
 Build.LOWEST_LOD=99
 Build.TAG_SIZE,Build.TAG_HEIGHT=18,200 -- cm: the tag's letters and its height over her feet (the partner's).
 -- The realm AnimBP's variables the native part writes: number ones, then bools (offset and byte mask).
-Build.NUMBERS={speed='Speed',direction='Direction',mode='Mode',jump_kind='JumpKind'}
-Build.BOOLS={sprint='Sprint',battle='Battle',lock_on='LockOn',rifle='Rifle'}
+Build.NUMBERS={speed='Speed',direction='Direction',mode='Mode',jump_kind='JumpKind',roll='Roll'}
+Build.BOOLS={sprint='Sprint',battle='Battle',lock_on='LockOn',rifle='Rifle',wallslide='Wallslide'}
 -- The gear bits (feed.h's kGearSword, kGearRifle, kGearBike) and where each piece goes.
 Build.SWORD,Build.RIFLE,Build.BIKE=1,2,4
 -- online.mmo's copy of vehicles/bike/ride.lua's SEAT and SEAT_PITCH (December 2026): the bike relative to her main

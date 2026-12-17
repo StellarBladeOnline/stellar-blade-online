@@ -7,6 +7,7 @@
 //   body <slot> <who> <actor> <mesh> <anim> <f|s|n> [a]
 //   clip <id> <object>
 //   vars <Speed> <Direction> <Mode> <Sprint off:mask> <Battle off:mask> <LockOn off:mask> <Rifle off:mask> <JumpKind>
+//        <Roll> <Wallslide off:mask>
 //   fn <play|stop> <UFunction>
 //   slot <0|1> <FName index> <FName number>
 //   fn <sound|system|emitter|begin|end> <UFunction>
@@ -56,8 +57,8 @@ struct DisplayBit {
 };
 struct DisplayVars {
   bool has = false;
-  uint32_t speed = 0, direction = 0, mode = 0, jump_kind = 0;
-  DisplayBit sprint, battle, lock_on, rifle;
+  uint32_t speed = 0, direction = 0, mode = 0, jump_kind = 0, roll = 0;
+  DisplayBit sprint, battle, lock_on, rifle, wallslide;
 };
 struct DisplaySlot {
   bool has = false;
@@ -141,15 +142,15 @@ inline bool parse_display(std::string_view text, Display &out) {
     text = end == std::string_view::npos ? std::string_view() : text.substr(end + 1);
     if (line.empty())
       continue;
-    std::string_view w[9];
+    std::string_view w[11];
     size_t n = 0;
-    while (!line.empty() && n < 9) {
+    while (!line.empty() && n < 11) {
       const size_t sp = line.find(' ');
       w[n++] = line.substr(0, sp);
       line = sp == std::string_view::npos ? std::string_view() : line.substr(sp + 1);
     }
     if (!line.empty())
-      return false; // More than 9 words.
+      return false; // More than 11 words.
     uint64_t a = 0, b = 0;
     if (w[0] == "gen" && n == 2 && !has_gen && number(w[1], 0xffffffff, a)) {
       d.gen = uint32_t(a), has_gen = true;
@@ -164,10 +165,11 @@ inline bool parse_display(std::string_view text, Display &out) {
       d.bodies.push_back(body);
     } else if (w[0] == "clip" && n == 3 && number(w[1], 4095, a) && (a == 0 || a >= 16) && address(w[2], b)) {
       d.clips.push_back({uint16_t(a), b});
-    } else if (w[0] == "vars" && n == 9 && !d.vars.has) {
+    } else if (w[0] == "vars" && n == 11 && !d.vars.has) {
       DisplayVars &v = d.vars;
       if (!offset(w[1], v.speed) || !offset(w[2], v.direction) || !offset(w[3], v.mode) || !bit(w[4], v.sprint) ||
-          !bit(w[5], v.battle) || !bit(w[6], v.lock_on) || !bit(w[7], v.rifle) || !offset(w[8], v.jump_kind))
+          !bit(w[5], v.battle) || !bit(w[6], v.lock_on) || !bit(w[7], v.rifle) || !offset(w[8], v.jump_kind) ||
+          !offset(w[9], v.roll) || !bit(w[10], v.wallslide))
         return false;
       v.has = true;
     } else if (w[0] == "fn" && n == 3 && address(w[2], b)) {

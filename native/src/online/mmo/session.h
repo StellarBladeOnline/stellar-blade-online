@@ -258,8 +258,9 @@ public:
   uint32_t bad() const { return bad_; }
 
   // The bodies' slots of the roster (online/mmo/bodies/table.h): the tier (1 mid, 2 far, 0 none), look, outfit, newest
-  // sample (stamped arrival - 4 x age), the newest action record with its arrival, age and half her rtt, act_epoch,
-  // the SteamID in ids and the name in names. Slots not in the roster are left as they are.
+  // sample (stamped arrival - 4 x age) with its lean and roll, the newest action record with the older ones of its
+  // entry, its arrival, age and half her rtt, act_epoch, the SteamID in ids and the name in names. Slots not in the
+  // roster are left as they are.
   void fill(bodies::Slots &slots, std::array<uint64_t, bodies::kSlots> &ids,
             std::array<std::string, bodies::kSlots> &names) {
     for (const auto &[n, member] : roster_) {
@@ -273,6 +274,7 @@ public:
       b.x = w.at.x, b.y = w.at.y, b.z = w.at.z, b.yaw = w.at.yaw, b.vx = w.at.vx, b.vy = w.at.vy, b.vz = w.at.vz;
       b.state = w.at.state, b.anim = w.at.anim, b.stamp_us = w.stamp_us;
       b.act = w.act, b.act_arrival_us = w.act_us, b.act_age = w.act_age, b.act_epoch = w.epoch;
+      b.prev = w.prev, b.prev_n = w.prev_n, b.lean = w.at.lean, b.roll = w.at.roll;
       b.half_rtt_ms = uint16_t(std::min<uint32_t>(rtt_ / 2, 65535));
       ids[n] = member.id, names[n] = member.name;
     }
@@ -289,13 +291,16 @@ private:
     uint32_t count = 0;
     uint64_t batches = 0;
   };
-  // A slot as the wire left it: when it was last in the mid and far sets, its newest sample and action record.
+  // A slot as the wire left it: when it was last in the mid and far sets, its newest sample and action record with the
+  // older records of its entry.
   struct Seen {
     bool in_mid = false, in_far = false, has_act = false;
     uint16_t mid_tick = 0, far_tick = 0;
     Entry at;
     uint64_t stamp_us = 0, act_us = 0;
     acts::Act act;
+    std::array<acts::Act, acts::kPrevActs> prev{};
+    uint8_t prev_n = 0;
     uint8_t act_age = 0;
     uint8_t epoch = 0; // Counted up at each aseq reset, so the game thread forgets the slot's aseq too.
   };
@@ -329,9 +334,9 @@ private:
       const uint8_t ahead = uint8_t(e.act.aseq - w.act.aseq);
       if (ahead == 0 || ahead > 127)
         return; // The same record again or an older one.
-      gaps_ += ahead - 1u;
+      gaps_ += ahead - 1u - std::min<uint32_t>(e.prev_n, ahead - 1u); // Wire 6: the older records cover the rest.
     }
-    w.has_act = true, w.act = e.act, w.act_us = clock_us, w.act_age = e.age;
+    w.has_act = true, w.act = e.act, w.act_us = clock_us, w.act_age = e.age, w.prev = e.prev, w.prev_n = e.prev_n;
   }
   void far_entry(const Entry &e, uint64_t clock_us) {
     Seen &w = seen_[e.slot];
@@ -439,26 +444,50 @@ struct AtExtra {
 
 constexpr uint64_t kLatestFreshUs = 500'000; // An older latest state: the game thread's part does not run.
 constexpr uint64_t kSameShotUs = 100'000;    // realm at repeats its newest shot: the same id this close is that shot.
+// An older record rides in her presences while younger than this: two lost presences at a 159 ms interval (#233).
+constexpr uint64_t kHistoryMs = 500;
 
 // Her presence (DESIGN 6.4, 6.6, 8.2), made on the worker at each pass: the game thread's latest state while it runs,
 // else realm at's place; Lua's state bits and the gun stance merged in. One aseq over the two record sources (the game
-// thread's records, realm at's gun shots): a newer record from either gets the next aseq, an older one is dropped and
-// counted. ago counts from when the move was seen to now. Pure: session_test.cpp checks it.
+// thread's records, realm at's gun shots): each new record of a pass gets the next aseq, in the order they were seen;
+// one seen before the newest already sent is lost and counted. The game thread's records are every Watch record since
+// the last read (the first read takes the newest alone); Watch records that left its last kPrevActs + 1 before a read
+// count as lost too. The presence carries the newest record and up to kPrevActs older ones younger than kHistoryMs
+// (realm wire 6). Her lean and roll go out while the game thread's state is fresh. ago counts from when the move was
+// seen to now. Pure: session_test.cpp checks it.
 class Mine {
 public:
   // latest: the game thread's last whole state, nullptr for none. at: realm at's place, nullptr while none. False when
   // neither gives a place.
   bool make(const acts::LatestValue *latest, const Presence *at, const AtExtra &x, uint32_t map, uint64_t now_us,
             Presence &out) {
-    if (latest && latest->act_seen_us && !(has_native_ && latest->act.aseq == native_aseq_)) {
-      has_native_ = true, native_aseq_ = latest->act.aseq;
-      offer(latest->act.action, latest->act.arg, latest->act_seen_us);
+    struct New {
+      uint16_t action;
+      uint8_t arg;
+      uint64_t seen_us;
+    };
+    std::array<New, acts::kPrevActs + 2> news{};
+    size_t n = 0;
+    if (latest && latest->act_seen_us[0]) {
+      const uint8_t ahead = uint8_t(latest->acts[0].aseq - native_aseq_);
+      // The first read, or a jump no Watch makes between two reads: the newest alone.
+      size_t take = !has_native_ || ahead > 127 ? 1 : ahead;
+      if (take > latest->acts.size())
+        lost_ += uint32_t(take - latest->acts.size()), take = latest->acts.size();
+      while (take > 1 && !latest->act_seen_us[take - 1])
+        --take;
+      for (size_t i = take; i-- > 0;)
+        news[n++] = New{latest->acts[i].action, latest->acts[i].arg, latest->act_seen_us[i]};
+      has_native_ = true, native_aseq_ = latest->acts[0].aseq;
     }
     const uint64_t apart = x.shot_us > shot_us_ ? x.shot_us - shot_us_ : shot_us_ - x.shot_us;
     if (x.shot_id && x.shot_us && !(x.shot_id == shot_id_ && apart <= kSameShotUs)) {
       shot_id_ = x.shot_id, shot_us_ = x.shot_us;
-      offer(x.shot_id, 0, x.shot_us);
+      news[n++] = New{x.shot_id, 0, x.shot_us};
     }
+    std::stable_sort(news.begin(), news.begin() + n, [](const New &a, const New &b) { return a.seen_us < b.seen_us; });
+    for (size_t i = 0; i < n; ++i)
+      offer(news[i].action, news[i].arg, news[i].seen_us);
     const bool fresh = latest && now_us >= latest->at_us && now_us - latest->at_us < kLatestFreshUs;
     if (!fresh && !at)
       return false;
@@ -466,7 +495,8 @@ public:
     if (fresh) {
       out.x = latest->x, out.y = latest->y, out.z = latest->z, out.yaw = latest->yaw;
       out.vx = latest->vx, out.vy = latest->vy, out.vz = latest->vz;
-      out.state = uint16_t(latest->state | x.state), out.anim = latest->anim;
+      out.state = uint16_t(latest->state | x.state), out.anim = latest->anim, out.lean = latest->lean;
+      out.roll = latest->roll;
     } else {
       out = *at;
       out.state = x.state, out.anim = 0;
@@ -478,27 +508,42 @@ public:
                                                                                   : out.anim) |
                          0x20);
     }
-    out.act = act_;
-    out.act.ago_ms = has_ && now_us > seen_us_ ? uint16_t(std::min<uint64_t>((now_us - seen_us_) / 1000, 65535)) : 0;
+    const auto ago_ms = [now_us](uint64_t seen_us) {
+      return now_us > seen_us ? std::min<uint64_t>((now_us - seen_us) / 1000, 65535) : 0;
+    };
+    out.act = ring_[0];
+    out.act.ago_ms = has_ ? uint16_t(ago_ms(ring_us_[0])) : 0;
+    out.prev_n = 0;
+    for (size_t i = 1; i < kept_ && ago_ms(ring_us_[i]) < kHistoryMs; ++i) { // Seen in order: the rest is older.
+      out.prev[out.prev_n] = ring_[i];
+      out.prev[out.prev_n++].ago_ms = uint16_t(ago_ms(ring_us_[i]));
+    }
     return true;
   }
-  uint32_t superseded() const { return superseded_; }
+  // Records that never got an aseq: seen before the newest one sent, or gone from Watch's last five before a read.
+  uint32_t lost() const { return lost_; }
 
 private:
   void offer(uint16_t action, uint8_t arg, uint64_t seen_us) {
-    if (has_ && seen_us < seen_us_) {
-      ++superseded_;
+    if (has_ && seen_us < ring_us_[0]) {
+      ++lost_;
       return;
     }
-    has_ = true, seen_us_ = seen_us;
-    act_ = acts::Act{uint8_t(act_.aseq + 1), action, 0, arg};
+    has_ = true;
+    const acts::Act made{uint8_t(ring_[0].aseq + 1), action, 0, arg};
+    std::copy_backward(ring_.begin(), ring_.end() - 1, ring_.end());
+    std::copy_backward(ring_us_.begin(), ring_us_.end() - 1, ring_us_.end());
+    ring_[0] = made, ring_us_[0] = seen_us, kept_ = std::min(kept_ + 1, ring_.size());
   }
   bool has_ = false, has_native_ = false;
   uint8_t native_aseq_ = 0;
   uint16_t shot_id_ = 0;
-  uint64_t shot_us_ = 0, seen_us_ = 0;
-  acts::Act act_;
-  uint32_t superseded_ = 0;
+  uint64_t shot_us_ = 0;
+  // The last records offered, newest first, with the times they were seen; kept_ of them hold one.
+  std::array<acts::Act, acts::kPrevActs + 1> ring_{};
+  std::array<uint64_t, acts::kPrevActs + 1> ring_us_{};
+  size_t kept_ = 0;
+  uint32_t lost_ = 0;
 };
 
 } // namespace sbo::mmo
