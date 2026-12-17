@@ -128,7 +128,7 @@ end
 -- first format; tier() the difficulty tier, nil without one, false while it cannot be told; day() the PC's date as
 -- 2026-12-14; clock() in seconds; say(id) a notice: day (the XP of the day is full); log(text); grades() world.raids'
 -- raid_grades, {have, spend}; busy(id) why a skill's variant may not change now (fight, or wait and the seconds), or
--- nil.
+-- nil; online_free() (optional) true on the Online save, where a respec under Respec.FREE_UNDER XP spent is free.
 function Store.new(o)
     local self={}
     local key,s,state=nil,nil,nil -- The save's key, its file (Store.parse's) and state() past nosave.
@@ -300,7 +300,7 @@ function Store.new(o)
         local p=s and (s.classes[class] or NONE)
         if not p or not Respec.any(p,FREE) then return nil end
         local spent=Respec.spent(p)
-        return Respec.price(spent),spent
+        return Respec.price(spent,o.online_free and o.online_free()),spent
     end
     -- Clears the class's tree and gives back the XP spent in it, once pay(key, price) took the Beta Seeds: pay returns
     -- true, or false, why and its number. The key holds the count of respecs, so a write that failed after the pay is
@@ -312,9 +312,11 @@ function Store.new(o)
         local p=s.classes[class] or NONE
         if not Respec.any(p,FREE) then return false,'nothing' end
         local spent=Respec.spent(p)
-        local price,key=Respec.price(spent),Respec.key(class,p.resets or 0)
-        local ok,why,n=pay(key,price)
-        if not ok then return false,why,n end
+        local price,key=Respec.price(spent,o.online_free and o.online_free()),Respec.key(class,p.resets or 0)
+        if price>0 then -- A free respec pays nothing. It still counts in resets.
+            local ok,why,n=pay(key,price)
+            if not ok then return false,why,n end
+        end
         local new=edit()
         new.classes[class]=Respec.clear(p,FREE)
         if not put(new) then return false,'write' end

@@ -836,6 +836,8 @@ return {
             price='%d Beta Seeds',wallet='Du har %d Beta Seeds',
             confirm='Trykk igjen for å nullstille %s for %d Beta Seeds. %d XP kommer tilbake. Kjøpte trinn og åpnede ferdigheter fjernes.',
             done='%d XP er tilbake for %d Beta Seeds.',nothing='Ingenting å nullstille',respec_none='Velg en klasse først',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Bytt klasse',tree='Klassetre',respec='Nullstill',close='Avslutt samtalen',

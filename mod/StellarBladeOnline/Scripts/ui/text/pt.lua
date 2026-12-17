@@ -861,6 +861,8 @@ return {
             price='%d Beta Seeds',wallet='Tens %d Beta Seeds',
             confirm='Carrega outra vez para redefinir %s por %d Beta Seeds. Voltam %d XP. Os passos comprados e as habilidades abertas são apagados.',
             done='Voltaram %d XP por %d Beta Seeds.',nothing='Nada para redefinir',respec_none='Escolhe primeiro uma classe',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Mudar de classe',tree='Árvore de classe',respec='Redefinir',close='Terminar conversa',

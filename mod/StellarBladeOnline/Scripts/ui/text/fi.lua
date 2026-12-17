@@ -850,6 +850,8 @@ return {
             price='%d Beta Seeds',wallet='Sinulla on %d Beta Seeds',
             confirm='Paina uudelleen nollataksesi luokan %s hintaan %d Beta Seeds. %d XP palautuu. Ostetut tasot ja avatut taidot poistetaan.',
             done='%d XP palautui hintaan %d Beta Seeds.',nothing='Ei nollattavaa',respec_none='Valitse ensin luokka',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Vaihda luokkaa',tree='Luokkapuu',respec='Nollaa',close='Lopeta keskustelu',

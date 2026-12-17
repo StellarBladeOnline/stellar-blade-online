@@ -59,14 +59,22 @@ refuse={'a Survival Protocol trip is on'}
 row('respec').select(); ok,note=row('respec').select()
 assert(ok==false and note=='a Survival Protocol trip is on',tostring(note))
 refuse=nil
+-- Online under 5,000 XP spent: Free, the confirm and the note without seeds
+price,spent=0,1250
+clock=30
+r=row('respec'); assert(r.value==t.trainer.free,r.value)
+ok,note=r.select(); assert(ok==true and note==t.trainer.confirm_free:format('Vitalist',1250),note)
+clock=31
+ok,note=row('respec').select(); assert(ok==true and respecs==2 and note==t.trainer.done_free:format(1250),note)
+price,spent=105,1250
 -- an empty tree: nothing to respec; the wallet unread: no value on the heading
 price,wallet=nil,nil
 r=row('respec')
 assert(r.value==t.trainer.nothing and row('h_respec').value=='')
-ok,note=r.select(); assert(ok==false and note==t.why_nothing and respecs==1,tostring(note))
+ok,note=r.select(); assert(ok==false and note==t.why_nothing and respecs==2,tostring(note))
 -- no class: one plain row
 now=nil
 r=row('respec')
 assert(r.label==t.trainer.respec_none and r.value=='')
-ok,note=r.select(); assert(ok==false and note==t.why_none and respecs==1)
+ok,note=r.select(); assert(ok==false and note==t.why_none and respecs==2)
 print('classes trainer_page_test ok')

@@ -752,6 +752,8 @@ return {
             price='%d Beta Seeds',wallet='所持：%d Beta Seeds',
             confirm='もう一度押すと%sを%d Beta Seedsでリセットします。%d XPが戻ります。購入したステップと開放したスキルは消えます。',
             done='%d XPが戻りました（%d Beta Seeds）。',nothing='リセットするものはありません',respec_none='先にクラスを選んでください',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='イヴ'},
                 rows={class='クラス変更',tree='クラスツリー',respec='リセット',close='会話を終える',

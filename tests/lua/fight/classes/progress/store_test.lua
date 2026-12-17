@@ -55,7 +55,8 @@ local function new()
         write=function(k,text) if g.full then return false end writes=writes+1 files[k]=text return true end,
         keep=function(k,text) if g.full then return false end kept[#kept+1]=k..': '..text return true end,
         tier=function() return g.tier end,day=function() return g.day end,clock=function() return g.now end,
-        say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end})
+        say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end,
+        online_free=function() return g.online end})
 end
 local function start(text,tier) -- A save of its own with that file.
     g.key,g.tier=(g.key or 'a')..'x',tier
@@ -341,4 +342,14 @@ p=start(TREE,1); ledger={}; paid={}
 assert(p.respec('vitalist',pay))
 assert(p.buy('vitalist','second_wind'))
 assert(p.of('vitalist').skills.second_wind.variant==false and not line('vitalist'):find('kept=',1,true),line('vitalist'))
+-- Online under 5,000 XP spent: free, pay() never called, resets still goes up; 5,000 or more pays.
+p=start(TREE,1); g.online=true
+price,spent=p.respec_price('vitalist')
+assert(price==0 and spent==4750,tostring(price))
+ok,why,n=p.respec('vitalist',function() error('a free respec pays nothing') end)
+assert(ok==true and why==0 and n==4750)
+assert(line('vitalist'):find('^vitalist earned=6000 xp=6000 resets=1 '),line('vitalist'))
+p=start(HEAD..'vitalist earned=6000 xp=1000 heal_pulse=10.0.0.0.0.0:on\n',1); paid={}; ledger={}
+assert(p.respec_price('vitalist')==120 and p.respec('vitalist',pay) and paid[1]=='class-respec-vitalist-1 120',paid[1])
+g.online=nil
 print('classes store_test ok')

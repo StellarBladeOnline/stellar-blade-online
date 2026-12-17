@@ -848,6 +848,8 @@ return {
             price='%d Beta Seeds',wallet='Elinde %d Beta Seeds var',
             confirm='%s sınıfını %d Beta Seeds karşılığında sıfırlamak için tekrar bas. %d XP geri gelir. Satın alınan adımlar ve açılan yetenekler silinir.',
             done='%d XP, %d Beta Seeds karşılığında geri geldi.',nothing='Sıfırlanacak bir şey yok',respec_none='Önce bir sınıf seç',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='Sınıf değiştir',tree='Sınıf ağacı',respec='Sıfırla',close='Konuşmayı bitir',

@@ -1014,13 +1014,16 @@ return {
         why_fight='Not during a fight.',
         -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
         -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
-        -- XP back), the note when done (the XP back, the price). why_nothing, why_seeds (the count missing),
+        -- XP back), the note when done (the XP back, the price); free, confirm_free (the class, the XP back) and
+        -- done_free (the XP back) for a free respec in Online. why_nothing, why_seeds (the count missing),
         -- why_seeds_off, why_seeds_busy and why_none are the respec's refusals.
         trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
             class_head='Class',respec_head='Respec',respec='Respec %s',
             price='%d Beta Seeds',wallet='You have %d Beta Seeds',
             confirm='Press again to respec %s for %d Beta Seeds. %d XP comes back. Its bought steps and opened skills are cleared.',
             done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
             -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list. Each
             -- other key a list of sets, a set a list of lines {who, text}, who 'aria' or 'eve' (keep it as is):
             -- first (the first talk), none (no class yet), changed (the class changed since the last talk), common,

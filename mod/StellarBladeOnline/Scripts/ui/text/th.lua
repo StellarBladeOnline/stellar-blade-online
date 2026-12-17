@@ -804,6 +804,8 @@ return {
             price='%d Beta Seeds',wallet='คุณมี %d Beta Seeds',
             confirm='กดอีกครั้งเพื่อรีเซ็ต %s ด้วย %d Beta Seeds ได้คืน %d XP ขั้นที่ซื้อและสกิลที่เปิดไว้จะถูกล้าง',
             done='ได้คืน %d XP ด้วย %d Beta Seeds',nothing='ไม่มีอะไรให้รีเซ็ต',respec_none='เลือกคลาสก่อน',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='เปลี่ยนคลาส',tree='แผนผังคลาส',respec='รีเซ็ต',close='จบการสนทนา',

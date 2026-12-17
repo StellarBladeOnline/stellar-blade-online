@@ -11,6 +11,9 @@ local Classes=require('fight.classes.classes')
 for spent,price in pairs({[0]=100,[1]=101,[256]=101,[257]=102,[205000]=901}) do
     assert(Respec.price(spent)==price,spent..' '..Respec.price(spent))
 end
+-- Online: free while the XP spent is under 5,000.
+assert(Respec.price(4999,true)==0 and Respec.price(0,true)==0)
+assert(Respec.price(5000,true)==120 and Respec.price(4999,false)==120 and Respec.price(4999)==120)
 assert(Respec.spent({earned=20110,xp=1200})==18910)
 assert(Respec.key('vitalist',0)=='class-respec-vitalist-1')
 assert(Respec.key('lancer',4)=='class-respec-lancer-5')

@@ -687,6 +687,8 @@ return {
             price='%d Beta Seeds',wallet='你有%d Beta Seeds',
             confirm='再按一次即可重置%s，花費%d Beta Seeds。%d XP將返還。已購買的階段和已開啟的技能會被清除。',
             done='已返還%d XP，花費%d Beta Seeds。',nothing='沒有可重置的內容',respec_none='請先選擇職業',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
                 rows={class='更換職業',tree='職業樹',respec='重置',close='結束對話',

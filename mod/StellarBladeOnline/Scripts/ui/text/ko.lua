@@ -751,6 +751,8 @@ return {
             price='%d Beta Seeds',wallet='보유: %d Beta Seeds',
             confirm='한 번 더 누르면 %s을(를) %d Beta Seeds로 초기화합니다. %d XP가 돌아옵니다. 구매한 단계와 연 스킬은 지워집니다.',
             done='%d XP가 돌아왔습니다(%d Beta Seeds).',nothing='초기화할 것이 없습니다',respec_none='먼저 클래스를 고르세요',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='이브'},
                 rows={class='클래스 변경',tree='클래스 트리',respec='초기화',close='대화 종료',

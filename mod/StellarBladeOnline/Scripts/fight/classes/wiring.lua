@@ -95,7 +95,7 @@ local function tier()
 end
 local function progress_file(key) return 'sbo-class-progress-'..key..'.txt' end
 local store=require('fight.classes.progress.store').new({
-    save=save,tier=tier,clock=os.clock,log=log,
+    save=save,tier=tier,clock=os.clock,log=log,online_free=M.online,
     day=function() return os.date('%Y-%m-%d') end,
     read=function(key) -- fight.classes' copy of story/escalation/wiring.lua's read.
         local name=progress_file(key)
