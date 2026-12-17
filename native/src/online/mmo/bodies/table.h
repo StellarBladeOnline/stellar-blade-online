@@ -3,7 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm's 256 body slots (DESIGN 8.3), from glue/steam.cpp's worker to the game thread: per slot the tier, who
 // (counted up when the slot's SteamID changes; no SteamID leaves the worker), the look, the outfit record, the newest
-// place sample with its lean, the newest action record with its arrival and up to four older ones (realm wire 6).
+// place sample with its lean and roll, the newest action record with its arrival and up to four older ones (realm
+// wire 6).
 // One writer (the worker's realm_pass, through glue/tick.h's realm_table_write), one reader (the game thread,
 // online/mmo/bodies/bodies_game.inc). A sequence counter guards the copy, the weather's way
 // (glue/tick/weather_worker_shared.inc): odd while the worker writes; the reader copies when the counter is even and
