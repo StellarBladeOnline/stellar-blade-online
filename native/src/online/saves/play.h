@@ -32,19 +32,21 @@
 // the same call 0x141cda420 (client, 1, -1.0f) from any zone, only on the Online save. The game thread holds the ask
 // (play_game.inc) and makes the call in the first frame where SB's game menu would offer Quit to Title. The hold ends
 // with no call at the title (flow 1, read as soon as the client is made) or once the worker's last pass read another
-// save name than StellarBladeOnln. SB opens that
-// menu through 0x141fcaa50 (the UI manager at client +0x48). It refuses while the manager's +0xc0 holds a waiting
-// request, while its +0xa0 object's +0x28 holds a screen SB shows (cleared when it ends), while photo mode is on
-// (0x147037440 +0x38, the selfie camera too) and while SB's may-pause check 0x141cd5e20 (client, 0) is false: the
-// player actor's +0x27c8 set, the world's +0x354 above 0, EVE in Coma or Dead (+0x2600 2 or 3), client +0xa18, +0xb60
-// (the death screen's camp request) or +0xa20 (a warp) set, a boss challenge's screen open. With the pause menu
-// already up it skips the queue and may-pause tests; the kick does not read that and waits. The kick adds the guard's
-// in-game reads (flow, phase, warp, reload) and the theater (game/theater.h: a cutscene). 0x141cd5e20 calls the
-// getters of the world 0x1470373d0, the tables 0x1470373b0 and the client 0x1470373f8, which allocate while their
-// global is null: it runs only once all three are set. It finds the player actor (client +0x58) through 0x141aae0d0
-// and calls its +0x10 object's slot +0x80, so it runs last, once every other kick guard passes (asks_may_pause). A
-// wait longer than kKickWaitMs gives up with a log line. At the title the Online save's name goes back through
-// request.h's pass, as after Back. Read in Ghidra on build 26123051.
+// save name than StellarBladeOnln. SB opens that menu through 0x141fcaa50 (the UI manager at client +0x48). It refuses
+// while the manager's +0xc0 holds a waiting request, while its +0xa0 object's +0x28 holds a screen SB shows (cleared
+// when it ends), while photo mode is on (0x147037440 +0x38, the selfie camera too) and while SB's may-pause check
+// 0x141cd5e20 (client, 0) is false: the player actor's +0x27c8 set, the world's +0x354 above 0, EVE in Coma or Dead
+// (+0x2600 2 or 3), client +0xa18, +0xb60 (the death screen's camp request) or +0xa20 (a warp) set, a boss challenge's
+// screen open. With its own screen 0x51 already in the manager's list (0x141fc93f0 over +0x10/+0x18) it skips the queue
+// and may-pause tests. The kick keeps them: with the game menu open it calls only where may-pause says yes. 0x141fcaa50
+// tests no other screen of that list, so neither does the kick: a camp menu, a shop or the inventory open stops it only
+// where may-pause says no there (not measured in game yet). The kick adds the guard's in-game reads (flow, phase, warp,
+// reload) and the theater (game/theater.h: a cutscene). 0x141cd5e20 calls the getters of the world 0x1470373d0, the
+// tables 0x1470373b0 and the client 0x1470373f8, which allocate while their global is null: it runs only once all three
+// are set. It finds the player actor (client +0x58) through 0x141aae0d0 and calls its +0x10 object's slot +0x80, so it
+// runs last, once every other kick guard passes (asks_may_pause). A wait longer than kKickWaitMs gives up with a log
+// line. At the title the Online save's name goes back through request.h's pass, as after Back. Read in Ghidra on build
+// 26123051.
 #pragma once
 
 #include <cstdint>
