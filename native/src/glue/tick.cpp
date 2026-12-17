@@ -532,7 +532,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
 #include "world/maps/outlands/warp_game.inc" // Likewise.
-#include "online/saves/play_game.inc" // Likewise.
+#include "online/saves/play_game.inc" // Likewise. Also after freeze_game_shared.inc: its pause tag and MakeName.
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
 #include "online/modes/sp/text_game.inc"
@@ -1097,7 +1097,8 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   if (game_pinned && !outlands_faulted && !blocked)
     outlands_tick();
   // The Online save's reload from the Online map, its own latch: a request taken each frame, its guards and SB's call in
-  // that frame; after sbo off only a request not taken yet (the title's slot list); none after its first fault.
+  // that frame, a staff kick's return held over frames until its guard passes; after sbo off only a request not taken
+  // yet (the title's slot list) or a kick, which it ends with no call; none after its first fault.
   if (game_pinned && !oplay_faulted && (!blocked || oplay_waiting()))
     oplay_tick();
   // SP's run (save, SB's stage entry, the way back), its own latch: a request taken each frame, then its status reads

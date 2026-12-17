@@ -2,13 +2,148 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's reload from the Online map (online/saves/play.h): one case for each guard in its order, the answer
-// word both ways and the log lines.
+// word both ways and the log lines. The kick's return to the title: its guard in order, what waits and what ends its
+// hold, the give-up after kKickWaitMs and its lines. The sanction card's hold: its stage words, its end at the button or
+// after kCardSafetyMs, the dim's entry ended by its FGuid in SB's auto list. The held kick's step over a fake SB: the
+// wait, the card's pause, its end at the button or the timeout, the return after it with its own wait, the tag tried
+// again while it cannot go out, sbo off, a kick with no card, the card's end after a fault, the requests that wait.
 #include "online/saves/play.h"
 
 #include <cassert>
 #include <cstdio>
+#include <cstring>
+#include <string>
 
 namespace op = sbo::online_play;
+
+namespace {
+// SB as the held kick's step meets it: the kick's guard answer, whether SB's tag registry and the player controller are
+// made (the tag goes in or out), the tag in SB's set and the calls made.
+struct Fake {
+  op::Why guard = op::Why::none;
+  bool ready = true, tag = false;
+  int holds = 0, calls = 0, releases = 0;
+  op::Why hold(bool) {
+    ++holds;
+    if (guard != op::Why::none)
+      return guard;
+    if (!ready)
+      return op::Why::client;
+    tag = true;
+    return op::Why::none;
+  }
+  op::Why call(bool) { return ++calls, guard; }
+  bool release() {
+    ++releases;
+    if (ready)
+      tag = false;
+    return ready;
+  }
+};
+// One frame: whether the hold goes on, its answer in why.
+bool frame(op::Held &h, Fake &g, uint64_t now, op::Why &why, bool pressed = false, bool off = false) {
+  return op::step(h, g, off, true, pressed, now, why);
+}
+
+// The held kick's step, each way through it.
+void held_kick() {
+  op::Why why = op::Why::fault;
+  // Wait while the guard waits, then the card's pause: shown, the tag in SB's set, no return before the button.
+  {
+    op::Held h = op::taken(true, 1000);
+    assert(h.since == 1000 && !h.shown && !h.tag && !h.done);
+    Fake g;
+    g.guard = op::Why::menu;
+    assert(frame(h, g, 2000, why) && why == op::Why::menu && !h.shown && op::stage(true, h) == op::Hold::wait);
+    g.ready = false, g.guard = op::Why::none; // SB's registry or controller missing: the hold waits.
+    assert(frame(h, g, 3000, why) && why == op::Why::client && !h.shown && !g.tag);
+    g.ready = true;
+    assert(frame(h, g, 4000, why) && h.shown == 4000 && h.tag && g.tag && op::stage(true, h) == op::Hold::shown);
+    assert(frame(h, g, 4000 + op::kCardSafetyMs - 1, why) && g.calls == 0 && g.tag);
+    // The button: the tag out first, then SB's return in the same frame; the hold ends with its answer.
+    assert(!frame(h, g, 5000, why, true) && why == op::Why::none && !g.tag && !h.tag && g.calls == 1);
+    assert(op::stage(false, h) == op::Hold::none);
+  }
+  // kCardSafetyMs with no press returns anyway.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    assert(frame(h, g, 10, why) && h.shown == 10);
+    assert(!frame(h, g, 10 + op::kCardSafetyMs, why) && why == op::Why::none && !g.tag && g.calls == 1);
+  }
+  // A press while the guard waits: the card ends, the return waits alone (no second card) with its own kKickWaitMs
+  // counted from the card's end, not from the kick's ask.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    g.guard = op::Why::cutscene;
+    assert(frame(h, g, 290000, why)); // The guard held the card 290 s.
+    g.guard = op::Why::none;
+    assert(frame(h, g, 290000, why) && h.shown);
+    g.guard = op::Why::menu;
+    assert(frame(h, g, 350000, why, true) && why == op::Why::menu && !g.tag && h.done && !h.shown);
+    assert(op::stage(true, h) == op::Hold::wait);
+    assert(frame(h, g, 350000 + op::kKickWaitMs - 1, why) && g.holds == 2 && g.calls == 2);
+    assert(!frame(h, g, 350000 + op::kKickWaitMs, why) && why == op::Why::menu);
+    g.guard = op::Why::none;
+  }
+  // The tag cannot go out (SB's registry or controller missing): the hold keeps it and tries each frame, with no
+  // return, until it is out of SB's set.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    assert(frame(h, g, 10, why) && h.tag);
+    g.ready = false;
+    assert(frame(h, g, 20, why, true) && h.tag && g.tag && g.calls == 0 && op::stage(true, h) == op::Hold::wait);
+    assert(frame(h, g, 30, why, true) && h.tag && g.releases == 2 && g.calls == 0);
+    g.ready = true;
+    assert(!frame(h, g, 40, why, true) && why == op::Why::none && !h.tag && !g.tag && g.calls == 1);
+  }
+  // sbo off: the card's end with no return, the tag tried again while it cannot go out; with no card, nothing.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    assert(frame(h, g, 10, why) && h.tag);
+    g.ready = false;
+    assert(frame(h, g, 20, why, false, true) && why == op::Why::off && h.tag && g.calls == 0);
+    g.ready = true;
+    assert(!frame(h, g, 30, why, false, true) && why == op::Why::off && !g.tag && g.calls == 0);
+    op::Held w = op::taken(true, 0);
+    Fake n;
+    n.guard = op::Why::photo;
+    assert(frame(w, n, 10, why) && !frame(w, n, 20, why, false, true) && why == op::Why::off && n.releases == 0);
+  }
+  // A kick with no card (a realm join refused for a ban: its card shows at the title): the return alone, no pause.
+  {
+    op::Held h = op::taken(false, 0);
+    assert(h.done);
+    Fake g;
+    g.guard = op::Why::screen;
+    assert(frame(h, g, 10, why) && why == op::Why::screen && g.holds == 0 && g.calls == 1 && !g.tag);
+    assert(op::stage(true, h) == op::Hold::wait);
+    g.guard = op::Why::none;
+    assert(!frame(h, g, 20, why) && why == op::Why::none && g.holds == 0 && g.calls == 2);
+  }
+  // The guard's answers that end the hold end it at once, the card's stage never reached.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    g.guard = op::Why::at_title;
+    assert(!frame(h, g, 10, why) && why == op::Why::at_title && !g.tag);
+  }
+  // After a fault: the card's end is made once more where the tag may be in SB's set, never for a return alone.
+  {
+    op::Held h = op::taken(true, 0);
+    assert(op::fault_releases(h, true) && !op::fault_releases(h, false)); // A fault inside the tag's add.
+    h.tag = true;
+    assert(op::fault_releases(h, false));
+    h = op::taken(false, 0);
+    assert(!op::fault_releases(h, true));
+  }
+  // A reload, Back or list request waits while a kick is held: none runs under the card's pause.
+  assert(op::takes(2, 1, false) && !op::takes(2, 1, true) && !op::takes(1, 1, false));
+}
+} // namespace
 
 int main() {
   op::Reads r;
@@ -76,6 +211,99 @@ int main() {
   assert(op::describe(a).rfind("online home: SB read the title's slot list again", 0) == 0);
   a.why = op::Why::kept;
   assert(op::describe(a) == "online home: slot list not read again: kept");
+  // The kick's guard: the Online save only, from any zone, while SB's game menu would offer Quit to Title.
+  op::Reads k;
+  k.ready = true, k.online = true, k.flow = sbo::travel::kInGame, k.phase = sbo::travel::kPlaying, k.may_pause = true;
+  assert(op::kick_guard(k) == op::Why::none);
+  const struct {
+    void (*set)(op::Reads &);
+    op::Why why;
+  } kKick[] = {
+      {[](op::Reads &x) { x.ready = false; }, op::Why::client},
+      {[](op::Reads &x) { x.online = false; }, op::Why::online},
+      {[](op::Reads &x) { x.flow = op::kTitleFlow; }, op::Why::at_title},
+      {[](op::Reads &x) { x.flow = 0; }, op::Why::flow},
+      {[](op::Reads &x) { x.phase = 1; }, op::Why::phase},
+      {[](op::Reads &x) { x.warp = 1; }, op::Why::warp},
+      {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
+      {[](op::Reads &x) { x.menu = true; }, op::Why::menu},
+      {[](op::Reads &x) { x.screen = true; }, op::Why::screen},
+      {[](op::Reads &x) { x.photo = true; }, op::Why::photo},
+      {[](op::Reads &x) { x.cutscene = true; }, op::Why::cutscene},
+      {[](op::Reads &x) { x.may_pause = false; }, op::Why::pause},
+  };
+  for (const auto &c : kKick) {
+    op::Reads x = k;
+    c.set(x);
+    assert(op::kick_guard(x) == c.why);
+  }
+  // Off the Online save or at the title the hold ends before any answer that waits: the save name that went back at
+  // the title, or the title's flow, ends it even when the UI reads fail.
+  {
+    op::Reads x = k;
+    x.online = false, x.ready = false, x.may_pause = false, x.cutscene = true, x.flow = 0;
+    assert(op::kick_guard(x) == op::Why::online && op::kick_done(op::Why::online, 1000, 1000));
+    x.online = true, x.flow = op::kTitleFlow;
+    assert(op::kick_guard(x) == op::Why::at_title && op::kick_done(op::Why::at_title, 1000, 1000));
+  }
+  // SB's may-pause check runs only where every other guard passes: never in a load frame, an unload, a warp, a
+  // reload, a menu, a screen, photo mode or a cutscene.
+  {
+    op::Reads x = k;
+    x.may_pause = false;
+    assert(op::asks_may_pause(x));
+    for (const auto &c : kKick) {
+      op::Reads y = x;
+      c.set(y);
+      assert(op::asks_may_pause(y) == (c.why == op::Why::pause));
+    }
+  }
+  op::Reads any = k; // No zone test: SBO Xion, the Outlands, Matrix XIII. No slot or source test either.
+  any.zone = 0x99, any.slot = -1, any.source_a = 1;
+  assert(op::kick_guard(any) == op::Why::none);
+  // What waits and what ends the kick's hold, then the give-up after kKickWaitMs.
+  for (op::Why w : {op::Why::client, op::Why::flow, op::Why::phase, op::Why::warp, op::Why::reload, op::Why::menu,
+                    op::Why::screen, op::Why::photo, op::Why::cutscene, op::Why::pause})
+    assert(op::waits(w) && !op::kick_done(w, 1000, 1000 + op::kKickWaitMs - 1) &&
+           op::kick_done(w, 1000, 1000 + op::kKickWaitMs));
+  for (op::Why w : {op::Why::none, op::Why::online, op::Why::at_title, op::Why::off, op::Why::build, op::Why::fault})
+    assert(!op::waits(w) && op::kick_done(w, 1000, 1000));
+  assert(op::kKickWaitMs == 300000);
+  // The kick's log lines.
+  a.asks = 11, a.op = op::Op::kick, a.why = op::Why::none;
+  const op::Answer kicked = op::unpack(op::pack(a));
+  assert(kicked.asks == 11 && kicked.op == op::Op::kick);
+  assert(op::describe(kicked) == "online kick: SB's return to the title started");
+  a.why = op::Why::online;
+  assert(op::describe(a) == "online kick: no return to the title: online");
+  a.why = op::Why::cutscene;
+  assert(op::describe(a) == "online kick: no return to the title after 300 s: cutscene");
+  assert(std::string(op::why_word(op::Why::pause)) == "pause");
+  // The card hold: its words, its end at the button or 120 s after it showed, never before.
+  assert(std::string(op::hold_word(op::Hold::none)) == "none" && std::string(op::hold_word(op::Hold::wait)) == "wait" &&
+         std::string(op::hold_word(op::Hold::shown)) == "shown");
+  assert(op::kCardSafetyMs == 120000 && !op::hold_ends(false, 1000, 1000 + op::kCardSafetyMs - 1) &&
+         op::hold_ends(false, 1000, 1000 + op::kCardSafetyMs) && op::hold_ends(true, 1000, 1000));
+  assert(std::wstring(op::kCardTag) == L"SBOSanctionCard");
+  // The dim's entry: lifetime 0 on the entry of its FGuid only (0x40 bytes each, FGuid at +0, lifetime at +0x14).
+  {
+    uint8_t list[3 * op::kEntry] = {};
+    const uint32_t mine[4] = {1, 2, 3, 4}, other[4] = {1, 2, 3, 5};
+    const float life = 130.0f;
+    for (int i = 0; i < 3; ++i) {
+      std::memcpy(list + i * op::kEntry, i == 1 ? mine : other, sizeof mine);
+      std::memcpy(list + i * op::kEntry + op::kLife, &life, sizeof life);
+    }
+    assert(op::end_dim(list, 3, mine) == 1 && op::end_dim(list, 3, {9, 9, 9, 9}) == 0);
+    float got[3];
+    for (int i = 0; i < 3; ++i)
+      std::memcpy(&got[i], list + i * op::kEntry + op::kLife, sizeof got[i]);
+    assert(got[0] == life && got[1] == 0.0f && got[2] == life);
+    assert(op::end_dim(list, -1, mine) == -1 && op::end_dim(list, op::kMaxEntries + 1, mine) == -1);
+    assert(op::kEntry == 0x40 && op::kLife == 0x14 && op::kAutoList == 0x3b0 && op::kAutoCount == 0x3b8 &&
+           op::kUiManager == 0x1470375a8);
+  }
+  held_kick();
   std::printf("online_play_test ok\n");
   return 0;
 }

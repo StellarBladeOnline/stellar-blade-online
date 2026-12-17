@@ -167,6 +167,18 @@ once and shows `SBO has banned this account from public play: <reason>`, with th
 its end, so other games accept it for at most 12 h after the ban. Solo play and Friends only, Invitation and Private
 Coop sessions are not affected.
 
+Since realm wire 8 the 403 also carries the sanction card (`card`: kind, reason, rule, case, until, appeal). The mod
+reads it with the same rules as the realm's card (`online/auth/card.h`, its copy of `online/mmo/card.h`). A card of
+kind `kick` or one that breaks a rule is dropped. The login keeps the last card and counts them on a line of its own:
+
+```
+acard=0
+acard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as hex or ->
+```
+
+online.notices shows each new card once on SB's popup, with no pause and no dim (see
+[Announcements and notices](notices.md#the-sanction-card)).
+
 ## When the server does not answer
 
 A sign-in lasts 12 h, so a short outage stops nobody who signed in before it. A failure other than a ban keeps a proof

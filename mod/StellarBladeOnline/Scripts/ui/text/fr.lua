@@ -980,4 +980,14 @@ return {
         appeal_late='Trop tard pour un recours : plus de 6 mois ont passé depuis la décision.',
         appeal_failed='Le serveur SBO n\'a pas pris votre recours. Sélectionnez pour réessayer.',
         newer='Cet avis demande une version plus récente de SBO pour s\'afficher.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Retrait du monde partagé',title_ban='Interdiction du mode En ligne',reason='Motif : %s',
+        rule='Règle %s',ends='Fin : %s',permanent='Sans fin',signed='Équipe SBO',signed_case='Équipe SBO, dossier %s',
+        appeal='Vous pouvez faire appel depuis la page Avis.',button='Retour au menu titre',
+        owner_body='Le propriétaire de la licence Steam sur laquelle vous jouez est interdit du mode En ligne.',
+        owner_wait='Vous pourrez rejouer En ligne à la fin de cette interdiction.',
+        mute_head='Chat coupé jusqu’au %s',mute_head_permanent='Chat coupé',
+        chat_open='Le chat est de nouveau ouvert.',no_reason='Aucun motif indiqué.'},
 }

@@ -805,7 +805,7 @@ std::string status_text() {
   std::string head = link ? link->status(sbo::Counters{cb333.load(), cb505.load(), cb506.load(), cb1251.load()})
                           : "mod=" + sbo::token(SBO_VERSION) + " proto=" +
                                 std::to_string(sbo::kProtocol) + " steam=waiting\n";
-  head += auth_status + "\n" + realm_link.status(GetTickCount64()) + "\n";
+  head += auth_status + "\n" + realm_link.status(GetTickCount64()) + "\n" + sbo::pose::online_kick_status() + "\n";
   const std::string camps = sbo::pose::camps_status();
   const std::string camp_text = sbo::pose::camp_text_status();
   const std::string uidev = sbo::pose::uidev_status();
@@ -1027,7 +1027,9 @@ void end_login(uint64_t now_ms, int64_t now) {
     event("signed in until " + utc_of(proof.exp));
   } else if (answer.outcome == sbo::auth::Outcome::banned) {
     login.end_failed(sbo::auth::Outcome::banned, answer.reason, now_ms, now);
-    event("sign-in refused: banned");
+    if (answer.has_card) // Shown by online.notices at its acard= line.
+      login.carded(answer.card);
+    event(std::string("sign-in refused: banned") + (answer.has_card ? ", with its card" : ""));
   } else if (answer.outcome == sbo::auth::Outcome::integrity || answer.outcome == sbo::auth::Outcome::update) {
     login.end_failed(answer.outcome, answer.version, now_ms, now);
     event(answer.outcome == sbo::auth::Outcome::integrity
@@ -1113,7 +1115,8 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     ++asks_refused;
   const sbo::ProofCounts counts = link->proof_counts();
   auth_status =
-      sbo::auth::status_line(login.state(now, wanted), asks_refused, counts.hosts, counts.players, login.reason());
+      sbo::auth::status_line(login.state(now, wanted), asks_refused, counts.hosts, counts.players, login.reason()) +
+      "\n" + sbo::auth::card_line("acard", login.cards(), login.card());
 }
 
 // The PC's UTC clock in ms since 1970, for the realm's clock sample.
@@ -1188,6 +1191,8 @@ void realm_pass(uint64_t now_ms) {
       [](const std::string &line) { event(line); });
   if (ask.renew)
     login.lapse(); // A 401: the next auth_pass signs in again.
+  if (ask.title) // A sanction card came: the kick hold, its card, then SB's return to the title (online/saves/play.h).
+    event(sbo::pose::ask_online_kick(ask.card));
   if (std::string answer; realm_link.take_entry(answer)) // The Online flow's answer, for online/entry/api.lua.
     if (!write_text(folder + L"sbo-entry-api.txt", answer))
       event("entry api: sbo-entry-api.txt could not be written");
@@ -1482,6 +1487,10 @@ bool step() {
       } else if (ask.saves == sbo::SavesAsk::online_back) { // On the Online map: SB's return to the title.
         OnlineView view;
         event(online_request.back(view, ask.index));
+      } else if (ask.saves == sbo::SavesAsk::online_kick) { // The sanction card's Return to title.
+        event(sbo::pose::ask_online_kick_go());
+      } else if (ask.saves == sbo::SavesAsk::online_dim) { // The FGuid of the card's dim.
+        event(sbo::pose::ask_online_kick_dim(ask.chars));
       } else {
         GameView game;
         event(coop_saves.ask(ask.saves, account.get(), game, ask.slot, ask.target));

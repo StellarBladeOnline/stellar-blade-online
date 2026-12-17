@@ -955,4 +955,15 @@ return {
         appeal_late='Za późno na odwołanie: od decyzji minęło ponad 6 miesięcy.',
         appeal_failed='Serwer SBO nie przyjął twojego odwołania. Wybierz, aby spróbować ponownie.',
         newer='To powiadomienie wymaga nowszej wersji SBO.'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='Usunięcie ze wspólnego świata',title_ban='Blokada trybu Online',reason='Powód: %s',
+        rule='Zasada %s',ends='Koniec: %s',permanent='Na stałe',signed='Zespół SBO',
+        signed_case='Zespół SBO, sprawa %s',appeal='Możesz się odwołać na stronie Powiadomienia.',
+        button='Wróć do menu tytułowego',
+        owner_body='Właściciel licencji Steam, na której grasz, ma blokadę trybu Online.',
+        owner_wait='Znów zagrasz Online, gdy ta blokada się skończy.',
+        mute_head='Czat wyciszony do %s',mute_head_permanent='Czat wyciszony',
+        chat_open='Czat jest znów otwarty.',no_reason='Nie podano powodu.'},
 }

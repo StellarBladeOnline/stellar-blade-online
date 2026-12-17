@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm join over HTTPS (relay.md "Join over HTTPS") and the realm's state between joins: the join body, every
-// answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag and the
-// status line. A join happens only while realm is on and the map has a hash. The glue posts the body with the API
-// token of the SBO sign-in and opens the UDP session (glue/realm.h). Pure: tests/native/online/mmo/join_test.cpp
-// checks it.
+// answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag and the status
+// line. It keeps the sanction card of bye kicked and of a 403 banned (wire 8, online/mmo/card.h) with the return to the
+// title it asks. A join happens only while realm is on and the map has a hash. The glue posts the body with the API
+// token of the SBO sign-in and opens the UDP session (glue/realm.h). Pure: tests/native/online/mmo/join_test.cpp checks
+// it.
 #pragma once
 
 #include "link/protocol.h" // clean
+#include "online/mmo/card.h"
 #include "online/mmo/json.h"
 #include "online/mmo/session.h"
 
@@ -20,6 +22,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace sbo::mmo {
@@ -51,6 +54,8 @@ struct Read {
   std::string code;        // The error word for the log, cleaned; "no answer" for status 0, "http <n>" without one.
   int64_t until = 0;       // banned: Unix seconds of its end, 0 for no end.
   uint64_t retry_ms = 0;   // rate_limited, removed: retry_after.
+  bool has_card = false;   // banned (wire 8): its card read and kept every rule; a refusal's card is never a kick.
+  Card card;
 };
 
 namespace join_detail {
@@ -125,6 +130,10 @@ inline Read read_answer(int status, std::string_view body) {
     int64_t until = 0;
     if (whole(f, "until", 1, INT64_MAX, until))
       r.until = until;
+    const auto card = f.find("card"); // An older server sends none: the banned notice alone.
+    r.has_card = card != f.end() && card_json(card->second, r.card) && r.card.kind != kCardKick;
+    if (!r.has_card)
+      r.card = Card();
   } else if (status == 403 && error == "removed") { // retry_after up to a day; 60 s without one.
     r.answer = Answer::removed;
     int64_t after = 60;
@@ -293,8 +302,10 @@ public:
       return close("refused");
     case Answer::refused:
       return close("refused");
-    case Answer::banned:
+    case Answer::banned: // With a card (wire 8): the return to the title (take_title), then the card at the title.
       banned_ = true, until_ = r.until;
+      if (r.has_card)
+        carded(r.card, false);
       return close("banned");
     case Answer::name_required: // Closed until named(): sbo name or the Name block sets one.
       return close("name_required");
@@ -357,8 +368,8 @@ public:
     phase_ = Phase::on, step_ = 0, lost_ms_ = 0, lost_told_ = false, told_.clear();
     notice_ = "joined";
   }
-  // The session ended (not by our leave).
-  void ended(End e, Bye b, uint64_t now_ms) {
+  // The session ended (not by our leave). card: the session's (bye kicked's sanction card, wire 8).
+  void ended(End e, Bye b, uint64_t now_ms, const Card &card = Card()) {
     if (!wanted_ || e == End::left)
       return;
     const bool was_on = phase_ == Phase::on;
@@ -372,6 +383,7 @@ public:
     }
     if (e == End::bye && b == Bye::kicked) { // Staff closed her session (wire 3): no join until realm on again.
       lost_ms_ = 0;
+      carded(card, true); // Wire 8's reader refuses a bye kicked without its card.
       close("kicked");
       return;
     }
@@ -399,6 +411,15 @@ public:
   bool joined(uint64_t now_ms) const {
     return wanted_ && (phase_ == Phase::on || (lost_ms_ && now_ms < lost_ms_ + kGraceMs));
   }
+  // True once after each card (bye kicked, a 403 banned with its card): the glue then asks online.saves' kick hold
+  // (refused off the Online save). bye removed and a lost session never ask it. title_card(): the last card shows over
+  // SB's pause and returns to the title at its button (bye kicked); false for a realm join refused for a ban, whose
+  // return runs alone with no pause: online.notices shows that card at the title.
+  bool take_title() { return std::exchange(title_, false); }
+  bool title_card() const { return title_card_; }
+  // The last card and how many came since the DLL loaded (0: none yet), for the rcard= line.
+  const Card &card() const { return card_; }
+  uint32_t cards() const { return cards_; }
   // Each pass: the lost notice once the grace ran out.
   void tick(uint64_t now_ms) {
     if (lost_ms_ && !lost_told_ && now_ms >= lost_ms_ + kGraceMs)
@@ -424,6 +445,9 @@ private:
     phase_ = Phase::closed, notice_ = notice, held_ = true;
     return false;
   }
+  void carded(const Card &card, bool held) {
+    card_ = card, ++cards_, title_ = true, title_card_ = held;
+  }
   void tell(const char *notice) {
     if (told_ != notice)
       told_ = notice, notice_ = notice; // Once a streak.
@@ -444,6 +468,9 @@ private:
   Phase phase_ = Phase::off;
   uint32_t map_ = 0, gen_ = 0, posted_gen_ = 0; // gen_: one more at each new map or group.
   uint64_t next_ms_ = 0, lost_ms_ = 0, removed_until_ = 0; // removed_until_: no join before it (403 removed).
+  bool title_ = false, title_card_ = false; // take_title's answer: a card came since the last take; title_card's.
+  uint32_t cards_ = 0;
+  Card card_;
   size_t step_ = 0;
   int tries_ = 0;
   int64_t until_ = 0;

@@ -930,6 +930,14 @@ int main() {
   // saves online back: the same index, SB's return to the title.
   assert(parse_request("saves online back 77").saves == SavesAsk::online_back &&
          parse_request("saves online back 77").index == 77);
+  // The sanction card: its Return to title, the FGuid of its dim as four u32.
+  assert(parse_request("saves online kick").saves == SavesAsk::online_kick &&
+         parse_request("saves online kick").command == Command::saves);
+  assert(parse_request("saves online dim 1 0 4294967295 7").saves == SavesAsk::online_dim &&
+         parse_request("saves online dim 1 0 4294967295 7").chars == (std::vector<uint32_t>{1, 0, 4294967295u, 7}));
+  for (const char *bad : {"saves online kick 1", "saves online dim 1 2 3", "saves online dim 1 2 3 4 5",
+                          "saves online dim 1 2 3 4294967296", "saves online dim 1 2 3 -4", "saves online dim a b c d"})
+    assert(parse_request(bad).saves != SavesAsk::online_kick && parse_request(bad).saves != SavesAsk::online_dim);
   for (const char *bad : {"saves online play", "saves online play 0", "saves online play 4294967296",
                           "saves online play x", "saves online play 7 8", "saves online back", "saves online back 0",
                           "saves online home 7"})

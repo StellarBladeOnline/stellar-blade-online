@@ -774,4 +774,12 @@ return {
         appeal_confirm='3秒内再次选中即可发送申诉。',appeal_sending='正在向SBO服务器发送你的申诉。',appeal_sent='申诉已发送。工作人员的答复会以通知送达。',
         appeal_twice='这项处罚已申诉过。',appeal_late='已过申诉期限：距离决定已超过6个月。',appeal_failed='SBO服务器没有接受你的申诉。选择即可重试。',
         newer='显示此通知需要更新版本的SBO。'},
+    -- The sanction card (online/notices/ui/card.lua): SB's popup over the paused game when staff remove her from the
+    -- shared world or ban her from Online, at a refused sign-in too; the chat mute's notice on the banner. It never
+    -- names a staff member.
+    card={title_kick='已被移出共享世界',title_ban='已被禁止使用在线模式',reason='原因：%s',rule='规则 %s',ends='结束：%s',permanent='永久',
+        signed='SBO工作人员',signed_case='SBO工作人员，案件 %s',appeal='你可以在通知页面提出申诉。',button='返回标题画面',
+        owner_body='你所用Steam许可证的所有者已被禁止使用在线模式。',owner_wait='该禁令结束后，你可以再次在线游玩。',
+        mute_head='聊天禁言至 %s',mute_head_permanent='聊天已禁言',
+        chat_open='聊天已重新开放。',no_reason='未提供原因。'},
 }
