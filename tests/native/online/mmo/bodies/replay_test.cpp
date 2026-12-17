@@ -6,10 +6,10 @@
 // rule with its wrap, a rebuild that keeps the aseq, saturated and future times, a dropped slot, a show's anim keys at
 // their times and id 0 back to locomotion; wire 6's history (#233): a waiting play is never cancelled by a newer
 // record, the older records a jump skipped play oldest first at their own times, plays of one frame leave in aseq
-// order, a newer record cuts only a show's later keys that start after it. The realm AnimBP's side: a sender slot
-// listed upper goes to UpperSlot, a jump sets JumpKind for a pulse and plays no montage, a stop blends out in 150 ms, a
-// loop plays until the next record, the AnimBP's variables from a body slot, a body counted once in abp_set and
-// abp_wait.
+// order, a newer record cuts only a show's later keys that start after it, a record never starts before the slot's
+// last one. The realm AnimBP's side: a sender slot listed upper goes to UpperSlot, a jump sets JumpKind for a pulse
+// and plays no montage, a stop blends out in 150 ms, a loop plays until the next record, the AnimBP's variables from a
+// body slot, a body counted once in abp_set and abp_wait.
 #include "online/mmo/bodies/replay.h"
 
 #include <cassert>
@@ -175,6 +175,25 @@ int main() {
     assert(r.due(T + 149'000, out, 32) == 0);
     assert(r.due(T + 150'000, out, 32) == 1 && out[0].action == kLong && out[0].aseq == 2 && out[0].start_ms == 0);
   }
+  { // Jitter between two presences (#233 review): A (a loop clip, ago 20) arrives at T, B (ago 60) at T + 30 ms. B's
+    // own start (+90) comes before A's (+100): B starts with A, after it, so the body ends on B.
+    Replay r = fresh();
+    r.on_record(1, act(1, kClip, 20, sbo::mmo::acts::kArgLoop), T, 0, 0, T, D);
+    r.on_record(1, act(2, kLong, 60), T + 30'000, 0, 0, T + 30'000, D);
+    assert(r.due(T + 99'000, out, 32) == 0);
+    assert(r.due(T + 100'000, out, 32) == 2 && out[0].aseq == 1 && out[1].aseq == 2 && out[1].start_ms == 0);
+  }
+  { // The same when both are late: A started at T - 20 ms. B's own start T - 30 ms moves to T - 20 ms (start 50, not
+    // 60).
+    Replay r = fresh();
+    r.on_record(1, act(1, kLong, 140), T, 0, 0, T, D);
+    assert(r.due(T, out, 32) == 1 && out[0].aseq == 1 && out[0].start_ms == 20);
+    r.on_record(1, act(2, kLong, 180), T + 30'000, 0, 0, T + 30'000, D);
+    assert(r.due(T + 30'000, out, 32) == 1 && out[0].aseq == 2 && out[0].start_ms == 50);
+    r.drop(1); // A new player in the slot: no floor from the last one.
+    r.on_record(1, act(9, kLong, 180), T + 30'000, 0, 0, T + 30'000, D);
+    assert(r.due(T + 30'000, out, 32) == 1 && out[0].aseq == 9 && out[0].start_ms == 60);
+  }
   { // history: last aseq 2, newest 5 with 4 and 3 older: three plays oldest first at their own times, no gap.
     Replay r = fresh();
     r.on_record(1, act(2, kClip, 120), T, 0, 0, T, D);
@@ -209,7 +228,7 @@ int main() {
   }
   { // Late records due in the same frame leave in aseq order: the newest montage call of a frame is the last one.
     Replay r = fresh();
-    r.on_record(1, act(1, kClip, 120), T, 0, 0, T, D);
+    r.on_record(1, act(1, kClip, 320), T, 0, 0, T, D); // Made before the three below.
     r.due(T, out, 32);
     const Act prev[] = {act(3, kLong, 250), act(2, kLong, 300)};
     assert(r.on_record(1, act(4, kLong, 200), T, 0, 0, T, D, prev, 2) == 3);

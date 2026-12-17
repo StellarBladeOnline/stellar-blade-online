@@ -186,9 +186,11 @@ Moves follow the same delay. A record's elapsed time is `e = ago + 4 x age + rtt
 (`age` is the mid entry's 4 ms steps since the relay got that presence). When `e` is under D the move waits `D - e`
 and starts at the clip's start. Otherwise it starts now, `e - D` into the clip. A clip that would start less than
 150 ms before its end is skipped unless `arg` says loop or hold. Each older record gets its time from its own `ago`.
-A newer record never cancels a waiting play. It drops only a show's waiting anim keys after its first one that would
-start after it: her next move cut that show in her own game. Plays due in the same frame start in `aseq` order, so
-the newest one is the last montage call. The probe's `realm play:` line gives each play's own `aseq`.
+A record never starts before the slot's last one. Two presences can reach the viewer with different delays, so a
+newer record's own time can come first. It then starts at the last record's time, right after it. A newer record never
+cancels a waiting play. It drops only a show's waiting anim keys after its first one that would start after it: her
+next move cut that show in her own game. Plays due in the same frame start in `aseq` order, so the newest one is the
+last montage call. The probe's `realm play:` line gives each play's own `aseq`.
 
 ### The lean
 

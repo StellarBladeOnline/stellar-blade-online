@@ -6,15 +6,16 @@
 // too, oldest first; a jump they do not cover is counted as a gap. The first record of a slot (or after a drop) is
 // taken alone. A record's elapsed time is e = ago + 4 x age + half rtt plus the wait since its arrival. Moves follow
 // the draw delay D of the positions: e < D waits D - e and starts at 0; e >= D starts now at e - D (the skipped part
-// counts in late_ms). A show id (arg bit 7) gives one play per anim key of the show, each at its own time after the
-// show's start; the first one carries the show id (its sound, effect and trail keys start with it, showkeys.h). A
-// newer record never cancels a waiting play: it drops only the slot's waiting later keys of a show (after its first)
-// that would start after it, keys her own game never played since her next move cut the show. Plays due together
-// leave earliest first, then in the order they were scheduled (aseq order). At most 16 plays leave a frame; the rest
-// wait a frame and start later in the clip. A clip that starts past its length less 150 ms is skipped
-// unless arg says loop or hold. A clip id with no object yet is asked of Lua (need) and leaves no
-// play: the body stays on locomotion. Ids 0 (locomotion), 1 and 2 (jumps) need no object here: the game part maps
-// them. Fixed arrays, no allocation. Pure: tests/native/online/mmo/bodies/replay_test.cpp checks it.
+// counts in late_ms). A record never starts before the slot's last one: the arrival times of two presences jitter, so a
+// newer record's own start can come first; it then starts with the last one, after it. A show id (arg bit 7) gives one
+// play per anim key of the show, each at its own time after the show's start; the first one carries the show id (its
+// sound, effect and trail keys start with it, showkeys.h). A newer record never cancels a waiting play: it drops only
+// the slot's waiting later keys of a show (after its first) that would start after it, keys her own game never played
+// since her next move cut the show. Plays due together leave earliest first, then in the order they were scheduled
+// (aseq order). At most 16 plays leave a frame; the rest wait a frame and start later in the clip. A clip that starts
+// past its length less 150 ms is skipped unless arg says loop or hold. A clip id with no object yet is asked of Lua
+// (need) and leaves no play: the body stays on locomotion. Ids 0 (locomotion), 1 and 2 (jumps) need no object here: the
+// game part maps them. Fixed arrays, no allocation. Pure: tests/native/online/mmo/bodies/replay_test.cpp checks it.
 // A body on the realm AnimBP (DESIGN 10.3) takes each play as a montage call (montage_for): a clip goes to DefaultSlot
 // or UpperSlot by the sender's slot (montage_slot), blends in 100 ms and out 150 ms at rate 1, once from its start
 // (the loop bit: until the next record); id 0 stops every montage in 150 ms; ids 1 and 2 set JumpKind for a 250 ms
@@ -118,7 +119,8 @@ public:
         return 0;
       older = std::min<size_t>({prev ? prev_n : 0u, size_t(ahead - 1u), acts::kPrevActs});
       gaps_ += uint32_t(ahead - 1u - older);
-    }
+    } else
+      last_[slot] = INT64_MIN; // A first record (or after a drop): no floor.
     has_[slot] = true, aseq_[slot] = act.aseq;
     size_t n = 0;
     for (size_t i = older + 1; i-- > 0;) {
@@ -185,9 +187,13 @@ private:
       if (used_[i] && pending_[i].slot == slot)
         used_[i] = false;
   }
-  // One record's plays. A show's later keys of the slot still waiting that would start after this record are cut.
+  // One record's plays, never before the slot's last record's start. A show's later keys of the slot still waiting
+  // that would start after this record are cut.
   void take(uint8_t slot, const acts::Act &act, int64_t lead, uint64_t now_us) {
-    const int64_t start = int64_t(now_us) + lead;
+    int64_t start = int64_t(now_us) + lead;
+    if (start < last_[slot]) // Jitter put it before the last record: it starts with it, after it (order).
+      start = last_[slot], lead = start - int64_t(now_us);
+    last_[slot] = start;
     for (size_t i = 0; i < kPending; ++i)
       if (used_[i] && pending_[i].slot == slot && pending_[i].later &&
           int64_t(pending_[i].at_us) - int64_t(pending_[i].start_ms) * 1000 > start)
@@ -234,6 +240,7 @@ private:
   std::array<bool, kPending> used_{};
   std::array<bool, 256> has_{};
   std::array<uint8_t, 256> aseq_{};
+  std::array<int64_t, 256> last_{}; // The start of the slot's last record taken (now_us + its lead).
   uint32_t plays_ = 0, skipped_ = 0, gaps_ = 0, late_n_ = 0, order_ = 0;
   uint64_t late_sum_ms_ = 0;
 };
