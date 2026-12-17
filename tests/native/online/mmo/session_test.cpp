@@ -178,9 +178,11 @@ int main() {
     a.take_lines();
     std::string ann(1, char(kAnnounce));
     le(ann, 1, 4), ann += char(1), le(ann, 1795564800000ull, 8), le(ann, 1795565400000ull, 8);
-    ann += char(3), ann += "a\x01" "b";
+    ann += char(3), ann += "a.b";
     assert(a.take_announces().empty());
-    a.take(parse(rel(1, ann)), 10, 0);
+    std::vector<In> in = parse(rel(1, ann));
+    in[0].text = "a\x01" "b"; // The reader refuses it (wire_test). The session cleans the text all the same.
+    a.take(in, 10, 0);
     const std::vector<Announce> got = a.take_announces();
     assert(got.size() == 1 && got[0].id == 1 && got[0].level == 1 && got[0].from_ms == 1795564800000ull &&
            got[0].to_ms == 1795565400000ull && got[0].text == "a?b");

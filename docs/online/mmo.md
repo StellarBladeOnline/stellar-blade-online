@@ -284,9 +284,11 @@ one `realm world line dropped` line in `sbo-link.log`. Staff force a storm with 
 
 Realm wire 7 adds the `announce` message (0x59, inside `rel`): id u32, level u8 (0 info, 1 warn, 2 urgent), from_ms
 u64, to_ms u64, len u8 (1 to 200), then len bytes of UTF-8 text. The strict reader drops the whole datagram on a level
-over 2, a length of 0 or over 200, a short read or the kind at the top level.
+over 2, a from_ms after its to_ms, a length of 0 or over 200, a short read or the kind at the top level. It drops it
+too on a text that `chat_clean()` (`link/protocol.h`, the cleaning of relay.md's Chat and names) would change: bad
+UTF-8, a control or invisible character, a space at either end.
 
-The session hands each one on once. Its control bytes become `?` and `sbo-link.log` gets
+The session hands each one on once. It still turns control bytes into `?`. `sbo-link.log` gets
 `realm announce: <id> <info|warn|urgent> until <to_ms>`, never the text. The native part keeps the live ones on a
 board (`online/mmo/announce.h`) that outlives the session, since the relay sends the live ones again after each first
 hello. The same id with a lower `to_ms` ends it. An announcement whose `to_ms` passed on the PC's UTC clock goes. An end

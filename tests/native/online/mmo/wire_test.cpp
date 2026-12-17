@@ -239,14 +239,21 @@ int main() {
       std::vector<In> out;
       assert(!read_text(rel(0, bad), out));
     }
-    // An announce with level 3, a text of 0 bytes, of 201 bytes, or shorter than its length.
-    const auto announce = [](uint8_t level, uint8_t len, const std::string &body) {
+    // An announce with level 3, a text of 0 bytes, of 201 bytes, or shorter than its length. Then a from_ms after its
+    // to_ms and a text the cleaning of 'Chat and names' would change: a byte that starts no UTF-8 character, a C0 byte,
+    // DEL, a zero-width space, a bidi override, a space at either end (relay.md "announce", Ranges).
+    const auto announce = [](uint8_t level, uint8_t len, const std::string &body, uint64_t from = 1795564800000ull) {
       std::string a(1, char(kAnnounce));
-      le(a, 1, 4), a += char(level), le(a, 1795564800000ull, 8), le(a, 1795565400000ull, 8), a += char(len);
+      le(a, 1, 4), a += char(level), le(a, from, 8), le(a, 1795565400000ull, 8), a += char(len);
       return a + body;
     };
     for (const std::string &bad : {rel(0, announce(3, 2, "Hi")), rel(0, announce(1, 0, "")),
                                    rel(0, announce(1, 201, std::string(201, 'a'))), rel(0, announce(1, 5, "abcd")),
+                                   rel(0, announce(1, 2, "Hi", 1795565400001ull)), rel(0, announce(1, 3, "a\xff" "b")),
+                                   rel(0, announce(1, 3, "a\x01" "b")), rel(0, announce(1, 2, "a\x7f")),
+                                   rel(0, announce(1, 5, "a\xe2\x80\x8b" "b")),
+                                   rel(0, announce(1, 5, "a\xe2\x80\xae" "b")), rel(0, announce(1, 3, " Hi")),
+                                   rel(0, announce(1, 3, "Hi ")),
                                    announce(1, 2, "Hi")}) { // The last: an announce at the top level (no rel).
       std::vector<In> keep = in;
       assert(!read_text(bad, keep) && keep.size() == in.size());

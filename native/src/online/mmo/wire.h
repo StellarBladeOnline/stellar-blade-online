@@ -8,6 +8,7 @@
 // and no cipher here: the glue seals and opens (glue/realm.h). tests/native/online/mmo/wire_test.cpp checks it.
 #pragma once
 
+#include "link/protocol.h"           // chat_clean
 #include "online/mmo/acts/latest.h" // Act, the 6-byte action record
 
 #include <algorithm>
@@ -219,7 +220,7 @@ struct In {
   Bye bye = Bye::leave;
   Outfit outfit = kNoOutfit; // roster_add.
   std::vector<Entry> entries; // mid, far: the entries that passed the range rules.
-  std::string text;        // roster_add: the name. chat: the line. world: the world line. announce: its raw bytes.
+  std::string text;        // roster_add: the name. chat: the line. world: the world line. announce: its text.
 };
 
 // The plaintext of a relay datagram, every message or none: false (and out unchanged in meaning) on an unknown kind, a
@@ -372,7 +373,9 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
         if (!has(23) || q[5] > 2 || q[22] < 1 || q[22] > kMaxAnnounce || !has(size_t(23) + q[22]))
           return false;
         size = 23 + q[22], m.id = get(q + 1, 4), m.level = q[5], m.from_ms = get(q + 6, 8), m.to_ms = get(q + 14, 8);
-        m.text.assign(reinterpret_cast<const char *>(q + 23), q[22]); // Raw: the session cleans it.
+        m.text.assign(reinterpret_cast<const char *>(q + 23), q[22]);
+        if (m.from_ms > m.to_ms || chat_clean(m.text, kMaxAnnounce) != m.text) // A text chat_clean() keeps as it is.
+          return false;
         break;
       default:
         return false;
