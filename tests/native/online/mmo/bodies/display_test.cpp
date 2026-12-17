@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/display.h: each line of sbo-realm-display.txt read; a malformed text keeps the last good Display.
 // The realm AnimBP's lines: vars (offsets, bool masks), fn (the two UFunctions), slot (the two slot FNames) and a
-// body's a word.
+// body's a word. The game part's FName compare (case ignored) and its refusals said once a run.
 #include "online/mmo/bodies/display.h"
 
 #include <cassert>
@@ -126,6 +126,22 @@ int main() {
       assert(!parse_display(t, d));
       assert(d.gen == 4 && d.fx.sound == 0x8000);
     }
+  }
+  { // fname_case_ignored: her file gave "Weapon" and "weapon" (socks 1 and 29) one comparison index
+    assert(fname_text_is("Weapon", "weapon") && fname_text_is("RootSocket", "Rootsocket"));
+    assert(fname_text_is("FX_Trail_1", "FX_Trail_1") && fname_text_is("Bip001-R-Hand", "BIP001-r-hand"));
+    assert(!fname_text_is("Weapon", "Weapon_0") && !fname_text_is("FX_Trail_1", "FX_Trail_2") &&
+           !fname_text_is("", "None") && !fname_text_is("Bip001-R-Hand", "Bip001_R_Hand"));
+  }
+  { // refused_once_a_run: a display taken again refuses the same objects without counting them again
+    Refused r;
+    assert(r.first("sock 29 FName 11496659 0") && r.first("clip 1028 0x124ce76c0"));
+    assert(r.first("clip 1028 0x124ce7900")); // The same clip id as another object: a line of its own.
+    assert(!r.first("sock 29 FName 11496659 0") && !r.first("clip 1028 0x124ce76c0"));
+    Refused full;
+    for (size_t i = 0; i < Refused::kMax; ++i)
+      assert(full.first("asset " + std::to_string(i)));
+    assert(!full.first("asset 9999")); // Past the cap: unsaid.
   }
   std::puts("online/mmo/bodies display_test ok");
 }

@@ -365,6 +365,11 @@ end
 local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
 local shown_packs,shown_by,shown_n,shown_ids,shown_regions=nil,nil,nil,{},{}
+-- EVE is the one worn (Schizo 2026-12-16): characters' character_look() reads 0 for EVE; an off characters module's
+-- stub reads nil: EVE. Another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
+-- (Buttons.EVE_ONLY).
+local function eve() local n=M.character_look(); return n==nil or n==0 end
+local NONE={} -- Never written: no tile of ours.
 local function shown_read()
     local r=shape.rows()
     local n=r and #r or 0
@@ -374,11 +379,14 @@ local function shown_read()
         shown_ids,shown_regions=Buttons.shown(model,slots,shape),Buttons.regions(model,slots,shape)
     end
 end
-local buttons=Buttons.new({log=log,master=menu_up,
+local buttons=Buttons.new({log=log,master=menu_up,eve=eve,
     glyph=function(id) return icons.glyph(id==Buttons.WEAPONS and 'weapon' or id) end,
     -- No Wardrobe title (Schizo 5 Dec 2026 12:15): with three tiles its row pushed SB's Comrades rows off screen. Nor
     -- over the four tiles Presets, Head / Body, Weapons (Schizo 5 Dec 2026).
-    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end,
+    pass=function() return in_pass and pass_n or nil end,shown=function()
+        if not eve() then return NONE end
+        shown_read(); return shown_ids
+    end,
     -- The Mix and Match grid's regions while the page shows it (equip.page_model: set by the step equip below).
     grid=function()
         local on=M.closet_equip.showing_grid -- nil on a page without the grid.

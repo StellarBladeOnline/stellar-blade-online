@@ -62,8 +62,11 @@ while she is not inside. On an AnimBP body it writes
 dynamic montage (`PlaySlotAnimationAsDynamicMontage` through `ProcessEvent`, blend in 100 ms, out 150 ms); a stop is
 `Montage_Stop` with 150 ms, a jump sets `JumpKind` for 250 ms. A single-node body replays the moves with SB's
 single-node calls. Its status line `realm_bodies` gives `slots`, `drawn`, `full`, `simple`, `audible`, `plays`, `skipped`, `gate`
-(notifies swallowed), `refused` (objects that failed the check), `hooks`, `fx` (show keys started), `fx_capped`,
-`fx_missing` (keys whose asset or socket was not loaded yet), `steps` (footsteps played), `steps_capped`, `rb_late`,
+(notifies swallowed), `refused` (display objects that failed the check, each once a game run with a
+`realm bodies: refused` log line that names it and why), `hooks`, `fx` (show keys started), `fx_capped`,
+`fx_missing` (keys whose asset or socket was not loaded yet), `steps` (footsteps played), `steps_capped`, `abp_set`
+and `abp_wait` (bodies whose realm AnimBP variables were written, bodies that waited for their anim instance, each
+counted once until the body is rebuilt), `abp_calls` (montage calls), `rb_late`,
 `rb_gap`, `rb_need` (clip ids Lua loads next) and `rb_fx` (show asset indexes Lua loads next). Lua sweeps the actors
 listed in `sbo-realm-actors.txt` after a Lua reload.
 
@@ -157,8 +160,10 @@ it at Confirm.
   centimetres, her yaw, her velocity, the state flags, the animation class and her newest action record (wire 4).
   While the realm sender runs on the game thread, the place, the velocity, the native state bits, the animation class
   and the records come from its latest state. A latest state older than 500 ms (a load, a fault) gives way to
-  `realm at`'s place. Lua's state bits of `realm at` (photo, bike, menu, passage, interior) are added to it. Its gun
-  stance (the rifle out) sets the rifle bit and the aim mode (air, swim, glide, climb and interaction keep theirs).
+  `realm at`'s place. Lua asks `realm at` when its words change, once more at the next 250 ms pass (her stop, no
+  speed), at once after a `realm map` and at least once a second. Lua's state bits of `realm at` (photo, bike, menu,
+  passage, interior) are added to it. Its gun stance (the rifle out) sets the rifle bit and the aim mode (air, swim,
+  glide, climb and interaction keep theirs).
   Its newest gun shot is a record too: one `aseq` counts over the game thread's records and the shots, a newer one of
   either gets the next `aseq` and an older one is dropped. Lua reads gun mode's `gunshot` export once a frame: a count
   that changed keeps the clip's id (`P_Eve_GunNikke_Shoot` or `P_Eve_GunNikke_Reload`) and the time, sent once as
@@ -284,6 +289,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/hash.lua` | FNV-1a 32 of a map path |
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
+| `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
 | `native/src/online/mmo/wire.h` | Realm wire 5: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |

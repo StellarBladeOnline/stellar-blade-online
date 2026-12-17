@@ -283,13 +283,19 @@ delay from her move to its replay. See SBO-Server's `world/README.md`.
 realm_acts records=<n> superseded=<n> unknown=<n> tears=<n> pairs=<n> shows=<n>
 realm_outfit gen=<n> suit=<row> hair=<row> ear=<row> face=<row> colours=<a>,<b>,<c>,<d> pony=<0|1|2>
 realm_bodies slots=<n> drawn=<n> full=<n> simple=<n> audible=<n> plays=<n> skipped=<n> gate=<n> refused=<n> hooks=<n>
-             fx=<n> fx_capped=<n> fx_missing=<n> steps=<n> steps_capped=<n> rb_late=<n> rb_gap=<n> rb_need=<ids>
-             rb_fx=<indexes>
+             fx=<n> fx_capped=<n> fx_missing=<n> steps=<n> steps_capped=<n> abp_set=<n> abp_wait=<n> abp_calls=<n>
+             rb_late=<n> rb_gap=<n> rb_need=<ids> rb_fx=<indexes>
 ```
 
 `realm_acts` shows while the probe runs. `realm_outfit` shows once her outfit was read. Each `realm on` publishes it
 again with a new `gen` once two reads agree, also when the outfit did not change. `realm_bodies` shows while a body is
 drawn or an asset is asked.
+
+Each refused object also gives one log line in `sbo-link.log`, once a game run, with the line of the display file and
+the reason, for example `realm bodies: refused clip 1028 0x124ce76c0: not alive in the object array` or
+`realm bodies: refused fn play 0x464a9a80: named Foo, not PlaySlotAnimationAsDynamicMontage`. A refused `fn play`,
+`fn stop`, `slot 0` or `slot 1` leaves the realm AnimBP's bodies without moves. Socket and slot names compare with
+case ignored, as the engine compares FNames: `Weapon` and `weapon` are one name.
 
 | Field | Counts |
 | --- | --- |
@@ -303,10 +309,12 @@ drawn or an asset is asked.
 | `audible` | Bodies in the audible set |
 | `plays`, `skipped` | Moves started, moves skipped (too late in their clip) |
 | `gate` | Clip notifies swallowed on realm bodies |
-| `refused` | Objects that failed the check against the object array |
+| `refused` | Objects of Lua's display file that failed the check against the object array, each counted once a game run |
 | `hooks` | Hooks held for the bodies |
 | `fx`, `fx_capped`, `fx_missing` | Show keys started, dropped by a cap, waiting for an asset or a socket |
 | `steps`, `steps_capped` | Footsteps played, footsteps over the cap |
+| `abp_set`, `abp_wait` | Bodies on the realm AnimBP whose variables were written, bodies on it that waited because their anim instance was not ready. Each body counts once in each until a take rebuilds it. A count of frames would change the line at each read of the status, a Lua log line each 250 ms |
+| `abp_calls` | `PlaySlotAnimationAsDynamicMontage` and `Montage_Stop` calls on realm AnimBP bodies |
 | `rb_late` | Moves started late (part of the clip skipped) |
 | `rb_gap` | Moves never seen (a jump in `aseq`) |
 | `rb_need`, `rb_fx` | Clip ids and show asset indexes Lua loads next |

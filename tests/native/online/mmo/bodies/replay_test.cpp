@@ -6,7 +6,7 @@
 // rule with its wrap, a rebuild that keeps the aseq, saturated and future times, a dropped slot, a show's anim keys at
 // their times and id 0 back to locomotion. The realm AnimBP's side: a sender slot listed upper goes to UpperSlot, a
 // jump sets JumpKind for a pulse and plays no montage, a stop blends out in 150 ms, a loop plays until the next
-// record, the AnimBP's variables from a body slot.
+// record, the AnimBP's variables from a body slot, a body counted once in abp_set and abp_wait.
 #include "online/mmo/bodies/replay.h"
 
 #include <cassert>
@@ -209,6 +209,20 @@ int main() {
     assert(v.direction < -0.99f);
     v = anim_vars(3, 4, 0, 0, 0); // Standing: no direction.
     assert(v.speed == 5.f && v.direction == 0.f);
+  }
+  { // abp_seen_once: 600 frames, written two in three and waiting the third, count 1 in abp_set and 1 in abp_wait;
+    // a rebuilt body (a new AbpSeen) counts again.
+    AbpSeen seen;
+    uint32_t set = 0, wait = 0;
+    for (int frame = 0; frame < 600; ++frame) {
+      if (frame % 3 && seen.first_set())
+        ++set;
+      if (frame % 3 == 0 && seen.first_wait())
+        ++wait;
+    }
+    assert(set == 1 && wait == 1);
+    seen = AbpSeen();
+    assert(seen.first_wait() && !seen.first_wait() && seen.first_set() && !seen.first_set());
   }
   std::puts("online/mmo/bodies replay_test ok");
 }
