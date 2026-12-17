@@ -297,8 +297,9 @@ std::string ask_online_back(uint64_t zone);
 std::string ask_online_list();
 // Worker thread, the same part: a sanction card's hold (a staff kick, a play ban) from any zone, on the Online save
 // only, held by the game thread until SB's game menu would offer Quit to Title, then the game paused while the card
-// shows. Refused like the reload; a second kick while one is held asks nothing more.
-std::string ask_online_kick();
+// shows. card false: the return alone, with no pause (a realm join refused for a ban). Refused like the reload; a
+// second kick while one is held asks nothing more.
+std::string ask_online_kick(bool card);
 // Worker thread, the same part: the card's Return to title ("saves online kick"): SB's return to the title at the game
 // thread's next frame, the pause and the dim ended. Refused while no card shows.
 std::string ask_online_kick_go();

@@ -4,7 +4,9 @@
 // The Online save's reload from the Online map (online/saves/play.h): one case for each guard in its order, the answer
 // word both ways and the log lines. The kick's return to the title: its guard in order, what waits and what ends its
 // hold, the give-up after kKickWaitMs and its lines. The sanction card's hold: its stage words, its end at the button or
-// after kCardSafetyMs, the dim's entry ended by its FGuid in SB's auto list.
+// after kCardSafetyMs, the dim's entry ended by its FGuid in SB's auto list. The held kick's step over a fake SB: the
+// wait, the card's pause, its end at the button or the timeout, the return after it with its own wait, the tag tried
+// again while it cannot go out, sbo off, a kick with no card, the card's end after a fault, the requests that wait.
 #include "online/saves/play.h"
 
 #include <cassert>
@@ -13,6 +15,135 @@
 #include <string>
 
 namespace op = sbo::online_play;
+
+namespace {
+// SB as the held kick's step meets it: the kick's guard answer, whether SB's tag registry and the player controller are
+// made (the tag goes in or out), the tag in SB's set and the calls made.
+struct Fake {
+  op::Why guard = op::Why::none;
+  bool ready = true, tag = false;
+  int holds = 0, calls = 0, releases = 0;
+  op::Why hold(bool) {
+    ++holds;
+    if (guard != op::Why::none)
+      return guard;
+    if (!ready)
+      return op::Why::client;
+    tag = true;
+    return op::Why::none;
+  }
+  op::Why call(bool) { return ++calls, guard; }
+  bool release() {
+    ++releases;
+    if (ready)
+      tag = false;
+    return ready;
+  }
+};
+// One frame: whether the hold goes on, its answer in why.
+bool frame(op::Held &h, Fake &g, uint64_t now, op::Why &why, bool pressed = false, bool off = false) {
+  return op::step(h, g, off, true, pressed, now, why);
+}
+
+// The held kick's step, each way through it.
+void held_kick() {
+  op::Why why = op::Why::fault;
+  // Wait while the guard waits, then the card's pause: shown, the tag in SB's set, no return before the button.
+  {
+    op::Held h = op::taken(true, 1000);
+    assert(h.since == 1000 && !h.shown && !h.tag && !h.done);
+    Fake g;
+    g.guard = op::Why::menu;
+    assert(frame(h, g, 2000, why) && why == op::Why::menu && !h.shown && op::stage(true, h) == op::Hold::wait);
+    g.ready = false, g.guard = op::Why::none; // SB's registry or controller missing: the hold waits.
+    assert(frame(h, g, 3000, why) && why == op::Why::client && !h.shown && !g.tag);
+    g.ready = true;
+    assert(frame(h, g, 4000, why) && h.shown == 4000 && h.tag && g.tag && op::stage(true, h) == op::Hold::shown);
+    assert(frame(h, g, 4000 + op::kCardSafetyMs - 1, why) && g.calls == 0 && g.tag);
+    // The button: the tag out first, then SB's return in the same frame; the hold ends with its answer.
+    assert(!frame(h, g, 5000, why, true) && why == op::Why::none && !g.tag && !h.tag && g.calls == 1);
+    assert(op::stage(false, h) == op::Hold::none);
+  }
+  // kCardSafetyMs with no press returns anyway.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    assert(frame(h, g, 10, why) && h.shown == 10);
+    assert(!frame(h, g, 10 + op::kCardSafetyMs, why) && why == op::Why::none && !g.tag && g.calls == 1);
+  }
+  // A press while the guard waits: the card ends, the return waits alone (no second card) with its own kKickWaitMs
+  // counted from the card's end, not from the kick's ask.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    g.guard = op::Why::cutscene;
+    assert(frame(h, g, 290000, why)); // The guard held the card 290 s.
+    g.guard = op::Why::none;
+    assert(frame(h, g, 290000, why) && h.shown);
+    g.guard = op::Why::menu;
+    assert(frame(h, g, 350000, why, true) && why == op::Why::menu && !g.tag && h.done && !h.shown);
+    assert(op::stage(true, h) == op::Hold::wait);
+    assert(frame(h, g, 350000 + op::kKickWaitMs - 1, why) && g.holds == 2 && g.calls == 2);
+    assert(!frame(h, g, 350000 + op::kKickWaitMs, why) && why == op::Why::menu);
+    g.guard = op::Why::none;
+  }
+  // The tag cannot go out (SB's registry or controller missing): the hold keeps it and tries each frame, with no
+  // return, until it is out of SB's set.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    assert(frame(h, g, 10, why) && h.tag);
+    g.ready = false;
+    assert(frame(h, g, 20, why, true) && h.tag && g.tag && g.calls == 0 && op::stage(true, h) == op::Hold::wait);
+    assert(frame(h, g, 30, why, true) && h.tag && g.releases == 2 && g.calls == 0);
+    g.ready = true;
+    assert(!frame(h, g, 40, why, true) && why == op::Why::none && !h.tag && !g.tag && g.calls == 1);
+  }
+  // sbo off: the card's end with no return, the tag tried again while it cannot go out; with no card, nothing.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    assert(frame(h, g, 10, why) && h.tag);
+    g.ready = false;
+    assert(frame(h, g, 20, why, false, true) && why == op::Why::off && h.tag && g.calls == 0);
+    g.ready = true;
+    assert(!frame(h, g, 30, why, false, true) && why == op::Why::off && !g.tag && g.calls == 0);
+    op::Held w = op::taken(true, 0);
+    Fake n;
+    n.guard = op::Why::photo;
+    assert(frame(w, n, 10, why) && !frame(w, n, 20, why, false, true) && why == op::Why::off && n.releases == 0);
+  }
+  // A kick with no card (a realm join refused for a ban: its card shows at the title): the return alone, no pause.
+  {
+    op::Held h = op::taken(false, 0);
+    assert(h.done);
+    Fake g;
+    g.guard = op::Why::screen;
+    assert(frame(h, g, 10, why) && why == op::Why::screen && g.holds == 0 && g.calls == 1 && !g.tag);
+    assert(op::stage(true, h) == op::Hold::wait);
+    g.guard = op::Why::none;
+    assert(!frame(h, g, 20, why) && why == op::Why::none && g.holds == 0 && g.calls == 2);
+  }
+  // The guard's answers that end the hold end it at once, the card's stage never reached.
+  {
+    op::Held h = op::taken(true, 0);
+    Fake g;
+    g.guard = op::Why::at_title;
+    assert(!frame(h, g, 10, why) && why == op::Why::at_title && !g.tag);
+  }
+  // After a fault: the card's end is made once more where the tag may be in SB's set, never for a return alone.
+  {
+    op::Held h = op::taken(true, 0);
+    assert(op::fault_releases(h, true) && !op::fault_releases(h, false)); // A fault inside the tag's add.
+    h.tag = true;
+    assert(op::fault_releases(h, false));
+    h = op::taken(false, 0);
+    assert(!op::fault_releases(h, true));
+  }
+  // A reload, Back or list request waits while a kick is held: none runs under the card's pause.
+  assert(op::takes(2, 1, false) && !op::takes(2, 1, true) && !op::takes(1, 1, false));
+}
+} // namespace
 
 int main() {
   op::Reads r;
@@ -172,6 +303,7 @@ int main() {
     assert(op::kEntry == 0x40 && op::kLife == 0x14 && op::kAutoList == 0x3b0 && op::kAutoCount == 0x3b8 &&
            op::kUiManager == 0x1470375a8);
   }
+  held_kick();
   std::printf("online_play_test ok\n");
   return 0;
 }

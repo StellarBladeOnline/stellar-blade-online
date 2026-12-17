@@ -30,9 +30,11 @@
 //
 // The kick's return (Op::kick): when a sanction card comes (online/mmo/join.h's take_title: bye kicked or a 403
 // banned with its card, realm wire 8) glue/steam.cpp asks the kick hold, only on the Online save. The game thread holds
-// the ask (play_game.inc) until the first frame where SB's game menu would offer Quit to Title. It then pauses the game
-// with a pause tag of its own (the card hold below) and the card shows. Its button makes the same call 0x141cda420
-// (client, 1, -1.0f) from any zone. The hold ends
+// the ask (play_game.inc) until the first frame where SB's game menu would offer Quit to Title. For bye kicked it then
+// pauses the game with a pause tag of its own (the card hold below) and the card shows. Its button makes the same call
+// 0x141cda420 (client, 1, -1.0f) from any zone. A realm join refused for a ban asks the return alone (Ask::card false):
+// no pause, no card in the world; online.notices shows that card at the title. A reload, Back or list request waits
+// while a kick is held (takes), so no SB reload or return starts under the card's pause. The hold ends
 // with no call at the title (flow 1, read as soon as the client is made) or once the worker's last pass read another
 // save name than StellarBladeOnln. SB opens that menu through 0x141fcaa50 (the UI manager at client +0x48). It refuses
 // while the manager's +0xc0 holds a waiting request, while its +0xa0 object's +0x28 holds a screen SB shows (cleared
@@ -57,12 +59,13 @@
 // through the player controller (0x142321ee0, its virtual +0xae0 with true), removing the last one unpauses. With no
 // registry or no controller it does nothing: the hold waits then. The hold is shown: Lua dims the screen with SB's
 // loading fade (USBBlueprintLibrary::LoadingScreenFadeAuto, its FGuid sent back with "saves online dim") and shows the
-// card on SB's popup. The card's Return to title ("saves online kick") or kCardSafetyMs with no press runs the kick
-// guard again and, when it passes, SB's return 0x141cda420. In the same frame the tag goes and the dim's entry gets
-// lifetime 0, so SB's loading controller ends it with its own end fade. SB's Quit to Title runs while the GameMenu tag
-// holds (0x141fb07a4 in the Settings slot action 0x141fb0320), so the return runs under the card's pause. sbo off and
-// the part's first fault remove the tag and end the dim with no return. SB's may-pause check 0x141cd5e20 reads no pause
-// tag: the card's own pause does not hold the guard. Read in Ghidra on build 26123051.
+// card on SB's popup. The card's Return to title ("saves online kick") or kCardSafetyMs with no press ends the card:
+// the tag goes out of SB's set and the dim's entry gets lifetime 0, so SB's loading controller ends it with its own end
+// fade. While the tag cannot go out (no registry or no controller) it is tried again each frame and nothing else runs.
+// In the frame it is out the kick guard runs again and, when it passes, SB's return 0x141cda420. A guard that waits
+// then holds the return alone, with its own kKickWaitMs from the card's end. sbo off and the part's first fault remove
+// the tag and end the dim with no return. SB's may-pause check 0x141cd5e20 reads no pause tag: the card's own pause
+// does not hold the guard. Read in Ghidra on build 26123051.
 //
 // The dim's entry: LoadingScreenFadeAuto's impl 0x14c91ad10 appends it to the UI manager's auto list (the manager
 // +0x3b0, count +0x3b8, 0x40 bytes each: the FGuid at +0, a ready byte at +0x10, the lifetime in s as a float at
@@ -225,6 +228,64 @@ inline const char *hold_word(Hold h) { return h == Hold::wait ? "wait" : h == Ho
 inline bool hold_ends(bool pressed, uint64_t shown_ms, uint64_t now_ms) {
   return pressed || now_ms - shown_ms >= kCardSafetyMs;
 }
+
+// A held kick on the game thread (play_game.inc keeps one). since: when its wait started, the kick taken, then the
+// card's end, so the return after the card gets its own kKickWaitMs. shown: when the card showed, 0 while it does not.
+// tag: the card's pause tag is in SB's set. done: the card ended, or the kick has none, so the return runs alone.
+struct Held {
+  uint64_t since = 0, shown = 0;
+  bool tag = false, done = false;
+};
+// A kick taken at now_ms. card false: a realm join refused for a ban, whose card shows at the title with no pause.
+inline Held taken(bool card, uint64_t now_ms) {
+  Held h;
+  h.since = now_ms, h.done = !card;
+  return h;
+}
+// One frame of the held kick h. g: hold(online) runs the kick's guard and adds the card's tag once it passes
+// (Why::none once the tag is in SB's set); call(online) runs the guard and SB's return; release() takes the tag out of
+// SB's set and ends the dim (false while SB's tag registry or the player controller is not made: the tag stays in).
+// The tag goes out before anything else and is tried again each frame until it is out, so it never stays in SB's set
+// after the hold. off: sbo off, which ends the card with no return. pressed: the card's button for this kick. true:
+// held to the next frame. false: the hold ends with why.
+template <class G> bool step(Held &h, G &g, bool off, bool online, bool pressed, uint64_t now_ms, Why &why) {
+  if (h.shown && (off || hold_ends(pressed, h.shown, now_ms)))
+    h.shown = 0, h.done = true, h.since = now_ms;
+  if (h.tag && !h.shown) {
+    if (!g.release()) {
+      why = off ? Why::off : Why::client;
+      return true;
+    }
+    h.tag = false;
+  }
+  if (off) {
+    why = Why::off;
+    return false;
+  }
+  if (h.shown) {
+    why = Why::none;
+    return true;
+  }
+  if (h.done) {
+    why = g.call(online);
+  } else {
+    why = g.hold(online);
+    if (why == Why::none) {
+      h.shown = now_ms ? now_ms : 1, h.tag = true;
+      return true;
+    }
+  }
+  return why != Why::none && !kick_done(why, h.since, now_ms);
+}
+// The okick= stage of the hold h, held to the next frame or not (goes).
+inline Hold stage(bool goes, const Held &h) { return !goes ? Hold::none : h.shown ? Hold::shown : Hold::wait; }
+// Whether the card's end is made once more after the part's fault: the tag in SB's set, or a fault that may have come
+// inside its add (named: the card's FName was made; not done: the card's stage was not over). Removing a tag SB's set
+// does not hold changes nothing there (0x1422b07b0).
+inline bool fault_releases(const Held &h, bool named) { return h.tag || (named && !h.done); }
+// Whether the game thread takes the reload, Back or list request asked (taken: the last it took). None while a kick is
+// held, so no SB reload or return starts under the card's pause: the request runs once the hold ends.
+inline bool takes(uint32_t asked, uint32_t taken_last, bool kick_held) { return asked != taken_last && !kick_held; }
 // The dim's entry of FGuid guid among the n of the auto list at list gets lifetime 0: how many did, or -1 (nothing
 // touched) for an n out of range.
 inline int end_dim(uint8_t *list, int n, const uint32_t (&guid)[4]) {
@@ -243,11 +304,11 @@ inline int end_dim(uint8_t *list, int n, const uint32_t (&guid)[4]) {
 }
 
 // A request as the worker hands it over: its number, what it asks, the zone's FName and whether the save name read
-// StellarBladeOnln at the ask.
+// StellarBladeOnln at the ask. card (Op::kick): the card shows under the hold (bye kicked); false for the return alone.
 struct Ask {
   uint32_t asks = 0;
   Op op = Op::reload;
-  bool online = false;
+  bool online = false, card = false;
   uint64_t zone = 0;
 };
 // The answer to the last request handled, one word: asks 32-63, op 8-15, why 0-7.

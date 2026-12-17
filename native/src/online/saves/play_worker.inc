@@ -12,6 +12,7 @@ namespace {
 uint32_t oplay_count = 0;  // The requests answered or handed over, the worker's.
 uint32_t oplay_logged = 0; // The last answer said.
 bool oplay_fault_logged = false;
+bool oplay_release_logged = false; // The failed card's end after the fault, said once.
 uint32_t oplay_kick_count = 0;  // The last kick asked, the worker's.
 uint32_t oplay_kick_logged = 0; // The last kick's answer said.
 uint32_t oplay_shown_logged = 0; // The last kick whose card was said shown.
@@ -61,9 +62,11 @@ std::string ask_online_list() { return ask_online(online_play::Op::list, 0, true
 
 // A sanction card's hold and return to the title (glue/steam.cpp asks it at online/mmo/join.h's take_title), from any
 // zone. The game thread holds it until SB's game menu would offer Quit to Title, then pauses the game while the card
-// shows (play.h). A kick while one is held asks nothing more. Refused off the pinned build, after sbo off and after the latch's fault: the answer then reads off, build or
-// fault with no call made. Off the Online save the game thread answers online with no call made.
-std::string ask_online_kick() {
+// shows (play.h). card false (a realm join refused for a ban): the return alone, with no pause and no card, which
+// online.notices shows at the title. A kick while one is held asks nothing more. Refused off the pinned build, after
+// sbo off and after the latch's fault: the answer then reads off, build or fault with no call made. Off the Online
+// save the game thread answers online with no call made.
+std::string ask_online_kick(bool card) {
   // After the latch's fault a held kick never gets its answer: the fault is said, not the wait.
   if (!oplay_faulted && oplay_kick_count && online_play::unpack(oplay_kick_done).asks != oplay_kick_count)
     return "online kick: a return to the title already waits";
@@ -79,13 +82,16 @@ std::string ask_online_kick() {
     return online_play::describe(a);
   }
   ask.online = oplay_online = saves_now() == slot::Saves::online;
+  ask.card = card;
   oplay_dimmed = false;
   {
     std::lock_guard<std::mutex> lock(oplay_m);
     oplay_kick = ask;
   }
   oplay_kick_asked = ask.asks;
-  return "online kick: the card asked; the game thread pauses the game once SB's game menu would offer Quit to Title";
+  return card ? "online kick: the card asked; the game thread pauses the game once SB's game menu would offer Quit to "
+                "Title"
+              : "online kick: the return to the title asked, with no card before it; the card shows at the title";
 }
 // "saves online kick": the card's Return to title, for the kick its card shows. Refused while no card shows.
 std::string ask_online_kick_go() {
@@ -116,6 +122,8 @@ std::string online_kick_status() {
 void online_play_pass() {
   oplay_online = saves_now() == slot::Saves::online; // Once it went back at the title, a held kick ends with no call.
   if (oplay_faulted) {
+    if (oplay_release_failed && !std::exchange(oplay_release_logged, true))
+      say("online kick: the card's end failed after the fault; SB's pause may stay until the game restarts");
     if (std::exchange(oplay_fault_logged, true))
       return;
     char text[300];

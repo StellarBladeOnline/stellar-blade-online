@@ -330,17 +330,20 @@ Once the guard passes, the game thread adds a pause tag of its own, `SBOSanction
 `0x1422b07b0`, as SB's game menu does with `GameMenu`. The game freezes. The status says `okick=shown <n> <dim>`.
 Lua dims the screen with SB's loading fade and shows the card on SB's popup (see
 [Announcements and notices](notices.md#the-sanction-card)). Its one button, Return to title, asks `saves online kick`.
-The game thread then runs the guard again and SB's own return to the title `0x141cda420` (client, 1, -1.0f), the call
-the game menu's Quit to Title makes. In the same frame it removes its tag and gives the dim's entry lifetime 0, so SB
-ends the dim with its own end fade. The return has no zone test, so it works from SBO Xion, the Outlands, Matrix XIII
+The game thread then removes its tag and gives the dim's entry lifetime 0, so SB ends the dim with its own end fade.
+In the same frame it runs the guard again and SB's own return to the title `0x141cda420` (client, 1, -1.0f), the call
+the game menu's Quit to Title makes. The return has no zone test, so it works from SBO Xion, the Outlands, Matrix XIII
 and any other Online zone. 120 s after the card showed with no press (`kCardSafetyMs`) the return runs anyway. When the
-guard does not pass at the press, the return waits for it with no second card.
+guard does not pass at the press, the return waits for it with no second card, for up to 5 minutes from the card's end.
+While SB's tag registry or the player controller is missing, the tag cannot go out: the game thread tries again each
+frame and runs nothing else until it is out.
 
-`sbo off` removes the tag and ends the dim with no return. So does the part's first fault. After 5 minutes of waiting
-for the guard (`kKickWaitMs`) the hold gives up. So do the title and a save name that no longer reads the Online
-save's. A second kick while one waits asks nothing more. Each step logs one `online kick:` line in `sbo-link.log`. At
-the title the save name goes back to her own and SB reads the slot list again, as after Back
-([Online entry](entry.md#back-to-the-title)).
+`sbo off` removes the tag and ends the dim with no return. So does the part's first fault; when that last removal
+fails too, `sbo-link.log` says SB's pause may stay until the game restarts. After 5 minutes of waiting for the guard
+(`kKickWaitMs`) the hold gives up. So do the title and a save name that no longer reads the Online save's. A second
+kick while one waits asks nothing more. A reload, Back or slot list request waits while a kick is held, so no SB load
+starts under the card. Each step logs one `online kick:` line in `sbo-link.log`. At the title the save name goes back
+to her own and SB reads the slot list again, as after Back ([Online entry](entry.md#back-to-the-title)).
 
 `bye removed` and a lost session do not go back to the title.
 
