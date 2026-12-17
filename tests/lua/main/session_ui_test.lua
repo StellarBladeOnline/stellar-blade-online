@@ -247,9 +247,9 @@ settings_text,in_world,kit_ready='',false,false
 -- panel (online/modes/fishing/ui/board.lua), then the photo hunt's card and result panel
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. Lily's objective line
 -- (online/tour/ui/objective_hud.lua) after them, then its markers and arrows on Aria and Adam
--- (online/tour/ui/marker.lua). The wheel, then the character creator's screen, its name box and the title's two boxes (characters/ui/creator_view.lua), before the host's question, which
--- draws over them. The Online flow (online/entry/ui/screen.lua: its title shade first) after them, under the coop
--- saves' question.
+-- (online/tour/ui/marker.lua). The wheel, then the character creator's screen, its name box and the title's two boxes
+-- (characters/ui/creator_view.lua), before the host's question, which draws over them. The Online flow
+-- (online/entry/ui/screen.lua: its title shade first) after them, under the coop saves' question.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
