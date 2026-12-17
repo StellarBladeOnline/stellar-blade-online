@@ -77,7 +77,8 @@ function View.new(o)
             kit.show(View.GROUP,true,clock())
         end
         if held and not hold and not dimmed then -- The dim once a hold: its FGuid to the native part, which ends it.
-            local guid,why=o.dim()
+            local ok,guid,why=pcall(o.dim) -- A failed call leaves the card with no dim.
+            if not ok then guid,why=nil,guid end
             if guid then
                 o.request(string.format('saves online dim %d %d %d %d',guid[1],guid[2],guid[3],guid[4]))
             else o.log('card: no dim: '..tostring(why)) end

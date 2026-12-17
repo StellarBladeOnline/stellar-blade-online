@@ -135,6 +135,17 @@ now=now+View.ARM
 view.nav('back')
 assert(requests[3]=='saves online kick')
 
+-- The dim raises (SB's library not found): logged, the card still shows and its button still works.
+local D=View.new({kit=kit,words=function() return T.en end,clock=function() return now end,
+    request=function(line) requests[#requests+1]=line; return true end,dim=function() error('no library') end,
+    quiet=function() end,log=function(line) log[#log+1]=line end})
+assert(D.show(ban,true,'kick 7') and D.shown()=='kick 7')
+said=false
+for _,l in ipairs(log) do if l:find('no dim: .*no library') then said=true end end
+assert(said)
+now=now+View.ARM
+D.nav('select')
+assert(requests[#requests]=='saves online kick' and not D.is_open() and D.pressed()=='kick 7')
 -- A sign-in's card pressed is no hold: nothing kept.
 assert(view.show(owner,false,'signin 6'))
 now=now+View.ARM
