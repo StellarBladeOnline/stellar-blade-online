@@ -52,29 +52,30 @@ std::string add(uint8_t slot, uint64_t id, const std::string &name, uint8_t flag
 }
 std::string batch(Kind k, uint16_t tick, uint8_t count) {
   std::string s(1, char(k));
-  le(s, tick, 2), s += char(count), s += std::string((k == kMid ? 33 : 10) * count, '\0');
+  le(s, tick, 2), s += char(count), s += std::string((k == kMid ? 34 : 10) * count, '\0');
   return s;
 }
-// One mid entry: the slot at x 100 * slot, then its action record, no lean and no older record (33 bytes).
+// One mid entry: the slot at x 100 * slot, then its action record, no lean, no roll and no older record (34 bytes).
 std::string entry(uint8_t slot, uint8_t aseq, uint16_t action, uint8_t age = 0, uint16_t ago = 0, uint8_t anim = 0) {
   std::string e(1, char(slot));
   le(e, 100 * slot, 4), le(e, 0, 8), le(e, 0x4000, 2), le(e, 0, 6), le(e, 0, 2);
   e += char(anim), e += char(age), e += char(aseq), le(e, action, 2), le(e, ago, 2), e += char(0);
-  return e + std::string(2, '\0');
+  return e + std::string(3, '\0');
 }
-// One mid entry with a lean and older records (wire 6), each ago 40 + 10 x i, arg 0.
-std::string entry_h(uint8_t slot, uint8_t aseq, uint16_t action, int8_t lean, std::initializer_list<uint16_t> prev) {
+// One mid entry with a lean, a roll and older records (wire 6), each ago 40 + 10 x i, arg 0.
+std::string entry_h(uint8_t slot, uint8_t aseq, uint16_t action, int8_t lean, std::initializer_list<uint16_t> prev,
+                    int8_t roll = 0) {
   std::string e = entry(slot, aseq, action).substr(0, 31);
-  e += char(lean), e += char(prev.size());
+  e += char(lean), e += char(roll), e += char(prev.size());
   uint16_t ago = 40;
   for (uint16_t a : prev)
     le(e, a, 2), le(e, ago, 2), e += char(0), ago += 10;
   return e;
 }
-// count: the entries in it, by default all of 33 bytes.
+// count: the entries in it, by default all of 34 bytes.
 std::string mid(uint16_t tick, const std::string &entries, int count = -1) {
   std::string s(1, char(kMid));
-  le(s, tick, 2), s += char(count < 0 ? entries.size() / 33 : size_t(count));
+  le(s, tick, 2), s += char(count < 0 ? entries.size() / 34 : size_t(count));
   return s + entries;
 }
 std::string far(uint16_t tick, uint8_t slot) {
@@ -105,7 +106,7 @@ bool has(const std::vector<std::string> &out, uint8_t kind) {
       const uint8_t k = uint8_t(d[i]);
       if (k == kind)
         return true;
-      const size_t presence = i + 41 < d.size() ? 42 + 5 * uint8_t(d[i + 41]) : d.size();
+      const size_t presence = i + 42 < d.size() ? 43 + 5 * uint8_t(d[i + 42]) : d.size();
       i += k == kAck ? 3 : k == kPresence ? presence : k == kPing ? 5 : k == kBye ? 2 : d.size();
     }
   return false;
@@ -142,7 +143,7 @@ int main() {
   assert(out.size() == 1 && out[0] == presence_msg(1, here)); // One presence, pseq 1.
   assert(s.due(250, &here).empty() && s.due(300, &here).size() == 1); // 10 a second.
   out = s.due(2100, &here);
-  assert(out.size() == 1 && has(out, kPresence) && has(out, kPing) && out[0].size() == 42 + 5);
+  assert(out.size() == 1 && has(out, kPresence) && has(out, kPing) && out[0].size() == 43 + 5);
 
   // Reliable: 0 and 1 in order are delivered; 3 (ahead) and 0 again (old) are dropped; each asks an ack.
   s.take(parse(rel(0, add(4, 76561198100000001ull, "Bot one", 1)) + rel(1, add(5, 76561198100000002ull, "Bot two"))),
@@ -387,15 +388,16 @@ int main() {
     assert(slot_of(w, 6).look == 7 && slots[6].outfit == o && slots[4].look == 0 && slots[4].outfit == kNoOutfit);
     assert(w.members().at(6).group && w.members().at(6).look == 7);
   }
-  // history (wire 6, #233): a mid entry's lean and older records go into the slot with the newest record; a jump the
-  // history covers is no gap: last aseq 2, newest 10 with 4 older (9 to 6) leaves 3 never seen (5 to 3). A mid
+  // history (wire 6, #233): a mid entry's lean, roll and older records go into the slot with the newest record; a jump
+  // the history covers is no gap: last aseq 2, newest 10 with 4 older (9 to 6) leaves 3 never seen (5 to 3). A mid
   // re-entry still resets the aseq; its history goes along for the game thread to ignore.
   {
     Session w = seated();
     w.take(parse(mid(1, entry(4, 2, 16))), 100, 0, 1000);
-    w.take(parse(mid(2, entry_h(4, 10, 20, -25, {19, 18, 17, 16}), 1)), 200, 0, 2000);
+    w.take(parse(mid(2, entry_h(4, 10, 20, -25, {19, 18, 17, 16}, 117), 1)), 200, 0, 2000);
     const bodies::BodySlot &b = slot_of(w, 4);
-    assert(b.act.aseq == 10 && b.act.action == 20 && b.lean == -25 && b.prev_n == 4 && w.gaps() == 3);
+    assert(b.act.aseq == 10 && b.act.action == 20 && b.lean == -25 && b.roll == 117 && b.prev_n == 4 &&
+           w.gaps() == 3);
     assert(b.prev[0].aseq == 9 && b.prev[0].action == 19 && b.prev[0].ago_ms == 40 && b.prev[3].aseq == 6 &&
            b.prev[3].action == 16 && b.prev[3].ago_ms == 70 && b.act_arrival_us == 2000);
     w.take(parse(mid(3, entry_h(4, 11, 21, 3, {20}), 1)), 300, 0, 3000); // One ahead: nothing missed.
@@ -403,8 +405,8 @@ int main() {
     const uint8_t epoch = slots[4].act_epoch;
     w.take(parse(mid(7, entry_h(4, 30, 22, 0, {21, 20}), 1)), 700, 0, 7000); // Absent from ticks 4 to 6.
     assert(slot_of(w, 4).act.aseq == 30 && slots[4].act_epoch != epoch && slots[4].prev_n == 2 && w.gaps() == 3);
-    w.take(parse(far(9, 4)), 900, 0, 9000); // A far sample: no lean.
-    assert(slot_of(w, 4).tier == 2 && slots[4].lean == 0);
+    w.take(parse(far(9, 4)), 900, 0, 9000); // A far sample: no lean, no roll.
+    assert(slot_of(w, 4).tier == 2 && slots[4].lean == 0 && slots[4].roll == 0);
   }
   // rb_gap_counted: aseq 4 then 7 is a gap of 2 (two moves never seen).
   {
@@ -490,8 +492,8 @@ int main() {
     Session w = seated();
     w.due(100, nullptr); // The roster_add's ack.
     out = w.due(200, &p);
-    assert(out.size() == 1 && out[0].size() == 47 && uint8_t(out[0][34]) == 3 && uint8_t(out[0][35]) == 102);
-    assert(out[0][41] == 1 && uint8_t(out[0][42]) == 400 % 256 && uint8_t(out[0][43]) == 400 / 256);
+    assert(out.size() == 1 && out[0].size() == 48 && uint8_t(out[0][34]) == 3 && uint8_t(out[0][35]) == 102);
+    assert(out[0][42] == 1 && uint8_t(out[0][43]) == 400 % 256 && uint8_t(out[0][44]) == 400 / 256);
   }
   // history (wire 6, #233): every Watch record since the last read gets a Mine aseq, oldest first, a shot between them
   // in its place by time; the presence carries the newest and the older ones younger than 500 ms, each with its ago.
@@ -515,13 +517,14 @@ int main() {
     assert(p.act.aseq == 3 && p.act.action == 102 && p.act.arg == 0x80 && p.act.ago_ms == 50 && p.prev_n == 2);
     assert(p.prev[0].aseq == 2 && p.prev[0].action == 101 && p.prev[0].ago_ms == 100);
     assert(p.prev[1].aseq == 1 && p.prev[1].action == 100 && p.prev[1].ago_ms == 200);
-    assert(presence_msg(1, p).size() == 42 + 2 * 5 && me.lost() == 0);
+    assert(presence_msg(1, p).size() == 43 + 2 * 5 && me.lost() == 0);
     // A record 500 ms old or more is out of the history.
-    v.at_us = 10'450'000, v.lean = 25; // Her lean (#234) goes out while the latest state is fresh.
+    v.at_us = 10'450'000, v.lean = 25, v.roll = -120; // Her lean and roll (#234) go out while it is fresh.
     assert(me.make(&v, nullptr, x, 1, 10'450'000, p) && p.act.aseq == 3 && p.prev_n == 1 && p.prev[0].ago_ms == 450);
-    assert(p.lean == 25);
+    assert(p.lean == 25 && p.roll == -120);
     Presence at_place;
-    assert(me.make(&v, &at_place, x, 1, 10'950'000, p) && p.lean == 0); // Stale: realm at's place, no lean.
+    // Stale: realm at's place, no lean, no roll.
+    assert(me.make(&v, &at_place, x, 1, 10'950'000, p) && p.lean == 0 && p.roll == 0);
     v.at_us = 10'600'000;
     assert(me.make(&v, nullptr, x, 1, 10'600'000, p) && p.act.ago_ms == 550 && p.prev_n == 0);
     // Watch 9 to 17 between two reads: the 5 it kept get aseqs 4 to 8, the 3 that left it count as lost.

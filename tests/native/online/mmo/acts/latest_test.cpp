@@ -37,14 +37,14 @@ int main() {
     LatestValue last;
     assert(read(l, last) && last.x == 200000 && seen > 0);
   }
-  { // five_records_round_trip (wire 6): each record and its time, newest first, with her lean.
+  { // five_records_round_trip (wire 6): each record and its time, newest first, with her lean and roll.
     Latest l;
     LatestValue v, out;
     for (size_t i = 0; i < kPrevActs + 1; ++i)
       v.acts[i] = Act{uint8_t(10 - i), uint16_t(100 + i), 0, uint8_t(0x80 | i)}, v.act_seen_us[i] = 5000 - 100 * i;
-    v.lean = -25;
+    v.lean = -25, v.roll = 113;
     publish(l, v);
-    assert(read(l, out) && out.lean == -25);
+    assert(read(l, out) && out.lean == -25 && out.roll == 113);
     for (size_t i = 0; i < kPrevActs + 1; ++i)
       assert(out.acts[i].aseq == 10 - i && out.acts[i].action == 100 + i && out.acts[i].arg == (0x80 | i) &&
              out.act_seen_us[i] == 5000 - 100 * i);

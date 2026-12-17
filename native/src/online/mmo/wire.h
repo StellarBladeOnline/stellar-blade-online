@@ -23,8 +23,8 @@ namespace sbo::mmo {
 // relay.md's kRealmWire: the join's wire, the hello's and the welcome's. 2: world. 3: SBO names (the hello's name is
 // ignored, the game sends none), the staff lines and the close reason kicked. 4: the action record in presence and mid
 // entries, the outfit record in hello, profile and roster_add, far entries with state and anim. 5: travel (game to
-// relay, inside a rel) and the close reason removed. 6: the lean byte and up to four older action records (kPrevActs)
-// in presence and mid entries.
+// relay, inside a rel) and the close reason removed. 6: the lean and roll bytes and up to four older action records
+// (kPrevActs) in presence and mid entries.
 constexpr uint16_t kRealmWire = 6;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
@@ -32,7 +32,7 @@ constexpr size_t kMaxName = 48, kMaxChat = 200;
 constexpr uint8_t kGameDir = 0, kRelayDir = 1; // The nonce's dir: game to relay, relay to game.
 // Entry sizes and batch caps. A mid entry is kMidEntry bytes plus kPrevAct for each older record; the relay cuts a mid
 // batch at kMaxMid entries or 1200 bytes.
-constexpr size_t kMidEntry = 33, kPrevAct = 5, kFarEntry = 10, kMaxMid = 36, kMaxFar = 119;
+constexpr size_t kMidEntry = 34, kPrevAct = 5, kFarEntry = 10, kMaxMid = 35, kMaxFar = 119;
 // The outfit record (relay.md "Records"): ver 1, flags (bits 0-1 ponytail length 0 to 2), pad u16, four colours, the
 // suit, hair, ear and face item ids. A look other than EVE sends ver 1 and zeros (kNoOutfit).
 using Outfit = std::array<uint8_t, 24>;
@@ -100,7 +100,7 @@ inline std::array<uint8_t, 12> nonce(uint8_t dir, uint64_t seq) {
   return n;
 }
 
-// The presence record, 42 bytes and 5 per older record on the wire (42 to 62).
+// The presence record, 43 bytes and 5 per older record on the wire (43 to 63).
 struct Presence {
   uint32_t map = 0;
   int32_t x = 0, y = 0, z = 0; // Whole centimetres in the map's frame.
@@ -111,7 +111,8 @@ struct Presence {
   uint32_t look = 0;
   acts::Act act;               // The newest action record, at offset 34.
   int8_t lean = 0;             // Her wall slide value x 127, at offset 40.
-  uint8_t prev_n = 0;          // Older records at offset 42, newest first; at most kPrevActs go out.
+  int8_t roll = 0;             // Her turn roll (SB's MoveInputDirectionAngle) x 4 degrees, at offset 41.
+  uint8_t prev_n = 0;          // Older records at offset 43, newest first; at most kPrevActs go out.
   std::array<acts::Act, acts::kPrevActs> prev{}; // Each aseq is act.aseq - 1 - i: the wire carries none.
 };
 
@@ -133,7 +134,7 @@ inline std::string presence_msg(uint16_t pseq, const Presence &p) {
   put(m, p.state & 0xff, 2), put(m, p.anim, 1), put(m, p.look, 4);
   put(m, p.act.aseq, 1), put(m, p.act.action & 0x0fff, 2), put(m, p.act.ago_ms, 2), put(m, p.act.arg, 1);
   const size_t n = std::min<size_t>(p.prev_n, acts::kPrevActs);
-  put(m, uint8_t(p.lean), 1), put(m, n, 1);
+  put(m, uint8_t(p.lean), 1), put(m, uint8_t(p.roll), 1), put(m, n, 1);
   for (size_t i = 0; i < n; ++i)
     put(m, p.prev[i].action & 0x0fff, 2), put(m, p.prev[i].ago_ms, 2), put(m, p.prev[i].arg, 1);
   return m;
@@ -184,7 +185,7 @@ inline std::string travel_msg(uint8_t what, bool has_target, int32_t x, int32_t 
 }
 
 // One mid or far entry, in the mid entry's units: a far entry's 50 cm steps become cm, its yaw byte the high byte of
-// the u16 yaw; far entries carry no velocity, age, action record, lean or older record.
+// the u16 yaw; far entries carry no velocity, age, action record, lean, roll or older record.
 struct Entry {
   uint8_t slot = 0;
   int32_t x = 0, y = 0, z = 0;
@@ -193,7 +194,7 @@ struct Entry {
   uint16_t state = 0;
   uint8_t anim = 0, age = 0; // age: 4 ms steps since the relay got that presence.
   acts::Act act;
-  int8_t lean = 0;
+  int8_t lean = 0, roll = 0;
   uint8_t prev_n = 0;
   std::array<acts::Act, acts::kPrevActs> prev{}; // Newest first, each aseq act.aseq - 1 - i.
 };
@@ -265,14 +266,14 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
           const uint8_t *e = q + size;
           Entry o;
           uint16_t older = 0; // The older records' action bits, for the range rule.
-          if (mid) { // 33 bytes, then prev_n x 5.
-            if (!has(size + kMidEntry) || e[32] > acts::kPrevActs || !has(size + kMidEntry + kPrevAct * e[32]))
+          if (mid) { // 34 bytes, then prev_n x 5.
+            if (!has(size + kMidEntry) || e[33] > acts::kPrevActs || !has(size + kMidEntry + kPrevAct * e[33]))
               return false;
             o.x = int32_t(get(e + 1, 4)), o.y = int32_t(get(e + 5, 4)), o.z = int32_t(get(e + 9, 4));
             o.yaw = uint16_t(get(e + 13, 2)), o.vx = int16_t(get(e + 15, 2)), o.vy = int16_t(get(e + 17, 2));
             o.vz = int16_t(get(e + 19, 2)), o.state = uint16_t(get(e + 21, 2)), o.anim = e[23], o.age = e[24];
             o.act.aseq = e[25], o.act.action = uint16_t(get(e + 26, 2)), o.act.ago_ms = uint16_t(get(e + 28, 2));
-            o.act.arg = e[30], o.lean = int8_t(e[31]), o.prev_n = e[32];
+            o.act.arg = e[30], o.lean = int8_t(e[31]), o.roll = int8_t(e[32]), o.prev_n = e[33];
             for (size_t k = 0; k < o.prev_n; ++k) {
               const uint8_t *r = e + kMidEntry + kPrevAct * k;
               acts::Act &a = o.prev[k];

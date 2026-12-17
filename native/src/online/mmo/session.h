@@ -258,9 +258,9 @@ public:
   uint32_t bad() const { return bad_; }
 
   // The bodies' slots of the roster (online/mmo/bodies/table.h): the tier (1 mid, 2 far, 0 none), look, outfit, newest
-  // sample (stamped arrival - 4 x age) with its lean, the newest action record with the older ones of its entry, its
-  // arrival, age and half her rtt, act_epoch, the SteamID in ids and the name in names. Slots not in the roster are
-  // left as they are.
+  // sample (stamped arrival - 4 x age) with its lean and roll, the newest action record with the older ones of its
+  // entry, its arrival, age and half her rtt, act_epoch, the SteamID in ids and the name in names. Slots not in the
+  // roster are left as they are.
   void fill(bodies::Slots &slots, std::array<uint64_t, bodies::kSlots> &ids,
             std::array<std::string, bodies::kSlots> &names) {
     for (const auto &[n, member] : roster_) {
@@ -274,7 +274,7 @@ public:
       b.x = w.at.x, b.y = w.at.y, b.z = w.at.z, b.yaw = w.at.yaw, b.vx = w.at.vx, b.vy = w.at.vy, b.vz = w.at.vz;
       b.state = w.at.state, b.anim = w.at.anim, b.stamp_us = w.stamp_us;
       b.act = w.act, b.act_arrival_us = w.act_us, b.act_age = w.act_age, b.act_epoch = w.epoch;
-      b.prev = w.prev, b.prev_n = w.prev_n, b.lean = w.at.lean;
+      b.prev = w.prev, b.prev_n = w.prev_n, b.lean = w.at.lean, b.roll = w.at.roll;
       b.half_rtt_ms = uint16_t(std::min<uint32_t>(rtt_ / 2, 65535));
       ids[n] = member.id, names[n] = member.name;
     }
@@ -453,8 +453,8 @@ constexpr uint64_t kHistoryMs = 500;
 // one seen before the newest already sent is lost and counted. The game thread's records are every Watch record since
 // the last read (the first read takes the newest alone); Watch records that left its last kPrevActs + 1 before a read
 // count as lost too. The presence carries the newest record and up to kPrevActs older ones younger than kHistoryMs
-// (realm wire 6). Her lean goes out while the game thread's state is fresh. ago counts from when the move was seen to
-// now. Pure: session_test.cpp checks it.
+// (realm wire 6). Her lean and roll go out while the game thread's state is fresh. ago counts from when the move was
+// seen to now. Pure: session_test.cpp checks it.
 class Mine {
 public:
   // latest: the game thread's last whole state, nullptr for none. at: realm at's place, nullptr while none. False when
@@ -496,6 +496,7 @@ public:
       out.x = latest->x, out.y = latest->y, out.z = latest->z, out.yaw = latest->yaw;
       out.vx = latest->vx, out.vy = latest->vy, out.vz = latest->vz;
       out.state = uint16_t(latest->state | x.state), out.anim = latest->anim, out.lean = latest->lean;
+      out.roll = latest->roll;
     } else {
       out = *at;
       out.state = x.state, out.anim = 0;

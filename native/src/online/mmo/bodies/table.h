@@ -37,6 +37,7 @@ struct BodySlot {
   std::array<acts::Act, acts::kPrevActs> prev{}; // The records before act that came with it, newest first.
   uint8_t prev_n = 0;
   int8_t lean = 0;             // The sender's wall slide value x 127 (the newest sample's).
+  int8_t roll = 0;             // The sender's MoveInputDirectionAngle x 4 degrees (the newest sample's).
   uint64_t act_arrival_us = 0; // When the record arrived, on the game thread's clock.
   uint8_t act_age = 0;         // The mid entry's age ticks.
   uint8_t act_epoch = 0;       // Counted up when the session forgot the slot's aseq (a mid re-entry, another player).
