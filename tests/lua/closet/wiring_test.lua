@@ -196,6 +196,29 @@ end
 local ALL = {'dress', 'head', 'options', 'lily world', 'adam world', 'drone world', 'world tint', 'colour', 'shape', 'probe', 'thumbs', 'list', 'salon', 'studio'}
 
 local tests = {
+    -- Schizo 2026-12-16: a character other than EVE worn (characters' character_look() past 0) keeps none of our
+    -- Exterior tiles and SB's Nano Suit and Hair tiles locked (closet/equip/buttons.lua's eve); EVE (0) and an off
+    -- characters module (its stub: nil) keep the full closet.
+    our_tiles_and_sb_suit_and_hair_are_eve_only = function()
+        local Real = require('closet.equip.buttons')
+        local seen
+        package.loaded['closet.equip.buttons'] = setmetatable({new = function(o)
+            seen = o
+            return setmetatable({}, {__index = function() return function() end end})
+        end}, {__index = Real})
+        local good, why = pcall(function()
+            local M = wire({})
+            local look = nil
+            M.character_look = function() return look end
+            eq(seen.eve(), true, 'characters off: EVE')
+            look = 0
+            eq(seen.eve(), true, 'EVE worn')
+            look = 2
+            eq(seen.eve(), false, 'Raven worn') eq(#seen.shown(), 0, 'Raven: none of our tiles')
+        end)
+        package.loaded['closet.equip.buttons'] = Real
+        if not good then error(why, 0) end
+    end,
     -- A preset is a snapshot of the dress's choices and the options, colour and shape layers: made after them, given
     -- them; the older file's copy goes to its own store.
     presets_get_every_layer = function()

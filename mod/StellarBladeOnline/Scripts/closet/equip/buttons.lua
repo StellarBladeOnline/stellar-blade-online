@@ -47,7 +47,8 @@
 --
 -- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets' and region ids), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
---     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log}
+--     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), eve=fn -> false while a character other
+--     than EVE is worn (Buttons.EVE_ONLY; nil or no eve: EVE), log}
 -- Buttons.new(o) -> {tick(), focused() -> region|nil, focus_seen(prev) -> region|nil, hovered() -> region|nil, under(x, y) -> region|nil, line,
 --     sb_hovered() -> bool, sb_tile(hover) -> SB's tile name|nil, info() -> string,
 --     focus(region), forget(), stop()}
@@ -68,6 +69,13 @@ Buttons.FIRST=2 -- Steps of a spread build's first tick: the finds and our rows.
 
 Buttons.REGIONS={'head','torso','arms','hips','legs','body'}
 Buttons.PRESETS='presets' -- The Presets button: always shown, first (a fixed place under Earring).
+-- Schizo 2026-12-16 (Raven took EVE's face, lost her hair or kept her look from SB's suits): while a character other
+-- than EVE is worn (o.eve answers false) SB's Nano Suit and Hair tiles stay locked and none of our tiles shows. SB's
+-- Face Decorations and Earring tiles and its Gear tiles (the weapons) stay as they are. Names: closet/equip/sb_tile.lua's
+-- SbTile.KIND (LookButton1 the suit, LookButton7 the hair). EVE_FOCUS: SB's tile that takes the keys' focus from a
+-- locked one (Face Decorations, beside Nano Suit), so no focus stays on a tile that does nothing.
+Buttons.EVE_ONLY={WB_Equip_LookButton1=true,WB_Equip_LookButton7=true}
+Buttons.EVE_FOCUS='WB_Equip_LookButton2'
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local HBOX='/Script/UMG.HorizontalBox'
 -- GetLocalSize(Geometry), LocalToViewport(WorldContext, Geometry, Local, out Pixel, out Viewport): UMG engine API.
@@ -652,7 +660,44 @@ function Buttons.new(o)
             end
         end)
     end
-    local function unlock(w,said,name)
+    -- A tile of Buttons.EVE_ONLY while another character is worn: locked as SB locks a Comrades tile (bLocked, the
+    -- widget and its inner Buttons disabled), so Slate's moves pass it and the mouse's click does nothing on it. One
+    -- that held the keys' focus gives it to SB's Buttons.EVE_FOCUS tile.
+    local function lock_one(w,said)
+        w=U.valid(w)
+        if not w then return end
+        local name=U.text(w:GetFName())
+        pcall(function()
+            if w.bLocked~=true then w.bLocked=true; said[#said+1]=name..' bLocked' end
+        end)
+        pcall(function() if w.SetIsLocked then w:SetIsLocked(true) end end)
+        pcall(function()
+            if w.GetIsEnabled and w:GetIsEnabled()~=false then
+                w:SetIsEnabled(false); said[#said+1]=name..' disabled'
+            end
+        end)
+    end
+    local function lock(w,_,name,main)
+        local said={}
+        local inner=found['inner '..name]
+        if not inner then inner=inner_buttons(w); found['inner '..name]=inner end
+        local held=false
+        pcall(function() held=w:HasKeyboardFocus() or w:HasFocusedDescendants() end)
+        for _,b in ipairs(inner) do
+            pcall(function() held=held or b:HasKeyboardFocus() end)
+            lock_one(b,said)
+        end
+        lock_one(w,said)
+        local to=held and main and find_kept(main,Buttons.EVE_FOCUS)
+        to=to and (inner_of(to)[1] or to)
+        if to then
+            pcall(function() to:SetUserFocus(controller()) end)
+            said[#said+1]='focus to '..Buttons.EVE_FOCUS
+        end
+        if #said>0 then once('equip buttons: locked for a character other than EVE: '..table.concat(said,', ')) end
+    end
+    local function unlock(w,said,name,main)
+        if Buttons.EVE_ONLY[name] and o.eve and o.eve()==false then return lock(w,said,name,main) end
         unlock_one(w,said)
         local inner=found['inner '..name]
         if not inner then inner=inner_buttons(w); found['inner '..name]=inner end
@@ -663,7 +708,7 @@ function Buttons.new(o)
         local w=find_kept(main,name)
         if not w then return end
         local said={}
-        unlock(w,said,name)
+        unlock(w,said,name,main)
         if #said>0 then once('equip buttons: unlocked '..table.concat(said,', ')) end
     end
     local function unlock_look(main)

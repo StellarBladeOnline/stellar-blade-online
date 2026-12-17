@@ -340,8 +340,14 @@ end
 local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
 local shown_packs,shown_by,shown_n,shown_ids=nil,nil,nil,{}
-local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
+-- EVE is the one worn (Schizo 2026-12-16): characters' character_look() reads 0 for EVE; an off characters module's
+-- stub reads nil: EVE. Another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
+-- (Buttons.EVE_ONLY).
+local function eve() local n=M.character_look(); return n==nil or n==0 end
+local NONE={} -- Never written: no tile of ours.
+local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,eve=eve,
     pass=function() return in_pass and pass_n or nil end,shown=function()
+    if not eve() then return NONE end
     local r=shape.rows()
     local n=r and #r or 0
     if equip_fits.PACKS~=shown_packs or equip_fits.BY_ID~=shown_by or n~=shown_n then
