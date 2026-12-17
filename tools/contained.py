@@ -372,10 +372,10 @@ def main(argv=None):
         earlier = (f' {game / STATE} still holds an earlier run. Once Stellar Blade is closed, run: '
                    f'{restore_command(game)}' if os.path.lexists(game / STATE) else '')
         sys.exit(f'Stopped by an error before this run changed anything: {described(error)}.{earlier}')
-    if not done: sys.exit(partly)
-    if not started:
-        sys.exit(f'Stellar Blade did not start within {STARTS_WITHIN} s. The normal setup is back. If Steam starts the '
-                 f'game later, that session is NOT contained: it runs with the normal setup.')
+    late = '' if started else (f'Stellar Blade did not start within {STARTS_WITHIN} s. If Steam starts the game later, '
+                               f'that session is NOT contained. ')
+    if not done: sys.exit(late + partly)
+    if not started: sys.exit(f'{late}The normal setup is back.')
 
 
 LOG = Path.home() / 'SBO-contained.log'  # Where a run without a window (pythonw) adds what it did.

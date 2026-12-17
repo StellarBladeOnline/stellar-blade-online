@@ -422,6 +422,18 @@ def check(tmp):
         code, out = run('--game', game)
     assert 'did not start within 300 s' in code and 'NOT contained' in code and tree(game) == before, (code, out)
 
+    # 24b. A game that never starts after Vortex deployed a pak again: the message says both, with the command.
+    def redeployed_no_start():
+        (paks / 'loose_P.pak').write_bytes(b'loose again')
+        return False
+
+    with patched(launch_and_wait=redeployed_no_start):
+        code, out = run('--game', game)
+    assert 'did not start within 300 s' in code and 'NOT contained' in code, (code, out)
+    assert 'Not everything went back' in code and contained.restore_command(game) in code, (code, out)
+    (paks / 'loose_P.pak').unlink()
+    assert run('--game', game, '--restore')[0] is None and tree(game) == before
+
     # 25. The restore command is complete: this Python, the tool's absolute path, --restore and the game folder.
     assert contained.restore_command(game) == (f'"{sys.executable}" "{Path(contained.__file__).resolve()}" '
                                                f'--restore --game "{game}"')
