@@ -1457,8 +1457,8 @@ stays in memory, never the server's. Run it again only to change a vector.
   login's states, the renewal and retry waits, a ban, a PC clock hours off, the newest public ask held and the status
   line (`login.h`);
 - `online_auth_card_test`: online.auth's copy of `online_mmo_card_test` with no mute (`card.h`), then the sign-in's
-  403 `banned` with its card (a card of kind `kick` or one that breaks a rule dropped) and the login's kept card and
-  count for the `acard=` line (`login.h`);
+  403 `banned` with its card (a card of kind `kick` or one that breaks a rule dropped, the reason of a card of kind
+  `ban_owner` dropped) and the login's kept card and count for the `acard=` line (`login.h`);
 - `online_auth_endpoint_test` and `online_auth_endpoint_test_SBO_AUTH_LOCAL`: one test, built twice by
   `tools/install.py`, the second time with `-DSBO_AUTH_LOCAL` (see
   [Local sign-in test build](building.md#local-sign-in-test-build)). Each checks `kEndpoint` (host, port, TLS, the

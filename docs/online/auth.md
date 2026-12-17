@@ -179,6 +179,11 @@ acard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as he
 online.notices shows each new card once on SB's popup, with no pause and no dim (see
 [Announcements and notices](notices.md#the-sanction-card)).
 
+A license borrower's 403 holds the server's fixed English text as its `reason` and a card of kind `ban_owner`. The mod
+drops that reason: the `auth=` line carries none. `online/auth/auth.lua` sees the `acard=` card's kind and shows the
+card's `owner_body` in the player's language (`The owner of the Steam license you play on is banned from Online.`) in
+place of the banned notice. The account itself is not banned. online.entry's message at the title does the same.
+
 ## When the server does not answer
 
 A sign-in lasts 12 h, so a short outage stops nobody who signed in before it. A failure other than a ban keeps a proof
@@ -204,6 +209,7 @@ Every language table in `mod/StellarBladeOnline/Scripts/ui/text/` has these noti
 | A sign-in starts | `Signing in to SBO for public play.` |
 | The sign-in worked | `Signed in to SBO: public play is open.` |
 | The account is banned | `SBO has banned this account from public play: <reason>` |
+| The owner of the Steam license she plays on is banned | `The owner of the Steam license you play on is banned from Online.` (the `card` table's `owner_body`) |
 | The last sign-in got no answer | `The SBO server does not answer: public play stays closed until it does. Friends only and Invitation sessions still work.` |
 | The proof ended while the next sign-in waits | `Your SBO sign-in expired: public play stays closed until the server answers. Friends only and Invitation sessions still work.` |
 | You left a host whose proof failed | `Could not join: that public session's host has no valid SBO sign-in.` |
@@ -255,7 +261,8 @@ auth=<state> <asks refused> <bad hosts> <players refused>[ <ban reason or versio
 The state is `off`, `signing`, `ok`, `banned`, `unreachable`, `expired`, `integrity` or `update`. The first count is the public requests
 refused, plus the joins left because the sign-in failed. The second is the hosts left because their proof failed, the
 third the joiners this game refused as host, plus the other guests of a Public match lobby whose proof failed. The ban
-reason follows `banned`, the version `integrity` and `update`, each cleaned and cut to 60 bytes. `online/auth/auth.lua` reads the line every 250 ms and shows
+reason follows `banned`, the version `integrity` and `update`, each cleaned and cut to 60 bytes. A ban with a card of
+kind `ban_owner` has no reason on the line. `online/auth/auth.lua` reads the line every 250 ms and shows
 a notice for each change.
 
 `sbo-link.log` names each step without the ticket, the token or the proof: `signed in until <UTC time>`,

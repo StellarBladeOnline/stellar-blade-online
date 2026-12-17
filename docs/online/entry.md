@@ -32,7 +32,8 @@ flow closes.
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
-   or a server error each show a message with Try again and Back. Solo play stays open.
+   or a server error each show a message with Try again and Back. Solo play stays open. A ban whose card is of kind
+   `ban_owner` (a license borrower) shows the card's `owner_body`, never the server's English reason.
    With the slots read, the flow loads the Online map in one level load (`online/entry/map/`):
    - the `zSBO_Online` pak must be in `~mods` or `LogicMods` (`core/pak_gate.lua`);
    - the native part adds the `onlinemap` rows (`native/src/online/entry/map/map_rows.h`): the world row

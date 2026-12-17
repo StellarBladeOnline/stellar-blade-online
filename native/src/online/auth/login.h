@@ -73,7 +73,8 @@ struct Answer {
 };
 
 // POST kLoginPath's answer. 200 with a string proof and token: ok. 403 with error banned: banned, with the reason
-// when it is a string and its sanction card when one reads (card.h). 403 integrity: integrity, with its parts and
+// when it is a string and its sanction card when one reads (card.h). A card of kind ban_owner leaves no reason: a
+// license borrower reads owner_body in her language, never the server's English text. 403 integrity: integrity, with its parts and
 // version (SBO-Server docs/api.md, "Login challenge"). 403 update_required: update, with its version. 403
 // challenge_expired: retry. Anything else: unreachable, code the error string (cleaned, it reaches a log line), else
 // "http <status>", else "no answer" for status 0.
@@ -94,6 +95,8 @@ inline Answer parse_answer(int http_status, std::string_view body) {
     a.has_card = card != f.end() && card_json(card->second, a.card) && a.card.kind != kCardKick;
     if (!a.has_card)
       a.card = Card();
+    else if (a.card.kind == kCardBanOwner) // The server's fixed English text: Lua says owner_body in her language.
+      a.reason.clear();
     return a;
   }
   if (read && http_status == 403 &&
