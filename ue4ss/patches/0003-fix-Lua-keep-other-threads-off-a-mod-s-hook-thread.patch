@@ -1,0 +1,583 @@
+From 666a7a3da31f8524b43f0ca8e4e169dc5c21ddff Mon Sep 17 00:00:00 2001
+From: MotherSphere <mothersphere.colony@gmail.com>
+Date: Thu, 17 Dec 2026 03:30:00 +0100
+Subject: [PATCH] fix(Lua): keep other threads off a mod's hook thread
+
+All Lua hooks and game-thread actions of a mod run on one Lua thread,
+mod->m_hook_lua. UE4SS's Lua lock is one critical section taken for
+each API call. It does not cover a sequence of calls. When two OS
+threads use one lua_State, the pushes and pops of one thread land
+between the calls of the other.
+
+A crash in Stellar Blade shows it. A native UFunction hooked with
+RegisterHook was called from Blueprint bytecode on a task-graph worker.
+lua_unreal_script_function_hook_pre ran on that worker while the game
+thread ran the same mod's Lua on the hook thread. The pre-hook's
+lua_rawgeti(L, -2, 1) in transfer_stack_object found no table at -2.
+It read address 0xc.
+
+Hooks now run their Lua on the game thread only, once UE4SS knows that
+thread (first engine tick):
+
+- the native pre- and post-hooks of RegisterHook return at once on
+  another thread. The pre-hook logs one warning per hook;
+- script_hook runs no Lua on another thread. There it only tries the
+  lock, to log one warning per hook;
+- process_event_hook runs no game-thread action on another thread.
+
+Registration no longer pushes onto the hook thread. NotifyOnNewObject,
+RegisterHook, RegisterCustomEvent, the Register*PreHook and
+Register*PostHook functions and ExecuteInGameThread with its delay and
+loop variants moved the callback onto the hook thread with lua_xmove.
+Then they took its ref there. They run on the caller's OS thread: the
+async thread of LoopAsync and ExecuteWithDelay, a keybind or main.lua.
+The threads of one mod share one registry. So the ref is now taken on
+the caller's own stack. RegisterConsoleCommandHandler and
+RegisterConsoleCommandGlobalHandler do the same when the command is
+this mod's. A command first registered by another mod still gets the
+function moved into that mod's state.
+
+luaL_ref and luaL_unref hold the Lua lock for the whole operation. Each
+reads and writes the registry's free list in several API calls. Two
+threads could take the same slot.
+
+ensure_hook_thread_exists keeps the registry anchor of the hook thread
+for the mod's life and returns LUA_REFNIL. Before, the first native hook
+or NotifyOnNewObject callback of a mod stored the anchor. Its removal
+released the anchor while m_hook_lua still pointed at the thread. The
+function now creates the thread under m_thread_actions_mutex: the first
+call can come from any thread. The removal of a native hook erases from
+g_hooked_script_function_data under the same lock, which RegisterHook
+holds while it adds to it.
+
+A Lua hook on a function that runs only off the game thread no longer
+fires. Its warning names the function. A keybind registered from Lua
+that runs on the hook thread still runs on it from the keybind thread.
+---
+Stellar Blade Online: tools/ue4ss_build.py applies this patch with git am
+after 0001 and 0002 on UE4SS-RE/RE-UE4SS tag v4.0.0 (commit 30afe5ff) to
+build the UE4SS.dll of SBO's UE4SS package. Issue:
+https://github.com/StellarBladeOnline/stellar-blade-online/issues/237
+
+ UE4SS/include/Mod/LuaMod.hpp    |   1 +
+ UE4SS/src/Mod/LuaMod.cpp        | 179 +++++++++++++++++++-------------
+ deps/first/LuaRaw/src/lauxlib.c |  11 ++
+ 3 files changed, 120 insertions(+), 71 deletions(-)
+
+diff --git a/UE4SS/include/Mod/LuaMod.hpp b/UE4SS/include/Mod/LuaMod.hpp
+index a3cd738b..c101497d 100644
+--- a/UE4SS/include/Mod/LuaMod.hpp
++++ b/UE4SS/include/Mod/LuaMod.hpp
+@@ -142,6 +142,7 @@ namespace RC
+         {
+             std::vector<Unreal::FName> names{};
+             LuaCallbackData callback_data{};
++            bool warned_off_game_thread{}; // script_hook warns once when the function runs off the game thread. Guarded by m_thread_actions_mutex.
+         };
+         static inline std::vector<LuaCancellableCallbackData> m_static_construct_object_lua_callbacks;
+         static inline uint64_t m_next_static_construct_callback_id{1};
+diff --git a/UE4SS/src/Mod/LuaMod.cpp b/UE4SS/src/Mod/LuaMod.cpp
+index c0054cef..18860b39 100644
+--- a/UE4SS/src/Mod/LuaMod.cpp
++++ b/UE4SS/src/Mod/LuaMod.cpp
+@@ -99,6 +99,14 @@ namespace RC
+         }
+     }
+ 
++    // A UFunction or Blueprint code can run on a task-graph worker. A mod's hook thread is one lua_State, and the game thread runs Lua on it.
++    // Two OS threads on one lua_State corrupt its stack: the Lua lock covers one API call, not a sequence of them. So hooks run their Lua on
++    // the game thread only. Before UE4SS knows that thread (first engine tick), this is false and hooks run on any thread as before.
++    static auto is_off_game_thread() -> bool
++    {
++        return Unreal::IsGameThreadInitialized() && !Unreal::IsInGameThreadRaw();
++    }
++
+     struct LuaUnrealScriptFunctionData
+     {
+         Unreal::CallbackId pre_callback_id;
+@@ -114,6 +122,7 @@ namespace RC
+         // Will be non-nullptr if the UFunction has a return value
+         Unreal::FProperty* return_property{};
+         std::atomic<bool> scheduled_for_removal{false};
++        std::atomic<bool> warned_off_game_thread{false};
+ 
+         LuaUnrealScriptFunctionData(Unreal::CallbackId pre_id,
+                                     Unreal::CallbackId post_id,
+@@ -139,6 +148,17 @@ namespace RC
+             // Check if this hook has been scheduled for removal (Lua state may be invalid)
+             if (lua_data.scheduled_for_removal) return;
+ 
++            // The post-hook skips this call too: both run on the thread that called the UFunction.
++            if (is_off_game_thread())
++            {
++                if (!lua_data.warned_off_game_thread.exchange(true))
++                {
++                    Output::send<LogLevel::Warning>(STR("[RegisterHook] {} ran off the game thread. Its Lua hook is skipped there. Logged once per hook.\n"),
++                                                    lua_data.unreal_function->GetFullName());
++                }
++                return;
++            }
++
+             // Use the stored registry index to put a Lua function on the Lua stack
+             // This is the function that was provided by the Lua call to "RegisterHook"
+             lua_data.lua.registry().get_function_ref(lua_data.lua_callback_ref);
+@@ -236,6 +256,12 @@ namespace RC
+ 
+     static auto lua_unreal_script_function_hook_post(Unreal::UnrealScriptFunctionCallableContext context, void* custom_data) -> void
+     {
++        // The pre-hook skipped this call and pushed nothing. Removal waits for a call on the game thread.
++        if (is_off_game_thread())
++        {
++            return;
++        }
++
+         // Fetch the data corresponding to this UFunction
+         auto& lua_data = *static_cast<LuaUnrealScriptFunctionData*>(custom_data);
+ 
+@@ -243,6 +269,8 @@ namespace RC
+         auto remove_if_scheduled = [&] -> bool {
+             if (lua_data.scheduled_for_removal)
+             {
++                // RegisterHook adds to g_hooked_script_function_data under this lock, from any thread.
++                std::lock_guard<std::recursive_mutex> guard{LuaMod::m_thread_actions_mutex};
+                 const auto function_name_no_prefix = get_function_name_without_prefix(lua_data.unreal_function->GetFullName());
+ 
+                 Output::send<LogLevel::Verbose>(STR("Unregistering native pre-hook ({}) for {}\n"), lua_data.pre_callback_id, function_name_no_prefix);
+@@ -765,15 +793,21 @@ namespace RC
+         property_type_table.make_local();
+     }
+ 
+-    // Private helper: Ensures hook thread exists and returns the registry reference (or LUA_REFNIL if already exists)
++    // Private helper: Ensures hook thread exists. Returns LUA_REFNIL, which callers may store and unref: that does nothing.
++    // The hook thread is one lua_State for all of a mod's hooks and game-thread actions. Its registry anchor is kept for the mod's life, so the
++    // removal of one hook can't free it under the others. lua_close in uninstall frees it.
++    // The Register and ExecuteInGameThread functions take their refs on the caller's own stack. The threads of a mod share one registry. The
++    // caller can be the async thread, a keybind or main.lua while the game thread runs Lua on the hook thread, so they never push onto it.
+     static int ensure_hook_thread_exists(LuaMod* mod)
+     {
++        // The first call can come from any OS thread.
++        std::lock_guard<std::recursive_mutex> guard{LuaMod::m_thread_actions_mutex};
+         if (mod->m_hook_lua == nullptr)
+         {
+             // First use - create new thread and anchor it in the registry
+             mod->m_hook_lua = &mod->lua().new_thread();
+-            int thread_ref = luaL_ref(mod->lua().get_lua_state(), LUA_REGISTRYINDEX);
+-            return thread_ref;
++            luaL_ref(mod->lua().get_lua_state(), LUA_REGISTRYINDEX);
++            return LUA_REFNIL;
+         }
+ 
+         // Thread already exists and is already anchored
+@@ -2324,12 +2358,10 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto [hook_lua, thread_ref] = make_hook_state(mod);
+ 
+-            // Duplicate the Lua function to the top of the stack for lua_xmove and luaL_ref
++            // Duplicate the Lua function to the top of the stack for luaL_ref
+             lua_pushvalue(lua.get_lua_state(), 1);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+-            const auto func_ref = hook_lua->registry().make_ref();
++            const auto func_ref = lua.registry().make_ref();
+ 
+             if (class_name.contains(STR(' ')))
+             {
+@@ -2393,10 +2425,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+             if (!LuaMod::find_function_hook_data(LuaMod::m_custom_event_callbacks, Unreal::FName(event_name, Unreal::FNAME_Add)))
+             {
+                 LuaMod::m_custom_event_callbacks.emplace_back(LuaMod::FunctionHookData{
+@@ -2443,10 +2473,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the lua function (it also pops it off the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_load_map_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2470,10 +2498,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the lua function (it also pops it off the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_load_map_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2497,10 +2523,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_init_game_state_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2525,10 +2549,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_init_game_state_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2553,10 +2575,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_begin_play_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2581,10 +2601,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_begin_play_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2609,10 +2627,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_end_play_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -2637,10 +2653,8 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+ 
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const int32_t lua_callback_registry_index = hook_lua->registry().make_ref();
++            const int32_t lua_callback_registry_index = lua.registry().make_ref();
+ 
+             LuaMod::m_end_play_post_callbacks.emplace_back(LuaMod::LuaCallbackData{
+                     .lua = hook_lua,
+@@ -3153,8 +3167,7 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+             callback = &LuaMod::m_process_console_exec_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            const int32_t lua_function_ref = lua.registry().make_ref();
+             callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3174,8 +3187,7 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+             callback = &LuaMod::m_process_console_exec_post_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            const int32_t lua_function_ref = lua.registry().make_ref();
+             callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3195,8 +3207,7 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+             callback = &LuaMod::m_call_function_by_name_with_arguments_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            const int32_t lua_function_ref = lua.registry().make_ref();
+             callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3216,8 +3227,7 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+             callback = &LuaMod::m_call_function_by_name_with_arguments_post_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            const int32_t lua_function_ref = lua.registry().make_ref();
+             callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3237,8 +3247,7 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+             callback = &LuaMod::m_local_player_exec_pre_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            const int32_t lua_function_ref = lua.registry().make_ref();
+             callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3258,8 +3267,7 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto hook_lua = get_hook_lua(mod);
+             callback = &LuaMod::m_local_player_exec_post_callbacks.emplace_back(LuaMod::LuaCallbackData{hook_lua, nullptr, {}});
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            const int32_t lua_function_ref = lua.registry().make_ref();
+             callback->registry_indexes.emplace_back(hook_lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3293,8 +3301,14 @@ Overloads:
+             {
+                 callback = &iter->second;
+             }
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            // The handler runs on callback->lua. When that is this mod's hook thread, the ref is taken on the caller's own stack, as in the other
++            // Register functions. A command first registered by another mod keeps that mod's state, which has its own registry.
++            const bool own_hook_thread = callback->lua == get_mod_ref(lua)->m_hook_lua;
++            if (!own_hook_thread)
++            {
++                lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
++            }
++            const int32_t lua_function_ref = (own_hook_thread ? lua : *callback->lua).registry().make_ref();
+             callback->registry_indexes.emplace_back(&lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -3328,8 +3342,14 @@ Overloads:
+             {
+                 callback = &iter->second;
+             }
+-            lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
+-            const int32_t lua_function_ref = callback->lua->registry().make_ref();
++            // The handler runs on callback->lua. When that is this mod's hook thread, the ref is taken on the caller's own stack, as in the other
++            // Register functions. A command first registered by another mod keeps that mod's state, which has its own registry.
++            const bool own_hook_thread = callback->lua == get_mod_ref(lua)->m_hook_lua;
++            if (!own_hook_thread)
++            {
++                lua_xmove(lua.get_lua_state(), callback->lua->get_lua_state(), 1);
++            }
++            const int32_t lua_function_ref = (own_hook_thread ? lua : *callback->lua).registry().make_ref();
+             callback->registry_indexes.emplace_back(&lua, LuaMod::LuaCallbackData::RegistryIndex{lua_function_ref});
+             return 0;
+         });
+@@ -4102,6 +4122,12 @@ Overloads:
+                                    [[maybe_unused]] Unreal::UFunction* Function,
+                                    [[maybe_unused]] void* Parms) -> void
+     {
++        // Game-thread actions run their Lua on the mod's hook thread: never on another thread that calls ProcessEvent.
++        if (is_off_game_thread())
++        {
++            return;
++        }
++
+         // Only tried, not waited for: this hook can run inside script_hook or a NotifyOnNewObject callback, which hold m_thread_actions_mutex, and waiting
+         // there would reverse the lock order.
+         // ProcessEvent runs constantly, so actions skipped now run on a later call.
+@@ -4337,22 +4363,20 @@ Overloads:
+             auto mod = get_mod_ref(lua);
+             auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod); // operates on LuaMod::m_lua incrementing its stack via lua_newthread
+ 
+-            // Duplicate the Lua function to the top of the stack for lua_xmove and luaL_ref
++            // Duplicate the Lua function to the top of the stack for luaL_ref
+             lua_pushvalue(lua.get_lua_state(), 1); // operates on LuaMadeSimple::Lua::m_lua_state
+-            lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+ 
+             // Take a reference to the Lua function (it also pops it of the stack)
+-            const auto lua_callback_registry_index = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++            const auto lua_callback_registry_index = luaL_ref(lua.get_lua_state(), LUA_REGISTRYINDEX);
+ 
+             bool has_post_callback{};
+             int lua_post_callback_registry_index = -1;
+             if (lua.is_function())
+             {
+                 lua.discard_value();
+-                // Duplicate the second Lua function to the top of the stack for lua_xmove and luaL_ref
++                // Duplicate the second Lua function to the top of the stack for luaL_ref
+                 lua_pushvalue(lua.get_lua_state(), 1); // operates on LuaMadeSimple::Lua::m_lua_state
+-                lua_xmove(lua.get_lua_state(), hook_lua->get_lua_state(), 1);
+-                lua_post_callback_registry_index = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++                lua_post_callback_registry_index = luaL_ref(lua.get_lua_state(), LUA_REGISTRYINDEX);
+                 has_post_callback = true;
+             }
+ 
+@@ -4489,8 +4513,7 @@ Overloads:
+             auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
+ 
+             lua_pushvalue(L, callback_idx);
+-            lua_xmove(L, hook_lua->get_lua_state(), 1);
+-            const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++            const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+             SimpleLuaAction simpleAction{hook_lua, func_ref, lua_thread_registry_index};
+             if (method == GameThreadExecutionMethod::EngineTick)
+@@ -4605,8 +4628,7 @@ Overloads:
+                 auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
+ 
+                 lua_pushvalue(L, 3);
+-                lua_xmove(L, hook_lua->get_lua_state(), 1);
+-                const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++                const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+                 DelayedGameThreadAction action{};
+                 action.lua = hook_lua;
+@@ -4640,8 +4662,7 @@ Overloads:
+                 auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
+ 
+                 lua_pushvalue(L, 2);
+-                lua_xmove(L, hook_lua->get_lua_state(), 1);
+-                const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++                const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+                 DelayedGameThreadAction action{};
+                 action.lua = hook_lua;
+@@ -4748,8 +4769,7 @@ Overloads:
+             auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
+ 
+             lua_pushvalue(L, 3);
+-            lua_xmove(L, hook_lua->get_lua_state(), 1);
+-            const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++            const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+             DelayedGameThreadAction action{};
+             action.lua = hook_lua;
+@@ -4803,8 +4823,7 @@ Overloads:
+             auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
+ 
+             lua_pushvalue(L, 1);
+-            lua_xmove(L, hook_lua->get_lua_state(), 1);
+-            const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++            const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+             DelayedGameThreadAction action{};
+             action.lua = hook_lua;
+@@ -4882,8 +4901,7 @@ Overloads:
+             auto [hook_lua, lua_thread_registry_index] = make_hook_state(mod);
+ 
+             lua_pushvalue(L, 1);
+-            lua_xmove(L, hook_lua->get_lua_state(), 1);
+-            const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++            const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+             DelayedGameThreadAction action{};
+             action.lua = hook_lua;
+@@ -4939,8 +4957,7 @@ Overloads:
+ 
+             // After get_integer() pops the first arg, the function is now at index 1
+             lua_pushvalue(L, 1);
+-            lua_xmove(L, hook_lua->get_lua_state(), 1);
+-            const auto func_ref = luaL_ref(hook_lua->get_lua_state(), LUA_REGISTRYINDEX);
++            const auto func_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+ 
+             DelayedGameThreadAction action{};
+             action.lua = hook_lua;
+@@ -6448,7 +6465,17 @@ Overloads:
+ 
+     static auto script_hook([[maybe_unused]] Unreal::Hook::TCallbackIterationData<void>& CallbackIterationData, [[maybe_unused]] Unreal::UObject* Context, Unreal::FFrame& Stack, [[maybe_unused]] void* RESULT_DECL) -> void
+     {
+-        std::lock_guard<std::recursive_mutex> guard{LuaMod::m_thread_actions_mutex};
++        // Off the game thread no Lua runs. The lock is only tried there, to find a hook to warn about: a worker never waits for the game thread's Lua.
++        const bool off_game_thread = is_off_game_thread();
++        std::unique_lock<std::recursive_mutex> guard{LuaMod::m_thread_actions_mutex, std::defer_lock};
++        if (!off_game_thread)
++        {
++            guard.lock();
++        }
++        else if (!guard.try_lock())
++        {
++            return;
++        }
+ 
+         auto execute_hook = [&](std::vector<LuaMod::FunctionHookData>& callback_container, bool precise_name_match) {
+             if (callback_container.empty())
+@@ -6462,6 +6489,16 @@ Overloads:
+             }
+             auto data = precise_name_match ? LuaMod::find_function_hook_data(callback_container, node)
+                                            : LuaMod::find_function_hook_data(callback_container, node->GetNamePrivate());
++            if (data && off_game_thread)
++            {
++                if (!data->warned_off_game_thread)
++                {
++                    data->warned_off_game_thread = true;
++                    Output::send<LogLevel::Warning>(STR("[script_hook] {} ran off the game thread. Its Lua hooks are skipped there. Logged once per hook.\n"),
++                                                    node->GetFullName());
++                }
++                return;
++            }
+             if (data)
+             {
+                 const auto& callback_data = data->callback_data;
+diff --git a/deps/first/LuaRaw/src/lauxlib.c b/deps/first/LuaRaw/src/lauxlib.c
+index 923105ed..c222be89 100644
+--- a/deps/first/LuaRaw/src/lauxlib.c
++++ b/deps/first/LuaRaw/src/lauxlib.c
+@@ -661,12 +661,20 @@ LUALIB_API char *luaL_buffinitsize (lua_State *L, luaL_Buffer *B, size_t sz) {
+ ** t[freelist] is the index of a first free index, or zero if list is
+ ** empty; t[t[freelist]] is the index of the second element; etc.
+ */
++/*
++** UE4SS: the threads of one state run on several OS threads (game thread,
++** async thread, keybinds) and share its registry. 'luaL_ref' and
++** 'luaL_unref' read and write the free list in several API calls, so two
++** threads could take the same slot. They hold the Lua lock for the whole
++** operation: UE4SS's lock is a recursive critical section (luauser.c).
++*/
+ LUALIB_API int luaL_ref (lua_State *L, int t) {
+   int ref;
+   if (lua_isnil(L, -1)) {
+     lua_pop(L, 1);  /* remove from stack */
+     return LUA_REFNIL;  /* 'nil' has a unique fixed reference */
+   }
++  lua_lock(L);
+   t = lua_absindex(L, t);
+   if (lua_rawgeti(L, t, freelist) == LUA_TNIL) {  /* first access? */
+     ref = 0;  /* list is empty */
+@@ -685,18 +693,21 @@ LUALIB_API int luaL_ref (lua_State *L, int t) {
+   else  /* no free elements */
+     ref = (int)lua_rawlen(L, t) + 1;  /* get a new reference */
+   lua_rawseti(L, t, ref);
++  lua_unlock(L);
+   return ref;
+ }
+ 
+ 
+ LUALIB_API void luaL_unref (lua_State *L, int t, int ref) {
+   if (ref >= 0) {
++    lua_lock(L);
+     t = lua_absindex(L, t);
+     lua_rawgeti(L, t, freelist);
+     lua_assert(lua_isinteger(L, -1));
+     lua_rawseti(L, t, ref);  /* t[ref] = t[freelist] */
+     lua_pushinteger(L, ref);
+     lua_rawseti(L, t, freelist);  /* t[freelist] = ref */
++    lua_unlock(L);
+   }
+ }
+ 
+-- 
+2.56.1
+

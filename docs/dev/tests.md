@@ -2261,10 +2261,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `UE4SS.dll` is not the release's. When this PC also has SBO's `UE4SS.dll` at the default output of
   `tools/ue4ss_build.py`, the package's DLL has the pinned SHA-256. Without it, a made-up DLL stands in and the output
   says the real check was skipped;
-- `ue4ss_build_test.py`: `tools/ue4ss_build.py` without network, Git or the toolchain. The one file in `ue4ss/patches/`
-  is `git format-patch` output of commit 9a61a393 with its subject, the issue link in the note below `---` and diffs of
-  `LuaMod.hpp`, `LuaMod.cpp` and `UE4SSProgram.cpp`. A tag that is not commit `30afe5ff` is refused. So is a patched
-  source that is not commit `4c8e4f4d`. `git am` keeps the author's date as commit date. It runs with the patch's author
+- `ue4ss_build_test.py`: `tools/ue4ss_build.py` without network, Git or the toolchain. The three files in
+  `ue4ss/patches/` are `git format-patch` output of commits 9a61a393, 20d323ee and 666a7a3d, each with its subject,
+  its note below `---` and the files it changes: `LuaMod.hpp` and `LuaMod.cpp` in each, `UE4SSProgram.cpp` in 0001 and
+  0002, Lua's `lauxlib.c` in 0003. A tag that is not commit `30afe5ff` is refused. So is a patched source that is not
+  commit `666a7a3d`. `git am` keeps the author's date as commit date. It runs with the patch's author
   as committer and with no user or system Git config. It checks the clone, configure and build command lines (the
   `UE4SS` target only) and the variables that map local folders and pass `/Brepro` to the linker. The default output is
   the path `tools/ue4ss.py` reads. Over a fake `subprocess.run`: a used work folder, a path with a space, extra
