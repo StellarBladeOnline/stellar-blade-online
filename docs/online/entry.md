@@ -97,13 +97,14 @@ name from the current save name (`0x141cf9520`), so a name put back there would 
 
 ### Server calls
 
-The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `sbo-request.txt`. The
-native part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
+The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `sbo-request.txt`. The native
+part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
 /v1/me/account`, `GET` and `POST /v1/me/characters`, `DELETE /v1/me/characters/<id>`, `POST
 /v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select`, `GET /v1/me/online?character=<id>`, `PUT
-/v1/me/equipped` and `GET /v1/rules` (below). It never takes `POST /v1/me/online/changes`: the server grants every
-gain. It posts one call at a time with the API token. A first `401` asks one fresh sign-in, then the same
-call again. The answer goes to `sbo-entry-api.txt`:
+/v1/me/equipped` and `GET /v1/rules` (below). It also takes Survival Protocol's routes and the three routes of
+online.notices: `GET /v1/announcements`, `GET /v1/notices` and `POST /v1/appeals`. It never takes `POST
+/v1/me/online/changes`: the server grants every gain. It posts one call at a time with the API token. A first `401` asks
+one fresh sign-in, then the same call again. The answer goes to `sbo-entry-api.txt`:
 
 ```
 sbo-api <n> <status>

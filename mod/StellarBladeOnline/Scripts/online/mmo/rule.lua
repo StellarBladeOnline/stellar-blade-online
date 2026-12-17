@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO shared world's pure rules: the native part's realm= status line read (online/mmo/join.h's status_line plus
--- note= and until=), a map's hash (0 for the title screen and no map) and the weather region of a realm region
+-- note= and until=), the ann= line of the relay's live announcements (online/mmo/announce.h), a map's hash (0 for the title screen and no map) and the weather region of a realm region
 -- (core/regions.lua's rows, hashed once).
 local Hash=require('online.mmo.hash')
 local Regions=require('core.regions')
@@ -57,6 +57,26 @@ function Rule.read_character(text)
     for k,v in line:gmatch('(%w+)=(%S+)') do f[k]=v end
     local note,word=(f.note or ''):match('^(%d+):(%S+)$')
     return {state=f.chr,id=f.id~='-' and f.id or nil,note=tonumber(note) or 0,word=word,busy=f.busy=='1'}
+end
+-- The announce levels of realm wire 7.
+Rule.LEVELS={[0]='info','warn','urgent'}
+-- The ann= line of a status text (online/mmo/announce.h's line): a list of {id=, level= (Rule.LEVELS' word), from=,
+-- to= (UTC ms), text= (UTF-8)}, {} for ann=-, or nil when the text holds none (an older DLL). A record with a level out
+-- of 0-2, a number that is no integer or a bad hex text is skipped.
+function Rule.read_announce(text)
+    local line=('\n'..(text or '')):match('\nann=([^\r\n]*)')
+    if not line then return nil end
+    local function int(s) return s and math.tointeger(tonumber(s)) end
+    local list={}
+    for record in line:gmatch('%S+') do
+        local id,level,from,to,hex=record:match('^(%d+),(%d+),(%d+),(%d+),(%x+)$')
+        local words=Rule.unhex(hex)
+        id,level,from,to=int(id),Rule.LEVELS[int(level)],int(from),int(to)
+        if id and level and from and to and words then
+            list[#list+1]={id=id,level=level,from=from,to=to,text=words}
+        end
+    end
+    return list
 end
 -- The realm_outfit line of a status text (online/mmo/acts/outfit.h's status_line): {gen=, suit=, hair=, ear=, face=
 -- (row names, '-' for none), colours={4 numbers}, pony=, player=}, or nil when the text holds none.

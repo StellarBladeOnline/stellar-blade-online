@@ -6,9 +6,10 @@
 -- 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the kit's slow pass, the focus
 -- watchdog and the menu's slow pass. Then each other export the loops call raises in turn: quests_asks, world_asks,
 -- scenes_asks, puppet.active, ghost_start, race.armed (in the pass and in the frame), sbo.active (before and after
--- sbo off), group.photo, group.cut, booth.near, hud.marking, photo_pause, puppet.rebuild and auth_notice. Then
--- chat.fail after a refused line and the four is_open reads of the menu's slow pass (box, code_box, approval,
--- saves_ui). Last the frame's reads when Enter asked for the chat's box: approval.is_open, lobby.is_open and box.open.
+-- sbo off), group.photo, group.cut, booth.near, hud.marking, photo_pause, puppet.rebuild, auth_notice and
+-- notices_tick. Then chat.fail after a refused line and the four is_open reads of the menu's slow pass (box, code_box,
+-- approval, saves_ui). Last the frame's reads when Enter asked for the chat's box: approval.is_open, lobby.is_open and
+-- box.open.
 -- After sbo off SP's relay, the world tiers and the raid flow still tick.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
@@ -64,7 +65,7 @@ local CASES={{M,'quests_asks','quests'},{M,'world_asks','world'},{M,'scenes_asks
     {M.puppet,'active','ghost',ghost_session},{M,'ghost_start','ghost',ghost_session},{M.race,'armed','race'},
     {M.race,'armed','race',nil,loops[1].f},{M.sbo,'active','sbo',solid},{M.group,'photo','revive'},
     {M.group,'cut','revive'},{M.booth,'near','booth'},{M.hud,'marking','hud'},{M,'photo_pause','photo'},
-    {M.puppet,'rebuild','ghost',shared_changed},{M,'auth_notice','auth'},
+    {M.puppet,'rebuild','ghost',shared_changed},{M,'auth_notice','auth'},{M,'notices_tick','notices'},
     {M.chat,'fail','chat',refused,nil,refused_end},
     {M.box,'is_open','chat'},{M.code_box,'is_open','join'},{M.approval,'is_open','join'},
     {M.saves_ui,'is_open','saves'},{M.approval,'is_open','join',enter,frame},{M.lobby,'is_open','lobby',enter,frame},

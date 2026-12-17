@@ -4,10 +4,11 @@
 -- online/mmo/mmo.lua and rule.lua on fakes: the realm= line read; the map hash sent once per map, 0 on the title screen;
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
 -- Lua load finds; state() with the weather region of a realm region; sbo realm's words; travel(), the realm_travel
--- export: a declared move asked only while realm is on. The tick's time by part (online/mmo/took.lua, issue #226):
--- each tick starts, marks its parts and finishes with the realm's state; the minute's line goes to the log. The
--- bodies' pass gets the status text the tick read. realm at goes when its words change, once more at the next tick,
--- again after Mmo.AT_AGAIN and at once after a realm map or a stretch with the realm off.
+-- export: a declared move asked only while realm is on; the ann= line read (realm wire 7) and announcements(), the
+-- realm_announcements export. The tick's time by part (online/mmo/took.lua, issue #226): each tick starts, marks its
+-- parts and finishes with the realm's state; the minute's line goes to the log. The bodies' pass gets the status text
+-- the tick read. realm at goes when its words change, once more at the next tick, again after Mmo.AT_AGAIN and at
+-- once after a realm map or a stretch with the realm off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
@@ -310,6 +311,28 @@ do
     assert(t.travel('jump',1,2,3)==false and t.travel('put',1,2)==false and #said==2)
     status='realm=lost joined=1 map=77c240fe r=77c240fe ch=2 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
     assert(t.travel('warp')==true and said[3]=='realm travel warp') -- On but between sessions: the native part says.
+end
+-- The relay's live announcements (online/mmo/announce.h's ann= line): {} for ann=-, nil with no ann= line (an older
+-- DLL); records by id with the level's word and the text read from hex; a bad level or bad hex is skipped.
+do
+    local none=Rule.read_announce('realm=off\nann=-\n')
+    assert(type(none)=='table' and #none==0 and Rule.read_announce('realm=off\ngm=-\n')==nil and
+        Rule.read_announce(nil)==nil)
+    local text='realm=off\nann=1,1,1795564800000,1795565400000,4869 2,2,5,6,c3a9\ngmr=-'
+    local a=Rule.read_announce(text)
+    assert(#a==2 and a[1].id==1 and a[1].level=='warn' and a[1].from==1795564800000 and a[1].to==1795565400000 and
+        a[1].text=='Hi')
+    assert(a[2].id==2 and a[2].level=='urgent' and a[2].from==5 and a[2].to==6 and a[2].text=='\xc3\xa9')
+    assert(math.type(a[1].from)=='integer' and Rule.read_announce('ann=0,0,1,2,41')[1].level=='info')
+    assert(#Rule.read_announce('ann=3,3,1,2,41 4,0,1,2,4G')==0) -- Level 3, then a bad hex digit.
+    assert(#Rule.read_announce('ann=5,0,1,2,414 6,0,1,99999999999999999999,41 7,0,1,2,41x')==0)
+    local st=text
+    local t=Mmo.new({ask=function() return true end,status=function() return st end,her=function() return nil end,
+        map_of=function() return nil end,tell=function() end,log=function() end})
+    local got=t.announcements()
+    assert(#got==2 and got[1].id==1 and got[1].text=='Hi' and got[2].level=='urgent' and got[2].text=='\xc3\xa9')
+    st='realm=off'
+    assert(t.announcements()==nil)
 end
 do
     local now,px,a=0,100,{}

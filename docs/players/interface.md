@@ -744,7 +744,7 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 ### What the page shows
 
 In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
-your SBO name). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
+your SBO name, your [notices](../online/notices.md#notices-on-the-online-page)). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
 depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
 Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
 Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in

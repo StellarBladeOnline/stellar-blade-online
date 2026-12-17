@@ -6,7 +6,8 @@
 // pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state, her outfit in Online that
 // online/entry/equip.lua puts with PUT /v1/me/equipped, the play rules that online/entry/rules.lua reads with GET
 // /v1/rules; also Survival Protocol's five routes that
-// online/modes/sp/economy/online.lua calls in Online). The glue posts the call
+// online/modes/sp/economy/online.lua calls in Online; also online.notices' GET /v1/announcements, GET /v1/notices and
+// POST /v1/appeals through online.entry's entry_api export). The glue posts the call
 // (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
@@ -58,6 +59,10 @@ inline bool api_route(std::string_view verb, std::string_view path) {
     return verb == "GET" || verb == "PUT";
   if (path == "/v1/rules")
     return verb == "GET";
+  if (path == "/v1/announcements" || path == "/v1/notices") // online.notices: the banner and the Notices page.
+    return verb == "GET";
+  if (path == "/v1/appeals") // online.notices: her appeal of a sanction that keeps the sign-in.
+    return verb == "POST";
   if (path == "/v1/me/equipped") // Her outfit in Online (online/entry/equip.lua).
     return verb == "PUT";
   if (path == kChars)
