@@ -2,13 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's own menu: the model and controller (no engine call: the kit and the view are handed in).
--- Five tabs PROTOCOL, REWARDS, JUKEBOX, ONLINE and SETTINGS (tab_left and tab_right, wrapping). PROTOCOL and REWARDS
+-- Four tabs PROTOCOL, REWARDS, JUKEBOX and SETTINGS (tab_left and tab_right, wrapping). PROTOCOL and REWARDS
 -- have a left list of SP's tiers; the rows are the focused tier's. PROTOCOL: Start run (a locked tier refuses with the
 -- reason; an accepted start closes the menu), Leave the run while a trip is on (Select twice within 3 s), the tier's
 -- record (best wave, clears) and its owned rewards. REWARDS: the wallet, then the tier's offers (Select twice within
 -- 3 s buys through sbo sp buy). JUKEBOX: a rolling Track row over SP's unlocked tracks, Play or Stop, Now playing; a
--- close stops the track the menu started. ONLINE: Status, then host, join, invite and leave (leave twice) through sbo
--- sp. SETTINGS: SP's two audio presets (right steps once, left twice, which steps back through the three values).
+-- close stops the track the menu started. SETTINGS: SP's two audio presets (right steps once, left twice, which steps
+-- back through the three values). No tab hosts, joins, invites or leaves: a Coop session is SBO's own (its menus and
+-- sbo host, join, invite, leave) and SP runs inside it.
 -- Focus has two columns where a left list shows: right or Select on the list goes into the rows, left on an option
 -- row and back from the rows go to the list, back on the list closes. On a rolling row left and right change its
 -- value. menu closes. click runs the tab, list item or row under the mouse; the item the mouse moves onto takes the
@@ -27,7 +28,7 @@
 --
 -- The view (o.view(kit), made at the first tick that has the kit; ui/menu_view.lua) is called with:
 --   view.draw(s): the whole state, each nav and every 0.25 s while open (the view sets texts on change only), with
---     s.tab (1..5), s.tabs {label...}, s.title, s.subtitle, s.wallet (text or nil: hidden),
+--     s.tab (1..4), s.tabs {label...}, s.title, s.subtitle, s.wallet (text or nil: hidden),
 --     s.list {{label, value, locked}...} (empty: no left list), s.list_at (the list's focused item or nil),
 --     s.focus ('list' or 'rows'), s.rows {{kind='option'|'rolling'|'header', label, value, locked}...},
 --     s.row_at (the focused row's index in s.rows, or nil while the list has the focus or no row can take it),
@@ -40,13 +41,13 @@
 -- The kit (o.kit()) is used for off, ready, paused, holding, show, input and sound only; the group is Menu.GROUP.
 --
 -- o: kit() -> the kit or nil, view(kit) -> the view, words() -> ui/text words (w.spmenu, w.hint, w.row,
---   w.confirm_leave), list (economy.list), state (run.state), mode() (the link's mode or nil), who() (Who can join),
---   run (main.lua's M.run), legacy() -> SP's env (legacy/host.lua's legacy.env) or nil, world() (true in the game
+--   w.confirm_leave), list (economy.list), state (run.state), run (main.lua's M.run), legacy() -> SP's env
+--   (legacy/host.lua's legacy.env) or nil, world() (true in the game
 --   world), photo(), cutscene() (optional), confirm (run.confirm), clock, log.
 local Shop=require('online.modes.sp.economy.shop')
 local Menu={}
 Menu.GROUP='sp_menu'
-Menu.TABS={'protocol','rewards','jukebox','online','settings'}
+Menu.TABS={'protocol','rewards','jukebox','settings'}
 Menu.CONFIRM=3 -- Seconds for a second Select (as ui/page.lua).
 Menu.ARM=0.3 -- Seconds after the open before Select and click run.
 Menu.BACK=0.15 -- Seconds before the game's input comes back after a close.
@@ -276,26 +277,6 @@ function Menu.new(o)
             detail={title=playing and title_of(m,playing) or '-',desc=s.now_playing,
                 art=playing and {kind='track',role=playing} or art}})
     end
-    local function online(w,s,out)
-        local mode=o.mode()
-        if not mode then add(out,{id='none',label=s.no_online,select=refuse(s.online_why)}); return end
-        add(out,{id='status',label=s.status,
-            value=mode=='host' and s.hosting or mode=='guest' and s.joined or s.not_hosting})
-        if mode=='none' then
-            add(out,{id='host',label=w.row.host,select=once(function()
-                local who=o.who()
-                if who=='public' or who=='invitation' or who=='closed' then return o.run('sp','host',who) end
-                return o.run('sp','host')
-            end)})
-            add(out,{id='join',label=s.join,select=once(function() return o.run('sp','join') end)})
-        elseif mode=='host' then
-            add(out,{id='invite',label=w.row.invite,select=once(function() return o.run('sp','invite') end)})
-        end
-        if mode=='host' or mode=='guest' then
-            add(out,{id='leave',label=w.row.leave,
-                select=twice('leave',w.confirm_leave,function() return o.run('sp','leave') end)})
-        end
-    end
     local function settings(w,s,out)
         local e=env()
         local a=e and type(e.RL_AUDIO)=='table' and e.RL_AUDIO or nil
@@ -315,7 +296,7 @@ function Menu.new(o)
                 end})
         end
     end
-    local BUILD={protocol=protocol,rewards=rewards,jukebox=jukebox,online=online,settings=settings}
+    local BUILD={protocol=protocol,rewards=rewards,jukebox=jukebox,settings=settings}
     local function usable(i) return rows[i]~=nil and rows[i].kind~='header' end
     local function first_row()
         for i=1,#rows do if usable(i) then return i end end

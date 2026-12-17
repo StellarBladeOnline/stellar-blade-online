@@ -228,11 +228,11 @@ UFactory* USBORealmBuildLibrary::CurveFloatFactory()
 	return NewObject<UCurveFloatFactory>();
 }
 
-FString USBORealmBuildLibrary::WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceBase* Peaceful, UBlendSpaceBase* Battle,
-	UAnimSequenceBase* JumpStart, UAnimSequenceBase* JumpDouble, UAnimSequenceBase* Fall, UAnimSequenceBase* Land,
-	UCurveFloat* PonytailRadius, UCurveFloat* PonytailLimitAngle)
+FString USBORealmBuildLibrary::WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceBase* Peaceful, UBlendSpaceBase* Roll,
+	UBlendSpaceBase* Battle, UAnimSequenceBase* JumpStart, UAnimSequenceBase* JumpDouble, UAnimSequenceBase* Fall,
+	UAnimSequenceBase* Land, UCurveFloat* PonytailRadius, UCurveFloat* PonytailLimitAngle)
 {
-	if (!Blueprint || !Peaceful || !Battle || !JumpStart || !JumpDouble || !Fall || !Land || !PonytailRadius || !PonytailLimitAngle)
+	if (!Blueprint || !Peaceful || !Roll || !Battle || !JumpStart || !JumpDouble || !Fall || !Land || !PonytailRadius || !PonytailLimitAngle)
 		return TEXT("an argument is missing");
 	UEdGraph* Graph = nullptr;
 	for (UEdGraph* G : Blueprint->FunctionGraphs)
@@ -252,7 +252,7 @@ FString USBORealmBuildLibrary::WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceB
 	const FVar Vars[] = {
 		{TEXT("Speed"), &Float}, {TEXT("Direction"), &Float}, {TEXT("Mode"), &Byte}, {TEXT("JumpKind"), &Byte},
 		{TEXT("Sprint"), &Bool}, {TEXT("Battle"), &Bool}, {TEXT("LockOn"), &Bool}, {TEXT("Rifle"), &Bool},
-		{TEXT("EvePonytail"), &Bool}};
+		{TEXT("EvePonytail"), &Bool}, {TEXT("Roll"), &Float}, {TEXT("Wallslide"), &Bool}};
 	for (const FVar& V : Vars)
 		if (!FBlueprintEditorUtils::AddMemberVariable(Blueprint, V.Key, *V.Value))
 			return FString::Printf(TEXT("the variable %s could not be added"), V.Key);
@@ -271,15 +271,36 @@ FString USBORealmBuildLibrary::WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceB
 	if (!Machine->GetSchema()->TryCreateConnection(Machine->EntryNode->Pins[0], Ground->GetInputPin()))
 		return TEXT("the entry could not be linked to Ground");
 
-	// Ground: Battle picks the battle blend space (X Speed) or the peaceful one (X Speed, Y Direction).
+	// Ground: Battle picks the battle blend space (X Speed) or SB's own Ground choice. SB's player AnimBP
+	// CH_P_EVE_01_AnimBP_New (pak data, build 26123051) has AnimGraphNode_BlendListByBool_4 on IsWallslide: true plays
+	// IdleRun_BS_Peaceful2D (X Speed, Y the wall slide value) with BlendTime 0.2 s, false IdleRun_BS_Peaceful2D_Roll
+	// (X Speed, Y MoveInputDirectionAngle) with 0.5 s. Here Wallslide, Direction and Roll carry those values. SB keeps
+	// both players in the sync group Eve_Step (CanBeLeader, Local: FAnimationGroupReference's defaults). The list only
+	// updates a pose with weight, so without the group the returning player resumes at its old time and the feet jump
+	// during the blend. With it the returning player follows the leader's step.
 	UEdGraph& G = *Ground->BoundGraph;
-	UAnimGraphNode_BlendSpacePlayer* Calm = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Peaceful](UAnimGraphNode_BlendSpacePlayer* N) { N->Node.BlendSpace = Peaceful; });
+	UAnimGraphNode_BlendSpacePlayer* Calm = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Peaceful](UAnimGraphNode_BlendSpacePlayer* N) {
+		N->Node.BlendSpace = Peaceful;
+		N->SyncGroup.GroupName = TEXT("Eve_Step");
+	});
+	UAnimGraphNode_BlendSpacePlayer* Tilt = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Roll](UAnimGraphNode_BlendSpacePlayer* N) {
+		N->Node.BlendSpace = Roll;
+		N->SyncGroup.GroupName = TEXT("Eve_Step");
+	});
 	UAnimGraphNode_BlendSpacePlayer* Fight = Place<UAnimGraphNode_BlendSpacePlayer>(G, -600, [Battle](UAnimGraphNode_BlendSpacePlayer* N) { N->Node.BlendSpace = Battle; });
+	// The node's constructor adds both poses with their BlendTime entries (true pose 0, false pose 1).
+	UAnimGraphNode_BlendListByBool* ByWall = Place<UAnimGraphNode_BlendListByBool>(G, -400, [](UAnimGraphNode_BlendListByBool* N) {
+		N->Node.BlendTime[0] = 0.2f;
+		N->Node.BlendTime[1] = 0.5f;
+	});
 	UAnimGraphNode_BlendListByBool* ByBattle = Place<UAnimGraphNode_BlendListByBool>(G, -250, [](UAnimGraphNode_BlendListByBool*) {});
 	if (!Link(Get(G, TEXT("Speed")), TEXT("Speed"), Calm, TEXT("X")) || !Link(Get(G, TEXT("Direction")), TEXT("Direction"), Calm, TEXT("Y")) ||
+		!Link(Get(G, TEXT("Speed")), TEXT("Speed"), Tilt, TEXT("X")) || !Link(Get(G, TEXT("Roll")), TEXT("Roll"), Tilt, TEXT("Y")) ||
 		!Link(Get(G, TEXT("Speed")), TEXT("Speed"), Fight, TEXT("X")) ||
+		!Link(Get(G, TEXT("Wallslide")), TEXT("Wallslide"), ByWall, TEXT("bActiveValue")) ||
+		!Link(Calm, TEXT("Pose"), ByWall, TEXT("BlendPose_0")) || !Link(Tilt, TEXT("Pose"), ByWall, TEXT("BlendPose_1")) ||
 		!Link(Get(G, TEXT("Battle")), TEXT("Battle"), ByBattle, TEXT("bActiveValue")) ||
-		!Link(Fight, TEXT("Pose"), ByBattle, TEXT("BlendPose_0")) || !Link(Calm, TEXT("Pose"), ByBattle, TEXT("BlendPose_1")) ||
+		!Link(Fight, TEXT("Pose"), ByBattle, TEXT("BlendPose_0")) || !Link(ByWall, TEXT("Pose"), ByBattle, TEXT("BlendPose_1")) ||
 		!Result(Ground, ByBattle))
 		return TEXT("Ground could not be wired");
 	if (!Result(Jump, Sequence(*Jump->BoundGraph, JumpStart, false)) ||

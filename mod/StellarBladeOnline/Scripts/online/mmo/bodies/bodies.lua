@@ -13,7 +13,8 @@
 -- realm display <gen> asked; realm view <bits> on each change of her photo mode, SB solo area or interior, while the
 -- native part's realm_bodies line shows. The realm AnimBP (zSBO_Realm_P, DESIGN 10.3): its class is looked up at the
 -- first body of a Lua load; loaded, every body runs it and the display file carries its layout (read once a class), the
--- montage UFunctions and the slot FNames; missing, every body is single-node (one log line). A body with
+-- montage UFunctions and the slot FNames; missing, every body is single-node (one log line). How a body's meshes are
+-- lit as her Mesh (build.lua's look) is one log line a Lua load for each new wording. A body with
 -- resize=true claims the real size (core/skeleton_size.lua) for online.mmo; the last one gone releases it. A new EVE
 -- (a map load, a respawn) frees every body and the clip cache. After a Lua reload the actors listed in
 -- sbo-realm-actors.txt are swept at the first pass. Name tags (DESIGN 10.7): a full body with a name, drawn and under
@@ -24,18 +25,23 @@
 -- the display file gets the five UFunctions the native part spawns with, the two default objects the static ones run
 -- on and every socket name of shows.lua as an FName; each show asset the native part asks (rb_fx) loads, one a pass,
 -- and gets an asset line; a body's sword, while shown, a weapon line (trails and keys aimed at the weapon go on it).
+-- pass(text) takes the status text the realm tick read (online/mmo/mmo.lua). A status() after the tick's realm at read
+-- sbo-status.txt from disk a second time (core/link.lua's request drops the pass's copy). Without text, status().
 -- The body bench (DESIGN 13): bench(switches) takes sbo realm benchset's post, hair, springs and cold
 -- ({post=false, ...}, {} for all on); each body takes the switches again at the next pass (build.lua's tier); cold on
 -- skips the core clips at the first slot, so the clips load the first time an id arrives (the cold run).
 -- o: read(name) -> text or nil; write(name, text) -> ok; ask(line) -> ok, why; her() -> EVE or nil; address(object)
 -- -> number; status() -> the native status text; skel (core.skeleton_size); log(line); view() -> bits (1 photo, 2 SB
 -- solo area, 4 inside); camera() -> her camera's place {X,Y,Z} or nil; valid(object) -> it or nil; outfit
--- (outfit.lua's); load (load.lua); build (build.lua's).
+-- (outfit.lua's); load (load.lua); build (build.lua's); took (online/mmo/took.lua's, optional): the pass's parts marked
+-- (read, plan, build, clips, fx, gear, bodies, display, view) and each asset load timed with its path.
+local Link=require('core.link')
 local Display=require('online.mmo.bodies.display')
 local Ponytail=require('online.mmo.bodies.ponytail')
 local Paths=require('online.mmo.bodies.paths')
 local Looks=require('online.mmo.bodies.looks')
 local Frame=require('online.mmo.bodies.frame')
+local Took=require('online.mmo.took')
 local Bodies={}
 Bodies.WHO='online.mmo'
 Bodies.ZERO='01'..string.rep('00',23)
@@ -60,6 +66,15 @@ Bodies.CDO={gameplay='/Script/Engine.Default__GameplayStatics',niagara='/Script/
 Bodies.FX_A_PASS=1 -- Show assets loaded a pass (each 0.25 s).
 -- An FName's text as the engine splits it: a trailing _<digits> (no leading 0 unless the digit is alone, at most 9
 -- digits) leaves the base name with number digits + 1; else the whole text with number 0.
+-- The realm view bits the native part takes (bodies_game.inc): 1 her photo mode, 2 an SB solo area (every body
+-- hides). photo: main's photo_state() ('0' off); zone_type, area: core/link.lua's zone(). SBO Xion's zone row has
+-- type 5 for SB's arrival rules (world/maps/sboxion), so Link.solo counts it. It is the realm's own map: no solo area.
+Bodies.XION_AREA='Zone_SBO_Xion'
+function Bodies.view_bits(photo,zone_type,area)
+    local bits=photo~='0' and 1 or 0
+    if Link.solo(zone_type) and area~=Bodies.XION_AREA then bits=bits|2 end
+    return bits
+end
 function Bodies.split_name(text)
     local base,digits=text:match('^(.+)_(%d+)$')
     if digits and #digits<=9 and (#digits==1 or digits:sub(1,1)~='0') then
@@ -94,10 +109,11 @@ function Bodies.new(o)
     local gear={} -- [key]=mesh, or false when it does not load (the gear meshes of paths.lua).
     local GEAR_PATHS={sword=Paths.SWORD,rifle=Paths.RIFLE,bike=Paths.BIKE}
     local GEAR_BITS={sword=1,rifle=2,bike=4} -- build.lua's Build.SWORD, RIFLE, BIKE.
-    local realm -- nil: not looked up yet; false: missing; else {class=, lines=} (Display.text's realm).
+    local realm -- nil: not looked up yet; false: missing; else the display file's lines (Display.text's realm).
     local fx -- nil: not looked up yet; else {fn=, cdo=, socks=} (Display.text's fx, without its assets).
     local fx_assets,fx_queue,fx_queued,fx_failed={},{},{},{} -- [index]=object; the asks waiting; the ones that failed.
     local function log(line) if o.log then o.log('realm bodies: '..line) end end
+    local took=o.took or Took.NONE
     local function want_clip(id)
         if clips[id] or queued[id] or failed[id] then return end
         queued[id]=true
@@ -130,7 +146,7 @@ function Bodies.new(o)
     end
     -- The realm AnimBP, looked up once a Lua load: its class and the display file's lines, or false (one log line).
     local function lookup()
-        local class=o.load.class_of(Bodies.ANIMBP)
+        local class=took.timed(o.load.class_of,Bodies.ANIMBP)
         if not class then return nil end
         local vars,why=o.build.layout(class)
         local play,stop=o.valid(StaticFindObject(Bodies.PLAY)),o.valid(StaticFindObject(Bodies.STOP))
@@ -169,16 +185,29 @@ function Bodies.new(o)
         if not ok then log('show socket names: '..tostring(why)) end
         return fx
     end
+    -- The realm AnimBP's class now, with the display file's lines. The class is found again at each call: the engine
+    -- collects it once no body runs it (a map change, the last body freed). A class kept from an earlier call is then
+    -- freed memory, which SetAnimClass reads (issue #229: the game crashed). The lines stay: the class's variable
+    -- offsets and two /Script/Engine UFunctions.
     local function realm_of()
-        if realm~=nil then return realm or nil end
-        local ok,got,why=pcall(lookup) -- A raise here would stop every pass: single-node bodies instead.
-        if ok and got then
-            realm=got
-            return realm
+        if realm==false then return nil end
+        if realm==nil then
+            local ok,got,why=pcall(lookup) -- A raise here would stop every pass: single-node bodies instead.
+            if ok and got then
+                realm=got.lines
+                return got
+            end
+            if not ok then why=tostring(got) end
+            realm=false
+            log('the realm AnimBP does not load ('..(why or 'no '..Bodies.ANIMBP)..'): single-node bodies')
+            return nil
         end
-        if not ok then why=tostring(got) end
-        realm=false
-        log('the realm AnimBP does not load ('..(why or 'no '..Bodies.ANIMBP)..'): single-node bodies')
+        local ok,class=pcall(took.timed,o.load.class_of,Bodies.ANIMBP)
+        if ok and class then return {class=class,lines=realm} end
+        if not said.realm_again then
+            said.realm_again=true
+            log('the realm AnimBP does not load again ('..tostring(class)..'): single-node bodies')
+        end
         return nil
     end
     -- The steps of a body: {key, path, kind} each, resolved one a pass. A roster look by its row, look 0 from the
@@ -224,15 +253,16 @@ function Bodies.new(o)
                 if g['mat'..i] then s.materials[#s.materials+1]={slot=m.slot,object=g['mat'..i]} end
             end
             if r.hair and g.piece1 then
-                s.pieces[1]={mesh=g.piece1,anim=g.anim1,socket='Bip001-Head',loc=r.location,rot=r.rotation}
+                s.pieces[1]={mesh=g.piece1,anim=g.anim1,anim_path=r.hair_anim,socket='Bip001-Head',loc=r.location,
+                    rot=r.rotation}
             end
         else
             s.physics=g.physics
             local parts,by_part=b.parts,{}
             for i,p in ipairs(parts.pieces) do
                 if g['piece'..i] then
-                    local piece={mesh=g['piece'..i],anim=g['anim'..i],socket=p.socket,loc=p.loc,rot=p.rot,
-                        cloth=g['cloth'..i],materials={},acc=p.part=='ear' or p.part=='face'}
+                    local piece={mesh=g['piece'..i],anim=g['anim'..i],anim_path=p.anim,socket=p.socket,loc=p.loc,
+                        rot=p.rot,cloth=g['cloth'..i],materials={},acc=p.part=='ear' or p.part=='face'}
                     s.pieces[#s.pieces+1]=piece
                     by_part[p.part]=piece
                 end
@@ -253,6 +283,16 @@ function Bodies.new(o)
         if b.stuck then return end
         if (b.handle.switched or ALL_ON)~=switches then b.handle.switched,b.handle.tier=switches,nil end
         if b.handle.tier==b.tier then return end
+        if b.tier=='f' then -- The classes found again (realm_of's reason): the simple tier ran neither of them.
+            local r=realm_of()
+            b.handle.anim_class=r and r.class or nil
+            for _,m in ipairs(b.handle.meshes) do
+                if m.anim_path then
+                    local found,class=pcall(o.load.class_of,m.anim_path)
+                    m.anim=found and class or false -- False: the piece stays with no AnimBP.
+                end
+            end
+        end
         local ok,why=pcall(o.build.tier,b.handle,b.tier,switches)
         if not ok then
             b.stuck=true
@@ -275,12 +315,12 @@ function Bodies.new(o)
         if st then
             b.at=b.at+1
             local got
-            if st.kind=='mesh' then got=o.load.mesh(st.path)
-            elseif st.kind=='class' then got=o.load.class_of(st.path)
+            if st.kind=='mesh' then got=took.timed(o.load.mesh,st.path)
+            elseif st.kind=='class' then got=took.timed(o.load.class_of,st.path)
             elseif st.kind=='physics' then -- SB's name rule only when the body mesh has none of its own.
                 local own=b.got.body and o.valid(b.got.body.PhysicsAsset)
-                got=not own and o.load.asset(st.path) or nil
-            else got=o.load.asset(st.path) end
+                got=not own and took.timed(o.load.asset,st.path) or nil
+            else got=took.timed(o.load.asset,st.path) end
             b.got[st.key]=got
             if st.key=='loco' and got then clips[0]=got end
             if st.key=='body' and not got then
@@ -308,6 +348,10 @@ function Bodies.new(o)
         if h.why and not said.why then
             said.why=true
             log('slot '..slot..': '..h.why..': single-node')
+        end
+        if h.lit and not said['lit '..h.lit] then -- Once a Lua load for each way the bodies are lit.
+            said['lit '..h.lit]=true
+            log('slot '..slot..': '..h.lit)
         end
         actors_file()
         if b.resize and not claimed then
@@ -352,7 +396,7 @@ function Bodies.new(o)
         clips,queue,queued,failed,cored={},{},{},{},false
         pcall(o.build.drop_keeper)
     end
-    function self.pass()
+    function self.pass(text)
         if not swept then self.sweep() end
         local eve=o.her()
         local addr=eve and o.address(eve)
@@ -364,9 +408,10 @@ function Bodies.new(o)
             end
             her_addr=addr
         end
-        local st=Display.status(o.status())
+        local st=Display.status(text or o.status())
         local file=st and st.slots>0 and eve and (Display.read_bodies(o.read(Display.BODIES)) or last_file) or nil
         last_file=file -- A file caught while the worker renames it: the last one read stands in.
+        took.mark('read')
         local want=file and file.bodies or {}
         for slot,b in pairs(bodies) do
             local w=want[slot]
@@ -392,9 +437,11 @@ function Bodies.new(o)
                 fx_queue[#fx_queue+1]=i
             end
         end
+        took.mark('plan')
         for slot,b in pairs(bodies) do
             if eve and not b.handle and not b.failed then build(slot,b,eve) end
         end
+        took.mark('build')
         local keeper_mesh
         for _,b in pairs(bodies) do if b.handle then keeper_mesh=b.got.body; break end end
         local rows=clip_rows()
@@ -403,7 +450,7 @@ function Bodies.new(o)
             local id=table.remove(queue,1)
             queued[id]=nil
             local c=rows[id]
-            local clip=c and o.load.asset(c.path..'.'..c.name)
+            local clip=c and took.timed(o.load.asset,c.path..'.'..c.name)
             if clip then
                 clips[id]=clip
                 local made=o.build.keep(clip,keeper_mesh,eve)
@@ -413,27 +460,30 @@ function Bodies.new(o)
                 log('clip '..tostring(id)..' does not load')
             end
         end
+        took.mark('clips')
         for _=1,Bodies.FX_A_PASS do -- The show assets the native part asked: one path a pass.
             if not (eve and #fx_queue>0) then break end
             local i=table.remove(fx_queue,1)
             fx_queued[i]=nil
             local path=show_rows().assets[i]
-            local got=path and o.load.asset(path)
+            local got=path and took.timed(o.load.asset,path)
             if got then fx_assets[i]=got
             else
                 fx_failed[i]=true
                 log('show asset '..tostring(path or i)..' does not load')
             end
         end
+        took.mark('fx')
         for _,key in ipairs({'sword','rifle','bike'}) do -- The gear a body wants: one mesh loaded a pass.
             local wanted=false
             for _,b in pairs(bodies) do if b.handle and (b.gear or 0)&GEAR_BITS[key]~=0 then wanted=true end end
             if wanted and gear[key]==nil then
-                gear[key]=o.load.mesh(GEAR_PATHS[key]) or false
+                gear[key]=took.timed(o.load.mesh,GEAR_PATHS[key]) or false
                 if not gear[key] then log(key..': '..GEAR_PATHS[key]..' does not load') end
                 break
             end
         end
+        took.mark('gear')
         local meshes={sword=gear.sword or nil,rifle=gear.rifle or nil,bike=gear.bike or nil}
         local listed={}
         tags={}
@@ -454,6 +504,7 @@ function Bodies.new(o)
             end
         end
         table.sort(listed,function(a,b) return a.slot<b.slot end)
+        took.mark('bodies')
         local addresses={}
         for id,c in pairs(clips) do
             if o.valid(c) then addresses[id]=o.address(c) else clips[id]=nil end -- Collected: loaded again if asked.
@@ -467,15 +518,17 @@ function Bodies.new(o)
             end
             fx_lines={fn=f.fn,cdo=f.cdo,socks=f.socks,assets=loaded}
         end
-        local lines=realm and realm.lines or nil
+        local lines=realm or nil
         local body=Display.text(0,listed,addresses,lines,fx_lines)
         if body~=written then
             gen=gen+1
             local text=Display.text(gen,listed,addresses,lines,fx_lines)
             if o.write(Display.FILE,text) and o.ask('realm display '..gen) then written=body end
         end
+        took.mark('display')
         local bits=st and o.view() -- Only while the native part draws or asks: no ask on a load with no realm.
         if bits and bits~=view_sent and o.ask('realm view '..bits) then view_sent=bits end
+        took.mark('view')
     end
     return self
 end

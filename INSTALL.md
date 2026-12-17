@@ -32,7 +32,7 @@ in [docs/](https://github.com/StellarBladeOnline/stellar-blade-online/tree/main/
    game's own path, `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/`, so the mod lands in the Mods folder. If Windows
    asks, let it merge the folders. Windows "Extract All" may put everything in a new folder named after the zip. In that
    case, move the `SB` folder from it into the game folder. The zip also puts SBO's paks into
-   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`, each as a `.pak`,
+   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`, each as a `.pak`,
    a `.ucas` and a `.utoc` file. `zSBO_Realm_P` (the same three files) goes into `~mods/SBORealm/`.
 3. Optional but recommended: check the files (see "Check the files" below).
 4. Check the result: `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/main.lua` exists, with
@@ -414,8 +414,8 @@ Close the game first.
   gift` mailbox (`sbo-gift-*.txt`), the Doro race tracks (`sbo-track-*.txt` and `sbo-tracks.txt`), the places of your
   parked bike (`sbo-bike-<steamid>-*.txt`) and the block list (`sbo-blocked.txt`), so first copy out what you want to
   keep. If you added a `StellarBladeOnline` line to `Mods/mods.txt`, remove that line. Then delete SBO's paks from
-  `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`,
-  `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
+  `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`,
+  `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
   files.
 - Installed with `tools/install.py` (Linux), from the Stellar Blade Online repository:
   `python3 tools/install.py --uninstall` (add `--dry-run` first to see what it would do, and

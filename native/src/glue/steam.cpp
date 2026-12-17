@@ -1126,7 +1126,7 @@ int64_t utc_now_ms() {
 // around her while realm bench runs (online/mmo/bodies/bench.h; none of either after sbo off), sbo-realm-bodies.txt
 // when the feed says so, the table to the game thread.
 void realm_bodies() {
-  static sbo::mmo::bodies::Slots slots; // 20 KB each: off the worker's stack.
+  static sbo::mmo::bodies::Slots slots; // 32 KB each: off the worker's stack.
   static sbo::mmo::bodies::Ids ids;
   static sbo::mmo::bodies::Names names;
   static bool drawn = false; // A slot was drawn at the last pass: the table gets the empty set once.
@@ -1151,7 +1151,8 @@ void realm_bodies() {
       bodies_has_mirror_presence = true;
     if (bodies_has_mirror_presence) { // Its own aseq: one record source for the mirror once it has one.
       mirror.state = bodies_mirror_presence.state, mirror.anim = bodies_mirror_presence.anim;
-      mirror.act = bodies_mirror_presence.act;
+      mirror.act = bodies_mirror_presence.act, mirror.prev = bodies_mirror_presence.prev;
+      mirror.prev_n = bodies_mirror_presence.prev_n;
     }
     ids[sbo::mmo::bodies::kMirrorSlot] = sbo::mmo::bodies::kMirrorId;
   }

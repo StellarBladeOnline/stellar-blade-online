@@ -6,17 +6,17 @@
 -- tier refuses with the reason; an accepted start closes; a buy and the leaves run on a second Select within 3 s; the
 -- jukebox plays and stops (a close stops it); SETTINGS' left cycles twice; no SP scripts or raising ones fall back;
 -- no catalogue shows the unavailable row; open refuses with the kit off, paused or another holder; the input comes
--- back 0.15 s after a close; a pause closes it; the mouse takes the focus only when it moves.
+-- back 0.15 s after a close; a pause closes it; the mouse takes the focus only when it moves. No tab or row hosts,
+-- joins, invites or leaves a session: the Coop session is SBO's own and SP runs inside it.
 --
 -- The words this menu needs under w.spmenu (added to every ui/text language file in Task 3; English here):
 --   title='SURVIVAL PROTOCOL', subtitle='Combat simulation', tab_protocol='PROTOCOL', tab_rewards='REWARDS',
---   tab_jukebox='JUKEBOX', tab_online='ONLINE', tab_settings='SETTINGS', start='Start run', verb_start='Start',
+--   tab_jukebox='JUKEBOX', tab_settings='SETTINGS', start='Start run', verb_start='Start',
 --   verb_buy='Buy', record='Record', best='Best wave', clears='Clears', rewards='Rewards', colourways='Colourways',
 --   accessories='Accessories', tracks='Tracks', sp_unavailable='Survival Protocol is unavailable',
 --   needs_names='Needs %s', no_scripts="Survival Protocol's scripts are not loaded",
 --   no_tracks='No track is unlocked yet', track='Track', play='Play', stop='Stop', now_playing='Now playing',
---   status='Status', not_hosting='Not hosting', hosting='Hosting', joined='Joined',
---   no_online='Online play is not available', online_why='The Steam link is not up yet.', music='Music volume',
+--   music='Music volume',
 --   sounds='SP sounds', quieter='Quieter', normal='Normal', louder='Louder', change='Change',
 --   refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
 --   refused_world='The Survival Protocol menu opens in the game world only.',
@@ -24,18 +24,17 @@
 --   refused_photo='The Survival Protocol menu does not open in photo mode.',
 --   refused_cutscene='The Survival Protocol menu does not open during a cutscene.',
 --   refused_busy='The Survival Protocol menu does not open while another screen holds the input.'
--- Already there and used: spmenu.back, locked, locked_why, join, seeds, shop, price, owned, no_sale, confirm,
--- restart, no_tier; hint.move, hint.select, hint.back; row.host, row.invite, row.leave; confirm_leave.
+-- Already there and used: spmenu.back, locked, locked_why, seeds, shop, price, owned, no_sale, confirm,
+-- restart, no_tier; hint.move, hint.select, hint.back; confirm_leave.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Menu=require('online.modes.sp.ui.menu')
 local NEW={title='SURVIVAL PROTOCOL',subtitle='Combat simulation',tab_protocol='PROTOCOL',tab_rewards='REWARDS',
-    tab_jukebox='JUKEBOX',tab_online='ONLINE',tab_settings='SETTINGS',start='Start run',verb_start='Start',
+    tab_jukebox='JUKEBOX',tab_settings='SETTINGS',start='Start run',verb_start='Start',
     verb_buy='Buy',record='Record',best='Best wave',clears='Clears',rewards='Rewards',colourways='Colourways',
     accessories='Accessories',tracks='Tracks',sp_unavailable='Survival Protocol is unavailable',
     needs_names='Needs %s',no_scripts="Survival Protocol's scripts are not loaded",
     no_tracks='No track is unlocked yet',track='Track',play='Play',stop='Stop',now_playing='Now playing',
-    status='Status',not_hosting='Not hosting',hosting='Hosting',joined='Joined',
-    no_online='Online play is not available',online_why='The Steam link is not up yet.',music='Music volume',
+    music='Music volume',
     sounds='SP sounds',quieter='Quieter',normal='Normal',louder='Louder',change='Change',
     refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
     refused_world='The Survival Protocol menu opens in the game world only.',
@@ -54,7 +53,7 @@ local S=W.spmenu
 
 local function fake(opt)
     opt=opt or {}
-    local f={now=0,runs={},sounds={},shown={},inputs={},logs={},phase='idle',mode='none',who='public',
+    local f={now=0,runs={},sounds={},shown={},inputs={},logs={},phase='idle',
         off=false,ready=true,paused=false,holder=nil,world=true,photo=false,cutscene=false,hover=nil,drops=0,
         music={},mutes={},cycles={},audio={music=2,sounds=2}}
     f.view_state={tiers={{tier=1,open=true,name='Just Warming Up'},{tier=2,open=false,name='Bring It On'}},
@@ -116,8 +115,6 @@ local function fake(opt)
         end,
         state=function() return {phase=f.phase,won=f.won} end,
         confirm=function() f.confirms=(f.confirms or 0)+1; f.won=nil; return true end,
-        mode=function() return f.mode end,
-        who=function() return f.who end,
         run=function(...)
             f.runs[#f.runs+1]=table.concat({...},' ')
             if f.refuse then return false,f.refuse end
@@ -172,7 +169,7 @@ ready(f)
 assert(f.menu.is_open() and f.shown.sp_menu==true)
 assert(f.inputs[1].on==true and f.inputs[1].who=='sp_menu' and f.inputs[1].mouse==true)
 assert(f.sounds[1]=='open')
-assert(f.s.tab==1 and f.s.tabs[1]=='PROTOCOL' and f.s.tabs[5]=='SETTINGS' and f.s.title=='SURVIVAL PROTOCOL')
+assert(f.s.tab==1 and f.s.tabs[1]=='PROTOCOL' and f.s.tabs[4]=='SETTINGS' and #f.s.tabs==4 and f.s.title=='SURVIVAL PROTOCOL')
 assert(f.s.focus=='list' and f.s.list_at==1 and f.s.row_at==nil and f.s.wallet=='40 Beta Seeds')
 assert(f.s.list[1].label=='Just Warming Up' and f.s.list[2].locked==true and f.s.list[2].value=='Locked')
 assert(f.s.detail.title=='Just Warming Up' and f.s.detail.desc=='Survive the Swarmers')
@@ -184,10 +181,10 @@ assert(f.s.hints[1][1]=='Back' and f.s.hints[1][2]=='Negative' and f.s.hints[2][
 assert(last(f.s.hints)[2]=='UI_DPad_Up' and #f.s.hints==3)
 
 -- Tabs wrap both ways.
-nav(f,'tab_left'); assert(f.s.tab==5 and last(f.sounds)=='tab')
+nav(f,'tab_left'); assert(f.s.tab==4 and last(f.sounds)=='tab')
 nav(f,'tab_right'); assert(f.s.tab==1)
-for _=1,5 do nav(f,'tab_right') end
-assert(f.s.tab==1,'five steps right: back on PROTOCOL')
+for _=1,4 do nav(f,'tab_right') end
+assert(f.s.tab==1,'four steps right: back on PROTOCOL')
 
 -- List and rows: down moves the tier (wrapping), right goes into the rows, left on an option row back to the list,
 -- back from the rows to the list, back on the list closes.
@@ -277,19 +274,23 @@ nav(f,'back'); assert(not f.menu.is_open() and f.music[4]=='stop 600' and f.mute
 -- A close with nothing playing stops nothing.
 f=fake(); ready(f,'jukebox'); nav(f,'menu'); assert(#f.music==0 and not f.menu.is_open())
 
--- ONLINE: Status, host with Who can join, join; as host invite and leave twice.
-f=fake(); ready(f,'online')
-assert(labels(f)=='Status=Not hosting|Host a session|Join a friend',labels(f))
-go(f,'Host a session'); nav(f,'select'); assert(f.runs[1]=='sp host public')
-go(f,'Join a friend'); nav(f,'select'); assert(f.runs[2]=='sp join')
-f.mode='host'; f.who='friends'; nav(f,'up')
-f.now=f.now+0.5 -- The rows changed under the focus: Select waits ARM again.
-assert(labels(f)=='Status=Hosting|Invite a friend (Steam)|Leave the session',labels(f))
-go(f,'Invite a friend (Steam)'); nav(f,'select'); assert(f.runs[3]=='sp invite')
-go(f,'Leave the session'); nav(f,'select'); assert(#f.runs==3)
-f.now=f.now+1; nav(f,'select'); assert(f.runs[4]=='sp leave')
-f.mode=nil; nav(f,'down'); f.now=f.now+0.5
-assert(labels(f)=='Online play is not available'); nav(f,'select'); assert(f.s.status.text==S.online_why)
+-- no_online_tab: SP's menu has no ONLINE tab and no tab shows a host, join, invite or leave row, with no session, as
+-- the host or as a guest. sbo sp menu online is no tab: the menu stays on its tab.
+assert(Menu.TABS[5]==nil,'a fifth tab')
+for _,id in ipairs(Menu.TABS) do assert(id~='online','SP has an online tab') end
+-- The menu no longer reads the session state: each mode must give the same tabs and rows.
+for _,mode in ipairs({'none','host','guest'}) do
+    f=fake(); f.mode=mode; ready(f)
+    for i=1,#Menu.TABS do
+        assert(f.s.tabs[i]~='ONLINE',mode)
+        for _,r in ipairs(f.s.rows) do
+            assert(r.label~=W.row.host and r.label~=S.join and r.label~=W.row.invite and r.label~=W.row.leave,
+                mode..' tab '..i..': '..tostring(r.label))
+        end
+        nav(f,'tab_right')
+    end
+    assert(f.menu.open('online') and f.s.tab==1,'sbo sp menu online moved the tab')
+end
 
 -- SETTINGS: right cycles once, left twice (one step back).
 f=fake(); ready(f,'settings')
@@ -306,15 +307,15 @@ f=fake({nolegacy=true}); ready(f)
 assert(labels(f)=='Start run|#Record|Best wave=-|Clears=-|#Rewards|Colourways=1/2|Accessories=0/0|Tracks=0/1',labels(f))
 nav(f,'tab_right','tab_right'); assert(labels(f)==S.no_scripts)
 nav(f,'select'); assert(f.s.status.text==S.no_scripts)
-nav(f,'tab_right','tab_right'); assert(labels(f)==S.no_scripts)
-nav(f,'tab_left','tab_left','tab_left','right'); go(f,'Sector One Combat'); assert(f.s.detail.art.role==nil)
+nav(f,'tab_right'); assert(labels(f)==S.no_scripts)
+nav(f,'tab_left','tab_left','right'); go(f,'Sector One Combat'); assert(f.s.detail.art.role==nil)
 
 -- SP scripts that raise: caught, each error logged once, the same fallbacks (RL_AUDIO stays when only require raises).
 for _,opt in ipairs({{raise=true},{legacy_raise=true}}) do
     f=fake(opt); ready(f)
     assert(labels(f):find('Best wave=-',1,true),labels(f))
     nav(f,'tab_right','tab_right'); assert(labels(f)==S.no_scripts)
-    nav(f,'tab_right','tab_right')
+    nav(f,'tab_right')
     if opt.legacy_raise then assert(labels(f)==S.no_scripts) else assert(labels(f):find('Music volume',1,true)) end
     local said,seen=0,{}
     for _,l in ipairs(f.logs) do
@@ -382,7 +383,7 @@ end
 
 -- open while open switches the tab; close() (sbo ui reset) closes; stop() keeps it closed.
 f=fake(); ready(f)
-assert(f.menu.open('online') and f.s.tab==4)
+assert(f.menu.open('settings') and f.s.tab==4)
 f.menu.close(); assert(not f.menu.is_open())
 f.menu.stop(); assert(f.menu.open()==false)
 
@@ -414,14 +415,10 @@ assert(f.runs[1]=='sp buy d1_c2',tostring(f.runs[1]))
 pad('tab_right','down','select') -- JUKEBOX: Play.
 assert(f.music[1]=='play full\\d1_a true 800')
 pad('select') -- Stop.
-pad('tab_right','down','select') -- ONLINE: host.
-assert(f.runs[2]=='sp host public')
-pad('down','select') -- join.
-assert(f.runs[3]=='sp join')
 pad('tab_right','right','down','left') -- SETTINGS: both presets.
 assert(f.cycles[1]=='music' and f.cycles[2]=='sounds')
 pad('tab_right','right','select') -- PROTOCOL: start.
-assert(f.runs[4]=='sp start 1' and not f.menu.is_open())
+assert(f.runs[2]=='sp start 1' and not f.menu.is_open())
 
 -- No view (it failed at the first tick): open refuses and never takes the game's input.
 f=fake({noview=true})

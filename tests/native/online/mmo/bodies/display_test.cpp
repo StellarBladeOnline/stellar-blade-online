@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/display.h: each line of sbo-realm-display.txt read; a malformed text keeps the last good Display.
 // The realm AnimBP's lines: vars (offsets, bool masks), fn (the two UFunctions), slot (the two slot FNames) and a
-// body's a word.
+// body's a word. The game part's FName compare (case ignored) and its refusals said once a run.
 #include "online/mmo/bodies/display.h"
 
 #include <cassert>
@@ -49,7 +49,7 @@ int main() {
   { // The realm AnimBP's lines; a body without the a word stays single-node.
     Display d;
     assert(parse_display("gen 9\n"
-                         "vars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0xff 0x2f3:0x1 0x2f4:0x1 0x2f5\n"
+                         "vars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0xff 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n"
                          "fn play 0x7000\n"
                          "fn stop 0x7100\n"
                          "slot 0 310 0\n"
@@ -61,6 +61,7 @@ int main() {
            d.vars.jump_kind == 0x2f5);
     assert(d.vars.sprint.offset == 0x2f1 && d.vars.sprint.mask == 1 && d.vars.battle.offset == 0x2f2 &&
            d.vars.battle.mask == 0xff && d.vars.lock_on.offset == 0x2f3 && d.vars.rifle.offset == 0x2f4);
+    assert(d.vars.roll == 0x2f8 && d.vars.wallslide.offset == 0x2fc && d.vars.wallslide.mask == 1);
     assert(d.fn_play == 0x7000 && d.fn_stop == 0x7100);
     assert(d.slots[0].has && d.slots[0].index == 310 && d.slots[0].number == 0);
     assert(d.slots[1].has && d.slots[1].index == 4021 && d.slots[1].number == 2);
@@ -69,11 +70,17 @@ int main() {
     assert(parse_display("gen 1\nbody 3 1 0x10 0x20 0x30 f\n", none));
     assert(!none.vars.has && !none.fn_play && !none.slots[0].has && !none.bodies[0].animbp);
     const char *bad[] = {
-        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1\n",        // A word short.
-        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n",       // A bool without its mask.
-        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x0 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n",   // A mask of 0.
-        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x100 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n", // A mask past a byte.
-        "gen 3\nvars 0x10000 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n", // An offset past 0xffff.
+        // A word short; the 9 words before Roll; a word more; Wallslide without its mask; Roll at 0.
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8\n",
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n",
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1 0x1\n",
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc\n",
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x0 0x2fc:0x1\n",
+        // A bool without its mask; a mask of 0; a mask past a byte; an offset past 0xffff.
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n",
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x0 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n",
+        "gen 3\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x100 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n",
+        "gen 3\nvars 0x10000 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n",
         "gen 3\nfn walk 0x7000\n",                 // An unknown function.
         "gen 3\nfn play 0x0\n",
         "gen 3\nslot 2 310 0\n",                    // Only slots 0 and 1.
@@ -126,6 +133,22 @@ int main() {
       assert(!parse_display(t, d));
       assert(d.gen == 4 && d.fx.sound == 0x8000);
     }
+  }
+  { // fname_case_ignored: her file gave "Weapon" and "weapon" (socks 1 and 29) one comparison index
+    assert(fname_text_is("Weapon", "weapon") && fname_text_is("RootSocket", "Rootsocket"));
+    assert(fname_text_is("FX_Trail_1", "FX_Trail_1") && fname_text_is("Bip001-R-Hand", "BIP001-r-hand"));
+    assert(!fname_text_is("Weapon", "Weapon_0") && !fname_text_is("FX_Trail_1", "FX_Trail_2") &&
+           !fname_text_is("", "None") && !fname_text_is("Bip001-R-Hand", "Bip001_R_Hand"));
+  }
+  { // refused_once_a_run: a display taken again refuses the same objects without counting them again
+    Refused r;
+    assert(r.first("sock 29 FName 11496659 0") && r.first("clip 1028 0x124ce76c0"));
+    assert(r.first("clip 1028 0x124ce7900")); // The same clip id as another object: a line of its own.
+    assert(!r.first("sock 29 FName 11496659 0") && !r.first("clip 1028 0x124ce76c0"));
+    Refused full;
+    for (size_t i = 0; i < Refused::kMax; ++i)
+      assert(full.first("asset " + std::to_string(i)));
+    assert(!full.first("asset 9999")); // Past the cap: unsaid.
   }
   std::puts("online/mmo/bodies display_test ok");
 }

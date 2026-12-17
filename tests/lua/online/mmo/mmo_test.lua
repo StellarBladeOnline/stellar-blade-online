@@ -5,7 +5,10 @@
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
 -- Lua load finds; state() with the weather region of a realm region; sbo realm's words; travel(), the realm_travel
 -- export: a declared move asked only while realm is on; the ann= line read (realm wire 6) and announcements(), the
--- realm_announcements export.
+-- realm_announcements export. The tick's time by part (online/mmo/took.lua, issue #226): each tick starts, marks its
+-- parts and finishes with the realm's state; the minute's line goes to the log. The bodies' pass gets the status text
+-- the tick read. realm at goes when its words change, once more at the next tick, again after Mmo.AT_AGAIN and at
+-- once after a realm map or a stretch with the realm off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
@@ -200,6 +203,13 @@ assert(not ok_spike and why_spike==Mmo.USE and not ms.command('spike','300') and
 ms.tick()
 ms.tick()
 assert(passes==2,'the bodies pass runs at each tick: '..passes)
+do
+    local given
+    local mt=Mmo.new({ask=function() return true end,status=function() return 'realm=off signin=1\nrealm_bodies slots=1' end,
+        her=function() return nil end,map_of=function() end,bodies=function(text) given=text end})
+    mt.tick()
+    assert(given=='realm=off signin=1\nrealm_bodies slots=1','the bodies pass gets the tick\'s status text')
+end
 
 -- The realm sender: sbo realm probe on|off; each new realm_outfit gen sends one realm outfit <hex> (acts/items.lua's
 -- record, the ItemTable read through o.item_rows), the same gen none; realm at's three extra words: the state bits and
@@ -323,5 +333,60 @@ do
     assert(#got==2 and got[1].id==1 and got[1].text=='Hi' and got[2].level=='urgent' and got[2].text=='\xc3\xa9')
     st='realm=off'
     assert(t.announcements()==nil)
+end
+do
+    local now,px,a=0,100,{}
+    local k=Mmo.new({ask=function(l) a[#a+1]=l return true end,status=function() return status end,
+        her=function() return eve end,map_of=function() return map end,place=function() return px,0,0,0 end,
+        tell=function() end,log=function() end,item_rows=function() return {} end,clock=function() return now end})
+    local on='realm=on joined=1 map=77c240fe r=77c240fe ch=2 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    status,map=on,'/game/sbo_world/xion_p'
+    local function ats()
+        local n=0
+        for _,l in ipairs(a) do if l:find('^realm at ') then n=n+1 end end
+        return n
+    end
+    local function at(t) now=t; k.tick() end
+    at(0)
+    at(0.25)
+    assert(ats()==2,'the first realm at, then the same words once more')
+    at(0.5)
+    at(0.75)
+    at(1.0)
+    assert(ats()==2,'unchanged words wait: '..ats())
+    at(1.25)
+    assert(ats()==3,'again once Mmo.AT_AGAIN passed')
+    px=150; at(1.5)
+    px=200; at(1.75)
+    assert(ats()==5 and a[#a]=='realm at 200 0 0 0','each move goes')
+    at(2.0)
+    at(2.25)
+    assert(ats()==6,'her stop goes once')
+    map='/game/sbo_world/xion_q'
+    at(2.5)
+    assert(a[#a-1]:find('^realm map ') and a[#a]=='realm at 200 0 0 0','a realm map: the realm at at once')
+    status=on:gsub('realm=on','realm=off')
+    at(2.75)
+    status=on
+    at(3.0)
+    assert(a[#a]=='realm at 200 0 0 0' and ats()==8,'back from the realm off: at once')
+end
+do
+    local seen,logged,line_now={},{},nil
+    local took={start=function() seen[#seen+1]='start' end,mark=function(name) seen[#seen+1]=name end,
+        finish=function(on) seen[#seen+1]='finish '..tostring(on); return line_now end}
+    local h=Mmo.new({ask=function() return true end,status=function() return status end,her=function() return eve end,
+        map_of=function() return map end,place=function() return 1,2,3,4 end,tell=function() end,
+        log=function(l) logged[#logged+1]=l end,item_rows=function() return {} end,
+        bodies=function() seen[#seen+1]='bodies' end,took=took})
+    h.tick()
+    assert(table.concat(seen,' ')=='start status her place at outfit bodies finish true',table.concat(seen,' '))
+    assert(#logged==0,'no line before the minute')
+    line_now='realm tick, last 60 s: 1 ticks'
+    status='realm=off joined=0 map=77c240fe r=77c240fe ch=0 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0'
+    seen={}
+    h.tick()
+    assert(table.concat(seen,' ')=='start status her outfit bodies finish false',table.concat(seen,' '))
+    assert(logged[1]==line_now,'the minute line logged')
 end
 print('online.mmo mmo_test ok')

@@ -425,10 +425,11 @@ public:
 
   // realm=... note=<n>:<word> until=<unix s> signin=<0|1> watch=<0|1>: the status line with the newest notice and its
   // count (Lua shows each new count once), a ban's end (0: none), whether this build has the sign-in (link/protocol.h's
-  // kSignIn: Lua refuses realm on where request() would) and the watch flag. Then the name= line (online/mmo/name.h),
-  // the chr= line (online/mmo/character.h), the gm= line (online/staff/staff.h) and the ann= line of the relay's live
-  // announcements (online/mmo/announce.h, read by online.notices) on lines of their own; for staff, gmr= with each
-  // roster slot and its name as hex (the staff block and sbo gm's confirmations show them).
+  // kSignIn: Lua refuses realm on where request() would), the watch flag, gap= and bad= (session.h) and lost= (her
+  // records that got no aseq, Mine::lost). Then the name= line (online/mmo/name.h), the chr= line
+  // (online/mmo/character.h), the gm= line (online/staff/staff.h) and the ann= line of the relay's live announcements
+  // (online/mmo/announce.h, read by online.notices) on lines of their own; for staff, gmr= with each roster slot and its
+  // name as hex (the staff block and sbo gm's confirmations show them).
   std::string status(uint64_t now_ms) const {
     const bool live = socket_.is_open();
     return sbo::mmo::status_line(realm_.phase(), realm_.joined(now_ms), realm_.map(), live ? session_.region() : 0,
@@ -438,7 +439,8 @@ public:
            " note=" + std::to_string(note_) + ":" + (note_word_.empty() ? "-" : note_word_) +
            " until=" + std::to_string(realm_.until()) + " signin=" + (sbo::kSignIn ? "1" : "0") +
            " watch=" + (watch_ ? "1" : "0") + " gap=" + std::to_string(live ? session_.gaps() : 0) +
-           " bad=" + std::to_string(live ? session_.bad() : 0) + "\n" + namer_.status_line() + "\n" +
+           " bad=" + std::to_string(live ? session_.bad() : 0) + " lost=" + std::to_string(mine_.lost()) + "\n" +
+           namer_.status_line() + "\n" +
            chooser_.status_line() + "\n" + desk_.status_line(role_) + "\n" + announces_.line() +
            (role_.empty() ? std::string() : "\n" + roster_line()) + sender_lines();
   }

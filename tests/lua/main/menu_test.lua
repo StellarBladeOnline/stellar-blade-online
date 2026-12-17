@@ -959,9 +959,8 @@ end)()
 end)()
 -- Survival Protocol: the SBO menu's Modes tab shows only while SP's SBO mode is installed (sbo-catalogue.txt with an
 -- sbo= line in SP's folder, read at most every 2 s). It lists SP's page and the world tiers' page. SP's page: Open
--- Survival Protocol first, then, off a coop save, one row that says why, then the online rows; its title on the
--- status line. Host opens the normal session with
--- Who can join (public here) and Players (max_players) as set. Back comes back to the row. toggle('modes', page) opens
+-- Survival Protocol first, then, off a coop save, one row that says why; no online rows (the Coop session is SBO's
+-- own); its title on the status line. Back comes back to the row. toggle('modes', page) opens
 -- the menu on that page as Select on its row opens it. Open Survival Protocol closes the menu.
 ;(function()
     local Loader=require('main.loader')
@@ -984,11 +983,8 @@ end)()
     assert(screen()=='Survival Protocol||focus\nWorld tiers||normal' and menu_view.status.s=='',screen())
     key('RETURN')
     assert(menu_view.status.s=='Survival Protocol' and screen()=='Open Survival Protocol||focus\nRuns||disabled\n'
-        ..'Not available now||normal\nOnline||disabled\nHost a session||normal\nJoin a friend||normal',screen())
+        ..'Not available now||normal',screen())
     key('DOWN_ARROW'); key('RETURN'); assert(menu_view.note.s:find('coop save',1,true),menu_view.note.s)
-    key('DOWN_ARROW'); key('RETURN')
-    assert(asked[#asked]=='host public 4',asked[#asked])
-    assert(not settings_text:find('max_players',1,true),'Players stays as set')
     key('ESCAPE')
     assert(tabs():find('Modes*',1,true) and menu_view.status.s=='' and focus()=='Survival Protocol','Back: on its row')
     key('ESCAPE'); assert(not kit_shown.sbo_menu)

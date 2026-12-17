@@ -3,7 +3,11 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO shared world, Lua's side: at each 250 ms pass it sends the map's hash when it changes (realm map) and,
 -- while realm is on, EVE's place and yaw (realm at), read through UE's reflection (no game memory read); it says each
--- new notice of the native part's realm= line in the player's language. Her SBO name: sbo name asks it, sbo name
+-- new notice of the native part's realm= line in the player's language. realm at goes when its words change, once more
+-- at the next pass (the native part then reads her stop: no speed), again once Mmo.AT_AGAIN passed and at once after a
+-- realm map. Each ask is a request file, one a 250 ms pass (core/link.lua): a realm at at every pass held realm display
+-- and every other ask behind it (issue #226). The native part's presence takes her place from the game thread while it
+-- runs (online/mmo/session.h's Mine): realm at's place stands in after a load or a fault only. Her SBO name: sbo name asks it, sbo name
 -- <pseudo> sets it (the native part checks it first, online/mmo/name.h); each answer of its name= line is said in the
 -- player's language; name_block() is the Online page's SBO name block. name_check() checks a name alone and
 -- name_state() reads the answer; character() reads or sets her stored character and character_state() reads its chr=
@@ -22,12 +26,15 @@
 -- z (cm), yaw (degrees); tell(fn(words) -> text); log(line); item_rows() -> {ItemTable row name = Id} (raises when
 -- unread); at_state() -> state bits, stance (0|1), or nil for the four-word realm at; shot() -> the newest shot's clip
 -- id and the clock it was seen at, or nil (online/mmo/bodies/frame.lua's take_shot); clock() -> seconds (os.clock by
--- default); bodies() (optional); bench(switches) (optional). travel(what, x, y, z) declares a move of EVE to the SBO
--- relay before it happens (realm wire 5): realm travel <what> [<x> <y> <z>] while realm is on, nothing while off.
--- The kinds are Mmo.TRAVEL's. The native part declares SB's own warps and respawns itself. announcements() reads the
--- relay's live announcements from the ann= line (realm wire 6, online/mmo/announce.h) for online.notices.
+-- default); bodies(text) (optional: the status text this tick read); bench(switches) (optional); took
+-- (online/mmo/took.lua's, optional): each tick's time by part, its minute line logged. travel(what, x, y, z)
+-- declares a move of EVE to the SBO relay before it happens (realm wire 5): realm travel <what> [<x> <y> <z>] while
+-- realm is on, nothing while off. The kinds are Mmo.TRAVEL's. The native part declares SB's own warps and respawns
+-- itself. announcements() reads the relay's live announcements from the ann= line (realm wire 6,
+-- online/mmo/announce.h) for online.notices.
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')
+local Took=require('online.mmo.took')
 local Mmo={}
 Mmo.USE='Use: sbo realm [on|off|status|with <steamid>|with off|probe on|probe off|mirror <0-18>|mirror off|'
     ..'bench <0-64> [full|simple|mix]|bench off|benchset <word> <value>]'
@@ -43,12 +50,16 @@ Mmo.CHARACTER_BAD='character: an id is 1 to 32 bytes of a-z, 0-9 and _'
 Mmo.LOOK_BAD='look: a whole number from 0 to 4294967295'
 -- realm travel's kinds (online/mmo/travel/declare.h), as link/protocol.h reads them.
 Mmo.TRAVEL={warp=true,respawn=true,load=true,put=true,sp=true}
+Mmo.AT_AGAIN=1 -- s: an unchanged realm at goes again after this long (an ask the link's full queue dropped).
 function Mmo.new(o)
     local self={}
     local sent_map,seen_note,seen_name=nil,nil,nil
     local last,named=nil,nil -- The last realm= and name= lines read.
     local sent_outfit=nil -- The gen of the last realm_outfit line sent back.
+    local sent_at,at_twice,at_clock=nil,false,0 -- The last realm at asked, whether it went twice in a row, when.
+    local clock=o.clock or os.clock
     local items=Items.new({rows=function() return o.item_rows() end,log=o.log})
+    local took=o.took or Took.NONE
     -- The realm's state for other modules: {joined, region (the map hash), wx (weather region index or nil), channel,
     -- roster}. joined holds 60 s past a lost session (online/mmo/join.h).
     function self.state()
@@ -57,6 +68,7 @@ function Mmo.new(o)
         return {joined=r.joined,region=r.map,wx=Rule.wx(r.map),channel=r.channel,roster=r.roster}
     end
     function self.tick()
+        took.start()
         local text=o.status()
         last,named=Rule.read(text),Rule.read_name(text)
         if named and named.note~=seen_name then -- Each name answer once; none from the line a new Lua load finds.
@@ -68,12 +80,16 @@ function Mmo.new(o)
                 o.tell(function(w) return w.sboname and Rule.name_text(w.sboname,info) end)
             end
         end
+        took.mark('status')
         local eve=o.her()
         local hash=Rule.map(eve and o.map_of(eve))
         -- Asked when it differs from the native part's (0 before any) and was not just asked: a Lua load finds the
         -- native part's hash in the status line.
         local held=last and last.map or 0
-        if hash==held then sent_map=nil elseif hash~=sent_map and o.ask('realm map '..hash) then sent_map=hash end
+        if hash==held then sent_map=nil elseif hash~=sent_map and o.ask('realm map '..hash) then
+            sent_map,sent_at=hash,nil -- The native part forgets her place at each realm map.
+        end
+        took.mark('her')
         if last and last.phase~='off' and eve and hash~=0 then -- realm on, as the native part holds it.
             local x,y,z,yaw=o.place(eve)
             if x then
@@ -86,13 +102,20 @@ function Mmo.new(o)
                     if o.shot then id,seen=o.shot() end
                     local shot='-'
                     if id then
-                        local ms=math.floor(((o.clock or os.clock)()-seen)*1000+0.5)
+                        local ms=math.floor((clock()-seen)*1000+0.5)
                         shot=string.format('%d,%d',id,math.max(0,math.min(65535,ms)))
                     end
                     at=string.format('%s %d %d %s',at,st,stance,shot)
                 end
-                o.ask(at)
+                took.mark('place')
+                local now=clock()
+                if (at~=sent_at or not at_twice or now-at_clock>=Mmo.AT_AGAIN) and o.ask(at) then
+                    sent_at,at_twice,at_clock=at,at==sent_at,now
+                end
+                took.mark('at')
             end
+        else
+            sent_at=nil -- Realm off or no EVE: the next realm at goes at once.
         end
         local fit=Rule.read_outfit(text) -- Her outfit, as the sender read it: its record to the worker once a gen.
         if fit and fit.gen~=sent_outfit and o.ask('realm outfit '..items.outfit_hex(fit)) then sent_outfit=fit.gen end
@@ -112,7 +135,10 @@ function Mmo.new(o)
                 end)
             end
         end
-        if o.bodies then o.bodies() end
+        took.mark('outfit')
+        if o.bodies then o.bodies(text) end
+        local said=took.finish(last~=nil and last.phase~='off')
+        if said and o.log then o.log(said) end
     end
     -- sbo name: her SBO name asked; sbo name <pseudo>: checked, then set. Its answer comes as a notice.
     function self.name(text)

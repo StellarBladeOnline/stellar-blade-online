@@ -36,7 +36,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `frame_guide`, `hints`, `icons`, `layout`, `list`, `page`, `page_model`, `region_list`, `rows`, `salon`, `sb_tile`,
 `studio`; `cutmenus/`: `devmenu`, `mailbox`, `off`; `cutmenus/ui/`: `devmenu`; `story/scenes/`:
 `lines`, `off`, `scene`; `fight/enemies/`: `off`, `spectate`, `wiring`, `wiring_notices`;
-`online/auth/`: `auth`, `off`; `online/mmo/`: `hash`, `mmo`, `off`; `online/mmo/bodies/`: `bodies`, `frame`, `load`, `outfit`, `ponytail`;
+`online/auth/`: `auth`, `off`; `online/mmo/`: `hash`, `mmo`, `off`; `online/mmo/bodies/`: `bodies`, `build`, `frame`, `load`, `outfit`, `ponytail`;
 `online/group/`: `group`, `off`, `region_tabs`, `travel`; `online/lobby/`: `arrival`, `commands`,
 `halls_rows`, `off`, `sbo`, `wiring`; `online/lobby/ui/`: `lobby`, `lobby_model`; `main/`: `bike`, `boot`, `collide`,
 `fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `lock`, `match`, `menu`, `pass`, `photohunt`,
@@ -1461,17 +1461,21 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
 
 - `online_mmo_wire_test`: the header and nonce of `docs/relay.md`'s two test vectors, the size of each message the
   game sends, every relay message read back, each rule that drops a whole datagram, the replay window and the wrap of
-  u16 numbers; the revision 4 byte vectors of SBO-Server's `world/tests/wire_test.cpp`, the viewer's range rules on
-  mid and far entries and on the outfit record, the batch caps 38 and 119; revision 6's `announce` with SBO-Server's
-  two shared vectors, each rule that drops it and a text of 200 bytes kept (`wire.h`);
+  u16 numbers; the revision 6 byte vectors of SBO-Server's `world/tests/wire_test.cpp`, the viewer's range rules on
+  mid and far entries and on the outfit record, the batch caps 35 and 119, the lean, the roll and the older records
+  of a presence and of mid entries read in sequence with their implied `aseq`; revision 6's `announce` with
+  SBO-Server's two shared vectors, each rule that drops it and a text of 200 bytes kept (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
   lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
   newest aseq per slot with its wrap, its resets (another SteamID, `roster_remove`, a mid re-entry) and none for the
   same SteamID, the elapsed math, entries the range rules drop, a malformed outfit kept as version 1 and zeros, look
   and outfit per slot, the aseq gap count, one profile a second counted from the last one's ack, her presence from the
-  latest state with Lua's bits, the stance and gun shots under one aseq (`Mine`), a mid to far to mid flip that keeps
-  who; an `announce` handed on once with its control bytes read as `?` and a log line without its text (`session.h`);
+  latest state with Lua's bits, the stance and gun shots under one aseq (`Mine`), every Watch record since the last
+  read with its own ago and those younger than 500 ms in the presence, the records lost before an aseq, her lean and
+  roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to far to mid flip that
+  keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text
+  (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);

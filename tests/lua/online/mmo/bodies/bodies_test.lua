@@ -5,13 +5,16 @@
 -- unknown look and a mesh with no Skeleton as EVE's base suit (one line a look), the keeper holding each clip, the
 -- reload sweep, the display file's lines, the real-size claim, a slot reused by another player, a new EVE, no
 -- collision, the core clips at the first slot, rb_need, a name change with no rebuild, a session end, her Mesh's
--- offset, realm view and realm display. The realm AnimBP: missing, every body is single-node with one log line; loaded,
--- each body runs it (URO on, shadows on, EvePonytail on EVE bodies) and the display file carries one vars line read
+-- offset, realm view and realm display, the line on how the bodies are lit said once. The realm AnimBP: missing,
+-- every body is single-node with one log line; loaded, each body runs it (URO on, shadows on, EvePonytail on EVE
+-- bodies) and the display file carries one vars line read
 -- once per class, the two UFunctions and the two slot FNames. Tiers (DESIGN 10.4): a simple body's setup, the flip
 -- back and forth on the same actor, the realm view word on each change. Name tags (10.7): on full bodies with a name,
 -- drawn and under 30 m from her camera only, the text kept up with the name. Gear (10.2): by the file's gear bits, the
 -- sword or the rifle at the hand socket on the full tier, the bike on both tiers, shown and hidden with no rebuild.
--- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on.
+-- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on. The realm
+-- tick's time by part (online/mmo/took.lua, issue #226): each pass marks its parts in order, each asset load is timed
+-- with its path. A pass given the tick's status text reads no status of its own.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local calls={}
@@ -45,6 +48,20 @@ local function new(name,fields)
     end})
 end
 BASE.IsValid=function(self) return self.alive end
+-- SB's Actor takes (bNewActorEnableCollision, inFastUpdate): its parameter list at 0x1464cb620 holds two bools (Ghidra,
+-- build 26123051). UE4SS refuses a call with one ("UFunction expected 2 parameters, received 1").
+BASE.SetActorEnableCollision=function(self,...)
+    local n=select('#',...)
+    if n~=2 then error('UFunction expected 2 parameters, received '..n) end
+    calls[#calls+1]=self.name..' SetActorEnableCollision '..tostring((...))..' '..tostring(select(2,...))
+end
+-- SB's PrimitiveComponent takes (InCollisionProfileName, bUpdateOverlaps): its function params at 0x146e64550 name two
+-- properties (Ghidra, build 26123051).
+BASE.SetCollisionProfileName=function(self,...)
+    local n=select('#',...)
+    if n~=2 then error('UFunction expected 2 parameters, received '..n) end
+    calls[#calls+1]=self.name..' SetCollisionProfileName '..describe((...))..' '..tostring(select(2,...))
+end
 BASE.IsA=function(self,class) return rawget(self,'class_of')==class end
 BASE.type=function() return 'UObject' end
 BASE.GetFullName=function(self) return 'Object '..(self.path or self.name) end
@@ -65,6 +82,8 @@ end
 BASE.GetAnimInstance=function(self) return rawget(self,'anim') end
 local abp_meshes={} -- The meshes given the realm class.
 BASE.SetAnimClass=function(self,c)
+    -- A class the engine collected is freed memory: SB's InitAnim (0x1441137c0) reads it and the game crashes (#229).
+    if c and c.alive==false then error('SetAnimClass with a collected class: '..c.name) end
     if c and c.name=='SBO_Realm_AnimBP_C' then
         abp_meshes[#abp_meshes+1]=self
         rawset(self,'anim',rawget(self,'anim') or new(self.name..'_anim'))
@@ -108,6 +127,11 @@ FName=function(s) return s end
 local Paths=require('online.mmo.bodies.paths')
 local Looks=require('online.mmo.bodies.looks')
 local Bodies=require('online.mmo.bodies.bodies')
+-- The view bits: SBO Xion's zone (type 5, like SB's solo areas) hides no body; an SB solo area and photo mode still do.
+assert(Bodies.view_bits('0',5,'Zone_SBO_Xion')==0,'SBO Xion counted as a solo area')
+assert(Bodies.view_bits('0',5,'Zone_Xion_10')==2 and Bodies.view_bits('0',2,nil)==2,'an SB solo area')
+assert(Bodies.view_bits('0',1,'Zone_Xion_10')==0 and Bodies.view_bits('0',nil,nil)==0,'an open area')
+assert(Bodies.view_bits('1',5,'Zone_SBO_Xion')==1 and Bodies.view_bits('1',3,'Zone_E03')==3,'photo mode')
 asset(Bodies.LOCO)
 mesh(Paths.FACE)
 mesh(Paths.BASE_BODY)
@@ -127,8 +151,8 @@ local view=0
 local camera=nil -- Her camera's place, nil: none (no tag).
 local n_tag=0
 local Build=require('online.mmo.bodies.build')
-local function fresh()
-    return Bodies.new({read=function(n) return files[n] end,write=function(n,t) files[n]=t; return true end,
+local function fresh(took)
+    return Bodies.new({took=took,read=function(n) return files[n] end,write=function(n,t) files[n]=t; return true end,
         ask=function(l) asks[#asks+1]=l; return true end,her=function() return eve end,
         address=U.address,valid=U.valid,status=function() return status end,
         skel={claim=function(who,body) skel[#skel+1]='claim '..who..' '..body.name; return true,'real size on' end,
@@ -200,7 +224,7 @@ assert(called('SetSkeletalMesh '..kaya.face:match('[^.]+$')) and called('SetMast
 assert(called('SetSkeletalMesh '..kaya.hair:match('[^.]+$')) and called('SetAnimClass '..kaya.hair_anim:match('[^.]+$')))
 assert(called('K2_SetRelativeRotation {Pitch=-90,Roll=-90,Yaw=0}'),'hair rotation')
 assert(called('K2_AttachToComponent C2 Bip001-Head'),'hair at the head socket')
-assert(called('Actor_1 SetActorEnableCollision false') and called('C2 SetCollisionProfileName NoCollision'),
+assert(called('Actor_1 SetActorEnableCollision false false') and called('C2 SetCollisionProfileName NoCollision true'),
     'no collision')
 assert(called('C2 K2_SetRelativeLocation {X=0,Y=0,Z=-90}') and called('C2 K2_SetRelativeRotation {Pitch=0,Roll=0,Yaw=-90}'),
     'mesh offset from her Mesh')
@@ -259,6 +283,8 @@ files['sbo-realm-bodies.txt']=bodies_file({b(191,2,3),b(7,8,2)})
 passes(B)
 assert(not called('SetSkeletalMesh RavenNoSkel') and count(logs,'look 2: ')==1)
 assert(files['sbo-realm-display.txt']:find('\nbody 7 8 '))
+-- How the bodies are lit as her Mesh (build.lua's look; here her channels do not read): one line for many bodies.
+assert(count(logs,'lit as her mesh: channels left unread')==1,'the lit line is said once a load')
 -- session end clears all: the native part says no slot; the real size is released.
 status=''
 passes(B,2)
@@ -282,9 +308,11 @@ assert(count(logs,'the realm AnimBP does not load')==1,'the fallback is said onc
 do
     local Display=require('online.mmo.bodies.display')
     local realm={vars={speed=0x2e8,direction=0x2ec,mode=0x2f0,sprint={0x2f1,1},battle={0x2f2,1},lock_on={0x2f3,1},
-        rifle={0x2f4,1},jump_kind=0x2f5},play=0x7000,stop=0x7100,slots={[0]={310,0},[1]={4021,0}}}
+        rifle={0x2f4,1},jump_kind=0x2f5,roll=0x2f8,wallslide={0x2fc,1}},play=0x7000,stop=0x7100,
+        slots={[0]={310,0},[1]={4021,0}}}
     assert(Display.text(5,{{slot=3,who=2,actor=0x10,mesh=0x20,anim=0x30,tier='f',abp=true}},{[0]=0x99},realm)==
-        'gen 5\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\nfn play 0x7000\nfn stop 0x7100\n'..
+        'gen 5\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n'..
+        'fn play 0x7000\nfn stop 0x7100\n'..
         'slot 0 310 0\nslot 1 4021 0\nbody 3 2 0x10 0x20 0x30 f a\nclip 0 0x99\n')
 end
 
@@ -298,6 +326,7 @@ do
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
         prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true),
         prop('EvePonytail',0x2f6,true)}
     local cls=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) walks=walks+1; for _,p in ipairs(props) do f(p) end end,
         GetSuperStruct=function() return nil end})
@@ -316,7 +345,8 @@ do
     assert(called('SetAnimationMode 0') and called('SetCastShadow true'))
     local text=files['sbo-realm-display.txt']
     assert(select(2,text:gsub('\nvars ',''))==1 and walks==1,'one vars line, the layout read once: '..walks)
-    assert(text:find('\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n',1,true),text)
+    assert(text:find('\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5 0x2f8 0x2fc:0x1\n',1,true),
+        text)
     assert(text:find('\nfn play 0x%x+\n') and text:find('\nfn stop 0x%x+\n'))
     assert(text:find('\nslot 0 1100 0\n',1,true) and text:find('\nslot 1 900 0\n',1,true),text)
     assert(text:find('\nbody 10 10 0x%x+ 0x%x+ 0x%x+ f a\n') and text:find('\nbody 11 11 0x%x+ 0x%x+ 0x%x+ f a\n'),text)
@@ -353,7 +383,8 @@ do
     assert(count(logs,'the realm AnimBP does not load')==logs_said+1,'said once')
 end
 
--- Tiers and name tags, with the realm AnimBP loaded.
+-- animbp without Roll falls back: a realm pak built before the turn roll (#234) has no Roll or Wallslide; the bodies
+-- are built single-node, one log line names Roll, no vars line.
 do
     local function prop(name,offset,bool)
         return {GetFName=function() return {ToString=function() return name end} end,
@@ -361,6 +392,29 @@ do
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
         prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5)}
+    memory[Bodies.ANIMBP]=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
+        GetSuperStruct=function() return nil end})
+    eve=her('EVE4R')
+    local logs_said=count(logs,'the realm AnimBP has no Roll')
+    local single=count(calls,'SetAnimationMode 1')
+    local B3R=fresh()
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({b(12,12,0)})
+    passes(B3R)
+    assert(count(calls,'SetAnimationMode 1')>single,'a single-node body built')
+    assert(count(logs,'the realm AnimBP has no Roll')==logs_said+1,'one line names Roll')
+    assert(not files['sbo-realm-display.txt']:find('\nvars ',1,true),'no vars line')
+end
+
+-- Tiers and name tags, with the realm AnimBP loaded.
+do
+    local function prop(name,offset,bool)
+        return {GetFName=function() return {ToString=function() return name end} end,
+            GetOffset_Internal=function() return offset end,GetByteMask=bool and function() return 1 end or nil}
+    end
+    local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
+        prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true)}
     memory[Bodies.ANIMBP]=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
         GetSuperStruct=function() return nil end})
     FText=function(t) return t end
@@ -620,6 +674,7 @@ do
     end
     local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
         prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true),
         prop('AnimGraphNode_SpringBone',0x400),prop('AnimGraphNode_SpringBone_1',0x500)}
     memory[Bodies.ANIMBP]=new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
         GetSuperStruct=function() return nil end})
@@ -650,5 +705,92 @@ do
     assert(called('SetAnimation Proto_Jump_Start'),'the core set once cold is off')
     assert(count(logs,'the spring bones stay')==0)
     BASE.AnimGraphNode_SpringBone,BASE.AnimGraphNode_SpringBone_1=nil,nil
+end
+-- The pass's parts in order. Each load timed with its path: the body's steps, the core clips.
+do
+    local marks,timed={},{}
+    eve=her('EVE11')
+    local B11=fresh({mark=function(name) marks[#marks+1]=name end,
+        timed=function(f,path) timed[#timed+1]=path; return f(path) end})
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({b(201,3,3)})
+    B11.pass()
+    assert(table.concat(marks,' ')=='read plan build clips fx gear bodies display view',table.concat(marks,' '))
+    passes(B11)
+    local function has(path) for _,p in ipairs(timed) do if p==path then return true end end end
+    assert(has(Bodies.LOCO) and has(Looks[3].body) and has(Looks[3].hair_anim),'the body\'s steps timed')
+    local c=clips['Proto_Jump_Start']
+    assert(has(c.path..'.'..c.name),'a core clip timed')
+end
+do
+    local reads=0
+    eve=her('EVE12')
+    local B12=Bodies.new({read=function(n) return files[n] end,write=function(n,t) files[n]=t; return true end,
+        ask=function() return true end,her=function() return eve end,address=U.address,valid=U.valid,
+        status=function() reads=reads+1; return status end,skel={claim=function() return true,'' end},
+        log=function() end,view=function() return 0 end,camera=function() return nil end,
+        outfit=require('online.mmo.bodies.outfit').new({rows=function() return {} end}),
+        load=require('online.mmo.bodies.load'),
+        build=Build.new({find=class,valid=U.valid,value=function(v) return v end,identity=function() return {} end})})
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({b(202,3,3)})
+    for _=1,20 do B12.pass(status) end
+    assert(reads==0,'the tick\'s status text: no read of its own, '..reads)
+    assert(files['sbo-realm-display.txt']:find('\nbody 202 '),'the body built from the given text')
+    B12.pass()
+    assert(reads==1,'no text: one status read')
+end
+-- A class the engine collected (issue #229): after a map change or once the last body that ran it is freed, the realm
+-- AnimBP and a hair AnimBP can be freed memory. A new body and a tier change find each class again: SetAnimClass
+-- never takes a collected one (it crashed the game).
+do
+    local function prop(name,offset,bool)
+        return {GetFName=function() return {ToString=function() return name end} end,
+            GetOffset_Internal=function() return offset end,GetByteMask=bool and function() return 1 end or nil}
+    end
+    local props={prop('Speed',0x2e8),prop('Direction',0x2ec),prop('Mode',0x2f0),prop('Sprint',0x2f1,true),
+        prop('Battle',0x2f2,true),prop('LockOn',0x2f3,true),prop('Rifle',0x2f4,true),prop('JumpKind',0x2f5),
+        prop('Roll',0x2f8),prop('Wallslide',0x2fc,true)}
+    local function realm_class()
+        return new('SBO_Realm_AnimBP_C',{ForEachProperty=function(_,f) for _,p in ipairs(props) do f(p) end end,
+            GetSuperStruct=function() return nil end})
+    end
+    local function line(slot,tier,who) return ('b %d %s %d 3 %s - 0'):format(slot,tier,who,ZERO) end
+    local function runs() return rawget(abp_meshes[#abp_meshes],'anim').class_of end
+    local hair=Looks[3].hair_anim
+    local function collect(class)
+        class.alive=false
+        memory[hair].alive=false
+        asset(hair)
+        local again=realm_class()
+        memory[Bodies.ANIMBP]=again
+        return again
+    end
+    local first=realm_class()
+    memory[Bodies.ANIMBP]=first
+    eve=her('EVE13')
+    camera=nil
+    local B13=fresh()
+    status='realm_bodies slots=1 rb_need=-'
+    files['sbo-realm-bodies.txt']=bodies_file({line(210,'f',210)})
+    passes(B13)
+    assert(runs()==first,'the first body runs the class')
+    files['sbo-realm-bodies.txt']=bodies_file({})
+    passes(B13,2)
+    local second=collect(first)
+    local made=#abp_meshes
+    files['sbo-realm-bodies.txt']=bodies_file({line(211,'f',211)})
+    passes(B13)
+    assert(#abp_meshes==made+1 and runs()==second,'a new body runs the class found again')
+    files['sbo-realm-bodies.txt']=bodies_file({line(211,'s',211)})
+    passes(B13,2)
+    local third=collect(second)
+    local mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({line(211,'f',211)})
+    passes(B13,2)
+    assert(runs()==third,'back to the full tier: the class found again')
+    local set=0
+    for i=mark+1,#calls do if calls[i]:find('SetAnimClass '..hair:match('[^.]+$'),1,true) then set=set+1 end end
+    assert(set==1,'the hair AnimBP found again: '..set)
 end
 print('online/mmo/bodies bodies_test ok')

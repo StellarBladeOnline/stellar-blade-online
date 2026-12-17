@@ -7,12 +7,14 @@
 -- realm at's extra words, sbo realm probe) is in online/mmo/mmo.lua. The realm bodies' pass (online/mmo/bodies/
 -- bodies.lua) runs at the end of each realm tick: SB's tables for her outfit (ItemTable, EquipmentTable,
 -- EquipmentMaterialTable) read once a session through UE4SS (ForEachRow, then FindRow, each field turned plain), her
--- view bits from photo mode and core/link.lua's Link.solo (bit 4, inside an interior, has no source yet: no module says
--- when EVE is inside an SBO Xion room). realm_frame: the bodies' frame work (online/mmo/bodies/frame.lua, the name
+-- view bits from photo mode and core/link.lua's Link.solo through Bodies.view_bits (SBO Xion is no solo area; bit
+-- 4, inside an interior, has no source yet: no module says when EVE is inside an SBO Xion room).
+-- realm_frame: the bodies' frame work (online/mmo/bodies/frame.lua, the name
 -- tags turned to her camera, her gun mode's shots read), run by main/frame.lua's loop. Read late from other modules:
 -- fight.gunmode's gun (the rifle out: realm at's stance) and gunshot (her shots and reloads), vehicles.bike's bike (her
 -- ride: realm at's state bit 3). realm_travel(what, x, y, z): online/mmo/mmo.lua's travel, a move of EVE declared to
--- the SBO relay before it happens (realm wire 5); world.maps.sboxion, vehicles.bike and online.entry call it.
+-- the SBO relay before it happens (realm wire 5); world.maps.sboxion, vehicles.bike and online.entry call it. The
+-- realm tick's time by part (online/mmo/took.lua, issue #226): one line a minute in UE4SS.log while the realm is on.
 -- realm_announcements(): online/mmo/mmo.lua's announcements, the relay's live announcements of the status file's ann=
 -- line (realm wire 6); online.notices reads it.
 return {
@@ -24,7 +26,7 @@ local function her() -- EVE, or nil while no pawn stands (a loading screen, the 
     local ok,eve=pcall(function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end)
     return ok and eve or nil
 end
-local Link=require('core.link')
+local Bodies=require('online.mmo.bodies.bodies')
 local Loader=require('main.loader')
 local gun,gunshot,bike=Loader.get(M,'fight.gunmode','gun'),Loader.get(M,'fight.gunmode','gunshot'),
     Loader.get(M,'vehicles.bike','bike')
@@ -68,16 +70,15 @@ local function camera()
     return ok and at or nil
 end
 local work -- The bodies' frame work (online/mmo/bodies/frame.lua), made below.
-local bodies=require('online.mmo.bodies.bodies').new({
+local took=require('online.mmo.took').new(os.clock)
+local bodies=Bodies.new({took=took,
     read=function(name) return M.link and M.link.read_file(name) end,
     write=function(name,text) return M.link~=nil and M.link.write_file(name,text) end,
     ask=ask,her=her,status=function() return M.link and M.link.status() end,
     address=U.address,valid=U.valid,log=M.log,skel=require('core.skeleton_size'),camera=camera,
     view=function()
-        local bits=M.photo_state()~='0' and 1 or 0
-        local ok,solo=pcall(function() return M.link and Link.solo((M.link.zone())) end)
-        if ok and solo then bits=bits|2 end
-        return bits
+        local ok,zone_type,area=pcall(function() if M.link then return M.link.zone() end end)
+        return Bodies.view_bits(M.photo_state(),ok and zone_type or nil,ok and area or nil)
     end,
     outfit=require('online.mmo.bodies.outfit').new({rows=table_rows}),
     load=require('online.mmo.bodies.load'),
@@ -85,7 +86,7 @@ local bodies=require('online.mmo.bodies.bodies').new({
         identity=function() return U.find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},
             {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1}) end})})
 M.realm=require('online.mmo.mmo').new({
-    bodies=bodies.pass,bench=bodies.bench,
+    bodies=bodies.pass,bench=bodies.bench,took=took,
     ask=function(line)
         if not M.link then return false,'the shared world needs the native part' end
         return M.ask(line)()
@@ -124,7 +125,11 @@ M.realm=require('online.mmo.mmo').new({
     tell=M.tell,log=M.log})
 work=require('online.mmo.bodies.frame').new({tagged=bodies.tagged,camera=camera,
     gunshot=function() local f=gunshot(); if f then return f() end end})
-M.realm_frame=work.tick
+M.realm_frame=function() -- Timed apart: main/frame.lua guards it under the tick's name, realm.
+    local t=os.clock()
+    work.tick()
+    took.frame(os.clock()-t)
+end
 M.realm_travel=M.realm.travel
 M.realm_announcements=M.realm.announcements
 -- The Online page's SBO name block (main/input.lua lists it).
