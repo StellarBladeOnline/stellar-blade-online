@@ -1,7 +1,7 @@
 # Adam
 
-Module `story.adam`. Adam gives the Starfall Squad its missions in Online. This first part has his talk and his missions
-page. He has no body and no place in the world yet: the asset paths of his
+Module `story.adam`. Adam gives the Starfall Squad its missions in Online. This first part has his talk, his missions
+page and the squad's ready check as pure logic. He has no body and no place in the world yet: the asset paths of his
 body and his place need Ghidra and Q8. Nothing here is tested in the game yet.
 
 ## What players see
@@ -40,3 +40,8 @@ on `sbo off`.
 - `adam_talk`: the talk box as a screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
 - `adam_page`: his missions page on the Modes tab.
 
+## The squad's ready check
+
+`story/adam/squad/ready.lua` is the ready check as pure logic. Nothing calls it until the Online party exists (Q52). The
+leader starts it. A member without a class, or without the mission or the tier open, cannot ready and is told why. The
+mission starts with the members ready once 30 s passed, or at once when every member is ready.
