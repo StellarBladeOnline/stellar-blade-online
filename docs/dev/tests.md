@@ -2272,6 +2272,15 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   arguments, a missing tool and a missing xwin folder stop it before any command. A moved tag stops it after the clone.
   Another patched commit stops it after `git am`. A whole run calls clone, tag check, `git am`, patched-commit check,
   configure and build in that order and prints the DLL's hash against the pin;
+- `ue4ss_hook_thread_test.py`: the hook-thread fix of patch 0003 (issue 237). `is_off_game_thread` and `luaL_unref`,
+  as the patch writes them, are built with the host's C++ compiler over stand-ins for UE4SS and the Lua API. Before the
+  game thread is known, no thread is off it. After that, the game thread is not off it. A `std::thread` is.
+  `luaL_unref` makes its five API calls inside one lock and takes no lock for `LUA_REFNIL`. In the patch's text: the
+  native pre- and post-hooks, `script_hook` and `process_event_hook` check the thread before any Lua call.
+  `script_hook` only tries the lock off the game thread. 25 `lua_xmove` calls onto the hook thread are gone. The 2 left
+  move a console command's function into another mod's state. `ensure_hook_thread_exists` creates the thread under
+  `m_thread_actions_mutex` and hands out no anchor ref. `luaL_ref` locks after its nil case and unlocks just before
+  its return. UE4SS has no C++ unit tests of its own: the rest needs the Windows build and a game test;
 - `mxiii_rows_test.py`: `tools/mxiii_rows.py`'s two outputs match `data/mxiii-world.json`, its checks refuse bad rows,
   and the data holds the camps, bosses and mechanism rows the cooked map expects, with no warp switch left and the
   names of every new door, EnvC and ZoneEvent row chained. After a change to the data file, run
