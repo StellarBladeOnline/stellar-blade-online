@@ -26,10 +26,11 @@ Run: python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod N
                                    needs the tester)
      python tools/contained.py @keep.txt    (one argument per line, such as --keep=*CNS*)"""
 import argparse
+import contextlib
+import errno
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -51,6 +52,7 @@ BUILT_INS = ('CheatManagerEnablerMod', 'ConsoleCommandsMod', 'ConsoleEnablerMod'
 OURS = ('zSBO_*', 'zMXIII_P.*', 'zNGMSpike_P.*', 'SBO*', 'SurvivalProtocol*', 'RoguelikeMode_P.*')
 VORTEX = ('vortex.deployment.*',)  # Vortex's record of what it deployed: it stays, so Vortex sees its folder as before.
 STATE = 'SBO-contained'  # In the game folder, outside SB/Content/Paks: the game mounts no pak there.
+LOCK = 'SBO-contained.lock'  # Beside STATE: made only when it does not exist, so one run or --restore at a time.
 LISTS = ('mods.txt', 'mods.json')  # UE4SS's mod lists: saved, then rewritten.
 STARTS_WITHIN = 300  # Seconds Steam may take to start the game.
 POLL = 5
@@ -108,82 +110,155 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def restore_command(game):
+    """The full command that puts the normal setup back: this Python, this file, --restore and the game folder."""
+    return f'"{sys.executable}" "{Path(__file__).resolve()}" --restore --game "{game}"'
+
+
+def move(source, dest):
+    """A rename that never replaces what is at dest. os.rename replaces a file outside Windows."""
+    if os.path.lexists(dest): raise FileExistsError(errno.EEXIST, 'Already there, not replaced', str(dest))
+    os.rename(source, dest)
+
+
+def write_synced(path, data):
+    """Writes data and flushes it to the disk, so a power cut right after cannot leave the file empty."""
+    with open(path, 'wb') as out:
+        out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
+
+
+@contextlib.contextmanager
+def locked(game):
+    """One contained run or --restore at a time in this game folder. A kill leaves the lock file: the message says
+    what to do then."""
+    path = game / LOCK
+    try:
+        handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        sys.exit(f'{path} exists: another contained run or --restore is going on, or one was killed. Nothing was '
+                 f'changed. If none is going on, delete {path}, then run: {restore_command(game)}')
+    with os.fdopen(handle, 'w', encoding='utf-8') as out:
+        out.write(f'Process {os.getpid()}, {time.strftime("%Y-%m-%d %H:%M:%S")}\n')
+    try:
+        yield
+    finally:
+        os.remove(path)
+
+
 def contain(game, keep=(), keep_mods=(), dry_run=False):
-    """Saves the mod lists, writes the contained ones and moves the entries of plan() into the stash. state.json is
-    written before the first change, so --restore can undo a run that stopped halfway."""
+    """Saves the mod lists, moves the entries of plan() into the stash and writes the contained lists. Refuses while
+    SBO-contained holds anything, so no stash path exists before the first move. state.json is written first, so
+    --restore can undo a run that stopped halfway."""
     state = game / STATE
-    if (state / 'state.json').is_file(): sys.exit(f'A contained run is still set up: run --restore first ({state})')
+    if os.path.lexists(state) and (not state.is_dir() or any(state.iterdir())):
+        sys.exit(f'{state} is not empty: a contained run is still set up, or a restore left entries in it. Nothing '
+                 f'was changed. Run: {restore_command(game)}')
     if not (game / MODS).is_dir(): sys.exit(f'No UE4SS Mods folder at {game / MODS}. Is --game the Stellar Blade folder?')
     moves, on = plan(game, keep, keep_mods)
     lists = {}
     for name in LISTS:
         path = game / MODS / name
         if path.is_file():
-            text = path.read_text(encoding='utf-8-sig')
-            lists[name] = (text, (contained_txt if name == 'mods.txt' else contained_json)(text, on))
+            old = path.read_bytes()
+            text = old.decode('utf-8-sig')
+            lists[name] = (old, (contained_txt if name == 'mods.txt' else contained_json)(text, on).encode())
     word = 'Dry run: would move' if dry_run else 'Move'
     for source, dest in moves: print(f'{word} {source} -> {dest}')
     for name, (old, new) in lists.items():
         print(f'{"Dry run: would save and rewrite" if dry_run else "Rewrite"} {MODS}/{name}')
         if name == 'mods.txt':
-            for before, after in zip(old.splitlines(), new.splitlines()):
+            for before, after in zip(old.decode('utf-8-sig').splitlines(), new.decode().splitlines()):
                 if before.strip() != after.strip(): print(f'  {before.strip()}  ->  {after}')
     print(f'UE4SS mods left on: {", ".join(on)}')
     print(f'{len(moves)} moves. Kept in place: SBO and SP paks, Vortex deployment files'
           f'{", " + ", ".join(keep) if keep else ""}.')
     if dry_run: return moves
     if running_game(): sys.exit(install.CLOSE_GAME)
-    (state / 'saved').mkdir(parents=True, exist_ok=True)
-    for name, (old, _) in lists.items(): shutil.copy2(game / MODS / name, state / 'saved' / name)
-    record = {'moves': moves, 'written': {name: sha(new.encode()) for name, (_, new) in lists.items()},
+    for name in lists:
+        try:
+            with open(game / MODS / name, 'r+b'): pass  # Opened to write, nothing written: read-only fails here.
+        except OSError as error:
+            sys.exit(f'{game / MODS / name} cannot be written ({error.strerror}). Nothing was changed.')
+    state.mkdir(exist_ok=True)
+    record = {'moves': moves, 'written': {name: sha(new) for name, (_, new) in lists.items()},
               'started': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
-    (state / 'state.json.tmp').write_text(json.dumps(record, indent=1), encoding='utf-8')
+    write_synced(state / 'state.json.tmp', json.dumps(record, indent=1).encode())
     os.replace(state / 'state.json.tmp', state / 'state.json')
+    (state / 'saved').mkdir()
+    for name, (old, _) in lists.items(): write_synced(state / 'saved' / name, old)
     for source, dest in moves:
         (game / dest).parent.mkdir(parents=True, exist_ok=True)
-        os.replace(game / source, game / dest)
-    for name, (_, new) in lists.items(): (game / MODS / name).write_bytes(new.encode())
+        move(game / source, game / dest)
+    for name, (_, new) in lists.items(): (game / MODS / name).write_bytes(new)
     print(f'Contained: {len(moves)} entries in {state / "stash"}')
     return moves
 
 
 def restore(game, dry_run=False):
-    """Puts back every moved entry and the saved mod lists. Never overwrites an entry that is back in place. Removes
-    SBO-contained only when nothing is left in its stash. True when all went back."""
+    """Puts back every moved entry and the saved mod lists. Never overwrites: an entry that is back in place (Vortex
+    deployed it again) stays, its stashed copy stays in the stash. Removes only what it moved back and the empty
+    folders the run made. state.json stays while anything is left, so a later --restore finishes the job. True when
+    all went back."""
     state = game / STATE
-    if not (state / 'state.json').is_file():
-        print(f'Nothing to restore: no {STATE}/state.json in {game}')
-        return True
+    if not os.path.lexists(state / 'state.json'):
+        rest = sorted(p.name for p in state.iterdir()) if state.is_dir() else []
+        if not rest:
+            print(f'Nothing to restore: no {STATE}/state.json in {game}')
+            return True
+        print(f'No {STATE}/state.json in {game}, so no run is recorded. {state} still holds: {", ".join(rest)}. The '
+              f'stash keeps each entry under its path in the game folder: move back by hand what belongs there, then '
+              f'delete {state}.')
+        return False
     if not dry_run and running_game(): sys.exit(install.CLOSE_GAME)
-    record = json.loads((state / 'state.json').read_text(encoding='utf-8'))
+    try:
+        record = json.loads((state / 'state.json').read_text(encoding='utf-8'))
+        moves, written = record['moves'], record['written']
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        sys.exit(f'{state / "state.json"} cannot be read ({error!r}). Nothing was moved back. Each moved entry is in '
+                 f'{state / "stash"} under its path in the game folder: move it back by hand. The saved mod lists are '
+                 f'in {state / "saved"}.')
     left = []
-    for source, dest in reversed(record['moves']):
-        if not (game / dest).exists(): continue  # Never moved: the run stopped before it.
-        if (game / source).exists():
+    for source, dest in reversed(moves):
+        if not os.path.lexists(game / dest): continue  # Never moved (the run stopped before it), or already back.
+        if os.path.lexists(game / source):
             left.append(dest)
-            print(f'Both exist, left in the stash: {dest} (in place: {source}). Compare them, then delete one.')
+            print(f'Both exist, left in the stash: {game / dest} (in place: {game / source}). Keep one of them, delete '
+                  f'the other.')
             continue
         print(f'{"Dry run: would move back" if dry_run else "Move back"} {dest} -> {source}')
         if not dry_run:
             (game / source).parent.mkdir(parents=True, exist_ok=True)
-            os.replace(game / dest, game / source)
-    for name, written in record['written'].items():
-        path, saved = game / MODS / name, state / 'saved' / name
-        # Neither the contained list nor the saved one (a run that stopped before rewriting it): someone changed it.
-        if path.is_file() and sha(path.read_bytes()) not in (written, sha(saved.read_bytes())):
-            print(f'{MODS}/{name} changed during the contained run: that version is kept as {STATE}/changed/{name}')
-            if not dry_run:
-                (state / 'changed').mkdir(exist_ok=True)
-                shutil.copy2(path, state / 'changed' / name)
-                left.append(f'{STATE}/changed/{name}')
-        print(f'{"Dry run: would restore" if dry_run else "Restore"} {MODS}/{name}')
-        if not dry_run: shutil.copy2(saved, path)
+            move(game / dest, game / source)
+    for name, written_sha in written.items():
+        path, saved, changed = game / MODS / name, state / 'saved' / name, state / 'changed' / name
+        if os.path.lexists(saved):  # Gone once restored: a later --restore leaves the list alone.
+            # Neither the contained list nor the saved one (a run that stopped before rewriting it): someone changed it.
+            if path.is_file() and sha(path.read_bytes()) not in (written_sha, sha(saved.read_bytes())):
+                print(f'{path} changed during the contained run: that version is moved to {changed}')
+                if dry_run: left.append(changed)
+                else:
+                    changed.parent.mkdir(exist_ok=True)
+                    move(path, changed)
+            print(f'{"Dry run: would restore" if dry_run else "Restore"} {path}')
+            if not dry_run: os.replace(saved, path)  # Over the contained list, or the same bytes: nothing is lost.
+        if os.path.lexists(changed):
+            left.append(changed)
+            print(f'Left: {changed}, the {name} written during the contained run. Keep the one you want as {path}, '
+                  f'then delete {changed}.')
     if dry_run: return not left
-    if left:
-        (state / 'state.json').rename(state / f'state.restored-{time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())}.json')
-        print(f'Restored, except {len(left)} entries left in {state}: see above.')
+    # The folders the run made in SBO-contained, deepest first, when empty. An entry left in the stash stays.
+    made = {parent for _, dest in moves for parent in Path(dest).parents if len(parent.parts) > 1}
+    for folder in sorted(made | {Path(STATE, 'saved'), Path(STATE, 'changed')}, key=lambda p: -len(p.parts)):
+        with contextlib.suppress(OSError): os.rmdir(game / folder)
+    rest = sorted(p.name for p in state.iterdir() if p.name != 'state.json')
+    if left or rest:
+        print(f'Not everything went back: {state} still holds {", ".join(rest)}. Its state.json stays, so a later '
+              f'--restore finishes the job.')
         return False
-    shutil.rmtree(state)
+    os.remove(state / 'state.json')
+    os.rmdir(state)
     print('Restored the normal setup.')
     return True
 
@@ -218,18 +293,25 @@ def main(argv=None):
     if not (WINDOWS or args.dry_run or args.restore):
         sys.exit('A contained run starts Stellar Blade through Steam on Windows only. Nothing was changed. --dry-run '
                  'and --restore run on this system too, with --game.')
-    if args.game is None and not WINDOWS: sys.exit('Give the Stellar Blade folder with --game: outside Windows there is '
-                                                   'no default. Nothing was changed.')
-    args.game = Path(os.path.abspath(args.game or STEAM))
-    if args.restore: return restore(args.game, args.dry_run)
+    if args.game is None and not WINDOWS:
+        sys.exit('Give the Stellar Blade folder with --game: outside Windows there is no default. Nothing was changed.')
+    game = Path(os.path.abspath(args.game or STEAM))
+    if not game.is_dir(): sys.exit(f'No folder {game}. Give the Stellar Blade folder with --game.')
+    if args.dry_run:
+        restore(game, True) if args.restore else contain(game, args.keep, args.keep_mod, True)
+        return
     if running_game(): sys.exit(install.CLOSE_GAME)
-    contain(args.game, args.keep, args.keep_mod, args.dry_run)
-    if args.dry_run: return
-    try:
-        if not launch_and_wait(): print(f'The game did not start within {STARTS_WITHIN} s.')
-    except KeyboardInterrupt:
-        sys.exit('Stopped. Once the game is closed, run: python tools/contained.py --restore')
-    if not restore(args.game): sys.exit(f'Restored, except some entries left in {args.game / STATE}: see the log.')
+    partly = f'Not everything went back: see the "Both exist" and "Left" lines. Then run: {restore_command(game)}'
+    with locked(game):
+        if args.restore:
+            if not restore(game): sys.exit(partly)
+            return
+        contain(game, args.keep, args.keep_mod)
+        try:
+            if not launch_and_wait(): print(f'The game did not start within {STARTS_WITHIN} s.')
+        except KeyboardInterrupt:
+            sys.exit(f'Stopped. Stellar Blade may still run. Once it is closed, run: {restore_command(game)}')
+        if not restore(game): sys.exit(partly)
 
 
 LOG = Path.home() / 'SBO-contained.log'  # Where a run without a window (pythonw) adds what it did.
@@ -246,7 +328,8 @@ def windowless(argv=None, log=LOG, show=alert):
     incomplete restore shows a message box. A clean run shows nothing."""
     with open(log, 'a', encoding='utf-8') as out:
         sys.stdout = sys.stderr = out
-        print(f'===== {time.strftime("%Y-%m-%d %H:%M:%S")} contained.py {" ".join(sys.argv[1:] if argv is None else argv)}')
+        args = ' '.join(sys.argv[1:] if argv is None else argv)
+        print(f'===== {time.strftime("%Y-%m-%d %H:%M:%S")} contained.py {args}')
         try:
             main(argv)
         except SystemExit as stop:

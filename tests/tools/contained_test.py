@@ -8,6 +8,8 @@ Run: python3 tests/tools/contained_test.py"""
 import contextlib
 import io
 import json
+import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -116,7 +118,7 @@ def check(tmp):
 
     # 3. A second contained run refuses until a restore.
     code, out = run('--game', game, '--dry-run')
-    assert code and 'run --restore first' in code, (code, out)
+    assert 'is not empty' in code and contained.restore_command(game) in code, (code, out)
 
     # 4. Restore puts back every file byte for byte and removes SBO-contained.
     code, out = run('--game', game, '--restore', '--dry-run')
@@ -131,40 +133,129 @@ def check(tmp):
     assert 'CNSToggle : 0' in (mods / 'mods.txt').read_text()
     assert [m['mod_enabled'] for m in json.loads((mods / 'mods.json').read_text())] == [False, True, True]
 
-    # 6. Restore never overwrites: Vortex deployed an entry again and changed mods.txt meanwhile. That entry and its
-    # stashed copy both stay; the changed mods.txt is kept aside; everything else goes back.
+    # 6. Restore never overwrites. During the run Vortex deployed a folder and a loose pak again, mods.txt changed.
+    # Those entries and their stashed copies both stay, the changed mods.txt is moved aside, everything else goes
+    # back. state.json stays as it is, so the run still counts as set up. The exit code is not 0.
+    state = game / contained.STATE
     (paks / 'UltraViolence').mkdir()
     (paks / 'UltraViolence/u.pak').write_bytes(b'uv again')
+    (paks / 'loose_P.pak').write_bytes(b'loose again')
     (mods / 'mods.txt').write_text('Vortex : 1\n')
-    assert contained.restore(game) is False
-    state = game / contained.STATE
+    code, out = run('--game', game, '--restore')
+    assert 'Not everything went back' in code and contained.restore_command(game) in code, (code, out)
+    stashed = state / 'stash/SB/Content/Paks/~mods'
+    assert f'Both exist, left in the stash: {stashed / "loose_P.pak"} (in place: {paks / "loose_P.pak"})' in out, out
     assert (paks / 'UltraViolence/u.pak').read_bytes() == b'uv again'
-    assert (state / 'stash/SB/Content/Paks/~mods/UltraViolence/u.pak').read_bytes() == b'uv'
-    assert (state / 'changed/mods.txt').read_text() == 'Vortex : 1\n'
-    assert (mods / 'mods.txt').read_text() == MODS_TXT and (paks / 'loose_P.pak').read_bytes() == b'loose'
-    assert not (state / 'state.json').exists() and list(state.glob('state.restored-*.json'))
+    assert (stashed / 'UltraViolence/u.pak').read_bytes() == b'uv'
+    assert (paks / 'loose_P.pak').read_bytes() == b'loose again' and (stashed / 'loose_P.pak').read_bytes() == b'loose'
+    assert (state / 'changed/mods.txt').read_text() == 'Vortex : 1\n' and (mods / 'mods.txt').read_text() == MODS_TXT
+    assert (state / 'state.json').is_file() and sorted(p.name for p in state.iterdir()) == ['changed', 'stash',
+                                                                                          'state.json']
     after = tree(game)
     assert {rel: data for rel, data in after.items() if not rel.startswith(contained.STATE)} == {
-        **before, 'SB/Content/Paks/~mods/UltraViolence/u.pak': b'uv again'}
+        **before, 'SB/Content/Paks/~mods/UltraViolence/u.pak': b'uv again',
+        'SB/Content/Paks/~mods/loose_P.pak': b'loose again'}
 
-    # 7. A run that stopped halfway (only the first move done) restores too.
-    import shutil
-    shutil.rmtree(state)
-    (paks / 'UltraViolence/u.pak').write_bytes(b'uv')
-    real_replace, calls = contained.os.replace, []
+    # 7. A second run after that refuses and changes nothing: the kept copies stay. --restore again still lists what
+    # needs a decision and exits with an error.
+    for argv in (('--game', game), ('--game', game, '--dry-run')):
+        code, out = run(*argv)
+        assert 'is not empty' in code and contained.restore_command(game) in code and tree(game) == after, (code, out)
+    code, out = run('--game', game, '--restore')
+    assert 'Not everything went back' in code and 'Both exist' in out and tree(game) == after, (code, out)
 
-    def stop_after_first(source, dest):
+    # 8. Once the tester has chosen (here the copies of the run go), a later --restore finishes the job.
+    shutil.rmtree(paks / 'UltraViolence')
+    (paks / 'loose_P.pak').unlink()
+    (state / 'changed/mods.txt').unlink()
+    code, out = run('--game', game, '--restore')
+    assert code is None and 'Restored the normal setup.' in out and tree(game) == before, (code, out)
+    assert not state.exists() and not (game / contained.LOCK).exists()
+
+    # 9. A run that stopped halfway (a move failed after the first one) leaves a state that restore undoes.
+    real_move, calls = contained.move, []
+
+    def fail_second(source, dest):
         calls.append(source)
-        if len(calls) == 3: raise OSError('stopped')  # state.json, then the first entry, then the stop.
-        real_replace(source, dest)
+        if len(calls) == 2: raise OSError('stopped')
+        real_move(source, dest)
 
-    contained.os.replace = stop_after_first
+    with patched(move=fail_second):
+        try:
+            contained.contain(game)
+            raise AssertionError('contain went on after a failed move')
+        except OSError:
+            pass
+    assert len(calls) == 2 and contained.restore(game) is True and tree(game) == before
+
+    # 10. A move never replaces what is at its destination.
+    try:
+        contained.move(paks / 'loose_P.pak', paks / 'zSBO_Online.pak')
+        raise AssertionError('move replaced a file')
+    except FileExistsError:
+        pass
+    assert tree(game) == before
+
+    # 11. Restore removes only what it moved back: a file the run did not put in SBO-contained stays, with
+    # state.json, until the tester has looked at it.
+    contained.contain(game)
+    (state / 'notes.txt').write_text('mine')
+    assert contained.restore(game) is False and (state / 'notes.txt').read_text() == 'mine'
+    assert (state / 'state.json').is_file() and {rel: data for rel, data in tree(game).items()
+                                                 if not rel.startswith(contained.STATE)} == before
+    (state / 'notes.txt').unlink()
+    assert contained.restore(game) is True and not state.exists()
+
+    # 12. A link whose target is missing (Vortex's staging drive is away) counts as an entry: it moves and comes back.
+    link = paks / 'Linked'
+    link.symlink_to(Path(tmp) / 'staging/Linked')
+    contained.contain(game)
+    assert not os.path.lexists(link) and (stashed / 'Linked').is_symlink()
+    assert contained.restore(game) is True and link.is_symlink() and not state.exists()
+    link.unlink()
+
+    # 13. One run at a time: the lock of a run going on, or the one a killed run left, stops a run and a --restore
+    # with the full restore command. Nothing changes, the lock stays.
+    lock = game / contained.LOCK
+    lock.write_text('Process 1\n')
+    for argv in (('--game', game), ('--game', game, '--restore')):
+        code, out = run(*argv)
+        assert f'{lock} exists' in code and contained.restore_command(game) in code, (code, out)
+        assert tree(game) == {**before, contained.LOCK: b'Process 1\n'}
+    lock.unlink()
+
+    # 14. A state.json that cannot be read stops --restore with a message that names the stash, not a traceback.
+    (state / 'stash').mkdir(parents=True)
+    for text in ('{"moves": [', '{}'):
+        (state / 'state.json').write_text(text)
+        code, out = run('--game', game, '--restore')
+        assert 'cannot be read' in code and str(state / 'stash') in code, (code, out)
+    shutil.rmtree(state)
+
+    # 15. A mod list that cannot be written stops the run before the first move.
+    if getattr(os, 'geteuid', lambda: 1)() == 0:
+        print('contained_test: not tested: a read-only mods.txt (root writes it anyway)')
+    else:
+        (mods / 'mods.txt').chmod(0o444)
+        try:
+            code, out = run('--game', game)
+        finally:
+            (mods / 'mods.txt').chmod(0o644)
+        assert 'cannot be written' in code and tree(game) == before and not state.exists(), (code, out)
+
+    # 16. state.json and the saved lists reach the disk (fsync) before the first move.
+    synced, real_fsync = [], os.fsync
+
+    def fsync(handle):
+        synced.append(Path(os.readlink(f'/proc/self/fd/{handle}')).name)
+        real_fsync(handle)
+
+    os.fsync = fsync
     try:
         contained.contain(game)
-    except OSError:
-        pass
     finally:
-        contained.os.replace = real_replace
+        os.fsync = real_fsync
+    assert synced == ['state.json.tmp', 'mods.txt', 'mods.json'], synced
     assert contained.restore(game) is True and tree(game) == before
 
     # 8. Launch waits for the game to start and exit; one that never starts gives up after STARTS_WITHIN.
