@@ -568,6 +568,19 @@ assert(not s.up and #s.feed==0)
 s.status='auth=ok 0 0 0\nrmute=7 end\n'
 s.tick()
 assert(s.up and s.head==c.chat_open and s.feed[1]==c.chat_open)
+-- The other way round: the relay's mute said while seated, then a Read again's answer naming the same end: not said
+-- again, on the banner or in the feed.
+s=setup(muted(8,1795651200000,'-',0,SPAM))
+s.tick()
+s.answer(200,{notices={}})
+s.tick(2)
+s.status=muted(9,1795651200000,'-',0,SPAM)
+s.tick()
+assert(s.up and s.head==until_s(1795651200) and #s.feed==1)
+s.tick(48)
+assert(not s.up)
+again({{scope='chat',['until']=1795651200,reason='Spam'}})
+assert(not s.up and #s.feed==1,'the relay said it: the answer does not say it again')
 
 -- The sanction card: each tick hands the status to its view; the shown hold's card shows, then hides once the hold
 -- ended; sbo off stops the view.
