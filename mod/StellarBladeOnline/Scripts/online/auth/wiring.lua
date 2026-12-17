@@ -14,8 +14,9 @@ if M.link then
         local info=Auth.read(M.link.status())
         if not info then return end -- No status read, or a native part without the line.
         for _,n in ipairs(step(info)) do
-            local key,arg=n.key,n.arg
+            local key,arg,owner=n.key,n.arg,n.owner
             M.tell(function(w)
+                if key=='banned' and owner then return w.card.owner_body end -- Her license owner's ban, not hers.
                 if key=='banned' then return w.auth.banned:format(arg or w.auth.no_reason) end
                 if key=='integrity' or key=='update' then return w.auth[key]:format(arg or '?') end
                 return w.auth[key]

@@ -104,6 +104,7 @@ function Screen.new(o)
     end
     local function fmt(w,n)
         if not n then return '' end
+        if n[1]=='ban_owner' then return o.words().card.owner_body end -- Her license owner's ban, not hers.
         local s=w[n[1]] or n[1]
         if n[1]=='banned' then return s:format(n[2] or o.words().auth.no_reason) end
         return n[2]~=nil and s:format(n[2]) or s
