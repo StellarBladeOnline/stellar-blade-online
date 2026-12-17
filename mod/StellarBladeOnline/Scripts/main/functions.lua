@@ -3,17 +3,17 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The function wheel: its pages on the kit's wheel (ui/kit/wheel.lua, the runtime's M.wheel), held open by D-pad Right
 -- (main/input.lua) or closet_key (main/keys.lua). Each slot is an entry of NAMES (M.menu_wheel, the runtime's own,
--- then the modules' M.gunmode_wheel, M.bike_wheel, M.sboxion_wheel, M.camp_wheel, M.chat_wheel, M.sp_wheel and
--- M.mission_wheel: {title=function(words) -> its name or nil, run=function(device) -> ok, message, shown}; device: 'pad'
+-- then the modules' M.gunmode_wheel, M.bike_wheel, M.mission_wheel, M.sboxion_wheel, M.camp_wheel, M.chat_wheel and
+-- M.sp_wheel: {title=function(words) -> its name or nil, run=function(device) -> ok, message, shown}; device: 'pad'
 -- or 'key', the wheel's opener; shown false: a refusal that says nothing). An entry that is absent, off (its stub gives
 -- no title) or whose title raises gets no slot. While mission_wheel has a title (Leave mission, inside a mission), the
--- warps (sboxion_wheel, camp_wheel) get none either. More than 6 slots go on pages (ui/kit/wheel.lua's Wheel.pages:
+-- warps (sboxion_wheel, camp_wheel) get none either: Leave mission sits in their place, right before them in NAMES. More than 6 slots go on pages (ui/kit/wheel.lua's Wheel.pages:
 -- 7 give 4 and 3). The release runs the entry pointed at, resolved again then: one gone since the open runs nothing. A
 -- fight or a cutscene (guard) refuses the open and closes the open wheel. Refusals and the entries' shown words go on
 -- screen. Logs functions: lines.
 local T,Wheel=require('ui.text'),require('ui.kit.wheel')
 local F={}
-F.NAMES={'menu_wheel','gunmode_wheel','bike_wheel','sboxion_wheel','camp_wheel','chat_wheel','sp_wheel','mission_wheel'}
+F.NAMES={'menu_wheel','gunmode_wheel','bike_wheel','mission_wheel','sboxion_wheel','camp_wheel','chat_wheel','sp_wheel'}
 F.WARPS={sboxion_wheel=true,camp_wheel=true} -- No slot while mission_wheel has a title.
 -- An entry's name in w's words, or nil: absent, off or raising.
 local function title(e,w)

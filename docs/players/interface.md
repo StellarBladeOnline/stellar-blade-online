@@ -531,15 +531,15 @@ nothing pointed at closes it. A tap of D-pad Right is still gun mode. The entrie
    said as F5's.
 2. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
 3. Bike: the same as F3 or `sbo bike`.
-4. Warp to Xion: `sbo xion`. On the Online save it asks the city arrival of SBO Xion itself.
-5. Warp to last camp.
-6. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
+4. Leave mission: shown inside a mission only, in the place of the two warps. While it shows, Warp to Xion and Warp
+   to last camp are left out. No module gives this entry yet.
+5. Warp to Xion: `sbo xion`. On the Online save it asks the city arrival of SBO Xion itself.
+6. Warp to last camp.
+7. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
    [Chat on a controller](#chat-on-a-controller)). Opened with the closet key, it opens for typing as Enter does,
    without the on-screen keyboard.
-7. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
+8. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
    Survival Protocol's SBO mode is installed. A guest gets the menu; starting a run is the host's.
-8. Leave mission: shown inside a mission only. While it shows, Warp to Xion and Warp to last camp are left out. No
-   module gives this entry yet.
 
 An entry whose module is off is left out. Up to 6 entries share one page. With 7 or more, the wheel has two pages
 (LB and RB switch them): 7 entries give a page of 4 and a page of 3.

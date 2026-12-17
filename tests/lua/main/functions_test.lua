@@ -10,8 +10,8 @@ local M={gunmode_wheel={title=function(w) return w.row.gun_mode end,run=function
     bike_wheel=STUB,sboxion_wheel={title=function() return 'X' end,run=function() return false,'no pak','Needs pak' end}}
 local function entry(n) return M[n] end
 assert(F.NAMES[1]=='menu_wheel','The SBO menu has the first slot')
-assert(F.NAMES[6]=='chat_wheel','the chat keyboard has its slot')
-assert(F.NAMES[7]=='sp_wheel' and F.NAMES[8]=='mission_wheel')
+assert(F.NAMES[7]=='chat_wheel','the chat keyboard has its slot')
+assert(F.NAMES[8]=='sp_wheel' and F.NAMES[4]=='mission_wheel' and F.NAMES[5]=='sboxion_wheel')
 local function ids(pages)
     local out={}
     for _,p in ipairs(pages) do
@@ -40,9 +40,9 @@ local seven=F.page(function(n) return all[n] end,T.en)
 assert(#seven==2 and #seven[1].slots==4 and #seven[2].slots==3,ids(seven))
 assert(ids(seven)=='menu_wheel gunmode_wheel bike_wheel sboxion_wheel | camp_wheel chat_wheel sp_wheel',ids(seven))
 assert(seven[1].title==T.en.functions.title..' 1' and seven[2].title==T.en.functions.title..' 2')
--- Inside a mission (mission_wheel titled: Leave mission) the warps get no slot.
+-- Inside a mission (mission_wheel titled: Leave mission) the warps get no slot: Leave mission takes their place.
 all.mission_wheel={title=function() return 'Leave mission' end,run=function() return true,'leave' end}
-assert(ids(F.page(function(n) return all[n] end,T.en))=='menu_wheel gunmode_wheel bike_wheel chat_wheel sp_wheel mission_wheel')
+assert(ids(F.page(function(n) return all[n] end,T.en))=='menu_wheel gunmode_wheel bike_wheel mission_wheel chat_wheel sp_wheel')
 local spec,why
 local wheel={is_open=function() return false end,open=function(s) spec=s; return true end}
 local f=F.new({wheel=function() return wheel end,words=function() return T.en end,entry=entry,
