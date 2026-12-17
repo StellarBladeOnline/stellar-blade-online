@@ -103,6 +103,18 @@ int main() {
     c.set(x);
     assert(op::kick_guard(x) == c.why);
   }
+  // SB's may-pause check runs only where every other guard passes: never in a load frame, an unload, a warp, a
+  // reload, a menu, a screen, photo mode or a cutscene.
+  {
+    op::Reads x = k;
+    x.may_pause = false;
+    assert(op::asks_may_pause(x));
+    for (const auto &c : kKick) {
+      op::Reads y = x;
+      c.set(y);
+      assert(op::asks_may_pause(y) == (c.why == op::Why::pause));
+    }
+  }
   op::Reads any = k; // No zone test: SBO Xion, the Outlands, Matrix XIII. No slot or source test either.
   any.zone = 0x99, any.slot = -1, any.source_a = 1;
   assert(op::kick_guard(any) == op::Why::none);

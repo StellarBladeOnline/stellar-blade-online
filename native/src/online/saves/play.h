@@ -39,8 +39,10 @@
 // already up it skips the queue and may-pause tests; the kick does not read that and waits. The kick adds the guard's
 // in-game reads (flow, phase, warp, reload) and the theater (game/theater.h: a cutscene). 0x141cd5e20 calls the
 // getters of the world 0x1470373d0, the tables 0x1470373b0 and the client 0x1470373f8, which allocate while their
-// global is null: it runs only once all three are set. A wait longer than kKickWaitMs gives up with a log line. At the
-// title the Online save's name goes back through request.h's pass, as after Back. Read in Ghidra on build 26123051.
+// global is null: it runs only once all three are set. It finds the player actor (client +0x58) through 0x141aae0d0
+// and calls its +0x10 object's slot +0x80, so it runs last, once every other kick guard passes (asks_may_pause). A
+// wait longer than kKickWaitMs gives up with a log line. At the title the Online save's name goes back through
+// request.h's pass, as after Back. Read in Ghidra on build 26123051.
 #pragma once
 
 #include <cstdint>
@@ -165,6 +167,12 @@ inline Why kick_guard(const Reads &r) {
   if (!r.may_pause)
     return Why::pause;
   return Why::none;
+}
+// Whether the game thread asks SB's may-pause check 0x141cd5e20 in this frame: only once every other kick guard
+// passes. It looks up the player actor and calls into it, so never in a load, an unload, a warp or a reload.
+inline bool asks_may_pause(Reads r) {
+  r.may_pause = true;
+  return kick_guard(r) == Why::none;
 }
 // Whether the kick's guard answer is a state the game leaves by itself: the game thread holds the ask.
 inline bool waits(Why w) {

@@ -77,8 +77,9 @@ __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) 
              : online_play::Why::game;
 }
 // The kick's guard reads (online_play::kick_guard) and, once they pass, SB's return to the title, in this frame. Out
-// of line for the __try. SB's may-pause check runs only once the client, the world and the tables are made: its getters
-// allocate while their global is null.
+// of line for the __try. SB's may-pause check runs only once the client, the world and the tables are made (its getters
+// allocate while their global is null) and every other guard passes (online_play::asks_may_pause): it looks up the
+// player actor through 0x141aae0d0 and calls into it, which SB does only while it plays.
 __declspec(noinline) online_play::Why oplay_kick_call(bool online) {
   const uintptr_t client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
   online_play::Reads r;
@@ -98,9 +99,9 @@ __declspec(noinline) online_play::Why oplay_kick_call(bool online) {
     const uintptr_t photo = oplay_global(fight::kPhotoMode); // 0x147037440: read from its global, never made.
     r.photo = game::plausible(photo) && at<uint8_t>(photo + fight::kPhotoActive) != 0; // +0x38: on, the selfie too.
     r.cutscene = theater_was.plays || theater_faulted; // theater_game.inc's last read, or its fault.
-    if (r.online && r.flow == travel::kInGame) // 0x141cd5e20 (client, 0), as 0x141fcaa50 asks it: 1 for yes.
-      r.may_pause = game_function<PlayMayPause>(online_play::kMayPause)(reinterpret_cast<void *>(client), 0) == 1;
   }
+  if (online_play::asks_may_pause(r)) // 0x141cd5e20 (client, 0), as 0x141fcaa50 asks it: 1 for yes. Asked last.
+    r.may_pause = game_function<PlayMayPause>(online_play::kMayPause)(reinterpret_cast<void *>(client), 0) == 1;
   const online_play::Why why = online_play::kick_guard(r);
   if (why != online_play::Why::none)
     return why;
