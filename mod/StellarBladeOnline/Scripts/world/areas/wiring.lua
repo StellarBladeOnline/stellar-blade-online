@@ -5,7 +5,7 @@
 -- whether that area is open (nil for one the rule does not know). areas_open(): the open areas' ids. Other modules
 -- (world.raids' raid icons) read them late. Off this module both are stubs: nil, which a reader takes as closed.
 -- The missions done come from story.escalation's ever_done, read late through M.escalation. It gives nil in Online
--- until the tier ledger is on the Online save (server work, ESC-4), so in Online only Xion is open for now. Off the
+-- until the tier ledger is on the Online save (server work, ESC-4), so in Online only SBO Xion and Xion are open for now. Off the
 -- Online save the rule does not apply: every area is open.
 -- Data only: no wall keeps a player out of a closed area yet (that needs Ghidra facts, plan W2).
 return {
