@@ -139,7 +139,10 @@ another character hears Aria alone: the `<kind>_solo` sets (`none_solo`, `common
 never play: another character hears the coop sets without EVE's lines. In Online the first talk is `first_online`. The
 first class picked there (none before) plays `handoff` in place of the closing talk. The Coop `first` set stays as it
 is. These new lines have no wave yet: each shows its text for its text time until the next voice batch. Aria stands
-in SBO Xion on a coop save only, so the Online sets play once she stands in Online.
+in SBO Xion on a coop save only, so the Online sets play once she stands in Online. `sbo-class-trainer-talk.txt` is
+one file for every save. Before she stands in Online, her talk there needs its own memory per character: the server's
+`sbo_quest` step `met` and the last class from the class record (Schizo, 17 December). Until then a player who talked
+to her on a coop save would never hear `first_online`.
 
 In Online a respec is free while the XP spent in the class's tree is under 5,000 (Schizo, 17 December). Her page
 shows Free then. In Online, once a class is picked, the No class row is gone from her page and the class page.
