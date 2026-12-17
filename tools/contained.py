@@ -9,9 +9,8 @@ It saves ue4ss/Mods/mods.txt and mods.json, then turns off in them every mod but
 --keep-mod. It moves away the enabled.txt of those mods. It moves every entry of SB/Content/Paks/~mods and LogicMods
 out of Paks, into <game>/SBO-contained/stash, except SBO's and SP's paks, Vortex's deployment files and --keep.
 A move is a rename on the same disk: no copy. Then it starts the game through Steam, waits until the game exits and
-puts everything back. SBO itself is not part of the normal setup: outside a contained run its paks and its
-enabled.txt wait in <game>/SBO-parked and the mod lists turn it off (--park does that after an install). Nothing
-else in the game folder changes: SB/Binaries/Win64 (the perf dlls, UE4SS), Engine.ini and the root files stay.
+puts everything back. Nothing else in the game folder changes: SB/Binaries/Win64 (the perf dlls, UE4SS), Engine.ini
+and the root files stay as they are.
 
 After a crash or a kill, --restore puts everything back. A second contained run refuses to start until then. Restore
 never overwrites: an entry that is back in place (Vortex deployed it again) stays, its stashed copy is kept and
@@ -19,7 +18,6 @@ listed. Nothing runs while SB-Win64-Shipping.exe runs.
 
 Run: python tools/contained.py [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
      python tools/contained.py --restore [--dry-run]
-     python tools/contained.py --park [--dry-run]
      pythonw tools/contained.py   (no window: output in ~/SBO-launcher.log, a message box only when something
                                    needs the player)
      python tools/contained.py @keep.txt    (one argument per line, such as --keep=*CNS*)"""
@@ -49,7 +47,6 @@ BUILT_INS = ('CheatManagerEnablerMod', 'ConsoleCommandsMod', 'ConsoleEnablerMod'
 OURS = ('zSBO_*', 'zMXIII_P.*', 'zNGMSpike_P.*', 'SBO*', 'SurvivalProtocol*', 'RoguelikeMode_P.*')
 VORTEX = ('vortex.deployment.*',)  # Vortex's record of what it deployed: it stays, so Vortex sees its folder as before.
 STATE = 'SBO-contained'  # In the game folder, outside SB/Content/Paks: the game mounts no pak there.
-PARKED = 'SBO-parked'  # SBO's own files while the game runs without it (the normal launch). Also outside Paks.
 LISTS = ('mods.txt', 'mods.json')  # UE4SS's mod lists: saved, then rewritten.
 STARTS_WITHIN = 300  # Seconds Steam may take to start the game.
 POLL = 5
@@ -103,64 +100,6 @@ def contained_json(text, on):
     return json.dumps(mods, indent=4) + '\n'
 
 
-def switched(name, text, mod, value):
-    """The mods.txt or mods.json text with only mod's line set to value."""
-    if name == 'mods.json':
-        mods = json.loads(text)
-        for entry in mods:
-            if entry.get('mod_name') == mod: entry['mod_enabled'] = value
-        return json.dumps(mods, indent=4) + '\n'
-    lines = [f'{mod} : {int(value)}' if line.partition(':')[0].strip() == mod and ':' in line
-             and not line.lstrip().startswith(';') else line for line in text.splitlines()]
-    return '\n'.join(lines) + '\n'
-
-
-def sbo_entries(game):
-    """SBO's files in the game, relative to it: its and SP's paks and pak folders, and the mod's enabled.txt."""
-    rels = [entry.relative_to(game).as_posix() for folder in PAK_FOLDERS if (game / folder).is_dir()
-            for entry in sorted((game / folder).iterdir()) if kept(entry.name, OURS) and not kept(entry.name, VORTEX)]
-    flag = game / MODS / install.NAME / 'enabled.txt'
-    return rels + ([flag.relative_to(game).as_posix()] if flag.is_file() else [])
-
-
-def park(game, dry_run=False):
-    """Takes SBO out of the normal setup: moves sbo_entries() into PARKED and turns SBO off in the mod lists. A parked
-    copy already there is an older build: the one in place replaces it."""
-    for rel in sbo_entries(game):
-        print(f'{"Dry run: would park" if dry_run else "Park"} {rel} -> {PARKED}/{rel}')
-        if dry_run: continue
-        dest = game / PARKED / rel
-        if dest.is_dir(): shutil.rmtree(dest)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(game / rel, dest)
-    for name in LISTS:
-        path = game / MODS / name
-        if path.is_file():
-            text = path.read_text(encoding='utf-8-sig')
-            if (new := switched(name, text, install.NAME, False)) != text:
-                print(f'{"Dry run: would turn" if dry_run else "Turn"} {install.NAME} off in {MODS}/{name}')
-                if not dry_run: path.write_bytes(new.encode())
-
-
-def unpark(game, dry_run=False):
-    """Puts the parked SBO back in place for a contained run. An entry already in place (a newer install) stays and
-    its parked copy is dropped."""
-    parked = game / PARKED
-    rels = [entry.relative_to(parked).as_posix() for folder in PAK_FOLDERS if (parked / folder).is_dir()
-            for entry in sorted((parked / folder).iterdir())]
-    if (parked / MODS / install.NAME / 'enabled.txt').is_file(): rels.append(f'{MODS}/{install.NAME}/enabled.txt')
-    for rel in rels:
-        if (game / rel).exists():
-            print(f'{rel} is in place (a newer install): {"would drop" if dry_run else "dropping"} its parked copy')
-            if not dry_run:
-                shutil.rmtree(parked / rel) if (parked / rel).is_dir() else (parked / rel).unlink()
-            continue
-        print(f'{"Dry run: would unpark" if dry_run else "Unpark"} {PARKED}/{rel} -> {rel}')
-        if not dry_run:
-            (game / rel).parent.mkdir(parents=True, exist_ok=True)
-            os.replace(parked / rel, game / rel)
-
-
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -188,9 +127,7 @@ def contain(game, keep=(), keep_mods=(), dry_run=False):
     print(f'UE4SS mods left on: {", ".join(on)}')
     print(f'{len(moves)} moves. Kept in place: SBO and SP paks, Vortex deployment files'
           f'{", " + ", ".join(keep) if keep else ""}.')
-    if dry_run:
-        unpark(game, True)
-        return moves
+    if dry_run: return moves
     if running_game(): sys.exit(install.CLOSE_GAME)
     (state / 'saved').mkdir(parents=True, exist_ok=True)
     for name, (old, _) in lists.items(): shutil.copy2(game / MODS / name, state / 'saved' / name)
@@ -198,7 +135,6 @@ def contain(game, keep=(), keep_mods=(), dry_run=False):
               'started': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
     (state / 'state.json.tmp').write_text(json.dumps(record, indent=1), encoding='utf-8')
     os.replace(state / 'state.json.tmp', state / 'state.json')
-    unpark(game)
     for source, dest in moves:
         (game / dest).parent.mkdir(parents=True, exist_ok=True)
         os.replace(game / source, game / dest)
@@ -238,7 +174,6 @@ def restore(game, dry_run=False):
                 left.append(f'{STATE}/changed/{name}')
         print(f'{"Dry run: would restore" if dry_run else "Restore"} {MODS}/{name}')
         if not dry_run: shutil.copy2(saved, path)
-    park(game, dry_run)  # The normal setup runs without SBO.
     if dry_run: return not left
     if left:
         (state / 'state.json').rename(state / f'state.restored-{time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())}.json')
@@ -274,14 +209,9 @@ def main(argv=None):
     parser.add_argument('--keep-mod', action='append', default=[], metavar='NAME',
                         help='also leave this UE4SS mod on, such as CNSToggle (repeatable)')
     parser.add_argument('--restore', action='store_true', help='put the normal setup back after a crash or a kill')
-    parser.add_argument('--park', action='store_true',
-                        help='take SBO out of the normal setup now, such as after an install (a restore does it too)')
     parser.add_argument('--dry-run', action='store_true', help='print every move, change nothing, start nothing')
     args = parser.parse_args(argv)
     if args.restore: return restore(args.game, args.dry_run)
-    if args.park:
-        if not args.dry_run and running_game(): sys.exit(install.CLOSE_GAME)
-        return park(args.game, args.dry_run)
     if running_game(): sys.exit(install.CLOSE_GAME)
     contain(args.game, args.keep, args.keep_mod, args.dry_run)
     if args.dry_run: return
