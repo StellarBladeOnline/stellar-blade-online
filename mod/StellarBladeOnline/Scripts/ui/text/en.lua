@@ -1026,13 +1026,6 @@ return {
         alone='The replay save is for one player. Load another save to play together.'},
     -- The six difficulty tiers of a coop save, 1 to 6, by name: every page and notice that names a tier reads them here.
     difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'},
-    -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
-    -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
-    -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
-    -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
-    -- 0). names: each of the 13 missions' names. The game's own quest title replaces those of 4, 5, 6, 7 and 10 (one
-    -- whole quest each) when it is read: then these are the areas they play in. The parts of a quest and the finales
-    -- keep SBO's names.
     -- Adam's talk (story/adam/talk/talk.lua, story/adam/ui/talk_box.lua): who, his name on the subtitles; none and
     -- first, each a list of lines (approved: answer 57 and 17 December; Adam is subtitles only); rows, the choice list;
     -- squad_off, Squad's refusal while the Online party is not there.
@@ -1051,6 +1044,13 @@ return {
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
         no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
+    -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
+    -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
+    -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
+    -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
+    -- 0). names: each of the 13 missions' names. The game's own quest title replaces those of 4, 5, 6, 7 and 10 (one
+    -- whole quest each) when it is read: then these are the areas they play in. The parts of a quest and the finales
+    -- keep SBO's names.
     escalation={title='Difficulty',no_save='Load a coop save first',
         broken='The difficulty file is damaged',
         broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
