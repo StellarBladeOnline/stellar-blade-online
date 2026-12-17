@@ -20,6 +20,8 @@
 -- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
 -- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, export tour_intro: main/base.lua's open_screen gives it the
 -- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
+-- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
+-- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only.
 return {
 uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot','tour_intro'},
@@ -28,6 +30,10 @@ local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
 local sp=require('main.loader').view(M,'sp_tour')
 local me=require('core.where').me
 local Lily=require('online.tour.lily')
+local Voice=require('online.tour.voice.voice')
+local voice=Voice.new({log=log})
+-- Plays the wave of a line's key (voice/voice.lua's keys); nil stops the one playing.
+local function speak(k) if k then voice.play(Voice.wave(k)) else voice.stop() end end
 -- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
     if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
@@ -54,7 +60,10 @@ local intro={
 local function on(module) return not M.off_modules[module] end
 -- The tour's stops: the vending kiosk and Survival Protocol's cabinet, so they are in use while SP is installed.
 local stops=require('online.tour.stops.stops').new({me=me,here=function() return sp.installed()==true end,
-    say=function(id) M.tell(function(w) return w.tour.says:format(w.tour.lily,w.tour.stops[id]) end) end})
+    say=function(id)
+        M.tell(function(w) return w.tour.says:format(w.tour.lily,w.tour.stops[id]) end)
+        speak('stop_'..id)
+    end})
 -- Each quest's system is here (has), and its signal (sees). An off module's stub answers nil.
 local has={
     tour=stops.here,
@@ -87,6 +96,7 @@ local function say(id,...)
             or t[id]:format(table.unpack(a,1,a.n))
         return t.says:format(t.lily,words)
     end)
+    if id=='quest' or id=='reminder' then speak(id..'_'..a[1]) end
 end
 local chain=require('online.tour.chain').new({
     save=key,
@@ -99,7 +109,7 @@ local chain=require('online.tour.chain').new({
 })
 M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() return M.off end,
     key=function(id) return keys[id] and keys[id]() end,
-    intro_seen=intro.seen,play_intro=function() return M.tour_intro.play() end})
+    intro_seen=intro.seen,play_intro=function() return M.tour_intro.play() end,voice=speak})
 local Body=require('online.tour.body')
 local lily=Lily.new({
     me=me,game=Body,skel=require('core.skeleton_size'),
@@ -117,7 +127,7 @@ M.tour_spot=lily
 -- yet. Their places there are Q8's. Add the pans once both stand there.
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
-    done=function() if not intro.mark() then log('intro: not marked seen') end end})
+    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak})
 local box=nil
 local function noop() end
 M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
@@ -140,7 +150,7 @@ local function intro_tick()
     if not box and M.kit then
         box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock})
     end
-    if M.off then return M.tour_intro.stop() end
+    if M.off then voice.stop() return M.tour_intro.stop() end
     local m=me()
     here=m and m.map==Lily.MAP and here+1 or 0
     if here==ARRIVE then

@@ -8,6 +8,7 @@
 -- until the tier ledger is on the Online save (server work, ESC-4), so in Online only SBO Xion and Xion are open for now. Off the
 -- Online save the rule does not apply: every area is open.
 -- areas_tick(): Lily's radio line once a player is in a closed area (lines.lua); main/pass.lua calls it every 250 ms.
+-- The line plays its wave of zSBO_LilyVoice_P (voice.lua); without the pak its text shows alone.
 -- No wall keeps a player out of a closed area yet (that needs Ghidra facts, plan W2).
 return {
 uses={'story.escalation'},
@@ -18,11 +19,16 @@ local function ever(i) return M.escalation.ever_done(i) end
 M.area_open=function(world) return Rule.open(world,M.online()==true,ever) end
 M.areas_open=function() return Rule.list(M.online()==true,ever) end
 local me=require('core.where').me
+local Voice=require('world.areas.voice')
+local voice=Voice.new({log=function(m) M.print('[SBO][AREAS] '..tostring(m)..'\n') end})
 local lines=require('world.areas.lines').new({
     map=function() local m=me() return m and m.map end,
     online=function() return M.online()==true end,
     open=M.area_open,
-    say=function(key) M.tell(function(w) return w.areas.says:format(w.areas.lily,w.areas[key]) end) end,
+    say=function(key)
+        M.tell(function(w) return w.areas.says:format(w.areas.lily,w.areas[key]) end)
+        voice.play(Voice.wave('area_'..key))
+    end,
 })
 M.areas_tick=function() if not M.off then lines.tick() end end
 return require('world.areas.commands').new({list=M.areas_open,online=function() return M.online()==true end})
