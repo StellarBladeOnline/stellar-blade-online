@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm join over HTTPS (relay.md "Join over HTTPS") and the realm's state between joins: the join body, every
-// answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag, the sanction
-// card of bye kicked and of a 403 banned (wire 8, online/mmo/card.h) with the return to the title it asks, and the
-// status line. A join happens only while realm is on and the
-// map has a hash. The glue posts the body with the API token of the SBO sign-in and opens the UDP session
-// (glue/realm.h). Pure: tests/native/online/mmo/join_test.cpp checks it.
+// answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag and the status
+// line. It keeps the sanction card of bye kicked and of a 403 banned (wire 8, online/mmo/card.h) with the return to the
+// title it asks. A join happens only while realm is on and the map has a hash. The glue posts the body with the API
+// token of the SBO sign-in and opens the UDP session (glue/realm.h). Pure: tests/native/online/mmo/join_test.cpp checks
+// it.
 #pragma once
 
 #include "link/protocol.h" // clean
