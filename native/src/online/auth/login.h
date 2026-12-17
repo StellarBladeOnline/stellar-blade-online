@@ -9,6 +9,7 @@
 #pragma once
 
 #include "link/protocol.h"
+#include "online/auth/card.h"
 #include "online/auth/jwt.h"
 
 #include <algorithm>
@@ -67,13 +68,15 @@ struct Answer {
   Outcome outcome = Outcome::unreachable;
   std::string proof, token, reason, code; // code: a log word for an unreachable answer.
   std::string parts, version; // integrity: the parts that differ, comma-joined; integrity and update: the version.
+  bool has_card = false; // banned: its sanction card read and kept every rule (never a kick in a refusal).
+  Card card;
 };
 
 // POST kLoginPath's answer. 200 with a string proof and token: ok. 403 with error banned: banned, with the reason
-// when it is a string. 403 integrity: integrity, with its parts and version (SBO-Server docs/api.md, "Login
-// challenge"). 403 update_required: update, with its version. 403 challenge_expired: retry. Anything else:
-// unreachable, code the error string (cleaned, it reaches a log line), else "http <status>", else "no answer" for
-// status 0.
+// when it is a string and its sanction card when one reads (card.h). 403 integrity: integrity, with its parts and
+// version (SBO-Server docs/api.md, "Login challenge"). 403 update_required: update, with its version. 403
+// challenge_expired: retry. Anything else: unreachable, code the error string (cleaned, it reaches a log line), else
+// "http <status>", else "no answer" for status 0.
 inline Answer parse_answer(int http_status, std::string_view body) {
   using jwt_detail::text;
   Answer a;
@@ -87,6 +90,10 @@ inline Answer parse_answer(int http_status, std::string_view body) {
   if (read && http_status == 403 && jwt_detail::is(f, "error", "banned")) {
     a.outcome = Outcome::banned;
     text(f, "reason", a.reason);
+    const auto card = f.find("card"); // An older server sends none: the banned notice alone.
+    a.has_card = card != f.end() && card_json(card->second, a.card) && a.card.kind != kCardKick;
+    if (!a.has_card)
+      a.card = Card();
     return a;
   }
   if (read && http_status == 403 &&
@@ -190,6 +197,11 @@ public:
   }
   const std::string &token() const { return token_; }
   const std::string &reason() const { return reason_; }
+  // A sign-in refused with a sanction card (the glue calls it after end_failed): kept for the acard= line, counted so
+  // Lua shows each refusal's card once. A new Lua load keeps them.
+  void carded(const Card &card) { card_ = card, ++cards_; }
+  const Card &card() const { return card_; }
+  uint32_t cards() const { return cards_; }
   int64_t server_time(int64_t unix_s) const { return unix_s + offset_; }
   State state(int64_t unix_s, bool wanted) const {
     if (!proof(unix_s).empty())
@@ -216,6 +228,8 @@ private:
   }
   enum class Last : uint8_t { none, ok, banned, unreachable, integrity, update };
   std::string proof_, token_, reason_;
+  Card card_;
+  uint32_t cards_ = 0;
   int64_t exp_ = 0, offset_ = 0, last_at_ = 0; // last_at_: server time of the last result.
   Last last_ = Last::none;
   bool running_ = false, stale_ = false, again_ = false;

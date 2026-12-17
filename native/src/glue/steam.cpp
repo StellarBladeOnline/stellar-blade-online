@@ -1024,7 +1024,9 @@ void end_login(uint64_t now_ms, int64_t now) {
     event("signed in until " + utc_of(proof.exp));
   } else if (answer.outcome == sbo::auth::Outcome::banned) {
     login.end_failed(sbo::auth::Outcome::banned, answer.reason, now_ms, now);
-    event("sign-in refused: banned");
+    if (answer.has_card) // Shown by online.notices at its acard= line.
+      login.carded(answer.card);
+    event(std::string("sign-in refused: banned") + (answer.has_card ? ", with its card" : ""));
   } else if (answer.outcome == sbo::auth::Outcome::integrity || answer.outcome == sbo::auth::Outcome::update) {
     login.end_failed(answer.outcome, answer.version, now_ms, now);
     event(answer.outcome == sbo::auth::Outcome::integrity
@@ -1110,7 +1112,8 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     ++asks_refused;
   const sbo::ProofCounts counts = link->proof_counts();
   auth_status =
-      sbo::auth::status_line(login.state(now, wanted), asks_refused, counts.hosts, counts.players, login.reason());
+      sbo::auth::status_line(login.state(now, wanted), asks_refused, counts.hosts, counts.players, login.reason()) +
+      "\n" + sbo::auth::card_line("acard", login.cards(), login.card());
 }
 
 // The PC's UTC clock in ms since 1970, for the realm's clock sample.
