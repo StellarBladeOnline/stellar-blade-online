@@ -39,4 +39,18 @@ w.play('F'); w.play('F')
 assert(#logs==n+1,'logged once per wave')
 local s0=stopped
 v.play('A'); v.stop(); assert(stopped>s0,'stop cuts the wave')
+-- lengths.lua (written by tools/classes/aria_voice/build.py) holds every wave talk.lua names from en's talk, and no other.
+local L=require('fight.classes.trainer.lengths')
+local T=require('ui.text').en.classes.trainer.talk
+local want={}
+for c,l in pairs(T.changed_to) do want[('SBO_Aria_changed_to_%s_%s_VO'):format(c,l[1])]=true end
+for k,sets in pairs(T) do
+    if k~='who' and k~='rows' and k~='changed_to' then
+        for s,set in ipairs(sets) do
+            for i,l in ipairs(set) do want[('SBO_Aria_%s_%02d_%02d_%s_VO'):format(k,s,i,l[1])]=true end
+        end
+    end
+end
+for name in pairs(want) do assert(type(L[name])=='number' and L[name]>0,'no length for '..name) end
+for name in pairs(L) do assert(want[name],'length for a wave no line names: '..name) end
 print('voice_test: ok')
