@@ -571,7 +571,7 @@ return {
         arrival='リフトはEVEをかごに乗せられませんでした。'},
     tour={title='Lilyのガイド',lily='Lily',says='%s：%s',now='今',list='クエスト',done='完了',
         start='ガイドを始める',resume='ガイドを続ける',skip='ガイドをスキップ',
-        confirm_skip='3秒以内に再選択でスキップします。',
+        skip_step='このステップをスキップ',confirm_yes='はい、スキップ',confirm_no='いいえ、続ける',
             skipped='スキップしました。下のクエストはすべて遊べます。',
         later='このクエストはガイドの後半で開きます。',
             again='こんな感じです。いつでも戻ってきてくださいね。',

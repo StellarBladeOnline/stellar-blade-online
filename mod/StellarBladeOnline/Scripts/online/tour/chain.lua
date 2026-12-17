@@ -134,6 +134,13 @@ function Chain.new(o)
         o.log('tour: skipped')
         return true
     end
+    -- Skip this step: the current quest stays not done and the chain goes on with the next one. Not during a replay.
+    function self.skip_step()
+        if not (s and s.state=='on' and s.at) or again then return false end
+        o.log('tour: step '..Quests[s.at].id..' skipped')
+        go(from(s.at+1))
+        return true
+    end
     -- A quest again, beside the chain. The chain's own current quest is not a replay.
     function self.replay(id)
         local i=BY[id]

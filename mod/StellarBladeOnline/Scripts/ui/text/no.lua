@@ -645,7 +645,7 @@ return {
         arrival='Heisen kunne ikke få EVE inn i heiskabinen.'},
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NÅ',list='QUESTER',done='Ferdig',
         start='Start guiden',resume='Fortsett med guiden',skip='Hopp over guiden',
-        confirm_skip='Velg igjen innen 3 s for å hoppe over.',
+        skip_step='Hopp over dette trinnet',confirm_yes='Ja, hopp over',confirm_no='Nei, fortsett',
             skipped='Hoppet over. Alle questene under kan fortsatt spilles.',
         later='Denne questen åpnes senere i guiden.',again='Slik fungerer det. Kom tilbake når som helst.',
         finished='Det var alt jeg kan vise deg. Resten er din, Eve.',

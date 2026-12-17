@@ -666,7 +666,7 @@ return {
         arrival='L\'ascenseur n\'a pas pu amener EVE dans sa cabine.'},
     tour={title='Le guide de Lily',lily='Lily',says='%s : %s',now='MAINTENANT',list='QUÊTES',done='Fait',
         start='Lancer le guide',resume='Reprendre le guide',skip='Passer le guide',
-        confirm_skip='Choisis encore dans les 3 s pour passer.',
+        skip_step='Passer cette étape',confirm_yes='Oui, passer',confirm_no='Non, continuer',
             skipped='Guide passé. Toutes les quêtes ci-dessous restent jouables.',
         later="Cette quête s'ouvre plus tard dans le guide.",again='Voilà comment ça marche. Reviens quand tu veux.',
         finished="C'est tout ce que je peux te montrer. Le reste t'appartient, Eve.",

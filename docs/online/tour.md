@@ -9,7 +9,9 @@ On the Online save, Lily stands a few steps in front of the city arrival in SBO 
 the SBO menu's hint shows her name. `menu_key` (F5), or View held on a controller, opens her page. The same page is on
 the SBO menu's Modes tab, anywhere in the world. The player's own saves and the coop saves never show it.
 
-The page starts the guide, goes on with it after a skip, or skips it (Select twice within 3 s). It lists every quest.
+The page starts the guide, goes on with it after a skip, or skips it with Skip the guide. During the guide, Skip this
+step leaves the current quest not done and goes on with the next one. Each skip asks first: Select opens a Yes and a No
+row under it, and only Yes skips. It lists every quest.
 Select on a done quest plays it again. After a skip, or once the guide is finished, every quest can be played again.
 
 | Quest | Done when |

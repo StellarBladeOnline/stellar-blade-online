@@ -663,7 +663,7 @@ return {
         arrival='El elevador no pudo llevar a EVE a su cabina.'},
     tour={title='La guía de Lily',lily='Lily',says='%s: %s',now='AHORA',list='MISIONES',done='Hecho',
         start='Empezar la guía',resume='Seguir con la guía',skip='Saltar la guía',
-        confirm_skip='Selecciona otra vez en 3 s para saltarla.',
+        skip_step='Saltar este paso',confirm_yes='Sí, saltar',confirm_no='No, seguir',
             skipped='Saltada. Todas las misiones de abajo se pueden jugar de todos modos.',
         later='Esta misión se abre más adelante en la guía.',again='Así funciona. Regresa cuando quieras.',
         finished='Eso es todo lo que puedo mostrarte. El resto es tuyo, Eve.',

@@ -792,7 +792,8 @@ return {
     -- detail line.
     tour={title="Lily's guide",lily='Lily',says='%s: %s',now='NOW',list='QUESTS',done='Done',
         start='Start the guide',resume='Go on with the guide',skip='Skip the guide',
-        confirm_skip='Select again within 3 s to skip.',skipped='Skipped. Every quest below can still be played.',
+        skip_step='Skip this step',confirm_yes='Yes, skip',confirm_no='No, keep going',
+        skipped='Skipped. Every quest below can still be played.',
         later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
         finished='That was everything I can show you. The rest is yours, Eve.',
         paid='Here are %d Beta Seeds to start with. You have %d now.',

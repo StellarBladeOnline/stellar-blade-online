@@ -640,7 +640,7 @@ return {
         arrival='Hissen kunde inte föra in EVE i hisskorgen.'},
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NU',list='UPPDRAG',done='Klart',
         start='Starta guiden',resume='Fortsätt med guiden',skip='Hoppa över guiden',
-        confirm_skip='Välj igen inom 3 s för att hoppa över.',
+        skip_step='Hoppa över det här steget',confirm_yes='Ja, hoppa över',confirm_no='Nej, fortsätt',
             skipped='Överhoppad. Alla uppdrag nedan går fortfarande att spela.',
         later='Det här uppdraget öppnas senare i guiden.',again='Så fungerar det. Kom tillbaka när du vill.',
         finished='Det var allt jag kan visa dig. Resten är ditt, Eve.',

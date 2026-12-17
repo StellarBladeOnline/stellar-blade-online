@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/tour/ui/page.lua in English: no title without a save, the start, the current quest, skip on the second
--- Select, a quest that waits, a replay. The chain is the real one over a file in memory.
+-- online/tour/ui/page.lua in English: no title without a save, the start, the current quest, skip behind a Yes/No
+-- confirm, Skip this step, a quest that waits, a replay. The chain is the real one over a file in memory.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('ui.text').en
 local text,key,now,open,off=nil,nil,0,{},false
@@ -10,7 +10,7 @@ local chain=require('online.tour.chain').new({save=function() return key end,rea
     write=function(_,t) text=t; return true end,has=function(id) return id~='chat' end,
     sees=function(id) return open[id] end,pay=function() return nil,'no' end,say=function() end,
     clock=function() return now end,log=function() end})
-local page=require('online.tour.ui.page').new({chain=chain,clock=function() return now end,off=function() return off end,
+local page=require('online.tour.ui.page').new({chain=chain,off=function() return off end,
     key=function(id) return ({wheel='F3',gun='G'})[id] end})
 local function row(id) for _,r in ipairs(page.rows(W)) do if r.id==id then return r end end end
 local function select(id) local r=assert(row(id),id); return r.select() end
@@ -25,16 +25,27 @@ open.character=true; chain.tick(); open.character=nil; chain.tick()
 assert(row('quest_character').value==W.tour.done and row('now').label==W.tour.quests.closet.name)
 -- a done quest plays again
 ok,note=select('quest_character'); assert(note==W.tour.quests.character.how and chain.view().again)
--- skip: twice within 3 s, another row in between forgets it
-ok,note=select('skip'); assert(note==W.tour.confirm_skip)
-now=4; ok,note=select('skip'); assert(note==W.tour.confirm_skip and chain.view().state=='on')
-select('quest_gun'); ok,note=select('skip'); assert(note==W.tour.confirm_skip)
-ok,note=select('skip'); assert(note==W.tour.skipped and chain.view().state=='skipped' and not row('skip'))
+-- no Skip this step during a replay
+assert(row('skip_step')==nil)
+-- skip asks first: Yes and No rows; No, or another row, forgets the question; Yes skips
+assert(row('confirm_yes')==nil)
+ok,note=select('skip'); assert(ok and note==nil and chain.view().state=='on')
+assert(row('confirm_yes').label==W.tour.confirm_yes and row('confirm_no').label==W.tour.confirm_no)
+select('confirm_no'); assert(row('confirm_yes')==nil and chain.view().state=='on')
+select('skip'); select('quest_gun'); assert(row('confirm_yes')==nil and chain.view().state=='on')
+select('skip'); ok,note=select('confirm_yes')
+assert(note==W.tour.skipped and chain.view().state=='skipped' and not row('skip') and not row('confirm_yes'))
 assert(row('start').label==W.tour.resume)
 select('quest_gun'); assert(chain.view().at=='gun' and row('now').label==W.tour.quests.gun.name)
 -- the words name the player's own key
 ok,note=select('now'); assert(note=='Press G, or tap D-pad Right on a controller.',note)
 ok,note=select('quest_wheel'); assert(note=='Hold F3, or hold D-pad Right on a controller.',note)
+-- Skip this step: asked first, then the next quest, the skipped one not done
+text,key=nil,'b'; chain.tick(); select('start'); assert(chain.view().at=='character')
+ok,note=select('skip_step'); assert(chain.view().at=='character' and row('confirm_yes'))
+ok,note=select('confirm_yes')
+assert(chain.view().at=='closet' and note==W.tour.quests.closet.how and not row('quest_character').value:find('.'))
+assert(chain.skip_step() and chain.view().at=='wheel')
 -- every quest has its words
 for _,q in ipairs(require('online.tour.quests')) do
     local t=assert(W.tour.quests[q.id],q.id)

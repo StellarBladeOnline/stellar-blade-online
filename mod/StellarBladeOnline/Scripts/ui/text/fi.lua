@@ -656,7 +656,7 @@ return {
         arrival='Hissi ei saanut EVEä hissikoriin.'},
     tour={title='Lilyn opas',lily='Lily',says='%s: %s',now='NYT',list='TEHTÄVÄT',done='Valmis',
         start='Aloita opas',resume='Jatka opasta',skip='Ohita opas',
-        confirm_skip='Valitse uudelleen 3 s:n sisällä ohittaaksesi.',
+        skip_step='Ohita tämä vaihe',confirm_yes='Kyllä, ohita',confirm_no='Ei, jatka',
             skipped='Ohitettu. Kaikki alla olevat tehtävät voi silti pelata.',
         later='Tämä tehtävä aukeaa myöhemmin oppaassa.',again='Näin se toimii. Tule takaisin milloin vain.',
         finished='Tässä kaikki, mitä voin näyttää. Loput on sinun, Eve.',

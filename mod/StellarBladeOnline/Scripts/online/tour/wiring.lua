@@ -86,7 +86,7 @@ local chain=require('online.tour.chain').new({
     pay=function(n) return sp.pay(n) end,
     say=say,clock=os.clock,log=log,
 })
-M.tour_page=require('online.tour.ui.page').new({chain=chain,clock=os.clock,off=function() return M.off end,
+M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() return M.off end,
     key=function(id) return keys[id] and keys[id]() end})
 local Body=require('online.tour.body')
 local lily=Lily.new({
