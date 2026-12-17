@@ -1564,7 +1564,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 - `online_saves_watch_test`: the save watcher;
 - `online_saves_play_test`: the Online save's reload, Back's return and the title's slot list (`online/saves/play.h`):
   each guard in its order, the answer word and the log lines; the kick's return to the title: its guard in order with
-  no zone test, which answers wait and which end the hold, the give-up after 5 minutes and its `online kick:` lines;
+  no zone test, `online` and `at_title` before every answer that waits, SB's may-pause check asked only once every
+  other guard passes, which answers wait and which end the hold, the give-up after 5 minutes and its `online kick:`
+  lines;
 - `game_renamed_test`: the first run after the rename to SBO: which `coop-<name>` files are the player's, their
   `sbo-<name>` names, the copies planned from our folder and the old `Mods/StellarCoop` with `sbo-renamed.txt`, and the
   old folder's path;
