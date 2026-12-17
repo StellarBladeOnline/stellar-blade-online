@@ -15,6 +15,7 @@ Stops.MAP='/game/sbo_world/xion_p'
 -- shortcut: no raid kiosk stop: world.raids' Spots.KIOSK has no place yet (at=nil). Add it with its approved line once
 -- the kiosk is placed.
 -- shortcut: no closet booth stop: SBO Xion has no closet booth spot yet. Add it with its approved line once it has one.
+-- shortcut: no Tetrapod door, Xion lift or underground district stop (Q17 names them): they wait for approved lines.
 Stops.LIST={
     {id='vending',at={X=-385,Y=6648,Z=-962}},
     {id='cabinet',at={X=-84,Y=6875,Z=-962}},
