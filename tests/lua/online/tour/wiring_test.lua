@@ -49,7 +49,9 @@ M.classes.state=state
 -- Lily's intro: one file a character slot, keyed by the slot's character the entry flow loaded
 local intro=M.tour.intro
 local played=nil
-M.entry_flow={played=function() return played end,is_open=function() return false end}
+assert(type(M.entry_flow.played)=='function','the real entry screen gives played()')
+assert(M.entry_flow.played()==nil,'no Play since the load')
+M.entry_flow.played=function() return played end
 assert(intro.seen()==nil and intro.mark()==false,'no Play since the load: no slot')
 played='c1'; assert(intro.seen()==false and intro.mark() and intro.seen())
 assert(files['sbo-tour-intro-c1.txt']=='v1 seen\n')

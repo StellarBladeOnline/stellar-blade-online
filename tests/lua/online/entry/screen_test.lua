@@ -104,6 +104,8 @@ local w=lang.entry
 
 -- Open: SB's loading screen is up, nothing of ours over it. The kit's root still in its partial look (a fresh title):
 -- the input not taken yet, the wait said once. The whole look in: the menu's input is ours.
+-- played(): the flow's, which online.tour reads through M.entry_flow; no Play asked yet.
+assert(s.played()==nil and flow.played()==nil)
 assert(s.open() and s.is_open() and black and not shown.entry and not shown.entry_note and not shown.entry_text)
 s.tick()
 assert(#calls==0,'No input while the UI look warms: '..table.concat(calls,','))
@@ -222,10 +224,11 @@ end
 do
     local view={black=false,kind='wait',listed=false}
     local fake={is_open=function() return true end,view=function() return view end,tick=function() end,
-        close=function() end,stop=function() end}
+        close=function() end,stop=function() end,played=function() return 'c9' end}
     at_title=true
     local m=Screen.new({kit=kit,flow=fake,theme=THEME,words=function() return lang end,roster=function() return ROSTER end,
         log=function() end,clock=function() return now end,title=function() return at_title end})
+    assert(m.played()=='c9','the flow\'s played() through the screen')
     calls,inputting,holder={},false,nil
     local function took(word) for i=#calls,1,-1 do if calls[i]:find('^input ') then return calls[i]==word end end end
     m.tick()
