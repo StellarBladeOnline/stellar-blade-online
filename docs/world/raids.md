@@ -82,6 +82,15 @@ spot.
 in the 10 s after a spawn. It has the time since the spawn and since the boss's character was found, the boss's battle
 mode and target and its distance from EVE.
 
+### Map icons
+
+`raid_icons()` gives the map icon data of the raid zones (Schizo, 17 December 2026: all 12 with their max tier, known
+zones and god spots marked). One `{id, world, at, max, known, god}` per zone that has a spot, in an area that
+world.areas' `area_open` says is open. In Online the Wasteland's six come once story mission 3 is done, the Great
+Desert's six once mission 5 is. Off the Online save all 12 come. `max` is the zone's max with a difficulty tier: 6 for
+a god spot, 5 for G6. `zones/icons.lua` holds it. Data only: nothing puts an icon on SB's map yet. That needs Ghidra
+facts first.
+
 ## Bosses the story ends
 
 Some of SB's bosses cannot die alone. An effect row holds their HP at a floor or at 1 HP. The row's end is the story's,
@@ -314,6 +323,7 @@ file, a kill paid once, a spend once, a damaged file kept, a failed write or rea
 zones, draw odds and pay. `zones/flow_test` checks the zone flow without a difficulty tier and with one. It also checks
 a zone kill's grade points, its pay rule and a reload with an unpaid kill. `zones/gap_test` checks the gap rule's rows
 and `zones/blink_test` the god spot's blink.
+`zones/icons_test` checks the map icon data.
 `glow/glow_test` checks the sword glow's unlocks, pick and notice. `glow/sword_test` checks what is written to the sword,
 given back and left alone.
 `zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.

@@ -401,7 +401,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/ui/page',
                               'world/raids/zones/blink', 'world/raids/zones/bodies', 'world/raids/zones/draw',
                               'world/raids/zones/flow', 'world/raids/zones/gap', 'world/raids/zones/gap_rows',
-                              'world/raids/zones/home', 'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
+                              'world/raids/zones/home', 'world/raids/zones/icons', 'world/raids/zones/list', 'world/raids/zones/look', 'world/raids/zones/paint',
                               'world/raids/zones/rules', 'world/raids/zones/title',
                               'fight/scaling/commands', 'fight/scaling/scaling',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
@@ -437,6 +437,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
                               'story/adam/squad/ready', 'story/adam/ui/talk_box',
+                              'world/areas/commands', 'world/areas/rule',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -453,7 +454,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
                                                                    'online/tour', 'fight/classes', 'story/escalation',
-                                                                   'story/replay', 'fight/density', 'story/adam')),
+                                                                   'story/replay', 'fight/density', 'story/adam',
+                                                                   'world/areas')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and

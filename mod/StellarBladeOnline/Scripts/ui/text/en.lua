@@ -188,7 +188,8 @@ return {
         ['story.escalation']='Difficulty',
         ['story.replay']='Story replay',
         ['fight.density']='Enemy density',
-        ['story.adam']='Adam'},
+        ['story.adam']='Adam',
+        ['world.areas']='Areas'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',

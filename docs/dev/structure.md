@@ -62,6 +62,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `story.replay` | Story replay | `story/replay/` | `story/replay/` (`glue/steam.cpp` includes `ask.h`, the file side) | [Story replay](../story/replay.md) | `native/src/story/replay/replay.h`, its copy of online.saves' place, map and camp edits (`online/saves/shell.h`); `native/src/story/replay/quest.h`, its copy of story.quests' walk of the quest unit (`story/quests/own.h`) |
 | `fight.density` | Enemy density | `fight/density/` | none | [Enemy density](../fight/density.md) | `fight/density/settle.lua`, its copy of Night Operation's ground settle (`online/modes/nightop/waves.lua`'s `W.settle`); the navmesh calls in `fight/density/wiring.lua`, its copy of `online/modes/nightop/run.lua`'s; `fight/density/rules.lua`'s `RAIDS`, its copy of the raid spots of `world/raids/zones/list.lua`; the cutscene read in `fight/density/wiring.lua`, its copy of `main/ui.lua`'s through fight.classes |
 | `story.adam` | Adam | `story/adam/` | none | [Adam](../story/adam.md) | `story/adam/talk/talk.lua` and `story/adam/ui/talk_box.lua`, its copies of fight.classes' Aria talk and talk box (branch aria-talk); `story/adam/wiring.lua`, its copies of online.tour's save key and of fight.classes' fight and cutscene reads |
+| `world.areas` | Areas | `world/areas/` | none | [Areas](../world/areas.md) | |
 
 ## Shared pieces
 

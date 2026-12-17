@@ -68,6 +68,7 @@ server decides.
 | [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `sbo raid`, the page on the SBO menu's Modes tab. The open-world spots and the SBO Xion kiosk have no place yet. Shown only with SP's SBO mode installed |
 | [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `sbo weather` |
+| [Areas](world/areas.md) | Which areas an Online character may be in: the Wasteland after story mission 3, the Great Desert after mission 5, `sbo areas`. Data only: no wall keeps anyone out yet |
 | [Xion lift](world/xionlift.md) | A lift between SB's Xion and SBO Xion built from SB's own cabin (experimental): `sbo lift`, placing its ends, the rides |
 
 ## Story

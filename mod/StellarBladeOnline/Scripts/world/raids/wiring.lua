@@ -18,9 +18,11 @@
 -- first time for that key, or false and why ('already spent' for a key spent before). Off in Online. While this module
 -- is off its stub answers nil. A replay save (story.replay) has the wallet of the save it was made from, as
 -- fight.classes has its class: one of an unknown save has none.
+-- raid_icons(): the map icon data of the zones in open areas (zones/icons.lua), world.areas' area_open read late. With
+-- world.areas off its stub gives nil: no area is open, no icon.
 return {
-uses={'online.modes.sp','online.group','story.escalation','fight.classes','story.replay'},
-exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades'},
+uses={'online.modes.sp','online.group','story.escalation','fight.classes','story.replay','world.areas'},
+exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades','raid_icons'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
@@ -236,6 +238,8 @@ M.raid_kiosk=require('world.raids.kiosk').new({
     under_way=function() return M.raid.state().phase~='idle' end,
     open=open,
 })
+local Icons=require('world.raids.zones.icons')
+M.raid_icons=function() return Icons.icons(function(world) return M.area_open(world) end) end
 return require('world.raids.commands').new({status=M.raid.status,list=function() return sp.list() end,
     keys=function(prefix) return sp.keys(prefix) end,go=M.raid.go,leave=M.raid.leave,me=me,unix=os.time,
     zones=zones.status,try=zones.try,gap=zones.gap,grades=grades.status})
