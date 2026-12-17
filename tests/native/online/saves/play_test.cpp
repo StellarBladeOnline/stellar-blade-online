@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's reload from the Online map (online/saves/play.h): one case for each guard in its order, the answer
-// word both ways and the log lines.
+// word both ways and the log lines. The kick's return to the title: its guard in order, what waits and what ends its
+// hold, the give-up after kKickWaitMs and its lines.
 #include "online/saves/play.h"
 
 #include <cassert>
@@ -76,6 +77,53 @@ int main() {
   assert(op::describe(a).rfind("online home: SB read the title's slot list again", 0) == 0);
   a.why = op::Why::kept;
   assert(op::describe(a) == "online home: slot list not read again: kept");
+  // The kick's guard: the Online save only, from any zone, while SB's game menu would offer Quit to Title.
+  op::Reads k;
+  k.ready = true, k.online = true, k.flow = sbo::travel::kInGame, k.phase = sbo::travel::kPlaying, k.may_pause = true;
+  assert(op::kick_guard(k) == op::Why::none);
+  const struct {
+    void (*set)(op::Reads &);
+    op::Why why;
+  } kKick[] = {
+      {[](op::Reads &x) { x.ready = false; }, op::Why::client},
+      {[](op::Reads &x) { x.online = false; }, op::Why::online},
+      {[](op::Reads &x) { x.flow = op::kTitleFlow; }, op::Why::at_title},
+      {[](op::Reads &x) { x.flow = 0; }, op::Why::flow},
+      {[](op::Reads &x) { x.phase = 1; }, op::Why::phase},
+      {[](op::Reads &x) { x.warp = 1; }, op::Why::warp},
+      {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
+      {[](op::Reads &x) { x.menu = true; }, op::Why::menu},
+      {[](op::Reads &x) { x.screen = true; }, op::Why::screen},
+      {[](op::Reads &x) { x.photo = true; }, op::Why::photo},
+      {[](op::Reads &x) { x.cutscene = true; }, op::Why::cutscene},
+      {[](op::Reads &x) { x.may_pause = false; }, op::Why::pause},
+  };
+  for (const auto &c : kKick) {
+    op::Reads x = k;
+    c.set(x);
+    assert(op::kick_guard(x) == c.why);
+  }
+  op::Reads any = k; // No zone test: SBO Xion, the Outlands, Matrix XIII. No slot or source test either.
+  any.zone = 0x99, any.slot = -1, any.source_a = 1;
+  assert(op::kick_guard(any) == op::Why::none);
+  // What waits and what ends the kick's hold, then the give-up after kKickWaitMs.
+  for (op::Why w : {op::Why::client, op::Why::flow, op::Why::phase, op::Why::warp, op::Why::reload, op::Why::menu,
+                    op::Why::screen, op::Why::photo, op::Why::cutscene, op::Why::pause})
+    assert(op::waits(w) && !op::kick_done(w, 1000, 1000 + op::kKickWaitMs - 1) &&
+           op::kick_done(w, 1000, 1000 + op::kKickWaitMs));
+  for (op::Why w : {op::Why::none, op::Why::online, op::Why::at_title, op::Why::off, op::Why::build, op::Why::fault})
+    assert(!op::waits(w) && op::kick_done(w, 1000, 1000));
+  assert(op::kKickWaitMs == 300000);
+  // The kick's log lines.
+  a.asks = 11, a.op = op::Op::kick, a.why = op::Why::none;
+  const op::Answer kicked = op::unpack(op::pack(a));
+  assert(kicked.asks == 11 && kicked.op == op::Op::kick);
+  assert(op::describe(kicked) == "online kick: SB's return to the title started");
+  a.why = op::Why::online;
+  assert(op::describe(a) == "online kick: no return to the title: online");
+  a.why = op::Why::cutscene;
+  assert(op::describe(a) == "online kick: no return to the title after 300 s: cutscene");
+  assert(std::string(op::why_word(op::Why::pause)) == "pause");
   std::printf("online_play_test ok\n");
   return 0;
 }

@@ -15,6 +15,7 @@ using PlayDifficultyOf = uint8_t (*)(uint64_t alias);
 using PlayReload = uint8_t (*)(void *client, uint64_t, uint64_t, uint8_t difficulty, uint8_t, uint8_t);
 using PlayReturn = uint64_t (*)(void *client, bool fade, float time); // online_play::kReturn, 0x141cda420.
 using PlaySlotList = void (*)(void *client);                         // online_play::kSlotList, 0x141cd7310.
+using PlayMayPause = uint8_t (*)(void *client, uint8_t flag);         // online_play::kMayPause, 0x141cd5e20.
 std::atomic<bool> oplay_faulted{false};
 std::atomic<uint64_t> oplay_fault_code{0}, oplay_fault_rva{0}, oplay_fault_address{0};
 std::mutex oplay_m;          // The worker's request.
@@ -22,6 +23,13 @@ online_play::Ask oplay_ask;  // Under oplay_m.
 std::atomic<uint64_t> oplay_done{0}; // The answer to the last request handled (online_play::pack).
 std::atomic<uint32_t> oplay_asked{0}; // The last request's number: a list asked after sbo off still runs.
 uint32_t oplay_taken = 0;    // The game thread's: the last request taken.
+// The kick's return (Op::kick), apart from the request above: the game thread holds it over many frames.
+online_play::Ask oplay_kick;               // Under oplay_m: the last kick asked.
+std::atomic<uint32_t> oplay_kick_asked{0}; // Its number.
+std::atomic<uint64_t> oplay_kick_done{0};  // The answer to the last kick that ended (online_play::pack).
+uint32_t oplay_kick_taken = 0;             // The game thread's: the last kick taken.
+online_play::Ask oplay_kick_held;          // The game thread's: the kick it holds, asks 0 for none.
+uint64_t oplay_kick_since = 0;             // The game thread's: when it took it (GetTickCount64).
 
 uintptr_t oplay_global(uint64_t where) { return at<uintptr_t>(base + (where - game::kImageBase)); }
 // The guard's reads and SB's reload, in this frame. Out of line, since clang-cl catches a fault only in a function the
@@ -68,16 +76,73 @@ __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) 
              ? online_play::Why::none
              : online_play::Why::game;
 }
-// Each frame on the pinned build until the latch, before sbo off, after it only for a request not taken yet (the
-// worker hands over only the list after sbo off): a request not taken yet runs once.
-bool oplay_waiting() { return oplay_asked.load() != oplay_taken; }
+// The kick's guard reads (online_play::kick_guard) and, once they pass, SB's return to the title, in this frame. Out
+// of line for the __try. SB's may-pause check runs only once the client, the world and the tables are made: its getters
+// allocate while their global is null.
+__declspec(noinline) online_play::Why oplay_kick_call(bool online) {
+  const uintptr_t client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
+  online_play::Reads r;
+  r.online = online;
+  r.ready = game::plausible(client) && game::plausible(oplay_global(travel::kWorldAt)) && // 0x1470373d0: the world.
+            game::plausible(oplay_global(travel::kTablesAt));                             // 0x1470373b0: the tables.
+  const uintptr_t ui = r.ready ? at<uintptr_t>(client + online_play::kUi) : 0; // +0x48: SB's UI manager.
+  const uintptr_t queue = game::plausible(ui) ? at<uintptr_t>(ui + online_play::kUiQueue) : 0; // +0xa0: its queue.
+  r.ready = r.ready && game::plausible(queue);
+  if (r.ready) {
+    r.flow = at<int32_t>(client + travel::kFlow);                 // +0xa00: 1 at the title, 2 in game.
+    r.phase = at<int32_t>(client + travel::kPhase);               // +0xb9c: SetEnterGameFlowState's, 0xe playing.
+    r.warp = at<uint8_t>(client + travel::kWarp);                 // +0xa20: a warp is written.
+    r.reload = at<uint8_t>(client + slot::kReloading);            // +0x2f9c: SB's in-game reload under way.
+    r.menu = at<int32_t>(ui + online_play::kUiAsked) != 0;        // +0xc0: a waiting request (0x141fcaa50's test).
+    r.screen = at<uintptr_t>(queue + online_play::kUiShown) != 0; // +0x28: the screen the queue shows.
+    const uintptr_t photo = oplay_global(fight::kPhotoMode); // 0x147037440: read from its global, never made.
+    r.photo = game::plausible(photo) && at<uint8_t>(photo + fight::kPhotoActive) != 0; // +0x38: on, the selfie too.
+    r.cutscene = theater_was.plays || theater_faulted; // theater_game.inc's last read, or its fault.
+    if (r.online && r.flow == travel::kInGame) // 0x141cd5e20 (client, 0), as 0x141fcaa50 asks it: 1 for yes.
+      r.may_pause = game_function<PlayMayPause>(online_play::kMayPause)(reinterpret_cast<void *>(client), 0) == 1;
+  }
+  const online_play::Why why = online_play::kick_guard(r);
+  if (why != online_play::Why::none)
+    return why;
+  // 0x141cda420 (client, 1, -1.0f), as the game menu's Quit to Title.
+  game_function<PlayReturn>(online_play::kReturn)(reinterpret_cast<void *>(client), true, online_play::kReturnTime);
+  return online_play::Why::none;
+}
+// The held kick at this frame: its guard and, once it passes, SB's return. Held to the next frame while the guard waits
+// (online_play::waits) and kKickWaitMs has not passed since it was taken. sbo off ends it with no call.
+void oplay_kick_step() {
+  online_play::Answer a;
+  a.asks = oplay_kick_held.asks, a.op = online_play::Op::kick, a.why = online_play::Why::off;
+  if (!blocked) {
+    a.why = online_play::Why::fault; // What a fault leaves.
+    __try {
+      a.why = oplay_kick_call(oplay_kick_held.online);
+    } __except (fault_filter(GetExceptionInformation(), oplay_fault_code, oplay_fault_rva, oplay_fault_address)) {
+      oplay_faulted = true;
+    }
+    if (!online_play::kick_done(a.why, oplay_kick_since, GetTickCount64()))
+      return;
+  }
+  oplay_kick_held.asks = 0;
+  oplay_kick_done = online_play::pack(a);
+}
+// Each frame on the pinned build until the latch, before sbo off, after it only for a request or a kick not taken yet
+// (the worker hands over only the list after sbo off) or a held kick, which sbo off ends: a request not taken yet runs
+// once.
+bool oplay_waiting() {
+  return oplay_asked.load() != oplay_taken || oplay_kick_asked.load() != oplay_kick_taken || oplay_kick_held.asks;
+}
 void oplay_tick() {
-  online_play::Ask ask;
+  online_play::Ask ask, kick;
   if (!oplay_m.try_lock())
     return;
-  ask = oplay_ask;
+  ask = oplay_ask, kick = oplay_kick;
   oplay_m.unlock();
-  if (ask.asks == oplay_taken)
+  if (kick.asks != oplay_kick_taken) // A kick's return: held from this frame (the worker asks none while one is held).
+    oplay_kick_taken = kick.asks, oplay_kick_held = kick, oplay_kick_since = GetTickCount64();
+  if (oplay_kick_held.asks)
+    oplay_kick_step();
+  if (oplay_faulted || ask.asks == oplay_taken)
     return;
   oplay_taken = ask.asks;
   online_play::Answer a;
