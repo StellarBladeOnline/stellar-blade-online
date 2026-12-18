@@ -90,7 +90,8 @@ function Record.new(o)
     local function call(verb,url,body,done)
         local a=api()
         if not a then return false,'no entry api' end
-        if calling or a.busy() or not a.ready() then return false,'a call runs' end
+        -- Tried again at the next tick: a poller in step on the shared client (SP's, every 2 s too) would starve us.
+        if calling or a.busy() or not a.ready() then last=nil return false,'a call runs' end
         local ok,why=a.call(verb,url,body,function(status,v)
             calling=false
             if status==404 and word(v)=='not_found' then

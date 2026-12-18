@@ -161,6 +161,21 @@ for load=1,2 do
     assert(keys[load],mine[FILE])
 end
 assert(keys[1]~=keys[2],keys[1])
+-- Another call on the shared client at the tick (Survival Protocol's poll, every 2 s too, ticked first): the read goes
+-- at the next 250 ms tick, not EVERY later, so two pollers in step never keep the record unread.
+calls={}
+local t=0
+local other=true
+local shared={busy=function() return other end,ready=function() return true end,character=function() return g.char end,
+    call=api.call}
+local q=Record.new({api=function() return shared end,steamid=function() return '7656' end,read=function() end,
+    write=function() return true end,tell=function() end,log=function() end,clock=function() return t end})
+q.tick()
+assert(#calls==0,'busy: no call')
+other=false
+t=0.25
+q.tick()
+assert(#calls==1 and calls[1].path=='/v1/me/class?character=0123456789abcdef','the read at the next tick')
 -- The server's refusal words of a call made for a character, in every language.
 for lang,w in pairs(require('ui.text')) do
     if type(w)=='table' and w.classes then
