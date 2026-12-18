@@ -148,14 +148,13 @@ assert(f.view().body[2].kind=='ban_owner' and f.card().n==2 and f.card().kind=='
 env.status='auth=banned 1 0 0\nacard=4 ban_owner 0 -1 0 - 78\n'
 f.nav('select'); answer(0,nil)
 assert(f.view().body[1]=='ban' and f.view().body[2].kind=='ban_owner' and f.view().body[2].n==4 and f.card().n==2)
+-- No answer while the flow holds a ban (the sign-in's 429 after five tries in a minute, its retry wait, a network
+-- failure): the ban, never the server-down text. A proxy with no sbo-api behind it: the same.
 env.status='auth=unreachable 1 0 0\n'
 f.nav('select'); answer(0,nil)
-assert(f.view().body[1]=='down' and f.banned(),'a network failure is no answer: the ban stays known')
--- The sign-in's state read after the answer (both files of one native pass, read in two Lua passes): the pane at the
--- next tick.
-env.status='auth=banned 2 0 0 cheating\nacard=0\n'
-f.tick()
-assert(f.view().body[1]=='ban' and f.view().body[2].reason=='cheating')
+assert(f.view().body[1]=='ban' and f.view().body[2].kind=='ban_owner' and f.banned() and f.card().n==2)
+f.nav('select'); answer(502,nil)
+assert(f.view().body[1]=='ban' and f.banned())
 -- Try again asks the server again: still banned, the card counts again and the pane shows; a 2xx answer says the ban
 -- is gone: the flow goes on. Nothing was asked of the native part while banned.
 env.status=nil
@@ -171,6 +170,17 @@ f.nav('back')
 env.status='auth=banned 3 0 0 cheating\nacard=0\n'
 f.tick()
 assert(f.banned() and not f.is_open(),'the auth= line alone')
+env.status=nil
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+-- With no ban known, no answer shows the server-down text. The sign-in's state read after the answer (both files of
+-- one native pass, read in two Lua passes): the pane at the next tick.
+assert(f.open()); answer(0,nil)
+assert(f.view().body[1]=='down' and not f.banned())
+env.status='auth=banned 2 0 0 cheating\nacard=0\n'
+f.tick()
+assert(f.banned() and f.view().body[1]=='ban' and f.view().body[2].reason=='cheating')
+f.nav('back')
 env.status=nil
 assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
 assert(not f.banned())

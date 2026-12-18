@@ -41,14 +41,14 @@
 --    was sent before the select). The flow's screen closes. Once EVE stands on another map after the reload: SBO
 --    Xion's enter warp (world.maps.sboxion), then once EVE stands in SBO Xion realm on (online.mmo). A reload SB did
 --    not start in RELOAD_WAIT passes shows the message on the map. Every step logs one "entry: flow:" line.
--- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while the status text's auth=
--- line says banned (the sign-in refused for a ban: the native part holds no token), shows the banned pane with the
--- ban's card in place of the message: the flow loads nothing. Each such 403 with the server's card counts once for
--- online.notices' sanction card (card()). The flow holds the ban (banned()) from then on, from a 403 banned to any
--- caller of the API client (refused()), from the sign-in's ban and from a realm card of a ban that came since the
--- first read (rcard=: a kick-ban in the world, a realm join refused). The next entry and Try again ask the server
--- again; only a 2xx answer to a call of the flow says the ban is gone. online.entry's other callers wait while the
--- flow holds a ban.
+-- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the
+-- status text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow
+-- holds one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. Each such
+-- 403 with the server's card counts once for online.notices' sanction card (card()). The flow holds the ban (banned())
+-- from then on, from a 403 banned to any caller of the API client (refused()), from the sign-in's ban and from a realm
+-- card of a ban that came since the first read (rcard=: a kick-ban in the world, a realm join refused). The next entry
+-- and Try again ask the server again; only a 2xx answer to a call of the flow says the ban is gone. online.entry's
+-- other callers wait while the flow holds a ban.
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
 local Ban=require('online.entry.ban')
 local Shell=require('online.entry.shell')
@@ -156,23 +156,24 @@ function Flow.new(o)
         local st=stage()
         if st then st.loading.hide() end
     end
-    -- A failed call as the title's message, or the banned pane (see the top): a 403 banned, or no answer while the
-    -- sign-in is refused for a ban.
+    -- A failed call as the title's message, or the banned pane (see the top): a 403 banned, or no answer while a ban
+    -- is known: the sign-in's, or the one the flow holds (after a ban the sign-in's 429, its retry wait or a network
+    -- failure says nothing new). No answer shows the server-down text only while no ban is known.
     local function failed(code,v)
         local err=type(v)=='table' and text_of(v.error) or nil
-        local signin=code==0 and Ban.signin(status())
-        if code==403 and err=='banned' or signin then
+        local key='server_error'
+        if code==0 or (code==502 or code==503 or code==504) and not err then key='down'
+        elseif err=='world_unreachable' then key='world_closed'
+        elseif code==426 or code==403 and err and err:find('version') then key='update' end
+        local held=key=='down' and (code==0 and Ban.signin(status()) or ban)
+        if code==403 and err=='banned' or held then
             local whole
-            if signin then ban=signin else ban,whole=Ban.answer(v) end
+            if held then ban=held else ban,whole=Ban.answer(v) end
             if whole then ban.n,carded=(carded and carded.n or 0)+1,ban end
             log('entry: flow: banned from Online: the banned pane shows, nothing loads')
             down()
             return show('message',{'ban',ban})
         end
-        local key='server_error'
-        if code==0 or (code==502 or code==503 or code==504) and not err then key='down'
-        elseif err=='world_unreachable' then key='world_closed'
-        elseif code==426 or code==403 and err and err:find('version') then key='update' end
         down()
         show('message',{key})
     end

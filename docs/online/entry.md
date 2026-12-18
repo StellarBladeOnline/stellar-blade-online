@@ -91,9 +91,11 @@ Coop stay open.
   the card's `owner_body` and its end, never the owner's reason, rule or case. A 403 from an older server with no card
   shows its reason alone, with no end line.
 - No answer while the status file's `auth=` line says `banned` (the sign-in was refused for a ban, so the native part
-  holds no token) shows the banned pane with the sign-in's `acard=` card. It never shows "The SBO server does not
-  answer". When the answer is read one pass before the `auth=` line, the pane takes the message's place at the next
-  pass. With no ban on the `auth=` line, no answer keeps the server-down message.
+  holds no token) shows the banned pane with the sign-in's `acard=` card. No answer while the flow holds a ban shows
+  that ban's pane: after a ban the sign-in's `429` (5 sign-ins a minute), its retry wait or a network failure says
+  nothing new. It never shows "The SBO server does not answer" for a ban. When the answer is read one pass before the
+  `auth=` line, the pane takes the message's place at the next pass. With no ban known, no answer keeps the server-down
+  message.
 - Each `403 banned` with the server's card to a call of the flow is counted. online.notices shows each new one on the
   sanction card, with no pause (online.entry's `entry_card` export).
 - The flow holds the ban from then on. It also takes one from a `403 banned` to another caller of the API client

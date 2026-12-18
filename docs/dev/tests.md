@@ -709,11 +709,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   with no reason), the sign-in's ban from the `auth=` line, the banned pane's lines for a ban with its rule, end, case
   and appeal, a permanent one, an empty reason, a license borrower's and one with no end known, in every language.
   `online/entry/flow_test` covers a ban in the Online flow: the banned pane for a `403 banned` with or without its card
-  and for no answer while the sign-in is refused for a ban, the server-down text for a real network failure, the pane
-  at the next pass when the `auth=` line came late, each `403 banned` with its card counted for online.notices, Try
-  again asking the server (still banned, then a 2xx that says the ban is gone), another caller's `403 banned`, a realm
-  card of a ban since the first read (a kick is none), the sign-in's ban from its `auth=` line alone, nothing asked of
-  the native part while banned.
+  and for no answer while the sign-in is refused for a ban or while the flow holds one, the server-down text for a real
+  network failure with no ban known, the pane at the next pass when the `auth=` line came late, each `403 banned` with
+  its card counted for online.notices, Try again asking the server (still banned, then a 2xx that says the ban is
+  gone), another caller's `403 banned`, a realm card of a ban since the first read (a kick is none), the sign-in's ban
+  from its `auth=` line alone, nothing asked of the native part while banned.
   `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
   the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
   caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
