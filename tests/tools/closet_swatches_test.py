@@ -2,14 +2,14 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""tools/closet/swatches.py: flatten, make_seamless, height_to_normal_dx and orm_pack on synthetic arrays."""
+"""tools/closet/swatches.py: flatten, fine_only, make_seamless, height_to_normal_dx and orm_pack on synthetic arrays."""
 import os
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from swatches import blur, flatten, height_to_normal_dx, make_seamless, orm_pack  # noqa: E402
+from swatches import blur, fine_only, flatten, height_to_normal_dx, make_seamless, orm_pack  # noqa: E402
 
 rng = np.random.default_rng(7)
 n = 256
@@ -47,6 +47,19 @@ sx = make_seamless(img, "x")
 assert wrap_step(sx, 1) < 2 * inner_step(sx, 1)
 assert wrap_step(sx, 0) > 5 * inner_step(sx, 0)  # x only: the rows still do not meet
 assert abs(s.std() - img.std()) < 0.3 * img.std()  # the blend keeps the contrast
+
+# fine_only: a tiling blotch and a patch of doubled fine contrast go; the mean colour and the fine weave stay
+yy, xx = np.mgrid[0:n, 0:n]
+weave = 0.04 * np.sin(2 * np.pi * xx / 4) * np.sin(2 * np.pi * yy / 4)
+blotch = 0.1 * np.cos(2 * np.pi * xx / n) * np.cos(2 * np.pi * yy / n)
+gain = np.where((abs(xx - 64) < 56) & (abs(yy - 64) < 56), 2.0, 1.0)
+src = np.repeat((0.5 + blotch + gain * weave)[..., None], 3, axis=2) * [1.0, 0.4, 0.3]
+f = fine_only(src, 6)
+assert np.allclose(f.mean(axis=(0, 1)), src.mean(axis=(0, 1)), atol=0.005)
+assert blur(f, 12, wrap=True).std(axis=(0, 1)).max() < 0.003  # nothing coarse left
+amp = np.sqrt(blur((f - f.mean(axis=(0, 1)))[..., 0] ** 2, 8, wrap=True))
+assert amp[64, 64] / amp[192, 192] < 1.3, amp[64, 64] / amp[192, 192]  # was 2: contrast evened out
+assert np.corrcoef(f[..., 0].ravel(), weave.ravel())[0, 1] > 0.9
 
 # DirectX normals: height rising to the right tilts the normal left (R < 0.5); rising down the image gives G < 0.5
 ramp_x = np.tile(np.arange(64.0), (64, 1))

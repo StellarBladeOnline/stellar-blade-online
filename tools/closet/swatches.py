@@ -20,7 +20,8 @@ import sys
 import numpy as np
 
 # tile: axes that tile. flat: flatten sigma (px). crop: border dropped before anything (px). hp: high-pass sigma
-# for the height (px). ns: normal strength. rough: roughness range. metal: metallic. cm: cm per tile on a garment.
+# for the height (px). fine: keep only detail finer than this (px) around the mean colour, for sources whose folds
+# or blotches reach into every coarser band. ns: normal strength. rough: roughness range. metal: metallic. cm: cm per tile on a garment.
 MATS = {
     "spandex": dict(flat=96, hp=12, ns=1.6, rough=(0.55, 0.72), cm=10),
     "rib_elastic": dict(flat=48, hp=16, ns=2.2, rough=(0.62, 0.80), cm=6),
@@ -32,9 +33,9 @@ MATS = {
     "leather_black": dict(flat=96, hp=16, ns=1.4, rough=(0.45, 0.62), cm=20),
     "nylon_mesh": dict(flat=96, hp=12, ns=2.0, rough=(0.52, 0.68), cm=8),
     "gunmetal": dict(flat=48, hp=8, ns=0.6, rough=(0.24, 0.40), metal=1, cm=8),
-    "chiffon": dict(flat=96, hp=10, ns=1.2, rough=(0.58, 0.76), cm=10),
+    "chiffon": dict(flat=96, fine=6, hp=6, ns=1.2, rough=(0.58, 0.76), cm=10),
     "velvet_crimson": dict(flat=96, crop=40, hp=10, ns=1.0, rough=(0.85, 0.97), cm=15),
-    "satin_red": dict(flat=8, hp=6, ns=0.3, rough=(0.28, 0.40), cm=20),
+    "satin_red": dict(flat=8, fine=6, hp=6, ns=0.3, rough=(0.28, 0.40), cm=20),
     "cord_braided_red": dict(flat=96, hp=24, ns=2.6, rough=(0.48, 0.66), cm=5),
 }
 SIZE = 2048
@@ -62,6 +63,15 @@ def flatten(rgb, sigma):
     detail finer than sigma and the mean colour stay."""
     rgb = np.asarray(rgb, float)
     return np.clip(rgb * rgb.mean(axis=(0, 1)) / np.maximum(blur(rgb, sigma), 1e-3), 0.0, 1.0)
+
+
+def fine_only(rgb, sigma, env=32):
+    """The mean colour plus only the detail finer than sigma, its local contrast evened out over env px, so crease
+    edges and blotches that sit in every coarser band cannot mottle B, N or roughness. rgb must tile."""
+    rgb = np.asarray(rgb, float)
+    d = rgb - blur(rgb, sigma, wrap=True)
+    e = np.sqrt(blur((d * d).mean(axis=-1), env, wrap=True))[..., None]
+    return np.clip(rgb.mean(axis=(0, 1)) + d * np.sqrt((d * d).mean()) / np.maximum(e, 1e-6), 0.0, 1.0)
 
 
 def _shift(a, axis, q):
@@ -126,6 +136,8 @@ def build_one(name, mat, raw):
         im = Image.fromarray((raw[c:-c, c:-c] * 255 + 0.5).astype(np.uint8))
         rgb = np.asarray(im.resize((SIZE, SIZE), Image.LANCZOS), float) / 255
     rgb = make_seamless(flatten(rgb, mat["flat"]), mat.get("tile", "xy"))
+    if mat.get("fine"):
+        rgb = fine_only(rgb, mat["fine"])
     lum = rgb @ [0.2126, 0.7152, 0.0722]
     if mat.get("tile", "xy") == "x":  # roll the stitch band, the rows busiest in detail, to the middle
         busy = blur((detail(lum, 8) ** 2).mean(axis=1)[:, None], 24)[:, 0]
