@@ -346,6 +346,31 @@ local tests = {
                 {false, false}, 'BQ Top and the Thong')
             same(shown({{fit = 'SBO_Eve', slots = {'BaseBody', 'UndergarmentTop.Bra'}}}), {true, true},
                 'the bra picked: worn once')
+            -- Review Focus 4 for each piece that takes a default: worn, then off again.
+            for _, c in ipairs({{'CI_Tee', 'Chest', {false, true}}, {'BQ_Top', 'Chest', {false, true}},
+                {'CI_Thong', 'UndergarmentBottom', {true, false}}, {'BQ_Panties', 'UndergarmentBottom', {true, false}}}) do
+                local worn = {SBO_EVE, {fit = c[1], slots = {c[2]}}}
+                same(shown(worn), c[3], c[1] .. ' worn')
+                worn[2] = nil
+                same(shown(worn), {true, true}, c[1] .. ' off: the default back')
+            end
+        end)
+    end,
+    -- Base Body: No base body after the SBO bra was picked (closet/ui/model.lua's m.choose) leaves SBO_Eve's skin on
+    -- by the body rule: her other default is still worn, never the cover layer alone.
+    sbo_eve_worn_by_the_body_rule_wears_her_defaults = function()
+        with_curated(function()
+            local Dress = require('closet.dress')
+            for _, slot in ipairs({'UndergarmentTop.Bra', 'UndergarmentBottom.Panty'}) do
+                local plan = assert(Dress.plan({{fit = 'SBO_Eve', slots = {slot}}}))
+                same(underwear(plan), {true, true}, slot .. ' alone: bra and panty')
+                eq(plan.pieces, 2, slot .. ' alone: each worn once')
+            end
+            -- The Thong (OnlyOn SBO_Eve) is left out with no base body picked: it claims nothing, the panty stays.
+            local plan = assert(Dress.plan({{fit = 'SBO_Eve', slots = {'UndergarmentTop.Bra'}},
+                {fit = 'CI_Thong', slots = {'UndergarmentBottom'}}}))
+            same(underwear(plan), {true, true}, 'the Thong left out: the panty stays')
+            eq(plan.unmatched[1].fit, 'CI_Thong')
         end)
     end,
     -- Review Focus 3: a kept look with an installed pack's piece, worn again in Online (only the curated catalogue

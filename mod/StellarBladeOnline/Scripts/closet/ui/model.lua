@@ -355,8 +355,8 @@ function Model.new(o)
         return out
     end
 
-    -- slot's tiles: None (none in a slot of the base body's Defaults), then each piece {fit, slot=<its word, Slot.Key for a keyed piece>, name, sub=<its Sub>?,
-    -- ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
+    -- slot's tiles: None (left out in a slot of the base body's Defaults), then each piece {fit, slot=<its word, Slot.Key
+    -- for a keyed piece>, name, sub=<its Sub>?, ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
     -- piercings, always: Ruling 4 of the mix and match plan), then the suits' pieces in it (Battle Queen's Crown).
     -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
     -- unavailable=<the family it needs>, or for a piece whose OnlyOn does not list the base body the Outfit name of

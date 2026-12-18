@@ -1072,6 +1072,22 @@ local tests = {
         Fits.use(nil)
         ok(good, why)
     end,
+    -- A body with no toggle (SBO_Eve worn whole) hands no kept toggle on: the load said it ignored, so her bra
+    -- (section 4) and panty (5) are never hidden by an options or preset file.
+    a_body_with_no_toggle_hands_no_kept_toggle = function()
+        local b = suit('SBO_Eve')
+        b.Slot, b.UserConfigs.MaterialToggles = 'FullOutfit', {}
+        Fits.use({SBO_Eve = b})
+        local good, why = pcall(function()
+            local r = rig('SBO_Eve 1 toggle:4=off\tSBO_Eve 1 toggle:5=off')
+            r.o.tick()
+            eq(count(r.log, 'SBO_Eve has no toggle on slot 4: ignored'), 1, 'said ignored')
+            eq(((r.o.toggles() or {}).SBO_Eve or {})[4], nil, 'the bra not hidden')
+            eq(((r.o.toggles() or {}).SBO_Eve or {})[5], nil, 'the panty not hidden')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     a_saved_value_for_a_gone_slot_is_ignored_once = function()
         local r = rig('s 1 toggle:9=on\tgone 1 toggle:3=off\ts 1 toggle:4=off\ts variant=7')
         with_suit(function()
