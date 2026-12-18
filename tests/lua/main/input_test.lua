@@ -957,6 +957,8 @@ end)()
     c.typing_now=false
     for _,k in ipairs({'J','P','V'}) do key(k) end
     assert(table.concat(c.words,' ')=='left down select back','no closet camera key')
+    c.words={}
+    key('TAB'); assert(table.concat(c.words,' ')=='next_field','Tab: its next text box (the title\'s Identity)')
     M.ui_reset()
     assert(c.closes==1 and not c.up and M.open_screen()==nil,'sbo ui reset closes it')
     c.up=true

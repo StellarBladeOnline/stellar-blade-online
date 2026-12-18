@@ -283,13 +283,18 @@ if M.settings then
             if screen and screen==M.entry_flow and not screen.typing() then screen.nav('delete') end
         end)
     end)
-    -- Tab in the open chat box (online/session/chat.lua's replies): its quick strip shown, or hidden again. Nothing
-    -- under one of our screens or anywhere else (Tab is the game's then).
+    -- Tab in the open chat box (online/session/chat.lua's replies): its quick strip shown, or hidden again. On the
+    -- character creator its next text box (next_field: the title's Identity). Nothing under another of our screens or
+    -- anywhere else (Tab is the game's then).
     bind('TAB',nil,function()
         if M.box.is_open() and not (M.sanction_card.is_open() or M.pause_tab.page_shown() or M.wheel.is_open()
                 or M.approval.is_open() or M.lobby.is_open() or M.open_screen() or M.saves_ui.is_open()
                 or M.code_box.is_open()) then
             ExecuteInGameThread(M.box.replies)
+        elseif M.character_creator.is_open() and not M.sanction_card.is_open() then
+            ExecuteInGameThread(function()
+                if M.open_screen()==M.character_creator then M.character_creator.nav('next_field') end
+            end)
         end
     end)
     -- A left click answers a join popup with the button under the mouse while one is open, else it is the lobby's
