@@ -8,8 +8,8 @@
 // worker reads (realm_latest); a hook on the show anim key's start slot pushes the shows played on her into a fixed
 // ring; once a second her outfit (outfit.h) is read from her logic actor. Under its own SEH latch: the first fault
 // ends the sender for the run and gives the hook slot back; sbo off gives it back too. While the probe is on, each
-// record, each unknown clip name and a line a second go to the log, and a line at each change of her sword's place
-// (hand, hair or other) or of battle mode (#240: whether battle mode alone tells where SB shows the sword).
+// record, each unknown clip name, a line a second and a line at each change of her sword's place (hand, hair or other)
+// or of battle mode go to the log (#240: whether battle mode alone tells where SB shows the sword).
 //
 // Game facts (Ghidra, build 26123051, each read twice for this task):
 // - ASBCharacter: custom animation slots at +0x21b8 (data) and +0x21c0 (count), 0x70 bytes a slot (PlayCustomAnim
