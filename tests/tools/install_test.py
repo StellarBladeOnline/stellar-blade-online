@@ -8,6 +8,7 @@ import contextlib
 import faulthandler
 import hashlib
 import io
+import posixpath
 import re
 import shutil
 import subprocess
@@ -444,6 +445,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 12b. test_zip_with_paks_at_game_paths: write_zip with paks (assets/sbo's) adds each one at its path under the
     # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay.
+    # SHA256SUMS.txt keeps the mod's lines first, then gives each pak a line with its path from the mod folder: every
+    # line resolves there to the entry it hashes, so `sha256sum -c SHA256SUMS.txt` in the mod folder checks the paks.
     paks_src = tmp / 'zip-realm'
     paks_src.mkdir()
     for name in install.REALM_PAK: (paks_src / name).write_bytes(f'{name} data'.encode())
@@ -457,8 +460,17 @@ with tempfile.TemporaryDirectory() as tmp:
         for e in realm:
             assert archive.read(e) == f'{e.filename.rsplit("/", 1)[1]} data'.encode()
             assert (e.date_time, e.external_attr) == (time.gmtime(when)[:6], 0o100644 << 16), e
-        assert {e.filename: archive.read(e) for e in archive.infolist() if e.filename.startswith(top)} == \
-            {e.filename: plain.read(e) for e in plain.infolist()}
+        sums_entry = top + 'SHA256SUMS.txt'
+        assert {e.filename: archive.read(e) for e in archive.infolist()
+                if e.filename.startswith(top) and e.filename != sums_entry} == \
+            {e.filename: plain.read(e) for e in plain.infolist() if e.filename != sums_entry}
+        sums, plain_sums = archive.read(sums_entry).decode(), plain.read(sums_entry).decode()
+        assert sums.startswith(plain_sums) and sums != plain_sums, sums
+        lines = [line.split('  ', 1) for line in sums.splitlines()]
+        assert {posixpath.normpath(top + rel): digest for digest, rel in lines} == \
+            {e.filename: hashlib.sha256(archive.read(e)).hexdigest()
+             for e in archive.infolist() if e.filename != sums_entry}, sums
+        assert len(lines) == len(archive.infolist()) - 1, sums
 
     def put(root, files):
         for rel, data in files.items():

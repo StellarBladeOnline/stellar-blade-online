@@ -99,7 +99,7 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
-zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). `assets/sp` also holds SP's menu icons and
+zip at the same paths. `SHA256SUMS.txt` lists them after the mod folder's files, each by its path from the mod folder. `assets/sp` also holds SP's menu icons and
 backgrounds, so `--assets` installs every SP asset. Players get the same files from the SP assets archive. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
 at run time. SP's condition pak `zSBO_SPConditions_P` is in `assets/sp` (the build that passed the game test of 2026-12-06).
 The SP assets archive holds it too. `--sp-pak` copies it alone from a local folder (see
@@ -131,7 +131,7 @@ go to `Mods/StellarBladeOnline/SurvivalProtocol`, SP's folder beside its progres
 It keeps that folder and says so. The paks share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
-`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `sbo-settings.txt`, and it leaves out
+`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file and the paks. It never holds `sbo-settings.txt`, and it leaves out
 `Assets/MotherSphere.png`, which is not covered by the SBO License (an install still copies it). The zip's
 `CHANGELOG.md` is generated when the zip is built, from the commits after `051ab509`, the last commit under
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).

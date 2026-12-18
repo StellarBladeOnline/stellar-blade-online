@@ -37,6 +37,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -566,11 +567,14 @@ def write_build_copy(folder, files, paks):
 def write_zip(path, files, changelog_text, when, paks=None):
     """The same files, text and commit time give the same bytes: every entry gets the commit's time and one mode, in
     sorted names (writestr with a bare name would stamp the current time). paks ({path under the game folder: file},
-    assets/sbo's) go after the mod's entries at those paths; SHA256SUMS.txt lists the mod's files only."""
+    assets/sbo's) go after the mod's entries at those paths. SHA256SUMS.txt lists the mod's files, then each pak by its
+    path from the mod folder, so `sha256sum -c SHA256SUMS.txt` run there checks the paks too."""
     files = {**{rel: data for rel, data in files.items() if rel != ART},
              **{name: (ROOT / name).read_bytes() for name in DOCS}, 'CHANGELOG.md': changelog_text.encode()}
-    files['SHA256SUMS.txt'] = ''.join(f'{hashlib.sha256(data).hexdigest()}  {rel}\n'
-                                      for rel, data in sorted(files.items())).encode()
+    files['SHA256SUMS.txt'] = (''.join(f'{hashlib.sha256(data).hexdigest()}  {rel}\n'
+                                       for rel, data in sorted(files.items())) +
+                               ''.join(f'{sha256(pak)}  {posixpath.relpath(rel, ZIP_DIR)}\n'
+                                       for rel, pak in sorted((paks or {}).items()))).encode()
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, 'w') as archive:
         for rel, data in sorted(files.items()):
