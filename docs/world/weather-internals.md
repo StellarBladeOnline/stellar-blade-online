@@ -135,7 +135,7 @@ finds its region in `core/regions.lua` and decides the state with `Rule.state`. 
 Talks and cutscenes are no input: the weather keeps running through them. The module asks `weather want` when the line
 changes. While a toxic storm can hurt EVE it asks every second pass (see Toxic storm damage). Its export `M.weather`
 gives `now()` (the parsed `wx=` line) and `sky_bits()`, which gives `wx` (true while `on` or `held`) with the region's
-index, and the place map on a map whose region follows the place. Day and night puts them in its sky request.
+index. On a map whose region follows the place it gives the place map too. Day and night puts them in its sky request.
 With the weather module off, day and night sends 0 and 127.
 
 ## Regions by place

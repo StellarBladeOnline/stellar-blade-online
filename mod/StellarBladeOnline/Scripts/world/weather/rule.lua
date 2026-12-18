@@ -73,8 +73,8 @@ function Rule.state(s)
     return 'on',s.why or 'clock'
 end
 
--- What the day/night ask carries: wx (the weather's light drawn) while on or held, the region's index or 127, and on
--- a map whose region follows the place (core/regions.lua's PLACES) its place number, else nil.
+-- What the day/night ask carries: wx (the weather's light drawn) while on or held, the region's index or 127. On a map
+-- whose region follows the place (core/regions.lua's PLACES) it adds the place number, else nil.
 function Rule.sky_bits(state,region)
     return state=='on' or state=='held',region and region.index or 127,region and region.place or nil
 end

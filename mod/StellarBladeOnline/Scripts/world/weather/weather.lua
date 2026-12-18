@@ -17,7 +17,7 @@
 -- map or nil), forecast (Rule.forecast's list with its now, or nil)}, off() at sbo off), members() (the region names
 -- of the session's members, optional), sb_sand() (SB's story sandstorm is on: it stands a sandstorm down; optional),
 -- at(eve) (her place {X=, Y=}, cm; optional): on a map whose region follows the place (core/regions.lua's PLACES) the
--- region is read at her place each pass, and its rain, snow, sand and clouds fade over a band (Rule.band_share),
+-- region is read at her place each pass; its rain, snow, sand and clouds fade over a band (Rule.band_share),
 -- now() (seconds, os.time by default). sbo weather bench, solo only: each kind of BENCH set
 -- for 2 game hours, BENCH_S of ramp, then weather bench starts the measured window (the native frame times start
 -- again) and BENCH_S later one log line gives its wxt= numbers; the next kind follows. It stops with solo or sbo off.
