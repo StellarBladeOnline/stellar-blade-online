@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Outlands' switch-off (world/maps/outlands/switchoff.lua) over a fake world: the first pass sweeps, then every D.SWEEP
--- s (8 passes); each sweep looks for SwitchOff.LOOKS classes not found yet, in turn, so all 48 are looked for in 6
--- sweeps, and for one only when the lookup went by the walk; each actor of a found class is switched off once, with one
+-- s (8 passes); each sweep looks for SwitchOff.LOOKS classes not found yet, in turn (one only when the lookup went by
+-- the walk), so all 48 are looked for in 6 sweeps; each actor of a found class is switched off once, with one
 -- line of counts by kind; an actor gone from its class's list is forgotten and one at the same address later is
 -- switched off again; a class whose actors do not read is looked for again; a switch-off that raises is said; sbo off
 -- puts back every actor still there and counts the gone ones; a map change forgets everything with no put-back.
@@ -95,7 +95,7 @@ pass(s,8*6)
 local again=0
 for i=before+1,#looked do if looked[i]==D.SWITCH_OFF[3].path then again=again+1 end end
 assert(again>=1,'The class is looked for again')
--- A switch-off that raises is said, and the actor is tried again at the next sweep.
+-- A switch-off that raises is said. The actor is tried again at the next sweep.
 lists[corpse]={{address=0x40},{address=0x60}}
 off_error='SetActorTickEnabled: no such function'
 pass(s,8)

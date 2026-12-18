@@ -7,8 +7,9 @@
 -- the hit's Z, nil with no hit; hold and unhold through SetIgnoreMoveInput, given back once on the controller that
 -- took it and never on another; off reads the actor's three states before it hides it, turns its collision off with
 -- inFastUpdate false and stops its tick; back writes the three states read, nothing on an actor gone or another one at
--- its path; actors refuses a class that is gone. The calls copied from SBO Xion's and the lift's engines keep their
--- own tests there.
+-- its path; actors refuses a class that is gone; water asks SB's GetWorldWaterHeight on its library's default object
+-- with the place as one location and gives its float. The calls copied from SBO Xion's and the lift's engines keep
+-- their own tests there.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(t)
     t.type=t.type or function() return 'UObject' end
@@ -90,4 +91,14 @@ assert(Engine.back(entry)==false and #writes==0,'An actor gone')
 -- actors: a class that is gone raises before any call.
 local ok,why=pcall(Engine.actors,object({dead=true}),'Env_VendingMachine_C')
 assert(not ok and tostring(why):find('its class is gone',1,true),tostring(why))
+-- water: one call on SB's library default object, the place as one location, its float back.
+local asked_water={}
+statics['/Script/SB.Default__SBBlueprintLibrary']=object({path='/Script/SB.Default__SBBlueprintLibrary',
+    GetWorldWaterHeight=function(_,at,more)
+        asked_water[#asked_water+1]={X=at.X,Y=at.Y,Z=at.Z,more=more}
+        return 1380.5
+    end})
+assert(Engine.water({X=13150,Y=12276,Z=103})==1380.5 and #asked_water==1,'The water height')
+assert(asked_water[1].X==13150 and asked_water[1].Y==12276 and asked_water[1].Z==103 and asked_water[1].more==nil,
+    'One location asked')
 print('outlands_engine_test ok')

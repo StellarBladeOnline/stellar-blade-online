@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Outlands' copy of world/maps/sboxion/engine.lua's zone_index, move, put, black, controller, standalone, respawn,
--- screen, hide and revived, and of world/xionlift/engine.lua's hold and unhold: outlands owns them; a fix here does
+-- screen, hide and revived, plus world/xionlift/engine.lua's hold and unhold: outlands owns them; a fix here does
 -- not reach theirs.
 -- Outlands' engine reads and writes (world/maps/outlands/outlands.lua's world), on the game thread: the zone's FName
 -- index for the native request, the recovery's calls (world/maps/outlands/recover.lua), the arrival hold's calls
@@ -112,6 +112,13 @@ function Engine.hold(on)
         if pc then pc:SetIgnoreMoveInput(false) end
     end
 end
+-- SB's water height at a place, cm (sbo outlands water): USBBlueprintLibrary::GetWorldWaterHeight, exec 0x14266b3d0
+-- on build 26123051, reads one location and returns one float. Its body 0x1425cdfa0 is a method of SB's water sector
+-- object, the object at *(0x1470373c8) + 0x58. It gives the higher of the top of the SBWaterVolume at the place and
+-- SB's ocean height, data.lua's NO_WATER inside an SBExclusiveWaterVolume or with no water.
+function Engine.water(at)
+    return U.value_of(U.find('/Script/SB.Default__SBBlueprintLibrary'):GetWorldWaterHeight({X=at.X,Y=at.Y,Z=at.Z}))
+end
 -- The streaming levels of EVE's world: how many read IsStreamingStatePending (ULevelStreaming's exec 0x14483ccc0 on
 -- build 26123051: loaded against ShouldBeLoaded, visible against ShouldBeVisible, the loaded package against the
 -- asked one) and how many are listed. World Composition sets the wanted state of each tile from the player's place.
@@ -137,7 +144,7 @@ function Engine.ground(x,y,top,bottom)
     if blocked~=true or not hit.ImpactPoint then return nil end
     return U.value_of(hit.ImpactPoint).Z
 end
--- The switch-off's calls. class(path): a class object, or nil while no level holding one of its actors is in, and the
+-- The switch-off's calls. class(path): a class object (nil while no level holding one of its actors is in) with the
 -- route of the lookup (core/unreal.lua's class_at: the soft path, a name-hash find that never loads, once proven on her
 -- pawn's class; else the walk of StaticFindObject, 25 to 35 ms in game for a path not in memory). actors(cls, name):
 -- its actors in EVE's world, subclasses included (core/unreal.lua's actors_of). off(a): the actor hidden, with no

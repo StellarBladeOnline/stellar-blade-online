@@ -81,7 +81,7 @@ int main() {
   assert(status_line(pack(a), false, "") == "outlandswarp=refused asks=4 verb=enter why=online");
   assert(status_line(pack(a), true, "x y") == "outlandswarp=fault asks=4 where=x y");
 
-  // Warped by the answers: an accepted enter says yes, and yes stays; nothing else says yes.
+  // Warped by the answers: an accepted enter says yes. Yes then stays; nothing else says yes.
   Answer w;
   assert(!warped(false, w) && warped(true, w)); // No request yet.
   w.asks = 1, w.verb = Verb::enter;

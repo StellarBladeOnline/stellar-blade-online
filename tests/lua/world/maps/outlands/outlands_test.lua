@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo outlands (world/maps/outlands/commands.lua): alone it asks the camp point, with a point name that point;
--- status and recover (alone or with on, death or off) go to their calls; another word or one too many is refused with
--- the use line, which lists the ten points; without the Steam link every word says so.
+-- status, water and recover (alone or with on, death or off) go to their calls; another word or one too many is
+-- refused with the use line, which lists the twelve points; without the Steam link every word says so.
 -- Outlands (world/maps/outlands/outlands.lua) over a fake world, the fake pak files and the status text: sbo
 -- outlands' refusals (not the Online save, no such point, no pak, rows refused, a fault, no outlandswarp line, a zone
 -- the game has not made), each asking nothing; from SBO Xion the rows read back, then the request with the point's
@@ -12,7 +12,9 @@
 -- pak; nothing read outside Outlands; at the arrival the hold at the asked point, the recovery at that point and the
 -- switch-off's first sweep; an arrival with nothing asked holds at EVE's own place; inside Outlands a point is a put
 -- 10 cm over it, then the hold and the recovery restart there; a refused put says so; a map change gives her input
--- back and ends the recovery; sbo off gives her input back and puts SB's actors back.
+-- back and ends the recovery; sbo off gives her input back and puts SB's actors back. sbo outlands water: SB's water
+-- height at EVE's place said and logged, with "(no water)" at -1048576; refused outside Outlands and when the call
+-- fails.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
@@ -39,8 +41,10 @@ local D=require('world.maps.outlands.data')
 local calls={}
 local Cmd=Commands.new({outlands={enter=function(name) calls[#calls+1]='enter '..name; return true,'in' end,
     status=function() calls[#calls+1]='status'; return true,'line' end,
+    water=function() calls[#calls+1]='water'; return true,'height' end,
     recover=function(word) calls[#calls+1]='recover '..tostring(word); return true,'mode' end}})
-local USE='Use: sbo outlands [camp|rim|x7|plana|planb|outer|passage|oasis|labgate|xion|status|recover [on|death|off]]'
+local USE='Use: sbo outlands [camp|rim|x7|plana|planb|outer|passage|oasis|labgate|proof|north|xion|status|water|'
+    ..'recover [on|death|off]]'
 local ok,line=Cmd.outlands()
 assert(ok and line=='in' and calls[1]=='enter camp',line)
 for i,name in ipairs(D.ORDER) do
@@ -48,17 +52,19 @@ for i,name in ipairs(D.ORDER) do
     assert(ok and calls[1+i]=='enter '..name,calls[1+i])
 end
 ok,line=Cmd.outlands('status')
-assert(ok and line=='line' and calls[12]=='status')
+assert(ok and line=='line' and calls[14]=='status')
 ok,line=Cmd.outlands('recover')
-assert(ok and calls[13]=='recover nil')
+assert(ok and calls[15]=='recover nil')
 for i,word in ipairs({'on','death','off'}) do
     ok=Cmd.outlands('recover',word)
-    assert(ok and calls[13+i]=='recover '..word)
+    assert(ok and calls[15+i]=='recover '..word)
 end
-for _,words in ipairs({{'roof'},{'camp','now'},{'status','now'},{'recover','up'},{'recover','on','now'},
-        {'leave'}}) do
+ok,line=Cmd.outlands('water')
+assert(ok and line=='height' and calls[19]=='water')
+for _,words in ipairs({{'roof'},{'camp','now'},{'status','now'},{'water','now'},{'recover','up'},
+        {'recover','on','now'},{'leave'}}) do
     ok,line=Cmd.outlands(table.unpack(words))
-    assert(not ok and line==USE and #calls==16,line)
+    assert(not ok and line==USE and #calls==19,line)
 end
 ok,line=Commands.new({}).outlands('camp')
 assert(not ok and line=='sbo outlands needs the Steam link and the native part',line)
@@ -106,6 +112,7 @@ local function total() local n=0; for _,c in pairs(count) do n=n+c end; return n
 local ZONES={Zone_SBO_Outlands_WL=4661,Zone_SBO_Outlands_GD=4662,Zone_SBO_Xion=4660}
 local me=nil -- EVE as core/where.lua gives her.
 local puts,holds,refuse={},{},false
+local water_cm,water_fails=-1048576,false
 local world={
     zone_index=function(alias) counted('zone_index'); return ZONES[alias] end,
     move=function()
@@ -134,6 +141,7 @@ local world={
     hide=function() return nil end,
     revived=function() return nil end,
     respawn=function() end,
+    water=function(at) counted('water'); if water_fails then error('no SBBlueprintLibrary') end; return water_cm end,
 }
 local logs,asked={},{}
 local online=true
@@ -243,6 +251,17 @@ refuse=true
 ok,line=x.enter('camp')
 assert(not ok and line=='sbo outlands: the put to camp was refused (K2_TeleportTo)',line)
 refuse=false
+-- sbo outlands water inside Outlands: SB's water height at her place, said and logged.
+ok,line=x.water()
+assert(ok and line=='sbo outlands water: SB\'s water height at (410765, -680, -22547) is -1048576 cm (no water)',line)
+assert(logged('outlands: water: SB\'s water height at (410765, -680, -22547) is -1048576 cm (no water)'))
+water_cm=1380.5
+ok,line=x.water()
+assert(ok and line=='sbo outlands water: SB\'s water height at (410765, -680, -22547) is 1380 cm',line)
+water_fails=true
+ok,line=x.water()
+assert(not ok and line:find('sbo outlands water: the call failed (',1,true),line)
+water_fails=false
 -- sbo outlands recover: refused outside, its modes inside.
 ok,line=x.recover('death')
 assert(ok and line=='sbo outlands recover: recovery mode death: falls are not caught, deaths are',line)
@@ -253,6 +272,9 @@ assert(holds[4]==false and logged('outlands: arrival: move input given back (a m
     and logged('outlands: left, map /game/sbo_world/xion_p'),logs[#logs])
 ok,line=x.recover('on')
 assert(not ok and line=='sbo outlands recover: EVE is not in Outlands',line)
+local reads=count.water
+ok,line=x.water()
+assert(not ok and line=='sbo outlands water: EVE is not in Outlands' and count.water==reads,line)
 -- An arrival with nothing asked holds at her own place.
 x=new()
 me={at={X=100000,Y=-8000,Z=-2900},map=D.MAP}

@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Outlands' arrival hold (world/maps/outlands/arrival.lua) over a fake world: the start holds her move input; with
 -- levels pending it lasts D.HOLD s (32 passes), then she is put on the ground found under the point (the trace's top
--- D.ABOVE over the point, its bottom the floor) plus her half height and LIFT, facing the point's yaw, and her input is
--- given back. With no level pending it ends after D.MIN s once D.SETTLED passes in a row read none; a pass with one
--- pending starts the count again. EVE walking at the end is left where she is. A trace with no hit, one that raises
+-- D.ABOVE over the point, its bottom the floor) plus her half height and LIFT, facing the point's yaw. Her input is
+-- then given back. With no level pending it ends after D.MIN s once D.SETTLED passes in a row read none; a pass with
+-- one pending starts the count again. EVE walking at the end is left where she is. A trace with no hit, one that raises
 -- and a put the game refuses leave her where she is, each with its line; her input still comes back. A hold that
 -- raises is said and nothing is given back; a second start gives the first hold back first. A stop gives it back
 -- with its reason; with no hold running it says nothing.
