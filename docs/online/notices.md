@@ -119,8 +119,9 @@ with no end gets no Appeal row, since the game could never send it.
 ## The sanction card
 
 The sanction card says why staff removed her from the shared world or banned her from Online. It comes with the
-relay's `bye kicked` (realm wire 8), with a realm join refused for a ban and with a sign-in refused for a ban
-([The sanction card](mmo.md#the-sanction-card)). It never names a staff member: it is signed "SBO staff" and, when it
+relay's `bye kicked` (realm wire 8), with a realm join refused for a ban, with a sign-in refused for a ban
+([The sanction card](mmo.md#the-sanction-card)) and with a call of the Online flow refused for a ban
+([Online entry](entry.md#bans)). It never names a staff member: it is signed "SBO staff" and, when it
 has one, the case number.
 
 The module reads three lines of the status file each 250 ms: `rcard=` (the realm's last card), `acard=` (the
@@ -140,6 +141,10 @@ sign-in's) and `okick=<none|wait|shown> <n> <dim 0|1>` (online.saves' kick hold,
 - A realm join refused with a card returns to the title with no card in the world. Its card shows once at the title,
   once no hold is under way, with no pause and no dim. Its one button is Close. A realm card the hold never showed
   (the hold refused or given up) does the same. The first read after a Lua load only remembers the count.
+- A call of the Online flow refused with a card (her Online entry, Try again, a Play) shows it once per refusal, with
+  no pause and no dim, then the flow's banned pane shows under it. Its one button is Close. The module reads it from
+  online.entry's `entry_card` export: the last such card with the count of them in this Lua load, which starts at 0.
+  While another card shows, it waits.
 
 The popup's title is "Removed from the shared world" for a kick, "Banned from Online" for a ban. Its lines:
 
@@ -204,9 +209,9 @@ the exact paths. A first 401 asks one fresh sign-in, then the same call again.
 
 ## How it works
 
-`online/notices/wiring.lua` reads online.entry's `entry_api` and online.mmo's `realm_announcements` and `realm` at
-call time. With online.entry off the module calls nothing. With online.mmo off it reads no relay list and counts EVE
-as not seated, so it asks the server. It exports:
+`online/notices/wiring.lua` reads online.entry's `entry_api` and `entry_card` and online.mmo's `realm_announcements`
+and `realm` at call time. With online.entry off the module calls nothing. With online.mmo off it reads no relay list
+and counts EVE as not seated, so it asks the server. It exports:
 
 - `notices_tick(off)`: `main/pass.lua` calls it each 250 ms under `guarded('notices', ...)`. After `sbo off` it only
   hides the banner. The chat mute's feed line goes through the runtime's `M.tell` (`main/base.lua`).
@@ -226,7 +231,7 @@ The sign-in check reads the first `auth=` line of the status file. It is the mod
 | `mod/StellarBladeOnline/Scripts/online/notices/board.lua` | The two announcement lists merged by id, what is live, what comes next |
 | `mod/StellarBladeOnline/Scripts/online/notices/inbox.lua` | The notices answer checked and sorted, each kind's row, which sanction offers an appeal |
 | `mod/StellarBladeOnline/Scripts/online/notices/ui/banner.lua` | The banner on the kit |
-| `mod/StellarBladeOnline/Scripts/online/notices/card.lua` | The `rcard=`, `acard=`, `okick=` and `rmute=` lines read, which card shows when, its words, each new chat mute message once, the mute notices |
+| `mod/StellarBladeOnline/Scripts/online/notices/card.lua` | The `rcard=`, `acard=`, `okick=` and `rmute=` lines read, which card shows when (the Online flow's included), its words, each new chat mute message once, the mute notices |
 | `mod/StellarBladeOnline/Scripts/online/notices/ui/card.lua` | The card on SB's popup or the kit's panel, its dim, its button and its input |
 | `mod/StellarBladeOnline/Scripts/online/notices/engine.lua` | SB's loading fade as the dim, its throbber and tips hidden |
 | `mod/StellarBladeOnline/Scripts/online/notices/commands.lua` | `sbo notices` |
@@ -254,10 +259,11 @@ The native board of the relay's announcements is online.mmo's (`native/src/onlin
   times and sound, a lost or new view, an end while shown, `sbo off`, a failure logged once, the Notices block, Read
   again, the new notices item after a sign-in, the Appeal row and each server answer, the chat mute on the banner once,
   the relay's mute at once in front of an announcement with its feed line, its end said only after a mute was said,
-  one mute said once from either source, the card's view driven at each tick and stopped at `sbo off`.
+  one mute said once from either source, the card's view driven at each tick (the Online flow's card included) and
+  stopped at `sbo off`.
 - `tests/lua/online/notices/card_test.lua`: the `rcard=`, `acard=`, `okick=` and `rmute=` lines, the card's words for
-  each kind in every language, an empty reason, which card shows when, each new chat mute message once, the mute
-  notices.
+  each kind in every language, an empty reason, which card shows when (the Online flow's once per new count from the
+  first), each new chat mute message once, the mute notices.
 - `tests/lua/online/notices/ui/card_test.lua`: the card on a fake SB popup and on the kit's panel: its words, one
   button, the dim made once with its FGuid sent, the input held, the dead first second, each press, the removal and
   the input given back, a remake after a root build.

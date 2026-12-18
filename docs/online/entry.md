@@ -94,7 +94,8 @@ Coop stay open.
   holds no token) shows the banned pane with the sign-in's `acard=` card. It never shows "The SBO server does not
   answer". When the answer is read one pass before the `auth=` line, the pane takes the message's place at the next
   pass. With no ban on the `auth=` line, no answer keeps the server-down message.
-- Each `403 banned` with the server's card to a call of the flow is counted (online.entry's `entry_card` export).
+- Each `403 banned` with the server's card to a call of the flow is counted. online.notices shows each new one on the
+  sanction card, with no pause (online.entry's `entry_card` export).
 - The flow holds the ban from then on. It also takes one from a `403 banned` to another caller of the API client
   (online.notices, Survival Protocol, her outfit, the play rules), from the sign-in's ban and from a realm card of kind
   `ban` or `ban_owner` that came since the first read of the Lua load (`rcard=`: a ban in the shared world, a realm
