@@ -1452,8 +1452,9 @@ stays in memory, never the server's. Run it again only to change a vector.
   fake verifier, a key id our keys lack, the key ring, which takes the fallback key only while no JWKS fetch gave a
   key (`jwt.h`, `keys.h`);
 - `online_auth_login_test`: the server's answers, the requests the gate holds and the ones that drop a held one, the
-  login's states, the renewal and retry waits, a ban, a PC clock hours off, the newest public ask held and the status
-  line (`login.h`);
+  login's states, the renewal and retry waits, a ban, a sign-in again at once after a ban for a call of the Online flow
+  that waits (none for another failure), a PC clock hours off, the newest public ask held and the status line
+  (`login.h`);
 - `online_auth_card_test`: online.auth's copy of `online_mmo_card_test` with no mute (`card.h`), then the sign-in's
   403 `banned` with its card (a card of kind `kick` or one that breaks a rule dropped, the reason of a card of kind
   `ban_owner` dropped) and the login's kept card and count for the `acard=` line (`login.h`);

@@ -148,9 +148,11 @@ inline std::string test_build_line() {
 class Login {
 public:
   // A login is due when it is wanted (or again() holds), none runs, the retry wait has passed and we hold no valid proof
-  // or the proof ends within kRenewBeforeS.
-  bool due(bool wanted, uint64_t now_ms, int64_t unix_s) const {
-    return (wanted || again_) && !running_ && now_ms >= retry_at_ms_ &&
+  // or the proof ends within kRenewBeforeS. asked: a call of the Online flow waits for a token (online/entry/api.h).
+  // After a ban the server is then asked again at once, so her entry or Try again never meets the retry wait. Lua
+  // stops its other callers while the Online flow holds a ban (online/entry/flow.lua).
+  bool due(bool wanted, uint64_t now_ms, int64_t unix_s, bool asked = false) const {
+    return (wanted || again_) && !running_ && (now_ms >= retry_at_ms_ || (asked && last_ == Last::banned)) &&
            (proof(unix_s).empty() || server_time(unix_s) >= exp_ - kRenewBeforeS);
   }
   bool running() const { return running_; }

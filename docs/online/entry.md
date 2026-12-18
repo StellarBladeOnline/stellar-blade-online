@@ -102,7 +102,9 @@ Coop stay open.
   join refused for a ban). While it holds one, `entry_api`'s `ready()` is false. The play rules and her outfit wait
   too: only the flow asks the server.
 - The next Online entry and Try again ask the server again. Still banned: the card shows again, then the pane. A 2xx
-  answer to a call of the flow says the ban is gone: the flow goes on as usual.
+  answer to a call of the flow says the ban is gone: the flow goes on as usual. After a sign-in refused for a ban, a
+  call of the flow that waits for a token signs in again at once, with no retry wait (see
+  [SBO sign-in](auth.md#bans)).
 
 ### Back to the title
 
