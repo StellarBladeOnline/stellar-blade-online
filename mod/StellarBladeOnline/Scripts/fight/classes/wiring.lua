@@ -41,8 +41,8 @@
 -- online.entry's entry_api): the key is <SteamID>-online-<character>, choice.lua and progress/store.lua read and write
 -- the record in place of files, a pick and a respec wait for the server's answer (a notice), skill use and step buys
 -- go through its pending file. The ledger and the story missions give no XP there: the server grants mission XP.
--- Aria's first talk heard (met) is the record's. classes.spent() is the XP spent in the active class's tree (the
--- recommended level, Q114). An SBO server without the routes leaves classes off in Online, as before.
+-- Aria's first talk heard (met) is the record's: classes.met(). classes.spent() is the XP spent in the active class's
+-- tree (the recommended level, Q114). An SBO server without the routes leaves classes off in Online, as before.
 -- classes.respec() clears the tree of the class being played for Beta Seeds through Survival Protocol's ledger (export
 -- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
 -- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save and in Online with its record: a display body
@@ -626,6 +626,8 @@ function M.classes.respec()
     return ok,no,n
 end
 -- The XP spent in the tree of the class played on the Online save (the recommended level, Q114), nil without one.
+-- Aria's first talk heard: the Online class record's met, nil while unread and off the Online save.
+function M.classes.met() if M.online() then return record.met() end end
 function M.classes.spent()
     if M.online() then return record.spent() end
 end

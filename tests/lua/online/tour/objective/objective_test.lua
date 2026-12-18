@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/objective/objective.lua: Lily's stop or step first, then Aria without a class, then Adam, then nothing;
+-- nothing while the Online class record is unread;
 -- an absent module is passed over. online/tour/ui/objective_hud.lua on a fake kit: the line set and shown, hidden on nil.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local O=require('online.tour.objective.objective')
@@ -13,6 +14,8 @@ assert(O.target({class=true,adam=true})=='adam')
 assert(O.target({class=true,adam=nil})==nil,'story.adam absent: stop at Aria')
 assert(O.target({class=nil,adam=true})=='adam','fight.classes absent: Adam')
 assert(O.target({class=true,adam=false})==nil,'all done')
+assert(O.target({wait=true,adam=true})==nil,'Online class record unread: no Adam before Aria')
+assert(O.target({at='tour',wait=true,adam=true})=='tour')
 -- the world markers: each NPC until its first talk, Lily's quest or not
 local function same(a,b) return table.concat(a,',')==table.concat(b,',') end
 assert(same(O.marks({at='tour',class=false,adam=true}),{'aria','adam'}),'both until their first talk')

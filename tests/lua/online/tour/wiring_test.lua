@@ -26,13 +26,22 @@ status='slot=coop index=2 marker=none saves=coop\n'
 M.tour.tick(); assert(M.tour_page.title(W)==nil,'a coop save has no guide')
 status='slot=online index=0 marker=none saves=online\n'
 M.tour.tick(); assert(M.tour_page.title(W)==W.tour.title)
--- the objective: fight.classes has no key on the Online save (no class record yet), so Aria is no target: Adam
-assert(M.classes.state()==nil and select(3,M.classes.state())==nil)
+-- the objective: fight.classes' Online class record not read yet (state() nil and 'server'): no target, so Adam never
+-- leads before Aria (17 Dec game test)
+assert(M.classes.state()==nil and select(2,M.classes.state())=='server',tostring(select(2,M.classes.state())))
+assert(M.tour.target()==nil,tostring(M.tour.target()))
+-- an SBO server without the class routes (state() nil and 'online'): classes are off in Online, Adam
+local state=M.classes.state
+M.classes.state=function() return nil,'online' end
 assert(M.tour.target()=='adam',tostring(M.tour.target()))
 -- a save fight.classes reads: Aria without a class, then Adam, then nothing (below, once his framing line is heard)
-local state=M.classes.state
 M.classes.state=function() return nil,nil,'k' end
 assert(M.tour.target()=='aria',tostring(M.tour.target()))
+-- Aria met with no class picked yet (the record's met, export classes' met()): Adam
+local met=M.classes.met
+M.classes.met=function() return true end
+assert(M.tour.target()=='adam',tostring(M.tour.target()))
+M.classes.met=met
 assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
 M.classes.state=function() return 'lancer',nil,'k' end
 assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')

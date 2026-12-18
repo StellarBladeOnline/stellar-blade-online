@@ -15,8 +15,9 @@
 -- mission, whose record is the SBO server's (first_mission() false until then).
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
 -- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
--- while fight.classes reads a save with no class (M.classes.state() nil with a key), Adam while story.adam's framing
--- line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
+-- while fight.classes reads a save with no class (M.classes.state() nil with a key) and Aria not met (M.classes.met(),
+-- the Online class record's), nothing while that record is unread (state()'s why 'server'), Adam while story.adam's
+-- framing line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
 -- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
 -- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, export tour_intro: main/base.lua's open_screen gives it the
 -- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
@@ -171,16 +172,15 @@ local function state()
     if M.off or not key() then return nil end
     local v=chain.view()
     if not v then return nil end
-    local class,adam=nil,nil
+    local class,wait,adam=nil,nil,nil
     if on('fight.classes') and type(M.classes)=='table' then
-        -- state(): the class, nil, the save's key; nil and why without a key. The class is unknown (nil) with no key.
-        -- shortcut: fight.classes has no key on the Online save, so Aria is never the target there; read the SBO
-        -- server's class record (Q4, Q37) once it exists.
-        local id,_,k=M.classes.state()
-        if k then class=id~=nil end
+        -- state(): the class, nil, the save's key; nil and why without a key: 'server' while the Online class record is
+        -- unread, 'online' with no record on this server (classes off in Online). met(): Aria's first talk heard.
+        local id,why,k=M.classes.state()
+        if k then class=id~=nil or M.classes.met()==true else wait=why=='server' end
     end
     if has.adam() then adam=M.adam.seen()~=true end
-    return {at=v.at,class=class,adam=adam}
+    return {at=v.at,class=class,wait=wait,adam=adam}
 end
 local function target()
     local v=state()
