@@ -295,11 +295,16 @@ int main() {
     assert(!sword_in_hand(0, mesh, weapon, weapon));
     assert(!sword_in_hand(0, 0, weapon, weapon)); // Detached while her Mesh reads 0: not in hand either.
     assert(!sword_in_hand(0, 0, NamePair{}, NamePair{})); // Nothing read, nothing learnt.
+    assert(!sword_in_hand(mesh, mesh, NamePair{}, NamePair{})); // On her Mesh with no socket (None) before learning.
   }
   { // sword_probe_lines: a line at the first frame, then at each change of the sword's place or of battle mode; the
     // two socket names learnt from their text without case (measured `weapon`, pak `Weapon`), each pair read once.
     SwordProbe p(socket_name);
     const uint64_t mesh = 0x7000;
+    // On her Mesh with no socket (None) before any pair is learnt: neither hand nor hair. None's text is not read.
+    SwordProbe none(socket_name);
+    const int none_reads = socket_reads;
+    assert(none.frame(mesh, mesh, NamePair{}, false) && none.at() == SwordAt::other && socket_reads == none_reads);
     assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair && !p.battle());
     assert(!p.frame(mesh, mesh, NamePair{21, 0}, false)); // No change: no line.
     const int reads = socket_reads;
@@ -314,6 +319,8 @@ int main() {
     assert(socket_reads == reads + 2); // `Weapon` and the other socket's text read once each.
     assert(p.frame(mesh, mesh, NamePair{20, 0}, false) && p.at() == SwordAt::hand);
     assert(p.frame(0x8000, mesh, NamePair{20, 0}, false) && p.at() == SwordAt::other); // Another parent.
+    assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair);
+    assert(p.frame(0x8000, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::other); // Another parent's hair socket.
     assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair);
     assert(p.frame(0, mesh, NamePair{}, false) && p.at() == SwordAt::other); // No component.
     assert(!p.frame(0, mesh, NamePair{}, false));
