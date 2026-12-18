@@ -546,7 +546,7 @@ return {
         no_map='이 SBO 설치에 Online 맵이 없습니다. SBO를 에셋과 함께 다시 설치하세요.',creator_off='캐릭터 생성기를 열 수 없습니다. 이유는 UE4SS.log에 있습니다.',
         online='온라인',later='온라인은 이후 SBO 버전에서 열립니다.',
         connecting='SBO에 연결하는 중...',down='SBO 서버가 응답하지 않습니다. 솔로 플레이는 계속할 수 있습니다.',
-        world_closed='온라인 월드가 지금은 닫혀 있습니다. 1분 뒤에 다시 시도하세요.',banned='SBO가 이 계정을 차단했습니다: %s',
+        world_closed='온라인 월드가 지금은 닫혀 있습니다. 1분 뒤에 다시 시도하세요.',solo_open='솔로 플레이는 계속할 수 있습니다.',
         update='이 SBO 버전은 서버에 비해 너무 오래되었습니다. SBO를 업데이트하세요.',server_error='SBO 서버에 오류가 발생했습니다. 나중에 다시 시도하세요.',
         local_only='온라인에는 SBO 로그인이 필요합니다. 지금은 테스트 버전에만 있습니다.',
         failed='온라인에서 캐릭터를 불러오지 못했습니다. 이유는 UE4SS.log와 sbo-link.log에 있습니다.',loading='%s 불러오는 중...',retry='다시 시도',

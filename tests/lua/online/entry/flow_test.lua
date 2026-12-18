@@ -36,7 +36,7 @@ function api.tick() end
 function api.forget() end
 local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
-local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,
+local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,continued=0,
     zone_id=4321,
     xion=0,realm=0,black=false,ready=false,open_ok=true,done=nil}
 local stage={loading={}}
@@ -67,7 +67,7 @@ end
 function studio.tick() studio.ticks=(studio.ticks or 0)+1 end
 function studio.stop() studio.stops=studio.stops+1 end
 local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs[#logs+1]=l end,
-    signin=function() return env.signin end,ban=function() return env.ban end,
+    signin=function() return env.signin end,status=function() return env.status end,
     write=function(name,text) wrote[name]=text; return true end,
     request=function(line)
         if env.refuse and line:find(env.refuse,1,true) then return false,'no link' end
@@ -128,15 +128,83 @@ answer(503,{error='world_unreachable',retry_after=60})
 assert(f.view().body[1]=='world_closed' and not env.black)
 f.nav('select'); answer(502,nil)
 assert(f.view().body[1]=='down','a proxy with no sbo-api behind it')
+-- A ban: a 403 banned with its card shows the banned pane with that card, never a load. Each such answer to a call of
+-- the flow counts once for online.notices' sanction card (card()). An older server's 403 with no card: the pane with
+-- its reason, no card for the notices.
+local before_ban=#asked
+local CARD={kind='ban',reason='Speed hack',rule='4.2',case=12,['until']=1764724800000,appeal=true}
+assert(not f.banned() and f.card()==nil)
+f.nav('select'); answer(403,{error='banned',reason='Speed hack',['until']=1764724800,card=CARD})
+assert(kind()=='message' and f.view().body[1]=='ban' and f.view().body[2].reason=='Speed hack' and not env.black)
+assert(f.banned() and f.card().n==1 and f.card().kind=='ban' and f.card().case==12 and f.card().appeal)
 f.nav('select'); answer(403,{error='banned',reason='cheating'})
-assert(f.view().body[1]=='banned' and f.view().body[2]=='cheating')
-f.nav('select'); env.ban='spam'; answer(403,{error='banned'})
-assert(f.view().body[2]=='spam')
--- A license borrower: the card's kind ban_owner, never the server's English reason in 'this account' banned.
-env.ban=nil
+assert(f.view().body[1]=='ban' and f.view().body[2].reason=='cheating' and f.card().n==1)
+-- A license borrower: the card's kind ban_owner, never the server's English reason.
 f.nav('select'); answer(403,{error='banned',reason='The owner of the Steam license you play on is banned from Online.',
     card={kind='ban_owner',reason='x',rule='',case=0,['until']=-1,appeal=false}})
-assert(f.view().body[1]=='ban_owner' and f.view().body[2]==nil)
+assert(f.view().body[2].kind=='ban_owner' and f.card().n==2 and f.card().kind=='ban_owner')
+-- No answer because the sign-in was refused for a ban (auth=banned: the native part holds no token): the banned pane
+-- with the sign-in's card, never the server-down text. A real network failure keeps the server-down text.
+env.status='auth=banned 1 0 0\nacard=4 ban_owner 0 -1 0 - 78\n'
+f.nav('select'); answer(0,nil)
+assert(f.view().body[1]=='ban' and f.view().body[2].kind=='ban_owner' and f.view().body[2].n==4 and f.card().n==2)
+-- No answer while the flow holds a ban (the sign-in's 429 after five tries in a minute, its retry wait, a network
+-- failure): the ban, never the server-down text. A proxy with no sbo-api behind it: the same.
+env.status='auth=unreachable 1 0 0\n'
+f.nav('select'); answer(0,nil)
+assert(f.view().body[1]=='ban' and f.view().body[2].kind=='ban_owner' and f.banned() and f.card().n==2)
+f.nav('select'); answer(502,nil)
+assert(f.view().body[1]=='ban' and f.banned())
+-- Try again asks the server again: still banned, the card counts again and the pane shows; a 2xx answer says the ban
+-- is gone: the flow goes on. Nothing was asked of the native part while banned.
+env.status=nil
+f.nav('select')
+assert(last().verb=='GET' and last().path=='/v1/me/account' and kind()=='wait')
+answer(403,{error='banned',card=CARD})
+assert(f.view().body[1]=='ban' and f.card().n==3)
+assert(#asked==before_ban,'no load while banned')
+f.nav('select'); answer(200,{account_id='Lyra'})
+assert(not f.banned() and has('the SBO server answered: the ban is gone') and last().path=='/v1/me/characters')
+f.nav('back')
+-- The sign-in's ban alone (its auth= line, no call of the flow refused): the ban is known at the next pass.
+env.status='auth=banned 3 0 0 cheating\nacard=0\n'
+f.tick()
+assert(f.banned() and not f.is_open(),'the auth= line alone')
+env.status=nil
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+-- With no ban known, no answer shows the server-down text. The sign-in's state read after the answer (both files of
+-- one native pass, read in two Lua passes): the pane at the next tick.
+assert(f.open()); answer(0,nil)
+assert(f.view().body[1]=='down' and not f.banned())
+env.status='auth=banned 2 0 0 cheating\nacard=0\n'
+f.tick()
+assert(f.banned() and f.view().body[1]=='ban' and f.view().body[2].reason=='cheating')
+f.nav('back')
+env.status=nil
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+-- Another caller's 403 banned (online.notices, Survival Protocol, the outfit, the rules: online/entry/api.lua's
+-- banned): the ban is known, no card for the notices.
+f.refused({error='banned',card=CARD})
+assert(f.banned() and f.card().n==3)
+-- A realm card of a ban since the first read (a kick-ban in the world, a realm join refused): the ban is known; a kick
+-- is none. The next entry asks the server before anything loads.
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+env.status='rcard=1 ban 0 -1 0 - 78\n'
+f.tick()
+assert(not f.banned(),'the first read only remembers')
+env.status='rcard=2 kick 0 0 0 - 78\n'
+f.tick()
+assert(not f.banned(),'a kick is no ban')
+env.status='rcard=3 ban 1 1764724800000 7 - 78\n'
+f.tick()
+assert(f.banned() and has('a realm card of a ban'))
+assert(f.open() and last().path=='/v1/me/account' and kind()=='wait' and #asked==before_ban)
+answer(403,{error='banned',card=CARD})
+assert(f.view().body[1]=='ban' and #asked==before_ban)
+env.status=nil
 f.nav('select'); answer(500,{error='server_error'})
 assert(f.view().body[1]=='server_error')
 f.nav('select'); answer(426,{error='update_required'})
@@ -532,6 +600,24 @@ assert(not f.open(),'no open while SB returns')
 env.title,env.world,env.map=true,false,nil
 f.tick()
 assert(not f.loading() and has('back at the title'))
+-- A 403 banned on the Online map (here Play's select): SB's return to the title as Back asks it, the screen closed
+-- while SB returns, then the banned pane at the title. Nothing of the Online save stays loaded.
+to_map()
+f.tick()
+assert(kind()=='slots')
+f.nav('select')
+assert(last().path=='/v1/me/characters/c1/select')
+answer(403,{error='banned',card={kind='ban',reason='Speed hack',rule='4.2',case=12,['until']=-1,appeal=false}})
+assert(asked[#asked]=='saves online back 4321' and not f.is_open() and f.loading() and not env.black)
+assert(has('banned on the Online map: saves online back asked'))
+f.tick()
+assert(not f.is_open(),'no pane before the title shows')
+env.title,env.world,env.map=true,false,nil
+f.tick()
+assert(not f.loading() and kind()=='message' and f.view().body[1]=='ban' and f.view().body[2].reason=='Speed hack')
+assert(f.banned())
+f.nav('back')
+assert(not f.is_open())
 -- SB never shows the title: EVE freed and the stage left on the map after TITLE_BACK passes.
 to_map()
 f.tick()

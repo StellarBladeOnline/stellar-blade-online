@@ -425,6 +425,8 @@ public:
   }
   // The answer file of an Online flow call once it ended (glue/steam.cpp writes it to online/entry/api.h's kApiFile).
   bool take_entry(std::string &file) { return entry_.take(file); }
+  // An Online flow call waits for a token: a sign-in refused for a ban is asked again at once (online/auth/login.h).
+  bool entry_waits() const { return entry_.due(); }
 
   // realm=... note=<n>:<word> until=<unix s> signin=<0|1> watch=<0|1>: the status line with the newest notice and its
   // count (Lua shows each new count once), a ban's end (0: none), whether this build has the sign-in (link/protocol.h's

@@ -298,16 +298,21 @@ int main() {
     assert(a.take_notice().empty() && a.pass(20, true, false) == Do::post);
     assert(!a.answer(answer_of(401, "bad_token"), 30) && a.take_notice() == "refused" && a.phase() == Phase::closed);
   }
-  // 403 banned: off for this run, even after realm on again; 403 update and 426: the same with the update notice.
+  // 403 banned: closed until realm on again, which asks the server again (a ban lifted since lets her in); 403 update
+  // and 426: off for this run, even after realm on again, with the update notice.
   {
     Realm a = posted(0);
     assert(!a.answer(answer_of(403, "banned", R"(,"until":null)"), 10) && a.take_notice() == "banned");
+    assert(a.pass(15, true, false) == Do::nothing && a.phase() == Phase::closed);
     a.want(false, 20);
     a.want(true, 30);
-    assert(a.take_notice() == "banned" && a.pass(40, true, false) == Do::nothing);
+    assert(a.take_notice().empty() && a.pass(40, true, false) == Do::post);
     for (Read u : {answer_of(403, "update_required"), answer_of(426, "old_wire")}) {
       Realm b = posted(0);
       assert(!b.answer(u, 10) && b.take_notice() == "update" && b.phase() == Phase::closed);
+      b.want(false, 20);
+      b.want(true, 30);
+      assert(b.take_notice() == "update" && b.pass(40, true, false) == Do::nothing);
     }
   }
   // 404: waits for a map change, the notice once per map.

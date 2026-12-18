@@ -641,7 +641,7 @@ return {
         online='Online',later='Online kommt in einer späteren Version von SBO.',
         connecting='Verbindung mit SBO...',down='Der SBO-Server antwortet nicht. Das Solospiel bleibt offen.',
         world_closed='Die Online-Welt ist gerade geschlossen. Versuche es in einer Minute erneut.',
-        banned='SBO hat dieses Konto gesperrt: %s',
+        solo_open='Das Solospiel bleibt offen.',
         update='Diese SBO-Version ist für den Server zu alt. Aktualisiere SBO.',
         server_error='Der SBO-Server hatte einen Fehler. Versuche es später erneut.',
         local_only='Online braucht die SBO-Anmeldung. Vorerst hat nur die Testversion sie.',

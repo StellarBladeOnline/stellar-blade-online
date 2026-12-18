@@ -35,7 +35,9 @@ end
 function Api.hex(s) return (s:gsub('.',function(c) return ('%02x'):format(c:byte()) end)) end
 
 -- o: request(line) -> ok, why (the native part's request); read(name) -> text or nil (a file beside it); clock() -> s;
--- log(line); first (the first call's number; os.time's by default, so a file of an earlier Lua load never matches).
+-- log(line); first (the first call's number; os.time's by default, so a file of an earlier Lua load never matches);
+-- banned(value) (optional): each 403 banned answer, whoever called, before its caller has it (the Online flow holds
+-- the ban: online/entry/flow.lua).
 function Api.new(o)
     local self={}
     local n=o.first or (os.time()%100000)*1000
@@ -72,7 +74,9 @@ function Api.new(o)
             pending,forgotten=nil,nil -- One call at a time: the native part ran this one, so it is free.
             status=tonumber(status)
             o.log('entry: flow: answer '..p.n..': '..(status==0 and 'no answer' or 'http '..status))
-            p.done(status,(Json.decode(body)))
+            local v=Json.decode(body)
+            if status==403 and type(v)=='table' and v.error=='banned' and o.banned then o.banned(v) end
+            p.done(status,v)
         elseif o.clock()-p.at>=Api.WAIT then
             pending=nil
             o.log('entry: flow: answer '..p.n..': none in '..Api.WAIT..' s (the server did not answer, or the native '

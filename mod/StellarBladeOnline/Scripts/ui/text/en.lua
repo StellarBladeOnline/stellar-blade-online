@@ -759,7 +759,7 @@ return {
         online='Online',later='Online opens in a later build of SBO.',
         connecting='Connecting to the SBO server...',down='The SBO server does not answer. Solo play is open.',
         world_closed='The online world is closed for now. Try again in a minute.',
-        banned='SBO has banned this account: %s',update='This build of SBO is too old for the server. Update SBO.',
+        solo_open='Solo play stays open.',update='This build of SBO is too old for the server. Update SBO.',
         server_error='The SBO server had an error. Try again later.',
         local_only='Online needs the SBO sign-in. For now only the test build has it.',
         failed='Online could not load your character. UE4SS.log and sbo-link.log say why.',loading='Loading %s...',

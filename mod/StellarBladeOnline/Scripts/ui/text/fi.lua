@@ -627,7 +627,7 @@ return {
         online='Verkkopeli',later='Verkkopeli avautuu SBO:n myöhemmässä versiossa.',
         connecting='Yhdistetään SBO:hon...',down='SBO-palvelin ei vastaa. Yksinpeli on yhä auki.',
         world_closed='Verkkomaailma on nyt suljettu. Yritä uudelleen minuutin kuluttua.',
-        banned='SBO on estänyt tämän tilin: %s',update='Tämä SBO-versio on liian vanha palvelimelle. Päivitä SBO.',
+        solo_open='Yksinpeli on yhä auki.',update='Tämä SBO-versio on liian vanha palvelimelle. Päivitä SBO.',
         server_error='SBO-palvelimella oli virhe. Yritä myöhemmin uudelleen.',
         local_only='Verkkopeli tarvitsee SBO-kirjautumisen. Toistaiseksi vain testiversiossa on se.',
         failed='Verkkopeli ei voinut ladata hahmoasi. UE4SS.log ja sbo-link.log kertovat syyn.',

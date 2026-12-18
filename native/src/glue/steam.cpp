@@ -1096,7 +1096,7 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     if (held && held_ask.empty())
       event("held public request dropped");
     wanted = !held_ask.empty() || link->public_play() || realm_link.wants_sign_in();
-    if (!login.running() && login.due(wanted, now_ms, now)) {
+    if (!login.running() && login.due(wanted, now_ms, now, realm_link.entry_waits())) {
       if (login.again())
         event("sign-in again after the new Lua load");
       start_login(now_ms, now);

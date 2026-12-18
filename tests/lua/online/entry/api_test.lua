@@ -69,6 +69,18 @@ files[Api.FILE]='sbo-api 48 200\n{}'
 api.tick()
 api.call('GET','/v1/me/characters',nil,done)
 assert(logs[#logs]=='entry: flow: call 49: GET /v1/me/characters',logs[#logs])
+-- A 403 banned to any caller goes to banned() first, then to the caller; another answer does not.
+local heard={}
+local hb=Api.new({request=function() return true end,read=function(name) return files[name] end,
+    clock=function() return 0 end,log=function() end,first=60,banned=function(v) heard[#heard+1]=v end})
+hb.call('PUT','/v1/me/equipped',{slot='suit'},function(status) got[#got+1]={status,#heard} end)
+files[Api.FILE]='sbo-api 61 403\n{"error":"banned","card":{"kind":"ban"}}'
+hb.tick()
+assert(#heard==1 and heard[1].card.kind=='ban' and got[#got][1]==403 and got[#got][2]==1)
+hb.call('GET','/v1/notices',nil,done)
+files[Api.FILE]='sbo-api 62 403\n{"error":"too_late"}'
+hb.tick()
+assert(#heard==1)
 -- The numbers wrap before 10 digits.
 local wide=Api.new({request=function(l) lines[#lines+1]=l; return true end,read=function() end,
     clock=function() return 0 end,log=function() end,first=999999999})
