@@ -45,6 +45,18 @@ M.classes.met=met
 assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
 M.classes.state=function() return 'lancer',nil,'k' end
 assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
+-- the HUD line shows in the world only: never on the entry flow's screens (Characters, Identity...), another of our
+-- screens or at the title (17 Dec game test)
+local drawn='-'
+M.tour.hud={draw=function(t) drawn=t end}
+M.tour.tick(); assert(drawn=='Next: Talk to Adam',tostring(drawn))
+local flow_open=M.entry_flow.is_open
+M.entry_flow.is_open=function() return true end
+M.tour.tick(); assert(drawn==nil,'the entry flow open: hidden')
+M.entry_flow.is_open=flow_open
+M.tour.tick(); assert(drawn=='Next: Talk to Adam')
+M.at_title=true; M.tour.tick(); assert(drawn==nil,'the title: hidden'); M.at_title=false
+M.tour.hud=nil
 -- the world markers (Q14): Adam's at his talk spot (story.adam's adam.at()), Aria's none while fight.classes exports
 -- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end

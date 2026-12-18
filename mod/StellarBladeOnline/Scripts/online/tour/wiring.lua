@@ -221,14 +221,17 @@ M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function(
     end
     lily.tick()
     intro_tick()
+    -- The line and the markers show in the world only: not at the title, on the entry flow's screens (Characters,
+    -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused.
+    local world=M.at_title~=true and M.open_screen()==nil
     if M.tour.hud then
-        local line=objective()
+        local line=world and objective()
         M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
     end
     -- shortcut: placed every 250 ms, so a marker trails a fast camera turn; a frame hook needs a main/frame.lua line.
     if M.tour.marker then
         local m=me()
-        M.tour.marker.draw(marks(),m and m.at,os.clock())
+        M.tour.marker.draw(world and marks() or {},m and m.at,os.clock())
     end
 end}
 return require('online.tour.commands').new({chain=chain,lily=lily,place=function()
