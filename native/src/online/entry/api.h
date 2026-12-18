@@ -7,7 +7,8 @@
 // online/entry/equip.lua puts with PUT /v1/me/equipped, the play rules that online/entry/rules.lua reads with GET
 // /v1/rules; also Survival Protocol's five routes that
 // online/modes/sp/economy/online.lua calls in Online; also online.notices' GET /v1/announcements, GET /v1/notices and
-// POST /v1/appeals through online.entry's entry_api export). The glue posts the call
+// POST /v1/appeals through online.entry's entry_api export; also the class record's and the missions' routes that
+// fight/classes/online/record.lua and story/escalation/online.lua call through that export). The glue posts the call
 // (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
@@ -50,10 +51,39 @@ inline bool sp_route(std::string_view verb, std::string_view path) {
   return api_id(rest.substr(0, slash)) && (what == "join" || what == "result");
 }
 
+// A character id of the class and mission routes' query: 16 of 0-9 and a-f (SBO-Server's character_slots.id).
+inline bool api_id16(std::string_view id) {
+  return id.size() == 16 && id.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
+// Whether verb and path are one of the class record's routes (fight/classes/online/record.lua): GET
+// /v1/me/class?character=<id16>, POST /v1/me/class/pick, met, use, steps and respec.
+inline bool class_route(std::string_view verb, std::string_view path) {
+  constexpr std::string_view kGet = "/v1/me/class?character=", kPost = "/v1/me/class/";
+  if (path.substr(0, kGet.size()) == kGet)
+    return verb == "GET" && api_id16(path.substr(kGet.size()));
+  if (verb != "POST" || path.substr(0, kPost.size()) != kPost)
+    return false;
+  const std::string_view what = path.substr(kPost.size());
+  return what == "pick" || what == "met" || what == "use" || what == "steps" || what == "respec";
+}
+
+// Whether verb and path are one of the mission routes (story/escalation/online.lua): GET
+// /v1/me/missions?character=<id16>, POST /v1/me/missions/start, done and framing.
+inline bool mission_route(std::string_view verb, std::string_view path) {
+  constexpr std::string_view kGet = "/v1/me/missions?character=", kPost = "/v1/me/missions/";
+  if (path.substr(0, kGet.size()) == kGet)
+    return verb == "GET" && api_id16(path.substr(kGet.size()));
+  if (verb != "POST" || path.substr(0, kPost.size()) != kPost)
+    return false;
+  const std::string_view what = path.substr(kPost.size());
+  return what == "start" || what == "done" || what == "framing";
+}
+
 // Whether verb and path are one of the Online flow's routes.
 inline bool api_route(std::string_view verb, std::string_view path) {
   constexpr std::string_view kChars = "/v1/me/characters", kOnline = "/v1/me/online?character=";
-  if (sp_route(verb, path))
+  if (sp_route(verb, path) || class_route(verb, path) || mission_route(verb, path))
     return true;
   if (path == "/v1/me/account")
     return verb == "GET" || verb == "PUT";
