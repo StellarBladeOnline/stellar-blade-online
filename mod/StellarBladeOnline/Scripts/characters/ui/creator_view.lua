@@ -29,6 +29,7 @@ View.GROUP='character_creator'
 View.NAME='character_creator_name'
 View.TITLE_ID='character_creator_title_id'
 View.TITLE_NAME='character_creator_title_name'
+View.TITLE_ZONES='character_creator_title_zones'
 View.BACK=0.15 -- s before the game's input comes back after a close (the old closet menu's Menu.BACK).
 View.ARM=0.3 -- s after the open while Select does nothing (the old closet menu's Menu.ARM).
 View.CHECK=1 -- s between two runs of the model's tick: its guards and the name check's answer.
@@ -105,18 +106,25 @@ function View.new(o)
     kit.add(View.NAME,{x=0,y=0,w=3840,h=2160,fixed=true},function(b)
         return {field=b.field(FIELD_X,FIELD_Y,FIELD_W,FIELD_H,'')}
     end)
-    -- A title box at y: its label, the box framed in white, the line under it, and over the box its zone: two rows
-    -- (a kit row is 76 units high, the box TBOX_H) that take the click, so a click gives this box the keys (nav).
+    -- A title box at y: its label, the box framed in white, the line under it.
     local function title_box(b,y)
         local x,w,h=TBOX_X,TBOX_W,TBOX_H
         for _,r in ipairs({{x,y,w,3},{x,y+h-3,w,3},{x,y,3,h},{x+w-3,y,3,h}}) do
             b.image(r[1],r[2],r[3],r[4],nil,THEME.white)
         end
         return {label=b.text(x,y-58,'','head',THEME.grey),field=b.field(x+3,y+3,w-6,h-6,''),
-            line=b.text(x,y+h+38,'','head',THEME.grey,nil,{wrap=w+400}),zone={b.row(x,y,w,0),b.row(x,y+h-76,w,0)}}
+            line=b.text(x,y+h+38,'','head',THEME.grey,nil,{wrap=w+400})}
     end
-    kit.add(View.TITLE_ID,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b) return title_box(b,TID_Y) end)
-    kit.add(View.TITLE_NAME,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b) return title_box(b,TNAME_Y) end)
+    -- The boxes' groups take no mouse: a box that takes it is in Slate's hit grid, and Slate's own arrow and Enter
+    -- navigation then moves the keys between the boxes against the model (17 Dec game test: Down did nothing).
+    kit.add(View.TITLE_ID,{x=0,y=0,w=3840,h=2160,fixed=true},function(b) return title_box(b,TID_Y) end)
+    kit.add(View.TITLE_NAME,{x=0,y=0,w=3840,h=2160,fixed=true},function(b) return title_box(b,TNAME_Y) end)
+    -- The click zones over the two box places, in a group of rows alone (nothing Slate can focus) that takes the
+    -- mouse: two rows a box (a kit row is 76 units high, the box TBOX_H). A click gives that box the keys (nav).
+    kit.add(View.TITLE_ZONES,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
+        local function zone(y) return {b.row(TBOX_X,y,TBOX_W,0),b.row(TBOX_X,y+TBOX_H-76,TBOX_W,0)} end
+        return {id=zone(TID_Y),name=zone(TNAME_Y)}
+    end)
     -- The holder the tab wants: the text box's group on the Identity tab with the sign-in (on the title the box with
     -- the focus), else the screen's.
     local function wanted()
@@ -130,6 +138,7 @@ function View.new(o)
         if s.field then
             kit.show(View.TITLE_ID,s.tab==1 and s.first==true)
             kit.show(View.TITLE_NAME,s.tab==1)
+            kit.show(View.TITLE_ZONES,s.tab==1)
             kit.move(View.TITLE_NAME,0,s.first and 0 or TID_Y-TNAME_Y)
         end
         if want==held then return end
@@ -233,6 +242,7 @@ function View.new(o)
         kit.show(View.NAME,false)
         kit.show(View.TITLE_ID,false)
         kit.show(View.TITLE_NAME,false)
+        kit.show(View.TITLE_ZONES,false)
         kit.sound('close')
         back_at=now()+View.BACK
         log('creator: closed'..(why and ': '..why or ''))
@@ -284,10 +294,12 @@ function View.new(o)
             return nil
         end
         if s.field and s.tab==1 then -- The title's Identity: the box under the mouse.
-            for f,group in pairs({id=View.TITLE_ID,name=View.TITLE_NAME}) do
-                local t=kit.view(group)
-                if t and (t.zone[1].hovered() or t.zone[2].hovered()) then return 'field',f end
-            end
+            local z=kit.view(View.TITLE_ZONES)
+            local function over(rows) return rows[1].hovered() or rows[2].hovered() end
+            if not z then return nil end
+            -- Not the first time the name's box stands in the ID's place.
+            if over(z.id) then return 'field',s.first and 'id' or 'name' end
+            if s.first and over(z.name) then return 'field','name' end
             return nil
         end
         if s.tab~=2 then return nil end

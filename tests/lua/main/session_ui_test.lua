@@ -247,8 +247,8 @@ settings_text,in_world,kit_ready='',false,false
 -- panel (online/modes/fishing/ui/board.lua), then the photo hunt's card and result panel
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. Lily's objective line
 -- (online/tour/ui/objective_hud.lua) after them, then its markers and arrows on Aria and Adam
--- (online/tour/ui/marker.lua). The wheel, then the character creator's screen, its name box and the title's two boxes
--- (characters/ui/creator_view.lua), before the host's question, which draws over them. The NPC talk prompt
+-- (online/tour/ui/marker.lua). The wheel, then the character creator's screen, its name box, the title's two boxes and
+-- their click zones (characters/ui/creator_view.lua), before the host's question, which draws over them. The NPC talk prompt
 -- (ui/kit/hub.lua) right after the line hint. The Online flow
 -- (online/entry/ui/screen.lua: its title shade first) after them, under the coop saves' question. The announcements
 -- banner (online/notices/ui/banner.lua) over every group, then the sanction card (online/notices/ui/card.lua: its kit
@@ -260,7 +260,8 @@ assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status 
     ..'tour_mark_aria tour_arrow_aria tour_mark_adam tour_arrow_adam tour_mark_stop tour_arrow_stop '
     ..'code guide '
     ..'sbo_menu_body wheel line_hint npc_hint sbo_menu character_creator character_creator_name character_creator_title_id '
-    ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves notices_banner '
+    ..'character_creator_title_name character_creator_title_zones ask ask_popup entry_shade entry entry_note entry_text '
+    ..'badge saves notices_banner '
     ..'sanction sanction_popup',
     table.concat(kit_order,' '))
 in_world,kit_ready,chatting=true,true,true

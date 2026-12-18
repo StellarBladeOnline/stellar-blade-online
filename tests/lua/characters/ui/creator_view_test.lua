@@ -90,11 +90,13 @@ local function joined() return table.concat(calls,', ') end
 local function clear() calls,kit.inputs,kit.sounds={},{},{} end
 local v=kit.views[View.GROUP]
 
--- Four groups: the screen and the title's two boxes (they take the mouse) and the name box.
+-- Five groups: the screen (it takes the mouse), the name box, the title's two boxes and the title's click zones (rows
+-- alone, they take the mouse). No group with a text box takes the mouse: Slate's own navigation would move the keys
+-- between the boxes (17 Dec game test: Down did nothing, Enter on the name's box went back to the ID's).
 assert(table.concat(kit.added,' ')=='character_creator character_creator_name character_creator_title_id '
-    ..'character_creator_title_name',table.concat(kit.added,' '))
-assert(kit.hit.character_creator and not kit.hit.character_creator_name and kit.hit.character_creator_title_id
-    and kit.hit.character_creator_title_name)
+    ..'character_creator_title_name character_creator_title_zones',table.concat(kit.added,' '))
+assert(kit.hit.character_creator and not kit.hit.character_creator_name and not kit.hit.character_creator_title_id
+    and not kit.hit.character_creator_title_name and kit.hit.character_creator_title_zones)
 
 -- A failed guard: no stage entered, nothing held.
 guard_why='EVE is in a fight'
@@ -235,24 +237,25 @@ local tview=View.new({kit=kit,model=proxy,words=function() return T.en end,log=f
     enter=function() return true end,signed=function() return true end,steam=function() return 'Nine' end,
     stored=function() return nil end,now=function() return clock end})
 v=kit.views[View.GROUP]
-local id,nm=kit.views[View.TITLE_ID],kit.views[View.TITLE_NAME]
+local id,nm,zones=kit.views[View.TITLE_ID],kit.views[View.TITLE_NAME],kit.views[View.TITLE_ZONES]
 clock=20; clear(); assert(tview.open(1))
 assert(kit.shown.character_creator_title_id==true and kit.shown.character_creator_title_name==true
-    and kit.shown.character_creator_name==false and kit.moved.character_creator_title_name==0)
+    and kit.shown.character_creator_title_zones==true and kit.shown.character_creator_name==false
+    and kit.moved.character_creator_title_name==0)
 assert(table.concat(kit.inputs,'|')=='true character_creator_title_id mouse again',table.concat(kit.inputs,'|'))
 assert(tview.typing() and v.user.s=='' and v.head.s==c.identity and v.title.s==c.slot_row..' 3',v.title.s)
 assert(v.pane[1][1].s==c.sbo_id and v.pane[2][1].s==c.char_name and v.note.s==c.title_note and v.line.s=='')
 assert(id.label.s==c.id_label and id.line.s==c.id_warn and nm.label.s==c.name_label and nm.line.s==c.name_note)
 -- A left click on a box gives it the keys (mouse parity with Up and Down), Tab the other box; each keeps its text
 -- (17 Dec game test: a click on the name's box left the keys on the ID's, Tab did nothing).
-field_text='Ly'; nm.zone[2].hover=true; tview.nav('click'); nm.zone[2].hover=false
+field_text='Ly'; zones.name[2].hover=true; tview.nav('click'); zones.name[2].hover=false
 assert(tmodel.state().field=='name' and tmodel.state().text=='Ly')
 assert(kit.inputs[#kit.inputs]=='true character_creator_title_name mouse again',kit.inputs[#kit.inputs])
 field_text='Lin'; tview.nav('next_field')
 assert(tmodel.state().field=='id' and tmodel.state().name=='Lin')
 assert(kit.inputs[#kit.inputs]=='true character_creator_title_id mouse again',kit.inputs[#kit.inputs])
 tview.nav('next_field'); assert(tmodel.state().field=='name')
-field_text='Lin'; id.zone[1].hover=true; tview.nav('click'); id.zone[1].hover=false
+field_text='Lin'; zones.id[1].hover=true; tview.nav('click'); zones.id[1].hover=false
 assert(tmodel.state().field=='id' and tmodel.state().name=='Lin')
 -- The ID typed and checked free: the name's box takes the keys; then the name moves on to Character.
 clock=21; field_text='Lyra'; clear(); tview.nav('select')
@@ -280,5 +283,10 @@ clock=30; clear(); assert(tview.open(1))
 assert(kit.shown.character_creator_title_id==false and kit.shown.character_creator_title_name==true
     and kit.moved.character_creator_title_name==530-818 and v.pane[1][2].s=='Lyra')
 assert(kit.inputs[#kit.inputs]=='true character_creator_title_name mouse again')
+-- A click in the ID's place is on the name's box then; Down changes nothing and Enter opens Character.
+field_text='Lin'; zones.id[1].hover=true; tview.nav('click'); zones.id[1].hover=false
+assert(tmodel.state().field=='name' and kit.inputs[#kit.inputs]=='true character_creator_title_name mouse again')
+clock=31; tview.nav('down'); tview.nav('select')
+assert(tmodel.state().tab==2 and tmodel.state().name=='Lin',tmodel.state().tab)
 tview.stop()
 print('characters_ui_creator_view_test ok')
