@@ -840,7 +840,7 @@ return {
             confirm_free='กดอีกครั้งเพื่อรีเซ็ต %s ฟรี ได้คืน %d XP ขั้นที่ซื้อและสกิลที่เปิดไว้จะถูกล้าง',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='เปลี่ยนคลาส',tree='แผนผังคลาส',respec='รีเซ็ต',close='จบการสนทนา',
+                rows={class='เปลี่ยนคลาส',pick='เลือกคลาส',tree='แผนผังคลาส',respec='รีเซ็ต',close='จบการสนทนา',
                     yes='ใช่ รีเซ็ต',no='ไม่'},
                 first={
                     {

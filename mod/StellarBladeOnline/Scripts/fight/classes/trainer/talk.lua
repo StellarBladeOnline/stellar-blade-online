@@ -87,8 +87,9 @@ function Talk.new(o)
     local function to_list() rows,focus,lines=list_rows(),1,nil end
     local function main_rows()
         local t=T().talk
-        local r={{id='class',text=t.rows.class}}
-        if o.state() then
+        local class=o.state()
+        local r={{id='class',text=class and t.rows.class or t.rows.pick}} -- No class yet: a first pick.
+        if class then
             r[#r+1]={id='tree',text=t.rows.tree}
             r[#r+1]={id='respec',text=t.rows.respec}
         end

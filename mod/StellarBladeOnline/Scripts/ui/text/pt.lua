@@ -906,7 +906,7 @@ return {
             confirm_free='Carrega outra vez para redefinir %s de graça. Voltam %d XP. Os passos comprados e as habilidades abertas são apagados.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Mudar de classe',tree='Árvore de classe',respec='Redefinir',close='Terminar conversa',
+                rows={class='Mudar de classe',pick='Escolher classe',tree='Árvore de classe',respec='Redefinir',close='Terminar conversa',
                     yes='Sim, redefinir',no='Não'},
                 first={
                     {

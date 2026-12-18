@@ -56,7 +56,8 @@ assert(f.kept=='none','the talk is saved')
 assert(not t.start(),'open already')
 skip(#T.first[1])
 local r=rows()
-assert(#r==2 and r[1]==T.rows.class and r[2]==T.rows.close,'no class: Change class and End Conversation')
+assert(#r==2 and r[1]==T.rows.pick and r[2]==T.rows.close,'no class: Choose a class (a first pick) and End Conversation')
+assert(T.rows.pick~=T.rows.class)
 -- none / changed / common
 fake('none',nil); f.talk.start(); assert(line()==T.none[1][1][2],'no class: the none set')
 fake('lancer','tachyon'); f.talk.start(); assert(line()==T.changed[1][1][2],'another class since: the changed set')
@@ -69,7 +70,8 @@ f.t=100; f.talk.tick(); assert(line()==T.common[1][2][2],'its time up: the next 
 -- the list with a class; moving wraps
 skip(2)
 r=rows()
-assert(#r==4 and r[2]==T.rows.tree and r[3]==T.rows.respec and r[4]==T.rows.close,'with a class: four rows')
+assert(#r==4 and r[1]==T.rows.class and r[2]==T.rows.tree and r[3]==T.rows.respec and r[4]==T.rows.close,
+    'with a class: four rows, Change class first')
 f.talk.nav('up'); assert(f.talk.view().focus==4,'up from the top wraps')
 f.talk.nav('down'); assert(f.talk.view().focus==1)
 f.talk.nav('point',3); assert(f.talk.view().focus==3,'the mouse points')

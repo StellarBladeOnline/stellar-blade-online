@@ -912,7 +912,7 @@ return {
             confirm_free='Premi di nuovo per azzerare %s gratis. Tornano %d XP. I passi comprati e le abilità aperte vengono cancellati.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Cambia classe',tree='Albero di classe',respec='Azzera',close='Termina conversazione',
+                rows={class='Cambia classe',pick='Scegli una classe',tree='Albero di classe',respec='Azzera',close='Termina conversazione',
                     yes='Sì, azzera',no='No'},
                 first={
                     {

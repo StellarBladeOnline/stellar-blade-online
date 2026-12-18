@@ -894,7 +894,7 @@ return {
             confirm_free='Druk nog eens om %s gratis te resetten. %d XP komt terug. Gekochte stappen en geopende vaardigheden worden gewist.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Klasse wisselen',tree='Klassenboom',respec='Resetten',close='Gesprek beëindigen',
+                rows={class='Klasse wisselen',pick='Klasse kiezen',tree='Klassenboom',respec='Resetten',close='Gesprek beëindigen',
                     yes='Ja, resetten',no='Nee'},
                 first={
                     {

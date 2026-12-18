@@ -873,7 +873,7 @@ return {
             confirm_free='Tryck igen för att återställa %s gratis. %d XP kommer tillbaka. Köpta steg och öppnade förmågor rensas.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Byt klass',tree='Klassträd',respec='Återställ',close='Avsluta samtalet',
+                rows={class='Byt klass',pick='Välj klass',tree='Klassträd',respec='Återställ',close='Avsluta samtalet',
                     yes='Ja, återställ',no='Nej'},
                 first={
                     {

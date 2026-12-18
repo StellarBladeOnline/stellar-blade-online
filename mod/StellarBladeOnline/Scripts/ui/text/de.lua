@@ -912,7 +912,7 @@ return {
             confirm_free='Drücke erneut, um %s kostenlos zurückzusetzen. %d XP kommen zurück. Gekaufte Stufen und geöffnete Fähigkeiten werden gelöscht.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Klasse wechseln',tree='Klassenbaum',respec='Zurücksetzen',close='Gespräch beenden',
+                rows={class='Klasse wechseln',pick='Klasse wählen',tree='Klassenbaum',respec='Zurücksetzen',close='Gespräch beenden',
                     yes='Ja, zurücksetzen',no='Nein'},
                 first={
                     {

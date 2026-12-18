@@ -789,7 +789,7 @@ return {
             confirm_free='もう一度押すと%sを無料でリセットします。%d XPが戻ります。購入したステップと開放したスキルは消えます。',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='イヴ'},
-                rows={class='クラス変更',tree='クラスツリー',respec='リセット',close='会話を終える',
+                rows={class='クラス変更',pick='クラスを選ぶ',tree='クラスツリー',respec='リセット',close='会話を終える',
                     yes='はい、リセットする',no='いいえ'},
                 first={
                     {

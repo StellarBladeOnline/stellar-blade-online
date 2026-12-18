@@ -880,7 +880,7 @@ return {
             confirm_free='Tryk igen for at nulstille %s gratis. %d XP kommer tilbage. De købte trin og åbnede færdigheder ryddes.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Skift klasse',tree='Klassetræ',respec='Nulstil',close='Afslut samtale',
+                rows={class='Skift klasse',pick='Vælg klasse',tree='Klassetræ',respec='Nulstil',close='Afslut samtale',
                     yes='Ja, nulstil',no='Nej'},
                 first={
                     {

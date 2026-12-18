@@ -858,7 +858,7 @@ return {
             confirm_free='اضغط مرة أخرى لإعادة ضبط %s مجانًا. تعود %d XP. تُمسح الخطوات المشتراة والمهارات المفتوحة.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='تغيير الفئة',tree='شجرة الفئة',respec='إعادة الضبط',close='إنهاء المحادثة',
+                rows={class='تغيير الفئة',pick='اختيار فئة',tree='شجرة الفئة',respec='إعادة الضبط',close='إنهاء المحادثة',
                     yes='نعم، أعد الضبط',no='لا'},
                 first={
                     {

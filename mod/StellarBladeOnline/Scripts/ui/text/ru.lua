@@ -883,7 +883,7 @@ return {
             confirm_free='Нажмите ещё раз, чтобы бесплатно сбросить %s. Вернётся %d XP. Купленные шаги и открытые навыки будут удалены.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Сменить класс',tree='Древо класса',respec='Сбросить',close='Закончить разговор',
+                rows={class='Сменить класс',pick='Выбрать класс',tree='Древо класса',respec='Сбросить',close='Закончить разговор',
                     yes='Да, сбросить',no='Нет'},
                 first={
                     {

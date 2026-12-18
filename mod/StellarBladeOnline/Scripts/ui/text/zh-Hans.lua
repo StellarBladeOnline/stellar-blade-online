@@ -733,7 +733,7 @@ return {
             confirm_free='再按一次即可免费重置%s。%d XP将返还。已购买的阶段和已开启的技能会被清除。',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='更换职业',tree='职业树',respec='重置',close='结束对话',
+                rows={class='更换职业',pick='选择职业',tree='职业树',respec='重置',close='结束对话',
                     yes='是，重置',no='否'},
                 first={
                     {

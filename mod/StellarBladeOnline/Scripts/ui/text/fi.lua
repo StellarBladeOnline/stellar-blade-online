@@ -895,7 +895,7 @@ return {
             confirm_free='Paina uudelleen nollataksesi luokan %s ilmaiseksi. %d XP palautuu. Ostetut tasot ja avatut taidot poistetaan.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Vaihda luokkaa',tree='Luokkapuu',respec='Nollaa',close='Lopeta keskustelu',
+                rows={class='Vaihda luokkaa',pick='Valitse luokka',tree='Luokkapuu',respec='Nollaa',close='Lopeta keskustelu',
                     yes='Kyllä, nollaa',no='Ei'},
                 first={
                     {

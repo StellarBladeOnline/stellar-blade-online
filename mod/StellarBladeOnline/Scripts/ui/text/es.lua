@@ -908,7 +908,7 @@ return {
             confirm_free='Pulsa otra vez para reiniciar %s gratis. Recuperas %d XP. Se borran los pasos comprados y las habilidades abiertas.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Cambiar de clase',tree='Árbol de clase',respec='Reiniciar',close='Terminar conversación',
+                rows={class='Cambiar de clase',pick='Elegir clase',tree='Árbol de clase',respec='Reiniciar',close='Terminar conversación',
                     yes='Sí, reiniciar',no='No'},
                 first={
                     {

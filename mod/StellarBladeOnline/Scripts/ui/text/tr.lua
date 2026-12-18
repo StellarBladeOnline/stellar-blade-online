@@ -892,7 +892,7 @@ return {
             confirm_free='%s sınıfını ücretsiz sıfırlamak için tekrar bas. %d XP geri gelir. Satın alınan adımlar ve açılan yetenekler silinir.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Sınıf değiştir',tree='Sınıf ağacı',respec='Sıfırla',close='Konuşmayı bitir',
+                rows={class='Sınıf değiştir',pick='Sınıf seç',tree='Sınıf ağacı',respec='Sıfırla',close='Konuşmayı bitir',
                     yes='Evet, sıfırla',no='Hayır'},
                 first={
                     {

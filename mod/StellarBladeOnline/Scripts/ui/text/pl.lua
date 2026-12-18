@@ -889,7 +889,7 @@ return {
             confirm_free='Naciśnij ponownie, aby zresetować %s za darmo. Wraca %d XP. Kupione kroki i otwarte umiejętności zostaną usunięte.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Zmień klasę',tree='Drzewo klasy',respec='Zresetuj',close='Zakończ rozmowę',
+                rows={class='Zmień klasę',pick='Wybierz klasę',tree='Drzewo klasy',respec='Zresetuj',close='Zakończ rozmowę',
                     yes='Tak, zresetuj',no='Nie'},
                 first={
                     {

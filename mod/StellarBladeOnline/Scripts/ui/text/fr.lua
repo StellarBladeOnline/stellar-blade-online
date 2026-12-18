@@ -913,7 +913,7 @@ return {
             confirm_free='Appuie encore pour réinitialiser %s gratuitement. %d XP reviennent. Les paliers achetés et les compétences ouvertes sont effacés.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Changer de classe',tree='Arbre de classe',respec='Réinitialiser',close='Terminer la conversation',
+                rows={class='Changer de classe',pick='Choisir une classe',tree='Arbre de classe',respec='Réinitialiser',close='Terminer la conversation',
                     yes='Oui, réinitialiser',no='Non'},
                 first={
                     {

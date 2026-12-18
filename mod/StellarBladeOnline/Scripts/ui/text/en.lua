@@ -1073,14 +1073,15 @@ return {
             done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first',
             free='Free',done_free='%d XP is back. The respec was free.',
             confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
-            -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list. Each
-            -- other key a list of sets, a set a list of lines {who, text}, who 'aria' or 'eve' (keep it as is):
+            -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list (pick
+            -- in place of class while no class is chosen). Each other key a list of sets, a set a list of lines {who,
+            -- text}, who 'aria' or 'eve' (keep it as is):
             -- first (the first talk), none (no class yet), changed (the class changed since the last talk), common,
             -- changed_ok (a class picked on her page), kept (her page closed with no change, or the skill tree
             -- closed), respec_ask, respec_nothing, respec_done, end (the closing back and forth), end_none (with no
             -- class).
             talk={who={aria='Aria',eve='EVE'},
-                rows={class='Change class',tree='Class tree',respec='Respec',close='End Conversation',
+                rows={class='Change class',pick='Choose a class',tree='Class tree',respec='Respec',close='End Conversation',
                     yes='Yes, respec',no='No'},
                 first={{{'aria',"Airborne squad, Seventh. You're the one who keeps walking out of places nobody walks out of."},
                     {'eve',"I'm EVE. Who are you?"},

@@ -792,7 +792,7 @@ return {
             confirm_free='한 번 더 누르면 %s을(를) 무료로 초기화합니다. %d XP가 돌아옵니다. 구매한 단계와 연 스킬은 지워집니다.',
 -- talk: Aria's talk (fight/classes/trainer/talk.lua); see en.lua.
             talk={who={aria='Aria',eve='이브'},
-                rows={class='클래스 변경',tree='클래스 트리',respec='초기화',close='대화 종료',
+                rows={class='클래스 변경',pick='클래스 선택',tree='클래스 트리',respec='초기화',close='대화 종료',
                     yes='예, 초기화',no='아니오'},
                 first={
                     {
