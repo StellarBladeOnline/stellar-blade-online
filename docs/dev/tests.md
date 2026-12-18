@@ -1511,7 +1511,7 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   and `until`, a card that breaks a rule, a refusal's card of kind `kick` or a wrong type dropped; the card of `bye
   kicked` and of a 403 `banned` kept for the `rcard=` line, each asking online.saves' kick hold once at once (the
   refusal's with no card before the return), none after any other `bye`, a silent end, no welcome, a lost session or a
-  403 `banned` without a card;
+  403 `banned` without a card; realm on after a 403 `banned` posting a join again, after a 403 `update` or a 426 none;
 - `online_mmo_card_test`: the card object of sbo-api's 403 `banned` read with each range and each rule between its
   fields, the signed `until` of -1, an empty reason, the `rcard=` line, a mute's card and the `rmute=` line
   (`card.h`);
