@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- story/adam/spot.lua: his place 6 to 8 m from Lieutenant Aria's, the two talk spots apart, the hint and the press at
+-- story/adam/spot.lua: his place where Schizo stood for it (18 December), clear of Lieutenant Aria's, the two talk spots apart, the hint and the press at
 -- his spot only, on SBO Xion only, his marker place (at()), nothing while not shown (off the Online save, after sbo
 -- off).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -9,7 +9,7 @@ local Spot=require('story.adam.spot')
 local A=Spot.AT
 local ARIA={X=-12219.7,Y=18501.4} -- fight/classes/trainer/aria.lua's Aria.AT, the place Schizo chose (Q8).
 local d=math.sqrt((A.X-ARIA.X)^2+(A.Y-ARIA.Y)^2)
-assert(d>=600 and d<=800,'Adam stands 6 to 8 m from Aria: '..d)
+assert(A.X==-12935 and A.Y==19215 and A.Z==86,'Adam stands where Schizo stood for his usual spot')
 assert(d>2*250 and Spot.TALK<=250,'his talk spot and her 250 cm one do not overlap')
 local f={shown=true,opened=0,me={map=Spot.MAP,at={X=A.X+100,Y=A.Y,Z=A.Z}}}
 local s=Spot.new({me=function() return f.me end,shown=function() return f.shown end,

@@ -11,10 +11,9 @@
 local Spot={TALK=250}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Spot.MAP='/game/sbo_world/xion_p'
--- His place: 7 m to the right of Lieutenant Aria's (fight/classes/trainer/aria.lua's Aria.AT, X=-12219.7 Y=18501.4
--- Z=75.6 yaw=165.4), along her yaw + 90 (Schizo's view on Q8: Aria keeps her spot, Adam 6 to 8 m from her). Her floor
--- height: not read in game at his place yet.
-Spot.AT={X=-12396.1,Y=17824.0,Z=75.6}
+-- His place: EVE's capsule centre where Schizo stood for Adam's usual spot outside the tetrapod, about 10 m from
+-- Lieutenant Aria (18 December, game log line 'raid spot: /game/sbo_world/xion_p at=-12935 19215 86').
+Spot.AT={X=-12935,Y=19215,Z=86}
 Spot.DOWN=90 -- cm from EVE's capsule centre to the floor (online/tour/lily.lua's Lily.DOWN), as AT is Aria's.
 Spot.ABOVE=220 -- cm: a marker's anchor above the floor (online/partner/puppet.lua's ABOVE).
 
