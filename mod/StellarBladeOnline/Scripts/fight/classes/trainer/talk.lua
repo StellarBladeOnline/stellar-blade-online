@@ -127,7 +127,7 @@ function Talk.new(o)
             asking=false
             local ok,why=o.respec()
             if not ok then
-                o.say(function() return why end)
+                if why then o.say(function() return why end) end -- None: the SBO server's answer follows.
                 return to_list()
             end
             return then_end(set('respec_done',1))

@@ -56,6 +56,9 @@ clock=14; ok,note=row('respec').select(); assert(respecs==1 and note==t.trainer.
 refuse={'seeds',40}
 clock=15; ok,note=row('respec').select()
 assert(ok==false and note=='40 Beta Seeds missing.',tostring(note))
+refuse={'asked'} -- Online: the record says it as a notice, then the answer; the page's line would stay.
+clock=20; row('respec').select(); ok,note=row('respec').select()
+assert(ok==false and note==nil,tostring(note))
 refuse={'a Survival Protocol trip is on'}
 row('respec').select(); ok,note=row('respec').select()
 assert(ok==false and note=='a Survival Protocol trip is on',tostring(note))

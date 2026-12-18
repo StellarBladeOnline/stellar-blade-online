@@ -14,7 +14,7 @@ local function fake(kept,class)
     f={kept=kept,class=class,t=0,said={},pages=0,trees=0,respecs=0,handoffs=0}
     f.talk=Talk.new({words=function() return W end,state=function() return f.class end,
         price=function() return f.price end,
-        respec=function() f.respecs=f.respecs+1 if f.refuse then return false,f.refuse end return true end,
+        respec=function() f.respecs=f.respecs+1 if f.refuse~=nil then return false,f.refuse or nil end return true end,
         page=function() f.pages=f.pages+1 return f.page_ok~=false,'no page' end,
         tree=function() f.trees=f.trees+1 return true end,
         store={load=function() return f.kept end,save=function(s) f.kept=s end},
@@ -56,7 +56,7 @@ assert(f.kept=='none','the talk is saved')
 assert(not t.start(),'open already')
 skip(#T.first[1])
 local r=rows()
-assert(#r==2 and r[1]==T.rows.pick and r[2]==T.rows.close,'no class: Choose a class (a first pick) and End Conversation')
+assert(#r==2 and r[1]==T.rows.pick and r[2]==T.rows.close,'no class: Choose a class (a first pick), End Conversation')
 assert(T.rows.pick~=T.rows.class)
 -- none / changed / common
 fake('none',nil); f.talk.start(); assert(line()==T.none[1][1][2],'no class: the none set')
@@ -115,6 +115,10 @@ skip(#T.respec_done[1]); assert(line()==T['end'][1][1][2],'then the end set')
 fake('lancer','lancer'); f.price=500; f.refuse='no seeds'; f.talk.start(); skip(3)
 f.talk.nav('point',3); f.talk.nav('select'); skip(1); f.talk.nav('select')
 assert(f.said[1]=='no seeds' and #rows()==4,'refused: said, the list')
+-- asked of the SBO server (no words: the record says it as a notice, then the answer): nothing said here
+fake('lancer','lancer'); f.price=500; f.refuse=false; f.talk.start(); skip(3)
+f.talk.nav('point',3); f.talk.nav('select'); skip(1); f.talk.nav('select')
+assert(#f.said==0 and #rows()==4,'asked: nothing said, the list')
 -- stop: closed at once
 f.talk.stop(); assert(not f.talk.is_open() and not f.talk.waiting())
 -- voiced: each line plays its wave and shows for its length plus GAP; a skip cuts it; stop hushes it

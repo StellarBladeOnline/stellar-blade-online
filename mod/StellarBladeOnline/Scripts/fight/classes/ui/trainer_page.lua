@@ -49,7 +49,8 @@ function TrainerPage.new(o)
             local ask=free and tr.confirm_free:format(name,spent) or tr.confirm:format(name,price,spent)
             row.select=twice(ask,function()
                 local ok,why,n=o.respec()
-                if not ok then return false,Page.why(t,why,n) end
+                -- asked (Online): online/record.lua says it as a notice, then the answer; a line here would stay.
+                if not ok then return false,why~='asked' and Page.why(t,why,n) or nil end
                 return true,free and tr.done_free:format(n) or tr.done:format(n,why)
             end)
         end

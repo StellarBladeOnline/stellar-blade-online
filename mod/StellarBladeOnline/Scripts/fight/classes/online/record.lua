@@ -136,6 +136,8 @@ function Record.new(o)
         for _,x in ipairs(list) do if x.idem~=e.idem then keep[#keep+1]=x end end
         put(c,keep)
     end
+    -- A pick or a respec asked: its notice, which the answer's follows (a page line would stay after the answer).
+    local function asked() o.tell(function(t) return t.classes.why_asked end) end
     -- The refusal words of the server, by its word: ui/text's classes.server.words.
     local function refused(status,v,what)
         local w=status==0 and 'no_answer' or word(v) or ('http '..status)
@@ -239,6 +241,7 @@ function Record.new(o)
             else refused(status,v,'pick '..want) end
         end)
         if not ok then return false,'calling' end
+        asked()
         return false,'asked'
     end
     -- store.lua's write: skill use and step buys into the pending file and into the state; a respec asked of the
@@ -262,6 +265,7 @@ function Record.new(o)
                             o.tell(function(w) return w.classes.server.respec end)
                         else refused(status,v,'respec '..class) end
                     end)
+                if ok then asked() end
                 return false,ok and 'asked' or 'calling'
             end
             if steps~=Record.steps(class,p) then

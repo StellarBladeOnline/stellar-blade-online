@@ -36,7 +36,8 @@ function Page.new(o)
             rows[#rows+1]={id=id or 'none',label=label,value=id==now and t.chosen or '',step=step,select=function()
                 if o.view then return false,t.why_trainer end
                 local ok,why,n=o.pick(id)
-                if not ok then return false,Page.why(t,why,n) end
+                -- asked (Online): online/record.lua says it as a notice, then the answer; a line here would stay.
+                if not ok then return false,why~='asked' and Page.why(t,why,n) or nil end
                 return true,note
             end}
         end

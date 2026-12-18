@@ -57,6 +57,7 @@ local choice=Choice.new({save=function() return key end,read=function() return r
 assert(choice.state()=='vitalist')
 local ok,why=choice.pick('lancer')
 assert(ok==false and why=='asked' and choice.state()=='vitalist','the pick waits for the answer')
+assert(told[#told]==require('ui.text').en.classes.why_asked,'asked: a notice, the answer\'s follows')
 assert(calls[2].path=='/v1/me/class/pick' and calls[2].body.class=='lancer' and calls[2].body.character==g.char)
 ok,why=choice.pick('tachyon')
 assert(ok==false and why=='calling','one call at a time')
@@ -119,7 +120,7 @@ assert(wrote==false and nope=='variants' and not r.store_text():find(':on',1,tru
 g.clock=500 r.tick()
 answer(200,after)
 local done,no=store.respec('vitalist',function() return true end)
-assert(done==false and no=='asked',tostring(no))
+assert(done==false and no=='asked' and told[#told]==require('ui.text').en.classes.why_asked,tostring(no))
 c=calls[#calls]
 assert(c.path=='/v1/me/class/respec' and c.body.class=='vitalist' and c.body.steps=='heal_pulse=0.0.0.0.0.0',c.body.steps)
 local back={} for k,v in pairs(after) do back[k]=v end

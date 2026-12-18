@@ -57,6 +57,11 @@ assert(lit().label=='No class','up wraps to the last row')
 refuse={'cooling',12}
 nav('select')
 assert(drawn.detail=='Not now: the tools of your class are ready again in 12 s.' and now=='overseer',drawn.detail)
+-- Online, a pick asked of the SBO server: no line on the page, whose line stays until the next key (17 Dec game test:
+-- "Asked..." stayed after the answer); fight/classes/online/record.lua says it as a notice, then the answer.
+refuse={'asked'}
+nav('select')
+assert(drawn.detail=='' and now=='overseer',drawn.detail)
 refuse={'sbo off is active'} -- A reason with no words shows as it is.
 nav('select')
 assert(drawn.detail=='sbo off is active')

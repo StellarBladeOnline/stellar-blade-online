@@ -516,7 +516,8 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
     price=function() return M.classes.respec_price() end,
     respec=function()
         local ok,why,n=M.classes.respec()
-        if not ok then return false,Page.why(M.words().classes,why,n) end
+        -- asked: online/record.lua says it as a notice, then the answer.
+        if not ok then return false,why~='asked' and Page.why(M.words().classes,why,n) or nil end
         return true
     end,
     page=open_trainer,tree=function() return ask_screen(nil) end,
