@@ -165,7 +165,13 @@ constexpr size_t kSkyColor = 0x158;
 // +0x430 (weather/ghidra/env.md, build read of stage 6). Drawn by the toxic storm only.
 constexpr size_t kGain = 0x4A0, kGainBits = 0x430;
 constexpr uint8_t kGainBit = 0x20;
-constexpr int kMaxElements = 256; // The largest array in the map dump holds 114.
+// The largest array of SB's own maps holds 114; the Online continent's Outlands_P will hold more than 339 (plan v2
+// 8.1: E03 114, E05 41, F02 82, the labs, the Nest, B07's Orca valley, before F01 and SBO's bases).
+constexpr int kMaxElements = 512;
+// An element's position (FSBEnvControlSettings +0x4..+0xC, three floats, cm): its volume's brush bounds origin,
+// written by the volume's register (vtable +0x518, 0x142618fe0 on build 26123051) beside its Priority at +0, read for
+// the weather region by place (game/worldclock.h's kPlaces).
+constexpr size_t kOrigin = 0x4;
 // Xion's night twins (DESIGN-A 6.6): an SBEnvSettingData (a night preset) holds the element's struct,
 // EnvControlSetting, at +0x90 (property record 0x145E5C9E0; ApplySBEnvSettingDataToScene 0x142660980 points WS +0x2F8
 // at data + 0x90; weather/ghidra/env.md #16, #17, build read of Task 8.1), so a field of the preset is at
@@ -188,23 +194,28 @@ struct Want {
   uint8_t dark = 50;    // The night's darkness, 0 to 100 (the daynight_dark setting).
   bool wx = false;      // The weather's light and fog drawn with the hour.
   uint8_t region = worldclock::kNoRegion; // The map's weather region (game/worldclock.h's kRegionTable index).
+  // 0: every element draws the region's weather; n: game/worldclock.h's kPlaces[n - 1] gives each element the region
+  // of its own position (the Online continent), the region above standing for EVE's place.
+  uint8_t place = 0;
   bool operator==(const Want &o) const {
     return mode == o.mode && minute == o.minute && hz == o.hz && heading == o.heading && dark == o.dark &&
-           wx == o.wx && region == o.region;
+           wx == o.wx && region == o.region && place == o.place;
   }
 };
 // The ask in one word for the worker and the game thread: bits 0-7 the mode, 8-23 the minute, 24-31 the horizon,
-// 32-47 the heading, 48-55 the darkness, 56 wx, 57-63 the region.
+// 32-40 the heading (0 to 359), 41-47 the place map, 48-55 the darkness, 56 wx, 57-63 the region.
 inline uint64_t pack(const Want &w) {
-  return uint64_t(w.mode) | uint64_t(w.minute) << 8 | uint64_t(w.hz) << 24 | uint64_t(w.heading) << 32 |
-         uint64_t(w.dark) << 48 | uint64_t(w.wx) << 56 | uint64_t(w.region & 0x7f) << 57;
+  return uint64_t(w.mode) | uint64_t(w.minute) << 8 | uint64_t(w.hz) << 24 | uint64_t(w.heading & 0x1ff) << 32 |
+         uint64_t(w.place & 0x7f) << 41 | uint64_t(w.dark) << 48 | uint64_t(w.wx) << 56 |
+         uint64_t(w.region & 0x7f) << 57;
 }
 inline Want unpack(uint64_t v) {
   Want w;
   w.mode = Mode(v & 0xff);
   w.minute = uint16_t(v >> 8);
   w.hz = uint8_t(v >> 24);
-  w.heading = uint16_t(v >> 32);
+  w.heading = uint16_t((v >> 32) & 0x1ff);
+  w.place = uint8_t((v >> 41) & 0x7f);
   w.dark = uint8_t(v >> 48);
   w.wx = (v >> 56) & 1;
   w.region = uint8_t(v >> 57);
@@ -289,6 +300,13 @@ public:
     }
     weather_ = want.wx ? worldclock::weather_at(want.region, want.mode == Mode::held ? held_ms_ : utc_ms, overrides)
                        : worldclock::Weather{};
+    place_ = want.wx ? want.place : 0;
+    region_ = want.region;
+    wx_ms_ = want.mode == Mode::held ? held_ms_ : utc_ms;
+    overrides_ = overrides;
+    for (bool &d : region_drawn_)
+      d = false;
+    placed_ = 0;
     // A held sky draws no flash: a hold that starts inside a pulse never leaves the sky lit. Else the last bolt's and
     // the next one's moments, so the game thread runs a pass each frame through their pulses (flashing()).
     flash_lit_ = false;
@@ -384,7 +402,7 @@ public:
         c.lit = true; // A covered element draws its twin too. It gets its originals back at an off.
         ++twinned_;
       }
-      write(c, e, s, t ? &night : nullptr);
+      write(c, e, s, t ? &night : nullptr, weather_of(e));
       sunlit_ += c.lit;
     }
     flash_lit_ = wx_ && weather_.bolt.n && flash_at(weather_.bolt.age_ms) > 0 && n > 0;
@@ -415,6 +433,7 @@ public:
   int elements() const { return elements_; }
   int sunlit() const { return sunlit_; }
   int twinned() const { return twinned_; } // The elements the last pass drew a night twin into.
+  int placed() const { return placed_; }     // The elements the last pass drew with a region other than the ask's.
   bool seen() const { return seen_; }
   const Light &light() const { return light_; } // A glide's target: the hold logic reads its hour.
   // From the pass that starts a glide until the one that reaches kGlideMs, or the first that stops before the elements.
@@ -520,9 +539,26 @@ private:
     return nullptr;
   }
 
+  // The weather an element draws: the ask's region's, or on a place map the region of the element's position, whose
+  // weather is drawn at the same time with no bolt (a storm's flashes follow EVE's region only).
+  const worldclock::Weather &weather_of(uintptr_t e) {
+    if (!place_)
+      return weather_;
+    const uint8_t r = worldclock::place_region(place_, rd<float>(e + kOrigin), rd<float>(e + kOrigin + 4), region_);
+    if (r == region_ || r >= worldclock::kRegions)
+      return weather_;
+    ++placed_;
+    if (!region_drawn_[r]) {
+      region_weather_[r] = worldclock::weather_at(r, wx_ms_, overrides_);
+      region_weather_[r].bolt = {};
+      region_drawn_[r] = true;
+    }
+    return region_weather_[r];
+  }
+
   // The hour's values for an element from its originals; with a night twin, its sun, colour, sky light, EVE's
   // lights, fog colour and inscattering moved toward the twin's by the night's share n (1 at full night, 0 by day).
-  Values target(const Entry &c, const Values *night) const {
+  Values target(const Entry &c, const Values *night, const worldclock::Weather &weather) const {
     const Light &l = light_;
     const Values &o = c.orig;
     Values v = o; // The fog fields keep the originals unless the weather draws them.
@@ -546,7 +582,7 @@ private:
         to(v.color[i], night->color[i]), to(v.fog[i], night->fog[i]), to(v.glow[i], night->glow[i]);
     }
     if (wx_ && o.sun > 0) // Not into a covered element that draws a twin: no rain fog in a cave.
-      weather_light(v, weather_);
+      weather_light(v, weather);
     return v;
   }
 
@@ -579,8 +615,8 @@ private:
   }
 
   // The hour's values, or during a glide each field's blend at s from what the element held when it started.
-  void write(Entry &c, uintptr_t e, double s, const Values *night) const {
-    Values v = target(c, night);
+  void write(Entry &c, uintptr_t e, double s, const Values *night, const worldclock::Weather &weather) const {
+    Values v = target(c, night, weather);
     if (gliding_ && c.glides) {
       const Values &f = c.from;
       const auto mix = [s](float &to, float from) { to = static_cast<float>(from + (to - from) * s); };
@@ -616,6 +652,13 @@ private:
   double held_hour_ = 0;
   uint64_t held_ms_ = 0; // The UTC ms the running hold started: the weather it draws.
   worldclock::Weather weather_{}; // The weather of this pass's region and time, drawn when the ask has wx.
+  // A place map's other regions this pass (weather_of): their weather, drawn once a pass when an element needs it.
+  worldclock::Weather region_weather_[worldclock::kRegions] = {};
+  bool region_drawn_[worldclock::kRegions] = {};
+  uint8_t place_ = 0, region_ = worldclock::kNoRegion;
+  uint64_t wx_ms_ = 0;
+  const worldclock::Overrides *overrides_ = nullptr;
+  int placed_ = 0;
   bool wx_ = false;
   bool flash_lit_ = false;                     // This pass drew a pulse's lit values into the elements.
   uint64_t last_bolt_ms_ = 0, next_bolt_ms_ = 0; // The UTC ms of the last bolt and of the next one seen, 0 for none.

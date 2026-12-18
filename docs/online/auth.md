@@ -41,7 +41,7 @@ HTTPS connection to `auth.stellarbladeonline.com` on port 443. It reads the serv
 [File check](#file-check)), then sends the ticket as lower-case hex in `POST /v1/login`:
 
 ```json
-{"ticket":"<hex>","mod":"0.12.1","protocol":36,"steam_build":26123051,"stamp":"6ad8eff1","image":"15fa3000",
+{"ticket":"<hex>","mod":"0.12.1","protocol":37,"steam_build":26123051,"stamp":"6ad8eff1","image":"15fa3000",
  "sbo_build":"v0.12.1-1549-gb7edb374",
  "integrity":{"nonce":"<64 hex>","dll":"<64 hex>","lua":"<64 hex>","paks":"<64 hex>"}}
 ```

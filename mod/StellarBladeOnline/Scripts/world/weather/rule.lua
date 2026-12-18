@@ -73,9 +73,15 @@ function Rule.state(s)
     return 'on',s.why or 'clock'
 end
 
--- What the day/night ask carries: wx (the weather's light drawn) while on or held, the region's index or 127.
+-- What the day/night ask carries: wx (the weather's light drawn) while on or held, the region's index or 127, and on
+-- a map whose region follows the place (core/regions.lua's PLACES) its place number, else nil.
 function Rule.sky_bits(state,region)
-    return state=='on' or state=='held',region and region.index or 127
+    return state=='on' or state=='held',region and region.index or 127,region and region.place or nil
 end
+
+-- The share of a region's rain, snow, sand and clouds drawn around EVE at its weight w (core/regions.lua's
+-- Regions.at): all of it out of a band, nothing on the band's middle line, where the other side's region takes over;
+-- so each side's weather fades over its half of the band.
+function Rule.band_share(w) return math.max(0,math.min(1,2*(w or 1)-1)) end
 
 return Rule

@@ -80,7 +80,7 @@ namespace sbo {
 // build (CMake option SBO_AUTH_LOCAL, tools/install.py --auth-local) only changes where the sign-in goes
 // (online/auth/login.h's kEndpoint). The guards on kSignIn stay: false brings back public play without the sign-in.
 constexpr bool kSignIn = true;
-constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
+constexpr int kProtocol = 37; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
                               // 3 added the component table (SBT) beside the pose (SBP); 4 carries them on channel 1;
                               // 5 adds the table's material lines (dyes); 6 adds four effect slots to the pose; 7 adds
                               // channel 2 (shared enemies, SBF7) and the photo line; 8 adds the say and vit lines,
@@ -158,11 +158,14 @@ constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (
                               // proof that passed. 35 adds the vit line's party id, a fourteenth number sent only in
                               // an SP run (online/modes/sp/run/run.lua), which a protocol-34 game counts invalid. 36
                               // renames the lobby tag's key (kLobbyKey) from stellarcoop to stellarbladeonline with
-                              // the rename to SBO: a protocol-35 game lists none of its lobbies. An
+                              // the rename to SBO: a protocol-35 game lists none of its lobbies. 37 makes Outlands'
+                              // weather follow the place (game/worldclock.h's kPlaces, core/regions.lua's
+                              // Regions.at): north of X 2900 m the Great Desert's weather, so a protocol-36 game,
+                              // which draws the Wasteland's over the whole map, would see another sky there. An
                               // older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
                               // 10: stage 2's builds, 11: v0.4.0-beta.1, 12: v0.5.0-beta.1, 13: v0.6.0-beta.1 to beta.3,
                               // 14: v0.7.0-beta.1, 17: a v0.7.5 test build, 18: v0.7.5, 19: v0.8.0 to v0.10.0, 20:
-                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 35 were never released) is
+                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 36 were never released) is
                               // told why: the lobby tag, then the hello's reject, name both.
 constexpr char kLobbyKey[] = "stellarbladeonline"; // "stellarcoop" up to protocol 35.
 constexpr size_t kMaxMessage = 512; // Longer messages are junk.
@@ -609,8 +612,8 @@ inline std::string let_line(uint64_t pair, const std::vector<uint64_t> &ids, int
 inline std::string wait_line(uint64_t seconds) {
   return "SBC" + std::to_string(kProtocol) + " wait " + std::to_string(seconds);
 }
-// Channel 2's tags, versioned like channel 0's: "SBF36" for the shared fight, "SBQ36" for the shared quests, "SBW36"
-// for the shared world, "SBS36" for story together, "SBA36" for the asset names of a ghost's events (game/events.h).
+// Channel 2's tags, versioned like channel 0's: "SBF37" for the shared fight, "SBQ37" for the shared quests, "SBW37"
+// for the shared world, "SBS37" for story together, "SBA37" for the asset names of a ghost's events (game/events.h).
 inline std::string fight_tag() { return "SBF" + std::to_string(kProtocol); }
 inline std::string quest_tag() { return "SBQ" + std::to_string(kProtocol); }
 inline std::string world_tag() { return "SBW" + std::to_string(kProtocol); }
@@ -1080,9 +1083,11 @@ inline std::string masked(std::string_view text) {
 // on|off"; for the closet's pad tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on
 // EVE (online/modes/race/hold.h) "race hold on|off" (drive.lua: her movement's four fields at 0) and "race tick
 // on|off" (doro.lua: her mesh's tick option); for the day/night cycle
-// (world/daynight/sky.h, world/daynight/daynight.lua) "sky off|hold", "sky cycle <hz> <heading> [<dark> <wx> <region>]"
-// and "sky hour <minute> <hz> <heading> [<dark> <wx> <region>]" (whole numbers: hz 0 to 30, heading 0 to 359, minute 0
-// to 1439, dark 0 to 100, wx 0 or 1, region 0 to 127) and "sky twin 0x<world> 0x<day volume> 0x<night preset> ..."
+// (world/daynight/sky.h, world/daynight/daynight.lua) "sky off|hold", "sky cycle <hz> <heading> [<dark> <wx> <region>
+// [<place>]]" and "sky hour <minute> <hz> <heading> [<dark> <wx> <region> [<place>]]" (whole numbers: hz 0 to 30,
+// heading 0 to 359, minute 0 to 1439, dark 0 to 100, wx 0 or 1, region 0 to 127, place 1 to
+// game/worldclock.h's kPlaceMaps: each env element draws the weather of the region at its own position) and
+// "sky twin 0x<world> 0x<day volume> 0x<night preset> ..."
 // (Xion's night twins of that world, 1 to kSkyTwins pairs that replace the last ones) and "sky twin clear" (none);
 // for the weather
 // (world/weather/weather.lua) "weather want <on|off|held|still|none|down> <region 0 to 127> <exposed 0 or 1>",
@@ -1411,6 +1416,7 @@ struct Request {
   uint8_t dark = 50;            // sky cycle, sky hour: the night's darkness, 0 to 100 (50 when the line has none).
   bool wx = false;              // sky cycle, sky hour: the weather's light drawn too (0 when the line has none).
   uint8_t region = worldclock::kNoRegion; // sky cycle, sky hour, weather want: the weather region, 0 to 127.
+  uint8_t place_map = 0; // sky cycle, sky hour: the place map (game/worldclock.h's kPlaces), 0 for none.
   WeatherAsk weather = WeatherAsk::want; // weather: what.
   uint8_t wx_state = 0;         // weather want: world/weather/weather.h's State (on, off, held, still, none, down).
   worldclock::Kind kind = worldclock::Kind::clear; // weather set: the kind.
@@ -1993,21 +1999,26 @@ inline Request parse_request(std::string text) {
     for (size_t i = 0; i < r.twins; ++i)
       r.twin_volume[i] = v[1 + 2 * i], r.twin_night[i] = v[2 + 2 * i];
   } else if (text.rfind("sky ", 0) == 0) {
-    std::string w[8];
-    // Without or with the tail <dark> <wx> <region>: 5 or 8 fields for hour, 4 or 7 for cycle.
-    const bool hour = (split(text, w, 5, nullptr) || split(text, w, 8, nullptr)) && w[1] == "hour";
-    const bool cycle = !hour && (split(text, w, 4, nullptr) || split(text, w, 7, nullptr)) && w[1] == "cycle";
+    std::string w[9];
+    // Without or with the tail <dark> <wx> <region> [<place>]: 5, 8 or 9 fields for hour, 4, 7 or 8 for cycle.
+    const bool hour =
+        (split(text, w, 5, nullptr) || split(text, w, 8, nullptr) || split(text, w, 9, nullptr)) && w[1] == "hour";
+    const bool cycle =
+        !hour && (split(text, w, 4, nullptr) || split(text, w, 7, nullptr) || split(text, w, 8, nullptr)) &&
+        w[1] == "cycle";
     const size_t at = hour ? 3 : 2; // The horizon's field.
-    uint64_t minute = 0, hz = 0, heading = 0, dark = 50, wx = 0, region = worldclock::kNoRegion;
+    uint64_t minute = 0, hz = 0, heading = 0, dark = 50, wx = 0, region = worldclock::kNoRegion, place = 0;
     bool ok = (hour && number(w[2], minute) && minute <= 1439) || cycle;
     ok = ok && number(w[at], hz) && number(w[at + 1], heading);
     if (ok && !w[at + 2].empty())
       ok = number(w[at + 2], dark) && number(w[at + 3], wx) && number(w[at + 4], region);
+    if (ok && !w[at + 5].empty())
+      ok = number(w[at + 5], place) && place >= 1 && place <= uint64_t(worldclock::kPlaceMaps);
     if (ok && hz <= 30 && heading <= 359 && dark <= 100 && wx <= 1 && region <= worldclock::kNoRegion) {
       r.command = Command::sky;
       r.sky = hour ? SkyAsk::hour : SkyAsk::cycle;
       r.minute = uint16_t(minute), r.horizon = uint8_t(hz), r.heading = uint16_t(heading);
-      r.dark = uint8_t(dark), r.wx = wx == 1, r.region = uint8_t(region);
+      r.dark = uint8_t(dark), r.wx = wx == 1, r.region = uint8_t(region), r.place_map = uint8_t(place);
     }
   } else if (text == "weather clear" || text == "weather bench") {
     r.command = Command::weather;

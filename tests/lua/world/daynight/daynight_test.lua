@@ -208,6 +208,10 @@ local wx,region=nil,nil
 o.weather=function() return wx,region end
 wx,region=true,0; D.slow(false); assert(asked[#asked]=='sky cycle 8 0 50 1 0',asked[#asked])
 wx,region=false,0; D.slow(false); assert(asked[#asked]=='sky cycle 8 0 50 0 0',asked[#asked])
+-- A map whose region follows the place: the place map ends the tail.
+o.weather=function() return true,1,1 end
+D.slow(false); assert(asked[#asked]=='sky cycle 8 0 50 1 1 1',asked[#asked])
+o.weather=function() return wx,region end
 settings.daynight_dark=80; wx,region=nil,nil; D.slow(false); assert(asked[#asked]=='sky cycle 8 0 80 0 127')
 settings.daynight_dark=nil; D.slow(false); assert(asked[#asked]=='sky cycle 8 0')
 world.photo='1'; wx,region=true,0; D.slow(false); assert(asked[#asked]=='sky hold','A hold carries no tail')

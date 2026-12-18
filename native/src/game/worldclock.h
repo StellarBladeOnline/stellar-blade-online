@@ -8,8 +8,8 @@
 // kCalendar). Integers decide every draw; doubles only shape the ramps, so every x64 PC gets the same weather from the
 // same t. kRegionTable gives each region its weights out of 48 game days (clear, rain, storm, snow, sand, toxic,
 // wind) and whether it gets the dawn mist and the night aurora; its index is the region number every request
-// carries (core/regions.lua holds the same list). A change of kCalendar or of a weight is a wire change: bump
-// kProtocol (link/protocol.h).
+// carries (core/regions.lua holds the same list). A change of kCalendar, of a weight or of kPlaces is a wire change:
+// bump kProtocol (link/protocol.h).
 #pragma once
 
 #include <cstdint>
@@ -46,6 +46,42 @@ inline constexpr Region kRegionTable[kRegions] = {
     {"spire4", {38, 0, 2, 4, 0, 0, 4}, true, true},    {"nikke", {40, 6, 2, 0, 0, 0, 0}, false, false},
     {"matrix13", {34, 0, 0, 0, 6, 4, 4}, false, false}, {"halls", {40, 6, 2, 0, 0, 0, 0}, false, false},
 };
+
+// Weather regions by place, for a map whose region follows the player (Online continent plan v2, 8.1 rules 10 and 11):
+// on a sky ask with place n > 0 the sky pass (world/daynight/sky.h) draws each env element with the region of the first
+// row of kPlaces[n - 1] whose box holds the element's position (cm, the map's frame: X north, Y east), else with the
+// map's own region; the ask's region stands for EVE's place. core/regions.lua's Regions.PLACES holds the same rows in
+// the same order (tests/tools/regions_test.py compares them); Lua adds the band in which a row's low-X edge is the
+// middle of the sky's crossfade.
+struct Place {
+  uint8_t region;
+  int32_t x0, x1, y0, y1; // [x0, x1) and [y0, y1), cm.
+};
+constexpr int kPlaceMaps = 1, kMaxPlaceRows = 8;
+struct PlaceMap {
+  uint8_t region; // The map's own region: a place no row holds.
+  int n;
+  Place rows[kMaxPlaceRows];
+};
+inline constexpr PlaceMap kPlaces[kPlaceMaps] = {
+    // 1, Outlands_P (world/maps/outlands), the Wasteland's: north of X 2900 m, the middle of the Exile's Road sky
+    // band (X 2400..3400 m around the Solar Tower), the Great Desert.
+    {0, 1, {{1, 290000, 1048576, -1048576, 1048576}}},
+};
+
+// The region of a place on place map n (1-based): its first row's that holds it, else the map's own; fallback for n
+// 0 or an unknown n.
+inline uint8_t place_region(uint8_t n, float x, float y, uint8_t fallback) {
+  if (n == 0 || n > kPlaceMaps)
+    return fallback;
+  const PlaceMap &m = kPlaces[n - 1];
+  for (int i = 0; i < m.n; ++i) {
+    const Place &r = m.rows[i];
+    if (x >= float(r.x0) && x < float(r.x1) && y >= float(r.y0) && y < float(r.y1))
+      return r.region;
+  }
+  return m.region;
+}
 
 // The hour of the shared game day, in [0, 24).
 inline double hour_at(uint64_t utc_ms) {

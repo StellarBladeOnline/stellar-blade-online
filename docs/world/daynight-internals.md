@@ -240,7 +240,8 @@ The rules of a pass (`sky::Sky::pass`):
   back.
 - WorldSettings `+0x2018` set (the blend gated by the `bUse` bytes): SB's values back, nothing written (`gated`). No map
   is known to set it.
-- More than 256 elements: SB's values back, nothing written (`full`). The largest array in the map dump holds 114.
+- More than 512 elements: SB's values back, nothing written (`full`). The largest array of SB's own maps holds 114.
+  Outlands, the Online continent, will hold more than 339.
 - Each pass reads the array's pointer and `Num` again, reads the originals of each element it has not seen, then
   writes every field from the originals. A full write each pass heals a copy SB makes into an element, such as a
   sublevel streamed in again.
@@ -262,7 +263,7 @@ The rules of a pass (`sky::Sky::pass`):
   its originals back once, then nothing is written.
 - The first fault: one try to put SB's values back, then the cycle stays off for the game run (state `fault`).
 
-Two caches of 256 elements swap each pass, so a pass allocates nothing. WorldSettings `+0x1420` (the main view's copy
+Two caches of 512 elements swap each pass, so a pass allocates nothing. WorldSettings `+0x1420` (the main view's copy
 is set) and `+0x14A0` (the blended sun intensity at the camera) say for free whether EVE stands in env sunlight
 (`seen=` on the status line).
 
@@ -376,8 +377,8 @@ SBO searches nothing on a timer.
 | Where | Work | Bound |
 | --- | --- | --- |
 | Native, each frame | one clock read and one compare; while the array holds our values, SB's player controller and its world reached again (two SB calls, four pointer reads) and the array's pointer and count read (two plain reads, no system call) | |
-| Native, every 100 ms | SB's player controller and its world (two SB calls, four pointer reads), the overlay's count (one int read); up to 256 elements, each a key compare and up to 22 float writes | the minute line's native tick maximum shows it |
-| Native, each frame while a glide runs | a full pass (at most 256 elements of 17 floats) | 2 s after a hold, a pinned hour set or cleared |
+| Native, every 100 ms | SB's player controller and its world (two SB calls, four pointer reads), the overlay's count (one int read); up to 512 elements, each a key compare and up to 22 float writes | the minute line's native tick maximum shows it |
+| Native, each frame while a glide runs | a full pass (at most 512 elements of 17 floats) | 2 s after a hold, a pinned hour set or cleared |
 | Lua, every 250 ms | the rules on cached values, the pass's status text, a request only on change | |
 | Lua, SkyCreator maps | one `SetTime` a pass while the hour moves | 4 calls a second |
 | Lua, SBO's own maps | up to 4 reflected writes a pass, only on change | 16 a second |
