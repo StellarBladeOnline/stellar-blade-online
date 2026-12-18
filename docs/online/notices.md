@@ -112,9 +112,10 @@ The pane then says the server's answer:
 
 Once an appeal is sent or answered, Select on its row says that state again and sends nothing.
 
-sbo-api refuses the sign-in of a player under a play sanction (`403 banned`). A play sanction with an end gets its
-Appeal row: once it ends she signs in again and has the rest of the 6 months, as its appeal text says. A play sanction
-with no end gets no Appeal row, since the game could never send it.
+sbo-api refuses the sign-in and every other call of a player under a play sanction (`403 banned`), the notices and
+the appeal included. A play sanction with an end gets its Appeal row: once it ends she signs in again and has the rest
+of the 6 months, as its appeal text says. A play sanction with no end gets no Appeal row, since the game could never
+send it.
 
 ## The sanction card
 
@@ -151,7 +152,7 @@ The popup's title is "Removed from the shared world" for a kick, "Banned from On
 | Kind | Lines |
 | --- | --- |
 | `kick` | Reason: the reason. Rule n, when it has a rule |
-| `ban` | Reason: the reason. Rule n, when it has a rule. Ends date and time (her local time), or Permanent. "You can appeal from the Notices page." when it offers an appeal |
+| `ban` | Reason: the reason. Rule n, when it has a rule. Ends date and time (her local time), or Permanent. "You can appeal from the Notices page." when it offers an appeal: she sends it once the ban has ended, since the server refuses her Notices page while it holds |
 | `ban_owner` | "The owner of the Steam license you play on is banned from Online." Ends date and time, or Permanent. "You can play Online again when that ban ends." when it has an end. Never the owner's reason, rule or case |
 
 Under the lines comes the signature: "SBO staff", or "SBO staff, case n". A `<` or `>` of the reason is dropped on

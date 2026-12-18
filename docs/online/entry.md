@@ -84,10 +84,15 @@ SBO-Server refuses every player route of a player under a play sanction with `40
 sign-in included (see [The sanction card](notices.md#the-sanction-card)). The ban is for Online only: solo play and
 Coop stay open.
 
+This needs SBO-Server 192cc6e or later on the server first. An older one checks the ban at the sign-in, the realm join
+and the Online writes only. It answers `GET /v1/me/account` with 200 to a token signed before the ban, so the flow's
+first call clears the ban it holds and the Online save loads. Deploy the server before this mod, or with it.
+
 - A `403 banned` to a call of the flow shows the banned pane in place of the message. Nothing loads. The pane's title
   is "Banned from Online". Its lines are the card's: the reason ("No reason given." when the server's cleaning left
   none), the rule, the end in her local date and time or Permanent, "SBO staff" with the case number, "You can appeal
-  from the Notices page." when the card offers an appeal, then "Solo play stays open." A license borrower's ban shows
+  from the Notices page." when the card offers an appeal, then "Solo play stays open." The server refuses her Notices
+  page and her appeal while the ban holds: she appeals once it has ended. A license borrower's ban shows
   the card's `owner_body` and its end, never the owner's reason, rule or case. A 403 from an older server with no card
   shows its reason alone, with no end line.
 - A `403 banned` on the Online map (the list, the creator's calls, Delete, Restore, Play's select and its
@@ -230,7 +235,7 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: banned on the Online map: saves online back asked, the pane shows at the title` | That refusal on the Online map: SB returns to the title first |
 | `entry: flow: the SBO server answered: the ban is gone` | A 2xx answer to a call of the flow while a ban was known |
 | `entry: flow: a realm card of a ban: Online waits for the SBO server's answer` | A new `rcard=` card of a ban |
-| `entry: flow: an SBO server call refused for a ban: Online waits for the server's answer` | Another caller's `403 banned` while no ban was known |
+| `entry: flow: an SBO server call refused for a ban: Online waits for the server's answer` | A `403 banned` to any caller of the API client while no ban was known. For the flow's own first refusal it comes just before `banned from Online` |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 
