@@ -570,7 +570,7 @@ int main() {
          parse_text("SBC38 let 0 2002 4").kind == Kind::invalid &&
          parse_text(let_line(0, {2002}, 4)).kind == Kind::let);
   // The spot?, spot, rest and 13-number vit lines (protocol 25), the mode line (protocol 26) and the dr line
-  // (protocol 27) and the vit line with an SP run's party id (protocol 35) under protocol 24's to 35's tags: refused
+  // (protocol 27) and the vit line with an SP run's party id (protocol 35) under protocol 24's to 36's tags: refused
   // by the tag alone.
   {
     Vitals alive{};
@@ -579,7 +579,7 @@ int main() {
                              vit_line(alive), vit_line(alive, 77), mode_line("fish go 7 10 1001,2002"),
                              dr_line("go 7 4242 xion_eight"), std::string("SBC37 ping 1 2")}) {
       assert(parse_text(line).kind != Kind::invalid && line.rfind("SBC37 ", 0) == 0);
-      for (const char *old : {"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35"}) {
+      for (const char *old : {"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36"}) {
         std::string under = line;
         under.replace(3, 2, old);
         assert(parse_text(under).kind == Kind::invalid);
