@@ -17,10 +17,15 @@
 -- native ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
 -- Above tier 1 a mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on
 -- a guest). Tier 1 is the game's own enemies: nothing fights below it.
+-- On the Online save the SBO server keeps the mission record of the played character (online.lua, through
+-- online.entry's entry_api): tier(), state(), open(i), done_at(i,t), ever_done(i) and top() answer from it there;
+-- missions() stays nil (the server grants mission XP). start(i, t, done) asks the server to start mission i at tier t
+-- (Adam's Start row); framing() and mark_framing() keep Adam's framing line heard. An SBO server without these routes
+-- leaves them nil in Online, as before.
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
 -- that names no save counts for nobody: no key.
 return {
-uses={'world.raids','online.modes.sp','story.replay','fight.tiers'},
+uses={'world.raids','online.entry','online.modes.sp','story.replay','fight.tiers'},
 exports={'escalation','escalation_page'},
 new=function(M)
 local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
@@ -84,7 +89,27 @@ local tier=Tier.new({
     end,
     clock=os.clock,log=log,
 })
-M.escalation=tier
+-- The Online save's mission record.
+local online=require('story.escalation.online').new({api=require('main.loader').get(M,'online.entry','entry_api'),
+    missions=function() return status():match(PLACES) end,
+    tell=M.tell,log=log,clock=os.clock})
+local function here() return M.off~=true and M.online()==true end
+local escalation={}
+for _,k in ipairs({'tier','state','open','done_at','ever_done','top'}) do
+    escalation[k]=function(...) if here() then return online[k](...) end return tier[k](...) end
+end
+function escalation.missions() if not here() then return tier.missions() end end
+function escalation.tick()
+    tier.tick()
+    if here() then online.tick() end
+end
+function escalation.start(i,t,done)
+    if not here() then return false,'online' end
+    return online.start(i,t,done)
+end
+function escalation.framing() if here() then return online.framing() end end
+function escalation.mark_framing() if here() then online.mark_framing() end end
+M.escalation=escalation
 -- The game's title of mission i in the player's language where one whole quest is the mission: the TitleName key of
 -- its QuestTable row (build 26123051). The parts of a quest and the finales have none: the page shows SBO's name. Kept
 -- once found: names[words][i].
@@ -102,6 +127,7 @@ local function name(i)
 end
 -- The name of mission i in the player's language, the game's title where there is one.
 tier.name=function(i) return name(i) or M.words().escalation.names[i] end
+escalation.name=tier.name
 local raids,sp=require('main.loader').get(M,'world.raids','raid'),require('main.loader').view(M,'sp')
 M.escalation_page=require('story.escalation.ui.page').new({tier=tier,name=name,slot=slot,
     hidden=function() return hidden() or not (raids() and sp.installed()==true) end})

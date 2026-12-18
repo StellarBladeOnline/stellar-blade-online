@@ -434,7 +434,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/ui/tree/view', 'fight/classes/ui/skills_entry',
                               'fight/classes/wheel/button', 'fight/classes/wheel/keys',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
-                              'story/escalation/ui/page',
+                              'story/escalation/ui/page', 'story/escalation/online',
                               'story/replay/commands',
                               'fight/density/commands', 'fight/density/density', 'fight/density/rules',
                               'fight/density/settle',

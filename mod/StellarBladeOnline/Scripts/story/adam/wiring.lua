@@ -10,8 +10,12 @@
 -- objective (online.tour), at() his spot's place for the guide's world marker ({at, feet}, nil off the Online save).
 -- His missions page (ui/page.lua, export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is
 -- the way to his talk until he has a body. The class is fight.classes' (M.classes.state(): nil without one, and off a
--- coop save, as classes are). The framing line heard is one file a save, sbo-adam-<SteamID>-<coop index or online>.txt.
--- shortcut: a local file; it moves to the Online save's ledger with ESC-4 (Q86).
+-- coop save, as classes are). The framing line heard is the SBO server's on the Online save (story.escalation's
+-- framing and mark_framing), else one file a save, sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server
+-- without the mission record).
+-- The page's Start asks the SBO server to start the mission (story.escalation's start). Only Eidos 7 (mission 1) is
+-- asked: the other missions have no start in the mod yet (MIS-1). shortcut: the run is started on the server, the
+-- Eidos 7 start in Online waits for story.replay's Online gate (read in Ghidra first); upgrade with that step.
 return {
 uses={'fight.classes','story.escalation'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
@@ -28,11 +32,14 @@ local function key()
 end
 local function file(k) return 'sbo-adam-'..k..'.txt' end
 local function seen()
+    local online=M.escalation.framing()
+    if online~=nil then return online end
     local k=key()
     if not k then return nil end
     return ((M.link.read_file(file(k))) or ''):find('framing=1',1,true)~=nil
 end
 local function mark()
+    if M.escalation.framing()~=nil then return M.escalation.mark_framing() end
     local k=key()
     if k then M.link.write_file(file(k),'framing=1\n') end
 end
@@ -105,10 +112,17 @@ M.adam_page=require('story.adam.ui.page').new({
         M.menu.close()
         return M.adam.talk()
     end,
-    start=function()
+    start=function(i,t)
         local p=M.words().adam.page
         if not M.classes.state() then return false,p.no_class end
-        return false,p.no_instance -- MIS-1 (Ghidra) and the mission instances (server, Q58) are not there yet.
+        if i~=1 then return false,p.no_instance end -- MIS-1 (Ghidra) and the mission instances (server, Q58).
+        local ok,why=M.escalation.start(i,t,function(run)
+            if not run then return end -- The refusal is said by story.escalation.
+            M.tell(function(w) return w.adam.page.server.started:format(i,w.difficulty[t]) end)
+            log('run '..run..': the Eidos 7 start in Online waits for story.replay\'s Online gate')
+        end)
+        if ok then return true,p.server.asked:format(i) end
+        return false,why=='wait' and p.server.wait or p.no_instance
     end,
 })
 end,

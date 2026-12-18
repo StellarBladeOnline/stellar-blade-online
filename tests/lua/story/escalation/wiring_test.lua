@@ -134,6 +134,24 @@ M.sp.installed=function() return true end
 assert(title()=='E' and M.raid_page.title({raids={title='R'}})==nil,'this catalogue has no raid line')
 M.off_modules['world.raids']='off'; assert(title()==nil); M.off_modules['world.raids']=nil
 online=true; assert(E.tier()==nil and M.escalation_page.title({escalation={title='E'}})==nil); online=false
+-- Online with the SBO server's mission record (online.lua): its tier and marks, a start; never the coop file's, no
+-- missions() (the server grants mission XP). Off Online the coop file's again; start refuses there.
+do
+    local entry_api,calls=M.entry_api,{}
+    M.entry_api={busy=function() return false end,ready=function() return true end,
+        character=function() return '0123456789abcdef' end,
+        call=function(verb,path,body,done) calls[#calls+1]={path=path,body=body,done=done} return true end}
+    online=true
+    E.tick()
+    assert(calls[1] and calls[1].path=='/v1/me/missions?character=0123456789abcdef')
+    calls[1].done(200,{tier=3,marks={ALL,ALL,NONE,NONE,NONE,NONE},open={1,2},framing=false})
+    assert(E.tier()==3 and E.top()==3 and E.state()=='open' and E.done_at(5,2)==true and E.done_at(5,3)==false)
+    assert(E.open(2)==true and E.open(3)==false and E.missions()==nil and E.framing()==false)
+    assert(E.start(1,3,function() end)==true and calls[2].path=='/v1/me/missions/start')
+    online=false
+    assert(E.tier()==4 and E.framing()==nil and select(2,E.start(1,1,function() end))=='online')
+    M.entry_api=entry_api
+end
 assert(E.tier()==4 and M.escalation_page.title({escalation={title='E'}})=='E')
 M.off=true; assert(E.tier()==nil and E.missions()==nil); M.off=false
 -- a write that stopped after the remove: the whole text beside it counts; a torn one is no file
