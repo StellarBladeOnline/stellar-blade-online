@@ -119,6 +119,19 @@ end
 function Engine.water(at)
     return U.value_of(U.find('/Script/SB.Default__SBBlueprintLibrary'):GetWorldWaterHeight({X=at.X,Y=at.Y,Z=at.Z}))
 end
+-- The volumetric clouds (sbo outlands clouds): r.VolumetricCloud, registered on build 26123051 by 0x140be3f50 with
+-- default 1 and flags 0x20 (not a cheat variable); the cloud passes draw only while it reads above 0 (0x143428ea0).
+-- The console command sets it as online/photo/wiring.lua sets its variable, to 1 or 0 only; the value is read back
+-- after the set (tests/tools/matchmaking_scan_test.py allows this one call line). Returns the value read back, or nil
+-- when no player controller lets the command run.
+local CLOUDS='r.VolumetricCloud'
+function Engine.clouds(value)
+    local library=U.find('/Script/Engine.Default__KismetSystemLibrary')
+    local pc=N.controller()
+    if not pc then return nil end
+    library:ExecuteConsoleCommand(pc,CLOUDS..' '..(value==1 and 1 or 0),pc)
+    return library:GetConsoleVariableIntValue(CLOUDS)
+end
 -- The streaming levels of EVE's world: how many read IsStreamingStatePending (ULevelStreaming's exec 0x14483ccc0 on
 -- build 26123051: loaded against ShouldBeLoaded, visible against ShouldBeVisible, the loaded package against the
 -- asked one) and how many are listed. World Composition sets the wanted state of each tile from the player's place.

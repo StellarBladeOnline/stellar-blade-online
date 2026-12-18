@@ -8,8 +8,9 @@
 -- took it and never on another; off reads the actor's three states before it hides it, turns its collision off with
 -- inFastUpdate false and stops its tick; back writes the three states read, nothing on an actor gone or another one at
 -- its path; actors refuses a class that is gone; water asks SB's GetWorldWaterHeight on its library's default object
--- with the place as one location and gives its float. The calls copied from SBO Xion's and the lift's engines keep
--- their own tests there.
+-- with the place as one location and gives its float; clouds runs r.VolumetricCloud with the value through the
+-- controller's console command and gives the value read back, nothing run with no controller. The calls copied
+-- from SBO Xion's and the lift's engines keep their own tests there.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(t)
     t.type=t.type or function() return 'UObject' end
@@ -101,4 +102,18 @@ statics['/Script/SB.Default__SBBlueprintLibrary']=object({path='/Script/SB.Defau
 assert(Engine.water({X=13150,Y=12276,Z=103})==1380.5 and #asked_water==1,'The water height')
 assert(asked_water[1].X==13150 and asked_water[1].Y==12276 and asked_water[1].Z==103 and asked_water[1].more==nil,
     'One location asked')
+-- clouds: the console command through the controller, then the value read back.
+local consoled,value={},1
+kismet.ExecuteConsoleCommand=function(_,ctx,line,player)
+    consoled[#consoled+1]={ctx=ctx,line=line,player=player}
+    value=tonumber(line:match(' (%d+)$'))
+end
+kismet.GetConsoleVariableIntValue=function(_,name) assert(name=='r.VolumetricCloud',name); return value end
+pc.dead=false
+assert(Engine.clouds(0)==0 and #consoled==1,'Clouds off')
+assert(consoled[1].ctx==pc and consoled[1].player==pc and consoled[1].line=='r.VolumetricCloud 0',consoled[1].line)
+assert(Engine.clouds(1)==1 and consoled[2].line=='r.VolumetricCloud 1','Clouds on')
+assert(Engine.clouds(7)==0 and consoled[3].line=='r.VolumetricCloud 0','Any value but 1 runs 0')
+controller=nil
+assert(Engine.clouds(0)==nil and #consoled==3,'No controller, nothing run')
 print('outlands_engine_test ok')

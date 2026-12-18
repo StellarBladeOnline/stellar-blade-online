@@ -26,7 +26,8 @@
 -- Nothing is read in any other map.
 -- sbo outlands status: the pak, the rows, the native part's last answer, EVE's place, the nearest point, the recovery,
 -- the hold and the switch-off. sbo outlands recover [on|death|off], inside Outlands: the recovery's mode until the next
--- arrival. sbo outlands water, inside Outlands: SB's water height at EVE's place.
+-- arrival. sbo outlands water, inside Outlands: SB's water height at EVE's place. sbo outlands clouds on|off, inside
+-- Outlands: r.VolumetricCloud 1 or 0 for the clouds' frame-time check, back to 1 when she leaves and at sbo off.
 local Enemy=require('core.enemy')
 local PakGate=require('core.pak_gate')
 local D=require('world.maps.outlands.data')
@@ -207,6 +208,30 @@ function Outlands.new(o)
         say('water: '..line)
         return true,'sbo outlands water: '..line
     end
+    -- sbo outlands clouds on|off: r.VolumetricCloud 1 or 0 (world.clouds), for the clouds' frame-time check, said and
+    -- logged with the value read back. SB never sets the variable back, so a 0 of ours goes back to 1 when EVE
+    -- leaves Outlands and at sbo off.
+    local clouds_off=false
+    local function clouds_back(why)
+        if not clouds_off then return end
+        clouds_off=false
+        local ok,now=pcall(world.clouds,1)
+        say('clouds: r.VolumetricCloud 1 asked ('..why..'), reads '..tostring(ok and now or 'nothing: '..tostring(now)))
+    end
+    function self.clouds(word)
+        local me=o.me()
+        if not (me and me.map==D.MAP) then return false,'sbo outlands clouds: EVE is not in Outlands' end
+        local want=word=='on' and 1 or 0
+        local ok,now=pcall(world.clouds,want)
+        if not ok or (now~=nil and type(now)~='number') then
+            return false,'sbo outlands clouds: the call failed ('..tostring(now)..')'
+        end
+        if now==nil then return false,'sbo outlands clouds: no player controller, nothing was set' end
+        clouds_off=now==0
+        local line='r.VolumetricCloud '..want..' asked, reads '..now
+        say('clouds: '..line)
+        return now==want,'sbo outlands clouds: '..line
+    end
     -- sbo outlands recover [on|death|off]: the recovery's mode, or its state with no word.
     function self.recover(word)
         if not stay then return false,'sbo outlands recover: EVE is not in Outlands' end
@@ -235,6 +260,7 @@ function Outlands.new(o)
             recover.stop('a map change')
             switchoff.forget()
             say('left, map '..(me and me.map or 'none'))
+            clouds_back('a map change')
         end
     end
     -- sbo off: the hold, the recovery and the rows' wait ended, SB's actors back as they were. Rows already in stay for
@@ -245,6 +271,7 @@ function Outlands.new(o)
         recover.stop('sbo off')
         e.stop()
         switchoff.close('sbo off')
+        clouds_back('sbo off')
     end
     return self
 end

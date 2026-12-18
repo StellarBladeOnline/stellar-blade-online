@@ -14,7 +14,9 @@
 -- 10 cm over it, then the hold and the recovery restart there; a refused put says so; a map change gives her input
 -- back and ends the recovery; sbo off gives her input back and puts SB's actors back. sbo outlands water: SB's water
 -- height at EVE's place said and logged, with "(no water)" at -1048576; refused outside Outlands and when the call
--- fails.
+-- fails. sbo outlands clouds on|off: r.VolumetricCloud 1 or 0 asked, said and logged with the value read back; refused
+-- outside Outlands, with no player controller and when the call fails; a 0 of ours set back to 1 when she leaves and
+-- at sbo off, never twice.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
@@ -42,9 +44,10 @@ local calls={}
 local Cmd=Commands.new({outlands={enter=function(name) calls[#calls+1]='enter '..name; return true,'in' end,
     status=function() calls[#calls+1]='status'; return true,'line' end,
     water=function() calls[#calls+1]='water'; return true,'height' end,
+    clouds=function(word) calls[#calls+1]='clouds '..tostring(word); return true,'set' end,
     recover=function(word) calls[#calls+1]='recover '..tostring(word); return true,'mode' end}})
 local USE='Use: sbo outlands [camp|rim|x7|plana|planb|outer|passage|oasis|labgate|proof|north|xion|status|water|'
-    ..'recover [on|death|off]]'
+    ..'clouds on|off|recover [on|death|off]]'
 local ok,line=Cmd.outlands()
 assert(ok and line=='in' and calls[1]=='enter camp',line)
 for i,name in ipairs(D.ORDER) do
@@ -61,10 +64,14 @@ for i,word in ipairs({'on','death','off'}) do
 end
 ok,line=Cmd.outlands('water')
 assert(ok and line=='height' and calls[19]=='water')
+ok,line=Cmd.outlands('clouds','off')
+assert(ok and line=='set' and calls[20]=='clouds off')
+ok,line=Cmd.outlands('clouds','on')
+assert(ok and line=='set' and calls[21]=='clouds on')
 for _,words in ipairs({{'roof'},{'camp','now'},{'status','now'},{'water','now'},{'recover','up'},
-        {'recover','on','now'},{'leave'}}) do
+        {'recover','on','now'},{'leave'},{'clouds'},{'clouds','death'},{'clouds','on','now'},{'water','on'}}) do
     ok,line=Cmd.outlands(table.unpack(words))
-    assert(not ok and line==USE and #calls==19,line)
+    assert(not ok and line==USE and #calls==21,line)
 end
 ok,line=Commands.new({}).outlands('camp')
 assert(not ok and line=='sbo outlands needs the Steam link and the native part',line)
@@ -113,6 +120,7 @@ local ZONES={Zone_SBO_Outlands_WL=4661,Zone_SBO_Outlands_GD=4662,Zone_SBO_Xion=4
 local me=nil -- EVE as core/where.lua gives her.
 local puts,holds,refuse={},{},false
 local water_cm,water_fails=-1048576,false
+local cloud_value,cloud_fails,cloud_pc,cloud_sets=1,false,true,{} -- r.VolumetricCloud as the fake console holds it.
 local world={
     zone_index=function(alias) counted('zone_index'); return ZONES[alias] end,
     move=function()
@@ -142,6 +150,14 @@ local world={
     revived=function() return nil end,
     respawn=function() end,
     water=function(at) counted('water'); if water_fails then error('no SBBlueprintLibrary') end; return water_cm end,
+    clouds=function(value)
+        counted('clouds')
+        if cloud_fails then error('no KismetSystemLibrary') end
+        if not cloud_pc then return nil end
+        cloud_sets[#cloud_sets+1]=value
+        cloud_value=value
+        return cloud_value
+    end,
 }
 local logs,asked={},{}
 local online=true
@@ -262,6 +278,21 @@ water_fails=true
 ok,line=x.water()
 assert(not ok and line:find('sbo outlands water: the call failed (',1,true),line)
 water_fails=false
+-- sbo outlands clouds inside Outlands: the value asked and read back.
+ok,line=x.clouds('off')
+assert(ok and line=='sbo outlands clouds: r.VolumetricCloud 0 asked, reads 0' and cloud_sets[1]==0,line)
+assert(logged('outlands: clouds: r.VolumetricCloud 0 asked, reads 0'))
+ok,line=x.clouds('on')
+assert(ok and line=='sbo outlands clouds: r.VolumetricCloud 1 asked, reads 1' and cloud_sets[2]==1,line)
+cloud_fails=true
+ok,line=x.clouds('off')
+assert(not ok and line:find('sbo outlands clouds: the call failed (',1,true),line)
+cloud_fails,cloud_pc=false,false
+ok,line=x.clouds('off')
+assert(not ok and line=='sbo outlands clouds: no player controller, nothing was set' and #cloud_sets==2,line)
+cloud_pc=true
+ok,line=x.clouds('off')
+assert(ok and cloud_value==0 and #cloud_sets==3,line)
 -- sbo outlands recover: refused outside, its modes inside.
 ok,line=x.recover('death')
 assert(ok and line=='sbo outlands recover: recovery mode death: falls are not caught, deaths are',line)
@@ -270,6 +301,13 @@ me={at={X=-8304,Y=7201,Z=225},map=XION}
 pass(x,0.25)
 assert(holds[4]==false and logged('outlands: arrival: move input given back (a map change)')
     and logged('outlands: left, map /game/sbo_world/xion_p'),logs[#logs])
+-- The clouds she turned off come back with the map change, once.
+assert(cloud_value==1 and #cloud_sets==4
+    and logged('outlands: clouds: r.VolumetricCloud 1 asked (a map change), reads 1'))
+pass(x,0.5)
+assert(#cloud_sets==4)
+ok,line=x.clouds('off')
+assert(not ok and line=='sbo outlands clouds: EVE is not in Outlands' and #cloud_sets==4,line)
 ok,line=x.recover('on')
 assert(not ok and line=='sbo outlands recover: EVE is not in Outlands',line)
 local reads=count.water
@@ -281,9 +319,12 @@ me={at={X=100000,Y=-8000,Z=-2900},map=D.MAP}
 pass(x,0.25)
 assert(logged('outlands: recovery on: floor Z -26000, arrival point here (100000, -8000, -2900)')
     and logged('outlands: arrival: here (100000, -8000, -2900), move input held'),logs[#logs])
--- sbo off: her input back, nothing ticked after it.
+-- sbo off: her input back, the clouds back, nothing ticked after it.
+ok=x.clouds('off')
+assert(ok and cloud_value==0)
 x.stop()
 assert(holds[#holds]==false and logged('outlands: arrival: move input given back (sbo off)'))
+assert(cloud_value==1 and logged('outlands: clouds: r.VolumetricCloud 1 asked (sbo off), reads 1'))
 local before=total()
 pass(x,5)
 assert(total()==before,'Nothing after sbo off')

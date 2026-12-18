@@ -74,6 +74,11 @@ SB's ocean height where SB has set one, or -1048576 cm with no water. Outlands h
 height where no swim box stands would mean SB's ocean was carried in from another map. SB adds its waves to the
 ocean, so the ocean of Eidos 7 reads near 11758 cm, not exactly that.
 
+`sbo outlands clouds on|off`, inside Outlands, sets the console variable `r.VolumetricCloud` to 1 or 0 through
+`ExecuteConsoleCommand`, then says and logs the value read back. It serves the clouds' frame-time check: the same
+place and camera for 30 s with the clouds on, then 30 s off. SB never sets the variable back. So a 0 set this way goes
+back to 1 when EVE leaves Outlands and at `sbo off`. It never touches SB's own switch `r.VolumetricCloud_Hide`.
+
 ## Arrival
 
 World Composition streams the tiles around EVE after the load. At each arrival and each staff move her move input is
