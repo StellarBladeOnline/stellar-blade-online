@@ -1023,6 +1023,23 @@ assert run(install.side_by_side, [wrote(b'a\n'), fails, lambda: started.append(1
     'Failed (exit code 3): lua5.4 x_test.lua', 'a\nboom\n') and not started
 assert install.JOBS >= 1
 
+# 14b. Each Lua test runs with its address space capped at LUA_MEMORY. One that asks for more stops with "not enough
+# memory" and fails the run before the other steps, never filling the PC's RAM (issue #192: one grew to 25 GB). Here
+# the cap is 64 MB and the test asks for 256 MB.
+with tempfile.TemporaryDirectory() as tmp:
+    repo, game = Path(tmp) / 'repo', Path(tmp) / 'game'
+    (game / 'SB/Binaries/Win64/ue4ss/Mods').mkdir(parents=True)
+    grow = repo / 'tests/lua/grow_test.lua'
+    grow.parent.mkdir(parents=True)
+    grow.write_text("local s = string.rep('x', 256 << 20)\nerror('256 MB allocated: no cap')\n")
+    saved = install.ROOT, install.LUA_MEMORY
+    install.ROOT, install.LUA_MEMORY = repo, 64 << 20
+    try:
+        code, out = run(install.main, ['--dry-run', '--game', str(game)])
+    finally: install.ROOT, install.LUA_MEMORY = saved
+    assert str(code).startswith('Failed (exit code 1): ') and str(code).endswith(' tests/lua/grow_test.lua'), code
+    assert 'not enough memory' in out and 'no cap' not in out, out
+
 # 15. A native test is built again only when its source, a file it includes, the flags or the compiler changed, and
 # it is run every time. When the compiler cannot list what it includes, it is built every time.
 with tempfile.TemporaryDirectory() as tmp:

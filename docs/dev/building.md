@@ -8,6 +8,7 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 
 - Python 3 and Git.
 - Lua 5.4 (`lua5.4`), the version the game's UE4SS embeds, for the Lua tests.
+- `prlimit` (util-linux), which caps each Lua test's memory in `tools/install.py`.
 - A host C++17 compiler (`c++`) for the native tests. If it can build and run binaries with AddressSanitizer and
   UndefinedBehaviorSanitizer, the native tests use both.
 - CMake 3.20 or newer and Ninja.
@@ -51,8 +52,9 @@ also need `<game>/SB/Content/Paks`. `--ue4ss` needs `<game>/SB/Binaries/Win64/SB
 
 A run does these steps in order:
 
-1. runs the Lua tests (`tests/lua/**/*_test.lua`), the Python tests (`tests/tools/*_test.py`) and the native tests
-   (`tests/native/**/*_test.cpp`, built and run on this machine as `build/host/<its path with _>_test`:
+1. runs the Lua tests (`tests/lua/**/*_test.lua`, each with 1 GiB of address space: `LUA_MEMORY`), the Python
+   tests (`tests/tools/*_test.py`) and the native tests (`tests/native/**/*_test.cpp`, built and run on this machine
+   as `build/host/<its path with _>_test`:
    `tests/native/online/lobby/loading_test.cpp` builds `online_lobby_loading_test` there). It builds
    `tests/native/online/auth/endpoint_test.cpp` a second time with `-DSBO_AUTH_LOCAL`, as
    `online_auth_endpoint_test_SBO_AUTH_LOCAL` (`TWICE` in `install.py`);
