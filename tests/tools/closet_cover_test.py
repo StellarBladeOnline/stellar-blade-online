@@ -8,9 +8,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from cover import (crease_window, envelope, from_spoke, groove_depth, groove_sigma, side_of, smooth_cap,  # noqa: E402
-                   smooth_rows, smooth_target,
-                   smoothstep, spoke)
+from cover import (crease_window, envelope, from_spoke, groove_depth, groove_sigma, ridge, side_of,  # noqa: E402
+                   smooth_cap, smooth_rows, smooth_target, smoothstep, spoke)
 
 # lateral coordinate in metres: Blender world Y of the imported body, + is Eve's left (Bip001-L-* bones)
 assert side_of(-0.08) == "R"
@@ -31,17 +30,32 @@ for p in ((0.06, 0.01, 0.98), (0.02, -0.012, 0.922), (-0.03, 0.0, 0.925)):
     assert max(abs(a - b) for a, b in zip(p, q)) < 1e-12, (p, q)
 assert spoke((0.0, 0.0, 0.9))[0] < spoke((0.05, 0.0, 0.95))[0] < spoke((0.06, 0.0, 1.0))[0]  # front is up the angle
 
-# groove depth along the midline (metres): nil on the mound, capped by Stellar Blade's own panty, nil behind
+# groove depth (metres): nil on the mound, capped by Stellar Blade's own panty as the ray grid measures it, nil behind
 mm = 0.001
 assert groove_depth(0.050, 0.958) == 0.0 and groove_depth(0.055, 0.970) == 0.0
-assert abs(groove_depth(0.047, 0.950) - 1.0 * mm) < 1e-12
-assert abs(groove_depth(0.042, 0.946) - 1.2 * mm) < 1e-12 and abs(groove_depth(0.030, 0.934) - 1.2 * mm) < 1e-12
-assert abs(groove_depth(0.010, 0.922) - 1.0 * mm) < 1e-12 and abs(groove_depth(0.005, 0.922) - 0.65 * mm) < 1e-12
-assert groove_depth(-0.005, 0.922) == 0.0 and groove_depth(-0.03, 0.925) == 0.0
+assert groove_depth(0.0, 0.922) == 0.0 and groove_depth(-0.005, 0.922) == 0.0 and groove_depth(-0.03, 0.925) == 0.0
 assert groove_depth(-0.045, 0.940) == 0.0  # behind the axis the front table never applies
-front = [groove_depth(0.05, 0.960 - i * 0.001) for i in range(30)]
-assert all(a <= b for a, b in zip(front, front[1:])), front  # deepens from the mound down to the gusset start
-assert max(front) <= 1.2 * mm and max(groove_depth(x * mm, 0.922) for x in range(-40, 30)) <= 1.2 * mm
+
+
+def angle(x, z):
+    return math.atan2(z - 0.975, x)  # the spoke axis: x 0, z 0.975
+
+
+# the groove is cut along the spoke: a below ray sees depth / |sin|, a front ray depth / |cos|
+x, z = 0.010, 0.922
+assert abs(groove_depth(x, z) - 1.0 * mm * abs(math.sin(angle(x, z)))) < 1e-12
+x, z = 0.047, 0.950  # on the front both rays see it: the smaller wins (the below table there is 0.7 mm)
+assert abs(groove_depth(x, z) - min(1.0 * mm * abs(math.cos(angle(x, z))), 0.7 * mm * abs(math.sin(angle(x, z))))) \
+    < 1e-12
+assert groove_depth(x, z) < 1.0 * mm * abs(math.cos(angle(x, z)))
+pts = [(x * mm, z * mm) for x in range(-40, 56) for z in range(918, 962) if math.hypot(x, z - 975) > 40]
+below = [groove_depth(x, z) / abs(math.sin(angle(x, z))) for x, z in pts]
+assert max(below) <= 1.0 * mm + 1e-12, max(below)  # task-3b-recon-reference.md: 0.5-1.0 mm below, 0 by x 0
+assert all(b == 0.0 for b, (x, _) in zip(below, pts) if x <= 0.0)
+front = [groove_depth(x, z) / abs(math.cos(angle(x, z))) for x, z in pts if z >= 0.930 and x > 0]
+assert max(front) <= 1.2 * mm + 1e-12, max(front)  # 0.5-1.2 mm at z 950-942
+column = [groove_depth(0.05, 0.960 - i * 0.001) / abs(math.cos(angle(0.05, 0.960 - i * 0.001))) for i in range(9)]
+assert all(a <= b for a, b in zip(column, column[1:])), column  # deepens from the mound down
 assert abs(groove_sigma(0.04, 0.95) - 6.4 * mm) < 1e-12 and abs(groove_sigma(0.01, 0.922) - 5.5 * mm) < 1e-12
 assert abs(groove_sigma(0.025, 0.925) - 5.95 * mm) < 1e-12
 
@@ -72,4 +86,12 @@ out = smooth_cap(cap, 1)
 assert out[2][4] is None
 assert all(out[i][j] <= cap[i][j] + 1e-12 for i in range(5) for j in range(5) if cap[i][j] is not None), out
 assert out[1][2] == 2.0 and 2.0 < out[0][0] <= 5.0 and out[4][4] == 5.0, out
+# the crease as the recon measures it: ridges are the highest points 3 mm..hw out, the centre the mean of |y| <= 1.1 mm
+ys = [i * mm for i in range(-25, 26)]
+prof = [-1.0 * mm * math.exp(-y * y / (2 * (4 * mm) ** 2)) - (0.0 if abs(y) <= 10 * mm else 0.05 * (abs(y) - 10 * mm))
+        for y in ys]
+d, w = ridge(ys, prof, 25 * mm)
+assert abs(w - 20 * mm) < 1e-12 and abs(d - (prof[15] - sum(prof[24:27]) / 3)) < 1e-12, (d, w)
+assert ridge(ys, prof, 10 * mm)[1] == w  # the ridge window ends at hw
+assert ridge(ys, [None if y < 0 else p for y, p in zip(ys, prof)], 25 * mm) is None  # one side missing
 print("closet_cover_test ok")

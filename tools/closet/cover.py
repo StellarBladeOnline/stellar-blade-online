@@ -66,17 +66,34 @@ FILL_EDGE_M = 0.0015  # longest edge in the fill of the removed inside
 LIFT_MAX_M = 0.001  # outside the middle band a vertex lifts to the arc by at most this
 BAND = 0.55  # the middle band of a spoke row (slit, walls, inner lips): |lateral| below BAND x its lip width
 LOBE_Y_M = 0.008  # the lip point of a spoke (lateral offset) that picks its depth and window
-# groove depth along the midline (z on the front, x underneath, metres). From task-3b-recon-nipples.md (BQ_Panties)
-# capped by Stellar Blade's own panty and inner suit (task-3b-recon-reference.md): 0.5-1.2 mm at z 950-942,
-# 0.5-1.0 mm underneath, fading to 0 by x 0. The cap is the smaller value everywhere.
+# groove depth along the midline as the ray grid measures it (front rays along -X by z, below rays along +Z by x,
+# metres). From task-3b-recon-nipples.md (BQ_Panties) capped by Stellar Blade's own panty and inner suit
+# (task-3b-recon-reference.md): 0.5-1.2 mm at z 950-942, 0.5-1.0 mm underneath at x 40-10, 0 by x 0.
+# Each table is at or under its cap. groove_depth() turns them into a depth along the spoke.
 GROOVE_FRONT = ((0.954, 0.0), (0.950, 0.0010), (0.946, 0.0012), (0.930, 0.0012))  # (z, depth), z falling
-GROOVE_BELOW = ((0.025, 0.0012), (0.010, 0.0010), (0.0, 0.0003), (-0.005, 0.0))  # (x, depth), x falling
+# 0.7 mm at x 40: there the ray profile reads about 0.3 mm more than the groove (the lip shape beside it)
+GROOVE_BELOW = ((0.040, 0.0007), (0.030, 0.0010), (0.010, 0.0010), (0.0, 0.0))  # (x, depth), x falling
 GROOVE_SPLIT_Z = 0.930  # above it the front table applies, below it the underneath table
 SIGMA_FRONT, SIGMA_BELOW, SIGMA_X = 0.0064, 0.0055, (0.020, 0.030)  # Gaussian sigma; blends over SIGMA_X
 WINDOW_Z = (0.958, 0.952)  # the crease starts on the mound: 0 above the first z, full below the second
 WINDOW_X = (-0.052, -0.044)  # and ends on the perineum: 0 behind the first x, full in front of the second
 CROTCH_COVER_HALF_M = 0.008  # the crotch cover: crease faces within this of the centre line
+# The cover ends at x -0.040, behind the painted slit (x -0.035). The anus (x -0.051 to -0.074, z 0.930-0.946) and
+# the butt crack stay bare body: they lie inside the crack, where no detail shows from any review camera with the body
+# bare. A patch there shows beside the straps of CI_Thong and BQ_Panties. The crotch cover must stay hidden under both.
 CROTCH_COVER_TOP_M, CROTCH_COVER_BACK_M = 0.958, -0.040
+# the crease as Stellar Blade's own panty and inner suit show it (task-3b-recon-reference.md), on the same ray grid:
+# front rays along -X at z (falling), below rays along +Z at x (falling). Caps of the depth in metres.
+PROFILE_FRONT = ((0.958, 0.0005), (0.950, 0.0012), (0.942, 0.0012), (0.934, 0.0023), (0.930, 0.0023))
+PROFILE_BELOW = ((0.040, 0.0010), (0.010, 0.0010), (0.0, 0.0003))  # 0.3 mm: the recon's "no crease" threshold
+RIDGE_HW_FRONT, RIDGE_HW_BELOW = 0.025, 0.014  # the ridges are looked for out to this |y|
+# The panty cap may push the crease floor this far below its target on the front (z >= UNDER_FRONT_Z) ...
+UNDER_FRONT_Z, UNDER_FRONT_M = 0.934, 0.0003
+# ... and this far under the gusset. Without the cap the skin itself lies outside BQ_Panties by up to 2.3 mm and
+# outside CI_Thong by up to 2.7 mm at x 0 to -35 mm: both are fitted to the PFR slit, which the crease fills.
+# A smaller crotch cover cannot fix that. shortcut: the body follows the two pieces under the gusset (up to 3.6 mm
+# deep, x 30 to -42 mm); refit BQ_Panties and CI_Thong to this body, then drop the cap and this limit to 0.3 mm.
+UNDER_MAX_M = 0.0036
 FOLD_DEG = 57.0  # no edge inside the crease may fold more than this
 FOLD_GROW_DEG = 5.0  # or than the body's own fold there plus this
 BASE, DETAIL, NIPPLES, COVER = "MI_Basebody_V02_F2", "MI_FitBase_Detail", "MI_FitBase_Nipples", "MI_SBO_Cover"
@@ -177,9 +194,17 @@ def _table(t, rows):
 
 
 def groove_depth(x, z):
-    """Depth of the soft crease (metres) at the midline point x, z: GROOVE_FRONT on the front above GROOVE_SPLIT_Z,
-    else GROOVE_BELOW."""
-    return _table(z, GROOVE_FRONT) if z >= GROOVE_SPLIT_Z and x > 0 else _table(x, GROOVE_BELOW)
+    """Depth of the soft crease along the spoke (metres) at the midline point x, z.
+
+    The groove is cut along the spoke. A below ray (+Z) sees a spoke depth d as d / |sin| of the spoke angle, a
+    front ray (-X) as d / |cos|. So GROOVE_BELOW gives table x |sin| everywhere. On the front above GROOVE_SPLIT_Z
+    GROOVE_FRONT x |cos| applies too. Where both rays see the point the smaller depth wins.
+    """
+    theta = math.atan2(z - SPOKE_Z, x - SPOKE_X)
+    d = _table(x, GROOVE_BELOW) * abs(math.sin(theta))
+    if z >= GROOVE_SPLIT_Z and x > 0:
+        d = min(d, _table(z, GROOVE_FRONT) * abs(math.cos(theta)))
+    return d
 
 
 def groove_sigma(x, z):
@@ -193,6 +218,21 @@ def groove_sigma(x, z):
 def crease_window(x, z):
     """How much of the crease applies at the lip point x, z of a spoke: 0 on the mound and behind the vulva."""
     return smoothstep(WINDOW_Z[0], WINDOW_Z[1], z) * smoothstep(WINDOW_X[0], WINDOW_X[1], x)
+
+
+def ridge(ys, out, hw):
+    """Crease of one ray profile, as task-3b-recon-reference.md measures it (recon-3b/metrics.py).
+
+    ys: lateral offsets (metres), out: the surface height outward along the ray (metres, None for a miss).
+    The ridges are the highest points with 3 mm <= |y| <= hw on each side, the centre the mean of |y| <= 1.1 mm.
+    Returns (depth, ridge-to-ridge width) in metres, or None when a side or the centre has no sample.
+    """
+    c = [v for y, v in zip(ys, out) if v is not None and abs(y) <= 0.0011]
+    sides = [[(v, y) for y, v in zip(ys, out) if v is not None and 0.003 <= s * y <= hw] for s in (-1, 1)]
+    if not c or not all(sides):
+        return None
+    (hl, yl), (hr, yr) = (max(q, key=lambda t: t[0]) for q in sides)
+    return (hl + hr) / 2 - sum(c) / len(c), yr - yl
 
 
 def _solve3(m, v):
@@ -537,6 +577,9 @@ def main():
         fill = {f for f in fill if f.is_valid} | {g for g in turned if isinstance(g, bmesh.types.BMFace)}
     # the solve can leave slivers between the band and the rest: weld what lies closer than SLIVER_M
     merges += jam(SLIVER_M, lambda: list({v for f in bm.faces if f[mark] == 3 for v in f.verts}))
+    # a face whose corners lie in one line (zero area) has no normal: dissolve it
+    bmesh.ops.dissolve_degenerate(bm, dist=WELD_M / scale,
+                                  edges=list({e for f in bm.faces if f[mark] == 3 for e in f.edges}))
     free = [v for v in bm.verts if v[slit] == 1]
     n_slit = len(free)
     bm.normal_update()
@@ -556,7 +599,7 @@ def main():
             h = hull(theta, y)
             sink = max(sink, 0.0 if h is None else h - r)
     tree = BVHTree.FromBMesh(bm)
-    excess = under = 0.0  # under: how far the panties' cap pushes the floor below the groove target
+    excess = under = under_front = 0.0  # under: how far the panties' cap pushes the floor below the groove target
     for k, row in enumerate(rows):
         if row is None or row[6] < 0.999:  # where the window fades the body's own groove takes over
             continue
@@ -567,13 +610,42 @@ def main():
             want = capped(t, 0.0, target(row, 0.0))
             excess = max(excess, want - spoke(mw @ hit[0])[2])
             under = max(under, target(row, 0.0) - want)
+            if from_spoke(t, 0.0, want)[2] >= UNDER_FRONT_Z:
+                under_front = max(under_front, target(row, 0.0) - want)
+
+    def profile(origin, d):
+        """Outward height of the skin on one ray grid line: rays along d (world) from origin(y), y in -25..25 mm."""
+        py = [i / 1000.0 for i in range(-25, 26)]
+        dl = (inv.to_3x3() @ Vector(d)).normalized()
+        hits = [tree.ray_cast(inv @ Vector(origin(y)), dl) for y in py]
+        return py, [None if h[0] is None else -Vector(d).dot(mw @ h[0]) for h in hits]
+
+    # the crease measured like Stellar Blade's own panties: (view, z or x in mm, depth mm, ridge-to-ridge mm, cap mm)
+    profile_rows = []
+    for view, table, hw in (("front", PROFILE_FRONT, RIDGE_HW_FRONT), ("below", PROFILE_BELOW, RIDGE_HW_BELOW)):
+        for key in range(round(table[0][0] * 1000), round(table[-1][0] * 1000) - 1, -2):
+            k = key / 1000.0
+            if view == "front":
+                py, h = profile(lambda y: (0.5, y, k), (-1.0, 0.0, 0.0))
+            else:
+                py, h = profile(lambda y: (k, y, 0.4), (0.0, 0.0, 1.0))
+            m = ridge(py, h, hw)
+            if m is not None:
+                profile_rows.append((view, key, round(m[0] * 1000, 2), round(m[1] * 1000, 1),
+                                     round(_table(k, table) * 1000, 2)))
+    for row in profile_rows:
+        print("PROFILE", *row)
+    over = [row for row in profile_rows if row[2] > row[4]]
     print("CREASE moved", moved, "band", n_slit, "merged", merges, "removed", len(inside), "folds", len(folds),
           "flipped", flipped,
           "sink mm", round(sink * 1000, 3), "excess mm", round(excess * 1000, 3),
-          "under panty mm", round(under * 1000, 3))
+          "under panty mm", round(under * 1000, 3), "front", round(under_front * 1000, 3))
     assert sink <= 0.0001, ("the mound sank", sink)
     assert excess <= 0.0003, ("the groove is deeper than its target", excess)
     assert not folds and not flipped, ("the crease folds", len(folds), flipped)
+    assert not over, ("the crease is deeper than Stellar Blade's own panties show", over)
+    assert under_front <= UNDER_FRONT_M, ("a panty pushes the front crease below its target", under_front)
+    assert under <= UNDER_MAX_M, ("a panty pushes the crease far below its target", under)
 
     nip_faces = [f for f in bm.faces if f[mark] == 1]
     for f in nip_faces:
@@ -640,7 +712,10 @@ def main():
     report = {"inside_faces_removed": len(inside), "crease_verts": moved, "band_verts": n_slit,
               "band_merged": merges, "mound_sink_mm": round(sink * 1000, 4),
               "groove_excess_mm": round(excess * 1000, 4),
-              "groove_under_panty_mm": round(under * 1000, 4), "cover_faces": len(new_faces),
+              "groove_under_panty_mm": round(under * 1000, 4),
+              "groove_under_panty_front_mm": round(under_front * 1000, 4),
+              "crease_profile": [dict(zip(("view", "at_mm", "depth_mm", "ridges_mm", "cap_mm"), r))
+                                 for r in profile_rows], "cover_faces": len(new_faces),
               "pasty_faces": len(pasty_src), "crotch_cover_faces": len(crotch_src), "cover_push_mm": PUSH_M * 1000}
     stem = os.path.splitext(out)[0]
     export_sbfbx(bpy, [body], arm, stem + ".partial.fbx")
