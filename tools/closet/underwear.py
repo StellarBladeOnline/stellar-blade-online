@@ -12,9 +12,12 @@ and <out.fbx without extension>_underwear.json = {"bra_faces": N, "bra_min_clear
 
 Each piece is a copy of the body faces that weigh mostly on its bones (BRA_GROUPS, PANTY_GROUPS, names of the
 baked armature) in its height band. The copy is welded and cut along its bottom and top edge (planes, *_EDGES).
-A second cut TRIM_M inside each edge makes the trim loop. tension() smooths it like fabric. Then it moves off the
-skin along its normals and gets a 0.8 mm shell outward. Every vertex takes the weights of the nearest skin face,
-interpolated over that face's vertices (a nearest face interpolated data transfer).
+The bra top also dips under each arm (BRA_ARMHOLE). A second cut TRIM_M inside each edge makes the trim loop.
+tension() smooths it like fabric. A round cap over each nipple (cap()) and a thin plate over the crotch front
+(cover.flatten) iron out the nipple points and the crotch crease.
+Then it moves off the skin along its normals and gets a 0.8 mm shell outward. The panty's leg hem closes onto the
+skin. Every vertex takes the weights of the nearest skin face, interpolated over that face's vertices (a nearest face
+interpolated data transfer), without the arm groups (ARM_GROUPS).
 UVs: a cylinder around a vertical axis in the middle of the piece's front to back extent. Front (+X) at u 0.5,
 seam at the back. The scale makes the texels under the logo square. Bra in the upper half of the texture,
 panty in the lower half, trim faces on a gold strip at the bottom.
@@ -36,18 +39,34 @@ PANTY_GROUPS = ("Bip001-Pelvis", "Bip001-L-Thigh", "Bip001-R-Thigh", "Ab-L-Thigh
                 "Ab-L-Hip-Reg", "Ab-R-Hip-Reg", "Ab-L-Venter2", "Ab-R-Venter2")
 # (z at x 0, rise per metre to the front) of the bottom and top edge of each piece. The weights pick faces in z
 # from the lowest to the highest point of these edges, MARGIN_M wider.
-# The bra top rises to the front: over the breasts (top z 1.374, pasties up to 1.341) and below the armpits,
-# where arm weights start at z 1.323 (x -0.04) to 1.342 (x 0.02).
+# The bra top rises to the front: over the breasts (top z 1.374, pasties up to 1.341).
 BRA_EDGES = ((1.235, 0.0), (1.329, 0.3))
+# Under each arm the top dips below the skin that moves with the upper arm (weight over 0.2 from z 1.29 at
+# x -0.06 to 0.0, |y| 0.13). A second top plane per side, mirrored in y: z = z0 + a (x - x0) - b (|y| - y0).
+BRA_ARMHOLE = (-0.03, 0.12, 1.28, 0.5, 1.0)  # x0, y0, z0, a, b
 PANTY_EDGES = ((0.885, 0.0), (1.08, 0.0))  # below the navel (lowest vertex 1.105), under the crotch cover (to 0.896)
 X_SPAN_M = (-0.16, 0.2)  # front to back extent of the torso, for the band ends
 BRA_OFFSET_M, PANTY_OFFSET_M, SOLID_M = 0.0015, 0.0010, 0.0008
 TRIM_M = 0.006  # width of the trim band along the top and bottom edges
 MARGIN_M = 0.01  # the weights pick faces this far past the band. The cuts at the edges trim them.
+# The skin's breast ends in a cone (about 2.7 mm over a quadric within 1.5 cm of the nipple): a shrink-wrap shows
+# it as a point. The bra gets a round cap there, see cap(): quadric inside CAP_M of the pasty centre, blended back
+# to its own shape at CAP_BLEND_M.
+CAP_M, CAP_BLEND_M = 0.015, 0.045
+# tension() leaves a crease down the crotch front (x 0.02 to 0.06, z 0.93 to 0.97, |y| below 0.02, world metres).
+# Inside CROTCH_FAIR_M of CROTCH_C the smoothed panty is solved again as a thin plate (cover.flatten). The plate
+# blends back to the panty's own shape from CROTCH_KEEP_M out (its pinned rim is jagged and would ripple).
+# The plate cuts under the skin's bumps: the offset grows by that depth and fades out at CROTCH_LIFT_M.
+CROTCH_C, CROTCH_KEEP_M, CROTCH_FAIR_M, CROTCH_LIFT_M = (0.045, 0.0, 0.955), 0.025, 0.045, 0.065
+# arm bones the pieces never follow: the skin at the bra's side edge carries up to 0.83 upper arm weight
+ARM_GROUPS = re.compile(r"UpperArm|Forearm|Hand|Shoulder")
 FILL_STEPS, TAUBIN_STEPS = 200, 80  # smoothing along the normals before the offset, see tension()
 TAUBIN = (0.5, -0.53)  # shrink and grow factors of Taubin smoothing
 NORMAL_RINGS = 10  # tension() moves vertices along normals averaged over this many rings
 CLEAR_M = 0.0005  # tension() keeps every vertex this far off the skin, over the cover (0.4 mm off the skin)
+# the panty's leg hem sits this far off the skin, under the cover's height: through a hem gap over the cover the
+# cover showed from below. The cover ends 5 mm above the hem (z 0.890), where the panty is well over it.
+HEM_M = 0.0001
 WELD_M = 0.00001  # split vertices of the body's UV seams
 SLIVER_M = 0.0008  # cut vertices closer than this to another vertex merge with it
 LOGO_M = {BRA: 0.04, PANTY: 0.06}  # logo width on each piece
@@ -77,6 +96,39 @@ def region_faces(z_min, z_max, weights, groups):
         if share / len(verts) > 0.5:
             out.append(i)
     return out
+
+
+def keep_weights(mix, drop):
+    """mix without the groups in drop, scaled back to its own total. Empty if nothing is left."""
+    kept = {g: x for g, x in mix.items() if g not in drop}
+    total, left = sum(mix.values()), sum(kept.values())
+    return {g: x * total / left for g, x in kept.items()} if left > 0 else {}
+
+
+def cap(points, centre, normal, r_cap, r_blend):
+    """Heights over the plane through centre with this normal: a quadric inside r_cap, lifted clear of the points.
+
+    The quadric is fitted to the points at r_cap to r_blend from the centre (r in the plane). Inside r_cap the
+    points move to the quadric plus the largest height of any point over it. Out to r_blend they blend back
+    (smoothstep) to where they were. No point moves down. Returns the new points (tuples).
+    """
+    import numpy as np
+
+    p, c, n = np.asarray(points, float), np.asarray(centre, float), np.asarray(normal, float)
+    n = n / np.linalg.norm(n)
+    t1 = np.cross(n, [0.0, 0.0, 1.0] if abs(n[2]) < 0.9 else [1.0, 0.0, 0.0])
+    t1 /= np.linalg.norm(t1)
+    t2 = np.cross(n, t1)
+    u, v, h = (p - c) @ t1, (p - c) @ t2, (p - c) @ n
+    r = np.hypot(u, v)
+    quad = np.c_[np.ones_like(u), u, v, u * u, u * v, v * v]
+    ring = (r >= r_cap) & (r < r_blend)
+    fit = quad @ np.linalg.lstsq(quad[ring], h[ring], rcond=None)[0]
+    inner = r < r_blend
+    top = fit + max((h - fit)[inner].max(), 0.0)
+    t = np.clip((r_blend - r) / (r_blend - r_cap), 0.0, 1.0)
+    h_new = np.where(inner, h + t * t * (3 - 2 * t) * (top - h), h)
+    return [tuple(q) for q in p + np.outer(h_new - h, n)]
 
 
 def tension(verts, sink, skin, gap):
@@ -223,6 +275,7 @@ def main():
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from bake import export_sbfbx
+    from cover import flatten
 
     src, out = sys.argv[sys.argv.index("--") + 1:][:2]
     factory = set(bpy.data.objects.keys())
@@ -257,6 +310,12 @@ def main():
     faces = [f for f in bm.faces if f.material_index in skin]
     table = [[((mw @ v.co).z, dict(v[dl])) for v in f.verts] for f in faces]
     skin_tree = BVHTree.FromPolygons([v.co for v in bm.verts], [[v.index for v in f.verts] for f in faces])
+    # pasty centres (mesh space): the middle of each side's chest cover, moved onto the skin
+    chest = [v.co for v in {v for f in bm.faces if f.material_index == names.index(COVER) for v in f.verts}
+             if (mw @ v.co).z > 1.1]
+    pasties = [skin_tree.find_nearest(sum(side, Vector()) / len(side))[0]
+               for side in ([p for p in chest if (mw @ p).y > 0], [p for p in chest if (mw @ p).y < 0])]
+    drop = {g.index for g in body.vertex_groups if ARM_GROUPS.search(g.name)}
     logos, counts = [], {}
     for piece, groups, edges, off in ((BRA, BRA_GROUPS, BRA_EDGES, BRA_OFFSET_M),
                                       (PANTY, PANTY_GROUPS, PANTY_EDGES, PANTY_OFFSET_M)):
@@ -282,12 +341,17 @@ def main():
                                  dist=WELD_M / scale)  # UV seams of the body are split vertices
         # signed distance above an edge plane z = z0 + k x, in metres
         planes = [(Vector((0, 0, z)), Vector((-k, 0, 1)).normalized()) for z, k in edges]
+        if piece == BRA:  # more top planes: the armholes
+            x0, y0, z0, a, b = BRA_ARMHOLE
+            planes += [(Vector((x0, s * y0, z0)), Vector((-a, s * b, 1)).normalized()) for s in (1, -1)]
 
         def above(p, i):
             return (p - planes[i][0]).dot(planes[i][1])
 
         # cut in mesh space: the bottom and top edge, then the trim loops TRIM_M inside them
-        for i, shift, cut_off in ((1, 0, "outer"), (0, 0, "inner"), (1, -TRIM_M, None), (0, TRIM_M, None)):
+        tops = range(1, len(planes))
+        for i, shift, cut_off in ([(i, 0, "outer") for i in tops] + [(0, 0, "inner"), (0, TRIM_M, None)]
+                                  + [(i, -TRIM_M, None) for i in tops]):
             co, no = planes[i][0] + planes[i][1] * shift, planes[i][1]
             bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=inv @ co, plane_no=mw.to_3x3().transposed() @ no,
                                    clear_outer=cut_off == "outer", clear_inner=cut_off == "inner")
@@ -301,12 +365,36 @@ def main():
         new = piece_faces()
         nv = list({v for f in new for v in f.verts})
         trim = {f for f in new if above(mw @ f.calc_center_median(), 0) < TRIM_M
-                or above(mw @ f.calc_center_median(), 1) > -TRIM_M}
+                or max(above(mw @ f.calc_center_median(), i) for i in tops) > -TRIM_M}
+        hem = {v for v in nv if v.is_boundary and above(mw @ v.co, 0) < SLIVER_M} if piece == PANTY else set()
         bm.normal_update()
         tension(nv, (off - CLEAR_M) / scale, skin_tree, 2 * (off + SOLID_M) / scale)  # the offset comes after it
         bm.normal_update()
+        for c in pasties if piece == BRA else ():
+            normal = sum((v.normal for v in nv if (v.co - c).length * scale < CAP_M), Vector()).normalized()
+            # the breast around the tip, not the chest under it or the other breast
+            zone = [v for v in nv if (v.co - c).length * scale < 1.5 * CAP_BLEND_M and v.normal.dot(normal) > 0.6]
+            for v, q in zip(zone, cap([v.co for v in zone], c, normal, CAP_M / scale, CAP_BLEND_M / scale)):
+                counts["bra_cap_lift_mm"] = max(counts.get("bra_cap_lift_mm", 0.0),
+                                                round((Vector(q) - v.co).length * scale * 1000, 3))
+                v.co = q
+        extra = dict.fromkeys(nv, 0.0)  # offset added over the crotch plate, in mesh units
+        if piece == PANTY:
+            c = inv @ Vector(CROTCH_C)
+            disc = {f for f in new if all((v.co - c).length * scale < CROTCH_FAIR_M for v in f.verts)}
+            before = {v: (v.co.copy(), v.normal.copy()) for f in disc for v in f.verts}
+            flatten(bm, disc, scale, 2)
+            for v, (p, _) in before.items():
+                t = min(max((CROTCH_FAIR_M - (p - c).length * scale) / (CROTCH_FAIR_M - CROTCH_KEEP_M), 0.0), 1.0)
+                v.co = p.lerp(v.co, t * t * (3 - 2 * t))
+            depth = max(max((p - v.co).dot(n) for v, (p, n) in before.items()), 0.0)
+            for v in nv:
+                t = min(max((CROTCH_LIFT_M - (v.co - c).length * scale) / (CROTCH_LIFT_M - CROTCH_KEEP_M), 0.0), 1.0)
+                extra[v] = depth * t * t * (3 - 2 * t)  # smoothstep: 1 on the plate, 0 at CROTCH_LIFT_M
+            counts["panty_crotch_lift_mm"] = round(depth * scale * 1000, 3)
+        bm.normal_update()
         for v in nv:
-            v.co += v.normal * (off / scale)
+            v.co += v.normal * (off / scale + extra[v])
         # in the tight fold under the breasts a lift runs almost along the chest and can end just behind it
         pushed = 0
         for v in nv:
@@ -314,6 +402,9 @@ def main():
             if (v.co - loc).dot(faces[i].normal) < CLEAR_M / scale:
                 v.co = loc + faces[i].normal * (CLEAR_M / scale)
                 pushed += 1
+        for v in hem:  # the leg hem closes onto the skin
+            loc, _, i, _ = skin_tree.find_nearest(v.co)
+            v.co = loc + faces[i].normal * (HEM_M / scale)
 
         # UVs: cylinder around a vertical axis, front centre at u 0.5, square texels under the logo
         w = [mw @ v.co for v in nv]
@@ -368,6 +459,7 @@ def main():
             for u, k in zip(f.verts, poly_3d_calc([u.co for u in f.verts], loc)):
                 for g, x in u[dl].items():
                     mix[g] = mix.get(g, 0.0) + k * x
+            mix = keep_weights(mix, drop)
             v[dl].clear()
             for g, x in mix.items():
                 if x > 1e-4:
