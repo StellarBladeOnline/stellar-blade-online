@@ -10,7 +10,10 @@ D.PAK='zSBO_Outlands' -- The container: zSBO_Outlands.utoc, .ucas and .pak, buil
 D.UMAP='/Game/SBO_World/Outlands_P' -- Its one package: the world map's persistent level, World object Outlands_P.
 -- One pak per region: each region pak and the level of it the gate asks for. Outlands_P lists the levels of every
 -- region pak, so the gate stays shut while one of them is missing.
-D.REGION_PAKS={{'zSBO_Outlands_Desert','/Game/SBO_World/Outlands/Desert_P'}}
+D.REGION_PAKS={
+    {'zSBO_Outlands_Desert','/Game/SBO_World/Outlands/Desert_P'}, -- The Great Desert's levels.
+    {'zSBO_Outlands_ExilesRoad','/Game/SBO_World/Outlands/Land/ExilesRoad_x0_y0'}, -- Exile's Road's 48 ground tiles.
+}
 D.MAP='/game/sbo_world/outlands_p' -- The same as core/unreal.lua's map_of gives it.
 D.WORLD,D.WORLD_ID='SBO_Outlands',7133
 -- The two zones: the Wasteland part with Exile's Road (X under 441000) and the Great Desert part, both of type 5
