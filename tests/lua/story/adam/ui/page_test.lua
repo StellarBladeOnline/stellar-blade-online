@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- story/adam/ui/page.lua: Talk to Adam first; no record: one row that says why; the Tier row at the squad's tier
+-- story/adam/ui/page.lua: Talk to Adam first; with a record Start is the top row, Talk below it; no record: one row that says why; the Tier row at the squad's tier
 -- (tops 4, 2, 3: 2), right past it refused, left goes to 1; tier 1 shows mission 3 Done; mission 5 with 4 undone is
 -- Locked and names 4; a pick, then Start runs o.start with the mission and the tier; Start without a pick refused; no
 -- title while hidden.
@@ -24,6 +24,7 @@ assert(select(2,rows[2].select())==P.none_why)
 rows[1].select(); assert(talks==1,'Talk to Adam')
 tops={4,2,3}
 local function by(id) for _,r in ipairs(page.rows(W)) do if r.id==id then return r end end end
+rows=page.rows(W); assert(rows[1].id=='start' and rows[2].id=='talk' and rows[3].id=='tier','Start on top, then Talk and Tier')
 assert(by('tier').label==P.tier:format(W.difficulty[2],2),'the squad tier: 2')
 local ok,why=by('tier').step(1); assert(not ok and why==P.tier_high:format(W.difficulty[2]),'right past 2 refused')
 assert(by('tier').step(-1)); assert(by('tier').label==P.tier:format(W.difficulty[1],1),'left: tier 1')

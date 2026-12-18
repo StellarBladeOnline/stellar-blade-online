@@ -2,9 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/ui/page.lua: Adam's missions page (export adam_page) on the SBO menu's Modes tab. Talk to Adam first (his
--- only way in while he has no body). Without a mission record: one row that says why. With one: the Tier row (left and
--- right over the tiers every member has open, by default the highest of them), the 13 missions at that tier (Done,
--- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it) and Start.
+-- only way in while he has no body). Without a mission record: one row that says why. With one: Start first, so it is
+-- in sight after a pick (Schizo, 18 December: at the bottom it was hard to find), then Talk, the Tier row (left and
+-- right over the tiers every member has open, by default the highest of them) and the 13 missions at that tier (Done,
+-- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it).
 -- Words: ui/text's adam.page, the tiers' names its difficulty list.
 local Line=require('core.line')
 local Pick=require('story.adam.missions.pick')
@@ -43,10 +44,10 @@ function Page.new(o)
                     return true,p.picked:format(i)
                 end}
         end
-        rows[#rows+1]={id='start',label=p.start,value=picked and tostring(picked) or '',select=function()
+        table.insert(rows,1,{id='start',label=p.start,value=picked and tostring(picked) or '',select=function()
             if not picked then return false,p.no_pick end
             return o.start(picked,tier)
-        end}
+        end})
         return rows
     end
     return self
