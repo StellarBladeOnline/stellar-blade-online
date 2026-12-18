@@ -106,7 +106,8 @@ JOBS = int(os.environ.get('STELLAR_JOBS') or 0) or max(1, len(getattr(os, 'sched
     os.cpu_count() or 1))(0)) // 2)
 # Each Lua test's address space, in bytes. A test that asks for more stops with "not enough memory" and fails the run
 # alone instead of filling the PC's RAM (issue #192: one grew to 25 GB). The heaviest Lua test peaked at 90 MB of RSS
-# on 2026-12-18 (tests/lua/online/modes/nightop/run_test.lua); the weather and realm tests under 17 MB.
+# on 2026-12-18 (tests/lua/online/modes/nightop/run_test.lua); no weather or realm test above 27 MB
+# (tests/lua/online/mmo/off_test.lua).
 LUA_MEMORY = 1 << 30
 # Native tests built and run a second time with these defines: each checks a compile-time option of the DLL both ways.
 TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',)}
