@@ -39,6 +39,11 @@ assert [p["id"] for p in by_set["CyberIdol"]] == [
 assert [p["id"] for p in by_set["BattleQueen"]] == [
     "BQ_Crown", "BQ_Collar", "BQ_Top", "BQ_CapeCloth", "BQ_CapeStatic", "BQ_Gloves", "BQ_Armband", "BQ_ThighBand",
     "BQ_Panties", "BQ_Heels"]
+assert [p["name"] for p in by_set["CyberIdol"]] == [
+    "Neon accents", "Collar", "Harness and garters", "Gloves", "Metal hardware", "Scarf", "Stockings", "Tee", "Thong",
+    "Thong trim", "Pleated skirt"]
+assert [p["name"] for p in by_set["BattleQueen"]] == [
+    "Crown", "Collar", "Top", "Cape (cloth)", "Cape (static)", "Gloves", "Armband", "Thigh Band", "Panties", "Heels"]
 assert byid["CI_Tee"]["occupies"] == ["UndergarmentTop"] and byid["BQ_Top"]["occupies"] == ["UndergarmentTop"]
 assert byid["CI_Thong"]["slot"] == "UndergarmentBottom" and byid["BQ_Panties"]["slot"] == "UndergarmentBottom"
 for i in ids:
@@ -46,7 +51,17 @@ for i in ids:
         assert byid[i]["slot"] != "UndergarmentBottom", i
 assert byid["CI_PleatedSkirt"]["physics"] == "kawaii" and byid["CI_Scarf"]["physics"] == "kawaii"
 assert byid["BQ_CapeCloth"]["physics"] == "cloth" and byid["BQ_CapeStatic"]["physics"] == "none"
-assert any("cord" in m for m in byid["BQ_CapeCloth"]["materials"])
+# cords hang from the panties' side clasps (bq11 sidecar, bbox), so they travel with the panties and are cloth
+assert byid["BQ_Panties"]["physics"] == "cloth" and sum("cord" in m for m in byid["BQ_Panties"]["materials"]) == 8
+assert not any("cord" in m for m in byid["BQ_CapeCloth"]["materials"] + byid["BQ_CapeStatic"]["materials"])
+assert byid["BQ_Armband"]["physics"] == "kawaii"  # SF_AnimBP KawaiiPhysics root Ab-L-UpperArmTw1-RibbonRoot
+# worn together, a set's pieces may not share a slot (Dress.plan: "<slot> is worn twice") except the declared alternatives
+ALTERNATIVES = [{"BQ_CapeCloth", "BQ_CapeStatic"}]
+for group in by_set.values():
+    for i, a in enumerate(group):
+        for b in group[i + 1:]:
+            if {a["id"], b["id"]} not in ALTERNATIVES:
+                assert not ({a["slot"]} & {b["slot"]}), ("same slot", a["id"], b["id"], a["slot"])
 # one piece per object (CI) and per material (BQ)
 for key, group in (("objects", by_set["CyberIdol"]), ("materials", by_set["BattleQueen"])):
     seen = [x for p in group for x in p[key]]

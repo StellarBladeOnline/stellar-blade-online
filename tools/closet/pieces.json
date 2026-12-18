@@ -58,7 +58,7 @@
   "id": "CI_MetalHardware",
   "set": "CyberIdol",
   "name": "Metal hardware",
-  "slot": "Outerwear",
+  "slot": "Necklace",
   "occupies": [],
   "covers": [],
   "objects": [
@@ -126,7 +126,7 @@
   "id": "CI_ThongTrim",
   "set": "CyberIdol",
   "name": "Thong trim",
-  "slot": "Pants",
+  "slot": "Belt",
   "occupies": [],
   "covers": [],
   "objects": [
@@ -204,15 +204,7 @@
    "sf_fighter_cape_mat",
    "sf_fighter_capegold_mat",
    "sf_fighter_capesim_mat",
-   "sf_fighter_capesimg_mat",
-   "sf_fighter_cordA_mat",
-   "sf_fighter_cordB_mat",
-   "sf_fighter_cordgoldA_mat",
-   "sf_fighter_cordgoldB_mat",
-   "sf_fighter_cordsimA_mat",
-   "sf_fighter_cordsimB_mat",
-   "sf_fighter_cordsimgA_mat",
-   "sf_fighter_cordsimgB_mat"
+   "sf_fighter_capesimg_mat"
   ],
   "physics": "cloth"
  },
@@ -256,7 +248,7 @@
    "bq_armband_patent_mat",
    "bq_armband_enamel_mat"
   ],
-  "physics": "none"
+  "physics": "kawaii"
  },
  {
   "id": "BQ_ThighBand",
@@ -283,9 +275,17 @@
    "bq_panties_thong_mat",
    "bq_panties_patent_mat",
    "bq_panties_gold_mat",
-   "bq_panties_enamel_mat"
+   "bq_panties_enamel_mat",
+   "sf_fighter_cordA_mat",
+   "sf_fighter_cordB_mat",
+   "sf_fighter_cordgoldA_mat",
+   "sf_fighter_cordgoldB_mat",
+   "sf_fighter_cordsimA_mat",
+   "sf_fighter_cordsimB_mat",
+   "sf_fighter_cordsimgA_mat",
+   "sf_fighter_cordsimgB_mat"
   ],
-  "physics": "none"
+  "physics": "cloth"
  },
  {
   "id": "BQ_Heels",

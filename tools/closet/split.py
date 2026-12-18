@@ -6,7 +6,7 @@
 
 Run: blender -b --factory-startup -P tools/closet/split.py -- <baked.fbx> <CyberIdol|BattleQueen> <out_dir>
 A piece lists objects (kept whole) or materials (their faces are cut out of whatever object holds them).
-Asserts: every garment object (CI) or garment material (BQ) lands in exactly one piece, and no piece
+Asserts: every garment object (CI) or garment material (BQ) lands in exactly one piece. No piece
 carries a body material (MI_Basebody_V02_F2, MI_FitBase_*). Export is bake.export_sbfbx (env OG_SBFBX).
 """
 import json
@@ -77,16 +77,14 @@ def main():
             bm.from_mesh(new.data)
             slots = [s.material.name for s in new.material_slots]
             bmesh.ops.delete(bm, geom=[f for f in bm.faces if slots[f.material_index] not in mats], context="FACES")
-            keep = sorted({f.material_index for f in bm.faces})
-            mapping = {old: i for i, old in enumerate(keep)}
-            for f in bm.faces:
-                f.material_index = mapping[f.material_index]
+            used = {f.material_index for f in bm.faces}
             bm.to_mesh(new.data)
             bm.free()
-            mats_in = [new.data.materials[i] for i in keep]  # drop the unused slots (the operator needs a UI context)
-            new.data.materials.clear()
-            for m in mats_in:
-                new.data.materials.append(m)
+            # materials.clear() would reset every face to slot 0, so pop the unused slots (highest first; Blender shifts the faces)
+            for i in reversed(range(len(new.data.materials))):
+                if i not in used:
+                    new.data.materials.pop(index=i)
+            assert {q.material_index for q in new.data.polygons} == set(range(len(new.data.materials))), (p["id"], ob)
             names = [s.material.name for s in new.material_slots]
             assert names and not any(BODY.match(n) for n in names), (p["id"], names)
             assert set(names) == set(mats), (p["id"], names, mats)
