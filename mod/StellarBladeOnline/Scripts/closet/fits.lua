@@ -304,7 +304,7 @@ end
 -- Every suit by UniqueFitID: the hand fits, then the pack suits of catalogue (Fits.PACKS when nil) over them.
 function Fits.all(catalogue)
     local out = {}
-    for id, fit in pairs(Fits.BY_ID) do out[id] = fit end
+    for id, fit in pairs(Fits.only_curated and {} or Fits.BY_ID) do out[id] = fit end
     for id, fit in pairs(catalogue and packs_of(catalogue) or Fits.PACKS) do
         if fit.Slot == nil or fit.Slot == 'FullOutfit' then out[id] = fit end
     end
@@ -370,8 +370,9 @@ function Fits.shows(fit, count)
     return out
 end
 
--- The fit of an outfit (a pack fit first, then a hand fit), or nil.
-function Fits.get(fit_id) return Fits.PACKS[fit_id] or Fits.BY_ID[fit_id] end
+-- The fit of an outfit (a pack fit first, then a hand fit unless Fits.only_curated: closet/wiring.lua sets it in
+-- Online, where only SBO's curated suits are offered), or nil.
+function Fits.get(fit_id) return Fits.PACKS[fit_id] or not Fits.only_curated and Fits.BY_ID[fit_id] or nil end
 
 -- An outfit's origin: 'original' or 'custom' (the default).
 function Fits.origin(fit_id) return (Fits.get(fit_id) or {}).Origin or 'custom' end

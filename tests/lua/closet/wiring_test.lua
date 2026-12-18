@@ -151,13 +151,13 @@ local function wire(raising, real, fields)
                 end,
                 step = function()
                     given.steps = (given.steps or 0) + 1
-                    if given.step_done then return true, {}, given.report or {read = 1, indexed = 0, removed = 0} end
+                    if given.step_done then return true, given.found or {}, given.report or {read = 1, indexed = 0, removed = 0} end
                     return false
                 end,
                 catalogue = function() return given.catalogue or {} end}
         end},
         ['closet.fits'] = {use = function(c) given.uses = (given.uses or 0) + 1; given.used = c end,
-            use_steps = function() return function() given.merges = (given.merges or 0) + 1; return true end end,
+            use_steps = function(c) return function() given.merges = (given.merges or 0) + 1; given.stepped = c; return true end end,
             get = function(id) return ({['c.suit'] = {Slot = 'FullOutfit'}})[id] end},
         ['closet.commands'] = {new = function(o) given.commands = o; return {} end},
         ['core.pak_gate'] = {paks_of = function() end},
@@ -169,6 +169,7 @@ local function wire(raising, real, fields)
     }
     for name in pairs(real or {}) do stubs[name] = nil end
     given.dress_mod = stubs['closet.dress']
+    given.fits_mod = stubs['closet.fits']
     for name, stub in pairs(stubs) do package.loaded[name] = stub end
     package.loaded['closet.wiring'] = nil
     local M = {print = ue4ss(function(m) given.printed = given.printed or {}; given.printed[#given.printed + 1] = m end)}
@@ -1726,6 +1727,60 @@ local tests = {
         N.closet.tick()
         eq(#(function() local t = {} for id in pairs(g2.used) do t[#t + 1] = id end return t end)(), 3,
             'no M.online: three, no error')
+    end,
+    -- Review of 7f402f0f7: at the title the closet sits in phase 'stock' (ready false) until a world. An Online flip
+    -- there merges again at once (not at the world's stock merge) and a waiting restore gets false until it has.
+    online_at_the_title_filters_before_the_world = function()
+        local flag = false
+        local M, _, _, given = wire({}, nil, {online = function() return flag end})
+        given.found = {C = {UniqueFitID = 'C', Curated = true}, P = {UniqueFitID = 'P'}}
+        given.step_done = true
+        given.dress.packs(true, true)
+        for _ = 1, 4 do M.closet.tick() end
+        eq(given.dress.packs(true, true), true, 'offline at the title: the packs merged, the look goes on')
+        local function ids(c)
+            local out = {}
+            for id in pairs(c) do out[#out + 1] = id end
+            table.sort(out)
+            return table.concat(out, ' ')
+        end
+        eq(ids(given.stepped), 'C P', 'the boot merge: both (phase stock now)')
+        flag = true
+        eq(given.dress.packs(true, true), false, 'the flip is due: the restore waits')
+        M.closet.tick()
+        eq(ids(given.used), 'C', 'merged at once at the title: the curated item only')
+        eq(given.dress.packs(true, true), true, 'then the restore goes on, over the curated item only')
+    end,
+    -- Review of 7f402f0f7: no hand fits (the AiK suits) in Online; the weapon pages list curated pack weapons only.
+    online_hides_the_hand_fits_and_pack_weapons = function()
+        local flag = false
+        local made = {}
+        local real = package.loaded['closet.weapon']
+        package.loaded['closet.weapon'] = {new = function(o) made[#made + 1] = o; return {tick = function() end,
+            restore = function() end} end}
+        local good, why = pcall(function()
+            local M, _, _, given = wire({}, nil, {online = function() return flag end})
+            local raw = {W = {UniqueFitID = 'W', Slot = 'Weapon', Curated = true}, V = {UniqueFitID = 'V', Slot = 'Weapon'}}
+            given.catalogue = raw
+            eq(#made, 2, 'the sword and the studio sword')
+            for _, o in ipairs(made) do
+                eq(o.items(), raw, 'offline: the raw catalogue')
+                flag = true
+                local seen = {}
+                for id in pairs(o.items()) do seen[#seen + 1] = id end
+                same(seen, {'W'}, 'online: the curated weapon only')
+                flag = false
+            end
+            given.step_done = true
+            M.closet.tick()
+            ok(not given.fits_mod.only_curated, 'offline: hand fits offered')
+            flag = true
+            M.closet.tick()
+            M.closet.tick()
+            eq(given.fits_mod.only_curated, true, 'online: no hand fits')
+        end)
+        package.loaded['closet.weapon'] = real
+        ok(good, why)
     end,
 }
 run('wiring_test', tests)

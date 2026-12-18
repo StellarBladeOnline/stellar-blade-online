@@ -513,7 +513,7 @@ local online_was=false -- The online value the catalogue was last built with.
 local function online() return M.online~=nil and M.online() end
 local function merged_catalogue()
     local merged,only_curated={},online()
-    online_was=only_curated
+    online_was,Fits.only_curated=only_curated,only_curated -- Fits: no hand fits (the AiK suits) in Online.
     for id,item in pairs(last) do
         if tostring(id):sub(1,3)=='SB.' then log('pack item '..tostring(id)..' refused: SB. ids are the stock ids')
         elseif not only_curated or item.Curated then merged[id]=item end
@@ -845,8 +845,10 @@ end
 -- The packs' step of a closet pass: the read at boot, the load check at each later load, then the stock and merge.
 local function packs_tick()
     local hud=M.hud_shown==true
-    -- An Online flip between ticks merges again; one still reading or merging picks the new value up at its next merge.
-    if ready and not phase and online()~=online_was then merge() end
+    -- An Online flip between ticks merges again once the packs are in, also at the title before the world's stock
+    -- merge (a restore waits on once(), which answers false while the value differs). A read or merge going on picks
+    -- the new value up at its next merge.
+    if packs_ready and (not phase or phase=='stock' or phase=='stock read') and online()~=online_was then merge() end
     if hud and not hud_was then
         loads=loads+1
         if loads>1 and ready and not phase then M.closet_packs.begin(true); phase='read' end
@@ -918,6 +920,7 @@ end
 -- once the packs alone are merged, before the stock. Else (a page, a wear) a read not ended is ended now, under a guard
 -- of its own, one line said. A stock read that failed is made again at the next call in a world (a map load).
 M.closet_packs.once=function(wait,packs_only)
+    if wait and packs_ready and online()~=online_was then return false end -- The Online flip's merge is due.
     if (ready or (packs_only or stock_cached) and packs_ready) and wait and in_pass and merged_at==pass_n then
         return false -- A pass after the merge.
     end
@@ -998,8 +1001,19 @@ local function weapon_loading(path)
     local fine,done=pcall(Studio.done_loading,x)
     return x~=nil and fine and done==false
 end
+-- The pack items the weapons offer: in Online the curated ones only (the catalogue itself is the raw packs').
+local offered_from,offered_flag,offered=nil,nil,nil
+local function offered_items()
+    local items,flag=M.closet_packs.catalogue(),online()
+    if not flag then return items end
+    if offered_from~=items or offered_flag~=flag then
+        offered_from,offered_flag,offered=items,flag,{}
+        for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+    end
+    return offered
+end
 local weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,loading=weapon_loading,
+    items=offered_items,usable=Dress.usable,loading=weapon_loading,
     -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
     ready=function() return (ready or packs_ready) and not boot_why end,
     unread=function() return M.closet_packs.unread() end,
@@ -1036,7 +1050,7 @@ equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua'
 -- Mesh_Weapon holds said once a studio actor (a world makes its own), each read under a pcall (Task 4 diagnostics).
 local studio_told
 equip.studio_weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    items=offered_items,usable=Dress.usable,
     pawn=function() return equip.studio.actor() end,any=true,
     components=function(a)
         local read,c=pcall(function() return require('core.unreal').valid(a.Mesh_Weapon) end)

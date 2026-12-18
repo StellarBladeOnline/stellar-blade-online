@@ -81,6 +81,19 @@ local tests = {
         ok(good, why)
         eq(Fits.get('AiK_CH27_14595'), hand, 'no catalogue: the hand fit')
     end,
+    -- Review of 7f402f0f7: in Online (Fits.only_curated) the hand fits are neither listed nor found.
+    online_leaves_the_hand_fits_out = function()
+        Fits.use(nil)
+        Fits.only_curated = true
+        local good, why = pcall(function()
+            eq(Fits.all().AiK_CH27_14595, nil, 'not listed')
+            eq(Fits.get('AiK_CH27_14595'), nil, 'not found')
+            Fits.only_curated = false
+            ok(Fits.all().AiK_CH27_14595 and Fits.get('AiK_CH27_14595'), 'offline: both')
+        end)
+        Fits.only_curated = nil
+        ok(good, why)
+    end,
     a_head_item_becomes_a_head_fit = function()
         local it = item('h', {Slot = 'Hair', AnimationBP = '/Game/A.A_C', PhysicsAsset = '/Game/Q.Q'})
         it.Variants[1].PonyPhysics = '/Game/P.P'
