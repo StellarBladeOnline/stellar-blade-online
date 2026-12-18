@@ -475,6 +475,9 @@ function Bodies.new(o)
             end
         end
         took.mark('fx')
+        -- A gear mesh the engine collected (a map change) is dropped, as clips and fx assets are, and loaded again when
+        -- a body wants it: SetSkeletalMesh on a freed mesh is an access violation no pcall catches (#239).
+        for key,m in pairs(gear) do if m and not o.valid(m) then gear[key]=nil end end
         for _,key in ipairs({'sword','rifle','bike'}) do -- The gear a body wants: one mesh loaded a pass.
             local wanted=false
             for _,b in pairs(bodies) do if b.handle and (b.gear or 0)&GEAR_BITS[key]~=0 then wanted=true end end
