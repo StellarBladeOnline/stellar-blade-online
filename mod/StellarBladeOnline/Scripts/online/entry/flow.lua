@@ -41,14 +41,15 @@
 --    was sent before the select). The flow's screen closes. Once EVE stands on another map after the reload: SBO
 --    Xion's enter warp (world.maps.sboxion), then once EVE stands in SBO Xion realm on (online.mmo). A reload SB did
 --    not start in RELOAD_WAIT passes shows the message on the map. Every step logs one "entry: flow:" line.
--- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the
--- status text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow
--- holds one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. Each such
--- 403 with the server's card counts once for online.notices' sanction card (card()). The flow holds the ban (banned())
--- from then on, from a 403 banned to any caller of the API client (refused()), from the sign-in's ban and from a realm
--- card of a ban that came since the first read (rcard=: a kick-ban in the world, a realm join refused). The next entry
--- and Try again ask the server again; only a 2xx answer to a call of the flow says the ban is gone. online.entry's
--- other callers wait while the flow holds a ban.
+-- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the status
+-- text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow holds
+-- one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. On the Online map it
+-- asks SB's return to the title first, as Back does, and the pane shows at the title. Each such 403 with the server's
+-- card counts once for online.notices' sanction card (card()). The flow holds the ban (banned()) from then on, from a
+-- 403 banned to any caller of the API client (refused()), from the sign-in's ban and from a realm card of a ban that
+-- came since the first read (rcard=: a kick-ban in the world, a realm join refused). The next entry and Try again ask
+-- the server again; only a 2xx answer to a call of the flow says the ban is gone. online.entry's other callers wait
+-- while the flow holds a ban.
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
 local Ban=require('online.entry.ban')
 local Shell=require('online.entry.shell')
@@ -156,6 +157,18 @@ function Flow.new(o)
         local st=stage()
         if st then st.loading.hide() end
     end
+    -- SB's own return to the title from the Online map ("saves online back", see the top): true once asked, else false
+    -- and why. Our black goes: SB's own covers the return.
+    local function to_title()
+        local zone=o.zone_index(Map.ZONE)
+        if not zone then return false,Map.ZONE..' is no name in this game' end
+        load_declared()
+        local asked,why=o.request('saves online back '..zone)
+        if not asked then return false,why end
+        down()
+        load={step='title',passes=0}
+        return true
+    end
     -- A failed call as the title's message, or the banned pane (see the top): a 403 banned, or no answer while a ban
     -- is known: the sign-in's, or the one the flow holds (after a ban the sign-in's 429, its retry wait or a network
     -- failure says nothing new). No answer shows the server-down text only while no ban is known.
@@ -171,6 +184,12 @@ function Flow.new(o)
             if held then ban=held else ban,whole=Ban.answer(v) end
             if whole then ban.n,carded=(carded and carded.n or 0)+1,ban end
             log('entry: flow: banned from Online: the banned pane shows, nothing loads')
+            -- On the Online map: back to the title first, the pane there (tick()). The screen closes meanwhile.
+            if on_map() and not load and not trip and to_title() then
+                log('entry: flow: banned on the Online map: saves online back asked, the pane shows at the title')
+                load.ban=true
+                return self.shut()
+            end
             down()
             return show('message',{'ban',ban})
         end
@@ -454,16 +473,9 @@ function Flow.new(o)
     -- top), then the screen closes.
     function self.close()
         if screen~='closed' and not load and not trip and on_map() then
-            local zone=o.zone_index(Map.ZONE)
-            local asked,why=false,Map.ZONE..' is no name in this game'
-            if zone then
-                load_declared()
-                asked,why=o.request('saves online back '..zone)
-            end
+            local asked,why=to_title()
             if asked then
                 log('entry: flow: saves online back asked: SB returns to the title under its own black')
-                down()
-                load={step='title',passes=0}
             else
                 log('entry: flow: no way back to the title: '..tostring(why))
                 pawn(false)
@@ -610,7 +622,9 @@ function Flow.new(o)
         if load.step=='title' then
             if o.title() then
                 log('entry: flow: back at the title')
+                local banned=load.ban
                 load=nil
+                if banned and ban then show('message',{'ban',ban}) end
             elseif load.passes>=Flow.TITLE_BACK then
                 log('entry: flow: SB did not return to the title in '..(Flow.TITLE_BACK//4)
                     ..' s (sbo-link.log says why): EVE is shown on the map, SB\'s game menu has Quit to Title')

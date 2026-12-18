@@ -713,7 +713,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   network failure with no ban known, the pane at the next pass when the `auth=` line came late, each `403 banned` with
   its card counted for online.notices, Try again asking the server (still banned, then a 2xx that says the ban is
   gone), another caller's `403 banned`, a realm card of a ban since the first read (a kick is none), the sign-in's ban
-  from its `auth=` line alone, nothing asked of the native part while banned.
+  from its `auth=` line alone, nothing asked of the native part while banned, a `403 banned` on the Online map that
+  asks SB's return to the title and shows the pane once the title shows.
   `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
   the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
   caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in

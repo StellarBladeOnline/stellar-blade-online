@@ -600,6 +600,24 @@ assert(not f.open(),'no open while SB returns')
 env.title,env.world,env.map=true,false,nil
 f.tick()
 assert(not f.loading() and has('back at the title'))
+-- A 403 banned on the Online map (here Play's select): SB's return to the title as Back asks it, the screen closed
+-- while SB returns, then the banned pane at the title. Nothing of the Online save stays loaded.
+to_map()
+f.tick()
+assert(kind()=='slots')
+f.nav('select')
+assert(last().path=='/v1/me/characters/c1/select')
+answer(403,{error='banned',card={kind='ban',reason='Speed hack',rule='4.2',case=12,['until']=-1,appeal=false}})
+assert(asked[#asked]=='saves online back 4321' and not f.is_open() and f.loading() and not env.black)
+assert(has('banned on the Online map: saves online back asked'))
+f.tick()
+assert(not f.is_open(),'no pane before the title shows')
+env.title,env.world,env.map=true,false,nil
+f.tick()
+assert(not f.loading() and kind()=='message' and f.view().body[1]=='ban' and f.view().body[2].reason=='Speed hack')
+assert(f.banned())
+f.nav('back')
+assert(not f.is_open())
 -- SB never shows the title: EVE freed and the stage left on the map after TITLE_BACK passes.
 to_map()
 f.tick()

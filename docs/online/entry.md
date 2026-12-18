@@ -90,6 +90,9 @@ Coop stay open.
   from the Notices page." when the card offers an appeal, then "Solo play stays open." A license borrower's ban shows
   the card's `owner_body` and its end, never the owner's reason, rule or case. A 403 from an older server with no card
   shows its reason alone, with no end line.
+- A `403 banned` on the Online map (the list, the creator's calls, Delete, Restore, Play's select and its
+  `GET /v1/me/online`, Try again there) first asks SB's return to the title, as Back does. The flow's screen closes
+  while SB returns. The pane shows once the title shows. Nothing of the Online save stays loaded.
 - No answer while the status file's `auth=` line says `banned` (the sign-in was refused for a ban, so the native part
   holds no token) shows the banned pane with the sign-in's `acard=` card. No answer while the flow holds a ban shows
   that ban's pane: after a ban the sign-in's `429` (5 sign-ins a minute), its retry wait or a network failure says
@@ -223,7 +226,8 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
 | `entry: flow: the load to the Online map stopped: <why>` | That load failed: the message shows |
-| `entry: flow: banned from Online: the banned pane shows, nothing loads` | A call of the flow refused for a ban, or no answer while the sign-in is refused for one |
+| `entry: flow: banned from Online: the banned pane shows, nothing loads` | A call of the flow refused for a ban, or no answer while a ban is known |
+| `entry: flow: banned on the Online map: saves online back asked, the pane shows at the title` | That refusal on the Online map: SB returns to the title first |
 | `entry: flow: the SBO server answered: the ban is gone` | A 2xx answer to a call of the flow while a ban was known |
 | `entry: flow: a realm card of a ban: Online waits for the SBO server's answer` | A new `rcard=` card of a ban |
 | `entry: flow: an SBO server call refused for a ban: Online waits for the server's answer` | Another caller's `403 banned` while no ban was known |
