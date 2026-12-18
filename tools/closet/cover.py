@@ -2,42 +2,83 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Flatten the nude detail of the baked body and add the minimal cover layer (pasties, crotch cover).
+"""Give the baked body its soft crotch crease and add the minimal cover layer (pasties, crotch cover).
 
-Run: blender -b --factory-startup -P tools/closet/cover.py -- <baked fitbase.fbx> <out.fbx>
+Run: blender -b --factory-startup -P tools/closet/cover.py -- <baked fitbase.fbx> <out.fbx> [<panty.fbx> ...]
+Each panty given (BQ_Panties, CI_Thong from the pieces folder) caps the crease: it stays CAP_GAP_M under its inner
+surface, so the crotch cover never shows through it.
 OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
 Writes <out.fbx> with the slots MI_Basebody_V02_F2, MI_CH_P_EVE_43, MI_FitBase_Detail, MI_SBO_Cover
-and <out.fbx without extension>.json = {"flattened_verts": N, "max_detail_offset_mm": x, "cover_faces": N}.
+and <out.fbx without extension>.json (crease and cover numbers). Both go to a temporary name first and are then
+moved onto the final name, so a reader never sees half a file.
 
 How the PFR body lays out MI_FitBase_Detail (looked at in renders): one areola ring around each
 MI_FitBase_Nipples patch, the navel, one crotch island (vulva, anus, the start of the butt crack and two
 inner thigh flaps) and a few small hip islands. The selection works on edge-connected Detail islands:
 nipple islands touch MI_FitBase_Nipples faces, the navel is the highest centre island,
-the crotch island is the centre island below the navel that holds the vulva box. Only the vulva box (VULVA_*) is
-flattened: the anus, the butt crack strip and the inner thigh flaps keep their shape under the cover.
-Navel and hip islands stay as they are.
-Flatten: split seams in the selection are welded and the small crotch openings filled. Each nipple patch is
-solved as a thin plate (the Laplacian of the Laplacian is zero, its outer loop and the ring outside it pinned):
-it meets the breast tangentially, with no crease at its rim. The nipple tube is then cut out, refilled and solved
-again. The vulva is solved as a membrane (every vertex at the mean of its neighbours, its outer loop pinned).
-Inner vertices the solve packs closer than 0.5 mm are merged and the solve runs again, until none are left.
-The cover copies every nipple and areola face, the faces within PASTY_RADIUS_M of a nipple centre and the whole
-crotch island.
+the crotch island is the centre island below the navel that holds the vulva box (VULVA_*).
+The nipples keep the PFR shape: their faces only move to the MI_Basebody slot.
+The vulva becomes a soft crease: a smooth groove with no labia and no slit. Every vertex is placed along a spoke,
+a ray in the x-z plane from the lateral axis through SPOKE_X, SPOKE_Z. Per spoke angle an envelope (a convex arc
+fitted on the lips beside the slit, see envelope()) bridges the slit. groove_depth() and groove_sigma() give the
+Gaussian groove that is cut into it. The row fits are averaged along the spoke angle (smooth_rows).
+The hidden inside (faces more than DEEP_M under the body's surface near the centre line) is removed. Its openings
+are filled. The middle band of each row (slit, walls, lips, the fill) gets its place on the spoke grid from a
+membrane solve (fair, order 1), so it spreads over the groove floor without folding. Vertices closer than JAM_M
+are merged and the solve runs again until none are left. Long fill triangles are poked until no edge is longer
+than FILL_EDGE_M. The rest of the island lifts to the envelope and takes the groove, by its weight.
+The cover copies the nipple and areola faces, the faces within PASTY_RADIUS_M of a nipple centre and the crotch
+faces of the crease (CROTCH_COVER_*), PUSH_M off the skin along a smoothed vertex normal.
 """
 import json
+import math
 import os
 import sys
 
 WELD_M = 0.00001  # split seam vertices closer than this are one vertex
 CENTRE_M = 0.005  # |lateral| below 0.5 cm is the body's centre line
 PASTY_RADIUS_M = 0.022
-PUSH_M = 0.0004
-JAM_M = 0.0005  # flattened vertices closer than this become one
-# vulva box in world metres (+X front, Y lateral, Z up), read from renders of the baked body: the painted slit ends
-# at x -0.035. Behind x -0.04 lie the anus and the butt crack strip. The inner thigh flaps hang below z 0.915.
-VULVA_BACK_M, VULVA_HALF_M, VULVA_LOW_M = -0.04, 0.02, 0.915
-TUBE_M = 0.002  # a nipple vertex further than this off the smoothed breast is part of the nipple tube
-CREASE_DEG = 15.0  # max dihedral at the flatten rim (the source has about 9 deg there)
+# the cover sits this far off the skin along the vertex normals. CI_Tee clears the restored nipple by 0.71 mm.
+PUSH_M = 0.0003
+TINY_MM2 = 0.05  # faces below this area are not checked for turning over
+PUSH_SMOOTH = 4  # rounds of smoothing of the push direction
+SLIVER_M = 0.00015  # crease vertices closer than this become one at the end
+JAM_M = 0.0005  # band vertices closer than this become one
+# vulva box in world metres (+X front, Y lateral, Z up), read from renders and ray profiles of the baked body: the
+# painted slit ends at x -0.035, the slit at x -0.041. From x -0.042 back the perineum is a smooth wide groove,
+# from x -0.056 the butt crack.
+# The inner thigh flaps hang below z 0.915.
+VULVA_BACK_M, VULVA_HALF_M, VULVA_LOW_M = -0.058, 0.02, 0.915
+# spoke axis (lateral, through the pelvis): the crotch surface lies 52-67 mm from it from the mound to the perineum
+SPOKE_X, SPOKE_Z = 0.0, 0.975
+SPOKE_R = 0.055  # metres per radian of spoke angle in the membrane solve: keeps the grid near its true scale
+RAY_START_M = 0.10  # spoke rays start this far from the axis
+ROW_DEG, ROW_FROM, ROW_TO = 0.5, -170.0, -5.0  # spoke angles sampled for the envelope and the hull
+CAP_GAP_M = 0.0006  # the crease stays this far under the panties' inner surface (cover push plus 0.3 mm)
+CAP_SMOOTH = 4  # the cap grid is smoothed over this many samples on each side
+CAP_FROM_M, CAP_REACH_M = 0.003, 0.02  # the cap ray starts this far under the body and reaches this far
+ROW_SMOOTH = 4  # row fits are averaged over this many rows on each side
+ROW_Y_MM, ROW_HALF_MM = 0.5, 16.0  # lateral samples per spoke, and how far out: past 16 mm the body stays
+LIP_FROM_M = 0.005  # the envelope is fitted on the lips from here out; inside lies the slit
+DEEP_M = 0.001  # a face this far under the body's own surface is inside (slit walls under the lips, the canal)
+DEEP_HALF_M = 0.006  # and within this of the centre line
+FILL_EDGE_M = 0.0015  # longest edge in the fill of the removed inside
+LIFT_MAX_M = 0.001  # outside the middle band a vertex lifts to the arc by at most this
+BAND = 0.55  # the middle band of a spoke row (slit, walls, inner lips): |lateral| below BAND x its lip width
+LOBE_Y_M = 0.008  # the lip point of a spoke (lateral offset) that picks its depth and window
+# groove depth along the midline (z on the front, x underneath, metres). From task-3b-recon-nipples.md (BQ_Panties)
+# capped by Stellar Blade's own panty and inner suit (task-3b-recon-reference.md): 0.5-1.2 mm at z 950-942,
+# 0.5-1.0 mm underneath, fading to 0 by x 0. The cap is the smaller value everywhere.
+GROOVE_FRONT = ((0.954, 0.0), (0.950, 0.0010), (0.946, 0.0012), (0.930, 0.0012))  # (z, depth), z falling
+GROOVE_BELOW = ((0.025, 0.0012), (0.010, 0.0010), (0.0, 0.0003), (-0.005, 0.0))  # (x, depth), x falling
+GROOVE_SPLIT_Z = 0.930  # above it the front table applies, below it the underneath table
+SIGMA_FRONT, SIGMA_BELOW, SIGMA_X = 0.0064, 0.0055, (0.020, 0.030)  # Gaussian sigma; blends over SIGMA_X
+WINDOW_Z = (0.958, 0.952)  # the crease starts on the mound: 0 above the first z, full below the second
+WINDOW_X = (-0.052, -0.044)  # and ends on the perineum: 0 behind the first x, full in front of the second
+CROTCH_COVER_HALF_M = 0.008  # the crotch cover: crease faces within this of the centre line
+CROTCH_COVER_TOP_M, CROTCH_COVER_BACK_M = 0.958, -0.040
+FOLD_DEG = 57.0  # no edge inside the crease may fold more than this
+FOLD_GROW_DEG = 5.0  # or than the body's own fold there plus this
 BASE, DETAIL, NIPPLES, COVER = "MI_Basebody_V02_F2", "MI_FitBase_Detail", "MI_FitBase_Nipples", "MI_SBO_Cover"
 
 
@@ -108,6 +149,67 @@ def fair(adj, pos, free, order=2):
     return {v: tuple(p) for v, p in zip(free, np.linalg.solve(a, b))}
 
 
+def smoothstep(e0, e1, t):
+    """0 at e0, 1 at e1, smooth in between. e1 may lie below e0."""
+    x = min(max((t - e0) / (e1 - e0), 0.0), 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def spoke(p):
+    """(angle, lateral, distance) of the world point p on the spoke grid round the lateral axis."""
+    dx, dz = p[0] - SPOKE_X, p[2] - SPOKE_Z
+    return math.atan2(dz, dx), p[1], math.hypot(dx, dz)
+
+
+def from_spoke(theta, y, r):
+    """The world point at this spoke angle, lateral offset and distance from the axis."""
+    return SPOKE_X + r * math.cos(theta), y, SPOKE_Z + r * math.sin(theta)
+
+
+def _table(t, rows):
+    """Linear lookup in rows of (key, value) with keys falling. Clamped at both ends."""
+    if t >= rows[0][0]:
+        return rows[0][1]
+    for (k0, v0), (k1, v1) in zip(rows, rows[1:]):
+        if t >= k1:
+            return v0 + (v1 - v0) * (k0 - t) / (k0 - k1)
+    return rows[-1][1]
+
+
+def groove_depth(x, z):
+    """Depth of the soft crease (metres) at the midline point x, z: GROOVE_FRONT on the front above GROOVE_SPLIT_Z,
+    else GROOVE_BELOW."""
+    return _table(z, GROOVE_FRONT) if z >= GROOVE_SPLIT_Z and x > 0 else _table(x, GROOVE_BELOW)
+
+
+def groove_sigma(x, z):
+    """Gaussian sigma of the crease (metres): SIGMA_FRONT on the front, SIGMA_BELOW underneath behind SIGMA_X."""
+    if z >= GROOVE_SPLIT_Z and x > 0:
+        return SIGMA_FRONT
+    t = min(max((x - SIGMA_X[0]) / (SIGMA_X[1] - SIGMA_X[0]), 0.0), 1.0)
+    return SIGMA_BELOW + (SIGMA_FRONT - SIGMA_BELOW) * t
+
+
+def crease_window(x, z):
+    """How much of the crease applies at the lip point x, z of a spoke: 0 on the mound and behind the vulva."""
+    return smoothstep(WINDOW_Z[0], WINDOW_Z[1], z) * smoothstep(WINDOW_X[0], WINDOW_X[1], x)
+
+
+def _solve3(m, v):
+    """Solve the 3 x 3 system m x = v (Gauss with partial pivoting)."""
+    a = [list(row) + [b] for row, b in zip(m, v)]
+    for i in range(3):
+        k = max(range(i, 3), key=lambda j: abs(a[j][i]))
+        a[i], a[k] = a[k], a[i]
+        for j in range(i + 1, 3):
+            f = a[j][i] / a[i][i]
+            a[j] = [x - f * y for x, y in zip(a[j], a[i])]
+    x = [0.0] * 3
+    for i in (2, 1, 0):
+        x[i] = (a[i][3] - sum(a[i][j] * x[j] for j in range(i + 1, 3))) / a[i][i]
+    return x
+
+
 def flatten(bm, sel, scale, order):
     """Fair every inner vertex of sel. Its outer loop (and for order 2 the ring outside it) is pinned.
 
@@ -128,24 +230,63 @@ def flatten(bm, sel, scale, order):
     return len(inner), offset * scale
 
 
-def rim_crease(sel):
-    """Max dihedral in degrees over the edges with a vertex on the outer loop of sel."""
-    import math
+def smooth_cap(g, half):
+    """Smooth a grid of caps (rows of values, None where a ray missed) without raising any value.
 
-    loop = {v for f in sel for v in f.verts if not all(g in sel for g in v.link_faces)}
-    return max((math.degrees(e.link_faces[0].normal.angle(e.link_faces[1].normal))
-                for v in loop for e in v.link_edges if len(e.link_faces) == 2), default=0.0)
+    Along each axis: the minimum over half places on each side, then the mean of those minima over half places.
+    Each minimum in that mean is at most the value in the middle, so the result is never above the input.
+    """
+    def run(line):
+        lo = [None if v is None else min(q for q in line[max(0, i - half):i + half + 1] if q is not None)
+              for i, v in enumerate(line)]
+        out = []
+        for i, v in enumerate(lo):
+            near = [q for q in lo[max(0, i - half):i + half + 1] if q is not None]
+            out.append(None if v is None else sum(near) / len(near))
+        return out
+
+    cols = [run([row[j] for row in g]) for j in range(len(g[0]))]
+    return [run([col[i] for col in cols]) for i in range(len(g))]
+
+
+def smooth_rows(rows, half, fields):
+    """Average the given fields of each row over the rows within half places of it. None rows are gaps."""
+    out = []
+    for k, row in enumerate(rows):
+        if row is None:
+            out.append(None)
+            continue
+        near = [q for q in rows[max(0, k - half):k + half + 1] if q is not None]
+        out.append(tuple(sum(q[i] for q in near) / len(near) if i in fields else v for i, v in enumerate(row)))
+    return out
+
+
+def envelope(ys, rs, lo, hi):
+    """Convex arc r = a + c y + b y^2 over one spoke row that bridges the slit. Returns (a, b, c) or None.
+
+    Least squares on the samples with lo <= |y| <= hi (the lips), then a is raised until no sample with |y| <= hi
+    lies above the arc. None when either side has fewer than 3 samples in the window. Metres in and out.
+    """
+    pts = [(y * 1000.0, r) for y, r in zip(ys, rs) if lo <= abs(y) <= hi]  # mm keeps the normal equations sound
+    if sum(y < 0 for y, _ in pts) < 3 or sum(y > 0 for y, _ in pts) < 3:
+        return None
+    m = [[sum((y ** (i + j)) for y, _ in pts) for j in range(3)] for i in range(3)]
+    a, c, b = _solve3(m, [sum(y ** i * r for y, r in pts) for i in range(3)])
+    c, b = c * 1000.0, b * 1e6
+    a += max(0.0, max(r - (a + c * y + b * y * y) for y, r in zip(ys, rs) if abs(y) <= hi))
+    return a, b, c
 
 
 def main():
     import bmesh
     import bpy
+    from mathutils import Vector
     from mathutils.bvhtree import BVHTree
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from bake import export_sbfbx
 
-    src, out = sys.argv[sys.argv.index("--") + 1:][:2]
+    src, out, *panties = sys.argv[sys.argv.index("--") + 1:]
     factory = set(bpy.data.objects.keys())
     bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False,
                              primary_bone_axis="Y", secondary_bone_axis="X")
@@ -160,14 +301,30 @@ def main():
     assert names == [BASE, "MI_CH_P_EVE_43", DETAIL, NIPPLES], names
     i_base, i_detail, i_nip = names.index(BASE), names.index(DETAIL), names.index(NIPPLES)
     mw = body.matrix_world
+    inv = mw.inverted()
     scale = mw.to_scale()[0]  # mesh units to metres
+    # the panties the crease must stay under (BQ_Panties, CI_Thong): their inner surface caps the crease
+    caps_tree = []
+    for path in panties:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=path)
+        new = [o for o in bpy.data.objects if o not in before]
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in new:
+            if o.type == "MESH":
+                m = o.evaluated_get(dg).to_mesh()
+                caps_tree.append(BVHTree.FromPolygons([o.matrix_world @ v.co for v in m.vertices],
+                                                      [list(f.vertices) for f in m.polygons]))
+                o.evaluated_get(dg).to_mesh_clear()
+        for o in new:
+            bpy.data.objects.remove(o)
 
     bm = bmesh.new()
     bm.from_mesh(me)
     # weld rebuilds faces: mark them in a layer (1 nipple, 2 areola, 3 vulva) and collect them again after it.
     # A new layer drops every face reference, so it comes before any is taken.
     mark = bm.faces.layers.int.new("sbo_cover")
-    only = bm.faces.layers.int.new("sbo_cover_only")  # 1: covered, not flattened
+    slit = bm.verts.layers.int.new("sbo_slit")
 
     def centre(faces):
         return sum((mw @ f.calc_center_median() for f in faces), mw.to_translation() * 0) / len(faces)
@@ -191,87 +348,273 @@ def main():
               and max((mw @ v.co).z for g in isl for v in g.verts) < navel_low for f in isl]
     vulva = [f for f in crotch if in_box(f)]
     assert vulva
-    for f in crotch:  # nothing nude may stay bare: the anus, the crack strip and the flaps are covered unflattened
-        f[only] = not in_box(f)
-
     for code, faces in ((1, nip_faces), (2, [f for isl in nipple_isl for f in isl]), (3, vulva)):
         for f in faces:
             f[mark] = code
-    # the crotch has split seams and small openings: weld and fill them so the patch is one disc that cannot fold
-    bmesh.ops.remove_doubles(bm, verts=list({v for f in bm.faces if f[mark] for v in f.verts}), dist=WELD_M / scale)
-    holes = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] for e in f.edges if e.is_boundary],
+    # the crotch has split seams and small openings: weld and fill them so the patch is one disc
+    bmesh.ops.remove_doubles(bm, verts=list({v for f in bm.faces if f[mark] == 3 for v in f.verts}),
+                             dist=WELD_M / scale)
+    holes = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] == 3 for e in f.edges if e.is_boundary],
                                  sides=0)["faces"]
-    for f in holes:  # every opening of this body is in the crotch island
+    for f in bmesh.ops.triangulate(bm, faces=holes)["faces"]:  # every opening of this body is in the crotch island
         f.material_index = i_detail
         f[mark] = 3
 
-    def solve():
-        """Fair the nipples (thin plate) and the vulva (membrane). Returns (sel, verts moved, max offset in m)."""
-        sel = {f for f in bm.faces if f[mark]}
-        runs = [flatten(bm, {f for f in sel if (f[mark] == 3) == crotch}, scale, order)
-                for crotch, order in ((False, 2), (True, 1))]
-        return sel, sum(r[0] for r in runs), max(r[1] for r in runs)
+    # the body as it was: spoke rays read its surface
+    bm.verts.index_update()
+    tree = BVHTree.FromPolygons([mw @ v.co for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces])
+    ny = int(round(ROW_HALF_MM / ROW_Y_MM))
+    ys = [i * ROW_Y_MM / 1000.0 for i in range(-ny, ny + 1)]
+    rows, hulls, caps = [], [], []  # per spoke angle: None or (a, b, c, ymax, depth, sigma, window); the ray distances
+    n_rows = int(round((ROW_TO - ROW_FROM) / ROW_DEG)) + 1
+    for k in range(n_rows):
+        t = math.radians(ROW_FROM + k * ROW_DEG)
+        d = Vector((math.cos(t), 0.0, math.sin(t)))
+        rs = []
+        for y in ys:
+            hit = tree.ray_cast(Vector(from_spoke(t, y, RAY_START_M)), -d, RAY_START_M)
+            rs.append(None if hit[0] is None else RAY_START_M - hit[3])
+        hulls.append(rs)
+        cs = []  # the panties' inner surface: the first hit going out from just under the body
+        for y, r in zip(ys, rs):
+            hits = [] if r is None else [h[3] for tr in caps_tree
+                                         if (h := tr.ray_cast(Vector(from_spoke(t, y, r - CAP_FROM_M)), d,
+                                                              CAP_REACH_M))[0] is not None]
+            cs.append(r - CAP_FROM_M + min(hits) - CAP_GAP_M if hits else None)
+        caps.append(cs)
+        # the lips end where the row runs off the crotch (a jump onto the thigh): ymax is the last steady sample
+        ymax = ROW_HALF_MM / 1000.0
+        for sgn in (1, -1):
+            j0 = ny + sgn * int(round(LIP_FROM_M * 1000 / ROW_Y_MM))
+            j = j0
+            while 0 <= j + sgn < len(ys) and rs[j] is not None and rs[j + sgn] is not None \
+                    and abs(rs[j + sgn] - rs[j]) < 0.0015:
+                j += sgn
+            ymax = min(ymax, abs(ys[j]) if rs[j] is not None else 0.0)
+        keep = [(y, r) for y, r in zip(ys, rs) if r is not None and abs(y) <= ymax]
+        fit = envelope([y for y, _ in keep], [r for _, r in keep], LIP_FROM_M, ymax) if ymax >= LOBE_Y_M else None
+        if fit is None:
+            rows.append(None)
+            continue
+        a, b, c = fit
+        x_l, _, z_l = from_spoke(t, LOBE_Y_M, a + b * LOBE_Y_M ** 2)
+        rows.append((a, b, c, ymax, groove_depth(x_l, z_l), groove_sigma(x_l, z_l), crease_window(x_l, z_l)))
 
-    sel = {f for f in bm.faces if f[mark]}
-    bm.normal_update()
-    crease_src = [rim_crease({f for f in sel if (f[mark] == 3) == crotch}) for crotch in (False, True)]
-    src_co = {v: v.co.copy() for f in sel if f[mark] == 1 for v in f.verts}
-    sel, moved, offset = solve()
-    # the nipple is a tube: the solve packs its rings into a knot that stays a nub. Cut every vertex that stood
-    # more than TUBE_M off the smoothed breast. Fill each hole with one ring of quads around a fan and solve again.
-    # The solve places every new vertex. A bare fan left a dimple, 3 or more rings a cone (renders).
-    tree = BVHTree.FromBMesh(bm)
-    tube = [v for v, co in src_co.items() if (tree.find_nearest(co)[0] - co).length * scale > TUBE_M]
-    bmesh.ops.delete(bm, geom=tube, context="VERTS")
-    fan = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] == 1 for e in f.edges if e.is_boundary],
-                               sides=0)["faces"]
-    assert len(fan) == 2, len(fan)
-    new = set(bmesh.ops.inset_region(bm, faces=fan, thickness=0.01, use_even_offset=False)["faces"])
-    new |= set(bmesh.ops.poke(bm, faces=fan)["faces"])
-    for f in new:
-        if f.is_valid:
-            f[mark] = 1
-            f.material_index = i_nip
-    sel, moved, offset = solve()
-    # the solve packs the inner slit walls into tight bands, where their faces fold:
-    # merge the vertices closer than JAM_M and solve again, until no vertex is that close
-    for _ in range(50):
-        inner = [v for v in {v for f in sel for v in f.verts} if all(g in sel for g in v.link_faces)]
-        count = len(bm.verts)
-        bmesh.ops.remove_doubles(bm, verts=inner, dist=JAM_M / scale)
-        if len(bm.verts) == count:
-            break
-        sel, moved, offset = solve()
-    else:
+    rows = smooth_rows(rows, ROW_SMOOTH, (0, 1, 2, 3))  # a noisy fit would kink the crease from row to row
+    caps = smooth_cap(caps, CAP_SMOOTH)  # a step in the cap (a hem, a fold) would step the crease
+
+    def row_at(theta):
+        f = (math.degrees(theta) - ROW_FROM) / ROW_DEG
+        i = int(math.floor(f))
+        if i < 0 or i + 1 >= len(rows) or rows[i] is None or rows[i + 1] is None:
+            return None
+        u = f - i
+        return tuple(p + (q - p) * u for p, q in zip(rows[i], rows[i + 1]))
+
+    def arc(row, y):
+        return row[0] + row[2] * y + row[1] * y * y
+
+    def target(row, y):
+        return arc(row, y) - row[4] * math.exp(-y * y / (2 * row[5] * row[5]))
+
+    def weight(row, y):
+        return 0.0 if row is None else row[6] * smoothstep(row[3], 0.6 * row[3], abs(y))
+
+    def grid(g, theta, y):
+        """Bilinear lookup on the spoke grid, None outside it or where a ray missed."""
+        f, j = (math.degrees(theta) - ROW_FROM) / ROW_DEG, y * 1000 / ROW_Y_MM + ny
+        i, k = int(math.floor(f)), int(math.floor(j))
+        if not (0 <= i < len(g) - 1 and 0 <= k < len(ys) - 1):
+            return None
+        q = [g[i][k], g[i][k + 1], g[i + 1][k], g[i + 1][k + 1]]
+        if None in q:
+            return None
+        u, t = f - i, j - k
+        return (q[0] * (1 - t) + q[1] * t) * (1 - u) + (q[2] * (1 - t) + q[3] * t) * u
+
+    def hull(theta, y):
+        """The body's own surface on the spoke grid (first ray hit), None where a ray missed."""
+        return grid(hulls, theta, y)
+
+    def capped(theta, y, r):
+        """r, kept CAP_GAP_M under the panties' inner surface where they pass over it."""
+        c = grid(caps, theta, y)
+        return r if c is None else min(r, c)
+
+    def slit_target(theta, y):
+        """Where a slit vertex goes: the crease, blended into the body's own surface where the window fades."""
+        row, h = row_at(theta), hull(theta, y)
+        if row is None:
+            return h
+        return capped(theta, y, target(row, y)) if h is None else \
+            h + row[6] * (capped(theta, y, target(row, y)) - h)
+
+    # the body's own folds (the thigh crease, the lip edges) are not counted against the crease: only new ones
+    was = {e: math.degrees(e.calc_face_angle()) for f in bm.faces if f[mark] == 3 for e in f.edges
+           if len(e.link_faces) == 2}
+    # The hidden inside (the slit walls under the lips, the canal) goes. Its openings are filled.
+    # The middle band of every spoke row (slit, walls, inner lips, the fill) is spread by a membrane solve on the
+    # spoke grid and laid onto the crease. The rest lifts to the envelope and takes the groove, by its weight.
+    def deep(v):
+        theta, y, r = spoke(mw @ v.co)
+        h = hull(theta, y)
+        return abs(y) < DEEP_HALF_M and h is not None and r < h - DEEP_M
+
+    inside = [f for f in bm.faces if f[mark] == 3 and all(deep(v) for v in f.verts)]
+    bmesh.ops.delete(bm, geom=inside, context="FACES")
+    holes = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] == 3 for e in f.edges if e.is_boundary],
+                                 sides=0)["faces"]
+    fill = set(bmesh.ops.triangulate(bm, faces=holes)["faces"])
+    for f in fill:
+        f.material_index = i_detail
+        f[mark] = 3
+
+    region = {f for f in bm.faces if f[mark] == 3}
+    inner = [v for v in {v for f in region for v in f.verts} if all(g in region for g in v.link_faces)]
+    start = {v: spoke(mw @ v.co) for v in inner}
+    moved = 0
+    for v, (theta, y, r) in start.items():
+        row = row_at(theta)
+        w = weight(row, y)
+        if w <= 0:
+            continue
+        v[slit] = 1 if row[6] > 0.5 and abs(y) < BAND * row[3] else 2
+        if v[slit] == 2:  # a vertex far under the arc out here is on the thigh wall: it only takes the groove
+            lift = capped(theta, y, (max(r, arc(row, y)) if arc(row, y) - r < LIFT_MAX_M else r)
+                          - row[4] * math.exp(-y * y / (2 * row[5] * row[5])))
+            v.co = inv @ Vector(from_spoke(theta, y, r + w * (lift - r)))
+            moved += 1
+
+    def place_band():
+        """Membrane solve of the band on the spoke grid, then onto the crease. Returns its vertices."""
+        free = [v for v in bm.verts if v[slit] == 1]
+        adj = {}
+        for v in free:
+            adj[v] = [e.other_vert(v) for e in v.link_edges]
+            for u in adj[v]:
+                adj.setdefault(u, [e.other_vert(u) for e in u.link_edges])
+        pos = {}
+        for u in adj:
+            theta, y, _ = spoke(mw @ u.co)
+            pos[u] = (theta * SPOKE_R, y, 0.0)
+        for v, (sp, y, _) in fair(adj, pos, free, order=1).items():
+            theta = sp / SPOKE_R
+            r = slit_target(theta, y)
+            v.co = inv @ Vector(from_spoke(theta, y, spoke(mw @ v.co)[2] if r is None else r))
+        return free
+
+    def jam(dist, verts):
+        """Merge the vertices closer than dist, solve again, until none are left. Returns the merge count."""
+        done = 0
+        for _ in range(50):
+            count = len(bm.verts)
+            bmesh.ops.remove_doubles(bm, verts=verts(), dist=dist / scale)
+            if len(bm.verts) == count:
+                return done
+            done += count - len(bm.verts)
+            place_band()
         raise AssertionError("jammed vertices left after 50 solves")
+
+    place_band()
+    # the solve packs the slit walls into tight bands
+    merges = jam(JAM_M, lambda: [v for v in bm.verts if v[slit] == 1])
+    fill = {f for f in fill if f.is_valid}
+    for _ in range(12):  # the fill is a fan of long triangles: poke them, solve again and even out the triangles
+        long = [f for f in fill if max(e.calc_length() for e in f.edges) * scale > FILL_EDGE_M]
+        if not long:
+            break
+        new = set(bmesh.ops.poke(bm, faces=long)["faces"])
+        for f in new:
+            f.material_index = i_detail
+            f[mark] = 3
+            for v in f.verts:
+                if not v[slit]:
+                    v[slit] = 1
+        fill = (fill - set(long)) | new
+        place_band()
+        turned = bmesh.ops.beautify_fill(bm, faces=list(fill), edges=list(
+            {e for f in fill for e in f.edges if all(g in fill for g in e.link_faces)}))["geom"]
+        fill = {f for f in fill if f.is_valid} | {g for g in turned if isinstance(g, bmesh.types.BMFace)}
+    # the solve can leave slivers between the band and the rest: weld what lies closer than SLIVER_M
+    merges += jam(SLIVER_M, lambda: list({v for f in bm.faces if f[mark] == 3 for v in f.verts}))
+    free = [v for v in bm.verts if v[slit] == 1]
+    n_slit = len(free)
     bm.normal_update()
-    folds = [e for f in sel for e in f.edges if len(e.link_faces) == 2 and e.calc_face_angle() > 1.0]
-    print("FOLDS (inner edges over 57 deg)", len(set(folds)), "TUBE verts cut", len(tube))
-    crease = [rim_crease({f for f in sel if (f[mark] == 3) == crotch}) for crotch in (False, True)]
-    print("CREASE deg (nipples, vulva): source", [round(c, 1) for c in crease_src],
-          "flattened", [round(c, 1) for c in crease])
-    # only the nipple rim is gated. The vulva rim crosses the slit groove (about 80 deg before and after).
-    # Along the groin it rises from 5-23 deg to about 60 deg, under the cover edge.
-    assert crease[0] < CREASE_DEG, crease
+    # checks: nothing folds or turns over, nothing sinks on the mound, the groove is no deeper than its target
+    touched = {f for f in bm.faces if f[mark] == 3 and any(v[slit] for v in f.verts)}
+    folds = {e for f in touched for e in f.edges if len(e.link_faces) == 2
+             and math.degrees(e.calc_face_angle()) > max(FOLD_DEG, was.get(e, 0.0) + FOLD_GROW_DEG)}
+    flipped = 0
+    for f in touched:
+        theta, y, _ = spoke(mw @ f.calc_center_median())
+        if (mw.to_3x3() @ f.normal).dot(Vector((math.cos(theta), 0, math.sin(theta)))) < 0:
+            flipped += 1
+    sink = 0.0  # how far a vertex on the mound lies under the body's own surface
+    for v in start:
+        if v.is_valid and (mw @ v.co).z >= 0.954 and (mw @ v.co).x > 0:
+            theta, y, r = spoke(mw @ v.co)
+            h = hull(theta, y)
+            sink = max(sink, 0.0 if h is None else h - r)
+    tree = BVHTree.FromBMesh(bm)
+    excess = under = 0.0  # under: how far the panties' cap pushes the floor below the groove target
+    for k, row in enumerate(rows):
+        if row is None or row[6] < 0.999:  # where the window fades the body's own groove takes over
+            continue
+        t = math.radians(ROW_FROM + k * ROW_DEG)
+        hit = tree.ray_cast(inv @ Vector(from_spoke(t, 0.0, RAY_START_M)),
+                            mw.to_3x3().transposed() @ Vector((-math.cos(t), 0, -math.sin(t))))
+        if hit[0] is not None:  # the groove floor lies no deeper than its target, or than the panties' cap
+            want = capped(t, 0.0, target(row, 0.0))
+            excess = max(excess, want - spoke(mw @ hit[0])[2])
+            under = max(under, target(row, 0.0) - want)
+    print("CREASE moved", moved, "band", n_slit, "merged", merges, "removed", len(inside), "folds", len(folds),
+          "flipped", flipped,
+          "sink mm", round(sink * 1000, 3), "excess mm", round(excess * 1000, 3),
+          "under panty mm", round(under * 1000, 3))
+    assert sink <= 0.0001, ("the mound sank", sink)
+    assert excess <= 0.0003, ("the groove is deeper than its target", excess)
+    assert not folds and not flipped, ("the crease folds", len(folds), flipped)
+
     nip_faces = [f for f in bm.faces if f[mark] == 1]
     for f in nip_faces:
         f.material_index = i_base
-
     me.materials.append(bpy.data.materials.get(COVER) or bpy.data.materials.new(COVER))
     i_cover = len(me.materials) - 1
     bm.normal_update()
     centres = [centre([f for f in nip_faces if side_of(centre([f]).y) == s]) for s in "LR"]
-    cover_src = {f for f in bm.faces if f[mark] or f[only]
+
+    def crotch_cover(f):
+        p = mw @ f.calc_center_median()
+        return f[mark] == 3 and abs(p.y) <= CROTCH_COVER_HALF_M and p.z <= CROTCH_COVER_TOP_M \
+            and p.x >= CROTCH_COVER_BACK_M
+
+    pasty_src = {f for f in bm.faces if f[mark] in (1, 2)
                  or any((mw @ f.calc_center_median() - c).length < PASTY_RADIUS_M for c in centres)}
+    crotch_src = {f for f in bm.faces if crotch_cover(f)}
+    cover_src = pasty_src | crotch_src
     verts = {v for f in cover_src for v in f.verts}
     edges = {e for f in cover_src for e in f.edges}
+    normals = {f: f.normal.copy() for f in cover_src}
     dup = bmesh.ops.duplicate(bm, geom=list(verts) + list(edges) + list(cover_src))
+    # the push direction is the vertex normal smoothed over its ring a few times: on tiny faces (the nipple tip,
+    # the crease middle) the raw normals disagree. Pushed along them a face can turn over.
+    push = {v: v.normal.copy() for v in verts}
+    for _ in range(PUSH_SMOOTH):
+        push = {v: sum((push[e.other_vert(v)] for e in v.link_edges if e.other_vert(v) in push), push[v]).normalized()
+                for v in verts}
     for old, new in dup["vert_map"].items():  # vert_map maps both ways: skip the new to old entries
         if old in verts:
-            new.co = old.co + old.normal * (PUSH_M / scale)
+            new.co = old.co + push[old] * (PUSH_M / scale)
     new_faces = [g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)]
     for f in new_faces:
         f.material_index = i_cover
+    bm.normal_update()
+    # the pasty follows the nipple: no copied face may turn over at the base of the nipple
+    # a face under TINY_MM2 (slivers at the nipple tip of the source, 0.016 mm edges) has no reliable normal:
+    # the check skips it. It is smaller than one texel.
+    turned = [f for f, n in normals.items() if dup["face_map"][f].normal.dot(n) <= 0
+              and f.calc_area() * scale * scale * 1e6 >= TINY_MM2]
+    assert not turned, ("cover faces turned over", len(turned))
     bm.to_mesh(me)
     bm.free()
     me.materials.pop(index=i_nip)
@@ -279,26 +622,32 @@ def main():
     assert names == [BASE, "MI_CH_P_EVE_43", DETAIL, COVER], names
     i_cover = names.index(COVER)
     assert sum(p.material_index == i_cover for p in me.polygons) == len(new_faces)
-    # the FBX carries custom normals: moved and copied faces would keep the old slit and nipple shading.
-    # They get the normals of their new shape. Every other corner keeps its own.
-    # (A zero vector in normals_split_custom_set does not reset a corner in Blender 5.2.)
+    # the FBX carries custom normals: crease and cover faces get the normals of their new shape.
+    # Every other corner keeps its own, the nipples too. (A zero vector does not reset a corner in Blender 5.2.)
     nrm = [tuple(n.vector) for n in me.corner_normals]
     with bpy.context.temp_override(object=body, active_object=body):
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     auto = [tuple(n.vector) for n in me.corner_normals]
     marks = me.attributes["sbo_cover"].data
     for p in me.polygons:
-        if marks[p.index].value or p.material_index == i_cover:
+        if marks[p.index].value == 3 or p.material_index == i_cover:
             for li in p.loop_indices:
                 nrm[li] = auto[li]
     me.normals_split_custom_set(nrm)
     me.attributes.remove(me.attributes["sbo_cover"])
-    me.attributes.remove(me.attributes["sbo_cover_only"])
+    me.attributes.remove(me.attributes["sbo_slit"])
 
-    export_sbfbx(bpy, [body], arm, out)
-    report = {"flattened_verts": moved, "max_detail_offset_mm": round(offset * 1000, 4), "cover_faces": len(new_faces)}
-    with open(os.path.splitext(out)[0] + ".json", "w") as f:
+    report = {"inside_faces_removed": len(inside), "crease_verts": moved, "band_verts": n_slit,
+              "band_merged": merges, "mound_sink_mm": round(sink * 1000, 4),
+              "groove_excess_mm": round(excess * 1000, 4),
+              "groove_under_panty_mm": round(under * 1000, 4), "cover_faces": len(new_faces),
+              "pasty_faces": len(pasty_src), "crotch_cover_faces": len(crotch_src), "cover_push_mm": PUSH_M * 1000}
+    stem = os.path.splitext(out)[0]
+    export_sbfbx(bpy, [body], arm, stem + ".partial.fbx")
+    with open(stem + ".partial.json", "w") as f:
         json.dump(report, f, indent=1)
+    os.replace(stem + ".partial.fbx", out)  # another tool may read the body while this one runs
+    os.replace(stem + ".partial.json", stem + ".json")
     print("COVER", report)
 
 
