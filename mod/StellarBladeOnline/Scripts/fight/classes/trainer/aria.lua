@@ -12,7 +12,10 @@
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again. Her size is
 -- a claim on core/skeleton_size.lua. The actor's path stays in the store, so the next Lua load removes the body this
 -- one left.
-local Aria={NEAR=4000,FAR=5000,TALK=250,WHO='fight.classes'}
+-- NEAR: cm within which her parts load and her body is made; at 40 m she visibly popped in (Schizo, 18 December).
+-- RETRY: 250 ms ticks after a failed build before the next try: a part's load can wait out load.lua's WAIT behind a
+-- map's (back from the tetrapod, game log of 18 December), so a failure is not for good.
+local Aria={NEAR=10000,FAR=11000,TALK=250,RETRY=120,WHO='fight.classes'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Aria.MAP='/game/sbo_world/xion_p'
 -- Her place: EVE's capsule centre and yaw where Schizo stood for sbo class trainer here (15 December, game log line
@@ -60,8 +63,8 @@ function Aria.new(o)
     end
     local function stop(why)
         gone()
-        failed=true
-        o.log('aria: no body: '..tostring(why))
+        if not failed then o.log('aria: no body: '..tostring(why)) end -- Once until she stands, not at each retry.
+        failed=Aria.RETRY
     end
     local function build()
         local got={}
@@ -75,6 +78,7 @@ function Aria.new(o)
         if not sized then return stop(why) end
         claimed=true
         body=o.game.spawn(got,at,at.yaw+Aria.MESH_YAW)
+        failed=nil
         pcall(o.store.save,body.path)
         local painted,no=pcall(o.paint,body)
         if not painted then o.log('aria: not painted: '..tostring(no)) end
@@ -95,7 +99,8 @@ function Aria.new(o)
         if body and not o.game.same(body) then gone() end -- The map was loaded again.
         if body then
             if not near(Aria.FAR) then gone() end
-        elseif not failed and near(Aria.NEAR) then
+        elseif failed and failed>0 then failed=failed-1
+        elseif near(Aria.NEAR) then
             local ok,why=pcall(build)
             if not ok then stop(why) end
         end

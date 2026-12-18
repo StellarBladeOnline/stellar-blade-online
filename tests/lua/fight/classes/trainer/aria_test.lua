@@ -44,11 +44,11 @@ local function at(cm) f.me.at={X=A.X+cm,Y=A.Y,Z=A.Z} end
 fake(nil); passes(30)
 assert(f.loads==0 and f.made==0 and f.aria.hint()==nil and f.aria.press()==false and f.opened==0)
 assert(f.aria.status()=='aria: no place')
--- a place: 30 m away she is made and painted once; 60 m away she goes
-fake(A); at(3000); passes(N+1)
+-- a place: 90 m away she is made and painted once (at 40 m she popped in); 120 m away she goes
+fake(A); at(9000); passes(N+1)
 assert(f.made==1 and f.alive==1 and f.painted==1 and f.claims==1 and f.yaw==A.yaw-90 and f.kept=='Actor 1')
 passes(10); assert(f.made==1 and f.painted==1)
-at(6000); passes(1); assert(f.alive==0 and f.claims==0 and f.kept=='')
+at(12000); passes(1); assert(f.alive==0 and f.claims==0 and f.kept=='')
 -- the spot: 2 m gives her hint and a press opens her page once; 3 m none
 at(200)
 assert(f.aria.hint().say(W)==W.classes.trainer.hint and f.aria.press()==true and f.opened==1)
@@ -73,6 +73,9 @@ passes(N+1); assert(f.alive==1)
 fake(A); f.missing='hair'; passes(30)
 assert(f.made==0 and #f.logs==1 and f.logs[1]:find('SBO_Rael_Hair is missing',1,true),f.logs[1])
 assert(f.aria.press() and f.opened==1)
+-- the part was only late (its load waited behind a map's): she stands after the next try, with no second no body line
+f.missing=nil; passes(Aria.RETRY+N+1)
+assert(f.made==1 and f.alive==1 and #f.logs==2 and f.logs[2]:find('aria: stands at',1,true),'a failed build is tried again')
 -- a paint that raises: the body stays, one log line says so
 fake(A); f.paint_raise=true; passes(N+1)
 assert(f.alive==1 and f.logs[1]=='aria: not painted: no slot',f.logs[1])
