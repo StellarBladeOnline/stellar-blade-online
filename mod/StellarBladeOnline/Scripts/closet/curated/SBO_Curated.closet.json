@@ -1,0 +1,443 @@
+{
+ "Format": 1,
+ "Entries": {
+  "SBO_Eve": {
+   "Body": "sbo_eve",
+   "Role": "body",
+   "Primary": true,
+   "Base": true,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ],
+    "2": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ],
+    "3": [
+     "TorsoUpper"
+    ]
+   },
+   "Pieces": [
+    {
+     "Slot": "UndergarmentTop",
+     "Key": "Bra",
+     "Name": "SBO bra",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Key": "Panty",
+     "Name": "SBO panty",
+     "Materials": [
+      5
+     ]
+    }
+   ],
+   "Defaults": [
+    "Bra",
+    "Panty"
+   ]
+  },
+  "CI_NeonAccents": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Outerwear",
+     "Name": "Neon accents",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_Collar": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Collar",
+     "Name": "Collar",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_HarnessAndGarters": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "ChestHardware",
+     "Name": "Harness and garters",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_Gloves": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Gloves",
+     "Name": "Gloves",
+     "Materials": [
+      0
+     ],
+     "Covers": [
+      "Hand"
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_MetalHardware": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Necklace",
+     "Name": "Metal hardware",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_Scarf": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Cape",
+     "Name": "Scarf",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_Stockings": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Legs",
+     "Name": "Stockings",
+     "Materials": [
+      0
+     ],
+     "Covers": [
+      "Calf",
+      "Foot"
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_Tee": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Tee",
+     "Materials": [
+      0
+     ],
+     "Occupies": [
+      "UndergarmentTop"
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_Thong": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Thong",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_ThongTrim": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Belt",
+     "Name": "Thong trim",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "CI_PleatedSkirt": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Pants",
+     "Name": "Pleated skirt",
+     "Materials": [
+      0,
+      1
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Crown": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Headwear",
+     "Name": "Crown",
+     "Materials": [
+      0,
+      1
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Collar": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Collar",
+     "Name": "Collar",
+     "Materials": [
+      0,
+      1
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Top": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Top",
+     "Materials": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "Occupies": [
+      "UndergarmentTop"
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_CapeCloth": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Cape",
+     "Name": "Cape (cloth)",
+     "Materials": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_CapeStatic": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Cape",
+     "Name": "Cape (static)",
+     "Materials": [
+      0,
+      1
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Gloves": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Gloves",
+     "Name": "Gloves",
+     "Materials": [
+      0,
+      1,
+      2
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Armband": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Armbands",
+     "Name": "Armband",
+     "Materials": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_ThighBand": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "ThighStraps",
+     "Name": "Thigh Band",
+     "Materials": [
+      0,
+      1,
+      2
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Panties": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Panties",
+     "Materials": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  },
+  "BQ_Heels": {
+   "Body": "sbo_eve",
+   "Role": "parts",
+   "Pieces": [
+    {
+     "Slot": "Shoes",
+     "Name": "Heels",
+     "Materials": [
+      0
+     ],
+     "OnlyOn": [
+      "SBO_Eve"
+     ]
+    }
+   ]
+  }
+ }
+}

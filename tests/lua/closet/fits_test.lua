@@ -142,6 +142,10 @@ local tests = {
             Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}}
         local one, two = Fits.pack(item('h', {Closet = closet}), 1), Fits.pack(item('h', {Closet = closet}), 2)
         eq(one.Primary, true) same(one.Expect, {Sections = 2, Materials = {'Skin', 'Heels'}})
+        eq(one.Defaults, nil, 'no Defaults')
+        closet.Defaults = {'Heels'}
+        same(Fits.pack(item('h', {Closet = closet}), 1).Defaults, {'Heels'}, "the sidecar's Defaults")
+        closet.Defaults = nil
         eq(two.Expect, nil, 'variant 2 is not named: nothing to check')
         closet.Variants = {[2] = {Expect = {Materials = {'Skin'}}}}
         same(Fits.pack(item('h', {Closet = closet}), 2).Expect, {Materials = {'Skin'}}, "variant 2's own")

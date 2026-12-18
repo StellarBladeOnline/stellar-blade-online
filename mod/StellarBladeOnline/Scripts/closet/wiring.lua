@@ -487,6 +487,7 @@ local Packs=require('closet.packs')
 M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
     list=M.folder and M.folder..'\\sbo-cns-packs.txt',read=Link.files.read,
     compat=M.folder and M.folder..'\\Scripts\\closet\\compat',
+    curated=M.folder and M.folder..'\\Scripts\\closet\\curated', -- SBO's own catalogue, read first
     index=M.folder and Index.new({file=M.folder..'\\closet-index.txt',version='parser '..Packs.FORMAT,
         read=Link.files.read,write=Index.write_file,log=log}),
     size=function(path) -- Bytes by seek, no read; nil when it does not open (gone).

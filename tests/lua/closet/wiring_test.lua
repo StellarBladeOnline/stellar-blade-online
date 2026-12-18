@@ -445,6 +445,7 @@ local tests = {
             eq(made.version, 'parser 7', "the stub's Packs.FORMAT")
             -- The closet's own sidecars ship in its Scripts (Ruling 16 of the mix and match plan).
             eq(given.packs.compat, 'MOD\\Scripts\\closet\\compat', 'the compat folder')
+            eq(given.packs.curated, 'MOD\\Scripts\\closet\\curated', "SBO's curated catalogue")
         end)
         package.loaded['closet.cache.index'] = was
         ok(good, why)

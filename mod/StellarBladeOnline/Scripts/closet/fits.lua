@@ -25,8 +25,9 @@
 --            when the outfit is worn as pieces
 -- A pack fit with a sidecar (closet/cns_import.lua's CnsImport.sidecar) also has Body, Role, Hide, Pin (the variant
 -- worn as parts: Fits.pinned), MorphAlias ({[base morph] = {names}}: closet/options.lua writes them on parts), Primary
--- (its family's main base body), Base (listed under Base Body) and Expect (the mesh it was made for: Fits.mismatch). A
--- piece may carry OnlyOn = {base body UniqueFitIDs}: the base bodies it sits on.
+-- (its family's main base body), Base (listed under Base Body), Expect (the mesh it was made for: Fits.mismatch) and
+-- Defaults (the Keys of its pieces worn while no worn piece claims their slots). A piece may carry OnlyOn = {base
+-- body UniqueFitIDs}: the base bodies it sits on.
 local Slots = require('closet.slots')
 local Fits = {}
 
@@ -188,6 +189,7 @@ function Fits.pack(item, v)
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,
         Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide,
         Pin = hand.Variant, MorphAlias = hand.MorphAlias, Primary = hand.Primary, Base = hand.Base,
+        Defaults = hand.Defaults,
         -- The entry's own Expect is its pinned variant's (variant 1 with no pin); another variant's is its Variants'.
         Expect = own and own.Expect or v == (entry.Variant or 1) and entry.Expect or nil}
 end

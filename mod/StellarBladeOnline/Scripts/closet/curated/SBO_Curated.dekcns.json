@@ -1,0 +1,486 @@
+[
+ {
+  "UniqueFitID": "SBO_Eve",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "SBO Eve",
+  "Description": "Eve's curated SBO body with the SBO bra and panty.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Eve/SK_SBO_Eve_Body.SK_SBO_Eve_Body"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_NeonAccents",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Neon accents",
+  "Description": "Cyber Idol neon accents for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_NeonAccents/SK_CI_NeonAccents.SK_CI_NeonAccents"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_Collar",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Collar",
+  "Description": "Cyber Idol collar for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_Collar/SK_CI_Collar.SK_CI_Collar"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_HarnessAndGarters",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Harness and garters",
+  "Description": "Cyber Idol harness and garters for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_HarnessAndGarters/SK_CI_HarnessAndGarters.SK_CI_HarnessAndGarters"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_Gloves",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Gloves",
+  "Description": "Cyber Idol gloves for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_Gloves/SK_CI_Gloves.SK_CI_Gloves"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_MetalHardware",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Metal hardware",
+  "Description": "Cyber Idol metal hardware for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_MetalHardware/SK_CI_MetalHardware.SK_CI_MetalHardware"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_Scarf",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Scarf",
+  "Description": "Cyber Idol scarf for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_Scarf/SK_CI_Scarf.SK_CI_Scarf"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_Stockings",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Stockings",
+  "Description": "Cyber Idol stockings for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_Stockings/SK_CI_Stockings.SK_CI_Stockings"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_Tee",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Tee",
+  "Description": "Cyber Idol tee for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_Tee/SK_CI_Tee.SK_CI_Tee"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_Thong",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Thong",
+  "Description": "Cyber Idol thong for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_Thong/SK_CI_Thong.SK_CI_Thong"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_ThongTrim",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Thong trim",
+  "Description": "Cyber Idol thong trim for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_ThongTrim/SK_CI_ThongTrim.SK_CI_ThongTrim"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "CI_PleatedSkirt",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Cyber Idol: Pleated skirt",
+  "Description": "Cyber Idol pleated skirt for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/CI_PleatedSkirt/SK_CI_PleatedSkirt.SK_CI_PleatedSkirt"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Crown",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Crown",
+  "Description": "Battle Queen crown for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Crown/SK_BQ_Crown.SK_BQ_Crown"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Collar",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Collar",
+  "Description": "Battle Queen collar for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Collar/SK_BQ_Collar.SK_BQ_Collar"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Top",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Top",
+  "Description": "Battle Queen top for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Top/SK_BQ_Top.SK_BQ_Top"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_CapeCloth",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Cape (cloth)",
+  "Description": "Battle Queen cape (cloth) for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_CapeCloth/SK_BQ_CapeCloth.SK_BQ_CapeCloth"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_CapeStatic",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Cape (static)",
+  "Description": "Battle Queen cape (static) for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_CapeStatic/SK_BQ_CapeStatic.SK_BQ_CapeStatic"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Gloves",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Gloves",
+  "Description": "Battle Queen gloves for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Gloves/SK_BQ_Gloves.SK_BQ_Gloves"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Armband",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Armband",
+  "Description": "Battle Queen armband for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Armband/SK_BQ_Armband.SK_BQ_Armband"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_ThighBand",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Thigh Band",
+  "Description": "Battle Queen thigh band for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_ThighBand/SK_BQ_ThighBand.SK_BQ_ThighBand"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Panties",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Panties",
+  "Description": "Battle Queen panties for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Panties/SK_BQ_Panties.SK_BQ_Panties"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ },
+ {
+  "UniqueFitID": "BQ_Heels",
+  "Requirement": "None",
+  "CharacterID": "Eve",
+  "DisplayName": "Battle Queen: Heels",
+  "Description": "Battle Queen heels for Eve's SBO body.",
+  "FitMeshType": "Body",
+  "OutfitTypes": [],
+  "OutfitNames": [
+   "Default"
+  ],
+  "OutfitPaths": [
+   "/Game/SBO/Closet/Pieces/BQ_Heels/SK_BQ_Heels.SK_BQ_Heels"
+  ],
+  "UserConfigs": {
+   "ShapeKeys": [],
+   "MaterialToggles": [],
+   "ScalarControls": [],
+   "VectorControls": [],
+   "TextureOptions": []
+  }
+ }
+]

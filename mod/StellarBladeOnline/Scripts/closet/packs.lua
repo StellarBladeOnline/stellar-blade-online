@@ -50,6 +50,10 @@
 -- without it). With no env.size the stamp is the pack's alone.
 -- shortcut: a sidecar edit that keeps its size keeps the stamp (Lua has no file time), so it is read after sbo closet
 -- rescan; raise FORMAT for such a closet/compat change.
+-- env.curated (Scripts\closet\curated, shipped with the mod): SBO's own catalogue (the curated plan), read before the
+-- DLL's list, with no pack folder or pack list too. Its list.txt has the DLL list's lines with a file name of that
+-- folder each (tools/closet/catalogue.py writes them, time 0). Such a pack is named closet/curated/<file name> and
+-- reads its sidecar beside it. Its items carry Curated = true. Of one UniqueFitID the curated item wins.
 local CnsImport = require('closet.cns_import')
 local Json = require('closet.json')
 
@@ -60,9 +64,10 @@ Packs.MAX_BYTES = 1 << 20 -- the DLL's kMaxCnsBytes (link/pak_list.h): a longer 
 -- parsed again in passes of 16 to 51 ms): the format of what a pack's read gives (closet/json.lua's values,
 -- closet/cns_import.lua's items, this file's {items, why}), the version closet/wiring.lua keys the index by. Raise it
 -- with any change of that output: every pack is then parsed again once.
-Packs.FORMAT = 6 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
+Packs.FORMAT = 7 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
 -- their sidecar's Closet; 4: the closet's own sidecars (closet/compat), a Closet's Variant, Variants, MorphAlias and
--- OnlyOn; 5: a Closet's Primary and Expect (the compat sidecars carry both); 6: a Closet's Base
+-- OnlyOn; 5: a Closet's Primary and Expect (the compat sidecars carry both); 6: a Closet's Base; 7: an item's
+-- Curated and a Closet's Defaults
 -- Measured in game ('packs' passes of 16-67 ms for about 3 s after an install): every pack file to
 -- parse starts a step (113 KB took 8.6 ms), so no step parses two. A step goes on with packs kept or in the index
 -- while under its budget.
@@ -124,9 +129,11 @@ function Packs.new(env)
     end
 
     local beside = env.list and env.list:match('^(.*)[\\/]') -- The folder of the list and of the DLL's copies.
+    -- A pack's file p (its path or its sidecar's) in full: in Content\Paks, or a curated pack's in env.curated.
+    local function full(e, p) return e.dir and e.dir .. '\\' .. p:match('([^\\/]*)$') or env.paks .. '\\' .. p end
     -- A pack file's read: {rec} when it gives no text, else {text, decode = closet/json.lua's Json.steps over it}.
     local function read_pack(entry, stamp)
-        local file = entry.copy and beside and beside .. '\\' .. entry.copy or env.paks .. '\\' .. entry.path
+        local file = entry.copy and beside and beside .. '\\' .. entry.copy or full(entry, entry.path)
         local text, message = env.read(file, Packs.MAX_BYTES + 1)
         local why = not text and 'cannot open: ' .. tostring(message)
             or #text > Packs.MAX_BYTES and ('larger than %d bytes'):format(Packs.MAX_BYTES)
@@ -137,7 +144,7 @@ function Packs.new(env)
         -- Its sidecar (a failed open: none, no line): {side = text, side_path = from Content\Paks or closet/compat}.
         local side_path, ends = entry.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$', '.closet.json')
         if ends == 0 then return {text = text, decode = Json.steps(text)} end -- Another ending: never the pack itself.
-        local side = not entry.copy and env.read(env.paks .. '\\' .. side_path, Packs.MAX_BYTES + 1)
+        local side = not entry.copy and env.read(full(entry, side_path), Packs.MAX_BYTES + 1)
         local moved = not side and not entry.copy and sides[Packs.moved_key(side_path)]
         if moved then side, side_path = env.read(env.paks .. '\\' .. moved, Packs.MAX_BYTES + 1), moved end
         -- None beside it: the closet's own for that file name (Ruling 16 of the mix and match plan).
@@ -154,7 +161,7 @@ function Packs.new(env)
         local stamp = e.size .. ':' .. e.time
         local side_path, ends = e.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$', '.closet.json')
         if ends > 0 and env.size then
-            local side = not e.copy and env.size(env.paks .. '\\' .. side_path)
+            local side = not e.copy and env.size(full(e, side_path))
             local moved = not side and not e.copy and sides[Packs.moved_key(side_path)]
             if moved then side = env.size(env.paks .. '\\' .. moved) end
             if not side and env.compat then side = env.size(env.compat .. '\\' .. side_path:match('([^\\/]*)$')) end
@@ -184,6 +191,7 @@ function Packs.new(env)
         if p.text then
             local t = p.long and clock()
             local out = CnsImport.parse(p.text, entry.path)
+            if entry.dir then for _, item in ipairs(out.items) do item.Curated = true end end
             if t then p.ms = (clock() - t) * 1000 end -- The parse's own step: its time for the read's log line.
             p.text = nil
             if p.side then
@@ -224,6 +232,12 @@ function Packs.new(env)
         for path, known in pairs(cache) do before[path] = known.stamp end
         local entries
         entries, sides = Packs.entries(text)
+        -- SBO's curated packs first: of one UniqueFitID the first merged wins.
+        local curated = env.curated and Packs.entries(env.read(env.curated .. '\\list.txt'))
+        for i, e in ipairs(curated or {}) do
+            e.dir, e.path = env.curated, 'closet/curated/' .. e.path:match('([^\\/]*)$')
+            table.insert(entries, i, e)
+        end
         job = {entries = entries, i = 1, catalogue = {}, seen = {}, report = report, before = before,
             spent = 0, checking = check and 1 or nil, quiet = quiet or nil, fresh = fresh or nil, unread = 0,
             opening = next(cache) == nil and env.index ~= nil or nil}
@@ -257,7 +271,7 @@ function Packs.new(env)
     -- The load check's step: one listed pack's size; a pack gone leaves the list, one of another size is read again.
     local function check_one(e)
         if e.copy or not env.size then return end -- A copy is the DLL's of start; its original Lua cannot open.
-        local size = env.size(env.paks .. '\\' .. e.path)
+        local size = env.size(full(e, e.path))
         if size == nil then e.gone = true elseif size ~= e.size then e.size, e.time = size, 0 end
     end
     -- One listed pack into the catalogue: true, or false while its parse goes on (job.parse, at the next step; left: s

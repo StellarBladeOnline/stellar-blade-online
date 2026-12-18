@@ -23,7 +23,7 @@ local function fake(list,files,copies,more)
     local env={list_text=list,files=files,copies=copies or {},logs={},reads={}}
     more=more or {}
     env.loader=Packs.new({paks=PAKS,list=LIST,log=function(m) env.logs[#env.logs+1]=m end,
-        index=more.index,size=more.size,clock=more.clock,compat=more.compat,
+        index=more.index,size=more.size,clock=more.clock,compat=more.compat,curated=more.curated,
         read=function(path,limit)
             env.reads[path]=(env.reads[path] or 0)+1
             if path==LIST then
@@ -579,6 +579,59 @@ local tests={
             same(by[name] and by[name].OnlyOn,{ID},name)
         end
         eq(by.Top.OnlyOn,nil,'Top fits any body')
+    end,
+    -- SBO's curated catalogue (Scripts/closet/curated, its own list.txt): read before the installed packs, so its id
+    -- wins a clash. Its items carry Curated. It is read with no pack list too (Online needs it).
+    curated_items_are_read_first_and_win_an_id_clash=function()
+        local CUR='Scripts\\closet\\curated\\'
+        local copies={[CUR..'list.txt']='9 0 c.dekcns.json\n',[CUR..'c.dekcns.json']=pack('x','Curated X'),
+            [CUR..'c.closet.json']='{"Format":1,"Entries":{"x":{"Body":"sbo_eve","Role":"parts"}}}'}
+        local env=fake('1 1 '..A..'\n',{[A]='['..pack('x','Installed X'):sub(2,-2)..','
+            ..pack('a','A'):sub(2,-2)..']'},copies,{curated=DIR..'\\Scripts\\closet\\curated'})
+        local cat,report=env.loader.scan()
+        eq(cat.x.DisplayName,'Curated X','the curated item wins') eq(cat.x.File,'closet/curated/c.dekcns.json')
+        eq(cat.x.Curated,true) eq(cat.a.Curated,nil,'an installed item is not curated')
+        eq(cat.x.Closet and cat.x.Closet.Body,'sbo_eve','its sidecar beside it read')
+        eq(count(env.logs,'UniqueFitID x repeats closet/curated/c.dekcns.json'),1,table.concat(env.logs,' | '))
+        eq(report.packs,2)
+        env.list_text=nil
+        cat=env.loader.scan()
+        eq(cat.x and cat.x.Curated,true,'no pack list: the curated items still read') eq(cat.a,nil)
+    end,
+    -- Review Focus 2 of the curated plan: with the Nexus Peak Form installed, its parts (Body peakform) do not list
+    -- on SBO's base body SBO_Eve and SBO's curated parts do not list on the Nexus base body. The shipped files.
+    curated_and_installed_parts_never_list_on_the_other_family=function()
+        package.loaded.UEHelpers=package.loaded.UEHelpers or {GetPlayer=function() return nil end}
+        local Fits,Model,Slots=require('closet.fits'),require('closet.ui.model'),require('closet.slots')
+        local CUR='Scripts\\closet\\curated\\'
+        local copies={}
+        for _,name in ipairs({'list.txt','SBO_Curated.dekcns.json','SBO_Curated.closet.json'}) do
+            local f=assert(io.open('mod/StellarBladeOnline/Scripts/closet/curated/'..name,'rb'))
+            copies[CUR..name]=f:read('a') f:close()
+        end
+        local P='~mods\\PF\\pf.dekcns.json'
+        local env=fake('1 1 '..P..'\n',{[P]='['..pack('pf','Peak Form'):sub(2,-2)..','..pack('pftop','Top'):sub(2,-2)
+            ..']',['~mods\\PF\\pf.closet.json']='{"Format":1,"Entries":{"pf":{"Body":"peakform","Role":"body",'
+            ..'"Skin":{"0":["TorsoUpper"]}},"pftop":{"Body":"peakform","Role":"parts","Pieces":[{"Slot":"Chest",'
+            ..'"Name":"Top","Materials":[0]}]}}}'},copies,{curated=DIR..'\\Scripts\\closet\\curated'})
+        Fits.use(env.loader.scan())
+        local good,why=pcall(function()
+            local m=Model.new({slots=Slots,fits=Fits,installed=function() return true end})
+            local function need(base)
+                local out={}
+                for _,t in ipairs(m.tiles('Chest',{{fit=base,slots={'BaseBody'}}})) do
+                    if t.fit then out[t.fit]=t.unavailable or 'fits' end
+                end
+                return out
+            end
+            local on_sbo,on_pf=need('SBO_Eve'),need('pf')
+            eq(on_sbo.pftop,'peakform','the Nexus part on SBO_Eve') eq(on_pf.pftop,'fits')
+            eq(on_sbo.CI_Tee,'fits','a curated part on SBO_Eve') eq(on_pf.CI_Tee,'sbo_eve','a curated part on pf')
+            local n=m.count({'Chest'},{{fit='SBO_Eve',slots={'BaseBody'}}})
+            eq(n,2,'SBO_Eve counts its own Chest parts only (CI_Tee, BQ_Top)')
+        end)
+        Fits.use(nil)
+        ok(good,why)
     end,
     sidecar_lines_are_said_once=function()
         local env=fake('1 1 '..A..'\n',{[A]=pack('a','A'),['~mods\\A\\a.closet.json']='{"Format":2}'})
