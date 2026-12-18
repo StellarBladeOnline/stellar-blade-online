@@ -47,8 +47,9 @@ inline constexpr Region kRegionTable[kRegions] = {
     {"matrix13", {34, 0, 0, 0, 6, 4, 4}, false, false}, {"halls", {40, 6, 2, 0, 0, 0, 0}, false, false},
 };
 
-// Weather regions by place, for a map whose region follows the player (Online continent plan v2, 8.1 rules 10 and 11):
-// on a sky ask with place n > 0 the sky pass (world/daynight/sky.h) draws each env element with the region of the first
+// Weather regions by place, for a map whose region follows the player (a map that holds several regions: each env
+// element draws the weather of the region at its own position; the player's region is the one at EVE's place): on a
+// sky ask with place n > 0 the sky pass (world/daynight/sky.h) draws each env element with the region of the first
 // row of kPlaces[n - 1] whose box holds the element's position (cm, the map's frame: X north, Y east), else with the
 // map's own region; the ask's region stands for EVE's place. core/regions.lua's Regions.PLACES holds the same rows in
 // the same order (tests/tools/regions_test.py compares them); Lua adds the band in which a row's low-X edge is the

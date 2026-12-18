@@ -165,8 +165,8 @@ constexpr size_t kSkyColor = 0x158;
 // +0x430 (weather/ghidra/env.md, build read of stage 6). Drawn by the toxic storm only.
 constexpr size_t kGain = 0x4A0, kGainBits = 0x430;
 constexpr uint8_t kGainBit = 0x20;
-// The largest array of SB's own maps holds 114; the Online continent's Outlands_P will hold more than 339 (plan v2
-// 8.1: E03 114, E05 41, F02 82, the labs, the Nest, B07's Orca valley, before F01 and SBO's bases).
+// The largest array of SB's own maps holds 114; the Online continent's Outlands_P will hold more than 339 (E03 114,
+// E05 41, F02 82, the labs, the Nest and B07's Orca valley, before F01 and SBO's bases).
 constexpr int kMaxElements = 512;
 // An element's position (FSBEnvControlSettings +0x4..+0xC, three floats, cm): its volume's brush bounds origin,
 // written by the volume's register (vtable +0x518, 0x142618fe0 on build 26123051) beside its Priority at +0, read for

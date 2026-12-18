@@ -132,7 +132,7 @@ int main() {
   put<uint8_t>(ws, kGated, 1);
   assert(sky.pass(0xBBBB, ws, cyc, noon) == State::gated);
   put<uint8_t>(ws, kGated, 0);
-  static_assert(kMaxElements >= 339, "The continent's 339 SB env volumes before F01 and SBO's bases (plan v2 8.1)");
+  static_assert(kMaxElements >= 339, "The continent's 339 SB env volumes before F01 and SBO's bases");
   put<int32_t>(ws, kNum, kMaxElements + 1);
   assert(sky.pass(0xBBBB, ws, cyc, noon) == State::full);
   put<int32_t>(ws, kNum, 3);

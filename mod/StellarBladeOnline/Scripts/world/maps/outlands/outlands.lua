@@ -8,8 +8,8 @@
 -- its zones and its levels are not touched: story mode and Coop sessions keep SB's Wasteland and Great Desert. Online
 -- only: the native part takes the warp on the Online save alone and so does this file.
 -- The pak gate (core/pak_gate.lua), once a Lua load: the container's .utoc must name SBO_World and Outlands_P.umap,
--- with its .pak and .ucas beside it, and each region pak of data.lua's REGION_PAKS its level. With no pak nothing is
--- asked: most players have none.
+-- with its .pak and .ucas beside it. Each region pak of data.lua's REGION_PAKS must name its level the same way. With
+-- no pak nothing is asked: most players have none.
 -- The rows (native/src/world/maps/outlands/outlands_rows.h's outlands batch, world/maps/outlands/data.lua): one world
 -- row and two type-5 zone rows, asked in the world before the first warp of a game run (Online only: no title batch
 -- on the coop save files), then read back. A refusal is logged once a Lua load.

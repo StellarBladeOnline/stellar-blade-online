@@ -46,9 +46,10 @@ D.ROWS={
 -- (1000, -80) m, ground 1763 since the second pak filled its holes (it was -3170 on SB's hidden ground).
 -- Exile's Road's generated tiles of the second pak (48 tiles, X 1386..4410 m), 2 m above their ground: plana at
 -- (1890, -300) m on the road, ground 4662; planb at (1890, 1000) m east of it, ground 4988; outer at (2450, -400) m
--- by the road, ground 2922. All three stand in the Wasteland's zone, as the road does. The arrival hold puts EVE on the ground found there (Arrival, D.HOLD). xion: SBO Xion's
--- city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city (SBSpawnPoint_Xion_Camp_10_02), the
--- staff's way back into Zone_SBO_Xion.
+-- by the road, ground 2922. All three stand in the Wasteland's zone, as the road does. The arrival hold puts EVE on
+-- the ground found there (Arrival, D.HOLD). xion: SBO Xion's city point, outlands' copy of
+-- world/maps/sboxion/data.lua's D.ARRIVALS.city (SBSpawnPoint_Xion_Camp_10_02), the staff's way back into
+-- Zone_SBO_Xion.
 -- Phase 1 of the Online continent (one rewritten tile in Road_A_y4, X 1386..1890 m, Y -1008..-504 m, beside the
 -- control copy Road_B_y2, X 1890..2394 m, Y 0..504 m; both stream within 1.5 km): proof, the start of its test, on
 -- Exile's Road's generated ground at (3450, -1250) m, ground -1182 (the proof tile's place is Exile's Road's ground
