@@ -7,7 +7,11 @@
 -- effect sockets of its skeleton CH_W_Sword_01_Skeleton. It has no FX_Trail_1 to FX_Trail_3: those sit on the Tachy
 -- sword CH_W_Sword_03 (Eve_Tachy_Sword, EquipmentType_SecondaryWeapon), the target of the 51 trail keys naming them.
 -- HAND_SOCKET: the Weapon socket of CH_P_EVE_01_Skeleton (bone Bip001-Prop1), LightSword1's EditorAttachSocket and
--- Eve_NikkeGun's AttachSocket. LightSword1's AttachSocket SC_SwordingPoint sits on Bip001-Head (the sword in her hair).
+-- Eve_NikkeGun's AttachSocket. HAIR_SOCKET: LightSword1's AttachSocket SC_SwordingPoint, on Bip001-Head of
+-- CH_P_EVE_01_Skeleton (the sword in her hair; #240, eve-extract and UAssetAPI, 18 Dec 2026). SWORD_FOLD and SWORD_DRAW
+-- (#240, both parsers): the sword's clips that EquipmentTable's LightSword1 Shows play on ESBMesh_Weapon1, Weapon_End
+-- in its FoldShow Eve_FoldSword, Weapon_Start in its UnFoldShow Eve_UnFoldSword; CH_W_Sword_01_AnimBP rests on their
+-- last frames (its states Sword and Draw).
 -- RIFLE: the mesh of EquipmentTable's Eve_NikkeGun (EquipmentType_SecondaryWeapon). BIKE: Adam_Vehicle_02, the body
 -- vehicles/bike drives. FOOTSTEP_SURFACE0: SurfaceType_Default has a record with a sound in 32 of the 34 particle sets
 -- of EVE's footstep set FS_PC (PPS_Evade_PC has no record, PPS_Waterfall_PC no sound).
@@ -18,6 +22,9 @@ BASE_HAIR='/Game/Art/Character/PC/00_HR/EVE_HR_01/EVE_HR_01.EVE_HR_01',
 SWORD='/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/CH_W_Sword_01.CH_W_Sword_01',
 SWORD_SOCKETS={'FX_Trail_Begin','FX_Trail_End','FX_Trail_End2','FX_WeaponFX_Begin','FX_WeaponFX_End'},
 HAND_SOCKET='Weapon',
+HAIR_SOCKET='SC_SwordingPoint',
+SWORD_FOLD='/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/Animation/Weapon_End.Weapon_End',
+SWORD_DRAW='/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/Animation/Weapon_Start.Weapon_Start',
 RIFLE='/Game/DLC_2/Art/Character/Weapon/Gun/CH_G_Nikke_01/GunNikke_Weapon.GunNikke_Weapon',
 BIKE='/Game/Art/Character/ETC/Adam_vehicle_02/Adam_Vehicle_02.Adam_Vehicle_02',
 FOOTSTEP_SURFACE0=true,

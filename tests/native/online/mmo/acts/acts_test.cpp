@@ -5,7 +5,8 @@
 // and the jumps their fixed ids, the loop and hold bits, an unknown name counted and logged once, the newest record
 // within a presence, same-frame pairs, a show replacing its clip's record, a second key of a recorded show, the age
 // saturated, aseq wrapping, the last five records kept for the presence (wire 6); the anim byte's priority and the
-// native state bits; the lean and roll bytes; the float property walk on fake memory.
+// native state bits; the lean and roll bytes; the float property walk on fake memory; the sword's real place for the
+// probe (#240).
 #include "online/mmo/acts/acts.h"
 
 #include <cassert>
@@ -56,6 +57,18 @@ int gun_reads = 0;
 bool gun_name(int32_t index, int32_t, char *out, size_t cap, size_t &len) {
   ++gun_reads;
   const char *n = index == 7 ? "P_Eve_GunNikke_ShootSlug1" : index == 8 ? "P_Eve_Sword_Normal_Attack1" : nullptr;
+  if (!n || std::strlen(n) >= cap)
+    return false;
+  len = std::strlen(n);
+  std::memcpy(out, n, len);
+  return true;
+}
+// The sword's socket names of the probe's case: index 20 the hand socket as the pak writes it (`Weapon`), 21 the hair
+// socket, 22 another one; the reads counted.
+int socket_reads = 0;
+bool socket_name(int32_t index, int32_t, char *out, size_t cap, size_t &len) {
+  ++socket_reads;
+  const char *n = index == 20 ? "Weapon" : index == 21 ? "SC_SwordingPoint" : index == 22 ? "Bip001-Head" : nullptr;
   if (!n || std::strlen(n) >= cap)
     return false;
   len = std::strlen(n);
@@ -338,6 +351,52 @@ int main() {
     assert(g.drops(true, 7, 0) && gun_reads == reads); // Learnt: a pair compare, no name read.
     assert(!g.drops(true, 7, 1) && !g.drops(true, 8, 0) && gun_reads == reads);
     assert(!g.drops(false, 7, 0));
+  }
+  { // sword_in_hand: the sword component on her Mesh at the hand socket; another socket, another number, another
+    // parent or no component (parent 0) is not in hand.
+    const uint64_t mesh = 0x7000;
+    const NamePair weapon{20, 0}, hair{21, 0};
+    assert(sword_in_hand(mesh, mesh, weapon, weapon));
+    assert(!sword_in_hand(mesh, mesh, hair, weapon));
+    assert(!sword_in_hand(mesh, mesh, NamePair{20, 1}, weapon));
+    assert(!sword_in_hand(0x8000, mesh, weapon, weapon));
+    assert(!sword_in_hand(0, mesh, weapon, weapon));
+    assert(!sword_in_hand(0, 0, weapon, weapon)); // Detached while her Mesh reads 0: not in hand either.
+    assert(!sword_in_hand(0, 0, NamePair{}, NamePair{})); // Nothing read, nothing learnt.
+    assert(!sword_in_hand(mesh, mesh, NamePair{}, NamePair{})); // On her Mesh with no socket (None) before learning.
+  }
+  { // sword_probe_lines: a line at the first frame, then at each change of the sword's place or of battle mode; the
+    // two socket names learnt from their text without case (measured `weapon`, pak `Weapon`), each pair read once.
+    SwordProbe p(socket_name);
+    const uint64_t mesh = 0x7000;
+    // On her Mesh with no socket (None) before any pair is learnt: neither hand nor hair. None's text is not read.
+    SwordProbe none(socket_name);
+    const int none_reads = socket_reads;
+    assert(none.frame(mesh, mesh, NamePair{}, false) && none.at() == SwordAt::other && socket_reads == none_reads);
+    assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair && !p.battle());
+    assert(!p.frame(mesh, mesh, NamePair{21, 0}, false)); // No change: no line.
+    const int reads = socket_reads;
+    assert(p.frame(mesh, mesh, NamePair{21, 0}, true) && p.at() == SwordAt::hair && p.battle()); // Battle mode alone.
+    assert(p.frame(mesh, mesh, NamePair{20, 0}, true) && p.at() == SwordAt::hand);
+    assert(!p.frame(mesh, mesh, NamePair{20, 0}, true));
+    assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair);
+    assert(p.frame(mesh, mesh, NamePair{22, 0}, false) && p.at() == SwordAt::other); // Another socket.
+    assert(!p.frame(mesh, mesh, NamePair{22, 0}, false));
+    assert(p.frame(mesh, mesh, NamePair{20, 0}, false) && p.at() == SwordAt::hand); // In hand out of battle mode.
+    assert(p.frame(mesh, mesh, NamePair{22, 0}, false) && p.at() == SwordAt::other); // Back on the other socket.
+    assert(socket_reads == reads + 2); // `Weapon` and the other socket's text read once each.
+    assert(p.frame(mesh, mesh, NamePair{20, 0}, false) && p.at() == SwordAt::hand);
+    assert(p.frame(0x8000, mesh, NamePair{20, 0}, false) && p.at() == SwordAt::other); // Another parent.
+    assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair);
+    assert(p.frame(0x8000, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::other); // Another parent's hair socket.
+    assert(p.frame(mesh, mesh, NamePair{21, 0}, false) && p.at() == SwordAt::hair);
+    assert(p.frame(0, mesh, NamePair{}, false) && p.at() == SwordAt::other); // No component.
+    assert(!p.frame(0, mesh, NamePair{}, false));
+    p.forget(); // The probe went off: its next frame says the place again.
+    assert(p.frame(0, mesh, NamePair{}, false));
+    assert(std::string_view(sword_word(SwordAt::hand)) == "hand" &&
+           std::string_view(sword_word(SwordAt::hair)) == "hair" &&
+           std::string_view(sword_word(SwordAt::other)) == "other");
   }
   std::puts("mmo_acts_test ok");
 }
