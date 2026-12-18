@@ -13,7 +13,8 @@
 -- its label and the line that it is permanent or the check's answer) over kit group TITLE_NAME (the character's
 -- name, its label and its note; moved up in place of the ID when the ID is chosen already). Each box is framed in
 -- white. The pane shows "Slot <n>", the SBO ID and the name on Identity, the title's note on Identity and Character,
--- and on Confirm the SBO ID, the name, the character, the outfit and the slot.
+-- and on Confirm the SBO ID, the name, the character, the outfit and the slot. Up and Down, a left click on a box and
+-- Tab (main/keys.lua's next_field) give a box the keys.
 -- Open, the screen holds the game's input with the mouse cursor: as NAME on the Identity tab with the sign-in (the
 -- text box has the keys), else as GROUP. The game is not paused. The input comes back BACK s after a close. Select
 -- does nothing for ARM s after the open: the console's Enter that typed sbo character pick reaches the Enter bind too.
@@ -104,17 +105,18 @@ function View.new(o)
     kit.add(View.NAME,{x=0,y=0,w=3840,h=2160,fixed=true},function(b)
         return {field=b.field(FIELD_X,FIELD_Y,FIELD_W,FIELD_H,'')}
     end)
-    -- A title box at y: its label, the box framed in white, the line under it.
+    -- A title box at y: its label, the box framed in white, the line under it, and over the box its zone: two rows
+    -- (a kit row is 76 units high, the box TBOX_H) that take the click, so a click gives this box the keys (nav).
     local function title_box(b,y)
         local x,w,h=TBOX_X,TBOX_W,TBOX_H
         for _,r in ipairs({{x,y,w,3},{x,y+h-3,w,3},{x,y,3,h},{x+w-3,y,3,h}}) do
             b.image(r[1],r[2],r[3],r[4],nil,THEME.white)
         end
         return {label=b.text(x,y-58,'','head',THEME.grey),field=b.field(x+3,y+3,w-6,h-6,''),
-            line=b.text(x,y+h+38,'','head',THEME.grey,nil,{wrap=w+400})}
+            line=b.text(x,y+h+38,'','head',THEME.grey,nil,{wrap=w+400}),zone={b.row(x,y,w,0),b.row(x,y+h-76,w,0)}}
     end
-    kit.add(View.TITLE_ID,{x=0,y=0,w=3840,h=2160,fixed=true},function(b) return title_box(b,TID_Y) end)
-    kit.add(View.TITLE_NAME,{x=0,y=0,w=3840,h=2160,fixed=true},function(b) return title_box(b,TNAME_Y) end)
+    kit.add(View.TITLE_ID,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b) return title_box(b,TID_Y) end)
+    kit.add(View.TITLE_NAME,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b) return title_box(b,TNAME_Y) end)
     -- The holder the tab wants: the text box's group on the Identity tab with the sign-in (on the title the box with
     -- the focus), else the screen's.
     local function wanted()
@@ -281,6 +283,13 @@ function View.new(o)
             if v.no.hovered() then return 'no' end
             return nil
         end
+        if s.field and s.tab==1 then -- The title's Identity: the box under the mouse.
+            for f,group in pairs({id=View.TITLE_ID,name=View.TITLE_NAME}) do
+                local t=kit.view(group)
+                if t and (t.zone[1].hovered() or t.zone[2].hovered()) then return 'field',f end
+            end
+            return nil
+        end
         if s.tab~=2 then return nil end
         for i,r in ipairs(v.rows) do
             if r.hovered() then return 'row',model.list().top+i end
@@ -290,14 +299,23 @@ function View.new(o)
         if v.outfit_left_zone.hovered() then return 'left','down' end
         if v.outfit_right_zone.hovered() then return 'right','down' end
     end
+    -- The title's Identity: the keys to box f ('id' or 'name'), the text of the box that had them kept (as Up, Down).
+    local function to_field(s,f)
+        if f==s.field then return end
+        typed(s)
+        model.press(f=='id' and 'up' or 'down')
+    end
     -- A key, the pad or the mouse: up, down, left, right, select, back, tab_left (Q, LB), tab_right (E, RB),
-    -- refresh (F, Y: No on the question) or click (a left click).
+    -- refresh (F, Y: No on the question), click (a left click) or next_field (Tab: the title's other box).
     function self.nav(what)
         if not open then return end
         local s=model.state()
-        if what=='click' then
+        if what=='next_field' then
+            if s.field and s.tab==1 then to_field(s,s.field=='id' and 'name' or 'id') end
+        elseif what=='click' then
             local thing,arg=under()
-            if thing=='row' then model.pick(arg)
+            if thing=='field' then to_field(s,arg)
+            elseif thing=='row' then model.pick(arg)
             elseif thing=='yes' or thing=='no' then model.press(thing)
             elseif thing then model.press(arg); model.press(thing) end
             if thing then kit.sound(thing=='no' and 'back' or 'select') end
