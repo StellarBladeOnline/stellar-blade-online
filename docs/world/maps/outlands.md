@@ -15,10 +15,12 @@ staff with the `dev` power. Its lines go to `UE4SS.log` as `[SBO][OL]` and the n
 
 ## The test pak
 
-The level is in the container `zSBO_Outlands` (`zSBO_Outlands.utoc`, `.ucas` and `.pak`). The mod does not ship it and
-the repository cannot build it: the map tools stay outside the repository. Without the pak the module asks nothing.
-The module looks for it once a Lua load in `SB/Content/Paks/~mods`. The `.utoc` must name `SBO_World` and
-`Outlands_P.umap`.
+The level is in the container `zSBO_Outlands` (`zSBO_Outlands.utoc`, `.ucas` and `.pak`). Each region past the
+Wasteland and Exile's Road has a pak of its own: the Great Desert's levels are in `zSBO_Outlands_Desert`. The mod does
+not ship them and the repository cannot build them: the map tools stay outside the repository. Without the paks the
+module asks nothing. The module looks for them once a Lua load in `SB/Content/Paks/~mods`. The map's `.utoc` must name
+`SBO_World` and `Outlands_P.umap`. Each region pak's `.utoc` must name the level `REGION_PAKS` in `data.lua` gives it
+(`Desert_P.umap` for the Desert), because `Outlands_P` lists the levels of every region pak.
 
 ## The rows
 

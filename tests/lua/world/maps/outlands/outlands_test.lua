@@ -107,9 +107,13 @@ end
 local PAKS='C:\\G\\SB\\Content\\Paks'
 local files={}
 local function read(path,limit,offset) return files[path] and files[path]:sub((offset or 0)+1,(offset or 0)+limit) end
-local function pak(on)
+-- The map's pak and the Great Desert's region pak (desert defaults to on).
+local function pak(on,desert)
     files[PAKS..'\\~mods\\zSBO_Outlands.utoc']=on and utoc({'SBO_World','Outlands_P.umap'}) or nil
     files[PAKS..'\\~mods\\zSBO_Outlands.pak'],files[PAKS..'\\~mods\\zSBO_Outlands.ucas']='',('\0'):rep(64)
+    if desert==nil then desert=on end
+    files[PAKS..'\\~mods\\zSBO_Outlands_Desert.utoc']=desert and utoc({'SBO_World','Outlands','Desert_P.umap'}) or nil
+    files[PAKS..'\\~mods\\zSBO_Outlands_Desert.pak'],files[PAKS..'\\~mods\\zSBO_Outlands_Desert.ucas']='',('\0'):rep(64)
 end
 
 -- The fake world: every engine call counted by name.
@@ -189,6 +193,11 @@ assert(not ok and line=='sbo outlands: no point roof',line)
 pak(false)
 ok,line=new().enter('camp')
 assert(not ok and line:find('sbo outlands needs the zSBO_Outlands test pak',1,true),line)
+-- The map's pak without the Desert's region pak: Outlands_P lists the Desert's levels, so nothing is asked.
+pak(true,false)
+ok,line=new().enter('camp')
+assert(not ok and line:find('sbo outlands needs the zSBO_Outlands test pak',1,true)
+    and line:find('zSBO_Outlands_Desert.utoc',1,true),line)
 pak(true)
 warp_line='outlandswarp=fault asks=1 where=SB.exe+0x10 (a read)'
 x=new()
