@@ -129,22 +129,28 @@ end
 -- first format; tier() the difficulty tier, nil without one, false while it cannot be told; day() the PC's date as
 -- 2026-12-14; clock() in seconds; say(id) a notice: day (the XP of the day is full); log(text); grades() world.raids'
 -- raid_grades, {have, spend}; busy(id) why a skill's variant may not change now (fight, or wait and the seconds), or
--- nil; online_free() (optional) true on the Online save, where a respec under Respec.FREE_UNDER XP spent is free.
+-- nil; online_free() (optional) true on the Online save, where a respec under Respec.FREE_UNDER XP spent is free;
+-- rev() (optional) a number that grows when the file changed elsewhere (the Online save's record, online/record.lua):
+-- read again. write may answer false and why (asked: the record asked the server, which answers by a notice).
 function Store.new(o)
     local self={}
     local key,s,state=nil,nil,nil -- The save's key, its file (Store.parse's) and state() past nosave.
+    local rev=nil -- o.rev()'s answer the file was read at.
     local again=nil -- When the file that cannot be read is read again.
     local unwritten=false -- The failed write was logged.
     local told=nil -- The day whose full XP was said.
     local function put(new)
-        if o.write(key,Store.text(new)) then s,unwritten=new,false return true end
+        local wrote,no=o.write(key,Store.text(new))
+        if wrote then s,unwritten=new,false return true end
+        if no then return false,no end
         if not unwritten then unwritten=true o.log('the class progress was not written') end
         return false
     end
     local function load()
         local k=o.save()
-        if k==key and not (again and o.clock()>=again) then return end
-        if k~=key then key,s,state,again,told=k,nil,nil,nil,nil end
+        local r=o.rev and o.rev()
+        if k==key and r==rev and not (again and o.clock()>=again) then return end
+        if k~=key or r~=rev then key,s,state,again,told,rev=k,nil,nil,nil,nil,r end
         if not k then return end
         local file='the class progress file of save '..k
         local text,unread=o.read(k)
@@ -256,7 +262,8 @@ function Store.new(o)
             if p.kept[id] then p.skills[id].variant,p.kept[id]=false,nil end -- bought before a respec
         end
         p.xp=p.xp-price
-        if not put(new) then return false,'write' end
+        local wrote,no=put(new)
+        if not wrote then return false,no or 'write' end
         o.log(id..what..' for '..price..' XP')
         return true
     end
@@ -290,7 +297,8 @@ function Store.new(o)
         local new,p=edit(class)
         p.skills[id]=p.skills[id] or zeros(id)
         p.skills[id].variant=want~='off'
-        if not put(new) then return false,'write' end
+        local wrote,no=put(new)
+        if not wrote then return false,no or 'write' end
         o.log(id..' variant '..want)
         return true
     end
@@ -320,7 +328,8 @@ function Store.new(o)
         end
         local new=edit()
         new.classes[class]=Respec.clear(p,FREE)
-        if not put(new) then return false,'write' end
+        local wrote,no=put(new)
+        if not wrote then return false,no or 'write' end
         o.log(class..' respec: '..spent..' XP back for '..price..' Beta Seeds, key '..key)
         return true,price,spent
     end
@@ -381,7 +390,8 @@ function Store.new(o)
             end
         end
         if Store.text(new)==Store.text(s) then return false end
-        if not put(new) then return false,'write' end
+        local wrote,no=put(new)
+        if not wrote then return false,no or 'write' end
         if full and told~=today then told=today o.say('day') end
         return true
     end

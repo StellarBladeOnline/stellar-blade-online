@@ -1046,6 +1046,17 @@ return {
             price='%d grade points',on='On',off='Off',now_on='%s is on.',now_off='%s is off.'},
         why_save='Classes work on a coop save only.',
         why_online='Classes are off in Online.',
+        -- The class record on the Online save (fight/classes/online/record.lua): why_server (not read yet),
+        -- why_asked (a pick or respec asked), why_calling (another call runs), why_variants; server: picked (the
+        -- class's name), respec, refused (one of words, the SBO server's refusal).
+        why_server='The SBO server has not sent your class yet. Try again in a moment.',
+        why_asked='Asked of the SBO server. Its answer follows.',
+        why_calling='Another call to the SBO server runs. Try again in a moment.',
+        why_variants='The SBO server does not keep variants yet.',
+        server={picked='%s is your class now.',respec='The respec is done. Your XP is back.',refused='The SBO server refused it: %s',
+            words={no_answer='no answer.',unknown_class='unknown class.',xp='not enough XP.',
+                not_active='that is not your class.',no_class='pick a class first.',nothing='nothing to respec.',
+                seeds_off='this server cannot take Beta Seeds yet.',seeds='not enough Beta Seeds.',rate_limited='too many calls. Try again in a moment.'}},
         why_link='The Steam link is not ready yet.',
         why_write='The class was not saved. Try again.',
         why_cooling='Not now: the tools of your class are ready again in %d s.',
@@ -1212,6 +1223,13 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
+        -- server: the Start row's call (story.escalation's start): asked (the mission), wait, started (the
+        -- mission, the tier's name), done (the mission, the tier's name, the class XP), refused (one of words).
+        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Its start in the world is not there yet.',
+            done='Mission %d done at %s: %d class XP.',refused='The SBO server refused it: %s',
+            words={no_answer='no answer.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
+                tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
+                rate_limited='too many calls. Try again in a moment.'}},
         no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
     -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
     -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and

@@ -76,6 +76,14 @@ for why in (source('choice.lua')..source('wiring.lua')..source('tools/use.lua')
     given[why]=true
     assert(t['why_'..why] or t.steps['why_'..why] or t.screen['why_'..why],why..': no words')
 end
+-- The class record's refusals on the Online save (online/record.lua): its false or nil with a word, asked and wait.
+local record=source('online/record.lua')
+for why in record:gmatch("return %a+,'(%a+)'") do
+    given[why]=true
+    assert(t['why_'..why],why..': no words')
+end
+assert(record:find("'asked' or 'calling'",1,true) and t.why_asked and t.why_calling)
+given.asked,given.calling=true,true
 -- The respec's refusal from progress/store.lua (its other reasons are the steps page's) and seeds_off from wiring.lua.
 assert(source('progress/store.lua'):find("return false,'nothing'",1,true) and t.why_nothing)
 given.nothing=true
@@ -85,7 +93,7 @@ for key in pairs(t) do
     local why=key:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],key..': nobody gives it') end
 end
-assert(n==19 and given.closed,n..' reasons')
+assert(n==23 and given.closed and given.server and given.asked and given.calling and given.variants,n..' reasons')
 -- view (Modes > Class, Schizo 15 December): the same rows, Select picks nothing and says where the class changes
 local seen=Page.new({view=true,state=function() return 'lancer' end,pick=function() error('picked') end})
 for _,r in ipairs(seen.rows(W)) do

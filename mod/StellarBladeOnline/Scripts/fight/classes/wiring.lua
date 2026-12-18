@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Classes (fight/classes/): one class a save, chosen on the class page (ui/page.lua, export
 -- classes_page, on the SBO menu's Modes tab) or with sbo class pick. Classes work on a coop save, alone or in a Coop
--- session, never on the player's own saves or in Online: the SBO server decides there.
+-- session and on the Online save, never on the player's own saves: the SBO server decides on the Online save.
 -- The choice is one file a coop save, sbo-class-<SteamID>-<coop index>.txt. classes (choice.lua) answers state() for
 -- the other modules. The XP and the steps bought of its classes are a second file, sbo-class-progress-<SteamID>-<coop
 -- index>.txt (progress/store.lua). A file of the first format is kept beside it as <the same>.old.txt. A replay save
@@ -37,11 +37,17 @@
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
 -- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
+-- On the Online save the SBO server keeps the class record of the played character (online/record.lua, through
+-- online.entry's entry_api): the key is <SteamID>-online-<character>, choice.lua and progress/store.lua read and write
+-- the record in place of files, a pick and a respec wait for the server's answer (a notice), skill use and step buys
+-- go through its pending file. The ledger and the story missions give no XP there: the server grants mission XP.
+-- Aria's first talk heard (met) is the record's. classes.spent() is the XP spent in the active class's tree (the
+-- recommended level, Q114). An SBO server without the routes leaves classes off in Online, as before.
 -- classes.respec() clears the tree of the class being played for Beta Seeds through Survival Protocol's ledger (export
 -- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
--- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save, never in Online: a display body painted navy
--- and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's M.SPOTS) and sbo
--- class trainer open her page. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
+-- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save and in Online with its record: a display body
+-- painted navy and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's
+-- M.SPOTS) and sbo class trainer open her page. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
 -- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
 -- Her place is Aria.AT (Schizo's, 15 December): sbo class trainer here moves her until the mod reloads.
 -- The pause menu's Online page lists Classes in its left list (export class_block, main/input.lua): its row opens the
@@ -53,17 +59,27 @@
 -- closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened there opens the pause menu on
 -- the Skills page again through the native part's sbo_class_open_skills (native/src/fight/classes/skills_open.h).
 return {
-uses={'characters','closet','fight.gunmode','fight.tiers','online.lobby','online.modes.race','online.modes.sp',
-    'story.escalation','story.replay','world.raids'},
+uses={'characters','closet','fight.gunmode','fight.tiers','online.entry','online.lobby','online.modes.race',
+    'online.modes.sp','story.escalation','story.replay','world.raids'},
 exports={'classes','classes_page','class_tree_page','class_rows','class_spot','class_tree_screen','class_block',
     'class_skills_key'},
 new=function(M)
+local function steamid()
+    return ('\n'..(M.link and M.link.status() or '')):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+end
+-- The class record of the Online save (online/record.lua).
+local record=require('fight.classes.online.record').new({api=require('main.loader').get(M,'online.entry','entry_api'),
+    steamid=steamid,
+    read=function(name) return (M.link.read_file(name)) end,
+    write=function(name,text) return M.link.write_file(name,text) end,
+    tell=M.tell,clock=os.clock,log=function(m) M.print('[SBO][CL] '..tostring(m)..'\n') end})
+local function online_key(key) return key:find('-online-',1,true)~=nil end
 -- This save's key: the SteamID and the coop index, in a replay save that of the save it was made from; nil and why
 -- where classes are off. A replay of an unknown save has none.
 local function save()
     if M.off then return nil,M.OFF end
     if not M.link then return nil,'link' end
-    if M.online() then return nil,'online' end
+    if M.online() then return record.key() end
     local index=(M.slot_line() or ''):match('^slot=coop index=(%d+)')
     local from=M.story_replay.source()
     if index and from~=nil then index=from end
@@ -88,8 +104,15 @@ end
 local function cooling() return use.cooling() end
 M.classes=require('fight.classes.choice').new({
     save=save,
-    read=function(key) return (M.link.read_file(file(key))) end,
-    write=function(key,text) return M.link.write_file(file(key),text) end,
+    read=function(key)
+        if online_key(key) then return record.choice_text() end
+        return (M.link.read_file(file(key)))
+    end,
+    write=function(key,text)
+        if online_key(key) then return record.write_choice(text) end
+        return M.link.write_file(file(key),text)
+    end,
+    rev=record.rev,
     cooling=cooling,fighting=fighting, -- Read at a choice only.
 })
 -- The difficulty tier (story.escalation's), 1 to 6, or false while it cannot be told (its file does not read, its save
@@ -100,9 +123,10 @@ local function tier()
 end
 local function progress_file(key) return 'sbo-class-progress-'..key..'.txt' end
 local store=require('fight.classes.progress.store').new({
-    save=save,tier=tier,clock=os.clock,log=log,online_free=M.online,
-    day=function() return os.date('%Y-%m-%d') end,
+    save=save,tier=tier,clock=os.clock,log=log,online_free=M.online,rev=record.rev,
+    day=function() return os.date(M.online() and '!%Y-%m-%d' or '%Y-%m-%d') end, -- The server's day is UTC.
     read=function(key) -- fight.classes' copy of story/escalation/wiring.lua's read.
+        if online_key(key) then return record.store_text() end
         local name=progress_file(key)
         local text,_,code=M.link.read_file(name)
         if text then return text end
@@ -113,8 +137,11 @@ local store=require('fight.classes.progress.store').new({
         if not beside and held and held~=2 then return nil,true end
         return beside~='' and beside or nil
     end,
-    write=function(key,text) return M.link.write_file(progress_file(key),text)==true end,
-    keep=function(key,text) return M.link.write_file(progress_file(key..'.old'),text)==true end,
+    write=function(key,text)
+        if online_key(key) then return record.write_store(text) end
+        return M.link.write_file(progress_file(key),text)==true
+    end,
+    keep=function(key,text) return not online_key(key) and M.link.write_file(progress_file(key..'.old'),text)==true end,
     say=function() M.tell(function(w) return w.classes.day_full end) end, -- Its only notice: day.
     grades=function() return M.raid_grades end, -- The stub of an off world.raids has no points: refused.
     busy=function(id) -- A variant changes out of a fight, while its skill neither cools down nor runs.
@@ -125,8 +152,10 @@ local store=require('fight.classes.progress.store').new({
 })
 local StepsPage=require('fight.classes.ui.steps_page')
 local xp=require('fight.classes.progress.xp').new({store=store,tier=tier,fighting=fighting,clock=os.clock,log=log,
-    class=function() return (M.classes.state()) end,ledger=function() return M.sp_raid.keys('') end,
+    class=function() return (M.classes.state()) end,
+    ledger=function() if not M.online() then return M.sp_raid.keys('') end end, -- Online: the server's XP alone.
     done=function()
+        if M.online() then return nil end
         local list=M.escalation.missions()
         if not list then return nil end
         local n=0
@@ -491,7 +520,22 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
         return true
     end,
     page=open_trainer,tree=function() return ask_screen(nil) end,
-    store=M.link and M.link.store('sbo-class-trainer-talk.txt') or {load=function() return 'none' end,save=function() end},
+    store=(function()
+        local kept=M.link and M.link.store('sbo-class-trainer-talk.txt') or {load=function() return 'none' end,
+            save=function() end}
+        -- Online: her first talk heard is the record's (met); the class of the last talk stays in the file.
+        return {load=function()
+                local met=M.online() and record.met()
+                if met==false then return nil end
+                local text=kept.load()
+                if met and (text==nil or text=='') then return 'none' end -- Met on another PC.
+                return text
+            end,
+            save=function(text)
+                if M.online() then record.meet() end
+                kept.save(text)
+            end}
+    end)(),
     say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),
     online=M.online,eve=function() return (M.character_look() or 0)==0 end}) -- An off characters module: EVE.
 -- Lieutenant Aria's body and spot.
@@ -504,7 +548,7 @@ local aria=Aria.new({me=me,skel=require('core.skeleton_size'),
     game={load=function(p) return game().load(p) end,spawn=function(...) return game().spawn(...) end,
         same=function(d) return game().same(d) end,remove=function(d) return game().remove(d) end,
         sweep=function(...) return game().sweep(...) end},
-    shown=function() return (save())~=nil end, -- A coop save only: never Online, never the player's own saves.
+    shown=function() return (save())~=nil end, -- A coop save or Online's record: never the player's own saves.
     open=function() talk.start() end,
     store=M.link and M.link.store('sbo-class-trainer-body.txt') or {load=function() end,save=function() end},
     log=log,off=function() return M.off end,
@@ -525,6 +569,7 @@ if M.class_rows then
     end
 end
 function M.classes.tick()
+    if M.online() then record.tick() end
     if at_trainer and not M.menu.is_open() then at_trainer=false end
     local waits=talk.waiting()
     if waits=='page' and not at_trainer and not M.menu.is_open()
@@ -566,6 +611,7 @@ function M.classes.respec()
     if left then return false,'cooling',math.ceil(left) end
     if fighting() then return false,'fight' end
     local ok,no,n=store.respec(id,function(key,price)
+        if online_key(select(3,M.classes.state()) or '') then return true end -- The SBO server takes the seeds.
         local sp=M.sp_class -- Read now: the stub of an off online.modes.sp answers nothing.
         local total,said=sp.spend(key,price) -- A key already spent answers the total: paid.
         if total then return true end
@@ -578,6 +624,10 @@ function M.classes.respec()
     end)
     if ok then tried_steps,tried={},{} end -- Steps tried or put on a button over the old tree go.
     return ok,no,n
+end
+-- The XP spent in the tree of the class played on the Online save (the recommended level, Q114), nil without one.
+function M.classes.spent()
+    if M.online() then return record.spent() end
 end
 -- The Beta Seeds a respec of the class being played costs and the XP it gives back, or nil.
 function M.classes.respec_price()

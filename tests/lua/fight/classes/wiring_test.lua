@@ -76,10 +76,21 @@ local function refused(why,text)
 end
 status='mod=x steamid=7656\nslot=main index=2 marker=none saves=main\n'
 refused('save','coop save only')
+-- Online: the class record of the SBO server (online/record.lua). Not read yet: server. An SBO server without the
+-- routes (404 not_found) leaves classes off there: online.
 status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'
+local entry_api=M.entry_api
+local asked={}
+M.entry_api={busy=function() return false end,ready=function() return true end,
+    character=function() return '0123456789abcdef' end,
+    call=function(verb,path,body,done) asked[#asked+1]=verb..' '..path; done(404,{error='not_found'}) return true end}
+refused('server','is refused in Online')
+M.classes.tick()
+assert(asked[1]=='GET /v1/me/class?character=0123456789abcdef',tostring(asked[1]))
 refused('online','is refused in Online')
 status=COOP:gsub('saves=coop','saves=online') -- The Online save's name in use until the game restarts.
 refused('online','is refused in Online')
+M.entry_api=entry_api
 status='slot=coop index=2 marker=none saves=coop\n'
 refused('link','Steam link')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
@@ -628,7 +639,8 @@ ok,why=M.classes.respec(); assert(ok==false and why=='none' and M.classes.respec
 assert(M.classes.pick('vitalist'))
 ok,why=M.classes.respec(); assert(ok==false and why=='nothing' and wallet==351,tostring(why))
 status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..READY
-ok,why=M.classes.respec(); assert(ok==false and why=='online',tostring(why))
+-- Online before the SBO server sent the class record: no respec there.
+ok,why=M.classes.respec(); assert(ok==false and why=='server',tostring(why))
 files[FILE]=file(0,0,'1.0','-',TREE) -- The tree as before, for the replay save below.
 status=COOP..READY
 M.sp_class=real_class
