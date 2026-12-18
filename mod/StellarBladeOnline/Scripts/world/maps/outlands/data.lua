@@ -36,32 +36,31 @@ D.ROWS={
 -- Levoire Entrance, the one SB's TeleportPoint_AYLEntrance shares: 56 m east of the lab gate BP_Env_ATL_Gate_C at
 -- Desert (649, 117, -230), facing it), each moved by the Desert's offset.
 -- Landscape ground (the 8 m height grid of the Wasteland and Desert landscape tiles of the paks, World Composition
--- positions applied), 2 m above it: rim, the notch of the north rim at (650, 0) m, ground 3302; x7, the revived x7
--- strip at (1000, -80) m, ground -3170; outer, the Desert's outer plane at (2450, -400) m, ground -4214.
--- Exile's Road's copied tiles, set from the planned ground before build 1 of the pak: plana at (1890, -300) m on the
--- corridor's plan A tiles (Wasteland plain copies shifted to -42 m, relief 2.6 to 6.3 m), 10 m above the plan; planb at
--- (1890, 1000) m, where plan B's rows y0 and y1 and its two columns meet (Desert dune copies whose Desert-side edge
--- meets -7 m, relief 25 to 37 m), 40 m above the plan. The arrival hold puts EVE on the ground found there (Arrival,
--- D.HOLD). xion: SBO Xion's city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city
--- (SBSpawnPoint_Xion_Camp_10_02), the staff's way back into Zone_SBO_Xion.
+-- positions applied), 2 m above it: rim, the notch of the north rim at (650, 0) m, ground 3302; x7, the x7 strip at
+-- (1000, -80) m, ground 1763 since the second pak filled its holes (it was -3170 on SB's hidden ground).
+-- Exile's Road's generated tiles of the second pak (48 tiles, X 1386..4410 m), 2 m above their ground: plana at
+-- (1890, -300) m on the road, ground 4662; planb at (1890, 1000) m east of it, ground 4988; outer at (2450, -400) m
+-- by the road, ground 2922. The arrival hold puts EVE on the ground found there (Arrival, D.HOLD). xion: SBO Xion's
+-- city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city (SBSpawnPoint_Xion_Camp_10_02), the
+-- staff's way back into Zone_SBO_Xion.
 -- Phase 1 of the Online continent (one rewritten tile in Road_A_y4, X 1386..1890 m, Y -1008..-504 m, beside the
 -- control copy Road_B_y2, X 1890..2394 m, Y 0..504 m; both stream within 1.5 km): proof, the start of its test, on
--- the Desert's flat ground of Exile's Passage at (3450, -1250) m, ground -4215, 1579 m from Road_A_y4 and 1636 m from
--- Road_B_y2, so neither is loaded there, facing Exile's Road; north, the float test at (6282, -379) m in the Desert's
--- north (X past 5.24 km, where a float steps by 0.0625 cm), ground -4770, on its flattest 30 m (slopes under 4
--- degrees), facing south into the Desert, away from the north edge 144 m behind. Both 2 m above the landscape ground
--- of the paks' Desert tiles.
+-- Exile's Road's generated ground at (3450, -1250) m, ground -1182 (the proof tile's place is Exile's Road's ground
+-- since the second pak), 1579 m from Road_A_y4 and 1636 m from Road_B_y2, facing south; north, the float test at
+-- (6282, -379) m in the Desert's north (X past 5.24 km, where a float steps by 0.0625 cm), ground -4770, on its
+-- flattest 30 m (slopes under 4 degrees), facing south into the Desert, away from the north edge 144 m behind. Both
+-- 2 m above the landscape ground of the paks' tiles.
 D.POINTS={
     camp={zone=D.WL,X=13150.161,Y=12276.364,Z=103.43188,Yaw=-10.0004},
     rim={zone=D.WL,X=65000,Y=0,Z=3502,Yaw=0},
-    x7={zone=D.WL,X=100000,Y=-8000,Z=-2970,Yaw=0},
-    plana={zone=D.WL,X=189000,Y=-30000,Z=-3200,Yaw=0},
-    planb={zone=D.WL,X=189000,Y=100000,Z=3300,Yaw=0},
-    outer={zone=D.GD,X=245000,Y=-40000,Z=-4014,Yaw=0},
+    x7={zone=D.WL,X=100000,Y=-8000,Z=1963,Yaw=0},
+    plana={zone=D.WL,X=189000,Y=-30000,Z=4862,Yaw=0},
+    planb={zone=D.WL,X=189000,Y=100000,Z=5188,Yaw=0},
+    outer={zone=D.GD,X=245000,Y=-40000,Z=3122,Yaw=0},
     passage={zone=D.GD,X=320203.69,Y=-52039.957,Z=-18209.725,Yaw=-30.937521},
     oasis={zone=D.GD,X=386413.36,Y=-10687.783,Z=-20355.562,Yaw=-16.840046},
     labgate={zone=D.GD,X=410765.04,Y=-680.293,Z=-22556.793,Yaw=-179.3603},
-    proof={zone=D.GD,X=345000,Y=-125000,Z=-4015,Yaw=180},
+    proof={zone=D.GD,X=345000,Y=-125000,Z=-982,Yaw=180},
     north={zone=D.GD,X=628200,Y=-37900,Z=-4570,Yaw=180},
     xion={zone='Zone_SBO_Xion',map='/game/sbo_world/xion_p',X=-8303.969,Y=7201.06,Z=225.0,Yaw=-233.43753},
 }
