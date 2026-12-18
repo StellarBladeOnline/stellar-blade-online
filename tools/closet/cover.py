@@ -13,15 +13,16 @@ How the PFR body lays out MI_FitBase_Detail (looked at in renders): one areola r
 MI_FitBase_Nipples patch, the navel, one crotch island (vulva, anus, the start of the butt crack and two
 inner thigh flaps) and a few small hip islands. The selection works on edge-connected Detail islands:
 nipple islands touch MI_FitBase_Nipples faces, the navel is the highest centre island,
-the crotch islands are the centre islands below the navel. Of them only the vulva box is taken (VULVA_*):
-the anus, the butt crack strip and the inner thigh flaps keep their shape. Navel and hip islands stay as they are.
+the crotch island is the centre island below the navel that holds the vulva box. Only the vulva box (VULVA_*) is
+flattened: the anus, the butt crack strip and the inner thigh flaps keep their shape under the cover.
+Navel and hip islands stay as they are.
 Flatten: split seams in the selection are welded and the small crotch openings filled. Each nipple patch is
 solved as a thin plate (the Laplacian of the Laplacian is zero, its outer loop and the ring outside it pinned):
 it meets the breast tangentially, with no crease at its rim. The nipple tube is then cut out, refilled and solved
 again. The vulva is solved as a membrane (every vertex at the mean of its neighbours, its outer loop pinned).
 Inner vertices the solve packs closer than 0.5 mm are merged and the solve runs again, until none are left.
-The cover copies every nipple and areola face, the faces within PASTY_RADIUS_M of a nipple centre, the vulva
-and the crotch faces up to COVER_BACK_M.
+The cover copies every nipple and areola face, the faces within PASTY_RADIUS_M of a nipple centre and the whole
+crotch island.
 """
 import json
 import os
@@ -35,8 +36,6 @@ JAM_M = 0.0005  # flattened vertices closer than this become one
 # vulva box in world metres (+X front, Y lateral, Z up), read from renders of the baked body: the painted slit ends
 # at x -0.035. Behind x -0.04 lie the anus and the butt crack strip. The inner thigh flaps hang below z 0.915.
 VULVA_BACK_M, VULVA_HALF_M, VULVA_LOW_M = -0.04, 0.02, 0.915
-# the cover runs back to here without flattening: from behind, the two lobes at x -0.04 to -0.06 showed a cleft
-COVER_BACK_M = -0.06
 TUBE_M = 0.002  # a nipple vertex further than this off the smoothed breast is part of the nipple tube
 CREASE_DEG = 15.0  # max dihedral at the flatten rim (the source has about 9 deg there)
 BASE, DETAIL, NIPPLES, COVER = "MI_Basebody_V02_F2", "MI_FitBase_Detail", "MI_FitBase_Nipples", "MI_SBO_Cover"
@@ -183,16 +182,17 @@ def main():
     navel = max(middle, key=lambda isl: centre(isl).z)
     navel_low = min((mw @ v.co).z for f in navel for v in f.verts)
 
-    def in_box(f, back):
+    def in_box(f):
         p = mw @ f.calc_center_median()
-        return p.x >= back and abs(p.y) <= VULVA_HALF_M and p.z >= VULVA_LOW_M
+        return p.x >= VULVA_BACK_M and abs(p.y) <= VULVA_HALF_M and p.z >= VULVA_LOW_M
 
-    crotch = [f for isl in middle if isl is not navel
+    # the crotch island holds the vulva. A stray centre face elsewhere below the navel is not part of it.
+    crotch = [f for isl in middle if isl is not navel and any(in_box(g) for g in isl)
               and max((mw @ v.co).z for g in isl for v in g.verts) < navel_low for f in isl]
-    vulva = [f for f in crotch if in_box(f, VULVA_BACK_M)]
+    vulva = [f for f in crotch if in_box(f)]
     assert vulva
-    for f in crotch:
-        f[only] = in_box(f, COVER_BACK_M) and not in_box(f, VULVA_BACK_M)
+    for f in crotch:  # nothing nude may stay bare: the anus, the crack strip and the flaps are covered unflattened
+        f[only] = not in_box(f)
 
     for code, faces in ((1, nip_faces), (2, [f for isl in nipple_isl for f in isl]), (3, vulva)):
         for f in faces:
