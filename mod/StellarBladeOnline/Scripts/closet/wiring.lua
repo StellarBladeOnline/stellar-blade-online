@@ -507,11 +507,16 @@ M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
 local Fits=require('closet.fits')
 local Stock=require('closet.head.stock')
 local stock,stock_ok,last={},false,{}
+-- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule): M.online is
+-- main/base.lua's, absent before the first pass.
+local online_was=false -- The online value the catalogue was last built with.
+local function online() return M.online~=nil and M.online() end
 local function merged_catalogue()
-    local merged={}
+    local merged,only_curated={},online()
+    online_was=only_curated
     for id,item in pairs(last) do
         if tostring(id):sub(1,3)=='SB.' then log('pack item '..tostring(id)..' refused: SB. ids are the stock ids')
-        else merged[id]=item end
+        elseif not only_curated or item.Curated then merged[id]=item end
     end
     for id,item in pairs(stock) do merged[id]=item end
     return merged
@@ -840,6 +845,8 @@ end
 -- The packs' step of a closet pass: the read at boot, the load check at each later load, then the stock and merge.
 local function packs_tick()
     local hud=M.hud_shown==true
+    -- An Online flip between ticks merges again; one still reading or merging picks the new value up at its next merge.
+    if ready and not phase and online()~=online_was then merge() end
     if hud and not hud_was then
         loads=loads+1
         if loads>1 and ready and not phase then M.closet_packs.begin(true); phase='read' end

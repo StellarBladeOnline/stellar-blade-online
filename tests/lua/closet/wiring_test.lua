@@ -113,7 +113,7 @@ local function wire(raising, real, fields)
                 nav = function(w) given.navs = (given.navs or '') .. w .. ' ' end,
                 off = function() return false end, forget = none}
         end},
-        ['closet.head.stock'] = {build = function() return {} end, env = function() end, loc_key = function() end,
+        ['closet.head.stock'] = {build = function() return given.stock or {} end, env = function() end, loc_key = function() end,
             steps = function() return function() return true, {} end, {steps = 1, units = 0, slowest = 0} end},
         ['closet.pin'] = {new = function() return {} end},
         ['closet.options'] = {FILE = 'o', new = function() return part('options') end},
@@ -145,7 +145,7 @@ local function wire(raising, real, fields)
         -- The read in steps: given.step_done ends it at the next step (a load check: given.report).
         ['closet.packs'] = {FORMAT = 7, new = function(o)
             given.packs = o
-            return {scan = function() given.scans = (given.scans or 0) + 1 end,
+            return {scan = function() given.scans = (given.scans or 0) + 1; return given.found end,
                 begin = function(check, quiet)
                     given.begun, given.check, given.quiet = (given.begun or 0) + 1, check, quiet
                 end,
@@ -156,7 +156,7 @@ local function wire(raising, real, fields)
                 end,
                 catalogue = function() return given.catalogue or {} end}
         end},
-        ['closet.fits'] = {use = function() given.uses = (given.uses or 0) + 1 end,
+        ['closet.fits'] = {use = function(c) given.uses = (given.uses or 0) + 1; given.used = c end,
             use_steps = function() return function() given.merges = (given.merges or 0) + 1; return true end end,
             get = function(id) return ({['c.suit'] = {Slot = 'FullOutfit'}})[id] end},
         ['closet.commands'] = {new = function(o) given.commands = o; return {} end},
@@ -1694,6 +1694,38 @@ local tests = {
         end)
         package.loaded['closet.weapon'] = real
         ok(good, why)
+    end,
+    -- In Online only the curated pack items and the stock suits are offered; a change of the online value between
+    -- ticks merges again. A runtime with no M.online lists everything.
+    online_offers_only_curated_content = function()
+        local flag = false
+        local M, _, logged, given = wire({}, nil, {online = function() return flag end})
+        given.stock = {['SB.S'] = {UniqueFitID = 'SB.S'}}
+        given.found = {C = {UniqueFitID = 'C', Curated = true}, P = {UniqueFitID = 'P'}}
+        local function ids()
+            local out = {}
+            for id in pairs(given.used) do out[#out + 1] = id end
+            table.sort(out)
+            return table.concat(out, ' ')
+        end
+        M.closet_packs.scan()
+        eq(ids(), 'C P SB.S', 'offline: all three')
+        flag = true
+        M.closet.tick()
+        eq(ids(), 'C SB.S', 'online: curated and stock only')
+        local uses = given.uses
+        M.closet.tick()
+        eq(given.uses, uses, 'no change, no merge')
+        flag = false
+        M.closet.tick()
+        eq(ids(), 'C P SB.S', 'offline again: all three')
+        same(logged, {}, 'no part raised')
+        local N, _, _, g2 = wire({})
+        g2.stock, g2.found = given.stock, given.found
+        N.closet_packs.scan()
+        N.closet.tick()
+        eq(#(function() local t = {} for id in pairs(g2.used) do t[#t + 1] = id end return t end)(), 3,
+            'no M.online: three, no error')
     end,
 }
 run('wiring_test', tests)
