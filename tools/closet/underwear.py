@@ -56,8 +56,11 @@ CAP_M, CAP_BLEND_M = 0.015, 0.045
 # tension() leaves a crease down the crotch front (x 0.02 to 0.06, z 0.93 to 0.97, |y| below 0.02, world metres).
 # Inside CROTCH_FAIR_M of CROTCH_C the smoothed panty is solved again as a thin plate (cover.flatten). The plate
 # blends back to the panty's own shape from CROTCH_KEEP_M out (its pinned rim is jagged and would ripple).
-# The plate cuts under the skin's bumps: the offset grows by that depth and fades out at CROTCH_LIFT_M.
-CROTCH_C, CROTCH_KEEP_M, CROTCH_FAIR_M, CROTCH_LIFT_M = (0.045, 0.0, 0.955), 0.025, 0.045, 0.065
+# The plate cuts under the skin's bumps: the offset grows by that depth and fades out at CROTCH_LIFT_M, see
+# crotch_lift(). A plate 4.5 cm wide with a fade to 6.5 cm stood out as a round mound with a crease at its rim.
+# The wide plate and the long fade blend it into the front. The lift fades to 0 at the leg hem.
+CROTCH_C, CROTCH_KEEP_M, CROTCH_FAIR_M, CROTCH_LIFT_M = (0.045, 0.0, 0.955), 0.025, 0.06, 0.14
+CROTCH_HEM_M = 0.03  # the crotch lift fades out over this distance to the leg hem
 # arm bones the pieces never follow: the skin at the bra's side edge carries up to 0.83 upper arm weight
 ARM_GROUPS = re.compile(r"UpperArm|Forearm|Hand|Shoulder")
 FILL_STEPS, TAUBIN_STEPS = 200, 80  # smoothing along the normals before the offset, see tension()
@@ -129,6 +132,17 @@ def cap(points, centre, normal, r_cap, r_blend):
     t = np.clip((r_blend - r) / (r_blend - r_cap), 0.0, 1.0)
     h_new = np.where(inner, h + t * t * (3 - 2 * t) * (top - h), h)
     return [tuple(q) for q in p + np.outer(h_new - h, n)]
+
+
+def crotch_lift(depth, d_centre, d_hem):
+    """Offset added over the crotch plate at d_centre from CROTCH_C and d_hem from the leg hem (metres).
+
+    depth inside CROTCH_KEEP_M, smoothstep down to 0 at CROTCH_LIFT_M. It also falls to 0 at the hem, over
+    CROTCH_HEM_M: the hem closes onto the skin, a lift beside it would flare the leg opening.
+    """
+    t = min(max((CROTCH_LIFT_M - d_centre) / (CROTCH_LIFT_M - CROTCH_KEEP_M), 0.0), 1.0)
+    g = min(d_hem / CROTCH_HEM_M, 1.0)
+    return depth * t * t * (3 - 2 * t) * g * g * (3 - 2 * g)
 
 
 def tension(verts, sink, skin, gap):
@@ -272,6 +286,7 @@ def main():
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     from mathutils.interpolate import poly_3d_calc
+    from mathutils.kdtree import KDTree
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from bake import export_sbfbx
@@ -388,9 +403,12 @@ def main():
                 t = min(max((CROTCH_FAIR_M - (p - c).length * scale) / (CROTCH_FAIR_M - CROTCH_KEEP_M), 0.0), 1.0)
                 v.co = p.lerp(v.co, t * t * (3 - 2 * t))
             depth = max(max((p - v.co).dot(n) for v, (p, n) in before.items()), 0.0)
+            hem_tree = KDTree(len(hem))
+            for i, v in enumerate(hem):
+                hem_tree.insert(v.co, i)
+            hem_tree.balance()
             for v in nv:
-                t = min(max((CROTCH_LIFT_M - (v.co - c).length * scale) / (CROTCH_LIFT_M - CROTCH_KEEP_M), 0.0), 1.0)
-                extra[v] = depth * t * t * (3 - 2 * t)  # smoothstep: 1 on the plate, 0 at CROTCH_LIFT_M
+                extra[v] = crotch_lift(depth, (v.co - c).length * scale, hem_tree.find(v.co)[2] * scale)
             counts["panty_crotch_lift_mm"] = round(depth * scale * 1000, 3)
         bm.normal_update()
         for v in nv:

@@ -7,7 +7,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from underwear import keep_weights, region_faces  # noqa: E402
+from underwear import CROTCH_HEM_M, CROTCH_KEEP_M, CROTCH_LIFT_M, crotch_lift, keep_weights, region_faces  # noqa: E402
 
 A, B = {"A": 1.0}, {"B": 1.0}
 # one entry per face: (z, weights) of each of its vertices
@@ -29,5 +29,15 @@ w = keep_weights({"arm": 0.8, "spine": 0.15, "breast": 0.05}, {"arm"})
 assert set(w) == {"spine", "breast"} and abs(w["spine"] - 0.75) < 1e-9 and abs(w["breast"] - 0.25) < 1e-9, w
 assert keep_weights({"spine": 0.5, "breast": 0.5}, {"arm"}) == {"spine": 0.5, "breast": 0.5}
 assert keep_weights({"arm": 1.0}, {"arm"}) == {}  # nothing left: the caller asserts on it
+
+# the crotch lift: full depth on the plate, 0 past CROTCH_LIFT_M, 0 at the leg hem, never more than depth
+D = 0.005
+assert crotch_lift(D, 0.0, 1.0) == D and crotch_lift(D, CROTCH_KEEP_M, CROTCH_HEM_M) == D
+assert crotch_lift(D, CROTCH_LIFT_M, 1.0) == 0.0 and crotch_lift(D, 1.0, 1.0) == 0.0
+assert crotch_lift(D, 0.0, 0.0) == 0.0, "the hem closes onto the skin: no lift beside it"
+lifts = [crotch_lift(D, CROTCH_KEEP_M + i * (CROTCH_LIFT_M - CROTCH_KEEP_M) / 20, 1.0) for i in range(21)]
+assert all(a >= b for a, b in zip(lifts, lifts[1:])), lifts
+hems = [crotch_lift(D, 0.0, i * CROTCH_HEM_M / 20) for i in range(21)]
+assert all(a <= b <= D for a, b in zip(hems, hems[1:])), hems
 
 print("closet_underwear_test ok")
