@@ -23,6 +23,7 @@ for n in ["fitbase_cum_butt", "fitbase_cum_chest", "fitbase_cum_crotch", "fitbas
 for n in ["fitbase_body", "tee", "skirt", "sf_fighter_gold", "bq_capestatic", "cordA", "sf_fighter_cordA",
           "sf_fighter_capestaticgold", "bq_capestaticgold", "sf_fighter_crowngem", "sf_fighter_enamel",
           "og2_neon_body", "og2_neon_accent", "og2_neon_scarfclasp", "og2_neon_stockings", "sf_fighter_thong",
+          "sf_fighter_headband", "surface_gem", "forehead_gem", "bq_headpiece",
           "Armature"]:
     assert not dropped(n), n
 print("closet_bake_test ok")
