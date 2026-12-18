@@ -31,6 +31,14 @@ int main() {
   // The play rules (online/entry/rules.lua): GET only, the exact path.
   assert(api_route("GET", "/v1/rules") && !api_route("PUT", "/v1/rules") && !api_route("POST", "/v1/rules"));
   assert(!api_route("GET", "/v1/rules/1") && !api_route("GET", "/v1/rules?x=1"));
+  // online.notices' reads: GET only, the exact paths.
+  assert(api_route("GET", "/v1/announcements") && api_route("GET", "/v1/notices"));
+  assert(!api_route("POST", "/v1/notices") && !api_route("PUT", "/v1/announcements"));
+  assert(!api_route("GET", "/v1/notices?all=1") && !api_route("GET", "/v1/announcements/1"));
+  // Her appeal (online.notices): POST only, the exact path.
+  assert(api_route("POST", "/v1/appeals") && !api_route("GET", "/v1/appeals"));
+  assert(!api_route("POST", "/v1/appeals/1") && !api_route("PUT", "/v1/appeals"));
+  assert(!api_route("POST", "/v1/reports")); // Reports stay outside the game's client.
   assert(!api_route("GET", "/v1/me/name") && !api_route("GET", "/v1/staff/me") && !api_route("POST", "/v1/login"));
   // Survival Protocol's routes (online/modes/sp/economy/online.lua): each verb and shape, nothing else under /v1/me/sp.
   assert(api_route("GET", "/v1/me/sp") && !api_route("POST", "/v1/me/sp") && !api_route("GET", "/v1/me/sp/"));

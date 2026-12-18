@@ -105,7 +105,7 @@ local function fake()
             if f.nohome then return false,f.nohome end
             return true,'asked'
         end,
-        tell=function(build) f.told[#f.told+1]=build(T) end}) end
+        tell=function(b) f.told=f.told or {} f.told[#f.told+1]=b(T) end}) end
     f.run=f.make()
     return f
 end
@@ -658,6 +658,10 @@ f.now=40 f.run.tick() -- Two tiers opened: one notice each (won_opened names one
 assert(#f.told==2 and f.told[1]==OPENED and f.told[2]=='Survival Protocol: Four is now open.',tostring(f.told[1]))
 f=won_trip()
 f.now=40 f.run.tick() -- Nothing opened: the won notice.
+assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
+f=won_trip() -- An economy with no opened (Online's, through wiring.lua's proxy): the won notice, nothing raised.
+f.economy.opened=function() return nil,'not in Online' end
+f.now=40 f.run.tick()
 assert(phase(f)=='back' and #f.told==1 and f.told[1]==DONE,tostring(f.told[1]))
 f=won_trip()
 f.run.shown()

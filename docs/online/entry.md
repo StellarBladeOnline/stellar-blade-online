@@ -33,7 +33,8 @@ another window. The kit then takes it again within 0.5 s, so the flow stays open
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
-   or a server error each show a message with Try again and Back. Solo play stays open.
+   or a server error each show a message with Try again and Back. Solo play stays open. A ban whose card is of kind
+   `ban_owner` (a license borrower) shows the card's `owner_body`, never the server's English reason.
    With the slots read, the flow loads the Online map in one level load (`online/entry/map/`):
    - the `zSBO_Online` pak must be in `~mods` or `LogicMods` (`core/pak_gate.lua`);
    - the native part adds the `onlinemap` rows (`native/src/online/entry/map/map_rows.h`): the world row
@@ -91,20 +92,22 @@ The save name goes back once the title shows, never before: until then every SB 
 shell. At each title pass with the name on `Onln`, no shell write and no connect under way, the native part writes the
 name it held before the switch (`StellarBladeSave` or `StellarBladeCoop`), releases the pick and reads SB's slot list
 again (`0x141cd7310`, under StartLobby's own condition), so Continue and Load Game see her own saves. That covers
-Back, SB's Quit to Title, `sbo off` on the map and a flow that stopped. The log line starts with `online home:`.
+Back, SB's Quit to Title, a staff kick's return ([SBO shared world](mmo.md#kicked-the-card-then-the-title)), `sbo
+off` on the map and a flow that stopped. The log line starts with `online home:`.
 A connect runs from the switch to `Onln` until a save is loaded or `saves online off`. The title seen again after
 Continue with load mode 0 (SB's fade, a slot popup) keeps the name on `Onln`: SB's load `0x141cd8230` takes the file
 name from the current save name (`0x141cf9520`), so a name put back there would load her own file.
 
 ### Server calls
 
-The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `sbo-request.txt`. The
-native part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
+The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `sbo-request.txt`. The native
+part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
 /v1/me/account`, `GET` and `POST /v1/me/characters`, `DELETE /v1/me/characters/<id>`, `POST
 /v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select`, `GET /v1/me/online?character=<id>`, `PUT
-/v1/me/equipped` and `GET /v1/rules` (below). It never takes `POST /v1/me/online/changes`: the server grants every
-gain. It posts one call at a time with the API token. A first `401` asks one fresh sign-in, then the same
-call again. The answer goes to `sbo-entry-api.txt`:
+/v1/me/equipped` and `GET /v1/rules` (below). It also takes Survival Protocol's routes and the three routes of
+online.notices: `GET /v1/announcements`, `GET /v1/notices` and `POST /v1/appeals`. It never takes `POST
+/v1/me/online/changes`: the server grants every gain. It posts one call at a time with the API token. A first `401` asks
+one fresh sign-in, then the same call again. The answer goes to `sbo-entry-api.txt`:
 
 ```
 sbo-api <n> <status>

@@ -84,7 +84,9 @@ function M.inbox()
         end
     end
 end
--- A pad event, routed as the keys route theirs (main/keys.lua). The host's question and the joiner's wait, while one
+-- A pad event, routed as the keys route theirs (main/keys.lua). The sanction card (online.notices' sanction_card), while
+-- it shows, takes every word before anything else: select and back press its button. The host's question and the
+-- joiner's wait, while one
 -- is open, take every word first (A is Jump and the D-pad uses items: for 1 s after it shows a press does nothing;
 -- Decline has the focus, so a stray A declines; a held stick's or D-pad's repeats never move that focus).
 -- menu (View held 1 s, the native part's event 7; on a DualSense the touchpad held, native/src/ui/pad.h):
@@ -203,6 +205,7 @@ local function open_menu(p)
 end
 M.open_menu=open_menu -- The function wheel's SBO menu entry opens as menu_key does (main/ui.lua's M.menu_wheel).
 function M.pad_event(what)
+    if M.sanction_card.is_open() then return M.sanction_card.nav(what) end -- Its button alone: A or B press it.
     if what=='pause_tab' then return M.pause_tab.event(os.clock()) end
     if M.closet_equip.pad(what) then return end -- The Equipment page took it (nil from an off closet's stub).
     -- RT while SB's camp phone screen shows at a booth, RT being the pad's Interaction_Key: SB's screen closed, then
@@ -334,10 +337,10 @@ local page_built,page=pcall(function()
         mouse_wheel=function() return M.mouse_wheel and M.mouse_wheel() end,
         act=function(...) return M.menu.act(...) end,bind=function(...) return M.menu.bind(...) end,
         -- The modules' blocks: each export a function(words) -> its block or nil. In the SBO category, but
-        -- class_block's: its own category (Classes).
+        -- class_block's: its own category (Classes). online.notices' Notices block is in the SBO category.
         blocks=function(words)
             local list={}
-            for _,name in ipairs({'name_block','staff_block','character_block','class_block'}) do
+            for _,name in ipairs({'name_block','staff_block','character_block','class_block','notices_block'}) do
                 local b=type(M[name])=='function' and M[name](words) or nil
                 if type(b)=='table' then list[#list+1]=b end
             end

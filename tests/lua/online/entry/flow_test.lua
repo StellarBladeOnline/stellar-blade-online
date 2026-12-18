@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow (online/entry/flow.lua) over a fake server, a fake title stage, a fake characters module and fake
 -- game calls: a build without the sign-in; SB's loading screen at the accept, lifted at a message (server down, closed
--- world, ban, then Try again) or once the list is read; no account ID: three empty slots, no list call; on the Online
+-- world, ban, a license borrower's ban, then Try again) or once the list is read; no account ID: three empty slots, no list call; on the Online
 -- map EVE held, the stage held for the flow and entered, the list once the stage answers on (a stage that never does:
 -- the message); the creator opened on an empty slot of the map (kept, its where; refused), its result: the account ID put the
 -- first time (taken, then set), the character posted, then Play; delete (the name typed again) and restore (and a purged
@@ -132,6 +132,11 @@ f.nav('select'); answer(403,{error='banned',reason='cheating'})
 assert(f.view().body[1]=='banned' and f.view().body[2]=='cheating')
 f.nav('select'); env.ban='spam'; answer(403,{error='banned'})
 assert(f.view().body[2]=='spam')
+-- A license borrower: the card's kind ban_owner, never the server's English reason in 'this account' banned.
+env.ban=nil
+f.nav('select'); answer(403,{error='banned',reason='The owner of the Steam license you play on is banned from Online.',
+    card={kind='ban_owner',reason='x',rule='',case=0,['until']=-1,appeal=false}})
+assert(f.view().body[1]=='ban_owner' and f.view().body[2]==nil)
 f.nav('select'); answer(500,{error='server_error'})
 assert(f.view().body[1]=='server_error')
 f.nav('select'); answer(426,{error='update_required'})

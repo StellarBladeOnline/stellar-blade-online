@@ -11,14 +11,17 @@
 // up to 1 or 2 gives the fixed ids 1 and 2. All slots stopped (the playing byte clear, or a weight of 0 for 100 ms)
 // after a play gives id 0. A show start whose first clip is the record of the same 100 ms becomes that record (the
 // show's id with arg bit 7); a show with no such clip gets its own record after 100 ms; a second anim key of the show
-// last recorded, inside the show's longest key, is not new. Only the newest record rides in a presence: one made less
-// than 100 ms after the last supersedes it (counted), two in one frame are a same-frame pair (counted, test A's rule
-// for a second record). Watch allocates nothing. GunShowFilter: while her gun stance is on, SB's NIKKE shot show
-// started on her is dropped before Watch sees it (the gunshot record of realm at is its one sender).
+// last recorded, inside the show's longest key, is not new. Watch keeps its last kPrevActs + 1 records with the times
+// they were made (recent), for the worker's presence (realm wire 6 carries up to four older ones). One made less than
+// 100 ms after the last counts as superseded: it rides in the history with the one before it. Two in one frame are a
+// same-frame pair (counted, test A's rule for a second record). Watch allocates nothing. GunShowFilter: while her gun
+// stance is on, SB's NIKKE shot show started on her is dropped before Watch sees it (the gunshot record of realm at is
+// its one sender).
 #pragma once
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -58,6 +61,56 @@ inline uint16_t state_bits(const Flags &, bool combat, bool cutscene, bool down)
   return uint16_t((combat ? 0x01 : 0) | (cutscene ? 0x02 : 0) | (down ? 0x10 : 0));
 }
 
+// Her wall slide value (SB's CurrentWallSlideSideValue, the Y of the run blend space IdleRun_BS_Peaceful2D) as the
+// presence's lean byte (#234): 0 where SB's AnimBP sees no wall slide (|w| <= 0.01, its IsWallslide) or when not
+// finite, else w x 127 rounded and clamped to +-127. SB keeps |w| <= 0.2: 25 steps a side.
+inline int8_t lean_byte(float w) {
+  if (!std::isfinite(w) || std::fabs(w) <= 0.01f)
+    return 0;
+  return int8_t(std::clamp<long>(std::lround(double(w) * 127), -127, 127));
+}
+
+// Her MoveInputDirectionAngle (degrees: the Y of SB's IdleRun_BS_Peaceful2D_Roll, an axis of -30..30) as the
+// presence's roll byte (#234): x 4 rounded, clamped to +-120 (30 degrees), 0 when not finite. Steps of 0.25 degree.
+inline int8_t roll_byte(float deg) {
+  if (!std::isfinite(deg))
+    return 0;
+  return int8_t(std::lround(std::clamp(double(deg) * 4, -120.0, 120.0)));
+}
+
+// The offset of the float property named want that class cls declares itself (its supers are not walked), 0 when none.
+// UE 4.26's FindFProperty as KismetSystemLibrary.SetFloatPropertyByName's exec 0x144824970 inlines it with its field
+// iterator 0x14234af10 (SetIntPropertyByName's exec 0x144825140 and iterator 0x14234ac40 the second read; Ghidra,
+// build 26123051): UStruct ChildProperties +0x50 the first FField, FField ClassPrivate +0x08 its FFieldClass, whose
+// CastFlags +0x10 hold all of 0x1008101 for a float property (0x1008081 for an int), FField Next +0x20, NamePrivate
+// +0x28 (index, number), FProperty Offset_Internal +0x4c. At most kMaxFields fields (EVE's AnimBP class has 556).
+// read(address, out, n) -> false when it cannot read; name(index, number, text, cap, len) decodes an FName.
+constexpr size_t kChildProps = 0x50, kFieldClass = 0x08, kFieldCast = 0x10, kFieldNext = 0x20, kFieldName = 0x28,
+                 kPropOffset = 0x4c, kMaxFields = 4096;
+constexpr uint64_t kFloatCast = 0x1008101;
+template <class Read, class Name> int32_t float_offset(Read &&read, Name &&name, uint64_t cls, std::string_view want) {
+  uint64_t f = 0;
+  if (!read(cls + kChildProps, &f, sizeof f))
+    return 0;
+  for (size_t i = 0; f && i < kMaxFields; ++i) {
+    uint64_t field_class = 0, cast = 0;
+    if (!read(f + kFieldClass, &field_class, sizeof field_class) ||
+        !read(field_class + kFieldCast, &cast, sizeof cast))
+      return 0;
+    int32_t n[2] = {};
+    char text[256];
+    size_t len = 0;
+    if ((cast & kFloatCast) == kFloatCast && read(f + kFieldName, n, sizeof n) &&
+        name(n[0], n[1], text, sizeof text, len) && std::string_view(text, len) == want) {
+      int32_t offset = 0;
+      return read(f + kPropOffset, &offset, sizeof offset) && offset > 0 ? offset : 0;
+    }
+    if (!read(f + kFieldNext, &f, sizeof f))
+      return 0;
+  }
+  return 0;
+}
+
 // One custom animation slot as one frame read it: guid_a before the other fields, guid_b after.
 struct Slot {
   bool playing = false;
@@ -72,6 +125,8 @@ struct FrameIn {
   int32_t jumps = 0;
   uint64_t now_us = 0;
 };
+// superseded: records made under 100 ms after the one before. Since realm wire 6 both ride in the presence history:
+// nothing is lost by it.
 struct Counters {
   uint32_t records = 0, superseded = 0, unknown = 0, tears = 0, same_frame_pairs = 0, shows = 0;
 };
@@ -158,10 +213,11 @@ public:
     if (show_id == last_show_ && now_us >= last_show_at_ && now_us - last_show_at_ < show_us(*row))
       return; // A second anim key of the show already recorded.
     last_show_ = show_id, last_show_at_ = now_us;
-    if (c_.records && !(newest_.arg & kArgShow) && newest_.action == row->first_clip && row->first_clip &&
-        now_us >= newest_at_ && now_us - newest_at_ <= kPairUs) {
-      newest_.action = show_id; // The record of the play it started becomes the show's.
-      newest_.arg |= kArgShow;
+    Act &newest = recent_[0];
+    if (c_.records && !(newest.arg & kArgShow) && newest.action == row->first_clip && row->first_clip &&
+        now_us >= recent_us_[0] && now_us - recent_us_[0] <= kPairUs) {
+      newest.action = show_id; // The record of the play it started becomes the show's.
+      newest.arg |= kArgShow;
       ++c_.shows;
       return;
     }
@@ -170,12 +226,15 @@ public:
 
   // The newest record with its age at now_us; all zero before any.
   Act newest(uint64_t now_us) const {
-    Act a = newest_;
+    Act a = recent_[0];
     if (c_.records)
-      a.ago_ms = uint16_t(std::min<uint64_t>(65535, (now_us > newest_at_ ? now_us - newest_at_ : 0) / 1000));
+      a.ago_ms = uint16_t(std::min<uint64_t>(65535, (now_us > recent_us_[0] ? now_us - recent_us_[0] : 0) / 1000));
     return a;
   }
-  uint64_t newest_us() const { return newest_at_; }
+  uint64_t newest_us() const { return recent_us_[0]; }
+  // The last kPrevActs + 1 records, newest first (consecutive aseqs, ago 0). recent_us: when each was made, 0 for none.
+  const std::array<Act, kPrevActs + 1> &recent() const { return recent_; }
+  const std::array<uint64_t, kPrevActs + 1> &recent_us() const { return recent_us_; }
   Counters counters() const { return c_; }
   // An unknown clip name to log, once per name: false when none waits.
   bool take_unknown(int32_t &index, int32_t &number) {
@@ -207,16 +266,18 @@ private:
     return std::max<uint64_t>(end * 1000, kShowMinUs);
   }
   void record(uint64_t now, uint16_t action, uint8_t arg, const Slot &s) {
-    if (c_.records && now >= newest_at_ && now - newest_at_ < kPairUs)
+    if (c_.records && now >= recent_us_[0] && now - recent_us_[0] < kPairUs)
       ++c_.superseded;
     if (frame_records_)
       ++c_.same_frame_pairs;
     ++frame_records_, ++c_.records;
-    newest_ = Act{uint8_t(newest_.aseq + 1), action, 0, arg};
-    newest_at_ = now;
+    const Act made{uint8_t(recent_[0].aseq + 1), action, 0, arg};
+    std::copy_backward(recent_.begin(), recent_.end() - 1, recent_.end());
+    std::copy_backward(recent_us_.begin(), recent_us_.end() - 1, recent_us_.end());
+    recent_[0] = made, recent_us_[0] = now;
     if (seen_write_ - seen_read_ == kSeenQueue)
       ++seen_read_; // The oldest is lost.
-    seen_[seen_write_++ % kSeenQueue] = Seen{newest_, action >= 16 && !(arg & kArgShow) ? s.name_index : 0,
+    seen_[seen_write_++ % kSeenQueue] = Seen{made, action >= 16 && !(arg & kArgShow) ? s.name_index : 0,
                                              action >= 16 && !(arg & kArgShow) ? s.name_number : 0, s.rate, s.start};
   }
   void unknown(int32_t index, int32_t number) {
@@ -237,8 +298,8 @@ private:
   int32_t jumps_ = 0;
   bool active_ = false;
   uint32_t frame_records_ = 0;
-  Act newest_;
-  uint64_t newest_at_ = 0;
+  std::array<Act, kPrevActs + 1> recent_{};
+  std::array<uint64_t, kPrevActs + 1> recent_us_{};
   uint16_t last_show_ = 0, pending_show_ = 0;
   uint64_t last_show_at_ = 0, pending_at_ = 0;
   uint8_t pending_slot_ = 0;

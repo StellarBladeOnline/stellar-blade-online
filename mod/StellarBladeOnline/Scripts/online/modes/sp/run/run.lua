@@ -441,9 +441,10 @@ function Run.new(o)
         -- tier the run opened goes on screen as its own notice (won_opened names one tier). A won run that opened none says it was won. A summary that
         -- raised leaves t.won nil: ended=clear still says won.
         if not (t.won and t.won.shown) and o.tell then
-            local got,names,nw=pcall(o.economy.opened,t.tiers)
-            if not got or not names then -- Online's economy has no opened: nil and why.
-                o.log('run '..t.run..': the opened tiers were not read: '..tostring(got and nw or names))
+            -- Online's economy has no opened: it answers nil and why (wiring.lua's proxy), so no tier is named.
+            local got,names,why=pcall(o.economy.opened,t.tiers)
+            if not got or type(names)~='table' then
+                o.log('run '..t.run..': the opened tiers were not read: '..tostring(got and why or names))
                 names={}
             end
             if #names>0 then

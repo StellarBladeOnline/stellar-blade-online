@@ -313,6 +313,20 @@ std::string ask_online_play(uint64_t zone);
 std::string ask_online_back(uint64_t zone);
 // Worker thread, the same part: the title's slot list read again (SB's 0x141cd7310) at the title, after sbo off too.
 std::string ask_online_list();
+// Worker thread, the same part: a sanction card's hold (a staff kick, a play ban) from any zone, on the Online save
+// only, held by the game thread until SB's game menu would offer Quit to Title, then the game paused while the card
+// shows. card false: the return alone, with no pause (a realm join refused for a ban). Refused like the reload; a
+// second kick while one is held asks nothing more.
+std::string ask_online_kick(bool card);
+// Worker thread, the same part: the card's Return to title ("saves online kick"): SB's return to the title at the game
+// thread's next frame, the pause and the dim ended. Refused while no card shows.
+std::string ask_online_kick_go();
+// Worker thread, the same part: the FGuid of the card's dim ("saves online dim"), ended with the card. Refused while no
+// card shows.
+std::string ask_online_kick_dim(const std::vector<uint32_t> &guid);
+// Worker thread, the same part: okick=<none|wait|shown> <n> <dim 0|1>, the card hold's stage for the status file. No
+// line end.
+std::string online_kick_status();
 // Worker thread, SP's run (online/modes/sp/run.h): Lua's sprun list, sprun start <tier> <stage word> (SB's save, then
 // SB's stage entry) or sprun back (SB's reload of the coop slot), at the game thread's next frame. Refused off the
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game

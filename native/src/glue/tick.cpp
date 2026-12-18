@@ -298,11 +298,11 @@
 // SB's own pauses in a Coop session (online/session/nopause.h): while a peer is linked, a save is loaded and Lua's
 // nopause is on, sbo_tick puts a detour on SB's pause-tag function (FUN_1422b07b0) the way Windows hot-patches: a jump
 // in the int3 bytes before it, then one 2-byte swap of its first instruction. The detour swallows the add of every tag
-// but StellarCoopFreeze, PhotoMode, LoadingBarrierVolumeBlock, Movie and the Boss Challenge's and NIKKE stage's pause
-// popups, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the status line's
-// nopause_held=1. The detour's own step runs under its latch; SB's function never runs inside it. The original bytes go
-// back when the link ends, Lua asks nopause off or sbo off, once no swallowed menu is held. A fault takes them back at
-// once. Bytes that are not the pinned build's refuse it.
+// but StellarCoopFreeze, SBOSanctionCard, PhotoMode, LoadingBarrierVolumeBlock, Movie and the Boss Challenge's and
+// NIKKE stage's pause popups, so SB's menus do not stop the world; removes always reach SB. The swallowed tags make the
+// status line's nopause_held=1. The detour's own step runs under its latch; SB's function never runs inside it. The
+// original bytes go back when the link ends, Lua asks nopause off or sbo off, once no swallowed menu is held. A fault
+// takes them back at once. Bytes that are not the pinned build's refuse it.
 //
 // The closet (closet/): sbo_padbits, sbo_levels, sbo_keys, sbo_nav, sbo_navpress (sbo_navdrop forgets its counts)
 // and sbo_wheel hand Lua the pads' last poll, the keys held (GetAsyncKeyState), the Up and Down arrow presses and the
@@ -557,7 +557,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
-#include "online/saves/play_game.inc" // Likewise.
+#include "online/saves/play_game.inc" // Likewise. Also after freeze_game_shared.inc: its pause tag and MakeName.
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
 #include "online/modes/sp/text_game.inc"
@@ -1172,7 +1172,8 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
   // The Online save's reload from the Online map, its own latch: a request taken each frame, its guards and SB's call in
-  // that frame; after sbo off only a request not taken yet (the title's slot list); none after its first fault.
+  // that frame, a staff kick's return held over frames until its guard passes; after sbo off only a request not taken
+  // yet (the title's slot list) or a kick, which it ends with no call; none after its first fault.
   if (game_pinned && !oplay_faulted && (!blocked || oplay_waiting()))
     oplay_tick();
   // SP's run (save, SB's stage entry, the way back), its own latch: a request taken each frame, then its status reads

@@ -148,6 +148,8 @@ if M.link then
         -- native part leaves the session then.
         if not M.off then M.guarded('realm',M.realm.tick) end
         M.guarded('staff',M.staff_tick) -- The staff tools' answers (online/staff/).
+        -- Online announcements and notices (online/notices/); after sbo off it only hides its banner.
+        M.guarded('notices',M.notices_tick,M.off)
         if not cns_said and M.link.cns() then
             cns_said=true
             log(M.link.cns())

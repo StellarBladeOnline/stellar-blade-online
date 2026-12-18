@@ -758,7 +758,8 @@ end)()
 end)()
 
 -- The Online page's blocks: those of name_block, staff_block, character_block, then class_block (its own category),
--- each called with the player's words; one that answers nil, or an off module's stub, gives no block.
+-- then notices_block, each called with the player's words; one that answers nil, or an off module's stub, gives no
+-- block.
 ;(function()
     local Loader=require('main.loader')
     local M,page_o
@@ -774,11 +775,12 @@ end)()
     M.staff_block=function() return nil end
     M.character_block=function(words) assert(words==w); return {id='character'} end
     M.class_block=function(words) assert(words==w); return {id='classes',own=true} end
+    M.notices_block=function(words) assert(words==w); return {id='notices'} end
     local list=page_o.blocks(w)
-    assert(#list==3 and list[1].id=='sboname' and list[2].id=='character' and list[3].id=='classes',
-        tostring(list[2] and list[2].id))
-    M.character_block,M.class_block=Loader.STUB,Loader.STUB
-    assert(#page_o.blocks(w)==1,'The stub: no block')
+    assert(#list==4 and list[1].id=='sboname' and list[2].id=='character' and list[3].id=='classes'
+        and list[4].id=='notices',tostring(list[3] and list[3].id))
+    M.character_block,M.class_block,M.notices_block=Loader.STUB,Loader.STUB,Loader.STUB
+    assert(#page_o.blocks(w)==1,'The stubs: no block')
     in_world=false
 end)()
 
@@ -1207,6 +1209,60 @@ end)()
     pad(5); key('RETURN'); key('ESCAPE')
     assert(#ce.pads==4 and #ce.keys==5 and table.concat(pt.navs,' ')=='select select back','Not shown: the old routes')
     pt.page=false
+end)()
+
+-- The sanction card (online.notices' sanction_card) while it shows: every pad word goes to its nav and nothing else;
+-- Enter and Esc go to it as select and back; a left click as click after the kit's click, a right click only the kit's
+-- click; an action F-key, a navigation key, a camera key, the search's '/' (OEM_TWO, Shift+7), Delete and Tab reach
+-- nothing. The Equipment page, the pause menu's Online page and the chat box are up under it and get nothing. Closed:
+-- the old routes run.
+;(function()
+    local Loader=require('main.loader')
+    local M
+    local run=Loader.run
+    Loader.run=function(state,list) M=state; return run(state,list) end
+    local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
+    settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
+    load_main(true)
+    Loader.run=run
+    kit_ready=true; quarter()
+    local navs,open,replies,deletes={},true,0,0
+    M.sanction_card.made({is_open=function() return open end,nav=function(w) navs[#navs+1]=w end})
+    local real={is_open=M.box.is_open,replies=M.box.replies,open_screen=M.open_screen,entry_flow=M.entry_flow}
+    local flow={typing=function() return false end,nav=function(w) if w=='delete' then deletes=deletes+1 end end}
+    M.box.is_open=function() return true end
+    M.box.replies=function() replies=replies+1 end
+    M.entry_flow,M.open_screen=flow,function() return flow end
+    ce.shown,pt.page=true,true
+    local pads,keys,clicks,ptn,pte=#ce.pads,#ce.keys,#ce.clicks,#pt.navs,#pt.events
+    pad(1,2,3,4,5,6,7,8); pad(9,10,11,12,13) -- Up to 8 events a frame.
+    assert(table.concat(navs,' ')=='up down left right select back menu tab_left tab_right bike refresh pause_tab wheel',
+        table.concat(navs,' '))
+    assert(#ce.pads==pads and #pt.navs==ptn and #pt.events==pte,'the card takes every pad word first')
+    navs={}
+    key('RETURN'); key('ESCAPE'); key('F5'); key('UP_ARROW'); key('SPACE'); key('J'); key('DEL'); key('TAB')
+    key('OEM_TWO'); key('SEVEN','SHIFT')
+    assert(table.concat(navs,' ')=='select back',table.concat(navs,' '))
+    assert(#ce.keys==keys and #pt.navs==ptn and not kit_shown.sbo_menu and replies==0 and deletes==0,
+        'no key reaches anything under the card')
+    local before=#kit_calls
+    key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')
+    assert(table.concat(navs,' ')=='select back click' and #ce.clicks==clicks and #kit_calls==before+2)
+    assert(kit_calls[before+1]:find('^click') and kit_calls[before+2]:find('^click'))
+    -- Nothing else open: Tab with the chat box open, then an action F-key with no box, reach nothing.
+    local box=true
+    M.box.is_open=function() return box end
+    ce.shown,pt.page,M.open_screen=false,false,function() return nil end
+    key('TAB')
+    box=false
+    key('F5')
+    assert(replies==0 and not kit_shown.sbo_menu and #navs==3,'Tab and F5 reach nothing under the card')
+    ce.shown,M.open_screen=true,function() return flow end
+    open,navs=false,{}
+    pad(5); key('RETURN')
+    assert(#navs==0 and #ce.pads==pads+1 and #ce.keys==keys+1,'closed: the old routes')
+    ce.shown,pt.page=false,false
+    M.box.is_open,M.box.replies,M.open_screen,M.entry_flow=real.is_open,real.replies,real.open_screen,real.entry_flow
 end)()
 
 -- The controllers the mod reads, said the same way in INSTALL.md and docs/players/interface.md (any controller the game

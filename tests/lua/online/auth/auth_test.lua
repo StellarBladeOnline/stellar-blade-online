@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/auth/auth.lua and its wiring: the native auth= line read (a bad line gives nil, the local test build's word
 -- is skipped), the tracker's notices for each change of state and each rise of a count, nothing old after a Lua
--- reload, a ban without a reason in T.en's words.
+-- reload, a ban without a reason in T.en's words, a license borrower's ban (an acard= card of kind ban_owner) as the
+-- card's owner_body.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Auth=require('online.auth.auth')
 local r=Auth.read('mod=x\nauth=ok 0 0 0\nlast=y\n')
@@ -18,6 +19,12 @@ for _,bad in ipairs({'auth=nope 0 0 0\n','auth=ok 0 0\n','auth=ok a 0 0\n','mod=
     assert(Auth.read(bad)==nil,bad)
 end
 assert(Auth.read(nil)==nil)
+-- A license borrower's ban: no reason on the auth= line, the acard= card of kind ban_owner. A reason or another kind
+-- is no borrower's.
+assert(Auth.read('auth=banned 0 0 0\nacard=1 ban_owner 0 -1 0 - 78\n').owner==true)
+assert(Auth.read('auth=banned 0 0 0 x\nacard=1 ban_owner 0 -1 0 - 78\n').owner==nil)
+assert(Auth.read('auth=banned 0 0 0\nacard=2 ban 0 -1 0 - 78\n').owner==nil)
+assert(Auth.read('auth=ok 0 0 0\nacard=1 ban_owner 0 -1 0 - 78\n').owner==nil)
 local function info(s,a,h,p,why) return {state=s,asks=a or 0,hosts=h or 0,players=p or 0,reason=why} end
 local function keys(list)
     local o={}
@@ -58,4 +65,10 @@ status='auth=integrity 0 0 0 v0.12.1\n'; M.auth_notice()
 assert(said[2]=="SBO's files differ from version v0.12.1. Reinstall SBO to play Online. Friends only and Invitation sessions still work.",said[2])
 status='auth=update 0 0 0 0.12.2\n'; M.auth_notice()
 assert(said[3]=='SBO 0.12.2 is out. Update SBO to play Online. Friends only and Invitation sessions still work.',said[3])
+-- A license borrower: the card's owner_body, never 'this account' with the server's English text.
+status='auth=banned 0 0 0\nacard=1 ban_owner 0 -1 0 - 78\n'; M.auth_notice()
+assert(said[4]==T.en.card.owner_body,said[4])
+-- Her own ban after it: the banned notice again.
+status='auth=banned 0 0 0\nacard=2 ban 0 -1 0 - 78\n'; M.auth_notice()
+assert(said[5]=='SBO has banned this account from public play: no reason given',said[5])
 print('auth_test ok')

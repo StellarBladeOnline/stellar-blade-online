@@ -5,7 +5,9 @@
 // version's x.y.z; then the realm on a fake clock: a join only with realm on, a map and a token; each answer's action
 // and notice (DESIGN 4.1); the backoff steps; never more than 8 joins in 60 s; each end of a session (DESIGN 4.2);
 // the joined flag's 60 s grace and the lost notice; a map change; the status line. Wire 5: bye removed and the 403
-// removed that refuses her joins for retry_after.
+// removed that refuses her joins for retry_after. Wire 8: the sanction card of bye kicked and of a 403 banned, kept
+// for the rcard= line, each one asking online.saves' kick hold once (take_title, the refusal's with no card before the
+// return); a refusal's card read with each rule.
 #include "online/mmo/join.h"
 
 #include <cassert>
@@ -78,6 +80,30 @@ int main() {
   r = answer_of(403, "banned", R"(,"reason":"x","until":1800000000)");
   assert(r.answer == Answer::banned && r.until == 1800000000);
   assert(answer_of(403, "banned", R"(,"reason":"x","until":null)").until == 0);
+  // Wire 8: a 403 banned carries the card (api.md). Its until -1 is the one signed value read. Old fields stay.
+  r = answer_of(403, "banned", R"(,"reason":"Speed hack in a PvP match","until":1764724800,"card":{"kind":"ban",)"
+                               R"("reason":"Speed hack in a PvP match","rule":"4.2","case":12,"until":1764724800000,)"
+                               R"("appeal":true})");
+  assert(r.answer == Answer::banned && r.until == 1764724800 && r.has_card && r.card.kind == kCardBan &&
+         r.card.appeal && r.card.until == 1764724800000 && r.card.case_id == 12 && r.card.rule == "4.2" &&
+         r.card.reason == "Speed hack in a PvP match");
+  r = answer_of(403, "banned", R"(,"reason":"x","until":null,"card":{"kind":"ban_owner","reason":"The owner.",)"
+                               R"("rule":"","case":0,"until":-1,"appeal":false})");
+  assert(r.has_card && r.card.kind == kCardBanOwner && r.card.until == -1 && !r.card.appeal && r.until == 0);
+  // A card that breaks a rule, a refusal's card of kind kick, a wrong type: banned with no card.
+  for (const char *bad : {R"("card":{"kind":"kick","reason":"x","rule":"","case":0,"until":0,"appeal":false})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"","case":0,"until":-2,"appeal":false})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"","case":0,"until":-1,"appeal":true})",
+                          R"("card":{"kind":"ban","reason":"x ","rule":"","case":0,"until":-1,"appeal":false})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"4!","case":0,"until":-1,"appeal":false})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"","case":-1,"until":-1,"appeal":false})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"","case":0,"until":-1,"appeal":"no"})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"","case":0,"until":-1})",
+                          R"("card":{"kind":"ban","reason":"x","rule":"","case":0,"until":"-1","appeal":false})",
+                          R"("card":"ban")"}) {
+    r = read_answer(403, std::string(R"({"error":"banned","until":1800000000,)") + bad + "}");
+    assert(r.answer == Answer::banned && r.until == 1800000000 && !r.has_card && r.card.reason.empty());
+  }
   assert(answer_of(403, "update_required", R"(,"version":"0.12.0")").answer == Answer::update);
   assert(answer_of(403, "game_build_unsupported").answer == Answer::update);
   assert(answer_of(404, "region_closed").answer == Answer::region_closed);
@@ -173,6 +199,71 @@ int main() {
     assert(a.pass(30, true, false) == Do::nothing);
     a.want(true, 40);
     assert(a.pass(40, true, false) == Do::post);
+  }
+  // bye kicked (wire 8): its card kept, online.saves' kick hold asked once at once (the card's button returns to the
+  // title, no timer). A second kick keeps the newer card and asks once more: online.saves refuses a second hold.
+  {
+    Realm a = posted(0);
+    assert(a.cards() == 0 && !a.take_title() && card_line("rcard", a.cards(), a.card()) == "rcard=0");
+    a.answer(read_answer(200, kSeat), 10);
+    a.welcomed();
+    Card kick;
+    kick.reason = "Spam";
+    a.ended(End::bye, Bye::kicked, 20, kick);
+    assert(a.take_title() && a.title_card() && !a.take_title() && a.cards() == 1 && a.card().reason == "Spam");
+    assert(card_line("rcard", a.cards(), a.card()) == "rcard=1 kick 0 0 0 - 5370616d");
+    a.want(true, 30);
+    assert(a.pass(30, true, false) == Do::post);
+    a.answer(read_answer(200, kSeat), 40);
+    a.welcomed();
+    Card ban;
+    ban.kind = kCardBan, ban.appeal = true, ban.until = 1764724800000, ban.case_id = 12, ban.rule = "4.2";
+    ban.reason = "x";
+    a.ended(End::bye, Bye::kicked, 1000, ban);
+    assert(a.take_title() && !a.take_title() && a.cards() == 2);
+    assert(card_line("rcard", a.cards(), a.card()) == "rcard=2 ban 1 1764724800000 12 342e32 78");
+  }
+  // A 403 banned with its card: the card kept, the return asked once with no card before it (the card shows at the
+  // title, with no pause), the banned notice; with no card, neither.
+  {
+    Realm a = posted(0);
+    a.answer(answer_of(403, "banned", R"(,"until":null,"card":{"kind":"ban","reason":"x","rule":"","case":0,)"
+                                      R"("until":-1,"appeal":false})"),
+             10);
+    assert(a.take_notice() == "banned" && a.take_title() && !a.title_card() && !a.take_title() && a.cards() == 1 &&
+           a.card().until == -1);
+    Realm b = posted(0);
+    b.answer(answer_of(403, "banned", R"(,"until":null)"), 10);
+    assert(b.take_notice() == "banned" && !b.take_title() && b.cards() == 0);
+  }
+  // Every other end never asks the return to the title: each bye but kicked, a silent end, no welcome.
+  {
+    const struct {
+      End e;
+      Bye b;
+    } kEnds[] = {{End::bye, Bye::leave},  {End::bye, Bye::server_stop}, {End::bye, Bye::replaced},
+                 {End::bye, Bye::timeout}, {End::bye, Bye::lost},       {End::bye, Bye::wire},
+                 {End::bye, Bye::caps},   {End::bye, Bye::flood},       {End::bye, Bye::removed},
+                 {End::silent, Bye::leave}, {End::no_welcome, Bye::leave}};
+    for (const auto &c : kEnds) {
+      Realm a = posted(0);
+      a.answer(read_answer(200, kSeat), 10);
+      if (c.e != End::no_welcome)
+        a.welcomed();
+      a.ended(c.e, c.b, 20);
+      a.tick(20 + kGraceMs);
+      assert(!a.take_title() && a.cards() == 0);
+    }
+  }
+  // A lost session never asks it either, after the lost notice.
+  {
+    Realm b = posted(0);
+    b.answer(read_answer(200, kSeat), 10);
+    b.welcomed();
+    b.take_notice();
+    b.ended(End::silent, Bye::leave, 20);
+    b.tick(20 + kGraceMs);
+    assert(b.take_notice() == "lost" && !b.take_title() && b.cards() == 0);
   }
   // bye removed (wire 5): the removed notice, joined dropped at once, a join at once; its 403 removed waits
   // retry_after with no second notice, then the next join; a map change in that wait does not join early.

@@ -39,9 +39,10 @@ public:
 	static UFactory* CurveFloatFactory();
 
 	// The realm AnimBP's graph on a new AnimBP (DESIGN 10.3), then compiled:
-	// - member variables Speed, Direction (float), Mode, JumpKind (byte), Sprint, Battle, LockOn, Rifle, EvePonytail
-	//   (bool), written by the mod at run time;
-	// - a state machine Move: Ground (Peaceful, X Speed and Y Direction, or Battle, X Speed, by Battle), Jump
+	// - member variables Speed, Direction, Roll (float), Mode, JumpKind (byte), Sprint, Battle, LockOn, Rifle,
+	//   EvePonytail, Wallslide (bool), written by the mod at run time;
+	// - a state machine Move: Ground (Battle, X Speed, while Battle; else by Wallslide as SB's own Ground does it:
+	//   Peaceful, X Speed and Y Direction, blend 0.2 s, or Roll, X Speed and Y Roll, blend 0.5 s), Jump
 	//   (JumpStart), DoubleJump (JumpDouble), Fall (Fall, looped), Land (Land). Ground to Jump when JumpKind is 1,
 	//   Ground to Fall when Mode is 1 (in the air), Fall to Jump when JumpKind is 1 (Mode reaches the body before
 	//   the jump record, which waits the draw delay), Jump or Fall to DoubleJump when JumpKind is 2, Jump and DoubleJump
@@ -52,7 +53,7 @@ public:
 	//   (PonytailRadius and PonytailLimitAngle: its two curves), on while EvePonytail, then the output pose.
 	// Returns "" when it compiled without error, else what failed.
 	UFUNCTION(BlueprintCallable, Category = "SBO Realm")
-	static FString WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceBase* Peaceful, UBlendSpaceBase* Battle,
-		UAnimSequenceBase* JumpStart, UAnimSequenceBase* JumpDouble, UAnimSequenceBase* Fall, UAnimSequenceBase* Land,
-		UCurveFloat* PonytailRadius, UCurveFloat* PonytailLimitAngle);
+	static FString WireRealm(UAnimBlueprint* Blueprint, UBlendSpaceBase* Peaceful, UBlendSpaceBase* Roll,
+		UBlendSpaceBase* Battle, UAnimSequenceBase* JumpStart, UAnimSequenceBase* JumpDouble, UAnimSequenceBase* Fall,
+		UAnimSequenceBase* Land, UCurveFloat* PonytailRadius, UCurveFloat* PonytailLimitAngle);
 };

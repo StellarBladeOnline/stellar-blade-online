@@ -178,6 +178,8 @@ public:
   // What the worker's sign-in does for the realm at this pass (a sign-in it wants: wants_sign_in()).
   struct Ask {
     bool renew = false; // A 401 came: drop the held token, sign in again.
+    bool title = false; // A sanction card came (wire 8): ask online.saves' kick hold (online/saves/play.h's kick).
+    bool card = false;  // With title: the card shows under the hold (bye kicked), else the return runs alone.
   };
 
   // realm at's extra words, as Lua last sent them (zero for the four-word line): Lua's state bits, the gun stance, the
@@ -373,7 +375,9 @@ public:
     ask.renew = realm_.take_renew() || ask.renew;
     if (socket_.is_open())
       udp(now_ms, utc_ms, event);
+    announces_.prune(utc_ms > 0 ? uint64_t(utc_ms) : 0); // An announcement past its end on the PC's UTC clock goes.
     realm_.tick(now_ms);
+    ask.title = realm_.take_title(), ask.card = realm_.title_card();
     if (std::string n = realm_.take_notice(); !n.empty()) {
       ++note_, note_word_ = n;
       event("realm notice: " + n);
@@ -424,9 +428,12 @@ public:
 
   // realm=... note=<n>:<word> until=<unix s> signin=<0|1> watch=<0|1>: the status line with the newest notice and its
   // count (Lua shows each new count once), a ban's end (0: none), whether this build has the sign-in (link/protocol.h's
-  // kSignIn: Lua refuses realm on where request() would) and the watch flag. Then the name= line (online/mmo/name.h),
-  // the chr= line (online/mmo/character.h) and the gm= line (online/staff/staff.h) on lines of their own; for staff,
-  // gmr= with each roster slot and its name as hex (the staff block and sbo gm's confirmations show them).
+  // kSignIn: Lua refuses realm on where request() would), the watch flag, gap= and bad= (session.h) and lost= (her
+  // records that got no aseq, Mine::lost). Then the name= line (online/mmo/name.h), the chr= line
+  // (online/mmo/character.h), the gm= line (online/staff/staff.h) and the ann= line of the relay's live announcements
+  // (online/mmo/announce.h, read by online.notices), the rcard= line of the last sanction card and the rmute= line of
+  // her chat mute's last message (online/mmo/card.h, both read by online.notices) on lines of their own; for staff, gmr= with each roster slot and its name as hex (the staff
+  // block and sbo gm's confirmations show them).
   std::string status(uint64_t now_ms) const {
     const bool live = socket_.is_open();
     return sbo::mmo::status_line(realm_.phase(), realm_.joined(now_ms), realm_.map(), live ? session_.region() : 0,
@@ -436,8 +443,11 @@ public:
            " note=" + std::to_string(note_) + ":" + (note_word_.empty() ? "-" : note_word_) +
            " until=" + std::to_string(realm_.until()) + " signin=" + (sbo::kSignIn ? "1" : "0") +
            " watch=" + (watch_ ? "1" : "0") + " gap=" + std::to_string(live ? session_.gaps() : 0) +
-           " bad=" + std::to_string(live ? session_.bad() : 0) + "\n" + namer_.status_line() + "\n" +
-           chooser_.status_line() + "\n" + desk_.status_line(role_) +
+           " bad=" + std::to_string(live ? session_.bad() : 0) + " lost=" + std::to_string(mine_.lost()) + "\n" +
+           namer_.status_line() + "\n" +
+           chooser_.status_line() + "\n" + desk_.status_line(role_) + "\n" + announces_.line() + "\n" +
+           sbo::mmo::card_line("rcard", realm_.cards(), realm_.card()) + "\n" +
+           sbo::mmo::mute_line(mutes_, muted_, mute_) +
            (role_.empty() ? std::string() : "\n" + roster_line()) + sender_lines();
   }
 
@@ -665,6 +675,7 @@ private:
     const bool loaded = opened_map_ != realm_.map();
     opened_map_ = realm_.map();
     session_.open(0, look_, worn(), std::string(), loaded);
+    announces_.opened(); // Each one held waits for the relay's replay.
     world_fresh_ = true, world_.clear();
     event("realm session open: channel " + std::to_string(seat.channel));
   }
@@ -690,8 +701,10 @@ private:
       }
       session_.take(in, now_ms, utc_ms, clock_us);
     }
-    if (!was && session_.welcomed())
+    if (!was && session_.welcomed()) {
       realm_.welcomed();
+      announces_.welcomed(now_ms);
+    }
     if (sbo::mmo::acts::LatestValue v; sbo::pose::realm_latest(v)) // Refused while the game thread writes: the last
       latest_ = v, has_latest_ = true;                                // whole one stands in.
     sbo::mmo::Presence p;
@@ -703,13 +716,21 @@ private:
       event("realm " + line);
     for (std::string &line : session_.take_world()) // Kept past the session's end: steam.cpp takes them this pass.
       world_.push_back(std::move(line));
+    for (const sbo::mmo::Announce &a : session_.take_announces())
+      announces_.take(a);
+    for (const std::optional<sbo::mmo::Card> &m : session_.take_mutes()) { // The rmute= line says the last one.
+      ++mutes_, muted_ = m.has_value();
+      if (m)
+        mute_ = *m;
+    }
+    announces_.sweep(now_ms); // kReplayMs after the welcome: the ones the replay left out ended unheard.
     if (session_.end() != sbo::mmo::End::none) {
       event(std::string("realm session ended: ") +
             (session_.end() == sbo::mmo::End::bye ? std::string("bye ") + sbo::mmo::word(session_.bye())
              : session_.end() == sbo::mmo::End::silent ? "silent"
                                                        : "no welcome") +
             (dropped_ ? ", " + std::to_string(dropped_) + " datagrams dropped" : std::string()));
-      realm_.ended(session_.end(), session_.bye(), now_ms);
+      realm_.ended(session_.end(), session_.bye(), now_ms, session_.card());
       socket_.close();
       dropped_ = 0;
     }
@@ -744,6 +765,11 @@ private:
   bool has_place_ = false, world_fresh_ = false, watch_ = false;
   std::string note_word_;
   std::vector<std::string> world_; // World lines not taken yet.
+  sbo::mmo::Announces announces_; // Kept across sessions: each new session's replay settles them.
+  // Her chat mute's messages since the DLL loaded, whether the last one muted her and the card of the last mute.
+  uint32_t mutes_ = 0;
+  bool muted_ = false;
+  sbo::mmo::Card mute_;
 };
 
 } // namespace sbo::net

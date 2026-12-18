@@ -250,7 +250,9 @@ settings_text,in_world,kit_ready='',false,false
 -- (online/tour/ui/marker.lua). The wheel, then the character creator's screen, its name box and the title's two boxes
 -- (characters/ui/creator_view.lua), before the host's question, which draws over them. The NPC talk prompt
 -- (ui/kit/hub.lua) right after the line hint. The Online flow
--- (online/entry/ui/screen.lua: its title shade first) after them, under the coop saves' question.
+-- (online/entry/ui/screen.lua: its title shade first) after them, under the coop saves' question. The announcements
+-- banner (online/notices/ui/banner.lua) over every group, then the sanction card (online/notices/ui/card.lua: its kit
+-- panel and SB's popup) last, over the banner.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
@@ -258,7 +260,8 @@ assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status 
     ..'tour_mark_aria tour_arrow_aria tour_mark_adam tour_arrow_adam tour_mark_stop tour_arrow_stop '
     ..'code guide '
     ..'sbo_menu_body wheel line_hint npc_hint sbo_menu character_creator character_creator_name character_creator_title_id '
-    ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves',
+    ..'character_creator_title_name ask ask_popup entry_shade entry entry_note entry_text badge saves notices_banner '
+    ..'sanction sanction_popup',
     table.concat(kit_order,' '))
 in_world,kit_ready,chatting=true,true,true
 mate_v={hp=500,max_hp=1000,shield=0,max_shield=0,blocks=0,beta=0,max_beta=0,burst=0,max_burst=0,tachy=0,max_tachy=0,
@@ -292,7 +295,8 @@ settings_text,status_text,link_mode,in_world,at_title,chatting,chat_active='',pl
 saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
 load_main(true)
 local saves_view=kit_views.saves
-assert(kit_order[#kit_order]=='saves' and saves_view,'Added last: drawn over the menu')
+assert(kit_order[#kit_order-3]=='saves' and kit_order[#kit_order-2]=='notices_banner' and saves_view,
+    'Added after the menu, drawn over it. Only the banner and the sanction card come after it')
 quarter()
 assert(kit_said('slow true title') and not kit_shown.saves,'The title: the root up, its look warming')
 kit_ready=true; quarter()

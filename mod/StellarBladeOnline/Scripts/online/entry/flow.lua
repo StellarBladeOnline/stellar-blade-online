@@ -143,13 +143,15 @@ function Flow.new(o)
         local st=stage()
         if st then st.loading.hide() end
     end
-    -- A failed call as the title's message.
+    -- A failed call as the title's message. A ban whose card is of kind ban_owner is a license borrower's: ban_owner,
+    -- the card's owner_body, never the server's English reason.
     local function failed(status,v)
         local err=type(v)=='table' and text_of(v.error) or nil
         local key='server_error'
         if status==0 or (status==502 or status==503 or status==504) and not err then key='down'
         elseif err=='world_unreachable' then key='world_closed'
-        elseif status==403 and err=='banned' then key='banned'
+        elseif status==403 and err=='banned' then
+            key=type(v.card)=='table' and v.card.kind=='ban_owner' and 'ban_owner' or 'banned'
         elseif status==426 or status==403 and err and err:find('version') then key='update' end
         local arg=key=='banned' and (text_of(v.reason) or o.ban()) or nil
         down()

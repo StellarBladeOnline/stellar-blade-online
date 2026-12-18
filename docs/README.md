@@ -32,6 +32,7 @@ server decides.
 | [Staff tools](online/staff.md) | `sbo gm` for staff: profiles, kick, mute, ban, warn, note, unban, name reset, weather, the hidden watch |
 | [Online entry](online/entry.md) | The Online entry on SB's title menu (a probe in this build): what it shows, its hooks, the `newestsave=` status line, its log lines |
 | [Lily's guide](online/tour.md) | Lily in SBO Xion, her quests on the Online save, the page on the SBO menu's Modes tab, `sbo tour` (untested in game) |
+| [Announcements and notices](online/notices.md) | `sbo notices`, the SBO server's announcements over the game, the Notices page on the Online tab |
 | [SBO lobby and matches](online/lobby.md) | The recruiter's Join, the lobby menu, Search, private matches, the countdown, leaving, the hall lobbies, the PvP test, the link protocol |
 | [Ghost](online/partner.md) | The ghost's looks, .pak mods and CNS outfits, the solid partner |
 | [Night Operation](online/modes/nightop.md) | The cut mode, the plan, the solo run, the coop run, credits |

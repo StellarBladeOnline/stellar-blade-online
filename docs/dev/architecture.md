@@ -126,6 +126,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `world/daynight/commands.lua` | `sbo daynight`: its words handed to `world/daynight/daynight.lua` ([Day and night](../world/daynight-internals.md)) |
 | `vehicles/bike/commands.lua` | `sbo bike`, `sbo bike status` and `sbo bike tune`, handed to `vehicles/bike/ride.lua` ([The bike](../vehicles/bike-internals.md)) |
 | `world/teamshop/commands.lua` | `sbo teamshop`: handed to `world/teamshop/shop.lua` ([Team shop](../world/teamshop.md)) |
+| `online/notices/commands.lua` | `sbo notices`: the status line of `online/notices/notices.lua`'s state ([Announcements and notices](../online/notices.md)) |
 | `vehicles/bike/ride.lua` | The bike on EVE: the preload asked of the native part, the bike part on her actor, the checks, the mount and the dismount in their order with `sbo-bike.txt`, the gate, the riding pose kept playing, the lean on her main mesh ([The bike](../vehicles/bike-internals.md)) |
 | `vehicles/bike/model.lua` | The bike's riding model, adapted from Eve On Wheels by dCharisma1, in `vehicles/bike/drive_model.lua`'s table shape so `vehicles/bike/drive.lua` drives it ([Riding](../vehicles/bike-internals.md#riding)). Both are the bike's copies of the races' `online/modes/race/drive_model.lua` and `online/modes/race/drive.lua` |
 | `world/daynight/rule.lua` | The day and night cycle's map table and rules, the native status line's `sky=` reader, the command's hour, with no engine call ([Day and night](../world/daynight-internals.md)) |
