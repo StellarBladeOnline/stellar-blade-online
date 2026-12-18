@@ -1,0 +1,302 @@
+[
+ {
+  "id": "CI_NeonAccents",
+  "set": "CyberIdol",
+  "name": "Neon accents",
+  "slot": "Outerwear",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_accent",
+   "og2_neon_hems",
+   "og2_neon_limbaccent",
+   "og2_neon_scarfclasp"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_Collar",
+  "set": "CyberIdol",
+  "name": "Collar",
+  "slot": "Collar",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_collar",
+   "og2_neon_seams"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_HarnessAndGarters",
+  "set": "CyberIdol",
+  "name": "Harness and garters",
+  "slot": "ChestHardware",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_harness",
+   "og2_neon_garter"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_Gloves",
+  "set": "CyberIdol",
+  "name": "Gloves",
+  "slot": "Gloves",
+  "occupies": [],
+  "covers": [
+   "Hand"
+  ],
+  "objects": [
+   "og2_neon_gloves"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_MetalHardware",
+  "set": "CyberIdol",
+  "name": "Metal hardware",
+  "slot": "Outerwear",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_metal",
+   "og2_neon_limbmetal",
+   "og2_neon_scarfmetal",
+   "og2_neon_zipmetal"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_Scarf",
+  "set": "CyberIdol",
+  "name": "Scarf",
+  "slot": "Cape",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_scarf"
+  ],
+  "physics": "kawaii"
+ },
+ {
+  "id": "CI_Stockings",
+  "set": "CyberIdol",
+  "name": "Stockings",
+  "slot": "Legs",
+  "occupies": [],
+  "covers": [
+   "Calf",
+   "Foot"
+  ],
+  "objects": [
+   "og2_neon_stockings"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_Tee",
+  "set": "CyberIdol",
+  "name": "Tee",
+  "slot": "Chest",
+  "occupies": [
+   "UndergarmentTop"
+  ],
+  "covers": [],
+  "objects": [
+   "og2_neon_tee"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_Thong",
+  "set": "CyberIdol",
+  "name": "Thong",
+  "slot": "UndergarmentBottom",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_thong"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_ThongTrim",
+  "set": "CyberIdol",
+  "name": "Thong trim",
+  "slot": "Pants",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_trim"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "CI_PleatedSkirt",
+  "set": "CyberIdol",
+  "name": "Pleated skirt",
+  "slot": "Pants",
+  "occupies": [],
+  "covers": [],
+  "objects": [
+   "og2_neon_skirt"
+  ],
+  "physics": "kawaii"
+ },
+ {
+  "id": "BQ_Crown",
+  "set": "BattleQueen",
+  "name": "Crown",
+  "slot": "Headwear",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_crown_gold_mat",
+   "bq_crown_enamel_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_Collar",
+  "set": "BattleQueen",
+  "name": "Collar",
+  "slot": "Collar",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_collar_patent_mat",
+   "bq_collar_gold_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_Top",
+  "set": "BattleQueen",
+  "name": "Top",
+  "slot": "Chest",
+  "occupies": [
+   "UndergarmentTop"
+  ],
+  "covers": [],
+  "materials": [
+   "bq_top_satin_mat",
+   "bq_top_patent_mat",
+   "bq_top_gold_mat",
+   "bq_top_enamel_mat",
+   "bq_cape_gold_mat",
+   "bq_cape_enamel_mat",
+   "bq_straps_patent_mat",
+   "bq_straps_gold_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_CapeCloth",
+  "set": "BattleQueen",
+  "name": "Cape (cloth)",
+  "slot": "Cape",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "sf_fighter_cape_mat",
+   "sf_fighter_capegold_mat",
+   "sf_fighter_capesim_mat",
+   "sf_fighter_capesimg_mat",
+   "sf_fighter_cordA_mat",
+   "sf_fighter_cordB_mat",
+   "sf_fighter_cordgoldA_mat",
+   "sf_fighter_cordgoldB_mat",
+   "sf_fighter_cordsimA_mat",
+   "sf_fighter_cordsimB_mat",
+   "sf_fighter_cordsimgA_mat",
+   "sf_fighter_cordsimgB_mat"
+  ],
+  "physics": "cloth"
+ },
+ {
+  "id": "BQ_CapeStatic",
+  "set": "BattleQueen",
+  "name": "Cape (static)",
+  "slot": "Cape",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_capestatic_mat",
+   "bq_capestaticgold_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_Gloves",
+  "set": "BattleQueen",
+  "name": "Gloves",
+  "slot": "Gloves",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_gloves_patent_mat",
+   "bq_gloves_satin_mat",
+   "bq_gloves_gold_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_Armband",
+  "set": "BattleQueen",
+  "name": "Armband",
+  "slot": "Armbands",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_armband_gold_mat",
+   "bq_armband_satin_mat",
+   "bq_armband_patent_mat",
+   "bq_armband_enamel_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_ThighBand",
+  "set": "BattleQueen",
+  "name": "Thigh Band",
+  "slot": "ThighStraps",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_thighband_gold_mat",
+   "bq_thighband_satin_mat",
+   "bq_thighband_enamel_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_Panties",
+  "set": "BattleQueen",
+  "name": "Panties",
+  "slot": "UndergarmentBottom",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "bq_panties_thong_mat",
+   "bq_panties_patent_mat",
+   "bq_panties_gold_mat",
+   "bq_panties_enamel_mat"
+  ],
+  "physics": "none"
+ },
+ {
+  "id": "BQ_Heels",
+  "set": "BattleQueen",
+  "name": "Heels",
+  "slot": "Shoes",
+  "occupies": [],
+  "covers": [],
+  "materials": [
+   "sf_fighter_heels_mat"
+  ],
+  "physics": "none"
+ }
+]
