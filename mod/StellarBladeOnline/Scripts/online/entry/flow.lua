@@ -44,7 +44,7 @@
 -- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the status
 -- text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow holds
 -- one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. On the Online map it
--- asks SB's return to the title first, as Back does, and the pane shows at the title. Each such 403 with the server's
+-- asks SB's return to the title first, as Back does. The pane then shows at the title. Each such 403 with the server's
 -- card counts once for online.notices' sanction card (card()). The flow holds the ban (banned()) from then on, from a
 -- 403 banned to any caller of the API client (refused()), from the sign-in's ban and from a realm card of a ban that
 -- came since the first read (rcard=: a kick-ban in the world, a realm join refused). The next entry and Try again ask
