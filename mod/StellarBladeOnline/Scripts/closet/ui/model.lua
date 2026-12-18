@@ -38,12 +38,15 @@ end
 
 -- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, presets=closet/presets.lua's or nil (its
 -- favourites: no filter row or favourite marks without it; presets live only on the Equipment page's Presets page),
+-- owned=function(fit_id, key)->bool (default all true: a tile is locked while not installed or not owned),
 -- filter=function()->the filter row's list: 'all', 'favourites', 'original' (Shift Up's own suits) or 'custom' (the
 -- pack and hand outfits), pictures=true with sbo closet thumbs (a Clear preview pictures row then)}
 -- rows('full') lists Full outfit's rows; any other tab lists none.
 function Model.new(o)
     local Slots, Fits = o.slots, o.fits
     local m = {}
+    -- o.owned(fit_id, key) -> bool: the shop's hook (a piece is locked while not owned). No hook: everything is owned.
+    local owned = o.owned or function() return true end
 
     -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default when
     -- worn whole (Fits.whole_pieces: none of a sidecar's). The base body (base: Fits.base_body of the look) worn whole
@@ -139,7 +142,7 @@ function Model.new(o)
     -- packs loads only the rows it shows. One metatable for every row (no closure a row).
     local lazy = {__index = function(row, k)
         if k ~= 'locked' then return nil end
-        rawset(row, 'locked', not o.installed(rawget(row, 'whole')))
+        rawset(row, 'locked', not (o.installed(rawget(row, 'whole')) and owned(rawget(row, 'whole'))))
         return row.locked
     end}
     function m.rows(tab)
@@ -378,7 +381,7 @@ function Model.new(o)
                 outfit = fit.Outfit, pack = fit.Pack, off = piece.Off, covers = piece.Covers, also = piece.Occupies,
                 sub = piece.Sub, unavailable = need}, {__index = function(tile, k)
                     if k ~= 'locked' then return nil end
-                    rawset(tile, 'locked', not o.installed(id))
+                    rawset(tile, 'locked', not (o.installed(id) and owned(id, piece.Key)))
                     return tile.locked
                 end})
         end
@@ -390,7 +393,7 @@ function Model.new(o)
                 out[#out + 1] = setmetatable({fit = id, slot = slot, name = fit.Pieces[1].Name, outfit = fit.Outfit,
                     pack = fit.Pack, display = fit.Origin == 'original' or nil}, {__index = function(tile, k)
                         if k ~= 'locked' then return nil end
-                        rawset(tile, 'locked', fit.Mesh ~= '' and not o.installed(id))
+                        rawset(tile, 'locked', fit.Mesh ~= '' and not (o.installed(id) and owned(id)))
                         return tile.locked
                     end})
             end

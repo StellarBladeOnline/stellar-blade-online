@@ -15,7 +15,7 @@ local CH27, CH46 = 'AiK_CH27_14595', 'AiK_CH46_xSH_14462'
 local function new(o)
     o = o or {}
     return Model.new({slots = Slots, fits = Fits, installed = o.installed or function() return true end,
-        adult = o.adult, shapes = o.shapes})
+        adult = o.adult, shapes = o.shapes, owned = o.owned})
 end
 
 local function slots_of(choices, fit)
@@ -427,6 +427,24 @@ local tests = {
             eq(m.tiles('Chest', eve)[1].none, true, 'SBO_Eve: Chest keeps its None')
             eq(m.tiles('UndergarmentTop', {{fit = 'pf', slots = {'BaseBody'}}})[1].none, true, 'peakform: None')
             eq(m.tiles('UndergarmentTop')[1].none, true, 'no look given: None')
+        end)
+    end,
+    -- The shop's hook (o.owned(fit_id, key)): a piece tile is locked while not owned; no hook: installed only.
+    a_piece_tile_is_locked_while_not_owned = function()
+        with_curated(function()
+            local eve = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+            local function first(m)
+                for _, t in ipairs(m.tiles('Chest', eve)) do if t.fit then return t end end
+            end
+            ok(first(new()), 'a curated chest piece')
+            eq(first(new()).locked, false, 'no hook: follows installed')
+            eq(first(new({installed = function() return false end})).locked, true, 'not installed')
+            eq(first(new({owned = function() return false end})).locked, true, 'not owned')
+            local asked
+            eq(first(new({owned = function() return true end})).locked, false, 'owned')
+            local t = first(new({owned = function(id, key) asked = {id, key}; return true end}))
+            local _ = t.locked
+            eq(asked[1], t.fit, 'asked with the fit id')
         end)
     end,
     -- The Hex model: over a Base body a sidecar part of its own family is available, one of eve (the family of every
