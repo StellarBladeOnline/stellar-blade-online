@@ -75,7 +75,7 @@ g.clock=40+Online.POST o.tick()
 assert(calls[#calls].path=='/v1/me/missions/done')
 local after={} for k,v in pairs(MISSIONS) do after[k]=v end
 after.marks={'1111111111100','1000000000000',Z,Z,Z,Z}
-after.verdict,after.mission,after.tier,after.xp,after.first='ok',1,2,800,true
+after.verdict,after.mission,after.tier,after.run_tier,after.xp,after.first='ok',1,2,2,800,true
 answer(200,after)
 assert(o.done_at(1,2)==true and told[#told]=='Mission 1 done at Dusk: 800 class XP.',told[#told])
 n=#calls
@@ -111,6 +111,32 @@ for _,refusal in ipairs({{400,'bad_request'},{403,'banned'},{409,'no_run'}}) do
         assert(c.path~='/v1/me/missions/done' or c.answered,refusal[2]..': posted again at '..t)
         if not c.answered then answer(200,ran) end
     end
+end
+-- The done notice and log name run_tier, the tier the server marked, not her tier after the clear nor the run as read.
+calls,told,logs={},{},{}
+local e=Online.new({api=function() return api end,missions=function() return g.reads end,
+    tell=function(f) told[#told+1]=f(W) end,log=function(m) logs[#logs+1]=m end,clock=function() return g.clock end})
+g.clock,g.reads=2000,'0'..('0'):rep(12)
+e.tick() answer(200,ran) -- The run as read: tier 2.
+g.reads='1'..('0'):rep(12) g.clock=2010 e.tick()
+g.reads='2'..('0'):rep(12) g.clock=2020 e.tick()
+assert(calls[#calls].path=='/v1/me/missions/done')
+local ended={} for k,v in pairs(after) do ended[k]=v end
+ended.tier,ended.run_tier,ended.xp=2,1,400
+answer(200,ended)
+assert(#told==1 and told[1]==W.adam.page.server.done:format(1,W.difficulty[1],400),told[1])
+assert(logs[#logs]:find('done at tier 1 (ok), 400 class XP',1,true),logs[#logs])
+-- A run_tier out of 1 to 6 or none: the run as read.
+for _,bad in ipairs({9,0,'x',false}) do
+    told={}
+    g.clock=g.clock+1000 g.reads='0'..('0'):rep(12) e.tick()
+    if not calls[#calls].answered then answer(200,ran) end
+    g.reads='1'..('0'):rep(12) g.clock=g.clock+10 e.tick()
+    g.reads='2'..('0'):rep(12) g.clock=g.clock+10 e.tick()
+    assert(calls[#calls].path=='/v1/me/missions/done' and not calls[#calls].answered)
+    ended.run_tier=bad or nil
+    answer(200,ended)
+    assert(told[1]==W.adam.page.server.done:format(1,W.difficulty[2],400),tostring(bad)..': '..tostring(told[1]))
 end
 -- The server's refusal words of a call made for a character, in every language.
 for lang,w in pairs(require('ui.text')) do

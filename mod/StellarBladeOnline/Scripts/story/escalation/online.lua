@@ -7,7 +7,7 @@
 -- entry_api export, one call at a time):
 --   GET  /v1/me/missions?character=<id>                Missions
 --   POST /v1/me/missions/start   {character, mission, tier}  201 {run, mission, tier, started_at}
---   POST /v1/me/missions/done    {character, run}            {verdict, mission, tier, xp, first, ...Missions}
+--   POST /v1/me/missions/done    {character, run}   {verdict, mission, tier, run_tier, xp, first, ...Missions}
 --   POST /v1/me/missions/framing {character}                 Missions
 -- Missions: {character, tier, marks: [6 x 13 of 0 and 1], open: [i], framing, run: null|{run, mission, tier}}.
 -- The run's mission done: the status line's missions= place of that mission reads 2 (done) after it read not done
@@ -108,10 +108,14 @@ function Online.new(o)
                 take(c,v)
                 fresh=nil
                 local xp=int(v.xp) or 0
-                o.log(('run %s: mission %d done at tier %d (%s), %d class XP'):format(r.run,r.mission,r.tier,
+                -- The tier the server marked: run_tier, the run's own. v.tier is her tier after the clear (a tier-1
+                -- ending opens tier 2). The run as read stands in for a server without run_tier.
+                local t=int(v.run_tier)
+                if not (t and t>=1 and t<=Online.TOP) then t=r.tier end
+                o.log(('run %s: mission %d done at tier %d (%s), %d class XP'):format(r.run,r.mission,t,
                     tostring(v.verdict),xp))
                 if v.verdict=='ok' then
-                    o.tell(function(w) return w.adam.page.server.done:format(r.mission,w.difficulty[r.tier],xp) end)
+                    o.tell(function(w) return w.adam.page.server.done:format(r.mission,w.difficulty[t],xp) end)
                 end
             elseif Online.again(status,v) then
                 due=o.clock()+Online.POST
