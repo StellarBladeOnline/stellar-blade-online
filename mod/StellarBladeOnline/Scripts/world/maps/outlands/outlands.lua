@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Outlands (a staff test tool of the Online world, left out of the usage line): the Online world map of the Wasteland,
 -- Exile's Road and the Great Desert. Its persistent level /Game/SBO_World/Outlands_P streams SB's Wasteland and Great
--- Desert tiles (the Desert moved by +3402, -126 m) and SBO's copied tiles of Exile's Road from the player's own game
+-- Desert tiles (the Desert moved by +5418, -126 m) and SBO's copied tiles of Exile's Road from the player's own game
 -- files. The level is in the zSBO_Outlands test pak, built outside the mod and never shipped with it. SB's world rows,
 -- its zones and its levels are not touched: story mode and Coop sessions keep SB's Wasteland and Great Desert. Online
 -- only: the native part takes the warp on the Online save alone and so does this file.

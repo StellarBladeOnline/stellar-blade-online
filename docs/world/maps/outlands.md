@@ -2,8 +2,9 @@
 
 Outlands is the first world map of SBO's Online world. Its persistent level, `/Game/SBO_World/Outlands_P`, streams
 SB's Wasteland, SB's Great Desert and Exile's Road between them as one World Composition map with no loading screen
-inside it. The Great Desert is moved by (+3402, -126) m from SB's own place, so every Desert coordinate below adds
-(340200, -12600, 0) cm to SB's. Exile's Road fills the 1008 m between the two landscapes with copied landscape tiles.
+inside it. The Great Desert is moved by (+5418, -126) m from SB's own place, so every Desert coordinate below adds
+(541800, -12600, 0) cm to SB's. Exile's Road fills the 3024 m between the two landscapes with generated landscape
+tiles.
 
 Outlands is Online only. The warp takes the Online save alone, never a coop save, so Coop stays the story coop on
 the coop save. SB's world rows `WasteLandA` and `WasteLandB`, their zones and their levels are not changed.
@@ -47,15 +48,15 @@ Each put is declared to the SBO relay first.
 | --- | --- | --- | --- |
 | `camp` | Central Scrap Plains camp (131.5, 122.8) | WL | SB's spawn point `WLA40_Camp_01` |
 | `rim` | the north rim notch (650, 0) | WL | landscape 33.0 m, 2 m above |
-| `x7` | the revived x7 strip (1000, -80) | WL | landscape -31.7 m, 2 m above |
-| `plana` | Exile's Road, plan A (1890, -300) | WL | planned -42 m, 10 m above |
-| `planb` | Exile's Road, plan B (1890, 1000) | WL | planned -7 m, 40 m above |
-| `outer` | the Desert's outer plane (2450, -400) | GD | landscape -42.1 m, 2 m above |
-| `passage` | Exile's Passage camp (3202.0, -520.4) | GD | SB's spawn point `WLB10_Camp_01` |
-| `oasis` | Oasis camp (3864.1, -106.9) | GD | SB's spawn point `WLB10_Camp_02` |
-| `labgate` | Abyss Levoire Entrance (4107.7, -6.8), 56 m east of the lab gate | GD | SB's save point `WLB10_Camp_02_SV` |
-| `proof` | Exile's Passage flat (3450, -1250), the start of the rewritten-tile test | GD | landscape -42.1 m, 2 m above |
-| `north` | the Desert's north (6282, -379), the float test past 5.24 km on X | GD | landscape -47.7 m, 2 m above |
+| `x7` | the filled x7 strip (1000, -80) | WL | landscape 17.6 m, 2 m above |
+| `plana` | Exile's Road (1890, -300) | WL | landscape 46.6 m, 2 m above |
+| `planb` | east of Exile's Road (1890, 1000) | WL | landscape 49.9 m, 2 m above |
+| `outer` | by Exile's Road (2450, -400) | WL | landscape 29.2 m, 2 m above |
+| `passage` | Exile's Passage camp (5218.0, -520.4) | GD | SB's spawn point `WLB10_Camp_01` |
+| `oasis` | Oasis camp (5880.1, -106.9) | GD | SB's spawn point `WLB10_Camp_02` |
+| `labgate` | Abyss Levoire Entrance (6123.7, -6.8), 56 m east of the lab gate | GD | SB's save point `WLB10_Camp_02_SV` |
+| `proof` | Exile's Road (3450, -1250), the start of the rewritten-tile test | WL | landscape -11.8 m, 2 m above |
+| `north` | the Desert's north (8298, -379), the float test past 5.24 km on X | GD | landscape -47.7 m, 2 m above |
 | `xion` | SBO Xion's city point | `Zone_SBO_Xion` | SBO Xion's arrival point |
 
 `proof` lies 1579 m from `Road_A_y4` and 1636 m from `Road_B_y2`, past their 1.5 km stream distance, so neither

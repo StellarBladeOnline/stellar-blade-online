@@ -211,7 +211,7 @@ warp_line='outlandswarp=entered asks=1'
 pass(x,1)
 assert(times('outlands: the native part answers: outlandswarp=entered asks=1')==1,logs[#logs])
 ok=x.enter('passage')
-assert(ok and asked[2]=='outlands enter 4662 320204 -52040 -18210 -31' and times('outlands: rows: 3/3 in')==1,asked[2])
+assert(ok and asked[2]=='outlands enter 4662 521804 -52040 -18210 -31' and times('outlands: rows: 3/3 in')==1,asked[2])
 pass(x,11)
 assert(times('outlands: no answer of the native part in 10 s (outlandswarp=entered asks=1)')==1,logs[#logs])
 -- The way back to SBO Xion: its zone, no pak of ours needed.
@@ -228,36 +228,36 @@ assert(total()==0 and #logs==0,'Nothing outside Outlands: '..total()..' reads, '
 -- The arrival at the asked point: the hold, the recovery and the first sweep.
 ok=x.enter('oasis')
 assert(ok)
-me={at={X=386413,Y=-10688,Z=-20356},map=D.MAP}
+me={at={X=588013,Y=-10688,Z=-20356},map=D.MAP}
 pass(x,0.25)
-assert(logged('outlands: arrived, map /Game/SBO_World/Outlands_P, EVE at (386413, -10688, -20356), pak'),logs[#logs])
-assert(logged('outlands: recovery on: floor Z -26000, arrival point oasis (386413, -10688, -20356)'))
-assert(logged('outlands: arrival: oasis (386413, -10688, -20356), move input held, for 8 s at most'))
+assert(logged('outlands: arrived, map /Game/SBO_World/Outlands_P, EVE at (588013, -10688, -20356), pak'),logs[#logs])
+assert(logged('outlands: recovery on: floor Z -26000, arrival point oasis (588013, -10688, -20356)'))
+assert(logged('outlands: arrival: oasis (588013, -10688, -20356), move input held, for 8 s at most'))
 assert(holds[1]==true and count.class==8,'The hold and the first sweep')
 -- The tiles are in after 1 s: she walks, her input comes back.
 pass(x,1)
 assert(holds[2]==false and logged('outlands: arrival: move input given back (tiles in after 1.00 s, EVE walks at'))
 local ok2,status=x.status()
-assert(ok2 and status:find('EVE at (386413, -10688, -20356), nearest point oasis 0.0 m; recovery on',1,true)
+assert(ok2 and status:find('EVE at (588013, -10688, -20356), nearest point oasis 0.0 m; recovery on',1,true)
     and status:find('arrival hold none; switch-off 0 actors, 0 of 48 classes found',1,true),status)
 -- Inside Outlands a point is a put 10 cm over it, then the hold and the recovery there; no request.
 local n=#asked
 ok,line=x.enter('labgate')
 assert(ok and line=='sbo outlands: EVE is put at labgate' and #asked==n,line)
-assert(#puts==1 and puts[1].at.X==410765.04 and puts[1].at.Z==-22556.793+10 and puts[1].yaw==-179.3603)
-assert(logged('outlands: recovery on: floor Z -26000, arrival point labgate (410765, -680, -22557)'))
-assert(holds[3]==true and logged('outlands: arrival: labgate (410765, -680, -22557), move input held'))
+assert(#puts==1 and puts[1].at.X==612365.04 and puts[1].at.Z==-22556.793+10 and puts[1].yaw==-179.3603)
+assert(logged('outlands: recovery on: floor Z -26000, arrival point labgate (612365, -680, -22557)'))
+assert(holds[3]==true and logged('outlands: arrival: labgate (612365, -680, -22557), move input held'))
 refuse=true
 ok,line=x.enter('camp')
 assert(not ok and line=='sbo outlands: the put to camp was refused (K2_TeleportTo)',line)
 refuse=false
 -- sbo outlands water inside Outlands: SB's water height at her place, said and logged.
 ok,line=x.water()
-assert(ok and line=='sbo outlands water: SB\'s water height at (410765, -680, -22547) is -1048576 cm (no water)',line)
-assert(logged('outlands: water: SB\'s water height at (410765, -680, -22547) is -1048576 cm (no water)'))
+assert(ok and line=='sbo outlands water: SB\'s water height at (612365, -680, -22547) is -1048576 cm (no water)',line)
+assert(logged('outlands: water: SB\'s water height at (612365, -680, -22547) is -1048576 cm (no water)'))
 water_cm=1380.5
 ok,line=x.water()
-assert(ok and line=='sbo outlands water: SB\'s water height at (410765, -680, -22547) is 1380 cm',line)
+assert(ok and line=='sbo outlands water: SB\'s water height at (612365, -680, -22547) is 1380 cm',line)
 water_fails=true
 ok,line=x.water()
 assert(not ok and line:find('sbo outlands water: the call failed (',1,true),line)

@@ -52,10 +52,10 @@ for _,name in ipairs(D.ORDER) do
         assert(p.zone=='Zone_SBO_Xion' and p.map=='/game/sbo_world/xion_p',name)
     else
         assert(D.ZONES[p.zone],name..': no zone of Outlands')
-        -- The world map's playable bounds (X -2646..6426 m, Y -4032..1512 m) and its floor.
-        assert(p.X>=-264600 and p.X<=642600 and p.Y>=-403200 and p.Y<=151200 and p.Z>D.FLOOR,name..': out of bounds')
-        -- The Desert from the Desert's west edge (2394 m) on: its zone; the Wasteland and Exile's Road: theirs.
-        assert((p.X>=239400)==(p.zone==D.GD),name..': the zone of the other part')
+        -- The world map's playable bounds (X -2646..8442 m, Y -4032..1512 m) and its floor.
+        assert(p.X>=-264600 and p.X<=844200 and p.Y>=-403200 and p.Y<=151200 and p.Z>D.FLOOR,name..': out of bounds')
+        -- The Desert from the Desert's south edge (4410 m) on: its zone; the Wasteland and Exile's Road: theirs.
+        assert((p.X>=441000)==(p.zone==D.GD),name..': the zone of the other part')
     end
 end
 local listed=0

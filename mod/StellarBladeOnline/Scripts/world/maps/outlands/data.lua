@@ -4,14 +4,14 @@
 -- Outlands' data (world/maps/outlands/outlands.lua): the test pak, its level, the three table rows, the staff's test
 -- points, the arrival hold, the recovery's numbers and the SB classes switched off in Online. Level facts are read
 -- from the paks of build 26123051. Units: cm and degrees, in the Wasteland's frame (the Great Desert sits at
--- +340200, -12600, 0 in it).
+-- +541800, -12600, 0 in it, past Exile's Road's 3 km).
 local D={}
 D.PAK='zSBO_Outlands' -- The container: zSBO_Outlands.utoc, .ucas and .pak, built outside the repository.
 D.UMAP='/Game/SBO_World/Outlands_P' -- Its one package: the world map's persistent level, World object Outlands_P.
 D.MAP='/game/sbo_world/outlands_p' -- The same as core/unreal.lua's map_of gives it.
 D.WORLD,D.WORLD_ID='SBO_Outlands',7133
--- The two zones: the Wasteland part and the Great Desert part, both of type 5 (native/src/world/maps/outlands/
--- outlands_rows.h). A point names the one it warps into.
+-- The two zones: the Wasteland part with Exile's Road (X under 441000) and the Great Desert part, both of type 5
+-- (native/src/world/maps/outlands/outlands_rows.h). A point names the one it warps into.
 D.WL,D.WL_ID='Zone_SBO_Outlands_WL',1000133
 D.GD,D.GD_ID='Zone_SBO_Outlands_GD',1000134
 D.ZONES={[D.WL]=true,[D.GD]=true}
@@ -40,28 +40,29 @@ D.ROWS={
 -- (1000, -80) m, ground 1763 since the second pak filled its holes (it was -3170 on SB's hidden ground).
 -- Exile's Road's generated tiles of the second pak (48 tiles, X 1386..4410 m), 2 m above their ground: plana at
 -- (1890, -300) m on the road, ground 4662; planb at (1890, 1000) m east of it, ground 4988; outer at (2450, -400) m
--- by the road, ground 2922. The arrival hold puts EVE on the ground found there (Arrival, D.HOLD). xion: SBO Xion's
+-- by the road, ground 2922. All three stand in the Wasteland's zone, as the road does. The arrival hold puts EVE on the ground found there (Arrival, D.HOLD). xion: SBO Xion's
 -- city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city (SBSpawnPoint_Xion_Camp_10_02), the
 -- staff's way back into Zone_SBO_Xion.
 -- Phase 1 of the Online continent (one rewritten tile in Road_A_y4, X 1386..1890 m, Y -1008..-504 m, beside the
 -- control copy Road_B_y2, X 1890..2394 m, Y 0..504 m; both stream within 1.5 km): proof, the start of its test, on
 -- Exile's Road's generated ground at (3450, -1250) m, ground -1182 (the proof tile's place is Exile's Road's ground
--- since the second pak), 1579 m from Road_A_y4 and 1636 m from Road_B_y2, facing south; north, the float test at
--- (6282, -379) m in the Desert's north (X past 5.24 km, where a float steps by 0.0625 cm), ground -4770, on its
--- flattest 30 m (slopes under 4 degrees), facing south into the Desert, away from the north edge 144 m behind. Both
--- 2 m above the landscape ground of the paks' tiles.
+-- since the second pak, in the Wasteland's zone), 1579 m from Road_A_y4 and 1636 m from Road_B_y2, facing south;
+-- north, the float test at (8298, -379) m in the Desert's north (X past 5.24 km, where a float steps by 0.0625 cm),
+-- ground -4770, on its flattest 30 m (slopes under 4 degrees), facing south into the Desert, away from the north edge
+-- 144 m behind: the place of the first build's (6282, -379), moved with the Desert. Both 2 m above the landscape
+-- ground of the paks' tiles.
 D.POINTS={
     camp={zone=D.WL,X=13150.161,Y=12276.364,Z=103.43188,Yaw=-10.0004},
     rim={zone=D.WL,X=65000,Y=0,Z=3502,Yaw=0},
     x7={zone=D.WL,X=100000,Y=-8000,Z=1963,Yaw=0},
     plana={zone=D.WL,X=189000,Y=-30000,Z=4862,Yaw=0},
     planb={zone=D.WL,X=189000,Y=100000,Z=5188,Yaw=0},
-    outer={zone=D.GD,X=245000,Y=-40000,Z=3122,Yaw=0},
-    passage={zone=D.GD,X=320203.69,Y=-52039.957,Z=-18209.725,Yaw=-30.937521},
-    oasis={zone=D.GD,X=386413.36,Y=-10687.783,Z=-20355.562,Yaw=-16.840046},
-    labgate={zone=D.GD,X=410765.04,Y=-680.293,Z=-22556.793,Yaw=-179.3603},
-    proof={zone=D.GD,X=345000,Y=-125000,Z=-982,Yaw=180},
-    north={zone=D.GD,X=628200,Y=-37900,Z=-4570,Yaw=180},
+    outer={zone=D.WL,X=245000,Y=-40000,Z=3122,Yaw=0},
+    passage={zone=D.GD,X=521803.69,Y=-52039.957,Z=-18209.725,Yaw=-30.937521},
+    oasis={zone=D.GD,X=588013.36,Y=-10687.783,Z=-20355.562,Yaw=-16.840046},
+    labgate={zone=D.GD,X=612365.04,Y=-680.293,Z=-22556.793,Yaw=-179.3603},
+    proof={zone=D.WL,X=345000,Y=-125000,Z=-982,Yaw=180},
+    north={zone=D.GD,X=829800,Y=-37900,Z=-4570,Yaw=180},
     xion={zone='Zone_SBO_Xion',map='/game/sbo_world/xion_p',X=-8303.969,Y=7201.06,Z=225.0,Yaw=-233.43753},
 }
 D.ORDER={'camp','rim','x7','plana','planb','outer','passage','oasis','labgate','proof','north','xion'}
