@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/closet/swatches.py: flatten, make_seamless, height_to_normal_dx and orm_pack on synthetic arrays."""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+from swatches import blur, flatten, height_to_normal_dx, make_seamless, orm_pack  # noqa: E402
+
+rng = np.random.default_rng(7)
+n = 256
+x = np.linspace(0, 1, n)
+
+# a lighting ramp over fine noise flattens to its mean colour, the noise stays
+noise = 0.03 * rng.standard_normal((n, n, 3))
+ramp = (0.2 + 0.6 * x)[None, :, None] * np.array([1.0, 0.8, 0.6]) + noise
+flat = flatten(np.clip(ramp, 0, 1), 32)
+cols = flat.mean(axis=0)  # per column mean: the ramp is along x
+assert cols.std(axis=0).max() < 0.01, cols.std(axis=0)
+assert np.allclose(flat.mean(axis=(0, 1)), ramp.mean(axis=(0, 1)), atol=0.02), flat.mean(axis=(0, 1))
+assert (flat - cols[None]).std() > 0.02  # the detail survives
+
+# a tile whose opposite edges do not meet: after make_seamless the wrap step is as small as a step inside
+field = blur(rng.standard_normal((n, n)), 3)  # stationary detail, plus a ramp so opposite edges differ
+img = 0.5 + 0.15 * field / field.std() + 0.3 * (x[:, None] - x[None, :])
+img = np.repeat(img[..., None], 3, axis=2)
+
+
+def wrap_step(a, axis):
+    return np.abs(np.take(a, 0, axis) - np.take(a, -1, axis)).mean()
+
+
+def inner_step(a, axis):
+    return np.abs(np.diff(a, axis=axis)).mean()
+
+
+for axis in (0, 1):
+    assert wrap_step(img, axis) > 10 * inner_step(img, axis), (wrap_step(img, axis), inner_step(img, axis))
+s = make_seamless(img)
+for axis in (0, 1):
+    assert wrap_step(s, axis) < 2 * inner_step(s, axis), (axis, wrap_step(s, axis), inner_step(s, axis))
+sx = make_seamless(img, "x")
+assert wrap_step(sx, 1) < 2 * inner_step(sx, 1)
+assert wrap_step(sx, 0) > 5 * inner_step(sx, 0)  # x only: the rows still do not meet
+assert abs(s.std() - img.std()) < 0.3 * img.std()  # the blend keeps the contrast
+
+# DirectX normals: height rising to the right tilts the normal left (R < 0.5); rising down the image gives G < 0.5
+ramp_x = np.tile(np.arange(64.0), (64, 1))
+nx = height_to_normal_dx(ramp_x, 0.5)[8:-8, 8:-8]
+assert (nx[..., 0] < 0.5).all() and np.allclose(nx[..., 1], 0.5) and (nx[..., 2] > 0.5).all()
+ny = height_to_normal_dx(ramp_x.T, 0.5)[8:-8, 8:-8]
+assert (ny[..., 1] < 0.5).all() and np.allclose(ny[..., 0], 0.5)
+assert np.allclose(np.linalg.norm(nx * 2 - 1, axis=-1), 1)
+
+o = orm_pack(np.full((4, 4), 0.9), np.full((4, 4), 1.4), 1.0)
+assert o.shape == (4, 4, 3) and np.allclose(o[..., 0], 0.9) and np.allclose(o[..., 1], 1.0) and np.allclose(o[..., 2], 1)
+
+print("closet_swatches_test: ok")
