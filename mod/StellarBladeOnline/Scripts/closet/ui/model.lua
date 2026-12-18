@@ -38,7 +38,7 @@ end
 
 -- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, presets=closet/presets.lua's or nil (its
 -- favourites: no filter row or favourite marks without it; presets live only on the Equipment page's Presets page),
--- owned=function(fit_id, key)->bool (default all true: a tile is locked while not installed or not owned),
+-- owned=function(fit_id, key)->bool (default all true: a tile is locked while not installed or not owned; see owned below),
 -- filter=function()->the filter row's list: 'all', 'favourites', 'original' (Shift Up's own suits) or 'custom' (the
 -- pack and hand outfits), pictures=true with sbo closet thumbs (a Clear preview pictures row then)}
 -- rows('full') lists Full outfit's rows; any other tab lists none.
@@ -46,6 +46,8 @@ function Model.new(o)
     local Slots, Fits = o.slots, o.fits
     local m = {}
     -- o.owned(fit_id, key) -> bool: the shop's hook (a piece is locked while not owned). No hook: everything is owned.
+    -- locked is display data only: no production code reads it yet. Phase 3 must gate page.lua's Select (as row.unavailable),
+    -- dress's saved-choice restore and presets' pick with this same hook, or a not-owned tile is still worn.
     local owned = o.owned or function() return true end
 
     -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default when
