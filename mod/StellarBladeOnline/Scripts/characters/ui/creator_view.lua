@@ -160,9 +160,10 @@ function View.new(o)
         if enter then id.field.set(s.text); name.field.set(s.name or '') end
         local answer=s.checking and c.checking or model.answer_text(w.sboname)
         id.label.set(c.id_label)
-        id.line.set(s.field=='id' and answer or s.free and c.id_free or c.id_warn)
+        -- The check is the ID's, also when Enter on the name's box asked it.
+        id.line.set((s.field=='id' or s.checking) and answer or s.free and c.id_free or c.id_warn)
         name.label.set(c.name_label)
-        name.line.set(s.field=='name' and answer or c.name_note)
+        name.line.set(s.field=='name' and not s.checking and answer or c.name_note)
     end
     local function draw()
         local v=open and kit.view(View.GROUP)

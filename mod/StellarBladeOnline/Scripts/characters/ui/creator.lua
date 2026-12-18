@@ -21,9 +21,11 @@
 -- the SBO ID, the first time only (open's first_time), checked as above, then the character's name, free, 1 to
 -- NAME_BYTES bytes.
 -- Up and down move between them, Valider on the ID checks it and moves to the name once it is free, Valider on the
--- name moves on to Character. Confirm writes no file and makes no server call: it closes and hands o.done the
--- result {slot, id, name, sbo_id} (sbo_id the checked ID the first time, else nil); the Online flow creates the
--- character. Retour on Identity closes and hands o.done nil.
+-- name moves on to Character. Valider on the name with the ID unchecked (a click or Tab skipped it) checks the ID with
+-- the keys left on the name: free and a valid name go on to Character, a refusal gives the ID's box the keys.
+-- Confirm writes no file and makes no server call: it closes and hands o.done the result {slot, id, name, sbo_id}
+-- (sbo_id the checked ID the first time, else nil); the Online flow creates the character. Retour on Identity closes
+-- and hands o.done nil.
 local Roster=require('characters.roster')
 local Creator={}
 Creator.ORDER={'eve','tachy','raven','kaya','scarlet','enya','mothersphere','rael','roxanne','lily','iberis','kara',
@@ -82,21 +84,27 @@ function Creator.new(o)
         if pick=='eve' then o.off() else o.put(pick) end
         closed()
     end
+    -- The title's SBO ID check asked (go: Enter came from the name's box, so a free answer goes on to Character). An
+    -- ID that cannot be asked gets its answer and the keys.
+    local function check_id(go)
+        if text=='' or #text>Creator.NAME_BYTES then answer,field={word='length'},'id'; return end
+        local s=o.name_state()
+        if o.name_check(text) then checking={text=text,note=s and s.note or 0,go=go}
+        else answer,field={word='unreachable'},'id' end
+    end
+    local function name_ok() return chosen~='' and #chosen<=Creator.NAME_BYTES end
     local function identity()
         if checking then return end
         if o.title and field=='name' then
-            if first and not free then field='id'; return end -- The ID first: never a slot with no checked ID.
-            if chosen=='' or #chosen>Creator.NAME_BYTES then answer={word='length'}; return end
+            -- The ID first: never a slot with no checked ID. A click or Tab skipped Enter on it: it is checked now.
+            if first and not free then return check_id(true) end
+            if not name_ok() then answer={word='length'}; return end
             answer,tab=nil,2
             return
         end
         if o.title then -- The SBO ID: always checked, never the current name.
             if free==text then field=first and 'name'; return end
-            if text=='' or #text>Creator.NAME_BYTES then answer={word='length'}; return end
-            local s=o.name_state()
-            if o.name_check(text) then checking={text=text,note=s and s.note or 0}
-            else answer={word='unreachable'} end
-            return
+            return check_id(false)
         end
         if not o.signed() or too_soon or text==current() then free=nil; tab=2; return end
         if text=='' or #text>Creator.NAME_BYTES then answer={word='length'}; return end
@@ -212,13 +220,16 @@ function Creator.new(o)
         end
         local s=checking and o.name_state()
         if s and s.note~=checking.note and not s.busy then
-            local t=checking.text
+            local t,go=checking.text,checking.go
             checking=nil
-            if s.word=='free' and o.title then free,answer,field=t,nil,'name'
+            if s.word=='free' and o.title then
+                free,answer,field=t,nil,'name'
+                if go and name_ok() then tab=2 elseif go then answer={word='length'} end
             elseif s.word=='free' then free,answer,tab=t,nil,2
             else
                 answer={word=s.word,why=s.why,['until']=s['until']}
                 too_soon=s.word=='too_soon'
+                if o.title then field='id' end -- The refusal is the ID's: the keys go to it.
             end
         end
     end

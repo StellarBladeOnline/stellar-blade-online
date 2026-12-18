@@ -240,16 +240,21 @@ assert(c.state().field=='id' and c.state().first==true and c.state().text=='',c.
 c.press('down')
 assert(c.state().field=='name')
 c.type('Lin')
-c.press('select') -- The ID first: the focus goes back to it, no check.
-assert(c.state().field=='id' and c.state().tab==1 and not joined():find('check'),joined())
+-- Enter on the name's box with the ID unchecked (a click or Tab skipped Enter on the ID's): the ID is checked, the
+-- keys stay on the name. An empty ID needs no check: its length answer moves the keys to it.
+c.press('select')
+assert(c.state().field=='id' and c.state().answer.word=='length' and c.state().tab==1 and not joined():find('check'))
 c.type('Moth')
 assert(c.state().text=='Moth' and c.state().name=='Lin')
+c.press('down')
 clear()
 c.press('select')
-assert(joined()=='check Moth' and c.state().checking,joined())
+assert(joined()=='check Moth' and c.state().checking and c.state().field=='name' and c.state().name=='Lin',joined())
+c.press('up'); assert(c.state().field=='name','the keys stay while the check runs')
 answer('name_taken')
 c.tick()
-assert(c.state().field=='id' and c.state().answer.word=='name_taken')
+assert(c.state().field=='id' and c.state().answer.word=='name_taken' and c.state().tab==1,
+    'taken: the keys to the ID with its refusal')
 c.press('select')
 answer('free')
 c.tick()
@@ -267,6 +272,29 @@ clear()
 c.press('select')
 assert(not c.is_open() and joined()=='restore, leave',joined())
 assert(done and done.slot==2 and done.id=='tachy' and done.name=='Lin' and done.sbo_id=='Moth',done and done.id)
+-- ID typed, a click on the name's box (down), the name typed, Enter: the ID check is asked; free with a valid name goes
+-- on to Character as if both had been confirmed in order (17 Dec game test). No slot before the free answer.
+c=new({title=true,done=function(r) done=r or false end})
+done=nil
+assert(c.open(1,nil,1,true))
+c.type('Lyra'); c.press('down'); c.type('Lin')
+clear(); c.press('select')
+assert(joined()=='check Lyra' and c.state().tab==1 and c.state().field=='name',joined())
+c.press('select'); assert(c.state().tab==1 and done==nil,'Enter again while it checks: nothing')
+answer('free')
+c.tick()
+assert(c.state().tab==2 and c.state().free and c.state().sbo=='Lyra' and c.state().name=='Lin',c.state().tab)
+c.press('select'); c.press('select')
+assert(done and done.sbo_id=='Lyra' and done.name=='Lin' and done.slot==1)
+-- The same with an empty name: the free ID is kept, the keys stay on the name with its length answer.
+c=new({title=true,done=function(r) done=r or false end})
+assert(c.open(1,nil,1,true))
+c.type('Lyra'); c.press('down')
+c.press('select')
+answer('free')
+c.tick()
+assert(c.state().tab==1 and c.state().field=='name' and c.state().free and c.state().answer.word=='length')
+c.close()
 -- Not the first time: the name only, no ID field, up and down change nothing.
 c=new({title=true,done=function(r) done=r or false end})
 done=nil

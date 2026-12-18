@@ -289,4 +289,16 @@ assert(tmodel.state().field=='name' and kit.inputs[#kit.inputs]=='true character
 clock=31; tview.nav('down'); tview.nav('select')
 assert(tmodel.state().tab==2 and tmodel.state().name=='Lin',tmodel.state().tab)
 tview.stop()
+-- The first time again: the ID typed, Down, the name typed, Enter: the ID's check, its note under the ID's box, the
+-- keys left on the name's; free goes on to Character.
+first=true
+clock=40; clear(); assert(tview.open(1))
+field_text='Nova'; tview.nav('down')
+field_text='Lin'; clock=41; tview.nav('select')
+assert(joined()=='show eve, check Nova' and id.line.s==c.checking and nm.line.s==c.name_note,joined()..' | '..nm.line.s)
+assert(kit.inputs[#kit.inputs]=='true character_creator_title_name mouse again')
+named={state='set',name='',note=named.note+1,word='free',why='-',['until']=0,busy=false}
+clock=42.1; tview.tick()
+assert(tmodel.state().tab==2 and not tview.typing())
+tview.stop()
 print('characters_ui_creator_view_test ok')
