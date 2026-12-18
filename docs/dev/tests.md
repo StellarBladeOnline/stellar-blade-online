@@ -56,8 +56,9 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
-`online/entry/`: `ban`, `entry`, `off`, `rules`;
-`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`, `card`;
+`online/entry/`: `ban`, `entry`, `off`, `rules`, `wiring`;
+`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`, `wiring`;
+`online/notices/ui/`: `banner`, `card`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
 `words`;
@@ -711,10 +712,13 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   and for no answer while the sign-in is refused for a ban, the server-down text for a real network failure, the pane
   at the next pass when the `auth=` line came late, each `403 banned` with its card counted for online.notices, Try
   again asking the server (still banned, then a 2xx that says the ban is gone), another caller's `403 banned`, a realm
-  card of a ban since the first read (a kick is none), nothing asked of the native part while banned.
+  card of a ban since the first read (a kick is none), the sign-in's ban from its `auth=` line alone, nothing asked of
+  the native part while banned.
   `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
   the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
-  caller.
+  caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
+  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `online/notices/wiring_test`
+  checks that the card of `entry_card` reaches the sanction card's watch and shows once.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then

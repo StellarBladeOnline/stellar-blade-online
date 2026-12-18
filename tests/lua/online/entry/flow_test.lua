@@ -167,6 +167,13 @@ assert(#asked==before_ban,'no load while banned')
 f.nav('select'); answer(200,{account_id='Lyra'})
 assert(not f.banned() and has('the SBO server answered: the ban is gone') and last().path=='/v1/me/characters')
 f.nav('back')
+-- The sign-in's ban alone (its auth= line, no call of the flow refused): the ban is known at the next pass.
+env.status='auth=banned 3 0 0 cheating\nacard=0\n'
+f.tick()
+assert(f.banned() and not f.is_open(),'the auth= line alone')
+env.status=nil
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
 -- Another caller's 403 banned (online.notices, Survival Protocol, the outfit, the rules: online/entry/api.lua's
 -- banned): the ban is known, no card for the notices.
 f.refused({error='banned',card=CARD})
