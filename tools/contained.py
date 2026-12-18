@@ -55,6 +55,7 @@ PAK_FOLDERS = ('SB/Content/Paks/~mods', 'SB/Content/Paks/LogicMods')
 # UE4SS's own mods: Console (two), CheatManager, LineTrace, BPML, BPModLoader and Keybinds. Left on or off as set.
 BUILT_INS = ('CheatManagerEnablerMod', 'ConsoleCommandsMod', 'ConsoleEnablerMod', 'LineTraceMod',
              'BPML_GenericFunctions', 'BPModLoaderMod', 'Keybinds')
+SHIPS = 'zsbo_*'  # Every pak SBO ships starts so: kept even when this checkout's manifest is older than the install.
 VORTEX = ('vortex.deployment.*',)  # Vortex's record of what it deployed: it stays, so Vortex sees its folder as before.
 STATE = 'SBO-contained'  # The stash, the saved lists and state.json: in the game folder, outside SB/Content/Paks.
 LOCK = 'SBO-contained.lock'  # Beside STATE: made only when it does not exist, so one run or --restore at a time.
@@ -85,7 +86,9 @@ def plan(game, keep=(), keep_mods=()):
         for entry in sorted(folder.iterdir()):
             rel = entry.relative_to(game).as_posix()
             if rel.lower() in ours or kept(entry.name, (*VORTEX, *keep)): continue
-            if rel.lower() in folders and entry.is_dir(): visit(entry)  # Holds some of ours: only the rest moves.
+            if entry.is_file() and kept(entry.name, (SHIPS,)): continue
+            if entry.is_dir() and (rel.lower() in folders or any(kept(f.name, (SHIPS,)) for f in entry.rglob('*'))):
+                visit(entry)  # Holds some of ours: only the rest moves.
             else: moves.append([rel, f'{STATE}/stash/{rel}'])
 
     for folder in PAK_FOLDERS:
