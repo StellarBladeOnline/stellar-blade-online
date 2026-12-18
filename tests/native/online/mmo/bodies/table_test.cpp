@@ -47,15 +47,15 @@ int main() {
       done = true;
     });
     auto out = std::make_unique<Slots>();
-    uint32_t last = 0, copies = 0;
+    uint32_t last = 0;
     for (int n = 0; n < 200000 || !done; ++n)
-      if (copy_if_new(*t, last, *out)) {
+      if (copy_if_new(*t, last, *out))
         assert(whole(*out));
-        ++copies;
-      }
     writer.join();
+    // The last write, unless the loop took it. Checked after the join: under load the reader can make its 200000
+    // reads and see done before the writer left it one whole copy (issue #199).
     copy_if_new(*t, last, *out);
-    assert(copies > 0 && (*out)[0].who == 20000 && whole(*out));
+    assert(last == 40000 && (*out)[0].who == 20000 && whole(*out));
   }
   { // unchanged_returns_false
     auto t = std::make_unique<Table>();
