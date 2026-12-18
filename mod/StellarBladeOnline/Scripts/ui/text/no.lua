@@ -596,7 +596,7 @@ return {
         online='Online',later='Online åpner i en senere versjon av SBO.',
         connecting='Kobler til SBO...',down='SBO-serveren svarer ikke. Solospill er fortsatt åpent.',
         world_closed='Nettverdenen er stengt nå. Prøv igjen om et minutt.',
-        banned='SBO har utestengt denne kontoen: %s',
+        solo_open='Solospill er fortsatt åpent.',
         update='Denne versjonen av SBO er for gammel for serveren. Oppdater SBO.',
         server_error='SBO-serveren fikk en feil. Prøv igjen senere.',
         local_only='Online trenger SBO-innlogging. Foreløpig har bare testversjonen den.',

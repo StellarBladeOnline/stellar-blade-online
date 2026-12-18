@@ -600,7 +600,7 @@ return {
         online='Online',later='Tryb online pojawi się w kolejnej wersji SBO.',
         connecting='Łączenie z SBO...',down='Serwer SBO nie odpowiada. Gra solo jest nadal dostępna.',
         world_closed='Świat online jest teraz zamknięty. Spróbuj ponownie za minutę.',
-        banned='SBO zablokowało to konto: %s',update='Ta wersja SBO jest za stara dla serwera. Zaktualizuj SBO.',
+        solo_open='Gra solo jest nadal dostępna.',update='Ta wersja SBO jest za stara dla serwera. Zaktualizuj SBO.',
         server_error='Serwer SBO napotkał błąd. Spróbuj później.',
         local_only='Tryb online wymaga logowania do SBO. Na razie ma je tylko wersja testowa.',
         failed='Tryb online nie wczytał twojej postaci. UE4SS.log i sbo-link.log podają powód.',

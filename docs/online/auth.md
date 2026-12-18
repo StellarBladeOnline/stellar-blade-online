@@ -182,7 +182,7 @@ online.notices shows each new card once on SB's popup, with no pause and no dim 
 A license borrower's 403 holds the server's fixed English text as its `reason` and a card of kind `ban_owner`. The mod
 drops that reason: the `auth=` line carries none. `online/auth/auth.lua` sees the `acard=` card's kind and shows the
 card's `owner_body` in the player's language (`The owner of the Steam license you play on is banned from Online.`) in
-place of the banned notice. The account itself is not banned. online.entry's message at the title does the same.
+place of the banned notice. The account itself is not banned. online.entry's banned pane at the title does the same.
 
 ## When the server does not answer
 

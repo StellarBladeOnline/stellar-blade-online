@@ -5,8 +5,9 @@
 -- entry opens it:
 -- 1. Connect: SB's loading screen with "Connecting to the SBO server..." over "Reading your characters" (o.stage's
 --    loading, online/entry/title/stage.lua). Then the sign-in, GET /v1/me/account and GET /v1/me/characters
---    (online/entry/api.lua). A build without the SBO sign-in, a server that does not answer, a closed world, a ban or
---    an error each show a message on the title with Try again and Back. Solo play stays open.
+--    (online/entry/api.lua). A build without the SBO sign-in, a server that does not answer, a closed world or an
+--    error each show a message on the title with Try again and Back. Solo play stays open. A ban shows the banned pane
+--    instead (see Bans below).
 --    With the list read, the load to the Online map (online/entry/map/, one level load): the zSBO_Online pak gate, the
 --    map's rows asked and read back, sbo-online.txt written with no character data and the map's arrival as the place
 --    (the env row SBO_Online_Arrival as the camp: SB's load takes its ZoneList[0], Zone_SBO_Online, as the zone),
@@ -40,7 +41,16 @@
 --    was sent before the select). The flow's screen closes. Once EVE stands on another map after the reload: SBO
 --    Xion's enter warp (world.maps.sboxion), then once EVE stands in SBO Xion realm on (online.mmo). A reload SB did
 --    not start in RELOAD_WAIT passes shows the message on the map. Every step logs one "entry: flow:" line.
+-- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while the status text's auth=
+-- line says banned (the sign-in refused for a ban: the native part holds no token), shows the banned pane with the
+-- ban's card in place of the message: the flow loads nothing. Each such 403 with the server's card counts once for
+-- online.notices' sanction card (card()). The flow holds the ban (banned()) from then on, from a 403 banned to any
+-- caller of the API client (refused()), from the sign-in's ban and from a realm card of a ban that came since the
+-- first read (rcard=: a kick-ban in the world, a realm join refused). The next entry and Try again ask the server
+-- again; only a 2xx answer to a call of the flow says the ban is gone. online.entry's other callers wait while the
+-- flow holds a ban.
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
+local Ban=require('online.entry.ban')
 local Shell=require('online.entry.shell')
 local Map=require('online.entry.map.data')
 local Flow={}
@@ -63,7 +73,7 @@ Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
 
 -- o: api (online/entry/api.lua), log(line), signin() -> true, false (a build without the sign-in) or nil (unread),
--- ban() -> the auth line's ban reason or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
+-- status() -> the status text or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
@@ -92,6 +102,10 @@ function Flow.new(o)
     local black=false -- SB's loading screen is up with our lines.
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
     -- idle=}.
+    local ban=nil -- The ban's card while the flow holds one (see the top).
+    local carded=nil -- The last card of a 403 banned to a call of the flow, its n= the count of them (card()).
+    local rseen=nil -- The rcard= count last read.
+    local function status() return o.status and o.status() end
 
     local function words() return o.words() end
     local function stage() return o.stage and o.stage() or nil end
@@ -142,24 +156,38 @@ function Flow.new(o)
         local st=stage()
         if st then st.loading.hide() end
     end
-    -- A failed call as the title's message. A ban whose card is of kind ban_owner is a license borrower's: ban_owner,
-    -- the card's owner_body, never the server's English reason.
-    local function failed(status,v)
+    -- A failed call as the title's message, or the banned pane (see the top): a 403 banned, or no answer while the
+    -- sign-in is refused for a ban.
+    local function failed(code,v)
         local err=type(v)=='table' and text_of(v.error) or nil
+        local signin=code==0 and Ban.signin(status())
+        if code==403 and err=='banned' or signin then
+            local whole
+            if signin then ban=signin else ban,whole=Ban.answer(v) end
+            if whole then ban.n,carded=(carded and carded.n or 0)+1,ban end
+            log('entry: flow: banned from Online: the banned pane shows, nothing loads')
+            down()
+            return show('message',{'ban',ban})
+        end
         local key='server_error'
-        if status==0 or (status==502 or status==503 or status==504) and not err then key='down'
+        if code==0 or (code==502 or code==503 or code==504) and not err then key='down'
         elseif err=='world_unreachable' then key='world_closed'
-        elseif status==403 and err=='banned' then
-            key=type(v.card)=='table' and v.card.kind=='ban_owner' and 'ban_owner' or 'banned'
-        elseif status==426 or status==403 and err and err:find('version') then key='update' end
-        local arg=key=='banned' and (text_of(v.reason) or o.ban()) or nil
+        elseif code==426 or code==403 and err and err:find('version') then key='update' end
         down()
-        show('message',{key,arg})
+        show('message',{key})
     end
-    -- call(verb, path, body, on(status, value)): on runs only while this generation stands.
+    -- call(verb, path, body, on(status, value)): on runs only while this generation stands. A 2xx answer says that no
+    -- ban holds (see the top).
     local function call(verb,path,b,on)
         local g=gen
-        local ok,why=api.call(verb,path,b,function(status,v) if g==gen then on(status,v) end end)
+        local ok,why=api.call(verb,path,b,function(code,v)
+            if g~=gen then return end
+            if ban and code>=200 and code<300 then
+                ban=nil
+                log('entry: flow: the SBO server answered: the ban is gone')
+            end
+            on(code,v)
+        end)
         if not ok then
             log('entry: flow: call refused: '..tostring(why))
             failed(0,nil)
@@ -371,6 +399,18 @@ function Flow.new(o)
     -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil from a Play's select
     -- until its GET /v1/me/online answers.
     function self.equipped() return played_equip end
+    -- The flow holds a ban (see the top): online.entry's other callers wait.
+    function self.banned() return ban~=nil end
+    -- The card of the last 403 banned to a call of the flow with n= the count of them in this Lua load, or nil before
+    -- one: online.notices shows each new one once (online/notices/card.lua).
+    function self.card() return carded end
+    -- A 403 banned answer v to another caller of the API client (online/entry/api.lua's banned).
+    function self.refused(v)
+        if not ban then
+            log('entry: flow: an SBO server call refused for a ban: Online waits for the server\'s answer')
+        end
+        ban=Ban.answer(v)
+    end
     function self.is_open() return screen~='closed' end
     function self.loading() return load~=nil or trip~=nil end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.
@@ -534,9 +574,26 @@ function Flow.new(o)
             end
         end
     end
-    -- Each 250 ms: the call's answer, the hold again when SB set EVE's movement since (on the Online map before Play
-    -- or Back), then the load's steps.
+    -- The bans of the status text (see the top): the sign-in's, a realm card of a ban since the first read. The server-
+    -- down text shown for no answer whose auth= line was read before the sign-in's ban gives way to the banned pane.
+    local function watch()
+        local text=status()
+        local signin=Ban.signin(text)
+        if signin then ban=signin end
+        local r=Ban.read(text,'rcard')
+        if r then
+            if rseen and r.n>rseen and (r.kind=='ban' or r.kind=='ban_owner') then
+                ban=r
+                log('entry: flow: a realm card of a ban: Online waits for the SBO server\'s answer')
+            end
+            rseen=r.n
+        end
+        if signin and screen=='message' and body[1]=='down' then show('message',{'ban',signin}) end
+    end
+    -- Each 250 ms: the bans of the status text, the call's answer, the hold again when SB set EVE's movement since (on
+    -- the Online map before Play or Back), then the load's steps.
     function self.tick()
+        watch()
         api.tick()
         dress()
         if held and not load and o.moving and on_map() and o.moving() then

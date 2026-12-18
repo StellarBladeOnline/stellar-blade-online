@@ -19,8 +19,8 @@ bytes of UTF-8 and an end. It reaches the game in two ways:
   ([Announcements from the server](mmo.md#announcements-from-the-server)). online.mmo reads that line and exports it as
   `realm_announcements()`.
 - While she is signed in to SBO but not seated, the game asks `GET /v1/announcements` every 60 s. It asks only while
-  online.entry's client is ready (the sign-in holds, no flow call can come) and not busy with another call. A failed
-  call is asked again 60 s later.
+  online.entry's client is ready (the sign-in holds, no ban is known, no flow call can come) and not busy with another
+  call. A failed call is asked again 60 s later.
 
 The two lists are merged by id. Both hold only live announcements: an id that leaves a list has ended for the rest of
 the Lua load. An announcement also ends when its end time passes on the PC's UTC clock. A PC clock off by some minutes

@@ -605,7 +605,7 @@ return {
         online='Online',later='Online komt in een latere versie van SBO.',
         connecting='Verbinden met SBO...',down='De SBO-server antwoordt niet. Solo spelen blijft open.',
         world_closed='De onlinewereld is nu gesloten. Probeer het over een minuut opnieuw.',
-        banned='SBO heeft dit account verbannen: %s',
+        solo_open='Solo spelen blijft open.',
         update='Deze versie van SBO is te oud voor de server. Werk SBO bij.',
         server_error='De SBO-server had een fout. Probeer het later opnieuw.',
         local_only='Online heeft de SBO-aanmelding nodig. Voorlopig heeft alleen de testversie die.',

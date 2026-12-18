@@ -56,7 +56,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
-`online/entry/`: `entry`, `off`, `rules`;
+`online/entry/`: `ban`, `entry`, `off`, `rules`;
 `online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`, `card`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `sbo`, `spmenu_outfits`, `spmenu_shop`, `title`,
@@ -703,6 +703,18 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   hand-written rule line kept; once through `settings()`), each rule's line in a new file and the server contract:
   `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults (its
   `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
+- `online/entry/ban_test` covers `online/entry/ban.lua`: the `acard=` and `rcard=` lines read, a `403 banned` answer's
+  card with each field checked (an older server's body as a ban of its reason alone, a broken card of kind `ban_owner`
+  with no reason), the sign-in's ban from the `auth=` line, the banned pane's lines for a ban with its rule, end, case
+  and appeal, a permanent one, an empty reason, a license borrower's and one with no end known, in every language.
+  `online/entry/flow_test` covers a ban in the Online flow: the banned pane for a `403 banned` with or without its card
+  and for no answer while the sign-in is refused for a ban, the server-down text for a real network failure, the pane
+  at the next pass when the `auth=` line came late, each `403 banned` with its card counted for online.notices, Try
+  again asking the server (still banned, then a 2xx that says the ban is gone), another caller's `403 banned`, a realm
+  card of a ban since the first read (a kick is none), nothing asked of the native part while banned.
+  `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
+  the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
+  caller.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
