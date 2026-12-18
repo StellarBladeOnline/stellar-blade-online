@@ -8,8 +8,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from cover import (crease_window, envelope, from_spoke, groove_depth, groove_sigma, ridge, side_of,  # noqa: E402
-                   smooth_cap, smooth_rows, smooth_target, smoothstep, spoke)
+from cover import (clear_along, crease_window, envelope, fit_uv, from_spoke, groove_depth, groove_sigma,  # noqa: E402
+                   ridge, settle, side_of, smooth_cap, smooth_normals, smooth_rows, smooth_target, smoothstep,
+                   spoke)
 
 # lateral coordinate in metres: Blender world Y of the imported body, + is Eve's left (Bip001-L-* bones)
 assert side_of(-0.08) == "R"
@@ -94,4 +95,38 @@ d, w = ridge(ys, prof, 25 * mm)
 assert abs(w - 20 * mm) < 1e-12 and abs(d - (prof[15] - sum(prof[24:27]) / 3)) < 1e-12, (d, w)
 assert ridge(ys, prof, 10 * mm)[1] == w  # the ridge window ends at hw
 assert ridge(ys, [None if y < 0 else p for y, p in zip(ys, prof)], 25 * mm) is None  # one side missing
+
+# the cover keeps off the skin: a close vertex moves along its push past every skin crossing, then until clear
+flat_skin = lambda t: abs(0.1 * mm + t)  # noqa: E731 (a vertex 0.1 mm over a flat skin, pushed straight out)
+t = clear_along(flat_skin, [], 0.3 * mm, 0.01 * mm, 1 * mm)
+assert abs(t - 0.2 * mm) < 0.011 * mm and flat_skin(t) >= 0.3 * mm, t
+fold = lambda t: min(abs(t - 0.2 * mm), abs(0.1 * mm + t))  # noqa: E731 (a fold 0.2 mm out, crossed on the way)
+t = clear_along(fold, [0.2 * mm], 0.3 * mm, 0.01 * mm, 1 * mm)
+assert t > 0.2 * mm and fold(t) >= 0.3 * mm and fold(t) < 0.32 * mm, t
+assert clear_along(flat_skin, [], 0.3 * mm, 0.01 * mm, 0.1 * mm) is None  # not clear within reach
+assert clear_along(lambda t: 0.5 * mm, [], 0.3 * mm, 0.01 * mm, 1 * mm) == 0.0  # already clear: it stays
+
+# band normals: a speck (one normal off) is averaged into its neighbours'. The fixed vertices keep theirs.
+line = {i: (0.0, 0.0, 1.0) for i in range(7)}
+line[3] = (1.0, 0.0, 0.0)
+adj = {i: [j for j in (i - 1, i + 1) if 0 <= j < 7] for i in range(7)}
+soft = smooth_normals(line, adj, [2, 3, 4], 4)
+assert soft[0] == soft[1] == soft[5] == soft[6] == (0.0, 0.0, 1.0) and line[3] == (1.0, 0.0, 0.0)
+assert soft[3][2] > 0.8 and all(abs(math.sqrt(sum(c * c for c in n)) - 1.0) < 1e-12 for n in soft.values()), soft
+assert smooth_normals(line, adj, [3], 0) == line
+
+# the pasty comes down onto the nipple from above: it stops want off the skin and bridges a narrow slit.
+# A point on the middle line of a slit 0.4 mm wide with its lips 1 mm below the start:
+slit = lambda t: math.hypot(1.0 * mm - t, 0.2 * mm) if t < 1.0 * mm else 0.2 * mm  # noqa: E731
+t = settle(slit, 0.3 * mm, 0.01 * mm, 3 * mm)
+assert abs(t - (1.0 - math.sqrt(0.05)) * mm) < 0.011 * mm and slit(t) >= 0.3 * mm, t  # over the lips, not in the slit
+assert settle(slit, 0.3 * mm, 0.01 * mm, 0.5 * mm) <= 0.5 * mm  # comes down no further than reach
+assert settle(lambda t: 0.1 * mm, 0.3 * mm, 0.01 * mm, 1 * mm) is None  # starts too close: no pasty point
+
+# the patch UVs come from a cubic fit of the body UVs around it: a cubic map is found again, also inside the ring
+cubic = lambda x, y: (0.5 + 2 * x - y + 30 * x * y + 400 * x ** 3, 0.8 + x + 3 * y - 20 * y * y)  # noqa: E731
+ring = [(r * math.cos(a / 10), r * math.sin(a / 10)) for r in (0.030, 0.040, 0.050) for a in range(63)]
+uv_at = fit_uv(ring, [cubic(x, y) for x, y in ring])
+for x, y in ((0.0, 0.0), (0.01, -0.005), (0.045, 0.02)):
+    assert all(abs(p - q) < 1e-9 for p, q in zip(uv_at(x, y), cubic(x, y))), (uv_at(x, y), cubic(x, y))
 print("closet_cover_test ok")
