@@ -54,13 +54,13 @@ Each put is declared to the SBO relay first.
 | `passage` | Exile's Passage camp (3202.0, -520.4) | GD | SB's spawn point `WLB10_Camp_01` |
 | `oasis` | Oasis camp (3864.1, -106.9) | GD | SB's spawn point `WLB10_Camp_02` |
 | `labgate` | Abyss Levoire Entrance (4107.7, -6.8), 56 m east of the lab gate | GD | SB's save point `WLB10_Camp_02_SV` |
-| `proof` | Exile's Passage flat (3450, -1250), the start of the phase 1 tile test | GD | landscape -42.1 m, 2 m above |
+| `proof` | Exile's Passage flat (3450, -1250), the start of the rewritten-tile test | GD | landscape -42.1 m, 2 m above |
 | `north` | the Desert's north (6282, -379), the float test past 5.24 km on X | GD | landscape -47.7 m, 2 m above |
 | `xion` | SBO Xion's city point | `Zone_SBO_Xion` | SBO Xion's arrival point |
 
 `proof` lies 1579 m from `Road_A_y4` and 1636 m from `Road_B_y2`, past their 1.5 km stream distance, so neither
-tile is loaded where the test of phase 1 starts. `Road_A_y4` holds the rewritten proof tile of the pak's phase 1
-build. `Road_B_y2` is its control, a plain copy of the same SB tile. `north` stands where a float steps by
+tile is loaded where the rewritten-tile test starts. `Road_A_y4` holds the rewritten tile: SBO
+wrote its ground. `Road_B_y2` is its control, a plain copy of the same SB tile. `north` stands where a float steps by
 0.0625 cm on X.
 
 `xion` is the staff's way back. It needs SBO Xion's rows, not Outlands' pak. `sbo outlands status` prints the pak,
