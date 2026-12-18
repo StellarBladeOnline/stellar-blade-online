@@ -296,7 +296,86 @@ local function held(c)
     return out
 end
 
+-- SBO's curated catalogue as shipped (Scripts/closet/curated, read as closet/packs.lua reads it): f(Fits) runs with
+-- it in the closet, which goes again after.
+local CURATED = 'mod/StellarBladeOnline/Scripts/closet/curated/'
+local function with_curated(f)
+    local Fits, CnsImport = require('closet.fits'), require('closet.cns_import')
+    local function read(name)
+        local h = assert(io.open(CURATED .. name, 'rb'))
+        local s = h:read('a')
+        h:close()
+        return s
+    end
+    local out = CnsImport.parse(read('SBO_Curated.dekcns.json'), 'SBO_Curated.dekcns.json')
+    same(CnsImport.sidecar(read('SBO_Curated.closet.json'), 'SBO_Curated.closet.json', out.items), {}, 'sidecar')
+    local catalogue = {}
+    for _, item in ipairs(out.items) do item.Curated = true; catalogue[item.UniqueFitID] = item end
+    Fits.use(catalogue)
+    local good, why = pcall(f, Fits)
+    Fits.use(nil)
+    Fits.only_curated = nil
+    ok(good, why)
+end
+local SBO_EVE = {fit = 'SBO_Eve', slots = {'BaseBody'}}
+-- Whether the plan of choices shows the SBO bra (body section 4) and the SBO panty (section 5).
+local function underwear(plan)
+    eq(plan.body.fit, 'SBO_Eve')
+    return {plan.body.show[4] == true, plan.body.show[5] == true}
+end
+
 local tests = {
+    -- The curated plan's underwear rule (owner answer 3: never a free None): SBO_Eve wears her Defaults, the SBO bra
+    -- and panty, unless a worn piece's Slot or Occupies takes their slot. Review Focus 4: the piece taken off, the
+    -- default is back in the same plan.
+    the_sbo_underwear_is_worn_unless_a_piece_takes_its_slot = function()
+        with_curated(function()
+            local Dress = require('closet.dress')
+            local function shown(choices) return underwear(assert(Dress.plan(choices))) end
+            local plan = assert(Dress.plan({SBO_EVE}))
+            same(underwear(plan), {true, true}, 'alone: bra and panty')
+            eq(plan.body.slots[4], 'UndergarmentTop') eq(plan.body.slots[5], 'UndergarmentBottom')
+            local look = {SBO_EVE, {fit = 'CI_Tee', slots = {'Chest'}}}
+            same(shown(look), {false, true}, 'the Tee occupies UndergarmentTop')
+            look[3] = {fit = 'BQ_Panties', slots = {'UndergarmentBottom'}}
+            same(shown(look), {false, false}, 'the Panties take UndergarmentBottom')
+            table.remove(look, 2)
+            same(shown(look), {true, false}, 'the Tee off: the bra is back')
+            same(shown({SBO_EVE, {fit = 'CI_PleatedSkirt', slots = {'Pants'}}}), {true, true}, 'a skirt takes neither')
+            same(shown({SBO_EVE, {fit = 'BQ_Top', slots = {'Chest'}}, {fit = 'CI_Thong', slots = {'UndergarmentBottom'}}}),
+                {false, false}, 'BQ Top and the Thong')
+            same(shown({{fit = 'SBO_Eve', slots = {'BaseBody', 'UndergarmentTop.Bra'}}}), {true, true},
+                'the bra picked: worn once')
+        end)
+    end,
+    -- Review Focus 3: a kept look with an installed pack's piece, worn again in Online (only the curated catalogue
+    -- offered): the piece is left out without an error and the SBO underwear fills its slot.
+    a_kept_external_piece_in_online_leaves_the_sbo_underwear_on = function()
+        with_curated(function(Fits)
+            local w = world()
+            local body = Fits.get('SBO_Eve').Mesh
+            w.assets[body] = mesh(body, 6)
+            Fits.only_curated = true
+            w.file = '\t' .. OWN .. '\t\t\tSBO_Eve:BaseBody nexus.top:UndergarmentTop'
+            w.d.tick()
+            ok(logged(w, 'nexus.top is in no installed pack, left out'), table.concat(w.log, ' | '))
+            eq(w.eve.Mesh.SkeletalMesh.path, body, 'SBO_Eve worn')
+            same(underwear(assert(w.d.plan(), 'no plan')), {true, true})
+        end)
+    end,
+    -- Review Focus 5: an SB stock suit worn in Online is Eve's game body, no underwear default; back on SBO_Eve the
+    -- defaults are worn again.
+    a_stock_suit_wears_no_sbo_underwear = function()
+        with_curated(function(Fits)
+            local Dress = require('closet.dress')
+            Fits.PACKS['SB.BS_99'] = {Slot = 'FullOutfit', Mesh = TACHY, Origin = 'original', Materials = {},
+                Alias = 'BS_99'}
+            local plan = assert(Dress.plan({{fit = 'SB.BS_99'}}))
+            eq(plan.body.fit, 'SB.BS_99') eq(plan.parts, 0)
+            eq(plan.body.show[4], nil) eq(plan.body.show[5], nil)
+            same(underwear(assert(Dress.plan({SBO_EVE}))), {true, true}, 'back on SBO_Eve')
+        end)
+    end,
     -- Game check 9 Dec 2026 (19:58:27): "Repacked _Black Kunoichi - skimpier" (a CNSRepacked mesh) showed no textures,
     -- and nothing offline explains it: its pak's mesh, instances and textures resolve to each other, on SB's master
     -- MA_CH_P_EVE_16. A repacked body's slots, their parent chains and textures are said once a Lua load at its wear.

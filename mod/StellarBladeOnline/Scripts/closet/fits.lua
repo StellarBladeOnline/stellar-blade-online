@@ -457,6 +457,14 @@ end
 -- The piece of a fit map for a word (Fits.piece_in), or nil: a word names a piece worn as a part, so a sidecar fit's
 -- is its pinned variant's (Fits.pinned).
 function Fits.piece(fit_id, word) return Fits.piece_in(Fits.pinned(fit_id), word) end
+-- The pieces a fit's Defaults name by Key (SBO_Eve's bra and panty), in Defaults order; {} for none or no fit.
+function Fits.defaults(fit)
+    local out = {}
+    for _, key in ipairs(fit and fit.Defaults or {}) do
+        for _, piece in ipairs(fit.Pieces or {}) do if piece.Key == key then out[#out + 1] = piece end end
+    end
+    return out
+end
 
 -- A fit id as a word of the closet's files and back: each byte outside [A-Za-z0-9_.-] is %XX, so a pack's UniqueFitID
 -- with a space, ':', ',', a tab or a non-ASCII letter survives the files' splits. A plain id is its own word.

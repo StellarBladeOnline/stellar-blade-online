@@ -355,7 +355,7 @@ function Model.new(o)
         return out
     end
 
-    -- slot's tiles: None, then each piece {fit, slot=<its word, Slot.Key for a keyed piece>, name, sub=<its Sub>?,
+    -- slot's tiles: None (none in a slot of the base body's Defaults), then each piece {fit, slot=<its word, Slot.Key for a keyed piece>, name, sub=<its Sub>?,
     -- ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
     -- piercings, always: Ruling 4 of the mix and match plan), then the suits' pieces in it (Battle Queen's Crown).
     -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
@@ -365,7 +365,13 @@ function Model.new(o)
     -- the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7). One with Hide (its
     -- skin hidden when worn as parts) is listed as parts too.
     function m.tiles(slot, choices)
+        local base = choices and Fits.base_body(choices)
+        -- No None in a slot of the base body's Defaults (SBO_Eve's bra and panty): never a free None (owner answer 3
+        -- of the curated bodies spec). closet/dress.lua wears the default while no worn piece claims the slot.
         local out = {{none = true}}
+        for _, piece in ipairs(base and Fits.defaults(Fits.pinned(base)) or {}) do
+            if piece.Slot == slot then out = {} end
+        end
         -- locked read on first use, as a head tile's (counting tiles loaded every mesh).
         local function piece_tile(id, fit, piece, need)
             return setmetatable({fit = id, slot = Fits.word_of({Slot = slot, Key = piece.Key}), name = piece.Name,
@@ -401,7 +407,6 @@ function Model.new(o)
             end
         end
         local family = choices and Fits.family(choices)
-        local base = choices and Fits.base_body(choices)
         if slot == 'BaseBody' then
             for _, id in ipairs(sorted_fits(Fits, true)) do
                 local piece = m.piece(id, slot)

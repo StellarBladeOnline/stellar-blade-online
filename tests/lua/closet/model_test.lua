@@ -83,6 +83,24 @@ local function with_peakform(fn)
     Fits.use(nil)
     ok(good, why)
 end
+-- SBO's curated catalogue as shipped (Scripts/closet/curated) beside a Nexus Peak Form body pf: fn runs with them.
+local function with_curated(fn)
+    local function read(name)
+        local h = assert(io.open('mod/StellarBladeOnline/Scripts/closet/curated/' .. name, 'rb'))
+        local s = h:read('a')
+        h:close()
+        return s
+    end
+    local out = CnsImport.parse(read('SBO_Curated.dekcns.json'), 'SBO_Curated.dekcns.json')
+    same(CnsImport.sidecar(read('SBO_Curated.closet.json'), 'SBO_Curated.closet.json', out.items), {}, 'sidecar')
+    local catalogue = {pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+        {Slot = 'UndergarmentTop', Name = 'Bra', Materials = {3}}}})}
+    for _, item in ipairs(out.items) do catalogue[item.UniqueFitID] = item end
+    Fits.use(catalogue)
+    local good, why = pcall(fn)
+    Fits.use(nil)
+    ok(good, why)
+end
 local function fits_of(tiles)
     local out = {}
     for _, t in ipairs(tiles) do out[#out + 1] = t.none and 'none' or t.fit .. ' ' .. t.slot end
@@ -396,6 +414,19 @@ local tests = {
                 eq(t.unavailable, nil, tostring(t.fit))
             end
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
+        end)
+    end,
+    -- The curated plan's underwear rule (owner answer 3): a slot of the base body's Defaults (SBO_Eve's bra and
+    -- panty) has no None; another base body's slot keeps its None.
+    a_default_slot_of_the_base_body_has_no_none = function()
+        with_curated(function()
+            local m = new()
+            local eve = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+            eq(m.tiles('UndergarmentTop', eve)[1].none, nil, 'SBO_Eve: no None for the bra')
+            eq(m.tiles('UndergarmentBottom', eve)[1].none, nil, 'SBO_Eve: no None for the panty')
+            eq(m.tiles('Chest', eve)[1].none, true, 'SBO_Eve: Chest keeps its None')
+            eq(m.tiles('UndergarmentTop', {{fit = 'pf', slots = {'BaseBody'}}})[1].none, true, 'peakform: None')
+            eq(m.tiles('UndergarmentTop')[1].none, true, 'no look given: None')
         end)
     end,
     -- The Hex model: over a Base body a sidecar part of its own family is available, one of eve (the family of every
