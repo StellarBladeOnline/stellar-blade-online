@@ -1111,7 +1111,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='Se le pide al servidor SBO que inicie la misión %d.',wait='Hay otra llamada al servidor SBO en curso. Inténtalo otra vez en un momento.',started='Misión %d iniciada en %s. Su inicio en el mundo todavía no existe.',
+        server={asked='Se le pide al servidor SBO que inicie la misión %d.',wait='Hay otra llamada al servidor SBO en curso. Inténtalo otra vez en un momento.',started='Misión %d iniciada en %s. Eidos 7 se está cargando.',no_load='Misión %d iniciada en %s. Eidos 7 no se cargó. Inténtalo de nuevo.',
             done='Misión %d completada en %s: %d XP de clase.',refused='El servidor SBO lo rechazó: %s',
             words={no_answer='sin respuesta.',no_class='elige primero una clase con la teniente Aria.',locked='esta misión está bloqueada.',
                 tier='este nivel no está abierto para ti.',too_soon='la misión terminó demasiado pronto.',no_run='no hay partida abierta.',

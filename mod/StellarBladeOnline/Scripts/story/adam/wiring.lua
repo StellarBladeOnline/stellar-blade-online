@@ -14,14 +14,15 @@
 -- framing and mark_framing), else one file a save, sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server
 -- without the mission record).
 -- The page's Start asks the SBO server to start the mission (story.escalation's start). Only Eidos 7 (mission 1) is
--- asked: the other missions have no start in the mod yet (MIS-1). shortcut: the run is started on the server, the
--- Eidos 7 start in Online waits for story.replay's Online gate (read in Ghidra first); upgrade with that step.
+-- asked: the other missions have no start in the mod yet (MIS-1). Once the server started the run, story.replay's
+-- online() writes the Online save again as Eidos 7's start and SB reloads it from the zone EVE stands in.
 return {
-uses={'fight.classes','story.escalation'},
+uses={'fight.classes','story.escalation','story.replay'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][ADAM] '..tostring(m)..'\n') end
 local Player=require('core.player')
+local story_replay=require('main.loader').get(M,'story.replay','story_replay')
 -- This save's key (online.tour's key()): the SteamID and the coop index, or online; nil off a save of ours.
 local function key()
     if not (M.link and M.sbo_slot('sbo adam',true)) then return nil end
@@ -118,8 +119,12 @@ M.adam_page=require('story.adam.ui.page').new({
         if i~=1 then return false,p.no_instance end -- MIS-1 (Ghidra) and the mission instances (server, Q58).
         local ok,why=M.escalation.start(i,t,function(run)
             if not run then return end -- The refusal is said by story.escalation.
-            M.tell(function(w) return w.adam.page.server.started:format(i,w.difficulty[t]) end)
-            log('run '..run..': the Eidos 7 start in Online waits for story.replay\'s Online gate')
+            local replay=story_replay()
+            local went,said=false,'story.replay is off'
+            if replay then went,said=replay.online() end
+            log('run '..run..': Eidos 7 in Online '..(went and 'asked: ' or 'refused: ')..tostring(said))
+            local key=went and 'started' or 'no_load'
+            M.tell(function(w) return w.adam.page.server[key]:format(i,w.difficulty[t]) end)
         end)
         if ok then return true,p.server.asked:format(i) end
         return false,why=='wait' and p.server.wait or p.no_instance

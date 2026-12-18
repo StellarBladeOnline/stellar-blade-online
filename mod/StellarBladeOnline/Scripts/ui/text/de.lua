@@ -1119,7 +1119,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='Der SBO-Server wird gebeten, Mission %d zu starten.',wait='Eine andere Anfrage an den SBO-Server läuft. Versuche es gleich noch einmal.',started='Mission %d auf %s gestartet. Ihr Start in der Welt fehlt noch.',
+        server={asked='Der SBO-Server wird gebeten, Mission %d zu starten.',wait='Eine andere Anfrage an den SBO-Server läuft. Versuche es gleich noch einmal.',started='Mission %d auf %s gestartet. Eidos 7 wird geladen.',no_load='Mission %d auf %s gestartet. Eidos 7 wurde nicht geladen. Versuche es erneut.',
             done='Mission %d auf %s erledigt: %d Klassen-EP.',refused='Der SBO-Server hat abgelehnt: %s',
             words={no_answer='keine Antwort.',no_class='wähle zuerst bei Lieutenant Aria eine Klasse.',locked='diese Mission ist gesperrt.',
                 tier='diese Stufe ist für dich nicht offen.',too_soon='die Mission endete zu früh.',no_run='kein offener Lauf.',

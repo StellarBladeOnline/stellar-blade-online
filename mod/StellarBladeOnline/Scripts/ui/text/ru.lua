@@ -1080,7 +1080,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='Сервер SBO просят начать миссию %d.',wait='Идёт другой запрос к серверу SBO. Попробуйте чуть позже.',started='Миссия %d начата на уровне %s. Её начала в мире пока нет.',
+        server={asked='Сервер SBO просят начать миссию %d.',wait='Идёт другой запрос к серверу SBO. Попробуйте чуть позже.',started='Миссия %d начата на уровне %s. Загружается Eidos 7.',no_load='Миссия %d начата на уровне %s. Eidos 7 не загрузился. Попробуйте ещё раз.',
             done='Миссия %d пройдена на уровне %s: %d опыта класса.',refused='Сервер SBO отказал: %s',
             words={no_answer='нет ответа.',no_class='сначала выберите класс у лейтенанта Арии.',locked='эта миссия закрыта.',
                 tier='этот уровень для вас не открыт.',too_soon='миссия закончилась слишком рано.',no_run='нет открытого забега.',

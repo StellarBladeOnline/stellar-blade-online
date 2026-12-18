@@ -5,7 +5,8 @@
 //
 // When the replay save asks the game for the main quest of Eidos 7. The save has no quests (replay.h), so the game
 // puts none back at the load. The game thread acquires Quest_Epic_02 once these hold: EVE stands in the area on coop
-// slot 5, the replay's mark is beside the save, no scene plays, nothing pauses the world, the quest unit holds neither
+// slot 5 with the replay's mark beside the save, or on the Online save written as Eidos 7's start (ask.h's
+// OnlineStart), no scene plays, nothing pauses the world, the quest unit holds neither
 // this quest nor the story's first. It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's
 // row name, then the unit's acquire, which refuses an ID already held. A finished quest stays in the unit, so it counts
 // as held.

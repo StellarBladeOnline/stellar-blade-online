@@ -1097,7 +1097,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='SBO-palvelinta pyydetään aloittamaan tehtävä %d.',wait='Toinen kutsu SBO-palvelimelle on käynnissä. Yritä hetken päästä uudelleen.',started='Tehtävä %d aloitettu tasolla %s. Sen alkua maailmassa ei vielä ole.',
+        server={asked='SBO-palvelinta pyydetään aloittamaan tehtävä %d.',wait='Toinen kutsu SBO-palvelimelle on käynnissä. Yritä hetken päästä uudelleen.',started='Tehtävä %d aloitettu tasolla %s. Eidos 7 latautuu.',no_load='Tehtävä %d aloitettu tasolla %s. Eidos 7 ei latautunut. Yritä uudelleen.',
             done='Tehtävä %d suoritettu tasolla %s: %d luokka-XP.',refused='SBO-palvelin hylkäsi sen: %s',
             words={no_answer='ei vastausta.',no_class='valitse ensin luokka luutnantti Arialta.',locked='tämä tehtävä on lukittu.',
                 tier='tämä taso ei ole sinulle auki.',too_soon='tehtävä päättyi liian aikaisin.',no_run='ei avointa kierrosta.',

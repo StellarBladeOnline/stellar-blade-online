@@ -1053,7 +1053,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='يُطلب من خادم SBO بدء المهمة %d.',wait='يجري طلب آخر إلى خادم SBO. حاول مرة أخرى بعد لحظة.',started='بدأت المهمة %d على مستوى %s. بدايتها في العالم غير موجودة بعد.',
+        server={asked='يُطلب من خادم SBO بدء المهمة %d.',wait='يجري طلب آخر إلى خادم SBO. حاول مرة أخرى بعد لحظة.',started='بدأت المهمة %d على مستوى %s. يجري تحميل Eidos 7.',no_load='بدأت المهمة %d على مستوى %s. لم يُحمَّل Eidos 7. حاول مرة أخرى.',
             done='اكتملت المهمة %d على مستوى %s: %d نقطة خبرة للفئة.',refused='رفض خادم SBO الطلب: %s',
             words={no_answer='لا رد.',no_class='اختر فئة عند الملازم آريا أولًا.',locked='هذه المهمة مقفلة.',
                 tier='هذا المستوى غير مفتوح لك.',too_soon='انتهت المهمة مبكرًا جدًا.',no_run='لا توجد جولة مفتوحة.',

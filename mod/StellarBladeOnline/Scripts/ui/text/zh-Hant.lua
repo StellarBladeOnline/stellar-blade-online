@@ -913,7 +913,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='正在請求 SBO 伺服器開始任務 %d。',wait='另一個對 SBO 伺服器的請求正在進行。請稍後再試。',started='任務 %d 已在%s開始。它在世界中的起點尚未就緒。',
+        server={asked='正在請求 SBO 伺服器開始任務 %d。',wait='另一個對 SBO 伺服器的請求正在進行。請稍後再試。',started='任務 %d 已在%s開始。正在載入 Eidos 7。',no_load='任務 %d 已在%s開始。Eidos 7 未能載入。請重試。',
             done='任務 %d 已在%s完成：%d 職業經驗。',refused='SBO 伺服器拒絕了：%s',
             words={no_answer='沒有回覆。',no_class='請先在艾莉亞中尉處選擇職業。',locked='該任務已鎖定。',
                 tier='該難度尚未對你開放。',too_soon='任務結束得太早。',no_run='沒有進行中的挑戰。',

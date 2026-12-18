@@ -1099,7 +1099,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='De SBO-server wordt gevraagd missie %d te starten.',wait='Er loopt al een andere aanvraag naar de SBO-server. Probeer het zo opnieuw.',started='Missie %d gestart op %s. De start in de wereld is er nog niet.',
+        server={asked='De SBO-server wordt gevraagd missie %d te starten.',wait='Er loopt al een andere aanvraag naar de SBO-server. Probeer het zo opnieuw.',started='Missie %d gestart op %s. Eidos 7 wordt geladen.',no_load='Missie %d gestart op %s. Eidos 7 is niet geladen. Probeer het opnieuw.',
             done='Missie %d voltooid op %s: %d klasse-XP.',refused='De SBO-server weigerde het: %s',
             words={no_answer='geen antwoord.',no_class='kies eerst een klasse bij luitenant Aria.',locked='deze missie is vergrendeld.',
                 tier='dit niveau is niet open voor jou.',too_soon='de missie eindigde te vroeg.',no_run='geen open run.',

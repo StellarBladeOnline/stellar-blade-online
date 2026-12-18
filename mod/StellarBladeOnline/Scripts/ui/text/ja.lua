@@ -975,7 +975,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='SBOサーバーにミッション%dの開始を依頼しています。',wait='SBOサーバーへの別の通信が実行中です。少し待ってからもう一度試してください。',started='ミッション%dを%sで開始しました。ワールドでの開始はまだありません。',
+        server={asked='SBOサーバーにミッション%dの開始を依頼しています。',wait='SBOサーバーへの別の通信が実行中です。少し待ってからもう一度試してください。',started='ミッション%dを%sで開始しました。Eidos 7を読み込んでいます。',no_load='ミッション%dを%sで開始しました。Eidos 7を読み込めませんでした。もう一度お試しください。',
             done='ミッション%dを%sで完了：クラスXP %d。',refused='SBOサーバーが拒否しました：%s',
             words={no_answer='応答なし。',no_class='先にアリア中尉のところでクラスを選んでください。',locked='このミッションはロックされています。',
                 tier='この難易度はまだ開いていません。',too_soon='ミッションの終了が早すぎます。',no_run='進行中の挑戦がありません。',

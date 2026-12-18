@@ -3,7 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // missions() is story.escalation's copy of story.quests' walk of the quest unit (story/quests/own.h's look).
 //
-// The state of each of the 13 story missions on the loaded coop save, from the local player's quest unit, the kill
+// The state of each of the 13 story missions on the loaded coop save or Online save (read_on()), from the local
+// player's quest unit, the kill
 // achievements (ending.h's kills()) and the story's end (ending.h). Reads only, through a Game:
 // read(address, out, n), thread() and unit(manager), FUN_141c5fad0. That getter makes the world when it is missing, so
 // the world is read first. A finished quest stays in the unit's ID map and a load puts it back with its state
@@ -62,9 +63,16 @@ constexpr bool wanted(int32_t id) {
   return false;
 }
 
+// Whether the missions are read on the save of that slot line (game/slot.h's line()): a coop save, or the Online save,
+// where the SBO server's mission record takes the run's mission done (story/escalation/online.lua). Not on the
+// player's own saves.
+inline bool read_on(const std::string &slot_line) {
+  return slot_line.rfind("slot=coop ", 0) == 0 || slot_line.rfind("slot=online ", 0) == 0;
+}
+
 // The missions as one word, 2 bits each from bit 0: 0 not held, 1 held and not done, 2 done. kMissionsUnread when one
-// of them cannot be read and off a coop save. coop: a coop save is loaded; ending: ending.h's answer, -1 unread; kills:
-// ending.h's kills(), -1 unread.
+// of them cannot be read and off a coop or the Online save. coop: read_on() holds for the save loaded; ending: ending.h's
+// answer, -1 unread; kills: ending.h's kills(), -1 unread.
 template <class Game> uint32_t missions(Game &g, uint64_t base, bool coop, int ending, int kills) {
   const auto get = [&g](uint64_t at, auto &out) { return g.read(at, &out, sizeof out); };
   const auto global = [base](uint64_t address) { return base + (address - quest::kImageBase); };

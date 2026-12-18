@@ -6,9 +6,11 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('ui.text').en
 local asked,told,now,online,session,coop,state,answer={},{},100,false,false,true,nil,true
+local zone=nil
 local R=require('story.replay.commands').new({ask=function(line) return function() asked[#asked+1]=line; return answer,'said' end end,
     tell=function(build) told[#told+1]=build(W) end,clock=function() return now end,online=function() return online end,
-    session=function() return session end,coop=function() return coop end,state=function() return state end})
+    session=function() return session end,coop=function() return coop end,state=function() return state end,
+    zone=function() return zone end})
 local function says(want,ok,why) assert(ok==false and why:find(want,1,true),tostring(why)) end
 -- Twice, then asked once; a third starts again.
 local ok,why=R.eidos7('2')
@@ -43,4 +45,16 @@ ok,why=R.eidos7('3'); assert(ok==false and why=='said' and #told==n and #asked==
 assert(select(2,R.eidos7()):find('no status line yet',1,true))
 state='replay=ready quest=off asks=0'
 assert(select(2,R.eidos7())=='replay save: '..state and #asked==3)
+-- Eidos 7's start on the Online save: only there, only with the zone EVE stands in; asked at once, no second word.
+local n=#asked
+zone=70123
+says('not on the Online save',R.online())
+online=true; zone=nil
+says('the zone EVE stands in is not known',R.online())
+assert(#asked==n)
+zone=70123; answer=true
+ok,why=R.online()
+assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123',tostring(why))
+answer=false
+ok,why=R.online(); assert(ok==false and why=='said' and #asked==n+2)
 print('story.replay_commands_test ok')

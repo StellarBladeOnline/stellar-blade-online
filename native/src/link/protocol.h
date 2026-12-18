@@ -1164,7 +1164,9 @@ inline std::string masked(std::string_view text) {
 // named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as coop slot 5's
 // copy, game/shortcut_load.h; map one of kShortcutMaps; Lua sends it only with shortcut_load=on, typed twice). For the
 // story replay "replay eidos7 <0-3>" (a replay save of Eidos 7 made from that coop save and written as coop slot 5's
-// copy, story/replay/ask.h; Lua sends it once typed twice). For the
+// copy, story/replay/ask.h; Lua sends it once typed twice) and "replay eidos7 online <zone FName index>" (the Online
+// save written again as Eidos 7's start, then SB's reload of it, only while the client stands in that zone: story.adam's
+// Start once the SBO server started the run). For the
 // Night Operation shop in SB's own shop screen (online/modes/nightop/shop.lua, online/modes/nightop/shop_ui.h)
 // "nightshop open" (Shop_NightOperation_Coop), "nightshop open bolt" (Shop_NightOperation_CoopBolt), "nightshop close"
 // and "nightshop watch" (the reads only); for Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua,
@@ -1359,7 +1361,7 @@ struct Request {
   SavesAsk saves = SavesAsk::none; // saves: which.
   int slot = -1;                    // saves refresh: the slot; saves export: the coop slot; 0 to 4. shortcut load
                                     // and saves online: the file, 0 to 15 (-1: list). story_replay: the coop save
-                                    // the replay save starts from, 0 to 3.
+                                    // the replay save starts from, 0 to 3 (-1 for the Online save's start).
   int target = -1;                  // saves export: the player's slot it goes to, 0 to 4.
   std::vector<uint32_t> chars; // fight on, probe, record, replay: the charIds shared. saves online dim: A, B, C and D.
   bool confirmed = false;      // fight on, probe, record, replay: guest_kills=confirmed (used by a guest's side).
@@ -1387,7 +1389,7 @@ struct Request {
                                 // spot: the world's, or empty. rest: the zone.
   uint32_t index = 0, number = 0; // travel, items: the FName (travel spot: index 0 without a world). sbo arm: the
                                   // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion: the
-                                  // zone's index.
+                                  // zone's index. story_replay: the zone's index of the Online save's start.
   bool spot = false;            // travel spot: SB's position warp to at, no camp.
   Spot at{};                    // travel spot, sboxion enter: the place in whole centimetres and the yaw in whole
                                 // degrees.
@@ -1761,6 +1763,9 @@ inline Request parse_request(std::string text) {
     r.command = f[0] == "block" ? Command::block : Command::unblock;
   else if (text.size() == 15 && text.rfind("replay eidos7 ", 0) == 0 && text[14] >= '0' && text[14] <= '3')
     r.command = Command::story_replay, r.slot = text[14] - '0';
+  else if (uint64_t zone = 0; split(text, f, 4, nullptr) && f[0] == "replay" && f[1] == "eidos7" &&
+                              f[2] == "online" && number(f[3], zone) && zone && zone <= UINT32_MAX)
+    r.command = Command::story_replay, r.index = static_cast<uint32_t>(zone);
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;

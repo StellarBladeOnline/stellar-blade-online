@@ -1089,7 +1089,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='Serwer SBO jest proszony o start misji %d.',wait='Trwa inne zapytanie do serwera SBO. Spróbuj ponownie za chwilę.',started='Misja %d rozpoczęta na poziomie %s. Jej startu w świecie jeszcze nie ma.',
+        server={asked='Serwer SBO jest proszony o start misji %d.',wait='Trwa inne zapytanie do serwera SBO. Spróbuj ponownie za chwilę.',started='Misja %d rozpoczęta na poziomie %s. Wczytywanie Eidos 7.',no_load='Misja %d rozpoczęta na poziomie %s. Nie wczytano Eidos 7. Spróbuj ponownie.',
             done='Misja %d ukończona na poziomie %s: %d PD klasy.',refused='Serwer SBO odmówił: %s',
             words={no_answer='brak odpowiedzi.',no_class='najpierw wybierz klasę u porucznik Arii.',locked='ta misja jest zablokowana.',
                 tier='ten poziom nie jest dla ciebie otwarty.',too_soon='misja skończyła się za wcześnie.',no_run='brak otwartego podejścia.',

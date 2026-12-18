@@ -982,7 +982,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='SBO 서버에 미션 %d 시작을 요청합니다.',wait='SBO 서버에 다른 요청이 진행 중입니다. 잠시 후 다시 시도하세요.',started='미션 %d을(를) %s에서 시작했습니다. 월드에서의 시작은 아직 없습니다.',
+        server={asked='SBO 서버에 미션 %d 시작을 요청합니다.',wait='SBO 서버에 다른 요청이 진행 중입니다. 잠시 후 다시 시도하세요.',started='미션 %d을(를) %s에서 시작했습니다. Eidos 7을 불러오는 중입니다.',no_load='미션 %d을(를) %s에서 시작했습니다. Eidos 7을 불러오지 못했습니다. 다시 시도하세요.',
             done='미션 %d을(를) %s에서 완료: 클래스 XP %d.',refused='SBO 서버가 거절했습니다: %s',
             words={no_answer='응답 없음.',no_class='먼저 아리아 중위에게서 클래스를 고르세요.',locked='이 미션은 잠겨 있습니다.',
                 tier='이 단계는 아직 열리지 않았습니다.',too_soon='미션이 너무 일찍 끝났습니다.',no_run='진행 중인 도전이 없습니다.',

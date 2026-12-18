@@ -1093,7 +1093,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='SBO sunucusundan %d. görevi başlatması isteniyor.',wait='SBO sunucusuna başka bir çağrı sürüyor. Birazdan tekrar dene.',started='%d. görev %s seviyesinde başladı. Dünyadaki başlangıcı henüz yok.',
+        server={asked='SBO sunucusundan %d. görevi başlatması isteniyor.',wait='SBO sunucusuna başka bir çağrı sürüyor. Birazdan tekrar dene.',started='%d. görev %s seviyesinde başladı. Eidos 7 yükleniyor.',no_load='%d. görev %s seviyesinde başladı. Eidos 7 yüklenmedi. Tekrar dene.',
             done='%d. görev %s seviyesinde tamamlandı: %d sınıf XP\'si.',refused='SBO sunucusu reddetti: %s',
             words={no_answer='yanıt yok.',no_class='önce Teğmen Aria\'dan bir sınıf seç.',locked='bu görev kilitli.',
                 tier='bu seviye sana açık değil.',too_soon='görev çok erken bitti.',no_run='açık bir koşu yok.',

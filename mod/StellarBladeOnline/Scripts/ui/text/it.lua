@@ -1117,7 +1117,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='Si chiede al server SBO di avviare la missione %d.',wait='C\'è già un\'altra chiamata al server SBO. Riprova tra un momento.',started='Missione %d avviata a %s. Il suo avvio nel mondo non esiste ancora.',
+        server={asked='Si chiede al server SBO di avviare la missione %d.',wait='C\'è già un\'altra chiamata al server SBO. Riprova tra un momento.',started='Missione %d avviata a %s. Eidos 7 si sta caricando.',no_load='Missione %d avviata a %s. Eidos 7 non si è caricato. Riprova.',
             done='Missione %d completata a %s: %d PE di classe.',refused='Il server SBO ha rifiutato: %s',
             words={no_answer='nessuna risposta.',no_class='scegli prima una classe dal tenente Aria.',locked='questa missione è bloccata.',
                 tier='questo livello non è aperto per te.',too_soon='la missione è finita troppo presto.',no_run='nessuna partita aperta.',

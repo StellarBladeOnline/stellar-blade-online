@@ -197,5 +197,11 @@ int main() {
     for (int k = 0; k < 2; ++k)
       assert(ids[k] ? row(ids[k]) && std::string(row(ids[k])->alias) == names[i][k] : !*names[i][k]);
   }
+  // Read on a coop save and on the Online save (the server's run takes its mission done there), never on her own saves.
+  using sbo::escalation::read_on;
+  assert(read_on("slot=coop index=0 marker=none saves=coop") && read_on("slot=online index=0 marker=? saves=online"));
+  for (const char *other : {"slot=main index=0 marker=none saves=main", "slot=none index=0 marker=none saves=online",
+                            "slot=unknown index=? marker=? saves=?", "slot=onlinex", "slot=online", ""})
+    assert(!read_on(other));
   std::puts("missions_test ok");
 }

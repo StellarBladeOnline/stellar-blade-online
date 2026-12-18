@@ -1240,6 +1240,14 @@ int main() {
   for (const char *bad : {"replay eidos7", "replay eidos7 ", "replay eidos7 4", "replay eidos7 -1", "replay eidos7 01",
                           "replay eidos7 0 now", "replay Eidos7 0", "replay eidos8 0", "replay eidos7  0"})
     assert(parse_request(bad).command == Command::none);
+  // Eidos 7's start on the Online save: the zone's FName index, not 0, at most 32 bits; no coop save.
+  sc = parse_request("replay eidos7 online 70123\r\n");
+  assert(sc.command == Command::story_replay && sc.slot == -1 && sc.index == 70123);
+  assert(parse_request("replay eidos7 online 4294967295").index == 4294967295u);
+  for (const char *bad : {"replay eidos7 online", "replay eidos7 online ", "replay eidos7 online 0",
+                          "replay eidos7 online 4294967296", "replay eidos7 online x", "replay eidos7 online 5 6",
+                          "replay eidos7 Online 5", "replay eidos8 online 5"})
+    assert(parse_request(bad).command == Command::none);
   // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);

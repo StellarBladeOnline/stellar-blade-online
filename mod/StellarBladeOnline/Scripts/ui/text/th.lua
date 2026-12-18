@@ -1036,7 +1036,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='กำลังขอให้เซิร์ฟเวอร์ SBO เริ่มภารกิจ %d',wait='มีคำขออื่นไปยังเซิร์ฟเวอร์ SBO อยู่ ลองอีกครั้งในอีกสักครู่',started='เริ่มภารกิจ %d ที่ระดับ %s แล้ว จุดเริ่มในโลกยังไม่มี',
+        server={asked='กำลังขอให้เซิร์ฟเวอร์ SBO เริ่มภารกิจ %d',wait='มีคำขออื่นไปยังเซิร์ฟเวอร์ SBO อยู่ ลองอีกครั้งในอีกสักครู่',started='เริ่มภารกิจ %d ที่ระดับ %s แล้ว กำลังโหลด Eidos 7',no_load='เริ่มภารกิจ %d ที่ระดับ %s แล้ว โหลด Eidos 7 ไม่สำเร็จ ลองอีกครั้ง',
             done='ภารกิจ %d สำเร็จที่ระดับ %s: XP คลาส %d',refused='เซิร์ฟเวอร์ SBO ปฏิเสธ: %s',
             words={no_answer='ไม่มีคำตอบ',no_class='เลือกคลาสกับร้อยโทอาเรียก่อน',locked='ภารกิจนี้ถูกล็อก',
                 tier='ระดับนี้ยังไม่เปิดให้คุณ',too_soon='ภารกิจจบเร็วเกินไป',no_run='ไม่มีรอบที่เปิดอยู่',

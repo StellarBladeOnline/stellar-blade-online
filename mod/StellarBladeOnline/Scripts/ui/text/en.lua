@@ -1224,8 +1224,9 @@ return {
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
         -- server: the Start row's call (story.escalation's start): asked (the mission), wait, started (the
-        -- mission, the tier's name), done (the mission, the tier's name, the class XP), refused (one of words).
-        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Its start in the world is not there yet.',
+        -- mission, the tier's name; Eidos 7 loads), no_load (the same; Eidos 7's start in Online was refused), done (the
+        -- mission, the tier's name, the class XP), refused (one of words).
+        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Eidos 7 is loading.',no_load='Mission %d started at %s. Eidos 7 did not load. Try again.',
             done='Mission %d done at %s: %d class XP.',refused='The SBO server refused it: %s',
             words={no_answer='no answer.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',

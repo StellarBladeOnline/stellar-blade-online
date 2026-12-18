@@ -1080,7 +1080,7 @@ return {
         is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
-        server={asked='SBO-serveren bliver bedt om at starte mission %d.',wait='Et andet kald til SBO-serveren kører. Prøv igen om et øjeblik.',started='Mission %d startet på %s. Dens start i verden findes ikke endnu.',
+        server={asked='SBO-serveren bliver bedt om at starte mission %d.',wait='Et andet kald til SBO-serveren kører. Prøv igen om et øjeblik.',started='Mission %d startet på %s. Eidos 7 indlæses.',no_load='Mission %d startet på %s. Eidos 7 blev ikke indlæst. Prøv igen.',
             done='Mission %d klaret på %s: %d klasse-XP.',refused='SBO-serveren afviste det: %s',
             words={no_answer='intet svar.',no_class='vælg først en klasse hos løjtnant Aria.',locked='denne mission er låst.',
                 tier='dette niveau er ikke åbent for dig.',too_soon='missionen sluttede for tidligt.',no_run='intet åbent løb.',

@@ -274,6 +274,30 @@ int main() {
     assert(one.from(-1) == (m.replay ? "?" : "-") && one.from(0) == "-"); // 0: another save beside the mark.
     assert(!one.in_play(&f, false) && one.from(1) == "-");
   }
+
+  // Eidos 7's start on the Online save: the shell shaped as build() makes a replay save, or why not; then in play while
+  // the save name reads Onln and its last write was shaped. The character's own shell or another save name ends it.
+  {
+    std::string out;
+    assert(rp::OnlineStart::shape(kSource, out).empty());
+    std::string built;
+    rp::Done done;
+    assert(!rp::build(kSource, built, done) && out == built);
+    std::string none = "x";
+    assert(rp::OnlineStart::shape("not a save", none) == std::string("Eidos 7's start: ") + rp::kHeader.text);
+    rp::OnlineStart start;
+    assert(!start.in_play(Saves::online, true));
+    start.written(true);
+    // A reload's load (no world for a while) and a name not read keep it.
+    assert(!start.in_play(Saves::online, false) && !start.in_play(Saves::unread, true) &&
+           !start.in_play(Saves::off, true) && start.in_play(Saves::online, true));
+    start.written(false);
+    assert(!start.in_play(Saves::online, true));
+    for (Saves other : {Saves::main, Saves::coop}) { // Her own or the coop saves' name: forgotten for good.
+      start.written(true);
+      assert(!start.in_play(other, true) && !start.in_play(Saves::online, true));
+    }
+  }
   fs_::remove_all(root);
   std::printf("ask_test: ok\n");
 }

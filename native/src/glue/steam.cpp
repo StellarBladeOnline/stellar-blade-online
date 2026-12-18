@@ -727,6 +727,8 @@ bool bodies_has_mirror_presence = false;
 std::unique_ptr<WinFs> account;
 sbo::twins::Switch coop_saves;
 sbo::replay::Maker replay_maker; // sbo replay eidos7 (story/replay/ask.h): the replay save, through coop_saves' plant.
+// Eidos 7's start on the Online save (story/replay/ask.h): which shell was written over it last.
+sbo::replay::OnlineStart online_start;
 // The shared quests' record beside coop slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
 const sbo::pose::QuestFiles quest_files{
     [](int slot, std::string &text, size_t max) {
@@ -778,7 +780,12 @@ struct OnlineView {
     return exists;
   }
   std::string ask_load(int file) { return sbo::pose::ask_shortcut_load(file); }
-  std::string put(const std::string &shell) { return sbo::online_shell::put(*::account, shell); }
+  std::string put(const std::string &shell) {
+    std::string why = sbo::online_shell::put(*::account, shell);
+    if (why.empty())
+      online_start.written(false); // The character's own shell: no Eidos 7 start any more.
+    return why;
+  }
   std::string swap() { return game.swap_online(); }
   std::string hold(bool on) { return sbo::pose::online_pick(on); }
   std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone); }
@@ -789,6 +796,18 @@ struct OnlineView {
     return why;
   }
   std::string list() { return sbo::pose::ask_online_list(); }
+};
+// replay eidos7 online <zone>: online_request's play with the shell made into Eidos 7's start before its write.
+struct OnlineStartView : OnlineView {
+  std::string put(const std::string &shell) {
+    std::string start;
+    std::string why = sbo::replay::OnlineStart::shape(shell, start);
+    if (why.empty())
+      why = sbo::online_shell::put(*::account, start);
+    if (why.empty())
+      online_start.written(true);
+    return why;
+  }
 };
 
 // sbo-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
@@ -1365,8 +1384,15 @@ bool step() {
       request.clear();
       break;
     case sbo::Command::story_replay: { // sbo replay eidos7: reads a coop save and starts coop slot 5's plant.
-      GameView game;
-      event(replay_maker.ask(coop_saves, account.get(), game, sbo::parse_request(request).slot, replay_session()));
+      const sbo::Request ask = sbo::parse_request(request);
+      if (ask.index) { // Online: the Online save written again as Eidos 7's start, then SB's reload from that zone.
+        OnlineStartView view;
+        for (const std::string &line : online_request.play(view, ask.index))
+          event("Eidos 7 in Online: " + line);
+      } else {
+        GameView game;
+        event(replay_maker.ask(coop_saves, account.get(), game, ask.slot, replay_session()));
+      }
       request.clear();
       break;
     }
@@ -1535,7 +1561,10 @@ bool step() {
       const bool slot5 = slot_index == sbo::replay::kSlot && saves_state == sbo::slot::Saves::coop &&
                          sbo::pose::lua_state().world && !switched_off;
       const bool replayed = replay_maker.in_play(account.get(), slot5);
-      sbo::pose::replay_allow(replayed, replay_session());
+      // Eidos 7's start on the Online save: the same quest asked. A Coop session cannot be open there; the realm's
+      // players share no quest, so no session holds the ask and the link is not alone.
+      const bool started = online_start.in_play(saves_state, sbo::pose::lua_state().world) && !switched_off;
+      sbo::pose::replay_allow(replayed || started, replayed && replay_session());
       replay_alone = replayed && sbo::pose::replay_read();
       const sbo::slot::Saves was = saves_state;
       saves_state = sbo::pose::saves();
