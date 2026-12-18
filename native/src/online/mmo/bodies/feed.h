@@ -6,16 +6,15 @@
 // and the mirror slot (sbo realm mirror <0-18>: her own sender drawn 3 m to her right, no wire). The file:
 //   gen <n>
 //   b <slot> <f|s> <who> <look> <outfit: 48 hex> <name: hex of its UTF-8 bytes, or -> <gear>
-// one b line per slot with tier 1 (f) or 2 (s), slots ascending. gear (DESIGN 10.2): 1 the sword (combat, or a move
-// plays: a clip or show record other than gun mode's shot or reload clip, 0 coming back when her slots stop), 2 gun
-// mode's rifle (anim bit 5), 4 the bike (state bit 3); the bike leaves out the weapons, the rifle the sword. It is
-// written when the set of slots, a who, a look, an outfit, a name, a tier or the gear changed, at most twice a second.
+// one b line per slot with tier 1 (f) or 2 (s), slots ascending. gear (DESIGN 10.2, #240): 1 the sword in hand (battle
+// mode, state bit 0), 2 gun mode's rifle (anim bit 5), 4 the bike (state bit 3), 8 the sword folded in the hair of an
+// EVE body (look 0) out of battle mode; the bike leaves out the weapons, the rifle the sword. It is written when the
+// set of slots, a who, a look, an outfit, a name, a tier or the gear changed, at most twice a second.
 // It is never written while no slot was ever drawn.
 // Pure: tests/native/online/mmo/bodies/feed_test.cpp checks it.
 #pragma once
 
 #include "online/mmo/acts/latest.h" // LatestValue
-#include "online/mmo/bodies/clips_table.h" // clip_id
 #include "online/mmo/bodies/table.h"
 #include "online/mmo/name.h" // hex_of
 
@@ -33,19 +32,20 @@ constexpr uint64_t kFileGapUs = 500'000; // At most 2 writes a second.
 constexpr double kMirrorCm = 300;
 using Ids = std::array<uint64_t, kSlots>;
 using Names = std::array<std::string, kSlots>;
-constexpr uint8_t kGearSword = 1, kGearRifle = 2, kGearBike = 4;
+constexpr uint8_t kGearSword = 1, kGearRifle = 2, kGearBike = 4, kGearHair = 8;
 
-// The gear a body shows, from its presence: state bit 0 combat, bit 3 bike; anim bit 5 rifle; a move plays while the
-// newest record is a clip or a show (ids 16 and up). Gun mode's shot and reload clips are no move: realm at's gunshot
-// record has no stop record after it, so it stays the newest once the rifle is away.
+// The gear a body shows, from its presence: state bit 3 the bike, anim bit 5 the rifle. Else the sword follows battle
+// mode (#240, DESIGN 4, option A): state bit 0 is SB's bBattleState, which mirrors FSBActor +0xb58; SB folds the sword
+// whenever battle mode is off (the fold update FUN_141a7f390; Ghidra, build 26123051). In hand while it is on, else
+// folded at SC_SwordingPoint on an EVE body (look 0): the socket of EVE's skeleton. Another look shows none.
 inline uint8_t gear(const BodySlot &b) {
   if (b.state & 0x08)
     return kGearBike;
   if (b.anim & 0x20)
     return kGearRifle;
-  static const uint16_t shot = clip_id("P_Eve_GunNikke_Shoot"), reload = clip_id("P_Eve_GunNikke_Reload");
-  const bool gun = !(b.act.arg & acts::kArgShow) && (b.act.action == shot || b.act.action == reload);
-  return (b.state & 0x01) || (b.act.action >= 16 && !gun) ? kGearSword : 0;
+  if (b.state & 0x01)
+    return kGearSword;
+  return b.look == 0 ? kGearHair : 0;
 }
 
 inline std::string bodies_file(uint32_t gen, const Slots &slots, const Names &names) {

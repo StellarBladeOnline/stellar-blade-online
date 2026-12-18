@@ -3,8 +3,10 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/feed.h: sbo-realm-bodies.txt's exact lines, a name as hex on one line, who counted up when a slot's
 // SteamID changes (not for a look change), at most two writes a second, no file while no slot is drawn, the mirror
-// slot 3 m to her right.
+// slot 3 m to her right, the gear bits (#240: the sword in hand in battle mode, else in an EVE body's hair).
 #include "online/mmo/bodies/feed.h"
+#include "online/mmo/bodies/clips_table.h" // clip_id
+#include "online/mmo/bodies/shows_table.h" // show_id
 
 #include <cassert>
 #include <cstdio>
@@ -37,7 +39,7 @@ int main() {
     p->slots[200].tier = 0, p->slots[200].who = 9, p->names[200] = "gone"; // Tier 0: no line.
     assert(bodies_file(7, p->slots, p->names) ==
            "gen 7\n"
-           "b 3 f 1 0 010100000003ffff00000000000000000000000000000000 416e61 0\n"
+           "b 3 f 1 0 010100000003ffff00000000000000000000000000000000 416e61 8\n"
            "b 191 s 4 13 000000000000000000000000000000000000000000000000 - 0\n");
   }
   { // name_is_hex: spaces, a newline, # and UTF-8 bytes stay inside one line.
@@ -45,7 +47,7 @@ int main() {
     p->slots[0].tier = 1;
     p->names[0] = "a b\n#\xc3\xa9";
     const std::string f = bodies_file(1, p->slots, p->names);
-    assert(f == "gen 1\nb 0 f 0 0 000000000000000000000000000000000000000000000000 6120620a23c3a9 0\n");
+    assert(f == "gen 1\nb 0 f 0 0 000000000000000000000000000000000000000000000000 6120620a23c3a9 8\n");
     assert(count(f, "\n") == 2);
   }
   { // slot_reuse_bumps_who: the same slot, another SteamID: who + 1 and a rewrite.
@@ -94,31 +96,30 @@ int main() {
     assert(feed.pass(4'000'000, p->slots, p->ids, p->names) == "gen 2\n");
     assert(feed.pass(5'000'000, p->slots, p->ids, p->names).empty());
   }
-  { // gear_bits: the sword while combat or a move plays, the rifle while anim bit 5, the bike while state bit 3; the
-    // bike leaves out the weapons, the rifle the sword. A jump or a stop is no move.
-    BodySlot b;
+  { // gear_bits (#240, DESIGN 4 option A): the sword in hand while battle mode (state bit 0), else folded in an EVE
+    // body's hair (look 0), none on another look; the rifle while anim bit 5, the bike while state bit 3; the bike
+    // leaves out the weapons, the rifle the sword. The newest record no longer counts.
+    BodySlot b; // Look 0, out of battle mode.
+    assert(gear(b) == kGearHair);
+    b.act.action = clip_id("Proto_Run_Start"); // A run start stays the newest record while she runs: in her hair.
+    assert(b.act.action >= 16 && gear(b) == kGearHair);
+    b.act.action = show_id("Eve_Swording"), b.act.arg = sbo::mmo::acts::kArgShow; // The put-away show after a fight.
+    assert(b.act.action >= 16 && gear(b) == kGearHair);
+    b.look = 11; // Lily: no sword out of battle mode.
     assert(gear(b) == 0);
+    b.act = {}; // Battle mode with a stop record newest: in hand, on any look.
     b.state = 0x01;
-    assert(gear(b) == kGearSword); // sword while combat
-    b.state = 0, b.act.action = 1600;
-    assert(gear(b) == kGearSword); // a move plays
-    b.act.action = 1;
-    assert(gear(b) == 0); // a jump
-    b.act.action = 0;
-    assert(gear(b) == 0); // back to locomotion
-    b.state = 0x01, b.anim = 0x26;
+    assert(gear(b) == kGearSword);
+    b.look = 0;
+    assert(gear(b) == kGearSword);
+    b.anim = 0x26;
     assert(gear(b) == kGearRifle); // rifle while bit 5
     b.state = 0x09;
     assert(gear(b) == kGearBike); // bike while bit 3
-    // gun_record_no_sword: her last gun shot or reload stays the newest record once the rifle is away (no stop record
-    // follows a realm at shot): no sword. The same id as a show record is a move.
-    b.state = 0, b.anim = 0, b.act.arg = 0;
-    b.act.action = clip_id("P_Eve_GunNikke_Shoot");
-    assert(b.act.action && gear(b) == 0);
-    b.act.action = clip_id("P_Eve_GunNikke_Reload");
-    assert(b.act.action && gear(b) == 0);
-    b.act.arg = sbo::mmo::acts::kArgShow;
-    assert(gear(b) == kGearSword);
+    b.state = 0, b.anim = 0x20;
+    assert(gear(b) == kGearRifle); // The rifle out of battle mode: no sword in the hair either.
+    b.state = 0x08, b.anim = 0;
+    assert(gear(b) == kGearBike); // The bike out of battle mode: no sword in the hair either.
   }
   { // gear_change_rewrites: the gear is part of the file; a change gives a rewrite, the same gear none.
     Feed feed;

@@ -8,7 +8,8 @@
 // worker reads (realm_latest); a hook on the show anim key's start slot pushes the shows played on her into a fixed
 // ring; once a second her outfit (outfit.h) is read from her logic actor. Under its own SEH latch: the first fault
 // ends the sender for the run and gives the hook slot back; sbo off gives it back too. While the probe is on, each
-// record, each unknown clip name and a line a second go to the log.
+// record, each unknown clip name and a line a second go to the log, and a line at each change of her sword's place
+// (hand, hair or other) or of battle mode (#240: whether battle mode alone tells where SB shows the sword).
 //
 // Game facts (Ghidra, build 26123051, each read twice for this task):
 // - ASBCharacter: custom animation slots at +0x21b8 (data) and +0x21c0 (count), 0x70 bytes a slot (PlayCustomAnim
@@ -32,6 +33,12 @@
 // - Her logic actor: the singleton at 0x1470373d0 (FUN_141a98b50), its actor manager +0xc8, the actor array +0x28,
 //   its count +0x30, the local player's index +0x3c (CreateActor FUN_141aad480 at 0x141aad59f). FSBActor life state
 //   +0x2600 (SetLifeState FUN_141a85f10), ESBActorLifeState_Coma 2 (enumerators 0x145e279d0).
+// - Her sword (#240, DESIGN 5, read twice for #240): MeshInfoList slot 5, ESBMesh_Weapon1 (enumerators 0x145e29990),
+//   the slot WeaponForceHide's exec 0x1426852e0 reads as SB does: count > 5 (0x1426853a8), data + 0xeb0 (0x1426853b8),
+//   MeshComponent +0x28 (0x1426853c0), tested for null (0x1426853c4). ACharacter Mesh +0x328 (IsPlayingRootMotion's
+//   exec 0x144718340 at 0x14471835e). USceneComponent AttachParent +0xd8 (GetAttachParent's exec 0x14490cbf0 at
+//   0x14490cc05, native table entry 0x14664b930) and AttachSocketName +0xe0, an FName (GetAttachSocketName's exec
+//   0x143805110 at 0x143805125, entry 0x14664b940).
 // - The ponytail option 0x58: FUN_1422a34f0(unused, 0x58, int32 *out), true when read; it first takes the option
 //   manager from FUN_141cb2360, which makes it when the global 0x1470374f8 is null, so the sender calls it only once
 //   that global is set.
@@ -52,6 +59,9 @@ constexpr size_t kBattle = 0x2a38, kTps = 0x1528, kSprint = 0x10ec, kGlide = 0x1
                  kMoveMode = 0x19c, kCustomMode = 0x19d, kRoot = 0x178, kRootQuat = 0x1f0, kRootAt = 0x200,
                  kMeshInfos = 0x1fa8, kMeshInfoCount = 0x1fb0, kMeshInfoBytes = 0x2f0, kMeshInfoComponent = 0x28,
                  kSkeletalMesh = 0x568;
+constexpr size_t kCharMesh = 0x328, kSwordSlot = 5; // ACharacter's Mesh; her sword's MeshInfoList slot.
+// online.mmo's copy of online/partner/sound.h's kAttachParent and kAttachSocket (December 2026): USceneComponent's.
+constexpr size_t kAttachParent = 0xd8, kAttachSocket = 0xe0;
 constexpr uint8_t kMoveFalling = 3, kMoveSwimming = 4;
 constexpr uint64_t kLogicAt = 0x1470373d0;         // The logic singleton FUN_141a98b50 returns.
 constexpr size_t kManagerAt = 0xc8, kActorsAt = 0x28, kActorsCount = 0x30, kLocalAt = 0x3c, kLifeAt = 0x2600;
@@ -106,6 +116,7 @@ __declspec(noinline) bool acts_name(int32_t index, int32_t number, char *out, si
 }
 acts::Watch realm_watch(acts_name, sbo::mmo::bodies::clip_id, sbo::mmo::bodies::show_row);
 acts::GunShowFilter realm_gun_show(acts_name);
+acts::SwordProbe realm_sword(acts_name);
 acts::OutfitWatch realm_outfit;
 acts::Motion realm_motion;
 std::vector<std::string> realm_pending; // Probe lines not handed over yet.
@@ -296,7 +307,8 @@ __declspec(noinline) void realm_frame() {
     realm_motion.sample(now, v.x, v.y, v.z);
     v.vx = realm_motion.vx, v.vy = realm_motion.vy, v.vz = realm_motion.vz;
   }
-  v.state = acts::state_bits(f, at<uint8_t>(her + kBattle) != 0, cutscene, realm_down);
+  const bool battle = at<uint8_t>(her + kBattle) != 0;
+  v.state = acts::state_bits(f, battle, cutscene, realm_down);
   v.anim = acts::anim_byte(f);
   v.act = realm_watch.newest(realm_watch.newest_us());
   v.act_seen_us = realm_watch.counters().records ? realm_watch.newest_us() : 0;
@@ -307,7 +319,7 @@ __declspec(noinline) void realm_frame() {
   for (size_t i = 0; i < 6; ++i)
     realm_counts[i].store(counts[i], std::memory_order_relaxed);
 
-  if (realm_probe) { // Each record, each unknown name.
+  if (realm_probe) { // Each record, each unknown name, the sword.
     acts::Seen seen;
     while (realm_watch.take_seen(seen)) {
       char text[256] = "-";
@@ -329,6 +341,19 @@ __declspec(noinline) void realm_frame() {
       if (acts_name(ui, un, text, sizeof text, len))
         acts_say("realm act: clip " + std::string(text, len) + " not in the table");
     }
+    // Her sword's place against battle mode (#240): slot 5's component, its parent and its socket.
+    const uint64_t infos = at<uint64_t>(her + kMeshInfos);
+    const uint64_t sword = game::plausible(infos) && at<int32_t>(her + kMeshInfoCount) > int32_t(kSwordSlot)
+                               ? at<uint64_t>(infos + kSwordSlot * kMeshInfoBytes + kMeshInfoComponent)
+                               : 0;
+    const bool held = game::plausible(sword); // No read through a null or odd one: a fault would end the sender.
+    const acts::NamePair socket = held ? acts::NamePair{at<int32_t>(sword + kAttachSocket),
+                                                        at<int32_t>(sword + kAttachSocket + 4)}
+                                       : acts::NamePair{};
+    const uint64_t parent = held ? at<uint64_t>(sword + kAttachParent) : 0;
+    if (realm_sword.frame(parent, at<uint64_t>(her + kCharMesh), socket, battle))
+      acts_say(std::string("realm probe: sword=") + acts::sword_word(realm_sword.at()) + " battle=" +
+               (battle ? "1" : "0"));
   } else {
     acts::Seen seen;
     int32_t ui = 0, un = 0;
@@ -336,6 +361,7 @@ __declspec(noinline) void realm_frame() {
     }
     while (realm_watch.take_unknown(ui, un)) {
     }
+    realm_sword.forget();
   }
 
   if (ms < realm_next_second)

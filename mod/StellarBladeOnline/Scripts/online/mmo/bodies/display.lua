@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The realm bodies' files between Lua and the native part. sbo-realm-bodies.txt, the native worker's
 -- (online/mmo/bodies/feed.h): "gen <n>", then "b <slot> <f|s> <who> <look> <outfit: 48 hex> <name hex or -> <gear>" a
--- body (gear: 1 sword, 2 rifle, 4 bike).
+-- body (gear: 1 sword in hand, 2 rifle, 4 bike, 8 sword in the hair).
 -- sbo-realm-display.txt, Lua's, read natively on "realm display <gen>" (online/mmo/bodies/display.h): "gen <n>",
 -- "body <slot> <who> <actor> <mesh> <anim> <f|s|n> [a]" (addresses 0x...; a: the body runs the realm AnimBP),
 -- "clip <id> <object>" (0 the locomotion blend space); while the realm AnimBP's class is loaded also "vars" (its
@@ -33,7 +33,7 @@ function Display.read_bodies(text)
             slot=tonumber(slot)
             gear=math.tointeger(tonumber(gear))
             if not slot or slot>255 or #outfit~=48 or not (name=='-' or name:match('^%x+$') and #name%2==0) or
-                gear>7 then
+                gear>15 then
                 return nil
             end
             out.bodies[slot]={tier=tier,who=math.tointeger(tonumber(who)),look=math.tointeger(tonumber(look)),

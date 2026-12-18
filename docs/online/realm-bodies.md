@@ -191,9 +191,17 @@ only. The switch happens on the same actor with no rebuild.
 Without the realm pak every full body is single-node too and replays moves with SB's single-node calls.
 
 The gear number of each `b` line adds pieces on the same actor: 1 EVE's sword `LightSword1` at the hand socket `Weapon`
-while the slot is in combat or plays a move other than gun mode's shot or reload, 2 gun mode's rifle while `anim` has
-the rifle bit, 4 SB's bike while `state` has the bike bit. The bike leaves the weapons out. The rifle leaves the sword
-out. A simple body draws the bike only.
+while `state` has the battle mode bit (SB's `bBattleState`), 2 gun mode's rifle while `anim` has the rifle bit, 4 SB's
+bike while `state` has the bike bit, 8 the sword folded at `SC_SwordingPoint` on an EVE body (look 0) outside battle
+mode. SB folds the sword whenever battle mode is off. In battle mode it keeps it folded in a few cases (swimming, its
+own aim, slope slides, some stances); the realm body shows it in hand then. The bike leaves the weapons out. The rifle
+leaves the sword out. A simple body draws the bike only.
+
+The sword is one component that moves between the two sockets. It plays SB's own sword clips once on a single node:
+`Weapon_Start` from 0.337 s to the hand, `Weapon_End` from 0.363 s to the hair, the times at which SB's attach key
+fires. A sword that was not shown starts at the clip's end. Its edge material's `Opacity` is 1 in hand and 0 in the
+hair. No sword goes in the hair while the outfit hides her ponytail (option or a worn row with `bUseHidePonytail`), as
+in SB, or when the body mesh has no `SC_SwordingPoint` (one log line a look).
 
 Every body hides during her cutscene, her photo mode and in SB solo areas. A stranger in a cutscene (state bit 1)
 hides. A stranger marked interior (bit 7) hides while she is not inside. A stranger in photo mode or a menu stays
@@ -251,7 +259,7 @@ Viewers whose `looks.lua` lacks the new look draw EVE's base suit for it.
 
 | Word | Does |
 | --- | --- |
-| `sbo realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second. Adds the `realm_acts` status line. Refused after `sbo off` |
+| `sbo realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second. A `realm probe: sword=<hand|hair|other> battle=<0|1>` line at the start and at each change of her sword's socket or of SB's battle mode. Adds the `realm_acts` status line. Refused after `sbo off` |
 | `sbo realm mirror <0-18>` / `off` | Draws her own sender in slot 191, 3 m to her right, in that look (0 is EVE in her outfit). It needs no sign-in and no session |
 | `sbo realm bench <0-64> [full\|simple\|mix]` / `off` | Puts up to 64 bodies in slots 192 to 255 on a ring around her, with or without a session. `mix` makes even bodies full and odd ones simple. Bench 0 gives the line with no body. Writes one `realm bench:` line a second to `sbo-link.log` |
 | `sbo realm benchset <word> <value>` | Changes one bench setting until `bench off`: `ring <1-300>` (metres, 5 by default), `acts <0-8>` (records a second per body), `look <0-18\|mix>`, `post`, `hair`, `springs`, `sounds` and `cold` with `on` or `off` |
