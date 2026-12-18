@@ -206,6 +206,8 @@ def native_test(test, checks, compiler, defines=()):
     exe = ROOT / 'build/host' / '_'.join([*test.relative_to(ROOT / 'tests/native').with_suffix('').parts,
                                           *(define.removeprefix('-D') for define in defines)])
     flags = ['-std=c++17', '-Wall', '-Wextra', '-Werror', *checks, *defines, '-I', str(ROOT / 'native/src')]
+    # Windows links a program with a 1 MB stack; Linux gives 8 MB. Tests keep big objects (mmo::Session) on it.
+    if sys.platform == 'win32': flags.append('-Wl,/STACK:8388608')
     key, kept, out = built_key(test, flags, compiler), exe.with_name(exe.name + '.key'), b''
     if not (key and exe.is_file() and kept.is_file() and kept.read_text() == key):
         out = step([CXX, *flags, test, '-o', exe])
