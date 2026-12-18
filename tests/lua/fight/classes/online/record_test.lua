@@ -5,6 +5,7 @@
 -- read and absent (404 not_found); the texts choice.lua and store.lua read, through Choice and Store themselves; a
 -- pick asked and answered; a step buy and skill use into the pending file and posted one a call, a refusal dropping
 -- its line, no answer keeping it; a respec asked with the cleared steps; a variant's change refused; met; spent.
+-- Idem keys differ between two Lua loads in the same second; the four character refusal words in every language.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Record=require('fight.classes.online.record')
 local Choice=require('fight.classes.choice')
@@ -143,4 +144,29 @@ local u=Record.new({api=function() return api end,steamid=function() return '765
 u.tick()
 answer(404,{error='character_unknown'})
 assert(u.state()=='unread')
+-- Idem keys: <SteamID>-<now>-<salt>-<count>. Two Lua loads within the same second make different keys, so a reload
+-- never sends a key again that the server already took.
+assert(idem:match('^7656%-1000%-%x%x%x%x%x%x%x%x%-%d+$'),idem)
+local keys={}
+for load=1,2 do
+    calls={}
+    local mine={}
+    local l=Record.new({api=function() return api end,steamid=function() return '7656' end,
+        read=function(n) return mine[n] end,write=function(n,t) mine[n]=t return true end,tell=function() end,
+        log=function() end,clock=function() return 0 end,now=function() return 1000 end})
+    l.tick()
+    answer(200,CLASS)
+    assert(l.write_store((l.store_text():gsub('used=4','used=6')))==true)
+    keys[load]=mine[FILE]:match('^(%S+) use 1\n$')
+    assert(keys[load],mine[FILE])
+end
+assert(keys[1]~=keys[2],keys[1])
+-- The server's refusal words of a call made for a character, in every language.
+for lang,w in pairs(require('ui.text')) do
+    if type(w)=='table' and w.classes then
+        for _,k in ipairs({'bad_request','character_unknown','character_deleted','banned'}) do
+            assert(type(w.classes.server.words[k])=='string',lang..' '..k)
+        end
+    end
+end
 print('fight.classes online/record_test ok')

@@ -11,12 +11,18 @@
 --   POST /v1/me/missions/framing {character}                 Missions
 -- Missions: {character, tier, marks: [6 x 13 of 0 and 1], open: [i], framing, run: null|{run, mission, tier}}.
 -- The run's mission done: the status line's missions= place of that mission reads 2 (done) after it read not done
--- while the run was open; then done is posted, again every POST s while the server says too_soon or does not answer.
+-- while the run was open; then done is posted, again every POST s while the server says too_soon, rate_limited (429)
+-- or a fault (5xx) or does not answer. Any other refusal ends the posts for that run, logged and said.
 -- A 404 not_found (an SBO server without these routes) marks the record absent for this Lua load: no tier in Online.
 local Missions=require('story.escalation.missions')
 local Online={EVERY=2,REFRESH=60,POST=30,TOP=6}
 local function int(v) return math.tointeger(v) end
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
+-- Whether a done refused with that answer is sent again: no answer (0), too many calls (429), a server fault (5xx) or
+-- the run's too_soon. Every other refusal stops it.
+function Online.again(status,v)
+    return status==0 or status==429 or status>=500 and status<600 or word(v)=='too_soon'
+end
 
 -- A Missions answer as {tier, marks={[t]=13 of 0 and 1}, open={[i]=true}, framing, run={run, mission, tier}|nil}, or
 -- nil.
@@ -107,13 +113,13 @@ function Online.new(o)
                 if v.verdict=='ok' then
                     o.tell(function(w) return w.adam.page.server.done:format(r.mission,w.difficulty[r.tier],xp) end)
                 end
-            elseif status==404 then
-                fresh,at=nil,nil -- Not open any more: read again.
-                refused(status,v,'done '..r.run)
-            else
+            elseif Online.again(status,v) then
                 due=o.clock()+Online.POST
                 once('run '..r.run..': done waits for the SBO server ('..(word(v) or status)..'): sent again every '
                     ..Online.POST..' s')
+            else
+                fresh,at=nil,nil -- Refused for good (no run open any more, a bad call, a ban): read again, no retry.
+                refused(status,v,'done '..r.run)
             end
         end)==true
     end

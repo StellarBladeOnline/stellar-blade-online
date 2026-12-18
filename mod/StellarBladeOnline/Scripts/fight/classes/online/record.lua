@@ -62,7 +62,9 @@ end
 
 -- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil while that module is off; steamid() this
 -- player's SteamID or nil; read(name) and write(name, text) a file of the mod folder; tell(build) a notice; log(m);
--- clock() in seconds; now() os.time by default.
+-- clock() in seconds; now() os.time by default; salt a word of this Lua load, 8 random hex digits by default.
+-- An idem key is <SteamID>-<now()>-<salt>-<count>: the salt keeps a reload within the same second from making a key
+-- again that the server already took (its idem_used refusal).
 function Record.new(o)
     local self={}
     local state=nil -- The server's last Class, with our pending changes put in.
@@ -74,6 +76,7 @@ function Record.new(o)
     local said={}
     local counter=0
     local now=o.now or os.time
+    local salt=o.salt or ('%08x'):format(math.random(0,0x7fffffff))
     local function once(m) if not said[m] then said[m]=true o.log(m) end end
     local function api() return o.api and o.api() end
     local function character()
@@ -125,7 +128,7 @@ function Record.new(o)
     end
     local function idem()
         counter=counter+1
-        return ('%s-%d-%d'):format(o.steamid() or '0',now(),counter)
+        return ('%s-%d-%s-%d'):format(o.steamid() or '0',now(),salt,counter)
     end
     local function drop(c,e)
         local list,keep=pending(c),{}

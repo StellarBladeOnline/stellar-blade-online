@@ -1054,7 +1054,7 @@ return {
         why_calling='Another call to the SBO server runs. Try again in a moment.',
         why_variants='The SBO server does not keep variants yet.',
         server={picked='%s is your class now.',respec='The respec is done. Your XP is back.',refused='The SBO server refused it: %s',
-            words={no_answer='no answer.',unknown_class='unknown class.',xp='not enough XP.',
+            words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',unknown_class='unknown class.',xp='not enough XP.',
                 not_active='that is not your class.',no_class='pick a class first.',nothing='nothing to respec.',
                 seeds_off='this server cannot take Beta Seeds yet.',seeds='not enough Beta Seeds.',rate_limited='too many calls. Try again in a moment.'}},
         why_link='The Steam link is not ready yet.',
@@ -1228,7 +1228,7 @@ return {
         -- mission, the tier's name, the class XP), refused (one of words).
         server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Eidos 7 is loading.',no_load='Mission %d started at %s. Eidos 7 did not load. Try again.',
             done='Mission %d done at %s: %d class XP.',refused='The SBO server refused it: %s',
-            words={no_answer='no answer.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
+            words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
                 rate_limited='too many calls. Try again in a moment.'}},
         no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
