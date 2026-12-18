@@ -13,10 +13,15 @@ How the PFR body lays out MI_FitBase_Detail (looked at in renders): one areola r
 MI_FitBase_Nipples patch, the navel, one crotch island (vulva, anus, the start of the butt crack and two
 inner thigh flaps) and a few small hip islands. The selection works on edge-connected Detail islands:
 nipple islands touch MI_FitBase_Nipples faces, the navel is the highest centre island,
-the vulva islands are the centre islands below the navel. Navel and hip islands stay as they are.
-Flatten: split seams in the selection are welded and the small crotch openings filled. The selection's
-outer loop is pinned. Every other vertex is solved to the mean of its neighbours (the converged Laplacian).
-Inner vertices the solve packs closer than 0.5 mm are merged. Then the solve runs again.
+the crotch islands are the centre islands below the navel. Of them only the vulva box is taken (VULVA_*):
+the anus, the butt crack strip and the inner thigh flaps keep their shape. Navel and hip islands stay as they are.
+Flatten: split seams in the selection are welded and the small crotch openings filled. Each nipple patch is
+solved as a thin plate (the Laplacian of the Laplacian is zero, its outer loop and the ring outside it pinned):
+it meets the breast tangentially, with no crease at its rim. The nipple tube is then cut out, refilled and solved
+again. The vulva is solved as a membrane (every vertex at the mean of its neighbours, its outer loop pinned).
+Inner vertices the solve packs closer than 0.5 mm are merged and the solve runs again, until none are left.
+The cover copies every nipple and areola face, the faces within PASTY_RADIUS_M of a nipple centre, the vulva
+and the crotch faces up to COVER_BACK_M.
 """
 import json
 import os
@@ -27,6 +32,13 @@ CENTRE_M = 0.005  # |lateral| below 0.5 cm is the body's centre line
 PASTY_RADIUS_M = 0.022
 PUSH_M = 0.0004
 JAM_M = 0.0005  # flattened vertices closer than this become one
+# vulva box in world metres (+X front, Y lateral, Z up), read from renders of the baked body: the painted slit ends
+# at x -0.035. Behind x -0.04 lie the anus and the butt crack strip. The inner thigh flaps hang below z 0.915.
+VULVA_BACK_M, VULVA_HALF_M, VULVA_LOW_M = -0.04, 0.02, 0.915
+# the cover runs back to here without flattening: from behind, the two lobes at x -0.04 to -0.06 showed a cleft
+COVER_BACK_M = -0.06
+TUBE_M = 0.002  # a nipple vertex further than this off the smoothed breast is part of the nipple tube
+CREASE_DEG = 15.0  # max dihedral at the flatten rim (the source has about 9 deg there)
 BASE, DETAIL, NIPPLES, COVER = "MI_Basebody_V02_F2", "MI_FitBase_Detail", "MI_FitBase_Nipples", "MI_SBO_Cover"
 
 
@@ -63,37 +75,73 @@ def detail_islands(bm, detail):
     return out
 
 
-def flatten(bm, sel, scale):
-    """Solve every inner vertex of sel to smooth_target with the outer loop pinned.
+def fair(adj, pos, free, order=2):
+    """Thin plate fill (order 2): positions of the free vertices where the Laplacian of the Laplacian is zero.
 
-    The exact solution is what repeated smooth_target steps converge to. 30 steps were tried first:
-    they left the nipple tip and the vulva slit, because one step moves detail by one edge ring only.
-    Returns (verts moved, max offset from smooth_target in m).
+    Order 1 is the membrane fill: the Laplacian itself is zero (every free vertex at smooth_target).
+
+    adj maps every free vertex and every neighbour of one to its neighbours. pos holds the fixed positions.
+    Every vertex within order rings of a free vertex that is not free stays where it is.
+    The Laplacian is smooth_target(v) - v. Order 2 gives a quadratic surface on a regular grid back unchanged.
+    Returns {free vertex: (x, y, z)}.
     """
     import numpy as np
 
-    inner = [v for v in {v for f in sel for v in f.verts} if all(g in sel for g in v.link_faces)]
-    idx = {v: i for i, v in enumerate(inner)}
-    a = np.zeros((len(inner), len(inner)))
-    b = np.zeros((len(inner), 3))
-    for v, i in idx.items():
-        a[i, i] = len(v.link_edges)
-        for e in v.link_edges:
-            w = e.other_vert(v)
-            if w in idx:
-                a[i, idx[w]] -= 1
+    col = {v: i for i, v in enumerate(free)}
+    a = np.zeros((len(free), len(free)))
+    b = np.zeros((len(free), 3))
+
+    def lap(u):
+        row = {u: -1.0}
+        for w in adj[u]:
+            row[w] = row.get(w, 0.0) + 1.0 / len(adj[u])
+        return row
+
+    for i, v in enumerate(free):
+        terms = lap(v).items()
+        if order == 2:
+            terms = [(w, wu * ww) for u, wu in terms for w, ww in lap(u).items()]
+        for w, c in terms:
+            if w in col:
+                a[i, col[w]] += c
             else:
-                b[i] += w.co
-    for v, p in zip(inner, np.linalg.solve(a, b)):
+                b[i] -= c * np.asarray(pos[w], dtype=float)
+    return {v: tuple(p) for v, p in zip(free, np.linalg.solve(a, b))}
+
+
+def flatten(bm, sel, scale, order):
+    """Fair every inner vertex of sel. Its outer loop (and for order 2 the ring outside it) is pinned.
+
+    30 steps of smooth_target were tried first: they left the nipple tip and the vulva slit, because one
+    step moves detail by one edge ring only. The membrane solve (order 1) flattened the nipples but left a flat
+    disc with a 34 deg crease at its rim. The thin plate solve (order 2) meets the breast tangentially.
+    The vulva keeps the membrane: its rim lies in the thigh folds, where a thin plate overshoots into a spike.
+    Returns (verts moved, max offset from smooth_target in m).
+    """
+    inner = [v for v in {v for f in sel for v in f.verts} if all(g in sel for g in v.link_faces)]
+    near = set(inner) | {e.other_vert(v) for v in inner for e in v.link_edges}
+    adj = {v: [e.other_vert(v) for e in v.link_edges] for v in near}
+    pos = {w: tuple(w.co) for v in near for w in adj[v]}
+    for v, p in fair(adj, pos, inner, order).items():
         v.co = p
     offset = max((v.co - v.co.__class__(smooth_target(v.co, [e.other_vert(v).co for e in v.link_edges]))).length
                  for v in inner)
     return len(inner), offset * scale
 
 
+def rim_crease(sel):
+    """Max dihedral in degrees over the edges with a vertex on the outer loop of sel."""
+    import math
+
+    loop = {v for f in sel for v in f.verts if not all(g in sel for g in v.link_faces)}
+    return max((math.degrees(e.link_faces[0].normal.angle(e.link_faces[1].normal))
+                for v in loop for e in v.link_edges if len(e.link_faces) == 2), default=0.0)
+
+
 def main():
     import bmesh
     import bpy
+    from mathutils.bvhtree import BVHTree
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from bake import export_sbfbx
@@ -120,6 +168,7 @@ def main():
     # weld rebuilds faces: mark them in a layer (1 nipple, 2 areola, 3 vulva) and collect them again after it.
     # A new layer drops every face reference, so it comes before any is taken.
     mark = bm.faces.layers.int.new("sbo_cover")
+    only = bm.faces.layers.int.new("sbo_cover_only")  # 1: covered, not flattened
 
     def centre(faces):
         return sum((mw @ f.calc_center_median() for f in faces), mw.to_translation() * 0) / len(faces)
@@ -133,9 +182,17 @@ def main():
     middle = [isl for isl in other if side_of(centre(isl).y) == "C"]
     navel = max(middle, key=lambda isl: centre(isl).z)
     navel_low = min((mw @ v.co).z for f in navel for v in f.verts)
-    vulva = [f for isl in middle if isl is not navel
-             and max((mw @ v.co).z for g in isl for v in g.verts) < navel_low for f in isl]
+
+    def in_box(f, back):
+        p = mw @ f.calc_center_median()
+        return p.x >= back and abs(p.y) <= VULVA_HALF_M and p.z >= VULVA_LOW_M
+
+    crotch = [f for isl in middle if isl is not navel
+              and max((mw @ v.co).z for g in isl for v in g.verts) < navel_low for f in isl]
+    vulva = [f for f in crotch if in_box(f, VULVA_BACK_M)]
     assert vulva
+    for f in crotch:
+        f[only] = in_box(f, COVER_BACK_M) and not in_box(f, VULVA_BACK_M)
 
     for code, faces in ((1, nip_faces), (2, [f for isl in nipple_isl for f in isl]), (3, vulva)):
         for f in faces:
@@ -147,15 +204,56 @@ def main():
     for f in holes:  # every opening of this body is in the crotch island
         f.material_index = i_detail
         f[mark] = 3
+
+    def solve():
+        """Fair the nipples (thin plate) and the vulva (membrane). Returns (sel, verts moved, max offset in m)."""
+        sel = {f for f in bm.faces if f[mark]}
+        runs = [flatten(bm, {f for f in sel if (f[mark] == 3) == crotch}, scale, order)
+                for crotch, order in ((False, 2), (True, 1))]
+        return sel, sum(r[0] for r in runs), max(r[1] for r in runs)
+
     sel = {f for f in bm.faces if f[mark]}
-    moved, offset = flatten(bm, sel, scale)
-    # the solve packs the inner slit walls onto one line, where their faces fold: merge them and solve again
-    inner = [v for v in {v for f in sel for v in f.verts} if all(g in sel for g in v.link_faces)]
-    bmesh.ops.remove_doubles(bm, verts=inner, dist=JAM_M / scale)
-    sel = {f for f in bm.faces if f[mark]}
-    moved, offset = flatten(bm, sel, scale)
+    bm.normal_update()
+    crease_src = [rim_crease({f for f in sel if (f[mark] == 3) == crotch}) for crotch in (False, True)]
+    src_co = {v: v.co.copy() for f in sel if f[mark] == 1 for v in f.verts}
+    sel, moved, offset = solve()
+    # the nipple is a tube: the solve packs its rings into a knot that stays a nub. Cut every vertex that stood
+    # more than TUBE_M off the smoothed breast. Fill each hole with one ring of quads around a fan and solve again.
+    # The solve places every new vertex. A bare fan left a dimple, 3 or more rings a cone (renders).
+    tree = BVHTree.FromBMesh(bm)
+    tube = [v for v, co in src_co.items() if (tree.find_nearest(co)[0] - co).length * scale > TUBE_M]
+    bmesh.ops.delete(bm, geom=tube, context="VERTS")
+    fan = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] == 1 for e in f.edges if e.is_boundary],
+                               sides=0)["faces"]
+    assert len(fan) == 2, len(fan)
+    new = set(bmesh.ops.inset_region(bm, faces=fan, thickness=0.01, use_even_offset=False)["faces"])
+    new |= set(bmesh.ops.poke(bm, faces=fan)["faces"])
+    for f in new:
+        if f.is_valid:
+            f[mark] = 1
+            f.material_index = i_nip
+    sel, moved, offset = solve()
+    # the solve packs the inner slit walls into tight bands, where their faces fold:
+    # merge the vertices closer than JAM_M and solve again, until no vertex is that close
+    for _ in range(50):
+        inner = [v for v in {v for f in sel for v in f.verts} if all(g in sel for g in v.link_faces)]
+        count = len(bm.verts)
+        bmesh.ops.remove_doubles(bm, verts=inner, dist=JAM_M / scale)
+        if len(bm.verts) == count:
+            break
+        sel, moved, offset = solve()
+    else:
+        raise AssertionError("jammed vertices left after 50 solves")
+    bm.normal_update()
+    folds = [e for f in sel for e in f.edges if len(e.link_faces) == 2 and e.calc_face_angle() > 1.0]
+    print("FOLDS (inner edges over 57 deg)", len(set(folds)), "TUBE verts cut", len(tube))
+    crease = [rim_crease({f for f in sel if (f[mark] == 3) == crotch}) for crotch in (False, True)]
+    print("CREASE deg (nipples, vulva): source", [round(c, 1) for c in crease_src],
+          "flattened", [round(c, 1) for c in crease])
+    # only the nipple rim is gated. The vulva rim crosses the slit groove (about 80 deg before and after).
+    # Along the groin it rises from 5-23 deg to about 60 deg, under the cover edge.
+    assert crease[0] < CREASE_DEG, crease
     nip_faces = [f for f in bm.faces if f[mark] == 1]
-    vulva = [f for f in bm.faces if f[mark] == 3]
     for f in nip_faces:
         f.material_index = i_base
 
@@ -163,9 +261,8 @@ def main():
     i_cover = len(me.materials) - 1
     bm.normal_update()
     centres = [centre([f for f in nip_faces if side_of(centre([f]).y) == s]) for s in "LR"]
-    cover_src = {f for f in bm.faces
-                 if any((mw @ f.calc_center_median() - c).length < PASTY_RADIUS_M for c in centres)}
-    cover_src |= set(vulva)
+    cover_src = {f for f in bm.faces if f[mark] or f[only]
+                 or any((mw @ f.calc_center_median() - c).length < PASTY_RADIUS_M for c in centres)}
     verts = {v for f in cover_src for v in f.verts}
     edges = {e for f in cover_src for e in f.edges}
     dup = bmesh.ops.duplicate(bm, geom=list(verts) + list(edges) + list(cover_src))
@@ -196,6 +293,7 @@ def main():
                 nrm[li] = auto[li]
     me.normals_split_custom_set(nrm)
     me.attributes.remove(me.attributes["sbo_cover"])
+    me.attributes.remove(me.attributes["sbo_cover_only"])
 
     export_sbfbx(bpy, [body], arm, out)
     report = {"flattened_verts": moved, "max_detail_offset_mm": round(offset * 1000, 4), "cover_faces": len(new_faces)}
