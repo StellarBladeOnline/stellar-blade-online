@@ -61,6 +61,18 @@ amp = np.sqrt(blur((f - f.mean(axis=(0, 1)))[..., 0] ** 2, 8, wrap=True))
 assert amp[64, 64] / amp[192, 192] < 1.3, amp[64, 64] / amp[192, 192]  # was 2: contrast evened out
 assert np.corrcoef(f[..., 0].ravel(), weave.ravel())[0, 1] > 0.9
 
+# the channels carry different envelopes (G's weave triples in the patch, R's does not): every channel comes out
+# even and the detail is hue-free, else the strong-G patch mottles the linear (GPU-filtered) G
+src = (0.5 + blotch)[..., None] + weave[..., None] * np.stack([np.ones((n, n)), np.where(gain > 1, 3.0, 1.0),
+                                                                gain], axis=-1)
+src = src * [1.0, 0.2, 0.3]
+f = fine_only(src, 6)
+assert np.allclose(f.mean(axis=(0, 1)), src.mean(axis=(0, 1)), atol=0.005)
+rel = f / f.mean(axis=(0, 1)) - 1
+amp = np.sqrt(blur(rel ** 2, 8, wrap=True))
+assert (amp[64, 64] / amp[192, 192] < 1.3).all(), amp[64, 64] / amp[192, 192]
+assert np.allclose(rel[..., 0], rel[..., 1], atol=1e-6) and np.allclose(rel[..., 0], rel[..., 2], atol=1e-6)
+
 # DirectX normals: height rising to the right tilts the normal left (R < 0.5); rising down the image gives G < 0.5
 ramp_x = np.tile(np.arange(64.0), (64, 1))
 nx = height_to_normal_dx(ramp_x, 0.5)[8:-8, 8:-8]

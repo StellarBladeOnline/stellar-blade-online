@@ -67,11 +67,15 @@ def flatten(rgb, sigma):
 
 def fine_only(rgb, sigma, env=32):
     """The mean colour plus only the detail finer than sigma, its local contrast evened out over env px, so crease
-    edges and blotches that sit in every coarser band cannot mottle B, N or roughness. rgb must tile."""
+    edges and blotches that sit in every coarser band cannot mottle B, N or roughness. rgb must tile.
+    The detail is the luminance's, applied as one relative factor to every channel: a channel whose own envelope
+    still followed the folds would mottle once the GPU filters it in linear space."""
     rgb = np.asarray(rgb, float)
-    d = rgb - blur(rgb, sigma, wrap=True)
-    e = np.sqrt(blur((d * d).mean(axis=-1), env, wrap=True))[..., None]
-    return np.clip(rgb.mean(axis=(0, 1)) + d * np.sqrt((d * d).mean()) / np.maximum(e, 1e-6), 0.0, 1.0)
+    lum = rgb @ [0.2126, 0.7152, 0.0722]
+    d = lum - blur(lum, sigma, wrap=True)
+    rms = np.sqrt((d * d).mean())
+    e = np.maximum(np.sqrt(blur(d * d, env, wrap=True)), 0.25 * rms)  # floor: flat areas keep their noise low
+    return np.clip(rgb.mean(axis=(0, 1)) * (1 + d * rms / e / lum.mean())[..., None], 0.0, 1.0)
 
 
 def _shift(a, axis, q):
