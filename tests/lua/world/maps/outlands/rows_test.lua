@@ -60,7 +60,18 @@ for _,name in ipairs(D.ORDER) do
 end
 local listed=0
 for _ in pairs(D.POINTS) do listed=listed+1 end
-assert(seen==10 and listed==10,'each point once in the usage order')
+assert(seen==12 and listed==12,'each point once in the usage order')
+-- proof: more than 1.5 km (the copies' FullLevelStream distance) from the proof tile Road_A_y4 and its control
+-- Road_B_y2, so neither is loaded where her test starts. Their boxes, cm, from the tile set of the pak's build.
+local function off_box(p,x0,x1,y0,y1)
+    local dx,dy=math.max(x0-p.X,0,p.X-x1),math.max(y0-p.Y,0,p.Y-y1)
+    return math.sqrt(dx*dx+dy*dy)
+end
+local proof=D.POINTS.proof
+assert(off_box(proof,138600,189000,-100800,-50400)>150000 and off_box(proof,189000,239400,0,50400)>150000,
+    'proof within 1.5 km of a proof tile')
+-- north: past 5.24 km on X, where a float steps by 0.0625 cm.
+assert(D.POINTS.north.X>524288,'north under 5.24 km')
 -- The switch-off's classes.
 local paths=0
 local kinds={}

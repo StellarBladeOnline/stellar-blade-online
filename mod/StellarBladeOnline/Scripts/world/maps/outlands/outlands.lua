@@ -26,7 +26,7 @@
 -- Nothing is read in any other map.
 -- sbo outlands status: the pak, the rows, the native part's last answer, EVE's place, the nearest point, the recovery,
 -- the hold and the switch-off. sbo outlands recover [on|death|off], inside Outlands: the recovery's mode until the next
--- arrival.
+-- arrival. sbo outlands water, inside Outlands: SB's water height at EVE's place.
 local Enemy=require('core.enemy')
 local PakGate=require('core.pak_gate')
 local D=require('world.maps.outlands.data')
@@ -193,6 +193,19 @@ function Outlands.new(o)
             parts[#parts+1]='EVE is not in Outlands'..(me and ' (map '..me.map..')' or '')
         end
         return true,'outlands: '..table.concat(parts,'; ')
+    end
+    -- sbo outlands water: SB's water height at EVE's place (world.water), said and logged. It is the probe of SB's
+    -- ocean carried in from another map: NO_WATER away from SB's swim boxes, a box's top inside one, 11758 cm (SB's
+    -- ocean of Eidos 7) where no box is would be the carried ocean.
+    function self.water()
+        local me=o.me()
+        if not (me and me.map==D.MAP) then return false,'sbo outlands water: EVE is not in Outlands' end
+        local ok,h=pcall(world.water,me.at)
+        if not ok or type(h)~='number' then return false,'sbo outlands water: the call failed ('..tostring(h)..')' end
+        local line=string.format('SB\'s water height at %s is %.0f cm%s',place(me.at),h,
+            h<=D.NO_WATER and ' (no water)' or '')
+        say('water: '..line)
+        return true,'sbo outlands water: '..line
     end
     -- sbo outlands recover [on|death|off]: the recovery's mode, or its state with no word.
     function self.recover(word)

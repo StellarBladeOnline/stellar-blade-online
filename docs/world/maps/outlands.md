@@ -54,11 +54,23 @@ Each put is declared to the SBO relay first.
 | `passage` | Exile's Passage camp (3202.0, -520.4) | GD | SB's spawn point `WLB10_Camp_01` |
 | `oasis` | Oasis camp (3864.1, -106.9) | GD | SB's spawn point `WLB10_Camp_02` |
 | `labgate` | Abyss Levoire Entrance (4107.7, -6.8), 56 m east of the lab gate | GD | SB's save point `WLB10_Camp_02_SV` |
+| `proof` | Exile's Passage flat (3450, -1250), the start of the phase 1 tile test | GD | landscape -42.1 m, 2 m above |
+| `north` | the Desert's north (6282, -379), the float test past 5.24 km on X | GD | landscape -47.7 m, 2 m above |
 | `xion` | SBO Xion's city point | `Zone_SBO_Xion` | SBO Xion's arrival point |
+
+`proof` lies 1579 m from `Road_A_y4` and 1636 m from `Road_B_y2`, past their 1.5 km stream distance, so neither
+tile is loaded where the test of phase 1 starts. `Road_A_y4` holds the rewritten proof tile of the pak's phase 1
+build. `Road_B_y2` is its control, a plain copy of the same SB tile. `north` stands where a float steps by
+0.0625 cm on X.
 
 `xion` is the staff's way back. It needs SBO Xion's rows, not Outlands' pak. `sbo outlands status` prints the pak,
 the rows, the native part's last answer, EVE's place with the nearest point, the recovery, the arrival hold and the
 switch-off. `sbo outlands recover [on|death|off]` sets the recovery's mode until the next arrival.
+
+`sbo outlands water`, inside Outlands, says and logs SB's water height at EVE's place: SB's
+`GetWorldWaterHeight` of `SBBlueprintLibrary` on one location. It gives the top of SB's swim box at the place, or
+SB's ocean height where SB has set one, or -1048576 cm with no water. Outlands holds no ocean actor. A height of
+11758 cm (SB's ocean at Eidos 7) where no swim box stands would mean SB's ocean was carried in from another map.
 
 ## Arrival
 

@@ -112,6 +112,13 @@ function Engine.hold(on)
         if pc then pc:SetIgnoreMoveInput(false) end
     end
 end
+-- SB's water height at a place, cm (sbo outlands water): USBBlueprintLibrary::GetWorldWaterHeight, exec 0x14266b3d0
+-- on build 26123051, reads one location and returns one float from SB's water sector object 0x1425cdfa0: the higher of
+-- the top of the SBWaterVolume at the place and SB's ocean height, data.lua's NO_WATER inside an
+-- SBExclusiveWaterVolume or with no water.
+function Engine.water(at)
+    return U.value_of(U.find('/Script/SB.Default__SBBlueprintLibrary'):GetWorldWaterHeight({X=at.X,Y=at.Y,Z=at.Z}))
+end
 -- The streaming levels of EVE's world: how many read IsStreamingStatePending (ULevelStreaming's exec 0x14483ccc0 on
 -- build 26123051: loaded against ShouldBeLoaded, visible against ShouldBeVisible, the loaded package against the
 -- asked one) and how many are listed. World Composition sets the wanted state of each tile from the player's place.

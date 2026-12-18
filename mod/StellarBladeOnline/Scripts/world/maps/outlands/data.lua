@@ -44,6 +44,13 @@ D.ROWS={
 -- meets -7 m, relief 25 to 37 m), 40 m above the plan. The arrival hold puts EVE on the ground found there (Arrival,
 -- D.HOLD). xion: SBO Xion's city point, outlands' copy of world/maps/sboxion/data.lua's D.ARRIVALS.city
 -- (SBSpawnPoint_Xion_Camp_10_02), the staff's way back into Zone_SBO_Xion.
+-- Phase 1 of the Online continent (one rewritten tile in Road_A_y4, X 1386..1890 m, Y -1008..-504 m, beside the
+-- control copy Road_B_y2, X 1890..2394 m, Y 0..504 m; both stream within 1.5 km): proof, the start of its test, on
+-- the Desert's flat ground of Exile's Passage at (3450, -1250) m, ground -4215, 1579 m from Road_A_y4 and 1636 m from
+-- Road_B_y2, so neither is loaded there, facing Exile's Road; north, the float test at (6282, -379) m in the Desert's
+-- north (X past 5.24 km, where a float steps by 0.0625 cm), ground -4770, on its flattest 30 m (slopes under 4
+-- degrees), facing south into the Desert, away from the north edge 144 m behind. Both 2 m above the landscape ground
+-- of the paks' Desert tiles.
 D.POINTS={
     camp={zone=D.WL,X=13150.161,Y=12276.364,Z=103.43188,Yaw=-10.0004},
     rim={zone=D.WL,X=65000,Y=0,Z=3502,Yaw=0},
@@ -54,9 +61,11 @@ D.POINTS={
     passage={zone=D.GD,X=320203.69,Y=-52039.957,Z=-18209.725,Yaw=-30.937521},
     oasis={zone=D.GD,X=386413.36,Y=-10687.783,Z=-20355.562,Yaw=-16.840046},
     labgate={zone=D.GD,X=410765.04,Y=-680.293,Z=-22556.793,Yaw=-179.3603},
+    proof={zone=D.GD,X=345000,Y=-125000,Z=-4015,Yaw=180},
+    north={zone=D.GD,X=628200,Y=-37900,Z=-4570,Yaw=180},
     xion={zone='Zone_SBO_Xion',map='/game/sbo_world/xion_p',X=-8303.969,Y=7201.06,Z=225.0,Yaw=-233.43753},
 }
-D.ORDER={'camp','rim','x7','plana','planb','outer','passage','oasis','labgate','xion'}
+D.ORDER={'camp','rim','x7','plana','planb','outer','passage','oasis','labgate','proof','north','xion'}
 -- The arrival hold (world/maps/outlands/arrival.lua): after each warp or put her move input is held. It ends HOLD s
 -- after the arrival, or once MIN s passed and, on SETTLED passes in a row, no streaming level of the world reads
 -- IsStreamingStatePending. EVE then stands on the ground or is put on it: the first hit of a line traced straight down
@@ -66,6 +75,9 @@ D.HOLD,D.MIN,D.SETTLED,D.ABOVE=8,1,2,10000
 -- lowest landscape ground of the two parts lies at -207 m (Wasteland) and -256 m (Great Desert); the first build has
 -- no fall volume of its own.
 D.FLOOR=-26000
+-- sbo outlands water: SB's water height at EVE's place. NO_WATER, cm: what USBBlueprintLibrary::GetWorldWaterHeight
+-- returns with no water there (exec 0x14266b3d0 on build 26123051: -1048576 when SB's water sector object is null).
+D.NO_WATER=-1048576
 -- The rest, as world/maps/sboxion/data.lua holds them (its copy's numbers): LIFT, cm over a capsule centre a put-back
 -- places EVE; STREAK, JUMP: a ground point is the oldest of STREAK walking passes, two passes JUMP cm apart start the
 -- streak again; CHECK, TRY, AFTER, SCREEN, FRIEND: s of the check, the respawn's tries, its result, the death
