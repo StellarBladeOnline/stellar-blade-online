@@ -69,8 +69,9 @@ switch-off. `sbo outlands recover [on|death|off]` sets the recovery's mode until
 
 `sbo outlands water`, inside Outlands, says and logs SB's water height at EVE's place: SB's
 `GetWorldWaterHeight` of `SBBlueprintLibrary` on one location. It gives the top of SB's swim box at the place, or
-SB's ocean height where SB has set one, or -1048576 cm with no water. Outlands holds no ocean actor. A height of
-11758 cm (SB's ocean at Eidos 7) where no swim box stands would mean SB's ocean was carried in from another map.
+SB's ocean height where SB has set one, or -1048576 cm with no water. Outlands holds no ocean actor. Any other
+height where no swim box stands would mean SB's ocean was carried in from another map. SB adds its waves to the
+ocean, so the ocean of Eidos 7 reads near 11758 cm, not exactly that.
 
 ## Arrival
 

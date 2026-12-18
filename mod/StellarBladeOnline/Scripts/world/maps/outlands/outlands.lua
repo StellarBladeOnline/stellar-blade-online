@@ -195,8 +195,8 @@ function Outlands.new(o)
         return true,'outlands: '..table.concat(parts,'; ')
     end
     -- sbo outlands water: SB's water height at EVE's place (world.water), said and logged. It is the probe of SB's
-    -- ocean carried in from another map: NO_WATER away from SB's swim boxes, a box's top inside one, 11758 cm (SB's
-    -- ocean of Eidos 7) where no box is would be the carried ocean.
+    -- ocean carried in from another map: NO_WATER away from SB's swim boxes, a box's top inside one. Any other value
+    -- where no box is would be the carried ocean, near 11758 cm for SB's ocean of Eidos 7 (SB adds its waves).
     function self.water()
         local me=o.me()
         if not (me and me.map==D.MAP) then return false,'sbo outlands water: EVE is not in Outlands' end
