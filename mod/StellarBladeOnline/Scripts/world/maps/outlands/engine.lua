@@ -113,9 +113,9 @@ function Engine.hold(on)
     end
 end
 -- SB's water height at a place, cm (sbo outlands water): USBBlueprintLibrary::GetWorldWaterHeight, exec 0x14266b3d0
--- on build 26123051, reads one location and returns one float from SB's water sector object 0x1425cdfa0: the higher of
--- the top of the SBWaterVolume at the place and SB's ocean height, data.lua's NO_WATER inside an
--- SBExclusiveWaterVolume or with no water.
+-- on build 26123051, reads one location and returns one float. Its body 0x1425cdfa0 is a method of SB's water sector
+-- object, the object at *(0x1470373c8) + 0x58. It gives the higher of the top of the SBWaterVolume at the place and
+-- SB's ocean height, data.lua's NO_WATER inside an SBExclusiveWaterVolume or with no water.
 function Engine.water(at)
     return U.value_of(U.find('/Script/SB.Default__SBBlueprintLibrary'):GetWorldWaterHeight({X=at.X,Y=at.Y,Z=at.Z}))
 end
