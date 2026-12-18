@@ -27,7 +27,9 @@ BODY_ID = "SBO_Eve"
 FAMILY = "sbo_eve"
 BODY_MESH = "/Game/SBO/Closet/Eve/SK_SBO_Eve_Body"
 ALL = ["HeadNeck", "TorsoUpper", "TorsoLower", "Pelvis", "ArmUpper", "Forearm", "Hand", "Thigh", "Calf", "Foot"]
-SKIN = {"0": ALL, "2": ALL, "3": ["TorsoUpper"]}  # as build/fb49/FitBase.closet.json's body entry
+# Skin regions by material slot name (UE may reorder slots), the roles of build/fb49/FitBase.closet.json's body
+# entry. The cover (pasties and crotch cover) hides only once both TorsoUpper and Pelvis are covered.
+SKIN = {"MI_Basebody_V02_F2": ALL, "MI_FitBase_Detail": ALL, "MI_SBO_Cover": ["TorsoUpper", "Pelvis"]}
 # Key, slot, name and material slot of the body's default underwear (tools/closet/underwear.py).
 UNDERWEAR = [("Bra", "UndergarmentTop", "SBO bra", "MI_SBO_Bra"),
              ("Panty", "UndergarmentBottom", "SBO panty", "MI_SBO_Panty")]
@@ -64,7 +66,8 @@ def catalogue(pieces, slots):
     """(dekcns entries, closet.json doc) for the body and one parts entry a piece. slots: parse_log's map."""
     body = slots[BODY_MESH]
     packs = [_entry(BODY_ID, "SBO Eve", "Eve's curated SBO body with the SBO bra and panty.", BODY_MESH)]
-    entries = {BODY_ID: {"Body": FAMILY, "Role": "body", "Primary": True, "Base": True, "Skin": SKIN,
+    entries = {BODY_ID: {"Body": FAMILY, "Role": "body", "Primary": True, "Base": True,
+                         "Skin": {str(body.index(m)): r for m, r in SKIN.items()},
                          "Pieces": [{"Slot": s, "Key": k, "Name": n, "Materials": [body.index(m)]}
                                     for k, s, n, m in UNDERWEAR],
                          "Defaults": [k for k, *_ in UNDERWEAR]}}

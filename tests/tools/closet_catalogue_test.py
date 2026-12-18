@@ -7,7 +7,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from catalogue import BODY_MESH, catalogue, parse_log, piece_mesh  # noqa: E402
+from catalogue import ALL, BODY_MESH, catalogue, parse_log, piece_mesh  # noqa: E402
 
 log = parse_log("LODS /Game/SBO/Closet/Eve/SK_SBO_Eve_Body 6\n"
                 "BUILT /Game/SBO/Closet/Eve/SK_SBO_Eve_Body.SK_SBO_Eve_Body slots ['MI_Basebody_V02_F2', 'MI_CH_P_EVE_43',"
@@ -26,6 +26,8 @@ body = closet["Entries"]["SBO_Eve"]
 # by slot name, whatever order UE gave
 assert [(p["Key"], p["Materials"]) for p in body["Pieces"]] == [("Bra", [5]), ("Panty", [3])], body["Pieces"]
 assert body["Defaults"] == ["Bra", "Panty"] and body["Body"] == "sbo_eve"
+# skin by slot name too: Cover is slot 4 here, slot 3 the Panty
+assert list(body["Skin"].items()) == [("0", ALL), ("2", ALL), ("4", ["TorsoUpper", "Pelvis"])], body["Skin"]
 assert closet["Entries"]["CI_Tee"]["Pieces"] == [{"Slot": "Chest", "Name": "Tee", "Materials": [0, 1],
                                                   "Occupies": ["UndergarmentTop"], "OnlyOn": ["SBO_Eve"]}]
 print("closet_catalogue_test ok")

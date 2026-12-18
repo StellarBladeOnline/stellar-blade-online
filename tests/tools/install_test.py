@@ -200,6 +200,9 @@ with tempfile.TemporaryDirectory() as tmp:
                # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
                *(f'Scripts/closet/compat/{p.name}'
                  for p in (install.ROOT / 'mod/StellarBladeOnline/Scripts/closet/compat').glob('*.closet.json')),
+               # SBO's curated catalogue (tools/closet/catalogue.py's files, closet/packs.lua's env.curated).
+               *(f'Scripts/closet/curated/{n}'
+                 for n in ('list.txt', 'SBO_Curated.dekcns.json', 'SBO_Curated.closet.json')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
