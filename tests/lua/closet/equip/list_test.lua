@@ -1029,7 +1029,10 @@ return run('list', {
         if not good then error(why, 0) end
     end,
     -- Closet/equip/rows.lua over the real model for 600 suits (about twice the 313 of the game check's index)
-    -- takes less than the 8 ms closet budget (2 List.BUDGET) in lua5.4, so the rows stage is no frame spike.
+    -- takes less than the 8 ms closet budget (2 List.BUDGET) in lua5.4, so the rows stage is no frame spike. The
+    -- check counts Lua VM instructions. os.clock also counted the time a loaded machine stalled the test (issue #199:
+    -- 2.5 ms alone, 23 to 55 ms beside 16 memory-bound processes). Alone on this PC lua5.4 ran the 200 000
+    -- instructions of one call in 2.5 ms (2026-12-18), about 80 million a second: 8 ms is about 640 000.
     the_rows_stage_of_600_fits_fits_the_budget = function()
         package.loaded.UEHelpers = package.loaded.UEHelpers or {GetPlayer = function() return nil end}
         local Model, Slots, Fits = require('closet.ui.model'), require('closet.slots'), require('closet.fits')
@@ -1048,12 +1051,12 @@ return run('list', {
                 presets = {list = function() return {} end, is_fav = function() return false end}})
             local w = {reset = 'R', make_thumbs = 'M', clear_thumbs = 'C', stock = '(s)'}
             Rows.list(m, 'suit', {words = w})
-            local t0, n = os.clock(), 5
-            local rows
-            for _ = 1, n do rows = Rows.list(m, 'suit', {words = w, owned = {}, choices = {}}) end
-            local each = (os.clock() - t0) / n
+            local ins = 0
+            debug.sethook(function() ins = ins + 100 end, '', 100)
+            local rows = Rows.list(m, 'suit', {words = w, owned = {}, choices = {}})
+            debug.sethook()
             eq(#rows, 603, 'every suit and the three action rows')
-            ok(each < 2 * BUDGET, ('Rows.list of 600 suits: %.1f ms'):format(each * 1000))
+            ok(ins < 2 * BUDGET * 80e6, ('Rows.list of 600 suits: %d Lua instructions'):format(ins))
         end)
         Fits.BY_ID, Fits.PACKS = by, was
         if not good then error(why, 0) end
