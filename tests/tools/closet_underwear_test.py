@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+import strap_sweep  # noqa: E402
 from strap_sweep import BACK_Z_M, FOLD, GATED, MID_Y_M, failures as sweep_failures, folds, strap_group  # noqa: E402
 from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance,  # noqa: E402
                        signed_distance, spread, strap_area, strap_blend, strap_weights, tie_needs, tie_weights)
@@ -43,20 +44,26 @@ assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-
                                                       "Bip001-Neck"]
 
 # strap_sweep.failures: a gated pose fails when it is missing, has a strap vertex inside the skin or comes closer
-# than GATE_MIN_M. The arm across the chest held low is a body fold (R63): the strap may lie inside the skin there
-# down to FOLD_FLOOR_M, listed by folds(); deeper, or missing, it fails. The other poses never fail
+# than GATE_MIN_M. The arm across the chest held low stays gated: R63's body-fold test failed at the armpit cameras,
+# so no pose is a body fold until the ruling owner rules again. The other poses never fail
 ok = {"min_mm": 0.9, "inside": 0}
-assert GATED == ("rest",) and FOLD == ("across_z-0.45", "across_z-0.35", "across_z-0.25")
-res = {p: dict(ok) for p in GATED + FOLD}
+assert GATED == ("rest", "across_z-0.45", "across_z-0.35", "across_z-0.25") and FOLD == ()
+res = {p: dict(ok) for p in GATED}
 res["arms_raised"] = {"min_mm": -9.0, "inside": 70}
 assert sweep_failures(res) == [] and folds(res) == []
 res["across_z-0.35"] = {"min_mm": -3.28, "inside": 103}
-assert sweep_failures(res) == [] and folds(res) == ["across_z-0.35"]
-res["across_z-0.25"] = {"min_mm": -5.2, "inside": 101}
 res["rest"] = {"min_mm": 1.2, "inside": 2}
 del res["across_z-0.45"]
-assert sweep_failures(res) == ["rest", "across_z-0.45", "across_z-0.25"], sweep_failures(res)
-assert sweep_failures({p: {"min_mm": 0.8, "inside": 0} for p in GATED + FOLD}) == []
+assert sweep_failures(res) == ["rest", "across_z-0.45", "across_z-0.35"], sweep_failures(res)
+assert sweep_failures({p: {"min_mm": 0.8, "inside": 0} for p in GATED}) == []
+# a pose ruled a body fold (FOLD) may lie inside the skin down to FOLD_FLOOR_M, listed by folds(); deeper, or
+# missing, it fails
+strap_sweep.GATED, strap_sweep.FOLD = ("rest",), ("across_z-0.35", "across_z-0.25")
+res = {"rest": dict(ok), "across_z-0.35": {"min_mm": -3.28, "inside": 103}}
+assert sweep_failures(res) == ["across_z-0.25"] and folds(res) == ["across_z-0.35"], sweep_failures(res)
+res["across_z-0.25"] = {"min_mm": -strap_sweep.FOLD_FLOOR_M * 1000 - 0.1, "inside": 101}
+assert sweep_failures(res) == ["across_z-0.25"], sweep_failures(res)
+strap_sweep.GATED, strap_sweep.FOLD = GATED, FOLD
 # strap_sweep.strap_group: the strap over the cut away from the centre front, the back run, plus the ring and tab
 # points from the JSON at any height (a raised ring's lower bar and its tab lie under the cut); never the cup
 pts = [(0.03, 0.10, 1.40), (0.03, 0.10, 1.385), (0.03, 0.03, 1.40), (-0.05, 0.10, BACK_Z_M + 0.01), (0.03, 0.10, 1.38)]
