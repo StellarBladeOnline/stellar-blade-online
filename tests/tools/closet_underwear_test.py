@@ -10,8 +10,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, spread, strap_blend,  # noqa: E402
-                       strap_weights)
+from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, spread, strap_area,  # noqa: E402
+                       strap_blend, strap_weights)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -29,6 +29,17 @@ assert w == {1: 0.5, 3: 0.5}, w
 w = strap_weights({1: 0.3, 2: 0.7}, [1, 3])
 assert w == {1: 1.0}, w
 assert strap_weights({2: 1.0}, [1, 3]) == {1: 0.5, 3: 0.5}
+assert strap_weights({2: 1.0}, [1, 3, 4, 5], base=[1, 3]) == {1: 0.5, 3: 0.5}  # none kept: evenly on base
+
+# strap_area: the trapezius area of the strap's own side and the middle (clavicle, spine, neck, the shoulder-top
+# helpers), never an upper arm group, the other side or the neck accessory chain
+names = ["Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-R-Clavicle", "Dm-L-Deltoid-Point", "Dm-R-Deltoid-Point",
+         "Ab-L-UpperArm-Tw0", "Bip001-L-UpperArm", "Ab-L-Shoulder1", "Bip001-Neck", "Ab_NeckAcc01", "Ab-L-Breast",
+         "Ab-L-Side"]
+assert [names[i] for i in strap_area(names, 1)] == ["Bip001-Spine2", "Bip001-L-Clavicle", "Dm-L-Deltoid-Point",
+                                                     "Bip001-Neck", "Ab-L-Side"]
+assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-Clavicle", "Dm-R-Deltoid-Point",
+                                                      "Bip001-Neck"]
 
 # strap_blend: the skin's weights at t 0, the strap's at t 1, in between a blend that still sums to 1
 mix = {1: 0.2, 2: 0.6, 3: 0.2}

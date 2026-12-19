@@ -15,9 +15,9 @@ The bra (bra.py) and the brief (brief.py, in the MI_SBO_Panty slot) are panelled
 piping, straps and hardware come in as new faces. Each vertex takes the weights of the nearest skin face to its
 anchor (itself, or the point a hardware piece hangs on), interpolated over that face's vertices (a nearest face
 interpolated data transfer), without the arm groups (ARM_GROUPS). For the brief the cover's faces count as skin:
-its gusset moves with the cover under it. Strap vertices keep only their clavicle and
-Spine2 (STRAP_GROUPS), blended from the skin's weights at each strap end (strap_blend), so the strap root moves
-with the ring on the cup.
+its gusset moves with the cover under it. Strap vertices keep only the trapezius area's groups of the skin under
+them (STRAP_AREA: clavicle, spine, neck and the shoulder-top helpers, never an upper arm group), blended from the
+skin's weights at each strap end (strap_blend), so the strap root moves with the ring on the cup.
 Then the brief's weights settle (settle_brief) in the review poses (POSES: arms raised, deep squat, two wide stances):
 a gusset vertex under SETTLE_Z_M that comes within SETTLE_CLEAR_M of the posed skin or cover takes a share of the
 weights of the skin it meets (clear_mix), spread over its neighbours (spread). The rest shape does not change. Above
@@ -34,8 +34,13 @@ import numpy as np
 
 BASE, EVE43, DETAIL, COVER, BRA, PANTY = ("MI_Basebody_V02_F2", "MI_CH_P_EVE_43", "MI_FitBase_Detail",
                                           "MI_SBO_Cover", "MI_SBO_Bra", "MI_SBO_Panty")
-# vertex groups (bones) of the baked armature
+# vertex groups (bones) of the baked armature: a strap with none of STRAP_AREA under it hangs on these
 STRAP_GROUPS = {1: ("Bip001-L-Clavicle", "Bip001-Spine2"), -1: ("Bip001-R-Clavicle", "Bip001-Spine2")}
+# the groups a strap keeps of the skin under it: the trapezius area over the middle of the shoulder carries the
+# clavicle, Spine2 and the shoulder-top helper Dm-*-Deltoid-Point (0.15-0.3; in the rig it hangs under the upper arm's
+# deltoid driver). With the clavicle and Spine2 alone the strap sat 17 mm inside the shoulder top in the arms raised
+# pose. The UpperArm groups (twist bones too) stay out.
+STRAP_AREA = re.compile(r"Clavicle|Spine|Bip001-Neck|Deltoid-Point|Side")
 # arm bones the pieces never follow: the skin at the bra's side edge carries up to 0.83 upper arm weight
 ARM_GROUPS = re.compile(r"UpperArm|Forearm|Hand|Shoulder")
 # review poses: per side (y mirrored) a bone aimed so that its child lies in a world direction; the squat also bends
@@ -56,20 +61,28 @@ def keep_weights(mix, drop):
     return {g: x * total / left for g, x in kept.items()} if left > 0 else {}
 
 
-def strap_weights(mix, keep):
-    """A strap's weights: only the groups keep (its clavicle and Spine2) of mix, scaled to sum 1. With none of
-    them in mix the strap hangs half on each."""
+def strap_area(names, side):
+    """Indices of the groups (names) a strap on Eve's side (1 left, -1 right) keeps: STRAP_AREA, its own side or
+    the middle."""
+    other = "-R-" if side == 1 else "-L-"
+    return [i for i, n in enumerate(names) if STRAP_AREA.search(n) and not ARM_GROUPS.search(n) and other not in n]
+
+
+def strap_weights(mix, keep, base=None):
+    """A strap's weights: only the groups keep of mix, scaled to sum 1. With none of them in mix the strap hangs
+    evenly on base (its clavicle and Spine2; default keep)."""
     out = {g: x for g, x in mix.items() if g in keep}
     total = sum(out.values())
     if total < 1e-6:
-        return {g: 1.0 / len(keep) for g in keep}
+        base = keep if base is None else base
+        return {g: 1.0 / len(base) for g in base}
     return {g: x / total for g, x in out.items()}
 
 
-def strap_blend(mix, keep, t):
-    """Weights of a strap vertex: mix (the skin under it) blended to strap_weights(mix, keep) by t (0 to 1).
+def strap_blend(mix, keep, t, base=None):
+    """Weights of a strap vertex: mix (the skin under it) blended to strap_weights(mix, keep, base) by t (0 to 1).
     The sum stays that of mix (1)."""
-    strap = strap_weights(mix, keep)
+    strap = strap_weights(mix, keep, base)
     total = sum(mix.values())
     return {g: (1 - t) * mix.get(g, 0.0) + t * strap.get(g, 0.0) * total for g in set(mix) | set(strap)}
 
@@ -261,6 +274,7 @@ def main():
     gid = {g.name: g.index for g in body.vertex_groups}
     for g in STRAP_GROUPS[1] + STRAP_GROUPS[-1]:
         assert g in gid, g
+    area = {side: strap_area([g.name for g in body.vertex_groups], side) for side in (1, -1)}
     garment, bra_stats, *_ = bra.build(body)
     texel = bra.uv_layout(garment)
     pants, brief_stats, *_ = brief.build(body)
@@ -301,7 +315,7 @@ def main():
                     mix[gr] = mix.get(gr, 0.0) + k * x
             mix = keep_weights(mix, drop)
             if side:
-                mix = strap_blend(mix, [gid[gr] for gr in STRAP_GROUPS[side]], t)
+                mix = strap_blend(mix, area[side], t, [gid[gr] for gr in STRAP_GROUPS[side]])
             v[dl].clear()
             for gr, x in mix.items():
                 if x > 1e-4:

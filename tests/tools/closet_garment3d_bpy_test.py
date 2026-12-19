@@ -110,6 +110,17 @@ q = np.array([u3 * (R - 0.002), u3 * (R + 0.01) * (1, -1, 1)])
 assert G3.push_out(q, range(2), sphere, 0.001) == 1
 assert abs(np.linalg.norm(q[0]) - (R + 0.001)) < 2e-4 and np.isclose(np.linalg.norm(q[1]), R + 0.01)
 
+# taut_path: a strap over the sphere between two points at y 0.03 slides toward the great circle through them (out
+# to 0.0315 in its middle after the default rounds); with constrain holding y it keeps its line, only the push off
+# the body moves it
+ends = [np.array([math.sqrt(R * R - 0.03 ** 2 - z * z), 0.03, z]) for z in (-0.045, 0.045)]
+guide = [ends[0], np.array([math.sqrt(R * R - 0.03 ** 2), 0.03, 0.0]), ends[1]]
+free, _ = G3.taut_path(sphere, guide, 0.004, 0.001)
+kept, nk = G3.taut_path(sphere, guide, 0.004, 0.001, constrain=lambda p: np.c_[p[:, 0], np.full(len(p), 0.03), p[:, 2]])
+assert free[len(free) // 2, 1] > 0.031, free[len(free) // 2]
+assert np.allclose(kept[:, 1], 0.03, atol=4e-4) and len(nk) == len(kept), kept[:, 1]
+assert min(np.linalg.norm(kept[2:-2], axis=1)) > R + 0.001 - 1e-5  # the free points clear the body
+
 # solidify: a closed shell, faces outward, its inner side clear of the body
 P, fo, fi, rim, loops = G3.solidify(sv, sf, 0.0006, sphere, 0.0005)
 assert len(loops) == 1 and G3.is_closed(fo + fi + rim) and G3.signed_volume(P, fo + fi + rim) > 0

@@ -191,9 +191,23 @@ assert bra.classify(30.0, 1.32, top, diag) == bra.UPPER_L
 assert bra.classify(-30.0, 1.24, top, diag) == bra.LOWER_R
 assert bra.classify(120.0, 1.25, top, diag) == bra.WING_L
 assert bra.classify(-179.0, 1.25, top, diag) == bra.WING_R
-# the top edge is mirrored, peaks over the cups and dips at the front centre
+# the top edge is mirrored, dips at the front centre and rises from the gore to its peak at the strap root
+# (STRAP_DEG, over the bust apex), then falls to the underarm
 assert math.isclose(bra.z_top(33.0, top), bra.z_top(-33.0, top), abs_tol=1e-6)
-assert bra.z_top(40.0, top) > bra.z_top(0.0, top) + 0.05
+ths = np.arange(8.0, 72.01, 0.5)
+zt = np.array([bra.z_top(t, top) for t in ths])
+peak = ths[np.argmax(zt)]
+assert abs(peak - bra.STRAP_DEG) <= 2.0 and zt.max() - bra.z_top(bra.STRAP_DEG, top) < 0.0005, peak
+assert bra.z_top(bra.STRAP_DEG, top) > bra.z_top(0.0, top) + 0.035
+assert bra.z_top(20.0, top) < bra.z_top(45.0, top) < bra.z_top(bra.STRAP_DEG, top) > bra.z_top(70.0, top) + 0.02
+# strap_y: from the ring's |y| straight up to STRAP_Y_M at the shoulder top, then straight down the back to the end's
+ring, end = (0.08, -0.097, 1.37), (-0.03, -0.099, 1.26)
+assert math.isclose(bra.strap_y(0.08, 1.37, ring, end), 0.097)
+assert math.isclose(bra.strap_y(0.0, bra.STRAP_TOP_Z_M, ring, end), bra.STRAP_Y_M)
+assert math.isclose(bra.strap_y(-0.05, bra.STRAP_TOP_Z_M, ring, end), bra.STRAP_Y_M)
+assert math.isclose(bra.strap_y(-0.03, 1.26, ring, end), 0.099)
+ys = [bra.strap_y(0.05, z, ring, end) for z in np.linspace(1.37, bra.STRAP_TOP_Z_M, 8)]
+assert np.all(np.diff(ys) >= 0) and math.degrees(math.atan2(ys[-1] - ys[0], bra.STRAP_TOP_Z_M - 1.37)) < 5.0
 
 # SphereChart: param() and out() are inverse, the crotch under centre is p = q = 0, +p is the front, +q Eve's left
 sc = G3.SphereChart(None, (0.0, 0.0, 1.0), 0.1)

@@ -9,12 +9,13 @@ Panels (one sheet, cut by seams): a centre gore, per side an upper cup and a low
 under the nipple, and a wing from the side seam round to the back centre seam.
 Edges: the top edge (neckline, armholes, back) carries a 12 mm binding with a 1.6 mm gold piping on its outer edge.
 The bottom edge sits under an 18 mm elastic underband (closed shell, rolled edges). The gore sides and the
-diagonal cup seams carry a 1.6 mm piping. Straps (12 mm) run from a gold ring at each cup peak over the shoulder to
-the back binding, with a gold slider on the back. A gold medallion sits on the band at the front centre.
+diagonal cup seams carry a 1.6 mm piping. Straps (12 mm) run from a gold ring at each cup peak, over the bust apex,
+straight up over the middle of the trapezius and straight down the back to the back binding, with a gold slider on
+the back. A gold medallion sits on the band at the front centre.
 The sheet bridges the cleavage and the fold under the breasts (garment3d.hull_field) and shows the nipple as a
 soft point (garment3d.soft_point). Its seams sink SEAM_SINK_M toward the skin. It is SHEET_T thick (a closed shell,
 garment3d.solidify), its rim under the binding and the band. Every part keeps CLEAR_M off the skin and the cover.
-The straps take the cup's weights at the ring and the clavicle and Spine2 only from STRAP_BLEND_M on.
+The straps take the cup's weights at the ring and the trapezius area's (underwear.STRAP_AREA) from STRAP_BLEND_M on.
 """
 import math
 
@@ -28,13 +29,14 @@ CHART_TH = np.radians(np.arange(-180.0, 180.01, 0.5))
 CHART_Z = np.arange(1.212, 1.402, 0.001)
 Z_BOTTOM = 1.226  # sheet bottom edge, under the middle of the underband
 # top edge (th degrees, z) on Eve's left, mirrored: gore top in the cleavage, over the breast to the cup peak at
-# STRAP_DEG, down under the arm (the armpit skin follows the upper arm above z 1.29) and level across the back
-TOP = ((0.0, 1.318), (8.0, 1.322), (20.0, 1.355), (33.0, 1.378), (45.0, 1.382), (58.0, 1.360), (72.0, 1.315),
-       (90.0, 1.280), (110.0, 1.272), (140.0, 1.268), (180.0, 1.264))
+# STRAP_DEG, down under the arm (the armpit skin follows the upper arm above z 1.29) and level across the back.
+# The peak sits over the bust apex: its ring at |y| 0.099, 4 mm inside the nipple line in front view.
+TOP = ((0.0, 1.318), (8.0, 1.322), (20.0, 1.355), (33.0, 1.3555), (50.0, 1.3565), (62.0, 1.3585), (66.0, 1.354),
+       (72.0, 1.315), (90.0, 1.280), (110.0, 1.272), (140.0, 1.268), (180.0, 1.264))
 GORE_DEG = (10.0, 5.5)  # gore side at the bottom edge and at the top edge
 SIDE_DEG = (68.0, 70.0)  # side seam at the bottom and at the top edge
 DIAG = ((None, 1.262), (38.0, 1.279), (None, 1.298))  # diagonal cup seam: from the gore side to the side seam
-STRAP_DEG, BACK_STRAP_DEG = 45.0, 140.0  # strap root at the cup peak, strap end on the back top edge
+STRAP_DEG, BACK_STRAP_DEG = 62.0, 119.0  # strap root at the cup peak, strap end on the back top edge (at |y| 0.098)
 # panel mesh: FINE_M within BAND_M of an edge or a seam (and over the nipple spots), COARSE_M inside
 FINE_M, COARSE_M, BAND_M, SPOT_M = 0.003, 0.006, 0.015, 0.012
 CLEAR_M = 0.0008  # every part off the skin and the cover (the sheet's inner side)
@@ -46,7 +48,7 @@ PANEL_NAMES = ("gore", "upper_l", "upper_r", "lower_l", "lower_r", "wing_l", "wi
 BAND_W, BAND_T, BAND_LIFT = 0.018, 0.0012, 0.0002  # underband: width, shell thickness, over the sheet
 BIND_W, BIND_T, BIND_LIFT, BIND_IN = 0.012, 0.0010, 0.0006, 0.0055  # binding: centre this far inside the edge
 PIPE_R, PIPE_SIDES = 0.0008, 6
-STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0008
+STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0017  # the centre line this far off: the edges keep 0.8 mm
 STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from the skin under it to the strap's
 RING = (0.014, 0.010, 0.003, 0.001)  # strap ring centre line w x h, corner radius, wire radius (2 mm section)
 SLIDER = (0.016, 0.008, 0.002, 0.0008)
@@ -155,11 +157,14 @@ NIPPLE_SIGMA_M, NIPPLE_CLEAR_M, NIPPLE_POINT_M = 0.008, 0.0009, 0.0032  # soft p
 TIP_GAP_M, TIP_R_M = 0.0003, 0.015  # every skin and pasty point within TIP_R_M of a tip keeps TIP_GAP_M off the bra
 SPOT_FIT = (0.015, 0.025)  # the nipple under the sheet: quadric inside 15 mm fitted on the ring to 25 mm
 ROW_HULL_DEG = (60.0, 125.0)  # rows bridge across the front (|th| below) and the back (|th| above)
-# strap guide rays: x, |y|, z, ray along +x (1), -x (-1) or down (0). Over the shoulder the strap keeps inside
-# |y| 0.08 (0.075 over the shoulder blades): further out the skin follows the raised upper arm and rises over a
-# strap that follows the clavicle.
-SHOULDER = ((0.20, 0.078, 1.42, -1.0), (-0.005, 0.080, None, 0.0), (-0.20, 0.070, 1.40, 1.0),
-            (-0.20, 0.074, 1.33, 1.0))
+# strap guide rays: x, z, ray along +x (1), -x (-1) or down (0), at the strap's planned |y| (strap_y): up the front of
+# the chest, over the shoulder top, down the back
+SHOULDER = ((0.20, 1.40, -1.0), (-0.015, None, 0.0), (-0.20, 1.40, 1.0), (-0.20, 1.33, 1.0))
+# over the trapezius the strap keeps |y| STRAP_Y_M: the middle between the side of the neck (|y| about 0.055, where
+# the shoulder line starts to fall) and the shoulder point (about 0.15, where it drops to the arm). It runs straight
+# up from the ring to there and straight down the back to its end (front and back view), x of the shoulder top
+# between them (the shoulder top under the strap at about STRAP_TOP_Z_M).
+STRAP_Y_M, STRAP_TOP_X_M, STRAP_TOP_Z_M = 0.101, -0.015, 1.445
 
 
 def nipples(W, cover):
@@ -216,9 +221,23 @@ def _ramp(s, total, length):
     return t * t * (3 - 2 * t)
 
 
+def strap_y(x, z, ring, end):
+    """|y| of the strap's centre line at x, z: in front of STRAP_TOP_X_M from the ring's |y| straight up to STRAP_Y_M
+    at the shoulder top (STRAP_TOP_Z_M), behind it from there straight down to the end's |y| (ring, end: world
+    points)."""
+    z_top = STRAP_TOP_Z_M
+    yr, ye = abs(ring[1]), abs(end[1])
+    if x > STRAP_TOP_X_M:
+        t = np.clip((z - ring[2]) / (z_top - ring[2]), 0.0, 1.0)
+        return yr + (STRAP_Y_M - yr) * t
+    t = np.clip((z_top - z) / (z_top - end[2]), 0.0, 1.0)
+    return STRAP_Y_M + (ye - STRAP_Y_M) * t
+
+
 def strap_path(trees, surface, side, top):
-    """3D points of a strap on Eve's side (1 left, -1 right): from the ring at the cup peak over the shoulder to
-    the back binding, taut over the skin. Returns (points, normals, ring centre, ring normal, back end)."""
+    """3D points of a strap on Eve's side (1 left, -1 right): from the ring at the cup peak straight up, over the
+    trapezius at STRAP_Y_M and straight down the back to the back binding, taut over the skin (strap_y keeps its
+    line). Returns (points, normals, ring centre, ring normal, back end)."""
     from mathutils import Vector
 
     th_f = math.radians(STRAP_DEG) * side
@@ -229,17 +248,24 @@ def strap_path(trees, surface, side, top):
     z_b = z_top(BACK_STRAP_DEG, top) - BIND_IN
     n_b = surface.normal(th_b, z_b)
     end = surface.at(th_b, z_b) + n_b * (BIND_LIFT + BIND_T + 0.0008)
-    guide = [ring_c + np.array([0, 0, RING[1] / 2])]
-    for x, y, z, d in SHOULDER:
+    start = ring_c + np.array([0, 0, RING[1] / 2])
+    guide = [start]
+    for x, z, d in SHOULDER:
         if d == 0:
-            o, ray = Vector((x, y * side, 1.7)), Vector((0, 0, -1))
+            o, ray = Vector((x, strap_y(x, STRAP_TOP_Z_M, start, end) * side, 1.7)), Vector((0, 0, -1))
         else:
-            o, ray = Vector((x, y * side, z)), Vector((d, 0, 0))
+            o, ray = Vector((x, strap_y(-d * 0.05, z, start, end) * side, z)), Vector((d, 0, 0))  # -d: its side
         hit = trees["skin"].ray_cast(o, ray, 1.0)
-        assert hit[0] is not None, ("strap guide missed the body", x, y, z)
+        assert hit[0] is not None, ("strap guide missed the body", x, z)
         guide.append(np.array(hit[0]))
     guide.append(end)
-    pts, nrm = G3.taut_path(trees["skin"], guide, STEP_M, STRAP_CLEAR)
+
+    def keep_line(p):
+        q = p.copy()
+        q[:, 1] = [strap_y(x, z, start, end) * side for x, _, z in p]
+        return q
+
+    pts, nrm = G3.taut_path(trees["skin"], guide, STEP_M, STRAP_CLEAR, constrain=keep_line)
     nrm[0], nrm[-1] = ring_n, n_b
     return pts, np.array(nrm), ring_c, ring_n, end
 

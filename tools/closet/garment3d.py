@@ -1041,16 +1041,19 @@ def bar(a, b, n, r, sides=6):
     return v, cap_ends(v, f, sides, 2), uv + cap_uvs(prof)
 
 
-def taut_path(tree, guide, step, clear, fixed=2, rounds=40):
+def taut_path(tree, guide, step, clear, fixed=2, rounds=40, constrain=None):
     """A path through the guide points (Catmull-Rom every step), pulled taut over the body (BVH tree): every point
-    but the fixed ones at each end moves toward its neighbours' middle, then back off the body to clear.
-    Returns (points, body normals under them)."""
+    but the fixed ones at each end moves toward its neighbours' middle, then back off the body to clear. constrain
+    (points -> points), if given, runs between the two each round: a strap that must keep a line (a plane, a fixed
+    y) instead of sliding down a slope. Returns (points, body normals under them)."""
     from mathutils import Vector
 
     pts = np.array(G.catmull_rom([tuple(p) for p in guide], step))
     for _ in range(rounds):
         mid = 0.5 * (pts[:-2] + pts[2:])
         pts[fixed:-fixed] = mid[fixed - 1:len(mid) - fixed + 1]
+        if constrain is not None:
+            pts[fixed:-fixed] = constrain(pts)[fixed:-fixed]
         push_out(pts, range(fixed, len(pts) - fixed), tree, clear)
     return pts, np.array([np.array(tree.find_nearest(Vector(p))[1]) for p in pts])
 
