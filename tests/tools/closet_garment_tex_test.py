@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/closet/garment.py texture helpers: raster, dilate, height_normal, rnm, dx and from_dx.
+
+Needs numpy: run it with Blender's Python,
+"C:/Program Files/Blender Foundation/Blender 5.2/5.2/python/bin/python.exe" -I tests/tools/closet_garment_tex_test.py
+"""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+from garment import dilate, dx, from_dx, height_normal, raster, rnm  # noqa: E402
+
+# two triangles split a 8 x 8 square along its diagonal: every texel belongs to one of them
+face, bary = raster([[(0, 0), (8, 0), (8, 8)], [(0, 0), (8, 8), (0, 8)]], 8)
+assert (face >= 0).all() and set(np.unique(face)) == {0, 1}
+assert face[0, 7] == 0 and face[7, 0] == 1, "row 0 is the bottom (y up)"
+assert np.allclose(bary.sum(-1), 1.0)
+# the barycentric weights rebuild the texel centre
+c = np.array([[0, 0], [8, 0], [8, 8]], float)
+p = (bary[0, 7][:, None] * c).sum(0)
+assert np.allclose(p, (7.5, 0.5)), p
+# a texel outside every triangle stays empty
+face2, _ = raster([[(0, 0), (4, 0), (0, 4)]], 8)
+assert face2[7, 7] == -1 and face2[0, 0] == 0
+
+# dilate fills the empty texels next to the filled ones, and only those
+img = np.zeros((5, 5))
+img[2, 2] = 1.0
+grown = dilate(img, img > 0, 1)
+assert grown[2, 3] == 1.0 and grown[1, 2] == 1.0 and grown[0, 0] == 0.0
+
+# height_normal: a ramp rising along +u tilts the normal to -u. A 45 degree ramp gives x = -z
+h = np.tile(np.arange(16, dtype=float), (16, 1)) / 4.0  # 1 unit per 4 texels
+n = height_normal(h, 4.0)
+assert np.allclose(n[8, 8], (-1 / np.sqrt(2), 0, 1 / np.sqrt(2))), n[8, 8]
+# rows run bottom up: a height rising with the row index tilts the normal to -v
+nv = height_normal(h.T.copy(), 4.0)
+assert nv[8, 8, 1] < -0.7
+
+# rnm: a flat detail keeps the base; a flat base gives the detail
+base = np.array([[[0.3, -0.2, np.sqrt(1 - 0.13)]]])
+flat = np.array([[[0.0, 0.0, 1.0]]])
+assert np.allclose(rnm(base, flat), base) and np.allclose(rnm(flat, base), base)
+
+# dx flips green: +v becomes a dark green. from_dx reads it back
+up = np.array([[[0.0, 1.0, 0.0]]])
+assert dx(up)[0, 0, 1] == 0.0
+assert np.allclose(from_dx(dx(base)), base, atol=1e-6)
+print("closet_garment_tex_test ok")
