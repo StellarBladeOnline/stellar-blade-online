@@ -336,9 +336,12 @@ if M.characters then
         local ok,e=pcall(stage.close)
         if not ok then M.print('[SBO][CH] stage stop: '..tostring(e)..'\n') end
         if rows then rows.stop() end
-        -- Plan C at sbo off and the module off (H4 default): the kept suit over an SBOChar_ item at once, what the
-        -- hook changed given back, the size claim released, the swap's bytes back at the DLL's next tick.
+        -- Plan C at sbo off and the module off (H4 default): the swap asked off first (the detour then keeps SB's name
+        -- at once, its bytes go back at the DLL's next tick), so front's equip of slot 5 dresses SB's suit; the kept
+        -- suit over an SBOChar_ item, or SB's suit again over a Lily row; what the hook changed given back; the size
+        -- claim released.
         if PLAN_C then
+            if swap_on then swap_on=false; swap(false) end
             ok,e=pcall(front.stop)
             if not ok then M.print('[SBO][CH] front stop: '..tostring(e)..'\n') end
             if rule then
@@ -349,7 +352,6 @@ if M.characters then
                 local _,line=sized.restore()
                 M.print('[SBO][CH] size at stop: '..tostring(line)..'\n')
             end
-            if swap_on then swap_on=false; swap(false) end
         end
         stop()
     end
@@ -375,7 +377,7 @@ front=require('characters.front').new({commands=commands,wear=M.characters,aside
     end,
     sb=sb.read,give=give,equip=equip,
     row=function(id) return slots and slots.set(played(),{'id','row'},id) end,suit=function() return kept('suit') end,
-    reads=reads,log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
+    chosen=function() return kept('row') end,reads=reads,log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 made.stage,made.front=stage,front
 if M.link and M.characters then
     local loader=require('main.loader')

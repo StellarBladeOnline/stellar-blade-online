@@ -16,11 +16,15 @@
 -- of that suit is asked again so SB may dress her anew (G-6 is unread). That equip waits in self.tick until the DLL's
 -- count of its store reads (o.reads) passed the count at the pick by two: one read then began after the write, so the
 -- swap holds the new row before SB's dress (review F3). sbo character off equips EVE's suit kept by self.seen (the last of
--- SB's suits seen in slot 5) when slot 5 holds an SBOChar_ item. It clears the Lily row. sbo off and the module off
--- (self.stop, her H4 default) equip that suit at once over an SBOChar_ item. They keep the Lily row for the next load.
+-- SB's suits seen in slot 5) when slot 5 holds an SBOChar_ item. It clears the Lily row. Over one of SB's suits with a
+-- Lily row kept it asks SB's equip of that suit again once the DLL read the cleared row, so SB may dress her without the
+-- cut (review F5). sbo off and the module off (self.stop, her H4 default) equip that suit at once over an SBOChar_ item.
+-- Over one of SB's suits with a Lily row they ask SB's equip of it again at once: the wiring asks the swap off first.
+-- They keep the Lily row for the next load.
 -- o for it: native() the switch; where() 'coop', 'online' or 'save'; sb() characters/sb.lua's read (a table, or nil
 -- and why); give(alias) and equip(alias), true once sent; row(id) the Lily row for the coop slot (nil: no store yet);
--- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; reads() (optional)
+-- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; chosen() (optional)
+-- the Lily row the store keeps for the coop slot, nil for none; reads() (optional)
 -- the DLL's store reads modulo Front.READS, nil without them (no wait then); log(line).
 local Roster=require('characters.roster')
 local List=require('characters.rows.list')
@@ -155,7 +159,14 @@ function Front.new(o)
     -- sbo character off through SB's equipment: the kept suit equipped over an SBOChar_ item; the Lily row cleared.
     local function off()
         local t=read()
+        local lily=o.chosen and o.chosen()
         if o.row then o.row(nil) end
+        if lily and t and type(t.slot5)=='string' and not own(t.slot5) then
+            local why='off over '..t.slot5
+            log(why..': the Lily row '..lily..' cleared, SB\'s equip '..again(t.slot5,why))
+            o.tell('off',Roster.get(lily) and Roster.get(lily).name or lily)
+            return true,'EVE\'s own look is back.'
+        end
         if not (t and own(t.slot5)) then
             log('off: slot 5 holds no SBOChar_ item, nothing equipped')
             o.tell('none')
@@ -178,6 +189,10 @@ function Front.new(o)
         waiting=nil
         if not (native() and o.where()=='coop') then return end
         local t=read()
+        if t and type(t.slot5)=='string' and not own(t.slot5) and o.chosen and o.chosen() then
+            return log('stop: SB\'s equip of '..t.slot5..' asked again ('..tostring(o.equip(t.slot5))
+                ..') over the Lily row, G-6 unread')
+        end
         if not (t and own(t.slot5)) then return end
         local suit=o.suit and o.suit() or kept_suit
         if not suit then return log('stop: no suit of SB kept, '..t.slot5..' stays on until her next pick') end

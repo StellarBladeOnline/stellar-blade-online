@@ -424,7 +424,8 @@ do
     C.characters.stop()
     hooked.X({})
     assert(reput==11 and offs==1,'sbo off: the hook dropped, the rule\'s give-back ran')
-    assert(table.concat(swaps,','):find('claim,release,sbo_char_cut_off$'),table.concat(swaps,','))
+    -- The swap is asked off before front's stop (review F5): its equip of slot 5 then dresses SB's suit.
+    assert(table.concat(swaps,','):find('claim,sbo_char_cut_off,release$'),table.concat(swaps,','))
     package.loadlib,Size.new=loadlib,size_new
 end
 print('characters_wiring_test ok')

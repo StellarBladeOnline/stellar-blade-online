@@ -129,7 +129,7 @@ local function plan(t)
         give=function(a) w.gives[#w.gives+1]=a; return true end,
         equip=function(a) w.equips[#w.equips+1]=a; return true end,
         row=function(id) w.rows[#w.rows+1]=tostring(id); return w.store end,
-        suit=function() return w.suit end,reads=function() return w.count end,
+        suit=function() return w.suit end,reads=function() return w.count end,chosen=function() return w.chosen end,
         log=function(m) w.logs[#w.logs+1]=m end})
     for k,v in pairs(t or {}) do w[k]=v end
     return w
@@ -208,7 +208,19 @@ assert(w.equips[1]=='BS_37_Var2' and w.rows[1]=='nil',
 w=plan()
 w.slot5='BS_37_Var2'
 w.f.character('off')
-assert(#w.equips==0 and told(w)=='none','An EVE suit on: off equips nothing')
+assert(#w.equips==0 and told(w)=='none','An EVE suit on with no Lily row: off equips nothing')
+-- A Lily row over an EVE suit (review F5): off clears the row, then asks SB's equip of that suit again, once the DLL
+-- read the cleared row when it gives its read count.
+w=plan({slot5='BS_37_Var2',chosen='lily_rainy'})
+w.f.character('off')
+assert(w.rows[1]=='nil' and w.equips[1]=='BS_37_Var2' and told(w)=='off Lily (Rainy Day)',
+    'off over an EVE suit with a Lily row: the row cleared, SB\'s equip of the suit asked again')
+w=plan({slot5='BS_37_Var2',chosen='lily_rainy',count=10})
+w.f.character('off')
+assert(#w.equips==0,'With the DLL\'s count: no equip before it read the cleared row')
+w.count=12
+w.f.tick()
+assert(w.equips[1]=='BS_37_Var2','Two reads later: SB\'s equip of the suit asked again')
 w=plan()
 w.slot5='SBOChar_kaya'
 assert(not w.f.character('off') and #w.equips==0,'No suit kept: off equips nothing and says so')
@@ -224,8 +236,12 @@ w.f.seen('BS_37_Var2')
 w.slot5='SBOChar_lily'
 w.f.stop()
 assert(w.equips[1]=='BS_37_Var2' and #w.rows==0 and #w.told==0,'stop: the kept suit equipped, the row kept')
+w=plan({slot5='BS_37_Var2',chosen='lily',count=4})
+w.f.stop()
+assert(w.equips[1]=='BS_37_Var2' and #w.rows==0,
+    'stop over an EVE suit with a Lily row: its equip asked at once, the row kept')
 for _,t in ipairs({{slot5='BS_37_Var2'},{where='online',slot5='SBOChar_lily'},{where='save',slot5='SBOChar_lily'},
-    {on=false,slot5='SBOChar_lily'}}) do
+    {on=false,slot5='SBOChar_lily'},{where='online',slot5='BS_37_Var2',chosen='lily'}}) do
     w=plan(t)
     w.f.seen('BS_05')
     w.f.stop()
