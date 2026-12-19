@@ -55,11 +55,12 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 # -0.05, on the crease between the crotch and the inner thigh): their outer edges lie 30-34 mm apart from x -0.005 to
 # -0.05 (R55 asks 32-35, R64 30 where the thigh caps them: outer_range) with 9-15 mm of gusset fabric between the
 # two bindings (GUSSET_GAP_M). They widen to 54 mm at the front corner and 44 mm at x -0.07 toward the back
-# corner. From x -0.04 to -0.015 the
-# binding's outer edge lies in the crease: its rings turn up into it and come off it whole (bra.binding keep_off), so
-# the band keeps 11.6 mm or more. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows
-# the binding under 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart,
-# their direction turning 5-7 degrees at each): the binding's rings turn 8.5 degrees or less there.
+# corner. From x -0.04 to -0.015 the binding's outer edge lies in the crease: its rings turn up into it and come off
+# it whole (bra.binding keep_off: the turn spread over 7 rings each way, the roll faired along the run, 15 degrees per
+# 10 mm at most), so the band keeps 11.6 mm or more. The sheet under it follows it (bra.seat): no fabric shows past
+# its outer edge. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows the binding
+# under 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart, their
+# direction turning 5-7 degrees at each): the binding's rings turn 8.5 degrees or less there.
 LEG = (("w", (0.022, 0.030, 0.939)), ("w", (0.034, 0.041, 0.951)), ("w", (0.047, 0.051, 0.971)),
        ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
        ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
