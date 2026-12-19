@@ -32,7 +32,20 @@ local reader=Sb.new(function(name)
 end)
 local t=reader.read()
 assert(t and t.slot5=='SBOChar_kaya' and t.items.tachy.pass==true,'The reader joins the text')
+-- sbo character probe live: the same loop reads sbo_char_probe's line as it is.
+local line='characters probe live: EquipmentTable row SBOChar_tachy unread (a read failed)'
+at=0
+local live=Sb.new(function(name)
+    assert(name=='sbo_char_probe')
+    return function(...)
+        at=at+1
+        local n=at<=#line and 1+line:byte(at) or 1
+        return table.unpack({...},1,n)
+    end
+end)
+assert(live.live()==line,'The probe line is read whole')
 local off=Sb.new(function() return function() end end)
+assert(off.live()==nil,'0 results: the probe is off')
 assert(off.read()==nil,'0 results: off')
 assert(Sb.new(nil).read()==nil,'No native part')
 print('characters_sb_test ok')

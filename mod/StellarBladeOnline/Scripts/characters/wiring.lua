@@ -268,7 +268,14 @@ if M.characters then
     end
 end
 local commands=require('characters.commands').new({wear=M.characters,stage=stage,
-    creator=function() return M.character_creator end,locked=function(id) return front.locked(id) end})
+    creator=function() return M.character_creator end,locked=function(id) return front.locked(id) end,
+    -- sbo character probe live: the DLL's line on a live row of the characters batch, logged (READS-SUMMARY R11).
+    live=M.link and function()
+        local line,why=sb.live()
+        line=line or 'characters probe live: unread ('..tostring(why)..')'
+        M.print('[SBO][CH] '..line..'\n')
+        return true,'sbo character: '..line
+    end or nil})
 local aside=M.link and require('characters.aside').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     store=M.link.store('sbo-character-closet.txt'),closet=function() return M.closet end})
 front=require('characters.front').new({commands=commands,wear=M.characters,aside=aside,

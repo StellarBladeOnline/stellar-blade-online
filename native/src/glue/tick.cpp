@@ -412,6 +412,7 @@
 #include "closet/sb_equip.h"
 #include "characters/cut.h"
 #include "characters/dlc.h"
+#include "characters/probe.h"
 #include "characters/stage.h"
 #include "characters/text.h"
 #include "game/codec.h"
@@ -541,6 +542,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "closet/equip_hold_game.inc" // After the pause tab's part and fight_worker_shared.inc: swap_slot, Filter.
 #include "closet/sb_equip_game.inc"    // After fight_game_shared.inc: its fault_filter.
 #include "characters/dlc_game.inc" // After freeze_game_shared.inc and fight_game_shared.inc: MakeName, fault_filter.
+#include "characters/probe_game.inc" // Likewise, after worker.inc and dlc_game.inc: rpm and its Stream.
 #include "characters/cut_game.inc" // After bike_game_shared.inc and fight_game_shared.inc: bike_name, fault_filter.
 #include "glue/tick/sbo_worker_shared.inc"
 #include "online/lobby/sbo_worker.inc"
@@ -824,6 +826,14 @@ extern "C" __declspec(dllexport) int sbo_closet_sb(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_char_items(void *) noexcept {
   using namespace sbo::pose;
   return game_pinned && !blocked ? chdlc_next() : 0;
+}
+
+// Called by Lua on the game thread for sbo character probe live (package.loadlib(dll, "sbo_char_probe"),
+// characters/sb.lua), in lua_CFunction's shape, the Lua state ignored, as sbo_char_items: 1 + the next character of
+// characters/probe.h's line, 1 at its end, 0 when the part is off. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_char_probe(void *) noexcept {
+  using namespace sbo::pose;
+  return game_pinned && !blocked ? chprobe_next() : 0;
 }
 
 // The characters' cut swap (characters/cut_game.inc), each called by Lua on the game thread (package.loadlib(dll,

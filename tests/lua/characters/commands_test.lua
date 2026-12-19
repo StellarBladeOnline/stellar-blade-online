@@ -154,7 +154,14 @@ ok,line=Cmd.character('probe','fit')
 assert(ok and line=='fit probe' and calls[#calls]=='fit probe','probe fit reaches the stage')
 ok,line=Cmd.character('off','mix')
 assert(not ok and line==USE and #calls==8,'mix only follows a name')
+-- sbo character probe live: the word reaches the DLL's line (o.live); without the native part it says so.
+local lives=0
+ok,line=Commands.new({live=function() lives=lives+1; return true,'sbo character: characters probe live: row' end})
+    .character('probe','live')
+assert(ok and lives==1 and line=='sbo character: characters probe live: row','probe live reaches the native part')
 local bare=Commands.new({})
+ok,line=bare.character('probe','live')
+assert(not ok and line=='sbo character probe live needs the Steam link and the native part',line)
 ok,line=bare.character('list')
 assert(ok and line=='sbo character: tachy (Tachy), raven (Raven), kaya (Kaya), scarlet (Scarlet), hazel (Hazel), kara (Kara), enya (Enya), mothersphere (Mother Sphere), rael (Rael), roxanne (Roxanne), lily (Lily), lily_stargazer (Lily (Stargazer Coat)), lily_rainy (Lily (Rainy Day)), lily_shower (Lily (Shower Day)), lily_offduty (Lily (Off-duty)), lily_dayoff (Lily (Day Off)), lily_yorha (Lily (YoRHa No.9 Type S)), iberis (Iberis)',line)
 for _,word in ipairs({'tachy','off','status'}) do
