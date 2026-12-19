@@ -62,6 +62,12 @@ void pass(Pass &p, bool want, Fake &g) {
 int main() {
   static_assert(kKinds[0].key == 0x56 && kKinds[1].key == 0x57 && kKinds[0].save_slot == kKinds[0].vtable + 0x10 &&
                 kKinds[1].save_slot == kKinds[1].vtable + 0x10 && kSetValue == 0xa8 && kOptionValue == 0x10);
+  // wanted(): a peer linked or the Online save loaded, with both slots ours, hide_popups on, before sbo off and a fault.
+  assert(wanted(true, true, true, false, false, 0) && wanted(true, true, false, true, false, 0) &&
+         wanted(true, true, true, true, false, 0));
+  assert(!wanted(true, true, false, false, false, 0)); // Solo on another save: the player's popups.
+  assert(!wanted(false, true, true, true, false, 0) && !wanted(true, false, true, true, false, 0) &&
+         !wanted(true, true, true, true, true, 0) && !wanted(true, true, true, true, false, 1));
   { Option o; // At link, On: kept On and forced; SB's settings save gets the kept value; unlink restores.
     assert(step(o, kOn, true) == Act::force && o.forced && o.kept == kOn);
     assert(step(o, kOff, true) == Act::none && save_swap(o, kOff));

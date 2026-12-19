@@ -81,7 +81,8 @@ void options_pass(bool linked) {
   const uint8_t faults = options_faults;
   if (options_hook_state == Filter::untried && pinned && !blocked && !faults)
     options_install();
-  options_want = options_hook_state == Filter::on && options_asked && linked && !blocked && !faults;
+  options_want = sbo::options::wanted(options_hook_state == Filter::on, options_asked, linked,
+                                      saves_now() == slot::Saves::online, blocked, faults);
   for (size_t k = 0; k < 2; ++k) {
     const std::string name = kKinds[k].name;
     if (const uint32_t n = options_forces[k]; n != options_forces_logged[k]) {
