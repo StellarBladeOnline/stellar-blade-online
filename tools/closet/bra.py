@@ -107,6 +107,10 @@ HW_GAP = 0.002  # hardware sits this far off the fabric under it
 WRAP_R, WRAP_TAIL_M = RING[3] + 0.0002, 0.007
 MEDAL_R, MEDAL_T = 0.010, 0.003
 STEP_M = 0.008  # sweep ring spacing along a path
+# the top binding's rings: every TOP_STEP_M (8 mm rings facet the 20 mm round into the armhole and bead its piping).
+# TOP_BIND_METRIC False: its width follows the chart's stretch as task 3c's did (12 mm at the gore, about 26 mm in
+# front of the ring, 12-15 mm round the armhole); the brief's bindings keep 12 mm (metric)
+TOP_STEP_M, TOP_BIND_METRIC = 0.004, False
 
 
 def mirror(pts):
@@ -520,7 +524,7 @@ def turn_rings(v, n, inner, outer, down, tree, clear, reach=4, max_deg=BIND_TURN
     return rotate_rings(v, n, axes, angles), axes, angles
 
 
-def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
+def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, metric=True):
     """The bra's binding over a sheet edge (a closed chart path on the surface): BIND_W wide on the surface
     (strip(metric=True)), its centre BIND_IN
     toward the sheet (inward: strip()'s inward_z), so its outer edge lies 0.5 mm past the edge, with the gold piping
@@ -533,7 +537,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     verts still closer move out along its normal (garment3d.push_out), all BIND_PUSH_M past the clearance. The piping
     turns with the binding, then its rings lift whole off it (BIND_PUSH_M past the clearance too) where its outer edge
     runs onto a fold."""
-    v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=True)
+    v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=metric)
     v = smooth_rings(v, len(BIND_PROFILE))
     if keep_off is not None:
         tree, clear = keep_off[0], keep_off[1] + BIND_PUSH_M
@@ -549,7 +553,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     g.stitch[parts[0]] = [G3.top_v(BIND_PROFILE, x) for x in G3.stitch_rows(BIND_W)]
     pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
     pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 - PIPE_R * 0.4, BIND_LIFT, inward, True,
-                                chunk, metric=True)
+                                chunk, metric=metric)
     pv = smooth_rings(pv, len(pipe))
     lift = 0.0
     if keep_off is not None:
@@ -786,10 +790,10 @@ def build(body):
     p_l = surface.at(th_l, Z_BOTTOM) + n_l * (BAND_LIFT + BAND_T)
     first = [f0 + j for j, i in enumerate(isl) if i == isl[0]]
     g.logo = (isl[0],) + g.uv_frame(first, p_l, n_l) + (LOGO_H_M,)
-    top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], STEP_M)
-    if np.linalg.norm(chart.point(*top_path[0]) - chart.point(*top_path[-1])) < STEP_M / 4:
+    top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], TOP_STEP_M)
+    if np.linalg.norm(chart.point(*top_path[0]) - chart.point(*top_path[-1])) < TOP_STEP_M / 4:
         top_path = top_path[:-1]  # a last sample on the cut at th +-180 repeats the first: the run closes there
-    binding(g, surface, top_path, -1, chunk)
+    binding(g, surface, top_path, -1, chunk, metric=TOP_BIND_METRIC)
     seam_r = PIPE_R * 0.75
     for k, ln in enumerate(lines):
         if k % 3 == 2:  # the side seams stay flat (stitched only)

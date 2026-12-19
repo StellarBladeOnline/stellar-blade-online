@@ -369,6 +369,13 @@ assert np.allclose(tucked[:, 2], 0.002 - lift), tucked
 part = bra.seat(np.array([(0.001, 0.0055 + bra.SEAT_RAMP_M / 2, 0.0025)]), band, prof, lift)[0]
 assert -0.0005 - lift < part[2] < 0.0, part
 
+# the bra's top binding: rings every TOP_STEP_M (8 mm rings facet the 20 mm round into the armhole and bead its
+# piping); its width follows the chart's stretch as task 3c's did (metric False). The brief's bindings stay metric
+import inspect  # noqa: E402
+
+assert bra.TOP_STEP_M <= 0.004 and bra.TOP_BIND_METRIC is False
+assert inspect.signature(bra.binding).parameters["metric"].default is True
+
 # bra.roll_angles / fair_roll: a band round a circle (radius 50 mm, across radial, flat) has one ring rolled 30 deg
 # about its inner edge: fair_roll spreads it (no neighbour pair rolls 10 deg apart) and keeps the inner edges; the
 # band without the roll stays as it is
