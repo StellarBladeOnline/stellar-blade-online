@@ -41,7 +41,9 @@ to that limit (clamp_turn). The run fails past the limit.
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
 under the ring, to WEIGHT_BAND_M along the surface (edge paths), takes the weights that bend least across the ring:
 the head's rows over the ring and the body past the band are held, the band between is solved (skin_fill). So the
-head's weight slope runs on down the neck with no kink: a kink is a fold at the ring when the neck bends. A game head
+head's weight slope runs on down the neck with no kink: a kink is a fold at the ring when the neck bends. The
+clavicle shares come from a second fill over CLAVICLE_BAND_M (spread_columns, the difference goes to Spine2), so their
+ramp bends less near the ring when the shoulders shrug. A game head
 made to sit under a collar has a ring that is mostly Spine2 with a Neck share that rises up the head, where a body
 made for its own head has mostly Neck at its ring. With --ref (the game's own body for that head, read at run time,
 and its skin slot) the body REF_FROM_M to REF_TO_M under the ring takes that body's split between REF_BONES where its
@@ -73,6 +75,12 @@ BAND_M = 0.03  # the shape and normal fade down the neck
 BAND_MARGIN_M = 0.03  # mesh past the band the bending solve reads (two rings of neighbours)
 WEIGHT_BAND_M = 0.06  # the bone weights change this far under the ring, along the surface (see skin_fill)
 WEIGHT_MARGIN_M = 0.03  # mesh past the weight band held at its own weights (two rings of neighbours)
+# the clavicle shares are filled over a wider band than the other bones (spread_columns, the rest goes to Spine2). Over
+# WEIGHT_BAND_M their ramp bends 8 to 15 mm under the ring at the sides: a 15 degree shrug raised the band's curvature
+# 15.5 1/m (R2b2 14.0). Over 90 mm it rises 8.0. The other bones keep the 60 mm fill: wider, a 45 degree head turn
+# folds the band more (dihedral rise 6.9 against 4.8 degrees)
+CLAVICLE_BAND_M = 0.09
+CLAVICLE_BONES = ("Bip001-L-Clavicle", "Bip001-R-Clavicle")
 HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights (skin_fill), read by the fit's bending
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
 # bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
@@ -779,6 +787,18 @@ def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGI
     return out, g[wid], rep
 
 
+def spread_columns(base, wide, cols, into):
+    """base (weights, one column per bone) with the columns cols taken from wide (a fill over a wider band). The
+    difference goes into the column into, so each row keeps its sum. The run fails if into would go negative."""
+    out = base.copy()
+    out[:, cols] = wide[:, cols]
+    out[:, into] -= (wide[:, cols] - base[:, cols]).sum(1)
+    if out[:, into].min() < -1e-9:
+        raise ValueError(f"spreading the columns {cols} takes column {into} under 0 ({out[:, into].min():.4f})")
+    out[:, into] = np.maximum(out[:, into], 0.0)
+    return out
+
+
 def blend_rows(own, head, w, unit=False):
     """(1 - w) own + w head per row, then made unit length (normals) or made to sum to 1 (weights)."""
     out = (1.0 - w)[:, None] * own + w[:, None] * head
@@ -1365,6 +1385,7 @@ def main():
                 hw_all[v, col[str(b)]] += x
     hv = ring_values(f, H, head_w)
     fill = (f["new"], T, own_w, ring, hv[ring])
+    hold = None
     sw, gd, wrep = skin_fill(*fill, head=(head["P"], hts, hw_all))
     if "--ref" in sys.argv:  # a reference body: its split between REF_BONES at REF_FROM_M to REF_TO_M under the ring
         k = sys.argv.index("--ref")
@@ -1382,9 +1403,16 @@ def main():
                               REF_NEAR_M)
         held = np.zeros(nv, bool)
         held[win[has]] = True
-        sw, gd, wrep = skin_fill(*fill, head=(head["P"], hts, hw_all), hold=(held, rows[has]))
+        hold = (held, rows[has])
+        sw, gd, wrep = skin_fill(*fill, head=(head["P"], hts, hw_all), hold=hold)
         wrep["ref"] = os.path.basename(sys.argv[k + 1])
-    fv = np.nonzero(gd < WEIGHT_BAND_M)[0]
+    # the clavicle shares from a fill over CLAVICLE_BAND_M (a 15 degree shrug bends the band less), the rest to Spine2
+    clav = [col[b] for b in CLAVICLE_BONES if b in col]
+    if clav:
+        wide, gd, _ = skin_fill(*fill, band=CLAVICLE_BAND_M, head=(head["P"], hts, hw_all), hold=hold)
+        sw = spread_columns(sw, wide, clav, col["Bip001-Spine2"])
+        wrep["clavicle_band_mm"] = CLAVICLE_BAND_M * 1000
+    fv = np.nonzero(gd < max(WEIGHT_BAND_M, CLAVICLE_BAND_M if clav else 0.0))[0]
     nw = sw[fv]
     for r in range(len(nw)):  # at most MAX_INFLUENCES, small ones dropped
         o = np.argsort(-nw[r])

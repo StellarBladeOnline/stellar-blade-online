@@ -380,6 +380,36 @@ assert wh.min() >= 0 and np.allclose(wh.sum(1), 1.0)
 up5 = np.isclose(P[:, 2], 1.45)
 assert wh[up5, 1].mean() > 0.25, wh[up5, 1].mean()  # 0.35 (0.15 if the solve did not read the held rows)
 
+# clavicle shares over a wider band (spread_columns): columns Spine2, Neck, Clavicle. The body's own Clavicle share is
+# 0 to 30 mm under the ring and 0.3 from 40 mm down. The 60 mm fill bends its ramp more than the CLAVICLE_BAND_M fill
+# (the ramp's largest change of slope over 5 mm rows). The rows keep their sums, Neck stays, the ring keeps the head's
+own3 = np.c_[1 - nb, nb, np.zeros(len(P))]
+own3[:, 2] = 0.3 * np.clip((1.43 - P[:, 2]) / 0.01, 0, 1)
+own3[:, 0] = 1 - own3[:, 1] - own3[:, 2]
+Hw3 = np.c_[Hw2, np.zeros(len(Ph))]
+rv3 = np.c_[ring_val, np.zeros(len(ring_val))][ring]
+n3, g3, _ = neck.skin_fill(P, T, own3, ring, rv3, head=(Ph, Th, Hw3))
+w3, g3w, _ = neck.skin_fill(P, T, own3, ring, rv3, band=neck.CLAVICLE_BAND_M, head=(Ph, Th, Hw3))
+s3 = neck.spread_columns(n3, w3, [2], 0)
+assert np.allclose(s3.sum(1), n3.sum(1)) and np.array_equal(s3[:, 1], n3[:, 1]) and np.array_equal(s3[ring], n3[ring])
+assert np.array_equal(s3[:, 2], w3[:, 2]) and s3.min() >= 0
+
+
+def ramp_bend(Wc):
+    """Largest change of slope (share a mm) of a column between neighbouring 5 mm rows down the tube, 0 to 120 mm."""
+    zs = np.round(np.unique(np.round(P[:, 2], 5)), 5)
+    m = np.array([Wc[np.isclose(P[:, 2], z)].mean() for z in zs])
+    keep = zs >= 1.47 - 0.12
+    return np.abs(np.diff(np.diff(m[keep]) / 5)).max()
+
+
+assert ramp_bend(s3[:, 2]) < 0.7 * ramp_bend(n3[:, 2]), (ramp_bend(s3[:, 2]), ramp_bend(n3[:, 2]))
+try:  # the column that takes the difference must not go under 0
+    neck.spread_columns(np.array([[0.1, 0.9, 0.0]]), np.array([[0.0, 0.9, 0.5]]), [2], 0)
+    raise AssertionError("spread_columns took a column under 0")
+except ValueError:
+    pass
+
 # shoulder reshape: a flat shoulder (a disc at z = 0, 5 mm rows out to 207 mm) meets a head whose neck flares out 50
 # degrees from the horizontal into the ring (radius 57 mm, 45 mm higher up), so the joined mesh turns 54.7 degrees at
 # the ring. The ring and the shoulder past RESHAPE_M stay at one height, so a move along the normals can only spread
