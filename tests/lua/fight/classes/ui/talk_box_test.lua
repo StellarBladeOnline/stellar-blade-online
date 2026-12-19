@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/talk_box.lua with a fake kit and trainer/talk.lua: shown with the input held once the talk opens,
--- the speaker and the line drawn, the list's rows with the focus, a click on a row picks it, the mouse points, hidden
+-- the speaker and the line drawn, the list's rows with the focus, a click on a row picks it, the mouse points when it
+-- moves onto a row, a mouse at rest on a row leaves the D-pad's focus, hidden
 -- and the input given back BACK s after the talk went to a page or ended, closed in a fight, stop() gives the input
 -- back at once.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -48,8 +49,14 @@ box.nav('click'); box.nav('select')
 assert(view.line.get()=='' and view.rows[1].label==T.rows.class and view.rows[1].state=='focus','the list, focus on the first')
 assert(view.rows[4].label==T.rows.close and view.rows[4].state=='normal')
 box.nav('down'); assert(view.rows[2].state=='focus' and view.rows[1].state=='normal','down moves the focus')
--- the mouse: a hovered row takes the focus each HOVER s
+-- the mouse: a row it moves onto takes the focus each HOVER s
+t=t+1; box.frame() -- The first look: the mouse on no row.
 view.rows[3].hover=true; t=t+1; box.frame(); assert(view.rows[3].state=='focus','the mouse points')
+-- the mouse at rest on row 3: the D-pad moves the focus and the next looks leave it there
+box.nav('down'); assert(view.rows[4].state=='focus','down from the hovered row')
+t=t+1; box.frame(); t=t+1; box.frame()
+assert(view.rows[4].state=='focus' and view.rows[3].state=='normal','a mouse at rest keeps the D-pad focus')
+box.nav('up'); box.nav('up'); assert(view.rows[2].state=='focus','up twice')
 view.rows[3].hover=false
 -- a click on Change class: the input given back, then her page; the box hidden
 view.rows[1].hover=true; box.nav('click'); view.rows[1].hover=false

@@ -17,6 +17,7 @@ function Box.new(o)
     local now,log=o.now or os.clock,o.log or function() end
     local self={}
     local held,back_at,hover_at=false,nil,0
+    local hover=false -- The row under the mouse at the last look; false: not looked yet since the box showed.
     kit.add(Box.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={rows={}}
         v.who=b.text(1920,Box.WHO_Y,'','name',THEME.teal,{X=0.5,Y=0})
@@ -50,7 +51,7 @@ function Box.new(o)
         local on=talk.is_open()
         if on and not shown then
             if kit.off() or not kit.view(Box.GROUP) then talk.stop() return log('aria talk: no view') end
-            shown,back_at=true,nil
+            shown,back_at,hover=true,nil,false
             kit.show(Box.GROUP,true)
             if not held then kit.input(true,Box.GROUP,true,true) end
             held=true
@@ -100,15 +101,18 @@ function Box.new(o)
         end
         sync()
     end
-    -- Each frame: every HOVER s, the row under the mouse takes the focus.
+    -- Each frame: every HOVER s, a row the mouse moved onto takes the focus. A mouse at rest on a row leaves the focus
+    -- where the D-pad or the arrows put it (Schizo, 18 December: the D-pad could not move through her rows).
     function self.frame()
         if not shown or now()<hover_at then return end
         hover_at=now()+Box.HOVER
         local v,s=kit.view(Box.GROUP),talk.view()
         if not (v and s and s.rows) then return end
-        for i=1,#s.rows do
-            if v.rows[i].hovered() and s.focus~=i then talk.nav('point',i) draw() return end
-        end
+        local slot=nil
+        for i=1,#s.rows do if v.rows[i].hovered() then slot=i break end end
+        local moved=hover~=false and slot~=hover
+        hover=slot
+        if moved and slot and s.focus~=slot then talk.nav('point',slot) draw() end
     end
     return self
 end
