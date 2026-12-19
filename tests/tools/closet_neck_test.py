@@ -399,7 +399,7 @@ ring_s = hP[:n_s]
 
 
 def max_turn(X):
-    """Largest angle between two faces of the body and head joined at the ring, and the largest per mm across."""
+    """Largest angle between two faces of the body and head joined at the ring. Also the largest per mm across."""
     wid, Q, t, E = neck.welded_mesh(np.r_[X, hP], np.r_[bT, hT + len(X)])
     fn = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]])
     fn /= np.linalg.norm(fn, axis=1, keepdims=True)

@@ -87,7 +87,7 @@ RESHAPE_HOLD_M = 0.004
 RESHAPE_BETA = 0.1
 RESHAPE_ARC_DEG = (40.0, 65.0, 160.0, 180.0)
 # a fade corner's normal turns at most this far from its own (the surface's) towards the head normal: more is a
-# shading trick that hides the shape, and it is wrong on the turned neck
+# shading trick that hides the shape. It is also wrong on the turned neck
 NORMAL_OFF_MAX_DEG = 10.0
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
