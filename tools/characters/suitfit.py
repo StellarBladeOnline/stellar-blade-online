@@ -303,7 +303,7 @@ def layout(pkg):
                              'alod': alod})
         r.skip(2)  # ActiveBoneIndices
         size_streamed = r.take('I'); streamed = r.p
-        r.take('BB'); r.take('B'); es, cnt = r.take('ii'); r.p += es * cnt  # index buffer
+        r.take('BB'); r.take('B'); es, cnt = r.take('ii'); lod['index'] = (r.p, es, cnt); r.p += es * cnt  # index buffer
         stride, nv = r.take('II'); es, cnt = r.take('ii')
         if (stride, es, cnt) != (12, 12, nv): sys.exit(pkg.path + ': unexpected position buffer')
         lod['pos'], lod['count'] = r.p, nv; r.p += 12 * nv
