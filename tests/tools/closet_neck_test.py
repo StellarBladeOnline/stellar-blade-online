@@ -6,7 +6,8 @@
 head ring of radius 4.46 cm, 0.5 cm lower, tilted 3 degrees, short at the back by 0.9 cm. After the fit the body's
 top ring lies on the head ring (gap 0.02 mm or less both ways), no vertex past the fade moves, the move fades out down
 the neck, the ring takes the head's weights and normals and the fade blends them into the body's. The body's faces on
-the ring continue the head's lowest faces (no crease) and the fade bends no face sharply. The colour pass: sector
+the ring continue the head's lowest faces (no crease) and the fade bends no face sharply. The skin fill: with the
+neck bent 30 degrees the body under the ring folds far less than with R2's 30 mm straight-line fade. The colour pass: sector
 means (an empty sector takes its neighbours'), the smoothed sector gain, the band sampler, the dilation into unused
 texels, the mirrored head grid, the normal map texel conversions, the ring UVs and the rasteriser, which fills each
 texel of a UV triangle with the values at its corners blended by its barycentric weights.
@@ -76,6 +77,8 @@ assert mv[0] > 0.008 and np.all(np.diff(mv) <= 1e-12), mv[:8]
 assert mv[int(round(BAND / 0.005)) + 1] == 0.0
 # fair: on the nape column the radius changes smoothly (no ledge): second differences stay small
 r = np.hypot(new[col][:, 0], new[col][:, 1])[np.argsort(-zs)]
+# Why 2 mm on 5 mm rows: the fit itself makes 1.1 mm here (the head's 25 degree turn is taken over the first rows).
+# Without the fade it is 10.8 mm, so the check still fails on a ledge.
 assert np.abs(np.diff(r, 2)).max() < 0.002, np.abs(np.diff(r, 2)).max()  # a ledge would be about the whole 9 mm
 
 # head attributes round the ring: the ring takes the paired head value exactly, the fade blends them in

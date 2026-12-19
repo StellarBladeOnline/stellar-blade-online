@@ -74,8 +74,8 @@ DETAIL_CELL_M = 0.0002  # grid cell of the mirrored head texels
 UV_CHECK_PX = 4096  # texel grid of the ring UV overlap check (the body maps' size)
 
 
-# ---- rings (numpy) ----
 # copy of tools/characters/neckfit.py (weld, frame, at_angle, seg_dist, smoothstep), not imported
+# ---- rings (numpy) ----
 def weld(P):
     """Welded vertex id per vertex: vertices at one spot (UV and normal splits) are one."""
     return np.unique(np.round(np.asarray(P) / WELD_M), axis=0, return_inverse=True)[1].ravel()
@@ -172,7 +172,9 @@ def by_angle(F, ring):
 
 
 def ring_gap(X, H, F):
-    """Largest distance from the points X (a ring) to the head ring polyline and from the head ring to X's polyline."""
+    """Largest distance from the points X (a ring) to the head ring polyline and from the head ring to X's polyline.
+    With as many vertices on both rings the two polylines are one, so both are 0. With other counts the second also
+    holds the chord error of X's polyline under the head's corners (the test bounds it): main() gates both."""
     return float(seg_dist(X, by_angle(F, H)).max()), float(seg_dist(H, by_angle(F, X)).max())
 
 
