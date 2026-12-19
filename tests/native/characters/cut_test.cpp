@@ -131,6 +131,12 @@ int main() {
                        "slot=9 row=lily\nslot=1 row=-\nslot=0 row=lily_dayoff";
   const Slots s5 = parse_slots(store, sizeof store - 1);
   assert(s5.row[0] == 5 && s5.row[1] == -1 && s5.row[3] == 6 && s5.row[4] == -1 && s5.row[2] == -1);
+  // A read in the gap of link.lua's put (the store removed, the new one not yet renamed) keeps the rows.
+  const Slots kept = read_slots(s5, "", 0, false);
+  assert(kept.row[0] == 5 && kept.row[3] == 6 && kept.row[1] == -1);
+  assert(read_slots(Slots{}, "", 0, false).row[0] == -1);
+  const Slots read = read_slots(s5, "slot=0 row=-", 12, true);
+  assert(read.row[0] == -1 && read.row[3] == -1);
   // The prologue compare.
   uint8_t bytes[12];
   std::memcpy(bytes, kPrologue, 12);

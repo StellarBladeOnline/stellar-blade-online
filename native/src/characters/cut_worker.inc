@@ -20,7 +20,10 @@ void cut_pass() {
     cut_next_ms = now + 250;
     bool exists = false;
     const std::string text = read_file(dir + L"sbo-character-slots.txt", exists, 4096);
-    const sbo::charcut::Slots s = sbo::charcut::parse_slots(text.data(), text.size());
+    sbo::charcut::Slots last;
+    for (int k = 0; k < sbo::charcut::kSlots; ++k)
+      last.row[k] = cut_rows[k];
+    const sbo::charcut::Slots s = sbo::charcut::read_slots(last, text.data(), text.size(), exists);
     for (int k = 0; k < sbo::charcut::kSlots; ++k)
       cut_rows[k] = s.row[k];
     cut_coop = saves_now() == slot::Saves::coop;

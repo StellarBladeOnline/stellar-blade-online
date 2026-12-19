@@ -157,6 +157,12 @@ inline Slots parse_slots(const char *text, size_t n) {
   }
   return out;
 }
+// The worker's rows after one read of the store: the parsed rows, or last when the file was not there. link.lua's put
+// removes the store before it renames the new one over it: a read in that gap keeps the rows it had. A fresh install
+// has no store: its rows stay -1.
+inline Slots read_slots(const Slots &last, const char *text, size_t n, bool exists) {
+  return exists ? parse_slots(text, n) : last;
+}
 
 // The asset name of one of EVE's suits in either text form, or 0: a path holding "/Art/Character/PC/CH_P_EVE_" whose
 // object name follows its last '.'. asset points into text.
