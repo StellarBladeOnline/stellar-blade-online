@@ -74,5 +74,14 @@ assert np.allclose(garment_tex.combine_normals(flat, c90, s90, relief), relief)
 tilt = np.array([[[0.4, 0.0, np.sqrt(1 - 0.16)]]])
 assert np.allclose(garment_tex.combine_normals(tilt, c90, s90, flat), [[[0.0, 0.4, np.sqrt(1 - 0.16)]]])
 # spec: gold edge wear 0.15-0.25 in roughness, logo about 10 % colour contrast
+# prefilter: a weave of single-texel stripes averaged to half its texels is flat (no alias); the mean and the
+# tiling stay; a tile at or under the size comes back unchanged; a 3:2 reduction keeps each output texel the mean
+stripes = np.tile(np.array([0.0, 1.0] * 8), (16, 1))[..., None] * np.ones(3)
+half = garment_tex.prefilter(stripes, 8)
+assert half.shape == (8, 8, 3) and np.allclose(half, 0.5), half[..., 0]
+assert garment_tex.prefilter(stripes, 16) is stripes and garment_tex.prefilter(stripes, 32) is stripes
+ramp = np.tile(np.arange(6, dtype=float), (6, 1))
+third = garment_tex.prefilter(ramp, 4)
+assert np.allclose(third[0], [1 / 3, 5 / 3, 10 / 3, 14 / 3]) and np.isclose(third.mean(), ramp.mean()), third[0]
 assert 0.15 <= garment_tex.WEAR_ROUGH <= 0.25 and abs(garment_tex.LOGO_TINT - 0.10) < 0.02
 print("closet_garment_tex_test ok")

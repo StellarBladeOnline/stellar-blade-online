@@ -87,6 +87,24 @@ def sample(tile, x, y):
     return (p[0] * (1 - ax) + p[1] * ax) * (1 - ay) + (p[2] * (1 - ax) + p[3] * ax) * ay
 
 
+def prefilter(tile, size):
+    """A tiling image (rows x cols [x channels]) averaged down to size x size texels: each texel the mean of the
+    image over its own span (box filter, wrapping round the tile). Sampled at the bake's texel density a scan keeps
+    its look; sampled finer than its own texels (sample() is bilinear, no mip levels) its weave would alias into
+    noise and streaks. A tile already at size or smaller comes back as it is."""
+    def weights(n_in, n_out):
+        edges = np.arange(n_out + 1) * n_in / n_out
+        lo, hi = edges[:-1, None], edges[1:, None]
+        k = np.arange(n_in)[None, :]
+        return np.clip(np.minimum(hi, k + 1) - np.maximum(lo, k), 0.0, None) * n_out / n_in
+
+    h, w = tile.shape[:2]
+    if h <= size and w <= size:
+        return tile
+    out = np.tensordot(weights(h, size), tile, axes=(1, 0))
+    return np.moveaxis(np.tensordot(weights(w, size), out, axes=(1, 1)), 0, 1)
+
+
 def logo_mask(svg, area, folder, px_h):
     """The letters of the SVG inside area (x0, y0, x1, y1 of its 100 x 100 viewBox, 512 px wide) as an alpha
     mask (rows bottom up), px_h texels high, from the Inkscape CLI."""
@@ -261,7 +279,9 @@ def write(g, texel, body, folder, looks, panels, prefix, build=None, fab=None, l
             continue
         x, y = local[sel, 0] / tile, local[sel, 1] / tile
         if name:
-            b, nmap, rmap = fab[name]
+            # the scan averaged to the bake's own texels over one tile (prefilter): no weave finer than a texel
+            px = max(int(round(tile * texel * SIZE)), 8)
+            b, nmap, rmap = (prefilter(m, px) for m in fab[name])
             tb, tn, tr = sample(b, x, y), sample(nmap, x, y), sample(rmap, x, y)
             lum = tb.mean(1, keepdims=True)
             detail = lum / max(float(lum.mean()), 1e-6)
