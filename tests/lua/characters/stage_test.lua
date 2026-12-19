@@ -1146,8 +1146,8 @@ preview(s,FT.body)
 f.frame()
 preview(s,NEW_BODY)
 f.frame()
-assert(path(s.Mesh_Face_Jali)==LILYR.face and path(s.Mesh_Frindge)==LILYR.hair.mesh and path(c)==NEW_BODY,
-    "A suit after the preview: on Lily's look")
+assert(path(s.Mesh_Face_Jali)==LILYR.face and path(s.Mesh_Frindge)==LILYR.hair.mesh and path(c)==LILYR.body,
+    "A suit after the preview: Lily's look, her own outfit (no cut, D1)")
 w,f,s=fit_world()
 w.worn='lily'
 w.cb(s)
@@ -1155,6 +1155,45 @@ c=s.added[1]
 preview(s,FT.body)
 f.frame()
 assert(path(c)==FT.body and path(s.Mesh_Frindge)==LILYR.hair.mesh,"Online: today's fit mode")
+-- Plan C in Coop (review of her test, D1): the stage shows what the game shows for the suit SB equips now, not the suit
+-- she wore at the first show (CH_P_EVE_08). An equipped suit with a cut: its cut on MeshBody, shown, the follower empty,
+-- the band on, at the equip's rebuild and at the next one (SB's record holds the suit: no write). A suit with no cut,
+-- previewed or equipped: her own outfit, never the suit. off gives EVE the equipped suit (SB's record), the cut gone.
+w,f,s=fit_world()
+w.coop,w.worn=true,'lily'
+w.cut=function(suit,id) if suit==NEW_BODY and id=='lily' then return CUT end end
+w.cb(s)
+c=s.added[1]
+assert(logged(w,"stage: fit mode on for lily, SB equips CH_P_EVE_08, her own outfit shows, lit as her body: channels"
+    .." 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck, her skin on 83 EVE skin"
+    .." materials and 8 suit mesh keys"),w.log[#w.log])
+preview(s,NEW_BODY)
+w.cb(s)
+local function cut_on()
+    local band
+    for _,x in ipairs(s.added) do if x.ComponentTags[1]==w.Stage.NECK then band=x end end
+    return path(s.MeshBody)==CUT and s.MeshBody.bHiddenInGame==false and path(c)==nil and band and path(band)==LILYR.neck
+end
+assert(cut_on(),"The equipped suit's cut at its rebuild: "..tostring(path(s.MeshBody)))
+assert(logged(w,'stage: fit mode on for lily, SB equips CH_P_EVE_03_Body, her cut shows, lit as her body: channels'
+    ..' 1000 (the body\'s), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck, her skin on 83 EVE skin'
+    ..' materials and 8 suit mesh keys'),w.log[#w.log])
+w.cb(s)
+assert(cut_on(),'The next rebuild keeps the cut')
+preview(s,NEW_HAIR)
+f.frame()
+assert(path(c)==LILYR.body and c.bHiddenInGame==false and path(s.MeshBody)==LILYR.body
+    and s.MeshBody.bHiddenInGame==true,'A suit with no cut: her own outfit')
+assert(logged(w,'stage: CH_P_EVE_Hair_Seperate_002 has no cut for lily: her own outfit shows'),w.log[#w.log])
+w.cb(s)
+assert(path(c)==LILYR.body and path(s.MeshBody)==LILYR.body,'Equipped with no cut: her own outfit')
+preview(s,NEW_BODY)
+f.frame()
+w.worn=nil
+w.cb(s)
+assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false and path(c)==nil,
+    "No row: EVE in the equipped suit, the cut gone")
+w.cut=nil
 -- An equip whose rebuild writes the suit (no preview before it): moved with SB's object, kept on the follower.
 w,f,s=fit_world()
 w.worn='lily'

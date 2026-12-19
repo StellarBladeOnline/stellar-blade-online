@@ -567,6 +567,8 @@ function Stage.new(o)
             if c and keep then c:SetHiddenInGame(true,false) elseif c then Fit.empty(c) end
             local n=f.n_on and valid(f.n)
             if n then Fit.empty(n) end
+            -- Plan C in Coop (review of her test, D1): the cut is ours, never SB's value at a rebuild or at off.
+            if f.kind=='cut' and o.coop and o.coop()==true then WRITE.mesh(b,Roster.get(f.id).body) end
             Fit.show(b,f.tick)
             local m=valid(b.SkeletalMesh)
             if put and m and U.address(m)==f.row_at then WRITE.mats(b,put.body.mats) end
@@ -585,6 +587,9 @@ function Stage.new(o)
         open=true -- SB's rebuild comes from its menu.
         local row=Roster.get(want)
         local f={at=at,id=want,body=p.body}
+        -- Plan C in Coop (review of her test, D1): a Lily row shows what the game shows for the suit SB equips now
+        -- (kept: SB's rebuild and its record): her cut of it, else her own outfit; a suit never goes on the follower.
+        local lily=o.coop~=nil and o.coop()==true and row.of=='lily'
         local ok,why=pcall(function()
             f.row_at=U.address(need(Wear.load(row.body),row.body))
             if row.hide_face then return end
@@ -593,12 +598,17 @@ function Stage.new(o)
             f.c=c
             local suit=kept.body.mesh -- Never her own suit's mesh on the follower: that one is the row's body.
             local m=valid(c.SkeletalMesh)
-            if m and mesh_of(c)==suit then
+            local cut=lily and suit~=row.body and o.cut and o.cut(suit,want)
+            if cut then
+                Fit.empty(c)
+                WRITE.mesh(p.body,cut)
+                f.kind,f.mesh,f.cut_at='cut',suit,U.address(valid(p.body.SkeletalMesh))
+            elseif m and mesh_of(c)==suit and not lily then
                 Fit.wear(c,m,others_skin_off(c,row),p.body)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',suit,U.address(m),U.address(m)
             else wear_own(f,c,p.body,row) end
             Fit.clear(p.body)
-            f.tick=Fit.hide(p.body)
+            if f.kind=='cut' then f.tick=p.body.VisibilityBasedAnimTickOption else f.tick=Fit.hide(p.body) end
         end)
         if not ok then
             pcall(function()
@@ -636,8 +646,10 @@ function Stage.new(o)
         end
         local lit=''
         pcall(function() lit=', lit as her body: '..Fit.look(f.c,p.body) end)
-        log('stage: fit mode on for '..want..', her own suit '..(own and name_of(own) or 'unknown')
-            ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')..lit..(f.n and ', neck band '..name_of(f.neck) or '')
+        local suit=lily and ', SB equips '..tostring(name_of(kept.body.mesh))..(f.kind=='cut' and ', her cut shows'
+            or ', her own outfit shows') or ', her own suit '..(own and name_of(own) or 'unknown')
+            ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')
+        log('stage: fit mode on for '..want..suit..lit..(f.n and ', neck band '..name_of(f.neck) or '')
             ..(keys+mesh_keys>0 and string.format(', her skin on %d EVE skin material%s',keys,keys==1 and '' or 's')
                 ..(mesh_keys>0 and string.format(' and %d suit mesh key%s',mesh_keys,mesh_keys==1 and '' or 's')
                     or '') or ''))
@@ -661,7 +673,9 @@ function Stage.new(o)
             local ok,why=pcall(unpreview,f)
             if not ok then log('stage: '..f.id..' not shown again after a preview: '..tostring(why)) end
         end
-        local other=o.coop and o.coop()==true and c and body_row(now)
+        local coop=o.coop~=nil and o.coop()==true
+        local lily=coop and row.of=='lily' -- Plan C (D1): what the game shows, her cut or her own outfit.
+        local other=coop and c and body_row(now)
         if other and other~=f.id then -- Plan C in Coop: that character whole, as the game shows her item.
             local ok,why=pcall(function()
                 local s=again()
@@ -679,7 +693,7 @@ function Stage.new(o)
             if not kept then fit_off() end -- The swap's own failure forgot the stage.
             return log('stage: '..other..' not previewed in place of '..f.id..': '..tostring(why))
         end
-        local cut=c and now~=own and o.cut and o.cut(now,f.id)
+        local cut=c and (lily or now~=own) and o.cut and o.cut(now,f.id)
         if cut then -- Plan C: the row's cut of SB's suit on MeshBody, shown, its overrides off; no follower.
             local ok,why=pcall(function()
                 local v=was
@@ -702,7 +716,7 @@ function Stage.new(o)
         local ok,why=pcall(function()
             local v=was
             kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
-            if c and now==own then wear_own(f,c,b,row)
+            if c and (lily or now==own) then wear_own(f,c,b,row)
             elseif c then
                 Fit.wear(c,m,was.overrides,b)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',now,at,at
@@ -724,6 +738,7 @@ function Stage.new(o)
             f.failed_at=at
             log('stage: '..tostring(name_of(now))..' not moved off '..f.id..': '..tostring(why))
         elseif not c then log("stage: SB's "..name_of(now)..' taken off '..f.id..': she keeps her own outfit')
+        elseif lily then log('stage: '..name_of(now)..' has no cut for '..f.id..': her own outfit shows')
         elseif now==own then log('stage: '..f.id..' in her own outfit ('..name_of(now)..' is her own suit)')
         else
             local n=d and frames-d[1]
