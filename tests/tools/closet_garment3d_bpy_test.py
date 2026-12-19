@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/closet/garment3d.py and garment_tex.py steps that need Blender (mathutils, bpy): the chart sheet's back
-seam, the soft nipple point, push_out, solidify, uv_layout, the map bake, strip(metric), bra.lift_rings and
-bra.binding's keep_off.
+seam, the soft nipple point, push_out, solidify, uv_layout, the map bake, uv_layout's sliver fallback,
+strip(metric), bra.lift_rings, bra.turn_rings plus bra.binding's keep_off.
 
 Run it in Blender:
 "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1
@@ -148,6 +148,16 @@ assert U.min() >= 0 and U.max() <= 1
 outer = sum(G3.area(u) for u, i in zip(g.uv, g.island) if i == 1000)
 back = sum(G3.area(u) for u, i in zip(g.uv, g.island) if i == 2000)
 assert abs(back / outer - 0.15 ** 2) < 0.01, back / outer
+# a panel with a sliver (a vertex pushed just past its neighbours' edge, as push_out leaves one in a groove): the
+# conformal unwrap flips it, so that panel takes the angle based unwrap and no face comes out flipped
+sp = [(0.003 * i, 0.003 * j, 1.1 * (0.003 * j - 0.0075) ** 2) for j in range(6) for i in range(6)]
+sp[14] = (0.0092715, 0.0077884, -0.000161)
+sq = [f for j in range(5) for i in range(5) for f in ((6 * j + i, 6 * j + i + 1, 6 * j + i + 7),
+                                                      (6 * j + i, 6 * j + i + 7, 6 * j + i + 6))]
+gs = G3.Garment()
+gs.add(sp, sq, [tuple((0.0, 0.0) for _ in fc) for fc in sq], 0, island=[1000] * len(sq))
+G3.uv_layout(gs)
+assert all(G3.uv_area(u) > 0 for u in gs.uv), [k for k, u in enumerate(gs.uv) if not G3.uv_area(u) > 0]
 
 # the bake: synthetic fabric tiles, the given occlusion. Maps come out at SIZE, the normals unit length, the
 # panel's colour its look's base colour, the gold metallic
@@ -286,5 +296,39 @@ for keep, ok in ((None, False), ((wall, 0.0008), True)):
     bind = np.asarray(bra.binding(G3.Garment(), psurf, ppath, lambda at, st: st[0] > 0, None, keep_off=keep)[0])
     off = -(bind[:, 2] + 0.1055)
     assert (off.min() >= 0.0008 + bra.BIND_PUSH_M - 1e-7) == ok, (keep is None, off.min())
+
+# bra.turn_rings: binding rings along x 4 mm over a floor (z 0), their outer tip (+y) 0.5 mm off a wall that leans in
+# over them (y + z = Y, a crease) from x 0.016 to 0.024. The rings there turn whole about their inner tip, the outer
+# tip down toward the floor, to keep 1 mm off both: the band keeps its shape and its inner edge. The turn tapers
+# over 4 rings past those near the wall: rings past that stay
+prof = bra.BIND_PROFILE
+a_ = [a for a, _ in prof]
+inner, outer = int(np.argmax(a_)), int(np.argmin(a_))
+down = (prof.index((0.0, 0.0)), prof.index((0.0, bra.BIND_T)))
+band = np.concatenate([[(0.002 * k, -a, 0.004 + h) for a, h in prof] for k in range(20)])
+Y = band[outer, 1] + band[outer, 2] + 0.0005 * math.sqrt(2)
+crease = tree_of([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0), (0.016, Y, 0.0), (0.024, Y, 0.0), (0.024, Y - 0.02,
+                  0.02), (0.016, Y - 0.02, 0.02)], [(0, 1, 2, 3), (4, 5, 6, 7)])
+
+
+def worst(v, k):
+    out = []
+    for p in np.asarray(v).reshape(-1, len(prof), 3)[k]:
+        loc, nn, _, _ = crease.find_nearest(Vector(p))
+        out.append((Vector(p) - loc).dot(nn))
+    return min(out)
+
+
+tv, axes, angles = bra.turn_rings([tuple(p) for p in band], len(prof), inner, outer, down, crease, 0.001)
+tr, br = np.asarray(tv).reshape(-1, len(prof), 3), band.reshape(-1, len(prof), 3)
+assert worst(band, 10) < 0.001 <= worst(tv, 10) + 1e-9, (worst(band, 10), worst(tv, 10))
+assert all(worst(tv, k) >= 0.001 - 1e-9 for k in range(20)), [round(worst(tv, k), 6) for k in range(20)]
+assert np.allclose(tr[:, inner], br[:, inner], atol=1e-12), "an inner tip moved"
+for k in range(20):
+    assert np.allclose(np.linalg.norm(tr[k][:, None] - tr[k][None], axis=2),
+                       np.linalg.norm(br[k][:, None] - br[k][None], axis=2), atol=1e-12), ("ring changed shape", k)
+assert tr[10, outer, 2] < br[10, outer, 2], "the outer tip turns down into the crease"
+assert np.allclose(angles[:3], 0) and np.allclose(angles[18:], 0), np.degrees(angles)
+assert 0 < abs(angles[10]) <= math.radians(bra.BIND_TURN_DEG), np.degrees(angles)
 
 print("closet_garment3d_bpy_test ok")

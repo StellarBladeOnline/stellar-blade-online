@@ -38,6 +38,7 @@ GUSSET_AXIS_M = (0.925, 0.880)
 # the cylinder's share: up from x GUSSET_ZONE_X[0] to full at [1] (the back), full to [2], 0 by [3] (the front); full
 # to |y| GUSSET_ZONE_Y[0] at the plane, 0 by [1]
 GUSSET_ZONE_X, GUSSET_ZONE_Y = (-0.080, -0.055, -0.004, 0.010), (0.025, 0.035)
+PARAM_STEP_M = 1e-7  # GussetChart.param stops once a Newton step moves its chart point less than this
 SPHERE_BACK_M = 0.006  # a blended ray starts this far outside the blended point (past the sheet over it)
 COVER_M = 0.015  # the sheet is meshed on the cover where the cover lies within this of the skin
 SCALE = 0.11  # chart metres per radian
@@ -50,19 +51,21 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 # a horizontal ray from the axis, ("g", (x, y)) the ray through that point of the gusset chart's plane z
 # GUSSET_AXIS_M[0] (GussetChart: under the crotch it reaches the crease and the inner thigh). From the front gusset
 # corner up the groin fold, over the hip, down the seat to the back gusset corner, then along the crease beside the
-# crotch back to the front corner. Along the gusset the bindings run parallel: their outer edges lie 31-34 mm apart
-# from x 0.005 to -0.05 (|y| 0.0155-0.017, on the crease between the crotch and the inner thigh), with 9-12 mm of
-# gusset fabric between the two bindings, and widen to 45 mm at the front corner and 44 mm at x -0.07 toward the back
-# corner. From x -0.03 to -0.02 the binding's outer edge lies in the crease and comes off it (bra.binding keep_off):
-# its chord there narrows to 10.6 mm. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and
-# narrows the binding under 10 mm. The front corner turns over 0.022 / 0.034 at |y| 0.030 / 0.041: the edge's
-# direction turns one way through it.
+# crotch back to the front corner. Along the gusset the bindings run parallel (|y| 0.0164-0.018 from x 0.001 to
+# -0.05, on the crease between the crotch and the inner thigh): their outer edges lie 30-34 mm apart from x -0.005 to
+# -0.05 (GUSSET_OUTER_M) with 9-15 mm of gusset fabric between the two bindings (GUSSET_GAP_M). They widen to 54 mm at
+# the front corner and 44 mm at x -0.07 toward the back corner. From x -0.04 to -0.015 the binding's outer edge lies
+# in the crease: its rings turn up into it and come off it whole (bra.binding keep_off), so the band keeps 11.6 mm
+# or more. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows the binding under
+# 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart, their direction
+# turning 5-7 degrees at each): the binding's rings turn 8.5 degrees or less there.
 LEG = (("w", (0.022, 0.030, 0.939)), ("w", (0.034, 0.041, 0.951)), ("w", (0.047, 0.051, 0.971)),
        ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
        ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
        ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("g", (-0.050, 0.0168)),
-       ("g", (-0.040, 0.0172)), ("g", (-0.030, 0.0172)), ("g", (-0.020, 0.0172)), ("g", (-0.010, 0.0162)),
-       ("g", (0.000, 0.0158)), ("g", (0.006, 0.0163)), ("g", (0.012, 0.0178)), ("g", (0.017, 0.0203)))
+       ("g", (-0.040, 0.0172)), ("g", (-0.030, 0.0172)), ("g", (-0.020, 0.0172)), ("g", (-0.0135, 0.0165)),
+       ("g", (-0.0085, 0.0164)), ("g", (-0.0035, 0.0170)), ("g", (0.0014, 0.0180)), ("g", (0.0061, 0.0195)),
+       ("g", (0.0107, 0.0215)), ("g", (0.0150, 0.0240)), ("g", (0.0191, 0.0269)))
 LEG_CORNERS = (0, 4, 8, 13)  # front gusset corner, front side seam, back side seam, back gusset corner
 FRONT_MID, BACK_MID = (0.026, 0.0, 0.930), (-0.046, 0.0, 0.932)  # gusset seams at the centre line
 # fine mesh over the crease: discs along the centre line (world points, radius in chart metres)
@@ -102,18 +105,27 @@ LOGO_H_M = 0.009  # SBO letter height (SB suits: about 9-12 mm); the stitch rows
 STEP_M = 0.010  # sweep ring spacing along a path
 BIND_STEP_M = 0.005  # ring spacing of the bindings: the settle (vertex based) meets the groin fold under the piping
 CHUNK_M = 0.08  # strips are cut into UV islands this long (0.08 packs the 2048 map at 46 px/cm; 0.10 at 44)
+BIND_W_TOL = 0.0005  # every binding ring's width lies within this of BIND_W
+# gusset stations (gusset_stations) every 5 mm from the front gusset corner to the back one: the two leg bindings'
+# inner edges keep GUSSET_GAP_M of gusset fabric between them at each. Their outer edges lie GUSSET_OUTER_M apart
+# where they run parallel (x GUSSET_RUN_X): the crease beside the crotch caps them at 30-32 mm from x -0.015 to -0.04
+# (the thigh's bulge overhangs it, so an edge out past |y| 0.0155 there runs under the bulge)
+GUSSET_XS = tuple(round(0.020 - 0.005 * i, 3) for i in range(19))
+GUSSET_GAP_M, GUSSET_OUTER_M, GUSSET_RUN_X = 0.008, (0.030, 0.035), (-0.050, -0.005)
+GUSSET_LOW_M = 0.96  # a binding crosses a station's plane x under this z along the gusset (over it: the hip)
 
 
 class GussetChart(G3.SphereChart):
     """The brief's chart: a garment3d.SphereChart from CENTRE, with the crotch seen from below. Under the crotch the
     rays from CENTRE meet the underside only: past |y| 0.016 the inner thigh bulges in under it (a crease between the
     two), out of their reach. There a cylinder about the body x axis takes over: each chart point's sphere ray crosses
-    the plane z GUSSET_AXIS_M[0] at A, and the cylinder ray leaves the axis (A.x, 0, GUSSET_AXIS_M[1]) in the gap
-    between the thighs toward A (in the plane x = A.x), so it meets the underside, the crease and the inner thigh from
-    outside. weight() blends the two (GUSSET_ZONE_X, GUSSET_ZONE_Y, where both meet the underside close together):
-    the point is the blend of the sphere's and the cylinder's points, out() the blend of their outward rays, ray()
-    comes in along it from SPHERE_BACK_M outside the point. Where the weight is 0 the chart is the SphereChart's.
-    param() inverts the blended map by Newton steps."""
+    the plane z GUSSET_AXIS_M[0] at A. The cylinder ray leaves the axis (A.x, 0, GUSSET_AXIS_M[1]) in the gap between
+    the thighs toward A (in the plane x = A.x), so it meets the underside, the crease and the inner thigh from
+    outside. Where it misses the sphere's point stands in. weight() blends the two (GUSSET_ZONE_X, GUSSET_ZONE_Y,
+    where both meet the underside close together): the point is the blend of the sphere's and the cylinder's points,
+    out() the blend of their outward rays, ray() comes in along it from SPHERE_BACK_M outside the point. Where the
+    weight is 0 the chart is the SphereChart's. param() inverts the blended map by Newton steps (to 1 micrometre, or
+    to a step under PARAM_STEP_M for a point off the surface)."""
 
     def weight(self, p, q):
         """The cylinder's share at (p, q), A and the sphere ray's direction: 1 under the crotch, 0 past the zone."""
@@ -153,8 +165,8 @@ class GussetChart(G3.SphereChart):
     def _at(self, p, q):
         """(point, outward direction) at (p, q)."""
         w, a, d = self.weight(p, q)
-        s = self._sphere(p, q) if w < 1.0 else None
         c, u = self._cylinder(a) if w > 0.0 else (None, None)
+        s = self._sphere(p, q) if w < 1.0 or c is None else None
         if c is None or (s is not None and w <= 0.0):
             assert s is not None, ("brief chart ray missed the body", p, q)
             return s, d
@@ -186,7 +198,12 @@ class GussetChart(G3.SphereChart):
                 break
             J = np.c_[(self.point(c[0] + h, c[1]) - self.point(c[0] - h, c[1])) / (2 * h),
                       (self.point(c[0], c[1] + h) - self.point(c[0], c[1] - h)) / (2 * h)]
-            c = c - np.linalg.lstsq(J, f, rcond=None)[0]
+            dc = np.linalg.lstsq(J, f, rcond=None)[0]
+            c = c - dc
+            if np.linalg.norm(dc) < PARAM_STEP_M:  # a landmark off the sheet: the nearest chart point
+                break
+        else:
+            raise AssertionError(("brief chart param did not converge", point))
         return float(c[0]), float(c[1])
 
 
@@ -219,6 +236,31 @@ def bind_widths(runs, every=0.005):
         pick = np.unique(np.searchsorted(s, np.arange(0.0, s[-1], every)))
         out += list(np.linalg.norm(r[pick, ends[0]] - r[pick, ends[1]], axis=1))
     return min(out), max(out)
+
+
+def gusset_stations(runs, xs=GUSSET_XS, low=GUSSET_LOW_M):
+    """(x, outer width, gap) at each x of xs for the two leg bindings (runs: each its verts ring by ring,
+    bra.BIND_PROFILE per ring): where each crosses the plane x lowest under low (the gusset), the y distance between
+    their outer roll tips (the -across tips, with the piping) and between their inner ones (the gusset fabric between
+    them)."""
+    m = len(bra.BIND_PROFILE)
+    a = [x for x, _ in bra.BIND_PROFILE]
+    tips = int(np.argmin(a)), int(np.argmax(a))
+    rings = [np.asarray(v, float).reshape(-1, m, 3) for v in runs]
+    out = []
+    for x in xs:
+        cut = []
+        for r in rings:
+            mid = r.mean(1)
+            j = np.roll(np.arange(len(r)), -1)
+            d0, d1 = mid[:, 0] - x, mid[j, 0] - x
+            hit = np.nonzero((d0 * d1 <= 0) & (d0 != d1) & (np.minimum(mid[:, 2], mid[j, 2]) < low))[0]
+            assert len(hit), ("a leg binding misses the gusset station", x)
+            at = [r[i] + (r[j[i]] - r[i]) * (d0[i] / (d0[i] - d1[i])) for i in hit]
+            cut.append(min(at, key=lambda ring: ring.mean(0)[2]))
+        (l, r) = cut
+        out.append((x, abs(l[tips[0], 1] - r[tips[0], 1]), abs(l[tips[1], 1] - r[tips[1], 1])))
+    return out
 
 
 def outer_offset(d_edge, r=1.0):
@@ -474,7 +516,14 @@ def build(body):
     stats["tris"] = g.tris()
     for k, name in enumerate(PART_NAMES):
         stats["tris_" + name] = sum(len(fc) - 2 for fc, p in zip(g.f, g.part) if p == k)
-    stats["bind_width_mm"] = [round(float(x) * 1000, 2) for x in bind_widths([r[0] for r in bind_runs])]
+    widths = bind_widths([r[0] for r in bind_runs])
+    stats["bind_width_mm"] = [round(float(x) * 1000, 2) for x in widths]
+    assert BIND_W - BIND_W_TOL <= widths[0] and widths[1] <= BIND_W + BIND_W_TOL, ("binding width", widths)
+    st = gusset_stations([r[0] for r in bind_runs[1:]])
+    stats["gusset_mm"] = [[x, round(float(o) * 1000, 1), round(float(gap) * 1000, 1)] for x, o, gap in st]
+    assert all(gap >= GUSSET_GAP_M for _, _, gap in st), ("gusset fabric between the leg bindings", stats["gusset_mm"])
+    run = [o for x, o, _ in st if GUSSET_RUN_X[0] <= x <= GUSSET_RUN_X[1]]
+    assert all(GUSSET_OUTER_M[0] <= o <= GUSSET_OUTER_M[1] for o in run), ("gusset outer width", stats["gusset_mm"])
     stats["pipe_lift_mm"] = round(max(r[3] for r in bind_runs) * 1000, 2)
     return g, stats, chart, sh, trees
 

@@ -10,9 +10,9 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from strap_sweep import GATED, failures as sweep_failures  # noqa: E402
-from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance, spread,  # noqa: E402
-                       strap_area, strap_blend, strap_weights)
+from strap_sweep import BACK_Z_M, GATED, MID_Y_M, failures as sweep_failures, strap_group  # noqa: E402
+from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance,  # noqa: E402
+                       signed_distance, spread, strap_area, strap_blend, strap_weights)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -53,6 +53,17 @@ res["across_z-0.35"] = {"min_mm": 1.2, "inside": 2}
 del res["rest"]
 assert sweep_failures(res) == ["rest", "across_z-0.35", "across_z-0.25"]
 assert sweep_failures({p: {"min_mm": 0.8, "inside": 0} for p in GATED}) == []
+# strap_sweep.strap_group: the strap over the cut away from the centre front, the back run, plus the ring and tab
+# points from the JSON at any height (a raised ring's lower bar and its tab lie under the cut); never the cup
+pts = [(0.03, 0.10, 1.40), (0.03, 0.10, 1.385), (0.03, 0.03, 1.40), (-0.05, 0.10, BACK_Z_M + 0.01), (0.03, 0.10, 1.38)]
+assert list(strap_group(pts, 1.39)) == [0, 3]
+assert list(strap_group(pts, 1.39, [(0.03, 0.10, 1.385 + 1e-6)])) == [0, 1, 3]
+assert MID_Y_M < 0.10
+try:
+    strap_group(pts, 1.39, [(0.03, 0.12, 1.385)])
+    raise RuntimeError("a ring point off the bra must fail")
+except AssertionError:
+    pass
 
 # strap_blend: the skin's weights at t 0, the strap's at t 1, in between a blend that still sums to 1
 mix = {1: 0.2, 2: 0.6, 3: 0.2}
@@ -110,5 +121,20 @@ def skin_and_cover(p):
 pts = [(0.01, 0.0, 0.002), (-0.01, 0.0, 0.0007)]
 assert np.isclose(min_clearance(pts, skin), 0.0007)
 assert np.isclose(min_clearance(pts, skin_and_cover), -0.0003)
+
+# signed_distance: a point 3 mm over the middle vertex of a fan of six faces, one of them folded over (its normal
+# down). Whichever face the tree finds first, the sign follows the faces' summed normal: 3 mm over, never under
+from mathutils.bvhtree import BVHTree  # noqa: E402
+
+ring = [(0.01 * np.cos(a), 0.01 * np.sin(a), 0.0) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)]
+fan = [(0, 1 + i, 1 + (i + 1) % 6) for i in range(6)]
+for k in range(6):
+    faces = fan[k:] + fan[:k]
+    faces[0] = faces[0][::-1]
+    tree = BVHTree.FromPolygons([(0.0, 0.0, 0.0)] + ring, faces)
+    sd = signed_distance(tree, (0.0, 0.0, 0.003))
+    assert abs(sd[0] - 0.003) < 1e-9 and sd[1].length < 1e-9, (k, sd)
+# off the fold the sign is the face's own: 2 mm under a face reads -2 mm
+assert abs(signed_distance(tree, (0.004, 0.001, -0.002))[0] + 0.002) < 1e-9
 
 print("closet_underwear_test ok")

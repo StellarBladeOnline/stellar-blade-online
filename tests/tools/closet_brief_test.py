@@ -74,8 +74,8 @@ run = [a for k, a in B.LEG[B.LEG_CORNERS[3]:] if k == "g" and -0.05 <= a[0] <= 0
 assert len(run) >= 6, run
 ys = [a[1] for a in run]
 assert 0.0155 <= min(ys) and max(ys) <= 0.018 and max(ys) - min(ys) <= 0.0025, ys
-# the gusset chart's cylinder takes over under the crotch past the reach of the sphere's rays, and leaves the
-# sphere's chart alone in front of the gusset and out past the crease
+# the gusset chart's cylinder takes over under the crotch past the reach of the sphere's rays. It leaves the sphere's
+# chart alone in front of the gusset and out past the crease
 gc = B.GussetChart(None, B.CENTRE, B.SCALE)
 for (x, y), w in (((-0.03, 0.017), 1.0), ((-0.03, 0.0), 1.0), ((0.03, 0.01), 0.0), ((-0.03, 0.04), 0.0),
                   ((-0.10, 0.01), 0.0)):
@@ -160,5 +160,41 @@ w[12] = 0.003
 assert math.isclose(B.bind_widths([ring_run(w)])[0], 0.012, abs_tol=1e-9)
 assert B.bind_widths([ring_run([0.012] * 20), ring_run([0.0115] * 20)]) == B.bind_widths([ring_run([0.0115] * 20),
                                                                                        ring_run([0.012] * 20)])
+
+
+
+# where the cylinder ray misses under the crotch (weight 1) the sphere's point stands in
+class Miss(B.GussetChart):
+    def weight(self, p, q):
+        return 1.0, np.zeros(3), np.array([0.0, 0.0, -1.0])
+
+    def _cylinder(self, a):
+        return None, np.array([0.0, 0.0, 1.0])
+
+    def _sphere(self, p, q):
+        return np.array([1.0, 2.0, 3.0])
+
+
+pt, n = Miss(None, B.CENTRE, B.SCALE)._at(0.0, 0.0)
+assert np.allclose(pt, (1.0, 2.0, 3.0)) and np.allclose(n, (0.0, 0.0, -1.0)), (pt, n)
+
+# gusset_stations: two leg loops, each a low run under the crotch (the gusset, |y| yc) and a high one back over the
+# hip (|y| 0.05). At each station it reads the low crossing: outer edges 2 (yc + 6 mm) apart, inner 2 (yc - 6 mm)
+def leg_loop(side, yc=0.0105, step=0.001):
+    xs = [0.03 - i * step for i in range(111)]
+    centres = [(x, yc, 0.92) for x in xs] + [(x, 0.05, 1.0) for x in reversed(xs)]
+    return [(x, side * (y - a), z + h) for x, y, z in centres for a, h in prof]
+
+
+st = B.gusset_stations([leg_loop(1), leg_loop(-1)], xs=(0.02, -0.0305, -0.07))
+assert [x for x, _, _ in st] == [0.02, -0.0305, -0.07], st
+for _, outer, gap in st:
+    assert math.isclose(outer, 0.033, abs_tol=1e-9) and math.isclose(gap, 0.009, abs_tol=1e-9), st
+assert B.GUSSET_XS[0] == 0.02 and B.GUSSET_XS[-1] == -0.07 and len(B.GUSSET_XS) == 19, B.GUSSET_XS
+try:
+    B.gusset_stations([leg_loop(1), leg_loop(-1)], xs=(0.05,))
+    raise RuntimeError("a station past the bindings must fail")
+except AssertionError:
+    pass
 
 print("closet_brief_test: PASS")

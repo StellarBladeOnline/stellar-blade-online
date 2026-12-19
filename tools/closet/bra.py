@@ -31,24 +31,24 @@ Z_BOTTOM = 1.226  # sheet bottom edge, under the middle of the underband
 # top edge (th degrees, z) on Eve's left, mirrored: from the cleavage in front view one curve rising over the cup to
 # its highest point right under the strap ring (at the ring's |y|), down under the arm (the armpit skin follows the
 # upper arm above z 1.29) and level across the back. TOP_3F (task 3f) rises to the ring at RING_RAISE_M 0. TOP (task
-# 3g, drawn for the ring RING_RAISE_TOP_M higher) rises steeply out of the cleavage, so over |y| 0.03-0.09 it is no
-# lower than 3c's cup top (COVER_3C), then climbs about 7 deg to the ring at chart 86 deg: the breast top recedes
-# above the bust, so the ring's vertical line runs back round the chest as it rises. top_curve() picks one by
-# RING_RAISE_M (a raise between scales TOP).
+# 3g, drawn for the ring RING_RAISE_TOP_M higher) is in front view a 5 mm round at the gore, then one circle (radius
+# about 100 mm) that comes level under the ring, so over |y| 0.03-0.09 it is no lower than 3c's cup top (COVER_3C).
+# The ring sits at chart 84.5 deg, the peak under it at 82 deg: the breast top recedes above the bust, so the ring's
+# vertical line runs back round the chest as it rises. Past the peak the edge turns down over a 20 mm round into
+# the armhole. top_curve() picks one by RING_RAISE_M (a raise between scales TOP).
 TOP_3F = ((0.0, 1.318), (8.0, 1.322), (13.6, 1.3321), (19.5, 1.3406), (25.6, 1.3475), (31.6, 1.3527),
           (37.8, 1.3562), (44.9, 1.3581), (50.5, 1.3585), (56.0, 1.3575), (62.0, 1.3535), (67.0, 1.344),
           (72.0, 1.315), (90.0, 1.280), (110.0, 1.272), (140.0, 1.268), (180.0, 1.264))
-TOP = ((0.0, 1.318), (1.7, 1.3183), (3.4, 1.3191), (5.1, 1.3205), (6.6, 1.3224), (8.1, 1.3248), (9.5, 1.3276),
-       (10.7, 1.3307), (11.8, 1.3342), (12.8, 1.3379), (13.5, 1.3418), (14.2, 1.3457), (14.9, 1.3497),
-       (15.7, 1.3537), (16.6, 1.3577), (17.8, 1.3616), (19.4, 1.3655), (21.6, 1.3692), (24.3, 1.3726),
-       (27.6, 1.3757), (31.3, 1.3784), (35.1, 1.3807), (38.8, 1.3825), (42.4, 1.3838), (45.8, 1.3846),
-       (49.2, 1.3851), (52.7, 1.3857), (56.5, 1.3862), (60.4, 1.3867), (64.5, 1.3872), (68.5, 1.3877),
-       (72.8, 1.3882), (76.7, 1.3886), (80.2, 1.3888), (83.1, 1.389), (84.0, 1.389), (87.0, 1.389), (89.0, 1.384),
-       (91.0, 1.368), (93.0, 1.338), (95.0, 1.312), (98.0, 1.29), (102.0, 1.279), (110.0, 1.272), (140.0, 1.268),
-       (180.0, 1.264))
-# 3c's cup top in front view (|y|, z) on the B2 body, measured as task 3f's table: the inner cup stays no lower
-COVER_3C = ((0.03, 1.3370), (0.04, 1.3607), (0.05, 1.3825), (0.06, 1.3814), (0.07, 1.3778), (0.08, 1.3733),
-            (0.09, 1.3678))
+TOP = ((0.0, 1.318), (1.8, 1.3204), (2.8, 1.3249), (3.9, 1.3293), (5.1, 1.3336), (6.6, 1.3378), (8.2, 1.3418),
+       (10.0, 1.3457), (12.0, 1.3495), (14.2, 1.3531), (16.6, 1.3565), (19.3, 1.3597), (22.3, 1.3627),
+       (25.4, 1.3655), (28.6, 1.3682), (31.7, 1.3706), (35.1, 1.3728), (38.8, 1.3748), (43.2, 1.3765),
+       (47.9, 1.3781), (53.2, 1.3794), (59.0, 1.3804), (65.7, 1.3813), (72.6, 1.3819), (78.3, 1.3822), (82.2, 1.3823),
+       (84.1, 1.3819), (86.0, 1.3807), (87.5, 1.3789), (88.7, 1.3763), (89.6, 1.373), (90.3, 1.3695),
+       (90.9, 1.3616), (91.4, 1.3537), (91.9, 1.3458), (92.2, 1.3379), (92.5, 1.33), (93.0, 1.322), (93.6, 1.3143),
+       (95.0, 1.300), (98.0, 1.287), (102.0, 1.279), (110.0, 1.272), (140.0, 1.268), (180.0, 1.264))
+# 3c's cup top in front view (|y|, z) on the B2 body, measured as task 3f's table: the inner cup stays no lower. Only
+# 3c's fabric edge: at |y| 0.04-0.06 its table sampled 3c's ring and tab (3c's rings sat inboard), not the edge
+COVER_3C = ((0.03, 1.3370), (0.07, 1.3778), (0.08, 1.3733), (0.09, 1.3678))
 GORE_DEG = (10.0, 5.5)  # gore side at the bottom edge and at the top edge
 SIDE_DEG = (68.0, 70.0)  # side seam at the bottom and at the top edge
 DIAG = ((None, 1.262), (38.0, 1.279), (None, 1.298))  # diagonal cup seam: from the gore side to the side seam
@@ -56,8 +56,10 @@ STRAP_DEG, BACK_STRAP_DEG = 62.0, 119.0  # strap ring over the bust apex, strap 
 # the ring's vertical line: the |y| of the chart point STRAP_DEG, Z_RING_3F_M (task 3f's ring). On the built body
 # that is |y| 0.0974 (left) and 0.0972 (right): 3.6 / 4.4 mm inside the pasty centres (|y| 0.1010 / 0.1016) in front
 # view. The ring's centre sits on that line at chart height Z_RING_M (ring_frame), above the edge's peak.
-# RING_RAISE_M is the ring height: 0 gives back task 3f's ring (z 1.369) and cup top (TOP_3F).
-Z_RING_3F_M, RING_RAISE_M, RING_RAISE_TOP_M = 1.3675, 0.027, 0.027
+# RING_RAISE_M is the ring height: 0 gives back task 3f's ring (z 1.369) and cup top (TOP_3F), RING_RAISE_TOP_M
+# TOP. A raise between scales TOP: the front_shape and cover gates are only drawn for those two (edit the constant in
+# the source: Z_RING_M is set at import).
+Z_RING_3F_M, RING_RAISE_M, RING_RAISE_TOP_M = 1.3675, 0.020, 0.020
 Z_RING_M = Z_RING_3F_M + RING_RAISE_M
 TOP_GORE_Z_M = 1.318  # TOP's height at the gore (th 0)
 # the cup top in front view (top_front, front_shape): the edge's highest point within FRONT_PEAK_M of the ring's |y|,
@@ -76,7 +78,11 @@ BAND_W, BAND_T, BAND_LIFT = 0.018, 0.0012, 0.0002  # underband: width, shell thi
 BIND_W, BIND_T, BIND_LIFT, BIND_IN = 0.012, 0.0010, 0.0006, 0.0055  # binding: centre this far inside the edge
 PIPE_R, PIPE_SIDES = 0.0008, 6
 RUN_FAIR = 6  # Taubin passes along a binding run (smooth_rings)
-BIND_PUSH_M = 0.0001  # binding verts pushed off a crease keep this over the clearance (the built skin differs)
+BIND_PUSH_M = 0.0001  # a binding kept off a crease keeps this over the clearance (the built skin differs)
+# where a crease squeezes a binding's outer edge its rings first turn whole about their inner edge, the outer edge
+# toward the body (into the crease, BIND_TURN_DEG at most: turn_rings), then lift whole to BIND_SQUEEZE_M short of the
+# clearance, then the verts still closer push out (the band narrows by about this, so it stays in BIND_W +- 0.5 mm)
+BIND_TURN_DEG, BIND_SQUEEZE_M = 20.0, 0.00045
 BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
 STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0017  # the centre line this far off: the edges keep 0.8 mm
 STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from the skin under it to the strap's
@@ -112,7 +118,7 @@ def top_curve():
     if RING_RAISE_M == RING_RAISE_TOP_M:
         return new
     peak = max(z for _, z in new)
-    k = (Z_RING_M - (Z_RING_3F_M + RING_RAISE_TOP_M - peak) - TOP_GORE_Z_M) / (peak - TOP_GORE_Z_M)
+    k = (RING_RAISE_M - RING_RAISE_TOP_M + peak - TOP_GORE_Z_M) / (peak - TOP_GORE_Z_M)
     return [(t, TOP_GORE_Z_M + (z - TOP_GORE_Z_M) * k if z > TOP_GORE_Z_M else z) for t, z in new]
 
 
@@ -251,6 +257,9 @@ SHOULDER = ((0.20, None, -1.0), (-0.015, None, 0.0), (-0.20, 1.40, 1.0), (-0.20,
 # up from the ring to there and straight down the back to its end (front and back view), x of the shoulder top
 # between them (the shoulder top under the strap at about STRAP_TOP_Z_M).
 STRAP_Y_M, STRAP_TOP_X_M, STRAP_TOP_Z_M = 0.101, -0.015, 1.445
+# in front view the strap's front run (its swept sections' centres from its start past the wrap to the shoulder top)
+# leans at most STRAP_CHORD_DEG off vertical over any STRAP_CHORD_M of it (strap_chord_deg)
+STRAP_CHORD_M, STRAP_CHORD_DEG = 0.02, 5.0
 
 
 def nipples(W, cover):
@@ -397,6 +406,59 @@ def lift_rings(v, n, tree, clear, reach=4, rounds=3):
     return [tuple(p) for p in r.reshape(-1, 3)], float(np.linalg.norm(lift, axis=1).max())
 
 
+def rotate_rings(v, n, axes, angles):
+    """Rings of n verts (ring by ring) each turned by its angle (radians) about its axis (point, unit direction)."""
+    r = np.array(v, float).reshape(-1, n, 3)
+    for k, ((p, t), a) in enumerate(zip(axes, angles)):
+        if a:
+            q = r[k] - p
+            r[k] = p + q * math.cos(a) + np.cross(t, q) * math.sin(a) + np.outer(q @ t, t) * (1 - math.cos(a))
+    return [tuple(x) for x in r.reshape(-1, 3)]
+
+
+def turn_rings(v, n, inner, outer, down, tree, clear, reach=4, max_deg=BIND_TURN_DEG, step_deg=1.0):
+    """Rings of n verts (a closed sweep, ring by ring) turned whole about the line through each ring's vertex inner
+    along the run, its vertex outer toward the body (down: a pair of vertex indices, the first nearer the body), by
+    the angle (step_deg steps, max_deg at most) that keeps its verts farthest off the body (BVH tree) where they
+    come closer than clear: the outer edge rides up into a crease, the inner edge stays. Each ring takes the largest
+    turn within reach rings, tapered to 0 at reach. Returns (verts, the axes (point, unit) and the angles (radians)
+    per ring)."""
+    from mathutils import Vector
+
+    r = np.array(v, float).reshape(-1, n, 3)
+    m = len(r)
+    axes, sign = [], []
+    for k in range(m):
+        t = r[(k + 1) % m, inner] - r[(k - 1) % m, inner]
+        t /= np.linalg.norm(t)
+        axes.append((r[k, inner].copy(), t))
+        sign.append(1.0 if np.cross(t, r[k, outer] - r[k, inner]) @ (r[k, down[0]] - r[k, down[1]]) > 0 else -1.0)
+
+    def worst(k, a):
+        out = []
+        for p in rotate_rings(r[k], n, [axes[k]], [a]):
+            loc, nn, _, _ = tree.find_nearest(Vector(p))
+            out.append(clear if loc is None else (Vector(p) - loc).dot(nn))
+        return min(out)
+
+    need = np.zeros(m)
+    for k in range(m):
+        best = worst(k, 0.0)
+        for deg in np.arange(step_deg, max_deg + 1e-9, step_deg):
+            if best >= clear:
+                break
+            d = worst(k, sign[k] * math.radians(deg))
+            if d > best:
+                need[k], best = sign[k] * math.radians(deg), d
+    angles = np.zeros(m)
+    for k in range(m):
+        js = [(k + o) % m for o in range(-reach + 1, reach)]
+        w = np.array([1.0 - abs(o) / reach for o in range(-reach + 1, reach)])
+        j = int(np.argmax(np.abs(need[js]) * w))
+        angles[k] = need[js[j]] * w[j]
+    return rotate_rings(v, n, axes, angles), axes, angles
+
+
 def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     """The bra's binding over a sheet edge (a closed chart path on the surface): BIND_W wide on the surface
     (strip(metric=True)), its centre BIND_IN
@@ -404,14 +466,21 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
     piping) with the binding's stitch rows. Returns
     (binding verts, the binding's first face, its UV islands, the piping's largest lift): the binding's verts run
-    ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): the binding's verts closer to that body
-    move out along its normal (garment3d.push_out: the edge over a crease), the piping's rings lift whole off it where
-    its outer edge runs onto a fold (lift_rings)."""
+    ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): where the binding's outer edge runs into a
+    crease of that body its rings turn whole about their inner edge, the outer edge into the crease (turn_rings), lift
+    whole to BIND_SQUEEZE_M short of the clearance (lift_rings: a pushed vertex alone would narrow the band), then the
+    verts still closer move out along its normal (garment3d.push_out), all BIND_PUSH_M past the clearance. The piping
+    turns with the binding, then its rings lift whole off it (BIND_PUSH_M past the clearance too) where its outer edge
+    runs onto a fold."""
     v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=True)
     v = smooth_rings(v, len(BIND_PROFILE))
-    if keep_off is not None:  # where its outer edge meets a crease, the binding's verts there come off the body
-        v = np.array(v, float)
-        G3.push_out(v, range(len(v)), keep_off[0], keep_off[1] + BIND_PUSH_M)
+    if keep_off is not None:
+        tree, clear = keep_off[0], keep_off[1] + BIND_PUSH_M
+        a = [x for x, _ in BIND_PROFILE]  # the +across tip lies BIND_IN inside, the -across tip past the edge
+        down = (BIND_PROFILE.index((0.0, 0.0)), BIND_PROFILE.index((0.0, BIND_T)))  # the underside, the top side
+        v, axes, angles = turn_rings(v, len(a), int(np.argmax(a)), int(np.argmin(a)), down, tree, clear)
+        v = np.array(lift_rings(v, len(a), tree, clear - BIND_SQUEEZE_M)[0])
+        G3.push_out(v, range(len(v)), tree, clear)
         v = [tuple(p) for p in v]
     f0 = len(g.f)
     isl = g.add_strip(v, f, G3.squeeze_under(uv, BIND_PROFILE), ch, parts[0])
@@ -422,7 +491,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     pv = smooth_rings(pv, len(pipe))
     lift = 0.0
     if keep_off is not None:
-        pv, lift = lift_rings(pv, len(pipe), *keep_off)
+        pv, lift = lift_rings(rotate_rings(pv, len(pipe), axes, angles), len(pipe), keep_off[0], clear)
     g.add_strip(pv, pf, puv, pch, parts[1])
     return v, f0, isl, lift
 
@@ -444,6 +513,16 @@ def strap_y(z, ring, end, front):
         return yr + (STRAP_Y_M - yr) * t
     t = np.clip((z_top - z) / (z_top - end[2]), 0.0, 1.0)
     return STRAP_Y_M + (ye - STRAP_Y_M) * t
+
+
+def strap_chord_deg(p, span=STRAP_CHORD_M, step=0.001):
+    """The largest lean (degrees off vertical, in front view: y and z) of a chord span metres long along the polyline
+    p (points, in order up the strap)."""
+    p = np.asarray(p, float)[:, 1:]
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    at = np.arange(0.0, s[-1] - span + 1e-9, step)
+    a, b = (np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])] for t in (at, at + span))
+    return float(np.degrees(np.arctan2(np.abs(b[:, 0] - a[:, 0]), b[:, 1] - a[:, 1])).max())
 
 
 def ring_th(surface, side):
@@ -566,6 +645,7 @@ def build(body):
     assert len(loops) == 2, ("the sheet must be open along its top and bottom edge only", len(loops))
     surface = G3.Surface(chart, sh["v"], sh["f"])
     g = G3.Garment()
+    g.ring_tab = []  # the vertices of the rings and their tabs (strap_sweep gates them)
     votes = {}  # region: panel, by the vote of its faces
     for k, r in enumerate(sh["region"]):
         fc = sh["f"][k]
@@ -624,6 +704,10 @@ def build(body):
         # would dip into the skin: its rings lift whole off it
         v, lift = lift_rings(v, len(prof), trees["clear"], CLEAR_M)
         stats["strap_lift_mm_%d" % (side < 0)] = round(lift * 1000, 2)
+        mid = np.asarray(v, float).reshape(-1, len(prof), 3).mean(1)
+        run = mid[k0:k0 + int(np.argmax(mid[k0:, 0] < STRAP_TOP_X_M))]  # from the strap's start to the shoulder top
+        stats["strap_chord_deg_%d" % (side < 0)] = round(strap_chord_deg(run), 2)
+        assert stats["strap_chord_deg_%d" % (side < 0)] <= STRAP_CHORD_DEG, ("the strap leans in front view", stats)
         ch = G3.chunk_ids(s, len(prof), len(f), chunk)
         blend = np.repeat(_ramp(s, s[-1], STRAP_BLEND_M), len(prof))  # cup weights at the ring, wing at the back
         g.add_strip(v, G3.cap_ends(v, f, len(prof), len(pts)), G3.squeeze_under(uv, prof) + G3.cap_uvs(prof), ch,
@@ -632,7 +716,9 @@ def build(body):
         # gold ring over the bust apex: its long side across the strap, its top bar inside the strap's wrap
         a0 = np.cross(ring_u, ring_n)
         v, f, uv = G3.wire_loop(ring_c, a0 / np.linalg.norm(a0), ring_u, ring_n, RING)
+        n0 = len(g.v)
         g.add(v, f, uv, HARDWARE, anchor=ring_c, island=hw_isl)
+        g.ring_tab += range(n0, len(g.v))
         stats["ring_y_mm_%d" % (side < 0)] = round(float(ring_c[1]) * 1000, 2)
         stats["ring_z_mm_%d" % (side < 0)] = round(float(ring_c[2]) * 1000, 2)
         # tab from the binding under the ring straight up (at the ring's world y) round the ring's lower bar
@@ -650,7 +736,9 @@ def build(body):
                                                                              ends[1, 2] - ends[0, 2])), 2)
         tp = G.rounded_profile(STRAP_W * 0.8, STRAP_T, 2, 2)
         v, f, uv, ch = G3.strip(surface, tab, tp, 0.0, BIND_LIFT + BIND_T + 0.0002, 1, False, chunk)
+        n0 = len(g.v)
         g.add_strip(v, G3.cap_ends(v, f, len(tp), len(tab)), uv + G3.cap_uvs(tp), ch, STRAP)
+        g.ring_tab += range(n0, len(g.v))
         # back slider 4 cm up the strap from its end: a flat frame with a middle bar, on the strap
         i = int(np.searchsorted(s, s[-1] - 0.04))
         c = pts[i] + up[i] * STRAP_T

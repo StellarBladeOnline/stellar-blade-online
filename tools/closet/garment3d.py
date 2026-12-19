@@ -1292,6 +1292,16 @@ def uv_layout(g, flat=(), split=(), inner_scale=0.15, margin=0.0025):
     uvl = me.uv_layers.active.data
     for k, p in zip(pan, me.polygons):
         g.uv[k] = tuple(tuple(uvl[li].uv) for li in p.loop_indices)
+    # a sliver (a face under 0.1 mm across) can come out flipped: its panel takes the angle based unwrap instead
+    redo = {g.island[k] for k in pan if not uv_area(g.uv[k]) > 1e-12}
+    if redo:
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.0)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        uvl = me.uv_layers.active.data
+        for k, p in zip(pan, me.polygons):
+            if g.island[k] in redo:
+                g.uv[k] = tuple(tuple(uvl[li].uv) for li in p.loop_indices)
     bpy.data.objects.remove(ob)
     bpy.data.meshes.remove(me)
     hw = {g.island[k] for k, p in enumerate(g.part) if p in flat}

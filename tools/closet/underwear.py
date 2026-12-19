@@ -9,7 +9,8 @@ OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
 Writes <out.fbx> with the slots MI_Basebody_V02_F2, MI_CH_P_EVE_43, MI_FitBase_Detail, MI_SBO_Cover, MI_SBO_Bra,
 MI_SBO_Panty, the bra textures T_SBO_Bra_A.png, T_SBO_Bra_N.png and T_SBO_Bra_ORM.png (bra_tex.py, 2048) and the
 brief textures T_SBO_Brief_A.png, T_SBO_Brief_N.png and T_SBO_Brief_ORM.png (brief_tex.py, 2048) beside it
-and <out.fbx without extension>_underwear.json = {"bra_tris": N, "bra_min_clearance_mm": x, "brief_tris": N, ...}.
+and <out.fbx without extension>_underwear.json = {"bra_tris": N, "bra_min_clearance_mm": x, "brief_tris": N, ...,
+"bra_ring_tab_v": the rest points (world metres) of the bra's rings and tabs, for strap_sweep}.
 
 The bra (bra.py) and the brief (brief.py, in the MI_SBO_Panty slot) are panelled garments: their panels, bands,
 piping, straps and hardware come in as new faces. Each vertex takes the weights of the nearest skin face to its
@@ -70,6 +71,21 @@ def min_clearance(points, nearest):
         loc, n = nearest(p)
         out.append(float(np.dot(np.subtract(p, loc), n)))
     return min(out)
+
+
+def signed_distance(tree, p, tie=1e-6):
+    """(signed distance of p off the surface of tree, nearest point, face index). Where the nearest point is an edge
+    or a vertex shared by faces facing different ways (a fold of a posed mesh) the sign follows the sum of their
+    normals, not whichever face the tree returns first."""
+    from mathutils import Vector
+
+    p = Vector(p)
+    loc, nrm, fi, d = tree.find_nearest(p)
+    n = Vector((0.0, 0.0, 0.0))
+    for q, nq, _, _ in tree.find_nearest_range(p, d + tie):
+        if (q - loc).length < tie:
+            n += nq
+    return (p - loc).dot(n.normalized() if n.length > 1e-9 else nrm), loc, fi
 
 
 def strap_area(names, side):
@@ -197,8 +213,7 @@ def settle_brief(body, arm, panty, piece_slots, drop):
     bpy.context.view_layer.update()
 
     def sdist(q, p):
-        loc, nrm, _, _ = trees[q].find_nearest(Vector(p))
-        return (Vector(p) - loc).dot(nrm)
+        return signed_distance(trees[q], p)[0]
 
     def posed(w, q):
         return np.einsum("ng,nga->na", w, ys[q]) / w.sum(1, keepdims=True)
@@ -211,8 +226,8 @@ def settle_brief(body, arm, panty, piece_slots, drop):
         for q in range(len(POSES)):
             pts = posed(w, q)
             for k in np.nonzero(zone & ~fixed)[0]:
-                loc, nrm, fi, _ = trees[q].find_nearest(Vector(pts[k]))
-                if (Vector(pts[k]) - loc).dot(nrm) >= SETTLE_CLEAR_M:
+                sd, loc, fi = signed_distance(trees[q], pts[k])
+                if sd >= SETTLE_CLEAR_M:
                     continue
                 f = sfaces[fi]
                 bary = poly_3d_calc([Vector(posed_co[q][i]) for i in f], loc)
@@ -342,7 +357,10 @@ def main():
         counts[name + "_min_clearance_mm"] = round(clear * 1000, 3)
         counts[name + "_px_per_cm"] = round(tx * tex.SIZE / 100, 1)
         assert clear > 0, (name + " inside the skin or the cover", clear)
+        if name == "brief":  # the brief's sheet keeps brief.CLEAR_M at rest (push_out); 1 micrometre of rounding
+            assert clear >= brief.CLEAR_M - 1e-6, ("brief closer than CLEAR_M to the skin or the cover", clear)
     counts.update(bra_stats)
+    counts["bra_ring_tab_v"] = [[round(float(c), 6) for c in garment.v[i]] for i in garment.ring_tab]  # strap_sweep
     counts.update({"brief_" + k: x for k, x in brief_stats.items()})
 
     bm.to_mesh(me)
