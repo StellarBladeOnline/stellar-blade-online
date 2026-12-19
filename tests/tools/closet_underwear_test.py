@@ -44,18 +44,19 @@ assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-
                                                       "Bip001-Neck"]
 
 # strap_sweep.failures: a gated pose fails when it is missing, has a strap vertex inside the skin or comes closer
-# than GATE_MIN_M. The arm across the chest held low stays gated: R63's body-fold test failed at the armpit cameras,
-# so no pose is a body fold until the ruling owner rules again. The other poses never fail
+# than GATE_MIN_M. R66: the arm across the chest held low is a body fold (FOLD): the build's b6 depths pass the 5 mm
+# floor and are listed by folds(). The other poses never fail
 ok = {"min_mm": 0.9, "inside": 0}
-assert GATED == ("rest", "across_z-0.45", "across_z-0.35", "across_z-0.25") and FOLD == ()
+assert GATED == ("rest",) and FOLD == ("across_z-0.45", "across_z-0.35", "across_z-0.25"), (GATED, FOLD)
+assert strap_sweep.FOLD_FLOOR_M == 0.005
 res = {p: dict(ok) for p in GATED}
+res.update({p: {"min_mm": d, "inside": 100} for p, d in zip(FOLD, (-2.48, -3.28, -4.12))})
 res["arms_raised"] = {"min_mm": -9.0, "inside": 70}
-assert sweep_failures(res) == [] and folds(res) == []
-res["across_z-0.35"] = {"min_mm": -3.28, "inside": 103}
+assert sweep_failures(res) == [] and folds(res) == list(FOLD), (sweep_failures(res), folds(res))
 res["rest"] = {"min_mm": 1.2, "inside": 2}
 del res["across_z-0.45"]
-assert sweep_failures(res) == ["rest", "across_z-0.45", "across_z-0.35"], sweep_failures(res)
-assert sweep_failures({p: {"min_mm": 0.8, "inside": 0} for p in GATED}) == []
+assert sweep_failures(res) == ["rest", "across_z-0.45"], sweep_failures(res)
+assert sweep_failures({p: {"min_mm": 0.8, "inside": 0} for p in GATED + FOLD}) == []
 # a pose ruled a body fold (FOLD) may lie inside the skin down to FOLD_FLOOR_M, listed by folds(); deeper, or
 # missing, it fails
 strap_sweep.GATED, strap_sweep.FOLD = ("rest",), ("across_z-0.35", "across_z-0.25")
