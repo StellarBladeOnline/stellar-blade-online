@@ -85,6 +85,7 @@ GUSSET_EXTRA_M, GUSSET_R_M = 0.0009, (0.020, 0.035)  # full within the first cha
 FAIR_STEPS = 12  # Taubin passes over the moved sheet: the fabric does not follow small bumps of the skin
 CLEAR_M, SHEET_T, SEAM_SINK_M = 0.0008, 0.0006, 0.0003
 SEAT_LIFT_M = 0.0001  # the sheet sits this far under a leg binding (bra.seat)
+FOLLOW_M = 0.001  # sheet vertices this close to a leg binding take its weights (g.follow, underwear.settle_brief)
 # crease: its depth along the normal (metres) by the chart's p (down the front, then back under the crotch: p 0.062
 # at the front's z 0.958, 0.037 at z 0.934, 0.033 under it at x 0.030, 0.016 at x 0.010). Seen from the front a
 # depth along the normal shows as depth / n_x, seen from below as depth / n_z: the knots keep both views in range.
@@ -504,6 +505,7 @@ def build(body):
     first = [f0 + j for j, i in enumerate(isl) if i == isl[0]]
     g.logo = (isl[0],) + g.uv_frame(first, p_l + n_l * (BIND_LIFT + BIND_T), n_l) + (LOGO_H_M,)
     # leg openings: the same binding over each edge
+    leg_f0 = len(g.f)  # the leg bindings' faces from here on
     for leg, hole in zip(lay["legs"], lay["holes"]):
         poly = [p for pc in hole for p in pc[:-1]]
 
@@ -529,6 +531,20 @@ def build(body):
     left = sum(bra.seat(np.asarray(g.v[:m]), r[0], bra.BIND_PROFILE, 0.0, tuck=(0.0, 1e-7)) for r in bind_runs[1:])
     stats["seat_left_mm"] = round(float(np.linalg.norm(left, axis=1).max()) * 1000, 3)
     assert stats["seat_left_mm"] < BIND_T * 1000 / 2, ("the sheet shows through a leg binding", stats["seat_left_mm"])
+    # posed, the sheet under a leg binding moves with it (underwear.settle_brief): each sheet vertex (outer side, and
+    # its inner side) within FOLLOW_M of a leg binding face follows that face at its nearest point
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+
+    leg_f = [list(g.f[i]) for i in range(leg_f0, len(g.f)) if g.part[i] == BIND]
+    leg_tree = BVHTree.FromPolygons([Vector(p) for p in g.v], leg_f)
+    g.follow = []
+    for i in range(m):
+        loc, _, fi, d = leg_tree.find_nearest(Vector(g.v[i]))
+        if loc is not None and d < FOLLOW_M:
+            bw = [float(b) for b in poly_3d_calc([Vector(g.v[j]) for j in leg_f[fi]], loc)]
+            g.follow += [(i, leg_f[fi], bw), (m + i, leg_f[fi], bw)]
+    stats["follow_verts"] = len(g.follow)
     # light seam cords on the side seams (from under the waist binding to under the leg binding) and on the V seam
     seam_r = PIPE_R * 0.75
     cord = G.circle(seam_r, 5)

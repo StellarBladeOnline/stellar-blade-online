@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 from strap_sweep import BACK_Z_M, FOLD, GATED, MID_Y_M, failures as sweep_failures, folds, strap_group  # noqa: E402
 from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance,  # noqa: E402
-                       signed_distance, spread, strap_area, strap_blend, strap_weights)
+                       signed_distance, spread, strap_area, strap_blend, strap_weights, tie_needs, tie_weights)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -141,4 +141,16 @@ for k in range(6):
 # off the fold the sign is the face's own: 2 mm under a face reads -2 mm
 assert abs(signed_distance(tree, (0.004, 0.001, -0.002))[0] + 0.002) < 1e-9
 
+# tie_weights: a follower (the brief's sheet under a leg binding) takes the blend of its anchors' rows; the anchors
+# keep theirs. tie_needs: a follower's settle change goes to its anchors (bary-weighted mean), which become fixed
+w = np.array([[1.0, 0.0], [0.0, 1.0], [0.5, 0.5], [0.3, 0.7]])
+fol = [(2, [0, 1], [0.25, 0.75])]
+tw = tie_weights(w, fol)
+assert np.allclose(tw[2], [0.25, 0.75]) and np.allclose(tw[[0, 1, 3]], w[[0, 1, 3]]) and np.allclose(w[2], 0.5)
+d = np.zeros((4, 2))
+d[2] = [0.1, -0.1]
+fixed = np.array([False, False, True, False])
+d2, f2 = tie_needs(d, fixed, fol)
+assert np.allclose(d2[0], [0.1, -0.1]) and np.allclose(d2[1], [0.1, -0.1]) and list(f2) == [True, True, True, False]
+assert np.allclose(tie_needs(d, np.zeros(4, bool), fol)[0], d), "no need, no change"
 print("closet_underwear_test ok")

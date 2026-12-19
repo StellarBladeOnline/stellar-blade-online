@@ -23,7 +23,9 @@ Then the brief's weights settle (settle_brief) in the review poses (POSES: arms 
 a gusset vertex under SETTLE_Z_M that comes within SETTLE_CLEAR_M of the posed skin or cover takes a share of the
 weights of the skin it meets (clear_mix), spread over its neighbours (spread). The rest shape does not change. Above
 SETTLE_Z_M the skin it meets in the squat is the thigh folding onto the belly (a fold of the body itself): no weights
-fix that, so it is only counted.
+fix that, so it is only counted. The sheet under a leg binding (brief.build's g.follow) keeps the weights of the
+binding point over it (tie_weights): posed, it stays under the binding. A sheet vertex that needs to settle passes
+its need to the binding over it (tie_needs).
 """
 import json
 import math
@@ -141,6 +143,31 @@ def spread(d, fixed, i, j, rings, keep=0.6):
     return d
 
 
+def tie_weights(w, follow):
+    """w (vertices x groups) with each follower's row the blend of its anchors' rows. follow: (k, anchors, bary)
+    per follower: the brief's sheet under a leg binding moves with the binding face over it."""
+    w = w.copy()
+    for k, bs, bw in follow:
+        w[k] = np.asarray(bw, float) @ w[list(bs)]
+    return w
+
+
+def tie_needs(d, fixed, follow):
+    """A follower's weight change (d, fixed: settle_brief's round) moved onto its anchors: each anchor takes the
+    bary-weighted mean of its followers' changes. The followers take theirs back through tie_weights."""
+    acc, tot = np.zeros_like(d), np.zeros(len(d))
+    for k, bs, bw in follow:
+        if fixed[k]:
+            for b, x in zip(bs, bw):
+                acc[b] += x * d[k]
+                tot[b] += x
+    hit = tot > 0
+    d = d.copy()
+    d[hit] = np.where(fixed[hit, None], d[hit], 0.0) + acc[hit] / tot[hit, None]
+    fixed = fixed | hit
+    return d, fixed
+
+
 def cap_weights(w, n, floor=1e-4):
     """Weights (vertices x groups) with at most n groups per vertex and none under floor, each row summing to 1."""
     w = np.clip(w, 0.0, None)
@@ -149,9 +176,12 @@ def cap_weights(w, n, floor=1e-4):
     return w / w.sum(1, keepdims=True)
 
 
-def settle_brief(body, arm, panty, piece_slots, drop):
+def settle_brief(body, arm, panty, piece_slots, drop, follow=()):
     """Settle the brief's weights in the review poses (module docstring). panty: the brief's material slot,
-    piece_slots: the bra's and the brief's (not skin), drop: the arm group indices. Returns stats for the JSON."""
+    piece_slots: the bra's and the brief's (not skin), drop: the arm group indices. follow: (body vertex, its
+    anchors' body vertices, bary) per sheet vertex under a leg binding (brief.build's g.follow): it keeps the
+    weights of the binding point over it (tie_weights) and its needs go to the binding (tie_needs). Returns stats
+    for the JSON."""
     import bpy
     from mathutils import Matrix, Quaternion, Vector
     from mathutils.bvhtree import BVHTree
@@ -218,8 +248,9 @@ def settle_brief(body, arm, panty, piece_slots, drop):
     def posed(w, q):
         return np.einsum("ng,nga->na", w, ys[q]) / w.sum(1, keepdims=True)
 
+    fol = [(at[a], [at[b] for b in bs], bw) for a, bs, bw in follow]
     w0 = w_all[vids]
-    w = w0.copy()
+    w = cap_weights(tie_weights(w0, fol), MAX_INFLUENCES) if fol else w0.copy()
     zone = x[:, 2] < SETTLE_Z_M
     for _ in range(SETTLE_ROUNDS):
         d, fixed = np.zeros_like(w), np.zeros(len(vids), bool)
@@ -239,7 +270,9 @@ def settle_brief(body, arm, panty, piece_slots, drop):
                     d[k], fixed[k] = t * (ws - w[k]), True
         if not fixed.any():
             break
-        w = cap_weights(w + spread(d, fixed, ii, jj, SETTLE_RINGS), MAX_INFLUENCES)
+        d, fixed = tie_needs(d, fixed, fol)
+        w = w + spread(d, fixed, ii, jj, SETTLE_RINGS)
+        w = cap_weights(tie_weights(w, fol) if fol else w, MAX_INFLUENCES)
     for k, v in enumerate(vids):
         if np.abs(w[k] - w0[k]).sum() < 1e-6:
             continue
@@ -247,7 +280,7 @@ def settle_brief(body, arm, panty, piece_slots, drop):
             body.vertex_groups[g.group].remove([int(v)])
         for g in np.nonzero(w[k])[0]:
             body.vertex_groups[int(g)].add([int(v)], float(w[k, g]), "REPLACE")
-    stats = {"brief_settled_verts": int((np.abs(w - w0).sum(1) > 1e-6).sum())}
+    stats = {"brief_settled_verts": int((np.abs(w - w0).sum(1) > 1e-6).sum()), "brief_tied_verts": len(fol)}
     fz = np.array([x[f, 2].mean() for f in bfaces])
     for q, (name, _, _) in enumerate(POSES):
         pts = posed(w, q)
@@ -331,6 +364,9 @@ def main():
             f.material_index, f.smooth = slot[slot_name], True
             for lp, c in zip(f.loops, uv):
                 lp[uvl].uv = c
+        if name == "brief":  # the sheet under the leg bindings follows them (settle_brief)
+            bm.verts.index_update()
+            follow = [(gverts[k].index, [gverts[b].index for b in bs], bw) for k, bs, bw in g.follow]
         for v, a, side, t in zip(gverts, g.anchor, g.strap, g.strap_t):
             loc, _, i, _ = src_tree.find_nearest(inv @ Vector(a))
             f = src[i]
@@ -367,7 +403,7 @@ def main():
     bm.free()
     names = [m.name for m in me.materials]
     assert names == [BASE, EVE43, DETAIL, COVER, BRA, PANTY], names
-    counts.update(settle_brief(body, arm, slot[PANTY], set(slot.values()), drop))
+    counts.update(settle_brief(body, arm, slot[PANTY], set(slot.values()), drop, follow))
     # the FBX carries custom normals: the new faces copied the skin's. They get the normals of their own shape.
     nrm = [tuple(n.vector) for n in me.corner_normals]
     with bpy.context.temp_override(object=body, active_object=body):
