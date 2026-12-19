@@ -151,7 +151,8 @@ PANEL_PARTS = tuple(range(7))
 LOGO_DEG = (20.0, 32.0)  # band UV start and the logo centre (th degrees, Eve's left front)
 LOGO_H_M = 0.008  # SBO letter height: the inner stitch rows stay off it
 LIFT_M = 0.0012  # the field sits this far out before the sheet is meshed (the push-out then has little to do)
-NIPPLE_SIGMA_M, NIPPLE_CLEAR_M, NIPPLE_POINT_M = 0.008, 0.0006, 0.0032  # soft point: width, clearance, height
+NIPPLE_SIGMA_M, NIPPLE_CLEAR_M, NIPPLE_POINT_M = 0.008, 0.0009, 0.0032  # soft point: width, clearance, height
+TIP_GAP_M, TIP_R_M = 0.0003, 0.015  # every skin and pasty point within TIP_R_M of a tip keeps TIP_GAP_M off the bra
 SPOT_FIT = (0.015, 0.025)  # the nipple under the sheet: quadric inside 15 mm fitted on the ring to 25 mm
 ROW_HULL_DEG = (60.0, 125.0)  # rows bridge across the front (|th| below) and the back (|th| above)
 # strap guide rays: x, |y|, z, ray along +x (1), -x (-1) or down (0). Over the shoulder the strap keeps inside
@@ -252,6 +253,7 @@ def strap_path(trees, surface, side, top):
 def build(body):
     """The SBO bra on the covered body (Blender object). Returns (Garment, stats, chart, sheet, trees)."""
     from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
 
     trees, W, cover = G3.body_trees(body)
     nips = nipples(W, cover)
@@ -395,6 +397,13 @@ def build(body):
     for k, p in enumerate(parts):
         if p == ENAMEL:
             g.part[base + k] = ENAMEL
+    # the nipples stay covered: the faces between the sheet's vertices must not cut in toward the tips either
+    tree = BVHTree.FromPolygons([Vector(p) for p in g.v], [list(fc) for fc in g.f])
+    for k, c in enumerate(nips):
+        near = W[np.linalg.norm(W - c, axis=1) < TIP_R_M]
+        gap = min(tree.find_nearest(Vector(p))[3] for p in near)
+        stats["nipple_gap_mm_%d" % k] = round(gap * 1000, 3)
+        assert gap >= TIP_GAP_M, ("the bra comes too close to a nipple tip", k, gap)
     stats["tris"] = g.tris()
     for k, name in enumerate(PART_NAMES):
         stats["tris_" + name] = sum(len(fc) - 2 for fc, p in zip(g.f, g.part) if p == k)
@@ -404,4 +413,4 @@ def build(body):
 def uv_layout(g, margin=0.0025):
     """The bra's UVs (garment3d.uv_layout): the hardware squeezed into gold patches, the enamel an island of its
     own. Returns uv units per metre."""
-    return G3.uv_layout(g, flat=(HARDWARE,), split=(ENAMEL,), margin=margin)
+    return G3.uv_layout(g, flat=(HARDWARE,), split=(ENAMEL,), inner_scale=0.10, margin=margin)
