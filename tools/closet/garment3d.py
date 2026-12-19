@@ -14,6 +14,8 @@ bump(): a Gaussian rise over a point (the nipple) that the field smooths away, j
 soft_point(): bump(), then a top-up to a target height over the thin plate fill (the nipple point measure).
 push_out(): moves sheet points that come closer than clear to the body out along the body normal.
 thinplate(): the biharmonic fill of a height grid inside a radius, to measure a point (the nipple) over it.
+thin_plate() and ring_fit(): a thin plate spline through scattered heights (the fair surface of a ring round a
+spot: the bra's nipple bridge, bake.py's stomach and areola).
 sink_seams() sinks the seam lines toward the skin, solidify() gives the sheet its thickness.
 Strips on the surface (strip, lip), hardware solids (lathe, wire_loop, bar) and the Garment that gathers them
 (closed parts always face outward), uv_layout() and taut_path() for straps are shared too.
@@ -23,6 +25,33 @@ import math
 import numpy as np
 
 import garment as G
+
+
+TPS_LAMBDA = 1e-7  # thin plate smoothing (m^2) of every ring fit (ring_fit): close to interpolation
+
+
+def thin_plate(points, values, lam):
+    """2D thin plate spline through points (n, 2) with smoothing lam. Returns f(q (m, 2)) -> (m,)."""
+    def kernel(a, b):
+        r = np.linalg.norm(a[:, None] - b[None], axis=2)
+        return np.where(r > 0, r * r * np.log(np.where(r > 0, r, 1.0)), 0.0)
+
+    n = len(points)
+    poly = np.c_[np.ones(n), points]
+    a = np.zeros((n + 3, n + 3))
+    a[:n, :n] = kernel(points, points) + lam * np.eye(n)
+    a[:n, n:], a[n:, :n] = poly, poly.T
+    sol = np.linalg.solve(a, np.r_[values, np.zeros(3)])
+    return lambda q: kernel(q, points) @ sol[:n] + np.c_[np.ones(len(q)), q] @ sol[n:]
+
+
+def ring_fit(u, w, h, ring, bin_m, lam=TPS_LAMBDA):
+    """A fair surface h(u, w): a thin plate spline through the points in ring (mask), one mean point per bin of
+    bin_m (split seam vertices are one point). Returns f(q (m, 2)) -> (m,)."""
+    inv = np.unique(np.round(np.c_[u[ring], w[ring]] / bin_m).astype(int), axis=0, return_inverse=True)[1].ravel()
+    count = np.bincount(inv)
+    return thin_plate(np.c_[np.bincount(inv, u[ring]), np.bincount(inv, w[ring])] / count[:, None],
+                      np.bincount(inv, h[ring]) / count, lam)
 
 
 class Chart:
@@ -92,8 +121,6 @@ class Chart:
         r_in..r_out (fabric that bridges a nipple and its areola: the fill follows the breast's fair curve, a quadric
         over 60 mm does not). The spline runs over angle times radius and z: the arc length s bends over the areola
         it bridges. Returns the largest drop."""
-        from bake import ring_fit
-
         d = np.linalg.norm(self.points() - np.asarray(c), axis=2)
         i0, j0 = np.unravel_index(np.argmin(d), d.shape)
         u = np.repeat((self.ths - self.ths[j0])[None, :], len(self.zs), 0) * self.r[i0, j0]

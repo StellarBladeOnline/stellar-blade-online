@@ -9,8 +9,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 from cover import (areola_rim, clear_along, crease_window, envelope, fit_uv, from_spoke, groove_depth,  # noqa: E402
-                   groove_sigma, loop_fit, ridge, rounded_box, settle, side_of, smooth_cap, smooth_normals,
-                   smooth_rows, smooth_target, smoothstep, spoke)
+                   groove_sigma, loop_fit, pasty_push, ridge, rounded_box, settle, side_of, smooth_cap,
+                   smooth_normals, smooth_rows, smooth_target, smoothstep, spoke)
+from cover import PASTY_FEATHER_M, PASTY_MARGIN_M, PUSH_M  # noqa: E402
 
 # lateral coordinate in metres: Blender world Y of the imported body, + is Eve's left (Bip001-L-* bones)
 assert side_of(-0.08) == "R"
@@ -122,6 +123,13 @@ t = settle(slit, 0.3 * mm, 0.01 * mm, 3 * mm)
 assert abs(t - (1.0 - math.sqrt(0.05)) * mm) < 0.011 * mm and slit(t) >= 0.3 * mm, t  # over the lips, not in the slit
 assert settle(slit, 0.3 * mm, 0.01 * mm, 0.5 * mm) <= 0.5 * mm  # comes down no further than reach
 assert settle(lambda t: 0.1 * mm, 0.3 * mm, 0.01 * mm, 1 * mm) is None  # starts too close: no pasty point
+
+# the pasty's outer edge feathers onto the skin: 0 off it at the rim, PUSH_M from PASTY_FEATHER_M in, never more.
+# The feather lies past the pigment edge (inside the margin): over the pigment the pasty keeps PUSH_M
+assert pasty_push(0.0) == 0.0 and pasty_push(PASTY_FEATHER_M) == PUSH_M and pasty_push(0.01) == PUSH_M
+steps = [pasty_push(k * PASTY_FEATHER_M / 20) for k in range(21)]
+assert all(b >= a for a, b in zip(steps, steps[1:])) and 0.0 < steps[1] < steps[10] < PUSH_M, steps
+assert PASTY_FEATHER_M < PASTY_MARGIN_M[0]
 
 # the patch UVs come from a cubic fit of the body UVs around it: a cubic map is found again, also inside the ring
 cubic = lambda x, y: (0.5 + 2 * x - y + 30 * x * y + 400 * x ** 3, 0.8 + x + 3 * y - 20 * y * y)  # noqa: E731

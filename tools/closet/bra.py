@@ -196,7 +196,9 @@ LIFT_M = 0.0012  # the field sits this far out before the sheet is meshed (the p
 NIPPLE_SIGMA_M, NIPPLE_CLEAR_M, NIPPLE_POINT_M = 0.008, 0.0009, 0.0032  # soft point: width, clearance, height
 TIP_GAP_M, TIP_R_M = 0.0003, 0.015  # every skin and pasty point within TIP_R_M of a tip keeps TIP_GAP_M off the bra
 # the nipple and its areola under the sheet: the field inside 31 mm is a thin plate spline through the ring to 45 mm
-# (Chart.smooth_spot). PFR's areola cone falls under 0.1 mm by 26 mm: the ring lies 5 mm past it.
+# (Chart.smooth_spot). Both edges are radii round the nipple: in Chart.smooth_spot the straight (3D) distance of a
+# chart field point from the nipple point, in sheet_disc_mm the distance from the nipple axis in the plane across
+# it. PFR's areola cone falls under 0.1 mm by 26 mm: the ring lies 5 mm past it.
 SPOT_FIT = (0.031, 0.045)
 # no areola disc: between the nipple and the areola edge (SPOT_DISC_M round the axis) the finished sheet less its
 # soft point stands at most SPOT_DISC_MAX_MM over its own fair surface (a mean round the axis) and over the body's
@@ -227,18 +229,18 @@ def sheet_disc_mm(v, body, centre, axis, clear, point=0.0, sigma=NIPPLE_SIGMA_M)
     their soft point (a Gaussian point metres high, sigma round the axis, along it). In the plane across the axis.
     Returns (band, standoff):
     band: the highest mean over a 2 mm band round the axis of the sheet over its own fair surface (a thin plate
-    spline through the sheet's front on the SPOT_FIT ring, bake.ring_fit). A round step shows here: the areola's
+    spline through the sheet's front on the SPOT_FIT ring, garment3d.ring_fit). A round step shows here: the areola's
     edge, the pasty rim.
     standoff: the highest sheet point over the body's fair surface (the same fit through the body points on the
     ring), measured across that surface, less clear. A dome of the body carried into the sheet shows here, as does
     fabric lifted off the breast."""
-    from bake import axis_frame, ring_fit
+    from bake import axis_frame
 
     def fair(p):
         x, y, h = axis_frame(p, centre, axis)
         rho = np.hypot(x, y)
         front = (rho < SPOT_FIT[1]) & (h > -0.05)  # the cup or the breast, not the back
-        return x, y, h, rho, front, ring_fit(x, y, h, front & (rho >= SPOT_FIT[0]), G3.Chart.SPOT_BIN_M)
+        return x, y, h, rho, front, G3.ring_fit(x, y, h, front & (rho >= SPOT_FIT[0]), G3.Chart.SPOT_BIN_M)
 
     x, y, h, rho, front, own = fair(v)
     under = fair(body)[-1]

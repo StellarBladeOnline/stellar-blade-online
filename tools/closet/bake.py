@@ -40,7 +40,6 @@ STOMACH_FALL_M = 0.030  # the moves fade out over this distance round the core (
 STOMACH_FRONT_M = 0.030  # only skin in front of this x is the stomach (the back of the body never moves)
 STOMACH_BIN_M = 0.002  # the fit takes one mean point per bin of this size from the front within FALL + 1 cm
 STOMACH_SOFT_M = 0.0005  # a move eases in over its first 0.5 mm, so the skin bends where it starts to move
-TPS_LAMBDA = 1e-7  # thin plate smoothing (m^2) of every ring fit (ring_fit): close to interpolation
 # the bump: the side contour (front-most x per z) against a cubic through the contour at these two z and the slopes
 # there (the bump's ends). The old body stands 3.8 mm over it at z 1.107.
 STOMACH_BUMP_ENDS_M, STOMACH_BUMP_MAX_MM = (1.075, 1.142), 0.5
@@ -50,9 +49,9 @@ STOMACH_TORSO_Y_M = 0.08  # the contour looks at the torso only: the hanging arm
 # so the hole goes back with its lip. The blur fades to the plain move between the two radii (y-z distance to the pit).
 STOMACH_NAVEL_M = (0.002, 0.008, 0.016)
 # The areola flatten (Schizo, 2026-12-19: "The areola is not puffy or pertruding, or shouldn't be"). PFR's breast
-# carries a cone round each nipple: its height under the nipple (the plane on NIPPLE_BASE_M, at the tip) is 4.83 mm
-# over the breast's fair surface. It falls about 0.35 mm per mm to under 0.1 mm at r 24-26 mm. Under the bra and
-# tight tops it shows as a raised disc.
+# carries a cone round each nipple (the areola dome). Its height under the nipple (the plane on NIPPLE_BASE_M, at the
+# tip: areola_base_mm_*) is 4.83 mm over the breast's fair surface. It falls about 0.35 mm per mm to under 0.1 mm at
+# r 24-26 mm. Under the bra and tight tops it shows as a raised disc.
 # flatten_areola() works in the plane across the nipple axis (the area-weighted normal of the MI_FitBase_Nipples
 # patch, from its centre). The fair surface is a thin plate spline h(x, y) fitted on the skin AREOLA_FIT_M from the
 # axis. Skin above it moves down the axis onto it. The nipple moves down whole by the cone's height at its base (a
@@ -69,12 +68,16 @@ AREOLA_BIN_M = 0.0015  # the fit takes one mean point per bin of this size (spli
 NIPPLE_BASE_M = (0.0065, 0.008)  # the nipple meets the cone on this ring round the nipple centre (where the slope
 # turns from the nipple's 1.1 to the cone's 0.35)
 NIPPLE_TOP_M = 0.002  # the nipple centre: the middle of the skin within this of the tip's height
-NIPPLE_SOFT_M = 0.0004  # the fillet: the nipple's height over the skin eases in over this either side of 0
-# what is left of the dome: the highest skin over the fair surface from AREOLA_DOME_M round the nipple (past it and
-# its fillet) to the fade. The old body stands 4.26 mm there (at r 9 mm), the flattened one 0.
+# the fillet at the nipple's foot: its height over the skin (n) eases in from NIPPLE_SOFT_M[0] under 0 to
+# NIPPLE_SOFT_M[1] over it (a cubic, level at the first end, at the nipple's slope at the second): 1.5 mm of the
+# nipple's height round, so no crease rings its foot. It only adds skin: the tip keeps its height.
+NIPPLE_SOFT_M = (0.0005, 0.0010)
+# the dome height (areola_dome_mm_*, the one measure of the dome): the highest skin over the fair surface from
+# AREOLA_DOME_M round the nipple (past it and its fillet) to the fade. The old body stands 4.26 mm there (at r 9 mm,
+# where the cone is lower than at its base), the flattened one 0.
 AREOLA_DOME_M, AREOLA_DOME_MAX_MM = 0.009, 0.2
 NIPPLE_KEEP_MM = 0.2  # the nipple's height over the skin round it changes by at most this
-NIPPLE_DROP_TOL_MM = 0.01  # the tip moves down the axis by at most the dome's height under it plus this
+NIPPLE_DROP_TOL_MM = 0.01  # the tip moves down the axis by at most the cone's base height under it plus this
 
 
 def stomach_core_distance(y, z):
@@ -83,34 +86,6 @@ def stomach_core_distance(y, z):
 
     cy, z0, z1 = STOMACH_CORE_M
     return np.hypot(np.maximum(np.abs(y) - cy, 0), np.maximum(np.maximum(z0 - z, z - z1), 0))
-
-
-def thin_plate(points, values, lam):
-    """2D thin plate spline through points (n, 2) with smoothing lam. Returns f(q (m, 2)) -> (m,)."""
-    import numpy as np
-
-    def kernel(a, b):
-        r = np.linalg.norm(a[:, None] - b[None], axis=2)
-        return np.where(r > 0, r * r * np.log(np.where(r > 0, r, 1.0)), 0.0)
-
-    n = len(points)
-    poly = np.c_[np.ones(n), points]
-    a = np.zeros((n + 3, n + 3))
-    a[:n, :n] = kernel(points, points) + lam * np.eye(n)
-    a[:n, n:], a[n:, :n] = poly, poly.T
-    sol = np.linalg.solve(a, np.r_[values, np.zeros(3)])
-    return lambda q: kernel(q, points) @ sol[:n] + np.c_[np.ones(len(q)), q] @ sol[n:]
-
-
-def ring_fit(u, w, h, ring, bin_m, lam=TPS_LAMBDA):
-    """A fair surface h(u, w): a thin plate spline through the points in ring (mask), one mean point per bin of
-    bin_m (split seam vertices are one point). Returns f(q (m, 2)) -> (m,)."""
-    import numpy as np
-
-    inv = np.unique(np.round(np.c_[u[ring], w[ring]] / bin_m).astype(int), axis=0, return_inverse=True)[1].ravel()
-    count = np.bincount(inv)
-    return thin_plate(np.c_[np.bincount(inv, u[ring]), np.bincount(inv, w[ring])] / count[:, None],
-                      np.bincount(inv, h[ring]) / count, lam)
 
 
 def axis_frame(co, centre, axis):
@@ -127,6 +102,8 @@ def axis_frame(co, centre, axis):
 def smooth_stomach(co):
     """co (n, 3) world metres -> a copy with the front of the stomach moved back onto the fair surface."""
     import numpy as np
+
+    from garment3d import ring_fit
 
     y, z, x = co[:, 1], co[:, 2], co[:, 0]
     dist = stomach_core_distance(y, z)
@@ -164,6 +141,8 @@ def areola_frame(co, centre, axis):
     the front skin within AREOLA_FIT_M[0] and the nipple centre (x, y)."""
     import numpy as np
 
+    from garment3d import ring_fit
+
     x, y, h = axis_frame(co, centre, axis)
     rho = np.hypot(x, y)
     skin = np.where((rho < AREOLA_FIT_M[1]) & (h > -AREOLA_DEPTH_M))[0]  # the breast's front, not the back
@@ -191,8 +170,9 @@ def nipple_base(x, y, d, front, nipple):
 
 def areola_numbers(co, centre, axis):
     """(dome mm, nipple mm, tip, base mm): the highest front skin over the fair surface from AREOLA_DOME_M round the
-    nipple out to the fit ring, the nipple tip over the cone's base plane, the tip's vertex and the base plane's height
-    over the fair surface at the tip (the dome's height under the nipple: what flatten_areola moves the nipple by)."""
+    nipple out to the fit ring (the dome height), the nipple tip over the cone's base plane, the tip's vertex and the
+    base plane's height over the fair surface at the tip (the cone's base height: what flatten_areola moves the nipple
+    by)."""
     import numpy as np
 
     x, y, h, d, front, nipple = areola_frame(co, centre, axis)
@@ -204,7 +184,7 @@ def areola_numbers(co, centre, axis):
 
 def flatten_areola(co, centre, axis):
     """co (n, 3) world metres -> a copy with the cone round one nipple moved down the axis onto the breast's fair
-    surface. The nipple moves down whole by the cone's base plane (nipple_base); a fillet NIPPLE_SOFT_M wide eases it
+    surface. The nipple moves down whole by the cone's base plane (nipple_base); a fillet (NIPPLE_SOFT_M) eases it
     into the skin. Every move goes down the axis. Skin past AREOLA_FIT_M[0] stays. Returns (co, the nipple's vertices:
     they keep their shape, so the slit at the tip may face up the axis)."""
     import numpy as np
@@ -213,8 +193,9 @@ def flatten_areola(co, centre, axis):
     x, y, h, d, front, nipple = areola_frame(co, centre, axis)
     rn, base = nipple_base(x, y, d, front, nipple)
     n = d - base  # the nipple's height over the skin round it: under 0 past the nipple base
-    k = NIPPLE_SOFT_M
-    keep = np.where(n >= k, n, np.where(n > -k, (n + k) ** 2 / (4 * k), 0.0))
+    lo, hi = NIPPLE_SOFT_M
+    t = np.clip((n + lo) / (lo + hi), 0.0, 1.0)
+    keep = np.where(n >= hi, n, np.where(n > -lo, hi * (3 - 2 * t) * t * t + (lo + hi) * (t - 1) * t * t, 0.0))
     keep[rn > 2 * NIPPLE_BASE_M[1]] = 0.0
     move = np.where(front, np.maximum(d - keep, 0.0), 0.0)
     t = np.clip((AREOLA_FIT_M[0] - np.hypot(x, y)) / AREOLA_FADE_M, 0.0, 1.0)
@@ -367,7 +348,7 @@ def smooth_body(bpy, ob):
         report["nipple_tip_drop_mm_" + s] = round(drop, 2)
         assert after[0] <= AREOLA_DOME_MAX_MM, (s, report)
         assert abs(after[1] - nipple_before[s][1]) <= NIPPLE_KEEP_MM, (s, report)
-        assert drop <= nipple_before[s][3] + NIPPLE_DROP_TOL_MM, ("the nipple sinks past the dome", s, report)
+        assert drop <= nipple_before[s][3] + NIPPLE_DROP_TOL_MM, ("the nipple sinks past the cone's base", s, report)
     report["areola_moved_verts"] = int((moved & ~stomach).sum())
     report["areola_max_move_mm"] = round(float(np.linalg.norm(new - co, axis=1)[~stomach].max()) * 1000, 3)
     assert report["stomach_bump_mm"] <= STOMACH_BUMP_MAX_MM, report
@@ -415,6 +396,7 @@ def export_sbfbx(bpy, objs, arm, path):
 def main():
     import bpy
 
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # garment3d (ring_fit) beside this script
     src, out = sys.argv[sys.argv.index("--") + 1:][:2]
     factory = set(bpy.data.objects.keys())
     bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False,

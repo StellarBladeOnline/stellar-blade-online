@@ -13,8 +13,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from bake import (AREOLA_DOME_MAX_MM, AREOLA_FIT_M, NIPPLE_DROP_TOL_MM, NIPPLE_KEEP_MM, areola_numbers,  # noqa: E402
-                  flatten_areola)
+from bake import (AREOLA_DOME_MAX_MM, AREOLA_FIT_M, NIPPLE_DROP_TOL_MM, NIPPLE_KEEP_MM, NIPPLE_SOFT_M,  # noqa: E402
+                  areola_frame, areola_numbers, flatten_areola, nipple_base)
 
 # a breast like PFR's round one nipple (world metres): its axis points out, up and to the side like the body's.
 # In the plane across the axis: a round breast (radius 90 mm), a cone 5 mm high at the axis falling to 0 at 26 mm
@@ -51,12 +51,20 @@ assert np.abs(move - np.outer(along, axis)).max() < 1e-12 and (along >= 0).all()
 assert (along[n:] == 0).all() and (along[:n][r >= AREOLA_FIT_M[0]] == 0).all()  # the back and the skin past it stay
 dome, height, _, _ = areola_numbers(out, centre, axis)
 assert dome <= AREOLA_DOME_MAX_MM, dome
-assert along[before[2]] <= (before[3] + NIPPLE_DROP_TOL_MM) / 1000, (along[before[2]], before[3])  # tip: by the dome
+assert along[before[2]] <= (before[3] + NIPPLE_DROP_TOL_MM) / 1000, (along[before[2]], before[3])  # tip: by the cone's base
 assert abs(height - before[1]) <= NIPPLE_KEEP_MM, (height, before[1])
 # the nipple moves down whole (the spread of its move) by the cone's height at its base (r 6.5-8 mm).
 # The skin past its fillet lies on the fair surface.
-top = nipple[:n] & (r < 0.005)
+bx, by, _, bd, bfront, bnip = areola_frame(coned, centre, axis)
+over = (bd - nipple_base(bx, by, bd, bfront, bnip)[1])[:n]  # the nipple's height over the skin round it
+top = nipple[:n] & (over > NIPPLE_SOFT_M[1] + 0.0003)
 assert np.ptp(along[:n][top]) < 0.00005, np.ptp(along[:n][top])
+# its foot eases into the skin over 1-2 mm of its height (NIPPLE_SOFT_M): a fillet fills the corner, so the foot
+# 0.1-0.4 mm up the nipple moves less than its top (no crease rings it)
+assert 0.001 <= sum(NIPPLE_SOFT_M) <= 0.002, NIPPLE_SOFT_M
+foot = (over > 0.0001) & (over < 0.0004) & (r < 0.008)
+assert foot.sum() > 0 and along[:n][foot].max() < along[:n][top].min() - 0.00002, (along[:n][foot].max(),
+                                                                                    along[:n][top].min())
 assert 0.005 * (1 - 0.008 / 0.026) ** 2 < along[0] < 0.005 * (1 - 0.0065 / 0.026) ** 2, along[0]
 err = np.abs((out - smooth)[:n] @ axis)
 assert err[(r > 0.009) & (r < AREOLA_FIT_M[0] - 0.004)].max() < 0.00005, err[r > 0.009].max()

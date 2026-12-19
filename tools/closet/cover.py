@@ -32,10 +32,11 @@ than FILL_EDGE_M. The rest of the island lifts to the envelope and takes the gro
 Faces with no area and loose vertices are removed. The band normals are smoothed (the shape stays).
 The nipple patch and the areola ring keep their shape. They take the body texture (UVs fitted from the body around).
 Each pasty covers the areola pigment and a margin (AREOLA_*, PASTY_*): rings of points laid onto the skin from above
-along the nipple axis, PUSH_M off it. Its rim follows the pigment edge, smoothed (RIM_HARMONICS). The crotch cover
-copies the crease round the centre line (CROTCH_COVER_*). The anus patch copies the crack round the anus as wide as
-each panty hides it (ANUS_*, HIDE_CAMS). Both sit PUSH_M off the skin along a smoothed vertex normal and are cut out
-along a smooth line (rounded_box). No cover vertex lies closer than CLEAR_MIN_M to the skin.
+along the nipple axis, PUSH_M off it, the outer edge feathered onto the skin (pasty_push). Its rim follows the
+pigment edge, smoothed (RIM_HARMONICS). The crotch cover copies the crease round the centre line (CROTCH_COVER_*).
+The anus patch copies the crack round the anus as wide as each panty hides it (ANUS_*, HIDE_CAMS). Both sit PUSH_M
+off the skin along a smoothed vertex normal and are cut out along a smooth line (rounded_box). No cover vertex but
+the pasty rims (on the skin) lies closer than CLEAR_MIN_M to the skin.
 Run without a panty the crease is not capped and the anus patch is not checked: the script warns.
 """
 import json
@@ -46,7 +47,8 @@ import sys
 WELD_M = 0.00001  # split seam vertices closer than this are one vertex
 CENTRE_M = 0.005  # |lateral| below 0.5 cm is the body's centre line
 # The areola pigment is painted in T_FitBase_Nipples_A, the texture of the MI_FitBase_Nipples patch (r 26 mm).
-# T_FitBase_Body_A and T_FitBase_Detail_A hold no pigment around the nipple. The areola dome (r 23 mm) is shape only.
+# T_FitBase_Body_A and T_FitBase_Detail_A hold no pigment around the nipple. The areola cone (bake.py, to r 23 mm)
+# is shape only.
 # The build samples Nipples_A through the patch UVs every AREOLA_SAMPLE_M over the patch, each sample weighted by its
 # area. Pigment index: 1 is the mean colour at AREOLA_FULL_M from the patch centre, 0 the mean skin at AREOLA_SKIN_M.
 # The pigment centre is the area-weighted centre of index over 0.5 (about 2 mm off the patch centre). Its edge in
@@ -63,6 +65,10 @@ PASTY_TOP_M, PASTY_FROM_M = 0.02, 0.001  # a pasty point looks for the skin from
 # comes down onto it from this far above the skin
 PASTY_BALL_M = 0.0008  # the pasty is laid on like a ball this big rolled over the skin: it bridges the slit at the
 # nipple tip (narrower than the ball) and stays PUSH_M off flat skin
+# the pasty's outer edge feathers onto the skin: over this much inside the rim its height off the skin falls from
+# PUSH_M to 0 (pasty_push), so no lip shows on flat skin. It is less than PASTY_MARGIN_M[0]: over the pigment the
+# pasty keeps its full PUSH_M
+PASTY_FEATHER_M = 0.0009
 # The patch and the areola ring leave their own textures for the body's (MI_Basebody, T_FitBase_Body_A, plain skin
 # there): their UVs come from a cubic fit of the body UVs in this ring around the nipple (plane radius, metres).
 UV_FIT_M = (0.030, 0.055)
@@ -367,6 +373,12 @@ def clear_along(dist_at, hits, want, step, reach):
         if t > reach:
             return None
     return t
+
+
+def pasty_push(to_rim):
+    """The pasty's height off the skin to_rim metres inside its rim (in the plane across the nipple axis): 0 at the
+    rim, rising by smoothstep to PUSH_M over PASTY_FEATHER_M."""
+    return PUSH_M * smoothstep(0.0, PASTY_FEATHER_M, to_rim)
 
 
 def settle(dist_at, want, step, reach):
@@ -1086,18 +1098,21 @@ def main():
     skin_kd.balance()
     inner = [i * PASTY_RINGS_M[0] for i in range(1, int(PASTY_RINGS_M[1] / PASTY_RINGS_M[0]) + 1)]
 
-    def drape(p, axis):
-        """The world point over the plane point p, at least PUSH_M off the skin: a ball of PASTY_BALL_M comes down
-        along axis until it meets the skin, the point is the ball's bottom less PUSH_M. Every skin point lies at
-        least PASTY_BALL_M from the ball's centre, so at least PUSH_M from the point."""
+    def drape(p, axis, push=PUSH_M):
+        """The world point over the plane point p, at least push off the skin: a ball of PASTY_BALL_M comes down
+        along axis until it meets the skin, the point is the ball's bottom less push. Every skin point lies at
+        least PASTY_BALL_M from the ball's centre, so at least push from the point."""
         hit = skin.ray_cast(p + axis * PASTY_TOP_M, -axis, 2 * PASTY_TOP_M)[0]
         assert hit is not None, ("no skin under a pasty point", tuple(p))
+        if push <= 0.0:  # the rim: on the skin under it
+            return hit
         start = hit + axis * (PASTY_FROM_M + PASTY_BALL_M)
         start += axis * clear_along(lambda t: gap(start + axis * t), [], PASTY_BALL_M, CLEAR_STEP_M, PASTY_TOP_M)
         down = settle(lambda t: gap(start - axis * t), PASTY_BALL_M, CLEAR_STEP_M, PASTY_FROM_M + PASTY_BALL_M)
-        return start - axis * (down + PASTY_BALL_M - PUSH_M)
+        return start - axis * (down + PASTY_BALL_M - push)
 
     pasty, margin, reach = [], {}, {}  # per side: (least, most) the rim lies past the pigment edge; its widest
+    feathered = set()  # the pasty rims: on the skin (pasty_push 0)
     for s in "LR":
         c, axis, e1, e2 = rims[s]
         rim = loop_fit(areolas[s], RIM_HARMONICS)
@@ -1107,7 +1122,8 @@ def main():
         grid = [[drape(c, axis)]] + [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * r, axis) for a in angles]
                                       for r in inner] + \
             [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * (PASTY_RINGS_M[1] + (r - PASTY_RINGS_M[1]) * i / k),
-                    axis) for a, r in zip(angles, out_r)] for i in range(1, k + 1)]
+                    axis, pasty_push((r - PASTY_RINGS_M[1]) * (k - i) / k)) for a, r in zip(angles, out_r)]
+             for i in range(1, k + 1)]
         rows = []
         for i, row in enumerate(grid):
             rows.append([])
@@ -1116,6 +1132,7 @@ def main():
                 for g, w in skin_verts[skin_kd.find(p)[1]][dvert].items():  # the weights of the nearest skin vertex
                     v[dvert][g] = w
                 rows[-1].append(v)
+        feathered.update(rows[-1])
         n = PASTY_SEGMENTS
         for j in range(n):
             pasty.append(bm.faces.new((rows[0][0], rows[1][j], rows[1][(j + 1) % n])))
@@ -1134,10 +1151,20 @@ def main():
     bm.normal_update()
     new_faces = crotch_cover + anus_patch + pasty
     cover_verts = {v for f in new_faces for v in f.verts}
-    clear = min(gap(mw @ v.co) for v in cover_verts)
+    clear = min(gap(mw @ v.co) for v in cover_verts - feathered)
     assert clear >= CLEAR_MIN_M, ("a cover vertex lies on the skin", clear)
-    face_clear = min(gap(mw @ f.calc_center_median()) for f in new_faces)
+    face_clear = min(gap(mw @ f.calc_center_median()) for f in new_faces if not feathered & set(f.verts))
     assert face_clear >= CLEAR_MIN_M, ("a cover face lies on the skin", face_clear)
+    # the pasty rims feather onto the skin: on it (within CLEAR_STEP_M of 0), never under it, as their faces
+    def over(p):  # signed: under 0 inside the skin
+        loc, nrm = skin.find_nearest(p)[:2]
+        return (p - loc).dot(nrm)
+
+    rim_gap = [gap(mw @ v.co) for v in feathered]
+    rim_faces = [over(mw @ f.calc_center_median()) for f in pasty if feathered & set(f.verts)]
+    assert rim_gap and max(rim_gap) <= CLEAR_STEP_M and min(rim_faces) >= 0.0, (
+        "a pasty rim off the skin or a rim face under it", max(rim_gap), min(rim_faces))
+    print("PASTY rim mm", round(max(rim_gap) * 1000, 4), "rim faces mm", round(min(rim_faces) * 1000, 4))
     # cut corners take the weights of both ends of their edge: every cover vertex is fully weighted
     assert all(abs(sum(v[dvert].values()) - 1.0) < 1e-3 for v in cover_verts), "a cover vertex is not fully weighted"
     # in every direction the rim lies PASTY_MARGIN_M past the pigment edge, measured on the built rim
