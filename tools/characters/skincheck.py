@@ -8,9 +8,12 @@
 #
 #   python3 -I skincheck.py --plan <plan.json> --bake <folder with manifest.json> --tri <census tri folder> --out <folder>
 #                           --group <g> (--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve]
+#                           [--necks <neck band manifest.json>]
 #
 # Each suit is worn on the joints of the group's first row as the stage master-poses it, with the row's neck band and
-# face. The map each slot shows comes from the manifest's Lua map of the group (the form the mod's skins map uses): the
+# face. With --necks (neckband.py's manifest of turned bands) the band is that manifest's part named as the row's band,
+# or for a suit mesh its suit_bands map names (object path -> suffix) the part '<row band>_<suffix>', as the mod's Lua
+# picks it. An FBX band's frames are then read as Unreal keeps them (int8, seam.q8), a re-extracted glb's as stored. The map each slot shows comes from the manifest's Lua map of the group (the form the mod's skins map uses): the
 # key '<mesh object path>|<material object path>' first, then the material object path alone. A slot without a key
 # shows EVE's own material. --control-eve shows EVE's own skin in place of every baked one: the EVE-tone rule must
 # then fire on all of it. 20 views at --size px: front, back, both sides, 3/4 front L, 3/4 back R, top, low front, neck
@@ -59,7 +62,7 @@ ALPHA_SHARE = 1e-4
 BLOCK = 16   # texels per block of the streak patches
 STEP = dict(r=16, n=12, eve=1.0, cm=1.0)   # texels at 4096 around a source border, samples per side, dE2000 over EVE's own, line length
 USAGE = ('usage: skincheck.py --plan <plan.json> --bake <folder> --tri <census tri folder> --out <folder> --group <g> '
-         '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve]')
+         '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve] [--necks <neck band manifest.json>]')
 class InputError(Exception): pass
 
 # ---- rules ----
@@ -288,7 +291,8 @@ def render(parts, v, size):
     return img, pid, fid, zb
 
 class Check:
-    def __init__(s, plan, man, tri, group, control=False):
+    suit_bands = {}   # suit mesh object path -> band suffix (--necks)
+    def __init__(s, plan, man, tri, group, control=False, necks=None):
         if group not in plan.get('groups', {}): raise InputError(f'no group {group} in the plan')
         if group not in man.get('lua', {}): raise InputError(f'no Lua map of group {group} in the manifest')
         if not os.path.isdir(tri): raise InputError(f'no census tri folder {tri}')
@@ -297,19 +301,25 @@ class Check:
         s.mics = group_mics(man, group)
         fam = K.Pak.values(s.pak.get(G['mi'], 'MaterialInstanceConstant')); tint = np.array(fam['BaseTint'][1][:3]) if 'BaseTint' in fam else np.ones(3)
         fb = s.pak.png(fam['BaseColor'][1]); base = K.lin(K.image(fb)[..., :3]); her = []; s.rows = []
+        s.suit_bands = (necks or {}).get('suit_bands', {}); parts = {p['asset']: p['fbx'] for p in (necks or {}).get('parts', {}).values()}
+        def band(f):
+            bm = S.load(f, G['slot']); q = S.q8 if necks is not None and f.lower().endswith('.fbx') else (lambda v: v)
+            return dict(name='band', kind='band', P=bm['P'], F=bm['tris'], uv=bm['uv'], N=q(bm['N']), T=q(bm['T']), w=bm['w'], base=base,
+                        normal=K.image(s.pak.png(fam['BaseNormal'][1])), tint=tint)
         for r in G['rows']:
             body = K.glb_slots(r['body'], {G['slot'].lower()})
             if body is None: raise InputError(f"no slot {G['slot']} in {r['body']}")
             her.append(lab_at(base, body['uv'][body['F']].mean(1), tint))
-            bm = S.fbx_mesh(r['band'], G['slot'])
-            fixed = [dict(name='band', kind='band', P=bm['P'], F=bm['tris'], uv=bm['uv'], N=bm['N'], T=bm['T'], w=bm['w'], base=base,
-                          normal=K.image(s.pak.png(fam['BaseNormal'][1])), tint=tint)]
+            stem = os.path.basename(r['band']).rsplit('.', 1)[0]; names = {x: stem + ('_' + x if x else '') for x in {''} | set(s.suit_bands.values())}
+            if necks is not None and set(names.values()) - set(parts): raise InputError(f'no band {sorted(set(names.values()) - set(parts))} in the necks manifest')
+            bands = {x: band(parts[n] if necks is not None else r['band']) for x, n in names.items()}
+            fixed = [bands['']]
             if r.get('face'):
                 fm = K.glb_slots(r['face'], {r['face_slot'].lower()})
                 fixed.append(dict(name='face', kind='face', P=fm['P'], F=fm['F'], uv=fm['uv'], N=fm['N'], T=fm['T'], w=np.ones(len(fm['P'])),
                                   base=K.lin(K.image(r['face_base'])[..., :3]), normal=K.image(r['face_normal']), tint=np.array(r['face_tint'])))
-            bf, _ = border_seams(fixed, range(len(fixed)))
-            s.rows.append(dict(name=r['name'], W=body['W'], fixed=fixed, views=views_of(body['W'], neck_only=bool(s.rows)), band_face=bf.get('band | face')))
+            bfs = {x: border_seams([b] + fixed[1:], range(len(fixed)))[0].get('band | face') for x, b in bands.items()}
+            s.rows.append(dict(name=r['name'], W=body['W'], fixed=fixed, bands=bands, views=views_of(body['W'], neck_only=bool(s.rows)), band_faces=bfs))
         s.her = np.median(np.concatenate(her), 0)   # her rows' own skin tone: what EVE's skin is compared with
         s.plains = {e['path'] for e in plan['mis'] if e.get('plain')}   # EVE's plain skin MIs: skinbake bakes them whole
         s.matjson = material_jsons(plan['export'] if isinstance(plan['export'], list) else [plan['export']])
@@ -407,19 +417,21 @@ class Check:
                 p.update(kind='skin_eve' if sl in mi_of or (cls == 'a').mean() > 0.5 else 'cloth', base=p['eve'], tint=et)
             out.append(p)
         return out
-    def landed(s, slots, row):
-        out = list(row['fixed'])
+    def landed(s, slots, row, glb=None):
+        out = list(row['fixed']); x = s.suit_bands.get(game_path(glb)) if glb else None
+        if x: out[0] = row['bands'][x]   # the band the mod's Lua gives this suit mesh
         for p in slots:
             PL, NL, TL, _ = K.land(p['m'], row['W']); out.append(dict(p, P=PL, N=NL, T=TL, F=p['m']['F'], uv=p['m']['uv'], P_eve=p['m']['P']))
         return out
 
     def run(s, glb, size, png):
-        T = {}; t0 = time.time(); slots = s.suit(glb); row0 = s.rows[0]; parts = s.landed(slots, row0); T['load'] = time.time() - t0
+        T = {}; t0 = time.time(); slots = s.suit(glb); row0 = s.rows[0]; parts = s.landed(slots, row0, glb); T['load'] = time.time() - t0
         t0 = time.time(); shots = [(n, render(parts, v, size)) for n, v in row0['views']]; T['render'] = time.time() - t0
         t0 = time.time(); seen = [np.zeros(len(p['F']), bool) for p in parts]
         for _, (_, pid, fid, _) in shots:
             for i in range(len(parts)): seen[i][np.unique(fid[pid == i])] = True
-        R = dict(suit=os.path.basename(glb)[:-4], group=s.g, rows=[r['name'] for r in s.rows], control=s.control, parts={}, seams={}, fails=[])
+        R = dict(suit=os.path.basename(glb)[:-4], group=s.g, rows=[r['name'] for r in s.rows], band=s.suit_bands.get(game_path(glb), ''), control=s.control,
+                 parts={}, seams={}, fails=[])
         flag = [np.zeros(len(p['F']), np.int8) for p in parts]   # 1 EVE tone, 2 painted skin left EVE's, 3 streaks, 4 tone steps
         steps = []
         area = dict(evetone=0.0, painted=0.0, streaks=0.0); largest = dict(evetone=0.0, painted=0.0, streaks=0.0)
@@ -471,7 +483,7 @@ class Check:
         t0 = time.time(); tiles = [(n, s.overlay(img, pid, fid, zb, v, parts, flag, bad, crk, size)) for (n, v), (_, (img, pid, fid, zb)) in zip(row0['views'], shots)]
         R['rows2'] = {}
         for row in s.rows[1:]:   # a second row: its band seams on the suit, its two neck views
-            p2 = s.landed(slots, row); sk = [i for i, p in enumerate(p2) if p['kind'] in ('band', 'face', 'skin_baked', 'skin_eve')]
+            p2 = s.landed(slots, row, glb); sk = [i for i, p in enumerate(p2) if p['kind'] in ('band', 'face', 'skin_baked', 'skin_eve')]
             sm, b2 = border_seams(p2, sk, skip=[('band', 'face')]); sm = {k_: v for k_, v in sm.items() if 'band' in k_}; R['rows2'][row['name']] = sm; over += sum(v['over'] for v in sm.values())
             for n, v in row['views']:
                 img, pid, fid, zb = render(p2, v, size); tiles.append((f"{row['name']} {n}", s.overlay(img, pid, fid, zb, v, p2, None, b2, np.zeros((0, 3)), size)))
@@ -527,16 +539,19 @@ def main(A):
     g = arg('--group'); out = arg('--out'); size = int(arg('--size', 384)); t0 = time.time()
     try:
         plan = json.load(open(arg('--plan'))); man = json.load(open(os.path.join(arg('--bake'), 'manifest.json')))
-        for what, o in (('plan', plan), ('manifest', man)):
+        necks = json.load(open(arg('--necks'))) if '--necks' in A else None
+        for what, o in (('plan', plan), ('manifest', man)) + ((('necks manifest', necks),) if '--necks' in A else ()):
             if not isinstance(o, dict): raise InputError(f'the {what} is no JSON object')
-        suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A)
+        suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A, necks)
     except (InputError, OSError, ValueError, KeyError) as e:
         print(f'input error: {why(e)}', file=sys.stderr); return 2
     os.makedirs(out, exist_ok=True); tinit = time.time() - t0; rows, code = [], 0
     for r in c.rows:
-        bf = r['band_face'] or {}; bad = bf.get('over', 0)
-        rows.append(dict(suit=f"{r['name']} band | face", status='flagged' if bad else 'clean', flagged_cm2=0.0, seams_over=bad, fails=[f'{bad} seam spots over the limit'] if bad else []))
-        code = max(code, 1 if bad else 0)
+        for x, bf in sorted(r['band_faces'].items()):
+            bf = bf or {}; bad = bf.get('over', 0)
+            rows.append(dict(suit=f"{r['name']} band{'_' + x if x else ''} | face", status='flagged' if bad else 'clean', flagged_cm2=0.0, seams_over=bad,
+                             fails=[f'{bad} seam spots over the limit'] if bad else []))
+            code = max(code, 1 if bad else 0)
     def key(sg):
         try: return (0, sorted(c.texset(sg[1])), sg[0]) if sg[1] else (1, [], sg[0])
         except (InputError, ValueError, KeyError): return (0, [], sg[0])
