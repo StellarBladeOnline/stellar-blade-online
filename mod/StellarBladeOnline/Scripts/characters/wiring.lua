@@ -274,6 +274,21 @@ local function swap(on)
     M.print('[SBO][CH] cut swap '..(on and 'on' or 'off')..': '..(kept and 'asked' or 'not asked ('..tostring(why)..')')..'\n')
     return kept
 end
+-- The DLL's count of its reads of sbo-character-slots.txt (native/src/characters/cut_worker.inc through
+-- sbo_char_slots_read: 1 + the count modulo 63 as the result count), nil without it. front's wait reads it.
+local counted
+local function reads()
+    if counted==nil then
+        local dll=M.folder and package.loadlib and M.folder..'\\StellarBladeOnline.dll'
+        local f=dll and package.loadlib(dll,'sbo_char_slots_read')
+        counted=type(f)=='function' and f or false
+    end
+    if not counted then return nil end
+    local zeros={}
+    for i=1,64 do zeros[i]=0 end
+    local n=select('#',counted(table.unpack(zeros)))
+    return n>0 and n-1 or nil
+end
 local front
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop
@@ -298,6 +313,7 @@ if M.characters then
                 front.seen(t and t.slot5)
                 slots.note(played(),t and t.slot5)
             end)
+            M.guarded('characters front',front.tick)
         end
         if face then M.guarded('characters face',face.tick) end
         if face and rule and M.online()~=true then
@@ -358,7 +374,7 @@ front=require('characters.front').new({commands=commands,wear=M.characters,aside
     end,
     sb=sb.read,give=give,equip=equip,
     row=function(id) return slots and slots.set(played(),{'id','row'},id) end,suit=function() return kept('suit') end,
-    log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
+    reads=reads,log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 made.stage,made.front=stage,front
 if M.link and M.characters then
     local loader=require('main.loader')

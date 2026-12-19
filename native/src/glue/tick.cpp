@@ -849,6 +849,11 @@ extern "C" __declspec(dllexport) int sbo_char_probe(void *) noexcept {
 // the next sbo_tick. 1 back. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_char_cut_on(void *) noexcept { return sbo::pose::cut_set(true); }
 extern "C" __declspec(dllexport) int sbo_char_cut_off(void *) noexcept { return sbo::pose::cut_set(false); }
+// The count of the cut swap's reads of sbo-character-slots.txt (characters/cut_worker.inc), called by Lua on the game
+// thread (package.loadlib(dll, "sbo_char_slots_read"), characters/wiring.lua) in lua_CFunction's shape, the Lua state
+// ignored: Lua passes 64 arguments and gets back 1 + the count modulo 63. A Lily row picked over an EVE suit asks SB's
+// equip again only after two reads (characters/front.lua). Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_char_slots_read(void *) noexcept { return sbo::pose::cut_reads_count(); }
 
 // SB's Esc-menu stage for the character creator (characters/stage.h), each called by Lua on the game thread
 // (package.loadlib(dll, "sbo_stage_enter") and so on) in lua_CFunction's shape, the Lua state ignored. Lua passes 8

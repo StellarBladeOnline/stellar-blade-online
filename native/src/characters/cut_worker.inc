@@ -24,6 +24,7 @@ void cut_pass() {
     for (int k = 0; k < sbo::charcut::kSlots; ++k)
       cut_rows[k] = s.row[k];
     cut_coop = saves_now() == slot::Saves::coop;
+    ++cut_reads; // After the rows: Lua's wait for a new row counts it (sbo_char_slots_read).
   }
   for (uint32_t r = cut_lines_read; r != cut_lines_written; r = cut_lines_read)
     say(cut_lines[r % kCutLines]), cut_lines_read = r + 1;

@@ -129,7 +129,7 @@ local function plan(t)
         give=function(a) w.gives[#w.gives+1]=a; return true end,
         equip=function(a) w.equips[#w.equips+1]=a; return true end,
         row=function(id) w.rows[#w.rows+1]=tostring(id); return w.store end,
-        suit=function() return w.suit end,
+        suit=function() return w.suit end,reads=function() return w.count end,
         log=function(m) w.logs[#w.logs+1]=m end})
     for k,v in pairs(t or {}) do w[k]=v end
     return w
@@ -164,6 +164,32 @@ w=plan({store=true})
 w.f.character('lily_rainy')
 assert(#w.gives==0 and w.rows[1]=='lily_rainy' and w.equips[1]=='BS_05' and #w.equips==1,
     'A Lily row over an EVE suit: the row goes to the store, SB\'s equip of that suit runs again, nothing is given')
+-- With the DLL's read count (review F3): SB's equip waits until two store reads began after the row's write.
+w=plan({store=true,count=62})
+w.f.character('lily_rainy')
+assert(#w.equips==0 and w.rows[1]=='lily_rainy' and told(w)=='on Lily (Rainy Day)',
+    'The row kept, no equip before the DLL read it')
+w.count=0
+w.f.tick()
+assert(#w.equips==0,'One read since the pick may have begun before the write: no equip yet')
+w.count=1
+w.f.tick()
+assert(w.equips[1]=='BS_05' and #w.equips==1,'Two reads since the pick, across the count\'s wrap: SB\'s equip asked')
+w.count=5
+w.f.tick()
+assert(#w.equips==1,'Asked once')
+w=plan({store=true,count=3})
+w.f.character('lily_rainy')
+w.slot5,w.count='BS_21',9
+w.f.tick()
+assert(#w.equips==0 and w.logs[#w.logs]:find('no longer holds',1,true),'Slot 5 changed meanwhile: no equip, one line')
+w=plan({store=true,count=3})
+w.f.character('lily_rainy')
+w.f.stop()
+local stopped=#w.equips
+w.count=9
+w.f.tick()
+assert(#w.equips==stopped,'sbo off drops the waiting equip')
 w=plan({store=nil})
 w.f.character('lily_rainy')
 assert(#w.equips==0 and w.logs[#w.logs]:find('next dress',1,true),'No store yet: one line says the next dress shows it')

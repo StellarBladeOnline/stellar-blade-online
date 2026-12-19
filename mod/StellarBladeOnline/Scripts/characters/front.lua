@@ -13,15 +13,19 @@
 -- whose DLC condition fails for her (SB's own test, characters/sb.lua) is refused, with its notice. An unknown answer
 -- lets the pick go on with one line: SB's own gate then hides the item. A Lily row picked while slot 5 holds one of
 -- SB's suits gives and equips nothing: the row goes to o.row(id) (the per-slot store and the cut swap), then SB's equip
--- of that suit runs again so SB dresses her anew. sbo character off equips EVE's suit kept by self.seen (the last of
+-- of that suit is asked again so SB may dress her anew (G-6 is unread). That equip waits in self.tick until the DLL's
+-- count of its store reads (o.reads) passed the count at the pick by two: one read then began after the write, so the
+-- swap holds the new row before SB's dress (review F3). sbo character off equips EVE's suit kept by self.seen (the last of
 -- SB's suits seen in slot 5) when slot 5 holds an SBOChar_ item. It clears the Lily row. sbo off and the module off
 -- (self.stop, her H4 default) equip that suit at once over an SBOChar_ item. They keep the Lily row for the next load.
 -- o for it: native() the switch; where() 'coop', 'online' or 'save'; sb() characters/sb.lua's read (a table, or nil
 -- and why); give(alias) and equip(alias), true once sent; row(id) the Lily row for the coop slot (nil: no store yet);
--- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; log(line).
+-- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; reads() (optional)
+-- the DLL's store reads modulo Front.READS, nil without them (no wait then); log(line).
 local Roster=require('characters.roster')
 local List=require('characters.rows.list')
 local Front={}
+Front.READS=63 -- The DLL's read count wraps there (native sbo_char_slots_read).
 -- The DLC each condition group of the batch stands for, as the notices name it.
 Front.DLC={CG_NikkeDLC_Item='NIKKE',CG_NierDLC_Item='NieR:Automata'}
 -- The DLC a roster id needs, or nil.
@@ -67,6 +71,7 @@ function Front.new(o)
     local log=o.log or function() end
     local kept_suit=nil -- The last of SB's suits seen in slot 5 (self.seen), for sbo character off.
     local dlc_known={} -- id -> false (fails) or true, once SB answered.
+    local waiting -- {alias=, mark=, why=}: SB's equip of slot 5's suit, asked once the DLL read the store twice.
     local function native() return o.native~=nil and o.native()==true end
     local function own(alias) return type(alias)=='string' and alias:match('^SBOChar_')~=nil end
     -- SB's answer now, with the DLC answers kept for the creator and the list.
@@ -86,6 +91,26 @@ function Front.new(o)
     -- Each characters tick with SB's slot 5 alias (or nil): the last of SB's own suits is kept for sbo character off.
     function self.seen(alias)
         if type(alias)=='string' and not own(alias) then kept_suit=alias end
+    end
+    -- SB's equip of alias asked again once the DLL read the new row (self.tick); at once with no read count.
+    local function again(alias,why)
+        local mark=o.reads and o.reads()
+        if mark==nil then return o.equip(alias) and 'asked' or 'not asked' end
+        waiting={alias=alias,mark=mark,why=why}
+        return 'asked once the DLL read the row'
+    end
+    -- Each characters tick on the coop save: the waiting equip, once the read count passed its mark by two.
+    function self.tick()
+        if not waiting then return end
+        local n=o.reads and o.reads()
+        if n~=nil and (n-waiting.mark)%Front.READS<2 then return end
+        local w=waiting
+        waiting=nil
+        local t=o.where()=='coop' and read()
+        if not (t and t.slot5==w.alias) then
+            return log(w.why..': slot 5 no longer holds '..w.alias..', SB\'s equip not asked')
+        end
+        log(w.why..': SB\'s equip of '..w.alias..' asked again ('..tostring(o.equip(w.alias))..'), G-6 unread')
     end
     local function refuse(key,line,...)
         log(line)
@@ -113,9 +138,9 @@ function Front.new(o)
         if t and t.slot5 then self.seen(t.slot5) end
         if row.of=='lily' and t and t.slot5 and not own(t.slot5) then
             local taken=o.row(row.id)
-            local again=taken and o.equip(t.slot5)
-            log('pick '..row.id..' over '..t.slot5..': row '..(taken and 'kept' or 'not kept (no store yet)')
-                ..', '..(again and 'SB dresses her again' or 'the new row shows at the next dress'))
+            local why='pick '..row.id..' over '..t.slot5
+            log(why..': row '..(taken and 'kept, SB\'s equip '..again(t.slot5,why)
+                or 'not kept (no store yet), the new row shows at the next dress'))
             o.tell('on',row.name)
             return true,'EVE plays as '..row.name..' in her suit.'
         end
@@ -150,6 +175,7 @@ function Front.new(o)
     -- sbo off or the module off on a coop save with the switch on: the kept suit equipped at once over an SBOChar_ item
     -- (sent only while EVE is in the world). Nothing over one of SB's suits.
     function self.stop()
+        waiting=nil
         if not (native() and o.where()=='coop') then return end
         local t=read()
         if not (t and own(t.slot5)) then return end

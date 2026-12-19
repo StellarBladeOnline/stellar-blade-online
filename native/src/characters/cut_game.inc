@@ -22,6 +22,7 @@ using CutSetMeshInfo = uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint
 
 std::atomic<bool> cut_want{false}, cut_patched{false}, cut_faulted{false}, cut_refused{false};
 std::atomic<bool> cut_coop{false}; // The worker's last read: the coop save is the game's.
+std::atomic<uint32_t> cut_reads{0}; // The worker's store reads this run, for sbo_char_slots_read.
 std::atomic<int8_t> cut_rows[sbo::charcut::kSlots] = {{-1}, {-1}, {-1}, {-1}, {-1}}; // The store's rows (worker).
 std::atomic<uint64_t> cut_fault_code{0}, cut_fault_rva{0}, cut_fault_address{0};
 uint8_t *cut_tramp = nullptr;      // Made once by the game thread before the first patch, kept for the run.
@@ -204,5 +205,7 @@ int cut_set(bool on) {
   cut_want = on;
   return 1;
 }
+// sbo_char_slots_read: 1 + the worker's store reads modulo 63 (Lua passes 64 arguments).
+int cut_reads_count() { return 1 + int(cut_reads % 63); }
 
 } // namespace sbo::pose
