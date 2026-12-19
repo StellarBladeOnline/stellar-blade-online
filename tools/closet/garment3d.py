@@ -34,6 +34,8 @@ class Chart:
     onto its hull (hull_field) and calls surface(): s and the points follow the final field."""
 
     OUTER_M = 0.08
+    period = 2 * math.pi  # th wraps round (the cut at +-pi)
+    eps = (0.004, 0.002)  # finite steps in th and z for a normal
 
     def __init__(self, tree, axis, ths, zs, outer=None, reach=0.4):
         from mathutils import Vector
@@ -120,16 +122,99 @@ class Chart:
         r = self._at(self.r, math.remainder(th, 2 * math.pi), z)
         return np.array([self.axis[0] + r * math.cos(th), self.axis[1] + r * math.sin(th), z])
 
+    def out(self, th, z):
+        """The chart ray's direction at (th, z): outward."""
+        return np.array([math.cos(th), math.sin(th), 0.0])
 
-def sheet(chart, outline, lines, fine, coarse, band, spots=()):
+    def ray(self, th, z):
+        """Origin and direction of the chart ray at (th, z)."""
+        return np.array([self.axis[0], self.axis[1], z]), self.out(th, z)
+
+    def across(self, at, d):
+        """The chart step per metre across a path at (th, z) that runs along the chart step d (either side)."""
+        r = math.hypot(*(self.point(*at)[:2] - np.asarray(self.axis)))
+        e = np.array([d[0] * r, d[1]])
+        e /= np.linalg.norm(e)
+        return np.array([-e[1] / r, e[0]])
+
+
+class SphereChart:
+    """Chart over a body region seen from a point inside it (centre, in the pelvis for the brief): rays from centre.
+    Its coordinates (p, q) are metres on a plane: the ray at (p, q) leaves centre at the angle rho = |(p, q)| / scale
+    from straight down, turned atan2(q, p) from +x (an azimuthal equidistant map round -z, so the crotch under
+    centre has no seam and no pole). Straight up (rho = pi) is the only point the chart cannot hold. point() is the
+    first hit of tree along the ray (the body surface seen from inside), or the last hit of over within over_m past
+    it (a shell on the skin, the cover: seen from inside the skin comes first). s_of and th_of are the identity:
+    the sheet is meshed in (p, q). period None: nothing wraps round."""
+
+    period = None
+    eps = (0.002, 0.002)
+
+    def __init__(self, tree, centre, scale, reach=0.6, over=None, over_m=0.0):
+        self.tree, self.centre, self.scale, self.reach = tree, np.asarray(centre, float), scale, reach
+        self.over, self.over_m = over, over_m
+
+    def out(self, p, q):
+        rho, phi = math.hypot(p, q) / self.scale, math.atan2(q, p)
+        return np.array([math.sin(rho) * math.cos(phi), math.sin(rho) * math.sin(phi), -math.cos(rho)])
+
+    def ray(self, p, q):
+        return self.centre, self.out(p, q)
+
+    def param(self, point):
+        """(p, q) of the ray from centre through a world point."""
+        d = np.asarray(point, float) - self.centre
+        d /= np.linalg.norm(d)
+        rho = math.acos(max(-1.0, min(1.0, -float(d[2]))))
+        phi = math.atan2(float(d[1]), float(d[0]))
+        return self.scale * rho * math.cos(phi), self.scale * rho * math.sin(phi)
+
+    def point(self, p, q):
+        from mathutils import Vector
+
+        d = self.out(p, q)
+        loc = self.tree.ray_cast(Vector(self.centre), Vector(d), self.reach)[0]
+        assert loc is not None, ("chart ray missed the body", p, q)
+        if self.over is not None:
+            o, left = loc, self.over_m
+            while left > 0:
+                hit = self.over.ray_cast(o + Vector(d) * 1e-6, Vector(d), left)
+                if hit[0] is None:
+                    break
+                left -= hit[3] + 1e-6
+                o = loc = hit[0]
+        return np.array(loc)
+
+    def s_of(self, p, q):
+        return p
+
+    def th_of(self, s, q):
+        return s
+
+    def across(self, at, d, h=1e-4):
+        """The chart step per metre across a path at (p, q) that runs along the chart step d (either side), from the
+        Jacobian of point()."""
+        c = np.asarray(at, float)
+        J = np.c_[(self.point(c[0] + h, c[1]) - self.point(c[0] - h, c[1])) / (2 * h),
+                  (self.point(c[0], c[1] + h) - self.point(c[0], c[1] - h)) / (2 * h)]
+        t = J @ np.asarray(d, float)
+        a = np.cross(np.cross(J[:, 0], J[:, 1]), t)
+        a /= np.linalg.norm(a)
+        return np.linalg.lstsq(J, a, rcond=None)[0]
+
+
+def sheet(chart, outline, lines, fine, coarse, band, spots=(), holes=()):
     """Mesh a panel sheet laid out in the chart.
 
     The sheet lies on the chart's field (chart.point); n is the outward chart ray.
+    holes: closed loops inside the outline (the brief's leg openings), each as pieces like the outline: no face
+    inside them; their piece ends are vertices, so a seam can end on one. res["holes"] holds their vertex loops.
     outline: the closed outline as pieces, lists of (th, z), each starting where the last one ended; lines: seams
     inside it, each as pieces the same way; spots: ((th, z), radius) for the fine spacing. Each piece is resampled
     every fine in (s, z) and keeps its ends, so a seam that ends on a piece end of the outline or of another seam
     meets it in one vertex. A piece on the cut at th +-pi is resampled in z, so both sides of the cut get the same
-    points: they are merged (the back seam), and the edges along the cut are a seam between the panels. Returns a dict: v (n, 3) points, n (n, 3) outward ray directions, th_z (n, 2),
+    points: they are merged (the back seam), and the edges along the cut are a seam between the panels.
+    Returns a dict: v (n, 3) points, n (n, 3) outward ray directions, th_z (n, 2),
     f (m, 3) triangles (counter-clockwise seen from outside),
     h (n,) target spacing, seam {vertex: (prev, next)} along the lines, lines [[vertex, ...], ...] for each line,
     pieces [[vertex, ...], ...] for each outline piece (both ends included), region (m,) the panel of each face
@@ -162,9 +247,11 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     out2 = join(outline, marks, cut_th)[:-1]  # the last piece ends where the first starts
     if all(on_cut(t) for t, _ in outline[-1]):
         cut_th[0] = outline[-1][0][0]
-    lines2 = [join(ln) for ln in lines]
+    holes2 = [join(h) for h in holes]  # each ends on its first point: a closed polyline
+    lines2 = [join(ln) for ln in lines] + holes2
     spots2 = [((chart.s_of(t, z), z), r) for (t, z), r in spots]
-    inner = G.fill_points(out2, lines2, fine, coarse, band, spots2)
+    inner = [p for p in G.fill_points(out2, lines2, fine, coarse, band, spots2)
+             if not any(G.point_in_poly(p, h) for h in holes2)]
     coords = out2 + [p for ln in lines2 for p in ln] + inner
     edges, k = [], len(out2)
     for ln in lines2:
@@ -172,6 +259,8 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
         k += len(ln)
     vs, _, fs, orig, _, _ = delaunay_2d_cdt([Vector(c) for c in coords], edges, [list(range(len(out2)))], 1,
                                             1e-7, True)
+    fs = [f for f in fs if not any(G.point_in_poly(tuple(sum(vs[i][j] for i in f) / 3 for j in range(2)), h)
+                                   for h in holes2)]
     used = sorted({i for f in fs for i in f})
     remap = {o: n for n, o in enumerate(used)}
     sz = np.array([[vs[i][0], vs[i][1]] for i in used])
@@ -200,7 +289,7 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
             if o < len(out2) and not math.isnan(cut_th[o]):
                 th[n_] = cut_th[o]
     v = np.array([chart.point(t, z) for t, (_, z) in zip(th, sz)])
-    n = np.c_[np.cos(th), np.sin(th), np.zeros(len(th))]  # the chart ray, out
+    n = np.array([chart.out(t, z) for t, (_, z) in zip(th, sz)]).reshape(-1, 3)  # the chart ray, out
     # merge the two sides of a cut that land on one point
     from mathutils.kdtree import KDTree
 
@@ -228,7 +317,8 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     ends = marks[1:] + [len(out2)]
     pieces = [ring[a:b] + [ring[b % len(ring)]] for a, b in zip(marks, ends)]
     res = dict(v=v[keep], n=n[keep], th_z=np.c_[th, sz[:, 1]][keep], f=tri, h=h[keep], seam=seam,
-               lines=lines_out, pieces=pieces)
+               lines=lines_out[:len(lines_out) - len(holes)], pieces=pieces,
+               holes=[ln[:-1] for ln in lines_out[len(lines_out) - len(holes):]])
     # faces counter-clockwise from outside: the normal points away from the axis like the skin normal
     fn = np.cross(res["v"][tri[:, 1]] - res["v"][tri[:, 0]], res["v"][tri[:, 2]] - res["v"][tri[:, 0]])
     flip = (fn * res["n"][tri].mean(1)).sum(1) < 0
@@ -272,7 +362,8 @@ def refine(chart, res, factor=1.6, rounds=4):
     two three, with three four. Changes res: v, n, th_z, h, f, region (pieces, lines and seam no longer hold and are
     dropped)."""
     v, f, h = res["v"].copy(), res["f"].copy(), res["h"].copy()
-    th, region = res["th_z"][:, 0].copy(), res["region"].copy()
+    th, zz, region = res["th_z"][:, 0].copy(), res["th_z"][:, 1].copy(), res["region"].copy()
+    period = getattr(chart, "period", 2 * math.pi)
     for _ in range(rounds):
         f = flip_edges(v, f, region)
         opp = {}  # edge: the corners across it (a split point next to one would make a sliver: a flip fixes it)
@@ -285,30 +376,32 @@ def refine(chart, res, factor=1.6, rounds=4):
         if not long.any():
             break
         mid = {}
-        new_v, new_th, new_h = [], [], []
+        new_v, new_th, new_z, new_h = [], [], [], []
         for a, b in e[long]:
             ta, tb = th[a], th[b]
-            if abs(ta - tb) > math.pi:  # across the back cut
-                tb += math.copysign(2 * math.pi, ta - tb)
-            za, zb = v[a][2], v[b][2]
+            if period and abs(ta - tb) > period / 2:  # across the back cut
+                tb += math.copysign(period, ta - tb)
+            za, zb = zz[a], zz[b]
             lo, hi = 0.0, 1.0
             for _ in range(16):  # bisect: the split point as far from a as from b
                 q = 0.5 * (lo + hi)
                 p = chart.point(ta + (tb - ta) * q, za + (zb - za) * q)
                 lo, hi = (q, hi) if np.linalg.norm(p - v[a]) < np.linalg.norm(p - v[b]) else (lo, q)
             q = 0.5 * (lo + hi)
-            t = math.remainder(ta + (tb - ta) * q, 2 * math.pi)
+            t = ta + (tb - ta) * q
+            t = math.remainder(t, period) if period else t
             p = chart.point(t, za + (zb - za) * q)
             if min(np.linalg.norm(p - v[c]) for c in opp[(int(a), int(b))]) < 0.35 * np.linalg.norm(v[a] - v[b]):
                 continue
             mid[(int(a), int(b))] = len(v) + len(new_v)
             new_v.append(p)
             new_th.append(t)
+            new_z.append(za + (zb - za) * q)
             new_h.append(0.5 * (h[a] + h[b]))
         if not new_v:
             break
         v = np.r_[v, np.array(new_v)]
-        th, h = np.r_[th, new_th], np.r_[h, new_h]
+        th, zz, h = np.r_[th, new_th], np.r_[zz, new_z], np.r_[h, new_h]
 
         def m(a, b):
             return mid.get((min(a, b), max(a, b)))
@@ -335,8 +428,9 @@ def refine(chart, res, factor=1.6, rounds=4):
             nr += [r] * len(tris)
         f, region = np.array(nf), np.array(nr)
     f = flip_edges(v, f, region)
-    res.update(v=v, f=f, h=h, region=region, th_z=np.c_[th, v[:, 2]], n=np.c_[np.cos(th), np.sin(th), 0 * th])
-    for k in ("pieces", "lines", "seam"):
+    res.update(v=v, f=f, h=h, region=region, th_z=np.c_[th, zz],
+               n=np.array([chart.out(t, z) for t, z in zip(th, zz)]).reshape(-1, 3))
+    for k in ("pieces", "lines", "seam", "holes"):
         res.pop(k, None)
     return res
 
@@ -452,6 +546,44 @@ def vertex_normals(v, f):
     for k in range(3):
         np.add.at(n, f[:, k], fn)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-20)
+
+
+def neighbours(f):
+    """The edges of a face list as two index arrays (i, j), each edge in both directions."""
+    f = np.asarray(f, int)
+    e = np.unique(np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1), axis=0)
+    return np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]]
+
+
+def smooth_normals(v, f, rings):
+    """Vertex normals averaged over rings of neighbours: across a groove they point out of it, not at its walls."""
+    n = vertex_normals(np.asarray(v, float), np.asarray(f, int))
+    i, j = neighbours(f)
+    for _ in range(rings):
+        s = n.copy()
+        np.add.at(s, i, n[j])
+        n = s / np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-20)
+    return n
+
+
+def bridge(v, f, fixed, normals, steps):
+    """Lift-only fill of a sheet (v, f) along normals: each step every vertex not in fixed rises by the outward part
+    of its umbrella (the mean of its neighbours minus itself) when that is positive. A hollow (a cleft, a fold, a
+    groove) fills toward a membrane across it, a convex part stays: fabric that spans the hollows of the body.
+    Returns the lift per vertex (metres); v is not changed."""
+    v, normals = np.asarray(v, float), np.asarray(normals, float)
+    i, j = neighbours(f)
+    deg = np.maximum(np.bincount(i, minlength=len(v)), 1)[:, None]
+    free = np.ones(len(v), bool)
+    free[list(fixed)] = False
+    h = np.zeros(len(v))
+    for _ in range(steps):
+        p = v + normals * h[:, None]
+        mean = np.zeros_like(v)
+        np.add.at(mean, i, p[j])
+        d = ((mean / deg - p) * normals).sum(1)
+        h = np.where(free, h + np.maximum(d, 0.0), h)
+    return h
 
 
 def push_out(v, idx, tree, clear):
@@ -573,27 +705,46 @@ def point_height(v, f, centre, axis, r_fill=15, half=25):
 
 
 class Surface:
-    """The finished sheet as a height field over the chart: at(th, z) is the sheet point on the ray from the axis
-    (the chart's field where the ray misses the sheet), normal(th, z) the outward normal there."""
+    """The finished sheet as a height field over the chart: at(th, z) is the sheet point on the chart ray, normal(th,
+    z) the outward normal there. Where the ray misses the sheet: the chart's field, or with extend (the sheet's chart
+    coordinates th_z, one row per vertex) the plane of the sheet at its vertex nearest in the chart, met by the ray:
+    an edge treatment past the sheet's edge stays level with the sheet instead of dropping onto the body (or onto a
+    thigh past a fold)."""
 
-    def __init__(self, chart, v, f):
+    def __init__(self, chart, v, f, extend=None):
         from mathutils import Vector
         from mathutils.bvhtree import BVHTree
+        from mathutils.kdtree import KDTree
 
         self.chart = chart
         self.tree = BVHTree.FromPolygons([Vector(p) for p in v], [list(map(int, t)) for t in f])
+        self.kd = None
+        if extend is not None:
+            self.v, self.n = np.asarray(v, float), vertex_normals(np.asarray(v, float), np.asarray(f, int))
+            self.kd = KDTree(len(extend))
+            for i, (t, z) in enumerate(extend):
+                self.kd.insert((t, z, 0.0), i)
+            self.kd.balance()
 
     def at(self, th, z):
         from mathutils import Vector
 
-        ax = self.chart.axis
-        hit = self.tree.ray_cast(Vector((ax[0], ax[1], z)), Vector((math.cos(th), math.sin(th), 0.0)), 0.5)
-        return np.array(hit[0]) if hit[0] is not None else self.chart.point(th, z)
+        o, d = self.chart.ray(th, z)
+        hit = self.tree.ray_cast(Vector(o), Vector(d), 0.5)
+        if hit[0] is not None:
+            return np.array(hit[0])
+        if self.kd is None:
+            return self.chart.point(th, z)
+        k = self.kd.find((th, z, 0.0))[1]
+        p, n = self.v[k], self.n[k]
+        dn = float(np.dot(d, n))
+        return o + d * float(np.dot(p - o, n)) / dn if abs(dn) > 0.2 else p
 
-    def normal(self, th, z, e_th=0.004, e_z=0.002):
+    def normal(self, th, z):
+        e_th, e_z = self.chart.eps
         n = np.cross(self.at(th + e_th, z) - self.at(th - e_th, z), self.at(th, z + e_z) - self.at(th, z - e_z))
         n /= np.linalg.norm(n)
-        return n if n[0] * math.cos(th) + n[1] * math.sin(th) > 0 else -n
+        return n if n @ self.chart.out(th, z) > 0 else -n
 
 
 def even_path(surface, thz, step):
@@ -609,19 +760,21 @@ def even_path(surface, thz, step):
 def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None):
     """Sweep the closed profile (across, height) along a chart path (th, z) on the surface. across runs in the
     surface across the path, offset added and positive toward the side where z grows if inward_z > 0 (else
-    falls); height runs along the surface normal, lift added. Returns sweep()'s verts, faces, uvs (metres) and the
+    falls), or toward the side for which inward_z(path point, chart step across) is true when it is a function;
+    height runs along the surface normal, lift added. Returns sweep()'s verts, faces, uvs (metres) and the
     chunk of each face (chunk_ids)."""
     a = np.asarray(path, float)
     m = len(a)
+    period = surface.chart.period
     frames = []
     for i in range(m):
         i0, i1 = (i - 1) % m if closed else max(i - 1, 0), (i + 1) % m if closed else min(i + 1, m - 1)
-        dth = math.remainder(a[i1, 0] - a[i0, 0], 2 * math.pi)
-        r = math.hypot(*(surface.chart.point(a[i, 0], a[i, 1])[:2] - np.asarray(surface.chart.axis)))
-        e = np.array([dth * r, a[i1, 1] - a[i0, 1]])
-        e /= np.linalg.norm(e)
-        perp = np.array([-e[1] / r, e[0]])  # chart step per metre across the path
-        if perp[1] * inward_z < 0:
+        d = a[i1] - a[i0]
+        if period:
+            d[0] = math.remainder(d[0], period)
+        perp = surface.chart.across(a[i], d)  # chart step per metre across the path
+        keep = inward_z(a[i], perp) if callable(inward_z) else perp[1] * inward_z >= 0
+        if not keep:
             perp = -perp
         frames.append(perp)
     cache = {}
@@ -749,6 +902,12 @@ def top_v(profile, across, factor=0.15):
             return v + d * (across - a[0]) / (b[0] - a[0])
         v += d * (factor if abs(a[1] - lo) < 1e-9 and abs(b[1] - lo) < 1e-9 else 1.0)
     raise ValueError(("across off the top side", across))
+
+
+def stitch_rows(width, first=0.003, second=0.0046):
+    """across of the double topstitch rows first and second in from each edge of a strip width wide."""
+    h = width / 2
+    return [h - first, h - second, -h + second, -h + first]
 
 
 def boundary_loops(f):
@@ -885,8 +1044,8 @@ def taut_path(tree, guide, step, clear, fixed=2, rounds=40):
 
 
 def body_trees(body):
-    """BVH trees (world metres) of the covered body: skin (base and detail skin), torso (the skin without the arms)
-    and clear (torso plus the cover: what a garment keeps off), the world vertices and the vertex ids of the
+    """BVH trees (world metres) of the covered body: skin (base and detail skin), torso (the skin without the arms),
+    clear (torso plus the cover: what a garment keeps off) and cover, the world vertices and the vertex ids of the
     cover."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
@@ -903,7 +1062,7 @@ def body_trees(body):
     torso = [p for p in skin if aw[list(p.vertices)].max() < 0.5]
     cover = [p for p in me.polygons if p.material_index == cover_m]
     t = {k: BVHTree.FromPolygons(verts, [list(p.vertices) for p in ps])
-         for k, ps in (("skin", skin), ("torso", torso), ("clear", torso + cover))}
+         for k, ps in (("skin", skin), ("torso", torso), ("clear", torso + cover), ("cover", cover))}
     return t, W, sorted({i for p in cover for i in p.vertices})
 
 
@@ -948,6 +1107,34 @@ class Garment:
             self.part.append(part)
             self.island.append(i)
         return island
+
+    def add_sheet(self, pts, fo, fi, rim, loops, f, region, panel_of, thick, chunk):
+        """A solidified panel sheet (solidify(): pts, outer, inner and rim faces, rim loops; f and region of the
+        sheet): outer faces on island 1000 + region, inner faces on 2000 + region (both unwrapped by uv_layout),
+        the rim quads with uvs along their loop (metres, an island per chunk) and across the thickness. Each face
+        takes the part panel_of[region] of its panel (a rim quad: of the panel at its edge)."""
+        edge_region = {(int(fc[j]), int(fc[(j + 1) % 3])): int(r) for fc, r in zip(f, region) for j in range(3)}
+        rim_uv, rim_isl, rim_part = [], [], []
+        k = 0
+        for loop in loops:
+            p = pts[loop + loop[:1]]
+            s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+            ids = self.new_island(int(s[-1] // chunk) + 1)
+            ids = ids if isinstance(ids, list) else [ids]
+            for j, (a, b) in enumerate(zip(loop, loop[1:] + loop[:1])):
+                assert rim[k][:2] == (b, a)
+                c = int(s[j] // chunk)
+                ua, ub = s[j] - c * chunk, s[j + 1] - c * chunk
+                rim_uv.append(((ub, thick), (ua, thick), (ua, 0.0), (ub, 0.0)))
+                rim_isl.append(ids[c])
+                rim_part.append(panel_of[edge_region[(a, b)]])
+                k += 1
+        region = [int(r) for r in region]
+        isl = [1000 + r for r in region] + [2000 + r for r in region] + rim_isl
+        uvs = [tuple((0.0, 0.0) for _ in fc) for fc in fo + fi] + rim_uv  # panels unwrapped in uv_layout
+        base = len(self.f)
+        self.add(pts, fo + fi + rim, uvs, 0, island=isl)
+        self.part[base:] = [panel_of[r] for r in region] * 2 + rim_part
 
     def new_island(self, n=1):
         """n new island ids (the first when n is 1)."""

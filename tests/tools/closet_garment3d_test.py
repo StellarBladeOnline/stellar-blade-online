@@ -131,8 +131,9 @@ assert np.allclose([v for _, v in out[0]], [0, 1.5, 3.5, 13.5, 15.5]), out
 # refine: long edges split on the chart, every triangle keeps its turn, the short ones stay
 
 
-class Cyl:
-    axis = (0.0, 0.0)
+class Cyl(G3.Chart):  # a unit cylinder: Chart's ray, out and across without a body to cast on
+    def __init__(self):
+        self.axis = (0.0, 0.0)
 
     def point(self, th, z):
         return np.array([math.cos(th), math.sin(th), z])
@@ -187,5 +188,38 @@ assert bra.classify(-179.0, 1.25, top, diag) == bra.WING_R
 # the top edge is mirrored, peaks over the cups and dips at the front centre
 assert math.isclose(bra.z_top(33.0, top), bra.z_top(-33.0, top), abs_tol=1e-6)
 assert bra.z_top(40.0, top) > bra.z_top(0.0, top) + 0.05
+
+# SphereChart: param() and out() are inverse, the crotch under centre is p = q = 0, +p is the front, +q Eve's left
+sc = G3.SphereChart(None, (0.0, 0.0, 1.0), 0.1)
+for pt in ((0.05, 0.02, 0.9), (-0.08, -0.03, 0.95), (0.0, 0.1, 1.05), (0.01, 0.0, 0.5)):
+    d = np.subtract(pt, (0.0, 0.0, 1.0))
+    assert np.allclose(sc.out(*sc.param(pt)), d / np.linalg.norm(d), atol=1e-9), pt
+assert np.allclose(sc.param((0.0, 0.0, 0.5)), (0.0, 0.0))
+assert sc.param((0.1, 0.0, 0.9))[0] > 0 and sc.param((0.0, 0.1, 0.9))[1] > 0
+assert sc.period is None and sc.s_of(0.3, 0.1) == 0.3 and sc.th_of(0.3, 0.1) == 0.3
+
+# bridge: a groove in a plane is lifted to the plane; on a dome nothing is lowered and its top is not lifted
+n_g = 21
+gx, gy = np.meshgrid(np.linspace(-1, 1, n_g), np.linspace(-1, 1, n_g))
+gf = [(i * n_g + j, i * n_g + j + 1, (i + 1) * n_g + j + 1) for i in range(n_g - 1) for j in range(n_g - 1)]
+gf += [(i * n_g + j, (i + 1) * n_g + j + 1, (i + 1) * n_g + j) for i in range(n_g - 1) for j in range(n_g - 1)]
+rim = [k for k in range(n_g * n_g) if k // n_g in (0, n_g - 1) or k % n_g in (0, n_g - 1)]
+up = np.tile([0.0, 0.0, 1.0], (n_g * n_g, 1))
+gv = np.c_[gx.ravel(), gy.ravel(), np.where((np.abs(gx) < 0.25) & (np.abs(gy) < 0.8), -0.2, 0.0).ravel()]
+lift = G3.bridge(gv, gf, rim, up, 2000)
+assert np.all(lift >= 0) and np.all(lift[rim] == 0)
+top = gv[:, 2] + lift
+assert np.all(np.abs(top) < 0.02), (top.min(), top.max())
+gv[:, 2] = 0.2 - 0.2 * (gv[:, 0] ** 2 + gv[:, 1] ** 2)
+lift = G3.bridge(gv, gf, rim, up, 500)
+assert np.all(lift >= 0) and lift[n_g * n_g // 2] == 0 and lift.max() < 1e-12
+
+# smooth_normals: a plane keeps its normal; neighbours lists each edge both ways
+assert np.allclose(G3.smooth_normals(np.c_[gx.ravel(), gy.ravel(), 0 * gx.ravel()], gf, 3), [0.0, 0.0, 1.0])
+i_, j_ = G3.neighbours([(0, 1, 2)])
+assert sorted(zip(i_.tolist(), j_.tolist())) == [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+
+# stitch_rows: two rows in from each edge of a strip
+assert np.allclose(G3.stitch_rows(0.015), [0.0045, 0.0029, -0.0029, -0.0045])
 
 print("closet_garment3d_test: PASS")

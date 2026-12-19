@@ -164,4 +164,52 @@ assert np.allclose(px["A"][r, c_] * 255, (38, 40, 46), atol=3), px["A"][r, c_] *
 kg = next(k for k, p in enumerate(g.part) if p == 2)
 cu = np.mean(g.uv[kg], 0)
 assert px["ORM"][int(cu[1] * GT.SIZE), int(cu[0] * GT.SIZE), 2] > 0.99
+
+# SphereChart on a sphere of radius 0.1 round the centre: point() is on the sphere along out(); with over it is the
+# outside of a shell 3 mm out over the lower half, so a sheet meshed there lies on the shell
+def uv_sphere(r, n_lat=32, n_lon=64, lat_max=math.pi):
+    vs = [(r * math.sin(a) * math.cos(b), r * math.sin(a) * math.sin(b), -r * math.cos(a))
+          for a in np.linspace(1e-3, lat_max, n_lat) for b in np.linspace(0, 2 * math.pi, n_lon, endpoint=False)]
+    fs = [(i * n_lon + j, i * n_lon + (j + 1) % n_lon, (i + 1) * n_lon + (j + 1) % n_lon, (i + 1) * n_lon + j)
+          for i in range(n_lat - 1) for j in range(n_lon)]
+    fs += [(len(vs), (j + 1) % n_lon, j) for j in range(n_lon)]  # the bottom pole
+    return vs + [(0.0, 0.0, -r)], fs
+
+
+ball = tree_of(*uv_sphere(0.1))
+shell = tree_of(*uv_sphere(0.103, 16, 64, math.pi / 2))
+sc = G3.SphereChart(ball, (0.0, 0.0, 0.0), 0.1)
+for pq in ((0.0, 0.0), (0.05, 0.02), (-0.08, 0.06), (0.0, -0.12)):
+    p_ = sc.point(*pq)
+    assert abs(np.linalg.norm(p_) - 0.1) < 2e-4 and np.allclose(p_ / np.linalg.norm(p_), sc.out(*pq), atol=1e-3)
+sco = G3.SphereChart(ball, (0.0, 0.0, 0.0), 0.1, over=shell, over_m=0.01)
+assert abs(np.linalg.norm(sco.point(0.03, 0.0)) - 0.103) < 2e-4
+assert abs(np.linalg.norm(sco.point(0.0, 0.2)) - 0.1) < 2e-4  # above the shell: the ball
+# across: a unit step across the path (0.01, 0) -> (0.02, 0) points along +q
+assert np.allclose(sc.across(np.array([0.015, 0.0]), np.array([0.01, 0.0])), [0.0, 1.0], atol=0.05)
+
+# sheet with a hole: a square in the chart with a square hole, no face inside the hole, the hole's loop returned
+sq = [[(-0.06, -0.06), (0.06, -0.06)], [(0.06, -0.06), (0.06, 0.06)], [(0.06, 0.06), (-0.06, 0.06)],
+      [(-0.06, 0.06), (-0.06, -0.06)]]
+hole = [[(-0.02, -0.02), (-0.02, 0.02)], [(-0.02, 0.02), (0.02, 0.02)], [(0.02, 0.02), (0.02, -0.02)],
+        [(0.02, -0.02), (-0.02, -0.02)]]
+hs = G3.sheet(sc, sq, [], 0.005, 0.01, 0.01, (), [hole])
+cen = hs["th_z"][hs["f"]].mean(1)
+assert not np.any((np.abs(cen[:, 0]) < 0.0195) & (np.abs(cen[:, 1]) < 0.0195)), "a face inside the hole"
+assert len(hs["holes"]) == 1 and len(G3.boundary_loops(hs["f"])) == 2
+assert all(np.isclose(max(abs(a), abs(b)), 0.02, atol=1e-6) for a, b in hs["th_z"][hs["holes"][0]])
+assert np.allclose(np.linalg.norm(hs["v"], axis=1), 0.1, atol=3e-4)
+
+# Surface with extend: past the sheet's edge the ray meets the plane of the nearest sheet vertex, not the body
+flat_v = [(x, y, -0.105) for x in np.linspace(-0.02, 0.02, 9) for y in np.linspace(-0.02, 0.02, 9)]
+flat_f = [(i * 9 + j, (i + 1) * 9 + j, (i + 1) * 9 + j + 1) for i in range(8) for j in range(8)]
+flat_f += [(i * 9 + j, (i + 1) * 9 + j + 1, i * 9 + j + 1) for i in range(8) for j in range(8)]
+flat_tz = [sc.param(p_) for p_ in flat_v]
+plain = G3.Surface(sc, flat_v, flat_f)
+ext = G3.Surface(sc, flat_v, flat_f, extend=flat_tz)
+pq = sc.param((0.03, 0.0, -0.105))
+assert abs(np.linalg.norm(plain.at(*pq)) - 0.1) < 2e-4, "without extend: the body"
+assert abs(ext.at(*pq)[2] + 0.105) < 1e-4, "with extend: level with the sheet"
+assert np.allclose(ext.at(0.0, 0.0), plain.at(0.0, 0.0)), "on the sheet both agree"
+
 print("closet_garment3d_bpy_test ok")

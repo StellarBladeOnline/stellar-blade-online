@@ -206,12 +206,6 @@ def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
     return chart, sh, stats
 
 
-def _rows(width, first=0.003, second=0.0046):
-    """across of the double topstitch rows first and second in from each edge of a strip width wide."""
-    h = width / 2
-    return [h - first, h - second, -h + second, -h + first]
-
-
 def _pipe_profile(r, sides, centre=(0.0, 0.0)):
     return G.circle(r, sides, centre)
 
@@ -275,30 +269,7 @@ def build(body):
         votes.setdefault(int(r), []).append(c)
     panel_of = {r: max(set(c), key=c.count) for r, c in votes.items()}
     chunk = 0.10  # strips are cut into UV islands 10 cm long
-    # rim quads: uv along their loop (metres, cut into chunks), v across the thickness
-    edge_region = {(int(fc[j]), int(fc[(j + 1) % 3])): int(r) for fc, r in zip(sh["f"], sh["region"])
-                   for j in range(3)}
-    rim_uv, rim_isl, rim_part = [], [], []
-    k = 0
-    for loop in loops:
-        p = pts[loop + loop[:1]]
-        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-        ids = g.new_island(int(s[-1] // chunk) + 1)
-        ids = ids if isinstance(ids, list) else [ids]
-        for j, (a, b) in enumerate(zip(loop, loop[1:] + loop[:1])):
-            assert rim[k][:2] == (b, a)
-            c = int(s[j] // chunk)
-            ua, ub = s[j] - c * chunk, s[j + 1] - c * chunk
-            rim_uv.append(((ub, SHEET_T), (ua, SHEET_T), (ua, 0.0), (ub, 0.0)))
-            rim_isl.append(ids[c])
-            rim_part.append(panel_of[edge_region[(a, b)]])
-            k += 1
-    faces = fo + fi + rim
-    region = [int(r) for r in sh["region"]]
-    isl = [1000 + r for r in region] + [2000 + r for r in region] + rim_isl
-    uvs = [tuple((0.0, 0.0) for _ in fc) for fc in fo + fi] + rim_uv  # panels unwrapped in uv_layout
-    g.add(pts, faces, uvs, GORE, island=isl)
-    g.part[:] = [panel_of[r] for r in region] * 2 + rim_part
+    g.add_sheet(pts, fo, fi, rim, loops, sh["f"], sh["region"], panel_of, SHEET_T, chunk)
     # underband round the bottom edge, binding round the top edge with the gold piping on its outer edge
     # the band starts at LOGO_DEG, so the logo sits inside its first UV island
     bottom = G3.even_path(surface, [(math.radians(t), Z_BOTTOM) for t in np.arange(LOGO_DEG[0], LOGO_DEG[0] + 360.0,
@@ -307,7 +278,7 @@ def build(body):
     v, f, uv, ch = G3.strip(surface, bottom, prof, 0.0, BAND_LIFT, 1, True, chunk)
     f0 = len(g.f)
     isl = g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BAND)
-    g.stitch[BAND] = [G3.top_v(prof, x) for x in _rows(BAND_W)]
+    g.stitch[BAND] = [G3.top_v(prof, x) for x in G3.stitch_rows(BAND_W)]
     s_band = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff([chart.point(t, z) for t, z in bottom], axis=0), axis=1))]
     k = int(np.argmin([abs(math.remainder(t - math.radians(LOGO_DEG[1]), 2 * math.pi)) for t, _ in bottom]))
     assert s_band[k] < chunk, "the logo must sit in the band's first UV island"
@@ -320,7 +291,7 @@ def build(body):
     prof = G.rounded_profile(BIND_W, BIND_T, 2, 2)
     v, f, uv, ch = G3.strip(surface, top_path, prof, BIND_IN, BIND_LIFT, -1, True, chunk)
     g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BIND)
-    g.stitch[BIND] = [G3.top_v(prof, x) for x in _rows(BIND_W)]
+    g.stitch[BIND] = [G3.top_v(prof, x) for x in G3.stitch_rows(BIND_W)]
     pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
     v, f, uv, ch = G3.strip(surface, top_path, pipe, BIND_IN - BIND_W / 2 - PIPE_R * 0.4, BIND_LIFT, -1, True,
                             chunk)
@@ -352,7 +323,7 @@ def build(body):
         blend = np.repeat(_ramp(s, s[-1], STRAP_BLEND_M), len(prof))  # cup weights at the ring, wing at the back
         g.add_strip(v, G3.cap_ends(v, f, len(prof), len(pts)), G3.squeeze_under(uv, prof) + G3.cap_uvs(prof), ch,
                     STRAP, strap=side, strap_t=blend)
-        g.stitch[STRAP] = [G3.top_v(prof, x) for x in _rows(STRAP_W)]
+        g.stitch[STRAP] = [G3.top_v(prof, x) for x in G3.stitch_rows(STRAP_W)]
         # gold ring at the cup peak: its long side across the strap
         t0 = tang[0]
         a0 = np.cross(ring_n, t0)
