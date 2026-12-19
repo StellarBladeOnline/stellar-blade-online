@@ -32,6 +32,13 @@ import garment as G
 import garment3d as G3
 
 CENTRE = (-0.01, 0.0, 1.06)  # chart centre, on the vertical axis of the landmark rays
+# the gusset chart (GussetChart): the plane z its sphere rays are read on and the cylinder axis's z in the gap between
+# the thighs (it lies 13 mm or more from both thighs from x 0.03 to -0.11)
+GUSSET_AXIS_M = (0.925, 0.880)
+# the cylinder's share: up from x GUSSET_ZONE_X[0] to full at [1] (the back), full to [2], 0 by [3] (the front); full
+# to |y| GUSSET_ZONE_Y[0] at the plane, 0 by [1]
+GUSSET_ZONE_X, GUSSET_ZONE_Y = (-0.080, -0.055, -0.004, 0.010), (0.025, 0.035)
+SPHERE_BACK_M = 0.006  # a blended ray starts this far outside the blended point (past the sheet over it)
 COVER_M = 0.015  # the sheet is meshed on the cover where the cover lies within this of the skin
 SCALE = 0.11  # chart metres per radian
 SIDE_DEG = (55.0, 125.0)  # side seams: front and back of each side panel (azimuth)
@@ -40,18 +47,22 @@ V_DROP_M = 0.040  # the V seam's point: this far under the waist edge at the cen
 WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057), (70.0, 1.073), (90.0, 1.086),
          (110.0, 1.091), (125.0, 1.091), (150.0, 1.088), (180.0, 1.084))
 # left leg opening, a closed loop: ("w", world point) is the chart ray through it, ("h", (th degrees, z)) the body under
-# a horizontal ray from the axis. From the front gusset corner up the groin fold, over the hip, down the seat to
-# the back gusset corner, then along the fold beside the crotch back to the front corner. Along the gusset the
-# bindings' outer edges lie 56 / 39 / 31 mm apart at x 0.02 / 0 / -0.02 (30-31 mm on to the back corner), with
-# 7-9 mm of gusset fabric between the two bindings behind x -0.02. Wider is not possible there: the crotch under
-# the chart is 26 mm wide at x -0.02 (|y| 0.013, then the inner thigh drops 5 cm), the chart's rays from CENTRE
-# cannot reach the thigh wall and a binding laid past |y| 0.016 narrows under 11.5 mm and cuts the skin. The front
-# corner turns over 0.022 / 0.034 at |y| 0.030 / 0.041: the edge's direction turns one way through it.
+# a horizontal ray from the axis, ("g", (x, y)) the ray through that point of the gusset chart's plane z
+# GUSSET_AXIS_M[0] (GussetChart: under the crotch it reaches the crease and the inner thigh). From the front gusset
+# corner up the groin fold, over the hip, down the seat to the back gusset corner, then along the crease beside the
+# crotch back to the front corner. Along the gusset the bindings run parallel: their outer edges lie 31-34 mm apart
+# from x 0.005 to -0.05 (|y| 0.0155-0.017, on the crease between the crotch and the inner thigh), with 9-12 mm of
+# gusset fabric between the two bindings, and widen to 45 mm at the front corner and 44 mm at x -0.07 toward the back
+# corner. From x -0.03 to -0.02 the binding's outer edge lies in the crease and comes off it (bra.binding keep_off):
+# its chord there narrows to 10.6 mm. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and
+# narrows the binding under 10 mm. The front corner turns over 0.022 / 0.034 at |y| 0.030 / 0.041: the edge's
+# direction turns one way through it.
 LEG = (("w", (0.022, 0.030, 0.939)), ("w", (0.034, 0.041, 0.951)), ("w", (0.047, 0.051, 0.971)),
        ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
        ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
-       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("w", (-0.045, 0.0155, 0.929)),
-       ("w", (-0.020, 0.0145, 0.925)), ("w", (0.000, 0.0190, 0.928)), ("w", (0.012, 0.0250, 0.933)))
+       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("g", (-0.050, 0.0168)),
+       ("g", (-0.040, 0.0172)), ("g", (-0.030, 0.0172)), ("g", (-0.020, 0.0172)), ("g", (-0.010, 0.0162)),
+       ("g", (0.000, 0.0158)), ("g", (0.006, 0.0163)), ("g", (0.012, 0.0178)), ("g", (0.017, 0.0203)))
 LEG_CORNERS = (0, 4, 8, 13)  # front gusset corner, front side seam, back side seam, back gusset corner
 FRONT_MID, BACK_MID = (0.026, 0.0, 0.930), (-0.046, 0.0, 0.932)  # gusset seams at the centre line
 # fine mesh over the crease: discs along the centre line (world points, radius in chart metres)
@@ -91,6 +102,92 @@ LOGO_H_M = 0.009  # SBO letter height (SB suits: about 9-12 mm); the stitch rows
 STEP_M = 0.010  # sweep ring spacing along a path
 BIND_STEP_M = 0.005  # ring spacing of the bindings: the settle (vertex based) meets the groin fold under the piping
 CHUNK_M = 0.08  # strips are cut into UV islands this long (0.08 packs the 2048 map at 46 px/cm; 0.10 at 44)
+
+
+class GussetChart(G3.SphereChart):
+    """The brief's chart: a garment3d.SphereChart from CENTRE, with the crotch seen from below. Under the crotch the
+    rays from CENTRE meet the underside only: past |y| 0.016 the inner thigh bulges in under it (a crease between the
+    two), out of their reach. There a cylinder about the body x axis takes over: each chart point's sphere ray crosses
+    the plane z GUSSET_AXIS_M[0] at A, and the cylinder ray leaves the axis (A.x, 0, GUSSET_AXIS_M[1]) in the gap
+    between the thighs toward A (in the plane x = A.x), so it meets the underside, the crease and the inner thigh from
+    outside. weight() blends the two (GUSSET_ZONE_X, GUSSET_ZONE_Y, where both meet the underside close together):
+    the point is the blend of the sphere's and the cylinder's points, out() the blend of their outward rays, ray()
+    comes in along it from SPHERE_BACK_M outside the point. Where the weight is 0 the chart is the SphereChart's.
+    param() inverts the blended map by Newton steps."""
+
+    def weight(self, p, q):
+        """The cylinder's share at (p, q), A and the sphere ray's direction: 1 under the crotch, 0 past the zone."""
+        d = G3.SphereChart.out(self, p, q)
+        if d[2] > -0.3:
+            return 0.0, None, d
+        a = self.centre + d * (GUSSET_AXIS_M[0] - self.centre[2]) / d[2]
+        wx = smoothstep(GUSSET_ZONE_X[0], GUSSET_ZONE_X[1], a[0]) * (1.0 - smoothstep(*GUSSET_ZONE_X[2:], a[0]))
+        return wx * (1.0 - smoothstep(*GUSSET_ZONE_Y, abs(a[1]))), a, d
+
+    def _cylinder(self, a):
+        """(the cylinder ray's skin point, its direction toward the body) toward A, None where it misses."""
+        from mathutils import Vector
+
+        o = np.array([a[0], 0.0, GUSSET_AXIS_M[1]])
+        u = (a - o) / np.linalg.norm(a - o)
+        hit = self.tree.ray_cast(Vector(o), Vector(u), self.reach)
+        if hit[0] is None:
+            return None, u
+        if self.over is not None:  # the cover over the skin, met first from outside
+            c = self.over.ray_cast(Vector(o), Vector(u), self.reach)
+            if c[0] is not None and hit[3] - self.over_m <= c[3] <= hit[3]:
+                return np.array(c[0]), u
+        return np.array(hit[0]), u
+
+    def _sphere(self, p, q):
+        """The SphereChart's point at (p, q) (its point() reads out(), which here is the blend's), None where it
+        misses."""
+        out, self.out = self.out, lambda p, q: G3.SphereChart.out(self, p, q)
+        try:
+            return G3.SphereChart.point(self, p, q)
+        except AssertionError:  # past the crease the sphere ray runs down inside the thigh
+            return None
+        finally:
+            self.out = out
+
+    def _at(self, p, q):
+        """(point, outward direction) at (p, q)."""
+        w, a, d = self.weight(p, q)
+        s = self._sphere(p, q) if w < 1.0 else None
+        c, u = self._cylinder(a) if w > 0.0 else (None, None)
+        if c is None or (s is not None and w <= 0.0):
+            assert s is not None, ("brief chart ray missed the body", p, q)
+            return s, d
+        if s is None or w >= 1.0:
+            return c, -u
+        n = (1.0 - w) * d - w * u
+        return (1.0 - w) * s + w * c, n / np.linalg.norm(n)
+
+    def out(self, p, q):
+        return self._at(p, q)[1]
+
+    def ray(self, p, q):
+        if self.weight(p, q)[0] <= 0.0:
+            return G3.SphereChart.ray(self, p, q)
+        pt, n = self._at(p, q)
+        return pt + n * SPHERE_BACK_M, -n
+
+    def point(self, p, q):
+        return self._at(p, q)[0]
+
+    def param(self, point, steps=30, h=0.0005):
+        target = np.asarray(point, float)
+        c = np.array(G3.SphereChart.param(self, target))
+        if self.weight(*c)[0] <= 0.0:
+            return tuple(c)
+        for _ in range(steps):
+            f = self.point(*c) - target
+            if np.linalg.norm(f) < 1e-6:
+                break
+            J = np.c_[(self.point(c[0] + h, c[1]) - self.point(c[0] - h, c[1])) / (2 * h),
+                      (self.point(c[0], c[1] + h) - self.point(c[0], c[1] - h)) / (2 * h)]
+            c = c - np.linalg.lstsq(J, f, rcond=None)[0]
+        return float(c[0]), float(c[1])
 
 
 def smoothstep(a, b, x):
@@ -150,6 +247,8 @@ def fair(v, f, fixed, steps, lam=0.5, mu=-0.53):
 
 def mirror(item):
     kind, a = item
+    if kind == "g":
+        return kind, (a[0], -a[1])
     return (kind, (-a[0], a[1])) if kind == "h" else (kind, (a[0], -a[1], a[2]))
 
 
@@ -285,12 +384,14 @@ def build(body):
     from mathutils import Vector
 
     trees, W, cover = G3.body_trees(body)
-    chart = G3.SphereChart(trees["skin"], CENTRE, SCALE, over=trees["cover"], over_m=COVER_M)
+    chart = GussetChart(trees["skin"], CENTRE, SCALE, over=trees["cover"], over_m=COVER_M)
 
     def to_param(item):
         kind, a = item
         if kind == "w":
             return chart.param(a)
+        if kind == "g":  # under the crotch: the ray through (x, y) on the gusset chart's plane
+            return G3.SphereChart.param(chart, (a[0], a[1], GUSSET_AXIS_M[0]))
         th = math.radians(a[0])
         hit = trees["torso"].ray_cast(Vector((CENTRE[0], CENTRE[1], a[1])), Vector((math.cos(th), math.sin(th), 0.0)),
                                       0.5)[0]

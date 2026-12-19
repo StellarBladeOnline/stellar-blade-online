@@ -62,9 +62,27 @@ def to_param(item):
     kind, a = item
     if kind == "w":
         return chart.param(a)
+    if kind == "g":
+        return chart.param((a[0], a[1], B.GUSSET_AXIS_M[0]))
     t = math.radians(a[0])
     return chart.param((B.CENTRE[0] + 0.12 * math.cos(t), 0.12 * math.sin(t), a[1]))
 
+
+# the gusset: its edge runs along the crease beside the crotch on the gusset chart, parallel: from x 0.006 back to
+# -0.05 every mark lies at |y| 0.0155-0.018 on the plane, within 2.5 mm of each other
+run = [a for k, a in B.LEG[B.LEG_CORNERS[3]:] if k == "g" and -0.05 <= a[0] <= 0.006]
+assert len(run) >= 6, run
+ys = [a[1] for a in run]
+assert 0.0155 <= min(ys) and max(ys) <= 0.018 and max(ys) - min(ys) <= 0.0025, ys
+# the gusset chart's cylinder takes over under the crotch past the reach of the sphere's rays, and leaves the
+# sphere's chart alone in front of the gusset and out past the crease
+gc = B.GussetChart(None, B.CENTRE, B.SCALE)
+for (x, y), w in (((-0.03, 0.017), 1.0), ((-0.03, 0.0), 1.0), ((0.03, 0.01), 0.0), ((-0.03, 0.04), 0.0),
+                  ((-0.10, 0.01), 0.0)):
+    got = gc.weight(*chart.param((x, y, B.GUSSET_AXIS_M[0])))
+    assert abs(got[0] - w) < 1e-6, ((x, y), got[0])
+    if w:
+        assert np.allclose(got[1], (x, y, B.GUSSET_AXIS_M[0]), atol=1e-9), got[1]
 
 lay = B.layout(to_param)
 out_, holes = lay["outline"], lay["holes"]

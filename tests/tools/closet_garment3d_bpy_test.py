@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/closet/garment3d.py and garment_tex.py steps that need Blender (mathutils, bpy): the chart sheet's back
-seam, the soft nipple point, push_out, solidify, uv_layout, the map bake, strip(metric) and bra.lift_rings.
+seam, the soft nipple point, push_out, solidify, uv_layout, the map bake, strip(metric), bra.lift_rings and
+bra.binding's keep_off.
 
 Run it in Blender:
 "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1
@@ -276,5 +277,14 @@ assert lr[:, :, 2].min() > 0.0008 - 1e-7 and abs(lift - 0.0008 * math.sqrt(0.75)
 assert np.allclose(lr - lr[:, :1], pr - pr[:, :1], atol=1e-9), "a ring changed its shape"
 up = lr[:, 0, 2] - pr[:, 0, 2]
 assert up[10] > up[11] > up[12] > up[13] > 0 and np.allclose(up[:7], 0) and np.allclose(up[14:], 0), up
+
+# bra.binding(keep_off): a binding laid on the plane z -0.105 over a body wall 0.5 mm further out (a crease) ends
+# with every vertex BIND_PUSH_M past the clearance off it; without keep_off part of it lies inside the wall
+wall = tree_of([(-1, -1, -0.1055), (-1, 1, -0.1055), (1, 1, -0.1055), (1, -1, -0.1055)], [(0, 1, 2, 3)])
+assert wall.find_nearest(Vector((0.0, 0.0, -0.2)))[1].z < 0, "the wall faces away from the chart's centre"
+for keep, ok in ((None, False), ((wall, 0.0008), True)):
+    bind = np.asarray(bra.binding(G3.Garment(), psurf, ppath, lambda at, st: st[0] > 0, None, keep_off=keep)[0])
+    off = -(bind[:, 2] + 0.1055)
+    assert (off.min() >= 0.0008 + bra.BIND_PUSH_M - 1e-7) == ok, (keep is None, off.min())
 
 print("closet_garment3d_bpy_test ok")

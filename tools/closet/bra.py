@@ -76,6 +76,7 @@ BAND_W, BAND_T, BAND_LIFT = 0.018, 0.0012, 0.0002  # underband: width, shell thi
 BIND_W, BIND_T, BIND_LIFT, BIND_IN = 0.012, 0.0010, 0.0006, 0.0055  # binding: centre this far inside the edge
 PIPE_R, PIPE_SIDES = 0.0008, 6
 RUN_FAIR = 6  # Taubin passes along a binding run (smooth_rings)
+BIND_PUSH_M = 0.0001  # binding verts pushed off a crease keep this over the clearance (the built skin differs)
 BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
 STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0017  # the centre line this far off: the edges keep 0.8 mm
 STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from the skin under it to the strap's
@@ -403,10 +404,15 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
     piping) with the binding's stitch rows. Returns
     (binding verts, the binding's first face, its UV islands, the piping's largest lift): the binding's verts run
-    ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): the piping's rings lift whole off that body
-    where its outer edge runs onto a fold (lift_rings)."""
+    ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): the binding's verts closer to that body
+    move out along its normal (garment3d.push_out: the edge over a crease), the piping's rings lift whole off it where
+    its outer edge runs onto a fold (lift_rings)."""
     v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=True)
     v = smooth_rings(v, len(BIND_PROFILE))
+    if keep_off is not None:  # where its outer edge meets a crease, the binding's verts there come off the body
+        v = np.array(v, float)
+        G3.push_out(v, range(len(v)), keep_off[0], keep_off[1] + BIND_PUSH_M)
+        v = [tuple(p) for p in v]
     f0 = len(g.f)
     isl = g.add_strip(v, f, G3.squeeze_under(uv, BIND_PROFILE), ch, parts[0])
     g.stitch[parts[0]] = [G3.top_v(BIND_PROFILE, x) for x in G3.stitch_rows(BIND_W)]

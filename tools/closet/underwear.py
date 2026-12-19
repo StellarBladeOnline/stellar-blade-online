@@ -51,7 +51,8 @@ POSES = (("arms", (("UpperArm", "Forearm", (0.05, 0.35, 1.0)),), 0.0),
          ("wide45", (("Thigh", "Calf", (0.0, 0.45, -1.0)),), 0.0))
 SETTLE_Z_M = 0.97  # brief vertices under this world z (the gusset and the groin corners) settle their weights
 GUSSET_Z_M = 0.95  # under this, no brief face may cross the posed skin or cover
-SETTLE_CLEAR_M, SETTLE_ROUNDS, SETTLE_RINGS, MAX_INFLUENCES = 0.0003, 4, 3, 8
+# SETTLE_CLEAR_M: 0.6 mm, so a binding face's middle (5 mm along the run) stays out where the posed thigh bulges
+SETTLE_CLEAR_M, SETTLE_ROUNDS, SETTLE_RINGS, MAX_INFLUENCES = 0.0006, 4, 3, 8
 
 
 def keep_weights(mix, drop):
