@@ -53,8 +53,9 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 # corner up the groin fold, over the hip, down the seat to the back gusset corner, then along the crease beside the
 # crotch back to the front corner. Along the gusset the bindings run parallel (|y| 0.0164-0.018 from x 0.001 to
 # -0.05, on the crease between the crotch and the inner thigh): their outer edges lie 30-34 mm apart from x -0.005 to
-# -0.05 (R55 and GUSSET_OUTER_M ask 32-35) with 9-15 mm of gusset fabric between the two bindings (GUSSET_GAP_M).
-# They widen to 54 mm at the front corner and 44 mm at x -0.07 toward the back corner. From x -0.04 to -0.015 the
+# -0.05 (R55 asks 32-35, R64 30 where the thigh caps them: outer_range) with 9-15 mm of gusset fabric between the
+# two bindings (GUSSET_GAP_M). They widen to 54 mm at the front corner and 44 mm at x -0.07 toward the back
+# corner. From x -0.04 to -0.015 the
 # binding's outer edge lies in the crease: its rings turn up into it and come off it whole (bra.binding keep_off), so
 # the band keeps 11.6 mm or more. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows
 # the binding under 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart,
@@ -108,11 +109,12 @@ CHUNK_M = 0.08  # strips are cut into UV islands this long (0.08 packs the 2048 
 BIND_W_TOL = 0.0005  # every binding ring's width lies within this of BIND_W
 # gusset stations (gusset_stations) every 5 mm from the front gusset corner to the back one: the two leg bindings'
 # inner edges keep GUSSET_GAP_M of gusset fabric between them at each. Their outer edges lie GUSSET_OUTER_M apart
-# where they run parallel (x GUSSET_RUN_X): R55's 32-35 mm. The build fails this gate until Schizo rules on R55: the
-# crease beside the crotch caps the edges at 30-32 mm from x -0.015 to -0.04 (the thigh's bulge overhangs it, so an
-# edge out past |y| 0.0155 there runs under the bulge)
+# where they run parallel (x GUSSET_RUN_X): R55's 32-35 mm. Where the thigh's bulge caps them (x GUSSET_CAP_X: it
+# overhangs the crease beside the crotch, so an edge out past |y| 0.0155 there runs under the bulge) R64 lets them
+# come to GUSSET_CAP_M (outer_range)
 GUSSET_XS = tuple(round(0.020 - 0.005 * i, 3) for i in range(19))
 GUSSET_GAP_M, GUSSET_OUTER_M, GUSSET_RUN_X = 0.008, (0.032, 0.035), (-0.050, -0.005)
+GUSSET_CAP_X, GUSSET_CAP_M = (-0.040, -0.015), 0.030
 GUSSET_LOW_M = 0.96  # a binding crosses a station's plane x under this z along the gusset (over it: the hip)
 
 
@@ -262,6 +264,13 @@ def gusset_stations(runs, xs=GUSSET_XS, low=GUSSET_LOW_M):
         (l, r) = cut
         out.append((x, abs(l[tips[0], 1] - r[tips[0], 1]), abs(l[tips[1], 1] - r[tips[1], 1])))
     return out
+
+
+def outer_range(x):
+    """(least, most) outer width of the leg bindings at gusset station x (R64): GUSSET_CAP_M where the thigh caps the
+    edges (GUSSET_CAP_X), else GUSSET_OUTER_M[0]. GUSSET_OUTER_M[1] at most everywhere."""
+    lo = GUSSET_CAP_M if GUSSET_CAP_X[0] - 1e-9 <= x <= GUSSET_CAP_X[1] + 1e-9 else GUSSET_OUTER_M[0]
+    return lo, GUSSET_OUTER_M[1]
 
 
 def outer_offset(d_edge, r=1.0):
@@ -523,8 +532,8 @@ def build(body):
     st = gusset_stations([r[0] for r in bind_runs[1:]])
     stats["gusset_mm"] = [[x, round(float(o) * 1000, 1), round(float(gap) * 1000, 1)] for x, o, gap in st]
     assert all(gap >= GUSSET_GAP_M for _, _, gap in st), ("gusset fabric between the leg bindings", stats["gusset_mm"])
-    run = [o for x, o, _ in st if GUSSET_RUN_X[0] <= x <= GUSSET_RUN_X[1]]
-    assert all(GUSSET_OUTER_M[0] <= o <= GUSSET_OUTER_M[1] for o in run), ("gusset outer width", stats["gusset_mm"])
+    run = [(x, o) for x, o, _ in st if GUSSET_RUN_X[0] <= x <= GUSSET_RUN_X[1]]
+    assert all(outer_range(x)[0] <= o <= outer_range(x)[1] for x, o in run), ("gusset outer width", stats["gusset_mm"])
     stats["pipe_lift_mm"] = round(max(r[3] for r in bind_runs) * 1000, 2)
     return g, stats, chart, sh, trees
 

@@ -191,6 +191,9 @@ assert [x for x, _, _ in st] == [0.02, -0.0305, -0.07], st
 for _, outer, gap in st:
     assert math.isclose(outer, 0.033, abs_tol=1e-9) and math.isclose(gap, 0.009, abs_tol=1e-9), st
 assert B.GUSSET_GAP_M == 0.008 and B.GUSSET_OUTER_M == (0.032, 0.035), (B.GUSSET_GAP_M, B.GUSSET_OUTER_M)  # R55
+# R64: 30 mm at least where the thigh caps the edges (x -0.04 to -0.015), 32 elsewhere, 35 at most
+assert B.outer_range(-0.015) == B.outer_range(-0.04) == B.outer_range(-0.0275) == (0.030, 0.035)
+assert B.outer_range(-0.01) == B.outer_range(-0.045) == B.outer_range(-0.005) == (0.032, 0.035)
 assert B.GUSSET_XS[0] == 0.02 and B.GUSSET_XS[-1] == -0.07 and len(B.GUSSET_XS) == 19, B.GUSSET_XS
 try:
     B.gusset_stations([leg_loop(1), leg_loop(-1)], xs=(0.05,))
