@@ -420,6 +420,11 @@ do
     face_o.hook('X',function() reput=reput+10 end)
     hooked.X({})
     assert(reput==11,'The hook runs while on')
+    -- The module off (main/loader.lua's off_modules, review F9): the hook drops SB's calls, so the rule writes
+    -- nothing. The stop below runs with the module off too: the swap asked off, the claim released.
+    C.off_modules['characters']=true
+    hooked.X({})
+    assert(reput==11,'Module off: the hook dropped')
     C.off=true
     C.characters.stop()
     hooked.X({})
