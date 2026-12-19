@@ -4,7 +4,9 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Give the baked body its soft crotch crease and add the minimal cover layer (pasties, crotch cover).
 
-Run: blender -b --factory-startup -P tools/closet/cover.py -- <baked fitbase.fbx> <out.fbx> [<panty.fbx> ...]
+Run: blender -b --factory-startup -P tools/closet/cover.py -- <baked fitbase.fbx> <out.fbx> <T_FitBase_Nipples_A.png>
+  [<panty.fbx> ...]
+The .png (build/fb49/tex2) holds the areola pigment the pasties are sized from.
 Each panty given (BQ_Panties, CI_Thong from the pieces folder) caps the crease: it stays CAP_GAP_M under its inner
 surface, so the crotch cover never shows through it.
 OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
@@ -29,10 +31,11 @@ are merged and the solve runs again until none are left. Long fill triangles are
 than FILL_EDGE_M. The rest of the island lifts to the envelope and takes the groove, by its weight.
 Faces with no area and loose vertices are removed. The band normals are smoothed (the shape stays).
 The nipple patch and the areola ring keep their shape. They take the body texture (UVs fitted from the body around).
-Each pasty is a disc over the areola pigment and a margin (AREOLA_*, PASTY_*): rings of points laid onto the skin
-from above along the nipple axis, PUSH_M off it. The crotch cover copies the crotch faces of the crease
-(CROTCH_COVER_*). The anus patch copies the anus faces that each panty hides (ANUS_*, HIDE_CAMS). Both sit PUSH_M off
-the skin along a smoothed vertex normal. No cover vertex lies closer than CLEAR_MIN_M to the skin.
+Each pasty covers the areola pigment and a margin (AREOLA_*, PASTY_*): rings of points laid onto the skin from above
+along the nipple axis, PUSH_M off it. Its rim follows the pigment edge, smoothed (RIM_HARMONICS). The crotch cover
+copies the crease round the centre line (CROTCH_COVER_*). The anus patch copies the crack round the anus as wide as
+each panty hides it (ANUS_*, HIDE_CAMS). Both sit PUSH_M off the skin along a smoothed vertex normal and are cut out
+along a smooth line (rounded_box). No cover vertex lies closer than CLEAR_MIN_M to the skin.
 Run without a panty the crease is not capped and the anus patch is not checked: the script warns.
 """
 import json
@@ -43,15 +46,19 @@ import sys
 WELD_M = 0.00001  # split seam vertices closer than this are one vertex
 CENTRE_M = 0.005  # |lateral| below 0.5 cm is the body's centre line
 # The areola pigment is painted in T_FitBase_Nipples_A, the texture of the MI_FitBase_Nipples patch (r 26 mm).
-# Read through the patch UVs it is a disc around a point AREOLA_SHIFT_M off the patch centre (world metres): full
-# strength to r 11 mm, under 15 % from r 15 mm, gone at r 16 mm, on both sides. T_FitBase_Body_A and
-# T_FitBase_Detail_A hold no pigment around the nipple. The areola dome (r 23 mm) is shape only.
-AREOLA_EDGE_M = 0.015
-AREOLA_SHIFT_M = {"L": (0.00046, -0.00063, -0.00034), "R": (0.00025, 0.00031, -0.00022)}
-PASTY_MARGIN_M = (0.001, 0.002)  # the pasty reaches this far past the pigment edge, no less and no more
-PASTY_RADIUS_M = AREOLA_EDGE_M + 0.0015  # the pasty's rim: a circle in the plane across the nipple axis
-PASTY_SEGMENTS = 64  # points per pasty ring (the rim: 1.6 mm apart, 0.02 mm off the true circle)
-PASTY_RINGS_M = (0.0003, 0.007, 0.001)  # ring spacing out to the second value (the nipple), the spacing past it
+# T_FitBase_Body_A and T_FitBase_Detail_A hold no pigment around the nipple. The areola dome (r 23 mm) is shape only.
+# The build samples Nipples_A through the patch UVs every AREOLA_SAMPLE_M over the patch, each sample weighted by its
+# area. Pigment index: 1 is the mean colour at AREOLA_FULL_M from the patch centre, 0 the mean skin at AREOLA_SKIN_M.
+# The pigment centre is the area-weighted centre of index over 0.5 (about 2 mm off the patch centre). Its edge in
+# each of AREOLA_SECTORS sectors lies past the sector's 0.5 line (rings of AREOLA_STEP_M) by the fade from 0.5 down to
+# AREOLA_LEVEL of the way from the skin to the areola (under that the colour differs from the skin by a few 1/255).
+AREOLA_SAMPLE_M, AREOLA_FULL_M, AREOLA_SKIN_M = 0.0003, (0.008, 0.011), (0.019, 0.024)
+AREOLA_SECTORS, AREOLA_STEP_M, AREOLA_LEVEL = 32, 0.00025, 0.15
+AREOLA_ROUND_M = 0.0003  # the centre of the index 0.5 contour lies within this of the pigment centre (a round areola)
+RIM_HARMONICS = 3  # the rim follows the edge smoothed to this many harmonics round the nipple
+PASTY_MARGIN_M = (0.001, 0.002)  # the pasty reaches this far past the pigment edge in every direction, no less, no more
+PASTY_SEGMENTS = 64  # points per pasty ring (the rim: 1.6 mm apart)
+PASTY_RINGS_M = (0.0003, 0.007, 0.001)  # ring spacing out to the second value (the nipple), about the spacing past it
 PASTY_TOP_M, PASTY_FROM_M = 0.02, 0.001  # a pasty point looks for the skin from this far above the plane and
 # comes down onto it from this far above the skin
 PASTY_BALL_M = 0.0008  # the pasty is laid on like a ball this big rolled over the skin: it bridges the slit at the
@@ -59,6 +66,8 @@ PASTY_BALL_M = 0.0008  # the pasty is laid on like a ball this big rolled over t
 # The patch and the areola ring leave their own textures for the body's (MI_Basebody, T_FitBase_Body_A, plain skin
 # there): their UVs come from a cubic fit of the body UVs in this ring around the nipple (plane radius, metres).
 UV_FIT_M = (0.030, 0.055)
+UV_DEPTH_M = 0.030  # and within this along the nipple axis (the breast, not the arm or the other breast)
+UV_FIT_MIN = 100  # the ring holds at least this many body UV corners (a few hundred on this body)
 # the cover sits this far off the skin along the vertex normals. CI_Tee clears the restored nipple by 0.71 mm.
 PUSH_M = 0.0003
 TINY_MM2 = 0.05  # faces below this area are not checked for turning over
@@ -98,19 +107,28 @@ GROOVE_SPLIT_Z = 0.930  # above it the front table applies, below it the underne
 SIGMA_FRONT, SIGMA_BELOW, SIGMA_X = 0.0064, 0.0055, (0.020, 0.030)  # Gaussian sigma; blends over SIGMA_X
 WINDOW_Z = (0.958, 0.952)  # the crease starts on the mound: 0 above the first z, full below the second
 WINDOW_X = (-0.052, -0.044)  # and ends on the perineum: 0 behind the first x, full in front of the second
-CROTCH_COVER_HALF_M = 0.008  # the crotch cover: crease faces within this of the centre line
+# The crotch cover and the anus patch are cut out of a copy of the skin along a smooth line: the zero line of
+# rounded_box() over the distances past the box's sides (|lateral| - half width first), corners rounded by the last
+# value.
+CROTCH_COVER_HALF_M = 0.008  # the crotch cover: the crease within this of the centre line
 # The cover ends at x -0.040, behind the painted slit (x -0.035). The crotch cover must stay hidden under both panties.
-CROTCH_COVER_TOP_M, CROTCH_COVER_BACK_M = 0.958, -0.040
-# The anus (x -0.051 to -0.074, z 0.930-0.946) lies inside the butt crack. Its patch takes the faces in this box that
-# every panty given hides from every HIDE_CAMS camera. Beside the straps (|y| 2-6 mm at x -0.061) the skin shows.
-ANUS_X_M, ANUS_HALF_M, ANUS_TOP_M = (-0.080, -0.046), 0.008, 0.955
+CROTCH_COVER_TOP_M, CROTCH_COVER_BACK_M, CROTCH_COVER_ROUND_M = 0.958, -0.040, 0.003
+# The anus (x -0.051 to -0.074, z 0.930-0.946) lies inside the butt crack. Its patch is a capsule along the crack over
+# ANUS_X_M (z under ANUS_TOP_M), as wide as every panty given lets it stay hidden from every HIDE_CAMS camera:
+# the widest of ANUS_HALF_M (beside the BQ_Panties strap the skin shows from |y| 2.5-2.7 mm at x -0.061).
+ANUS_X_M, ANUS_TOP_M, ANUS_HALF_M = (-0.0765, -0.048), 0.955, (0.004, 0.0035, 0.003, 0.00275, 0.0025, 0.00225)
 ANUS_CORE_X_M, ANUS_CORE_HALF_M = (-0.0745, -0.050), 0.0025  # the patch must cover every vertex in here
+CUT_MARGIN_M = 0.0015  # the skin copied for a cover reaches this far past its cut line
+CUT_SNAP = 0.15  # a cut that crosses an edge this close to one end (share of the edge) moves that end onto the line
 # Cameras the cover must stay hidden from under each panty (world metres): (name, eye point or None, direction to the
-# eye or None). back, belowback and below are the body stills; backlow, crotchbelow and p_under the review cameras.
+# eye or None). back, belowback and below are the body stills; backlow, crotchbelow, p_under and rear34 the review
+# cameras. shortcut: from close behind (0.6 m) a sliver of 1-2 px (0.4 mm/px) shows in the BQ_Panties strap's notch at
+# x -0.060 even at |y| 2 mm, where the anus itself reaches |y| 2.0 mm (x -0.061); refit BQ_Panties' strap there.
 HIDE_CAMS = (("back", None, (-1.0, 0.0, 0.0)), ("belowback", (-0.3, 0.0, 0.45), None),
              ("below", (0.25, 0.0, 0.45), None), ("backlow", None, (-0.9389, 0.0, -0.3442)),
              ("crotchbelow", None, (0.0665, 0.0, -0.9978)),
-             ("p_under", (0.12, 0.0, 0.55), None))
+             ("p_under", (0.12, 0.0, 0.55), None), ("rear34L", (-0.45, 0.25, 0.6), None),
+             ("rear34R", (-0.45, -0.25, 0.6), None))
 CLEAR_MIN_M = 0.00015  # every cover vertex lies at least this far from the skin (PUSH_M is the target)
 CLEAR_STEP_M, CLEAR_REACH_M = 0.00001, 0.001  # a cover vertex too close to the skin moves out in these steps,
 # at most this far
@@ -390,6 +408,68 @@ def fit_uv(xy, uv):
     return lambda x, y: tuple(sum(a * r[n + k] for a, r in zip(_cubic(x / s, y / s), m)) for k in (0, 1))
 
 
+def rounded_box(g, r):
+    """Signed distance (metres) of a point to a box with corners rounded by r, from g: per side the point's distance
+    past that side (negative inside). Negative inside the box, 0 on its rim, which is smooth: no corner is sharper than
+    a quarter circle of r."""
+    q = [v + r for v in g]
+    return math.sqrt(sum(max(v, 0.0) ** 2 for v in q)) + min(max(q), 0.0) - r
+
+
+def areola_rim(samples, level, start, step, sectors, skin):
+    """The areola pigment from samples (x, y, area, index) in the plane across the nipple axis (metres). Index 1 is the
+    areola colour, 0 the skin.
+
+    Returns (cx, cy, edges, roundness). (cx, cy) is the area-weighted centre of the samples with index over 0.5 within
+    skin[0] of (0, 0) (a dark spot on the skin further out does not pull it). In rings step wide round it, scanning
+    out from start, the 0.5 line of sector k (the angles 2 pi k / sectors to 2 pi (k + 1) / sectors) is where the
+    area-weighted index first falls under 0.5. edges[k] lies the fade width past it: how far, over all sectors, the
+    index takes from 0.5 down to level of the way from the skin (its mean from skin[0] to skin[1] out) to 1.
+    The skin varies round the nipple (index -0.5 to 0.4 on this body): the 0.5 line stands clear of it.
+    roundness is how far the centre of the 0.5 line lies from (cx, cy).
+    """
+    hot = [(x, y, a) for x, y, a, i in samples if i > 0.5 and math.hypot(x, y) < skin[0]]
+    w = sum(a for _, _, a in hot)
+    cx, cy = sum(x * a for x, _, a in hot) / w, sum(y * a for _, y, a in hot) / w
+    rings, whole, base = {}, {}, [0.0, 0.0]
+    for x, y, a, i in samples:
+        r = math.hypot(x - cx, y - cy)
+        if skin[0] <= r <= skin[1]:
+            base[0] += a * i
+            base[1] += a
+        if r >= start:
+            k = int(math.atan2(y - cy, x - cx) % (2 * math.pi) / (2 * math.pi) * sectors) % sectors
+            for key, d in (((k, int((r - start) / step)), rings), (int((r - start) / step), whole)):
+                s = d.setdefault(key, [0.0, 0.0])
+                s[0] += a * i
+                s[1] += a
+    last = max(whole)
+
+    def fall(ring, lv):
+        j = 0
+        while j <= last and (ring(j) is None or ring(j)[0] >= lv * ring(j)[1]):
+            j += 1
+        return start + j * step
+
+    b = base[0] / base[1]
+    fade = fall(whole.get, b + level * (1 - b)) - fall(whole.get, 0.5)
+    half = [fall(lambda j, k=k: rings.get((k, j)), 0.5) for k in range(sectors)]
+    mid = [2 * math.pi * (k + 0.5) / sectors for k in range(sectors)]
+    ox = sum(r * math.cos(t) for r, t in zip(half, mid)) * 2 / sectors
+    oy = sum(r * math.sin(t) for r, t in zip(half, mid)) * 2 / sectors
+    return cx, cy, [r + fade for r in half], math.hypot(ox, oy)
+
+
+def loop_fit(values, harmonics):
+    """A closed loop of values at the sector middles 2 pi (k + 0.5) / n, kept to its harmonics 0 to harmonics (least
+    squares). Returns angle -> value."""
+    n = len(values)
+    mid = [2 * math.pi * (k + 0.5) / n for k in range(n)]
+    co = [(sum(v * math.cos(h * t) for v, t in zip(values, mid)) * (1 if h == 0 else 2) / n,
+           sum(v * math.sin(h * t) for v, t in zip(values, mid)) * 2 / n) for h in range(harmonics + 1)]
+    return lambda t: sum(c * math.cos(h * t) + s * math.sin(h * t) for h, (c, s) in enumerate(co))
+
+
 def smooth_normals(normals, adj, free, rounds):
     """Average each free vertex normal with its neighbours' for rounds rounds. The others stay as they are.
 
@@ -432,7 +512,10 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from bake import export_sbfbx
 
-    src, out, *panties = sys.argv[sys.argv.index("--") + 1:]
+    src, out, *rest = sys.argv[sys.argv.index("--") + 1:]
+    pigment = [a for a in rest if a.lower().endswith(".png")]
+    panties = [a for a in rest if a not in pigment]
+    assert len(pigment) == 1, ("give T_FitBase_Nipples_A.png once", pigment)
     if not panties:
         print("\n" + "!" * 100 + "\nWARNING cover.py: no panty given. The crease is not capped: the crotch cover shows"
               " through BQ_Panties and CI_Thong.\nThe anus patch takes its whole box and is not checked against any"
@@ -773,10 +856,18 @@ def main():
     m3 = mw.to_3x3()
     uv = bm.loops.layers.uv.active
     dvert = bm.verts.layers.deform.active
-    # Each pasty is a disc of PASTY_RADIUS_M around the areola pigment centre, in the plane across the nipple axis
-    # (the area-weighted normal of the patch). The nipple patch and the areola ring keep their shape. They take the
-    # body's own texture: their UVs come from the body UVs around them (fit_uv).
-    rims, uv_fit_err = {}, 0.0  # per side (pigment centre, nipple axis, e1, e2) in the world
+    # Each pasty covers the areola pigment and PASTY_MARGIN_M, in the plane across the nipple axis (the area-weighted
+    # normal of the patch). The pigment is read from T_FitBase_Nipples_A through the patch UVs (areola_rim).
+    # The nipple patch and the areola ring keep their shape. They take the body's own texture: their UVs come from the
+    # body UVs around them (fit_uv).
+    import numpy as np
+
+    image = bpy.data.images.load(os.path.abspath(pigment[0]))
+    tw, th = image.size
+    texels = np.empty(tw * th * 4, np.float32)
+    image.pixels.foreach_get(texels)
+    texels = texels.reshape(th, tw, 4)[..., :3]  # row 0 is v 0
+    rims, areolas, uv_fit_err = {}, {}, 0.0  # per side (pigment centre, nipple axis, e1, e2) in the world; the edges
 
     def side_faces(code, s):
         return [f for f in bm.faces if f[mark] == code and side_of(centre([f]).y) == s]
@@ -784,9 +875,40 @@ def main():
     for s in "LR":
         patch = side_faces(1, s)
         axis = sum(((m3 @ f.normal).normalized() * f.calc_area() for f in patch), Vector()).normalized()
-        c = centre(patch) + Vector(AREOLA_SHIFT_M[s])
+        c = centre(patch)
         e1 = axis.cross(Vector((0.0, 0.0, 1.0))).normalized()
-        rims[s] = (c, axis, e1, axis.cross(e1))
+        e2 = axis.cross(e1)
+        # one sample in the middle of each piece of a fan triangle cut n x n, weighted by the piece's area
+        xy, area, at = [], [], []
+        for f in patch:
+            for tri in ((f.loops[0], f.loops[i], f.loops[i + 1]) for i in range(1, len(f.loops) - 1)):
+                p0, p1, p2 = (mw @ lp.vert.co for lp in tri)
+                t0, t1, t2 = (lp[uv].uv for lp in tri)
+                n = max(1, math.ceil(max((p1 - p0).length, (p2 - p1).length, (p0 - p2).length) / AREOLA_SAMPLE_M))
+                piece = (p1 - p0).cross(p2 - p0).length / 2 / (n * n)
+                for i in range(n):
+                    for j in range(n - i):
+                        for a, b in ((i + 1 / 3, j + 1 / 3), (i + 2 / 3, j + 2 / 3))[:1 if i + j == n - 1 else 2]:
+                            d = p0 + (p1 - p0) * (a / n) + (p2 - p0) * (b / n) - c
+                            xy.append((d.dot(e1), d.dot(e2)))
+                            area.append(piece)
+                            at.append(t0 + (t1 - t0) * (a / n) + (t2 - t0) * (b / n))
+        at = np.clip(np.array(at), 0.0, 1.0 - 1e-9)
+        col = texels[(at[:, 1] * th).astype(int), (at[:, 0] * tw).astype(int)]
+        r, w = np.hypot(*np.array(xy).T), np.array(area)
+        skin_col, dark = (np.average(col[(r >= lo) & (r <= hi)], axis=0, weights=w[(r >= lo) & (r <= hi)])
+                          for lo, hi in (AREOLA_SKIN_M, AREOLA_FULL_M))
+        index = (col - skin_col) @ (dark - skin_col) / float((dark - skin_col) @ (dark - skin_col))
+        cx, cy, edges, roundness = areola_rim([(x, y, a, float(i)) for (x, y), a, i in zip(xy, area, index)],
+                                              AREOLA_LEVEL, AREOLA_FULL_M[0], AREOLA_STEP_M, AREOLA_SECTORS,
+                                              AREOLA_SKIN_M)
+        print("AREOLA", s, "samples", len(xy), "centre mm", round(cx * 1000, 2), round(cy * 1000, 2),
+              "edge mm", round(min(edges) * 1000, 2), round(max(edges) * 1000, 2),
+              "round mm", round(roundness * 1000, 3))
+        assert roundness <= AREOLA_ROUND_M, ("the areola pigment is not round about its centre", s, roundness)
+        c = c + e1 * cx + e2 * cy
+        rims[s] = (c, axis, e1, e2)
+        areolas[s] = edges
 
         def plane(v, s=s):
             c, _, e1, e2 = rims[s]
@@ -795,7 +917,8 @@ def main():
 
         ring = [(plane(lp.vert), tuple(lp[uv].uv)) for f in bm.faces if f.material_index == i_base and not f[mark]
                 for lp in f.loops if UV_FIT_M[0] <= math.hypot(*plane(lp.vert)) <= UV_FIT_M[1]
-                and abs((mw @ lp.vert.co - c).dot(axis)) < UV_FIT_M[0]]
+                and abs((mw @ lp.vert.co - c).dot(axis)) < UV_DEPTH_M]
+        assert len(ring) >= UV_FIT_MIN, ("too few body UVs round a nipple to fit", s, len(ring))
         uv_at = fit_uv([p for p, _ in ring], [t for _, t in ring])
         uv_fit_err = max([uv_fit_err] + [max(abs(a - b) for a, b in zip(uv_at(*p), t)) for p, t in ring])
         for f in patch + side_faces(2, s):
@@ -807,16 +930,18 @@ def main():
     assert uv_fit_err < 0.002, ("the body UVs around a nipple do not fit", uv_fit_err)
     bm.normal_update()
 
-    def crotch_cover(f):
-        p = mw @ f.calc_center_median()
-        return f[mark] == 3 and abs(p.y) <= CROTCH_COVER_HALF_M and p.z <= CROTCH_COVER_TOP_M \
-            and p.x >= CROTCH_COVER_BACK_M
+    def crotch_line(p):
+        return rounded_box((abs(p.y) - CROTCH_COVER_HALF_M, p.z - CROTCH_COVER_TOP_M, CROTCH_COVER_BACK_M - p.x),
+                           CROTCH_COVER_ROUND_M)
 
-    def in_anus(v):
-        p = mw @ v.co
-        return ANUS_X_M[0] <= p.x <= ANUS_X_M[1] and abs(p.y) <= ANUS_HALF_M and p.z <= ANUS_TOP_M
+    def anus_line(half):
+        """The anus patch's cut line: a capsule along the crack, half wide."""
+        return lambda p: rounded_box((abs(p.y) - half, p.z - ANUS_TOP_M, ANUS_X_M[0] - p.x, p.x - ANUS_X_M[1]), half)
 
-    crotch_src = {f for f in bm.faces if crotch_cover(f)}
+    # the skin copied for each cover: every face with a corner within CUT_MARGIN_M of its widest cut line
+    crotch_src = {f for f in bm.faces if f[mark] == 3 and any(crotch_line(mw @ v.co) < CUT_MARGIN_M for v in f.verts)}
+    anus_src = {f for f in bm.faces if any(anus_line(ANUS_HALF_M[0])(mw @ v.co) < CUT_MARGIN_M for v in f.verts)}
+    assert not crotch_src & anus_src
     # the skin as it is now: the anus patch is checked against it, the cover is pushed off it
     bm.verts.index_update()
     skin = BVHTree.FromPolygons([mw @ v.co for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces])
@@ -833,24 +958,14 @@ def main():
                     return False
         return True
 
-    def lifted(v):
-        return mw @ v.co + (mw.to_3x3() @ v.normal).normalized() * PUSH_M
-
-    anus_box = [f for f in bm.faces if all(in_anus(v) for v in f.verts)]
-    seen = {}
-    for v in {v for f in anus_box for v in f.verts}:
-        seen[v] = hidden(lifted(v))
-    anus_src = {f for f in anus_box if all(seen[v] for v in f.verts)
-                and hidden(sum((lifted(v) for v in f.verts), Vector()) / len(f.verts))}
-    core = [v for v in seen if ANUS_CORE_X_M[0] <= (mw @ v.co).x <= ANUS_CORE_X_M[1]
-            and abs((mw @ v.co).y) <= ANUS_CORE_HALF_M]
-    bare = [tuple(mw @ v.co) for v in core if not any(f in anus_src for f in v.link_faces)]
-    assert core and not bare, ("the anus patch leaves the anus bare", len(core), bare)
     cover_src = crotch_src | anus_src
     verts = {v for f in cover_src for v in f.verts}
-    edges = {e for f in cover_src for e in f.edges}
     normals = {f: f.normal.copy() for f in cover_src}
-    dup = bmesh.ops.duplicate(bm, geom=list(verts) + list(edges) + list(cover_src))
+    # each cover is a copy of its own (the two copied regions touch in the crack)
+    dups = [bmesh.ops.duplicate(bm, geom=[*{v for f in src for v in f.verts}, *{e for f in src for e in f.edges}, *src])
+            for src in (crotch_src, anus_src)]
+    face_map = {k: v for d in dups for k, v in d["face_map"].items()}
+    from_skin = {k: v for d in dups for k, v in d["vert_map"].items() if k not in verts}  # copy vertex: its skin vertex
     # the push direction is the vertex normal smoothed over its ring a few times: on tiny faces (the crease middle)
     # the raw normals disagree. Pushed along them a face can turn over.
     push = {v: v.normal.copy() for v in verts}
@@ -858,10 +973,9 @@ def main():
         push = {v: sum((push[e.other_vert(v)] for e in v.link_edges if e.other_vert(v) in push), push[v]).normalized()
                 for v in verts}
     new_verts = {}  # new vertex: its push direction in the world
-    for old, new in dup["vert_map"].items():  # vert_map maps both ways: skip the new to old entries
-        if old in verts:
-            new.co = old.co + push[old] * (PUSH_M / scale)
-            new_verts[new] = (m3 @ push[old]).normalized()
+    for new, old in from_skin.items():
+        new.co = old.co + push[old] * (PUSH_M / scale)
+        new_verts[new] = (m3 @ push[old]).normalized()
 
     def crossings(p, d):
         """Distances along the unit world direction d from p at which the ray meets the skin, up to CLEAR_REACH_M."""
@@ -888,19 +1002,87 @@ def main():
                 moved_any = True
         if not moved_any:
             break
+    bm.normal_update()
+    # no copied face may turn over. A face under TINY_MM2 (slivers in the crease) has no reliable normal: the
+    # check skips it. It is smaller than one texel.
+    turned = [f for f, n in normals.items() if face_map[f].normal.dot(n) <= 0
+              and f.calc_area() * scale * scale * 1e6 >= TINY_MM2]
+    assert not turned, ("cover faces turned over", len(turned))
+    dup_crotch = [face_map[f] for f in crotch_src]
+    dup_anus = [face_map[f] for f in anus_src]
+
+    def on_skin(faces, line):
+        """line at the skin point each corner of the copied faces was pushed off: the cut follows the skin."""
+        return {v: line(mw @ from_skin[v].co) for f in faces for v in f.verts}
+
+    def inside_points(faces, line):
+        """The copy's vertices inside line and the points where its edges cross line (world)."""
+        val = on_skin(faces, line)
+        pts = [mw @ v.co for v, t in val.items() if t < 0]
+        for e in {e for f in faces for e in f.edges}:
+            a, b = e.verts
+            if (val[a] < 0) != (val[b] < 0):
+                pts.append((mw @ a.co).lerp(mw @ b.co, val[a] / (val[a] - val[b])))
+        return pts
+
+    # the anus patch is as wide as each panty lets it stay hidden
+    half = next((h for h in ANUS_HALF_M if all(hidden(p) for p in inside_points(dup_anus, anus_line(h)))), None)
+    assert half is not None, ("the anus patch shows beside a panty at every width", ANUS_HALF_M)
+
+    def cut(faces, line):
+        """Cut the copied faces along the zero line of line (world point, negative inside); the faces outside go.
+        A crossing within CUT_SNAP of a corner moves that corner onto the line (no sliver). Returns the faces kept."""
+        faces = bmesh.ops.triangulate(bm, faces=faces)["faces"]  # a line crosses a triangle once
+        val = on_skin(faces, line)
+        assert all(val[v] > 0 for f in faces for e in f.edges if e.is_boundary for v in e.verts), \
+            "a cover's cut line runs off the skin copied for it"
+        edges = {e for f in faces for e in f.edges}
+        for snap in (True, False):  # first every corner that moves onto the line, then the splits
+            for e in [e for e in edges if val[e.verts[0]] * val[e.verts[1]] < 0]:
+                a, b = e.verts
+                if val[a] * val[b] >= 0:  # an end already moved onto the line
+                    continue
+                t = val[a] / (val[a] - val[b])
+                if snap and min(t, 1 - t) < CUT_SNAP:
+                    v, w = (a, b) if t < 0.5 else (b, a)
+                    v.co = v.co.lerp(w.co, t if v is a else 1 - t)
+                elif not snap:
+                    v = bmesh.utils.edge_split(e, a, t)[1]
+                else:
+                    continue
+                val[v] = 0.0
+        region = {g for v in val for g in v.link_faces}
+        for f in list(region):
+            on = [v for v in f.verts if val[v] == 0.0]
+            if len(on) == 2 and not any(set(e.verts) == set(on) for e in f.edges):
+                region.add(bmesh.utils.face_split(f, on[0], on[1])[0])
+        mixed = [f for f in region if min(val[v] for v in f.verts) < 0 < max(val[v] for v in f.verts)]
+        assert not mixed, ("cover faces the cut line crosses twice", len(mixed))
+        outside = [f for f in region if max(val[v] for v in f.verts) > 0]
+        bmesh.ops.delete(bm, geom=outside, context="FACES")
+        return [f for f in region if f.is_valid]
+
+    crotch_cover = cut(dup_crotch, crotch_line)
+    anus_patch = cut(dup_anus, anus_line(half))
+    bm.normal_update()
+    # a corner moved onto the cut line must not turn a face over: each faces the way the skin under it does
+    turned = [f for f in crotch_cover + anus_patch if f.calc_area() * scale * scale * 1e6 >= TINY_MM2
+              and (m3 @ f.normal).dot(skin.find_nearest(mw @ f.calc_center_median())[1]) <= 0]
+    assert not turned, ("cut cover faces turned over", len(turned))
+    core = [v for v in {v for f in anus_src for v in f.verts} if ANUS_CORE_X_M[0] <= (mw @ v.co).x <= ANUS_CORE_X_M[1]
+            and abs((mw @ v.co).y) <= ANUS_CORE_HALF_M and (mw @ v.co).z <= ANUS_TOP_M]
+    bare = [tuple(mw @ v.co) for v in core if not dups[1]["vert_map"][v].is_valid]
+    assert core and not bare, ("the anus patch leaves the anus bare", len(core), bare)
 
     # The pasty: rings of points in the plane across the nipple axis, each laid onto the skin from above along the
     # axis (drape). It follows the nipple and bridges the slit at its tip. Seen along the axis the rings keep their
-    # place: the rim is the circle, no face can turn over.
+    # place: the rim is the pigment edge smoothed plus the middle margin, no face can turn over.
     skin_verts = list(bm.verts)
     skin_kd = KDTree(len(skin_verts))
     for i, v in enumerate(skin_verts):
         skin_kd.insert(mw @ v.co, i)
     skin_kd.balance()
-    radii = [i * PASTY_RINGS_M[0] for i in range(1, int(PASTY_RINGS_M[1] / PASTY_RINGS_M[0]) + 1)]
-    radii += [PASTY_RINGS_M[1] + i * PASTY_RINGS_M[2]
-              for i in range(1, int((PASTY_RADIUS_M - PASTY_RINGS_M[1]) / PASTY_RINGS_M[2]) + 1)
-              if PASTY_RINGS_M[1] + i * PASTY_RINGS_M[2] < PASTY_RADIUS_M - PASTY_RINGS_M[0]] + [PASTY_RADIUS_M]
+    inner = [i * PASTY_RINGS_M[0] for i in range(1, int(PASTY_RINGS_M[1] / PASTY_RINGS_M[0]) + 1)]
 
     def drape(p, axis):
         """The world point over the plane point p, at least PUSH_M off the skin: a ball of PASTY_BALL_M comes down
@@ -913,12 +1095,17 @@ def main():
         down = settle(lambda t: gap(start - axis * t), PASTY_BALL_M, CLEAR_STEP_M, PASTY_FROM_M + PASTY_BALL_M)
         return start - axis * (down + PASTY_BALL_M - PUSH_M)
 
-    pasty, reach = [], {}
+    pasty, margin, reach = [], {}, {}  # per side: (least, most) the rim lies past the pigment edge; its widest
     for s in "LR":
         c, axis, e1, e2 = rims[s]
-        grid = [[drape(c, axis)]] + [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * r, axis)
-                                       for a in (2 * math.pi * j / PASTY_SEGMENTS for j in range(PASTY_SEGMENTS))]
-                                      for r in radii]
+        rim = loop_fit(areolas[s], RIM_HARMONICS)
+        angles = [2 * math.pi * j / PASTY_SEGMENTS for j in range(PASTY_SEGMENTS)]
+        out_r = [rim(a) + sum(PASTY_MARGIN_M) / 2 for a in angles]
+        k = max(1, round((sum(out_r) / len(out_r) - PASTY_RINGS_M[1]) / PASTY_RINGS_M[2]))  # rings past the nipple
+        grid = [[drape(c, axis)]] + [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * r, axis) for a in angles]
+                                      for r in inner] + \
+            [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * (PASTY_RINGS_M[1] + (r - PASTY_RINGS_M[1]) * i / k),
+                    axis) for a, r in zip(angles, out_r)] for i in range(1, k + 1)]
         rows = []
         for i, row in enumerate(grid):
             rows.append([])
@@ -927,43 +1114,45 @@ def main():
                 for g, w in skin_verts[skin_kd.find(p)[1]][dvert].items():  # the weights of the nearest skin vertex
                     v[dvert][g] = w
                 rows[-1].append(v)
-                d = p - c
-                reach[s] = max(reach.get(s, 0.0), (d - axis * d.dot(axis)).length)
         n = PASTY_SEGMENTS
         for j in range(n):
             pasty.append(bm.faces.new((rows[0][0], rows[1][j], rows[1][(j + 1) % n])))
             for i in range(1, len(rows) - 1):
                 pasty.append(bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % n], rows[i][(j + 1) % n])))
+        # the rim as built, round the pigment centre, against the pigment edge in its sector
+        plane = [((mw @ v.co - c).dot(e1), (mw @ v.co - c).dot(e2)) for v in rows[-1]]
+        past = [math.hypot(x, y) - areolas[s][int(math.atan2(y, x) % (2 * math.pi) / (2 * math.pi) * AREOLA_SECTORS)
+                                                % AREOLA_SECTORS] for x, y in plane]
+        margin[s], reach[s] = (min(past), max(past)), max(math.hypot(x, y) for x, y in plane)
         for f in pasty[-n * (len(rows) - 1):]:
             f.smooth = True
             for lp in f.loops:  # flat UVs across the disc
                 d = mw @ lp.vert.co - c
-                lp[uv].uv = (0.5 + 0.45 * d.dot(e1) / PASTY_RADIUS_M, 0.5 + 0.45 * d.dot(e2) / PASTY_RADIUS_M)
+                lp[uv].uv = (0.5 + 0.45 * d.dot(e1) / reach[s], 0.5 + 0.45 * d.dot(e2) / reach[s])
     bm.normal_update()
-    clear = min(gap(mw @ v.co) for v in list(new_verts) + [v for f in pasty for v in f.verts])
+    new_faces = crotch_cover + anus_patch + pasty
+    cover_verts = {v for f in new_faces for v in f.verts}
+    clear = min(gap(mw @ v.co) for v in cover_verts)
     assert clear >= CLEAR_MIN_M, ("a cover vertex lies on the skin", clear)
-    pasty_clear = min(gap(mw @ f.calc_center_median()) for f in pasty)
-    assert pasty_clear >= CLEAR_MIN_M, ("a pasty face lies on the skin", pasty_clear)
-    # no wider than the pigment edge plus PASTY_MARGIN_M[1]; the rim (the circle) at least PASTY_MARGIN_M[0] past it
-    print("PASTY reach mm", {s: round(r * 1000, 3) for s, r in reach.items()}, "faces", len(pasty),
-          "clear mm", round(clear * 1000, 4), "uv fit", round(uv_fit_err, 5))
-    assert sorted(reach) == ["L", "R"] and AREOLA_EDGE_M + PASTY_MARGIN_M[0] <= min(reach.values()) \
-        and max(reach.values()) <= AREOLA_EDGE_M + PASTY_MARGIN_M[1], reach
+    face_clear = min(gap(mw @ f.calc_center_median()) for f in new_faces)
+    assert face_clear >= CLEAR_MIN_M, ("a cover face lies on the skin", face_clear)
+    # cut corners take the weights of both ends of their edge: every cover vertex is fully weighted
+    assert all(abs(sum(v[dvert].values()) - 1.0) < 1e-3 for v in cover_verts), "a cover vertex is not fully weighted"
+    # in every direction the rim lies PASTY_MARGIN_M past the pigment edge, measured on the built rim
+    print("PASTY margin mm", {s: tuple(round(m * 1000, 3) for m in v) for s, v in margin.items()}, "reach mm",
+          {s: round(r * 1000, 3) for s, r in reach.items()}, "faces", len(pasty), "clear mm", round(clear * 1000, 4),
+          "uv fit", round(uv_fit_err, 5))
+    assert sorted(margin) == ["L", "R"] and all(PASTY_MARGIN_M[0] <= lo and hi <= PASTY_MARGIN_M[1]
+                                                for lo, hi in margin.values()), margin
     turned = [f for f in pasty if (m3 @ f.normal).dot(rims[side_of((mw @ f.calc_center_median()).y)][1]) <= 0]
     assert not turned, ("pasty faces turned over", len(turned))
     # the anus patch as built: every corner and centre stays hidden under each panty
-    shown = [f for f in (dup["face_map"][f] for f in anus_src)
+    shown = [f for f in anus_patch
              if not all(hidden(mw @ v.co) for v in f.verts) or not hidden(mw @ f.calc_center_median())]
     assert not shown, ("the anus patch shows beside a panty", len(shown))
-    new_faces = [g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)] + pasty
     for f in new_faces:
         f.material_index = i_cover
-    bm.normal_update()
-    # no copied face may turn over. A face under TINY_MM2 (slivers in the crease) has no reliable normal: the
-    # check skips it. It is smaller than one texel.
-    turned = [f for f, n in normals.items() if dup["face_map"][f].normal.dot(n) <= 0
-              and f.calc_area() * scale * scale * 1e6 >= TINY_MM2]
-    assert not turned, ("cover faces turned over", len(turned))
+    print("COVER cut crotch faces", len(crotch_cover), "anus faces", len(anus_patch), "anus half mm", half * 1000)
     assert not [f for f in bm.faces if f.calc_area() * scale * scale * 1e6 < ZERO_MM2], "faces with no area"
     assert all(v.link_faces for v in bm.verts), "loose vertices"
     bm.to_mesh(me)
@@ -1005,9 +1194,11 @@ def main():
               "groove_under_panty_front_mm": round(under_front * 1000, 4),
               "crease_profile": [dict(zip(("view", "at_mm", "depth_mm", "ridges_mm", "cap_mm"), r))
                                  for r in profile_rows], "cover_faces": len(new_faces),
-              "pasty_faces": len(pasty), "crotch_cover_faces": len(crotch_src), "anus_patch_faces": len(anus_src),
+              "pasty_faces": len(pasty), "crotch_cover_faces": len(crotch_cover), "anus_patch_faces": len(anus_patch),
+              "anus_patch_half_mm": half * 1000,
               "cover_push_mm": PUSH_M * 1000, "cover_clear_min_mm": round(clear * 1000, 4),
-              "areola_edge_mm": AREOLA_EDGE_M * 1000,
+              "areola_edge_mm": {s: (round(min(e) * 1000, 2), round(max(e) * 1000, 2)) for s, e in areolas.items()},
+              "pasty_margin_mm": {s: tuple(round(m * 1000, 3) for m in v) for s, v in margin.items()},
               "pasty_reach_mm": {s: round(r * 1000, 3) for s, r in reach.items()},
               "nipple_uv_fit": round(uv_fit_err, 6),
               "zero_area_faces_removed": len(flat), "loose_verts_removed": len(loose), "panties": len(panties)}

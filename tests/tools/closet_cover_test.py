@@ -8,9 +8,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from cover import (clear_along, crease_window, envelope, fit_uv, from_spoke, groove_depth, groove_sigma,  # noqa: E402
-                   ridge, settle, side_of, smooth_cap, smooth_normals, smooth_rows, smooth_target, smoothstep,
-                   spoke)
+from cover import (areola_rim, clear_along, crease_window, envelope, fit_uv, from_spoke, groove_depth,  # noqa: E402
+                   groove_sigma, loop_fit, ridge, rounded_box, settle, side_of, smooth_cap, smooth_normals,
+                   smooth_rows, smooth_target, smoothstep, spoke)
 
 # lateral coordinate in metres: Blender world Y of the imported body, + is Eve's left (Bip001-L-* bones)
 assert side_of(-0.08) == "R"
@@ -115,7 +115,7 @@ assert soft[0] == soft[1] == soft[5] == soft[6] == (0.0, 0.0, 1.0) and line[3] =
 assert soft[3][2] > 0.8 and all(abs(math.sqrt(sum(c * c for c in n)) - 1.0) < 1e-12 for n in soft.values()), soft
 assert smooth_normals(line, adj, [3], 0) == line
 
-# the pasty comes down onto the nipple from above: it stops want off the skin and bridges a narrow slit.
+# the pasty comes down onto the nipple from above: it stops PUSH_M off the skin and bridges a narrow slit.
 # A point on the middle line of a slit 0.4 mm wide with its lips 1 mm below the start:
 slit = lambda t: math.hypot(1.0 * mm - t, 0.2 * mm) if t < 1.0 * mm else 0.2 * mm  # noqa: E731
 t = settle(slit, 0.3 * mm, 0.01 * mm, 3 * mm)
@@ -129,4 +129,33 @@ ring = [(r * math.cos(a / 10), r * math.sin(a / 10)) for r in (0.030, 0.040, 0.0
 uv_at = fit_uv(ring, [cubic(x, y) for x, y in ring])
 for x, y in ((0.0, 0.0), (0.01, -0.005), (0.045, 0.02)):
     assert all(abs(p - q) < 1e-9 for p, q in zip(uv_at(x, y), cubic(x, y))), (uv_at(x, y), cubic(x, y))
+
+# the pasty is sized from the areola pigment round (2, 1) mm: index 1 to 13 mm, then 0.5 falling to 0 at 15 mm, on a
+# grid of 0.2 mm samples. The skin on its left half is painted darker (index 0.3): its edge is the same.
+# A dark spot on the skin further out (a mole) does not pull the centre.
+def pigment(x, y):
+    r = math.hypot(x - 2 * mm, y - 1 * mm)
+    fade = 1.0 if r < 13 * mm else max(0.0, (15 * mm - r) / (4 * mm))
+    return (max(fade, 0.3) if x < 2 * mm else fade) + (0.9 if math.hypot(x - 27 * mm, y) < mm else 0)
+
+
+grid = [(i * 0.2 * mm, j * 0.2 * mm) for i in range(-140, 141) for j in range(-140, 141)]
+cx, cy, edges, roundness = areola_rim([(x, y, 0.04, pigment(x, y)) for x, y in grid], 0.15, 8 * mm, 0.25 * mm, 32,
+                                     (19 * mm, 24 * mm))
+assert abs(cx - 2 * mm) < 0.02 * mm and abs(cy - 1 * mm) < 0.02 * mm, (cx, cy)  # area-weighted, not the grid centre
+# the 0.5 line at 13 mm, the fade to index 0.15 of the way to 1 from the skin's mean 0.15 (0.28) 1 mm wide
+assert len(edges) == 32 and all(13.75 * mm <= e <= 14.25 * mm for e in edges), edges
+assert roundness < 0.15 * mm, roundness
+# the rim follows the edge smoothed: a loop of low harmonics is kept, a jagged one smoothed
+mid = [2 * math.pi * (k + 0.5) / 32 for k in range(32)]
+fit = loop_fit([15 + math.cos(t) - 0.5 * math.sin(2 * t) for t in mid], 3)
+assert all(abs(fit(t) - (15 + math.cos(t) - 0.5 * math.sin(2 * t))) < 1e-9 for t in (0.0, 1.0, 4.0))
+fit = loop_fit([15 + (0.5 if k % 2 else -0.5) for k in range(32)], 3)
+assert all(abs(fit(t) - 15) < 1e-9 for t in mid), [fit(t) for t in mid]
+# the cover's cut line: negative inside, 0 on the rim, a quarter circle round each corner
+assert abs(rounded_box((-1 * mm, -5 * mm), 3 * mm) + 1 * mm) < 1e-12  # inside, away from a corner: the nearest side
+assert abs(rounded_box((1 * mm, -5 * mm), 3 * mm) - 1 * mm) < 1e-12  # outside one side, away from a corner
+assert abs(rounded_box((0.0, 0.0), 3 * mm) - (math.sqrt(18) - 3) * mm) < 1e-12  # the corner is cut round
+assert abs(rounded_box((-3 * mm + 3 * mm * math.cos(0.3), -3 * mm + 3 * mm * math.sin(0.3)), 3 * mm)) \
+    < 1e-12  # on the quarter circle
 print("closet_cover_test ok")
