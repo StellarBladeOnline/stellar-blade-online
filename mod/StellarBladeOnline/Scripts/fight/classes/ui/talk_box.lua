@@ -7,10 +7,15 @@
 -- with the mouse cursor (pad and keyboard move and pick; the mouse points and clicks). The game is not paused: Coop and
 -- Online never wait on it. The input comes back BACK s after the talk closed, at once before it opens her page or the
 -- class tree screen (an SBO screen does not open while another one holds the input). It closes in a fight,
--- in a cutscene or with EVE down, when its view goes and on stop() (sbo off).
+-- in a cutscene or with EVE down, when its view goes and on stop() (sbo off). Its key hints are SB's hint parts at SB's
+-- place, bottom right (ui/kit/parts.lua): they show the glyphs of the device used last, pad or keyboard.
 local THEME=require('ui.kit.kit').THEME
+local Parts=require('ui.kit.parts')
 local Box={GROUP='aria_talk',BACK=0.15,HOVER=0.05,ROWS=4,
-    LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80}
+    LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80,
+    HINT_LAST=3300,HINT_Y=1990,HINT_STEP=370} -- The hint row as the class tree's: the last hint at HINT_LAST.
+-- The key hints' resource actions in SB's hint widget (as fight/classes/ui/tree/view.lua's): move, select, back.
+local ACTIONS={move={'UI_DPad_Up','UI_DPad_Down'},select={'Positive'},back={'Negative'}}
 -- o: kit, talk (trainer/talk.lua's), words() (ui/text's table), log(line), now() in s, fighting(), away().
 function Box.new(o)
     local kit,talk=o.kit,o.talk
@@ -18,6 +23,12 @@ function Box.new(o)
     local self={}
     local held,back_at,hover_at=false,nil,0
     local hover=false -- The row under the mouse at the last look; false: not looked yet since the box showed.
+    local P,hint_parts=Parts.new(kit,log,'aria talk'),{} -- SB's key hints, by slot.
+    kit.warm_part(Parts.ASSET.hint)
+    local function drop_hints()
+        for _,rec in pairs(hint_parts) do kit.drop(rec) end
+        hint_parts={}
+    end
     kit.add(Box.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={rows={}}
         v.who=b.text(1920,Box.WHO_Y,'','name',THEME.teal,{X=0.5,Y=0})
@@ -38,10 +49,18 @@ function Box.new(o)
             local t=s.rows and s.rows[i]
             v.rows[i].set(t or '','',t and (i==s.focus and 'focus' or 'normal') or 'normal')
         end
+        -- Move only while the choice list shows; Select (the next line or the focused row) and Back always.
+        local h=o.words().hint
+        local keys=s.rows and s.rows[1] and {'move','select','back'} or {'select','back'}
+        local specs={}
+        for i,k in ipairs(keys) do
+            specs[i]=Parts.hint(Box.HINT_LAST-(#keys-i)*Box.HINT_STEP,Box.HINT_Y,h[k],ACTIONS[k][1],ACTIONS[k][2])
+        end
+        P.sync(hint_parts,Box.GROUP,specs,3)
     end
     local shown=false
     talk.on_leave(function()
-        if shown then shown=false; kit.show(Box.GROUP,false) end
+        if shown then shown=false; kit.show(Box.GROUP,false); drop_hints() end
         back_at=nil
         if held then kit.input(false,Box.GROUP) end
         held=false
@@ -59,6 +78,7 @@ function Box.new(o)
         elseif not on and shown then
             shown=false
             kit.show(Box.GROUP,false)
+            drop_hints()
             release()
         end
         if shown then draw() end
