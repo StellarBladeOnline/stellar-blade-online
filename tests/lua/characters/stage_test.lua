@@ -789,6 +789,7 @@ local function follower(w)
         if path==w.Stage.HOOK then w.cb=cb else w.dress=cb end -- The rebuild hook, else the dress hook.
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
     worn=function() return w.worn end,menu=function() return w.menu~=false end,
+    cut=function(suit,id) if w.cut then return w.cut(suit,id) end end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
         serves=function(x) return w.serves and x==w.Stage.STUDIO end}})
 end
@@ -1091,6 +1092,33 @@ w.worn=nil -- The wear sets the row aside for the equipped suit.
 w.cb(s)
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false,"EVE in the equipped suit: SB's record")
 assert(path(c)==nil and c.bHiddenInGame==true and f.body(s)==nil,'The follower emptied')
+-- Plan C: SB previews a suit that has a cut for the worn Lily row. The cut goes on MeshBody, shown, its overrides off;
+-- the follower stays empty and the neck band is on. Nothing moves again while it rests. A suit without a cut keeps
+-- today's fit mode.
+w,f,s=fit_world()
+local CUT='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_03_Body.CH_P_EVE_03_Body'
+w.cut=function(suit,id) if suit==NEW_BODY and id=='lily' then return CUT end end
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==CUT and s.MeshBody.bHiddenInGame==false and held(s.MeshBody)==0,
+    'The cut on MeshBody, shown, no override')
+assert(path(c)==nil,'No follower')
+assert(logged(w,'stage: CH_P_EVE_03_Body previewed on lily as her cut CH_P_EVE_03_Body'),w.log[#w.log])
+local band
+for _,x in ipairs(s.added) do if x.ComponentTags[1]==w.Stage.NECK then band=x end end
+assert(band and path(band)==Roster.get('lily').neck and band.bHiddenInGame==false,'The neck band on the cut')
+local rested=#w.log
+f.frame()
+f.tick()
+assert(path(s.MeshBody)==CUT and s.MeshBody.bHiddenInGame==false and #w.log==rested,'It rests')
+preview(s,NEW_HAIR)
+f.frame()
+assert(path(c)==NEW_HAIR and path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true,
+    "No cut: the suit on the follower, MeshBody the row's body, hidden")
+w.cut=nil
 -- An equip whose rebuild writes the suit (no preview before it): moved with SB's object, kept on the follower.
 w,f,s=fit_world()
 w.worn='lily'

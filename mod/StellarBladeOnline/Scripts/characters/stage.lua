@@ -290,7 +290,8 @@ Stage.EVENTS={'ApplyMeshInfo','NotifyBP_SetMesh'}
 -- o: log (the [CH] lines), hook(path, callback) registers a post-hook on path and raises when it cannot (callback gets
 -- the context, then the arguments), native(name) loads a DLL export (package.loadlib's answers; nil without the native
 -- part), worn() the row worn on the pawn (nil without the Steam link), menu() true while SB's menu is open (fit mode
--- reads only then; nil reads never).
+-- reads only then; nil reads never), cut(suit, id) the object path of the Lily cut of SB's suit for row id (plan C,
+-- characters/cut.h's folder), nil for none or no cut list.
 function Stage.new(o)
     local log=o.log
     local keep=o.keep or require('core.keep')
@@ -303,7 +304,8 @@ function Stage.new(o)
     local hooks -- Each hook this load wants: {path, callback, its name in the log}. Set once self holds the callbacks.
     -- Fit mode: {at=<the stage's address>, id=<the row>, body=<MeshBody>, row_at=<the address of the row's body mesh>,
     -- c=<our follower; nil for a hide_face row>, tick=<MeshBody's option before>, kind=<'own' or 'suit': what we put on
-    -- the follower; 'look': a Stellar Closet look the closet put on it>, mesh=<the suit's path>, suit_at=<its address>,
+    -- the follower; 'look': a Stellar Closet look the closet put on it; 'cut': the row's cut of SB's suit on MeshBody,
+    -- shown, the follower empty>, cut_at=<that cut's address>, mesh=<the suit's path>, suit_at=<its address>,
     -- c_at=<the follower's mesh address at the last read>, failed_at=<the address of a mesh whose move failed>,
     -- sig=<a hide_face row's overrides by address>, shown=<MeshBody shown by something else, logged>,
     -- painted=<SB's colour taken off a hide_face row, logged>, n=<the neck band's follower; nil without the row's
@@ -465,12 +467,12 @@ function Stage.new(o)
         for _,x in ipairs(Fit.overrides(b)) do out[#out+1]=x.slot..'='..U.address(x.m) end
         return table.concat(out,',')
     end
-    -- The neck band of fit mode f worn while the follower shows an SB suit (a closet look too under
+    -- The neck band of fit mode f worn while the follower shows an SB suit or MeshBody its cut (a closet look too under
     -- Stage.NECK_UNDER_LOOKS), emptied otherwise. It writes only when that changes. A failure leaves the band off for
     -- this fit mode, said once.
     local function neck(f)
         local n=f.n and valid(f.n)
-        local on=f.kind=='suit' or f.kind=='look' and Stage.NECK_UNDER_LOOKS==true
+        local on=f.kind=='suit' or f.kind=='cut' or f.kind=='look' and Stage.NECK_UNDER_LOOKS==true
         if not n or on==f.n_on then return end
         local ok,why=pcall(function()
             if on then Fit.wear(n,need(Wear.load(f.neck),f.neck),nil,f.body) else Fit.empty(n) end
@@ -629,6 +631,26 @@ function Stage.new(o)
         local began=os.clock()
         local now=mesh_of(b)
         local row=Roster.get(f.id)
+        local cut=c and now~=own and o.cut and o.cut(now,f.id)
+        if cut then -- Plan C: the row's cut of SB's suit on MeshBody, shown, its overrides off; no follower.
+            local ok,why=pcall(function()
+                local v=Wear.read_hair(b)
+                kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
+                Fit.empty(c)
+                WRITE.mesh(b,cut)
+                Fit.clear(b)
+                if b.bHiddenInGame==true then b:SetHiddenInGame(false,false) end
+                f.kind,f.mesh,f.suit_at,f.c_at,f.cut_at='cut',now,at,nil,U.address(valid(b.SkeletalMesh))
+            end)
+            neck(f)
+            still_on(again())
+            if ok then log('stage: '..name_of(now)..' previewed on '..f.id..' as her cut '..name_of(cut))
+            else
+                f.failed_at=at
+                log('stage: the cut of '..tostring(name_of(now))..' not put on '..f.id..': '..tostring(why))
+            end
+            return
+        end
         local ok,why=pcall(function()
             local v=Wear.read_hair(b)
             kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
@@ -676,7 +698,7 @@ function Stage.new(o)
         end
         local m=valid(b.SkeletalMesh)
         local at=m and U.address(m)
-        if at and at~=f.row_at and at~=f.failed_at then move(f,b,c,m,at,d) end
+        if at and at~=f.row_at and at~=f.failed_at and at~=f.cut_at then move(f,b,c,m,at,d) end
         if not c then return end
         local cm=valid(c.SkeletalMesh)
         local cat=cm and U.address(cm)
@@ -710,6 +732,7 @@ function Stage.new(o)
             return
         end
         local c=valid(f.c)
+        if f.kind=='cut' then return end -- MeshBody wears the cut, shown: SB's later colour stays as in the world.
         if b.bHiddenInGame~=true then
             b:SetHiddenInGame(true,false)
             if not f.shown then f.shown=true; log('stage: MeshBody was shown by something else: hidden again') end
