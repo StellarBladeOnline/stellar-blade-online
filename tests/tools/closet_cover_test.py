@@ -158,4 +158,39 @@ assert abs(rounded_box((1 * mm, -5 * mm), 3 * mm) - 1 * mm) < 1e-12  # outside o
 assert abs(rounded_box((0.0, 0.0), 3 * mm) - (math.sqrt(18) - 3) * mm) < 1e-12  # the corner is cut round
 assert abs(rounded_box((-3 * mm + 3 * mm * math.cos(0.3), -3 * mm + 3 * mm * math.sin(0.3)), 3 * mm)) \
     < 1e-12  # on the quarter circle
+
+
+# The cover's vertex order must be the same on every run: underwear.py fits the bra's nipple points on it. A BMesh
+# element hashes by its address, so a set of them iterates in a new order each run. cover.py iterates no set into a
+# loop, a bmesh op or a list. It keeps the order with dict.fromkeys. The names below hold sets whose order reaches no
+# output: a membership test, a count, a minimum or one value per vertex.
+ORDER_FREE = {"factory", "verts", "touched", "cover_verts"}
+
+
+def set_iterations(source):
+    """The set expressions and set-valued names (outside ORDER_FREE) that source iterates, unparsed."""
+    import ast
+
+    tree = ast.parse(source)
+
+    def is_set(n):
+        return isinstance(n, (ast.Set, ast.SetComp)) or (isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                                                         and n.func.id == "set" and n.args)
+
+    names = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign) and is_set(n.value)
+             for t in n.targets if isinstance(t, ast.Name)}
+    used = [n.iter for n in ast.walk(tree) if isinstance(n, (ast.For, ast.comprehension))]
+    used += [n.value for n in ast.walk(tree) if isinstance(n, ast.Starred)]
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and not (
+        isinstance(n.func, ast.Name) and n.func.id in ("set", "len", "min", "max", "any", "all", "sum"))]
+    used += [a for n in calls for a in n.args + [k.value for k in n.keywords]]
+    return [ast.unparse(n) for n in used if is_set(n) or (isinstance(n, ast.Name) and n.id in names - ORDER_FREE)]
+
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet", "cover.py"),
+          encoding="utf-8") as f:
+    bad = set_iterations(f.read())
+assert not bad, ("cover.py iterates a set of BMesh elements: its output order changes run to run", bad)
+assert set_iterations("for v in {a for a in b}: pass") and set_iterations("x = set(b)\nf(verts=x)")
+assert set_iterations("ops(geom=[*{v for v in b}])") and not set_iterations("y = [v for v in dict.fromkeys(b)]")
 print("closet_cover_test ok")

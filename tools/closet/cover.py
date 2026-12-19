@@ -312,7 +312,7 @@ def flatten(bm, sel, scale, order):
     The vulva keeps the membrane: its rim lies in the thigh folds, where a thin plate overshoots into a spike.
     Returns (verts moved, max offset from smooth_target in m).
     """
-    inner = [v for v in {v for f in sel for v in f.verts} if all(g in sel for g in v.link_faces)]
+    inner = [v for v in dict.fromkeys(v for f in sel for v in f.verts) if all(g in sel for g in v.link_faces)]
     near = set(inner) | {e.other_vert(v) for v in inner for e in v.link_edges}
     adj = {v: [e.other_vert(v) for e in v.link_edges] for v in near}
     pos = {w: tuple(w.co) for v in near for w in adj[v]}
@@ -588,7 +588,7 @@ def main():
         for f in faces:
             f[mark] = code
     # the crotch has split seams and small openings: weld and fill them so the patch is one disc
-    bmesh.ops.remove_doubles(bm, verts=list({v for f in bm.faces if f[mark] == 3 for v in f.verts}),
+    bmesh.ops.remove_doubles(bm, verts=list(dict.fromkeys(v for f in bm.faces if f[mark] == 3 for v in f.verts)),
                              dist=WELD_M / scale)
     holes = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] == 3 for e in f.edges if e.is_boundary],
                                  sides=0)["faces"]
@@ -700,13 +700,13 @@ def main():
     bmesh.ops.delete(bm, geom=inside, context="FACES")
     holes = bmesh.ops.holes_fill(bm, edges=[e for f in bm.faces if f[mark] == 3 for e in f.edges if e.is_boundary],
                                  sides=0)["faces"]
-    fill = set(bmesh.ops.triangulate(bm, faces=holes)["faces"])
+    fill = bmesh.ops.triangulate(bm, faces=holes)["faces"]
     for f in fill:
         f.material_index = i_detail
         f[mark] = 3
 
-    region = {f for f in bm.faces if f[mark] == 3}
-    inner = [v for v in {v for f in region for v in f.verts} if all(g in region for g in v.link_faces)]
+    region = dict.fromkeys(f for f in bm.faces if f[mark] == 3)
+    inner = [v for v in dict.fromkeys(v for f in region for v in f.verts) if all(g in region for g in v.link_faces)]
     start = {v: spoke(mw @ v.co) for v in inner}
     moved = 0
     for v, (theta, y, r) in start.items():
@@ -754,28 +754,29 @@ def main():
     place_band()
     # the solve packs the slit walls into tight bands
     merges = jam(JAM_M, lambda: [v for v in bm.verts if v[slit] == 1])
-    fill = {f for f in fill if f.is_valid}
+    fill = [f for f in fill if f.is_valid]
     for _ in range(12):  # the fill is a fan of long triangles: poke them, solve again and even out the triangles
         long = [f for f in fill if max(e.calc_length() for e in f.edges) * scale > FILL_EDGE_M]
         if not long:
             break
-        new = set(bmesh.ops.poke(bm, faces=long)["faces"])
+        new = bmesh.ops.poke(bm, faces=long)["faces"]
         for f in new:
             f.material_index = i_detail
             f[mark] = 3
             for v in f.verts:
                 if not v[slit]:
                     v[slit] = 1
-        fill = (fill - set(long)) | new
+        fill = dict.fromkeys([f for f in fill if f.is_valid] + new)
         place_band()
-        turned = bmesh.ops.beautify_fill(bm, faces=list(fill), edges=list(
-            {e for f in fill for e in f.edges if all(g in fill for g in e.link_faces)}))["geom"]
-        fill = {f for f in fill if f.is_valid} | {g for g in turned if isinstance(g, bmesh.types.BMFace)}
+        turned = bmesh.ops.beautify_fill(bm, faces=list(fill), edges=list(dict.fromkeys(
+            e for f in fill for e in f.edges if all(g in fill for g in e.link_faces))))["geom"]
+        fill = list(dict.fromkeys([f for f in fill if f.is_valid]
+                                  + [g for g in turned if isinstance(g, bmesh.types.BMFace)]))
     # the solve can leave slivers between the band and the rest: weld what lies closer than SLIVER_M
-    merges += jam(SLIVER_M, lambda: list({v for f in bm.faces if f[mark] == 3 for v in f.verts}))
+    merges += jam(SLIVER_M, lambda: list(dict.fromkeys(v for f in bm.faces if f[mark] == 3 for v in f.verts)))
     # a face whose corners lie in one line (zero area) has no normal: dissolve it
     bmesh.ops.dissolve_degenerate(bm, dist=WELD_M / scale,
-                                  edges=list({e for f in bm.faces if f[mark] == 3 for e in f.edges}))
+                                  edges=list(dict.fromkeys(e for f in bm.faces if f[mark] == 3 for e in f.edges)))
     # a band row with no fit can drop vertices onto the spoke axis inside the mound: a face with no area, alone,
     # and a few loose vertices. The PFR body brings loose vertices of its own in the crotch. All of them go.
     flat = [f for f in bm.faces if f.calc_area() * scale * scale * 1e6 < ZERO_MM2]
@@ -939,9 +940,9 @@ def main():
         return lambda p: rounded_box((abs(p.y) - half, p.z - ANUS_TOP_M, ANUS_X_M[0] - p.x, p.x - ANUS_X_M[1]), half)
 
     # the skin copied for each cover: every face with a corner within CUT_MARGIN_M of its widest cut line
-    crotch_src = {f for f in bm.faces if f[mark] == 3 and any(crotch_line(mw @ v.co) < CUT_MARGIN_M for v in f.verts)}
-    anus_src = {f for f in bm.faces if any(anus_line(ANUS_HALF_M[0])(mw @ v.co) < CUT_MARGIN_M for v in f.verts)}
-    assert not crotch_src & anus_src
+    crotch_src = [f for f in bm.faces if f[mark] == 3 and any(crotch_line(mw @ v.co) < CUT_MARGIN_M for v in f.verts)]
+    anus_src = [f for f in bm.faces if any(anus_line(ANUS_HALF_M[0])(mw @ v.co) < CUT_MARGIN_M for v in f.verts)]
+    assert not set(crotch_src) & set(anus_src)
     # the skin as it is now: the anus patch is checked against it, the cover is pushed off it
     bm.verts.index_update()
     skin = BVHTree.FromPolygons([mw @ v.co for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces])
@@ -958,11 +959,12 @@ def main():
                     return False
         return True
 
-    cover_src = crotch_src | anus_src
+    cover_src = crotch_src + anus_src
     verts = {v for f in cover_src for v in f.verts}
     normals = {f: f.normal.copy() for f in cover_src}
     # each cover is a copy of its own (the two copied regions touch in the crack)
-    dups = [bmesh.ops.duplicate(bm, geom=[*{v for f in src for v in f.verts}, *{e for f in src for e in f.edges}, *src])
+    dups = [bmesh.ops.duplicate(bm, geom=[*dict.fromkeys(v for f in src for v in f.verts),
+                                          *dict.fromkeys(e for f in src for e in f.edges), *src])
             for src in (crotch_src, anus_src)]
     face_map = {k: v for d in dups for k, v in d["face_map"].items()}
     from_skin = {k: v for d in dups for k, v in d["vert_map"].items() if k not in verts}  # copy vertex: its skin vertex
@@ -1019,7 +1021,7 @@ def main():
         """The copy's vertices inside line and the points where its edges cross line (world)."""
         val = on_skin(faces, line)
         pts = [mw @ v.co for v, t in val.items() if t < 0]
-        for e in {e for f in faces for e in f.edges}:
+        for e in dict.fromkeys(e for f in faces for e in f.edges):
             a, b = e.verts
             if (val[a] < 0) != (val[b] < 0):
                 pts.append((mw @ a.co).lerp(mw @ b.co, val[a] / (val[a] - val[b])))
@@ -1036,7 +1038,7 @@ def main():
         val = on_skin(faces, line)
         assert all(val[v] > 0 for f in faces for e in f.edges if e.is_boundary for v in e.verts), \
             "a cover's cut line runs off the skin copied for it"
-        edges = {e for f in faces for e in f.edges}
+        edges = list(dict.fromkeys(e for f in faces for e in f.edges))
         for snap in (True, False):  # first every corner that moves onto the line, then the splits
             for e in [e for e in edges if val[e.verts[0]] * val[e.verts[1]] < 0]:
                 a, b = e.verts
@@ -1051,11 +1053,11 @@ def main():
                 else:
                     continue
                 val[v] = 0.0
-        region = {g for v in val for g in v.link_faces}
+        region = dict.fromkeys(g for v in val for g in v.link_faces)
         for f in list(region):
             on = [v for v in f.verts if val[v] == 0.0]
             if len(on) == 2 and not any(set(e.verts) == set(on) for e in f.edges):
-                region.add(bmesh.utils.face_split(f, on[0], on[1])[0])
+                region[bmesh.utils.face_split(f, on[0], on[1])[0]] = None
         mixed = [f for f in region if min(val[v] for v in f.verts) < 0 < max(val[v] for v in f.verts)]
         assert not mixed, ("cover faces the cut line crosses twice", len(mixed))
         outside = [f for f in region if max(val[v] for v in f.verts) > 0]
@@ -1069,8 +1071,8 @@ def main():
     turned = [f for f in crotch_cover + anus_patch if f.calc_area() * scale * scale * 1e6 >= TINY_MM2
               and (m3 @ f.normal).dot(skin.find_nearest(mw @ f.calc_center_median())[1]) <= 0]
     assert not turned, ("cut cover faces turned over", len(turned))
-    core = [v for v in {v for f in anus_src for v in f.verts} if ANUS_CORE_X_M[0] <= (mw @ v.co).x <= ANUS_CORE_X_M[1]
-            and abs((mw @ v.co).y) <= ANUS_CORE_HALF_M and (mw @ v.co).z <= ANUS_TOP_M]
+    core = [v for v in dict.fromkeys(v for f in anus_src for v in f.verts)
+            if ANUS_CORE_X_M[0] <= (mw @ v.co).x <= ANUS_CORE_X_M[1] and abs((mw @ v.co).y) <= ANUS_CORE_HALF_M and (mw @ v.co).z <= ANUS_TOP_M]
     bare = [tuple(mw @ v.co) for v in core if not dups[1]["vert_map"][v].is_valid]
     assert core and not bare, ("the anus patch leaves the anus bare", len(core), bare)
 
