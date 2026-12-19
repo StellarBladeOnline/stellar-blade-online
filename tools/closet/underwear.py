@@ -18,11 +18,19 @@ interpolated data transfer), without the arm groups (ARM_GROUPS). For the brief 
 its gusset moves with the cover under it. Strap vertices keep only their clavicle and
 Spine2 (STRAP_GROUPS), blended from the skin's weights at each strap end (strap_blend), so the strap root moves
 with the ring on the cup.
+Then the brief's weights settle (settle_brief) in the review poses (POSES: arms raised, deep squat, two wide stances):
+a gusset vertex under SETTLE_Z_M that comes within SETTLE_CLEAR_M of the posed skin or cover takes a share of the
+weights of the skin it meets (clear_mix), spread over its neighbours (spread). The rest shape does not change. Above
+SETTLE_Z_M the skin it meets in the squat is the thigh folding onto the belly (a fold of the body itself): no weights
+fix that, so it is only counted.
 """
 import json
+import math
 import os
 import re
 import sys
+
+import numpy as np
 
 BASE, EVE43, DETAIL, COVER, BRA, PANTY = ("MI_Basebody_V02_F2", "MI_CH_P_EVE_43", "MI_FitBase_Detail",
                                           "MI_SBO_Cover", "MI_SBO_Bra", "MI_SBO_Panty")
@@ -30,6 +38,15 @@ BASE, EVE43, DETAIL, COVER, BRA, PANTY = ("MI_Basebody_V02_F2", "MI_CH_P_EVE_43"
 STRAP_GROUPS = {1: ("Bip001-L-Clavicle", "Bip001-Spine2"), -1: ("Bip001-R-Clavicle", "Bip001-Spine2")}
 # arm bones the pieces never follow: the skin at the bra's side edge carries up to 0.83 upper arm weight
 ARM_GROUPS = re.compile(r"UpperArm|Forearm|Hand|Shoulder")
+# review poses: per side (y mirrored) a bone aimed so that its child lies in a world direction; the squat also bends
+# Spine1 forward (degrees about +Y)
+POSES = (("arms", (("UpperArm", "Forearm", (0.05, 0.35, 1.0)),), 0.0),
+         ("squat", (("Thigh", "Calf", (1.0, 0.35, 0.12)), ("Calf", "Foot", (-0.55, 0.1, -1.0))), 25.0),
+         ("wide", (("Thigh", "Calf", (0.0, 0.55, -1.0)),), 0.0),
+         ("wide45", (("Thigh", "Calf", (0.0, 0.45, -1.0)),), 0.0))
+SETTLE_Z_M = 0.97  # brief vertices under this world z (the gusset and the groin corners) settle their weights
+GUSSET_Z_M = 0.95  # under this, no brief face may cross the posed skin or cover
+SETTLE_CLEAR_M, SETTLE_ROUNDS, SETTLE_RINGS, MAX_INFLUENCES = 0.0003, 4, 3, 8
 
 
 def keep_weights(mix, drop):
@@ -55,6 +72,156 @@ def strap_blend(mix, keep, t):
     strap = strap_weights(mix, keep)
     total = sum(mix.values())
     return {g: (1 - t) * mix.get(g, 0.0) + t * strap.get(g, 0.0) * total for g in set(mix) | set(strap)}
+
+
+def clear_mix(w, ws, ys, sdist, clear, steps=10):
+    """The share t (0 to 1, in steps) of the weights ws mixed into w ((1 - t) w + t ws) that keeps a vertex clear in
+    every pose: ys[q] holds the vertex as each group's bone moves it in pose q (groups x 3), sdist(q, p) is the
+    signed distance of p to the posed skin. The smallest t with clear in all poses, else the t whose worst pose is the
+    least deep."""
+    best_t, best = 0.0, None
+    for t in np.linspace(0.0, 1.0, steps + 1):
+        m = (1.0 - t) * w + t * ws
+        worst = min(sdist(q, m @ y / m.sum()) for q, y in enumerate(ys))
+        if worst >= clear:
+            return float(t)
+        if best is None or worst > best + 1e-6:
+            best_t, best = float(t), worst
+    return best_t
+
+
+def spread(d, fixed, i, j, rings, keep=0.6):
+    """A weight change d (vertices x groups) set on the fixed vertices, carried rings edges out over the edges (i, j):
+    each pass a free vertex takes keep times the mean of its neighbours' change."""
+    deg = np.maximum(np.bincount(i, minlength=len(d)), 1)[:, None]
+    for _ in range(rings):
+        acc = np.zeros_like(d)
+        np.add.at(acc, i, d[j])
+        d = np.where(fixed[:, None], d, keep * acc / deg)
+    return d
+
+
+def cap_weights(w, n, floor=1e-4):
+    """Weights (vertices x groups) with at most n groups per vertex and none under floor, each row summing to 1."""
+    w = np.clip(w, 0.0, None)
+    np.put_along_axis(w, np.argsort(-w, 1)[:, n:], 0.0, 1)
+    w[w < floor] = 0.0
+    return w / w.sum(1, keepdims=True)
+
+
+def settle_brief(body, arm, panty, piece_slots, drop):
+    """Settle the brief's weights in the review poses (module docstring). panty: the brief's material slot,
+    piece_slots: the bra's and the brief's (not skin), drop: the arm group indices. Returns stats for the JSON."""
+    import bpy
+    from mathutils import Matrix, Quaternion, Vector
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+
+    me, pb, aw = body.data, arm.pose.bones, arm.matrix_world
+    groups = [g.name for g in body.vertex_groups]
+    kept = {b.name: b.matrix_basis.copy() for b in pb}
+
+    def rot_world(n, q):
+        bpy.context.view_layer.update()
+        mw = aw @ pb[n].matrix
+        h = mw.translation.copy()
+        pb[n].matrix = aw.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ mw)
+
+    def evaluated():
+        bpy.context.view_layer.update()
+        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        m = ev.to_mesh()
+        co = np.array([tuple(ev.matrix_world @ v.co) for v in m.vertices])
+        ev.to_mesh_clear()
+        return co
+
+    for b in pb:
+        b.matrix_basis = Matrix()
+    rest = evaluated()
+    vids = np.array(sorted({i for p in me.polygons if p.material_index == panty for i in p.vertices}))
+    at = {v: k for k, v in enumerate(vids)}
+    bfaces = [[at[i] for i in p.vertices] for p in me.polygons if p.material_index == panty]
+    sfaces = [list(p.vertices) for p in me.polygons if p.material_index not in piece_slots]
+    ii = np.array([f[k] for f in bfaces for k in range(len(f))] + [f[k - 1] for f in bfaces for k in range(len(f))])
+    jj = np.array([f[k - 1] for f in bfaces for k in range(len(f))] + [f[k] for f in bfaces for k in range(len(f))])
+    w_all = np.zeros((len(me.vertices), len(groups)))
+    for v in me.vertices:
+        for g in v.groups:
+            w_all[v.index, g.group] = g.weight
+    x = np.c_[rest[vids], np.ones(len(vids))]
+    ys, trees, posed_co = [], [], []
+    for _, aims, bend in POSES:
+        for b in pb:
+            b.matrix_basis = Matrix()
+        for side, y in (("L", 1.0), ("R", -1.0)):
+            for bone, child, (dx, dy, dz) in aims:
+                n, c = "Bip001-%s-%s" % (side, bone), "Bip001-%s-%s" % (side, child)
+                bpy.context.view_layer.update()
+                cur = ((aw @ pb[c].head) - (aw @ pb[n].head)).normalized()
+                rot_world(n, cur.rotation_difference(Vector((dx, dy * y, dz)).normalized()))
+        if bend:
+            rot_world("Bip001-Spine1", Quaternion((0.0, 1.0, 0.0), math.radians(bend)))
+        bpy.context.view_layer.update()
+        mats = np.array([np.array(aw @ pb[g].matrix @ arm.data.bones[g].matrix_local.inverted() @ aw.inverted())
+                         if g in pb else np.eye(4) for g in groups])
+        ys.append(np.einsum("gab,nb->nga", mats, x)[:, :, :3])
+        co = evaluated()
+        posed_co.append(co)
+        trees.append(BVHTree.FromPolygons([Vector(c) for c in co], sfaces))
+    for b in pb:
+        b.matrix_basis = kept[b.name]
+    bpy.context.view_layer.update()
+
+    def sdist(q, p):
+        loc, nrm, _, _ = trees[q].find_nearest(Vector(p))
+        return (Vector(p) - loc).dot(nrm)
+
+    def posed(w, q):
+        return np.einsum("ng,nga->na", w, ys[q]) / w.sum(1, keepdims=True)
+
+    w0 = w_all[vids]
+    w = w0.copy()
+    zone = x[:, 2] < SETTLE_Z_M
+    for _ in range(SETTLE_ROUNDS):
+        d, fixed = np.zeros_like(w), np.zeros(len(vids), bool)
+        for q in range(len(POSES)):
+            pts = posed(w, q)
+            for k in np.nonzero(zone & ~fixed)[0]:
+                loc, nrm, fi, _ = trees[q].find_nearest(Vector(pts[k]))
+                if (Vector(pts[k]) - loc).dot(nrm) >= SETTLE_CLEAR_M:
+                    continue
+                f = sfaces[fi]
+                bary = poly_3d_calc([Vector(posed_co[q][i]) for i in f], loc)
+                ws = sum(b * w_all[i] for b, i in zip(bary, f))
+                ws[list(drop)] = 0.0
+                ws = ws / ws.sum()
+                t = clear_mix(w[k], ws, [y[k] for y in ys], sdist, SETTLE_CLEAR_M)
+                if t > 0:
+                    d[k], fixed[k] = t * (ws - w[k]), True
+        if not fixed.any():
+            break
+        w = cap_weights(w + spread(d, fixed, ii, jj, SETTLE_RINGS), MAX_INFLUENCES)
+    for k, v in enumerate(vids):
+        if np.abs(w[k] - w0[k]).sum() < 1e-6:
+            continue
+        for g in list(me.vertices[v].groups):
+            body.vertex_groups[g.group].remove([int(v)])
+        for g in np.nonzero(w[k])[0]:
+            body.vertex_groups[int(g)].add([int(v)], float(w[k, g]), "REPLACE")
+    stats = {"brief_settled_verts": int((np.abs(w - w0).sum(1) > 1e-6).sum())}
+    fz = np.array([x[f, 2].mean() for f in bfaces])
+    for q, (name, _, _) in enumerate(POSES):
+        pts = posed(w, q)
+        under = np.array([sdist(q, p) < 0 for p in pts])
+        crossing = {a for a, _ in BVHTree.FromPolygons([Vector(p) for p in pts], bfaces).overlap(trees[q])}
+        gusset = sum(len(bfaces[a]) - 2 for a in crossing if fz[a] < GUSSET_Z_M)
+        stats["brief_%s_under" % name] = int(under.sum())
+        stats["brief_%s_crossing_tris" % name] = sum(len(bfaces[a]) - 2 for a in crossing)
+        stats["brief_%s_gusset_crossing_tris" % name] = gusset
+        stats["brief_%s_gusset_under" % name] = int((under & (x[:, 2] < GUSSET_Z_M)).sum())
+        stats["brief_%s_shift_max_mm" % name] = round(float(np.linalg.norm(pts - posed(w0, q), axis=1).max()) * 1000, 2)
+        assert gusset == 0 and not (under & (x[:, 2] < GUSSET_Z_M)).any(), ("brief gusset in the " + name, stats)
+    return stats
 
 
 def main():
@@ -154,6 +321,7 @@ def main():
     bm.free()
     names = [m.name for m in me.materials]
     assert names == [BASE, EVE43, DETAIL, COVER, BRA, PANTY], names
+    counts.update(settle_brief(body, arm, slot[PANTY], set(slot.values()), drop))
     # the FBX carries custom normals: the new faces copied the skin's. They get the normals of their own shape.
     nrm = [tuple(n.vector) for n in me.corner_normals]
     with bpy.context.temp_override(object=body, active_object=body):

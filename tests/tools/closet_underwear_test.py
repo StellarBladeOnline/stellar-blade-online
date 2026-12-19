@@ -2,12 +2,16 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""tools/closet/underwear.py: the weights of the bra and brief vertices."""
+"""tools/closet/underwear.py: the weights of the bra and brief vertices. The brief's weights settle in the review
+poses."""
 import os
 import sys
 
+import numpy as np
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from underwear import ARM_GROUPS, keep_weights, strap_blend, strap_weights  # noqa: E402
+from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, spread, strap_blend,  # noqa: E402
+                       strap_weights)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -34,5 +38,34 @@ assert abs(w[1] - 0.5) < 1e-12 and w[2] == 0.0 and abs(w[3] - 0.5) < 1e-12, w
 w = strap_blend(mix, [1, 3], 0.5)
 assert abs(sum(w.values()) - 1.0) < 1e-12 and abs(w[2] - 0.3) < 1e-12 and abs(w[1] - 0.35) < 1e-12, w
 assert abs(sum(strap_blend({2: 1.0}, [1, 3], 0.25).values()) - 1.0) < 1e-12
+
+# clear_mix: a vertex on group 0 sinks 2 mm into a surface in pose 1; on group 1 it stays 1 mm out. The least share of
+# group 1 that keeps it 0.3 mm clear in both poses is 0.8 (on a 0.1 grid)
+ys = [np.array([[0.0, 0.0, 0.004], [0.0, 0.0, 0.004]]), np.array([[0.0, 0.0, -0.002], [0.0, 0.0, 0.001]])]
+sdist = lambda q, p: p[2]  # noqa: E731
+t = clear_mix(np.array([1.0, 0.0]), np.array([0.0, 1.0]), ys, sdist, 0.0003)
+assert abs(t - 0.8) < 1e-9, t
+assert clear_mix(np.array([0.0, 1.0]), np.array([1.0, 0.0]), ys, sdist, 0.0003) == 0.0  # clear already
+# no share clears it: the least deep share
+ys_deep = [np.array([[0.0, 0.0, -0.003], [0.0, 0.0, -0.001]])]
+assert clear_mix(np.array([1.0, 0.0]), np.array([0.0, 1.0]), ys_deep, sdist, 0.0003) == 1.0
+
+# spread: a change on vertex 0 of a path 0-1-2-3 fades along it, the fixed vertex keeps its own
+i, j = np.array([0, 1, 1, 2, 2, 3]), np.array([1, 0, 2, 1, 3, 2])
+d = np.zeros((4, 2))
+d[0] = (-0.2, 0.2)
+fixed = np.array([True, False, False, False])
+s = spread(d, fixed, i, j, rings=3)
+assert np.allclose(s[0], (-0.2, 0.2)) and abs(s[1, 1]) > abs(s[2, 1]) > abs(s[3, 1]) > 0, s
+assert np.allclose(s.sum(1), 0.0)  # a weight change that sums to 0 keeps the sum of the weights
+assert np.allclose(spread(d, fixed, i, j, rings=0), d)
+
+# cap_weights: at most n groups, none under the floor, rows sum to 1
+w = cap_weights(np.array([[0.5, 0.3, 0.15, 0.05, -0.01], [0.6, 0.4, 0.00005, 0.0, 0.0]]), 3)
+assert np.allclose(w.sum(1), 1.0) and (w >= 0).all() and ((w > 0).sum(1) <= 3).all(), w
+assert w[0, 3] == 0.0 and w[1, 2] == 0.0 and abs(w[0, 0] / w[0, 1] - 0.5 / 0.3) < 1e-9, w
+
+# the review poses: arms raised, the deep squat, the two wide stances
+assert [p[0] for p in POSES] == ["arms", "squat", "wide", "wide45"], POSES
 
 print("closet_underwear_test ok")
