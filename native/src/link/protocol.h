@@ -1142,7 +1142,7 @@ inline std::string masked(std::string_view text) {
 // rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
 // world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h for SB's AddRow,
-// rows/rows_game.inc: one word for each table the batch writes, 1 to 45 of the kLionTables, in any order, each once,
+// rows/rows_game.inc: one word for each table the batch writes, 1 to 46 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
 // an address, and the native part trusts none before it checked the table's vtable and row size (rows/rows.h). For sbo
@@ -1218,7 +1218,7 @@ constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
                                                   "sp6",    "sp7", "onlinemap"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
-constexpr size_t kLionTableCount = 45;
+constexpr size_t kLionTableCount = 46;
 constexpr const char *kLionTables[kLionTableCount] = {
     "CharacterTable",        "CharacterAppearanceTable", "CharacterDeadTable", "CharacterStanceTable",
     "CharacterAnimSetTable", "SkillCommandTable",        "SkillTable",         "SkillActiveStepTable",
@@ -1231,9 +1231,9 @@ constexpr const char *kLionTables[kLionTableCount] = {
     "ConditionTable",        "ConditionGroupTable",      "AlbumTable",         "AchievementTable",
     "PuzzleStringArrayTable", "WorldTable",              "ZoneTable",          "RewardGroupTable",
     "BossChallengeTable",    "EventActorEffectTable",    "EventItemActionTable", "TurntableSoundTable",
-    "ZonePhaseEventTable"};
+    "ZonePhaseEventTable",   "EquipmentTable"};
 // sbo-request.txt's bytes the native part reads (glue/steam.cpp): the longest rows request, 16 digits to each of its
-// 45 addresses, and its line end fit (protocol_test).
+// 46 addresses, and its line end fit (protocol_test).
 constexpr size_t kMaxRequestFile = 2048;
 // nightshop: what online/modes/nightop/shop_ui.h is asked: SB's shop screen opened on Shop_NightOperation_Coop or on
 // Shop_NightOperation_CoopBolt, closed, or no call but the reads.
