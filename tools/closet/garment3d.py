@@ -30,8 +30,9 @@ class Chart:
 
     r: radius from the axis per cell: the first skin hit from the axis (tree), or the last crossing of outer
     (the body without the arms) when that lies further out within OUTER_M (the breast over the fold under it).
-    A miss holds the nearest radius of its row. Then the caller smooths spots (smooth_spot) and lifts the field
-    onto its hull (hull_field) and calls surface(): s and the points follow the final field."""
+    A miss holds the nearest radius of its row. Then the caller smooths spots (smooth_spot), lifts the field onto
+    its hull (hull_field) and may smooth the spots again. Last it calls surface(): s and the points follow the
+    final field."""
 
     OUTER_M = 0.08
     period = 2 * math.pi  # th wraps round (the cut at +-pi)
@@ -84,20 +85,26 @@ class Chart:
         s = np.concatenate([np.zeros((len(self.zs), 1)), np.cumsum(seg, axis=1)], axis=1)
         self.s = s - s[:, [int(np.argmin(abs(self.ths)))]]
 
+    SPOT_BIN_M = 0.0015  # smooth_spot fits one mean point per bin of this size (angle times radius, z)
+
     def smooth_spot(self, c, r_in, r_out):
-        """Replace the field within r_in of the world point c by a quadric fitted on the ring r_in..r_out
-        (a nipple under fabric that bridges it). Returns the largest drop."""
+        """Replace the field within r_in of the world point c by a thin plate spline through the field on the ring
+        r_in..r_out (fabric that bridges a nipple and its areola: the fill follows the breast's fair curve, a quadric
+        over 60 mm does not). The spline runs over angle times radius and z: the arc length s bends over the areola
+        it bridges. Returns the largest drop."""
+        from bake import STOMACH_TPS_LAMBDA, thin_plate
+
         d = np.linalg.norm(self.points() - np.asarray(c), axis=2)
         i0, j0 = np.unravel_index(np.argmin(d), d.shape)
-        u = self.s - self.s[i0, j0]
+        u = np.repeat((self.ths - self.ths[j0])[None, :], len(self.zs), 0) * self.r[i0, j0]
         w = np.repeat((self.zs - self.zs[i0])[:, None], len(self.ths), 1)
         ring, inner = (d >= r_in) & (d < r_out), d < r_in
-
-        def basis(m):
-            return np.c_[np.ones(m.sum()), u[m], w[m], u[m] ** 2, u[m] * w[m], w[m] ** 2]
-
-        cf = np.linalg.lstsq(basis(ring), self.r[ring], rcond=None)[0]
-        new = basis(inner) @ cf
+        inv = np.unique(np.round(np.c_[u[ring], w[ring]] / self.SPOT_BIN_M).astype(int), axis=0,
+                        return_inverse=True)[1].ravel()
+        count = np.bincount(inv)
+        fit = thin_plate(np.c_[np.bincount(inv, u[ring]), np.bincount(inv, w[ring])] / count[:, None],
+                         np.bincount(inv, self.r[ring]) / count, STOMACH_TPS_LAMBDA)
+        new = fit(np.c_[u[inner], w[inner]])
         drop = float((self.r[inner] - new).max())
         self.r[inner] = new
         return drop

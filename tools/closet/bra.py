@@ -157,7 +157,13 @@ LOGO_H_M = 0.008  # SBO letter height: the inner stitch rows stay off it
 LIFT_M = 0.0012  # the field sits this far out before the sheet is meshed (the push-out then has little to do)
 NIPPLE_SIGMA_M, NIPPLE_CLEAR_M, NIPPLE_POINT_M = 0.008, 0.0009, 0.0032  # soft point: width, clearance, height
 TIP_GAP_M, TIP_R_M = 0.0003, 0.015  # every skin and pasty point within TIP_R_M of a tip keeps TIP_GAP_M off the bra
-SPOT_FIT = (0.015, 0.025)  # the nipple under the sheet: quadric inside 15 mm fitted on the ring to 25 mm
+# the nipple and its areola under the sheet: the field inside 31 mm is a thin plate spline through the ring to 45 mm
+# (Chart.smooth_spot). PFR's areola cone falls under 0.1 mm by 26 mm: the ring lies 5 mm past it.
+SPOT_FIT = (0.031, 0.045)
+# no areola disc: the meshed sheet, before the push-out and the soft point, stands at most SPOT_DISC_MAX_MM over its
+# own fair surface (a thin plate spline through the sheet on the SPOT_FIT ring) between the nipple and the areola edge
+# (SPOT_DISC_M round the axis). The push-out then adds the pasty's own thickness (cover.PUSH_M) over the pasty.
+SPOT_DISC_M, SPOT_DISC_MAX_MM = (0.010, 0.026), 0.3
 ROW_HULL_DEG = (60.0, 125.0)  # rows bridge across the front (|th| below) and the back (|th| above)
 # strap guide rays: x, z, ray along +x (1), -x (-1) or down (0), at the strap's planned |y| (strap_y): up the front of
 # the chest, over the shoulder top, down the back
@@ -178,6 +184,30 @@ def nipples(W, cover):
     return out
 
 
+def sheet_disc_mm(v, centre, axis):
+    """How far (mm) the sheet points v stand at most over their fair surface in SPOT_DISC_M round the line through
+    centre along axis. The fair surface: a thin plate spline h(x, y) in the plane across the axis through the sheet's
+    front on the SPOT_FIT ring."""
+    from bake import STOMACH_TPS_LAMBDA, thin_plate
+
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    e1 = np.cross(a, (0.0, 0.0, 1.0))
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(a, e1)
+    rel = np.asarray(v, float) - np.asarray(centre, float)
+    x, y, h = rel @ e1, rel @ e2, rel @ a
+    rho = np.hypot(x, y)
+    front = (rho < SPOT_FIT[1]) & (h > -0.05)  # the cup, not the back of the bra
+    ring = front & (rho >= SPOT_FIT[0])
+    inv = np.unique(np.round(np.c_[x[ring], y[ring]] / G3.Chart.SPOT_BIN_M).astype(int), axis=0,
+                    return_inverse=True)[1].ravel()
+    count = np.bincount(inv)
+    fit = thin_plate(np.c_[np.bincount(inv, x[ring]), np.bincount(inv, y[ring])] / count[:, None],
+                     np.bincount(inv, h[ring]) / count, STOMACH_TPS_LAMBDA)
+    zone = front & (rho >= SPOT_DISC_M[0]) & (rho < SPOT_DISC_M[1])
+    return float((h[zone] - fit(np.c_[x[zone], y[zone]])).max() * 1000)
+
+
 def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
     """The panel sheet: chart, hull field, mesh, soft nipple points. Returns (chart, sheet dict, stats)."""
     stats = {}
@@ -193,12 +223,17 @@ def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
     r0 = chart.r.copy()
     chart.r = G3.hull_field(chart.r, rows, cols, th, zs) + LIFT_M
     stats["hull_lift_max_mm"] = round(float(((chart.r - r0) * cols).max()) * 1000, 1)
+    for c in nips:  # the hull lifts the bridged fill unevenly (up to 0.5 mm): bridge it again through the hulled ring
+        chart.smooth_spot(c, *SPOT_FIT)
     chart.surface()
     spots = [((math.atan2(c[1] - AXIS[1], c[0] - AXIS[0]), c[2]), SPOT_M) for c in nips]
     sh = G3.sheet(chart, to_rad(outline), [to_rad(ln) for ln in lines], FINE_M, COARSE_M, BAND_M, spots)
     G3.refine(chart, sh)
     v = sh["v"]
     out_clear = CLEAR_M + SHEET_T  # the outer side: the inner one comes SHEET_T inside it (solidify)
+    for k, c in enumerate(nips):
+        stats["nipple_disc_mm_%d" % k] = round(sheet_disc_mm(v, c, G3.local_normal(W, c)), 3)
+        assert stats["nipple_disc_mm_%d" % k] <= SPOT_DISC_MAX_MM, ("the bra shows the areola as a disc", k, stats)
     stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], out_clear)
     # soft points: first just clear of the nipple under the pasty, then up to the height of SB's tight tops
     skin_pts = W[np.linalg.norm(W - np.mean(nips, axis=0), axis=1) < 0.25]
