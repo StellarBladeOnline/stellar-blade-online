@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/closet/garment3d.py and garment_tex.py steps that need Blender (mathutils, bpy): the chart sheet's back
+seam, the soft nipple point, push_out, solidify, uv_layout and the map bake.
+
+Run it in Blender:
+"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1
+-P tests/tools/closet_garment3d_bpy_test.py
+"""
+import math
+import os
+import sys
+import tempfile
+
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+import garment as G  # noqa: E402
+import garment3d as G3  # noqa: E402
+import garment_tex as GT  # noqa: E402
+
+
+def tree_of(verts, faces):
+    return BVHTree.FromPolygons([Vector(p) for p in verts], [list(map(int, f)) for f in faces])
+
+
+# the sheet over a whole turn: the two sides of the cut at th +-pi are one seam, so the sheet's only open edges
+# are its bottom and top. The body is not left-right symmetric (the arc lengths to +-pi differ) and the hull of
+# a row does not wrap (the field's end columns differ before surface() makes them meet).
+n_th, n_z = 96, 9
+ths = np.linspace(-math.pi, math.pi, n_th, endpoint=False)
+zs = np.linspace(0.0, 0.08, n_z)
+
+
+def radius(t, z):
+    return 0.1 + 0.3 * z * max(math.sin(t), 0.0)
+
+
+cyl = [(radius(t, z) * math.cos(t), radius(t, z) * math.sin(t), z) for z in zs for t in ths]
+quads = [(i * n_th + j, i * n_th + (j + 1) % n_th, (i + 1) * n_th + (j + 1) % n_th, (i + 1) * n_th + j)
+         for i in range(n_z - 1) for j in range(n_th)]
+body = tree_of(cyl, quads)
+chart = G3.Chart(body, (0.0, 0.0), np.radians(np.arange(-180.0, 180.01, 1.0)), np.arange(0.005, 0.0751, 0.0007))
+chart.r[:, -1] += 0.001
+chart.surface()
+assert np.allclose(chart.r[:, 0], chart.r[:, -1])
+
+
+def vertical(t, z0, z1):
+    return [(t, z0 + (z1 - z0) * k / 10) for k in range(11)]
+
+
+def level(t0, t1, z):
+    return [(t0 + (t1 - t0) * k / 40, z) for k in range(41)]
+
+
+pi = math.pi
+outline = [level(-pi, pi, 0.01), vertical(pi, 0.01, 0.07), level(pi, -pi, 0.07), vertical(-pi, 0.07, 0.01)]
+sh = G3.sheet(chart, outline, [], 0.006, 0.01, 0.006)
+loops = G3.boundary_loops(sh["f"])
+assert len(loops) == 2, [len(lp) for lp in loops]
+zl = sorted(float(np.ptp(sh["v"][lp, 2])) for lp in loops)
+assert zl[1] < 1e-6, zl  # each open loop is level: one bottom, one top
+G3.refine(chart, sh)
+assert len(G3.boundary_loops(sh["f"])) == 2
+
+# soft_point on a sphere with a Gaussian tip (a nipple 4.5 mm high, sigma 3 mm) under a sheet 1.4 mm off the
+# sphere that runs through the tip: afterwards the sheet clears the tip and stands the target height over its fill
+R, TIP, SIG = 0.1, 0.0045, 0.003
+lat = np.linspace(-0.6, 0.6, 121)
+pts = []
+for a in lat:
+    for b in lat:
+        d = np.array([math.cos(a) * math.cos(b), math.sin(b) * math.cos(a), math.sin(a)])
+        ang = math.acos(min(d[0], 1.0))
+        pts.append(d * (R + TIP * math.exp(-(R * ang) ** 2 / (2 * SIG ** 2))))
+grid = [(i * 121 + j, i * 121 + j + 1, (i + 1) * 121 + j + 1, (i + 1) * 121 + j) for i in range(120) for j in range(120)]
+sphere = tree_of(pts, grid)
+m = 81
+sv = []
+for a in np.linspace(-0.4, 0.4, m):
+    for b in np.linspace(-0.4, 0.4, m):
+        sv.append(np.array([math.cos(a) * math.cos(b), math.sin(b) * math.cos(a), math.sin(a)]) * (R + 0.0014))
+sv = np.array(sv)
+sf = np.array([t for i in range(m - 1) for j in range(m - 1) for t in ((i * m + j, i * m + j + 1, (i + 1) * m + j + 1),
+                                                                    (i * m + j, (i + 1) * m + j + 1, (i + 1) * m + j))])
+fn = np.cross(sv[sf[:, 1]] - sv[sf[:, 0]], sv[sf[:, 2]] - sv[sf[:, 0]])
+sf[(fn * sv[sf].mean(1)).sum(1) < 0] = sf[(fn * sv[sf].mean(1)).sum(1) < 0][:, ::-1]  # faces outward
+c, ax = np.array([R, 0.0, 0.0]), np.array([1.0, 0.0, 0.0])
+samples = np.array(pts)[np.linalg.norm(np.array(pts) - c, axis=1) < 0.03]
+TARGET, CLEAR = 0.0032, 0.0006
+before = G3.point_height(sv, sf, c, ax)
+lift, height = G3.soft_point(sv, sf, c, ax, 0.008, samples, CLEAR, 0.014, TARGET)
+assert lift > 0.003, lift  # the sheet ran through the tip: the bump lifts it
+assert abs(height - TARGET) < 2e-4 and height > before, (before, height)
+sheet = tree_of(sv, sf)
+gaps = []
+for p in samples[np.linalg.norm(samples[:, 1:], axis=1) < 0.014]:
+    hit = sheet.ray_cast(Vector(p + ax * 0.05), Vector(-ax), 0.1)
+    gaps.append(0.05 - hit[3])
+assert min(gaps) > CLEAR - 1e-5, min(gaps)
+
+# push_out: a point inside the sphere comes out to clear along the normal, one far outside stays
+u3 = np.array([math.cos(0.3), math.sin(0.3), 0.0])
+q = np.array([u3 * (R - 0.002), u3 * (R + 0.01) * (1, -1, 1)])
+assert G3.push_out(q, range(2), sphere, 0.001) == 1
+assert abs(np.linalg.norm(q[0]) - (R + 0.001)) < 2e-4 and np.isclose(np.linalg.norm(q[1]), R + 0.01)
+
+# solidify: a closed shell, faces outward, its inner side clear of the body
+P, fo, fi, rim, loops = G3.solidify(sv, sf, 0.0006, sphere, 0.0005)
+assert len(loops) == 1 and G3.is_closed(fo + fi + rim) and G3.signed_volume(P, fo + fi + rim) > 0
+inner = P[len(sv):]
+dist = [(Vector(p) - sphere.find_nearest(Vector(p))[0]).dot(sphere.find_nearest(Vector(p))[1]) for p in inner]
+assert min(dist) > 0.0005 - 1e-6, min(dist)
+
+# uv_layout: a panel (its inner side too), a strip with caps and a gold lathe: every face unflipped and not
+# collapsed, the inner side at its smaller scale, all inside the unit square
+g = G3.Garment()
+k = len(sf)
+g.add(P, fo + fi, [tuple((0.0, 0.0) for _ in fc) for fc in fo + fi], 0, island=[1000] * k + [2000] * k)
+prof = G.rounded_profile(0.012, 0.001, 2, 2)
+vv, ff, uu = G.sweep(5, prof, lambda i, a, h: (0.3, a, 0.01 * i + h), along=[0.01 * i for i in range(5)])
+g.add_strip(vv, G3.cap_ends(vv, ff, len(prof), 5), uu + G3.cap_uvs(prof), [0] * len(ff), 1)
+lv, lf, lu = G3.lathe([(0, 0.003), (0.01, 0.003), (0.01, 0.0), (0, 0)], 16, (0.3, 0.1, 0.0), (1, 0, 0), (0, 0, 1))
+g.add(lv, lf, lu, 2)
+texel = G3.uv_layout(g, flat=(2,))
+assert all(G3.uv_area(u) > 0 for u in g.uv)
+U = np.array([c for u in g.uv for c in u])
+assert U.min() >= 0 and U.max() <= 1
+outer = sum(G3.area(u) for u, i in zip(g.uv, g.island) if i == 1000)
+back = sum(G3.area(u) for u, i in zip(g.uv, g.island) if i == 2000)
+assert abs(back / outer - 0.15 ** 2) < 0.01, back / outer
+
+# the bake: synthetic fabric tiles, the given occlusion. Maps come out at SIZE, the normals unit length, the
+# panel's colour its look's base colour, the gold metallic
+fab = {"plain": (np.full((8, 8, 3), 0.5), np.tile([0.5, 0.5, 1.0], (8, 8, 1)), np.full((8, 8), 0.5))}
+looks = {0: ((38, 40, 46), "plain", 0.05, 0.6, 0.0, 1.0), 1: ((172, 174, 178), "plain", 0.05, 0.45, 0.0, 1.0),
+         2: (None, None, 0.03, 0.3, 1.0, 0.0)}
+g.stitch[1] = [G3.top_v(prof, 0.0)]
+folder = tempfile.mkdtemp()
+GT.write(g, texel, None, folder, looks, {0}, "T_Test", fab=fab, ao=np.ones(len(g.v)))
+import bpy  # noqa: E402
+
+px = {}
+for name in ("A", "N", "ORM"):
+    path = os.path.join(folder, "T_Test_%s.png" % name)
+    img = bpy.data.images.load(path)
+    img.colorspace_settings.name = "Non-Color"
+    assert tuple(img.size) == (GT.SIZE, GT.SIZE)
+    px[name] = np.array(img.pixels[:], np.float32).reshape(GT.SIZE, GT.SIZE, 4)[..., :3]
+    bpy.data.images.remove(img)
+    os.remove(path)
+n = px["N"] * 2 - 1
+assert np.abs(np.linalg.norm(n, axis=2) - 1).max() < 0.02
+k0 = min((k for k, i in enumerate(g.island) if i == 1000),
+         key=lambda k: np.linalg.norm(np.mean([g.v[i] for i in g.f[k]], 0) - (R + 0.0014, 0.02, 0.02)))
+cu = np.mean(g.uv[k0], 0)
+r, c_ = int(cu[1] * GT.SIZE), int(cu[0] * GT.SIZE)
+assert np.allclose(px["A"][r, c_] * 255, (38, 40, 46), atol=3), px["A"][r, c_] * 255
+kg = next(k for k, p in enumerate(g.part) if p == 2)
+cu = np.mean(g.uv[kg], 0)
+assert px["ORM"][int(cu[1] * GT.SIZE), int(cu[0] * GT.SIZE), 2] > 0.99
+print("closet_garment3d_bpy_test ok")

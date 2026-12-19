@@ -15,6 +15,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 import bra  # noqa: E402
+import garment as G  # noqa: E402
 import garment3d as G3  # noqa: E402
 
 # upper_hull: a dip between two peaks is lifted onto the chord, the peaks stay
@@ -58,10 +59,65 @@ v = np.array(v)
 vol = sum(np.dot(v[fc[0]], np.cross(v[fc[k]], v[fc[k + 1]])) / 6 for fc in f for k in range(1, len(fc) - 1))
 assert 0.7 < vol < 0.85, vol
 assert all(len(set(fc)) == len(fc) for fc in f)
-# no UV face is mirrored: the planar uvs of the faces turned away from the axis (the back) are flipped in u.
-# The upright wall faces project to a line (area 0).
-assert all(sum(u[k][0] * u[(k + 1) % len(u)][1] - u[(k + 1) % len(u)][0] * u[k][1] for k in range(len(u))) > -1e-12
-           for u in luv)
+# no UV face is mirrored or collapsed: the back is mirrored and moved aside, the upright walls unrolled below
+assert all(G3.uv_area(u) > 1e-9 for u in luv), min(G3.uv_area(u) for u in luv)
+# and none overlap: the uv area adds up to the disc twice (front and back) plus the unrolled walls
+fn_ = [np.cross(v[fc[1]] - v[fc[0]], v[fc[-1]] - v[fc[0]]) for fc in f]
+walls = sum(G3.area(v[list(fc)]) for fc, n_ in zip(f, fn_) if abs(n_[2]) < 0.5 * np.linalg.norm(n_))
+disc = sum(G3.uv_area(u) for u in luv) - walls
+assert abs(disc - 2 * np.pi * 32 / (2 * np.pi) * np.sin(2 * np.pi / 32)) < 0.01, disc  # two 32-gons of radius 1
+boxes = []
+for fc, u, n_ in zip(f, luv, fn_):
+    kind = 0 if n_[2] > 0.5 * np.linalg.norm(n_) else 1 if n_[2] < -0.5 * np.linalg.norm(n_) else 2
+    boxes.append((kind, np.min(u, 0), np.max(u, 0)))
+for k1 in range(3):
+    for k2 in range(k1 + 1, 3):
+        lo1 = np.min([b[1] for b in boxes if b[0] == k1], 0)
+        hi1 = np.max([b[2] for b in boxes if b[0] == k1], 0)
+        lo2 = np.min([b[1] for b in boxes if b[0] == k2], 0)
+        hi2 = np.max([b[2] for b in boxes if b[0] == k2], 0)
+        assert (hi1 < lo2).any() or (hi2 < lo1).any(), (k1, k2)
+
+# cap_uvs: the profile's shape, unflipped for the face order of cap_ends, beside the strip (u < 0), apart
+prof = G.rounded_profile(0.012, 0.001, 2, 2)
+caps = G3.cap_uvs(prof)
+assert all(G3.uv_area(c) > 0 for c in caps) and all(x < 0 for c in caps for x, _ in c)
+assert min(y for _, y in caps[1]) > max(y for _, y in caps[0])
+
+# Garment.add turns a closed piece that faces inward outward and keeps its uvs unflipped; is_closed, volume
+cube = [(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+out = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+assert G3.is_closed(out) and math.isclose(G3.signed_volume(cube, out), 1.0)
+inside = [fc[::-1] for fc in out]
+sq = ((0, 0), (1, 0), (1, 1), (0, 1))
+g = G3.Garment()
+g.add(cube, inside, [sq] * 6, 0)
+assert math.isclose(G3.signed_volume(g.v, g.f), 1.0) and all(G3.uv_area(u) > 0 for u in g.uv)
+g.add(cube, out[:5], [sq] * 5, 0)  # open: left as it is
+assert g.f[6:] == [tuple(8 + i for i in fc) for fc in out[:5]]
+
+# a capped sweep is closed and consistently wound: every directed edge once. Garment.add makes it face outward
+# whichever way the frame turns (here across x up runs along the path: the faces come out inward).
+prof = G.circle(0.1, 6)
+for sgn in (1, -1):
+    sv, sf, suv = G.sweep(4, prof, lambda i, a, h: (sgn * a, h, 0.2 * i), along=[0.0, 0.2, 0.4, 0.6])
+    sf = G3.cap_ends(sv, sf, len(prof), 4)
+    directed = [(fc[k], fc[(k + 1) % len(fc)]) for fc in sf for k in range(len(fc))]
+    assert len(set(directed)) == len(directed) and G3.is_closed(sf)
+    g = G3.Garment()
+    g.add(sv, sf, suv + G3.cap_uvs(prof), 0)
+    assert G3.signed_volume(g.v, g.f) > 0 and all(G3.uv_area(u) > 0 for u in g.uv), sgn
+
+# boundary_loops: a 3 x 3 grid of quads has one open loop of 12 vertices
+grid = [(i * 4 + j, i * 4 + j + 1, i * 4 + j + 5, i * 4 + j + 4) for i in range(3) for j in range(3)]
+loops = G3.boundary_loops(grid)
+assert len(loops) == 1 and len(loops[0]) == 12
+
+# sink_seams: on a flat sheet in two regions only the inner seam vertices sink, along -normal
+P = np.array([(x, y, 0.0) for y in range(3) for x in range(3)], float)
+T = np.array([(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (3, 4, 7), (3, 7, 6), (4, 5, 8), (4, 8, 7)])
+assert G3.sink_seams(P, T, [0, 0, 1, 1, 0, 0, 1, 1], 0.1) == 1
+assert np.isclose(P[4, 2], -0.1) and np.allclose(np.delete(P, 4, 0)[:, 2], 0.0)
 
 # chunk_ids: faces of rings past each 10 cm start a new chunk
 assert G3.chunk_ids([0.0, 0.06, 0.12, 0.18], 2, 6, 0.1) == [0, 0, 0, 0, 1, 1]
@@ -95,6 +151,28 @@ fn = np.cross(vv[ff[:, 1]] - vv[ff[:, 0]], vv[ff[:, 2]] - vv[ff[:, 0]])
 assert ((fn[:, :2] * vv[ff].mean(1)[:, :2]).sum(1) > 0).all()
 assert len(ff) > len(f) and np.allclose(np.hypot(vv[:, 0], vv[:, 1]), 1.0)
 assert len(res["region"]) == len(ff)
+
+# lip: the edge turned 1 mm out past the edge and 60 degrees toward the skin (here the chart's axis), on a cylinder
+class Surf:
+    chart = Cyl()
+
+    def at(self, th, z):
+        return self.chart.point(th, z)
+
+    def normal(self, th, z):
+        return np.array([math.cos(th), math.sin(th), 0.0])
+
+
+path = [(t, 0.5) for t in np.linspace(-0.1, 0.1, 5)]
+lv, lf, luv2, lch = G3.lip(Surf(), path, -1)
+lv = np.array(lv)
+r = np.hypot(lv[:, 0], lv[:, 1])
+assert np.isclose(r.min(), 1 - 0.001 * math.sin(math.radians(60)), atol=1e-6), r.min()
+assert np.isclose(lv[:, 2].min(), 0.5 - 0.001 * math.cos(math.radians(60)), atol=1e-6), lv[:, 2].min()
+assert G3.is_closed(lf) and len(lch) == len(lf)
+g = G3.Garment()
+g.add(lv, lf, luv2, 0)
+assert G3.signed_volume(g.v, g.f) > 0 and all(G3.uv_area(u) > 0 for u in g.uv)
 
 # the bra layout: a closed outline, panels on each side of every seam
 outline, lines, top, diag = bra.layout()

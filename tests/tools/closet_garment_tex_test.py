@@ -2,7 +2,8 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""tools/closet/garment.py texture helpers: raster, dilate, height_normal, rnm, dx and from_dx.
+"""tools/closet/garment.py texture helpers (raster, dilate, height_normal, rnm, dx and from_dx) and the bake
+helpers of tools/closet/garment_tex.py (srgb, sample, combine_normals).
 
 Needs numpy: run it with Blender's Python,
 "C:/Program Files/Blender Foundation/Blender 5.2/5.2/python/bin/python.exe" -I tests/tools/closet_garment_tex_test.py
@@ -14,6 +15,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 from garment import dilate, dx, from_dx, height_normal, raster, rnm  # noqa: E402
+import garment_tex  # noqa: E402
 
 # two triangles split a 8 x 8 square along its diagonal: every texel belongs to one of them
 face, bary = raster([[(0, 0), (8, 0), (8, 8)], [(0, 0), (8, 8), (0, 8)]], 8)
@@ -51,4 +53,24 @@ assert np.allclose(rnm(base, flat), base) and np.allclose(rnm(flat, base), base)
 up = np.array([[[0.0, 1.0, 0.0]]])
 assert dx(up)[0, 0, 1] == 0.0
 assert np.allclose(from_dx(dx(base)), base, atol=1e-6)
+# srgb clamps to 0..1
+assert np.allclose(garment_tex.srgb([0.0, 1.0, 2.0]), [0.0, 1.0, 1.0])
+
+# sample: bilinear and tiling. Texel centres give their own value, the middle between texels the mean, a whole
+# tile further on the same value.
+tile = np.array([[0.0, 1.0], [2.0, 3.0]])  # rows bottom up
+assert np.isclose(garment_tex.sample(tile, np.array([0.25]), np.array([0.25]))[0], 0.0)
+assert np.isclose(garment_tex.sample(tile, np.array([0.75]), np.array([0.75]))[0], 3.0)
+assert np.isclose(garment_tex.sample(tile, np.array([0.5]), np.array([0.25]))[0], 0.5)
+assert np.isclose(garment_tex.sample(tile, np.array([3.25]), np.array([-0.75]))[0], 0.0)
+rgb = np.dstack([tile, tile, tile])
+assert np.allclose(garment_tex.sample(rgb, np.array([0.5]), np.array([0.5]))[0], 1.5)
+
+# combine_normals: the relief (stitches, logo: already in the packed uv) is never turned with the island. A flat
+# fabric on an island turned 90 degrees keeps the relief as it is. The fabric tilt turns: +u becomes +v.
+relief = np.array([[[0.4, 0.0, np.sqrt(1 - 0.16)]]])
+c90, s90 = np.zeros((1, 1)), np.ones((1, 1))
+assert np.allclose(garment_tex.combine_normals(flat, c90, s90, relief), relief)
+tilt = np.array([[[0.4, 0.0, np.sqrt(1 - 0.16)]]])
+assert np.allclose(garment_tex.combine_normals(tilt, c90, s90, flat), [[[0.0, 0.4, np.sqrt(1 - 0.16)]]])
 print("closet_garment_tex_test ok")

@@ -14,7 +14,8 @@ and <out.fbx without extension>_underwear.json = {"bra_tris": N, "bra_min_cleara
 The bra is a panelled garment (bra.py): its panels, bands, piping, straps and hardware come in as new faces.
 Each vertex takes the weights of the nearest skin face to its anchor (itself, or the point a hardware piece hangs
 on), interpolated over that face's vertices (a nearest face interpolated data transfer), without the arm groups
-(ARM_GROUPS). Strap vertices keep only their clavicle and Spine2 (STRAP_GROUPS).
+(ARM_GROUPS). Strap vertices keep only their clavicle and Spine2 (STRAP_GROUPS), blended from the skin's weights
+at each strap end (strap_blend), so the strap root moves with the ring on the cup.
 
 The panty is a copy of the body faces that weigh mostly on its bones (PANTY_GROUPS, names of the baked armature)
 in its height band. The copy is welded and cut along its bottom and top edge (planes, PANTY_EDGES). A second cut
@@ -109,6 +110,14 @@ def strap_weights(mix, keep):
     if total < 1e-6:
         return {g: 1.0 / len(keep) for g in keep}
     return {g: x / total for g, x in out.items()}
+
+
+def strap_blend(mix, keep, t):
+    """Weights of a strap vertex: mix (the skin under it) blended to strap_weights(mix, keep) by t (0 to 1).
+    The sum stays that of mix (1)."""
+    strap = strap_weights(mix, keep)
+    total = sum(mix.values())
+    return {g: (1 - t) * mix.get(g, 0.0) + t * strap.get(g, 0.0) * total for g in set(mix) | set(strap)}
 
 
 def crotch_lift(depth, d_centre, d_hem):
@@ -459,7 +468,7 @@ def main():
         for lp, c in zip(f.loops, uv):
             lp[uvl].uv = c
     clear = []
-    for v, a, side in zip(bverts, garment.anchor, garment.strap):
+    for v, a, side, t in zip(bverts, garment.anchor, garment.strap, garment.strap_t):
         loc, _, i, _ = skin_tree.find_nearest(inv @ Vector(a))
         f = faces[i]
         mix = {}
@@ -468,7 +477,7 @@ def main():
                 mix[g] = mix.get(g, 0.0) + k * x
         mix = keep_weights(mix, drop)
         if side:
-            mix = strap_weights(mix, [gid[g] for g in STRAP_GROUPS[side]])
+            mix = strap_blend(mix, [gid[g] for g in STRAP_GROUPS[side]], t)
         v[dl].clear()
         for g, x in mix.items():
             if x > 1e-4:

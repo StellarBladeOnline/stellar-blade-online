@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 from underwear import (CROTCH_HEM_M, CROTCH_KEEP_M, CROTCH_LIFT_M, crotch_lift, keep_weights,  # noqa: E402
-                       region_faces, strap_weights)
+                       region_faces, strap_blend, strap_weights)
 
 A, B = {"A": 1.0}, {"B": 1.0}
 # one entry per face: (z, weights) of each of its vertices
@@ -47,5 +47,14 @@ assert w == {1: 0.5, 3: 0.5}, w
 w = strap_weights({1: 0.3, 2: 0.7}, [1, 3])
 assert w == {1: 1.0}, w
 assert strap_weights({2: 1.0}, [1, 3]) == {1: 0.5, 3: 0.5}
+
+# strap_blend: the skin's weights at t 0, the strap's at t 1, in between a blend that still sums to 1
+mix = {1: 0.2, 2: 0.6, 3: 0.2}
+assert strap_blend(mix, [1, 3], 0.0) == {1: 0.2, 2: 0.6, 3: 0.2}
+w = strap_blend(mix, [1, 3], 1.0)
+assert abs(w[1] - 0.5) < 1e-12 and w[2] == 0.0 and abs(w[3] - 0.5) < 1e-12, w
+w = strap_blend(mix, [1, 3], 0.5)
+assert abs(sum(w.values()) - 1.0) < 1e-12 and abs(w[2] - 0.3) < 1e-12 and abs(w[1] - 0.35) < 1e-12, w
+assert abs(sum(strap_blend({2: 1.0}, [1, 3], 0.25).values()) - 1.0) < 1e-12
 
 print("closet_underwear_test ok")

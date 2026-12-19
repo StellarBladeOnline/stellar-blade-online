@@ -11,8 +11,12 @@ onto its hull along rows and columns, so the field spans the hollows (the cleava
 the spine) the way stretched fabric does. s is the arc length along a row of the field from th 0, so a panel
 meshed in (s, z) keeps its size on the body (sheet()).
 bump(): a Gaussian rise over a point (the nipple) that the field smooths away, just high enough to clear it.
+soft_point(): bump(), then a top-up to a target height over the thin plate fill (the nipple point measure).
 push_out(): moves sheet points that come closer than clear to the body out along the body normal.
 thinplate(): the biharmonic fill of a height grid inside a radius, to measure a point (the nipple) over it.
+sink_seams() sinks the seam lines toward the skin, solidify() gives the sheet its thickness.
+Strips on the surface (strip, lip), hardware solids (lathe, wire_loop, bar) and the Garment that gathers them
+(closed parts always face outward), uv_layout() and taut_path() for straps are shared too.
 """
 import math
 
@@ -69,7 +73,11 @@ class Chart:
                                                                                          len(self.ths), 1)])
 
     def surface(self):
-        """Arc lengths s along each row of the current field, 0 at th 0."""
+        """Arc lengths s along each row of the current field, 0 at th 0. A chart over the whole turn (columns at
+        -pi and pi) is made periodic first: both end columns take their mean, so the two sides of the cut at th
+        +-pi meet (the hull of a row does not wrap round)."""
+        if self.ths[0] <= -math.pi + 1e-9 and self.ths[-1] >= math.pi - 1e-9:
+            self.r[:, 0] = self.r[:, -1] = 0.5 * (self.r[:, 0] + self.r[:, -1])
         seg = np.linalg.norm(np.diff(self.points(), axis=1), axis=2)
         s = np.concatenate([np.zeros((len(self.zs), 1)), np.cumsum(seg, axis=1)], axis=1)
         self.s = s - s[:, [int(np.argmin(abs(self.ths)))]]
@@ -120,7 +128,8 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     outline: the closed outline as pieces, lists of (th, z), each starting where the last one ended; lines: seams
     inside it, each as pieces the same way; spots: ((th, z), radius) for the fine spacing. Each piece is resampled
     every fine in (s, z) and keeps its ends, so a seam that ends on a piece end of the outline or of another seam
-    meets it in one vertex. Returns a dict: v (n, 3) points, n (n, 3) outward ray directions, th_z (n, 2),
+    meets it in one vertex. A piece on the cut at th +-pi is resampled in z, so both sides of the cut get the same
+    points: they are merged (the back seam), and the edges along the cut are a seam between the panels. Returns a dict: v (n, 3) points, n (n, 3) outward ray directions, th_z (n, 2),
     f (m, 3) triangles (counter-clockwise seen from outside),
     h (n,) target spacing, seam {vertex: (prev, next)} along the lines, lines [[vertex, ...], ...] for each line,
     pieces [[vertex, ...], ...] for each outline piece (both ends included), region (m,) the panel of each face
@@ -129,17 +138,30 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     from mathutils import Vector
     from mathutils.geometry import delaunay_2d_cdt
 
-    def join(pieces, marks=None):
+    def on_cut(t):
+        return abs(abs(t) - math.pi) < 1e-9
+
+    def join(pieces, marks=None, cut_th=None):
         out = []
         for pc in pieces:
-            r = G.resample([(chart.s_of(t, z), z) for t, z in pc], fine)
+            cut = all(on_cut(t) for t, _ in pc)
+            if cut:
+                r = [(chart.s_of(pc[0][0], z), z) for _, z in G.resample([(0.0, z) for _, z in pc], fine)]
+            else:
+                r = G.resample([(chart.s_of(t, z), z) for t, z in pc], fine)
             if marks is not None:
                 marks.append(len(out) - (1 if out else 0))
+            if cut_th is not None:  # th of the points on the cut: s does not give it back exactly
+                cut_th += [pc[0][0] if cut else math.nan] * (len(r) - (1 if out else 0))
+                if out and cut:
+                    cut_th[len(out) - 1] = pc[0][0]
             out += r[1:] if out else r
         return out
 
-    marks = []
-    out2 = join(outline, marks)[:-1]  # the last piece ends where the first starts
+    marks, cut_th = [], []
+    out2 = join(outline, marks, cut_th)[:-1]  # the last piece ends where the first starts
+    if all(on_cut(t) for t, _ in outline[-1]):
+        cut_th[0] = outline[-1][0][0]
     lines2 = [join(ln) for ln in lines]
     spots2 = [((chart.s_of(t, z), z), r) for (t, z), r in spots]
     inner = G.fill_points(out2, lines2, fine, coarse, band, spots2)
@@ -173,6 +195,10 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     at = G.spacing(out2, lines2, fine, coarse, band, spots2)
     h = np.array([at(tuple(p))[0] for p in sz])
     th = np.array([chart.th_of(s, z) for s, z in sz])
+    for n_, s_ in enumerate(src):
+        for o in s_:
+            if o < len(out2) and not math.isnan(cut_th[o]):
+                th[n_] = cut_th[o]
     v = np.array([chart.point(t, z) for t, (_, z) in zip(th, sz)])
     n = np.c_[np.cos(th), np.sin(th), np.zeros(len(th))]  # the chart ray, out
     # merge the two sides of a cut that land on one point
@@ -208,8 +234,11 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     flip = (fn * res["n"][tri].mean(1)).sum(1) < 0
     tri[flip] = tri[flip][:, ::-1]
     res["f"] = tri
-    # panels: faces joined across every edge that is not on a seam line
+    # panels: faces joined across every edge that is not on a seam line (the cut at th +-pi is one)
     cut = {tuple(sorted(e)) for ln in lines_out for e in zip(ln, ln[1:])}
+    on = {i for i in ring if on_cut(res["th_z"][i, 0])}
+    cut |= {tuple(sorted((int(a), int(b)))) for f in tri for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0]))
+            if a in on and b in on}
     owner = {}
     for k, f in enumerate(tri):
         for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
@@ -236,14 +265,20 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
 
 
 def refine(chart, res, factor=1.6, rounds=4):
-    """Split the edges of a sheet (from sheet()) longer than factor times their target spacing h at their middle
-    in (th, z), on the chart's field: the chart's z is no length on the body, so where the field is steep in z
-    (under and over the breast) the (s, z) mesh comes out long. A triangle with one split edge becomes two, with
+    """Split the edges of a sheet (from sheet()) longer than factor times their target spacing h at the point of the
+    chart's field, along the edge in (th, z), that lies as far from both ends: the chart's z is no length on the
+    body, so where the field is steep in z (under and over the breast, the back) the (s, z) mesh comes out long, and
+    the middle in (th, z) would land next to one end. A triangle with one split edge becomes two, with
     two three, with three four. Changes res: v, n, th_z, h, f, region (pieces, lines and seam no longer hold and are
     dropped)."""
     v, f, h = res["v"].copy(), res["f"].copy(), res["h"].copy()
     th, region = res["th_z"][:, 0].copy(), res["region"].copy()
     for _ in range(rounds):
+        f = flip_edges(v, f, region)
+        opp = {}  # edge: the corners across it (a split point next to one would make a sliver: a flip fixes it)
+        for t in f.tolist():
+            for j in range(3):
+                opp.setdefault((min(t[j], t[(j + 1) % 3]), max(t[j], t[(j + 1) % 3])), []).append(t[(j + 2) % 3])
         e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1)
         e = np.unique(e, axis=0)
         long = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1) > factor * 0.5 * (h[e[:, 0]] + h[e[:, 1]])
@@ -255,11 +290,23 @@ def refine(chart, res, factor=1.6, rounds=4):
             ta, tb = th[a], th[b]
             if abs(ta - tb) > math.pi:  # across the back cut
                 tb += math.copysign(2 * math.pi, ta - tb)
-            t = math.remainder(0.5 * (ta + tb), 2 * math.pi)
+            za, zb = v[a][2], v[b][2]
+            lo, hi = 0.0, 1.0
+            for _ in range(16):  # bisect: the split point as far from a as from b
+                q = 0.5 * (lo + hi)
+                p = chart.point(ta + (tb - ta) * q, za + (zb - za) * q)
+                lo, hi = (q, hi) if np.linalg.norm(p - v[a]) < np.linalg.norm(p - v[b]) else (lo, q)
+            q = 0.5 * (lo + hi)
+            t = math.remainder(ta + (tb - ta) * q, 2 * math.pi)
+            p = chart.point(t, za + (zb - za) * q)
+            if min(np.linalg.norm(p - v[c]) for c in opp[(int(a), int(b))]) < 0.35 * np.linalg.norm(v[a] - v[b]):
+                continue
             mid[(int(a), int(b))] = len(v) + len(new_v)
-            new_v.append(chart.point(t, 0.5 * (v[a][2] + v[b][2])))
+            new_v.append(p)
             new_th.append(t)
             new_h.append(0.5 * (h[a] + h[b]))
+        if not new_v:
+            break
         v = np.r_[v, np.array(new_v)]
         th, h = np.r_[th, new_th], np.r_[h, new_h]
 
@@ -279,20 +326,60 @@ def refine(chart, res, factor=1.6, rounds=4):
             elif k == 1:
                 tris = [(a, ab, c), (ab, b, c)]
             elif k == 2:
-                q = (a, ab, bc, c)
                 d1 = np.linalg.norm(v[a] - v[bc])
                 d2 = np.linalg.norm(v[ab] - v[c])
                 tris = [(ab, b, bc)] + ([(a, ab, bc), (a, bc, c)] if d1 < d2 else [(a, ab, c), (ab, bc, c)])
-                del q
             else:
                 tris = [(a, ab, ca), (ab, b, bc), (bc, c, ca), (ab, bc, ca)]
             nf += tris
             nr += [r] * len(tris)
         f, region = np.array(nf), np.array(nr)
+    f = flip_edges(v, f, region)
     res.update(v=v, f=f, h=h, region=region, th_z=np.c_[th, v[:, 2]], n=np.c_[np.cos(th), np.sin(th), 0 * th])
     for k in ("pieces", "lines", "seam"):
         res.pop(k, None)
     return res
+
+
+def flip_edges(v, f, region, rounds=20):
+    """Delaunay edge flips in 3D: an edge inside a region whose two opposite angles add up to more than 180
+    degrees is turned to join those corners, unless that folds a face over. The (s, z) chart is stretched in z
+    where the field is steep, so its triangles can be needles on the body. Returns the faces (same count, same
+    regions; the winding kept)."""
+    f = np.array(f, int).copy()
+    v = np.asarray(v, float)
+
+    def angle(p, a, b):
+        u, w = v[a] - v[p], v[b] - v[p]
+        return math.acos(max(-1.0, min(1.0, float(u @ w) / (np.linalg.norm(u) * np.linalg.norm(w) + 1e-30))))
+
+    def normal(t):
+        return np.cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]])
+
+    for _ in range(rounds):
+        owner = {}
+        for k, t in enumerate(f):
+            for j in range(3):
+                owner[(int(t[j]), int(t[(j + 1) % 3]))] = k
+        done, flips = set(), 0
+        for (a, b), k1 in owner.items():
+            k2 = owner.get((b, a))
+            if k2 is None or a > b or k1 in done or k2 in done or region[k1] != region[k2]:
+                continue
+            c = int(next(x for x in f[k1] if x not in (a, b)))
+            d = int(next(x for x in f[k2] if x not in (a, b)))
+            if c == d or (c, d) in owner or (d, c) in owner or angle(c, a, b) + angle(d, a, b) <= math.pi + 1e-9:
+                continue
+            n1, n2 = (c, a, d), (d, b, c)
+            old = normal(f[k1]) + normal(f[k2])
+            if normal(n1) @ old <= 0 or normal(n2) @ old <= 0:
+                continue
+            f[k1], f[k2] = n1, n2
+            done |= {k1, k2}
+            flips += 1
+        if not flips:
+            break
+    return f
 
 
 def upper_hull(x, y):
@@ -367,11 +454,6 @@ def vertex_normals(v, f):
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-20)
 
 
-def edges_of(f):
-    e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1)
-    return np.unique(e, axis=0)
-
-
 def push_out(v, idx, tree, clear):
     """Move the vertices idx of v that lie closer than clear to the body (BVH tree) out along the body normal.
     Returns how many moved."""
@@ -416,6 +498,24 @@ def bump(v, f, centre, axis, sigma, samples, clear, reach):
     g = np.exp(-rho(v) ** 2 / (2 * sigma ** 2))
     v += np.outer(g * need, a)
     return need
+
+
+def soft_point(v, f, centre, axis, sigma, samples, clear, reach, point):
+    """A soft point over a nipple: bump() just clear of the samples, then a Gaussian top-up (sigma) along axis until
+    the point stands point metres over its thin plate fill (point_height). v is changed in place.
+    Returns (bump height, point height) in metres."""
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    lift = bump(v, f, centre, a, sigma, samples, clear, reach)
+    p0 = point_height(v, f, centre, a)
+    if p0 < point:
+        n = 25
+        ii, jj = np.meshgrid(np.arange(-n, n + 1), np.arange(-n, n + 1), indexing="ij")
+        g = np.exp(-(ii ** 2 + jj ** 2) * 1e-6 / (2 * sigma ** 2))
+        gain = g[n, n] - thinplate(g, 15)[n, n]  # point height per metre of top-up
+        rel = v - np.asarray(centre, float)
+        rho = np.linalg.norm(rel - np.outer(rel @ a, a), axis=1)
+        v += np.outer((point - p0) / gain * np.exp(-rho ** 2 / (2 * sigma ** 2)), a)
+    return lift, point_height(v, f, centre, a)
 
 
 def thinplate(H, r_cells, ring=3):
@@ -547,17 +647,31 @@ def chunk_ids(along, m, faces, chunk):
 
 
 def cap_ends(verts, faces, m, rings):
-    """Close an open sweep (rings of m profile points) with an n-gon at each end, facing out of the tube."""
+    """Close an open sweep (rings of m profile points) with an n-gon at each end, wound like the sweep's walls (every
+    edge runs once each way)."""
     first = list(range(m))
     last = [(rings - 1) * m + k for k in range(m)]
-    return faces + [tuple(first[::-1]), tuple(last)]
+    return faces + [tuple(first), tuple(last[::-1])]
+
+
+def cap_uvs(profile, gap=0.001):
+    """UVs of the two caps of cap_ends (metres, the profile's own shape, not mirrored): both beside the strip's
+    uvs (u below -gap, where the strip has none), the second above the first."""
+    lo = min(h for _, h in profile)
+    hi = max(h for _, h in profile)
+    w = max(a for a, _ in profile) - min(a for a, _ in profile)
+    x0 = -w / 2 - gap
+    first = tuple((x0 + a, h - lo) for a, h in profile)
+    last = tuple((x0 - a, h - lo + hi - lo + gap) for a, h in profile[::-1])
+    return [first, last]
 
 
 def lathe(profile, sides, centre, axis, ref):
     """Revolve an open profile (radius, height) that starts and ends on the axis (radius 0) round axis through
     centre. ref: a direction across the axis for angle 0. Returns verts, faces (triangles on the axis, quads
-    between), uvs (planar, metres: radius * cos, radius * sin; mirrored in u on the faces turned away from the axis,
-    so that no UV face is flipped)."""
+    between), uvs (metres, none flipped, none overlapping): the faces that look along the axis planar (radius cos,
+    radius sin), the faces that look against it the same mirrored and moved aside, the walls between unrolled
+    round the axis (angle times the largest radius, height) below both."""
     n = np.asarray(axis, float) / np.linalg.norm(axis)
     u = np.asarray(ref, float) - n * np.dot(ref, n)
     u /= np.linalg.norm(u)
@@ -575,21 +689,36 @@ def lathe(profile, sides, centre, axis, ref):
     def vid(k, j):
         return 1 + (k % sides) * q + j
 
-    def uv(i):
-        p = np.asarray(verts[i]) - c
-        return (float(p @ u), float(p @ w))
+    rmax = max(r for r, _ in profile)
+    hmax = max(h for _, h in profile)
 
-    faces = []
+    def planar(i, back):
+        p = np.asarray(verts[i]) - c
+        x, y = float(p @ u), float(p @ w)
+        return (2.5 * rmax - x, y) if back else (x, y)
+
+    faces, cols = [], []
     for k in range(sides):
         faces.append((top, vid(k, 0), vid(k + 1, 0)))
         for j in range(q - 1):
             faces.append((vid(k, j), vid(k, j + 1), vid(k + 1, j + 1), vid(k + 1, j)))
         faces.append((vid(k, q - 1), bottom, vid(k + 1, q - 1)))
+        cols += [k] * (q + 1)
     uvs = []
-    for fc in faces:
+    for fc, k in zip(faces, cols):
         p = np.asarray([verts[i] for i in fc])
-        back = np.dot(np.cross(p[1] - p[0], p[-1] - p[0]), n) < 0  # faces away from the axis: mirror u
-        uvs.append(tuple((-x, y) if back else (x, y) for x, y in map(uv, fc)))
+        fn = np.cross(p[1] - p[0], p[-1] - p[0])
+        look = np.dot(fn, n) / max(np.linalg.norm(fn), 1e-20)
+        if abs(look) >= 0.5:
+            uv = [planar(i, look < 0) for i in fc]
+        else:  # a wall: unrolled, column k from angle k to k + 1 (the last one ends at a whole turn)
+            uv = [(2 * math.pi * (k if (i - 1) // q == k else k + 1) / sides * rmax - math.pi * rmax,
+                   float(np.dot(np.asarray(verts[i]) - c, n)) - hmax - rmax - 0.001) for i in fc]
+        area = sum(uv[j][0] * uv[(j + 1) % len(uv)][1] - uv[(j + 1) % len(uv)][0] * uv[j][1] for j in range(len(uv)))
+        if area < 0:  # keep every UV face unflipped: mirror the face's u about its own middle
+            mid = sum(x for x, _ in uv) / len(uv)
+            uv = [(2 * mid - x, y) for x, y in uv]
+        uvs.append(tuple(uv))
     return verts, faces, uvs
 
 
@@ -620,3 +749,367 @@ def top_v(profile, across, factor=0.15):
             return v + d * (across - a[0]) / (b[0] - a[0])
         v += d * (factor if abs(a[1] - lo) < 1e-9 and abs(b[1] - lo) < 1e-9 else 1.0)
     raise ValueError(("across off the top side", across))
+
+
+def boundary_loops(f):
+    """The open edges of a face list, joined into loops of vertex ids (each in its faces' own direction)."""
+    directed = {(int(fc[k]), int(fc[(k + 1) % len(fc)])) for fc in f for k in range(len(fc))}
+    nxt = {a: b for a, b in directed if (b, a) not in directed}
+    loops = []
+    while nxt:
+        a = next(iter(nxt))
+        loop = [a]
+        while True:
+            b = nxt.pop(loop[-1])
+            if b == loop[0]:
+                break
+            loop.append(b)
+        loops.append(loop)
+    return loops
+
+
+def signed_volume(v, f):
+    """Volume enclosed by the faces (positive when they face outward)."""
+    v = np.asarray(v, float)
+    return float(sum(np.dot(v[fc[0]], np.cross(v[fc[k]], v[fc[k + 1]])) for fc in f
+                     for k in range(1, len(fc) - 1)) / 6)
+
+
+def is_closed(f):
+    """True when every edge of the faces is used by exactly two of them."""
+    use = {}
+    for fc in f:
+        for k in range(len(fc)):
+            e = tuple(sorted((int(fc[k]), int(fc[(k + 1) % len(fc)]))))
+            use[e] = use.get(e, 0) + 1
+    return all(n == 2 for n in use.values())
+
+
+def sink_seams(v, f, region, depth):
+    """Sink the seam vertices of a sheet (on an edge between faces of two regions, not on the outline) depth along
+    -normal: the fabric dips into each panel seam. Returns how many moved."""
+    owner = {}
+    for k, fc in enumerate(f):
+        for a, b in ((fc[0], fc[1]), (fc[1], fc[2]), (fc[2], fc[0])):
+            owner.setdefault(tuple(sorted((int(a), int(b)))), []).append(int(region[k]))
+    seam = {i for e, r in owner.items() if len(r) == 2 and r[0] != r[1] for i in e}
+    seam -= {i for e, r in owner.items() if len(r) == 1 for i in e}
+    idx = sorted(seam)
+    if idx:
+        v[idx] -= vertex_normals(v, f)[idx] * depth
+    return len(idx)
+
+
+def solidify(v, f, thick, tree, clear):
+    """Give a sheet (v, f: outward faces, open along its outline) a thickness: an inner copy thick inward along
+    the vertex normals (its faces reversed), kept clear off the body (BVH tree; where it is pushed, the outer
+    point moves out with it), and a rim of quads along every open edge.
+    Returns (points: outer then inner, outer faces, inner faces, rim faces, rim loops of outer vertex ids)."""
+    v = np.asarray(v, float).copy()
+    n = vertex_normals(v, f)
+    inner = v - n * thick
+    before = inner.copy()
+    push_out(inner, range(len(inner)), tree, clear)
+    moved = np.linalg.norm(inner - before, axis=1) > 0
+    v[moved] = inner[moved] + n[moved] * thick
+    m = len(v)
+    fo = [tuple(int(i) for i in fc) for fc in f]
+    fi = [tuple(int(i) + m for i in fc[::-1]) for fc in f]
+    loops = boundary_loops(fo)
+    rim = [(b, a, a + m, b + m) for loop in loops for a, b in zip(loop, loop[1:] + loop[:1])]
+    return np.r_[v, inner], fo, fi, rim, loops
+
+
+def lip(surface, path, inward_z, length=0.001, angle=60.0, thick=0.0006, lift=0.0, closed=False, chunk=None):
+    """The 1 mm lip edge treatment: the fabric edge on the chart path (th, z) turned length metres out past the
+    edge (toward growing z if inward_z > 0) and angle degrees toward the skin, thick metres thick.
+    Returns verts, faces, uvs (metres) and chunk ids, as strip() (an open path gets end caps and their uvs)."""
+    a = math.radians(angle)
+    tip = (length * math.cos(a), -length * math.sin(a))
+    prof = [(0.0, 0.0), tip, (tip[0], tip[1] + thick), (0.0, thick)]
+    if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(prof, prof[1:] + prof[:1])) < 0:
+        prof = prof[::-1]
+    v, f, uv, ch = strip(surface, path, prof, 0.0, lift, inward_z, closed, chunk)
+    if not closed:
+        f = cap_ends(v, f, len(prof), len(path))
+        uv = uv + cap_uvs(prof)
+        ch = ch + [ch[0], ch[-1]]
+    return v, f, uv, ch
+
+
+def wire_loop(centre, u, w, n, rect, sides=6):
+    """A wire bent into a rounded rectangle rect = (w, h, corner radius, wire radius) in the plane (u, w) at centre,
+    lifted along n by its wire radius. Returns verts, faces, uvs."""
+    cw, ch, cr, wr = rect
+    path = G.rounded_rect(cw, ch, cr, 3)
+    pts = [np.asarray(centre) + u * x + w * y + n * wr for x, y in path]
+    m = len(pts)
+
+    def place(i, a, h):
+        t = pts[(i + 1) % m] - pts[i - 1]
+        t /= np.linalg.norm(t)
+        side = np.cross(t, n)
+        return tuple(pts[i] + side * a + n * h)
+
+    return G.sweep(m, G.circle(wr, sides), place, closed_path=True,
+                   along=np.r_[0.0, np.cumsum([np.linalg.norm(pts[(i + 1) % m] - pts[i]) for i in range(m - 1)])])
+
+
+def bar(a, b, n, r, sides=6):
+    """A straight round bar from a to b with capped ends, lying along n's normal plane. Returns verts, faces,
+    uvs."""
+    t = (np.asarray(b) - a) / np.linalg.norm(np.asarray(b) - a)
+    side = np.cross(t, n)
+    pts = [np.asarray(a), np.asarray(b)]
+    prof = G.circle(r, sides)
+
+    def place(i, x, h):
+        return tuple(pts[i] + side * x + n * h)
+
+    v, f, uv = G.sweep(2, prof, place, along=[0.0, float(np.linalg.norm(np.asarray(b) - a))])
+    return v, cap_ends(v, f, sides, 2), uv + cap_uvs(prof)
+
+
+def taut_path(tree, guide, step, clear, fixed=2, rounds=40):
+    """A path through the guide points (Catmull-Rom every step), pulled taut over the body (BVH tree): every point
+    but the fixed ones at each end moves toward its neighbours' middle, then back off the body to clear.
+    Returns (points, body normals under them)."""
+    from mathutils import Vector
+
+    pts = np.array(G.catmull_rom([tuple(p) for p in guide], step))
+    for _ in range(rounds):
+        mid = 0.5 * (pts[:-2] + pts[2:])
+        pts[fixed:-fixed] = mid[fixed - 1:len(mid) - fixed + 1]
+        push_out(pts, range(fixed, len(pts) - fixed), tree, clear)
+    return pts, np.array([np.array(tree.find_nearest(Vector(p))[1]) for p in pts])
+
+
+def body_trees(body):
+    """BVH trees (world metres) of the covered body: skin (base and detail skin), torso (the skin without the arms)
+    and clear (torso plus the cover: what a garment keeps off), the world vertices and the vertex ids of the
+    cover."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    me, mw = body.data, body.matrix_world
+    W = np.array([mw @ v.co for v in me.vertices])
+    names = [m.name for m in me.materials]
+    skin_m = {names.index("MI_Basebody_V02_F2"), names.index("MI_FitBase_Detail")}
+    cover_m = names.index("MI_SBO_Cover")
+    arm = {g.index for g in body.vertex_groups if any(k in g.name for k in ("UpperArm", "Forearm", "Hand", "Shoulder"))}
+    aw = np.array([sum(g.weight for g in v.groups if g.group in arm) for v in me.vertices])
+    verts = [Vector(p) for p in W]
+    skin = [p for p in me.polygons if p.material_index in skin_m]
+    torso = [p for p in skin if aw[list(p.vertices)].max() < 0.5]
+    cover = [p for p in me.polygons if p.material_index == cover_m]
+    t = {k: BVHTree.FromPolygons(verts, [list(p.vertices) for p in ps])
+         for k, ps in (("skin", skin), ("torso", torso), ("clear", torso + cover))}
+    return t, W, sorted({i for p in cover for i in p.vertices})
+
+
+def local_normal(W, c, r=0.05):
+    """The surface normal of the points W at c: the least spread direction of those within r, pointing to +x."""
+    near = W[np.linalg.norm(W - c, axis=1) < r]
+    _, vec = np.linalg.eigh(np.cov((near - near.mean(0)).T))
+    return vec[:, 0] * np.sign(vec[0, 0])
+
+
+class Garment:
+    """Parts gathered into one mesh: v world points, f faces (tuples), part per face, uv per face corner (metres,
+    laid out by uv_layout), island per face (faces of one UV island share it; panels 1000 + region, their inner
+    side 2000 + region), anchor per vertex (the point whose skin weights it takes), strap per vertex (0, or the
+    side 1 / -1 of a strap) and strap_t per vertex (0 keeps the skin weights under the anchor, 1 the strap's own
+    bones only; between them a blend)."""
+
+    def __init__(self):
+        self.v, self.f, self.part, self.uv, self.island = [], [], [], [], []
+        self.anchor, self.strap, self.strap_t = [], [], []
+        self.islands = 0
+        self.stitch = {}  # part: v of its stitch rows (uv_local) on the top side of the strip
+        self.logo = None  # (island, u, v of the logo centre in uv_local, u and v sign to the right and up, height)
+
+    def add(self, verts, faces, uvs, part, anchor=None, strap=0, island=None, strap_t=None):
+        """Add a piece. A closed piece with a negative volume (faces inward, whatever the sweep's direction) is
+        turned outward: corner order reversed, u mirrored so that its uvs stay unflipped. Returns its island."""
+        if is_closed(faces) and signed_volume(verts, faces) < 0:
+            faces = [tuple(fc[::-1]) for fc in faces]
+            uvs = [tuple((-u, w) for u, w in uv[::-1]) for uv in uvs]
+        base = len(self.v)
+        self.v += [tuple(p) for p in verts]
+        self.anchor += [tuple(anchor) if anchor is not None else tuple(p) for p in verts]
+        self.strap += [strap] * len(verts)
+        self.strap_t += list(strap_t) if strap_t is not None else [1.0 if strap else 0.0] * len(verts)
+        if island is None:
+            island = self.new_island()
+        isl = island if isinstance(island, (list, tuple)) else [island] * len(faces)
+        for fc, uv, i in zip(faces, uvs, isl):
+            self.f.append(tuple(base + int(i) for i in fc))
+            self.uv.append(tuple(uv))
+            self.part.append(part)
+            self.island.append(i)
+        return island
+
+    def new_island(self, n=1):
+        """n new island ids (the first when n is 1)."""
+        self.islands += n
+        return self.islands - n if n == 1 else list(range(self.islands - n, self.islands))
+
+    def add_strip(self, verts, faces, uvs, chunks, part, **kw):
+        """A sweep cut into its UV chunks: each chunk its own island (end caps past the chunk list join the first and
+        the last chunk)."""
+        cid = list(chunks) or [0]
+        cid += [cid[0], cid[-1]][:max(len(faces) - len(cid), 0)]
+        ids = self.new_island(max(cid) + 1)
+        ids = ids if isinstance(ids, list) else [ids]
+        return self.add(verts, faces, uvs, part, island=[ids[c] for c in cid[:len(faces)]], **kw)
+
+    def tris(self):
+        return sum(len(fc) - 2 for fc in self.f)
+
+    def uv_frame(self, faces, point, normal):
+        """uv (as stored) at a world point on the side normal of the faces (face ids), and the signs of u and v to
+        the right and up as seen from outside there (right = z cross normal). Returns (u, v, su, sv)."""
+        V = np.asarray(self.v)
+        best = None
+        for k in faces:
+            p = V[list(self.f[k])]
+            fn = np.cross(p[1] - p[0], p[2] - p[0])
+            if np.dot(fn, normal) <= 0.7 * np.linalg.norm(fn):
+                continue
+            d = np.linalg.norm(p.mean(0) - point)
+            if best is None or d < best[0]:
+                best = (d, k)
+        assert best is not None, "no face looks along the normal there"
+        k = best[1]
+        p, uv = V[list(self.f[k])], np.asarray(self.uv[k], float)
+        A = np.c_[uv - uv.mean(0)]
+        J = np.linalg.lstsq(A, p - p.mean(0), rcond=None)[0]  # rows: dP/du, dP/dv
+        at = uv.mean(0) + np.linalg.lstsq(J.T, point - p.mean(0), rcond=None)[0]
+        right = np.cross((0.0, 0.0, 1.0), normal)
+        return float(at[0]), float(at[1]), float(np.sign(J[0] @ right)), float(np.sign(J[1] @ (0.0, 0.0, 1.0)))
+
+
+def area(p):
+    """Area of a planar polygon (2D or 3D corners)."""
+    p = np.asarray(p, float)
+    if p.shape[1] == 2:
+        p = np.c_[p, np.zeros(len(p))]
+    return sum(np.linalg.norm(np.cross(p[k] - p[0], p[k + 1] - p[0])) / 2 for k in range(1, len(p) - 1))
+
+
+def uv_area(uv):
+    """Signed area of a UV polygon (positive: not flipped)."""
+    return sum(uv[j][0] * uv[(j + 1) % len(uv)][1] - uv[(j + 1) % len(uv)][0] * uv[j][1] for j in range(len(uv))) / 2
+
+
+def uv_layout(g, flat=(), split=(), inner_scale=0.15, margin=0.0025):
+    """Lay out g.uv in [0, 1]: panels (island 1000 and up) unwrapped (conformal, cut at the seams), every island
+    scaled to metres (panels turned so up on the body is up; their inner side, island 2000 and up, at inner_scale),
+    the faces of the parts flat (one colour, the hardware) squeezed into patches 2 cm wide, the faces of the parts
+    split given an island of their own first. g.uv_local keeps these metres per corner (the fabric and stitch
+    coordinates). Then Blender packs the islands (margin: a fraction of the texture). Every face must come out
+    with a positive UV area (none flipped, none collapsed). Returns uv units per metre."""
+    import bmesh
+    import bpy
+
+    pan = [k for k, i in enumerate(g.island) if i >= 1000]
+    bm = bmesh.new()
+    vmap = {}
+    for k in pan:
+        for i in g.f[k]:
+            if i not in vmap:
+                vmap[i] = bm.verts.new(g.v[i])
+    bfs = [bm.faces.new([vmap[i] for i in g.f[k]]) for k in pan]
+    isl = {f: g.island[k] for f, k in zip(bfs, pan)}
+    for e in bm.edges:
+        e.seam = len({isl[f] for f in e.link_faces}) > 1
+    me = bpy.data.meshes.new("garment_uv")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("garment_uv", me)
+    bpy.context.scene.collection.objects.link(ob)
+    for o in bpy.context.scene.objects:  # edit mode takes every selected mesh: the body's UVs stay as they are
+        o.select_set(False)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.unwrap(method="CONFORMAL", margin=0.0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    uvl = me.uv_layers.active.data
+    for k, p in zip(pan, me.polygons):
+        g.uv[k] = tuple(tuple(uvl[li].uv) for li in p.loop_indices)
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    hw = {g.island[k] for k, p in enumerate(g.part) if p in flat}
+    for part in split:
+        own = g.new_island()
+        for k, p in enumerate(g.part):
+            if p == part:
+                g.island[k] = own
+    V = np.asarray(g.v)
+    groups = {}
+    for k, i in enumerate(g.island):
+        groups.setdefault(i, []).append(k)
+    boxes = {}
+    for i, ks in groups.items():
+        uv = [np.asarray(g.uv[k], float) for k in ks]
+        if i >= 1000:  # panel: metres, up is +v
+            a3 = sum(area(V[list(g.f[k])]) for k in ks)
+            a2 = sum(area(u) for u in uv)
+            sc = math.sqrt(a3 / a2) * (inner_scale if i >= 2000 else 1.0)
+            A = np.vstack([u for u in uv])
+            Z = np.concatenate([V[list(g.f[k]), 2] for k in ks])
+            grad = np.linalg.lstsq(np.c_[A, np.ones(len(A))], Z, rcond=None)[0][:2]
+            ang = math.atan2(grad[0], grad[1])
+            rot = np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]])
+            uv = [(u @ rot.T) * sc for u in uv]
+        elif i in hw:  # one colour: any texel of its patch will do
+            A = np.vstack(uv)
+            lo, span = A.min(0), np.maximum(A.max(0) - A.min(0), 1e-9)
+            uv = [(u - lo) / span * 0.02 for u in uv]
+        A = np.vstack(uv)
+        lo = A.min(0)
+        for k, u in zip(ks, uv):
+            g.uv[k] = u - lo
+        boxes[i] = A.max(0) - lo
+        if g.logo is not None and g.logo[0] == i:  # the logo centre moves with its island
+            g.logo = (i, g.logo[1] - lo[0], g.logo[2] - lo[1]) + tuple(g.logo[3:])
+    g.uv_local = list(g.uv)
+    x = 0.0  # spread the islands in a row first: Blender packs islands that touch as one
+    off = {}
+    for i, b in boxes.items():
+        off[i] = np.array([x, 0.0])
+        x += b[0] + 0.01
+    g.uv = [tuple(tuple(np.asarray(c) + off[i]) for c in uv) for uv, i in zip(g.uv, g.island)]
+    # pack with Blender (turns islands freely): the fabric follows uv_local, so a turned island keeps its look
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in g.v]
+    uvl = bm.loops.layers.uv.new()
+    for fc, uv in zip(g.f, g.uv):
+        f = bm.faces.new([vs[i] for i in fc])
+        for lp, c in zip(f.loops, uv):
+            lp[uvl].uv = c
+    me = bpy.data.meshes.new("garment_pack")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("garment_pack", me)
+    bpy.context.scene.collection.objects.link(ob)
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    a0 = sum(area(u) for u in g.uv)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", scale=True, merge_overlap=False,
+                            margin_method="FRACTION", margin=margin, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    data = me.uv_layers.active.data
+    g.uv = [tuple(tuple(data[li].uv) for li in p.loop_indices) for p in me.polygons]
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    bad = [k for k, uv in enumerate(g.uv) if not uv_area(uv) > 1e-12]
+    assert not bad, ("faces with a flipped or collapsed UV", len(bad), [(g.part[k], g.island[k], uv_area(g.uv[k]), area(np.asarray(g.v)[list(g.f[k])]), np.round(np.mean(np.asarray(g.v)[list(g.f[k])], 0), 4).tolist()) for k in bad[:10]])
+    return math.sqrt(sum(area(u) for u in g.uv) / a0)
