@@ -4,7 +4,8 @@
 -- sbo character <name> puts that character of characters/roster.lua on EVE; sbo character off gives EVE back;
 -- sbo character <name> mix keeps EVE's suit materials on her body; sbo character list names the roster; sbo
 -- character alone, or status, prints the status line; sbo character probe logs the real size check; sbo character
--- probe fit logs SB's menu stage dress (characters/stage.lua's probe). o.wear is
+-- probe fit logs SB's menu stage dress (characters/stage.lua's probe). The list names the DLC a character needs when
+-- SB keeps it from her (o.locked(id), characters/front.lua's). o.wear is
 -- M.characters (nil without the Steam link). characters/wiring.lua builds it with new(o) at each Lua load and
 -- main/loader.lua merges it into the command table.
 local Roster=require('characters.roster')
@@ -20,7 +21,10 @@ function Commands.new(o)
         end
         if sub=='list' then
             local names={}
-            for i,id in ipairs(Roster.list) do names[i]=id..' ('..Roster.get(id).name..')' end
+            for i,id in ipairs(Roster.list) do
+                local dlc=o.locked and o.locked(id)
+                names[i]=id..' ('..Roster.get(id).name..(dlc and ', needs the '..dlc..' DLC' or '')..')'
+            end
             return true,'sbo character: '..table.concat(names,', ')
         end
         if not o.wear then return false,'sbo character needs the Steam link and the native part' end

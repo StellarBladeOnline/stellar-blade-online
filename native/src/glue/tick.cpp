@@ -410,6 +410,7 @@
 #include "closet/equip_hold.h"
 #include "closet/pause_open.h"
 #include "closet/sb_equip.h"
+#include "characters/dlc.h"
 #include "characters/stage.h"
 #include "characters/text.h"
 #include "game/codec.h"
@@ -538,6 +539,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "ui/pause_tab_worker.inc" // After pause_tab_game.inc: its hook and flags.
 #include "closet/equip_hold_game.inc" // After the pause tab's part and fight_worker_shared.inc: swap_slot, Filter.
 #include "closet/sb_equip_game.inc"    // After fight_game_shared.inc: its fault_filter.
+#include "characters/dlc_game.inc" // After freeze_game_shared.inc and fight_game_shared.inc: MakeName, fault_filter.
 #include "glue/tick/sbo_worker_shared.inc"
 #include "online/lobby/sbo_worker.inc"
 #include "online/modes/nightop/nightop_worker.inc"
@@ -810,6 +812,15 @@ extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_closet_sb(void *) noexcept {
   using namespace sbo::pose;
   return game_pinned && !blocked ? sb_equip_next() : 0;
+}
+
+// Called by Lua on the game thread for sbo character's pick and greyed entries (package.loadlib(dll,
+// "sbo_char_items"), characters/sb.lua), in lua_CFunction's shape, the Lua state ignored. Lua passes 129 arguments and
+// gets back 1 + the next character of characters/dlc.h's text (2 to 128), 1 at its end (the next call reads a new
+// text), 0 when the part is off (not the pinned build, sbo off, or after its fault). Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_char_items(void *) noexcept {
+  using namespace sbo::pose;
+  return game_pinned && !blocked ? chdlc_next() : 0;
 }
 
 // SB's Esc-menu stage for the character creator (characters/stage.h), each called by Lua on the game thread

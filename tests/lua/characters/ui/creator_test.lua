@@ -299,4 +299,28 @@ clear()
 c.press('select')
 c.press('select')
 assert(joined():find('file eve',1,true),joined())
+
+-- A character SB keeps from her (o.locked: the NIKKE DLC fails): greyed with its reason; Valider and Confirm do not
+-- take it. The Lily entry stays usable while one of its outfits is: only the YoRHa outfit is greyed.
+local scarlet,lily
+for n,e in ipairs(Creator.entries()) do
+    if e.id=='scarlet' then scarlet=n end
+    if e.id=='lily' then lily=n end
+end
+c=new({locked=function(id) return (id=='scarlet' and 'NIKKE') or (id=='lily_yorha' and 'NieR:Automata') or nil end})
+assert(c.open(2,'scarlet'))
+assert(c.locked()=='NIKKE' and c.locked(scarlet)=='NIKKE' and c.locked(1)==nil,'Scarlet greyed with its DLC')
+assert(c.locked(lily)==nil,'Lily stays usable while one outfit is')
+clear()
+c.press('select')
+assert(c.state().tab==2 and not joined():find('put',1,true),'Valider does not take a greyed character')
+c.press('right')
+c.press('select')
+assert(c.state().tab==3,'The next character moves on')
+c.close()
+assert(c.open(3,'lily_yorha'))
+assert(c.locked()=='NieR:Automata','The YoRHa outfit is greyed with its DLC')
+clear()
+c.press('select')
+assert(c.is_open() and not joined():find('put',1,true),'Confirm does not wear a greyed outfit')
 print('characters_ui_creator_test ok')

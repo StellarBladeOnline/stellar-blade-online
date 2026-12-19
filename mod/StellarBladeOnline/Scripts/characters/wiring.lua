@@ -163,13 +163,36 @@ end
 -- The first Online arrival (made after front); the look the realm was last given (nil: none yet in this Lua load,
 -- whatever the native part still holds from an earlier one).
 local arrival,look=nil,nil
+-- SB's view of the characters' items (characters/sb.lua, the DLL's sbo_char_items) and SB's own item requests on her
+-- controller: the give (core/items.lua's ItemBucketItemAdd) and the suit equip ServerRequest_ActorEquipBodySuit
+-- (uint32 inActorGUID, FName inBodySuitItemAlias: FFunctionParams 0x146dbdf30 and its exec FUN_14275f940, on the
+-- same controller class as the give, build 26123051). Each returns true once sent.
+local sb=require('characters.sb').new(M.link and M.folder
+    and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end or nil)
+local function request(f)
+    local Player,Items=require('core.player'),require('core.items')
+    local eve,pc=Player.her(),Player.controller()
+    local guid=eve and pc and Items.guid(eve,pc,M.link.status())
+    if not guid then return false end
+    local ok,e=pcall(f,pc,guid)
+    if not ok then M.print('[SBO][CH] item request failed: '..tostring(e)..'\n') end
+    return ok
+end
+local function give(alias) return request(function(pc,guid) require('core.items').add(pc,guid,alias,1) end) end
+local function equip(alias)
+    return request(function(pc,guid) pc:ServerRequest_ActorEquipBodySuit(guid,FName(alias)) end)
+end
 -- The characters batch at the title on the coop save files (characters/rows/rows.lua), asked from the characters tick,
 -- which main/pass.lua runs before every other title ask. shortcut: kept() reads nothing until the per-slot store
--- (plan C S15) and give/equip are the pick's calls (S8); until then late rows find no item to give back.
+-- (plan C S15); until then late rows find no item to give back.
 local rows=M.link and require('characters.rows.rows').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
-    kept=function() return nil end,slot5=function() return nil end,
-    give=function() return false end,equip=function() return false end})
+    kept=function() return nil end,slot5=function() local t=sb.read(); return t and t.slot5 or nil end,
+    give=give,equip=equip})
+-- Plan C's switch (S19): off until it, so the pick keeps today's path. shortcut: row() keeps no Lily row until the
+-- per-slot store (S15) and the cut swap (S11).
+local PLAN_C=false
+local front
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop
     function M.characters.tick()
@@ -179,6 +202,9 @@ if M.characters then
             local at=M.at_title==true
             M.guarded('characters rows',rows.title,at,at and (M.link.saves() or {}).saves=='coop')
             M.guarded('characters rows',rows.tick,require('core.player').her)
+        end
+        if PLAN_C and M.link.saves() and M.link.saves().saves=='coop' then
+            M.guarded('characters seen',function() local t=sb.read(); front.seen(t and t.slot5) end)
         end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
@@ -198,11 +224,19 @@ if M.characters then
     end
 end
 local commands=require('characters.commands').new({wear=M.characters,stage=stage,
-    creator=function() return M.character_creator end})
+    creator=function() return M.character_creator end,locked=function(id) return front.locked(id) end})
 local aside=M.link and require('characters.aside').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     store=M.link.store('sbo-character-closet.txt'),closet=function() return M.closet end})
-local front=require('characters.front').new({commands=commands,wear=M.characters,aside=aside,
-    tell=function(key,arg) M.tell(function(w) return string.format(w.characters[key],arg) end) end})
+front=require('characters.front').new({commands=commands,wear=M.characters,aside=aside,
+    tell=function(key,...) local a=table.pack(...); M.tell(function(w) return string.format(w.characters[key],
+        table.unpack(a,1,a.n)) end) end,
+    native=function() return PLAN_C and M.link~=nil end,
+    where=function()
+        if M.online() then return 'online' end
+        return (M.link.saves() or {}).saves=='coop' and 'coop' or 'save'
+    end,
+    sb=sb.read,give=give,equip=equip,row=function() return nil end,
+    log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 made.stage,made.front=stage,front
 if M.link and M.characters then
     local loader=require('main.loader')
@@ -257,7 +291,7 @@ creator=function(M,Ui)
         put_character=function(id) return M.realm.character(id) end,
         store=store,unsent=M.link.store('sbo-creator-unsent.txt'),
         put=function(id) return front.character(id) end,
-        known=function(id) return id=='eve' or Roster.get(id)~=nil end,
+        known=function(id) return id=='eve' or Roster.get(id)~=nil end,locked=front.locked,
         -- EVE: the worn character off; nothing when none is worn (its notice would say so).
         off=function() if M.characters and M.characters.worn() then return front.character('off') end end,
         show=stage.show,restore=stage.off,leave=stage.leave})

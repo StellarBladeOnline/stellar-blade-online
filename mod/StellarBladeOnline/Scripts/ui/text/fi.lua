@@ -579,7 +579,10 @@ return {
         closet_back='Stellar Closet -tyyli on palannut.',
         closet_lost='Stellar Closet -tyyli ei voinut palata nyt. sbo character off yrittää uudelleen.',
         closet_stuck='Stellar Closet -tyyliä ei voitu panna sivuun. Käytä ensin sbo closet off.',said='%s',
+        own_save='Hahmoja pelataan vain coop-tallennuksella. Lataa coop-tallennus ja valitse uudelleen.',
+        dlc='%s vaatii DLC:n %s.',
         creator={
+            dlc='Vaatii DLC:n %s.',
             id_label='SBO-tunnus (kerran, pysyvä)',id_warn='Valitset sen kerran. Sitä ei voi koskaan muuttaa.',
             id_free='Tämä tunnus on vapaa. Sitä ei voi koskaan muuttaa.',name_label='Hahmon nimi',
             name_note='Vapaa: muilla pelaajilla voi olla sama nimi.',sbo_id='SBO-tunnus',char_name='Nimi',
