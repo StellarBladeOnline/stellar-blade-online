@@ -59,6 +59,12 @@ across the ring (a body point d under the ring takes the head texel d over it at
 gone at DETAIL_M. So the head's skin detail runs on over the seam. Normal maps the same way, as world vectors in the
 plane of the surface (the head's from its own UV frame, written back in the body's UV frame). Unreal normal maps are
 read with green down (DirectX). The changed texels also go DILATE_PX texels into the map space no triangle uses.
+ORSS moves all 4 channels (LAYER_CHANNELS): the head's 4th channel reads about 149 over the ring, Eve's body 111.
+Skin detail: the body's own texel detail (what a DETAIL_LP_M box mean leaves) is weaker than the head detail mirrored
+into its top. So under the mirror the skin read smoother. On the base slot the body's own detail is lifted to the
+mirrored detail's strength (match_detail; colour and normal x, y; ORSS needs none), in full to DETAIL_M, gone at
+COLOUR_FADE_M. Inside the mirror zone the lift acts on the body's share of the blend only. The mirror's cross-fade
+of two unrelated textures loses detail (0.71 of it at half and half): keep_detail gives it back.
 UV: a body whose ring corners copy the UV of the row under the ring (Eve's curated body does: its top faces have no
 UV height, so their tangents are undefined and a normal map draws a line along the seam) gets UVs for those corners
 from the faces round them (ring_uv). The run fails if the new faces cover another face's texels or turn over.
@@ -126,6 +132,14 @@ DETAIL_CELL_M = 0.0002  # grid cell of the mirrored head texels
 # two loops there turn ring UVs over
 NECK_CUTS = (0, 0, 2, 2)
 UV_CHECK_PX = 4096  # texel grid of the ring UV overlap check (the body maps' size)
+# channels each layer moves: ORSS has a 4th channel (Raven's head about 149 over the ring, Eve's body 111). Unreal reads
+# what it means from the material (MA_Skin_EVE); a step in it is a step in the skin there
+LAYER_CHANNELS = {"colour": 3, "orss": 4, "normal": 3}
+# skin detail lift (match_detail): detail is what a box mean over DETAIL_LP_M leaves. The body's own detail is lifted to
+# the strength of the mirrored head detail 2 to 5 mm under the ring, in full from DETAIL_M, gone at COLOUR_FADE_M.
+# Without it the body's skin reads smoother from 5 mm under the ring (render detail 0.13 L* against 0.21 over it)
+DETAIL_LP_M = 0.0015
+DETAIL_GAIN_MAX = 3.0
 
 
 # copy of tools/characters/neckfit.py (weld, frame, at_angle, seg_dist, smoothstep), not imported
@@ -1063,10 +1077,48 @@ def dilate(img, done, used, steps):
     return img
 
 
-def sample_band(P, T, UVt, tex, F, ring, lo, hi, rng, per_mm2=1.0):
-    """Texture colour (tex rows bottom up, UVt the UV of each triangle corner, v up) at random points of the
-    triangles whose centre lies lo to hi from the ring polyline (signed: + over the ring along the frame normal).
-    Returns angles and colours."""
+def box_mean(img, mask, r):
+    """Mean of img (h, w, c) over a (2r+1)^2 box of texels, reading only the texels in mask (h, w). A texel with no
+    mask texel in its box gets 0."""
+    def box_sum(x):
+        c = np.cumsum(np.cumsum(np.pad(x, ((r + 1, r), (r + 1, r)) + ((0, 0),) * (x.ndim - 2)), 0), 1)
+        return c[2 * r + 1:, 2 * r + 1:] - c[:-2 * r - 1, 2 * r + 1:] - c[2 * r + 1:, :-2 * r - 1] + c[:-2 * r - 1, :-2 * r - 1]
+    w = box_sum(mask.astype(np.float64))
+    return box_sum(np.where(mask[..., None], img, 0.0)) / np.maximum(w, 1e-12)[..., None]
+
+
+def match_detail(own, prov, used, ys, xs, d, r):
+    """The body's own detail (own (h, w, c) less its box mean over 2r+1 texels) lifted to the strength of the mirrored
+    head detail in prov (own with the mirror blended in) DETAIL_HOLD_M to DETAIL_M / 2 under the ring: per channel the
+    gain is the RMS there over the own detail's RMS DETAIL_M to DETAIL_M + 15 mm under it (1 to DETAIL_GAIN_MAX). It is
+    full from the ring to DETAIL_M and fades out (smoothstep) by COLOUR_FADE_M. ys, xs, d: the band texels and their
+    distances to the ring. Returns the band's new values, the gain and RMS numbers for the report."""
+    lp = box_mean(own, used, r)[ys, xs]
+    hp = own[ys, xs] - lp
+    hpm = prov[ys, xs] - box_mean(prov, used, r)[ys, xs]
+    near = (d >= DETAIL_HOLD_M) & (d < DETAIL_M / 2)
+    far = (d >= DETAIL_M) & (d < DETAIL_M + 0.015)
+    if not near.any() or not far.any():
+        raise ValueError("the band has no texels 2 to 5 mm or 10 to 25 mm under the ring")
+    rn, rf = np.sqrt((hpm[near] ** 2).mean(0)), np.sqrt((hp[far] ** 2).mean(0))
+    gain = np.clip(rn / np.maximum(rf, 1e-9), 1.0, DETAIL_GAIN_MAX)
+    w = 1 - smoothstep((d - DETAIL_M) / (COLOUR_FADE_M - DETAIL_M))
+    return lp + (1 + (gain - 1) * w[:, None]) * hp, gain, {"near_rms": rn.round(5).tolist(), "own_rms": rf.round(5).tolist()}
+
+
+def keep_detail(img, used, ys, xs, m, r):
+    """The band texels ys, xs of img (h, w, c), a blend of two unrelated textures by m (share of one, 0 to 1), with
+    their detail (img less its box mean over 2r+1 texels) scaled by 1 / sqrt(m^2 + (1 - m)^2): the detail a blend of
+    two equally detailed textures loses (0.71 of it is left at m 0.5). The box mean stays."""
+    lp = box_mean(img, used, r)[ys, xs]
+    k = 1 / np.sqrt(m ** 2 + (1 - m) ** 2)
+    return np.where((m >= 1)[:, None], img[ys, xs], lp + k[:, None] * (img[ys, xs] - lp))
+
+
+def sample_band(P, T, UVt, tex, F, ring, lo, hi, rng, per_mm2=1.0, ch=3):
+    """Texture colour (tex rows bottom up, UVt the UV of each triangle corner, v up, its first ch channels) at random
+    points of the triangles whose centre lies lo to hi from the ring polyline (signed: + over the ring along the frame
+    normal). Returns angles and colours."""
     C = P[T].mean(1)
     d = seg_dist(C, ring) * np.sign((C - F[0]) @ F[1] - np.interp(angles(F, C), *ring_height(F, ring)))
     keep = np.nonzero((d >= lo) & (d <= hi))[0]
@@ -1081,7 +1133,7 @@ def sample_band(P, T, UVt, tex, F, ring, lo, hi, rng, per_mm2=1.0):
         x = np.clip((uv[:, 0] * Ww).astype(int), 0, Ww - 1)
         y = np.clip((uv[:, 1] * Hh).astype(int), 0, Hh - 1)
         th.append(angles(F, q))
-        col.append(tex[y, x, :3])
+        col.append(tex[y, x, :ch])
     return np.concatenate(th), np.concatenate(col)
 
 
@@ -1520,17 +1572,18 @@ def main():
         _, htex = load(head_map)
         bimg, btex = load(body_maps[base])
         normal = layer == "normal"  # tangent space normal map: no gain, the detail is mirrored as a vector
+        C = LAYER_CHANNELS[layer]
         # the head's own texels near the ring, by angle and height over it: the body's top takes them mirrored
         hy, hx, hv = raster(huv[hsel], np.concatenate([head["P"][hsel], hframe], 2), htex.shape[1], htex.shape[0])
         hp = hv[:, :3]
-        hval = htex[hy, hx, :3]
+        hval = htex[hy, hx, :C]
         if normal:
             hval = normal_detail(hval, hv[:, 3:6], hv[:, 6:9])
-            fac = np.ones((len(P), 3))
+            fac = np.ones((len(P), C))
             lr = rep["colour"][layer] = {"maps": {}}
         else:
-            th_h, c_h = sample_band(head["P"], ht, huv[ht], htex, F, H, 0.0, SAMPLE_M, rng)
-            th_b, c_b = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], btex, F, H, -SAMPLE_M, 0.0, rng)
+            th_h, c_h = sample_band(head["P"], ht, huv[ht], htex, F, H, 0.0, SAMPLE_M, rng, ch=C)
+            th_b, c_b = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], btex, F, H, -SAMPLE_M, 0.0, rng, ch=C)
             gain = sector_gain(th_h, c_h, th_b, c_b)
             fac = 1 + wc[:, None] * (interp_angle(sector_angles(), gain, angles(F, f["new"])) - 1)
             lr = rep["colour"][layer] = {"head_mean": (c_h.mean(0) * 255).round(1).tolist(),
@@ -1553,24 +1606,23 @@ def main():
             ys, xs, vals = raster(uvl[tri_loops[hit]], np.concatenate([fac[T[hit]], f["new"][T[hit]], bframe], 2), Ww, Hh)
             x0, x1 = max(xs.min() - DILATE_PX, 0), min(xs.max() + DILATE_PX + 1, Ww)
             y0, y1 = max(ys.min() - DILATE_PX, 0), min(ys.max() + DILATE_PX + 1, Hh)
-            patch = a[y0:y1, x0:x1, :3].copy()
-            v = np.clip(patch[ys - y0, xs - x0] * vals[:, :3], 0, 1)
-            d = seg_dist(vals[:, 3:6], H)
+            patch = a[y0:y1, x0:x1, :C].copy()
+            X, fr = vals[:, C:C + 3], vals[:, C + 3:]
+            v = np.clip(patch[ys - y0, xs - x0] * vals[:, :C], 0, 1)
+            d = seg_dist(X, H)
             m = 1 - smoothstep((d - DETAIL_HOLD_M) / (DETAIL_M - DETAIL_HOLD_M))
             k = np.nonzero(m > 0)[0]
-            mir = mirror_read(G, angles(F, vals[k, 3:6]), d[k])
+            mir = mirror_read(G, angles(F, X[k]), d[k])
             ok = ~np.isnan(mir[:, 0])
             k, mir = k[ok], mir[ok]
+            own = v.copy()  # the band with the gain, before the mirror
             if normal:  # the mirrored world detail in this texel's tangent frame, blended in tangent x and y
                 xy = decode_normal(v[k])[:, :2]
-                xy += m[k, None] * (np.c_[(mir * vals[k, 6:9]).sum(1), (mir * vals[k, 9:12]).sum(1)] - xy)
+                xy += m[k, None] * (np.c_[(mir * fr[k, :3]).sum(1), (mir * fr[k, 3:6]).sum(1)] - xy)
                 v[k] = encode_normal(xy)
             else:
                 v[k] += m[k, None] * (mir - v[k])
-            patch[ys - y0, xs - x0] = v
-            done = np.zeros(patch.shape[:2], bool)
-            done[ys - y0, xs - x0] = True
-            # texels no triangle of this slot covers take the new colour of a band texel next to them
+            # texels of this slot's triangles in the patch (the dilation does not spread into them)
             uvt = uvl[tri_loops[tri_slot == s]]
             box = ((uvt[..., 0].max(1) * Ww >= x0) & (uvt[..., 0].min(1) * Ww <= x1) &
                    (uvt[..., 1].max(1) * Hh >= y0) & (uvt[..., 1].min(1) * Hh <= y1))
@@ -1578,10 +1630,33 @@ def main():
             used = np.zeros(patch.shape[:2], bool)
             inb = (cy >= y0) & (cy < y1) & (cx >= x0) & (cx < x1)
             used[cy[inb] - y0, cx[inb] - x0] = True
+            if s == base:  # the body's own skin detail lifted to the mirrored head detail's strength (normals in x, y)
+                tu, tx = uvl[tri_loops[hit]], f["new"][T[hit]]
+                a3 = np.linalg.norm(np.cross(tx[:, 1] - tx[:, 0], tx[:, 2] - tx[:, 0]), axis=1)
+                auv = np.abs(np.cross(tu[:, 1] - tu[:, 0], tu[:, 2] - tu[:, 0])) * Ww * Hh
+                texel = float(np.sqrt(np.median(a3[auv > 0] / auv[auv > 0])))
+                r = max(1, int(round(DETAIL_LP_M / 2 / texel)))
+                to = (lambda t: decode_normal(t)[:, :2]) if normal else (lambda t: t)
+                base_img = to(patch.reshape(-1, C)).reshape(patch.shape[:2] + (-1,))
+                o_img, p_img = base_img.copy(), base_img.copy()
+                o_img[ys - y0, xs - x0], p_img[ys - y0, xs - x0] = to(own), to(v)
+                lift, dg, info = match_detail(o_img, p_img, used, ys - y0, xs - x0, d, r)
+                sel = d < COLOUR_FADE_M
+                new = to(v) + (1 - m[:, None]) * (lift - to(own))  # the lift on the body's share
+                n_img = base_img.copy()
+                n_img[ys - y0, xs - x0] = new
+                new = keep_detail(n_img, used, ys - y0, xs - x0, np.clip(m, 0, 1), r)[sel]  # the cross-fade's loss
+                v[sel] = encode_normal(new) if normal else np.clip(new, 0, 1)
+                lr["detail_lift"] = {"gain": dg.round(3).tolist(), **info, "texel_mm": round(texel * 1000, 3),
+                                     "box_texels": 2 * r + 1}
+            patch[ys - y0, xs - x0] = v
+            done = np.zeros(patch.shape[:2], bool)
+            done[ys - y0, xs - x0] = True
+            # texels no triangle of this slot covers take the new colour of a band texel next to them
             dilate(patch, done, used, DILATE_PX)
-            a[y0:y1, x0:x1, :3] = patch
+            a[y0:y1, x0:x1, :C] = patch
             if s == base and not normal:  # the band under the ring again, from the changed map: against the head
-                th_a, c_a = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], a, F, H, -SAMPLE_M, 0.0, rng)
+                th_a, c_a = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], a, F, H, -SAMPLE_M, 0.0, rng, ch=C)
                 hm = sector_means(th_h, c_h)
                 lr["sector_diff_255"] = {"before": round(float(np.abs(sector_means(th_b, c_b) - hm).max() * 255), 2),
                                          "after": round(float(np.abs(sector_means(th_a, c_a) - hm).max() * 255), 2)}

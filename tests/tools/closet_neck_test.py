@@ -14,7 +14,8 @@ in the fit the turn from the head's flare into a flat shoulder spreads over them
 than its rungs fails. The colour pass: sector means (an empty sector takes its neighbours'), the smoothed sector gain,
 the band sampler, the dilation into unused texels, the mirrored head grid, the normal map texel conversions, the ring
 UVs and the rasteriser, which fills each texel of a UV triangle with the values at its corners blended by its
-barycentric weights.
+barycentric weights. R3: the ORSS 4th channel goes through the band sampler and the gain. The masked box mean. The
+skin detail lift: the body's own detail under the mirrored head detail is lifted to its strength, the tone stays.
 Run: python -I tests/tools/closet_neck_test.py (needs numpy)"""
 import os
 import sys
@@ -535,4 +536,60 @@ ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.
 assert len(ys) == 36, len(ys)  # texel centres inside or on the triangle
 u = (xs + 0.5) / 8
 assert np.allclose(vals[:, 0], u)
+
+# R3: an ORSS map has a 4th channel. Raven's head ORSS reads about 149 there, Eve's body 111. The band sampler reads
+# as many channels as asked (sample_band ch), so the gain and the mirror carry the 4th channel over the ring too
+tex4 = np.dstack([tex, np.full(tex.shape[:2] + (1,), 0.25)])
+_, cs4 = neck.sample_band(P, T, UVt, tex4, Ft, P[ring][np.argsort(neck.angles(Ft, P[ring]))], -0.015, 0.0,
+                          np.random.default_rng(1), ch=4)
+assert cs4.shape[1] == 4 and np.allclose(cs4[:, 3], 0.25) and neck.LAYER_CHANNELS["orss"] == 4
+g4 = neck.sector_gain(th, np.c_[col + 1, np.full(len(th), 149.0)], th, np.c_[col + 1, np.full(len(th), 111.0)])
+assert np.allclose(g4[:, 3], 149 / 111) and np.allclose(g4[:, :3], 1.0)
+
+# R3: box_mean is the mean over a (2r+1)^2 box of the texels in the mask only (other texels are not read)
+img = np.arange(25.0).reshape(5, 5, 1)
+msk = np.ones((5, 5), bool)
+msk[2, 2] = False
+bm = neck.box_mean(img, msk, 1)
+assert np.isclose(bm[1, 1, 0], np.mean([0, 1, 2, 5, 6, 7, 10, 11])) and np.isclose(bm[0, 0, 0], np.mean([0, 1, 5, 6]))
+
+# R3: match_detail on a synthetic band under a ring. Texels 0.25 mm, rows 0 to 100 mm under the ring. The body's own
+# detail (texel noise round a smooth tone) is half as strong as the head detail mirrored into its top 10 mm. Without
+# the lift the detail drops by half 5 to 10 mm under the ring (a smooth band). With it the body's own detail is lifted
+# to the mirrored strength from DETAIL_M and fades back to its own by COLOUR_FADE_M. The smooth tone (the box mean) stays.
+rs = np.random.default_rng(5)
+rows, cols = 400, 120
+dd = np.repeat(((np.arange(rows) + 0.5) * 0.00025)[:, None], cols, 1)
+tone = 0.5 + 0.1 * np.repeat(np.linspace(0, 1, cols)[None], rows, 0)
+own = (tone + 0.01 * rs.standard_normal((rows, cols)))[..., None]
+mm = 1 - neck.smoothstep((dd - neck.DETAIL_HOLD_M) / (neck.DETAIL_M - neck.DETAIL_HOLD_M))
+prov = own + mm[..., None] * (tone[..., None] + 0.02 * rs.standard_normal((rows, cols, 1)) - own)
+usedm = np.ones((rows, cols), bool)
+ys_, xs_ = np.nonzero(usedm)
+band, gd_, info_ = neck.match_detail(own, prov, usedm, ys_, xs_, dd[ys_, xs_], 4)
+new_img = own.copy()
+new_img[ys_, xs_] = band
+hpn = (new_img - neck.box_mean(new_img, usedm, 4))[..., 0]
+hpo = (own - neck.box_mean(own, usedm, 4))[..., 0]
+hpm = (prov - neck.box_mean(prov, usedm, 4))[..., 0]
+rms = lambda h, lo, hi: np.sqrt((h[(dd >= lo) & (dd < hi)] ** 2).mean())
+near = rms(hpm, 0.002, 0.005)
+assert rms(hpo, 0.010, 0.020) < 0.6 * near  # the smooth band the lift is for
+assert 0.85 < rms(hpn, 0.010, 0.020) / near < 1.15, (rms(hpn, 0.010, 0.020), near)
+assert 1.5 < gd_[0] < 2.0 and np.array_equal(new_img[dd >= neck.COLOUR_FADE_M], own[dd >= neck.COLOUR_FADE_M])
+assert np.abs(neck.box_mean(new_img - own, usedm, 8)).max() < 0.002  # the tone stays
+
+# R3: cross-fade detail. Two unrelated textures of equal detail blended half and half keep only 0.71 of it (a smoother
+# ring 4 to 8 mm under the seam). keep_detail scales the blend's detail back by 1 / sqrt(m^2 + (1 - m)^2). Tone stays.
+na, nb = (tone + 0.02 * rs.standard_normal((rows, cols)) for _ in range(2))
+mh = np.full((rows, cols), 0.5)
+mix = (mh * na + (1 - mh) * nb)[..., None]
+kept = mix.copy()
+kept[ys_, xs_] = neck.keep_detail(mix, usedm, ys_, xs_, mh[ys_, xs_], 4)
+hpa = (na[..., None] - neck.box_mean(na[..., None], usedm, 4))[..., 0]
+hpx = (mix - neck.box_mean(mix, usedm, 4))[..., 0]
+hpk = (kept - neck.box_mean(kept, usedm, 4))[..., 0]
+assert rms(hpx, 0, 0.1) < 0.75 * rms(hpa, 0, 0.1) and 0.95 < rms(hpk, 0, 0.1) / rms(hpa, 0, 0.1) < 1.05
+assert np.abs(neck.box_mean(kept - mix, usedm, 8)).max() < 0.002
+assert np.array_equal(neck.keep_detail(mix, usedm, ys_, xs_, np.ones(len(ys_)), 4), mix[ys_, xs_])  # m 1: as it is
 print("closet_neck_test ok")
