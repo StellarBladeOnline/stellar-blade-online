@@ -6,7 +6,7 @@
 
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/neck.py --
   <body.fbx> <head.glb> <head base colour .png> <skin map folder> <out.fbx>
-  [--orss <head ORSS .png> <body ORSS .png>] [--normal <head normal .png> <body normal .png>]
+  [--orss <head ORSS .png> <body ORSS .png>] [--normal <head normal .png> <body normal .png>] [--ref <body.glb> <slot>]
 body.fbx is a curated body build (build/sbo01/body/sbo_eve_body_cover.fbx). head.glb is the glTF export of the game
 head (Y up, metres, bind pose). The head colour map is the base colour of the head's skin slot. The skin map folder
 holds the character's skin maps (SKIN_MAPS). OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
@@ -19,17 +19,21 @@ Shape. The body's neck ring is its open boundary loop nearest the head's lowest 
 many vertices on both, each body ring vertex goes onto the head ring vertex nearest in angle round the head ring's
 centre (one turn of the order for the whole ring), so the two polylines are one. Else it goes to the head ring at its
 own angle. The body vertices within BAND_M of the ring (straight-line distance to the ring polyline) move by a least
-squares solve (see fit): the move bends as little as it can, the surface bends as little as it can and the body faces
-on the ring lie in the plane of the head's lowest faces, so the seam has no crease. No other vertex moves. The run
-fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
+squares solve (see fit): the move bends as little as it can, the surface bends as little as it can and each body face
+on a ring edge lies in the plane of the head face on that edge (ring_faces), so the seam has no crease. No other vertex
+moves. The run fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
 is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M).
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
 under the ring, to WEIGHT_BAND_M along the surface (edge paths), takes the weights that bend least across the ring:
 the head's rows over the ring and the body past the band are held, the band between is solved (skin_fill). So the
-head's weight slope runs on down the neck with no kink: a kink is a fold at the ring when the neck bends. Raven's
-head ring is Spine2 0.8, Neck 0.2 and its Neck share rises 0.024 a mm up the head. Eve's body has Neck 1 at its ring.
-The head ring's bones must sit where the body's do (BONE_TOL_M), so both land alike.
+head's weight slope runs on down the neck with no kink: a kink is a fold at the ring when the neck bends. A game head
+made to sit under a collar has a ring that is mostly Spine2 with a Neck share that rises up the head, where a body
+made for its own head has mostly Neck at its ring. With --ref (the game's own body for that head, read at run time,
+and its skin slot) the body REF_FROM_M to REF_TO_M under the ring takes that body's split between REF_BONES where its
+skin lies within REF_NEAR_M (ref_split), held in a second fill. It is an option: where the head ring has no clavicle
+share, a clavicle share held this close under the ring folds the body more when the shoulders shrug than the plain
+fill does. The head ring's bones must sit where the body's do (BONE_TOL_M), so both land alike.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
 fade it out by COLOUR_FADE_M (60 mm, past the 30 mm shape fade: the skin tone changes slowly down the neck). One gain
@@ -51,12 +55,12 @@ import sys
 
 import numpy as np
 
-BAND_M = 0.03  # the shape, normal and weight fade down the neck
+BAND_M = 0.03  # the shape and normal fade down the neck
 BAND_MARGIN_M = 0.03  # mesh past the band the bending solve reads (two rings of neighbours)
 WEIGHT_BAND_M = 0.06  # the bone weights change this far under the ring, along the surface (see skin_fill)
 WEIGHT_MARGIN_M = 0.03  # mesh past the weight band held at its own weights (two rings of neighbours)
 HEAD_ROWS_M = 0.03  # the head's rows over the ring held at the head's weights, so the slope runs on over the ring
-TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head's surface, against the bending (seam crease p90 10 deg)
+TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
 FAIR_WEIGHT = 1.0  # bending of the surface itself against the bending of the move (spreads the turn over the band)
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
@@ -64,6 +68,9 @@ SECTORS = 24  # colour sectors round the ring
 BONE_TOL_M = 0.0001  # head ring bones and their children sit this close to the body's
 GAP_M = 0.0002  # gap allowed at the ring after the fit (0.2 mm)
 CREASE_REF_M = 0.02  # the seam crease p90 must stay under the head's own edge p90 this far over the ring
+REF_FROM_M, REF_TO_M = 0.008, 0.02  # with --ref: the body this far under the ring (edge paths) takes its split
+REF_NEAR_M = 0.008  # reference vertices this close to a body vertex give its split
+REF_BONES = ("Bip001-Neck", "Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-R-Clavicle")
 MAX_INFLUENCES = 8
 WELD_M = 0.00001
 SKIN_MAPS = {"MI_Basebody_V02_F2": "T_FitBase_Body_A.png", "MI_FitBase_Detail": "T_FitBase_Detail_A.png"}
@@ -206,16 +213,19 @@ def cotan_laplacian(X, t):
     return L, M
 
 
-def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT):
+def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT, Hf=None):
     """Move the body ring (of the body P, T) onto the head ring H (ordered loop) and fade the move over band.
     Hu: per head ring vertex the unit direction up the head's lowest row of faces, across the ring.
+    Hf (optional, ring_faces): per head ring edge k (H[k] to H[k + 1]) the unit normal of the head face on it. With it
+    and as many vertices on both rings, each body face on a ring edge goes into the plane of the head face on that edge
+    (the head's own twist there included), not the plane of the edge and Hu.
     The ring vertices go onto the head ring. The other vertices within band of the ring (distance to the ring
     polyline) move by the least squares solve of three terms, with no move past the band: the bending of the move (its
     squared cotangent Laplacian, biharmonic), fair times the bending of the moved surface (it spreads the turn from the
     head's surface to the body's over the band) and tangent times the distance of each body face on a ring edge from the
     plane of that edge and the head's direction across the ring (the body continues the head's surface, so the seam
     has almost no crease). Vertices past the band stay, so the move and its slope fade out at the band's end.
-    Returns new positions, the fade weight w (1 - smoothstep(distance / band), for normals and weights), the distance
+    Returns new positions, the fade weight w (1 - smoothstep(distance / band), for normals), the distance
     to the ring, the ring mask, the ring order (for each ring vertex its place in the ring loop), the pair (head ring
     index per ring loop place, or None) and the frame."""
     P = np.asarray(P, float)
@@ -282,7 +292,10 @@ def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT):
                 continue
             ia, ib = [rp[int(x)] for x, o in zip(t3, on) if o]
             j = fi[t3[on.index(False)]]
-            n = np.cross(goal[ib] - goal[ia], up[ia] + up[ib])
+            k = None  # the head edge under this body edge, when both rings pair vertex for vertex
+            if Hf is not None and pair is not None:
+                k = {1: pair[ia], len(H) - 1: pair[ib]}.get((pair[ib] - pair[ia]) % len(H))
+            n = np.cross(goal[ib] - goal[ia], up[ia] + up[ib]) if k is None else Hf[k].copy()
             n /= np.linalg.norm(n)
             A[3 * j:3 * j + 3, 3 * j:3 * j + 3] += lam * np.outer(n, n)
             rhs[3 * j:3 * j + 3] += lam * n * (n @ (goal[ia] - Q[region[free[j]]]))
@@ -415,7 +428,22 @@ def welded_mesh(P, T):
     return wid, Q, t, E
 
 
-def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGIN_M, head=None, head_rows=HEAD_ROWS_M):
+def ref_split(rows, X, ref_X, ref_rows, cols, near):
+    """rows (n, bones) of the body points X; a reference body's vertices ref_X with ref_rows (same bone columns). Each
+    row with reference vertices closer than near takes their mean split between the bones cols: the share of cols in
+    the row stays, it is divided as in the reference. Other bones keep their weights. Returns the new rows and the mask
+    of the rows that had a reference."""
+    out, has = rows.copy(), np.zeros(len(rows), bool)
+    for i, x in enumerate(X):
+        split = ref_rows[np.linalg.norm(ref_X - x, axis=1) < near][:, cols].sum(0)
+        if split.sum() > 0:
+            out[i, cols] = rows[i, cols].sum() * split / split.sum()
+            has[i] = True
+    return out, has
+
+
+def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGIN_M, head=None, head_rows=HEAD_ROWS_M,
+              hold=None):
     """Bone weights round the ring of the body P, T (own: its weights, one column per bone). The ring vertices take
     ring_val (one row per ring vertex, in vertex order: the head ring's weights). The body vertices under the ring
     closer than band along the surface (edge paths) take the weights that bend least: the squared cotangent Laplacian
@@ -423,13 +451,18 @@ def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGI
     head = (positions, triangles, weights) of the head mesh: its rows within head_rows over the ring are held too and
     join the body at the ring points (where both meshes have a vertex), so the weights run on across the ring with no
     kink in their slope. A kink is a fold in every pose that bends the neck. Negative weights are cut to 0, each row
-    then sums to 1. Returns the weights, the edge path distance to the ring per vertex and a report."""
+    then sums to 1. hold = (mask, rows): body vertices held at those rows too (rows sum to 1, see ref_split).
+    Returns the weights, the edge path distance to the ring per vertex and a report."""
     wid, Q, t, E = welded_mesh(P, T)
     rw = np.unique(wid[ring])
     g = edge_paths(Q, E, rw)
     Wq = np.zeros((len(Q), own.shape[1]))
     Wq[wid] = own
     Wq[wid[ring]] = ring_val
+    held = np.zeros(len(Q), bool)
+    if hold is not None:
+        Wq[wid[hold[0]]] = hold[1]
+        held[wid[hold[0]]] = True
     region = np.nonzero(g < band + margin)[0]
     loc = np.full(len(Q), -1)
     loc[region] = np.arange(len(region))
@@ -450,7 +483,7 @@ def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGI
             tri.append(hl[ht[(hl[ht] >= 0).all(1)]])
             joined = len(rows)
     tri = np.concatenate(tri)
-    free = np.nonzero((g[region] < band) & ~np.isin(region, rw))[0]
+    free = np.nonzero((g[region] < band) & ~np.isin(region, rw) & ~held[region])[0]
     # the energy reads the Laplacian rows of the free vertices and of their neighbours: each needs all its faces
     Et = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
     Et = np.concatenate([Et, Et[:, ::-1]])
@@ -472,6 +505,9 @@ def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGI
         inb = np.isin(wid, region[free])
         out[inb] = Wq[wid[inb]]
         rep["changed"] = int(inb.sum())
+    if hold is not None:
+        out[hold[0]] = hold[1]
+        rep["held"] = int(hold[0].sum())
     out[ring] = ring_val
     return out, g[wid], rep
 
@@ -616,6 +652,23 @@ def across(P, T, wid, lp):
     tau /= np.linalg.norm(tau, axis=1, keepdims=True)
     acc -= (acc * tau).sum(1, keepdims=True) * tau
     return acc / np.linalg.norm(acc, axis=1, keepdims=True)
+
+
+def ring_faces(P, T, wid, lp):
+    """Per edge k of the open loop lp (welded ids, in order: lp[k] to lp[k + 1]) the unit normal of the face on it."""
+    pos = {int(k): i for i, k in enumerate(lp)}
+    t = wid[np.asarray(T)]
+    out = np.zeros((len(lp), 3))
+    for f in np.nonzero(np.isin(t, lp).sum(1) >= 2)[0]:
+        for x, y in ((t[f, 0], t[f, 1]), (t[f, 1], t[f, 2]), (t[f, 2], t[f, 0])):
+            a, b = pos.get(int(x)), pos.get(int(y))
+            if a is not None and b is not None and (b - a) % len(lp) in (1, len(lp) - 1):
+                k = a if (b - a) % len(lp) == 1 else b
+                n = np.cross(P[T[f][1]] - P[T[f][0]], P[T[f][2]] - P[T[f][0]])
+                out[k] = n / np.linalg.norm(n)
+    if not np.linalg.norm(out, axis=1).all():
+        raise ValueError("a loop edge has no face")
+    return out
 
 
 def mirror_grid(th, h, col, radius, cell, depth):
@@ -799,7 +852,7 @@ def main():
         fails.append(f"head ring bones off the body's by {max(bone_off.values()) * 1000:.3f} mm")
 
     Hu = across(head["P"], head["T"], hwid, hlp)
-    f = fit(P, T, H, Hu, BAND_M)
+    f = fit(P, T, H, Hu, BAND_M, Hf=ring_faces(head["P"], head["T"], hwid, hlp))
     ring, w = f["ring_mask"], f["w"]
     F = f["frame"]
     rep["ring_vertices"] = {"body": int(len(f["ring_before"])), "head": int(len(H)), "pair": f["pair"] is not None,
@@ -905,7 +958,26 @@ def main():
             if x > 0 and str(b) in col:
                 hw_all[v, col[str(b)]] += x
     hv = ring_values(f, H, head_w)
-    sw, gd, wrep = skin_fill(f["new"], T, own_w, ring, hv[ring], head=(head["P"], hts, hw_all))
+    fill = (f["new"], T, own_w, ring, hv[ring])
+    sw, gd, wrep = skin_fill(*fill, head=(head["P"], hts, hw_all))
+    if "--ref" in sys.argv:  # a reference body: its split between REF_BONES at REF_FROM_M to REF_TO_M under the ring
+        k = sys.argv.index("--ref")
+        rb = read_head(sys.argv[k + 1])
+        rv = np.unique(rb["T"][rb["mat"] == sys.argv[k + 2]])
+        if not len(rv):
+            stop([f"the reference has no slot {sys.argv[k + 2]}"], rep)
+        ref_w = np.zeros((len(rv), len(bones)))
+        for i, v in enumerate(rv):
+            for b, x in zip(rb["names"][v], rb["w"][v]):
+                if x > 0 and str(b) in col:
+                    ref_w[i, col[str(b)]] += x
+        win = np.nonzero((gd >= REF_FROM_M) & (gd < REF_TO_M) & ~ring)[0]
+        rows, has = ref_split(sw[win], f["new"][win], rb["P"][rv], ref_w, [col[b] for b in REF_BONES if b in col],
+                              REF_NEAR_M)
+        held = np.zeros(nv, bool)
+        held[win[has]] = True
+        sw, gd, wrep = skin_fill(*fill, head=(head["P"], hts, hw_all), hold=(held, rows[has]))
+        wrep["ref"] = os.path.basename(sys.argv[k + 1])
     fv = np.nonzero(gd < WEIGHT_BAND_M)[0]
     nw = sw[fv]
     for r in range(len(nw)):  # at most MAX_INFLUENCES, small ones dropped

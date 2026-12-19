@@ -7,10 +7,12 @@ head ring of radius 4.46 cm, 0.5 cm lower, tilted 3 degrees, short at the back b
 top ring lies on the head ring (gap 0.02 mm or less both ways), no vertex past the fade moves, the move fades out down
 the neck, the ring takes the head's weights and normals and the fade blends them into the body's. The body's faces on
 the ring continue the head's lowest faces (no crease) and the fade bends no face sharply. The skin fill: with the
-neck bent 30 degrees the body under the ring folds far less than with R2's 30 mm straight-line fade. The colour pass: sector
-means (an empty sector takes its neighbours'), the smoothed sector gain, the band sampler, the dilation into unused
-texels, the mirrored head grid, the normal map texel conversions, the ring UVs and the rasteriser, which fills each
-texel of a UV triangle with the values at its corners blended by its barycentric weights.
+neck bent 30 degrees the body under the ring folds far less than with R2's 30 mm straight-line fade. The fill reaches
+past 35 mm. Held rows (a reference body's split) stay. A twisted head: the body faces on the ring take each head face's
+plane. The colour pass: sector means (an empty sector takes its neighbours'), the smoothed sector gain, the band
+sampler, the dilation into unused texels, the mirrored head grid, the normal map texel conversions, the ring UVs and
+the rasteriser, which fills each texel of a UV triangle with the values at its corners blended by its barycentric
+weights.
 Run: python -I tests/tools/closet_neck_test.py (needs numpy)"""
 import os
 import sys
@@ -129,6 +131,27 @@ assert neck.across(P, T, wid, top)[:, 2].max() < -0.99
 dh = fit["dist"]
 assert neck.dihedral_deg(new, T, dh < BAND + 0.001).max() < 14.0
 assert neck.dihedral_deg(new, T, (dh > 0.019) & (dh < BAND + 0.001)).max() < 13.0
+# a head whose lowest faces twist: every other upper vertex sits 2 mm out, so each face on the ring has its own plane.
+# With the head faces (ring_faces) each body face on a ring edge takes the plane of the head face on that edge;
+# with the mean direction across the ring (Hu) alone the twist stays a crease
+out = np.c_[H[:, 0], H[:, 1], np.zeros(44)]
+out /= np.linalg.norm(out, axis=1, keepdims=True)
+Hp2 = np.r_[H, H + 0.006 * Hu + 0.002 * np.where(np.arange(44) % 2, 1.0, -1.0)[:, None] * out]
+loops2, wid2, Q2 = neck.open_loops(Hp2, Ht)
+lp2 = min(loops2, key=lambda l: Q2[l][:, 2].mean())
+H2 = Q2[lp2]
+Hf2 = neck.ring_faces(Hp2, Ht, wid2, lp2)
+assert np.allclose(np.linalg.norm(Hf2, axis=1), 1.0)
+k0 = int(np.nonzero(np.isclose(Hp2, H2[0]).all(1))[0][0]), int(np.nonzero(np.isclose(Hp2, H2[1]).all(1))[0][0])
+f0 = [f for f in Ht if set(k0) <= set(f.tolist())][0]
+n0 = np.cross(Hp2[f0[1]] - Hp2[f0[0]], Hp2[f0[2]] - Hp2[f0[0]])
+assert abs(abs(Hf2[0] @ n0 / np.linalg.norm(n0)) - 1) < 1e-9  # edge 0 runs from loop place 0 to 1
+Hu2 = neck.across(Hp2, Ht, wid2, lp2)
+tw_hu = neck.fit(P, T, H2, Hu2, BAND)
+tw_hf = neck.fit(P, T, H2, Hu2, BAND, Hf=Hf2)
+c_hu = neck.crease_deg(tw_hu["new"], T, Hp2, Ht, H2[tw_hu["pair"]])
+c_hf = neck.crease_deg(tw_hf["new"], T, Hp2, Ht, H2[tw_hf["pair"]])
+assert c_hf.max() < 0.5 * c_hu.max(), (c_hf.max(), c_hu.max())
 
 # colour sectors: per sector means; a sector with no sample takes its neighbours' mean, linear round the ring
 S = neck.SECTORS
@@ -205,10 +228,10 @@ uv_new, ch = neck.ring_uv(Pu, lv, lf, uv_true, ring_u)  # proper ring UVs: nothi
 assert len(ch) == 0 and np.array_equal(uv_new, uv_true)
 
 # skin weights round the ring, two bones: Spine2 still, Neck bent 30 degrees about y through (0, 0, 1.46). The head
-# tube (1.47 to 1.53 m) starts on the body's top ring. Its Neck weight is 0.2 at the ring and rises 0.024 a mm up
-# the head (as Raven's head does). The body's own Neck weight is 1 at the ring and 0 at 30 mm under it (as Eve's).
+# tube (1.47 to 1.53 m) starts on the body's top ring. Its Neck weight is 0.15 at the ring and rises 0.02 a mm up the
+# head. The body's own Neck weight is 1 at the ring and 0 at 30 mm under it.
 Ph, Th = tube(0.0464, 1.47, 1.53, 13)
-nh = np.clip(0.2 + 24.0 * (Ph[:, 2] - 1.47), 0, 1)
+nh = np.clip(0.15 + 20.0 * (Ph[:, 2] - 1.47), 0, 1)
 Hw2 = np.c_[1 - nh, nh]  # columns Spine2, Neck
 nb = np.clip((P[:, 2] - 1.44) / 0.03, 0, 1)
 own = np.c_[1 - nb, nb]
@@ -220,10 +243,11 @@ new, gd, info = neck.skin_fill(P, T, own, ring, ring_val[ring], head=(Ph, Th, Hw
 assert np.array_equal(new[ring], Hw2[:44][fz["pair"][fz["ring_order"]]])  # the ring keeps the head's exact weights
 assert new.min() >= 0 and np.allclose(new.sum(1), 1.0)
 assert np.array_equal(new[gd >= neck.WEIGHT_BAND_M], own[gd >= neck.WEIGHT_BAND_M])
-assert np.all(new[(gd > 0) & (gd < 0.02), 1] < 0.2)  # under the ring the Neck share keeps falling, as on the head
+assert np.all(new[(gd > 0) & (gd < 0.02), 1] < 0.15)  # under the ring the Neck share keeps falling, as on the head
 assert np.allclose(gd[np.isclose(P[:, 2], 1.445)], 0.025)  # distance along the surface (edge paths)
-# the head's Neck slope runs on under the ring: the first body row (5 mm) falls by 0.6 or more of the head's 0.024 a mm
-assert (0.2 - new[np.isclose(P[:, 2], 1.465), 1].mean()) / 5 / 0.024 > 0.6  # 0.78 (0.03 without the head's rows)
+# the head's Neck slope runs on under the ring: the first body row (5 mm) falls by 0.6 or more of the head's 0.02 a mm
+slope = (0.15 - new[np.isclose(P[:, 2], 1.465), 1].mean()) / 5 / 0.02
+assert slope > 0.6, slope  # 0.77
 # the band is measured along the surface: a cuff that turns back up outside the neck (14 mm from the ring in a
 # straight line, 70 mm or more over the surface) keeps its own weights
 prof = [(0.0464, z) for z in np.arange(1.47, 1.4099, -0.005)] + [(0.0514, 1.41)] + [(0.0564, z) for z in np.arange(1.41, 1.4601, 0.005)]
@@ -233,7 +257,7 @@ Tc = np.array([t for i in range(len(prof) - 1) for k in range(44) for t in
                ([i * 44 + k, i * 44 + (k + 1) % 44, (i + 1) * 44 + (k + 1) % 44], [i * 44 + k, (i + 1) * 44 + (k + 1) % 44, (i + 1) * 44 + k])])
 ownc = np.c_[np.ones(len(Pc)), np.zeros(len(Pc))]
 rc = np.arange(len(Pc)) < 44
-wc, gc, _ = neck.skin_fill(Pc, Tc, ownc, rc, np.tile([0.8, 0.2], (44, 1)))
+wc, gc, _ = neck.skin_fill(Pc, Tc, ownc, rc, np.tile([0.85, 0.15], (44, 1)))
 outer = np.isclose(np.hypot(Pc[:, 0], Pc[:, 1]), 0.0564)
 assert gc[outer].min() > 0.069 and np.array_equal(wc[outer], ownc[outer]) and (wc[~outer & ~rc, 1] > 0).any()
 
@@ -251,13 +275,36 @@ def fold(Wb):
 
 
 f_old, f_new = fold(old), fold(new)
-assert f_old > 30.0 and f_new < 0.25 * f_old, (f_old, f_new)  # 33.1 against 6.4
+assert f_old > 30.0 and f_new < 0.25 * f_old, (f_old, f_new)  # 34.9 against 4.6
 # at the seam the body face against the head face turns no more than the head's own edges in its lowest 15 mm
 hk = Ph[:, 2] < 1.4851
 head_own = (neck.dihedral_deg(bend(Ph, Hw2), Th, hk) - neck.dihedral_deg(Ph, Th, hk)).max()
 seam = neck.crease_deg(bend(P, new), T, bend(Ph, Hw2), Th, bend(P, new)[ring][np.argsort(fz["ring_order"])])
 assert seam.max() <= head_own, (seam.max(), head_own)
 assert np.abs(bend(P, new)[ring] - bend(Ph, Hw2)[:44][fz["pair"][fz["ring_order"]]]).max() < 1e-9  # no gap posed
+# the band reaches past the 30 mm shape fade: on a body with Neck 0.5 all down the neck, rows 35 mm and more under
+# the ring change too
+own5 = np.full((len(P), 2), 0.5)
+w5 = neck.skin_fill(P, T, own5, ring, ring_val[ring], head=(Ph, Th, Hw2))[0]
+deep = (gd > 0.035) & (gd < neck.WEIGHT_BAND_M)
+assert np.abs(w5[deep] - own5[deep]).max() > 0.01, np.abs(w5[deep] - own5[deep]).max()
+
+# a reference body's split: a row with reference vertices near it divides the share of the cols as they do, the other
+# bones keep theirs. A row with no reference near stays
+rows = np.array([[0.5, 0.3, 0.2], [0.5, 0.3, 0.2]])
+ref_X = np.array([[0.0, 0, 0], [0.001, 0, 0], [1.0, 0, 0]])
+ref_rows = np.array([[0.0, 0.6, 0.4], [0.0, 0.2, 0.8], [1.0, 0.0, 0.0]])
+split, has = neck.ref_split(rows, np.array([[0.0005, 0, 0], [0.5, 0, 0]]), ref_X, ref_rows, [1, 2], 0.005)
+assert has.tolist() == [True, False] and np.allclose(split[0], [0.5, 0.2, 0.3]) and np.array_equal(split[1], rows[1])
+# held rows: the fill keeps them exactly and fills round them (rows sum to 1, no negatives): the row 5 mm over the held
+# row (Neck 0.4) rises towards it
+hm = np.isclose(P[:, 2], 1.445)
+hr = np.tile([0.6, 0.4], (hm.sum(), 1))
+wh, _, rh = neck.skin_fill(P, T, own, ring, ring_val[ring], head=(Ph, Th, Hw2), hold=(hm, hr))
+assert rh["held"] == hm.sum() and np.array_equal(wh[hm], hr) and np.array_equal(wh[ring], new[ring])
+assert wh.min() >= 0 and np.allclose(wh.sum(1), 1.0)
+up5 = np.isclose(P[:, 2], 1.45)
+assert wh[up5, 1].mean() > 0.25, wh[up5, 1].mean()  # 0.35 (0.15 if the solve did not read the held rows)
 
 # rasteriser: a right triangle over a 8x8 map, values 0 / 1 / 0 at its corners
 ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.array([[[0.0], [1.0], [0.0]]]), 8, 8)
