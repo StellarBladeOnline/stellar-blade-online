@@ -95,11 +95,19 @@ function Face.new(o)
     end
     return self
 end
--- The hook's rule (plan C, S9), on the local player's pawn only. A slot 0 event whose body is a roster row's body or a
--- Lily cut (o.cut) puts that row on her other parts: the row's face on Mesh_Face (hide_face: Mesh_Face hidden), its
--- physics asset and its own materials on the body (Raven's physics, Scarlet's slot 1 skin), its hair on SBHair (mesh,
--- AnimBP class, physics asset, rotation, location; SBHair's overrides taken off), the hair components hidden under
--- hide_hair (the ponytails) and ACC_HairPin hidden. A cut also gets the row's neck band on a follower tagged
+-- The hook's rule (plan C, S9), on the local player's pawn only. A slot 0 event whose body is the chosen row's body or
+-- Lily cut puts that row on her other parts. The chosen row is the Lily row the store keeps for the coop slot (o.row:
+-- its cut, or her own body for a suit with no cut) or the row of the SBOChar_ item in slot 5 (o.slot5, its body), never
+-- the mesh alone: raven's body CH_P_EVE_11_1 is SB's suit BS_Raven_Hair, scarlet's CH_P_EVE_Nikke_01 is SB's suit
+-- BS_Nikke_01 (review F1). Slot 5 is read at each slot 0 event: SB's equip FUN_141a88130 (called by
+-- SBPresentation::FSBActorEquip::Execute at 0x141b26e88) files the item in its equipped map, first argument +0x3e8
+-- (0x141a88238, 0x141a88256), before it calls the dress FUN_141a71fc0 (0x141a8853a, 0x141a885b0); decompile and
+-- disassembly, build 26123051. Whether the map characters/sb.lua reads (the logic FSB's) is filed as early is not
+-- read: each characters tick (self.tick) reads slot 5 again. It decides the body again once slot 5 changed. The row
+-- goes on: the row's face on Mesh_Face (hide_face: Mesh_Face hidden), its physics asset and its own materials on the
+-- body (Raven's physics, Scarlet's slot 1 skin), its hair on SBHair (mesh, AnimBP class, physics asset, rotation,
+-- location; SBHair's overrides taken off), the hair components hidden under hide_hair (the ponytails) and ACC_HairPin
+-- hidden. A cut also gets the row's neck band on a follower tagged
 -- Face.NECK; a roster body has it emptied (the stage's rule, characters/stage.lua's neck). Every other slot event
 -- while such a body is on puts what SB changed back on the row's (SB dressed EVE's hair item, or replays her face):
 -- each part is written only where it differs. SB's row apply FUN_141a72340 dresses first (CALL 0x14227ac90 at
@@ -120,8 +128,10 @@ end
 -- build 26123051: two parsers agree on the export and its outer, its name is in the package's name table).
 Face.FACE=Face.CLASS..':Mesh_Face_GEN_VARIABLE'
 Face.NECK='SBOFitNeck' -- The stage's band tag (characters/stage.lua's Stage.NECK).
--- o: log(line); cut(path) the roster id of a Lily cut's row (nil for another mesh); her() the local player's EVE or
--- nil; template() the face template's mesh (nil when unread); load(path) and class_of(path) (characters/wear.lua's).
+-- o: log(line); cut(path) the roster id of a Lily cut's row (nil for another mesh); row() the Lily row the store keeps
+-- for the coop slot played (nil off the coop save); slot5() SB's slot 5 alias now (false for none, nil unread); her()
+-- the local player's EVE or nil; template() the face template's mesh (nil when unread); load(path) and class_of(path)
+-- (characters/wear.lua's).
 function Face.rule(o)
     local Wear,Fit,Roster=require('characters.wear'),require('characters.fit'),require('characters.roster')
     local self={}
@@ -131,16 +141,22 @@ function Face.rule(o)
     local did
     local sb_hair -- {pawn=, h=Wear.read_hair}: SBHair as SB's own dress left it on that pawn.
     local due=false -- The next frame's pass.
+    local five -- SB's slot 5 alias at the last slot 0 decision (nil unread).
     local function path_of(x)
         local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
         return ok and p or nil
     end
     local function mesh_of(c) local m=U.valid(c.SkeletalMesh); return m and path_of(m) or nil end
     local function need(path) return assert(o.load(path),tostring(path)..' cannot be loaded') end
-    local function owner(path)
-        local id=path and o.cut(path)
-        if id and Roster.get(id) then return id,'cut' end
-        for _,r in ipairs(Roster.list) do if path and Roster.get(r).body==path then return r,'body' end end
+    -- The chosen row whose cut or body path is with its kind; nil for none. alias: SB's slot 5 alias.
+    local function owner(path,alias)
+        if not path then return nil end
+        local kept=o.row()
+        local row=kept and Roster.get(kept)
+        if row and o.cut(path)==kept then return kept,'cut' end
+        if row and row.body==path then return kept,'body' end
+        local id=type(alias)=='string' and alias:match('^SBOChar_(.+)$')
+        if id and Roster.get(id) and Roster.get(id).body==path then return id,'body' end
     end
     local function parts(pawn)
         local p={eve=pawn,body=U.valid(pawn.Mesh),face=U.valid(pawn.Mesh_Face),hairs={}}
@@ -255,7 +271,8 @@ function Face.rule(o)
         if not (p.body and p.face) then return end
         local ok,e=pcall(function()
             if slot==0 then
-                local id,kind=owner(path)
+                five=o.slot5()
+                local id,kind=owner(path,five)
                 if id then
                     on={id=id,kind=kind,pawn=addr}
                     said(id..' '..kind,put(p,Roster.get(id),kind,addr,true))
@@ -269,6 +286,14 @@ function Face.rule(o)
         end)
         if not ok then o.log('face rule at slot '..tostring(slot)..': '..U.why(e)) end
         due=on~=nil and on.pawn==addr
+    end
+    -- Each characters tick on the coop save: slot 5 read again; once it changed since the last slot 0 event, the local
+    -- pawn's body is decided again as a slot 0 event.
+    function self.tick()
+        if o.slot5()==five then return end
+        local found,me=pcall(o.her)
+        local body=found and me and U.valid(me.Mesh)
+        if body then self.event(me,0,mesh_of(body)) end
     end
     -- Each frame (main/frame.lua's character_frame): the pass after an event.
     function self.frame()

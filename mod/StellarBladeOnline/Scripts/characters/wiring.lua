@@ -231,6 +231,8 @@ local Face=require('characters.face')
 -- With the switch on, the hook's rule (Face.rule) in Coop: the row's face, hair, band and hides at SB's dress, given
 -- back at the next body of another kind. In Online each event goes to today's path instead.
 rule=M.link and PLAN_C and Face.rule({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,cut=cut_id,
+    row=function() return (M.link.saves() or {}).saves=='coop' and kept('row') or nil end,
+    slot5=function() local t=sb.read(); return t and t.slot5 end,
     her=function() return require('core.player').her() end,
     template=function()
         local U=require('core.unreal')
@@ -298,7 +300,11 @@ if M.characters then
             end)
         end
         if face then M.guarded('characters face',face.tick) end
-        if face and rule and M.online()~=true then M.guarded('characters face look',face.look) end
+        if face and rule and M.online()~=true then
+            M.guarded('characters face look',face.look)
+            -- Slot 5 read again on the coop save only: SB's own saves hold no SBOChar_ item (D2).
+            if (M.link.saves() or {}).saves=='coop' then M.guarded('characters face rule',rule.tick) end
+        end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
         local realm=require('main.loader').get(M,'online.mmo','realm')()

@@ -171,7 +171,10 @@ local function eve()
 end
 local mine=eve()
 local rlog={}
+-- The chosen row: st.row the store's Lily row for the coop slot, st.slot5 SB's slot 5 alias (nil unread).
+local st={slot5='BS_Green_Suit'}
 local R=Face.rule({log=function(m) rlog[#rlog+1]=m end,cut=function(p) return p==CUT and 'lily_stargazer' or nil end,
+    row=function() return st.row end,slot5=function() return st.slot5 end,
     her=function() return mine end,template=function() return asset(FACE) end,load=asset,class_of=asset})
 local function has(...)
     local all=table.concat(W,'; ')
@@ -188,14 +191,46 @@ dress(mine,0,SUIT); dress(mine,0,SUIT2)
 assert(#W==0 and R.worn()==nil,'Plain EVE is never changed: '..table.concat(W,'; '))
 R.frame()
 assert(#W==0,'No pass without a roster body')
+-- Review F1: raven's and scarlet's bodies are SB's own suit meshes. Plain EVE in BS_Nikke_01 or BS_Raven_Hair (slot 5
+-- holds SB's suit) gets nothing, at the event or at the tick.
+local RAVEN,SCARLET=Roster.get('raven').body,Roster.get('scarlet').body
+st.slot5='BS_Nikke_01'; dress(mine,0,SCARLET)
+assert(#W==0 and R.worn()==nil,'BS_Nikke_01 is plain EVE: '..table.concat(W,'; '))
+st.slot5='BS_Raven_Hair'; dress(mine,0,RAVEN); R.tick(); R.frame()
+assert(#W==0 and R.worn()==nil,'BS_Raven_Hair is plain EVE: '..table.concat(W,'; '))
+-- The same mesh under SBOChar_raven is Raven; SB's BS_Raven_Hair after it gives back.
+st.slot5='SBOChar_raven'; dress(mine,0,RAVEN)
+has('face mesh CH_M_NA_53_Facial')
+st.slot5='BS_Raven_Hair'; dress(mine,0,RAVEN)
+has('face mesh CH_P_EVE_Face_Jali3')
+assert(R.worn()==nil)
+-- An event that read slot 5 before SB filed the item (or unread): the tick decides again once slot 5 changed.
+st.slot5=nil; dress(mine,0,SCARLET)
+assert(#W==0,'Unread slot 5: nothing yet')
+st.slot5='SBOChar_scarlet'; W={}; R.tick()
+has('body slot 1 MI_CH_M_NA_961_Skin','SBHair mesh EVE_HR_Nikke_01')
+W={}; R.tick()
+assert(#W==0 and R.worn()=='scarlet','The same slot 5: no new decision')
+st.slot5='BS_Nikke_01'; W={}; R.tick()
+has('face mesh CH_P_EVE_Face_Jali3','SBHair mesh EVE_HR_A')
+assert(R.worn()==nil)
+mine.Mesh.OverrideMaterials={} -- SB's dress of BS_Nikke_01 puts the suit's own materials.
+-- A Lily row's mesh off the store's row is nothing either.
+st.slot5='BS_Green_Suit'; dress(mine,0,CUT)
+assert(#W==0 and R.worn()==nil,'No chosen row for a cut: '..table.concat(W,'; '))
+dress(mine,0,Roster.get('lily').body)
+assert(#W==0 and R.worn()==nil,'No chosen row for Lily\'s body: '..table.concat(W,'; '))
+dress(mine,0,SUIT)
 -- Lily's own body: her face, her hair (overrides off), the ponytails and the hairpin hidden, no band.
 mine.SBHair.OverrideMaterials={asset('/Game/m/MI_EVE_Hair.MI_EVE_Hair')}
+st.slot5,st.row='SBOChar_lily','lily'
 dress(mine,0,Roster.get('lily').body)
 has('face mesh SBO_Lily_Artemis_Face','SBHair mesh SBO_Lily_Hair','SBHair anim EVE_HR_05_AnimBP_C','SBHair rotation',
     'SBHair slot 0 nil','SBPonytail hidden','SBPonytailShort hidden','ACC_HairPin hidden')
 hasnt('band'); hasnt('SBHair hidden')
 assert(R.worn()=='lily','worn: '..tostring(R.worn()))
 -- A cut counts as the row's body: that row's face, the band on, the same hair not written again.
+st.slot5,st.row='BS_Green_Suit','lily_stargazer'
 dress(mine,0,CUT)
 has('face mesh SBO_Lily_Stargazer_Face','band SBO_Lily_Stargazer_Neck')
 hasnt('SBHair mesh')
@@ -239,20 +274,24 @@ dress(mine,0,SUIT2)
 assert(#W==0,'Given back once')
 -- Raven: her physics on the body, SBHair hidden (no hair of hers); cleared at the next EVE suit while the body holds
 -- it; one SB set since stays.
+st.row,st.slot5=nil,'SBOChar_raven'
 dress(mine,0,Roster.get('raven').body)
 has('body physics CH_M_NA_53_Physics','SBHair hidden','face mesh CH_M_NA_53_Facial')
 dress(mine,0,SUIT)
 has('body physics nil','SBHair shown','face mesh CH_P_EVE_Face_Jali3')
+st.slot5='SBOChar_raven'
 dress(mine,0,Roster.get('raven').body)
 mine.Mesh.PhysicsAssetOverride=asset('/Game/p/SB_Physics.SB_Physics')
 dress(mine,0,SUIT)
 hasnt('body physics')
 -- Hazel hides Mesh_Face; it shows again after her.
+st.slot5='SBOChar_hazel'
 dress(mine,0,Roster.get('hazel').body)
 has('face hidden'); hasnt('face mesh')
 dress(mine,0,SUIT)
 has('face shown')
 -- Scarlet's slot 1 skin on her body.
+st.slot5='SBOChar_scarlet'
 dress(mine,0,Roster.get('scarlet').body)
 has('body slot 1 MI_CH_M_NA_961_Skin','SBHair mesh EVE_HR_Nikke_01')
 -- The module off: what the hook changed given back on the local pawn.
