@@ -254,7 +254,11 @@ local face=M.link and Face.new({log=function(m) M.print('[SBO][CH] '..tostring(m
         dress.event(slot,path,skeleton)
     end,
     her=function() return require('core.player').her() end,
-    tachy_cut=PLAN_C and function(mesh) return Cuts.of(mesh,kept('row')) end or nil,
+    -- The coop save only (review N1): kept() reads the store at the status line's index on any save, so SB's own save N
+    -- and Online would take coop slot N's row.
+    tachy_cut=PLAN_C and function(mesh)
+        return (M.link.saves() or {}).saves=='coop' and Cuts.of(mesh,kept('row')) or nil
+    end or nil,
     load=function(path) return require('characters.wear').load(path) end,
     -- Dropped while the module is off and after sbo off (her H4 default: the hook stops).
     hook=function(path,cb)

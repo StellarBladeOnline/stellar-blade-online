@@ -381,6 +381,14 @@ do
     local said=table.concat(order,',')
     assert(not said:find('wear tick') and said:find('sword'),'Coop: no wear tick, the sword each tick: '..said)
     assert(table.concat(swaps,',')=='sbo_char_cut_on','The swap asked on once: '..table.concat(swaps,','))
+    -- The Tachy cut on the coop save only (review N1): SB's own save 2 and Online index 2 must not take coop slot 2's row.
+    local TACHY='/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10'
+    assert(face_o.tachy_cut(TACHY)=='/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10','Coop: the row\'s Tachy cut')
+    saves,C.link.status={saves='main'},function() return 'slot=main index=2 x' end
+    assert(face_o.tachy_cut(TACHY)==nil,'SB\'s own save: no Tachy cut on plain EVE')
+    saves,C.link.status={saves='online'},function() return 'slot=online index=2 x' end
+    assert(face_o.tachy_cut(TACHY)==nil,'Online: no Tachy cut')
+    saves,C.link.status={saves='coop'},function() return 'slot=coop index=2 x' end
     -- Body events: in Coop the size claim at SB's dress and no re-put; in Online today's re-put and no claim.
     local CUT='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_09.CH_P_EVE_09'
     face_o.body(0,CUT,{})
