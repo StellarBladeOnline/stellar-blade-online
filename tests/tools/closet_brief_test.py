@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/closet/brief.py without Blender: the crease shape, the edge offset, the fairing, the layout and the panels.
+
+Needs numpy: run it with Blender's Python,
+"C:/Program Files/Blender Foundation/Blender 5.2/5.2/python/bin/python.exe" -I tests/tools/closet_brief_test.py
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+import brief as B  # noqa: E402
+import garment as G  # noqa: E402
+import garment3d as G3  # noqa: E402
+
+# crease: none before and after its knots; inside them the centre sinks by CREASE_DOWN of the depth, the ridges at
+# +-CREASE_W_M rise by the rest, the ridges fade out CREASE_FADE_M beyond them
+assert B.crease(B.CREASE_P[0] - 0.01, 0.0) == 0.0 and B.crease(B.CREASE_P[-1] + 0.01, 0.0) == 0.0
+p = B.CREASE_P[4]
+d = B.CREASE_D[4]
+assert math.isclose(B.crease(p, 0.0), -B.CREASE_DOWN * d)
+assert math.isclose(B.crease(p, B.CREASE_W_M), (1 - B.CREASE_DOWN) * d)
+assert math.isclose(B.crease(p, -B.CREASE_W_M), B.crease(p, B.CREASE_W_M))
+assert B.crease(p, B.CREASE_W_M + B.CREASE_FADE_M) == 0.0
+ys = np.linspace(0, B.CREASE_W_M, 23)
+prof = [B.crease(p, y) for y in ys]
+assert all(b >= a for a, b in zip(prof, prof[1:])), "the groove rises from the centre to the ridge"
+assert max(B.CREASE_D) <= 0.0025, "the crease stays a hint"
+
+# outer_offset: the elastic edge hugs the body, the panel stands OUTER_M off it
+assert math.isclose(B.outer_offset(0.0), B.EDGE_OUTER_M)
+assert math.isclose(B.outer_offset(B.EDGE_RAMP_M), B.OUTER_M)
+assert B.EDGE_OUTER_M >= B.CLEAR_M + B.SHEET_T, "push_out would move the edge again"
+assert math.isclose(B.outer_offset(1.0, 0.0), B.OUTER_M + B.GUSSET_EXTRA_M), "under the crotch: further off"
+assert math.isclose(B.outer_offset(1.0, B.GUSSET_R_M[1]), B.OUTER_M)
+assert math.isclose(B.outer_offset(0.0, 0.0), B.EDGE_OUTER_M), "the edge hugs the body under the crotch too"
+
+# fair: a bump on a plane is flattened, the fixed rim stays, the plane does not move
+n = 15
+gx, gy = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n))
+v = np.c_[gx.ravel(), gy.ravel(), np.zeros(n * n)]
+f = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1) for i in range(n - 1) for j in range(n - 1)]
+f += [(i * n + j, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(n - 1) for j in range(n - 1)]
+rim = [k for k in range(n * n) if k // n in (0, n - 1) or k % n in (0, n - 1)]
+bump = v.copy()
+bump[n * n // 2, 2] = 0.1
+out = B.fair(bump, f, rim, 12)
+assert abs(out[n * n // 2, 2]) < 0.02 and np.allclose(out[rim], bump[rim])
+assert np.allclose(B.fair(v, f, rim, 12), v)
+
+# layout on a stand-in body: a SphereChart's param for world points, horizontal landmark rays meeting a cylinder of
+# radius 0.12 round the chart's vertical axis
+chart = G3.SphereChart(None, B.CENTRE, B.SCALE)
+
+
+def to_param(item):
+    kind, a = item
+    if kind == "w":
+        return chart.param(a)
+    t = math.radians(a[0])
+    return chart.param((B.CENTRE[0] + 0.12 * math.cos(t), 0.12 * math.sin(t), a[1]))
+
+
+lay = B.layout(to_param)
+out_, holes = lay["outline"], lay["holes"]
+assert len(out_) == 5, "the waist is cut at the four side seams and the centre back"
+for a, b in zip(out_, out_[1:] + out_[:1]):
+    assert np.allclose(a[-1], b[0])
+assert len(holes) == 2
+for h in holes:
+    assert len(h) == 4, "each leg opening is cut at its gusset corners and side seams"
+    for a, b in zip(h, h[1:] + h[:1]):
+        assert np.allclose(a[-1], b[0])
+# the right leg mirrors the left one (q -> -q)
+for a, b in zip(holes[0], holes[1]):
+    assert np.allclose(np.array(a)[:, 0], np.array(b)[:, 0], atol=2e-4)
+    assert np.allclose(np.array(a)[:, 1], -np.array(b)[:, 1], atol=2e-4)
+# each side seam runs from a waist piece end to a leg piece end
+ends = [tuple(np.round(pc[0], 9)) for pc in out_] + [tuple(np.round(pc[0], 9)) for h in holes for pc in h]
+for seam in lay["seams"]:
+    assert tuple(np.round(seam[0], 9)) in ends and tuple(np.round(seam[-1], 9)) in ends
+assert len(lay["lines"]) == 4 + 3, "four side seams, the gusset's front and back seams, the centre back seam"
+# no leg opening reaches the waist, the two leg openings do not meet
+waist = lay["waist"]
+for h in holes:
+    assert all(G.point_in_poly(tuple(pt), waist) for pc in h for pt in pc)
+assert not any(G.point_in_poly(tuple(pt), [x for pc in holes[1] for x in pc]) for pc in holes[0] for pt in pc)
+
+# the panels: the crotch is gusset, the mound front, the hips side panels, the seat back panels
+gus = lay["gusset"]
+assert B.classify(*chart.param((0.0, 0.0, 0.92)), gus) == B.GUSSET
+assert B.classify(*chart.param((0.07, 0.0, 0.99)), gus) == B.FRONT
+assert B.classify(*chart.param((-0.01, 0.12, 1.06)), gus) == B.SIDE_L
+assert B.classify(*chart.param((-0.01, -0.12, 1.06)), gus) == B.SIDE_R
+assert B.classify(*chart.param((-0.10, 0.05, 1.00)), gus) == B.BACK_L
+assert B.classify(*chart.param((-0.10, -0.05, 1.00)), gus) == B.BACK_R
+# Stellar Blade's cut: front top 102 mm and back top 163 mm over the lowest gusset point (0.921)
+assert math.isclose(B.WAIST[0][1] - 0.921, 0.102, abs_tol=0.001)
+assert math.isclose(B.WAIST[-1][1] - 0.921, 0.163, abs_tol=0.001)
+# the side band over the hip (th 90): 25 to 30 mm between the waist and the leg opening
+leg90 = [a[1] for k, a in B.LEG if k == "h" and a[0] == 90.0][0]
+waist90 = [z for t, z in B.WAIST if t == 90.0][0]
+assert 0.025 <= waist90 - leg90 <= 0.030, waist90 - leg90
+
+print("closet_brief_test: PASS")

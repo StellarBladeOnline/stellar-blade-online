@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""The SBO bikini brief: a panelled stretch brief in the Stellar Blade style, built on the covered body (underwear.py
+runs it). It sits beside the SBO bra (bra.py) and shares its pipeline (garment3d.py).
+
+World metres, +X front, +Y Eve's left, Z up. The brief is laid out in a garment3d.SphereChart seen from CENTRE in
+the pelvis: rays from there reach the waist, the hips, the seat and the crotch, so one sheet holds front, sides,
+back and gusset. CENTRE lies on the vertical axis of the landmark rays: the chart's azimuth is the landmark's th.
+Cut (Stellar Blade's own panty proportions): the waist edge 102 mm over the lowest gusset point at the front centre,
+163 mm at the back, a side band about 28 mm high at the hip. The leg openings run up the groin folds, over the hip
+and down the seat to the gusset; their gusset part follows the fold between crotch and thigh.
+Panels: front, a side panel per hip (side seams at SIDE_DEG), back left and right (centre back seam), gusset (seams
+25 mm in front of and 45 mm behind the lowest point, on the underside).
+Edges: a 15 mm elastic waistband with the SBO letters at the left hip and a gold slider over each hip; the leg
+openings carry a 10 mm binding with a 1.6 mm gold piping on its outer edge. The side seams carry a light seam cord.
+Fit: the sheet is meshed on the skin, spans the hollows (garment3d.bridge: the cleft, the groin folds) and stands
+OUTER_M off the body, less toward its edges (elastic). Over the crotch the fabric settles into a soft crease (crease):
+the cover under it is smooth, so the crease is shaped, a hint only. It is SHEET_T thick (garment3d.solidify) and keeps
+CLEAR_M off the skin and the cover.
+"""
+import math
+
+import numpy as np
+
+import garment as G
+import garment3d as G3
+
+CENTRE = (-0.01, 0.0, 1.06)  # chart centre, on the vertical axis of the landmark rays
+COVER_M = 0.015  # the sheet is meshed on the cover where the cover lies within this of the skin
+SCALE = 0.11  # chart metres per radian
+SIDE_DEG = (55.0, 125.0)  # side seams: front and back of each side panel (azimuth)
+# waist edge (th degrees, z) on Eve's left from the front centre to the back centre, mirrored
+WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057), (70.0, 1.073), (90.0, 1.086),
+         (110.0, 1.091), (125.0, 1.091), (150.0, 1.088), (180.0, 1.084))
+# left leg opening, a closed loop: ("w", world point) is the chart ray through it, ("h", (th degrees, z)) the body under
+# a horizontal ray from the axis. From the front gusset corner up the groin fold, over the hip, down the seat to
+# the back gusset corner, then along the fold beside the crotch back to the front corner.
+LEG = (("w", (0.022, 0.028, 0.939)), ("w", (0.033, 0.042, 0.951)), ("w", (0.047, 0.051, 0.971)),
+       ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
+       ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
+       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("w", (-0.045, 0.0135, 0.929)),
+       ("w", (-0.020, 0.0125, 0.925)), ("w", (0.000, 0.0190, 0.928)), ("w", (0.012, 0.0235, 0.933)))
+LEG_CORNERS = (0, 4, 8, 13)  # front gusset corner, front side seam, back side seam, back gusset corner
+FRONT_MID, BACK_MID = (0.026, 0.0, 0.930), (-0.046, 0.0, 0.932)  # gusset seams at the centre line
+# fine mesh over the crease: discs along the centre line (world points, radius in chart metres)
+CREASE_SPOTS = tuple(((x, 0.0, z), 0.012) for x, z in ((0.058, 0.962), (0.050, 0.953), (0.042, 0.944),
+                                                         (0.034, 0.936), (0.024, 0.929), (0.012, 0.924),
+                                                         (0.0, 0.922)))
+FINE_M, COARSE_M, BAND_M = 0.003, 0.006, 0.015  # mesh spacing at the edges and seams, inside, band width
+SPLINE_M = 0.0005  # landmark splines are sampled this fine before the sheet resamples them
+NORMAL_RINGS, BRIDGE_STEPS = 6, 1500  # normal smoothing rings, bridge passes
+OUTER_M, EDGE_OUTER_M, EDGE_RAMP_M = 0.0022, 0.0015, 0.012  # outer side off the body: inside, at the edges, ramp
+# under the crotch the brief stands GUSSET_EXTRA_M further off: the skin there moves most against it (wide stance)
+GUSSET_EXTRA_M, GUSSET_R_M = 0.0009, (0.020, 0.035)  # full within the first chart radius, 0 past the second
+FAIR_STEPS = 12  # Taubin passes over the moved sheet: the fabric does not follow small bumps of the skin
+CLEAR_M, SHEET_T, SEAM_SINK_M = 0.0008, 0.0006, 0.0003
+# crease: its depth along the normal (metres) by the chart's p (down the front, then back under the crotch: p 0.062
+# at the front's z 0.958, 0.037 at z 0.934, 0.033 under it at x 0.030, 0.016 at x 0.010). Seen from the front a
+# depth along the normal shows as depth / n_x, seen from below as depth / n_z: the knots keep both views in range.
+# Then half its width, the share of the depth taken from the centre (the rest raises the ridges beside it) and the
+# fade of the ridges past CREASE_W_M.
+CREASE_P = (0.004, 0.012, 0.024, 0.033, 0.037, 0.044, 0.053, 0.062, 0.070)
+CREASE_D = (0.0, 0.0007, 0.0006, 0.00065, 0.0011, 0.0003, 0.0006, 0.00015, 0.0)
+CREASE_W_M, CREASE_DOWN, CREASE_FADE_M = 0.011, 0.8, 0.010
+FRONT, SIDE_L, SIDE_R, BACK_L, BACK_R, GUSSET = range(6)
+PANEL_NAMES = ("front", "side_l", "side_r", "back_l", "back_r", "gusset")
+PANEL_PARTS = tuple(range(6))
+BAND, BIND, PIPE, SEAM_PIPE, HARDWARE = range(6, 11)
+PART_NAMES = PANEL_NAMES + ("band", "binding", "piping", "seam_piping", "hardware")
+BAND_W, BAND_T, BAND_LIFT = 0.015, 0.0012, 0.0002
+BIND_W, BIND_T, BIND_LIFT = 0.010, 0.0009, 0.0002
+PIPE_R, PIPE_SIDES = 0.0008, 6
+SLIDER_DEG = 72.0  # gold slider on the waistband over each hip
+SLIDER = (0.014, 0.010, 0.003, 0.001)  # w x h of the wire's centre line, corner radius, wire radius
+HW_GAP = 0.0004
+LOGO_DEG = (22.0, 34.0)  # band UV start and the logo centre (azimuth, Eve's left hip)
+LOGO_H_M = 0.009  # SBO letter height (SB suits: about 9-12 mm); the stitch rows stay off it
+STEP_M = 0.008  # sweep ring spacing along a path
+CHUNK_M = 0.10  # strips are cut into UV islands this long
+
+
+def smoothstep(a, b, x):
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def crease(p, y):
+    """The crease's move along the outward normal (metres) at chart p, world y: the centre line sinks by CREASE_DOWN
+    of the depth, the ridges at +-CREASE_W_M rise by the rest, both round (cos^2 across the groove), the ridges fading
+    out CREASE_FADE_M beyond them. 0 where the crease ends (CREASE_P)."""
+    d = float(np.interp(p, CREASE_P, CREASE_D))
+    y = abs(y)
+    groove = math.cos(math.pi * y / (2 * CREASE_W_M)) ** 2 if y < CREASE_W_M else 0.0
+    ridge = 1.0 - smoothstep(CREASE_W_M, CREASE_W_M + CREASE_FADE_M, y)
+    return d * ((1.0 - CREASE_DOWN) * ridge - groove)
+
+
+def outer_offset(d_edge, r=1.0):
+    """The outer side's distance off the body at d_edge metres from the nearest open edge and r from the crotch in
+    the chart: EDGE_OUTER_M at the edge (the elastic hugs the skin), OUTER_M from EDGE_RAMP_M in, plus
+    GUSSET_EXTRA_M under the crotch."""
+    inner = OUTER_M + GUSSET_EXTRA_M * (1.0 - smoothstep(*GUSSET_R_M, r))
+    return EDGE_OUTER_M + (inner - EDGE_OUTER_M) * smoothstep(0.0, EDGE_RAMP_M, d_edge)
+
+
+def fair(v, f, fixed, steps, lam=0.5, mu=-0.53):
+    """Taubin smoothing of a sheet (v, f): each pass moves every vertex not in fixed by lam, then by mu, toward the
+    mean of its neighbours. Small bumps go, the overall shape does not shrink. Returns new positions."""
+    v = np.array(v, float)
+    i, j = G3.neighbours(f)
+    deg = np.maximum(np.bincount(i, minlength=len(v)), 1)[:, None]
+    free = np.ones(len(v), bool)
+    free[list(fixed)] = False
+    for _ in range(steps):
+        for k in (lam, mu):
+            mean = np.zeros_like(v)
+            np.add.at(mean, i, v[j])
+            v[free] += k * (mean / deg - v)[free]
+    return v
+
+
+def mirror(item):
+    kind, a = item
+    return (kind, (-a[0], a[1])) if kind == "h" else (kind, (a[0], -a[1], a[2]))
+
+
+def _snap(dense, marks):
+    """Indices in the dense loop of the samples nearest each mark, and the loop with those samples set to the marks."""
+    d = np.asarray(dense, float)
+    idx = []
+    for m in marks:
+        i = int(np.argmin(np.linalg.norm(d - np.asarray(m), axis=1)))
+        dense[i] = tuple(m)
+        idx.append(i)
+    return idx, dense
+
+
+def _pieces(dense, idx):
+    """Cut a closed loop at the sample indices idx (rising) into pieces, each ending where the next starts."""
+    n = len(dense)
+    out = []
+    for a, b in zip(idx, idx[1:] + [idx[0] + n]):
+        out.append([dense[k % n] for k in range(a, b + 1)])
+    return out
+
+
+def layout(to_param):
+    """The brief's outline, seams and holes in the chart: to_param((kind, a)) is the chart point of a landmark
+    ("h": (th degrees, z), "w": world point). Returns a dict: outline (waist pieces), holes (leg loops as pieces,
+    Eve's left then right), lines (seams), gusset (the gusset's outline polygon), waist (the closed waist samples
+    from the front centre), legs (each leg's closed samples), seams (the side seams, for the seam cords)."""
+    # waist: closed loop from the front side seam on Eve's left round the back, split at the side seams and the back
+    left = [("h", tw) for tw in WAIST]
+    loop = left + [mirror(it) for it in left[-2:0:-1]]  # 0 .. 180 on the left, then the right side back to 0
+    pts = [to_param(it) for it in loop]
+    dense = G.catmull_rom(pts, SPLINE_M, closed=True)
+    th_of = {tw[0]: k for k, tw in enumerate(WAIST)}
+    marks = [pts[th_of[SIDE_DEG[0]]], pts[th_of[SIDE_DEG[1]]], pts[th_of[180.0]],
+             pts[len(left) + len(left) - 2 - th_of[SIDE_DEG[1]]], pts[len(left) + len(left) - 2 - th_of[SIDE_DEG[0]]]]
+    idx, dense = _snap(dense, marks)
+    order = np.argsort(idx)
+    assert list(order) == list(range(5)), ("the waist marks must run round the loop in order", idx)
+    outline = _pieces(dense, idx)
+    w_front = int(np.argmin(np.linalg.norm(np.asarray(dense) - np.asarray(pts[0]), axis=1)))
+    waist = dense[w_front:] + dense[:w_front]
+    w_side = {(1, 0): marks[0], (1, 1): marks[1], (-1, 1): marks[3], (-1, 0): marks[4]}
+    back_top = marks[2]
+    holes, legs, corners = [], [], {}
+    for side in (1, -1):
+        items = LEG if side == 1 else tuple(mirror(it) for it in LEG)
+        lp = [to_param(it) for it in items]
+        dense = G.catmull_rom(lp, SPLINE_M, closed=True)
+        idx, dense = _snap(dense, [lp[k] for k in LEG_CORNERS])
+        assert sorted(idx) == idx or sorted(idx) == idx[1:] + idx[:1], ("leg marks out of order", idx)
+        holes.append(_pieces(dense, idx))
+        legs.append(dense)
+        corners[side] = [lp[k] for k in LEG_CORNERS]
+    lines = []
+    seams = []
+    for side in (1, -1):
+        for j in (0, 1):  # side seams: straight in the chart from the waist to the leg
+            a, b = w_side[(side, j)], corners[side][1 + j]
+            seam = [tuple(np.asarray(a) + (np.asarray(b) - np.asarray(a)) * t) for t in np.linspace(0, 1, 9)]
+            lines.append([seam])
+            seams.append(seam)
+    fm, bm = to_param(("w", FRONT_MID)), to_param(("w", BACK_MID))
+    front = G.catmull_rom([corners[-1][0], fm, corners[1][0]], SPLINE_M)
+    back = G.catmull_rom([corners[-1][3], bm, corners[1][3]], SPLINE_M)
+    k = int(np.argmin(np.linalg.norm(np.asarray(back) - np.asarray(bm), axis=1)))
+    back[k] = tuple(bm)
+    lines.append([front])
+    lines.append([back[:k + 1], back[k:]])
+    lines.append([[back_top, tuple(bm)]])  # centre back seam
+    # gusset polygon: front seam (right to left), Eve's left fold back, back seam (left to right), right fold forward
+    gusset = (front + holes[0][3][::-1][1:] + back[::-1][1:] + holes[1][3][1:])
+    return dict(outline=outline, holes=holes, lines=lines, gusset=gusset, waist=waist, legs=legs, seams=seams)
+
+
+def classify(p, q, gusset):
+    """Panel of a chart point (p, q)."""
+    if G.point_in_poly((p, q), gusset):
+        return GUSSET
+    phi = abs(math.degrees(math.atan2(q, p)))
+    if phi < SIDE_DEG[0]:
+        return FRONT
+    if phi < SIDE_DEG[1]:
+        return SIDE_L if q > 0 else SIDE_R
+    return BACK_L if q > 0 else BACK_R
+
+
+def build_sheet(trees, chart, lay):
+    """The fitted panel sheet: meshed on the skin, bridged over the hollows, the crease kept, moved off the body.
+    Returns (sheet dict, stats)."""
+    from mathutils.kdtree import KDTree
+
+    stats = {}
+    spots = [(chart.param(p), r) for p, r in CREASE_SPOTS]
+    sh = G3.sheet(chart, lay["outline"], lay["lines"], FINE_M, COARSE_M, BAND_M, spots, lay["holes"])
+    G3.refine(chart, sh)
+    v, f = sh["v"], sh["f"]
+    edge = sorted({i for lp in G3.boundary_loops(f) for i in lp})
+    rays = np.array([chart.out(*t) for t in sh["th_z"]])
+    lift = G3.bridge(v, f, edge, rays, BRIDGE_STEPS)  # along the chart rays: the sheet stays a height field
+    v = v + rays * lift[:, None]
+    n = G3.smooth_normals(v, f, NORMAL_RINGS)
+    shape = np.array([crease(t[0], p[1]) for t, p in zip(sh["th_z"], v)])
+    stats["bridge_max_mm"] = round(float(lift.max()) * 1000, 2)
+    kd = KDTree(len(edge))
+    for k, i in enumerate(edge):
+        kd.insert(v[i], k)
+    kd.balance()
+    off = np.array([outer_offset(kd.find(p)[2], math.hypot(*t)) for p, t in zip(v, sh["th_z"])])
+    v += n * (off + shape)[:, None]
+    v = fair(v, f, edge, FAIR_STEPS)
+    stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T)
+    stats["seam_sunk"] = G3.sink_seams(v, f, sh["region"], SEAM_SINK_M)
+    G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T)
+    sh["v"] = v
+    return sh, stats
+
+
+def build(body):
+    """The SBO brief on the covered body (Blender object). Returns (Garment, stats, chart, sheet, trees)."""
+    from mathutils import Vector
+
+    trees, W, cover = G3.body_trees(body)
+    chart = G3.SphereChart(trees["skin"], CENTRE, SCALE, over=trees["cover"], over_m=COVER_M)
+
+    def to_param(item):
+        kind, a = item
+        if kind == "w":
+            return chart.param(a)
+        th = math.radians(a[0])
+        hit = trees["torso"].ray_cast(Vector((CENTRE[0], CENTRE[1], a[1])), Vector((math.cos(th), math.sin(th), 0.0)),
+                                      0.5)[0]
+        assert hit is not None, ("brief landmark ray missed the body", a)
+        return chart.param(hit)
+
+    lay = layout(to_param)
+    sh, stats = build_sheet(trees, chart, lay)
+    pts, fo, fi, rim, loops = G3.solidify(sh["v"], sh["f"], SHEET_T, trees["clear"], CLEAR_M)
+    m = len(sh["v"])
+    sh["v"] = pts[:m]
+    assert len(loops) == 3, ("the brief must be open at the waist and the two legs only", len(loops))
+    surface = G3.Surface(chart, sh["v"], sh["f"], extend=sh["th_z"])
+    g = G3.Garment()
+    votes = {}
+    for k, r in enumerate(sh["region"]):
+        c = sh["th_z"][sh["f"][k]].mean(0)
+        votes.setdefault(int(r), []).append(classify(c[0], c[1], lay["gusset"]))
+    panel_of = {r: max(set(c), key=c.count) for r, c in votes.items()}
+    assert sorted(panel_of.values()) == list(PANEL_PARTS), ("one region per panel", panel_of)
+    g.add_sheet(pts, fo, fi, rim, loops, sh["f"], sh["region"], panel_of, SHEET_T, CHUNK_M)
+
+    def inside_waist(at, step):
+        return G.point_in_poly(tuple(np.asarray(at) + step * 0.002), lay["waist"])
+
+    # waistband over the waist edge (its outer roll flush with the edge), starting at the logo's island
+    a0 = int(np.argmin([abs(math.remainder(math.atan2(q, p) - math.radians(LOGO_DEG[0]), 2 * math.pi))
+                        for p, q in lay["waist"]]))
+    wl = lay["waist"][a0:] + lay["waist"][:a0]
+    band_path = G3.even_path(surface, wl + wl[:1], STEP_M)[:-1]
+    prof = G.rounded_profile(BAND_W, BAND_T, 3, 2)
+    band_in = BAND_W / 2 - 0.001
+    v, f, uv, ch = G3.strip(surface, band_path, prof, band_in, BAND_LIFT, inside_waist, True, CHUNK_M)
+    f0 = len(g.f)
+    isl = g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BAND)
+    g.stitch[BAND] = [G3.top_v(prof, x) for x in G3.stitch_rows(BAND_W)]
+
+    def band_point(deg):
+        k = int(np.argmin([abs(math.remainder(math.atan2(q, p) - math.radians(deg), 2 * math.pi))
+                           for p, q in band_path]))
+        i0, i1 = (k - 1) % len(band_path), (k + 1) % len(band_path)
+        at = np.asarray(band_path[k])
+        perp = chart.across(at, np.asarray(band_path[i1]) - np.asarray(band_path[i0]))
+        if not inside_waist(at, perp):
+            perp = -perp
+        c = at + perp * band_in
+        nn = surface.normal(*c)
+        tang = surface.at(*band_path[i1]) - surface.at(*band_path[i0])
+        return surface.at(*c), nn, tang / np.linalg.norm(tang), k
+
+    p_l, n_l, _, k_l = band_point(LOGO_DEG[1])
+    s_band = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff([chart.point(*p) for p in band_path], axis=0), axis=1))]
+    assert s_band[k_l] < CHUNK_M, "the logo must sit in the band's first UV island"
+    first = [f0 + j for j, i in enumerate(isl) if i == isl[0]]
+    g.logo = (isl[0],) + g.uv_frame(first, p_l + n_l * (BAND_LIFT + BAND_T), n_l) + (LOGO_H_M,)
+    # leg openings: a binding over each edge, the gold piping on its outer edge
+    bind = G.rounded_profile(BIND_W, BIND_T, 2, 2)
+    pipe = G.circle(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
+    for leg, hole in zip(lay["legs"], lay["holes"]):
+        poly = [p for pc in hole for p in pc[:-1]]
+
+        def outside_hole(at, step, poly=poly):
+            return not G.point_in_poly(tuple(np.asarray(at) + step * 0.002), poly)
+
+        path = G3.even_path(surface, leg + leg[:1], STEP_M)[:-1]
+        v, f, uv, ch = G3.strip(surface, path, bind, BIND_W / 2 - 0.0005, BIND_LIFT, outside_hole, True, CHUNK_M)
+        g.add_strip(v, f, G3.squeeze_under(uv, bind), ch, BIND)
+        v, f, uv, ch = G3.strip(surface, path, pipe, -PIPE_R * 0.4, BIND_LIFT, outside_hole, True, CHUNK_M)
+        g.add_strip(v, f, uv, ch, PIPE)
+    g.stitch[BIND] = [G3.top_v(bind, x) for x in G3.stitch_rows(BIND_W, 0.0025, 0.0040)]
+    # light seam cords on the side seams, from under the band to under the binding
+    seam_r = PIPE_R * 0.75
+    cord = G.circle(seam_r, 5)
+    for seam in lay["seams"]:
+        path = G3.even_path(surface, seam, STEP_M / 2)
+        v, f, uv, ch = G3.strip(surface, path, cord, 0.0, seam_r * 0.3, 1, False, CHUNK_M)
+        g.add_strip(v, G3.cap_ends(v, f, 5, len(path)), uv + G3.cap_uvs(cord), ch, SEAM_PIPE)
+    # a gold slider on the band over each hip: a rounded frame with a middle bar
+    hw = g.new_island()
+    for side in (1, -1):
+        c, nn, tang, _ = band_point(side * SLIDER_DEG)
+        across = np.cross(nn, tang)
+        top = c + nn * (BAND_LIFT + BAND_T + HW_GAP)
+        v, f, uv = G3.wire_loop(top, tang, across, nn, SLIDER)
+        g.add(v, f, uv, HARDWARE, anchor=c, island=hw)
+        half = SLIDER[1] / 2
+        v, f, uv = G3.bar(top + nn * SLIDER[3] - across * half, top + nn * SLIDER[3] + across * half, nn, SLIDER[3])
+        g.add(v, f, uv, HARDWARE, anchor=c, island=hw)
+    stats["tris"] = g.tris()
+    for k, name in enumerate(PART_NAMES):
+        stats["tris_" + name] = sum(len(fc) - 2 for fc, p in zip(g.f, g.part) if p == k)
+    return g, stats, chart, sh, trees
+
+
+def uv_layout(g, margin=0.002):
+    """The brief's UVs (garment3d.uv_layout): the gold (hardware, piping) squeezed into patches, the inner side small.
+    Returns uv units per metre."""
+    return G3.uv_layout(g, flat=(HARDWARE, PIPE), inner_scale=0.05, margin=margin)
