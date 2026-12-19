@@ -54,12 +54,17 @@ together again.
 |---|---|
 | Outfits, weapons, skills, gears, items, difficulty, New Game+ count | As in the source |
 | Zones, quests, play records, achievements and story flags | Left out |
+| The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
 | Map and camp | `F02`, `DED10_EnvS_158` |
 | EVE's place | The landing spot of Eidos 7 |
 
 The album and the boss challenges read the achievements, so they are locked in the replay save. Bosses count as not
 beaten, so a kill can complete an achievement as on a first run.
+
+The skills stay learned, so the skill menu's tutorials are marked done. Each of the three waits for a skill to be
+learned (Perfect Dodge first). With that skill already learned, the tutorial would never end. The Online save gets
+the same three entries when it is written (`native/src/online/saves/shell.h`).
 
 ## The quest
 

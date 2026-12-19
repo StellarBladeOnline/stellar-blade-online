@@ -1,10 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The replay save (story/replay/replay.h) on built saves: the story blocks and the snapshot pair left out, the two key
-// items out of Inventory and ItemOtaineSet, map, camp and place set, every size and count fixed and the rest byte for
-// byte. The expected save is written here from its parts, not with the header's code. Then each refusal with its word,
-// and the read-back check on results with one wrong byte. No save of a player is in here.
+// The replay save (story/replay/replay.h) on built saves: the story blocks and the snapshot pair left out, the
+// achievement list made the skill menu's tutorials' alone, the two key items out of Inventory and ItemOtaineSet, map,
+// camp and place set, every size and count fixed and the rest byte for byte. The expected save is written here from its
+// parts, not with the header's code. Then each refusal with its word, and the read-back check on results with one wrong
+// byte. No save of a player is in here.
 #include "story/replay/replay.h"
 
 #include <cassert>
@@ -25,6 +26,21 @@ std::string word(const std::string &save) {
   return why ? why->word : "";
 }
 std::string word_of(const std::string &props) { return word(wrap(gvas(props))); }
+// The achievement list a replay save holds: the skill menu's three tutorials done, as a released-game save holds a
+// completed entry.
+std::string done_entry(const std::string &alias) {
+  return name_prop("AchievementAlias", alias) + tag("ProgressValue", "UInt32Property", "", i32(1)) +
+         tag("bCompleted", "BoolProperty", std::string(1, '\1'), "") + tag("bRecievedReward", "BoolProperty", kNo, "") +
+         kNone;
+}
+const std::string kTutorials = raw(
+    "SBAchievement", "SBSaveGameData_Achievement",
+    tag("AchievementList", "ArrayProperty", fs("StructProperty"),
+        i32(3) + raw("AchievementList", "SBSaveGameData_AchievementObject",
+                     done_entry("Ach_UT_SkillUnlock_JustEvade_Complete") +
+                         done_entry("Ach_UT_SkillUnlock_Blink_Complete") +
+                         done_entry("Ach_UT_SkillUnlock_Repulse_Complete"))) +
+        kNone);
 } // namespace
 
 int main() {
@@ -32,7 +48,7 @@ int main() {
   const std::string &source = kSource;
   const std::string landing = f3(44642.76171875f, -88091.546875f, 15031.5390625f), turn = f3(0, 78.22325897216797f, 0);
   const std::string expected = wrap(gvas(kStart + actors(landing, turn, landing, turn, "DED10_EnvS_158") +
-                                         items({kGear, kPotion}, {"HP_Potion", "BS_56"}) + kSkills +
+                                         items({kGear, kPotion}, {"HP_Potion", "BS_56"}) + kSkills + kTutorials +
                                          strings("F02", "DED10_EnvS_158") + kSnapshot));
   std::string out;
   rp::Done done;
@@ -41,6 +57,7 @@ int main() {
   assert(out == expected);
   assert(done.left_out.size() == 6 && done.left_out[2].first == "DataMap_SBQuest" &&
          done.left_out[2].second == kQuests.size());
+  assert(done.left_out.back().first == "SBAchievement" && done.left_out.back().second == kFlags.size());
   assert((done.items == std::vector<std::string>{"EQ_Item_IED", "eq_ded_item_craneaccesskey",
                                                  "EQ_DED_Item_CraneAccessKey", "EQ_Item_IED"}));
   const std::string line = rp::built_line(done, out.size());
@@ -50,9 +67,15 @@ int main() {
   std::string twice;
   assert(!rp::build(out, twice, done) && twice == out && done.left_out.empty() && done.items.empty());
 
+  assert(rp::tutorials_done() == kTutorials);
+
   // Every refusal, each with its own word.
   const std::string good = kOldActors + kOldItems + kOldStrings;
   assert(word_of(good).empty());
+  // A save with no achievement list gets the tutorials' before its closing None.
+  assert(!rp::build(wrap(gvas(good)), out, done) && out.size() > kTutorials.size() &&
+         out.compare(out.size() - 4 - kNone.size() - 4 - kTutorials.size(), kTutorials.size(), kTutorials) == 0);
+  assert(word_of(good + kFlags + kFlags) == "twice");
   assert(word("") == "header" && word("EVAS") == "header" && word(gvas(good)) == "header");
   std::string bad = source;
   bad[4] = 2;

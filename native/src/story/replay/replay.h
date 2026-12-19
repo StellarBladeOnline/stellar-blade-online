@@ -9,10 +9,12 @@
 // It reads and writes no file and never changes its input.
 //
 // Left out, each a top-level property of the save object (USBSaveGame): the zones (DataMap_SBEnv), the quests
-// (DataMap_SBQuest), the step records (GamePlayProgressRecordData) and the achievement list with the story flags
-// (SBAchievement). bEnableSnapShot and SnapShotZoneAlias go too: the load 0x141cd8230 takes the zone from the camp's
-// row unless the save's byte +0x8c (bEnableSnapShot) is 1, then from +0x90 (SnapShotZoneAlias).
+// (DataMap_SBQuest) and the step records (GamePlayProgressRecordData). bEnableSnapShot and SnapShotZoneAlias go too:
+// the load 0x141cd8230 takes the zone from the camp's row unless the save's byte +0x8c (bEnableSnapShot) is 1, then
+// from +0x90 (SnapShotZoneAlias).
 // Two key items go from DataMap_SBItem's Inventory and ItemOtaineSet, since conditions of the area's zones test them.
+// The achievement list with the story flags (SBAchievement) is replaced by one that holds only the skill menu's three
+// tutorials as done (kTutorialsDone), and added when the save has none.
 //
 // Set: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor. 0x141cf03d0 puts EVE
 // where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its CampEnvSpawnAlias (+0xc8),
@@ -42,7 +44,38 @@ using shortcut::Tag;
 constexpr char kMap[] = "F02", kCamp[] = "DED10_EnvS_158";
 constexpr float kPlace[3] = {44642.76171875f, -88091.546875f, 15031.5390625f}, kYaw = 78.22325897216797f;
 constexpr const char *kLeftOut[] = {"DataMap_SBEnv", "DataMap_SBQuest", "GamePlayProgressRecordData",
-                                    "SBAchievement", "bEnableSnapShot", "SnapShotZoneAlias"};
+                                    "bEnableSnapShot", "SnapShotZoneAlias"};
+// The skill menu's tutorials, done. SB's UITutorialTable has three chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and
+// _Repulse_0. Each starts only while its StartConditionGroup (ConditionGroupTable CG_UT_SkillUnlock_*) finds its
+// CompleteAchievementAlias, one of these three, not completed (an ActorAchievement condition with ESBEQ_NOT). The chain
+// then waits for one skill to be learned (CompleteWidgetEventName JustEvade1, FlashBehindAttack1). The replay keeps the
+// learned skills (DataMap_SBAcquisitionSkill), so that skill is already learned and the chain never ends. Each of the
+// three AchievementTable rows has EventType None and CompleteValue 1, and moves no other achievement and no trophy on
+// completion. Read in the UITutorialTable, ConditionGroupTable, ConditionTable and AchievementTable of build
+// 26123051's base paks (pakchunk0), 2026-12-18. online/saves/shell.h has its own copy of this list.
+constexpr const char *kTutorialsDone[] = {"Ach_UT_SkillUnlock_JustEvade_Complete", "Ach_UT_SkillUnlock_Blink_Complete",
+                                          "Ach_UT_SkillUnlock_Repulse_Complete"};
+// SBAchievement with kTutorialsDone and nothing else, each entry as the game writes a completed one (a released-game
+// save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
+// SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
+inline std::string tutorials_done() {
+  auto tag = [](const char *name, const char *type, const std::string &extra, const std::string &value) {
+    return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) +
+           extra + '\0' + value;
+  };
+  const std::string guid(16, '\0'), none = twins::fstring("None");
+  std::string list;
+  for (const char *alias : kTutorialsDone)
+    list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
+            tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
+            tag("bCompleted", "BoolProperty", std::string(1, '\1'), "") +
+            tag("bRecievedReward", "BoolProperty", std::string(1, '\0'), "") + none;
+  const std::string array =
+      shortcut::i32(int32_t(std::size(kTutorialsDone))) +
+      tag("AchievementList", "StructProperty", twins::fstring("SBSaveGameData_AchievementObject") + guid, list);
+  return tag("SBAchievement", "StructProperty", twins::fstring("SBSaveGameData_Achievement") + guid,
+             tag("AchievementList", "ArrayProperty", twins::fstring("StructProperty"), array) + none);
+}
 constexpr const char *kKeyItems[] = {"EQ_DED_Item_CraneAccessKey", "EQ_Item_IED"};
 // The New Game+ snapshot, a copy of an earlier playthrough's inventory and zones: the one property that may still name
 // a key item. The load copies it aside (0x141cd98a0: save +0x6a0 to client +0x1c8). The body of 0x141cf52e0, which puts
@@ -255,7 +288,7 @@ inline const Refusal *plan(const std::string &b, Edits &edits, Done &done) {
     return &kTags;
   if (parts.cls != shortcut::kClass)
     return &kClass;
-  const Tag *map = nullptr, *player = nullptr, *items = nullptr;
+  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr;
   for (const Tag &t : parts.tags) {
     if (std::any_of(std::begin(kLeftOut), std::end(kLeftOut), [&](const char *n) { return t.name == n; })) {
       done.left_out.emplace_back(t.name, t.end - t.start);
@@ -264,11 +297,21 @@ inline const Refusal *plan(const std::string &b, Edits &edits, Done &done) {
     const Tag **slot = t.name == "DataMap_FString"   ? &map
                        : t.name == "DataMap_SBActor" ? &player
                        : t.name == "DataMap_SBItem"  ? &items
+                       : t.name == "SBAchievement"   ? &flags
                                                      : nullptr;
     if (slot && *slot)
       return &kTwice;
     if (slot)
       *slot = &t;
+  }
+  // The achievement list: the tutorials' alone, in place of the save's own, or before the closing None when it has none.
+  // A list that already is the tutorials' stays, so a replay save plans no change.
+  const std::string tutorials = tutorials_done();
+  if (!flags)
+    edits.push_back({parts.tags.back().start, parts.tags.back().start, tutorials});
+  else if (b.compare(flags->start, flags->end - flags->start, tutorials)) {
+    done.left_out.emplace_back(flags->name, flags->end - flags->start);
+    edits.push_back({flags->start, flags->end, tutorials});
   }
   if (!map || !edit_map(b, *map, edits))
     return &kNoMap;
