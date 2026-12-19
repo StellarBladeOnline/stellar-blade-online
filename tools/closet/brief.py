@@ -57,7 +57,7 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 # two bindings (GUSSET_GAP_M). They widen to 54 mm at the front corner and 44 mm at x -0.07 toward the back
 # corner. From x -0.04 to -0.015 the binding's outer edge lies in the crease: its rings turn up into it and come off
 # it whole (bra.binding keep_off: the turn spread over 7 rings each way, the roll faired along the run, 15 degrees per
-# 10 mm at most), so the band keeps 11.6 mm or more. The sheet under it follows it (bra.seat): no fabric shows past
+# 10 mm at most: bra.twist_deg), so the band keeps 11.6 mm or more. The sheet under it follows it (bra.seat): no fabric shows past
 # its outer edge. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows the binding
 # under 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart, their
 # direction turning 5-7 degrees at each): the binding's rings turn 8.5 degrees or less there.
@@ -484,7 +484,7 @@ def build(body):
     band_path = G3.even_path(surface, wl + wl[:1], BIND_STEP_M)[:-1]
     keep_off = (trees["clear"], CLEAR_M)
     bind_runs = [bra.binding(g, surface, band_path, inside_waist, CHUNK_M, (BIND, PIPE), keep_off)]
-    _, f0, isl, _ = bind_runs[0]
+    _, f0, isl, _, _ = bind_runs[0]
 
     def band_point(deg):
         k = int(np.argmin([abs(math.remainder(math.atan2(q, p) - math.radians(deg), 2 * math.pi))
@@ -515,22 +515,8 @@ def build(body):
         path = G3.even_path(surface, leg + leg[:1], BIND_STEP_M)[:-1]
         bind_runs.append(bra.binding(g, surface, path, outside_hole, CHUNK_M, (BIND, PIPE), keep_off))
     # the sheet under the leg bindings follows them (bra.seat): outer side and inner side together
-    mv = sum(bra.seat(np.asarray(g.v[:m]), r[0], bra.BIND_PROFILE, SEAT_LIFT_M) for r in bind_runs[1:])
-    stats["seat_moved"] = int((np.linalg.norm(mv, axis=1) > 0).sum())
-    stats["seat_max_mm"] = round(float(np.linalg.norm(mv, axis=1).max()) * 1000, 2)
-    for i in np.nonzero(np.linalg.norm(mv, axis=1) > 0)[0]:
-        g.v[i] = tuple(np.asarray(g.v[i]) + mv[i])
-        g.v[m + i] = tuple(np.asarray(g.v[m + i]) + mv[i])
-    inner = np.array(g.v[m:2 * m])
-    before = inner.copy()
-    stats["seat_inner_pushed"] = G3.push_out(inner, range(m), trees["clear"], CLEAR_M)
-    for i in np.nonzero(np.linalg.norm(inner - before, axis=1) > 0)[0]:
-        g.v[m + i] = tuple(inner[i])
-        g.v[i] = tuple(np.asarray(g.v[i]) + inner[i] - before[i])
-    # where the push took the sheet back out it may lie a little over a binding's underside: never through its top
-    left = sum(bra.seat(np.asarray(g.v[:m]), r[0], bra.BIND_PROFILE, 0.0, tuck=(0.0, 1e-7)) for r in bind_runs[1:])
-    stats["seat_left_mm"] = round(float(np.linalg.norm(left, axis=1).max()) * 1000, 3)
-    assert stats["seat_left_mm"] < BIND_T * 1000 / 2, ("the sheet shows through a leg binding", stats["seat_left_mm"])
+    stats.update({"seat_" + k: x for k, x in bra.seat_sheet(g, m, [r[0] for r in bind_runs[1:]], SEAT_LIFT_M,
+                                                             trees["clear"], CLEAR_M).items()})
     # posed, the sheet under a leg binding moves with it (underwear.settle_brief): each sheet vertex (outer side, and
     # its inner side) within FOLLOW_M of a leg binding face follows that face at its nearest point
     from mathutils.bvhtree import BVHTree
@@ -568,6 +554,10 @@ def build(body):
         stats["tris_" + name] = sum(len(fc) - 2 for fc, p in zip(g.f, g.part) if p == k)
     widths = bind_widths([r[0] for r in bind_runs])
     stats["bind_width_mm"] = [round(float(x) * 1000, 2) for x in widths]
+    a = [x for x, _ in bra.BIND_PROFILE]
+    stats["bind_twist_deg"] = [round(bra.twist_deg(r[0], len(a), int(np.argmax(a)), int(np.argmin(a))), 1)
+                               for r in bind_runs]
+    assert max(stats["bind_twist_deg"]) <= bra.TWIST_MAX_DEG, ("a binding twists", stats["bind_twist_deg"])
     assert BIND_W - BIND_W_TOL <= widths[0] and widths[1] <= BIND_W + BIND_W_TOL, ("binding width", widths)
     st = gusset_stations([r[0] for r in bind_runs[1:]])
     stats["gusset_mm"] = [[x, round(float(o) * 1000, 1), round(float(gap) * 1000, 1)] for x, o, gap in st]
@@ -575,6 +565,7 @@ def build(body):
     run = [(x, o) for x, o, _ in st if GUSSET_RUN_X[0] <= x <= GUSSET_RUN_X[1]]
     assert all(outer_range(x)[0] <= o <= outer_range(x)[1] for x, o in run), ("gusset outer width", stats["gusset_mm"])
     stats["pipe_lift_mm"] = round(max(r[3] for r in bind_runs) * 1000, 2)
+    stats["pipe_seat_mm"] = max(r[4] for r in bind_runs)
     return g, stats, chart, sh, trees
 
 

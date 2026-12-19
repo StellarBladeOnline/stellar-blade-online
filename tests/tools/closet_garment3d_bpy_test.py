@@ -331,4 +331,27 @@ assert tr[10, outer, 2] < br[10, outer, 2], "the outer tip turns down into the c
 assert np.allclose(angles[:3], 0) and np.allclose(angles[18:], 0), np.degrees(angles)
 assert 0 < abs(angles[10]) <= math.radians(bra.BIND_TURN_DEG), np.degrees(angles)
 
+# bra.seat_sheet: a sheet point (outer side, its inner side 0.6 mm under it) under a binding's underside goes under
+# it with its inner side; the inner side then comes back to the floor's clearance and the outer side with it. A point
+# far off stays. Where that push leaves the sheet through half the binding's thickness the build stops
+floor0 = tree_of([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)])
+
+
+def sheet_under(base):
+    g = G3.Garment()
+    g.v = [(0.001, 0.0, 0.002), (0.001, 0.03, 0.002), (0.001, 0.0, 0.0014), (0.001, 0.03, 0.0014)]
+    band = [(0.005 * i, a, base + h) for i in range(-10, 11) for a, h in bra.BIND_PROFILE]
+    return g, bra.seat_sheet(g, 2, [band], 0.0001, floor0, 0.0008)
+
+
+g, st = sheet_under(0.00145)
+assert st["moved"] == 1 and st["inner_pushed"] == 1 and st["left_mm"] == 0.0, st
+assert abs(g.v[2][2] - 0.0008) < 1e-9 and abs(g.v[0][2] - g.v[2][2] - 0.0006) < 1e-9, g.v
+assert g.v[1] == (0.001, 0.03, 0.002) and g.v[3] == (0.001, 0.03, 0.0014), g.v
+try:
+    sheet_under(0.0008)
+    raise RuntimeError("seat_sheet let the sheet through the binding")
+except AssertionError:
+    pass
+
 print("closet_garment3d_bpy_test ok")

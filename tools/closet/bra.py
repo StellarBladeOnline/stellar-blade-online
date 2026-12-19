@@ -85,14 +85,26 @@ BAND_W, BAND_T, BAND_LIFT = 0.018, 0.0012, 0.0002  # underband: width, shell thi
 BIND_W, BIND_T, BIND_LIFT, BIND_IN = 0.012, 0.0010, 0.0006, 0.0055  # binding: centre this far inside the edge
 PIPE_R, PIPE_SIDES = 0.0008, 6
 RUN_FAIR = 6  # Taubin passes along a binding run (smooth_rings)
-ROLL_SIGMA = 3.0  # fair_roll: rings of the Gaussian that spreads a twist along a run
+# fair_roll: rings of the Gaussian that spreads a twist along a run (3 left the brief's leg bindings 15.1 degrees per
+# 10 mm at the front gusset corner, 4 gives 12.9; 5 lifts the piping 1.2 mm off a fold, 8 kinks the corner 9.5 degrees
+# per ring)
+ROLL_SIGMA = 4.0
+TWIST_SPAN_M, TWIST_MAX_DEG = 0.010, 15.0  # a binding twists at most this over any span of its run (twist_deg)
 BIND_PUSH_M = 0.0001  # a binding kept off a crease keeps this over the clearance (the built skin differs)
 # where a crease squeezes a binding's outer edge its rings first turn whole about their inner edge, the outer edge
 # toward the body (into the crease, BIND_TURN_DEG at most: turn_rings), then lift whole to BIND_SQUEEZE_M short of the
 # clearance, then the verts still closer push out (the band narrows by about this, so it stays in BIND_W +- 0.5 mm)
 BIND_TURN_DEG, BIND_SQUEEZE_M = 20.0, 0.00045
-TURN_REACH = 7  # a ring's turn reaches this many rings each way, tapered (the band twists 15 degrees per 10 mm at most)
+TURN_REACH = 7  # a ring's turn reaches this many rings each way, tapered
 BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
+# the piping's centre: PIPE_EDGE (across, height) of the binding's outer tip, half its section wrapped round the edge.
+# Where a ring turned into a crease (keep_off) the piping slides onto the band's top, PIPE_TOP from the tip (its outer
+# side 2.2 mm in, its lowest 0.5 mm sunk), full from PIPE_TOP_DEG of turn: from below the thigh over the crease hides
+# the band's outer 2 mm (brief mask renders, crotchbelow's lower half: gold on 63 rows on the edge, 126 at 2 mm in,
+# 351 at 3 mm). Before it lifts off a fold each ring's piping centre lies within PIPE_SEAT_M of its place
+# (pipe_seat_mm): it turned, lifted and slid with the band. Band verts that push_out moved alone (0.25 mm at most) it
+# does not follow
+PIPE_EDGE, PIPE_TOP, PIPE_TOP_DEG, PIPE_SEAT_M = (-0.4 * PIPE_R, 0.0), (0.003, PIPE_R), 8.0, 0.0005
 # seat: the sheet under a binding comes SEAT_RAMP_M inside its inner edge in to it (points within SEAT_REACH_M of a
 # ring's middle); past its outer tip it tucks under it, across positions from TUCK_M[1] before TUCK_M[0] inside the
 # tip on closing in softly
@@ -407,7 +419,8 @@ def roll_angles(v, n, inner, outer):
 def fair_roll(v, n, inner, outer, sigma=ROLL_SIGMA):
     """Rings of n verts (a closed run, ring by ring) turned about the line through each ring's vertex inner along the
     run so that their roll (roll_angles) follows its Gaussian mean over sigma rings: a twist along the run spreads
-    out, the band stays on the surface at its inner edge. Returns the verts."""
+    out, the band stays on the surface at its inner edge. Returns (verts, the axes (point, unit) and the angles (radians)
+    per ring): rotate_rings with them turns anything carried with the band (its piping) the same way."""
     r = np.asarray(v, float).reshape(-1, n, 3)
     m = len(r)
     t, roll = roll_angles(v, n, inner, outer)
@@ -419,7 +432,30 @@ def fair_roll(v, n, inner, outer, sigma=ROLL_SIGMA):
     ext = np.r_[roll[m - half:m] - c, roll[:m], roll[:half] + c]
     smooth = np.convolve(ext, w, mode="valid")
     axes = [(r[i, inner].copy(), t[i]) for i in range(m)]
-    return rotate_rings(v, n, axes, smooth - roll[:m])
+    return rotate_rings(v, n, axes, smooth - roll[:m]), axes, smooth - roll[:m]
+
+
+def twist_deg(v, n, inner, outer, span=TWIST_SPAN_M):
+    """The largest twist (degrees) of a closed run of rings (n verts each) over span of its run: for each ring and the
+    first ring span or more on along the ring middles, the angle between their across lines (vertex inner to vertex
+    outer) in the plane square to their mean tangent."""
+    r = np.asarray(v, float).reshape(-1, n, 3)
+    m = len(r)
+    mid = r.mean(1)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(np.vstack([mid, mid[:1]]), axis=0), axis=1))]
+    t = np.roll(mid, -1, 0) - np.roll(mid, 1, 0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    a = r[:, outer] - r[:, inner]
+    worst = 0.0
+    for i in range(m):
+        j = i
+        while (s[j % m] - s[i]) % s[-1] < span:
+            j += 1
+        j %= m
+        tm = (t[i] + t[j]) / np.linalg.norm(t[i] + t[j])
+        p, q = a[i] - (a[i] @ tm) * tm, a[j] - (a[j] @ tm) * tm
+        worst = max(worst, math.degrees(math.acos(np.clip(p @ q / np.linalg.norm(p) / np.linalg.norm(q), -1, 1))))
+    return worst
 
 
 def lift_dir(d, w):
@@ -531,36 +567,58 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     toward the sheet (inward: strip()'s inward_z), so its outer edge lies 0.5 mm past the edge, with the gold piping
     on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
     piping) with the binding's stitch rows. Returns
-    (binding verts, the binding's first face, its UV islands, the piping's largest lift): the binding's verts run
-    ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): where the binding's outer edge runs into a
+    (binding verts, the binding's first face, its UV islands, the piping's largest lift, pipe_seat_mm with keep_off
+    else None): the binding's verts run ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): where the binding's outer edge runs into a
     crease of that body its rings turn whole about their inner edge, the outer edge into the crease (turn_rings), lift
     whole to BIND_SQUEEZE_M short of the clearance (lift_rings: a pushed vertex alone would narrow the band), then the
     verts still closer move out along its normal (garment3d.push_out), all BIND_PUSH_M past the clearance. The piping
-    turns with the binding, then its rings lift whole off it (BIND_PUSH_M past the clearance too) where its outer edge
-    runs onto a fold."""
+    rolls, turns and lifts with the binding's rings and slides onto its top where they turned (PIPE_TOP), then its rings
+    lift whole off the body (BIND_PUSH_M past the clearance too) where its outer edge runs onto a fold."""
     v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=metric)
     v = smooth_rings(v, len(BIND_PROFILE))
+    a = [x for x, _ in BIND_PROFILE]  # the +across tip lies BIND_IN inside, the -across tip past the edge
+    inner, outer = int(np.argmax(a)), int(np.argmin(a))
     if keep_off is not None:
         tree, clear = keep_off[0], keep_off[1] + BIND_PUSH_M
-        a = [x for x, _ in BIND_PROFILE]  # the +across tip lies BIND_IN inside, the -across tip past the edge
-        v = fair_roll(v, len(a), int(np.argmax(a)), int(np.argmin(a)))
+        v, roll_axes, rolls = fair_roll(v, len(a), inner, outer)
         down = (BIND_PROFILE.index((0.0, 0.0)), BIND_PROFILE.index((0.0, BIND_T)))  # the underside, the top side
-        v, axes, angles = turn_rings(v, len(a), int(np.argmax(a)), int(np.argmin(a)), down, tree, clear, TURN_REACH)
+        v, axes, angles = turn_rings(v, len(a), inner, outer, down, tree, clear, TURN_REACH)
+        turned = np.asarray(v, float).reshape(-1, len(a), 3)
         v = np.array(lift_rings(v, len(a), tree, clear - BIND_SQUEEZE_M)[0])
+        shift = (v.reshape(-1, len(a), 3) - turned).mean(1)  # each ring's whole lift: the piping rides with it
         G3.push_out(v, range(len(v)), tree, clear)
         v = [tuple(p) for p in v]
     f0 = len(g.f)
     isl = g.add_strip(v, f, G3.squeeze_under(uv, BIND_PROFILE), ch, parts[0])
     g.stitch[parts[0]] = [G3.top_v(BIND_PROFILE, x) for x in G3.stitch_rows(BIND_W)]
-    pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
-    pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 - PIPE_R * 0.4, BIND_LIFT, inward, True,
+    pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2 + PIPE_EDGE[1]))
+    pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 + PIPE_EDGE[0], BIND_LIFT, inward, True,
                                 chunk, metric=metric)
     pv = smooth_rings(pv, len(pipe))
-    lift = 0.0
-    if keep_off is not None:
-        pv, lift = lift_rings(rotate_rings(pv, len(pipe), axes, angles), len(pipe), keep_off[0], clear)
+    lift, seat_mm = 0.0, None
+    if keep_off is not None:  # the piping turns and lifts with the band's rings, then onto its top where it turned
+        pv = rotate_rings(rotate_rings(pv, len(pipe), roll_axes, rolls), len(pipe), axes, angles)
+        pv = np.asarray(pv, float).reshape(-1, len(pipe), 3) + shift[:, None, :]
+        t = np.clip(np.abs(np.degrees(angles)) / PIPE_TOP_DEG, 0.0, 1.0)
+        r = np.asarray(v, float).reshape(-1, len(a), 3)
+        u, h = r[:, inner] - r[:, outer], r[:, down[1]] - r[:, down[0]]
+        u /= np.linalg.norm(u, axis=1, keepdims=True)
+        h /= np.linalg.norm(h, axis=1, keepdims=True)
+        pv += (t[:, None] * ((PIPE_TOP[0] - PIPE_EDGE[0]) * u + (PIPE_TOP[1] - PIPE_EDGE[1]) * h))[:, None, :]
+        want = np.hypot(*(np.asarray(PIPE_EDGE)[:, None] + np.outer(np.subtract(PIPE_TOP, PIPE_EDGE), t)))
+        seat_mm = pipe_seat_mm(v, pv, len(a), outer, len(pipe), want)
+        assert seat_mm <= PIPE_SEAT_M * 1000, ("the piping left the binding's outer edge", seat_mm)
+        pv, lift = lift_rings(pv.reshape(-1, 3), len(pipe), keep_off[0], clear)
     g.add_strip(pv, pf, puv, pch, parts[1])
-    return v, f0, isl, lift
+    return v, f0, isl, lift, seat_mm
+
+
+def pipe_seat_mm(v, pv, n, outer, n_pipe, want):
+    """How far (mm, the most over the rings) the piping's ring centres (pv, n_pipe per ring) lie from their place:
+    want metres (one, or one per ring) from the outer tip (profile vertex outer) of the binding's ring (v, n per ring)."""
+    tip = np.asarray(v, float).reshape(-1, n, 3)[:, outer]
+    d = np.linalg.norm(np.asarray(pv, float).reshape(-1, n_pipe, 3).mean(1) - tip, axis=1)
+    return round(float(np.abs(d - want).max()) * 1000, 3)
 
 
 def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUCK_M):
@@ -612,6 +670,30 @@ def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUC
             total += wk * w * (max(0.0, h + lift) * -nrm[kk] + (st - s) * across)
         move[i] = total
     return move
+
+
+def seat_sheet(g, m, runs, lift, tree, clear=CLEAR_M):
+    """The sheet of g (its outer side g.v[:m], its inner side g.v[m:2m]) under the bindings runs (each its verts ring
+    by ring, BIND_PROFILE per ring) goes under their undersides (seat, lift): outer and inner side together. Then the
+    inner side goes back off the body (BVH tree, clear) and the outer side with it. Where that push took the sheet
+    back out it may lie a little over a binding's underside: never through its top (under BIND_T / 2 is left).
+    Returns the stats: moved (points), max_mm (the largest move), inner_pushed, left_mm (the most left over)."""
+    mv = sum(seat(np.asarray(g.v[:m]), r, BIND_PROFILE, lift) for r in runs)
+    out = {"moved": int((np.linalg.norm(mv, axis=1) > 0).sum()),
+           "max_mm": round(float(np.linalg.norm(mv, axis=1).max()) * 1000, 2)}
+    for i in np.nonzero(np.linalg.norm(mv, axis=1) > 0)[0]:
+        g.v[i] = tuple(np.asarray(g.v[i]) + mv[i])
+        g.v[m + i] = tuple(np.asarray(g.v[m + i]) + mv[i])
+    inner = np.array(g.v[m:2 * m])
+    before = inner.copy()
+    out["inner_pushed"] = G3.push_out(inner, range(m), tree, clear)
+    for i in np.nonzero(np.linalg.norm(inner - before, axis=1) > 0)[0]:
+        g.v[m + i] = tuple(inner[i])
+        g.v[i] = tuple(np.asarray(g.v[i]) + inner[i] - before[i])
+    left = sum(seat(np.asarray(g.v[:m]), r, BIND_PROFILE, 0.0, tuck=(0.0, 1e-7)) for r in runs)
+    out["left_mm"] = round(float(np.linalg.norm(left, axis=1).max()) * 1000, 3)
+    assert out["left_mm"] < BIND_T * 1000 / 2, ("the sheet shows through a binding", out)
+    return out
 
 
 def _ramp(s, total, length):
@@ -798,21 +880,7 @@ def build(body):
     # the sheet under the top binding lies under its underside (seat): a sheet fold the binding's rings bridge (the
     # wing round the left armhole stood up to 1.4 mm through its top) goes under it. Outer and inner side together,
     # then the inner side back off the body
-    mv = seat(np.asarray(g.v[:m]), run, BIND_PROFILE, SEAT_LIFT_M)
-    stats["top_seat_moved"] = int((np.linalg.norm(mv, axis=1) > 0).sum())
-    stats["top_seat_max_mm"] = round(float(np.linalg.norm(mv, axis=1).max()) * 1000, 2)
-    for i in np.nonzero(np.linalg.norm(mv, axis=1) > 0)[0]:
-        g.v[i] = tuple(np.asarray(g.v[i]) + mv[i])
-        g.v[m + i] = tuple(np.asarray(g.v[m + i]) + mv[i])
-    inner = np.array(g.v[m:2 * m])
-    before = inner.copy()
-    stats["top_seat_inner_pushed"] = G3.push_out(inner, range(m), trees["clear"], CLEAR_M)
-    for i in np.nonzero(np.linalg.norm(inner - before, axis=1) > 0)[0]:
-        g.v[m + i] = tuple(inner[i])
-        g.v[i] = tuple(np.asarray(g.v[i]) + inner[i] - before[i])
-    left = seat(np.asarray(g.v[:m]), run, BIND_PROFILE, 0.0, tuck=(0.0, 1e-7))
-    stats["top_seat_left_mm"] = round(float(np.linalg.norm(left, axis=1).max()) * 1000, 3)
-    assert stats["top_seat_left_mm"] < BIND_T * 1000 / 2, ("the sheet shows through the top binding", stats)
+    stats.update({"top_seat_" + k: x for k, x in seat_sheet(g, m, [run], SEAT_LIFT_M, trees["clear"]).items()})
     seam_r = PIPE_R * 0.75
     for k, ln in enumerate(lines):
         if k % 3 == 2:  # the side seams stay flat (stitched only)

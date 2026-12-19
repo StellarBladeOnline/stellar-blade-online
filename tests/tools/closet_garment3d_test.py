@@ -385,20 +385,35 @@ rad = np.c_[np.cos(ang), np.sin(ang), 0 * ang]
 flat = np.array([0.05 * rad[i] + rad[i] * a + np.array([0, 0, h]) for i in range(60) for a, h in prof])
 t, roll = bra.roll_angles(flat, len(prof), inner, outer)
 assert np.allclose(roll, roll[0], atol=1e-9) and len(roll) == 61, roll
-same = np.asarray(bra.fair_roll(flat, len(prof), inner, outer))
+same = np.asarray(bra.fair_roll(flat, len(prof), inner, outer)[0])
 assert np.allclose(same, flat, atol=1e-9)
 r = flat.reshape(60, -1, 3).copy()
 axis = (r[20, inner].copy(), t[20])
 r[20] = np.asarray(bra.rotate_rings(r[20], len(prof), [axis], [math.radians(30)])).reshape(-1, 3)
-faired = np.asarray(bra.fair_roll(r.reshape(-1, 3), len(prof), inner, outer)).reshape(60, -1, 3)
+faired, roll_axes, rolls = bra.fair_roll(r.reshape(-1, 3), len(prof), inner, outer)
+faired = np.asarray(faired).reshape(60, -1, 3)
 _, roll2 = bra.roll_angles(faired.reshape(-1, 3), len(prof), inner, outer)
 assert np.abs(np.diff(roll2)).max() < math.radians(10), np.degrees(np.abs(np.diff(roll2)).max())
 assert np.allclose(faired[:, inner], r[:, inner], atol=1e-9)
+# fair_roll also returns its turns: the piping (here one point 0.32 mm past the outer tip of each ring, turned with
+# ring 20) turned by them stays on the faired band's outer tip, as it was on the twisted one (pipe_seat_mm)
+pipe = r[:, outer] + 0.00032 * (r[:, outer] - r[:, inner]) / np.linalg.norm(r[:, outer] - r[:, inner], axis=1)[:, None]
+assert bra.pipe_seat_mm(r.reshape(-1, 3), pipe, len(prof), outer, 1, 0.00032) < 1e-6
+assert abs(bra.pipe_seat_mm(r.reshape(-1, 3), pipe, len(prof), outer, 1, 0.00012) - 0.2) < 1e-6
+carried = np.asarray(bra.rotate_rings(pipe, 1, roll_axes, rolls))
+assert bra.pipe_seat_mm(faired.reshape(-1, 3), carried, len(prof), outer, 1, 0.00032) < 1e-6
+assert bra.pipe_seat_mm(faired.reshape(-1, 3), pipe, len(prof), outer, 1, 0.00032) > 0.7, "the left-behind piping"
 
-# the bra's cup sheet goes under its top binding (seat, as the brief's sheet under its leg bindings): bra.build seats
-# the sheet on the top binding's run and gates what is left under half the binding's thickness
-src = inspect.getsource(bra.build)
 assert 0.0 < bra.SEAT_LIFT_M < bra.BIND_LIFT
-assert "seat(np.asarray(g.v[:m]), run, BIND_PROFILE, SEAT_LIFT_M)" in src and 'stats["top_seat_left_mm"] <' in src
+
+# bra.twist_deg: the flat band round the circle does not twist; rolled 1 degree more at each ring (5.2 mm apart) about
+# its inner edge (up to 30, then back) it twists about 2 degrees over 10 mm (the first ring 10 mm or more on: 2 rings)
+assert bra.twist_deg(flat, len(prof), inner, outer) < 1e-3
+r = flat.reshape(60, -1, 3).copy()
+rolled = np.asarray(bra.rotate_rings(flat, len(prof), [(r[i, inner].copy(), t[i]) for i in range(60)],
+                                     np.radians(np.minimum(np.arange(60), 60 - np.arange(60))))).reshape(-1, 3)
+tw = bra.twist_deg(rolled, len(prof), inner, outer)
+assert 1.9 < tw < 2.4, tw  # the rolls turn about each ring's own tangent, the measure about their mean
+assert bra.TWIST_MAX_DEG == 15.0 and bra.TWIST_SPAN_M == 0.010
 
 print("closet_garment3d_test: PASS")
