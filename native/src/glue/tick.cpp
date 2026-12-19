@@ -411,6 +411,7 @@
 #include "closet/pause_open.h"
 #include "closet/sb_equip.h"
 #include "characters/stage.h"
+#include "characters/text.h"
 #include "game/codec.h"
 #include "game/events.h"
 #include "game/partner/engine.h"
@@ -511,6 +512,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
 // After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
 #include "online/modes/sp/text_game.inc"
+#include "characters/text_game.inc" // After camp_text_game_shared.inc: its calls and camp_text_view.
 // After fight_game_shared.inc and theater_game.inc: its job calls, JobVtable and the theater's last read.
 #include "fight/tiers/tiers_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
@@ -565,6 +567,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/lobby/hud_worker.inc" // After fight_worker_shared.inc: its fault_where.
 #include "online/lobby/loading_worker.inc" // Likewise.
 #include "world/daynight/sky_worker.inc" // Likewise.
+#include "characters/text_worker.inc" // Likewise.
 #include "characters/stage_worker.inc" // Likewise.
 #include "online/entry/title_worker.inc" // Likewise.
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
@@ -1043,6 +1046,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // after sbo off or their first fault.
   if (game_pinned && !sptext_faulted && !blocked && sp1_job.taken)
     sptext_tick();
+  // The characters' item names, their own latch: a check each 250 ms once the characters rows batch was taken, at the
+  // title too; none after sbo off or their first fault.
+  if (game_pinned && !chartext_faulted && !blocked && characters_job.taken)
+    chartext_tick();
   // World tiers, their own latch: each frame the hold read and the job's arm while Lua has them on; none after sbo off
   // or their first fault (the job then ends at its next turn).
   if (game_pinned && !tiers_faulted && !blocked)

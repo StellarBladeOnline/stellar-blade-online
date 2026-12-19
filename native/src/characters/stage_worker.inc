@@ -13,6 +13,7 @@ uint32_t stage_repairs_said = 0;
 
 // Every pass: a line for each repair after a map change. The fault is said once.
 void stage_pass() {
+  chartext_pass(); // The characters' item names (text_worker.inc).
   if (const uint32_t n = stage_repairs; n != stage_repairs_said) {
     stage_repairs_said = n;
     say("menu stage: left with SB's leave and SB.HLOD back to 1 after a map change (" + std::to_string(n) +
