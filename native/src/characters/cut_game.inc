@@ -125,7 +125,8 @@ uint64_t cut_detour(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t
   const sbo::charcut::Args args{{a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16}};
   cut_state.on = cut_want && !blocked && !cut_faulted;
   cut_state.explain = true;    // Why a slot 0 dress is left to SB, at each change of reason.
-  cut_state.probe_limit = 12; // The first 12 calls' raw values (slot, characters, coop slot, mesh).
+  // No raw call probe: its player() read before the coop check faulted at the first load dress of her test.
+  cut_state.probe_limit = 0;
   cut_state.cuts = sbo::charcut::kCutSuits; // The suits with a cut in zSBO_LilyCuts_P (characters/cuts_table.h).
   cut_state.cut_count = sbo::charcut::kCutSuitCount;
   cut_state.shared = sbo::charcut::kSharedCuts;
