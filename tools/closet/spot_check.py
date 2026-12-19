@@ -5,7 +5,8 @@
 """The built body's areola check: the dome of the skin and the disc of the finished bra, read from the FBX.
 
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/spot_check.py -- <body.fbx> <out.json>
-<body.fbx> is underwear.py's output, with its <body>_underwear.json beside it (the soft point height per nipple,
+<body.fbx> is underwear.py's output (underwear.py runs check() on it after the export, into <body>_spot.json), with
+its <body>_underwear.json beside it (the soft point height per nipple,
 nipple_lift_mm_*). The build measures both while it runs (bake.py, bra.py). This check measures them again on the
 file that ships:
 dome_mm_L/R: bake.areola_numbers on the skin round each pasty (bra.nipples: the cover took the MI_FitBase_Nipples
@@ -55,7 +56,8 @@ def sheet_outer(faces, normals, n_verts, out):
     return piece[(np.asarray(normals)[piece] * np.asarray(out)[piece]).sum(1) > 0]
 
 
-def main():
+def check(src, out_path):
+    """Measures src (underwear.py's FBX) into out_path (JSON). Clears the scene first. Returns failures()."""
     import bpy
     import numpy as np
 
@@ -64,7 +66,6 @@ def main():
     import bra
     import garment3d as G3
 
-    src, out_path = sys.argv[sys.argv.index("--") + 1:][:2]
     with open(os.path.splitext(src)[0] + "_underwear.json") as f:
         built = json.load(f)
     for o in list(bpy.data.objects):
@@ -99,7 +100,11 @@ def main():
     with open(out_path, "w") as f:
         json.dump(res, f, indent=1)
     print("SPOTCHECK", res)
-    if bad:
+    return bad
+
+
+def main():
+    if check(*sys.argv[sys.argv.index("--") + 1:][:2]):
         sys.exit(1)
 
 

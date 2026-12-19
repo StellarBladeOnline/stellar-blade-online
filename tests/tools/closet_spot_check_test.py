@@ -28,4 +28,12 @@ assert failures({k: v for k, v in ok.items() if k != "disc_mm_0"}, 0.2, 0.3) == 
 faces = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [8, 9, 10, 11]]
 normals = np.array([(0, 0, 1)] * 4 + [(0, 0, -1)] * 4 + [(0, 0, 1)] * 4, float)
 assert sorted(sheet_outer(faces, normals, 12, np.tile((0.0, 0.0, 1.0), (12, 1)))) == [0, 1, 2, 3]
+# the build runs the check on the FBX it wrote (underwear.main calls spot_check.check and fails on its failures)
+import inspect  # noqa: E402
+
+import spot_check  # noqa: E402
+import underwear  # noqa: E402
+
+assert "spot_check.check(out," in inspect.getsource(underwear.main) and callable(spot_check.check)
+assert "check(" in inspect.getsource(spot_check.main)
 print("closet_spot_check_test ok")

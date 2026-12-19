@@ -83,6 +83,15 @@ for (x, y), w in (((-0.03, 0.017), 1.0), ((-0.03, 0.0), 1.0), ((0.03, 0.01), 0.0
     assert abs(got[0] - w) < 1e-6, ((x, y), got[0])
     if w:
         assert np.allclose(got[1], (x, y, B.GUSSET_AXIS_M[0]), atol=1e-9), got[1]
+# in the blend zone a cylinder miss falls back to the sphere's point (a jump in the chart): counted in blend_miss
+gm = B.GussetChart(None, B.CENTRE, B.SCALE)
+gm.weight = lambda p, q: (0.5, np.zeros(3), np.array([0.0, 0.0, -1.0]))
+gm._cylinder = lambda a: (None, np.array([0.0, 0.0, 1.0]))
+gm._sphere = lambda p, q: np.array([0.1, 0.2, 0.3])
+assert gm.blend_miss == 0 and np.allclose(gm.point(0.0, 0.0), (0.1, 0.2, 0.3)) and gm.blend_miss == 1
+gm.weight = lambda p, q: (0.0, None, np.array([0.0, 0.0, -1.0]))
+gm.point(0.0, 0.0)
+assert gm.blend_miss == 1 and B.GussetChart(None, B.CENTRE, B.SCALE).blend_miss == 0
 
 lay = B.layout(to_param)
 out_, holes = lay["outline"], lay["holes"]

@@ -387,6 +387,10 @@ def main():
     with open(os.path.splitext(out)[0] + "_underwear.json", "w") as f:
         json.dump(counts, f, indent=1)
     print("UNDERWEAR", counts)
+    import spot_check  # the areola check on the file that ships (it clears the scene: the build is done)
+
+    bad = spot_check.check(out, os.path.splitext(out)[0] + "_spot.json")
+    assert not bad, ("spot_check", bad)
 
 
 if __name__ == "__main__":

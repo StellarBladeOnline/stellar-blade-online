@@ -55,12 +55,19 @@ DIAG = ((None, 1.262), (38.0, 1.279), (None, 1.298))  # diagonal cup seam: from 
 STRAP_DEG, BACK_STRAP_DEG = 62.0, 119.0  # strap ring over the bust apex, strap end on the back top edge (|y| 0.098)
 # the ring's vertical line: the |y| of the chart point STRAP_DEG, Z_RING_3F_M (task 3f's ring). On the built body
 # that is |y| 0.0974 (left) and 0.0972 (right): 3.6 / 4.4 mm inside the pasty centres (|y| 0.1010 / 0.1016) in front
-# view. The ring's centre sits on that line at chart height Z_RING_M (ring_frame), above the edge's peak.
+# view. The ring's centre sits on that line at chart height z_ring() (ring_frame), above the edge's peak.
 # RING_RAISE_M is the ring height: 0 gives back task 3f's ring (z 1.369) and cup top (TOP_3F), RING_RAISE_TOP_M
-# TOP. A raise between scales TOP: the front_shape and cover gates are only drawn for those two (edit the constant in
-# the source: Z_RING_M is set at import).
+# TOP. A raise between scales TOP: the front_shape and cover gates are only drawn for those two. z_ring() reads
+# RING_RAISE_M when it is called; Z_RING_M is its value at import.
 Z_RING_3F_M, RING_RAISE_M, RING_RAISE_TOP_M = 1.3675, 0.020, 0.020
-Z_RING_M = Z_RING_3F_M + RING_RAISE_M
+
+
+def z_ring():
+    """The ring centre's chart height for the current RING_RAISE_M."""
+    return Z_RING_3F_M + RING_RAISE_M
+
+
+Z_RING_M = z_ring()
 TOP_GORE_Z_M = 1.318  # TOP's height at the gore (th 0)
 # the cup top in front view (top_front, front_shape): the edge's highest point within FRONT_PEAK_M of the ring's |y|,
 # no dip on the way up, over FRONT_RISE[0] of its run from FRONT_FROM_DEG to the ring it climbs at least
@@ -632,23 +639,23 @@ def strap_chord_deg(p, span=STRAP_CHORD_M, step=0.001):
 
 
 def ring_th(surface, side):
-    """The ring centre's chart angle (radians) on Eve's side: where the surface at Z_RING_M lies at the |y| of the
+    """The ring centre's chart angle (radians) on Eve's side: where the surface at z_ring() lies at the |y| of the
     chart point STRAP_DEG, Z_RING_3F_M."""
     th = math.radians(STRAP_DEG) * side
     if not RING_RAISE_M:
         return th
-    return th_at_y(surface, surface.at(th, Z_RING_3F_M)[1], Z_RING_M, (40.0, 100.0))
+    return th_at_y(surface, surface.at(th, Z_RING_3F_M)[1], z_ring(), (40.0, 100.0))
 
 
 def ring_frame(surface, side, toward):
-    """The strap ring on Eve's side (1 left, -1 right): its centre (HW_GAP off the surface at chart height Z_RING_M,
+    """The strap ring on Eve's side (1 left, -1 right): its centre (HW_GAP off the surface at chart height z_ring(),
     where the surface lies at the |y| of the chart point STRAP_DEG, Z_RING_3F_M: one vertical line in front view),
     its normal n and its up axis u (the way to the world point toward, laid into the ring's plane: the strap leaves
     the ring square to its top bar). The wire's long side runs across u, its top bar lies at centre + u * RING[1] / 2,
     lifted along n by the wire radius (garment3d.wire_loop)."""
     th = ring_th(surface, side)
-    n = surface.normal(th, Z_RING_M)
-    c = surface.at(th, Z_RING_M) + n * HW_GAP
+    n = surface.normal(th, z_ring())
+    c = surface.at(th, z_ring()) + n * HW_GAP
     u = np.asarray(toward, float) - c
     u -= (u @ n) * n
     return c, n, u / np.linalg.norm(u)

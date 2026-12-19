@@ -226,6 +226,7 @@ raise_kept = bra.RING_RAISE_M
 bra.RING_RAISE_M = 0.0
 try:
     top_3f = bra.top_curve()
+    assert bra.z_ring() == bra.Z_RING_3F_M, "the ring height follows RING_RAISE_M when it changes"
 finally:
     bra.RING_RAISE_M = raise_kept
 for t in (0.0, 20.0, 50.5, 72.0, 140.0):

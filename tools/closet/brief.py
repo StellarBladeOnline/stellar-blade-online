@@ -166,6 +166,8 @@ class GussetChart(G3.SphereChart):
         finally:
             self.out = out
 
+    blend_miss = 0  # points in the blend zone (0 < weight < 1) where the cylinder ray missed: the sphere's point
+
     def _at(self, p, q):
         """(point, outward direction) at (p, q)."""
         w, a, d = self.weight(p, q)
@@ -173,6 +175,8 @@ class GussetChart(G3.SphereChart):
         s = self._sphere(p, q) if w < 1.0 or c is None else None
         if c is None or (s is not None and w <= 0.0):
             assert s is not None, ("brief chart ray missed the body", p, q)
+            if w > 0.0:  # the chart jumps from the blend to the sphere's point here: counted in the build's stats
+                self.blend_miss += 1
             return s, d
         if s is None or w >= 1.0:
             return c, -u
@@ -453,6 +457,7 @@ def build(body):
 
     lay = layout(to_param)
     sh, stats = build_sheet(trees, chart, lay)
+    stats["chart_blend_miss"] = chart.blend_miss
     pts, fo, fi, rim, loops = G3.solidify(sh["v"], sh["f"], SHEET_T, trees["clear"], CLEAR_M)
     m = len(sh["v"])
     sh["v"] = pts[:m]
