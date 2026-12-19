@@ -95,8 +95,9 @@ c, ax = np.array([R, 0.0, 0.0]), np.array([1.0, 0.0, 0.0])
 samples = np.array(pts)[np.linalg.norm(np.array(pts) - c, axis=1) < 0.03]
 TARGET, CLEAR = 0.0032, 0.0006
 before = G3.point_height(sv, sf, c, ax)
-lift, height = G3.soft_point(sv, sf, c, ax, 0.008, samples, CLEAR, 0.014, TARGET)
+lift, height, whole = G3.soft_point(sv, sf, c, ax, 0.008, samples, CLEAR, 0.014, TARGET)
 assert lift > 0.003, lift  # the sheet ran through the tip: the bump lifts it
+assert whole > lift, (whole, lift)  # the top-up adds to the bump's Gaussian
 assert abs(height - TARGET) < 2e-4 and height > before, (before, height)
 sheet = tree_of(sv, sf)
 gaps = []

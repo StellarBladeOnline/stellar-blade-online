@@ -92,19 +92,14 @@ class Chart:
         r_in..r_out (fabric that bridges a nipple and its areola: the fill follows the breast's fair curve, a quadric
         over 60 mm does not). The spline runs over angle times radius and z: the arc length s bends over the areola
         it bridges. Returns the largest drop."""
-        from bake import STOMACH_TPS_LAMBDA, thin_plate
+        from bake import ring_fit
 
         d = np.linalg.norm(self.points() - np.asarray(c), axis=2)
         i0, j0 = np.unravel_index(np.argmin(d), d.shape)
         u = np.repeat((self.ths - self.ths[j0])[None, :], len(self.zs), 0) * self.r[i0, j0]
         w = np.repeat((self.zs - self.zs[i0])[:, None], len(self.ths), 1)
-        ring, inner = (d >= r_in) & (d < r_out), d < r_in
-        inv = np.unique(np.round(np.c_[u[ring], w[ring]] / self.SPOT_BIN_M).astype(int), axis=0,
-                        return_inverse=True)[1].ravel()
-        count = np.bincount(inv)
-        fit = thin_plate(np.c_[np.bincount(inv, u[ring]), np.bincount(inv, w[ring])] / count[:, None],
-                         np.bincount(inv, self.r[ring]) / count, STOMACH_TPS_LAMBDA)
-        new = fit(np.c_[u[inner], w[inner]])
+        inner = d < r_in
+        new = ring_fit(u, w, self.r, (d >= r_in) & (d < r_out), self.SPOT_BIN_M)(np.c_[u[inner], w[inner]])
         drop = float((self.r[inner] - new).max())
         self.r[inner] = new
         return drop
@@ -645,9 +640,9 @@ def bump(v, f, centre, axis, sigma, samples, clear, reach):
 def soft_point(v, f, centre, axis, sigma, samples, clear, reach, point):
     """A soft point over a nipple: bump() just clear of the samples, then a Gaussian top-up (sigma) along axis until
     the point stands point metres over its thin plate fill (point_height). v is changed in place.
-    Returns (bump height, point height) in metres."""
+    Returns (bump height, point height, the whole Gaussian's height) in metres."""
     a = np.asarray(axis, float) / np.linalg.norm(axis)
-    lift = bump(v, f, centre, a, sigma, samples, clear, reach)
+    lift = top = bump(v, f, centre, a, sigma, samples, clear, reach)
     p0 = point_height(v, f, centre, a)
     if p0 < point:
         n = 25
@@ -656,8 +651,9 @@ def soft_point(v, f, centre, axis, sigma, samples, clear, reach, point):
         gain = g[n, n] - thinplate(g, 15)[n, n]  # point height per metre of top-up
         rel = v - np.asarray(centre, float)
         rho = np.linalg.norm(rel - np.outer(rel @ a, a), axis=1)
+        top += (point - p0) / gain
         v += np.outer((point - p0) / gain * np.exp(-rho ** 2 / (2 * sigma ** 2)), a)
-    return lift, point_height(v, f, centre, a)
+    return lift, point_height(v, f, centre, a), top
 
 
 def thinplate(H, r_cells, ring=3):

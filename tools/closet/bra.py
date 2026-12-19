@@ -160,9 +160,9 @@ TIP_GAP_M, TIP_R_M = 0.0003, 0.015  # every skin and pasty point within TIP_R_M 
 # the nipple and its areola under the sheet: the field inside 31 mm is a thin plate spline through the ring to 45 mm
 # (Chart.smooth_spot). PFR's areola cone falls under 0.1 mm by 26 mm: the ring lies 5 mm past it.
 SPOT_FIT = (0.031, 0.045)
-# no areola disc: the meshed sheet, before the push-out and the soft point, stands at most SPOT_DISC_MAX_MM over its
-# own fair surface (a thin plate spline through the sheet on the SPOT_FIT ring) between the nipple and the areola edge
-# (SPOT_DISC_M round the axis). The push-out then adds the pasty's own thickness (cover.PUSH_M) over the pasty.
+# no areola disc: between the nipple and the areola edge (SPOT_DISC_M round the axis) the finished sheet less its
+# soft point stands at most SPOT_DISC_MAX_MM over its own fair surface (a mean round the axis) and over the body's
+# fair surface past the clearance (at every vertex): sheet_disc_mm.
 SPOT_DISC_M, SPOT_DISC_MAX_MM = (0.010, 0.026), 0.3
 ROW_HULL_DEG = (60.0, 125.0)  # rows bridge across the front (|th| below) and the back (|th| above)
 # strap guide rays: x, z, ray along +x (1), -x (-1) or down (0), at the strap's planned |y| (strap_y): up the front of
@@ -184,28 +184,35 @@ def nipples(W, cover):
     return out
 
 
-def sheet_disc_mm(v, centre, axis):
-    """How far (mm) the sheet points v stand at most over their fair surface in SPOT_DISC_M round the line through
-    centre along axis. The fair surface: a thin plate spline h(x, y) in the plane across the axis through the sheet's
-    front on the SPOT_FIT ring."""
-    from bake import STOMACH_TPS_LAMBDA, thin_plate
+def sheet_disc_mm(v, body, centre, axis, clear, point=0.0, sigma=NIPPLE_SIGMA_M):
+    """How far (mm) the sheet points v carry a disc in SPOT_DISC_M round the line through centre along axis, less
+    their soft point (a Gaussian point metres high, sigma round the axis, along it). In the plane across the axis.
+    Returns (band, standoff):
+    band: the highest mean over a 2 mm band round the axis of the sheet over its own fair surface (a thin plate
+    spline through the sheet's front on the SPOT_FIT ring, bake.ring_fit). A round step shows here: the areola's
+    edge, the pasty rim.
+    standoff: the highest sheet point over the body's fair surface (the same fit through the body points on the
+    ring), measured across that surface, less clear. A dome of the body carried into the sheet shows here, as does
+    fabric lifted off the breast."""
+    from bake import axis_frame, ring_fit
 
-    a = np.asarray(axis, float) / np.linalg.norm(axis)
-    e1 = np.cross(a, (0.0, 0.0, 1.0))
-    e1 /= np.linalg.norm(e1)
-    e2 = np.cross(a, e1)
-    rel = np.asarray(v, float) - np.asarray(centre, float)
-    x, y, h = rel @ e1, rel @ e2, rel @ a
-    rho = np.hypot(x, y)
-    front = (rho < SPOT_FIT[1]) & (h > -0.05)  # the cup, not the back of the bra
-    ring = front & (rho >= SPOT_FIT[0])
-    inv = np.unique(np.round(np.c_[x[ring], y[ring]] / G3.Chart.SPOT_BIN_M).astype(int), axis=0,
-                    return_inverse=True)[1].ravel()
-    count = np.bincount(inv)
-    fit = thin_plate(np.c_[np.bincount(inv, x[ring]), np.bincount(inv, y[ring])] / count[:, None],
-                     np.bincount(inv, h[ring]) / count, STOMACH_TPS_LAMBDA)
+    def fair(p):
+        x, y, h = axis_frame(p, centre, axis)
+        rho = np.hypot(x, y)
+        front = (rho < SPOT_FIT[1]) & (h > -0.05)  # the cup or the breast, not the back
+        return x, y, h, rho, front, ring_fit(x, y, h, front & (rho >= SPOT_FIT[0]), G3.Chart.SPOT_BIN_M)
+
+    x, y, h, rho, front, own = fair(v)
+    under = fair(body)[-1]
     zone = front & (rho >= SPOT_DISC_M[0]) & (rho < SPOT_DISC_M[1])
-    return float((h[zone] - fit(np.c_[x[zone], y[zone]])).max() * 1000)
+    q, r = np.c_[x[zone], y[zone]], rho[zone]
+    h = h[zone] - point * np.exp(-r ** 2 / (2 * sigma ** 2))
+    e = 1e-4
+    tilt = np.hypot(under(q + (e, 0)) - under(q - (e, 0)), under(q + (0, e)) - under(q - (0, e))) / (2 * e)
+    band = h - own(q)
+    rings = [band[(r >= b) & (r < b + 0.002)] for b in np.arange(SPOT_DISC_M[0], SPOT_DISC_M[1], 0.002)]
+    return (float(max(b.mean() for b in rings if len(b)) * 1000),
+            float(((h - under(q)) / np.hypot(1, tilt) - clear).max() * 1000))
 
 
 def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
@@ -213,6 +220,7 @@ def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
     stats = {}
     chart = G3.Chart(trees["skin"], AXIS, CHART_TH, CHART_Z, outer=trees["torso"])
     outline, lines, top, _ = layout()
+    axes = [G3.local_normal(W, c) for c in nips]
     for k, c in enumerate(nips):
         stats["nipple_smooth_mm_%d" % k] = round(chart.smooth_spot(c, *SPOT_FIT) * 1000, 2)
     th, zs = chart.ths, chart.zs
@@ -231,18 +239,17 @@ def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
     G3.refine(chart, sh)
     v = sh["v"]
     out_clear = CLEAR_M + SHEET_T  # the outer side: the inner one comes SHEET_T inside it (solidify)
-    for k, c in enumerate(nips):
-        stats["nipple_disc_mm_%d" % k] = round(sheet_disc_mm(v, c, G3.local_normal(W, c)), 3)
-        assert stats["nipple_disc_mm_%d" % k] <= SPOT_DISC_MAX_MM, ("the bra shows the areola as a disc", k, stats)
-    stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], out_clear)
-    # soft points: first just clear of the nipple under the pasty, then up to the height of SB's tight tops
+    # soft points: first just clear of the nipple under the pasty, then up to the height of SB's tight tops. They
+    # come before the push-out: the point already clears the pasty, so the push-out leaves no step at its rim
     skin_pts = W[np.linalg.norm(W - np.mean(nips, axis=0), axis=1) < 0.25]
     for k, c in enumerate(nips):
         smp = skin_pts[np.linalg.norm(skin_pts - c, axis=1) < 0.03]
-        lift, height = G3.soft_point(v, sh["f"], c, G3.local_normal(W, c), sigma, smp, NIPPLE_CLEAR_M + SHEET_T,
-                                     0.014, point)
+        lift, height, whole = G3.soft_point(v, sh["f"], c, axes[k], sigma, smp, NIPPLE_CLEAR_M + SHEET_T, 0.014,
+                                            point)
         stats["nipple_bump_mm_%d" % k] = round(lift * 1000, 2)
+        stats["nipple_lift_mm_%d" % k] = round(whole * 1000, 3)
         stats["nipple_point_mm_%d" % k] = round(height * 1000, 2)
+    stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], out_clear)
     stats["seam_sunk"] = G3.sink_seams(v, sh["f"], sh["region"], SEAM_SINK_M)
     G3.push_out(v, range(len(v)), trees["clear"], out_clear)
     return chart, sh, stats
@@ -396,6 +403,11 @@ def build(body):
     pts, fo, fi, rim, loops = G3.solidify(sh["v"], sh["f"], SHEET_T, trees["clear"], CLEAR_M)
     m = len(sh["v"])
     sh["v"] = pts[:m]
+    for k, c in enumerate(nips):  # the finished outer side
+        stats["nipple_disc_mm_%d" % k], stats["nipple_standoff_mm_%d" % k] = (round(d, 3) for d in sheet_disc_mm(
+            sh["v"], W, c, G3.local_normal(W, c), CLEAR_M + SHEET_T, stats["nipple_lift_mm_%d" % k] / 1000))
+        assert max(stats["nipple_disc_mm_%d" % k], stats["nipple_standoff_mm_%d" % k]) <= SPOT_DISC_MAX_MM, (
+            "the bra shows the areola as a disc", k, stats)
     assert len(loops) == 2, ("the sheet must be open along its top and bottom edge only", len(loops))
     surface = G3.Surface(chart, sh["v"], sh["f"])
     g = G3.Garment()
