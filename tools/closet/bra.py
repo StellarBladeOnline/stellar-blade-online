@@ -307,6 +307,16 @@ def smooth_rings(v, n, passes=RUN_FAIR, lam=0.5, mu=-0.53):
     return [tuple(p) for p in r.reshape(-1, 3)]
 
 
+def lift_dir(d, w):
+    """The unit direction of a ring's lift from the lifts d (rows) its neighbours need, weighted w: their weighted
+    sum, or the largest weighted one alone where opposed lifts cancel (the normals of the two sides of a fold)."""
+    u = (d * w[:, None]).sum(0)
+    big = np.linalg.norm(d, axis=1) * w
+    if np.linalg.norm(u) <= 1e-6 * big.max():
+        u = d[int(np.argmax(big))]
+    return u / np.linalg.norm(u)
+
+
 def lift_rings(v, n, tree, clear, reach=4, rounds=3):
     """Rings of n verts (a closed sweep, ring by ring) moved whole along the body normal (BVH tree) until each of
     their verts keeps clear off it: the section keeps its shape. Each ring takes the largest lift within reach rings,
@@ -336,8 +346,7 @@ def lift_rings(v, n, tree, clear, reach=4, rounds=3):
         w = np.array([1.0 - abs(o) / reach for o in range(-reach + 1, reach)])
         a = (mag[js] * w).max()
         if a > 0:
-            u = (d[js] * w[:, None]).sum(0)
-            lift[k] = u / np.linalg.norm(u) * a
+            lift[k] = lift_dir(d[js], w) * a
     r += lift[:, None, :]
     for _ in range(rounds):  # what the smoothed lift left under clear (a normal that turns along the run)
         extra = need(r)

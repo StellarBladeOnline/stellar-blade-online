@@ -181,6 +181,23 @@ sv, sf, suv, sch = G3.strip(Surf(), path, band, 0.005, 0.0, 1, scale=[1, 1, 0.4,
 sz = np.array(sv)[:, 2].reshape(len(path), len(band))
 assert np.allclose(sz[:, 0], 0.5) and np.allclose(sz.max(1), [0.51, 0.51, 0.504, 0.51, 0.51]), sz
 
+# strip(metric=True) where the surface shrinks away from the path (3 mm of chart give ever less length): the walk
+# goes on until it covers the band, so the edge lies 10 mm off the path on the surface (the z of the cylinder)
+class Shrink(Surf):
+    def at(self, th, z):
+        return self.chart.point(th, 0.5 + 0.003 * math.asinh((z - 0.5) / 0.003))
+
+
+mv = np.array(G3.strip(Shrink(), path, band, 0.005, 0.0, 1, metric=True)[0])[:, 2].reshape(len(path), len(band))
+assert np.allclose(mv[:, 0], 0.5) and np.allclose(mv.max(1), 0.51, atol=2e-5), mv.max(1)
+
+# bra.lift_dir: the weighted sum of the needed lifts, or the largest weighted one where opposed lifts cancel
+assert np.allclose(bra.lift_dir(np.array([[0, 0, 0.002], [0, 0.001, 0.001]]), np.array([1.0, 0.5])),
+                   np.array([0, 0.0005, 0.0025]) / np.linalg.norm([0, 0.0005, 0.0025]))
+opp = bra.lift_dir(np.array([[0, 0, 0.001], [0, 0, 0.0], [0, 0, -0.001]]), np.array([0.5, 1.0, 0.5]))
+assert np.all(np.isfinite(opp)) and np.allclose(np.abs(opp), [0, 0, 1]), opp
+assert np.allclose(bra.lift_dir(np.array([[0, 0.001, 0], [0, -0.002, 0]]), np.array([1.0, 1.0])), [0, -1, 0])
+
 # the bra layout: a closed outline, panels on each side of every seam
 outline, lines, top, diag = bra.layout()
 for a, b in zip(outline, outline[1:] + outline[:1]):

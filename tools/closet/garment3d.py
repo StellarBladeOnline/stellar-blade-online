@@ -805,11 +805,14 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
             return a[i] + frames[i] * d
         sign = 1.0 if d > 0 else -1.0
         n = int(math.ceil(abs(d) / WALK_M)) + 2
-        if len(walks.get((i, sign), ())) < n + 1:
+        w = walks.get((i, sign), ())
+        while len(w) < n + 1 or w[-1] < abs(d):  # walk on where the surface gives less length per step
+            assert n < 100 * (abs(d) / WALK_M + 2), ("strip walk does not reach the band edge", a[i], d)
+            n = max(n, 2 * (len(w) - 1))
             steps = a[i] + np.outer(np.arange(n + 1) * sign * WALK_M, frames[i])
             p = np.array([surface.at(*c) for c in steps])
-            walks[(i, sign)] = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-        k = np.interp(abs(d), walks[(i, sign)], np.arange(len(walks[(i, sign)])))
+            w = walks[(i, sign)] = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        k = np.interp(abs(d), w, np.arange(len(w)))
         return a[i] + frames[i] * (sign * WALK_M * k)
 
     def place(i, x, h):

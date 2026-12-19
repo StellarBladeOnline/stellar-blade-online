@@ -42,13 +42,16 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 # left leg opening, a closed loop: ("w", world point) is the chart ray through it, ("h", (th degrees, z)) the body under
 # a horizontal ray from the axis. From the front gusset corner up the groin fold, over the hip, down the seat to
 # the back gusset corner, then along the fold beside the crotch back to the front corner. Along the gusset the
-# bindings' outer edges lie 55 / 39 / 30 mm apart at x 0.02 / 0 / -0.02 (28-29 mm on to the back corner), with
-# 5-7 mm of gusset fabric between the two bindings behind x -0.02.
-LEG = (("w", (0.022, 0.028, 0.939)), ("w", (0.033, 0.042, 0.951)), ("w", (0.047, 0.051, 0.971)),
+# bindings' outer edges lie 56 / 39 / 31 mm apart at x 0.02 / 0 / -0.02 (30-31 mm on to the back corner), with
+# 7-9 mm of gusset fabric between the two bindings behind x -0.02. Wider is not possible there: the crotch under
+# the chart is 26 mm wide at x -0.02 (|y| 0.013, then the inner thigh drops 5 cm), the chart's rays from CENTRE
+# cannot reach the thigh wall and a binding laid past |y| 0.016 narrows under 11.5 mm and cuts the skin. The front
+# corner turns over 0.022 / 0.034 at |y| 0.030 / 0.041: the edge's direction turns one way through it.
+LEG = (("w", (0.022, 0.030, 0.939)), ("w", (0.034, 0.041, 0.951)), ("w", (0.047, 0.051, 0.971)),
        ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
        ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
-       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("w", (-0.045, 0.0145, 0.929)),
-       ("w", (-0.020, 0.0135, 0.925)), ("w", (0.000, 0.0190, 0.928)), ("w", (0.012, 0.0250, 0.933)))
+       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("w", (-0.045, 0.0155, 0.929)),
+       ("w", (-0.020, 0.0145, 0.925)), ("w", (0.000, 0.0190, 0.928)), ("w", (0.012, 0.0250, 0.933)))
 LEG_CORNERS = (0, 4, 8, 13)  # front gusset corner, front side seam, back side seam, back gusset corner
 FRONT_MID, BACK_MID = (0.026, 0.0, 0.930), (-0.046, 0.0, 0.932)  # gusset seams at the centre line
 # fine mesh over the crease: discs along the centre line (world points, radius in chart metres)
