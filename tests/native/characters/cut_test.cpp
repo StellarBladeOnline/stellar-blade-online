@@ -6,7 +6,8 @@
 // name; a suit with no cut gets the row's own body with one line per mesh; all 17 parameters reach SB unchanged but
 // R8; a faulting decision still runs SB's call; a cut that did not load is tried with the row's own body, then SB's
 // name; the cut is latched only when a later call dressed; both text forms and FNames with a trailing number or a
-// leading zero match; the coop slot played picks the store's row; the prologue compare; the store's shared fixture.
+// leading zero match; the coop slot played picks the store's row; a suit with no skin material takes its one cut in
+// the folder all; the prologue compare; the store's shared fixture.
 #include "characters/cut.h"
 #include "rows/rows.h"
 #include <algorithm>
@@ -210,6 +211,30 @@ int main() {
     dress(f, s, a, sb);
     dress(f, s, a, sb);
     assert(sb.calls.size() == 2 && sb.calls[0].v[2] == suit && sb.calls[1].v[2] == suit && f.lines.size() == 1);
+  }
+  // A suit with no skin material (characters/cuts_table.h's kSharedCuts): its one cut in the folder all, for any row.
+  {
+    Fake f;
+    f.store.row[2] = int8_t(stargazer);
+    State s;
+    s.on = true;
+    const char *const cuts[] = {"CH_P_EVE_20", "CH_P_EVE_10"}, *const one[] = {"CH_P_EVE_10"};
+    s.cuts = cuts;
+    s.cut_count = 2;
+    s.shared = one;
+    s.shared_count = 1;
+    Sb sb(f);
+    char t[kMaxText];
+    dress(f, s, args(f.me, 0, f.name("/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10")), sb);
+    dress(f, s, args(f.me, 0, f.name("/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20")), sb);
+    assert(sb.calls.size() == 2);
+    assert(f.text(sb.calls[0].v[2], t, sizeof t) &&
+           std::string(t) == "/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10");
+    assert(f.text(sb.calls[1].v[2], t, sizeof t) &&
+           std::string(t) == "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_20.CH_P_EVE_20");
+    // The generated table: each shared suit is one of the cut suits.
+    for (size_t k = 0; k < kSharedCutCount; ++k)
+      assert(has_cut(kCutSuits, kCutSuitCount, kSharedCuts[k], std::strlen(kSharedCuts[k])));
   }
   // A suit with no cut: the row's own body, one line per mesh per run.
   {

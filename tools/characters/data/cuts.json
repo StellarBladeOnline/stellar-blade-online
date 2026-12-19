@@ -1,0 +1,345 @@
+{
+ "about": "The trial Lily cuts: tools/characters/suitfit.py (branch lily-cuts) on 7 of EVE's suits for the 5 skin groups of characters/skins.lua, packed into the container zSBO_LilyCuts_P. The fields of the build's cuts.json that tools/characters/cuts_table.py reads.",
+ "cuts": [
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09",
+   "asset": "CH_P_EVE_09",
+   "group": "lily",
+   "folder": "lily",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_09.CH_P_EVE_09",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_09/Materials/MI_P_EVE_09_Skin.MI_P_EVE_09_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_P_EVE_09_Skin.MI_SBO_lily_MI_P_EVE_09_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09",
+   "asset": "CH_P_EVE_09",
+   "group": "lily_offduty",
+   "folder": "lily_offduty",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_09.CH_P_EVE_09",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_09/Materials/MI_P_EVE_09_Skin.MI_P_EVE_09_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_offduty_MI_P_EVE_09_Skin.MI_SBO_lily_offduty_MI_P_EVE_09_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09",
+   "asset": "CH_P_EVE_09",
+   "group": "lily_rainy",
+   "folder": "lily_rainy",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_09.CH_P_EVE_09",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_09/Materials/MI_P_EVE_09_Skin.MI_P_EVE_09_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_rainy_MI_P_EVE_09_Skin.MI_SBO_lily_rainy_MI_P_EVE_09_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09",
+   "asset": "CH_P_EVE_09",
+   "group": "lily_stargazer",
+   "folder": "lily_stargazer",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_09.CH_P_EVE_09",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_09/Materials/MI_P_EVE_09_Skin.MI_P_EVE_09_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_stargazer_MI_P_EVE_09_Skin.MI_SBO_lily_stargazer_MI_P_EVE_09_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09",
+   "asset": "CH_P_EVE_09",
+   "group": "lily_yorha",
+   "folder": "lily_yorha",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_09.CH_P_EVE_09",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_09/Materials/MI_P_EVE_09_Skin.MI_P_EVE_09_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_yorha_MI_P_EVE_09_Skin.MI_SBO_lily_yorha_MI_P_EVE_09_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10",
+   "asset": "CH_P_EVE_10",
+   "group": "lily",
+   "folder": "all",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10",
+   "materials": {}
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10",
+   "asset": "CH_P_EVE_10",
+   "group": "lily_offduty",
+   "folder": "all",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10",
+   "materials": {}
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10",
+   "asset": "CH_P_EVE_10",
+   "group": "lily_rainy",
+   "folder": "all",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10",
+   "materials": {}
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10",
+   "asset": "CH_P_EVE_10",
+   "group": "lily_stargazer",
+   "folder": "all",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10",
+   "materials": {}
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10",
+   "asset": "CH_P_EVE_10",
+   "group": "lily_yorha",
+   "folder": "all",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10",
+   "materials": {}
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20",
+   "asset": "CH_P_EVE_20",
+   "group": "lily",
+   "folder": "lily",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_20.CH_P_EVE_20",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody.MI_SBO_lily_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20",
+   "asset": "CH_P_EVE_20",
+   "group": "lily_offduty",
+   "folder": "lily_offduty",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_20.CH_P_EVE_20",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_offduty_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody.MI_SBO_lily_offduty_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20",
+   "asset": "CH_P_EVE_20",
+   "group": "lily_rainy",
+   "folder": "lily_rainy",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_20.CH_P_EVE_20",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_rainy_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody.MI_SBO_lily_rainy_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20",
+   "asset": "CH_P_EVE_20",
+   "group": "lily_stargazer",
+   "folder": "lily_stargazer",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_20.CH_P_EVE_20",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_stargazer_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody.MI_SBO_lily_stargazer_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20",
+   "asset": "CH_P_EVE_20",
+   "group": "lily_yorha",
+   "folder": "lily_yorha",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_20.CH_P_EVE_20",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_yorha_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody.MI_SBO_lily_yorha_MI_Basebody_V02_F2_CH_P_EVE_ReferenceBody"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49.CH_P_EVE_49",
+   "asset": "CH_P_EVE_49",
+   "group": "lily",
+   "folder": "lily",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_49.CH_P_EVE_49",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_49/Materials/MI_CH_P_EVE_49_BB.MI_CH_P_EVE_49_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_CH_P_EVE_49_BB.MI_SBO_lily_MI_CH_P_EVE_49_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49.CH_P_EVE_49",
+   "asset": "CH_P_EVE_49",
+   "group": "lily_offduty",
+   "folder": "lily_offduty",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_49.CH_P_EVE_49",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_49/Materials/MI_CH_P_EVE_49_BB.MI_CH_P_EVE_49_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_offduty_MI_CH_P_EVE_49_BB.MI_SBO_lily_offduty_MI_CH_P_EVE_49_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49.CH_P_EVE_49",
+   "asset": "CH_P_EVE_49",
+   "group": "lily_rainy",
+   "folder": "lily_rainy",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_49.CH_P_EVE_49",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_49/Materials/MI_CH_P_EVE_49_BB.MI_CH_P_EVE_49_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_rainy_MI_CH_P_EVE_49_BB.MI_SBO_lily_rainy_MI_CH_P_EVE_49_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49.CH_P_EVE_49",
+   "asset": "CH_P_EVE_49",
+   "group": "lily_stargazer",
+   "folder": "lily_stargazer",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_49.CH_P_EVE_49",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_49/Materials/MI_CH_P_EVE_49_BB.MI_CH_P_EVE_49_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_stargazer_MI_CH_P_EVE_49_BB.MI_SBO_lily_stargazer_MI_CH_P_EVE_49_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49.CH_P_EVE_49",
+   "asset": "CH_P_EVE_49",
+   "group": "lily_yorha",
+   "folder": "lily_yorha",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_49.CH_P_EVE_49",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_49/Materials/MI_CH_P_EVE_49_BB.MI_CH_P_EVE_49_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_yorha_MI_CH_P_EVE_49_BB.MI_SBO_lily_yorha_MI_CH_P_EVE_49_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_50/CH_P_EVE_50.CH_P_EVE_50",
+   "asset": "CH_P_EVE_50",
+   "group": "lily",
+   "folder": "lily",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_50.CH_P_EVE_50",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_50/Materials/CH_P_EVE_50_BB.CH_P_EVE_50_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_CH_P_EVE_50_BB.MI_SBO_lily_CH_P_EVE_50_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_50/CH_P_EVE_50.CH_P_EVE_50",
+   "asset": "CH_P_EVE_50",
+   "group": "lily_offduty",
+   "folder": "lily_offduty",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_50.CH_P_EVE_50",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_50/Materials/CH_P_EVE_50_BB.CH_P_EVE_50_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_offduty_CH_P_EVE_50_BB.MI_SBO_lily_offduty_CH_P_EVE_50_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_50/CH_P_EVE_50.CH_P_EVE_50",
+   "asset": "CH_P_EVE_50",
+   "group": "lily_rainy",
+   "folder": "lily_rainy",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_50.CH_P_EVE_50",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_50/Materials/CH_P_EVE_50_BB.CH_P_EVE_50_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_rainy_CH_P_EVE_50_BB.MI_SBO_lily_rainy_CH_P_EVE_50_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_50/CH_P_EVE_50.CH_P_EVE_50",
+   "asset": "CH_P_EVE_50",
+   "group": "lily_stargazer",
+   "folder": "lily_stargazer",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_50.CH_P_EVE_50",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_50/Materials/CH_P_EVE_50_BB.CH_P_EVE_50_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_stargazer_CH_P_EVE_50_BB.MI_SBO_lily_stargazer_CH_P_EVE_50_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_50/CH_P_EVE_50.CH_P_EVE_50",
+   "asset": "CH_P_EVE_50",
+   "group": "lily_yorha",
+   "folder": "lily_yorha",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_50.CH_P_EVE_50",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_50/Materials/CH_P_EVE_50_BB.CH_P_EVE_50_BB": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_yorha_CH_P_EVE_50_BB.MI_SBO_lily_yorha_CH_P_EVE_50_BB"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "asset": "CH_P_EVE_Fusion",
+   "group": "lily",
+   "folder": "lily",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "asset": "CH_P_EVE_Fusion",
+   "group": "lily_offduty",
+   "folder": "lily_offduty",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_offduty_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_offduty_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "asset": "CH_P_EVE_Fusion",
+   "group": "lily_rainy",
+   "folder": "lily_rainy",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_rainy_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_rainy_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "asset": "CH_P_EVE_Fusion",
+   "group": "lily_stargazer",
+   "folder": "lily_stargazer",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_stargazer_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_stargazer_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "asset": "CH_P_EVE_Fusion",
+   "group": "lily_yorha",
+   "folder": "lily_yorha",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_Fusion.CH_P_EVE_Fusion",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_yorha_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_yorha_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "asset": "CH_P_EVE_Fusion_NoAcc",
+   "group": "lily",
+   "folder": "lily",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "asset": "CH_P_EVE_Fusion_NoAcc",
+   "group": "lily_offduty",
+   "folder": "lily_offduty",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_offduty_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_offduty_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "asset": "CH_P_EVE_Fusion_NoAcc",
+   "group": "lily_rainy",
+   "folder": "lily_rainy",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_rainy_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_rainy_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "asset": "CH_P_EVE_Fusion_NoAcc",
+   "group": "lily_stargazer",
+   "folder": "lily_stargazer",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_stargazer_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_stargazer_MI_CH_P_EVE_Fusion_Skin"
+   }
+  },
+  {
+   "suit": "/Game/Art/Character/PC/CH_P_EVE_Fusion/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "asset": "CH_P_EVE_Fusion_NoAcc",
+   "group": "lily_yorha",
+   "folder": "lily_yorha",
+   "cut": "/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_Fusion_NoAcc.CH_P_EVE_Fusion_NoAcc",
+   "materials": {
+    "/Game/Art/Character/PC/CH_P_EVE_Fusion/Materials/MI_CH_P_EVE_Fusion_Skin.MI_CH_P_EVE_Fusion_Skin": "/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_yorha_MI_CH_P_EVE_Fusion_Skin.MI_SBO_lily_yorha_MI_CH_P_EVE_Fusion_Skin"
+   }
+  }
+ ]
+}

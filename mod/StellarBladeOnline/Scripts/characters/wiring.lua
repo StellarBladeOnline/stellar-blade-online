@@ -122,6 +122,10 @@ end
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do fit
 -- mode's hook on the stage's ApplyMeshInfo and the fit probe's hooks (sbo character probe fit), which get the event's
 -- arguments too.
+-- Plan C's switch (S19): off until it, so the pick keeps today's path and nothing reads the Lily cuts
+-- (characters/cuts.lua, in the container zSBO_LilyCuts_P).
+local PLAN_C=false
+local Cuts=require('characters.cuts')
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)
@@ -135,6 +139,8 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
     -- game).
     worn=M.characters and function() return M.characters.worn() end or nil,
     menu=function() return M.kit~=nil and M.kit.paused(true) end,
+    -- Plan C: SB's suit previewed for a Lily row shows her cut of it.
+    cut=PLAN_C and Cuts.of or nil,
     native=M.link and M.folder
         and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 -- The follower that shows the worn row's outfit on SB's menu stage while fit mode holds on studio, false under a
@@ -206,27 +212,29 @@ local rows=M.link and require('characters.rows.rows').new({log=function(m) M.pri
 -- Blueprint, registered once the local EVE is of its class, each call dropped while the module is off (as the stage's
 -- hooks).
 -- In Online each event puts today's character on again inside SB's dress call (characters/wear.lua's event, D8). In
--- Coop its slot 0 events drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on.
--- shortcut: cut() knows no Lily cut until the cut table (plan C S22); Lily's own body and resize rows claim already.
-local PLAN_C=false
+-- Coop its slot 0 events drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on: a
+-- Lily cut claims for the Lily row the coop slot keeps. At Tachy mode's start it puts on the row's cut of the Tachy
+-- mesh SB set.
 local dress -- Made at the first event with the switch on: nothing touches the shared skeleton before.
 local face=M.link and require('characters.face').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     body=function(slot,path,skeleton)
         if M.online() then return M.characters.event() end
         if not PLAN_C then return end
         local Size=require('characters.size')
-        dress=dress or Size.dress({size=Size.new(),cut=function() return nil end,
+        dress=dress or Size.dress({size=Size.new(),cut=function(p) return Cuts.is(p) and (kept('row') or 'lily') or nil end,
             log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
         dress.event(slot,path,skeleton)
     end,
     her=function() return require('core.player').her() end,
+    tachy_cut=PLAN_C and function(mesh) return Cuts.of(mesh,kept('row')) end or nil,
+    load=function(path) return require('characters.wear').load(path) end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)
             if M.off_modules['characters'] then return end
             cb(ctx,...)
         end)
     end})
--- Plan C's switch (S19): off until it, so the pick keeps today's path. PLAN_C is declared with the face hook above.
+-- Plan C's switch (S19): PLAN_C is declared before the stage above.
 local front
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop

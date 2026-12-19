@@ -18,10 +18,6 @@ using CutFindCharacter = void *(*)(void *map, const int32_t *guid);    // FUN_14
 using CutSetMeshInfo = uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
                                     uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
                                     uint64_t); // FUN_1420c0ba0's 17 parameters, each in its 8-byte slot.
-// The suits that have a cut in the installed cut container (their asset names). None until the trial cuts are built:
-// every EVE suit then gets the Lily row's own body.
-constexpr const char *const *kCutSuits = nullptr;
-constexpr size_t kCutSuitCount = 0;
 
 std::atomic<bool> cut_want{false}, cut_patched{false}, cut_faulted{false}, cut_refused{false};
 std::atomic<bool> cut_coop{false}; // The worker's last read: the coop save is the game's.
@@ -115,8 +111,10 @@ uint64_t cut_detour(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t
                     uint64_t a14, uint64_t a15, uint64_t a16) {
   const sbo::charcut::Args args{{a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16}};
   cut_state.on = cut_want && !blocked && !cut_faulted;
-  cut_state.cuts = kCutSuits;
-  cut_state.cut_count = kCutSuitCount;
+  cut_state.cuts = sbo::charcut::kCutSuits; // The suits with a cut in zSBO_LilyCuts_P (characters/cuts_table.h).
+  cut_state.cut_count = sbo::charcut::kCutSuitCount;
+  cut_state.shared = sbo::charcut::kSharedCuts;
+  cut_state.shared_count = sbo::charcut::kSharedCutCount;
   CutGame g;
   const uint64_t ret = sbo::charcut::dress(g, cut_state, args, [](const sbo::charcut::Args &b) {
     const uint64_t *v = b.v;

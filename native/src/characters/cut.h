@@ -36,6 +36,7 @@
 // path (25) [zen dump 2026-12-18], DLC suits under /Game/DLC_<n>/. Text compares ignore case, as FNames do.
 #pragma once
 
+#include "characters/cuts_table.h"
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -78,7 +79,9 @@ constexpr Row kRows[] = {
 };
 constexpr int kRowCount = int(sizeof kRows / sizeof kRows[0]);
 // The folder of a group's cuts: <kCutRoot><group>/<suit asset>.<suit asset> (the cut keeps the suit's object name).
+// A suit with no skin material has one cut for every group, in <kCutRoot>all/ (characters/cuts_table.h's kSharedCuts).
 constexpr const char *kCutRoot = "/Game/Art/Character/SBO/LilyCuts/";
+constexpr const char *kSharedFolder = "all";
 
 inline bool same(const char *a, const char *b, size_t n) {
   for (size_t k = 0; k < n; ++k) {
@@ -170,15 +173,17 @@ inline bool has_cut(const char *const *table, size_t count, const char *asset, s
       return true;
   return false;
 }
-// The cut's object path of a suit asset for a row: <kCutRoot><group>/<asset>.<asset>, or 0 when cap is too small.
-inline size_t cut_path(int row, const char *asset, size_t n, char *out, size_t cap) {
-  const size_t root = std::strlen(kCutRoot), group = std::strlen(kRows[row].group), len = root + group + 2 * n + 2;
+// The cut's object path of a suit asset for a row: <kCutRoot><group, or all when shared>/<asset>.<asset>, or 0 when
+// cap is too small.
+inline size_t cut_path(int row, const char *asset, size_t n, bool shared, char *out, size_t cap) {
+  const char *folder = shared ? kSharedFolder : kRows[row].group;
+  const size_t root = std::strlen(kCutRoot), group = std::strlen(folder), len = root + group + 2 * n + 2;
   if (len + 1 > cap)
     return 0;
   char *o = out;
   std::memcpy(o, kCutRoot, root);
   o += root;
-  std::memcpy(o, kRows[row].group, group);
+  std::memcpy(o, folder, group);
   o += group;
   *o++ = '/';
   std::memcpy(o, asset, n);
@@ -207,6 +212,8 @@ struct State {
   uint32_t swaps = 0;
   const char *const *cuts = nullptr;
   size_t cut_count = 0;
+  const char *const *shared = nullptr; // The cut suits whose one cut serves every row (the folder all).
+  size_t shared_count = 0;
   uint64_t latched[kMaxLatched] = {};
   size_t latched_count = 0;
   uint64_t said[kMaxSaid] = {};
@@ -265,7 +272,8 @@ template <class Game> Pick choose(Game &g, State &s, uint64_t character, uint64_
   p.row = row;
   if (has_cut(s.cuts, s.cut_count, asset, an)) {
     char path[kMaxText];
-    const uint64_t cut = cut_path(row, asset, an, path, sizeof path) ? g.name(path) : 0;
+    const bool one = has_cut(s.shared, s.shared_count, asset, an);
+    const uint64_t cut = cut_path(row, asset, an, one, path, sizeof path) ? g.name(path) : 0;
     if (cut && !holds(s.latched, s.latched_count, cut)) {
       p.name[p.count++] = cut;
       p.cut = true;
