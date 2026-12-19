@@ -4,7 +4,7 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/closet/garment3d.py and garment_tex.py steps that need Blender (mathutils, bpy): the chart sheet's back
 seam, the soft nipple point, push_out, solidify, uv_layout, the map bake, uv_layout's sliver fallback,
-strip(metric), bra.lift_rings, bra.turn_rings plus bra.binding's keep_off.
+strip(metric), bra.lift_rings, bra.turn_rings plus bra.binding's keep_off, bra.pipe_hidden and bra.pipe_unseen.
 
 Run it in Blender:
 "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1
@@ -353,5 +353,22 @@ try:
     raise RuntimeError("seat_sheet let the sheet through the binding")
 except AssertionError:
     pass
+
+# bra.pipe_hidden / pipe_unseen: a band under a body (its top faces straight down, z -0.002 to -0.003) whose outer
+# part a plate 17 mm under it hides from below (a thigh over the crease: |y| over 3.2 mm, from x 0.03 on). Rings over
+# the plate are hidden 3 mm in from the outer tip (the first top point seen, in 0.5 mm steps), so is ring 5 at x 0.025
+# (the view tilted toward the front meets the plate), the others not at all.
+# A band facing up is never measured. Piping on the outer tip over the plate is unseen, 3.5 mm in from the tip it is seen
+prof = bra.BIND_PROFILE
+thigh = tree_of([(0.03, 0.0032, -0.02), (1, 0.0032, -0.02), (1, 1, -0.02), (0.03, 1, -0.02)], [(0, 1, 2, 3)])
+under = [(0.005 * k, -a, -0.002 - h) for k in range(20) for a, h in prof]
+hid = bra.pipe_hidden(under, prof, thigh, bra.pipe_views())
+assert np.allclose(hid[:5], 0.0) and np.allclose(hid[5:], 0.003), hid
+assert np.allclose(bra.pipe_hidden([(x, y, -z - 0.006) for x, y, z in under], prof, thigh, bra.pipe_views()), 0.0)
+up_band = [(0.005 * k, a, -0.03 + h) for k in range(20) for a, h in prof]
+assert np.allclose(bra.pipe_hidden(up_band, prof, thigh, bra.pipe_views()), 0.0)
+tip = np.array([(0.005 * k, 0.0063, -0.0025) for k in range(20)])
+assert bra.pipe_unseen(tip, 1, under, prof, thigh, bra.pipe_views()) == list(range(5, 20))
+assert bra.pipe_unseen(tip - (0.0, 0.0035, 0.0), 1, under, prof, thigh, bra.pipe_views()) == []
 
 print("closet_garment3d_bpy_test ok")

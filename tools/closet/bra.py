@@ -105,6 +105,15 @@ BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
 # (pipe_seat_mm): it turned, lifted and slid with the band. Band verts that push_out moved alone (0.25 mm at most) it
 # does not follow
 PIPE_EDGE, PIPE_TOP, PIPE_TOP_DEG, PIPE_SEAT_M = (-0.4 * PIPE_R, 0.0), (0.003, PIPE_R), 8.0, 0.0005
+# where the band faces down (its top's normal within PIPE_DOWN_DEG of straight down: under the crotch from x 0 back to
+# the back gusset corner; the front corner's rings face 38-50 degrees off it and are seen from the front) and the body
+# hides its outer edge from below (pipe_hidden: straight under plus PIPE_VIEW_DEG toward the front, the crotchbelow
+# camera's tilt) the piping goes further onto its top: its centre PIPE_GAP_M plus its radius past the hidden
+# part, PIPE_IN_MAX_M from the tip at most. The run's need is spread over PIPE_SPREAD rings each way (the largest
+# within, then a Gaussian of a third of that), so the piping leaves the edge in one even line. On b6 the thigh hid
+# up to 3.5 mm from straight under (x -0.03 to -0.01) and up to 5 mm from crotchbelow (x -0.09 to -0.07)
+PIPE_DOWN_DEG, PIPE_VIEW_DEG, PIPE_VIEW_M = 37.0, 19.4, 0.05
+PIPE_GAP_M, PIPE_IN_MAX_M, PIPE_SPREAD = 0.0002, 0.005, 6
 # seat: the sheet under a binding comes SEAT_RAMP_M inside its inner edge in to it (points within SEAT_REACH_M of a
 # ring's middle); past its outer tip it tucks under it, across positions from TUCK_M[1] before TUCK_M[0] inside the
 # tip on closing in softly
@@ -568,11 +577,13 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
     piping) with the binding's stitch rows. Returns
     (binding verts, the binding's first face, its UV islands, the piping's largest lift, pipe_seat_mm with keep_off
-    else None): the binding's verts run ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): where the binding's outer edge runs into a
+    else None, the piping rings the body hides from below (pipe_unseen) with keep_off else None): the binding's verts
+    run ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): where the binding's outer edge runs into a
     crease of that body its rings turn whole about their inner edge, the outer edge into the crease (turn_rings), lift
     whole to BIND_SQUEEZE_M short of the clearance (lift_rings: a pushed vertex alone would narrow the band), then the
     verts still closer move out along its normal (garment3d.push_out), all BIND_PUSH_M past the clearance. The piping
-    rolls, turns and lifts with the binding's rings and slides onto its top where they turned (PIPE_TOP), then its rings
+    rolls, turns and lifts with the binding's rings and slides onto its top where they turned (PIPE_TOP) or where the
+    body hides the band's outer edge from below (pipe_hidden, PIPE_IN_MAX_M at most), then its rings
     lift whole off the body (BIND_PUSH_M past the clearance too) where its outer edge runs onto a fold."""
     v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=metric)
     v = smooth_rings(v, len(BIND_PROFILE))
@@ -595,7 +606,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 + PIPE_EDGE[0], BIND_LIFT, inward, True,
                                 chunk, metric=metric)
     pv = smooth_rings(pv, len(pipe))
-    lift, seat_mm = 0.0, None
+    lift, seat_mm, unseen = 0.0, None, None
     if keep_off is not None:  # the piping turns and lifts with the band's rings, then onto its top where it turned
         pv = rotate_rings(rotate_rings(pv, len(pipe), roll_axes, rolls), len(pipe), axes, angles)
         pv = np.asarray(pv, float).reshape(-1, len(pipe), 3) + shift[:, None, :]
@@ -604,13 +615,79 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
         u, h = r[:, inner] - r[:, outer], r[:, down[1]] - r[:, down[0]]
         u /= np.linalg.norm(u, axis=1, keepdims=True)
         h /= np.linalg.norm(h, axis=1, keepdims=True)
-        pv += (t[:, None] * ((PIPE_TOP[0] - PIPE_EDGE[0]) * u + (PIPE_TOP[1] - PIPE_EDGE[1]) * h))[:, None, :]
-        want = np.hypot(*(np.asarray(PIPE_EDGE)[:, None] + np.outer(np.subtract(PIPE_TOP, PIPE_EDGE), t)))
-        seat_mm = pipe_seat_mm(v, pv, len(a), outer, len(pipe), want)
+        hid = pipe_hidden(v, BIND_PROFILE, keep_off[0], pipe_views())
+        need = np.where(hid > 0, np.minimum(hid + PIPE_R + PIPE_GAP_M, PIPE_IN_MAX_M), PIPE_EDGE[0])
+        across = np.maximum(PIPE_EDGE[0] + t * (PIPE_TOP[0] - PIPE_EDGE[0]), spread(need, PIPE_SPREAD))
+        on_top = np.clip((across - PIPE_EDGE[0]) / (PIPE_TOP[0] - PIPE_EDGE[0]), 0.0, 1.0)
+        height = PIPE_EDGE[1] + on_top * (PIPE_TOP[1] - PIPE_EDGE[1])
+        pv += ((across - PIPE_EDGE[0])[:, None] * u + (height - PIPE_EDGE[1])[:, None] * h)[:, None, :]
+        seat_mm = pipe_seat_mm(v, pv, len(a), outer, len(pipe), np.hypot(across, height))
         assert seat_mm <= PIPE_SEAT_M * 1000, ("the piping left the binding's outer edge", seat_mm)
         pv, lift = lift_rings(pv.reshape(-1, 3), len(pipe), keep_off[0], clear)
+        unseen = pipe_unseen(pv, len(pipe), r, BIND_PROFILE, keep_off[0], pipe_views())
     g.add_strip(pv, pf, puv, pch, parts[1])
-    return v, f0, isl, lift, seat_mm
+    return v, f0, isl, lift, seat_mm, unseen
+
+
+def pipe_views(deg=PIPE_VIEW_DEG):
+    """The directions from the garment to a viewer below it: straight under, then deg toward the front (+x)."""
+    return ((0.0, 0.0, -1.0), (math.sin(math.radians(deg)), 0.0, -math.cos(math.radians(deg))))
+
+
+def hidden(p, tree, dirs, reach=PIPE_VIEW_M):
+    """True when the body (BVH tree) lies within reach of the point p along any of dirs."""
+    from mathutils import Vector
+
+    return any(tree.ray_cast(Vector(p), Vector(d), reach)[0] is not None for d in dirs)
+
+
+def pipe_hidden(v, profile, tree, dirs, down_deg=PIPE_DOWN_DEG, step=0.0005):
+    """Per ring of a binding (v ring by ring, profile per ring): how far in from its outer tip (metres, across) the
+    body hides its top from a viewer below (hidden along any of dirs) where the band faces down (its top's normal
+    within down_deg of straight down). 0 where it does not face down or its outer top corner is seen; the band's width
+    where no point of its top is seen."""
+    r = np.asarray(v, float).reshape(-1, len(profile), 3)
+    a = [x for x, _ in profile]
+    top_h = max(h for _, h in profile)
+    tops = sorted((i for i, (_, h) in enumerate(profile) if h == top_h), key=lambda i: profile[i][0])
+    o, i_ = tops[0], tops[-1]  # the top's outer and inner corners
+    nrm = r[:, profile.index((0.0, top_h))] - r[:, profile.index((0.0, 0.0))]
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    span = profile[i_][0] - profile[o][0]
+    out = np.zeros(len(r))
+    for k in range(len(r)):
+        if -nrm[k, 2] < math.cos(math.radians(down_deg)):
+            continue
+        lift = nrm[k] * 1e-5  # off the band's own top
+        s = 0.0
+        while s <= span and hidden(r[k, o] + (r[k, i_] - r[k, o]) * (s / span) + lift, tree, dirs):
+            s += step
+        out[k] = 0.0 if s == 0.0 else min(s, span) + profile[o][0] - min(a)
+    return out
+
+
+def spread(x, reach):
+    """A closed run's values x spread over reach rings each way: the largest within reach, then a Gaussian of sigma
+    reach / 3 over that."""
+    m = len(x)
+    big = np.array([max(x[(k + o) % m] for o in range(-reach, reach + 1)) for k in range(m)])
+    k = np.arange(-reach, reach + 1)
+    w = np.exp(-0.5 * (k / (reach / 3.0)) ** 2)
+    w /= w.sum()
+    return np.array([sum(w[j] * big[(i + o) % m] for j, o in enumerate(k)) for i in range(m)])
+
+
+def pipe_unseen(pv, n_pipe, rings, profile, tree, dirs, down_deg=PIPE_DOWN_DEG):
+    """The rings of a piping (pv, n_pipe verts per ring) over a binding's rings (rings: ring by ring, profile per
+    ring) that face down (pipe_hidden) whose point farthest off the band's top the body hides from a viewer below
+    (hidden along any of dirs): their indices."""
+    r = np.asarray(rings, float).reshape(-1, len(profile), 3)
+    top_h = max(h for _, h in profile)
+    nrm = r[:, profile.index((0.0, top_h))] - r[:, profile.index((0.0, 0.0))]
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    c = np.asarray(pv, float).reshape(-1, n_pipe, 3).mean(1)
+    return [k for k in range(len(r)) if -nrm[k, 2] >= math.cos(math.radians(down_deg))
+            and hidden(c[k] + nrm[k] * (PIPE_R + 1e-5), tree, dirs)]
 
 
 def pipe_seat_mm(v, pv, n, outer, n_pipe, want):

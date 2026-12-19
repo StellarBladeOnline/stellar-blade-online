@@ -86,6 +86,9 @@ FAIR_STEPS = 12  # Taubin passes over the moved sheet: the fabric does not follo
 CLEAR_M, SHEET_T, SEAM_SINK_M = 0.0008, 0.0006, 0.0003
 SEAT_LIFT_M = 0.0001  # the sheet sits this far under a leg binding (bra.seat)
 FOLLOW_M = 0.001  # sheet vertices this close to a leg binding take its weights (g.follow, underwear.settle_brief)
+# seen from the front (FRONT_VIEW: the crotchfront camera, eye and target) the leg bindings at the crease end (rings
+# under GUSSET_LOW_M from FRONT_X back) show no wider than the band (front_width)
+FRONT_VIEW, FRONT_X = ((1.6, 0.0, 0.62), (0.01, 0.0, 0.935)), -0.06
 # crease: its depth along the normal (metres) by the chart's p (down the front, then back under the crotch: p 0.062
 # at the front's z 0.958, 0.037 at z 0.934, 0.033 under it at x 0.030, 0.016 at x 0.010). Seen from the front a
 # depth along the normal shows as depth / n_x, seen from below as depth / n_z: the knots keep both views in range.
@@ -288,6 +291,32 @@ def outer_offset(d_edge, r=1.0):
     return EDGE_OUTER_M + (inner - EDGE_OUTER_M) * smoothstep(0.0, EDGE_RAMP_M, d_edge)
 
 
+def front_width(run, view=FRONT_VIEW, x_from=FRONT_X, z_max=GUSSET_LOW_M, reach=2):
+    """The widest (metres) a binding run (its verts ring by ring, bra.BIND_PROFILE per ring) shows seen along view
+    (eye, target; a parallel projection) at its rings under z_max from x_from on: at each, the rings within reach
+    each way projected, their extent square to the projected line between the first and the last one's middles
+    (rings foreshortened into a stack count as one shape)."""
+    r = np.asarray(run, float).reshape(-1, len(bra.BIND_PROFILE), 3)
+    m, mid = len(r), r.mean(1)
+    d = np.subtract(view[1], view[0])
+    d /= np.linalg.norm(d)
+    worst = 0.0
+    for k in range(m):
+        if mid[k, 2] > z_max or mid[k, 0] < x_from:
+            continue
+        js = [(k + o) % m for o in range(-reach, reach + 1)]
+        t = mid[js[-1]] - mid[js[0]]
+        t -= (t @ d) * d
+        p = r[js].reshape(-1, 3)
+        p = p - np.outer(p @ d, d)
+        if np.linalg.norm(t) < 1e-9:  # the run points at the eye: the stack's widest extent
+            worst = max(worst, float(np.linalg.norm(p[:, None] - p[None], axis=2).max()))
+            continue
+        q = p @ np.cross(d, t / np.linalg.norm(t))
+        worst = max(worst, float(q.max() - q.min()))
+    return worst
+
+
 def fair(v, f, fixed, steps, lam=0.5, mu=-0.53):
     """Taubin smoothing of a sheet (v, f): each pass moves every vertex not in fixed by lam, then by mu, toward the
     mean of its neighbours. Small bumps go, the overall shape does not shrink. Returns new positions."""
@@ -484,7 +513,7 @@ def build(body):
     band_path = G3.even_path(surface, wl + wl[:1], BIND_STEP_M)[:-1]
     keep_off = (trees["clear"], CLEAR_M)
     bind_runs = [bra.binding(g, surface, band_path, inside_waist, CHUNK_M, (BIND, PIPE), keep_off)]
-    _, f0, isl, _, _ = bind_runs[0]
+    _, f0, isl = bind_runs[0][:3]
 
     def band_point(deg):
         k = int(np.argmin([abs(math.remainder(math.atan2(q, p) - math.radians(deg), 2 * math.pi))
@@ -566,6 +595,11 @@ def build(body):
     assert all(outer_range(x)[0] <= o <= outer_range(x)[1] for x, o in run), ("gusset outer width", stats["gusset_mm"])
     stats["pipe_lift_mm"] = round(max(r[3] for r in bind_runs) * 1000, 2)
     stats["pipe_seat_mm"] = max(r[4] for r in bind_runs)
+    stats["pipe_unseen"] = [r[5] for r in bind_runs]
+    assert not any(stats["pipe_unseen"]), ("the body hides the leg piping from below", stats["pipe_unseen"])
+    stats["front_width_mm"] = [round(front_width(r[0]) * 1000, 2) for r in bind_runs[1:]]
+    assert max(stats["front_width_mm"]) <= (BIND_W + BIND_W_TOL) * 1000, ("a leg binding shows wide from the front",
+                                                                          stats["front_width_mm"])
     return g, stats, chart, sh, trees
 
 

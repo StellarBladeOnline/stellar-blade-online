@@ -210,4 +210,33 @@ try:
 except AssertionError:
     pass
 
+# front_width: a band laid flat square to the crotchfront view shows its full width (BIND_W); turned on edge to the
+# view it shows only its thickness; its rings stacked along the view (the run heads away from the eye) show the ring
+# as one shape, BIND_W wide; rings over GUSSET_LOW_M or behind FRONT_X do not count
+prof = B.bra.BIND_PROFILE
+eye, at = B.FRONT_VIEW
+d = np.subtract(at, eye) / np.linalg.norm(np.subtract(at, eye))
+side = np.array([0.0, 1.0, 0.0])
+up = np.cross(side, d)
+
+
+def band_along(run_dir, across, low=0.92, x0=0.0):
+    run_dir, across = np.asarray(run_dir, float), np.asarray(across, float)
+    hgt = np.cross(run_dir, across)
+    return [tuple(np.array([x0, 0.0, low]) + run_dir * 0.004 * k + across * a + hgt * h)
+            for k in range(-6, 7) for a, h in prof]
+
+
+assert math.isclose(B.front_width(band_along(up, side)), B.BIND_W, abs_tol=1e-9)
+assert math.isclose(B.front_width(band_along(up, d)), B.BIND_T, abs_tol=1e-9)
+assert math.isclose(B.front_width(band_along(d, side)), B.BIND_W, abs_tol=1e-6)
+assert B.front_width(band_along(up, side, low=1.0)) == 0.0 and B.front_width(band_along(up, side, x0=-0.1)) == 0.0
+# a band twisted along the run seen face on at one end, on edge at the other: never wider than the band
+tw = []
+for k in range(-6, 7):
+    a = math.radians(7.5 * (k + 6))
+    acr = side * math.cos(a) + d * math.sin(a)
+    tw += [tuple(np.array([0.0, 0.0, 0.92]) + up * 0.004 * k + acr * w + np.cross(up, acr) * h) for w, h in prof]
+assert B.front_width(tw) <= B.BIND_W + 1e-9, B.front_width(tw)
+
 print("closet_brief_test: PASS")

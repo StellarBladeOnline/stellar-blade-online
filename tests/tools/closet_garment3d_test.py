@@ -406,6 +406,16 @@ assert bra.pipe_seat_mm(faired.reshape(-1, 3), pipe, len(prof), outer, 1, 0.0003
 
 assert 0.0 < bra.SEAT_LIFT_M < bra.BIND_LIFT
 
+# bra.spread: one ring's need on a closed run of 40 reaches reach rings each way at (nearly) its full value, then
+# fades; far rings keep 0. The run is closed: a need at ring 0 reaches the last rings too
+x = np.zeros(40)
+x[0] = 4.0
+sp = bra.spread(x, 6)
+assert np.all(sp[[0, 1, 2, 38, 39]] > 3.9) and sp[3] > 2.0, sp
+assert np.allclose(sp[13:28], 0.0) and np.all(sp >= 0.0) and sp.max() <= 4.0 + 1e-12, sp
+assert np.allclose(bra.spread(np.full(40, 2.5), 6), 2.5)
+assert bra.PIPE_IN_MAX_M <= bra.BIND_W / 2 and bra.PIPE_VIEW_DEG > 0, (bra.PIPE_IN_MAX_M, bra.PIPE_VIEW_DEG)
+
 # bra.twist_deg: the flat band round the circle does not twist; rolled 1 degree more at each ring (5.2 mm apart) about
 # its inner edge (up to 30, then back) it twists about 2 degrees over 10 mm (the first ring 10 mm or more on: 2 rings)
 assert bra.twist_deg(flat, len(prof), inner, outer) < 1e-3
