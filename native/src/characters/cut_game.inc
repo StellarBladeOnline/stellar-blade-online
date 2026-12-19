@@ -42,7 +42,8 @@ __declspec(noinline) bool cut_seh(void (*fn)(void *), void *context) {
   }
 }
 
-// cut.h's Game on the game thread: SB's globals read again at each call, never kept.
+// cut.h's Game on the game thread: SB's globals read again at each call, never kept. Every constant is written with its
+// namespace: this file is inside sbo::pose, whose kWorld (game/codec.h, 1) hid charcut's and read address 1 in her test.
 struct CutGame {
   uintptr_t fsb = 0; // player()'s FSBActor, for slot5().
   static uintptr_t global(uint64_t at_) { return at<uintptr_t>(base + (at_ - game::kImageBase)); }
@@ -57,23 +58,22 @@ struct CutGame {
     return !game::plausible(logic) || at<uint64_t>(logic + sbo::charcut::kLogicTask) != 0;
   }
   uint64_t player() {
-    using namespace sbo::charcut;
-    const uintptr_t world = global(kWorld), client = global(kClient), registry = global(kRegistry);
+    const uintptr_t world = global(sbo::charcut::kWorld), client = global(sbo::charcut::kClient), registry = global(sbo::charcut::kRegistry);
     if (!game::plausible(world) || !game::plausible(client) || !game::plausible(registry))
       return 0;
-    const uintptr_t manager = at<uintptr_t>(world + kActorManager), map = at<uintptr_t>(registry + kCharacterMap);
+    const uintptr_t manager = at<uintptr_t>(world + sbo::charcut::kActorManager), map = at<uintptr_t>(registry + sbo::charcut::kCharacterMap);
     if (!game::plausible(manager) || !game::plausible(map))
       return 0;
-    const int32_t id = at<int32_t>(client + kPlayerId);
-    void *fsb = id ? game_function<CutFindActor>(kFindActor)(reinterpret_cast<void *>(manager), id) : nullptr;
+    const int32_t id = at<int32_t>(client + sbo::charcut::kPlayerId);
+    void *fsb = id ? game_function<CutFindActor>(sbo::charcut::kFindActor)(reinterpret_cast<void *>(manager), id) : nullptr;
     if (!game::plausible(reinterpret_cast<uintptr_t>(fsb)))
       return 0;
     this->fsb = reinterpret_cast<uintptr_t>(fsb);
-    const int32_t *guid = reinterpret_cast<const int32_t *>(static_cast<uint8_t *>(fsb) + kFsbGuid);
+    const int32_t *guid = reinterpret_cast<const int32_t *>(static_cast<uint8_t *>(fsb) + sbo::charcut::kFsbGuid);
     if (!(guid[0] | guid[1] | guid[2] | guid[3])) // SB's own test before its lookup (0x14b9567dd to 0x14b9567f9).
       return 0;
     return reinterpret_cast<uint64_t>(
-        game_function<CutFindCharacter>(kFindCharacter)(reinterpret_cast<void *>(map), guid));
+        game_function<CutFindCharacter>(sbo::charcut::kFindCharacter)(reinterpret_cast<void *>(map), guid));
   }
   size_t text(uint64_t name, char *out, size_t cap) {
     const auto read = [](uint64_t from, void *to, size_t size) {
@@ -87,22 +87,20 @@ struct CutGame {
                : 0;
   }
   size_t slot5(char *out, size_t cap) {
-    using namespace sbo::charcut;
     int32_t index = -1;
     if (!game::plausible(fsb))
       return 0;
-    game_function<CutSlotFind>(kSlotFind)(fsb + kEquipped, &index, kNanoSuit);
-    const uintptr_t data = index < 0 ? 0 : at<uintptr_t>(fsb + kEquipped);
-    return game::plausible(data) ? text(at<uint64_t>(data + uint64_t(index) * kSlotElement + kSlotAlias), out, cap) : 0;
+    game_function<CutSlotFind>(sbo::charcut::kSlotFind)(fsb + sbo::charcut::kEquipped, &index, sbo::charcut::kNanoSuit);
+    const uintptr_t data = index < 0 ? 0 : at<uintptr_t>(fsb + sbo::charcut::kEquipped);
+    return game::plausible(data) ? text(at<uint64_t>(data + uint64_t(index) * sbo::charcut::kSlotElement + sbo::charcut::kSlotAlias), out, cap) : 0;
   }
   uint64_t name(const char *text) { return bike_name(text, 1); } // FNAME_Add, SB's split of a trailing number.
   uint64_t mesh(uint64_t character) {
-    using namespace sbo::charcut;
-    const uintptr_t records = at<uintptr_t>(character + kRecords);
-    if (!game::plausible(records) || at<int32_t>(character + kRecordCount) <= 0)
+    const uintptr_t records = at<uintptr_t>(character + sbo::charcut::kRecords);
+    if (!game::plausible(records) || at<int32_t>(character + sbo::charcut::kRecordCount) <= 0)
       return 0;
-    const uintptr_t component = at<uintptr_t>(records + kComponent); // Slot 0's record is the first.
-    return game::plausible(component) ? at<uint64_t>(component + kMesh) : 0;
+    const uintptr_t component = at<uintptr_t>(records + sbo::charcut::kComponent); // Slot 0's record is the first.
+    return game::plausible(component) ? at<uint64_t>(component + sbo::charcut::kMesh) : 0;
   }
   template <class F> bool guard(F &&f) {
     return cut_seh([](void *c) { (*static_cast<std::remove_reference_t<F> *>(c))(); }, &f);
