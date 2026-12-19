@@ -222,6 +222,20 @@ assert new.min() >= 0 and np.allclose(new.sum(1), 1.0)
 assert np.array_equal(new[gd >= neck.WEIGHT_BAND_M], own[gd >= neck.WEIGHT_BAND_M])
 assert np.all(new[(gd > 0) & (gd < 0.02), 1] < 0.2)  # under the ring the Neck share keeps falling, as on the head
 assert np.allclose(gd[np.isclose(P[:, 2], 1.445)], 0.025)  # distance along the surface (edge paths)
+# the head's Neck slope runs on under the ring: the first body row (5 mm) falls by 0.6 or more of the head's 0.024 a mm
+assert (0.2 - new[np.isclose(P[:, 2], 1.465), 1].mean()) / 5 / 0.024 > 0.6  # 0.78 (0.03 without the head's rows)
+# the band is measured along the surface: a cuff that turns back up outside the neck (14 mm from the ring in a
+# straight line, 70 mm or more over the surface) keeps its own weights
+prof = [(0.0464, z) for z in np.arange(1.47, 1.4099, -0.005)] + [(0.0514, 1.41)] + [(0.0564, z) for z in np.arange(1.41, 1.4601, 0.005)]
+a44 = 2 * np.pi * np.arange(44) / 44
+Pc = np.array([[r * np.cos(t), r * np.sin(t), z] for r, z in prof for t in a44])
+Tc = np.array([t for i in range(len(prof) - 1) for k in range(44) for t in
+               ([i * 44 + k, i * 44 + (k + 1) % 44, (i + 1) * 44 + (k + 1) % 44], [i * 44 + k, (i + 1) * 44 + (k + 1) % 44, (i + 1) * 44 + k])])
+ownc = np.c_[np.ones(len(Pc)), np.zeros(len(Pc))]
+rc = np.arange(len(Pc)) < 44
+wc, gc, _ = neck.skin_fill(Pc, Tc, ownc, rc, np.tile([0.8, 0.2], (44, 1)))
+outer = np.isclose(np.hypot(Pc[:, 0], Pc[:, 1]), 0.0564)
+assert gc[outer].min() > 0.069 and np.array_equal(wc[outer], ownc[outer]) and (wc[~outer & ~rc, 1] > 0).any()
 
 
 def bend(X, Wn):
