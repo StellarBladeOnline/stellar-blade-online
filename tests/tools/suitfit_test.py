@@ -10,7 +10,8 @@ the suit's local offsets; the '<mesh>|<material>' key wins over the plain key; t
 group's LilyCuts folder; the morph delta turns with its vertex; a clothing vertex moves with the render vertex whose
 mapping lands on it, else with its nearest; a suit with no skin key goes
 to the folder 'all'; a suit without a PhysicsAsset reference is refused; a cut over the seam limit exits 1 and leaves no
-file. Run: python3 -I tests/tools/suitfit_test.py"""
+file. --cloth draws each cloth vertex from the simulation mesh as UE 4.26 does: the cut keeps the suit's own gap, a
+simulation vertex moved 1 cm off fails. Run: python3 -I tests/tools/suitfit_test.py"""
 import math
 import os
 import struct
@@ -95,10 +96,10 @@ def mesh_uexp(names, bones, n_imp, with_morph, with_cloth):
     tris = np.arange(nv - nv % 3).reshape(-1, 3)
     m += struct.pack('<i', 1) + b'\x01\x01' + struct.pack('<HIIiBiI', 0, 0, len(tris), 0, 1, 1, 0)
     # cloth mapping, one entry per vertex: vertex 90 (on the neck) lands on simulation vertex 0 (next to vertex 10, on
-    # the spine); no other vertex lands anywhere (zero weights)
+    # the spine); every other vertex is fixed (fourth index 0xFFFF, zero weights)
     mapping = np.zeros(nv if with_cloth else 0, np.dtype([('p', '<f4', 4), ('n', '<f4', 4), ('t', '<f4', 4), ('i', '<u2', 4),
                                                            ('w', '<f4'), ('pad', '<u4')]))
-    if with_cloth: mapping['i'][:, :3] = (0, 1, 2); mapping['p'][90] = (1, 0, 0, 0); mapping['i'][90, :3] = (0, 1, 2)
+    if with_cloth: mapping['i'][:, :3] = (0, 1, 2); mapping['i'][:, 3] = 0xFFFF; mapping['p'][90] = (1, 0, 0, 0); mapping['i'][90] = (0, 1, 2, 0)
     m += struct.pack('<i', len(mapping)) + mapping.tobytes()
     m += struct.pack('<i', len(bonemap)) + struct.pack('<%dH' % len(bonemap), *bonemap)
     m += struct.pack('<iih', nv, 4, 0 if with_cloth else -1) + b'\0' * 16 + struct.pack('<i', 0 if with_cloth else -1) + struct.pack('<i', 0)
@@ -235,6 +236,31 @@ refused(lambda: sf.cut(nophys, row, groups, 'lily', str(WORK / 'out3')), 'a suit
 sf.LIMIT_DEG = 1e-9
 refused(lambda: sf.cut(suit, row, groups, 'lily', str(WORK / 'out4')), 'a cut over the seam limit exits 1')
 check(not any((WORK / 'out4').rglob('*.uasset')), 'and leaves no cut behind')
+
+# --cloth: where UE 4.26's ClothingPosition draws a cloth vertex (x, y, 1 - x - y over the triangle, each corner moved
+# along its normal by the distance; the stored z is not read), fixed vertices none, two influences by weight
+md = np.dtype([('p', '<f4', 4), ('n', '<f4', 4), ('t', '<f4', 4), ('i', '<u2', 4), ('w', '<f4'), ('pad', '<u4')])
+tri, tn = np.array([(0, 0, 0), (1, 0, 0), (0, 1, 0)], float), np.tile((0, 0, 1.0), (3, 1))
+m1 = np.zeros((2, 1), md); m1['i'][:, 0] = (0, 1, 2, 0); m1['p'][0, 0] = (0.2, 0.3, 9, 0.4); m1['i'][1, 0] = (0, 1, 2, 0xFFFF)
+got1 = sf.cloth_positions(tri, tn, m1)
+check(np.allclose(got1[0], (0.3, 0.5, 0.4)) and np.isnan(got1[1]).all(), 'a cloth vertex is drawn as ClothingPosition draws it: %s' % got1)
+m2 = np.zeros((1, 2), md); m2['i'][0] = (0, 1, 2, 0); m2['p'][0, 0] = (1, 0, 0, 0); m2['p'][0, 1] = (0, 1, 0, 0); m2['w'][0] = (1, 3)
+check(np.allclose(sf.cloth_positions(tri, tn, m2)[0], (0.75, 0, 0)), 'two influences are averaged by weight')
+# the cut's simulation vertex 0 moved with neck vertex 90 that lands on it: its gap is the suit's own
+rc = sf.cloth_check(suit, str(cut_path))
+check(rc['over'] == 0 and rc['sections'][0]['simulated'] == 1 and rc['sections'][0]['over_suit_cm_p50_p99_max'][2] < 1e-3,
+      'the cut keeps the suit\'s own cloth gap: %s' % rc['sections'])
+bad = WORK / 'badcloth'; bad.mkdir()
+for ext in ('uasset', 'uexp'): (bad / ('%s.%s' % (SUIT, ext))).write_bytes(cut_path.with_suffix('.' + ext).read_bytes())
+bp = sf.Package(str(bad / (SUIT + '.uasset'))); at0 = sf.cloth_meshes(bp)[0][1][0][0]
+s0 = np.array(struct.unpack_from('<3f', bp.uexp, at0)); away = s0 - got[90]   # 1 cm further from vertex 90
+struct.pack_into('<3f', bp.uexp, at0, *(s0 + away / np.linalg.norm(away)))
+(bad / (SUIT + '.uexp')).write_bytes(bytes(bp.uexp))
+rb = sf.cloth_check(suit, str(bad / (SUIT + '.uasset')))
+check(rb['over'] == 1 and abs(rb['sections'][0]['over_suit_cm_p50_p99_max'][2] - 1.0) < 0.2,
+      'a simulation vertex 1 cm off its render vertex is over the limit: %s' % rb['sections'])
+check(sf.main(['--cloth', str(bad / (SUIT + '.uasset')), '--suit', suit]) == 1 and sf.main(['--cloth', str(cut_path), '--suit', suit]) == 0,
+      '--cloth exits 1 over the limit, 0 within it')
 
 print('FAILED %d' % len(FAILS) if FAILS else 'ALL OK')
 sys.exit(1 if FAILS else 0)

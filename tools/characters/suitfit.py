@@ -8,6 +8,7 @@
 #
 #   python3 -I suitfit.py --suit <legacy suit .uasset> --row <row body .uasset or .zen> --skins <characters/skins.lua>
 #                         --group <skin group> --out <cooked root> [--manifest <cuts.json>]
+#   python3 -I suitfit.py --cloth <cut .uasset> --suit <legacy suit .uasset>
 #
 # Inputs are retoc to-legacy output (UE 4.26 cooked, unversioned, .uasset with its .uexp); the row body may also be its
 # export bundle chunk (retoc get, .zen), whose reference pose is all the tool reads of it. The cut keeps everything
@@ -35,6 +36,11 @@
 # - Check: the cut is read back from the written files and compared with the follower picture: positions within
 #   0.01 cm and stored frames within 6.09 degrees (SB's own seam at the neck band, phase C) on every vertex whose
 #   bones all take the row's pose. Over either limit the cut is deleted and the tool exits 1.
+# - --cloth measures the cloth move on a cut: for each cloth-mapped render vertex the gap between the vertex and where
+#   the simulation mesh at rest draws it (UE 4.26 ClothingPosition: the triangle's vertices moved along their normals
+#   by the stored distance, blended by x, y and 1 - x - y), on the cut and on the suit. SB's own suit has a gap of its
+#   own, so the cut fails where its gap exceeds the suit's at that vertex by 0.05 cm (posetest.py's limit for a seam or
+#   a split vertex to open). Prints a JSON line per section, exits 1 on a vertex over the limit.
 #
 # Layouts (UE 4.26 source): FPackageFileSummary as retoc writes it (no custom versions, unversioned), FObjectImport 28
 # bytes, FObjectExport 104 bytes; USkeletalMesh::Serialize (ImportedBounds, Materials, RefSkeleton, bCooked, LOD render
@@ -47,6 +53,7 @@ CHAIN = ('Hair', 'Skirt', 'Cape', 'Tail')
 CUT_ROOT = '/Game/Art/Character/SBO/LilyCuts/'
 SHARED = 'all'
 LIMIT_CM, LIMIT_DEG = 0.01, 6.09
+CLOTH_CM = 0.05   # --cloth: posetest.py's limit for a seam or a split vertex to open
 
 # ---------------------------------------------------------------------------------------------------------------- pose
 
@@ -531,12 +538,67 @@ def check(dest, suit_path, row_path, newp, landed):
             deg = max(deg, float(np.max(angle(tz[fit], ftz[fit]))))
     return {'position_cm': pos_cm, 'frame_deg': deg}
 
+def cloth_positions(sim, normals, mapping):
+    """Where UE 4.26 draws each cloth-mapped render vertex from the simulation mesh (ClothingPosition in
+    GpuSkinVertexFactory.ush): per influence the triangle's vertices, each moved along its normal by the stored
+    distance, blended by (x, y, 1 - x - y); influences averaged by weight. A fixed vertex (fourth index 0xFFFF) has
+    none: NaN."""
+    i = mapping['i'].astype(int); b = mapping['p'].astype(float)
+    live = (i[..., 3] < 0xFFFF) & np.all(i[..., :3] < len(sim), axis=-1)
+    i3 = np.where(live[..., None], i[..., :3], 0); dist = b[..., 3, None]
+    bary = np.stack([b[..., 0], b[..., 1], 1 - b[..., 0] - b[..., 1]], -1)
+    p = sum(bary[..., k, None] * (sim[i3[..., k]] + normals[i3[..., k]] * dist) for k in range(3))
+    w = (mapping['w'].astype(float) if i.shape[1] > 1 else np.ones(i.shape[:2])) * live
+    with np.errstate(all='ignore'):
+        return np.where((w.sum(1) > 1e-4)[:, None], np.einsum('vk,vkj->vj', w, p) / w.sum(1)[:, None], np.nan)
+
+def cloth_fit(pkg):
+    """Per cloth-mapped section of each LOD: the gap (cm) between each simulated render vertex and where the
+    simulation mesh at rest draws it."""
+    lay, x, out = layout(pkg), pkg.uexp, []
+    cloths = cloth_meshes(pkg)
+    if len(cloths) > 1: sys.exit('%s: %d clothing assets, one expected' % (pkg.path, len(cloths)))
+    for li, lod in enumerate(lay['lods']):
+        pos = np.frombuffer(x, '<f4', 3 * lod['count'], lod['pos']).reshape(-1, 3).astype(float)
+        for si, s in enumerate(lod['sections']):
+            cat, cn = s['cloth']
+            if not cn: continue
+            if cn % s['count'] or not cloths or s['alod'] >= len(cloths[0][1]):
+                sys.exit('%s: LOD %d section %d: cloth mapping not read' % (pkg.path, li, si))
+            d = np.frombuffer(bytes(x[cat:cat + 64 * cn]), np.dtype([('p', '<f4', 4), ('n', '<f4', 4), ('t', '<f4', 4),
+                                                                    ('i', '<u2', 4), ('w', '<f4'), ('pad', '<u4')]))
+            at, n = cloths[0][1][s['alod']]
+            sim = np.frombuffer(bytes(x[at:at + 12 * n]), '<f4').reshape(n, 3).astype(float)
+            nrm = np.frombuffer(bytes(x[at + 4 + 12 * n:at + 4 + 24 * n]), '<f4').reshape(n, 3).astype(float)
+            drawn = cloth_positions(sim, nrm, d.reshape(s['count'], -1))
+            gap = np.linalg.norm(drawn - pos[s['base']:s['base'] + s['count']], axis=1)
+            out.append({'lod': li, 'section': si, 'cloth_lod': s['alod'], 'gap': gap})
+    return out
+
+def cloth_check(suit_path, cut_path):
+    """The cut's cloth gaps against the suit's own, vertex by vertex: CLOTH_CM over the suit's own gap fails."""
+    suit, cut_ = cloth_fit(Package(suit_path)), cloth_fit(Package(cut_path))
+    key = lambda f: [(c['lod'], c['section'], len(c['gap'])) for c in f]
+    if key(suit) != key(cut_): sys.exit('%s: other cloth sections than %s' % (cut_path, suit_path))
+    q = lambda v: [round(float(np.percentile(v, k)), 4) for k in (50, 99, 100)] if len(v) else []
+    rows, over = [], 0
+    for s, c in zip(suit, cut_):
+        live = ~np.isnan(s['gap']); more = c['gap'][live] - s['gap'][live]; o = int(np.sum(~(more <= CLOTH_CM)))
+        rows.append({'lod': s['lod'], 'section': s['section'], 'cloth_lod': s['cloth_lod'], 'simulated': int(live.sum()),
+                     'suit_gap_cm_p50_p99_max': q(s['gap'][live]), 'cut_gap_cm_p50_p99_max': q(c['gap'][live]),
+                     'over_suit_cm_p50_p99_max': q(more), 'over': o})
+        over += o
+    return {'suit': suit_path, 'cut': cut_path, 'limit_cm': CLOTH_CM, 'sections': rows, 'over': over}
+
 def main(a):
     def arg(k, required=True):
         if k not in a:
             if required: sys.exit('missing ' + k)
             return None
         return os.path.abspath(os.path.expanduser(a[a.index(k) + 1]))
+    if '--cloth' in a:
+        r = cloth_check(arg('--suit'), arg('--cloth')); print(json.dumps(r, indent=1))
+        return 1 if r['over'] else 0
     group = a[a.index('--group') + 1] if '--group' in a else sys.exit('missing --group')
     entry = cut(arg('--suit'), arg('--row'), read_skins(arg('--skins')), group, arg('--out'))
     print(json.dumps(entry, indent=1))
@@ -547,4 +609,4 @@ def main(a):
         json.dump(data, open(man, 'w'), indent=1)
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
