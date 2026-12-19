@@ -52,6 +52,46 @@ Fp = G3.thinplate(Hb, 6)
 assert np.allclose(Fp[15, 15], plane[15, 15], atol=0.005), (Fp[15, 15], plane[15, 15])
 assert Fp[0, 0] == Hb[0, 0]
 
+# lathe: a closed solid with its faces outward (positive volume), about a disc of radius 1 and height 0.25
+v, f, _ = G3.lathe([(0, 0.3), (0.6, 0.3), (1.0, 0.2), (1.0, 0.0), (0, 0)], 32, (0, 0, 0), (0, 0, 1), (1, 0, 0))
+v = np.array(v)
+vol = sum(np.dot(v[fc[0]], np.cross(v[fc[k]], v[fc[k + 1]])) / 6 for fc in f for k in range(1, len(fc) - 1))
+assert 0.7 < vol < 0.85, vol
+assert all(len(set(fc)) == len(fc) for fc in f)
+
+# chunk_ids: faces of rings past each 10 cm start a new chunk
+assert G3.chunk_ids([0.0, 0.06, 0.12, 0.18], 2, 6, 0.1) == [0, 0, 0, 0, 1, 1]
+assert G3.chunk_ids([0.0, 0.06], 2, 2, None) == [0, 0]
+
+# squeeze_under: the flat underside of a 10 x 2 rectangle takes 0.15 of its length in v
+prof = [(-5, 0), (5, 0), (5, 2), (-5, 2)]
+out = G3.squeeze_under([((0, 0), (0, 10), (0, 12), (0, 22), (0, 24))], prof)
+assert np.allclose([v for _, v in out[0]], [0, 1.5, 3.5, 13.5, 15.5]), out
+
+# refine: long edges split on the chart, every triangle keeps its turn, the short ones stay
+
+
+class Cyl:
+    axis = (0.0, 0.0)
+
+    def point(self, th, z):
+        return np.array([math.cos(th), math.sin(th), z])
+
+
+n = 6
+T, Z = np.meshgrid(np.radians(np.linspace(-30, 30, n)), np.linspace(0, 1, n))
+T, Z = T.ravel(), Z.ravel()
+f = np.array([t for i in range(n - 1) for j in range(n - 1)
+              for t in ((i * n + j, i * n + j + 1, i * n + j + n + 1), (i * n + j, i * n + j + n + 1, i * n + j + n))])
+h = np.where(Z < 0.5, 0.5, 0.05)
+res = dict(v=np.c_[np.cos(T), np.sin(T), Z], f=f, h=h, th_z=np.c_[T, Z], region=np.zeros(len(f), int))
+G3.refine(Cyl(), res, rounds=2)
+vv, ff = res["v"], res["f"]
+fn = np.cross(vv[ff[:, 1]] - vv[ff[:, 0]], vv[ff[:, 2]] - vv[ff[:, 0]])
+assert ((fn[:, :2] * vv[ff].mean(1)[:, :2]).sum(1) > 0).all()
+assert len(ff) > len(f) and np.allclose(np.hypot(vv[:, 0], vv[:, 1]), 1.0)
+assert len(res["region"]) == len(ff)
+
 # the bra layout: a closed outline, panels on each side of every seam
 outline, lines, top, diag = bra.layout()
 for a, b in zip(outline, outline[1:] + outline[:1]):

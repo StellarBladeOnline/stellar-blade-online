@@ -124,7 +124,7 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     h (n,) target spacing, seam {vertex: (prev, next)} along the lines, lines [[vertex, ...], ...] for each line,
     pieces [[vertex, ...], ...] for each outline piece (both ends included), region (m,) the panel of each face
     (faces joined across edges that are not on a seam).
-    Vertices that land on one skin point (the two sides of a cut at th = +-pi) are merged."""
+    Vertices closer than 0.05 mm (the two sides of the cut at th = +-pi) are merged."""
     from mathutils import Vector
     from mathutils.geometry import delaunay_2d_cdt
 
@@ -175,11 +175,15 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     v = np.array([chart.point(t, z) for t, (_, z) in zip(th, sz)])
     n = np.c_[np.cos(th), np.sin(th), np.zeros(len(th))]  # the chart ray, out
     # merge the two sides of a cut that land on one point
-    key = {}
+    from mathutils.kdtree import KDTree
+
+    kd = KDTree(len(v))
+    for i, p in enumerate(v):
+        kd.insert(p, i)
+    kd.balance()
     merge = np.arange(len(v))
     for i, p in enumerate(v):
-        kk = tuple(np.round(p / 1e-6).astype(int))
-        merge[i] = key.setdefault(kk, i)
+        merge[i] = min(j for _, j, _ in kd.find_range(p, 5e-5))
     keep = np.unique(merge)
     newid = -np.ones(len(v), int)
     newid[keep] = np.arange(len(keep))
@@ -227,6 +231,66 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
                         region[o] = r
                         stack.append(o)
     res["region"] = region
+    return res
+
+
+def refine(chart, res, factor=1.6, rounds=4):
+    """Split the edges of a sheet (from sheet()) longer than factor times their target spacing h at their middle
+    in (th, z), on the chart's field: the chart's z is no length on the body, so where the field is steep in z (under and
+    over the breast) the (s, z) mesh comes out long. A triangle with one split edge becomes two, with two three,
+    with three four. Changes res: v, n, th_z, h, f, region (pieces, lines and seam no longer hold and are
+    dropped)."""
+    v, f, h = res["v"].copy(), res["f"].copy(), res["h"].copy()
+    th, region = res["th_z"][:, 0].copy(), res["region"].copy()
+    for _ in range(rounds):
+        e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1)
+        e = np.unique(e, axis=0)
+        long = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1) > factor * 0.5 * (h[e[:, 0]] + h[e[:, 1]])
+        if not long.any():
+            break
+        mid = {}
+        new_v, new_th, new_h = [], [], []
+        for a, b in e[long]:
+            ta, tb = th[a], th[b]
+            if abs(ta - tb) > math.pi:  # across the back cut
+                tb += math.copysign(2 * math.pi, ta - tb)
+            t = math.remainder(0.5 * (ta + tb), 2 * math.pi)
+            mid[(int(a), int(b))] = len(v) + len(new_v)
+            new_v.append(chart.point(t, 0.5 * (v[a][2] + v[b][2])))
+            new_th.append(t)
+            new_h.append(0.5 * (h[a] + h[b]))
+        v = np.r_[v, np.array(new_v)]
+        th, h = np.r_[th, new_th], np.r_[h, new_h]
+
+        def m(a, b):
+            return mid.get((min(a, b), max(a, b)))
+
+        nf, nr = [], []
+        for (a, b, c), r in zip(f.tolist(), region.tolist()):
+            ab, bc, ca = m(a, b), m(b, c), m(c, a)
+            k = (ab is not None) + (bc is not None) + (ca is not None)
+            # rotate so the split edges come first: ab, then bc
+            while k and ab is None or k == 2 and bc is None:
+                a, b, c = b, c, a
+                ab, bc, ca = bc, ca, ab
+            if k == 0:
+                tris = [(a, b, c)]
+            elif k == 1:
+                tris = [(a, ab, c), (ab, b, c)]
+            elif k == 2:
+                q = (a, ab, bc, c)
+                d1 = np.linalg.norm(v[a] - v[bc])
+                d2 = np.linalg.norm(v[ab] - v[c])
+                tris = [(ab, b, bc)] + ([(a, ab, bc), (a, bc, c)] if d1 < d2 else [(a, ab, c), (ab, bc, c)])
+                del q
+            else:
+                tris = [(a, ab, ca), (ab, b, bc), (bc, c, ca), (ab, bc, ca)]
+            nf += tris
+            nr += [r] * len(tris)
+        f, region = np.array(nf), np.array(nr)
+    res.update(v=v, f=f, h=h, region=region, th_z=np.c_[th, v[:, 2]], n=np.c_[np.cos(th), np.sin(th), 0 * th])
+    for k in ("pieces", "lines", "seam"):
+        res.pop(k, None)
     return res
 
 
@@ -384,3 +448,155 @@ def thinplate(H, r_cells, ring=3):
     F = H.copy()
     F[unknown] = sol
     return F
+
+
+def point_height(v, f, centre, axis, r_fill=15, half=25):
+    """Height (metres) of the surface (v, f) at centre over its thin plate fill inside r_fill mm: rays along -axis
+    on a 1 mm grid of half mm each way (the nipple point measure of the recon)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons([Vector(p) for p in v], [list(map(int, t)) for t in f])
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    u = np.cross(a, (0.0, 0.0, 1.0))
+    u /= np.linalg.norm(u)
+    w = np.cross(a, u)
+    H = np.full((2 * half + 1, 2 * half + 1), np.nan)
+    for i in range(-half, half + 1):
+        for j in range(-half, half + 1):
+            o = np.asarray(centre) + a * 0.05 + u * i * 0.001 + w * j * 0.001
+            hit = tree.ray_cast(Vector(o), Vector(-a), 0.1)
+            if hit[0] is not None:
+                H[i + half, j + half] = 0.05 - hit[3]
+    return float(H[half, half] - thinplate(H, r_fill)[half, half])
+
+
+class Surface:
+    """The finished sheet as a height field over the chart: at(th, z) is the sheet point on the ray from the axis
+    (the chart's field where the ray misses the sheet), normal(th, z) the outward normal there."""
+
+    def __init__(self, chart, v, f):
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+
+        self.chart = chart
+        self.tree = BVHTree.FromPolygons([Vector(p) for p in v], [list(map(int, t)) for t in f])
+
+    def at(self, th, z):
+        from mathutils import Vector
+
+        ax = self.chart.axis
+        hit = self.tree.ray_cast(Vector((ax[0], ax[1], z)), Vector((math.cos(th), math.sin(th), 0.0)), 0.5)
+        return np.array(hit[0]) if hit[0] is not None else self.chart.point(th, z)
+
+    def normal(self, th, z, e_th=0.004, e_z=0.002):
+        n = np.cross(self.at(th + e_th, z) - self.at(th - e_th, z), self.at(th, z + e_z) - self.at(th, z - e_z))
+        n /= np.linalg.norm(n)
+        return n if n[0] * math.cos(th) + n[1] * math.sin(th) > 0 else -n
+
+
+def even_path(surface, thz, step):
+    """(th, z) points every step metres along the polyline thz on the surface (both ends kept)."""
+    p = np.array([surface.chart.point(t, z) for t, z in thz])
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    n = max(int(round(s[-1] / step)), 1)
+    at = np.linspace(0.0, s[-1], n + 1)
+    a = np.asarray(thz, float)
+    return list(zip(np.interp(at, s, a[:, 0]), np.interp(at, s, a[:, 1])))
+
+
+def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None):
+    """Sweep the closed profile (across, height) along a chart path (th, z) on the surface. across runs in the
+    surface across the path, offset added and positive toward the side where z grows if inward_z > 0 (else
+    falls); height runs along the surface normal, lift added. Returns sweep()'s verts, faces, uvs (metres) and the
+    chunk of each face (chunk_ids)."""
+    a = np.asarray(path, float)
+    m = len(a)
+    frames = []
+    for i in range(m):
+        i0, i1 = (i - 1) % m if closed else max(i - 1, 0), (i + 1) % m if closed else min(i + 1, m - 1)
+        dth = math.remainder(a[i1, 0] - a[i0, 0], 2 * math.pi)
+        r = math.hypot(*(surface.chart.point(a[i, 0], a[i, 1])[:2] - np.asarray(surface.chart.axis)))
+        e = np.array([dth * r, a[i1, 1] - a[i0, 1]])
+        e /= np.linalg.norm(e)
+        perp = np.array([-e[1] / r, e[0]])  # chart step per metre across the path
+        if perp[1] * inward_z < 0:
+            perp = -perp
+        frames.append(perp)
+    cache = {}
+
+    def place(i, x, h):
+        key = (i, round(x + offset, 6))
+        if key not in cache:
+            th, z = a[i] + frames[i] * (x + offset)
+            cache[key] = (surface.at(th, z), surface.normal(th, z))
+        p, n = cache[key]
+        return tuple(p + n * (h + lift))
+
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff([surface.chart.point(t, z) for t, z in a], axis=0), axis=1))]
+    v, f, uv = G.sweep(m, profile, place, closed_path=closed, along=s, chunk=chunk)
+    return v, f, uv, chunk_ids(s, len(profile), len(f), chunk)
+
+
+def chunk_ids(along, m, faces, chunk):
+    """The UV chunk of each face of a sweep (sweep() with chunk: faces run ring by ring, m per ring)."""
+    if not chunk:
+        return [0] * faces
+    return [int(math.floor(along[k // m] / chunk + 1e-9)) for k in range(faces)]
+
+
+def cap_ends(verts, faces, m, rings):
+    """Close an open sweep (rings of m profile points) with an n-gon at each end, facing out of the tube."""
+    first = list(range(m))
+    last = [(rings - 1) * m + k for k in range(m)]
+    return faces + [tuple(first[::-1]), tuple(last)]
+
+
+def lathe(profile, sides, centre, axis, ref):
+    """Revolve an open profile (radius, height) that starts and ends on the axis (radius 0) round axis through
+    centre. ref: a direction across the axis for angle 0. Returns verts, faces (triangles on the axis, quads
+    between), uvs (planar, metres: radius * cos, radius * sin)."""
+    n = np.asarray(axis, float) / np.linalg.norm(axis)
+    u = np.asarray(ref, float) - n * np.dot(ref, n)
+    u /= np.linalg.norm(u)
+    w = np.cross(n, u)
+    c = np.asarray(centre, float)
+    inner = profile[1:-1]
+    verts = [tuple(c + n * profile[0][1])]
+    for k in range(sides):
+        ang = 2 * math.pi * k / sides
+        d = u * math.cos(ang) + w * math.sin(ang)
+        verts += [tuple(c + d * r + n * h) for r, h in inner]
+    verts.append(tuple(c + n * profile[-1][1]))
+    q, top, bottom = len(inner), 0, len(verts) - 1
+
+    def vid(k, j):
+        return 1 + (k % sides) * q + j
+
+    def uv(i):
+        p = np.asarray(verts[i]) - c
+        return (float(p @ u), float(p @ w))
+
+    faces = []
+    for k in range(sides):
+        faces.append((top, vid(k, 0), vid(k + 1, 0)))
+        for j in range(q - 1):
+            faces.append((vid(k, j), vid(k, j + 1), vid(k + 1, j + 1), vid(k + 1, j)))
+        faces.append((vid(k, q - 1), bottom, vid(k + 1, q - 1)))
+    uvs = [tuple(uv(i) for i in fc) for fc in faces]
+    return verts, faces, uvs
+
+
+def squeeze_under(uvs, profile, factor=0.15):
+    """Shrink the v of a sweep's uvs along the profile's flat underside (its lowest height, the side on the
+    skin, never seen) to factor of its length: texels go to the sides that show."""
+    m = len(profile)
+    lo = min(h for _, h in profile)
+    old, new = [0.0], [0.0]
+    for k in range(m):
+        a, b = profile[k], profile[(k + 1) % m]
+        d = math.dist(a, b)
+        under = abs(a[1] - lo) < 1e-9 and abs(b[1] - lo) < 1e-9
+        old.append(old[-1] + d)
+        new.append(new[-1] + d * (factor if under else 1.0))
+    return [tuple((u, float(np.interp(v, old, new))) for u, v in fc) for fc in uvs]
