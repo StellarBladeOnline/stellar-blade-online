@@ -23,9 +23,10 @@ Face.EVENT=Face.CLASS..':NotifyBP_SetMesh'
 Face.SHOW=Face.CLASS..':NotifyShowEvent'
 Face.TACHY={Tachy=true,TachyFusion=true}
 -- o: log(line); her() the local player's EVE or nil; hook(path, cb) the wiring's RegisterHook behind the module's off
--- switch; body(slot, path, skeleton) (optional) each event of the local pawn with the body's mesh path and that mesh's
--- skeleton (characters/size.lua's claim in SB's dress); tachy_cut(mesh) (optional) the object path of the chosen Lily
--- row's cut of a Tachy mesh, nil for none; load(path) the object at a path, loaded.
+-- switch; rule (optional) Face.rule's object, given each event of the local pawn first; body(slot, path, skeleton)
+-- (optional) each event of the local pawn with the body's mesh path and that mesh's skeleton (characters/size.lua's
+-- claim in SB's dress); tachy_cut(mesh) (optional) the object path of the chosen Lily row's cut of a Tachy mesh, nil
+-- for none; load(path) the object at a path, loaded.
 function Face.new(o)
     local self={}
     local registered=false
@@ -41,6 +42,7 @@ function Face.new(o)
         local mesh=body and U.valid(body.SkeletalMesh)
         o.log(string.format('SetMesh slot %s body %s pawn %s %s',tostring(slot),mesh and path_of(mesh) or '-',
             tostring(U.address(pawn)),here and 'local' or 'other'))
+        if here and o.rule then o.rule.event(pawn,slot,mesh and path_of(mesh) or nil) end
         if here and o.body then o.body(slot,mesh and path_of(mesh) or nil,mesh and U.valid(mesh.Skeleton) or nil) end
     end
     -- One NotifyShowEvent: at Tachy mode's Start on the local pawn, the cut of the Tachy mesh the Blueprint just set.
@@ -80,6 +82,206 @@ function Face.new(o)
             if pawn then self.show(pawn,name(tag),name(value)) end
         end)
         o.log(ok and 'face hook on '..Face.SHOW or 'face hook not registered: '..tostring(e))
+    end
+    return self
+end
+-- The hook's rule (plan C, S9), on the local player's pawn only. A slot 0 event whose body is a roster row's body or a
+-- Lily cut (o.cut) puts that row on her other parts: the row's face on Mesh_Face (hide_face: Mesh_Face hidden), its
+-- physics asset and its own materials on the body (Raven's physics, Scarlet's slot 1 skin), its hair on SBHair (mesh,
+-- AnimBP class, physics asset, rotation, location; SBHair's overrides taken off), the hair components hidden under
+-- hide_hair (the ponytails) and ACC_HairPin hidden. A cut also gets the row's neck band on a follower tagged
+-- Face.NECK; a roster body has it emptied (the stage's rule, characters/stage.lua's neck). Every other slot event
+-- while such a body is on puts what SB changed back on the row's (SB dressed EVE's hair item, or replays her face):
+-- each part is written only where it differs. SB's row apply FUN_141a72340 dresses first (CALL 0x14227ac90 at
+-- 0x141a7276e), then runs its colour step (CALL 0x1420c2e40 at 0x141a72e20) and its ponytail rule (0x141a72ea4 to
+-- 0x141a72ef9, FUN_141a741c0 to FUN_14203bb10), all after the event returns. FUN_14203bb10 shows or hides slot 3 (the
+-- ponytail) and every ACC_HairPin only when character +0x2f88 changes (CMP at 0x14203bb19, write at 0x14203bb2e):
+-- the switch from an SBOChar_ row to an EVE suit shows them after the event. The colour step can repaint SBHair.
+-- So after each event while such a body is on, frame() runs the same writes once at the next frame (no write when
+-- nothing differs, no band write). Read in Ghidra (decompile and disassembly), build 26123051.
+-- A slot 0 event with any other body gives back what the hook changed, on the pawn it changed only: the face is the
+-- class default of Mesh_Face, read at run time from its component template Face.FACE (o.template); the physics asset
+-- it set is cleared while the body still holds it; SBHair gets SB's own dress of it back (read on that pawn before the
+-- hook's first write over it, then again at each SB dress of it; G-6 gave no call that dresses the hair item again);
+-- the components it hid are shown (SB's own SetVisibility rule then holds); the band is emptied. With no roster body
+-- or cut before or now it writes nothing: plain EVE is never changed.
+-- The template: export Mesh_Face_GEN_VARIABLE (SBSkeletalMeshComponent) with outer CH_P_EVE_01_Blueprint_C, the
+-- template of the Blueprint's SCS node for Mesh_Face, holding SkeletalMesh CH_P_EVE_Face_Jali3 (EVE_01's pak data,
+-- build 26123051: two parsers agree on the export and its outer, its name is in the package's name table).
+Face.FACE=Face.CLASS..':Mesh_Face_GEN_VARIABLE'
+Face.NECK='SBOFitNeck' -- The stage's band tag (characters/stage.lua's Stage.NECK).
+-- o: log(line); cut(path) the roster id of a Lily cut's row (nil for another mesh); her() the local player's EVE or
+-- nil; template() the face template's mesh (nil when unread); load(path) and class_of(path) (characters/wear.lua's).
+function Face.rule(o)
+    local Wear,Fit,Roster=require('characters.wear'),require('characters.fit'),require('characters.roster')
+    local self={}
+    local on -- {id=, kind='body' or 'cut', pawn=<address>}: the roster id whose body or cut is on slot 0.
+    -- What the hook changed on pawn did.pawn: face (a row's face is on), face_hidden, physics (the path it set), hair,
+    -- hidden={<hair component>=true}, pin, band (the follower), band_on (the band's path).
+    local did
+    local sb_hair -- {pawn=, h=Wear.read_hair}: SBHair as SB's own dress left it on that pawn.
+    local due=false -- The next frame's pass.
+    local function path_of(x)
+        local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
+        return ok and p or nil
+    end
+    local function mesh_of(c) local m=U.valid(c.SkeletalMesh); return m and path_of(m) or nil end
+    local function need(path) return assert(o.load(path),tostring(path)..' cannot be loaded') end
+    local function owner(path)
+        local id=path and o.cut(path)
+        if id and Roster.get(id) then return id,'cut' end
+        for _,r in ipairs(Roster.list) do if path and Roster.get(r).body==path then return r,'body' end end
+    end
+    local function parts(pawn)
+        local p={eve=pawn,body=U.valid(pawn.Mesh),face=U.valid(pawn.Mesh_Face),hairs={}}
+        for _,n in ipairs(Wear.HAIRS) do p.hairs[n]=U.valid(pawn[n]) end
+        if p.body and p.face then p.pin=Wear.pin_of(pawn,o.log) end
+        return p
+    end
+    local function override_of(c,slot)
+        local m
+        U.each(c.OverrideMaterials,function(i,x) if i-1==slot then m=U.valid(x) end end)
+        return m and path_of(m) or nil
+    end
+    local function shown(c,w,n)
+        if c and c.bHiddenInGame==true then c:SetHiddenInGame(false,false); w[#w+1]=n..' shown' end
+    end
+    -- The row on p, written only where it differs; band: the neck band's step too (slot 0 events). Returns the writes.
+    local function put(p,row,kind,addr,band)
+        if not (did and did.pawn==addr) then did={pawn=addr,hidden={}} end
+        local w={}
+        if row.hide_face then
+            if p.face.bHiddenInGame~=true then p.face:SetHiddenInGame(true,false); did.face_hidden=true; w[#w+1]='face hidden' end
+        else
+            if did.face_hidden then shown(p.face,w,'face'); did.face_hidden=nil end
+            if row.face and mesh_of(p.face)~=row.face then
+                p.face:SetSkeletalMesh(need(row.face),true); did.face=true; w[#w+1]='face'
+            elseif not row.face and did.face then
+                local m=o.template()
+                if m then p.face:SetSkeletalMesh(m,true); did.face=nil; w[#w+1]='face default' end
+            end
+        end
+        local physics=U.valid(p.body.PhysicsAssetOverride)
+        physics=physics and path_of(physics) or nil
+        if row.physics and physics~=row.physics then
+            p.body:SetPhysicsAsset(need(row.physics),true); did.physics=row.physics; w[#w+1]='physics'
+        elseif not row.physics and did.physics then
+            if physics==did.physics then p.body:SetPhysicsAsset(nil,true); w[#w+1]='physics cleared' end
+            did.physics=nil
+        end
+        for _,m in ipairs(row.materials or {}) do
+            if override_of(p.body,m.slot)~=m.path then p.body:SetMaterial(m.slot,need(m.path)); w[#w+1]='slot '..m.slot end
+        end
+        local c,h=p.hairs[Wear.HAIRS[1]],row.hair
+        if c and h then
+            local now=mesh_of(c)
+            if not Wear.is_roster_hair(now) then sb_hair={pawn=addr,h=Wear.read_hair(c)} end
+            if now~=h.mesh then
+                c:SetSkeletalMesh(need(h.mesh),true)
+                c:SetAnimClass(h.anim and assert(o.class_of(h.anim),h.anim..' cannot be loaded') or nil)
+                c:SetPhysicsAsset(h.physics and need(h.physics) or nil,true)
+                c:K2_SetRelativeRotation(h.rotation,false,{},false)
+                c:K2_SetRelativeLocation(h.location,false,{},false)
+                did.hair=true; w[#w+1]='hair'
+            end
+            local slots={}
+            U.each(c.OverrideMaterials,function(i,x) if U.valid(x) then slots[#slots+1]=i-1 end end)
+            for _,s in ipairs(slots) do c:SetMaterial(s,nil) end
+            if #slots>0 then w[#w+1]='hair overrides off' end
+        elseif c and did.hair and sb_hair and sb_hair.pawn==addr then
+            Wear.hair_back(c,sb_hair.h); did.hair=nil; w[#w+1]='hair back' -- A row without hair after one with hair.
+        end
+        for _,n in ipairs(Wear.HAIRS) do
+            local x=p.hairs[n]
+            local hide=row.hide_hair==true and not (n==Wear.HAIRS[1] and h)
+            if x and hide and x.bHiddenInGame~=true then x:SetHiddenInGame(true,false); did.hidden[n]=true; w[#w+1]=n..' hidden'
+            elseif x and not hide and did.hidden[n] then shown(x,w,n); did.hidden[n]=nil end
+        end
+        if p.pin and p.pin.bHiddenInGame~=true then p.pin:SetHiddenInGame(true,false); did.pin=true; w[#w+1]='hairpin hidden' end
+        if band then
+            local want=kind=='cut' and row.neck or nil
+            local ok,e=pcall(function()
+                if want then
+                    did.band=did.band or Fit.follower(p.eve,p.body,Face.NECK)
+                    Fit.wear(did.band,need(want),nil,p.body) -- Again at each body: the bone map follows the new body.
+                    did.band_on=want; w[#w+1]='band'
+                elseif did.band_on then
+                    Fit.empty(did.band); did.band_on=nil; w[#w+1]='band emptied'
+                end
+            end)
+            if not ok then o.log('face rule: the neck band left off: '..U.why(e)) end
+        end
+        return w
+    end
+    -- What the hook changed on p given back; did goes.
+    local function give_back(p)
+        local w={}
+        if did.face then
+            local m=o.template()
+            if m then p.face:SetSkeletalMesh(m,true); w[#w+1]='face default'
+            else w[#w+1]='face default unread: the row\'s face stays until the next load' end
+        end
+        if did.face_hidden then shown(p.face,w,'face') end
+        local physics=U.valid(p.body.PhysicsAssetOverride)
+        if did.physics and physics and path_of(physics)==did.physics then
+            p.body:SetPhysicsAsset(nil,true); w[#w+1]='physics cleared'
+        end
+        local c=p.hairs[Wear.HAIRS[1]]
+        if did.hair and c then
+            if sb_hair and sb_hair.pawn==did.pawn then Wear.hair_back(c,sb_hair.h); w[#w+1]='hair back'
+            else w[#w+1]='no hair of SB seen on this EVE: the row\'s hair stays until SB dresses her hair' end
+        end
+        for n in pairs(did.hidden) do shown(p.hairs[n],w,n) end
+        if did.pin then shown(p.pin,w,'hairpin') end
+        if did.band_on then Fit.empty(did.band); w[#w+1]='band emptied' end
+        did=nil
+        return w
+    end
+    local function said(what,w) if #w>0 then o.log('face rule '..what..': '..table.concat(w,', ')) end end
+    -- One event of the local pawn: slot, the body's mesh path.
+    function self.event(pawn,slot,path)
+        local addr=U.address(pawn)
+        local p=parts(pawn)
+        if not (p.body and p.face) then return end
+        local ok,e=pcall(function()
+            if slot==0 then
+                local id,kind=owner(path)
+                if id then
+                    on={id=id,kind=kind,pawn=addr}
+                    said(id..' '..kind,put(p,Roster.get(id),kind,addr,true))
+                else
+                    on=nil
+                    if did and did.pawn==addr then said('give-back for '..tostring(path),give_back(p)) end
+                end
+            elseif on and on.pawn==addr then
+                said(on.id..' at slot '..tostring(slot),put(p,Roster.get(on.id),on.kind,addr,false))
+            end
+        end)
+        if not ok then o.log('face rule at slot '..tostring(slot)..': '..U.why(e)) end
+        due=on~=nil and on.pawn==addr
+    end
+    -- Each frame (main/frame.lua's character_frame): the pass after an event.
+    function self.frame()
+        if not due then return end
+        due=false
+        local found,me=pcall(o.her)
+        if not (on and found and me and U.address(me)==on.pawn) then return end
+        local p=parts(me)
+        if not (p.body and p.face) then return end
+        local ok,w=pcall(put,p,Roster.get(on.id),on.kind,on.pawn,false)
+        if ok then said(on.id..' next frame',w) else o.log('face rule next frame: '..U.why(w)) end
+    end
+    -- The roster id whose body or cut is on slot 0 of the local pawn now, or nil.
+    function self.worn() return on and on.id or nil end
+    -- The module off or sbo off: what the hook changed given back on the local pawn; nothing worn.
+    function self.off()
+        on,due=nil,false
+        local found,me=pcall(o.her)
+        if not (did and found and me and U.address(me)==did.pawn) then did=nil; return end
+        local p=parts(me)
+        if not (p.body and p.face) then did=nil; return end
+        local ok,w=pcall(give_back,p)
+        if ok then said('off',w) else did=nil; o.log('face rule off: '..U.why(w)) end
     end
     return self
 end

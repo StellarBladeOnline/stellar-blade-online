@@ -151,8 +151,10 @@ function M.character_stage_body(studio) return stage.body(studio) end
 -- link only), then the stage's fit mode and fit probe reads (characters/stage.lua's frame), each in its own M.guarded.
 -- The probe needs no Steam link.
 local wear_frame=M.characters and M.characters.frame
+local rule -- The face hook's rule (made below with the switch on): its pass at the next frame after an event.
 function M.character_frame()
     if wear_frame then M.guarded('characters frame',wear_frame) end
+    if rule then M.guarded('characters face frame',rule.frame) end
     M.guarded('characters stage frame',stage.frame)
 end
 -- The characters one may play as, EVE first, each {id=, name=} (characters/roster.lua's ids and names): the title's
@@ -208,20 +210,34 @@ local rows=M.link and require('characters.rows.rows').new({log=function(m) M.pri
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
     kept=function() return kept('worn') end,slot5=function() local t=sb.read(); return t and t.slot5 or nil end,
     give=give,equip=equip})
--- Plan C's face-and-hair hook (characters/face.lua): for now its probe line at each NotifyBP_SetMesh of EVE's
--- Blueprint, registered once the local EVE is of its class, each call dropped while the module is off (as the stage's
--- hooks).
+-- Plan C's face-and-hair hook (characters/face.lua): its probe line at each NotifyBP_SetMesh of EVE's Blueprint,
+-- registered once the local EVE is of its class, each call dropped while the module is off (as the stage's hooks).
 -- In Online each event puts today's character on again inside SB's dress call (characters/wear.lua's event, D8). In
 -- Coop its slot 0 events drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on: a
 -- Lily cut claims for the Lily row the coop slot keeps. At Tachy mode's start it puts on the row's cut of the Tachy
 -- mesh SB set.
 local dress -- Made at the first event with the switch on: nothing touches the shared skeleton before.
-local face=M.link and require('characters.face').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
+-- A Lily cut counts for the Lily row the coop slot keeps.
+local function cut_id(p) return Cuts.is(p) and (kept('row') or 'lily') or nil end
+local Face=require('characters.face')
+-- With the switch on, the hook's rule (Face.rule) in Coop: the row's face, hair, band and hides at SB's dress, given
+-- back at the next body of another kind. In Online each event goes to today's path instead.
+rule=M.link and PLAN_C and Face.rule({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,cut=cut_id,
+    her=function() return require('core.player').her() end,
+    template=function()
+        local U=require('core.unreal')
+        local ok,t=pcall(U.find,Face.FACE)
+        return ok and U.valid(t.SkeletalMesh) or nil
+    end,
+    load=function(path) return require('characters.wear').load(path) end,
+    class_of=function(path) return require('characters.wear').class_of(path) end}) or nil
+local face=M.link and Face.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
+    rule=rule and {event=function(...) if not M.online() then rule.event(...) end end} or nil,
     body=function(slot,path,skeleton)
         if M.online() then return M.characters.event() end
         if not PLAN_C then return end
         local Size=require('characters.size')
-        dress=dress or Size.dress({size=Size.new(),cut=function(p) return Cuts.is(p) and (kept('row') or 'lily') or nil end,
+        dress=dress or Size.dress({size=Size.new(),cut=cut_id,
             log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
         dress.event(slot,path,skeleton)
     end,

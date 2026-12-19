@@ -232,8 +232,10 @@ local function hair_back(c,h)
     for _,slot in ipairs(overrides(c)) do c:SetMaterial(slot,nil) end
     put_back(c,h.mats) -- EVE's hair materials as the game had made them.
 end
--- The same loads, reads and material writes for SB's menu stage (characters/stage.lua).
+-- The same loads, reads and material writes for SB's menu stage (characters/stage.lua). The hairpin find, the hair
+-- test and SBHair's give-back serve the face hook's rule (characters/face.lua).
 Wear.load,Wear.class_of,Wear.read_hair,Wear.snapshot,Wear.put_back=load,class_of,read_hair,snapshot,put_back
+Wear.pin_of,Wear.is_roster_hair,Wear.hair_back=pin_of,is_roster_hair,hair_back
 -- The roster rows' own materials (a row's materials field) taken off the body's slots that still hold them: a
 -- material the game put on a slot since stays. Returns the slots cleared ({[slot]=true}).
 local function roster_mats_off(c)

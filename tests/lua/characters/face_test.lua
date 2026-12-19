@@ -86,4 +86,170 @@ local none=Face.new({log=function() end,her=function() return fme end,hook=funct
 none.tick()
 fire(fme,'TachyFusion','Start')
 assert(#writes==0,'No Lily row or no cut: nothing')
+for _,h in ipairs(hooks) do
+    assert(not (h[1]:find('FinishedLevelSequence') or h[1]:find('ReInitActor') or h[1]:find('ReceiveBeginPlay')),
+        'No hook on the Blueprint events that write no face or hair (R12)')
+end
+
+-- The rule (S9): on the local pawn, a roster body or a Lily cut on slot 0 puts the row's face, hair, hides and (cut
+-- only) band; later events and the next frame put back what SB changed, writing only what differs; another body gives
+-- back what the hook changed.
+local W={}
+local nid=5000
+local function obj(full,fields)
+    nid=nid+1
+    local id=nid
+    local o=fields or {}
+    o.type=function() return 'UObject' end
+    o.IsValid=function() return true end
+    o.GetAddress=function() return id end
+    o.GetFullName=function() return full end
+    return o
+end
+local assets={}
+local function asset(path) assets[path]=assets[path] or obj('Asset '..path); return assets[path] end
+StaticFindObject=function(path) return assets[path] end
+FName=function(s) return s end
+package.loaded.UEHelpers=package.loaded.UEHelpers or {GetPlayer=function() end}
+asset('/Script/Engine.SkeletalMeshComponent')
+local function short(x) return x and x:GetFullName():match('([^./]+)$') or 'nil' end
+local function comp(name,fields)
+    local c=obj('SBSkeletalMeshComponent /x.y:'..name,fields)
+    c.bHiddenInGame=c.bHiddenInGame or false
+    c.OverrideMaterials=c.OverrideMaterials or {}
+    function c.SetSkeletalMesh(self,m) W[#W+1]=name..' mesh '..short(m); self.SkeletalMesh=m end
+    function c.SetHiddenInGame(self,h) W[#W+1]=name..(h and ' hidden' or ' shown'); self.bHiddenInGame=h end
+    function c.SetPhysicsAsset(self,x) W[#W+1]=name..' physics '..short(x); self.PhysicsAssetOverride=x end
+    function c.SetMaterial(self,i,m)
+        W[#W+1]=name..' slot '..i..' '..short(m)
+        for k=#self.OverrideMaterials+1,i do self.OverrideMaterials[k]=false end
+        self.OverrideMaterials[i+1]=m or false
+    end
+    function c.SetAnimClass(self,x) W[#W+1]=name..' anim '..short(x); self.AnimClass=x end
+    function c.K2_SetRelativeRotation(self,r) W[#W+1]=name..' rotation'; self.RelativeRotation=r end
+    function c.K2_SetRelativeLocation(self,l) W[#W+1]=name..' location'; self.RelativeLocation=l end
+    function c.GetFName() return name end
+    return c
+end
+local band=comp('band')
+package.loaded['characters.fit']={follower=function(_,_,tag) assert(tag==Face.NECK) return band end,
+    wear=function(_,mesh) W[#W+1]='band '..short(mesh) end,empty=function() W[#W+1]='band emptied' end}
+local Roster=require('characters.roster')
+local SUIT='/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09'
+local SUIT2='/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20'
+local FACE='/Game/Art/Character/PC/CH_P_EVE_Head/CH_P_EVE_Face_Jali3.CH_P_EVE_Face_Jali3'
+local HAIR,HAIR2,ANIM='/Game/h/EVE_HR_A.EVE_HR_A','/Game/h/EVE_HR_B.EVE_HR_B','/Game/h/EVE_HR_A_AnimBP.EVE_HR_A_AnimBP_C'
+local CUT='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_09.CH_P_EVE_09'
+local function eve()
+    local p=obj('CH_P_EVE_01_Blueprint_C /Game/x.y')
+    p.Mesh=comp('body',{SkeletalMesh=asset(SUIT)})
+    p.Mesh_Face=comp('face',{SkeletalMesh=asset(FACE)})
+    p.SBHair=comp('SBHair',{SkeletalMesh=asset(HAIR),AnimClass=asset(ANIM),RelativeRotation={Pitch=90,Yaw=180,Roll=90},
+        RelativeLocation={X=1,Y=2,Z=3}})
+    p.SBPonytail,p.SBPonytailShort,p.pin=comp('SBPonytail'),comp('SBPonytailShort'),comp('ACC_HairPin')
+    p.K2_GetComponentsByClass=function() return {p.pin} end
+    return p
+end
+local mine=eve()
+local rlog={}
+local R=Face.rule({log=function(m) rlog[#rlog+1]=m end,cut=function(p) return p==CUT and 'lily_stargazer' or nil end,
+    her=function() return mine end,template=function() return asset(FACE) end,load=asset,class_of=asset})
+local function has(...)
+    local all=table.concat(W,'; ')
+    for _,x in ipairs({...}) do assert(all:find(x,1,true),x..' missing in: '..all) end
+end
+local function hasnt(x) assert(not table.concat(W,'; '):find(x,1,true),x..' written: '..table.concat(W,'; ')) end
+local function dress(p,slot,path)
+    W={}
+    if slot==0 then p.Mesh.SkeletalMesh=asset(path) end
+    R.event(p,slot,path)
+end
+-- No roster body before or now: nothing written; EVE to EVE neither.
+dress(mine,0,SUIT); dress(mine,0,SUIT2)
+assert(#W==0 and R.worn()==nil,'Plain EVE is never changed: '..table.concat(W,'; '))
+R.frame()
+assert(#W==0,'No pass without a roster body')
+-- Lily's own body: her face, her hair (overrides off), the ponytails and the hairpin hidden, no band.
+mine.SBHair.OverrideMaterials={asset('/Game/m/MI_EVE_Hair.MI_EVE_Hair')}
+dress(mine,0,Roster.get('lily').body)
+has('face mesh SBO_Lily_Artemis_Face','SBHair mesh SBO_Lily_Hair','SBHair anim EVE_HR_05_AnimBP_C','SBHair rotation',
+    'SBHair slot 0 nil','SBPonytail hidden','SBPonytailShort hidden','ACC_HairPin hidden')
+hasnt('band'); hasnt('SBHair hidden')
+assert(R.worn()=='lily','worn: '..tostring(R.worn()))
+-- A cut counts as the row's body: that row's face, the band on, the same hair not written again.
+dress(mine,0,CUT)
+has('face mesh SBO_Lily_Stargazer_Face','band SBO_Lily_Stargazer_Neck')
+hasnt('SBHair mesh')
+assert(R.worn()=='lily_stargazer')
+-- A slot 2 event (SB dressed EVE's hair item again, in its colour): her hair again.
+mine.SBHair.SkeletalMesh,mine.SBHair.AnimClass=asset(HAIR2),asset(ANIM)
+mine.SBHair.OverrideMaterials={asset('/Game/m/MI_EVE_Hair2.MI_EVE_Hair2')}
+dress(mine,2,CUT)
+has('SBHair mesh SBO_Lily_Hair','SBHair slot 0 nil')
+hasnt('band')
+-- A slot 1 replay of EVE's face: the row's face again.
+mine.Mesh_Face.SkeletalMesh=asset(FACE)
+dress(mine,1,CUT)
+has('face mesh SBO_Lily_Stargazer_Face')
+-- SB's row apply after the event shows the ponytail and the hairpin and repaints SBHair: undone at the next frame,
+-- with no band write; a second frame and a frame after an event with nothing changed write nothing.
+dress(mine,3,CUT)
+assert(#W==0,'Nothing differs: '..table.concat(W,'; '))
+mine.SBPonytail.bHiddenInGame,mine.pin.bHiddenInGame=false,false
+mine.SBHair.OverrideMaterials={asset('/Game/m/MI_EVE_Hair2.MI_EVE_Hair2')}
+W={}
+R.frame()
+has('SBPonytail hidden','ACC_HairPin hidden','SBHair slot 0 nil')
+hasnt('band'); hasnt('face')
+W={}
+R.frame()
+assert(#W==0,'One pass a event')
+dress(mine,4,CUT)
+R.frame()
+assert(#W==0,'No write when nothing changed: '..table.concat(W,'; '))
+-- Another pawn's state is not this one's: a new EVE in an EVE suit gets nothing.
+local other2=eve()
+dress(other2,0,SUIT)
+assert(#W==0,'Only the pawn it changed')
+-- Back to an EVE suit: the class default face, SB's last hair dress, the components shown, the band emptied.
+dress(mine,0,SUIT)
+has('face mesh CH_P_EVE_Face_Jali3','SBHair mesh EVE_HR_B','SBHair anim EVE_HR_A_AnimBP_C','SBHair rotation',
+    'SBHair location','SBPonytail shown','SBPonytailShort shown','ACC_HairPin shown','band emptied')
+assert(R.worn()==nil)
+dress(mine,0,SUIT2)
+assert(#W==0,'Given back once')
+-- Raven: her physics on the body, SBHair hidden (no hair of hers); cleared at the next EVE suit while the body holds
+-- it; one SB set since stays.
+dress(mine,0,Roster.get('raven').body)
+has('body physics CH_M_NA_53_Physics','SBHair hidden','face mesh CH_M_NA_53_Facial')
+dress(mine,0,SUIT)
+has('body physics nil','SBHair shown','face mesh CH_P_EVE_Face_Jali3')
+dress(mine,0,Roster.get('raven').body)
+mine.Mesh.PhysicsAssetOverride=asset('/Game/p/SB_Physics.SB_Physics')
+dress(mine,0,SUIT)
+hasnt('body physics')
+-- Hazel hides Mesh_Face; it shows again after her.
+dress(mine,0,Roster.get('hazel').body)
+has('face hidden'); hasnt('face mesh')
+dress(mine,0,SUIT)
+has('face shown')
+-- Scarlet's slot 1 skin on her body.
+dress(mine,0,Roster.get('scarlet').body)
+has('body slot 1 MI_CH_M_NA_961_Skin','SBHair mesh EVE_HR_Nikke_01')
+-- The module off: what the hook changed given back on the local pawn.
+W={}
+R.off()
+has('face mesh CH_P_EVE_Face_Jali3','SBHair mesh EVE_HR_B','ACC_HairPin shown')
+assert(R.worn()==nil)
+-- Through the hook: the rule gets the local pawn's events only.
+local seen={}
+local hook2={}
+local f2=Face.new({log=function() end,her=function() return mine end,hook=function(path,cb) hook2[path]=cb end,
+    rule={event=function(p,slot,path) seen[#seen+1]={p,slot,path} end}})
+mine.GetClass=function() return class end
+f2.tick()
+hook2[Face.EVENT](param(mine),param(0))
+hook2[Face.EVENT](param(other2),param(0))
+assert(#seen==1 and seen[1][1]==mine and seen[1][2]==0 and seen[1][3]==Roster.get('scarlet').body,
+    'The rule gets local events only')
 print('characters_face_test ok')
