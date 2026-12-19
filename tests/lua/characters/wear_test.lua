@@ -138,7 +138,7 @@ local function world()
     w.new=function()
         return w.Wear.new({log=function(m) w.log[#w.log+1]=m end,store=w.store,clock=function() return w.now end,
             status=function() return w.status end,closet_worn=function() return w.closet end,
-            wear_worn=function() return w.wear end,online=function() return w.online==true end})
+            wear_worn=function() return w.wear end,online=function() return w.online==true end,plan_c=w.plan_c})
     end
     w.c=w.new()
     return w
@@ -736,9 +736,10 @@ package.loaded['characters.wear']={new=function(o) made=o
     return {put=function(id) return true,'put '..id end,worn=function() end} end}
 package.loaded['characters.wiring']=nil
 local mix='mix'
+-- In Online (plan C's switch on): the pick keeps today's path, the wear's put.
 local M={print=function() end,closet={worn=function() return mix end},wear={worn=function() return 'suit' end},
     link={store=function(name) return 'store '..name end,status=function() return 'theater=none' end},
-    tell=function() end}
+    tell=function() end,online=function() return true end}
 local cmd=require('characters.wiring').new(M)
 assert(made.store=='store sbo-character.txt' and made.status()=='theater=none')
 assert(made.closet_worn()=='mix' and made.wear_worn()=='suit')
@@ -1113,6 +1114,32 @@ assert(w.eve.sword.bHiddenInGame==false,'Drawn: shown the same frame')
 w.eve.sword.socket=SWORD_SHEATHED
 w.c.frame()
 assert(w.eve.sword.bHiddenInGame==true,'Back in her hair: hidden again')
+-- Plan C (S19): while it owns her look, worn() is the face hook's roster id, sword() finds her sword at each tick and
+-- frame() hides it under a roster body, shows it on plain EVE; off() shows it, writes nothing and keeps the file. In
+-- Online (false) this wear answers again.
+do
+    local p=world()
+    local owns,id=true,nil
+    p.plan_c=function() return owns,id end
+    p.c=p.new()
+    p.file='lily\t'..OWN
+    p.c.sword(); p.c.frame()
+    assert(p.c.worn()==nil and p.eve.sword.bHiddenInGame==false,'Plain EVE: no row, her sword as the game shows it')
+    id='lily_stargazer'
+    p.c.sword(); p.c.frame()
+    assert(p.c.worn()=='lily_stargazer' and p.eve.sword.bHiddenInGame==true,'Under her cut: the sword hidden')
+    id=nil
+    p.c.frame()
+    assert(p.eve.sword.bHiddenInGame==false,'Plain EVE again: shown')
+    id='lily'
+    p.c.frame()
+    assert(p.eve.sword.bHiddenInGame==true)
+    local ok,line=p.c.off()
+    assert(ok and line=='No character is worn.' and p.eve.sword.bHiddenInGame==false and p.file~=nil
+        and path(p.eve.Mesh)==OWN,'off under plan C: the sword shown, nothing else written, the file kept')
+    owns=false
+    assert(p.c.worn()==nil,'Online: this wear\'s own answer')
+end
 -- A cutscene sends the row aside: the sword shown at the next frame.
 w.status='theater=SBTheater'
 tick(w)

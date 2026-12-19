@@ -40,6 +40,25 @@ hooks[1][2](param(other),param(2))
 assert(logs[#logs]:find('^SetMesh slot 2 .* pawn 200 other$'),logs[#logs])
 assert(#bodies==1 and bodies[1][1]==0 and bodies[1][2]:find('SBO_Lily_Body$') and bodies[1][3]==skeleton,
     'The size claim gets the local pawn\'s events only, with the body and its skeleton')
+-- The tick's read (S19): a local EVE no event came from yet (the first EVE of a Lua load) is read once as a slot 0
+-- event, only once the hook is registered; an EVE an event came from is not read again.
+do
+    local lk,lb,who={},{},nil
+    local g=Face.new({log=function(m) lk[#lk+1]=m end,her=function() return who end,hook=function() end,
+        body=function(slot,path) lb[#lb+1]=slot..' '..path end})
+    who=me
+    g.look()
+    assert(#lb==0,'Not before the hook is registered')
+    g.tick(); g.look(); g.look()
+    assert(#lb==1 and lb[1]:find('^0 .*SBO_Lily_Body$') and lk[#lk]:find('local %(read at the tick%)$'),lk[#lk])
+    who=pawn(300)
+    g.event(who,0)
+    g.look()
+    assert(#lb==2,'An EVE an event came from is not read again')
+    who=pawn(400)
+    g.look()
+    assert(#lb==3,'A new EVE with no event is read once')
+end
 -- Tachy mode (S12): at Start the Blueprint has put its Tachy mesh and that mesh's materials on Mesh; the hook then sets
 -- the Lily row's cut of that mesh and each slot to the cut's own material. End, other tags, another pawn, no cut and
 -- no tachy_cut change nothing.

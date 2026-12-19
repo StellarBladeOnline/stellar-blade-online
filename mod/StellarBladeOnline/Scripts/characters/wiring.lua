@@ -10,9 +10,10 @@
 -- characters words), and a Stellar Closet look set aside first through the closet's exports (choices, off, wear;
 -- characters/aside.lua, kept in sbo-character-closet.txt) and worn again at sbo character off.
 -- An off module's stub reads nil: it holds nothing. The stage's DLL calls (sbo character stage on|off) go through
--- M.characters too: its tick runs wear's tick, then the stage's (the leave asked again, the menu show), then the
--- character creator's, then the arrival's, each in its own M.guarded (an error in one stops none of the others); its
--- stop closes the creator, gives EVE's look back on the stage and leaves it, then runs wear's stop.
+-- M.characters too: its tick runs wear's tick (outside Online with plan C's switch on: wear's sword find), then the
+-- stage's (the leave asked again, the menu show), then the character creator's, then the arrival's, each in its own
+-- M.guarded (an error in one stops none of the others); its stop closes the creator, gives EVE's look back on the
+-- stage and leaves it, then plan C's stop (below), then runs wear's stop.
 -- The character creator (M.character_creator, characters/ui/creator_view.lua over characters/ui/creator.lua) is built
 -- at main/ui.lua's step creator with the Steam link only; sbo character pick and the Online page's row
 -- (M.character_block) open it on the Character tab. Its
@@ -112,19 +113,27 @@ uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lo
 exports={'characters','character_creator','character_look','character_block','character_roster','character_take',
     'character_title','character_frame','character_stage_body'},
 new=function(M)
+-- Plan C's switch (S19, one commit: its revert brings the old Coop path back). On: in Coop the character goes on
+-- through SB's own equipment (the rows, the pick, the cut swap in SB's dress, the face hook's rule, the size claim at
+-- SB's dress); wear's tick and its re-skin run in Online only (D8), never on SB's own saves (D2). Off: today's path.
+local PLAN_C=true
+local rule -- The face hook's rule (Face.rule), made below with the switch on.
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
         store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end,
-        online=function() return M.online()==true end})
+        online=function() return M.online()==true end,
+        -- Outside Online with the switch on, her look is plan C's: worn() and the sword answer from the face hook.
+        plan_c=PLAN_C and function()
+            if M.online()==true then return false end
+            return true,rule and rule.worn() or nil
+        end or nil})
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do fit
 -- mode's hook on the stage's ApplyMeshInfo and the fit probe's hooks (sbo character probe fit), which get the event's
 -- arguments too.
--- Plan C's switch (S19): off until it, so the pick keeps today's path and nothing reads the Lily cuts
--- (characters/cuts.lua, in the container zSBO_LilyCuts_P).
-local PLAN_C=false
+-- The Lily cuts (characters/cuts.lua, in the container zSBO_LilyCuts_P), read only with the switch on.
 local Cuts=require('characters.cuts')
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
@@ -151,7 +160,6 @@ function M.character_stage_body(studio) return stage.body(studio) end
 -- link only), then the stage's fit mode and fit probe reads (characters/stage.lua's frame), each in its own M.guarded.
 -- The probe needs no Steam link.
 local wear_frame=M.characters and M.characters.frame
-local rule -- The face hook's rule (made below with the switch on): its pass at the next frame after an event.
 function M.character_frame()
     if wear_frame then M.guarded('characters frame',wear_frame) end
     if rule then M.guarded('characters face frame',rule.frame) end
@@ -216,7 +224,7 @@ local rows=M.link and require('characters.rows.rows').new({log=function(m) M.pri
 -- Coop its slot 0 events drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on: a
 -- Lily cut claims for the Lily row the coop slot keeps. At Tachy mode's start it puts on the row's cut of the Tachy
 -- mesh SB set.
-local dress -- Made at the first event with the switch on: nothing touches the shared skeleton before.
+local dress,sized -- Made at the first event with the switch on: nothing touches the shared skeleton before.
 -- A Lily cut counts for the Lily row the coop slot keeps.
 local function cut_id(p) return Cuts.is(p) and (kept('row') or 'lily') or nil end
 local Face=require('characters.face')
@@ -237,25 +245,41 @@ local face=M.link and Face.new({log=function(m) M.print('[SBO][CH] '..tostring(m
         if M.online() then return M.characters.event() end
         if not PLAN_C then return end
         local Size=require('characters.size')
-        dress=dress or Size.dress({size=Size.new(),cut=cut_id,
+        sized=sized or Size.new()
+        dress=dress or Size.dress({size=sized,cut=cut_id,
             log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
         dress.event(slot,path,skeleton)
     end,
     her=function() return require('core.player').her() end,
     tachy_cut=PLAN_C and function(mesh) return Cuts.of(mesh,kept('row')) end or nil,
     load=function(path) return require('characters.wear').load(path) end,
+    -- Dropped while the module is off and after sbo off (her H4 default: the hook stops).
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)
             if M.off_modules['characters'] then return end
+            if M.off then return end
             cb(ctx,...)
         end)
     end})
--- Plan C's switch (S19): PLAN_C is declared before the stage above.
+-- The DLL's cut swap (native/src/characters/cut_game.inc): on while the switch is on, asked once a Lua load (again
+-- after a stop), off at the stop. Its answer: 1 back once the wish is kept.
+local swap_on=false
+local function swap(on)
+    local name=on and 'sbo_char_cut_on' or 'sbo_char_cut_off'
+    local f,why=nil,'no native part'
+    if M.folder and package.loadlib then f,why=package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end
+    local kept=type(f)=='function' and select('#',f(0,0))==1
+    M.print('[SBO][CH] cut swap '..(on and 'on' or 'off')..': '..(kept and 'asked' or 'not asked ('..tostring(why)..')')..'\n')
+    return kept
+end
 local front
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop
     function M.characters.tick()
-        M.guarded('characters wear',tick)
+        if PLAN_C and not swap_on and M.link then swap_on=true; swap(true) end
+        -- Today's wear in Online only with the switch on: in Coop her look is SB's dress with the face hook.
+        if M.online()==true or not PLAN_C then M.guarded('characters wear',tick)
+        else M.guarded('characters sword',M.characters.sword) end
         M.guarded('characters stage',stage.tick)
         if rows then
             local at=M.at_title==true
@@ -274,6 +298,7 @@ if M.characters then
             end)
         end
         if face then M.guarded('characters face',face.tick) end
+        if face and rule and M.online()~=true then M.guarded('characters face look',face.look) end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
         local realm=require('main.loader').get(M,'online.mmo','realm')()
@@ -288,6 +313,21 @@ if M.characters then
         local ok,e=pcall(stage.close)
         if not ok then M.print('[SBO][CH] stage stop: '..tostring(e)..'\n') end
         if rows then rows.stop() end
+        -- Plan C at sbo off and the module off (H4 default): the kept suit over an SBOChar_ item at once, what the
+        -- hook changed given back, the size claim released, the swap's bytes back at the DLL's next tick.
+        if PLAN_C then
+            ok,e=pcall(front.stop)
+            if not ok then M.print('[SBO][CH] front stop: '..tostring(e)..'\n') end
+            if rule then
+                ok,e=pcall(rule.off)
+                if not ok then M.print('[SBO][CH] face rule stop: '..tostring(e)..'\n') end
+            end
+            if sized then
+                local _,line=sized.restore()
+                M.print('[SBO][CH] size at stop: '..tostring(line)..'\n')
+            end
+            if swap_on then swap_on=false; swap(false) end
+        end
         stop()
     end
 end

@@ -30,18 +30,20 @@ Face.TACHY={Tachy=true,TachyFusion=true}
 function Face.new(o)
     local self={}
     local registered=false
+    local seen -- The address of the last local pawn an event came from.
     local function path_of(x)
         local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
         return ok and p or '?'
     end
-    -- One event: pawn the Blueprint instance, slot its byte.
-    function self.event(pawn,slot)
+    -- One event: pawn the Blueprint instance, slot its byte; why (optional) said after the line.
+    function self.event(pawn,slot,why)
         local found,me=pcall(o.her)
         local here=found and me~=nil and U.address(me)==U.address(pawn)
         local body=U.valid(pawn.Mesh)
         local mesh=body and U.valid(body.SkeletalMesh)
-        o.log(string.format('SetMesh slot %s body %s pawn %s %s',tostring(slot),mesh and path_of(mesh) or '-',
-            tostring(U.address(pawn)),here and 'local' or 'other'))
+        o.log(string.format('SetMesh slot %s body %s pawn %s %s%s',tostring(slot),mesh and path_of(mesh) or '-',
+            tostring(U.address(pawn)),here and 'local' or 'other',why and ' ('..why..')' or ''))
+        if here then seen=U.address(pawn) end
         if here and o.rule then o.rule.event(pawn,slot,mesh and path_of(mesh) or nil) end
         if here and o.body then o.body(slot,mesh and path_of(mesh) or nil,mesh and U.valid(mesh.Skeleton) or nil) end
     end
@@ -82,6 +84,14 @@ function Face.new(o)
             if pawn then self.show(pawn,name(tag),name(value)) end
         end)
         o.log(ok and 'face hook on '..Face.SHOW or 'face hook not registered: '..tostring(e))
+    end
+    -- Each characters tick in Coop (plan C, S19): a local EVE no event came from yet is read once as a slot 0 event.
+    -- The first EVE of a Lua load is one: the hook is registered at a tick after SB's first dress of her.
+    function self.look()
+        if not registered then return end
+        local ok,me=pcall(o.her)
+        me=ok and U.valid(me) or nil
+        if me and U.address(me)~=seen then self.event(me,0,'read at the tick') end
     end
     return self
 end

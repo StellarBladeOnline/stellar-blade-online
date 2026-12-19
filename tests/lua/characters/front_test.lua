@@ -191,6 +191,23 @@ w.f.seen('BS_37_Var2')
 w.slot5,w.suit='SBOChar_kaya','BS_21'
 w.f.character('off')
 assert(w.equips[1]=='BS_21','off equips the suit the per-slot store keeps for the slot played')
+-- sbo off and the module off (H4 default): the kept suit at once over an SBOChar_ item, the Lily row kept; nothing over
+-- one of SB's suits, in Online, on SB's own saves, with the switch off or with no suit kept (one line).
+w=plan()
+w.f.seen('BS_37_Var2')
+w.slot5='SBOChar_lily'
+w.f.stop()
+assert(w.equips[1]=='BS_37_Var2' and #w.rows==0 and #w.told==0,'stop: the kept suit equipped, the row kept')
+for _,t in ipairs({{slot5='BS_37_Var2'},{where='online',slot5='SBOChar_lily'},{where='save',slot5='SBOChar_lily'},
+    {on=false,slot5='SBOChar_lily'}}) do
+    w=plan(t)
+    w.f.seen('BS_05')
+    w.f.stop()
+    assert(#w.equips==0,'stop equips nothing: '..tostring(t.where or t.slot5))
+end
+w=plan({slot5='SBOChar_kaya'})
+w.f.stop()
+assert(#w.equips==0 and w.logs[#w.logs]:find('no suit of SB kept',1,true),'No suit kept: one line')
 w=plan()
 w.items.scarlet.pass=false
 assert(w.f.locked('scarlet')=='NIKKE' and w.f.locked('lily_yorha')==nil and w.f.locked('tachy')==nil,

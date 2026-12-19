@@ -339,7 +339,9 @@ end
 -- o: log (the [CH] lines), store (sbo-character.txt through link.store), status (the link's status line),
 -- closet_worn (Stellar Closet has a look on EVE), wear_worn (a sbo wear suit is on her body), clock (seconds), size
 -- (characters/size.lua's object, made here when nil), online (true in Online: event() re-puts there and a cutscene
--- sets her aside nowhere, plan C S16; nil: never).
+-- sets her aside nowhere, plan C S16; nil: never), plan_c (optional: true and the roster id the face hook's rule says
+-- is on her slot 0, nil for none, while plan C owns her look in Coop; false in Online, where this file's wear holds).
+-- While plan C owns her look, worn() and frame() answer from it and sword() finds her sword each tick (S19).
 -- sbo-character.txt: the id, EVE's body path, face path, physics asset path ('' for none) and one 0 or 1 per hair
 -- component in Wear.HAIRS order (1: hidden), 'mix' or '', then SBHair's kept mesh, AnimBP class, physics asset,
 -- rotation (Pitch,Yaw,Roll) and location (X,Y,Z), all '' for a row without hair, then the body's kept material
@@ -354,6 +356,7 @@ function Wear.new(o)
     local closet_worn=o.closet_worn or function() end
     local wear_worn=o.wear_worn or function() end
     local online=o.online or function() return false end
+    local plan_c=o.plan_c or function() return false end
     local size=o.size or Size.new()
     local self={}
     local choice -- The roster id chosen, nil for none.
@@ -590,6 +593,8 @@ function Wear.new(o)
     -- EVE's kept look back when her body still shows the character; the file goes once it is.
     function self.off()
         pcall(sword_show) -- Before anything else: sbo off stops frame() too.
+        -- Plan C owns her look (Coop, SB's own saves): this wear put nothing on her, its file waits for Online.
+        if plan_c() then return true,'No character is worn.' end
         restore()
         if not choice then return true,'No character is worn.' end
         local row=Roster.get(choice)
@@ -794,7 +799,8 @@ function Wear.new(o)
     -- saves and restores bHiddenInGame while she is in battle: a draw during it can leave the game's restored hide on
     -- the drawn sword. While a row is on: three reads a frame, a write only at a change. None while no row is on.
     function self.frame()
-        if not at then return sword_show() end
+        local owns,id=plan_c()
+        if not (owns and id or not owns and at) then return sword_show() end
         local c=sword.c and valid(sword.c)
         if not c then sword_hid,tick_was=false,nil; return end
         if text(c:GetAttachSocketName())==Wear.SWORD.sheathed then
@@ -809,7 +815,18 @@ function Wear.new(o)
         end
     end
     -- The id worn on EVE now, or nil.
-    function self.worn() return at and choice or nil end
+    function self.worn()
+        local owns,id=plan_c()
+        if owns then return id end
+        return at and choice or nil
+    end
+    -- Each characters tick while plan C owns her look: her sword found again under a roster row (frame() hides it).
+    function self.sword()
+        local owns,id=plan_c()
+        if not (owns and id) then return end
+        local p=parts(log)
+        if p then sword_find(p) end
+    end
     return self
 end
 return Wear

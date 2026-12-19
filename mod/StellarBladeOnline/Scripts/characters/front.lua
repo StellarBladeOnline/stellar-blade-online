@@ -14,7 +14,8 @@
 -- lets the pick go on with one line: SB's own gate then hides the item. A Lily row picked while slot 5 holds one of
 -- SB's suits gives and equips nothing: the row goes to o.row(id) (the per-slot store and the cut swap), then SB's equip
 -- of that suit runs again so SB dresses her anew. sbo character off equips EVE's suit kept by self.seen (the last of
--- SB's suits seen in slot 5) when slot 5 holds an SBOChar_ item, and clears the Lily row.
+-- SB's suits seen in slot 5) when slot 5 holds an SBOChar_ item. It clears the Lily row. sbo off and the module off
+-- (self.stop, her H4 default) equip that suit at once over an SBOChar_ item. They keep the Lily row for the next load.
 -- o for it: native() the switch; where() 'coop', 'online' or 'save'; sb() characters/sb.lua's read (a table, or nil
 -- and why); give(alias) and equip(alias), true once sent; row(id) the Lily row for the coop slot (nil: no store yet);
 -- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; log(line).
@@ -145,6 +146,16 @@ function Front.new(o)
         log('off: '..suit..' equipped ('..tostring(equipped)..') over '..t.slot5)
         o.tell('off',Roster.get(t.slot5:sub(9)) and Roster.get(t.slot5:sub(9)).name or t.slot5)
         return true,'EVE\'s own suit is back.'
+    end
+    -- sbo off or the module off on a coop save with the switch on: the kept suit equipped at once over an SBOChar_ item
+    -- (sent only while EVE is in the world). Nothing over one of SB's suits.
+    function self.stop()
+        if not (native() and o.where()=='coop') then return end
+        local t=read()
+        if not (t and own(t.slot5)) then return end
+        local suit=o.suit and o.suit() or kept_suit
+        if not suit then return log('stop: no suit of SB kept, '..t.slot5..' stays on until her next pick') end
+        log('stop: '..suit..' equipped ('..tostring(o.equip(suit))..') over '..t.slot5)
     end
     function self.character(sub,extra)
         local row=(extra==nil or extra=='mix') and sub~=nil and Roster.get(sub)
