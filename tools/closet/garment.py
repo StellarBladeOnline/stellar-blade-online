@@ -2,7 +2,7 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Shared garment helpers for the SBO underwear (bra in underwear.py, brief after it).
+"""Shared garment helpers for the SBO underwear (the bra in bra.py, the brief after it).
 
 Curves: cut lines are splines through landmark points (catmull_rom), resampled by arc length (resample) and
 smoothed with 1-2-1 passes (smooth121). Panels: points spread inside a 2D outline with a fine spacing near its
@@ -176,21 +176,30 @@ def seg_dist(p, a, b):
     return _len(_sub(p, _lerp(a, b, t)))
 
 
-def spacing(outline, lines, fine, coarse, band, spots=()):
-    """The mesh spacing fill_points uses at a 2D point: a function p -> (spacing, distance to the nearest edge)."""
+def _edge_distance(outline, lines, cell):
+    """A function p -> distance from the 2D point p to the nearest segment of the outline (closed) and the lines,
+    or cell if none is that close (segments looked up in a grid of cell)."""
     segs = [(a, b) for a, b in zip(outline, outline[1:] + outline[:1])]
     for ln in lines:
         segs += list(zip(ln, ln[1:]))
-    cell = 2 * band
     grid = {}
     for a, b in segs:
         for i in range(int(math.floor(min(a[0], b[0]) / cell)) - 1, int(math.floor(max(a[0], b[0]) / cell)) + 2):
             for j in range(int(math.floor(min(a[1], b[1]) / cell)) - 1, int(math.floor(max(a[1], b[1]) / cell)) + 2):
                 grid.setdefault((i, j), []).append((a, b))
 
-    def at(p):
+    def dist(p):
         near = grid.get((int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell))), ())
-        d = min([seg_dist(p, a, b) for a, b in near] + [cell])
+        return min([seg_dist(p, a, b) for a, b in near] + [cell])
+    return dist
+
+
+def spacing(outline, lines, fine, coarse, band, spots=()):
+    """The mesh spacing fill_points uses at a 2D point: a function p -> (spacing, distance to the nearest edge)."""
+    dist = _edge_distance(outline, lines, 2 * band)
+
+    def at(p):
+        d = dist(p)
         lvl = min([d] + [max(_len(_sub(p, c)) - r, 0.0) for c, r in spots])
         return (fine if lvl < band else fine * 1.5 if lvl < 2 * band else coarse), d
     return at
@@ -201,20 +210,8 @@ def fill_points(outline, lines, fine, coarse, band, spots=()):
     the lines (seams inside it, lists of points), coarse further in, fine * 1.5 between band and 2 band.
     spots: (point, radius) discs that take the fine spacing too (detail that must read, a nipple point).
     No point lies within 0.6 of its own spacing of the outline or a line, or of a coarser point."""
-    segs = [(a, b) for a, b in zip(outline, outline[1:] + outline[:1])]
-    for ln in lines:
-        segs += list(zip(ln, ln[1:]))
     xs, ys = [p[0] for p in outline], [p[1] for p in outline]
-    cell = 2 * band
-    grid = {}  # segments by grid cell, for distances up to cell
-    for a, b in segs:
-        for i in range(int(math.floor(min(a[0], b[0]) / cell)) - 1, int(math.floor(max(a[0], b[0]) / cell)) + 2):
-            for j in range(int(math.floor(min(a[1], b[1]) / cell)) - 1, int(math.floor(max(a[1], b[1]) / cell)) + 2):
-                grid.setdefault((i, j), []).append((a, b))
-
-    def dist(p):  # distance to the nearest segment, or cell if none is that close
-        near = grid.get((int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell))), ())
-        return min([seg_dist(p, a, b) for a, b in near] + [cell])
+    dist = _edge_distance(outline, lines, 2 * band)
 
     def spot(p):
         return min([max(_len(_sub(p, c)) - r, 0.0) for c, r in spots] + [float("inf")])
