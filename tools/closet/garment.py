@@ -176,19 +176,50 @@ def seg_dist(p, a, b):
     return _len(_sub(p, _lerp(a, b, t)))
 
 
-def fill_points(outline, lines, fine, coarse, band):
+def spacing(outline, lines, fine, coarse, band, spots=()):
+    """The mesh spacing fill_points uses at a 2D point: a function p -> (spacing, distance to the nearest edge)."""
+    segs = [(a, b) for a, b in zip(outline, outline[1:] + outline[:1])]
+    for ln in lines:
+        segs += list(zip(ln, ln[1:]))
+    cell = 2 * band
+    grid = {}
+    for a, b in segs:
+        for i in range(int(math.floor(min(a[0], b[0]) / cell)) - 1, int(math.floor(max(a[0], b[0]) / cell)) + 2):
+            for j in range(int(math.floor(min(a[1], b[1]) / cell)) - 1, int(math.floor(max(a[1], b[1]) / cell)) + 2):
+                grid.setdefault((i, j), []).append((a, b))
+
+    def at(p):
+        near = grid.get((int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell))), ())
+        d = min([seg_dist(p, a, b) for a, b in near] + [cell])
+        lvl = min([d] + [max(_len(_sub(p, c)) - r, 0.0) for c, r in spots])
+        return (fine if lvl < band else fine * 1.5 if lvl < 2 * band else coarse), d
+    return at
+
+
+def fill_points(outline, lines, fine, coarse, band, spots=()):
     """Points inside a 2D outline for a mesh: a hexagonal lattice of spacing fine within band of the outline and of
     the lines (seams inside it, lists of points), coarse further in, fine * 1.5 between band and 2 band.
+    spots: (point, radius) discs that take the fine spacing too (detail that must read, a nipple point).
     No point lies within 0.6 of its own spacing of the outline or a line, or of a coarser point."""
     segs = [(a, b) for a, b in zip(outline, outline[1:] + outline[:1])]
     for ln in lines:
         segs += list(zip(ln, ln[1:]))
     xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+    cell = 2 * band
+    grid = {}  # segments by grid cell, for distances up to cell
+    for a, b in segs:
+        for i in range(int(math.floor(min(a[0], b[0]) / cell)) - 1, int(math.floor(max(a[0], b[0]) / cell)) + 2):
+            for j in range(int(math.floor(min(a[1], b[1]) / cell)) - 1, int(math.floor(max(a[1], b[1]) / cell)) + 2):
+                grid.setdefault((i, j), []).append((a, b))
 
-    def dist(p):
-        return min(seg_dist(p, a, b) for a, b in segs)
+    def dist(p):  # distance to the nearest segment, or cell if none is that close
+        near = grid.get((int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell))), ())
+        return min([seg_dist(p, a, b) for a, b in near] + [cell])
 
-    out = []
+    def spot(p):
+        return min([max(_len(_sub(p, c)) - r, 0.0) for c, r in spots] + [float("inf")])
+
+    out, taken = [], {}
     for h, lo, hi in ((coarse, 2 * band, float("inf")), (fine * 1.5, band, 2 * band), (fine, 0.0, band)):
         dy = h * math.sqrt(3) / 2
         j = 0
@@ -199,9 +230,13 @@ def fill_points(outline, lines, fine, coarse, band):
                 p = (x, y)
                 if point_in_poly(p, outline):
                     d = dist(p)
-                    if lo <= d < hi and d > 0.6 * h and all(_len(_sub(p, q)) > 0.6 * h for q in out
-                                                              if abs(q[0] - x) < h and abs(q[1] - y) < h):
+                    lvl = min(d, spot(p))
+                    key = (int(math.floor(x / coarse)), int(math.floor(y / coarse)))
+                    near = [q for di in (-1, 0, 1) for dj in (-1, 0, 1)
+                            for q in taken.get((key[0] + di, key[1] + dj), ())]
+                    if lo <= lvl < hi and d > 0.6 * h and all(_len(_sub(p, q)) > 0.6 * h for q in near):
                         out.append(p)
+                        taken.setdefault(key, []).append(p)
                 x += h
             y += dy
             j += 1
