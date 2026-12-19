@@ -201,6 +201,47 @@ assert np.array_equal(uv_new[~top_v], uv_copy[~top_v])
 uv_new, ch = neck.ring_uv(Pu, lv, lf, uv_true, ring_u)  # proper ring UVs: nothing changes
 assert len(ch) == 0 and np.array_equal(uv_new, uv_true)
 
+# skin weights round the ring, two bones: Spine2 still, Neck bent 30 degrees about y through (0, 0, 1.46). The head
+# tube (1.47 to 1.53 m) starts on the body's top ring. Its Neck weight is 0.2 at the ring and rises 0.024 a mm up
+# the head (as Raven's head does). The body's own Neck weight is 1 at the ring and 0 at 30 mm under it (as Eve's).
+Ph, Th = tube(0.0464, 1.47, 1.53, 13)
+nh = np.clip(0.2 + 24.0 * (Ph[:, 2] - 1.47), 0, 1)
+Hw2 = np.c_[1 - nh, nh]  # columns Spine2, Neck
+nb = np.clip((P[:, 2] - 1.44) / 0.03, 0, 1)
+own = np.c_[1 - nb, nb]
+top = Ph[:44]
+fz = neck.fit(P, T, top, head_up(top, 0.0), BAND)  # the body ring already lies on the head ring (the tube P is used)
+ring_val = neck.ring_values(fz, top, Hw2[:44])
+old = neck.blend_rows(own, ring_val, fz["w"])  # R2: the head ring's weights blended into the body's over 30 mm
+new, gd, info = neck.skin_fill(P, T, own, ring, ring_val[ring], head=(Ph, Th, Hw2))
+assert np.array_equal(new[ring], Hw2[:44][fz["pair"][fz["ring_order"]]])  # the ring keeps the head's exact weights
+assert new.min() >= 0 and np.allclose(new.sum(1), 1.0)
+assert np.array_equal(new[gd >= neck.WEIGHT_BAND_M], own[gd >= neck.WEIGHT_BAND_M])
+assert np.all(new[(gd > 0) & (gd < 0.02), 1] < 0.2)  # under the ring the Neck share keeps falling, as on the head
+assert np.allclose(gd[np.isclose(P[:, 2], 1.445)], 0.025)  # distance along the surface (edge paths)
+
+
+def bend(X, Wn):
+    c, t = np.array([0, 0, 1.46]), np.radians(30)
+    R = np.array([[np.cos(t), 0, np.sin(t)], [0, 1, 0], [-np.sin(t), 0, np.cos(t)]])
+    return X + Wn[:, 1:2] * ((X - c) @ R.T + c - X)
+
+
+def fold(Wb):
+    """Largest rise over rest of the angle between two faces of the body in the 30 mm under the ring."""
+    keep = fz["dist"] < BAND
+    return (neck.dihedral_deg(bend(P, Wb), T, keep) - neck.dihedral_deg(P, T, keep)).max()
+
+
+f_old, f_new = fold(old), fold(new)
+assert f_old > 30.0 and f_new < 0.25 * f_old, (f_old, f_new)  # 33.1 against 6.4
+# at the seam the body face against the head face turns no more than the head's own edges in its lowest 15 mm
+hk = Ph[:, 2] < 1.4851
+head_own = (neck.dihedral_deg(bend(Ph, Hw2), Th, hk) - neck.dihedral_deg(Ph, Th, hk)).max()
+seam = neck.crease_deg(bend(P, new), T, bend(Ph, Hw2), Th, bend(P, new)[ring][np.argsort(fz["ring_order"])])
+assert seam.max() <= head_own, (seam.max(), head_own)
+assert np.abs(bend(P, new)[ring] - bend(Ph, Hw2)[:44][fz["pair"][fz["ring_order"]]]).max() < 1e-9  # no gap posed
+
 # rasteriser: a right triangle over a 8x8 map, values 0 / 1 / 0 at its corners
 ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.array([[[0.0], [1.0], [0.0]]]), 8, 8)
 assert len(ys) == 36, len(ys)  # texel centres inside or on the triangle

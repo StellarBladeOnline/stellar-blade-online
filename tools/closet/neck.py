@@ -23,9 +23,13 @@ squares solve (see fit): the move bends as little as it can, the surface bends a
 on the ring lie in the plane of the head's lowest faces, so the seam has no crease. No other vertex moves. The run
 fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
-is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M). Weights the same way: the head
-ring vertex's bone weights, blended into the body's own by w. The head ring's bones must sit where the body's do
-(BONE_TOL_M), so both land alike.
+is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M).
+Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
+under the ring, to WEIGHT_BAND_M along the surface (edge paths), takes the weights that bend least across the ring:
+the head's rows over the ring and the body past the band are held, the band between is solved (skin_fill). So the
+head's weight slope runs on down the neck with no kink: a kink is a fold at the ring when the neck bends. Raven's
+head ring is Spine2 0.8, Neck 0.2 and its Neck share rises 0.024 a mm up the head. Eve's body has Neck 1 at its ring.
+The head ring's bones must sit where the body's do (BONE_TOL_M), so both land alike.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
 fade it out by COLOUR_FADE_M (60 mm, past the 30 mm shape fade: the skin tone changes slowly down the neck). One gain
@@ -49,6 +53,9 @@ import numpy as np
 
 BAND_M = 0.03  # the shape, normal and weight fade down the neck
 BAND_MARGIN_M = 0.03  # mesh past the band the bending solve reads (two rings of neighbours)
+WEIGHT_BAND_M = 0.06  # the bone weights change this far under the ring, along the surface (see skin_fill)
+WEIGHT_MARGIN_M = 0.03  # mesh past the weight band held at its own weights (two rings of neighbours)
+HEAD_ROWS_M = 0.03  # the head's rows over the ring held at the head's weights, so the slope runs on over the ring
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head's surface, against the bending (seam crease p90 10 deg)
 FAIR_WEIGHT = 1.0  # bending of the surface itself against the bending of the move (spreads the turn over the band)
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
@@ -370,6 +377,101 @@ def ring_uv(P, lv, lf, uv, ring, tol=1e-7):
         out[l] = uv[l] + (P[lv[l]] - P[b]) @ E.T @ A
         changed.append(l)
     return out, np.array(changed, int)
+
+
+def edge_paths(Q, E, src):
+    """Shortest distance along the mesh edges E (k, 2) over the points Q from the source ids (a distance over the
+    surface, not a straight line)."""
+    import heapq
+    nb = [[] for _ in range(len(Q))]
+    for (a, b), d in zip(E.tolist(), np.linalg.norm(Q[E[:, 0]] - Q[E[:, 1]], axis=1).tolist()):
+        nb[a].append((b, d))
+        nb[b].append((a, d))
+    out = np.full(len(Q), np.inf)
+    out[src] = 0.0
+    todo = [(0.0, int(s)) for s in src]
+    heapq.heapify(todo)
+    while todo:
+        x, u = heapq.heappop(todo)
+        if x > out[u]:
+            continue
+        for v, d in nb[u]:
+            if x + d < out[v]:
+                out[v] = x + d
+                heapq.heappush(todo, (x + d, v))
+    return out
+
+
+def welded_mesh(P, T):
+    """Welded ids per vertex, welded positions, welded triangles (none with a repeated id) and their edges."""
+    wid = weld(P)
+    Q = np.zeros((wid.max() + 1, 3))
+    Q[wid] = P
+    t = wid[np.asarray(T)]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
+    E = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
+    return wid, Q, t, E
+
+
+def skin_fill(P, T, own, ring, ring_val, band=WEIGHT_BAND_M, margin=WEIGHT_MARGIN_M, head=None, head_rows=HEAD_ROWS_M):
+    """Bone weights round the ring of the body P, T (own: its weights, one column per bone). The ring vertices take
+    ring_val (one row per ring vertex, in vertex order: the head ring's weights). The body vertices under the ring
+    closer than band along the surface (edge paths) take the weights that bend least: the squared cotangent Laplacian
+    of each bone's weight is least over the band, the mesh past it (to band + margin) is held at its own weights.
+    head = (positions, triangles, weights) of the head mesh: its rows within head_rows over the ring are held too and
+    join the body at the ring points (where both meshes have a vertex), so the weights run on across the ring with no
+    kink in their slope. A kink is a fold in every pose that bends the neck. Negative weights are cut to 0, each row
+    then sums to 1. Returns the weights, the edge path distance to the ring per vertex and a report."""
+    wid, Q, t, E = welded_mesh(P, T)
+    rw = np.unique(wid[ring])
+    g = edge_paths(Q, E, rw)
+    Wq = np.zeros((len(Q), own.shape[1]))
+    Wq[wid] = own
+    Wq[wid[ring]] = ring_val
+    region = np.nonzero(g < band + margin)[0]
+    loc = np.full(len(Q), -1)
+    loc[region] = np.arange(len(region))
+    X, V, tri = Q[region], Wq[region], [loc[t[(loc[t] >= 0).all(1)]]]
+    joined = 0
+    if head is not None:
+        hid, HQ, ht, HE = welded_mesh(head[0], head[1])
+        hr = np.array([int(np.argmin(np.linalg.norm(HQ - x, axis=1))) for x in Q[rw]])
+        if np.linalg.norm(HQ[hr] - Q[rw], axis=1).max() <= WELD_M:  # else the rings do not share vertices: body only
+            hg = edge_paths(HQ, HE, hr)
+            rows = np.setdiff1d(np.nonzero(hg < head_rows)[0], hr)
+            hl = np.full(len(HQ), -1)
+            hl[rows] = len(region) + np.arange(len(rows))
+            hl[hr] = loc[rw]
+            HW = np.zeros((len(HQ), own.shape[1]))
+            HW[hid] = head[2]
+            X, V = np.r_[X, HQ[rows]], np.r_[V, HW[rows]]
+            tri.append(hl[ht[(hl[ht] >= 0).all(1)]])
+            joined = len(rows)
+    tri = np.concatenate(tri)
+    free = np.nonzero((g[region] < band) & ~np.isin(region, rw))[0]
+    # the energy reads the Laplacian rows of the free vertices and of their neighbours: each needs all its faces
+    Et = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+    Et = np.concatenate([Et, Et[:, ::-1]])
+    rows = np.unique(np.r_[free, Et[np.isin(Et[:, 0], free), 1]])
+    rows = region[rows[rows < len(region)]]  # body ids (no head row lies next to a free vertex)
+    Eb = np.concatenate([E, E[:, ::-1]])
+    if (loc[Eb[np.isin(Eb[:, 0], rows), 1]] < 0).any():
+        raise ValueError("the weight band's neighbourhood reaches past WEIGHT_MARGIN_M")
+    out = own.copy()
+    rep = {"band_mm": band * 1000, "head_rows": joined, "changed": 0, "cut_min": 0.0}
+    if len(free):
+        L, M = cotan_laplacian(X, tri)
+        K = L.T @ (L / np.maximum(M, 1e-18)[:, None])
+        fixed = np.setdiff1d(np.arange(len(X)), free)
+        x = np.linalg.solve(K[np.ix_(free, free)], -K[np.ix_(free, fixed)] @ V[fixed])
+        rep["cut_min"] = float(min(x.min(), 0.0))
+        x = np.clip(x, 0, None)
+        Wq[region[free]] = x / np.maximum(x.sum(1, keepdims=True), 1e-12)
+        inb = np.isin(wid, region[free])
+        out[inb] = Wq[wid[inb]]
+        rep["changed"] = int(inb.sum())
+    out[ring] = ring_val
+    return out, g[wid], rep
 
 
 def blend_rows(own, head, w, unit=False):
@@ -777,27 +879,40 @@ def main():
     if rep["normal_error"]["fade"] > 2e-3 or rep["normal_error"]["outside"] > 2e-3:
         fails.append(f"custom normals were not kept: {rep['normal_error']}")
 
-    # weights: the head ring's, blended into the body's own over the fade
-    bones = sorted(set(ring_bones) | {body.vertex_groups[g.group].name for v in np.nonzero(moved)[0]
-                                     for g in me.vertices[v].groups})
+    # weights: the ring takes the head ring's, the body under it the least bending fill along the surface (skin_fill)
+    head_slot = [m for m in np.unique(head["mat"][np.isin(hwid[head["T"]], hlp).any(1)])]
+    assert len(head_slot) == 1, head_slot
+    hts = head["T"][head["mat"] == head_slot[0]]
+    near_head = np.unique(hts[(seg_dist(head["P"][hts].mean(1), H) < HEAD_ROWS_M + 0.01)])
+    head_bones = {str(b) for b, x in zip(head["names"][near_head].ravel(), head["w"][near_head].ravel()) if x > 0}
+    for b in sorted(head_bones - set(arm.data.bones.keys())):
+        fails.append(f"head bone {b} over the ring is not in the body's armature")
+    bones = sorted({g.name for g in body.vertex_groups} | set(ring_bones) | (head_bones & set(arm.data.bones.keys())))
     col = {b: i for i, b in enumerate(bones)}
-    fv = np.nonzero(moved)[0]
-    own_w = np.zeros((len(fv), len(bones)))
-    for r, v in enumerate(fv):
-        for g in me.vertices[v].groups:
-            own_w[r, col[body.vertex_groups[g.group].name]] = g.weight
+    own_w = np.zeros((nv, len(bones)))
+    for v in me.vertices:
+        for g in v.groups:
+            own_w[v.index, col[body.vertex_groups[g.group].name]] = g.weight
     head_w = np.zeros((len(H), len(bones)))
     for k, x in enumerate(Hw):
         for b, val in x.items():
             head_w[k, col[b]] = val
-    hv = ring_values(f, H, head_w)[fv]
-    nw = blend_rows(own_w, hv, w[fv])
+    hw_all = np.zeros((len(head["P"]), len(bones)))
+    for v in near_head:
+        for b, x in zip(head["names"][v], head["w"][v]):
+            if x > 0 and str(b) in col:
+                hw_all[v, col[str(b)]] += x
+    hv = ring_values(f, H, head_w)
+    sw, gd, wrep = skin_fill(f["new"], T, own_w, ring, hv[ring], head=(head["P"], hts, hw_all))
+    fv = np.nonzero(gd < WEIGHT_BAND_M)[0]
+    nw = sw[fv]
     for r in range(len(nw)):  # at most MAX_INFLUENCES, small ones dropped
         o = np.argsort(-nw[r])
         nw[r, o[MAX_INFLUENCES:]] = 0
         nw[r, nw[r] < 1e-4] = 0
     nw /= nw.sum(1, keepdims=True)
-    vg = {b: body.vertex_groups.get(b) or body.vertex_groups.new(name=b) for b in bones}
+    used = sorted({bones[i] for i in np.nonzero(nw.any(0))[0]})
+    vg = {b: body.vertex_groups.get(b) or body.vertex_groups.new(name=b) for b in used}
     for r, v in enumerate(fv):
         for g in list(me.vertices[v].groups):
             body.vertex_groups[g.group].remove([int(v)])
@@ -805,7 +920,14 @@ def main():
             if x > 0:
                 vg[b].add([int(v)], float(x), "REPLACE")
     rw = nw[ring[fv]]
-    rep["weights"] = {"bones": bones, "ring_vs_head": float(np.abs(rw - hv[ring[fv]]).max())}
+    wrep.update({"bones": used, "ring_vs_head": float(np.abs(rw - hv[ring]).max()),
+                 "vertices": int(len(fv)), "max_influences": int((nw > 0).sum(1).max()),
+                 "slots": sorted({names[s] for s in slot[poly_of_loop[np.isin(pv, fv)]]})})
+    rep["weights"] = wrep
+    if wrep["ring_vs_head"] > 1e-6:
+        fails.append(f"the ring's weights are not the head ring's: {wrep['ring_vs_head']}")
+    if "MI_SBO_Cover" in wrep["slots"]:
+        fails.append("the weight band reaches the cover slot MI_SBO_Cover")
 
     # UV: ring corners that copy the UV of the row under them get a UV height (ring_uv). The new UV faces must not
     # cover texels of another face of their slot or turn over against the faces round them.
@@ -847,8 +969,6 @@ def main():
 
     # colour (and with --orss the ORSS map): per sector gain from the body's band under the ring to the head's over it
     rng = np.random.default_rng(1)
-    head_slot = [m for m in np.unique(head["mat"][np.isin(hwid[head["T"]], hlp).any(1)])]
-    assert len(head_slot) == 1, head_slot
 
     def load(path):
         img = bpy.data.images.load(path)
