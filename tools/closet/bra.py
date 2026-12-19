@@ -148,8 +148,11 @@ LIFT_M = 0.0012  # the field sits this far out before the sheet is meshed (the p
 NIPPLE_SIGMA_M, NIPPLE_CLEAR_M, NIPPLE_POINT_M = 0.008, 0.0006, 0.0032  # soft point: width, clearance, height
 SPOT_FIT = (0.015, 0.025)  # the nipple under the sheet: quadric inside 15 mm fitted on the ring to 25 mm
 ROW_HULL_DEG = (60.0, 125.0)  # rows bridge across the front (|th| below) and the back (|th| above)
-SHOULDER = ((0.20, 0.085, 1.42, -1.0), (-0.005, 0.095, None, 0.0), (-0.20, 0.085, 1.40, 1.0),
-            (-0.20, 0.09, 1.33, 1.0))  # strap guide rays: x, |y|, z, ray along +x (1), -x (-1) or down (0)
+# strap guide rays: x, |y|, z, ray along +x (1), -x (-1) or down (0). Over the shoulder the strap keeps inside
+# |y| 0.08 (0.075 over the shoulder blades): further out the skin follows the raised upper arm and rises over a
+# strap that follows the clavicle.
+SHOULDER = ((0.20, 0.078, 1.42, -1.0), (-0.005, 0.080, None, 0.0), (-0.20, 0.070, 1.40, 1.0),
+            (-0.20, 0.074, 1.33, 1.0))
 
 
 def body_trees(body):
@@ -327,7 +330,7 @@ def strap_path(trees, surface, side, top):
     th_b = math.radians(BACK_STRAP_DEG) * side
     z_b = z_top(BACK_STRAP_DEG, top) - BIND_IN
     n_b = surface.normal(th_b, z_b)
-    end = surface.at(th_b, z_b) + n_b * (BIND_LIFT + BIND_T + 0.0003)
+    end = surface.at(th_b, z_b) + n_b * (BIND_LIFT + BIND_T + 0.0008)
     guide = [ring_c + ring_n * 0.0 + np.array([0, 0, RING[1] / 2])]
     for x, y, z, d in SHOULDER:
         if d == 0:
