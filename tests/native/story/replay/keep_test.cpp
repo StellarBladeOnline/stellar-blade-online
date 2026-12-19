@@ -56,9 +56,9 @@ void sb_saves(Folder &shell, const std::string &bytes) { shell.write(sbo::online
 void copies_a_finished_write_only() {
   Folder shell, mod;
   rp::Keep keep;
-  assert(keep.status() == "mission_save=-");
+  assert(keep.status() == "mission_save=- 0 0 0");
   assert(keep.arm(mod, C, RUN, 0).find("no copy") != std::string::npos);
-  assert(keep.status() == "mission_save=" + RUN + " 0 0");
+  assert(keep.status() == "mission_save=" + RUN + " 0 0 0");
   sb_saves(shell, "save one");
   assert(keep.pass(shell, mod, true).empty()); // Just changed: SB may still write it.
   assert(!mod.files.count(SAVE));
@@ -66,9 +66,9 @@ void copies_a_finished_write_only() {
   assert(line.find("step 1 of run " + RUN + " kept (8 bytes)") != std::string::npos);
   assert(mod.files[SAVE] == "save one");
   assert(mod.files[MARK] == "sbo-mission 1 " + C + " " + RUN + " 1 8\n");
-  assert(keep.status() == "mission_save=" + RUN + " 1 1");
+  assert(keep.status() == "mission_save=" + RUN + " 1 1 1");
   assert(keep.pass(shell, mod, true).empty()); // The same write: no second copy.
-  assert(keep.status() == "mission_save=" + RUN + " 1 1");
+  assert(keep.status() == "mission_save=" + RUN + " 1 1 1");
   // A write while SB keeps writing waits for a pass without a change.
   sb_saves(shell, "save two, longer");
   assert(keep.pass(shell, mod, true).empty());
@@ -76,7 +76,7 @@ void copies_a_finished_write_only() {
   assert(keep.pass(shell, mod, true).empty());
   assert(!keep.pass(shell, mod, true).empty());
   assert(mod.files[SAVE] == "save two, longest");
-  assert(keep.status() == "mission_save=" + RUN + " 2 1");
+  assert(keep.status() == "mission_save=" + RUN + " 2 1 1");
 }
 
 void copies_nothing_off_the_start_or_unarmed() {
@@ -88,8 +88,10 @@ void copies_nothing_off_the_start_or_unarmed() {
   keep.arm(mod, C, RUN, 0);
   keep.pass(shell, mod, false);
   assert(keep.pass(shell, mod, false).empty() && !mod.files.count(SAVE)); // The shell plays, not Eidos 7's start.
+  assert(keep.status() == "mission_save=" + RUN + " 0 0 0");
   keep.off();
-  assert(keep.status() == "mission_save=-");
+  keep.pass(shell, mod, true);
+  assert(keep.status() == "mission_save=- 0 0 1"); // Unarmed: it still says Eidos 7's start plays.
   keep.pass(shell, mod, true);
   assert(keep.pass(shell, mod, true).empty() && !mod.files.count(SAVE));
 }
@@ -102,7 +104,7 @@ void goes_on_from_the_server_step() {
   keep.pass(shell, mod, true);
   keep.pass(shell, mod, true);
   assert(mod.files[MARK] == "sbo-mission 1 " + C + " " + RUN + " 6 11\n");
-  assert(keep.status() == "mission_save=" + RUN + " 6 1");
+  assert(keep.status() == "mission_save=" + RUN + " 6 1 1");
 }
 
 void resumes_only_this_run_at_the_server_step() {
@@ -115,18 +117,18 @@ void resumes_only_this_run_at_the_server_step() {
       keep.pass(shell, mod, true);
       keep.pass(shell, mod, true);
     }
-    assert(keep.status() == "mission_save=" + RUN + " 3 1");
+    assert(keep.status() == "mission_save=" + RUN + " 3 1 1");
   }
   std::string out;
   rp::Keep fresh; // The next game run.
   assert(!fresh.copy(mod, out).empty());
   fresh.arm(mod, C, RUN, 3);
-  assert(fresh.resumable() && fresh.status() == "mission_save=" + RUN + " 3 1");
+  assert(fresh.resumable() && fresh.status() == "mission_save=" + RUN + " 3 1 0");
   assert(fresh.copy(mod, out).empty() && out == "save 2");
   fresh.arm(mod, C, RUN, 2); // The server missed a step post: the copy is newer, still hers.
-  assert(fresh.resumable() && fresh.status() == "mission_save=" + RUN + " 3 1");
+  assert(fresh.resumable() && fresh.status() == "mission_save=" + RUN + " 3 1 0");
   fresh.arm(mod, C, RUN, 4); // Played on further on another PC.
-  assert(!fresh.resumable() && fresh.status() == "mission_save=" + RUN + " 4 0");
+  assert(!fresh.resumable() && fresh.status() == "mission_save=" + RUN + " 4 0 0");
   assert(fresh.copy(mod, out).find("no copy") != std::string::npos);
   fresh.arm(mod, C, OTHER, 0); // Another run.
   assert(!fresh.resumable());
@@ -148,7 +150,8 @@ void refuses_bad_ids_and_keeps_a_failed_write_for_later() {
   sb_saves(shell, "save");
   keep.pass(shell, mod, true);
   assert(keep.pass(shell, mod, true).find("could not be written") != std::string::npos);
-  assert(!mod.files.count(SAVE) && !mod.files.count(SAVE + ".tmp") && keep.status() == "mission_save=" + RUN + " 0 0");
+  assert(!mod.files.count(SAVE) && !mod.files.count(SAVE + ".tmp"));
+  assert(keep.status() == "mission_save=" + RUN + " 0 0 1");
   mod.fail.clear();
   assert(keep.pass(shell, mod, true).find("step 1") != std::string::npos);
 }

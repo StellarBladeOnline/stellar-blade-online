@@ -61,6 +61,7 @@ public:
   // Each watcher pass: in_play, Eidos 7's start is the save in play. Its line when a copy was made or failed, else
   // empty.
   template <class Shell, class Mod> std::string pass(Shell &shell, Mod &mod, bool in_play) {
+    playing_ = in_play;
     if (!armed() || !in_play) {
       seen_ = {};
       return {};
@@ -105,11 +106,11 @@ public:
     return {};
   }
 
-  // sbo-status.txt's mission_save= word: "-" unarmed, else the run, the step and 1 when its copy resumes.
+  // sbo-status.txt's mission_save= line: the run ("-" unarmed), its step, 1 when its copy resumes, then 1 while Eidos
+  // 7's start played at the last pass (armed or not: a host invites into her mission only then).
   std::string status() const {
-    if (!armed())
-      return "mission_save=-";
-    return "mission_save=" + run_ + " " + std::to_string(step_) + (resumable_ ? " 1" : " 0");
+    return "mission_save=" + (armed() ? run_ : std::string("-")) + " " + std::to_string(armed() ? step_ : 0) +
+           (resumable_ ? " 1" : " 0") + (playing_ ? " 1" : " 0");
   }
 
 private:
@@ -134,7 +135,7 @@ private:
   }
   std::string character_, run_;
   uint32_t step_ = 0;
-  bool resumable_ = false;
+  bool resumable_ = false, playing_ = false;
   twins::Stat seen_{}, copied_{}; // The Online save at the last pass, and at the last copy.
 };
 
