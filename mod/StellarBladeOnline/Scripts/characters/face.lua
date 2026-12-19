@@ -15,7 +15,8 @@
 -- CH_P_EVE_Fusion_NoAcc) and each of Mesh's slots to that mesh's own material (bytecode statements 28591 and 1068 to
 -- 1237, two decoders, READS P-4). The hook then sets the chosen Lily row's cut of that mesh, and each slot to the
 -- cut's own material. At 'End' the Blueprint puts back the mesh and materials it saved at 'Start' (statements 27768,
--- 5610 to 5669): the suit's cut that SetMeshInfo dressed. No Lily row or no cut: nothing.
+-- 5610 to 5669): the suit's cut that SetMeshInfo dressed. No Lily row or no cut: nothing. Once the cut is on at
+-- 'Start', and at 'End', the rule's tachy (o.rule.tachy) puts the row's other parts again (review F4).
 local U=require('core.unreal')
 local Face={}
 Face.CLASS='/Game/Art/Character/PC/CH_P_EVE_01/Blueprints/CH_P_EVE_01_Blueprint.CH_P_EVE_01_Blueprint_C'
@@ -49,9 +50,14 @@ function Face.new(o)
     end
     -- One NotifyShowEvent: at Tachy mode's Start on the local pawn, the cut of the Tachy mesh the Blueprint just set.
     function self.show(pawn,tag,value)
-        if not (Face.TACHY[tag] and value=='Start' and o.tachy_cut) then return end
+        if not (Face.TACHY[tag] and (value=='Start' or value=='End') and o.tachy_cut) then return end
         local found,me=pcall(o.her)
         if not (found and me~=nil and U.address(me)==U.address(pawn)) then return end
+        local rule=o.rule and o.rule.tachy
+        if value=='End' then
+            if rule then rule(pawn,false) end
+            return
+        end
         local body=U.valid(pawn.Mesh)
         local mesh=body and U.valid(body.SkeletalMesh)
         local path=mesh and path_of(mesh)
@@ -63,6 +69,7 @@ function Face.new(o)
             U.each(m.Materials,function(i,slot) body:SetMaterial(i-1,U.valid(slot.MaterialInterface)) end)
         end)
         o.log(ok and 'tachy '..tag..': '..path..' as '..cut or 'tachy '..tag..': '..cut..' not put: '..tostring(e))
+        if ok and rule then rule(pawn,true) end
     end
     -- Each characters tick: the hook registered once the local EVE is of the Blueprint's class.
     function self.tick()
@@ -123,6 +130,10 @@ end
 -- hook's first write over it, then again at each SB dress of it; G-6 gave no call that dresses the hair item again);
 -- the components it hid are shown (SB's own SetVisibility rule then holds); the band is emptied. With no roster body
 -- or cut before or now it writes nothing: plain EVE is never changed.
+-- Tachy mode (S12, review F4), on the pawn the rule's body is on: at 'Start', once the hook put the row's cut of the
+-- Tachy mesh, and at 'End', once the Blueprint put the suit's body back, the row's parts go on again where they differ
+-- (SB's restore may change the face or the hair) with the band worn on the new body. SB may show the ponytail and the
+-- hairpin again during Tachy mode: each tick until 'End' asks the next frame's pass again.
 -- The template: export Mesh_Face_GEN_VARIABLE (SBSkeletalMeshComponent) with outer CH_P_EVE_01_Blueprint_C, the
 -- template of the Blueprint's SCS node for Mesh_Face, holding SkeletalMesh CH_P_EVE_Face_Jali3 (EVE_01's pak data,
 -- build 26123051: two parsers agree on the export and its outer, its name is in the package's name table).
@@ -142,6 +153,7 @@ function Face.rule(o)
     local sb_hair -- {pawn=, h=Wear.read_hair}: SBHair as SB's own dress left it on that pawn.
     local due=false -- The next frame's pass.
     local five -- SB's slot 5 alias at the last slot 0 decision (nil unread).
+    local tachy=false -- Tachy mode on the rule's pawn, from its 'Start' to its 'End'.
     local function path_of(x)
         local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
         return ok and p or nil
@@ -277,7 +289,7 @@ function Face.rule(o)
                     on={id=id,kind=kind,pawn=addr}
                     said(id..' '..kind,put(p,Roster.get(id),kind,addr,true))
                 else
-                    on=nil
+                    on,tachy=nil,false
                     if did and did.pawn==addr then said('give-back for '..tostring(path),give_back(p)) end
                 end
             elseif on and on.pawn==addr then
@@ -290,10 +302,22 @@ function Face.rule(o)
     -- Each characters tick on the coop save: slot 5 read again; once it changed since the last slot 0 event, the local
     -- pawn's body is decided again as a slot 0 event.
     function self.tick()
+        if tachy then due=true end
         if o.slot5()==five then return end
         local found,me=pcall(o.her)
         local body=found and me and U.valid(me.Mesh)
         if body then self.event(me,0,mesh_of(body)) end
+    end
+    -- Tachy mode's 'Start' (start true) and 'End' on pawn (Face.new's show): the row's parts and the band again.
+    function self.tachy(pawn,start)
+        local addr=U.address(pawn)
+        tachy=start==true and on~=nil and on.pawn==addr
+        if not (on and on.pawn==addr) then return end
+        local p=parts(pawn)
+        if not (p.body and p.face) then return end
+        local ok,w=pcall(put,p,Roster.get(on.id),start and 'cut' or on.kind,addr,true)
+        if ok then said(on.id..' tachy '..(start and 'start' or 'end'),w) else o.log('face rule tachy: '..U.why(w)) end
+        due=true
     end
     -- Each frame (main/frame.lua's character_frame): the pass after an event.
     function self.frame()
@@ -310,7 +334,7 @@ function Face.rule(o)
     function self.worn() return on and on.id or nil end
     -- The module off or sbo off: what the hook changed given back on the local pawn; nothing worn.
     function self.off()
-        on,due=nil,false
+        on,due,tachy=nil,false,false
         local found,me=pcall(o.her)
         if not (did and found and me and U.address(me)==did.pawn) then did=nil; return end
         local p=parts(me)

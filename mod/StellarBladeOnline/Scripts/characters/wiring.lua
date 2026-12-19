@@ -242,7 +242,8 @@ rule=M.link and PLAN_C and Face.rule({log=function(m) M.print('[SBO][CH] '..tost
     load=function(path) return require('characters.wear').load(path) end,
     class_of=function(path) return require('characters.wear').class_of(path) end}) or nil
 local face=M.link and Face.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
-    rule=rule and {event=function(...) if not M.online() then rule.event(...) end end} or nil,
+    rule=rule and {event=function(...) if not M.online() then rule.event(...) end end,
+        tachy=function(...) if not M.online() then rule.tachy(...) end end} or nil,
     body=function(slot,path,skeleton)
         if M.online() then return M.characters.event() end
         if not PLAN_C then return end

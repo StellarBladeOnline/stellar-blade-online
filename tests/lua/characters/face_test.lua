@@ -76,8 +76,9 @@ local function cut_of(path) return '/Game/Art/Character/SBO/LilyCuts/lily/'..pat
 local mat0,mat1=object(31,'MaterialInstanceConstant /a.a'),object(32,'MaterialInstanceConstant /b.b')
 local cut=object(30,'SkeletalMesh cut',{Materials={{MaterialInterface=mat0},{MaterialInterface=mat1}}})
 local tme=tachy_pawn(300,TACHY)
-local tlogs,thooks,asked={},{},{}
+local tlogs,thooks,asked,tcalls={},{},{},{}
 local t=Face.new({log=function(m) tlogs[#tlogs+1]=m end,her=function() return tme end,
+    rule={event=function() end,tachy=function(p,start) tcalls[#tcalls+1]={p,start} end},
     hook=function(path,cb) thooks[path]=cb end,
     tachy_cut=function(path) asked[#asked+1]=path return cut_of(path) end,
     load=function(path) return path:find('LilyCuts',1,true) and cut or nil end})
@@ -92,6 +93,8 @@ fire(tme,'Tachy','End')
 fire(tme,'Drone','Start')
 fire(tachy_pawn(400,TACHY),'Tachy','Start')
 assert(#writes==0,"End is SB's restore; other tags and another pawn change nothing")
+assert(#tcalls==2 and tcalls[1][1]==tme and tcalls[1][2]==true and tcalls[2][1]==tme and tcalls[2][2]==false,
+    "The rule's tachy after the cut at Start and at End only (review F4)")
 local fme=tachy_pawn(500,NOACC)
 tme=fme
 fire(fme,'TachyFusion','Start')
@@ -261,6 +264,35 @@ assert(#W==0,'One pass a event')
 dress(mine,4,CUT)
 R.frame()
 assert(#W==0,'No write when nothing changed: '..table.concat(W,'; '))
+-- Tachy mode (review F4): at Start, once the cut of the Tachy mesh is on, the row's parts again and the band on the new
+-- body; SB showing the ponytail and the hairpin in Tachy mode is undone at each tick's next frame; at End the face
+-- and the hair SB changed go back with the band on the suit's body; no pass after End.
+local TCUT='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_10.CH_P_EVE_10'
+mine.Mesh.SkeletalMesh=asset(TCUT)
+W={}
+R.tachy(mine,true)
+has('band SBO_Lily_Stargazer_Neck')
+R.frame()
+mine.SBPonytail.bHiddenInGame,mine.pin.bHiddenInGame=false,false
+W={}
+R.frame()
+assert(#W==0,'One pass a due')
+R.tick()
+R.frame()
+has('SBPonytail hidden','ACC_HairPin hidden')
+mine.Mesh.SkeletalMesh,mine.Mesh_Face.SkeletalMesh=asset(CUT),asset(FACE)
+mine.SBHair.SkeletalMesh,mine.SBHair.AnimClass=asset(HAIR2),asset(ANIM) -- SB's restore dressed EVE's hair.
+mine.SBHair.OverrideMaterials={asset('/Game/m/MI_EVE_Hair2.MI_EVE_Hair2')}
+W={}
+R.tachy(mine,false)
+has('face mesh SBO_Lily_Stargazer_Face','SBHair mesh SBO_Lily_Hair','band SBO_Lily_Stargazer_Neck')
+R.frame()
+mine.SBPonytail.bHiddenInGame=false
+W={}
+R.tick()
+R.frame()
+assert(#W==0,'No pass after End: '..table.concat(W,'; '))
+mine.SBPonytail.bHiddenInGame=true
 -- Another pawn's state is not this one's: a new EVE in an EVE suit gets nothing.
 local other2=eve()
 dress(other2,0,SUIT)
