@@ -410,6 +410,7 @@
 #include "closet/equip_hold.h"
 #include "closet/pause_open.h"
 #include "closet/sb_equip.h"
+#include "characters/cut.h"
 #include "characters/dlc.h"
 #include "characters/stage.h"
 #include "characters/text.h"
@@ -540,6 +541,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "closet/equip_hold_game.inc" // After the pause tab's part and fight_worker_shared.inc: swap_slot, Filter.
 #include "closet/sb_equip_game.inc"    // After fight_game_shared.inc: its fault_filter.
 #include "characters/dlc_game.inc" // After freeze_game_shared.inc and fight_game_shared.inc: MakeName, fault_filter.
+#include "characters/cut_game.inc" // After bike_game_shared.inc and fight_game_shared.inc: bike_name, fault_filter.
 #include "glue/tick/sbo_worker_shared.inc"
 #include "online/lobby/sbo_worker.inc"
 #include "online/modes/nightop/nightop_worker.inc"
@@ -570,6 +572,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/lobby/loading_worker.inc" // Likewise.
 #include "world/daynight/sky_worker.inc" // Likewise.
 #include "characters/text_worker.inc" // Likewise.
+#include "characters/cut_worker.inc" // Likewise. Before stage_worker.inc, whose pass calls it.
 #include "characters/stage_worker.inc" // Likewise.
 #include "online/entry/title_worker.inc" // Likewise.
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
@@ -822,6 +825,12 @@ extern "C" __declspec(dllexport) int sbo_char_items(void *) noexcept {
   using namespace sbo::pose;
   return game_pinned && !blocked ? chdlc_next() : 0;
 }
+
+// The characters' cut swap (characters/cut_game.inc), each called by Lua on the game thread (package.loadlib(dll,
+// "sbo_char_cut_on") and "sbo_char_cut_off") in lua_CFunction's shape, the Lua state ignored: Lua's wish, written at
+// the next sbo_tick. 1 back. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_char_cut_on(void *) noexcept { return sbo::pose::cut_set(true); }
+extern "C" __declspec(dllexport) int sbo_char_cut_off(void *) noexcept { return sbo::pose::cut_set(false); }
 
 // SB's Esc-menu stage for the character creator (characters/stage.h), each called by Lua on the game thread
 // (package.loadlib(dll, "sbo_stage_enter") and so on) in lua_CFunction's shape, the Lua state ignored. Lua passes 8
@@ -1081,6 +1090,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // its bytes back once not wanted, after sbo off and after its fault too; the respawn edge each frame while wanted.
   if (game_pinned && (declare_patched || (!declare_faulted && !declare_refused && !blocked && declare_want)))
     declare_tick();
+  // The characters' cut swap, its own latch: the detour on SB's SetMeshInfo written while Lua wants it, its bytes back
+  // once it does not, after sbo off and after its fault too.
+  if (game_pinned && (cut_patched || (!cut_faulted && !cut_refused && !blocked && cut_want)))
+    cut_tick();
   // The realm's bodies, their own latch: each frame until sbo off or their fault, then once to hide the bodies and
   // give the notify slots back.
   if (game_pinned && !realm_bodies_done)
