@@ -29,6 +29,31 @@
 # POSE_CM in the head turn (posetest.py's seam limit), or when its self-check fails; the manifest is then not touched.
 # The check mode prints the face ring over the target ring (the band is needed when it sits higher), then the band's
 # plan, or with --band the seams of a band glb (a re-extracted one too). It exits 1 when a seam fails.
+#
+#   python3 -I neckband.py --turn --plan <skinbake plan.json> --bake <folder with the skin manifest.json> --tri <census tri
+#     folder> --group <g> --bands <bands.json> --meshes <census meshes.txt> --out <folder>
+#   blender ... -P neckband.py -- <the build's arguments> --turn <out>/<asset>.turn.npz
+#
+# The turn turns a band's shading toward the suits it meets, so the suits keep EVE's own normal maps. skincheck.py lands
+# every census suit of --meshes on each row of the group with the row's band as built, its skin on the maps the skin
+# manifest gives (its Lua map). Its band to suit pairs (boundary vertices within 0.05 cm) give each welded spot of the
+# band's lower ring a target: the mean of the suits' shading normals there over their pairs. --bands names suits by band
+# suffix ({"07": ["CH_P_EVE_07", ...], "Baked": [...]}): a suffix band's target takes its suits only, the band without a
+# suffix every other suit that meets the band. "Baked" is the band as built, for suits whose baked normal maps were
+# turned toward it: it is copied as <asset>_Baked.fbx. turn() turns each band vertex's normal and tangent by one
+# rotation: on the lower ring the one that takes its shading normal onto its spot's target; above it the spots' rotations
+# interpolated by angle around the neck, faded by smoothstep of the height between the rings to none at the upper ring,
+# so the band meets the face as built. Unreal keeps the frames in int8 (seam.q8): each lower ring vertex then takes the
+# int8 direction near its normal (2 steps per axis) whose stored shading normal comes nearest its target, the tangent
+# as stored. The turn mode writes per row and band <asset>.turn.npz (the band's
+# places, UVs, frames before and after) and fills <out>/manifest.json: the Baked parts and suit_bands, the band suffix of
+# each suit mesh by object path (the Lua key). It exits 1 when a ring vertex's stored shading normal misses its target
+# by over RING_DEG or a band suffix meets no suit in a row, 2 on an input error (a --bands suit without a glb).
+# The build with --turn writes the band with the turn file's frames: each band vertex takes those of the turn vertex at
+# its place with its UV0 whose normal before the turn is its own (within 0.05 degree); every turn vertex must meet one.
+# The FBX normals are the turn file's as they are (one per corner, not Blender's custom normals, which move them by up
+# to 0.41 degree on these bands). <asset> is SBO_<name>_Neck_<suffix>, its part '<character>|<suffix>'. The FBX is
+# read back: its frames must be the turn file's. Places, UVs, weights and the face seam stay as the build makes them.
 import sys, os, json, collections, importlib.util
 import numpy as np
 try:
@@ -38,11 +63,14 @@ except ImportError:
 
 _spec = importlib.util.spec_from_file_location('sbo_neckfit', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'neckfit.py'))
 NF = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(NF)
+_spec = importlib.util.spec_from_file_location('sbo_seam_band', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seam.py'))
+S = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(S)
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 def arg(k):
     if k not in A: sys.exit('missing ' + k)
     return A[A.index(k) + 1]
 GAP_CM, POSE_CM, FADE_CM, TURN_DEG, MAXINF = 0.01, 0.05, 1.5, 30.0, 8
+RING_DEG, MATCH_DEG = 0.5, 0.05   # ring target as stored, a build vertex's normal against the turn file's
 EVE_SKELETON = '/Game/Art/Character/PC/CH_P_EVE_01/CH_P_EVE_01_Skeleton'
 
 def mesh(path):
@@ -200,12 +228,136 @@ def check_mode():
         sys.exit(1 if max(rest) > GAP_CM or max(turn) > POSE_CM else 0)
     pl = plan(body, face, target); print('\n'.join(report(name, pl))); sys.exit(1 if pl['fails'] else 0)
 
+# ---- turn (plain Python) ----
+def rings(P, F):
+    """Per vertex its welded spot id (0.001 cm) and whether it lies on the lower or the upper open ring (the two open
+    loops of the triangles F, by mean height)."""
+    wid = NF.weld(P); t = wid[F]; E = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); E = E[E[:, 0] != E[:, 1]]
+    u, c = np.unique(E, axis=0, return_counts=True); par = {}
+    def root(x):
+        while par.setdefault(x, x) != x: x = par[x]
+        return x
+    for a, b in u[c == 1]: par[root(a)] = root(b)
+    comp = collections.defaultdict(list)
+    for x in list(par): comp[root(x)].append(x)
+    if len(comp) != 2: raise ValueError(f'the band has {len(comp)} open rings, 2 expected')
+    Q = np.zeros((wid.max() + 1, 3)); Q[wid] = P; lo, hi = sorted(comp.values(), key=lambda l: Q[l][:, 2].mean())
+    return wid, np.isin(wid, lo), np.isin(wid, hi)
+
+def spot_targets(pairs, members, wid):
+    """Per welded spot the mean of the members' shading normals over their band to suit pairs there. pairs: suit ->
+    (band vertex ids, the suit's shading normals at those pairs)."""
+    acc = collections.defaultdict(list)
+    for n, (jb, s) in pairs.items():
+        if n in members:
+            for j, v in zip(jb, s): acc[wid[j]].append(v)
+    return {w: S.unit(np.mean(v, 0)) for w, v in acc.items()}
+
+def turn(P, F, N, T, w, uv, img, target):
+    """The band's normals and tangents (one row per vertex as Unreal imports them, UE axes) turned toward target (welded
+    lower ring spot -> unit vector), the band's normal map img: see the header. Returns N, T, each vertex's turn in
+    degrees and the ring's angles to its targets: float, rounded to int8, stored after the snap."""
+    wid, low, up = rings(P, F); sh = S.shading(N, T, w, uv, img)
+    L = np.nonzero(low & np.isin(wid, list(target)))[0]
+    if not len(L): raise ValueError('no target on the lower ring')
+    tg = np.array([target[wid[j]] for j in L]); rj = S.turn(sh[L], tg)
+    c0 = P[L].mean(0); _, _, Vt = np.linalg.svd(P[L] - c0); e1 = Vt[0]; e2 = np.cross(Vt[2], e1)
+    phi = lambda X: np.arctan2((X - c0) @ e2, (X - c0) @ e1)
+    sp = sorted(set(wid[L])); ps = np.array([phi(P[L[wid[L] == s][:1]])[0] for s in sp]); rs = np.array([rj[wid[L] == s].mean(0) for s in sp])
+    o = np.argsort(ps); ps, rs = ps[o], rs[o]
+    pv = phi(P); k1 = np.searchsorted(ps, pv) % len(ps); k0 = (k1 - 1) % len(ps); span = (ps[k1] - ps[k0]) % (2 * np.pi)
+    f = np.where(span > 0, ((pv - ps[k0]) % (2 * np.pi)) / np.maximum(span, 1e-9), 0.0)
+    R = rs[k0] * (1 - f)[:, None] + rs[k1] * f[:, None]
+    dl = np.linalg.norm(P[:, None] - P[low][None], axis=2).min(1); du = np.linalg.norm(P[:, None] - P[up][None], axis=2).min(1)
+    R *= (1 - NF.smoothstep(dl / np.maximum(dl + du, 1e-9)))[:, None]; R[L] = rj
+    N2, T2 = S.rotate(N, R), S.rotate(T, R)   # R is 0 on the upper ring: its frames stay as they are
+    stored = lambda: S.angle(S.shading(S.q8(N2[L]), S.q8(T2[L]), w[L], uv[L], img), tg)
+    r8 = stored(); info = dict(ring_float_max=float(S.angle(S.shading(N2[L], T2[L], w[L], uv[L], img), tg).max()), ring_rounded_p50=float(np.median(r8)),
+                               ring_rounded_max=float(r8.max()))
+    offs = np.array(np.meshgrid(*[np.arange(-2, 3)] * 3, indexing='ij')).reshape(3, -1).T
+    for j, t in zip(L, tg):   # int8 directions that round back to themselves with 0.1 step to spare (seam.snap's)
+        K = np.round(S.unit(N2[j]) * 127) + offs; K = K[(np.abs(K) <= 127).all(1)]; K = K[np.abs(S.unit(K) * 127 - K).max(1) < 0.4]
+        d = np.r_[N2[j][None], S.unit(K)]; n = len(d)   # the turned normal first, as plain rounding stores it
+        a = S.angle(S.shading(S.q8(d), np.repeat(S.q8(T2[j])[None], n, 0), np.full(n, w[j]), np.repeat(uv[j][None], n, 0), img), t[None])
+        N2[j] = d[np.argmin(a)]
+    st = stored(); info.update(ring_stored_p50=float(np.median(st)), ring_stored_max=float(st.max()))
+    return N2, T2, np.degrees(np.linalg.norm(R, axis=1)), info
+
+def turned_frames(P, uv, N, tf, tol=1e-3):
+    """The turn file tf's frames on a band's own vertices (P UE cm, UV0, N the normals before the turn, UE axes): each
+    vertex takes those of the nearest tf vertex at its place (tol cm) with its UV0 (tol) whose normal before the turn (N0)
+    is within MATCH_DEG of its own. An FBX holds a vertex twice when its corners' normals part by over 1e-5 (Blender's
+    custom normals do): both copies then meet the band vertex. Returns N, T and the fail lines: a band vertex without a
+    tf vertex, a tf vertex without a band vertex."""
+    ok = (np.abs(P[:, None] - tf['P'][None]).max(2) <= tol) & (np.abs(uv[:, None] - tf['uv'][None]).max(2) <= tol)
+    a = np.where(ok, S.angle(N[:, None], tf['N0'][None]), np.inf); k = a.argmin(1); hit = a <= MATCH_DEG
+    fails = [f'vertex {v} at {np.round(P[v], 3).tolist()}: no turn vertex with its place, UV0 and normal' for v in np.nonzero(~hit.any(1))[0]]
+    if (~hit.any(0)).any(): fails.append(f'{int((~hit.any(0)).sum())} turn vertices meet no band vertex')
+    return tf['N'][k], tf['T'][k], fails
+
+def band_pairs(SC, parts):
+    """skincheck's band to suit pairs on landed parts (the band first): the band's boundary vertices within 0.05 cm of a
+    suit skin part's (border_seams()'s pairs) with the suit's shading normal at each."""
+    skin = [i for i, p in enumerate(parts) if p['kind'] in ('skin_baked', 'skin_eve')]
+    bv = [(i, SC.boundary_vertices(parts[i]['F'])) for i in [0] + skin]
+    Pall = np.concatenate([parts[i]['P'][v] for i, v in bv]); pid = np.concatenate([np.full(len(v), i) for i, v in bv]); vid = np.concatenate([v for _, v in bv])
+    pr = SC.close_pairs(Pall, 0.05); pr = pr[(pid[pr[:, 0]] == 0) != (pid[pr[:, 1]] == 0)]
+    ib = np.where(pid[pr[:, 0]] == 0, pr[:, 0], pr[:, 1]); isk = np.where(pid[pr[:, 0]] == 0, pr[:, 1], pr[:, 0])
+    s = np.array([SC.vnormal(parts[p], np.array([v]))[0] for p, v in zip(pid[isk], vid[isk])]).reshape(-1, 3)
+    return vid[ib], s
+
+def turn_mode():
+    sp = importlib.util.spec_from_file_location('sbo_skincheck_turn', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skincheck.py'))
+    SC = importlib.util.module_from_spec(sp); sp.loader.exec_module(SC)
+    import fcntl, shutil
+    plan, g, out = json.load(open(arg('--plan'))), arg('--group'), arg('--out'); os.makedirs(out, exist_ok=True)
+    bands = json.load(open(arg('--bands'))); suits = SC.suit_list(['--meshes', arg('--meshes')], plan); glb = dict(suits)
+    lost = sorted(n for v in bands.values() for n in v if not glb.get(n))
+    if lost: print(f'input error: --bands suits without a glb: {lost}', file=sys.stderr); sys.exit(2)
+    c = SC.Check(plan, json.load(open(os.path.join(arg('--bake'), 'manifest.json'))), arg('--tri'), g)
+    pairs = [dict() for _ in c.rows]
+    for name, f in suits:
+        if not f: continue
+        c.keep(c.texset(f)); slots = c.suit(f)
+        for ri, r in enumerate(c.rows):
+            jb, s = band_pairs(SC, c.landed(slots, r))
+            if len(jb): pairs[ri][name] = (jb, s)
+    grouped, fails = set().union(*map(set, bands.values())), []
+    for ri, (r, row) in enumerate(zip(c.rows, plan['groups'][g]['rows'])):
+        band, face = r['fixed'][0], r['fixed'][1]; stem = os.path.basename(row['band'])[:-4]
+        wid, L, _ = rings(band['P'], band['F']); print(f'{r["name"]}: {len(pairs[ri])} suits meet the band', flush=True)
+        for sf, mem in [('', set(pairs[ri]) - grouped)] + [(k, set(v)) for k, v in bands.items() if k != 'Baked']:
+            asset = stem + ('_' + sf if sf else ''); tgt = spot_targets(pairs[ri], mem, wid)
+            if not tgt: fails.append(f'{asset}: no suit of its band meets row {r["name"]}'); continue
+            N2, T2, deg, info = turn(band['P'], band['F'], band['N'], band['T'], band['w'], band['uv'], band['normal'], tgt)
+            bf0 = SC.border_seams([band, face], [0, 1])[0]['band | face']
+            bf = SC.border_seams([dict(band, N=S.q8(N2), T=S.q8(T2)), face], [0, 1])[0]['band | face']
+            np.savez(os.path.join(out, asset + '.turn.npz'), P=band['P'], uv=band['uv'], N0=band['N'], T0=band['T'], w=band['w'], N=N2, T=T2, deg=deg,
+                     asset=asset, suffix=sf, row=r['name'], group=g, members=np.array(sorted(mem)))
+            print(f'{asset}: {len(mem & set(pairs[ri]))} suits, {len(tgt)} ring spots; ring turn p50 {np.median(deg[L]):.2f} max {deg[L].max():.2f} deg; '
+                  f'ring to target float {info["ring_float_max"]:.3f}, int8 rounded {info["ring_rounded_max"]:.3f}, int8 snapped p50 {info["ring_stored_p50"]:.3f} '
+                  f'max {info["ring_stored_max"]:.3f} deg; band | face shading as built p50 {bf0["deg_p50"]} max {bf0["deg_max"]}, turned (int8) p50 '
+                  f'{bf["deg_p50"]} max {bf["deg_max"]}', flush=True)
+            if info['ring_stored_max'] > RING_DEG: fails.append(f'{asset}: a ring vertex misses its target by {info["ring_stored_max"]:.3f} deg as stored')
+        with open(os.path.join(out, 'manifest.lock'), 'w') as lk:   # turn runs of other groups share the manifest
+            fcntl.flock(lk, fcntl.LOCK_EX); mp = os.path.join(out, 'manifest.json'); old = json.load(open(os.path.join(os.path.dirname(row['band']), 'manifest.json')))
+            man = json.load(open(mp)) if os.path.exists(mp) else {k: v for k, v in old.items() if k != 'parts'} | {'parts': {}}
+            sb = {SC.game_path(glb[n]): k for k, v in bands.items() for n in v}
+            if man.setdefault('suit_bands', sb) != sb: print('input error: manifest.json holds other suit_bands', file=sys.stderr); sys.exit(2)
+            if 'Baked' in bands:
+                key, part = next((k, p) for k, p in old['parts'].items() if p['asset'] == stem); fbx = os.path.join(out, stem + '_Baked.fbx')
+                shutil.copyfile(part['fbx'], fbx); man['parts'][key + '|Baked'] = dict(part, asset=stem + '_Baked', fbx=fbx)
+            json.dump(man, open(mp + '.new', 'w'), indent=1); os.replace(mp + '.new', mp)
+    for f in fails: print('FAIL', f)
+    sys.exit(1 if fails else 0)
+
 # ---- build (Blender 5.x) ----
 def build():
     from mathutils import Matrix, Vector
     from bpy_extras.io_utils import axis_conversion
     MAP = json.load(open(arg('--map'))); SPEC = MAP['body']; OUT = arg('--out'); os.makedirs(OUT, exist_ok=True)
-    asset = SPEC['asset'].rsplit('_Body', 1)[0] + '_Neck'
+    TURN = dict(np.load(arg('--turn'))) if '--turn' in A else None; sf = str(TURN['suffix']) if TURN is not None else ''
+    asset = SPEC['asset'].rsplit('_Body', 1)[0] + '_Neck' + ('_' + sf if sf else '')
     LOG = open(os.path.join(OUT, asset + '.log'), 'w')
     def log(*a):
         s = ' '.join(str(x) for x in a); print(s); LOG.write(s + '\n'); LOG.flush()
@@ -213,6 +365,7 @@ def build():
     pl = plan(body, face, target)
     for line in report(asset, pl): log(line)
     FAIL = list(pl['fails'])
+    if TURN is not None and str(TURN['asset']) != asset: FAIL.append(f'the turn file is for {TURN["asset"]}')
     if not pl['needs'] or 'rest' not in pl:
         log('SELF-CHECK FAILED: no band built'); LOG.close(); sys.exit(1)
     g = body['g']; vs, band, new = pl['vs'], pl['band'], pl['new']; T = band['T']; nv = len(vs)
@@ -241,7 +394,11 @@ def build():
         if sn < 1e-9: continue
         K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]) / sn; th = np.arctan2(sn, a @ b)
         rot[v] = np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K; want[v] = rot[v] @ nrm[v]
-    want /= np.linalg.norm(want, axis=1, keepdims=True)
+    want /= np.linalg.norm(want, axis=1, keepdims=True); tturn = None
+    if TURN is not None:   # the turn file's frames (UE axes) on this build's vertices
+        fN, fT, tf = turned_frames(new, NF.raw(g, 'TEXCOORD_0').astype(float)[vs], want @ C3, TURN); FAIL += tf
+        if not tf: want, tturn = fN @ C3, fT @ C3
+        log(f'turn: {arg("--turn")}: {len(tf)} vertices unmatched; {int((TURN["deg"] > 1e-9).sum())} of {nv} turned, at most {TURN["deg"].max():.2f} deg')
     me.normals_split_custom_set(want[lv].tolist()); me.update()
     cn = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3)
     e_n = float(np.abs(cn - want[lv]).max()); log(f'normals: {int(pl["moved"].sum())} vertices turned with the surface; corner error {e_n:.5f}')
@@ -304,16 +461,22 @@ def build():
     if not (50 < top < 300 and 50 < neck < 300): FAIL.append(f'wrong scale after x100 (top {top}, neck {neck})')
     # neckfit.py's tangent writer, with the body's tangents as band_tangents() gives them
     cn = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3)
-    tg = NF.raw(g, 'TANGENT').astype(float)[vs]; tw = np.where(tg[:, 3] < 0, -1.0, 1.0); tl = band_tangents(tg, rot)[lv]
-    swap = {b'Tangents': tl.ravel(), b'Binormals': (tw[lv, None] * np.cross(cn, tl)).ravel()}
-    plain = export_fbx_bin.elem_data_single_float64_array; used_t = collections.Counter()
-    def tangent_layers(elem, name, value):
-        if name in swap:
+    tg = NF.raw(g, 'TANGENT').astype(float)[vs]; tw = np.where(tg[:, 3] < 0, -1.0, 1.0); tl = (band_tangents(tg, rot) if tturn is None else S.unit(tturn))[lv]
+    # with --turn the FBX takes the turn file's normals as they are, one per corner: Blender's custom normals move them
+    # by up to 0.41 degree on Lily's bands, more than the int8 snap allows
+    nl = want[lv] if tturn is not None else cn
+    swap = {b'Tangents': tl.ravel(), b'Binormals': (tw[lv, None] * np.cross(nl, tl)).ravel()}
+    if tturn is not None: swap.update({b'Normals': nl.ravel(), b'NormalsIndex': np.arange(len(lv))})
+    plain, plain_i = export_fbx_bin.elem_data_single_float64_array, export_fbx_bin.elem_data_single_int32_array; used_t = collections.Counter()
+    def tangent_layers(elem, name, value, write=plain):
+        if name in (b'Normals', b'NormalsIndex') and name in swap: value = swap[name].astype(np.asarray(value).dtype); used_t[name] += 1
+        elif name in swap:
             v = np.asarray(value)
             if v.size != swap[name].size: FAIL.append(f'{name} layer of {v.size} values, {swap[name].size} expected')
             else: value = swap[name].astype(v.dtype).reshape(v.shape); used_t[name] += 1
-        return plain(elem, name, value)
+        return write(elem, name, value)
     export_fbx_bin.elem_data_single_float64_array = tangent_layers
+    export_fbx_bin.elem_data_single_int32_array = lambda elem, name, value: tangent_layers(elem, name, value, plain_i)
     path = os.path.join(OUT, asset + '.fbx')
     export_fbx_bin.save(Op(), Ctx([arm, ob]), filepath=path, use_selection=True, global_matrix=axis_conversion(to_forward='-Z', to_up='Y').to_4x4(),
         apply_unit_scale=True, global_scale=1.0, apply_scale_options='FBX_SCALE_NONE', axis_up='Y', axis_forward='-Z',
@@ -322,9 +485,14 @@ def build():
         embed_textures=False, bake_anim=False, mesh_smooth_type='FACE', use_tspace=True, use_custom_props=False,
         colors_type='LINEAR', prioritize_active_color=False,
         stellar_blade_fix=True, stellar_blade_skeleton='EVE', stellar_blade_show_log=False)
-    export_fbx_bin.elem_data_single_float64_array = plain
+    export_fbx_bin.elem_data_single_float64_array, export_fbx_bin.elem_data_single_int32_array = plain, plain_i
     if used_t[b'Tangents'] != SPEC['uv_sets'] or used_t[b'Binormals'] != SPEC['uv_sets']: FAIL.append(f'tangent layers written: {dict(used_t)}')
+    if tturn is not None and (used_t[b'Normals'], used_t[b'NormalsIndex']) != (1, 1): FAIL.append(f'normal layers written: {dict(used_t)}')
     log('fbx', path, os.path.getsize(path))
+    if TURN is not None:   # read back: the FBX holds the turn file's frames
+        B = S.fbx_mesh(path, slots[0][0]); bN, bT, bf = turned_frames(B['P'], B['uv'], B['N'], dict(TURN, N0=TURN['N']))
+        dt = float(S.angle(bT, B['T']).max()) if not bf else float('nan'); log(f'FBX read back: {len(bf)} vertices off the turn file, tangents at most {dt:.4f} deg off')
+        if bf or not dt <= MATCH_DEG: FAIL.append('the FBX does not hold the turn file\'s frames')
     bind = os.path.join(OUT, asset + '.bind.npy'); full = body['P'].copy(); full[vs] = new; np.save(bind, full)
     bones = [{'name': n, 'parent': loc[n][0], 't': [float(x) for x in loc[n][1][0]], 'q': [float(x) for x in loc[n][1][1]],
               's': [float(x) for x in loc[n][1][2]], 'source': 'body', 'rule': 'body ref pose', 'world': [float(x) for x in W[n][:3, 3]],
@@ -337,7 +505,7 @@ def build():
     man = json.load(open(mp)) if os.path.exists(mp) else {'character': 'neck bands', 'dest': MAP['dest'], 'skeleton': EVE_SKELETON,
                                                           'rest': 'body', 'bones': bones, 'parts': {}}
     if man['dest'] != MAP['dest']: log('SELF-CHECK FAILED: manifest.json holds', man['dest']); LOG.close(); sys.exit(1)
-    man['parts'][MAP['character']] = dict(stats, asset=asset, fbx=path, slots=slots, uv_sets=SPEC['uv_sets'], bones=bones,
+    man['parts'][MAP['character'] + ('|' + sf if sf else '')] = dict(stats, asset=asset, fbx=path, slots=slots, uv_sets=SPEC['uv_sets'], bones=bones,
                                           source=os.path.abspath(arg('--body')), bind_positions=bind)
     json.dump(man, open(mp, 'w'), indent=1)
     log('SELF-CHECK OK'); LOG.close()
@@ -345,4 +513,5 @@ def build():
 if __name__ == '__main__':
     if bpy is not None: build()
     elif '--check' in A: check_mode()
-    else: sys.exit('run under Blender to build, or with --check to measure')
+    elif '--turn' in A: turn_mode()
+    else: sys.exit('run under Blender to build, or with --check to measure or --turn to turn')

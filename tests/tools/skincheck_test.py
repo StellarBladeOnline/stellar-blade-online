@@ -16,6 +16,7 @@ texture lacks is over, one EVE has is not. A tone step at a border between the b
 has too, a ramp or EVE's paint are not. A suit with such a step shows it on its sheet, in its slot's JSON and in its fail lines. Painted skin left EVE's, alpha flips, streak patches, the Lua map lookup and
 the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
 input exits 2, a plan, manifest or suit that lacks a key too, a plan or manifest that is no JSON object too, a source map of another size than its slot's maps too.
+With --necks each suit wears the band its mesh's suit_bands entry names, its frames in int8; a band the manifest lacks is an input error.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
 import os
@@ -173,7 +174,7 @@ c5 = sc.Check.__new__(sc.Check); c5.g = 'lily'; c5.control = False; c5.rows = [d
 c5.her = K.lab(flat5[0, 0][None].astype(np.float64))[0]; got5 = {}
 slot5 = dict(name='skin', kind='skin_baked', P=P5, F=F5, uv=uvs5, base=step5, eve=flat5, tint=np.ones(3), eve_tint=np.ones(3), source=src5, plain=True,
              mic='/G/MI_5', base_file='b5', eve_file='e5', dxt5=False)
-c5.suit = lambda glb: [slot5]; c5.landed = lambda slots, row: slots; c5.stripe_mask = lambda fb, fe: np.zeros((1024, 1024), bool)
+c5.suit = lambda glb: [slot5]; c5.landed = lambda slots, row, glb=None: slots; c5.stripe_mask = lambda fb, fe: np.zeros((1024, 1024), bool)
 c5.overlay = lambda img, pid, fid, zb, v, parts, flag, *a: got5.setdefault('flag', flag); c5.sheet = lambda *a: None
 real5 = sc.render; sc.render = lambda parts, v, size: (None, np.zeros(2, int), np.arange(2), None)   # the view shows both triangles
 try: R5 = c5.run('x/CH_5.glb', 8, None)
@@ -243,6 +244,19 @@ with tempfile.TemporaryDirectory() as d:
             assert c6.plains == set(plains), c6.plains
             c6.eve_skin = lambda mi: (fE, np.ones(3)); parts = c6.suit(glb)
             assert parts[0]['plain'] is want, (plains, parts[0]['plain'])
+        # 6d. --necks: a row wears the necks manifest's band named as its own band file; a suit mesh its suit_bands map
+        # names wears '<row band>_<suffix>', as the mod's Lua picks it. An FBX band's frames are read as Unreal keeps them
+        # (int8). A band the manifest lacks is an input error. Without --necks the row's band file is read as written.
+        sc.S.fbx_mesh = lambda p, sl: dict(P=P, tris=F, uv=uv, N=S.unit(N + {'/n/b_07.fbx': 0.3}.get(p, 0.0) * np.array([0, 0, 1.0])), T=T, w=np.ones(len(P)))
+        man6c = dict(lua={'lily': c.lua}, mics={'/Game/E/MI_47': {'lily': e}}, textures=c.man['textures'])
+        parts7 = {'lily': dict(asset='b', fbx='/n/b.fbx'), 'lily|07': dict(asset='b_07', fbx='/n/b_07.fbx')}
+        c7 = sc.Check(plan6, man6c, d, 'lily', necks=dict(parts=parts7, suit_bands={sc.game_path(glb): '07'}))
+        b47, b48 = c7.landed([], c7.rows[0], glb)[0], c7.landed([], c7.rows[0], os.path.join(d, 'SB', 'Content', 'C', 'CH_48.glb'))[0]
+        assert np.array_equal(b47['N'], S.q8(S.unit(N + [0, 0, 0.3]))) and np.array_equal(b48['N'], S.q8(S.unit(N))) and np.array_equal(b48['T'], S.q8(T)), 'wrong band or frames'
+        assert set(c7.rows[0]['band_faces']) == {'', '07'} and sc.Check.suit_bands == {}, c7.rows[0]['band_faces']
+        try: sc.Check(plan6, man6c, d, 'lily', necks=dict(parts={'lily': parts7['lily']}, suit_bands={sc.game_path(glb): '07'})); raise AssertionError('a missing band passed')
+        except sc.InputError as x: assert 'b_07' in str(x), x
+        c8 = sc.Check(plan6, man6c, d, 'lily'); assert np.array_equal(c8.landed([], c8.rows[0], glb)[0]['N'], S.unit(N)), 'without --necks the band file is not read as written'
     finally:
         for k, v in real.items(): setattr(sc.K, k, v)
         sc.S.fbx_mesh, sc.views_of, sc.NF.read_glb = real_fbx, real_views, real_read
@@ -252,7 +266,7 @@ assert sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0)) == ['EVE ton
 assert sc.patch_fails(dict(evetone=0.0, painted=0.99, streaks=0.99)) == []
 class Stub:   # a Check whose suit has one EVE-tone patch of Stub.cm2
     cm2 = 0.0
-    def __init__(s, plan, man, tri, group, control=False): s.control, s.rows = control, []
+    def __init__(s, plan, man, tri, group, control=False, necks=None): s.control, s.rows = control, []
     def texset(s, glb): return set()
     def keep(s, files): pass
     def run(s, glb, size, png):
