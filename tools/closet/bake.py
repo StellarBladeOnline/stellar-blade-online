@@ -28,7 +28,8 @@ _DROP = re.compile(r"(^|_)(cum|prc|tat)_|pubic|(^|_)(ci|bq|fb)?(face|head)(_|\d|
 # out"). PFR's base sculpt has a strip under the navel (z 1.09-1.12 m, |y| under 15 mm) that stands proud of the
 # stomach. FB_AbsSmooth pulls the abs beside it in by 2-3.6 mm and leaves the strip, so it sticks out of the side
 # contour alone. smooth_stomach() moves the front of the stomach straight back (-X) onto a fair surface: a thin
-# plate spline x(y, z) fitted to the front round the core. Only skin above that surface moves, so the navel stays.
+# plate spline x(y, z) fitted to the front round the core. Only skin above that surface moves. Round the navel the
+# move is blurred (STOMACH_NAVEL_M).
 # World metres, +X front, Y lateral, Z up. Only the PFR body (STOMACH_BODY) is smoothed.
 STOMACH_BODY = "fitbase_body"
 STOMACH_CORE_M = (0.036, 1.072, 1.140)  # the core: |y| up to the first value, z between the other two
@@ -41,6 +42,10 @@ STOMACH_TPS_LAMBDA = 1e-7  # thin plate smoothing (m^2): close to interpolation
 # there (the bump's ends). The old body stands 3.8 mm over it at z 1.107.
 STOMACH_BUMP_ENDS_M, STOMACH_BUMP_MAX_MM = (1.075, 1.142), 0.5
 STOMACH_TORSO_Y_M = 0.08  # the contour looks at the torso only: the hanging arms lie further out
+# The navel's lower lip sits on the bump. Moved alone, the lip goes flat against the still hole and shows a lit rim.
+# Round the pit (the deepest skin under the fair surface) the move is a gaussian blur of itself (sigma, first value),
+# so the hole goes back with its lip. The blur fades to the plain move between the two radii (y-z distance to the pit).
+STOMACH_NAVEL_M = (0.002, 0.008, 0.016)
 
 
 def stomach_core_distance(y, z):
@@ -82,12 +87,28 @@ def smooth_stomach(co):
     fit = thin_plate(np.c_[np.bincount(inv, y[ring]), np.bincount(inv, z[ring])] / count[:, None],
                      np.bincount(inv, x[ring]) / count, STOMACH_TPS_LAMBDA)
     near = np.where(front & (dist < STOMACH_FALL_M))[0]
-    above = np.maximum(x[near] - fit(np.c_[y[near], z[near]]), 0.0)
+    height = x[near] - fit(np.c_[y[near], z[near]])
+    above = np.maximum(height, 0.0)
     k = STOMACH_SOFT_M
     ease = np.where(above < k, above * above / (2 * k), above - k / 2)
     t = 1 - dist[near] / STOMACH_FALL_M
+    move = np.zeros(len(co))
+    move[near] = t * t * (3 - 2 * t) * ease
+    sigma, r0, r1 = STOMACH_NAVEL_M
+    pit = near[np.argmin(height)]
+    r = np.hypot(y - y[pit], z - z[pit])
+    zone = np.where(front & (r < r1))[0]
+    yz = np.c_[y[zone], z[zone]]
+    inv = np.unique(np.round(yz / (STOMACH_BIN_M / 2)).astype(int), axis=0, return_inverse=True)[1].ravel()
+    count = np.bincount(inv)
+    cells = np.c_[np.bincount(inv, yz[:, 0]), np.bincount(inv, yz[:, 1])] / count[:, None]
+    w = np.exp(-0.5 * (np.linalg.norm(yz[:, None] - cells[None], axis=2) / sigma) ** 2) * count
+    blur = w @ (np.bincount(inv, move[zone]) / count) / w.sum(1)
+    s = np.clip((r[zone] - r0) / (r1 - r0), 0, 1)
+    f = 1 - s * s * (3 - 2 * s)
+    move[zone] = f * blur + (1 - f) * move[zone]
     out = co.copy()
-    out[near, 0] -= t * t * (3 - 2 * t) * ease
+    out[:, 0] -= move
     return out
 
 
@@ -189,8 +210,11 @@ def smooth_body(bpy, ob):
     vn = np.zeros(len(me.vertices) * 3)
     me.vertex_normals.foreach_get("vector", vn)
     vn = vn.reshape(-1, 3) @ np.linalg.inv(mw[:3, :3])  # normals go by the inverse transpose
-    outward = ((new - co) * vn).sum(1)
-    assert outward.max() <= 0, ("a stomach vertex moves out along its normal", outward.max())
+    out = ((new - co) * vn).sum(1) > 0
+    # only the navel's overhang faces back (n_x < 0): the blur gives it thousandths of a mm. Those vertices stay put
+    assert np.abs(new - co)[out].max(initial=0) < 1e-5, ("a stomach vertex moves out along its normal", out.sum())
+    new[out] = co[out]
+    moved = np.abs(new - co).max(1) > 0
     me.vertices.foreach_set("co", ((new - mw[:3, 3]) @ np.linalg.inv(mw[:3, :3]).T).ravel())
     me.update()
     after = corner_normals()

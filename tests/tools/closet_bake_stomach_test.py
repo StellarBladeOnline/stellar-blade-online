@@ -46,8 +46,16 @@ assert stomach_bump_mm(out, tris) <= STOMACH_BUMP_MAX_MM, stomach_bump_mm(out, t
 assert (move[:, 1:] == 0).all() and (move[:, 0] <= 0).all()  # straight back into the body, never out
 far = stomach_core_distance(bumped[:, 1], bumped[:, 2]) >= bake.STOMACH_FALL_M
 assert (move[far] == 0).all() and (move[bumped[:, 0] < 0] == 0).all()  # outside the falloff and the back stay
-pit = np.argmin(np.abs(bumped[:, 1]) + np.abs(bumped[:, 2] - 1.126) + (bumped[:, 0] < 0))
-assert move[pit, 0] == 0, move[pit]  # the navel is under the fair surface: it keeps its depth
+# the navel keeps its depth (pit against the rim 6-8 mm round it) and its shape: the bump-free navel's slope up the
+# front stays within 0.07. Moving the lip alone onto the fair surface gives 0.10 (the lit rim under the hole)
+half = len(out) // 2
+r = np.hypot(bumped[:half, 1], bumped[:half, 2] - 1.126)
+pit, ring = np.argmin(r), (r > 0.006) & (r < 0.008)
+depth = [p[:half, 0][ring].mean() - p[pit, 0] for p in (out, smooth)]
+assert abs(depth[0] - depth[1]) < 0.00005, depth
+slope = [np.gradient(p[:half, 0].reshape(Y.shape), zs, axis=1) for p in (out, smooth)]
+navel_slope_err = np.abs(slope[0] - slope[1]).ravel()[r < 0.008].max()
+assert navel_slope_err < 0.07, navel_slope_err
 err = np.abs(out - smooth)[:len(out) // 2, 0].max()
 assert err < 0.0007, err  # the bump is gone and the stomach round it comes back
 assert np.abs(smooth_stomach(smooth) - smooth).max() < 0.0001  # a fair stomach hardly moves
