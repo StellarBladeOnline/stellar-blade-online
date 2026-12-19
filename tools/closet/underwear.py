@@ -61,6 +61,16 @@ def keep_weights(mix, drop):
     return {g: x * total / left for g, x in kept.items()} if left > 0 else {}
 
 
+def min_clearance(points, nearest):
+    """The least signed distance of points off a surface: nearest(p) gives the surface's closest point to p and the
+    normal of its face there."""
+    out = []
+    for p in points:
+        loc, n = nearest(p)
+        out.append(float(np.dot(np.subtract(p, loc), n)))
+    return min(out)
+
+
 def strap_area(names, side):
     """Indices of the groups (names) a strap on Eve's side (1 left, -1 right) keeps: STRAP_AREA, its own side or
     the middle."""
@@ -305,7 +315,6 @@ def main():
             f.material_index, f.smooth = slot[slot_name], True
             for lp, c in zip(f.loops, uv):
                 lp[uvl].uv = c
-        clear = []
         for v, a, side, t in zip(gverts, g.anchor, g.strap, g.strap_t):
             loc, _, i, _ = src_tree.find_nearest(inv @ Vector(a))
             f = src[i]
@@ -322,12 +331,16 @@ def main():
                     v[dl][gr] = x
             assert v[dl] and abs(sum(v[dl].values()) - 1.0) < 0.01, (name + " vertex weights", dict(v[dl]))
             assert not any(gr in drop for gr in v[dl].keys()), (name + " vertex on an arm group", dict(v[dl]))
-            loc, _, i, _ = skin_tree.find_nearest(v.co)
-            clear.append((v.co - loc).dot(faces[i].normal) * scale)
+
+        def nearest(p, tree=src_tree, src=src):  # the brief's surface under it is the skin and the cover
+            loc, _, i, _ = tree.find_nearest(p)
+            return loc, src[i].normal
+
+        clear = min_clearance([v.co for v in gverts], nearest) * scale
         counts[name + "_tris"] = g.tris()
-        counts[name + "_min_clearance_mm"] = round(min(clear) * 1000, 3)
+        counts[name + "_min_clearance_mm"] = round(clear * 1000, 3)
         counts[name + "_px_per_cm"] = round(tx * tex.SIZE / 100, 1)
-        assert min(clear) > 0, (name + " inside the skin", min(clear))
+        assert clear > 0, (name + " inside the skin or the cover", clear)
     counts.update(bra_stats)
     counts.update({"brief_" + k: x for k, x in brief_stats.items()})
 

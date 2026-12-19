@@ -118,13 +118,29 @@ leg90 = [a[1] for k, a in B.LEG if k == "h" and a[0] == 90.0][0]
 waist90 = [z for t, z in B.WAIST if t == 90.0][0]
 assert 0.025 <= waist90 - leg90 <= 0.030, waist90 - leg90
 
-# the leg binding is the bra's (one set), narrowed along the gusset and full width from GUSSET_BIND_Y[1] out
-assert (B.BIND_W, B.BIND_T, B.BIND_LIFT) == (B.bra.BIND_W, B.bra.BIND_T, B.bra.BIND_LIFT) == (0.012, 0.0010, 0.0006)
-assert math.isclose(B.bind_scale(0.0), B.GUSSET_BIND_W / B.BIND_W) and B.bind_scale(-0.010) == B.bind_scale(0.010)
-assert B.bind_scale(B.GUSSET_BIND_Y[1]) == 1.0 and B.bind_scale(0.05) == 1.0
-sc = [B.bind_scale(y) for y in np.linspace(0, 0.03, 31)]
-assert all(b >= a for a, b in zip(sc, sc[1:]))
-# about 20 mm of gusset fabric between the bindings where the gusset is 25 mm wide (the legs at y +-12.5 mm)
-assert 0.025 - 2 * B.GUSSET_BIND_W >= 0.017
+# every binding run is the bra's (one set, one width all round: no taper toward the gusset)
+assert (B.BIND_W, B.BIND_T, B.BIND_LIFT, B.BIND_IN) == (B.bra.BIND_W, B.bra.BIND_T, B.bra.BIND_LIFT, B.bra.BIND_IN)
+assert (B.BIND_W, B.BIND_T, B.BIND_LIFT) == (0.012, 0.0010, 0.0006)
+assert not hasattr(B, "bind_scale") and not hasattr(B, "GUSSET_BIND_W")
+# bind_widths: the roll tip to roll tip distance of a ring, sampled every 5 mm along each run
+prof = B.bra.BIND_PROFILE
+
+
+def ring_run(widths, step=0.001):
+    """Verts of a straight run along x, one ring per step, each ring BIND_PROFILE scaled to the given width."""
+    return [(i * step, a * w / B.BIND_W, h) for i, w in enumerate(widths) for a, h in prof]
+
+
+lo, hi = B.bind_widths([ring_run([0.012] * 40)])
+assert math.isclose(lo, 0.012, abs_tol=1e-9) and math.isclose(hi, 0.012, abs_tol=1e-9), (lo, hi)
+# a ring narrowed to 3 mm at 10 mm (a sampled ring) shows as the minimum; one at 12 mm does not (between samples)
+w = [0.012] * 40
+w[10] = 0.003
+assert math.isclose(B.bind_widths([ring_run(w)])[0], 0.003, abs_tol=1e-9)
+w = [0.012] * 40
+w[12] = 0.003
+assert math.isclose(B.bind_widths([ring_run(w)])[0], 0.012, abs_tol=1e-9)
+assert B.bind_widths([ring_run([0.012] * 20), ring_run([0.0115] * 20)]) == B.bind_widths([ring_run([0.0115] * 20),
+                                                                                       ring_run([0.012] * 20)])
 
 print("closet_brief_test: PASS")

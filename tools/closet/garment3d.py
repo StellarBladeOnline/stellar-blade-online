@@ -767,13 +767,18 @@ def even_path(surface, thz, step):
     return list(zip(np.interp(at, s, a[:, 0]), np.interp(at, s, a[:, 1])))
 
 
-def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None, scale=None):
+WALK_M = 0.0015  # strip(metric=True): steps of the walk across a ring (as across(): finer steps add the facets)
+
+
+def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None, scale=None, metric=False):
     """Sweep the closed profile (across, height) along a chart path (th, z) on the surface. across runs in the
     surface across the path, offset added and positive toward the side where z grows if inward_z > 0 (else
     falls), or toward the side for which inward_z(path point, chart step across) is true when it is a function;
     height runs along the surface normal, lift added. scale (one factor per path point) narrows across + offset
-    there: a band that tapers, its edge on the path kept where offset puts it at scale 1. Returns sweep()'s verts,
-    faces, uvs (metres) and the chunk of each face (chunk_ids)."""
+    there: a band that tapers, its edge on the path kept where offset puts it at scale 1. metric: across + offset
+    is a length on the surface, walked along the ring's across line in WALK_M steps (a band of one width where the
+    chart stretches across it); else it is scaled by the chart step per metre at the path point. Returns sweep()'s
+    verts, faces, uvs (metres) and the chunk of each face (chunk_ids)."""
     a = np.asarray(path, float)
     m = len(a)
     period = surface.chart.period
@@ -790,11 +795,24 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
         frames.append(perp)
     cache = {}
     sc = np.ones(m) if scale is None else np.asarray(scale, float)
+    walks = {}
+
+    def across_at(i, d):
+        if not metric or d == 0.0:
+            return a[i] + frames[i] * d
+        sign = 1.0 if d > 0 else -1.0
+        n = int(math.ceil(abs(d) / WALK_M)) + 2
+        if len(walks.get((i, sign), ())) < n + 1:
+            steps = a[i] + np.outer(np.arange(n + 1) * sign * WALK_M, frames[i])
+            p = np.array([surface.at(*c) for c in steps])
+            walks[(i, sign)] = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        k = np.interp(abs(d), walks[(i, sign)], np.arange(len(walks[(i, sign)])))
+        return a[i] + frames[i] * (sign * WALK_M * k)
 
     def place(i, x, h):
         key = (i, round(x + offset, 6))
         if key not in cache:
-            th, z = a[i] + frames[i] * ((x + offset) * sc[i])
+            th, z = across_at(i, (x + offset) * sc[i])
             cache[key] = (surface.at(th, z), surface.normal(th, z))
         p, n = cache[key]
         return tuple(p + n * (h + lift))

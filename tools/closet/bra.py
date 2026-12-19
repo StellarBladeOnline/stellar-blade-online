@@ -48,6 +48,8 @@ PANEL_NAMES = ("gore", "upper_l", "upper_r", "lower_l", "lower_r", "wing_l", "wi
 BAND_W, BAND_T, BAND_LIFT = 0.018, 0.0012, 0.0002  # underband: width, shell thickness, over the sheet
 BIND_W, BIND_T, BIND_LIFT, BIND_IN = 0.012, 0.0010, 0.0006, 0.0055  # binding: centre this far inside the edge
 PIPE_R, PIPE_SIDES = 0.0008, 6
+RUN_FAIR = 6  # Taubin passes along a binding run (smooth_rings)
+BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
 STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0017  # the centre line this far off: the edges keep 0.8 mm
 STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from the skin under it to the strap's
 RING = (0.014, 0.010, 0.003, 0.001)  # strap ring centre line w x h, corner radius, wire radius (2 mm section)
@@ -215,6 +217,82 @@ def _pipe_profile(r, sides, centre=(0.0, 0.0)):
     return G.circle(r, sides, centre)
 
 
+def smooth_rings(v, n, passes=RUN_FAIR, lam=0.5, mu=-0.53):
+    """Rings of n verts (a closed sweep, ring by ring) faired along the run: each profile point's track gets
+    Taubin passes (no shrink), so a trim over a bumpy surface runs without a wobble. Returns the verts."""
+    r = np.asarray(v, float).reshape(-1, n, 3)
+    for _ in range(passes):
+        for k in (lam, mu):
+            r = r + k * ((np.roll(r, 1, 0) + np.roll(r, -1, 0)) / 2 - r)
+    return [tuple(p) for p in r.reshape(-1, 3)]
+
+
+def lift_rings(v, n, tree, clear, reach=4, rounds=3):
+    """Rings of n verts (a closed sweep, ring by ring) moved whole along the body normal (BVH tree) until each of
+    their verts keeps clear off it: the section keeps its shape. Each ring takes the largest lift within reach rings,
+    tapered to 0 at reach, so the run bends smoothly over a fold. Returns (verts, the largest lift in metres)."""
+    from mathutils import Vector
+
+    r = np.array(v, float).reshape(-1, n, 3)  # a copy: v stays as it was
+
+    def need(rings):
+        out = np.zeros((len(rings), 3))
+        for k, ring in enumerate(rings):
+            worst, nrm = clear, None
+            for p in ring:
+                loc, nn, _, _ = tree.find_nearest(Vector(p))
+                if loc is not None and (Vector(p) - loc).dot(nn) < worst:
+                    worst, nrm = (Vector(p) - loc).dot(nn), np.array(nn)
+            if nrm is not None:
+                out[k] = nrm * (clear - worst)
+        return out
+
+    d = need(r)
+    mag = np.linalg.norm(d, axis=1)
+    m = len(r)
+    lift = np.zeros((m, 3))
+    for k in range(m):
+        js = [(k + o) % m for o in range(-reach + 1, reach)]
+        w = np.array([1.0 - abs(o) / reach for o in range(-reach + 1, reach)])
+        a = (mag[js] * w).max()
+        if a > 0:
+            u = (d[js] * w[:, None]).sum(0)
+            lift[k] = u / np.linalg.norm(u) * a
+    r += lift[:, None, :]
+    for _ in range(rounds):  # what the smoothed lift left under clear (a normal that turns along the run)
+        extra = need(r)
+        if not extra.any():
+            break
+        r += extra[:, None, :]
+        lift += extra
+    return [tuple(p) for p in r.reshape(-1, 3)], float(np.linalg.norm(lift, axis=1).max())
+
+
+def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
+    """The bra's binding over a sheet edge (a closed chart path on the surface): BIND_W wide on the surface
+    (strip(metric=True)), its centre BIND_IN
+    toward the sheet (inward: strip()'s inward_z), so its outer edge lies 0.5 mm past the edge, with the gold piping
+    on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
+    piping) with the binding's stitch rows. Returns
+    (binding verts, the binding's first face, its UV islands, the piping's largest lift): the binding's verts run
+    ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): the piping's rings lift whole off that body
+    where its outer edge runs onto a fold (lift_rings)."""
+    v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=True)
+    v = smooth_rings(v, len(BIND_PROFILE))
+    f0 = len(g.f)
+    isl = g.add_strip(v, f, G3.squeeze_under(uv, BIND_PROFILE), ch, parts[0])
+    g.stitch[parts[0]] = [G3.top_v(BIND_PROFILE, x) for x in G3.stitch_rows(BIND_W)]
+    pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
+    pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 - PIPE_R * 0.4, BIND_LIFT, inward, True,
+                                chunk, metric=True)
+    pv = smooth_rings(pv, len(pipe))
+    lift = 0.0
+    if keep_off is not None:
+        pv, lift = lift_rings(pv, len(pipe), *keep_off)
+    g.add_strip(pv, pf, puv, pch, parts[1])
+    return v, f0, isl, lift
+
+
 def _ramp(s, total, length):
     """0 at both ends of a path total long, smoothstep up to 1 at length from each end (s along the path)."""
     t = np.clip(np.minimum(s, total - s) / length, 0.0, 1.0)
@@ -314,14 +392,7 @@ def build(body):
     first = [f0 + j for j, i in enumerate(isl) if i == isl[0]]
     g.logo = (isl[0],) + g.uv_frame(first, p_l, n_l) + (LOGO_H_M,)
     top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], STEP_M)
-    prof = G.rounded_profile(BIND_W, BIND_T, 2, 2)
-    v, f, uv, ch = G3.strip(surface, top_path, prof, BIND_IN, BIND_LIFT, -1, True, chunk)
-    g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BIND)
-    g.stitch[BIND] = [G3.top_v(prof, x) for x in G3.stitch_rows(BIND_W)]
-    pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
-    v, f, uv, ch = G3.strip(surface, top_path, pipe, BIND_IN - BIND_W / 2 - PIPE_R * 0.4, BIND_LIFT, -1, True,
-                            chunk)
-    g.add_strip(v, f, uv, ch, PIPE)
+    binding(g, surface, top_path, -1, chunk)
     seam_r = PIPE_R * 0.75
     for k, ln in enumerate(lines):
         if k % 3 == 2:  # the side seams stay flat (stitched only)

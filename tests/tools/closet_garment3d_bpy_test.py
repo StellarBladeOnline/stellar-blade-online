@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/closet/garment3d.py and garment_tex.py steps that need Blender (mathutils, bpy): the chart sheet's back
-seam, the soft nipple point, push_out, solidify, uv_layout and the map bake.
+seam, the soft nipple point, push_out, solidify, uv_layout, the map bake, strip(metric) and bra.lift_rings.
 
 Run it in Blender:
 "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1
@@ -19,6 +19,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+import bra  # noqa: E402
 import garment as G  # noqa: E402
 import garment3d as G3  # noqa: E402
 import garment_tex as GT  # noqa: E402
@@ -237,5 +238,42 @@ pq = sc.param((0.03, 0.0, -0.105))
 assert abs(np.linalg.norm(plain.at(*pq)) - 0.1) < 2e-4, "without extend: the body"
 assert abs(ext.at(*pq)[2] + 0.105) < 1e-4, "with extend: level with the sheet"
 assert np.allclose(ext.at(0.0, 0.0), plain.at(0.0, 0.0)), "on the sheet both agree"
+
+# strip(metric=True): on a plane 105 mm under a SphereChart's centre the chart stretches fast away from the foot
+# (tan of the ray angle). Scaled by the chart step per metre at the path, a 20 mm band 30 mm off its path comes out
+# 27 mm wide; walked on the surface it keeps 20 mm, its far edge 40 mm from the path
+n = 41
+pv = [(x, y, -0.105) for x in np.linspace(-0.02, 0.22, n) for y in np.linspace(-0.12, 0.12, n)]
+pf = [(i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1) for i in range(n - 1) for j in range(n - 1)]
+pc = G3.SphereChart(tree_of(pv, pf), (0.0, 0.0, 0.0), 0.1)
+psurf = G3.Surface(pc, pv, pf)
+ppath = [pc.param((0.05, y, -0.105)) for y in np.linspace(-0.02, 0.02, 5)]
+band = G.rounded_profile(0.02, 0.001, 2, 2)
+tips = int(np.argmin([a for a, _ in band])), int(np.argmax([a for a, _ in band]))
+po = np.array([psurf.at(*c) for c in ppath])
+width = {}
+for metric in (False, True):
+    bv = np.asarray(G3.strip(psurf, ppath, band, 0.03, 0.0, lambda at, st: st[0] > 0, False, None,
+                             metric=metric)[0]).reshape(-1, len(band), 3)
+    width[metric] = np.linalg.norm(bv[:, tips[0]] - bv[:, tips[1]], axis=1)
+    if metric:
+        assert np.allclose(np.linalg.norm(bv[:, tips[1]] - po, axis=1), 0.04, atol=2e-4)
+assert width[False].min() > 0.025, width[False]
+assert np.allclose(width[True], 0.02, atol=2e-4), width[True]
+
+# bra.lift_rings: rings of a pipe run along x over the plane z 0 (bottoms 1.3 mm up), one dipped to 0.1 mm. It
+# lifts whole to keep 0.8 mm (section unchanged), the lift tapers over the next rings, rings past reach stay
+ring = np.array([(0.0, 0.0008 * math.cos(a), 0.0008 + 0.0008 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 6,
+                                                                                                   endpoint=False)])
+z0 = np.full(20, 0.002)
+z0[10] = 0.0008
+pipe = np.concatenate([ring + (0.005 * k, 0.0, z0[k] - 0.0008) for k in range(20)])
+floor = tree_of([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)])
+lv, lift = bra.lift_rings(pipe, 6, floor, 0.0008, reach=4)
+lr, pr = np.asarray(lv).reshape(-1, 6, 3), pipe.reshape(-1, 6, 3)
+assert lr[:, :, 2].min() > 0.0008 - 1e-7 and abs(lift - 0.0008 * math.sqrt(0.75)) < 1e-6, (lr[:, :, 2].min(), lift)
+assert np.allclose(lr - lr[:, :1], pr - pr[:, :1], atol=1e-9), "a ring changed its shape"
+up = lr[:, 0, 2] - pr[:, 0, 2]
+assert up[10] > up[11] > up[12] > up[13] > 0 and np.allclose(up[:7], 0) and np.allclose(up[14:], 0), up
 
 print("closet_garment3d_bpy_test ok")

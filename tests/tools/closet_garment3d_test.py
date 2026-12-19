@@ -242,4 +242,16 @@ assert sorted(zip(i_.tolist(), j_.tolist())) == [(0, 1), (0, 2), (1, 0), (1, 2),
 # stitch_rows: two rows in from each edge of a strip
 assert np.allclose(G3.stitch_rows(0.015), [0.0045, 0.0029, -0.0029, -0.0045])
 
+# bra.smooth_rings: a closed run of rings (here 2 points each) with a 1 mm zigzag comes out smoother along the run;
+# a run on a circle (no wobble) keeps its place within 0.1 mm
+k = np.arange(40)
+circle = np.c_[0.05 * np.cos(k * math.pi / 20), 0.05 * np.sin(k * math.pi / 20), np.zeros(40)]
+zig = circle + np.c_[np.zeros(40), np.zeros(40), 0.001 * (-1.0) ** k]
+rings = np.repeat(zig, 2, axis=0) + np.tile([[0, 0, 0], [0, 0, 0.002]], (40, 1))
+out = np.asarray(bra.smooth_rings(rings, 2)).reshape(-1, 2, 3)
+assert np.abs(out[:, 0, 2]).max() < 0.0002, np.abs(out[:, 0, 2]).max()
+assert np.allclose(out[:, 1, 2] - out[:, 0, 2], 0.002), "the section keeps its height"
+still = np.asarray(bra.smooth_rings(np.repeat(circle, 2, axis=0), 2)).reshape(-1, 2, 3)
+assert np.abs(np.linalg.norm(still[:, 0, :2], axis=1) - 0.05).max() < 1e-4
+
 print("closet_garment3d_test: PASS")

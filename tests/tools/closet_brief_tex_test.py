@@ -19,7 +19,10 @@ assert brief.PANEL_PARTS == tuple(range(7))
 assert brief_tex.SIZE == 2048
 # fabric (38, 40, 46) at roughness 0.6, elastic at 0.45, gold metallic 1.0 at roughness 0.3
 assert brief_tex.LOOK[brief.FRONT][0] == (38, 40, 46) and brief_tex.LOOK[brief.FRONT][3] == 0.60
-assert brief_tex.LOOK[brief.BAND][3] == 0.45 and brief_tex.LOOK[brief.BIND][3] == 0.45
+# the waist and leg edges carry the bra's binding (no separate waistband): its look, elastic at 0.45
+assert "band" not in brief.PART_NAMES
+assert brief_tex.LOOK[brief.BIND] == brief_tex.bra_tex.LOOK[brief_tex.bra_tex.bra.BIND]
+assert brief_tex.LOOK[brief.BIND][3] == 0.45
 for part in (brief.PIPE, brief.HARDWARE):
     assert brief_tex.LOOK[part][0] is None and brief_tex.LOOK[part][4] == 1.0 and brief_tex.LOOK[part][3] == 0.30
 # the side panels are the charcoal contrast: lighter than the front

@@ -10,8 +10,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, spread, strap_area,  # noqa: E402
-                       strap_blend, strap_weights)
+from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance, spread,  # noqa: E402
+                       strap_area, strap_blend, strap_weights)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -78,5 +78,24 @@ assert w[0, 3] == 0.0 and w[1, 2] == 0.0 and abs(w[0, 0] / w[0, 1] - 0.5 / 0.3) 
 
 # the review poses: arms raised, the deep squat, the two wide stances
 assert [p[0] for p in POSES] == ["arms", "squat", "wide", "wide45"], POSES
+
+# min_clearance: the least signed distance off the surface nearest() gives. The skin is the plane z 0, the cover a
+# patch at z 0.001 over x < 0. A brief point 0.7 mm over the skin there lies inside the cover: only a check against
+# the skin and the cover together finds it
+
+
+def skin(p):
+    return (p[0], p[1], 0.0), (0.0, 0.0, 1.0)
+
+
+def skin_and_cover(p):
+    if p[0] < 0 and abs(p[2] - 0.001) < abs(p[2]):
+        return (p[0], p[1], 0.001), (0.0, 0.0, 1.0)
+    return skin(p)
+
+
+pts = [(0.01, 0.0, 0.002), (-0.01, 0.0, 0.0007)]
+assert np.isclose(min_clearance(pts, skin), 0.0007)
+assert np.isclose(min_clearance(pts, skin_and_cover), -0.0003)
 
 print("closet_underwear_test ok")
