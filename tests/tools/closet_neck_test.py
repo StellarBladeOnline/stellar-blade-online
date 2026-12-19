@@ -9,7 +9,8 @@ the neck, the ring takes the head's weights and normals and the fade blends them
 the ring continue the head's lowest faces (no crease) and the fade bends no face sharply. The skin fill: with the
 neck bent 30 degrees the body under the ring folds far less than with R2's 30 mm straight-line fade. The fill reaches
 past 35 mm. Held rows (a reference body's split) stay. A twisted head: the body faces on the ring take each head face's
-plane. The colour pass: sector means (an empty sector takes its neighbours'), the smoothed sector gain, the band
+plane. Neck loops: new edge loops under the ring keep a closed surface and its UV seams, and with the head's rows
+in the fit the turn from the head's flare into a flat shoulder spreads over them. The colour pass: sector means (an empty sector takes its neighbours'), the smoothed sector gain, the band
 sampler, the dilation into unused texels, the mirrored head grid, the normal map texel conversions, the ring UVs and
 the rasteriser, which fills each texel of a UV triangle with the values at its corners blended by its barycentric
 weights.
@@ -152,6 +153,59 @@ tw_hf = neck.fit(P, T, H2, Hu2, BAND, Hf=Hf2)
 c_hu = neck.crease_deg(tw_hu["new"], T, Hp2, Ht, H2[tw_hu["pair"]])
 c_hf = neck.crease_deg(tw_hf["new"], T, Hp2, Ht, H2[tw_hf["pair"]])
 assert c_hf.max() < 0.5 * c_hu.max(), (c_hf.max(), c_hu.max())
+
+# neck loops: a head that flares 45 degrees down to the ring and a body that leaves the ring 10 degrees down, its rows
+# 3.4, 9.6, 16 and 23 mm out (as a curated body's under its ring)
+def flare(prof):
+    """Surface of revolution through the (radius, z) points of prof, 44 vertices a ring, normals out of the body."""
+    a = 2 * np.pi * np.arange(44) / 44
+    X = np.array([[r * np.cos(t), r * np.sin(t), z] for r, z in prof for t in a])
+    return X, np.array([t for i in range(len(prof) - 1) for k in range(44) for t in
+                        ([i * 44 + k, i * 44 + (k + 1) % 44, (i + 1) * 44 + (k + 1) % 44],
+                         [i * 44 + k, (i + 1) * 44 + (k + 1) % 44, (i + 1) * 44 + k])])
+
+
+s45, s10 = np.sin(np.radians(45)), np.sin(np.radians(10))
+Pn, Tn = flare([(0.0464 + x * np.cos(np.radians(10)), 1.47 - x * s10)
+                for x in np.r_[0, 3.4, 9.6, 16, 23, np.arange(30, 75, 7)] / 1000])
+Tn = Tn[:, [0, 2, 1]]
+Phn, Thn = flare([(0.0464 - min(h, 0.008) * s45 - max(h - 0.008, 0) * 0.2, 1.47 + min(h, 0.008) * s45 + max(h - 0.008, 0))
+                  for h in np.arange(0, 0.0401, 0.004)])
+loopsn, widn, Qn = neck.open_loops(Phn, Thn)
+lpn = min(loopsn, key=lambda l: Qn[l][:, 2].mean())
+Hn_, Hun, Hfn = Qn[lpn], neck.across(Phn, Thn, widn, lpn), neck.ring_faces(Phn, Thn, widn, lpn)
+cuts = (0, 1, 2, 2)
+P2, T2, (par, tp, Tnew, ref, rt, gone) = neck.split_mesh(Pn, Tn, np.arange(44), cuts)
+assert len(par) == 44 * sum(cuts) and len(gone) == 2 * 44 * 3 and len(Tnew) == 2 * 44 * (2 + 3 + 3)
+assert len(P2) == len(Pn) + len(par) and np.all((tp > 0) & (tp < 1))
+# each corner's values blend two old corners of one old triangle: the positions come back exactly
+assert np.allclose((1 - rt)[..., None] * Pn[Tn[ref[..., 0, 0], ref[..., 0, 1]]] + rt[..., None] * Pn[Tn[ref[..., 1, 0], ref[..., 1, 1]]],
+                   P2[Tnew], atol=1e-12)
+# a closed surface still: every edge on two triangles but the two open loops, no triangle turned against its old one
+E2 = np.sort(np.concatenate([T2[:, [0, 1]], T2[:, [1, 2]], T2[:, [2, 0]]]), 1)
+assert np.array_equal(np.unique(np.unique(E2, axis=0, return_counts=True)[1], return_counts=True)[1], [88, len(np.unique(E2, axis=0)) - 88])
+def tnorm(X, t):
+    return np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]])
+assert (np.einsum("ij,ij->i", tnorm(P2, Tnew), tnorm(Pn, Tn[ref[:, 0, 0, 0]])) > 0).all()
+assert np.linalg.norm(tnorm(P2, Tnew), axis=1).min() / 2 > 1e-6  # no sliver: 1 mm2 or more
+# a UV seam between two quads stays: u runs round the ring and jumps from 1 back to 0 at vertex 0
+k44 = Tn % 44
+u = np.where(((k44.max(1) == 43) & (k44.min(1) == 0))[:, None] & (k44 == 0), 1.0, k44 / 44)
+un = (1 - rt) * u[ref[..., 0, 0], ref[..., 0, 1]] + rt * u[ref[..., 1, 0], ref[..., 1, 1]]
+assert np.ptp(un, axis=1).max() < 2 / 44 + 1e-9
+# with the head's rows in the surface's bending the new loops take the turn from the head's 45 degrees to the body's 10
+# in steps: the largest edge turn in the 12 mm under the ring drops from 18.6 (R2b's fit) to 12.4 degrees. Without the
+# new loops it is 15.0, without the head's rows 21.2
+def turn(f, T_):
+    return neck.dihedral_deg(f["new"], T_, f["dist"] < 0.0121).max()
+
+
+t_old = turn(neck.fit(Pn, Tn, Hn_, Hun, BAND, Hf=Hfn), Tn)
+f_new = neck.fit(P2, T2, Hn_, Hun, BAND, Hf=Hfn, head=(Phn, Thn))
+t_new = turn(f_new, T2)
+assert t_new < 0.75 * t_old, (t_new, t_old)
+assert f_new["head_rows"] > 0 and np.abs(f_new["new"][:44] - Pn[:44]).max() < 1e-12  # the ring stays on the head ring
+assert np.percentile(neck.crease_deg(f_new["new"], T2, Phn, Thn, Hn_), 90) < 2.0  # the seam stays smooth
 
 # colour sectors: per sector means; a sector with no sample takes its neighbours' mean, linear round the ring
 S = neck.SECTORS

@@ -15,13 +15,18 @@ With --orss the body's ORSS map (occlusion, roughness, specular) takes the head'
 the colour. With --normal the body's normal map takes the head's normal detail (see Detail). The written maps only
 help if the body's material uses them: the run writes them, the material wiring is the build's job.
 
-Shape. The body's neck ring is its open boundary loop nearest the head's lowest open loop (the head ring). With as
+Shape. The body's neck ring is its open boundary loop nearest the head's lowest open loop (the head ring). First the
+rows of quads under it get NECK_CUTS new edge loops (band_loops, add_loops): the head's neck turns 40 to 55 degrees
+into the body's shoulder there, so the turn needs rows of about 2 mm to spread over (the first body rows lie about 2,
+6, 12 and 19 mm under the fitted ring). The new vertices, UVs, colours, weights and normals blend those of their
+rung's ends, inside one old quad. With as
 many vertices on both, each body ring vertex goes onto the head ring vertex nearest in angle round the head ring's
 centre (one turn of the order for the whole ring), so the two polylines are one. Else it goes to the head ring at its
 own angle. The body vertices within BAND_M of the ring (straight-line distance to the ring polyline) move by a least
-squares solve (see fit): the move bends as little as it can, the surface bends as little as it can and each body face
-on a ring edge lies in the plane of the head face on that edge (ring_faces), so the seam has no crease. No other vertex
-moves. The run fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
+squares solve (see fit): the move bends as little as it can, the surface bends as little as it can (read with the
+head's rows over the ring, so the body leaves the ring along the head's surface and turns into the shoulder over the
+rows) and each body face on a ring edge lies in the plane of the head face on that edge (ring_faces), so the seam has
+no crease. No other vertex moves. The run fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
 is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M).
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
@@ -78,6 +83,7 @@ DILATE_PX = 4  # the changed colours also go this many texels past the band into
 DETAIL_M = 0.01  # the body's top DETAIL_M takes the head's own texels mirrored across the ring, fading out
 DETAIL_HOLD_M = 0.002  # in full to here (the body's first texels lie 1 to 2 mm under the ring)
 DETAIL_CELL_M = 0.0002  # grid cell of the mirrored head texels
+NECK_CUTS = (0, 1, 2, 2)  # new edge loops between rows 0-1, 1-2, 2-3 and 3-4 under the ring (about 2 mm rows)
 UV_CHECK_PX = 4096  # texel grid of the ring UV overlap check (the body maps' size)
 
 
@@ -213,7 +219,8 @@ def cotan_laplacian(X, t):
     return L, M
 
 
-def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT, Hf=None):
+def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT, Hf=None, head=None, head_rows=HEAD_ROWS_M,
+        rounds=2):
     """Move the body ring (of the body P, T) onto the head ring H (ordered loop) and fade the move over band.
     Hu: per head ring vertex the unit direction up the head's lowest row of faces, across the ring.
     Hf (optional, ring_faces): per head ring edge k (H[k] to H[k + 1]) the unit normal of the head face on it. With it
@@ -225,9 +232,13 @@ def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT, Hf=None):
     head's surface to the body's over the band) and tangent times the distance of each body face on a ring edge from the
     plane of that edge and the head's direction across the ring (the body continues the head's surface, so the seam
     has almost no crease). Vertices past the band stay, so the move and its slope fade out at the band's end.
+    head = (positions, triangles) of the head mesh (optional, with as many vertices on both rings): its vertices within
+    head_rows over the ring (edge paths) join the surface whose bending is least, so the body continues the head's
+    surface across the ring and the turn into the body spreads over the band. The cotangent weights of that surface come
+    from the last solve (rounds times, the first solve without the head).
     Returns new positions, the fade weight w (1 - smoothstep(distance / band), for normals), the distance
     to the ring, the ring mask, the ring order (for each ring vertex its place in the ring loop), the pair (head ring
-    index per ring loop place, or None) and the frame."""
+    index per ring loop place, or None), the frame and the head rows joined."""
     P = np.asarray(P, float)
     loops, wid, Q = open_loops(P, T)
     lp = min(loops, key=lambda l: np.linalg.norm(Q[l].mean(0) - H.mean(0)))
@@ -276,30 +287,53 @@ def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT, Hf=None):
     disp = np.zeros((len(region), 3))
     disp[rl] = dl
     new = P.copy()
+    joined = 0
     if len(free):
         Lc, Mc = cotan_laplacian(Q[region], tl)
         K = Lc.T @ (Lc / np.maximum(Mc, 1e-18)[:, None])
         fixed = np.setdiff1d(np.arange(len(region)), free)
-        A = np.kron(K[np.ix_(free, free)], np.eye(3))
-        rhs = -(K[np.ix_(free, fixed)] @ disp[fixed]).ravel() - fair / (1 + fair) * (K[free] @ Q[region]).ravel()
         lam = tangent * float(np.median(np.diag(K)[free]))
         fi = np.full(len(region), -1)
         fi[free] = np.arange(len(free))
         rp = {int(r): i for i, r in enumerate(rl)}
+        pulls = []
         for t3 in tl:  # body faces on a ring edge: the third vertex into the plane of the edge and the head's direction
             on = [int(x) in rp for x in t3]
             if sum(on) != 2 or fi[t3[on.index(False)]] < 0:
                 continue
             ia, ib = [rp[int(x)] for x, o in zip(t3, on) if o]
-            j = fi[t3[on.index(False)]]
             k = None  # the head edge under this body edge, when both rings pair vertex for vertex
             if Hf is not None and pair is not None:
                 k = {1: pair[ia], len(H) - 1: pair[ib]}.get((pair[ib] - pair[ia]) % len(H))
             n = np.cross(goal[ib] - goal[ia], up[ia] + up[ib]) if k is None else Hf[k].copy()
-            n /= np.linalg.norm(n)
-            A[3 * j:3 * j + 3, 3 * j:3 * j + 3] += lam * np.outer(n, n)
-            rhs[3 * j:3 * j + 3] += lam * n * (n @ (goal[ia] - Q[region[free[j]]]))
-        disp[free] = np.linalg.solve(A, rhs).reshape(-1, 3)
+            pulls.append((fi[t3[on.index(False)]], n / np.linalg.norm(n), goal[ia]))
+
+        def solve(K2, X0):
+            """The free vertices' move: least squares of the move's bending (K), fair times the bending of the moved
+            surface X0 (K2, X0 with the free vertices unmoved) and the pull, over 1 + fair."""
+            A = np.kron(K[np.ix_(free, free)] + fair * K2[np.ix_(free, free)], np.eye(3)) / (1 + fair)
+            rhs = (-(K[np.ix_(free, fixed)] @ disp[fixed]) - fair * (K2[free] @ X0)).ravel() / (1 + fair)
+            for j, n, g in pulls:
+                A[3 * j:3 * j + 3, 3 * j:3 * j + 3] += lam * np.outer(n, n)
+                rhs[3 * j:3 * j + 3] += lam * n * (n @ (g - Q[region[free[j]]]))
+            return np.linalg.solve(A, rhs).reshape(-1, 3)
+        disp[free] = solve(K, Q[region] + disp)
+        if head is not None and pair is not None:  # again with the head's rows over the ring in the surface's bending
+            hid, HQ, ht, HE = welded_mesh(*head)
+            hr = np.array([int(np.argmin(np.linalg.norm(HQ - g, axis=1))) for g in goal])
+            if np.linalg.norm(HQ[hr] - goal, axis=1).max() > WELD_M:
+                raise ValueError("the head mesh has no vertex on a ring point")
+            hrows = np.setdiff1d(np.nonzero(edge_paths(HQ, HE, hr) < head_rows)[0], hr)
+            hl = np.full(len(HQ), -1)
+            hl[hr] = rl
+            hl[hrows] = len(region) + np.arange(len(hrows))
+            t2 = np.r_[tl, hl[ht[(hl[ht] >= 0).all(1)]]]
+            for _ in range(rounds):  # the cotangent weights from the last solve's surface (the input's ring is off)
+                L2, M2 = cotan_laplacian(np.r_[Q[region] + disp, HQ[hrows]], t2)
+                K2 = L2.T @ (L2 / np.maximum(M2, 1e-18)[:, None])
+                X0 = np.r_[Q[region] + np.where(np.isin(np.arange(len(region)), free)[:, None], 0, disp), HQ[hrows]]
+                disp[free] = solve(K2, X0)
+            joined = len(hrows)
         dQ = np.zeros_like(Q)
         dQ[region] = disp
         inb = np.isin(wid, region[free])
@@ -307,7 +341,7 @@ def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT, Hf=None):
     ring_order = place[wid[ring_mask]]
     new[ring_mask] = goal[ring_order]
     return {"new": new, "w": w, "dist": dist, "ring_mask": ring_mask, "ring_order": ring_order, "pair": pair,
-            "frame": F, "snap_deg": snap, "ring_before": B, "move_m": np.linalg.norm(dl, axis=1)}
+            "frame": F, "snap_deg": snap, "ring_before": B, "move_m": np.linalg.norm(dl, axis=1), "head_rows": joined}
 
 
 def crease_deg(P, T, Hp, Ht, R):
@@ -426,6 +460,112 @@ def welded_mesh(P, T):
     t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
     E = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
     return wid, Q, t, E
+
+
+def band_loops(P, T, ring, cuts):
+    """New edge loops in the rows of quads under the ring of the triangle mesh P, T (ring: its vertex ids). Row k is
+    the vertices k edges from the ring. The triangles between rows k and k + 1 must form a strip of quads (two
+    triangles each, one rung edge per vertex of row k to row k + 1). cuts[k] new loops go into that strip, evenly
+    along each rung, so each quad becomes cuts[k] + 1 quads split as the old one was. Returns (parents, t, T2, ref,
+    rt, gone): new vertex i lies at (1 - t[i]) P[a] + t[i] P[b] for parents[i] = (a, b); its id is len(P) + i. T2 are
+    the new triangles (gone, the old band triangles, are dropped). Each corner c of T2[j] reads its attributes as
+    (1 - rt[j, c]) times corner ref[j, c, 0] plus rt[j, c] times corner ref[j, c, 1], where a corner is (old triangle,
+    0 to 2): corner values (UVs, normals) interpolate inside one old quad, so a UV seam between quads stays."""
+    T = np.asarray(T)
+    wid = weld(P)
+    nb = [[] for _ in range(len(P))]
+    for a, b in np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0).tolist():
+        nb[a].append(b)
+        nb[b].append(a)
+    hop = np.full(len(P), -1)
+    hop[ring] = 0
+    cur = list(ring)
+    for k in range(1, len(cuts) + 1):
+        cur = sorted({j for i in cur for j in nb[i] if hop[j] < 0})
+        hop[cur] = k
+    band = hop >= 0
+    if len(np.unique(wid[band])) != band.sum():
+        raise ValueError("two band vertices share one position")
+    ht = hop[T]
+    parents, ts, T2, ref, rt, gone = [], [], [], [], [], []
+    for k, n in enumerate(cuts):
+        tris = np.nonzero((ht >= k).all(1) & (ht <= k + 1).all(1) & (ht == k).any(1) & (ht == k + 1).any(1))[0]
+        nk, nk1 = (hop == k).sum(), (hop == k + 1).sum()
+        if nk != nk1 or len(tris) != 2 * nk:
+            raise ValueError(f"row {k} to {k + 1} is no strip of quads ({nk}, {nk1} vertices, {len(tris)} triangles)")
+        if not n:
+            continue
+        # the edges across the strip in order round it: a triangle's two crossing edges, then the next triangle's
+        cross = {}
+        for f in tris:
+            for c in range(3):
+                a, b = T[f, c], T[f, (c + 1) % 3]
+                if hop[a] != hop[b]:
+                    cross.setdefault((min(a, b), max(a, b)), []).append(f)
+        if any(len(v) != 2 for v in cross.values()):
+            raise ValueError(f"row {k} to {k + 1} is no closed strip")
+        e0 = next(iter(cross))
+        seq, fseq, f = [e0], [], cross[e0][0]
+        while True:
+            fseq.append(f)
+            e = next(x for x in cross if f in cross[x] and x != seq[-1])
+            if e == e0:
+                break
+            seq.append(e)
+            f = cross[e][1] if cross[e][0] == f else cross[e][0]
+        L = np.array([np.linalg.norm(P[a] - P[b]) for a, b in seq])
+        par = int(L[1::2].sum() < L[0::2].sum())  # the rungs are the shorter half of the crossing edges
+        rungs = [tuple(sorted(e, key=lambda v: hop[v])) for e in seq[par::2]]  # (row k, row k + 1)
+        if len({a for a, _ in rungs}) != nk or len({b for _, b in rungs}) != nk:
+            raise ValueError(f"row {k} to {k + 1}: the rungs are no one to one match")
+        base = len(P) + len(parents)
+        rid = {}  # new vertex ids along each rung, ends included
+        for r, (a, b) in enumerate(rungs):
+            rid[(a, b)] = [a] + [base + r * n + i for i in range(n)] + [b]
+            parents += [(a, b)] * n
+            ts += [(i + 1) / (n + 1) for i in range(n)]
+        for q in range(len(rungs)):
+            f1, f2 = fseq[(par + 2 * q) % len(fseq)], fseq[(par + 2 * q + 1) % len(fseq)]
+            r0, r1 = rungs[q], rungs[(q + 1) % len(rungs)]
+            if not ({*r0, *r1} >= set(T[f1]) | set(T[f2])):
+                raise ValueError(f"row {k} to {k + 1}: a quad does not lie between two rungs")
+            diag = set(T[f1]) & set(T[f2])
+            nrm = np.cross(P[T[f1, 1]] - P[T[f1, 0]], P[T[f1, 2]] - P[T[f1, 0]])
+
+            def corner(v, other):  # (old corner at v, old corner at the rung's other end) in one old triangle
+                f = f1 if v in T[f1] and other in T[f1] else f2
+                return (f, int(np.nonzero(T[f] == v)[0][0])), (f, int(np.nonzero(T[f] == other)[0][0]))
+            pts = []  # per line i across the quad: (id, corner pair, t) on rung r0 and on rung r1
+            for i in range(n + 2):
+                row = []
+                for (a, b) in (r0, r1):
+                    ca, cb = corner(a, b)
+                    row.append((rid[(a, b)][i], (ca, cb), i / (n + 1)))
+                pts.append(row)
+            for i in range(n + 1):
+                p0, p1, q1, q0 = pts[i][0], pts[i][1], pts[i + 1][1], pts[i + 1][0]
+                # the same diagonal as the old quad: from rung r0's row k end to r1's row k + 1 end, or the other
+                tri2 = [(p0, p1, q1), (p0, q1, q0)] if {r0[0], r1[1]} == diag else [(p0, p1, q0), (p1, q1, q0)]
+                for tr in tri2:
+                    X = [(1 - x[2]) * P[T[x[1][0]]] + x[2] * P[T[x[1][1]]] for x in tr]
+                    if np.cross(X[1] - X[0], X[2] - X[0]) @ nrm < 0:
+                        tr = (tr[0], tr[2], tr[1])
+                    T2.append([x[0] for x in tr])
+                    ref.append([x[1] for x in tr])
+                    rt.append([x[2] for x in tr])
+            gone += [f1, f2]
+    return (np.array(parents, int).reshape(-1, 2), np.array(ts), np.array(T2, int).reshape(-1, 3),
+            np.array(ref, int).reshape(-1, 3, 2, 2), np.array(rt).reshape(-1, 3), np.array(gone, int))
+
+
+def split_mesh(P, T, ring, cuts):
+    """band_loops applied to the positions and triangles: new positions, triangles (kept old ones first, in order,
+    then the new) and band_loops' result."""
+    b = band_loops(P, T, ring, cuts)
+    parents, t, T2 = b[:3]
+    P2 = np.r_[P, (1 - t)[:, None] * P[parents[:, 0]] + t[:, None] * P[parents[:, 1]]]
+    keep = np.setdiff1d(np.arange(len(T)), b[5])
+    return P2, np.r_[np.asarray(T)[keep], T2], b
 
 
 def ref_split(rows, X, ref_X, ref_rows, cols, near):
@@ -792,6 +932,67 @@ def ring_height(F, ring):
 
 
 # ---- build (Blender 5.x) ----
+def add_loops(bpy, me, P, T, mw, bl):
+    """Put band_loops' result (bl, for the triangles T of me.loop_triangles over the world positions P) into the mesh
+    me: new vertices with the weights of their rung ends blended, new triangles with the material, UVs and colours of
+    the old triangle they lie in (bmesh face interpolation), the old band triangles gone. Custom normals blend as
+    band_loops says. Vertex order stays (new vertices at the end), so do the kept faces (new faces at the end)."""
+    import bmesh
+    parents, t, T2, ref, rt, gone = bl
+    poly = np.zeros(len(me.loop_triangles), int)
+    me.loop_triangles.foreach_get("polygon_index", poly)
+    sizes = np.zeros(len(me.polygons), int)
+    me.polygons.foreach_get("loop_total", sizes)
+    start = np.zeros(len(me.polygons), int)
+    me.polygons.foreach_get("loop_start", start)
+    if (sizes != 3).any():
+        raise ValueError("the body has faces that are not triangles")
+    lt = np.zeros(len(me.loop_triangles) * 3, int)
+    me.loop_triangles.foreach_get("loops", lt)
+    lt = lt.reshape(-1, 3)
+    cn = np.zeros(len(me.loops) * 3)
+    me.corner_normals.foreach_get("vector", cn)
+    cn = cn.reshape(-1, 3)
+    inv = np.linalg.inv(mw)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    dl = bm.verts.layers.deform.active
+    nv = len(bm.verts)
+    verts = list(bm.verts)
+    for (a, b), x in zip(parents, t):
+        v = bm.verts.new(tuple(((1 - x) * P[a] + x * P[b]) @ inv[:3, :3].T + inv[:3, 3]))
+        if dl is not None:
+            wa, wb = verts[a][dl], verts[b][dl]
+            for g in set(wa.keys()) | set(wb.keys()):
+                v[dl][g] = (1 - x) * wa.get(g, 0.0) + x * wb.get(g, 0.0)
+    bm.verts.ensure_lookup_table()
+    faces = list(bm.faces)
+    for tri, rf in zip(T2, ref):
+        fc = bm.faces.new([bm.verts[int(i)] for i in tri], faces[poly[rf[0, 0, 0]]])
+        for l, r in zip(fc.loops, rf):  # the corner's values from the old triangle that holds its rung
+            l.copy_from_face_interp(faces[poly[r[0, 0]]], False)
+    bmesh.ops.delete(bm, geom=[faces[poly[f]] for f in gone], context="FACES")
+    if len(bm.verts) != nv + len(parents):
+        raise ValueError("adding the neck loops lost a vertex")
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    keep = np.setdiff1d(np.arange(len(poly)), gone)
+    kp = np.setdiff1d(np.arange(len(sizes)), poly[gone])  # the kept faces, in order
+    old = cn[(start[kp][:, None] + np.arange(3)).ravel()]
+    new = (1 - rt)[..., None] * cn[lt[ref[..., 0, 0], ref[..., 0, 1]]] + rt[..., None] * cn[lt[ref[..., 1, 0], ref[..., 1, 1]]]
+    new /= np.linalg.norm(new, axis=2, keepdims=True)
+    lv = np.zeros(len(me.loops), int)
+    me.loops.foreach_get("vertex_index", lv)
+    want = np.r_[np.asarray(T)[keep], T2].ravel()
+    if len(lv) != len(want) or (lv != want).any():
+        raise ValueError("the mesh's corners after the neck loops are not in the expected order")
+    me.normals_split_custom_set(np.r_[old, new.reshape(-1, 3)].tolist())
+    me.update()
+
+
 def stop(fails, rep):
     for x in fails:
         print("FAIL", x)
@@ -820,18 +1021,33 @@ def main():
     arm, body = arm[0], body[0]
     me = body.data
     mw = np.array(body.matrix_world)
-    nv = len(me.vertices)
-    co = np.zeros(nv * 3)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    P = co @ mw[:3, :3].T + mw[:3, 3]
-    me.calc_loop_triangles()
-    T = np.zeros(len(me.loop_triangles) * 3, int)
-    me.loop_triangles.foreach_get("vertices", T)
-    T = T.reshape(-1, 3)
-
     head = read_head(head_glb)
     H, Hn, Hw, hwid, hlp = head_ring(head)
+    head_slot = [m for m in np.unique(head["mat"][np.isin(hwid[head["T"]], hlp).any(1)])]
+    assert len(head_slot) == 1, head_slot
+    hts = head["T"][head["mat"] == head_slot[0]]
+
+    def geometry():
+        co = np.zeros(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        me.calc_loop_triangles()
+        tv = np.zeros(len(me.loop_triangles) * 3, int)
+        me.loop_triangles.foreach_get("vertices", tv)
+        return co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3], tv.reshape(-1, 3)
+    P, T = geometry()
+    # the rows under the neck ring get NECK_CUTS new edge loops (band_loops), so the fit can spread the turn
+    loops, lwid, LQ = open_loops(P, T)
+    lp = min(loops, key=lambda l: np.linalg.norm(LQ[l].mean(0) - H.mean(0)))
+    bl = band_loops(P, T, np.nonzero(np.isin(lwid, lp))[0], NECK_CUTS)
+    rep["neck_loops"] = {"cuts": list(NECK_CUTS), "vertices": [len(P), len(P) + len(bl[0])],
+                         "triangles": [len(T), len(T) - len(bl[5]) + len(bl[2])]}
+    add_loops(bpy, me, P, T, mw, bl)
+    P, T = geometry()
+    rep["neck_loops"]["corners"] = len(me.loops)
+    if len(P) != rep["neck_loops"]["vertices"][1] or len(T) != rep["neck_loops"]["triangles"][1]:
+        fails.append(f"the new neck loops did not land: {rep['neck_loops']}")
+    nv = len(me.vertices)
+
     # the head ring's bones and their children sit where the body's do, so both land alike in every pose
     hb = read_glb(head_glb)
     hpos = dict(zip(hb["names"], hb["heads"]))
@@ -852,8 +1068,11 @@ def main():
         fails.append(f"head ring bones off the body's by {max(bone_off.values()) * 1000:.3f} mm")
 
     Hu = across(head["P"], head["T"], hwid, hlp)
-    f = fit(P, T, H, Hu, BAND_M, Hf=ring_faces(head["P"], head["T"], hwid, hlp))
+    f = fit(P, T, H, Hu, BAND_M, Hf=ring_faces(head["P"], head["T"], hwid, hlp), head=(head["P"], hts))
     ring, w = f["ring_mask"], f["w"]
+    if (f["dist"][rep["neck_loops"]["vertices"][0]:] >= BAND_M).any():
+        fails.append("a new neck loop vertex lies past the shape fade")
+    rep["neck_loops"]["head_rows"] = f["head_rows"]
     F = f["frame"]
     rep["ring_vertices"] = {"body": int(len(f["ring_before"])), "head": int(len(H)), "pair": f["pair"] is not None,
                             "pair_snap_deg": f["snap_deg"]}
@@ -935,9 +1154,6 @@ def main():
         fails.append(f"custom normals were not kept: {rep['normal_error']}")
 
     # weights: the ring takes the head ring's, the body under it the least bending fill along the surface (skin_fill)
-    head_slot = [m for m in np.unique(head["mat"][np.isin(hwid[head["T"]], hlp).any(1)])]
-    assert len(head_slot) == 1, head_slot
-    hts = head["T"][head["mat"] == head_slot[0]]
     near_head = np.unique(hts[(seg_dist(head["P"][hts].mean(1), H) < HEAD_ROWS_M + 0.01)])
     head_bones = {str(b) for b, x in zip(head["names"][near_head].ravel(), head["w"][near_head].ravel()) if x > 0}
     for b in sorted(head_bones - set(arm.data.bones.keys())):
