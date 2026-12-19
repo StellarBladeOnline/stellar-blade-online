@@ -15,11 +15,12 @@ std::atomic<bool> chprobe_faulted{false}; // The latch: off for the run after a 
 std::atomic<uint64_t> chprobe_fault_code{0}, chprobe_fault_rva{0}, chprobe_fault_address{0};
 sbo::chardlc::Stream chprobe_stream; // Game thread only.
 
-// Out of line with plain values in and out: the __try below catches a fault only in a function it calls.
+// Out of line with plain values in and out: the __try below catches a fault only in a function it calls. Every name of
+// charprobe is written with its namespace: this file is inside sbo::pose, where rows_game.inc's kEquipmentByName hid
+// charprobe's (the same address today).
 __declspec(noinline) size_t chprobe_body(char *out, size_t cap) {
-  using namespace sbo::charprobe;
-  const char *alias = first_row();
-  const uintptr_t manager = at<uintptr_t>(base + (kTables - game::kImageBase));
+  const char *alias = sbo::charprobe::first_row();
+  const uintptr_t manager = at<uintptr_t>(base + (sbo::charprobe::kTables - game::kImageBase));
   uint64_t row = 0;
   if (alias && game::plausible(manager)) {
     const lion::NameParts p = lion::split_number(alias);
@@ -32,9 +33,9 @@ __declspec(noinline) size_t chprobe_body(char *out, size_t cap) {
     uint64_t name = 0;
     game_function<MakeName>(kMakeName)(&name, &view, 1, p.number); // 1: FNAME_Add, as the rows engine makes it.
     row = reinterpret_cast<uintptr_t>(
-        game_function<CharRowByName>(kEquipmentByName)(reinterpret_cast<void *>(manager), 0, &name));
+        game_function<CharRowByName>(sbo::charprobe::kEquipmentByName)(reinterpret_cast<void *>(manager), 0, &name));
   }
-  const std::string s = line(base, alias, row, rpm);
+  const std::string s = sbo::charprobe::line(base, alias, row, rpm);
   const size_t len = s.size() < cap ? s.size() : cap;
   std::memcpy(out, s.data(), len);
   return len;

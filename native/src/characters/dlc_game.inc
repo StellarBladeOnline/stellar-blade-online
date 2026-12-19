@@ -22,22 +22,23 @@ sbo::chardlc::Stream chdlc_stream; // Game thread only.
 uint64_t chdlc_names[2 * sbo::chardlc::kMaxItems] = {}; // FNames made once a run, by text (FNames do not move).
 const char *chdlc_texts[2 * sbo::chardlc::kMaxItems] = {};
 
+// Every constant is written with its namespace: this file is inside sbo::pose, where fight_game_shared.inc's kFindActor
+// hid chardlc's (the same address today).
 struct CharDlcGame {
   uintptr_t singleton = 0, manager = 0, bucket = 0, fsb = 0;
   static uintptr_t global(uint64_t at_) { return at<uintptr_t>(base + (at_ - game::kImageBase)); }
   bool ready() {
-    using namespace sbo::chardlc;
-    const uintptr_t client = global(kClient);
-    singleton = global(kLogicSingleton);
-    manager = global(kConditions);
+    const uintptr_t client = global(sbo::chardlc::kClient);
+    singleton = global(sbo::chardlc::kLogicSingleton);
+    manager = global(sbo::chardlc::kConditions);
     if (!game::plausible(client) || !game::plausible(singleton) || !game::plausible(manager))
       return false;
-    const int32_t guid = at<int32_t>(client + kPlayerGuid);
+    const int32_t guid = at<int32_t>(client + sbo::chardlc::kPlayerGuid);
     if (!guid)
       return false;
-    bucket = game_function<CharFindBucket>(kFindBucket)(singleton, kInventory, guid);
-    const uintptr_t logic = game_function<CharFindActor>(kFindActor)(singleton, guid);
-    fsb = game::plausible(logic) ? at<uintptr_t>(logic + kLogicFsb) : 0;
+    bucket = game_function<CharFindBucket>(sbo::chardlc::kFindBucket)(singleton, sbo::chardlc::kInventory, guid);
+    const uintptr_t logic = game_function<CharFindActor>(sbo::chardlc::kFindActor)(singleton, guid);
+    fsb = game::plausible(logic) ? at<uintptr_t>(logic + sbo::chardlc::kLogicFsb) : 0;
     return game::plausible(bucket) && game::plausible(fsb);
   }
   static uint64_t name(const char *text) {
@@ -61,21 +62,21 @@ struct CharDlcGame {
   }
   int held(uint64_t alias) const { return game_function<CharHeld>(sbo::chardlc::kHeld)(bucket, &alias); }
   int pass(uint64_t group) const {
-    using namespace sbo::chardlc;
     uintptr_t shared[2] = {0, 0}; // The shared pointer SB's add builds on its stack: object, controller.
-    game_function<CharBuild>(kBuild)(manager, shared, group, fsb + kFsbContext);
-    const int r = !shared[0] ? 1 : game_function<CharTest>(kTest)(shared[0], fsb + kFsbContext) ? 1 : 0;
-    game_function<CharRelease>(kRelease)(shared);
+    game_function<CharBuild>(sbo::chardlc::kBuild)(manager, shared, group, fsb + sbo::chardlc::kFsbContext);
+    const int r = !shared[0] ? 1
+                  : game_function<CharTest>(sbo::chardlc::kTest)(shared[0], fsb + sbo::chardlc::kFsbContext) ? 1 : 0;
+    game_function<CharRelease>(sbo::chardlc::kRelease)(shared);
     return r;
   }
   int slot5(char *out, size_t cap) const {
-    using namespace sbo::chardlc;
     int32_t index = -1;
-    game_function<CharSlotFind>(kSlotFind)(fsb + kEquipped, &index, kNanoSuit);
+    game_function<CharSlotFind>(sbo::chardlc::kSlotFind)(fsb + sbo::chardlc::kEquipped, &index,
+                                                         sbo::chardlc::kNanoSuit);
     if (index < 0)
       return 0;
-    const uintptr_t data = at<uintptr_t>(fsb + kEquipped);
-    const uint64_t alias = at<uint64_t>(data + uint64_t(index) * kSlotElement + kSlotAlias);
+    const uintptr_t data = at<uintptr_t>(fsb + sbo::chardlc::kEquipped);
+    const uint64_t alias = at<uint64_t>(data + uint64_t(index) * sbo::chardlc::kSlotElement + sbo::chardlc::kSlotAlias);
     const uint32_t none = at<uint32_t>(base + (sbo::chardlc::kNoneName - game::kImageBase));
     if (uint32_t(alias) == none && !(alias >> 32))
       return 0;
