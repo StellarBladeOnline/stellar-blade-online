@@ -138,7 +138,7 @@ local function world()
     w.new=function()
         return w.Wear.new({log=function(m) w.log[#w.log+1]=m end,store=w.store,clock=function() return w.now end,
             status=function() return w.status end,closet_worn=function() return w.closet end,
-            wear_worn=function() return w.wear end})
+            wear_worn=function() return w.wear end,online=function() return w.online==true end})
     end
     w.c=w.new()
     return w
@@ -1276,4 +1276,89 @@ assert(ok and line:find('post-process ? (disabled false)',1,true),line)
 w.eve=nil
 ok,line=w.c.probe()
 assert(not ok and line=='no EVE in the world',line)
+
+-- B2: SETTLE counts again for each new EVE, also when she shows the body path an earlier EVE showed.
+real_timing=true
+w=world()
+w.c.put('tachy')
+for k=1,2 do
+    w.eve=nil
+    tick(w)
+    w.eve_new()
+    tick(w,0.2)
+    assert(w.eve.Mesh.sets==0,'Load '..k..': a new EVE 0.2 s after ClientRestart is not put on at once')
+    tick(w,3.1)
+    wears(w,TACHY)
+end
+-- Online (plan C S16): SB's own dress puts the character on again inside its call (characters/face.lua's hook).
+w=world()
+w.assets[SUIT_A]=obj(SUIT_A)
+w.online=true
+w.c.put('tachy')
+w.eve=nil
+tick(w)
+w.eve_new()
+tick(w,0.2)
+assert(w.eve.Mesh.sets==0,'Online: a new EVE 0.2 s after ClientRestart waits for SB\'s event')
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT_A]
+w.c.event()
+wears(w,TACHY)
+assert(count(w,"tachy on again at SB's dress of a new EVE")==1,'At SB\'s event she is on at once')
+w.eve.Mesh.SkeletalMesh=w.assets[OWN] -- SB dresses that EVE again within GRACE.
+w.c.event()
+wears(w,TACHY)
+ok=w.c.off()
+assert(ok and w.eve.Mesh.SkeletalMesh==w.assets[OWN],'EVE\'s look is what SB dressed last: off gives it back')
+-- Three loads in 9 s, SB dressing each new EVE twice: one re-put per SB event, no stop line, no realm look 0.
+w=world()
+w.assets[SUIT_A]=obj(SUIT_A)
+w.online=true
+w.c.put('tachy')
+local start,looks=w.now,{}
+for _=1,3 do
+    w.eve=nil
+    tick(w)
+    looks[#looks+1]=w.c.worn()
+    w.eve_new()
+    tick(w,0.2)
+    looks[#looks+1]=w.c.worn()
+    for _,m in ipairs({SUIT_A,OWN}) do
+        w.eve.Mesh.SkeletalMesh=w.assets[m]
+        w.c.event()
+        tick(w,0.5)
+        looks[#looks+1]=w.c.worn()
+    end
+    tick(w,1.5)
+end
+assert(w.now-start<9,'Three loads within 9 s')
+wears(w,TACHY)
+assert(count(w,"tachy on again at SB's dress")==6 and count(w,'something outside')==0 and count(w,'aside')==0,
+    'One re-put per SB event, no stop line, no aside')
+for i,look in ipairs(looks) do assert(look=='tachy','Through the loads worn() stays Tachy (no realm look 0): '..i) end
+-- After GRACE an SB dress is a menu equip: no re-put at the event, aside at the tick as before (B3).
+tick(w,9)
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT_A]
+w.c.event()
+assert(w.eve.Mesh.SkeletalMesh==w.assets[SUIT_A] and count(w,"tachy on again at SB's dress")==6,'No re-put after GRACE')
+tick(w)
+assert(count(w,'aside: the game put CH_P_EVE_46_TypeB on EVE')==1,'The tick sets her aside as before')
+-- Online: the camp chair and a cutscene that uses the player keep the character (D6); Coop's tick still sets her aside.
+real_timing=false
+w=world()
+w.online=true
+w.c.put('tachy')
+w.status='theater=Interaction_Camp_Chair'
+tick(w)
+tick(w)
+wears(w,TACHY)
+assert(w.c.worn()=='tachy' and count(w,'aside for a cutscene')==0,'Online: Lily stays in the camp chair')
+w.c.event()
+assert(count(w,"on again at SB's dress")==0,'An SB event on the EVE she is on after GRACE: nothing')
+w=world()
+w.c.put('tachy')
+w.status='theater=Interaction_Camp_Chair'
+tick(w)
+assert(count(w,'aside for a cutscene')==1,'Coop: the tick sets her aside as before (S19 changes Coop)')
+w.c.event()
+assert(count(w,"on again at SB's dress")==0,'Coop: event() does nothing')
 print('characters_wear_test ok')

@@ -27,6 +27,8 @@
 -- A row with resize=true keeps her own size through characters/size.lua, applied before anything changes (a refusal
 -- leaves EVE untouched); it is taken off by sbo character off, sbo off and a row without resize in her place.
 -- FIGHT, copy of closet/head/wear.lua's Head.FIGHT: five re-puts within 15 s stop it until the next sbo character.
+-- In Online (plan C S16, until the server change D8) no cutscene sets her aside and SB's own dress of a new EVE puts her
+-- on again inside its call (event); the tick's SETTLE put stays for a new EVE with no event.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local Roster=require('characters.roster')
@@ -213,6 +215,10 @@ local function is_roster_hair(path)
     end
     return false
 end
+local function is_roster_face(path)
+    for _,id in ipairs(Roster.list) do if Roster.get(id).face==path then return true end end
+    return false
+end
 -- SBHair's kept look h back, only while it wears a roster row's hair: a hair the game put on since stays. Raises when
 -- a call fails or a kept asset does not load. SetPhysicsAsset(nil) clears the override, SetAnimClass(nil) the class.
 local function hair_back(c,h)
@@ -330,7 +336,8 @@ end
 
 -- o: log (the [CH] lines), store (sbo-character.txt through link.store), status (the link's status line),
 -- closet_worn (Stellar Closet has a look on EVE), wear_worn (a sbo wear suit is on her body), clock (seconds), size
--- (characters/size.lua's object, made here when nil).
+-- (characters/size.lua's object, made here when nil), online (true in Online: event() re-puts there and a cutscene
+-- sets her aside nowhere, plan C S16; nil: never).
 -- sbo-character.txt: the id, EVE's body path, face path, physics asset path ('' for none) and one 0 or 1 per hair
 -- component in Wear.HAIRS order (1: hidden), 'mix' or '', then SBHair's kept mesh, AnimBP class, physics asset,
 -- rotation (Pitch,Yaw,Roll) and location (X,Y,Z), all '' for a row without hair, then the body's kept material
@@ -344,6 +351,7 @@ function Wear.new(o)
     local status=o.status or function() end
     local closet_worn=o.closet_worn or function() end
     local wear_worn=o.wear_worn or function() end
+    local online=o.online or function() return false end
     local size=o.size or Size.new()
     local self={}
     local choice -- The roster id chosen, nil for none.
@@ -351,7 +359,8 @@ function Wear.new(o)
     local at -- The address of the body component that wears the character; nil while she is not on.
     local aside,foreign -- Why she is not on: 'cutscene', 'game' (foreign: the body it put) or 'outside'.
     local fights,stopped,restored={},false,false
-    local seen,seen_at,grace=nil,0,0 -- The body path a new EVE shows, since when; the end of the grace after a re-put.
+    -- The body path a new EVE shows, since when, on which body component; the end of the grace after a re-put.
+    local seen,seen_at,seen_on,grace=nil,0,nil,0
     local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
     -- EVE's sword: {eve=<EVE's address>, c=<the component or false>, path=, at=<clock of the find>}. sword_hid:
     -- frame() hid it. tick_was: its anim tick option before frame() set AlwaysTickPose. sword_seen: a find ran in this
@@ -604,7 +613,7 @@ function Wear.new(o)
         local row=Roster.get(choice)
         local addr,body=U.address(p.body),mesh_path(p.body)
         local scene=theater()
-        if scene then
+        if scene and not online() then -- In Online she stays in the camp chair and in cutscenes (D6, D8).
             if body==row.body then give_back(p,kept)
             elseif at==addr then give_back(p,kept,false) end -- The game put a body on in the same tick: hers stays.
             at=nil
@@ -651,9 +660,11 @@ function Wear.new(o)
         elseif aside=='cutscene' then why='the cutscene ended'
         else
             why=at and 'a new EVE' or 'sbo-character.txt'
-            -- Wait for the game to finish dressing the new EVE: her body path unchanged for SETTLE seconds.
+            -- Wait for the game to finish dressing the new EVE: her body path unchanged for SETTLE seconds, counted
+            -- again for each new EVE (B2: a path seen on an earlier EVE skipped the wait). In Online event() puts her
+            -- on at SB's own dress first; this is the way when no event comes.
             local t=clock()
-            if body~=seen then seen,seen_at=body,t end
+            if body~=seen or addr~=seen_on then seen,seen_at,seen_on=body,t,addr end
             if t-seen_at<Wear.SETTLE then return end
         end
         local now=clock()
@@ -677,6 +688,40 @@ function Wear.new(o)
         if ok and (why=='a new EVE' or why=='sbo-character.txt') then grace=clock()+Wear.GRACE end
         if ok then log(choice..' on again ('..why..')')
         elseif choice then aside,at='outside',nil; log(choice..' not on again ('..why..'): '..tostring(e)) end
+    end
+    -- SB's own parts on p into kept: each of the body, the face and SBHair that holds no roster row's asset now, as SB
+    -- has just dressed it.
+    local function refresh(p)
+        local body=mesh_path(p.body)
+        if body and not is_roster_body(body) then
+            local physics=valid(p.body.PhysicsAssetOverride)
+            kept.body,kept.physics,kept.mats=body,physics and path_of(physics) or '',snapshot(p.body)
+        end
+        local face=mesh_path(p.face)
+        if face and not is_roster_face(face) then kept.face=face end
+        local c=p.hairs[HAIR]
+        if c and not is_roster_hair(mesh_path(c)) then kept.hair=read_hair(c) end
+    end
+    -- Online (D8, plan C S16): each SB slot event of the local pawn (characters/face.lua's NotifyBP_SetMesh post-hook,
+    -- run inside SB's dress call). On a new EVE, and on the same EVE within GRACE of that put, the character goes on
+    -- again there, so no frame shows EVE and no aside sends realm look 0 (B1, B6). EVE's look is read from the parts SB
+    -- has just dressed, not after SETTLE (B2, the headless EVE of #235). After GRACE an SB dress is a menu equip: the
+    -- tick sets her aside as before (B3 until the server change). No fight is counted: a load is none.
+    function self.event()
+        if not (online() and choice) or stopped or aside or closet_worn() or wear_worn() then return end
+        local p=parts(log)
+        if not p then return end
+        local new=at~=U.address(p.body)
+        if not new and clock()>=grace then return end
+        if not new then refresh(p) end
+        local ok,e=wear(p,Roster.get(choice))
+        if not ok then
+            aside,at='outside',nil
+            return log(choice..' not on again at SB\'s dress: '..tostring(e))
+        end
+        if new then grace=clock()+Wear.GRACE end
+        sword_find(p)
+        log(choice..' on again at SB\'s dress'..(new and ' of a new EVE' or ''))
     end
     -- sbo off: off under a guard.
     function self.stop()

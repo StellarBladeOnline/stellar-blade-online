@@ -115,7 +115,8 @@ new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
         store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
-        closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
+        closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end,
+        online=function() return M.online()==true end})
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do fit
@@ -204,12 +205,14 @@ local rows=M.link and require('characters.rows.rows').new({log=function(m) M.pri
 -- Plan C's face-and-hair hook (characters/face.lua): for now its probe line at each NotifyBP_SetMesh of EVE's
 -- Blueprint, registered once the local EVE is of its class, each call dropped while the module is off (as the stage's
 -- hooks).
--- Its slot 0 events also drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on.
+-- In Online each event puts today's character on again inside SB's dress call (characters/wear.lua's event, D8). In
+-- Coop its slot 0 events drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on.
 -- shortcut: cut() knows no Lily cut until the cut table (plan C S22); Lily's own body and resize rows claim already.
 local PLAN_C=false
 local dress -- Made at the first event with the switch on: nothing touches the shared skeleton before.
 local face=M.link and require('characters.face').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     body=function(slot,path,skeleton)
+        if M.online() then return M.characters.event() end
         if not PLAN_C then return end
         local Size=require('characters.size')
         dress=dress or Size.dress({size=Size.new(),cut=function() return nil end,
