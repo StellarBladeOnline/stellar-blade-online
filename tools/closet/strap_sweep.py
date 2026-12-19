@@ -11,9 +11,13 @@ group (strap_group) is the bra over STRAP_OVER_TOP_M above the cup top's highest
 the 3f ring height) away from the centre front (the strap's front run), the rings and their tabs (the JSON's
 bra_ring_tab_v: matched by their rest points, whatever their height) and the bra behind the back over BACK_Z_M
 (the back run and the slider). The shoulder top is the bra over TOP_Z_M.
-Gated (exit 1 when one fails): rest and the arm across the chest held low (GATED): no strap vertex inside the skin,
-GATE_MIN_M or more off it. The other poses are reported only: there the skin of the upper arm folds through the torso
-skin on the strap line (a fold of the body itself, rulings R36, R44 and R46).
+Gated (exit 1 when one fails): rest (GATED): no strap vertex inside the skin, GATE_MIN_M or more off it. The arm
+across the chest held low (FOLD, ruling R63) is a body fold: the inner skin of the upper arm runs up to 8 mm through
+the chest skin over the whole strap height there (z 1.385-1.405 from |y| 0.065 to 0.115), so no strap root on the
+chest clears it. Renders from 25 cameras round the body and close cameras round the patch show the strap inside the
+arm nowhere (only through the see-through gap the fold opens in the body itself). Those poses are listed as body
+folds; they fail only when a strap vertex lies over FOLD_FLOOR_M deep. The other poses are reported only: there the
+skin of the upper arm folds through the torso skin on the strap line (rulings R36, R44 and R46).
 """
 import json
 import os
@@ -26,18 +30,26 @@ MATCH_M = 1e-5  # a ring or tab point from the JSON matches the bra vertex this 
 ARMS = {"arms_raised": (0.05, 0.35, 1.0)}
 ARMS.update({"forward_z%+.2f" % z: (1.0, 0.15, z) for z in (-0.6, -0.3, -0.05, 0.0, 0.3, 0.6, 1.0)})
 ACROSS = {"across_z%+.2f" % z: (0.65, -0.72, z) for z in (-0.45, -0.35, -0.25, -0.18, -0.10, 0.0, 0.15, 0.3)}
-GATED = ("rest", "across_z-0.45", "across_z-0.35", "across_z-0.25")
+GATED = ("rest",)
+FOLD, FOLD_FLOOR_M = ("across_z-0.45", "across_z-0.35", "across_z-0.25"), 0.005
 
 
 def failures(results):
     """The gated poses of results ({pose: {"min_mm": x, "inside": n}}) that fail: missing, a strap vertex inside the
-    skin or one closer than GATE_MIN_M."""
+    skin or one closer than GATE_MIN_M. A FOLD pose fails when missing or a strap vertex lies over FOLD_FLOOR_M
+    inside the skin."""
     bad = []
-    for pose in GATED:
+    for pose in GATED + FOLD:
         r = results.get(pose)
-        if r is None or r["inside"] > 0 or r["min_mm"] < GATE_MIN_M * 1000 - 1e-6:
+        floor = -FOLD_FLOOR_M if pose in FOLD else GATE_MIN_M
+        if r is None or (pose in GATED and r["inside"] > 0) or r["min_mm"] < floor * 1000 - 1e-6:
             bad.append(pose)
     return bad
+
+
+def folds(results):
+    """The FOLD poses of results with a strap vertex inside the skin: listed as body folds (report-only, R63)."""
+    return [p for p in FOLD if p in results and results[p]["inside"] > 0]
 
 
 def strap_group(p, strap_z, ring_tab=()):
@@ -142,10 +154,11 @@ def main():
         print("POSE", name, res)
     reset()
     bad = failures(out)
-    out["gate_failures"] = bad
+    out["gate_failures"], out["body_folds"] = bad, folds(out)
     with open(out_path, "w") as f:
         json.dump(out, f, indent=1)
-    print("STRAPSWEEP", "fail " + ", ".join(bad) if bad else "pass")
+    print("STRAPSWEEP", "fail " + ", ".join(bad) if bad else "pass",
+          "| body fold, report-only (R63): " + (", ".join(out["body_folds"]) or "none"))
     if bad:
         sys.exit(1)
 
