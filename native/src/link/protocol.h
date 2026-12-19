@@ -704,6 +704,10 @@ inline bool hex64(std::string_view text, uint64_t &out) {
 }
 
 // Splits on single spaces; returns false on an empty field (two spaces in a row, or a trailing space).
+// 16 lowercase hex digits: an id of the SBO server (a character, a mission run).
+inline bool hex16(const std::string &text) {
+  return text.size() == 16 && text.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
 inline bool split(const std::string &text, std::string *fields, size_t count, std::string *rest) {
   size_t at = 0;
   for (size_t i = 0; i < count; ++i) {
@@ -1391,6 +1395,9 @@ struct Request {
                                   // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion: the
                                   // zone's index. story_replay: the zone's index of the Online save's start.
   bool spot = false;            // travel spot: SB's position warp to at, no camp.
+  uint8_t keep = 0;             // story_replay on the Online save: 0 Eidos 7's start, 1 the resume of the mission
+                                // save (index: the zone), 2 keep (line: "<character> <run>", number: the server's
+                                // step), 3 keep off (story/replay/keep.h).
   Spot at{};                    // travel spot, sboxion enter: the place in whole centimetres and the yaw in whole
                                 // degrees.
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
@@ -1766,6 +1773,14 @@ inline Request parse_request(std::string text) {
   else if (uint64_t zone = 0; split(text, f, 4, nullptr) && f[0] == "replay" && f[1] == "eidos7" &&
                               f[2] == "online" && number(f[3], zone) && zone && zone <= UINT32_MAX)
     r.command = Command::story_replay, r.index = static_cast<uint32_t>(zone);
+  else if (uint64_t zone = 0; split(text, f, 4, nullptr) && f[0] == "replay" && f[1] == "eidos7" &&
+                              f[2] == "resume" && number(f[3], zone) && zone && zone <= UINT32_MAX)
+    r.command = Command::story_replay, r.index = static_cast<uint32_t>(zone), r.keep = 1;
+  else if (text == "replay eidos7 keep off")
+    r.command = Command::story_replay, r.keep = 3;
+  else if (uint64_t step = 0; split(text, f, 6, nullptr) && f[0] == "replay" && f[1] == "eidos7" && f[2] == "keep" &&
+                              hex16(f[3]) && hex16(f[4]) && number(f[5], step) && step <= UINT32_MAX)
+    r.command = Command::story_replay, r.line = f[3] + " " + f[4], r.number = static_cast<uint32_t>(step), r.keep = 2;
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;

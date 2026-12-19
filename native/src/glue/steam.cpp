@@ -55,6 +55,7 @@
 #include "online/saves/request.h" // The Online save: sbo-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 #include "story/replay/ask.h" // The replay save: its checks, its build and its plant.
+#include "story/replay/keep.h" // The mission save of an Online run: its copies and its resume.
 
 #ifndef SBO_VERSION
 #define SBO_VERSION "dev"
@@ -729,6 +730,14 @@ sbo::twins::Switch coop_saves;
 sbo::replay::Maker replay_maker; // sbo replay eidos7 (story/replay/ask.h): the replay save, through coop_saves' plant.
 // Eidos 7's start on the Online save (story/replay/ask.h): which shell was written over it last.
 sbo::replay::OnlineStart online_start;
+// The mission save of an Online run (story/replay/keep.h), copied into the mod folder at the save watcher's cadence.
+sbo::replay::Keep mission_keep;
+uint64_t next_keep = 0;
+// The mod folder's file functions, for the mission save: folder holds its trailing backslash.
+WinFs &mission_files() {
+  static WinFs files(folder.substr(0, folder.size() ? folder.size() - 1 : 0), L"", L"");
+  return files;
+}
 // The shared quests' record beside coop slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
 const sbo::pose::QuestFiles quest_files{
     [](int slot, std::string &text, size_t max) {
@@ -809,6 +818,19 @@ struct OnlineStartView : OnlineView {
     return why;
   }
 };
+// replay eidos7 resume <zone>: online_request's play with the run's mission save written over the Online save in place
+// of the shell (story/replay/keep.h). Without a copy of this run at the SBO server's step it writes nothing.
+struct OnlineResumeView : OnlineView {
+  std::string put(const std::string &) {
+    std::string save;
+    std::string why = mission_keep.copy(mission_files(), save);
+    if (why.empty())
+      why = sbo::online_shell::put(*::account, save);
+    if (why.empty())
+      online_start.written(true); // The mission save is Eidos 7's start played on.
+    return why;
+  }
+};
 
 // sbo-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
 // version bumped, which the status's shared= line gives Lua: "shared=<version> <paths>".
@@ -839,7 +861,7 @@ std::string status_text() {
          sbo::pose::status() + "\n" + sbo::pose::sky_status() + sbo::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
          sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
          coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() +
-         " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" +
+         " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" + mission_keep.status() + "\n" +
          sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
          sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +
@@ -1385,7 +1407,16 @@ bool step() {
       break;
     case sbo::Command::story_replay: { // sbo replay eidos7: reads a coop save and starts coop slot 5's plant.
       const sbo::Request ask = sbo::parse_request(request);
-      if (ask.index) { // Online: the Online save written again as Eidos 7's start, then SB's reload from that zone.
+      if (ask.keep == 2) { // The run's mission save armed: "<character> <run>" and the SBO server's step.
+        event(mission_keep.arm(mission_files(), ask.line.substr(0, 16), ask.line.substr(17), ask.number));
+      } else if (ask.keep == 3) {
+        mission_keep.off();
+        event("mission save: off");
+      } else if (ask.index && ask.keep == 1) { // The mission save written over the Online save, then SB's reload.
+        OnlineResumeView view;
+        for (const std::string &line : online_request.play(view, ask.index))
+          event("Eidos 7 resumed in Online: " + line);
+      } else if (ask.index) { // Online: the Online save written again as Eidos 7's start, then SB's reload from that zone.
         OnlineStartView view;
         for (const std::string &line : online_request.play(view, ask.index))
           event("Eidos 7 in Online: " + line);
@@ -1609,6 +1640,12 @@ bool step() {
     }
     streaming = sbo::pose::worker_stream();
     watch_saves(GetTickCount64(), loaded ? link->me() : 0);
+    if (account && !folder.empty() && GetTickCount64() >= next_keep) { // The mission save, every 5 s.
+      next_keep = GetTickCount64() + 5000;
+      const bool start = online_start.in_play(saves_state, sbo::pose::lua_state().world) && !switched_off;
+      if (const std::string line = mission_keep.pass(*account, mission_files(), start); !line.empty())
+        event(line);
+    }
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.
       link->world(sbo::pose::lua_state().world);
       link->alone(replay_alone);

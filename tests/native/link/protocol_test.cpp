@@ -1248,6 +1248,22 @@ int main() {
                           "replay eidos7 online 4294967296", "replay eidos7 online x", "replay eidos7 online 5 6",
                           "replay eidos7 Online 5", "replay eidos8 online 5"})
     assert(parse_request(bad).command == Command::none);
+  assert(parse_request("replay eidos7 online 70123").keep == 0);
+  // The mission save of an Online run (story/replay/keep.h): its resume from a zone, its arm and its end.
+  sc = parse_request("replay eidos7 resume 70123\r\n");
+  assert(sc.command == Command::story_replay && sc.keep == 1 && sc.index == 70123);
+  sc = parse_request("replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 4294967295");
+  assert(sc.command == Command::story_replay && sc.keep == 2 && sc.line == "00000000000000e1 5be07a91c3d2f460" &&
+         sc.number == 4294967295u && sc.index == 0);
+  sc = parse_request("replay eidos7 keep off");
+  assert(sc.command == Command::story_replay && sc.keep == 3);
+  for (const char *bad : {"replay eidos7 resume", "replay eidos7 resume 0", "replay eidos7 resume 4294967296",
+                          "replay eidos7 keep", "replay eidos7 keep 00000000000000e1 5be07a91c3d2f460",
+                          "replay eidos7 keep 00000000000000E1 5be07a91c3d2f460 1",
+                          "replay eidos7 keep 0000000000000e1 5be07a91c3d2f460 1",
+                          "replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 4294967296",
+                          "replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 1 2", "replay eidos7 keep Off"})
+    assert(parse_request(bad).command == Command::none);
   // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);
