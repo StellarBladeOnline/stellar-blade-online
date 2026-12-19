@@ -5,8 +5,11 @@
 """tools/closet/neck.py on made-up rings: a body tube of radius 4.64 cm open at the top (44 vertices a ring) and a
 head ring of radius 4.46 cm, 0.5 cm lower, tilted 3 degrees, short at the back by 0.9 cm. After the fit the body's
 top ring lies on the head ring (gap 0.02 mm or less both ways), no vertex past the fade moves, the move fades out down
-the neck, the ring takes the head's weights and normals and the fade blends them into the body's. The colour band
-rasteriser fills each texel of a UV triangle with the values at its corners blended by its barycentric weights.
+the neck, the ring takes the head's weights and normals and the fade blends them into the body's. The body's faces on
+the ring continue the head's lowest faces (no crease) and the fade bends no face sharply. The colour pass: sector
+means (an empty sector takes its neighbours'), the smoothed sector gain, the band sampler, the dilation into unused
+texels, the mirrored head grid, the normal map texel conversions and the rasteriser, which fills each texel of a UV
+triangle with the values at its corners blended by its barycentric weights.
 Run: python -I tests/tools/closet_neck_test.py (needs numpy)"""
 import os
 import sys
@@ -39,10 +42,20 @@ def head_ring(n=44, turn=0.004):
     return (H - c) @ R.T + c
 
 
+def head_up(H, tilt_deg=25.0):
+    """Up the head's lowest faces: tilted in towards the neck axis by tilt_deg from straight up."""
+    r = H - [0, 0, H[:, 2].mean()]
+    r[:, 2] = 0
+    r /= np.linalg.norm(r, axis=1, keepdims=True)
+    t = np.radians(tilt_deg)
+    return -np.sin(t) * r + np.cos(t) * np.array([0, 0, 1.0])
+
+
 P, T = tube(0.0464, 1.30, 1.47, 35)  # rings 5 mm apart
 H = head_ring()
+Hu = head_up(H)
 BAND = 0.03
-fit = neck.fit(P, T, H, BAND)
+fit = neck.fit(P, T, H, Hu, BAND)
 new, w = fit["new"], fit["w"]
 ring = fit["ring_mask"]
 
@@ -88,9 +101,83 @@ assert np.all(N[mid, 2] < 0) and np.all(N[mid, 2] > -0.3 / np.sqrt(1.09))
 
 # other vertex counts: the ring goes onto the head polyline at its own angle
 H40 = head_ring(40)
-fit40 = neck.fit(P, T, H40, BAND)
+fit40 = neck.fit(P, T, H40, head_up(H40), BAND)
 assert fit40["pair"] is None
-assert max(neck.ring_gap(fit40["new"][fit40["ring_mask"]], H40, fit40["frame"])[:1]) <= 2e-5
+g40 = neck.ring_gap(fit40["new"][fit40["ring_mask"]], H40, fit40["frame"])
+# head to body: the head's 40 corners sit off the body's 44 chords by the chord error of the head polyline itself
+F40 = fit40["frame"]
+on = np.array([neck.at_angle(F40, H40, t) for t in np.sort(neck.angles(F40, fit40["new"][fit40["ring_mask"]]))])
+chord = neck.ring_gap(on, H40, F40)[1]
+assert g40[0] <= 2e-5 and g40[1] <= chord + 2e-5 and chord < 0.0005, (g40, chord)
+
+# no crease: the body faces on the ring continue the head's lowest faces (head tilted 25 degrees off the tube)
+Hp = np.r_[H, H + 0.006 * Hu]
+Ht = np.array([[k, (k + 1) % 44, 44 + k] for k in range(44)] + [[(k + 1) % 44, 44 + (k + 1) % 44, 44 + k] for k in range(44)])
+crease = neck.crease_deg(new, T, Hp, Ht, H[fit["pair"]])
+assert len(crease) == 44 and np.percentile(crease, 90) < 8.0, crease
+flat = neck.fit(P, T, H, Hu, BAND, tangent=0.0)  # without the pull the seam keeps the tube's own direction
+assert np.percentile(neck.crease_deg(flat["new"], T, Hp, Ht, H[flat["pair"]]), 90) > 20.0
+# the across direction of a loop: off the tube's top ring it runs down the tube (the diagonals lean in by a chord)
+loops, wid, Q = neck.open_loops(P, T)
+top = max(loops, key=lambda l: Q[l][:, 2].mean())
+assert neck.across(P, T, wid, top)[:, 2].max() < -0.99
+# fair: no edge in the fade bends past 14 degrees (the tube's own edges round the ring: 8.2; the head's 25 degree turn
+# is spread over the band). At the fade's end the edges stay under 13 (a smoothstep fade of the move makes 15.2 there)
+dh = fit["dist"]
+assert neck.dihedral_deg(new, T, dh < BAND + 0.001).max() < 14.0
+assert neck.dihedral_deg(new, T, (dh > 0.019) & (dh < BAND + 0.001)).max() < 13.0
+
+# colour sectors: per sector means; a sector with no sample takes its neighbours' mean, linear round the ring
+S = neck.SECTORS
+mid_th = neck.sector_angles()
+th = np.repeat(mid_th, 3)
+col = np.repeat(np.arange(S, dtype=float), 3)[:, None] * [1.0, 2.0, 3.0]
+keep = np.repeat(np.arange(S), 3) != 5
+m = neck.sector_means(th[keep], col[keep])
+assert np.allclose(m[5], (m[4] + m[6]) / 2) and np.allclose(m[4], [4, 8, 12]) and not np.isnan(m).any()
+# the gain is head over body per sector, smoothed 1-2-1 round the ring
+g = neck.sector_gain(th, 2.0 * (col + 1), th, col + 1)
+assert np.allclose(g, 2.0)
+hc = np.ones((len(th), 3))
+hc[np.repeat(np.arange(S), 3) == 0] = 3.0  # one sector of the head three times as bright
+g = neck.sector_gain(th, hc, th, np.ones((len(th), 3)))
+assert np.allclose(g[0], 2.0) and np.allclose(g[1], 1.5) and np.allclose(g[-1], 1.5) and np.allclose(g[2:-1], 1.0)
+
+# band sampling: the tube's top 15 mm only (its UV v runs up the tube, the map's value is v)
+v = (P[:, 2] - 1.30) / 0.17
+UVt = np.stack([np.c_[np.zeros(len(P)), v][T[:, i]] for i in range(3)], 1)
+tex = np.repeat(((np.arange(64) + 0.5) / 64)[:, None, None], 64, 1).repeat(3, 2)  # rows bottom up
+Ft = neck.frame(P[ring])
+_, cs = neck.sample_band(P, T, UVt, tex, Ft, P[ring][np.argsort(neck.angles(Ft, P[ring]))], -0.015, 0.0,
+                         np.random.default_rng(1))
+assert len(cs) and cs.min() >= (0.145 / 0.17) - 1 / 64 and cs.max() <= 1.0, (cs.min(), cs.max())
+
+# dilation: the band's values spread into map texels no triangle uses, never into used ones, no wrap at the edges
+img = np.zeros((5, 5, 1))
+done = np.zeros((5, 5), bool)
+used = np.zeros((5, 5), bool)
+img[2, 0], done[2, 0] = 7.0, True
+used[1, 0] = True  # a texel of another triangle
+neck.dilate(img, done, used, 1)
+assert img[2, 1, 0] == 7.0 and img[3, 0, 0] == 7.0 and img[1, 0, 0] == 0.0 and not done[1, 0] and not done[2, 4]
+
+# mirror: the body d under the ring reads the head d over it; an empty cell takes its neighbours' mean
+c = neck.DETAIL_CELL_M
+ns, nh = int(np.ceil(2 * np.pi * 0.002 / c)), int(np.ceil(neck.DETAIL_M / c))
+tg, hg = np.meshgrid(-np.pi + (np.arange(ns) + 0.5) * 2 * np.pi / ns, (np.arange(nh) + 0.5) * c)
+hole = (np.abs(hg - 10.5 * c) < c / 4) & (np.abs(tg - tg[0, 7]) < 1e-9)  # one cell with no texel
+G = neck.mirror_grid(tg[~hole], hg[~hole], hg[~hole][:, None], 0.002, c, neck.DETAIL_M)
+assert G.shape == (nh, ns, 1) and not np.isnan(G).any() and np.isclose(G[10, 7, 0], 10.5 * c)
+d = np.array([0.5, 4.5, 9.5]) * 1e-3
+assert np.allclose(neck.mirror_read(G, np.full(3, 1.0), d)[:, 0], d, atol=c)
+
+# normal maps: Unreal texels (green down) to tangent x, y (y up) and back; the detail in world from a triangle's frame
+t, b, n = neck.tri_frames(np.array([[[0, 0, 0], [1, 0, 0], [0, 0, 1.0]]]), np.array([[[0, 0], [1, 0], [0, 1.0]]]))
+assert np.allclose(t, [1, 0, 0]) and np.allclose(b, [0, 0, 1]) and np.allclose(n, [0, -1, 0])
+rgb = np.array([[0.6, 0.3, 0.9]])
+xy = neck.decode_normal(rgb)[:, :2]
+assert xy[0, 0] > 0 and xy[0, 1] > 0 and np.allclose(neck.decode_normal(neck.encode_normal(xy))[:, :2], xy)
+assert np.allclose(neck.normal_detail(rgb, t, b), xy[0, 0] * t + xy[0, 1] * b)
 
 # rasteriser: a right triangle over a 8x8 map, values 0 / 1 / 0 at its corners
 ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.array([[[0.0], [1.0], [0.0]]]), 8, 8)

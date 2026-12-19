@@ -5,24 +5,36 @@
 """Fit the top neck ring of a curated body onto a character's game head, so the two meet with no seam.
 
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/neck.py --
-  <body.fbx> <head.glb> <head base colour .png> <skin map folder> <out.fbx> [--orss <head ORSS .png> <body ORSS .png>]
+  <body.fbx> <head.glb> <head base colour .png> <skin map folder> <out.fbx>
+  [--orss <head ORSS .png> <body ORSS .png>] [--normal <head normal .png> <body normal .png>]
 body.fbx is a curated body build (build/sbo01/body/sbo_eve_body_cover.fbx). head.glb is the glTF export of the game
 head (Y up, metres, bind pose). The head colour map is the base colour of the head's skin slot. The skin map folder
 holds the character's skin maps (SKIN_MAPS). OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
-Writes <out.fbx>, <out.fbx without extension>.json (the numbers below) and the changed skin maps in <out folder>/tex/.
-With --orss the body's ORSS map (occlusion, roughness, specular) takes the head's in the neck band the same way.
+Writes <out.fbx>, <out.fbx without extension>.json (the numbers below) and the changed maps in <out folder>/tex/.
+With --orss the body's ORSS map (occlusion, roughness, specular) takes the head's in the neck band the same way as
+the colour. With --normal the body's normal map takes the head's normal detail (see Detail). The written maps only
+help if the body's material uses them: the run writes them, the material wiring is the build's job.
 
-The body's neck ring is its open boundary loop nearest the head's lowest open loop (the head ring). With as many
-vertices on both, each body ring vertex goes onto the head ring vertex nearest in angle round the head ring's centre
-(one turn of the order for the whole ring), so the two polylines are one. Else it goes to the head ring at its own
-angle. Every body vertex within BAND_M of the ring (distance to the ring polyline) moves by the ring move at its
-angle times w = 1 - smoothstep(distance / BAND_M). No other vertex moves.
+Shape. The body's neck ring is its open boundary loop nearest the head's lowest open loop (the head ring). With as
+many vertices on both, each body ring vertex goes onto the head ring vertex nearest in angle round the head ring's
+centre (one turn of the order for the whole ring), so the two polylines are one. Else it goes to the head ring at its
+own angle. The body vertices within BAND_M of the ring (straight-line distance to the ring polyline) move by a least
+squares solve (see fit): the move bends as little as it can, the surface bends as little as it can and the body faces
+on the ring lie in the plane of the head's lowest faces, so the seam has no crease. No other vertex moves. The run
+fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
-is blended into the head normal at its angle by w. Weights the same way: the head ring vertex's bone weights, blended
-into the body's own by w. The head ring's bones must sit where the body's do (BONE_TOL_M), so both land alike.
+is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M). Weights the same way: the head
+ring vertex's bone weights, blended into the body's own by w. The head ring's bones must sit where the body's do
+(BONE_TOL_M), so both land alike.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
-fade it out by COLOUR_FADE_M. One gain per texel, so a texel two triangles share is changed once.
+fade it out by COLOUR_FADE_M (60 mm, past the 30 mm shape fade: the skin tone changes slowly down the neck). One gain
+per texel, so a texel two triangles share is changed once.
+Detail: in the top DETAIL_M of the body the gained colour (and ORSS) goes over into the head's own texels mirrored
+across the ring (a body point d under the ring takes the head texel d over it at its angle), in full to DETAIL_HOLD_M,
+gone at DETAIL_M. So the head's skin detail runs on over the seam. Normal maps the same way, as world vectors in the
+plane of the surface (the head's from its own UV frame, written back in the body's UV frame). Unreal normal maps are
+read with green down (DirectX). The changed texels also go DILATE_PX texels into the map space no triangle uses.
 The helpers above main() need numpy only (tests/tools/closet_neck_test.py runs them without Blender).
 """
 import json
@@ -33,18 +45,26 @@ import sys
 import numpy as np
 
 BAND_M = 0.03  # the shape, normal and weight fade down the neck
+BAND_MARGIN_M = 0.03  # mesh past the band the bending solve reads (two rings of neighbours)
+TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head's surface, against the bending (seam crease p90 10 deg)
+FAIR_WEIGHT = 1.0  # bending of the surface itself against the bending of the move (spreads the turn over the band)
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
 SECTORS = 24  # colour sectors round the ring
 BONE_TOL_M = 0.0001  # head ring bones and their children sit this close to the body's
 GAP_M = 0.0002  # gap allowed at the ring after the fit (0.2 mm)
+CREASE_REF_M = 0.02  # the seam crease p90 must stay under the head's own edge p90 this far over the ring
 MAX_INFLUENCES = 8
 WELD_M = 0.00001
 SKIN_MAPS = {"MI_Basebody_V02_F2": "T_FitBase_Body_A.png", "MI_FitBase_Detail": "T_FitBase_Detail_A.png"}
-DILATE_PX = 4  # the gain also goes this many texels past the band into empty map space (mip and filter bleed)
+DILATE_PX = 4  # the changed colours also go this many texels past the band into empty map space (mip and filter bleed)
+DETAIL_M = 0.01  # the body's top DETAIL_M takes the head's own texels mirrored across the ring, fading out
+DETAIL_HOLD_M = 0.002  # in full to here (the body's first texels lie 1 to 2 mm under the ring)
+DETAIL_CELL_M = 0.0002  # grid cell of the mirrored head texels
 
 
 # ---- rings (numpy) ----
+# copy of tools/characters/neckfit.py (weld, frame, at_angle, seg_dist, smoothstep), not imported
 def weld(P):
     """Welded vertex id per vertex: vertices at one spot (UV and normal splits) are one."""
     return np.unique(np.round(np.asarray(P) / WELD_M), axis=0, return_inverse=True)[1].ravel()
@@ -158,10 +178,33 @@ def interp_angle(th_knots, values, th):
     return np.stack([np.interp(th, ks, vs[:, i]) for i in range(vs.shape[1])], 1)
 
 
-def fit(P, T, H, band):
+def cotan_laplacian(X, t):
+    """Cotangent Laplacian L (n x n, rows sum to 0) and lumped vertex areas M (n) of the triangles t over X."""
+    n = len(X)
+    L, M = np.zeros((n, n)), np.zeros(n)
+    area = np.linalg.norm(np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]), axis=1) / 2
+    for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
+        u, v = X[t[:, i]] - X[t[:, k]], X[t[:, j]] - X[t[:, k]]
+        cot = (u * v).sum(1) / np.maximum(np.linalg.norm(np.cross(u, v), axis=1), 1e-18)
+        np.add.at(L, (t[:, i], t[:, j]), cot / 2)
+        np.add.at(L, (t[:, j], t[:, i]), cot / 2)
+        np.add.at(M, t[:, i], area / 3)
+    L[np.diag_indices(n)] = -L.sum(1)
+    return L, M
+
+
+def fit(P, T, H, Hu, band, tangent=TANGENT_WEIGHT, fair=FAIR_WEIGHT):
     """Move the body ring (of the body P, T) onto the head ring H (ordered loop) and fade the move over band.
-    Returns new positions, the fade weight w, the distance to the ring, the ring mask, the ring order (for each ring
-    vertex its place in the ring loop), the pair (head ring index per ring loop place, or None) and the frame."""
+    Hu: per head ring vertex the unit direction up the head's lowest row of faces, across the ring.
+    The ring vertices go onto the head ring. The other vertices within band of the ring (distance to the ring
+    polyline) move by the least squares solve of three terms, with no move past the band: the bending of the move (its
+    squared cotangent Laplacian, biharmonic), fair times the bending of the moved surface (it spreads the turn from the
+    head's surface to the body's over the band) and tangent times the distance of each body face on a ring edge from the
+    plane of that edge and the head's direction across the ring (the body continues the head's surface, so the seam
+    has almost no crease). Vertices past the band stay, so the move and its slope fade out at the band's end.
+    Returns new positions, the fade weight w (1 - smoothstep(distance / band), for normals and weights), the distance
+    to the ring, the ring mask, the ring order (for each ring vertex its place in the ring loop), the pair (head ring
+    index per ring loop place, or None) and the frame."""
     P = np.asarray(P, float)
     loops, wid, Q = open_loops(P, T)
     lp = min(loops, key=lambda l: np.linalg.norm(Q[l].mean(0) - H.mean(0)))
@@ -175,9 +218,10 @@ def fit(P, T, H, band):
         pair = np.empty(len(lp), int)
         pair[fo] = np.roll(to, -s)
         snap = float(np.degrees(np.abs(wrap(th_b - th_h[pair])).max()))
-        goal = H[pair]
+        goal, up = H[pair], Hu[pair]
     else:
         goal = np.array([at_angle(F, H, t) for t in th_b])
+        up = interp_angle(th_h, Hu, th_b)
     dl = goal - B
     place = np.full(wid.max() + 1, -1)
     place[lp] = np.arange(len(lp))
@@ -187,13 +231,98 @@ def fit(P, T, H, band):
     dist[near] = seg_dist(P[near], B)
     dist[ring_mask] = 0.0
     w = np.where(np.isfinite(dist), 1.0 - smoothstep(dist / band), 0.0)
+    # the welded mesh round the ring: the ring is set, the band is solved, the rest stays
+    dq = np.full(len(Q), np.inf)
+    dq[wid] = dist
+    tw = wid[np.asarray(T)]
+    tw = tw[(tw[:, 0] != tw[:, 1]) & (tw[:, 1] != tw[:, 2]) & (tw[:, 2] != tw[:, 0])]
+    region = np.nonzero(dq < band + BAND_MARGIN_M)[0]
+    loc = np.full(len(Q), -1)
+    loc[region] = np.arange(len(region))
+    tl = loc[tw[(loc[tw] >= 0).all(1)]]
+    rl = loc[lp]
+    free = np.nonzero((dq[region] < band) & ~np.isin(np.arange(len(region)), rl))[0]
+    # the solve reads the Laplacian rows of the free vertices and of their neighbours: each needs all its faces
+    E = np.concatenate([tl[:, [0, 1]], tl[:, [1, 2]], tl[:, [2, 0]]])
+    E = np.concatenate([E, E[:, ::-1]])
+    rows = region[np.unique(np.r_[free, E[np.isin(E[:, 0], free), 1]])]
+    G = np.concatenate([tw[:, [0, 1]], tw[:, [1, 2]], tw[:, [2, 0]]])
+    G = np.concatenate([G, G[:, ::-1]])
+    if (loc[G[np.isin(G[:, 0], rows), 1]] < 0).any():
+        raise ValueError("the band's neighbourhood reaches past BAND_MARGIN_M")
+    disp = np.zeros((len(region), 3))
+    disp[rl] = dl
     new = P.copy()
-    inb = np.nonzero(~ring_mask & (w > 0))[0]
-    new[inb] += w[inb, None] * interp_angle(th_b, dl, angles(F, P[inb]))
+    if len(free):
+        Lc, Mc = cotan_laplacian(Q[region], tl)
+        K = Lc.T @ (Lc / np.maximum(Mc, 1e-18)[:, None])
+        fixed = np.setdiff1d(np.arange(len(region)), free)
+        A = np.kron(K[np.ix_(free, free)], np.eye(3))
+        rhs = -(K[np.ix_(free, fixed)] @ disp[fixed]).ravel() - fair / (1 + fair) * (K[free] @ Q[region]).ravel()
+        lam = tangent * float(np.median(np.diag(K)[free]))
+        fi = np.full(len(region), -1)
+        fi[free] = np.arange(len(free))
+        rp = {int(r): i for i, r in enumerate(rl)}
+        for t3 in tl:  # body faces on a ring edge: the third vertex into the plane of the edge and the head's direction
+            on = [int(x) in rp for x in t3]
+            if sum(on) != 2 or fi[t3[on.index(False)]] < 0:
+                continue
+            ia, ib = [rp[int(x)] for x, o in zip(t3, on) if o]
+            j = fi[t3[on.index(False)]]
+            n = np.cross(goal[ib] - goal[ia], up[ia] + up[ib])
+            n /= np.linalg.norm(n)
+            A[3 * j:3 * j + 3, 3 * j:3 * j + 3] += lam * np.outer(n, n)
+            rhs[3 * j:3 * j + 3] += lam * n * (n @ (goal[ia] - Q[region[free[j]]]))
+        disp[free] = np.linalg.solve(A, rhs).reshape(-1, 3)
+        dQ = np.zeros_like(Q)
+        dQ[region] = disp
+        inb = np.isin(wid, region[free])
+        new[inb] += dQ[wid[inb]]
     ring_order = place[wid[ring_mask]]
     new[ring_mask] = goal[ring_order]
     return {"new": new, "w": w, "dist": dist, "ring_mask": ring_mask, "ring_order": ring_order, "pair": pair,
             "frame": F, "snap_deg": snap, "ring_before": B, "move_m": np.linalg.norm(dl, axis=1)}
+
+
+def crease_deg(P, T, Hp, Ht, R):
+    """Angle between the body face and the head face on each ring edge. R: the ring points in loop order, a vertex
+    of both meshes each (the fitted ring lies on the head ring vertex for vertex)."""
+    def faces(P, T):
+        w = weld(P)
+        Qw = np.zeros((w.max() + 1, 3))
+        Qw[w] = P
+        ids = [int(np.argmin(np.linalg.norm(Qw - r, axis=1))) for r in R]
+        if max(np.linalg.norm(Qw[ids] - R, axis=1)) > WELD_M:
+            raise ValueError("a ring point is not a vertex of the mesh")
+        pos = {k: i for i, k in enumerate(ids)}
+        t = w[np.asarray(T)]
+        n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
+        out = {}
+        for f, tt in enumerate(t):
+            for x, y in ((tt[0], tt[1]), (tt[1], tt[2]), (tt[2], tt[0])):
+                if x in pos and y in pos:
+                    out[frozenset((pos[x], pos[y]))] = n[f]
+        return out
+    fb, fh = faces(P, T), faces(Hp, Ht)
+    return np.array([np.degrees(np.arccos(np.clip(fb[e] @ fh[e], -1, 1))) for e in fb if e in fh])
+
+
+def dihedral_deg(P, T, keep):
+    """Angle between the two faces of each inner edge (welded) whose two vertices are both kept (keep per vertex)."""
+    w = weld(P)
+    t = w[np.asarray(T)]
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
+    kw = np.zeros(w.max() + 1, bool)
+    kw[w[keep]] = True
+    E = {}
+    for f, tt in enumerate(t):
+        for x, y in ((tt[0], tt[1]), (tt[1], tt[2]), (tt[2], tt[0])):
+            if x != y and kw[x] and kw[y]:
+                E.setdefault((min(x, y), max(x, y)), []).append(f)
+    fs = np.array([v for v in E.values() if len(v) == 2], int).reshape(-1, 2)
+    return np.degrees(np.arccos(np.clip((n[fs[:, 0]] * n[fs[:, 1]]).sum(1), -1, 1)))
 
 
 def ring_values(f, H, V):
@@ -327,6 +456,117 @@ def head_ring(head):
     return Q[lp], np.array(N), W, wid, lp
 
 
+def across(P, T, wid, lp):
+    """Per vertex of the open loop lp (welded ids, in order) the unit direction off the loop across the mesh's first
+    row of faces: the mean of its unit edges to vertices off the loop, less the part along the loop."""
+    Q = np.zeros((wid.max() + 1, 3))
+    Q[wid] = P
+    pos = {int(k): i for i, k in enumerate(lp)}
+    t = wid[np.asarray(T)]
+    acc = np.zeros((len(lp), 3))
+    for tt in t[np.isin(t, lp).any(1)]:
+        for x in tt:
+            for y in tt:
+                if int(x) in pos and int(y) not in pos:
+                    e = Q[y] - Q[x]
+                    acc[pos[int(x)]] += e / np.linalg.norm(e)
+    R = Q[lp]
+    tau = np.roll(R, -1, 0) - np.roll(R, 1, 0)
+    tau /= np.linalg.norm(tau, axis=1, keepdims=True)
+    acc -= (acc * tau).sum(1, keepdims=True) * tau
+    return acc / np.linalg.norm(acc, axis=1, keepdims=True)
+
+
+def mirror_grid(th, h, col, radius, cell, depth):
+    """Mean value per cell of a grid round the ring (cell metres along the ring at radius, cell metres up, to depth)
+    of the head texels at angle th and height h over the ring (rows up, columns round). A cell with no texel takes
+    its neighbours' mean (up to 3 cells away), else it stays NaN."""
+    ns, nh = int(np.ceil(2 * np.pi * radius / cell)), int(np.ceil(depth / cell))
+    ix = ((wrap(th) + np.pi) / (2 * np.pi) * ns).astype(int) % ns
+    iy = np.floor(h / cell).astype(int)
+    m = (iy >= 0) & (iy < nh)
+    k = iy[m] * ns + ix[m]
+    cnt = np.bincount(k, minlength=ns * nh)
+    out = np.stack([np.bincount(k, col[m, c], ns * nh) for c in range(col.shape[1])], 1) / np.maximum(cnt, 1)[:, None]
+    out[cnt == 0] = np.nan
+    out = out.reshape(nh, ns, -1)
+    for _ in range(3):  # an empty cell takes the mean of its filled neighbours (round the ring wraps)
+        gap = np.isnan(out[..., 0])
+        if not gap.any():
+            break
+        nbs = np.stack([np.roll(out, 1, 1), np.roll(out, -1, 1), _shift(out, 1, 0) + np.where(np.arange(nh)[:, None, None] == 0, np.nan, 0),
+                        _shift(out, -1, 0) + np.where(np.arange(nh)[:, None, None] == nh - 1, np.nan, 0)])
+        have = ~np.isnan(nbs[..., 0])
+        fill = np.where(have[..., None], nbs, 0).sum(0) / np.maximum(have.sum(0), 1)[..., None]
+        take = gap & have.any(0)
+        out[take] = fill[take]
+    return out
+
+
+def mirror_read(G, th, d):
+    """The grid's value at angle th and height d over the ring: a body point d under the ring reads the head point
+    d over it, its mirror image across the ring. Points past the grid's depth read its top row."""
+    nh, ns = G.shape[:2]
+    ix = ((wrap(th) + np.pi) / (2 * np.pi) * ns).astype(int) % ns
+    return G[np.clip((d / DETAIL_CELL_M).astype(int), 0, nh - 1), ix]
+
+
+def tri_frames(X, UV):
+    """Unit tangent (along u), bitangent (along v, up) and normal of each triangle (corners X (k, 3, 3), UV (k, 3, 2))."""
+    e1, e2 = X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]
+    d1, d2 = UV[:, 1] - UV[:, 0], UV[:, 2] - UV[:, 0]
+    r = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+    r = np.where(np.abs(r) < 1e-12, 1e-12, r)[:, None]
+    t = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / r
+    b = (e2 * d1[:, 0:1] - e1 * d2[:, 0:1]) / r
+    n = np.cross(e1, e2)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
+    t -= (t * n).sum(1, keepdims=True) * n
+    t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-18)
+    bb = np.cross(n, t)
+    return t, bb * np.sign((bb * b).sum(1, keepdims=True) + 1e-30), n
+
+
+def decode_normal(rgb):
+    """Unit tangent space normals of an Unreal (DirectX: green down) normal map texel (0 to 1), y along v up."""
+    v = rgb * 2 - 1
+    v[:, 1] = -v[:, 1]
+    return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
+
+
+def encode_normal(xy):
+    """Texel (0 to 1) of an Unreal normal map for the tangent x and y (y along v up), z from unit length."""
+    xy = xy / np.maximum(1, np.linalg.norm(xy, axis=1, keepdims=True))
+    z = np.sqrt(np.clip(1 - (xy ** 2).sum(1), 0, 1))
+    return np.c_[(xy[:, 0] + 1) / 2, (1 - xy[:, 1]) / 2, (z + 1) / 2]
+
+
+def normal_detail(rgb, t, b):
+    """Normal map texels as world detail vectors: the tangent plane part of the mapped normal (frames t, b per texel).
+    The vector is kept as it is at the mirrored place: flipped, the head's own slight tilt would turn into a step."""
+    v = decode_normal(rgb)
+    return v[:, :1] * t + v[:, 1:2] * b
+
+
+def _shift(a, dy, dx):
+    """a moved dy rows and dx columns, zeros where nothing moves in (no wrap)."""
+    out = np.zeros_like(a)
+    h, w = a.shape[:2]
+    out[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = a[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
+    return out
+
+
+def dilate(img, done, used, steps):
+    """Spread the values of the done texels into the texels next to them that no triangle uses (used False), steps
+    texels far (4 neighbours, no wrap at the edges). img (h, w, c) and done (h, w) change in place."""
+    for _ in range(steps):
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            take = _shift(done, dy, dx) & ~done & ~used
+            img[take] = _shift(img, dy, dx)[take]
+            done |= take
+    return img
+
+
 def sample_band(P, T, UVt, tex, F, ring, lo, hi, rng, per_mm2=1.0):
     """Texture colour (tex rows bottom up, UVt the UV of each triangle corner, v up) at random points of the
     triangles whose centre lies lo to hi from the ring polyline (signed: + over the ring along the frame normal).
@@ -414,10 +654,11 @@ def main():
         bh = amw[:3, :3] @ np.array(arm.data.bones[b].head_local) + amw[:3, 3]
         bone_off[b] = float(np.linalg.norm(bh - hpos[b]))
     rep["bones_mm"] = {b: round(v * 1000, 4) for b, v in bone_off.items()}
-    if max(bone_off.values()) > BONE_TOL_M:
+    if bone_off and max(bone_off.values()) > BONE_TOL_M:
         fails.append(f"head ring bones off the body's by {max(bone_off.values()) * 1000:.3f} mm")
 
-    f = fit(P, T, H, BAND_M)
+    Hu = across(head["P"], head["T"], hwid, hlp)
+    f = fit(P, T, H, Hu, BAND_M)
     ring, w = f["ring_mask"], f["w"]
     F = f["frame"]
     rep["ring_vertices"] = {"body": int(len(f["ring_before"])), "head": int(len(H)), "pair": f["pair"] is not None,
@@ -428,6 +669,15 @@ def main():
     if max(gap) > GAP_M:
         fails.append(f"gap after the fit {max(gap) * 1000:.3f} mm")
     rep["ring_move_mm"] = [round(float(f["move_m"].min()) * 1000, 2), round(float(f["move_m"].max()) * 1000, 2)]
+    if f["pair"] is not None:  # the body face against the head face on each ring edge
+        cr = crease_deg(f["new"], T, head["P"], head["T"], H[f["pair"]])
+        # for scale: the head's own edges in its lowest CREASE_REF_M
+        own = dihedral_deg(head["P"], head["T"], seg_dist(head["P"], H) < CREASE_REF_M)
+        rep["seam_crease_deg"] = {"edges": int(len(cr)), "median": round(float(np.median(cr)), 2),
+                                  "p90": round(float(np.percentile(cr, 90)), 2), "max": round(float(cr.max()), 2),
+                                  "head_low_neck_p90": round(float(np.percentile(own, 90)), 2)}
+        if len(cr) != len(H) or np.percentile(cr, 90) > np.percentile(own, 90):
+            fails.append(f"seam crease {rep['seam_crease_deg']}: the ring edges must be as smooth as the head's own")
     moved = w > 0
     rep["fade_vertices"] = int(moved.sum())
     out_move = float(np.abs(f["new"][~moved] - P[~moved]).max())
@@ -447,6 +697,8 @@ def main():
     me.loops.foreach_get("vertex_index", pv)
     poly_of_loop = np.repeat(np.arange(len(me.polygons)), [p.loop_total for p in me.polygons])
     rep["fade_slots"] = sorted({names[s] for s in slot[poly_of_loop[moved[pv]]]})
+    if "MI_SBO_Cover" in rep["fade_slots"]:
+        fails.append("the neck fade reaches the cover slot MI_SBO_Cover")
 
     # normals: read before the move (Blender keeps custom normals relative to the faces)
     cn0 = np.zeros(len(me.loops) * 3)
@@ -550,18 +802,43 @@ def main():
     if "--orss" in sys.argv:
         k = sys.argv.index("--orss")
         layers.append(("orss", sys.argv[k + 1], {base: sys.argv[k + 2]}))
-    rep["colour"] = {"hold_mm": COLOUR_HOLD_M * 1000, "fade_mm": COLOUR_FADE_M * 1000}
+    if "--normal" in sys.argv:
+        k = sys.argv.index("--normal")
+        layers.append(("normal", sys.argv[k + 1], {base: sys.argv[k + 2]}))
+    rep["colour"] = {"hold_mm": COLOUR_HOLD_M * 1000, "fade_mm": COLOUR_FADE_M * 1000, "detail_mm": DETAIL_M * 1000}
+    for _, _, body_maps in layers:  # never write over a source map (a re-run would stack the gain)
+        for src in body_maps.values():
+            dst = os.path.join(out_dir, "tex", os.path.basename(src))
+            if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(dst)):
+                fails.append(f"the source map {src} is the output map")
+    if fails:
+        stop(fails, rep)
+    radius = float(np.linalg.norm((H - F[0]) - ((H - F[0]) @ F[1])[:, None] * F[1], axis=1).mean())
+    hsel = ht[seg_dist(head["P"][ht].mean(1), H) < DETAIL_M + 0.003]
+    hframe = np.repeat(np.concatenate(tri_frames(head["P"][hsel], huv[hsel])[:2], 1)[:, None], 3, 1)
     for layer, head_map, body_maps in layers:
         _, htex = load(head_map)
-        th_h, c_h = sample_band(head["P"], ht, huv[ht], htex, F, H, 0.0, SAMPLE_M, rng)
         bimg, btex = load(body_maps[base])
-        th_b, c_b = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], btex, F, H, -SAMPLE_M, 0.0, rng)
-        gain = sector_gain(th_h, c_h, th_b, c_b)
-        fac = 1 + wc[:, None] * (interp_angle(sector_angles(), gain, angles(F, f["new"])) - 1)
-        lr = rep["colour"][layer] = {"head_mean": (c_h.mean(0) * 255).round(1).tolist(),
-                                     "body_mean": (c_b.mean(0) * 255).round(1).tolist(),
-                                     "gain_min": gain.min(0).round(4).tolist(), "gain_max": gain.max(0).round(4).tolist(),
-                                     "maps": {}}
+        normal = layer == "normal"  # tangent space normal map: no gain, the detail is mirrored as a vector
+        # the head's own texels near the ring, by angle and height over it: the body's top takes them mirrored
+        hy, hx, hv = raster(huv[hsel], np.concatenate([head["P"][hsel], hframe], 2), htex.shape[1], htex.shape[0])
+        hp = hv[:, :3]
+        hval = htex[hy, hx, :3]
+        if normal:
+            hval = normal_detail(hval, hv[:, 3:6], hv[:, 6:9])
+            fac = np.ones((len(P), 3))
+            lr = rep["colour"][layer] = {"maps": {}}
+        else:
+            th_h, c_h = sample_band(head["P"], ht, huv[ht], htex, F, H, 0.0, SAMPLE_M, rng)
+            th_b, c_b = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], btex, F, H, -SAMPLE_M, 0.0, rng)
+            gain = sector_gain(th_h, c_h, th_b, c_b)
+            fac = 1 + wc[:, None] * (interp_angle(sector_angles(), gain, angles(F, f["new"])) - 1)
+            lr = rep["colour"][layer] = {"head_mean": (c_h.mean(0) * 255).round(1).tolist(),
+                                         "body_mean": (c_b.mean(0) * 255).round(1).tolist(),
+                                         "gain_min": gain.min(0).round(4).tolist(),
+                                         "gain_max": gain.max(0).round(4).tolist(), "maps": {}}
+        G = mirror_grid(angles(F, hp), seg_dist(hp, H), hval, radius, DETAIL_CELL_M, DETAIL_M)
+        lr["mirror_cells_empty"] = round(float(np.isnan(G[..., 0]).mean()), 4)
         for s, mname in enumerate(names):
             hit = (tri_slot == s) & (wc[T] > 0).any(1)
             if not hit.any():
@@ -572,29 +849,38 @@ def main():
                 continue
             img, a = (bimg, btex) if s == base else load(body_maps[s])
             Hh, Ww = a.shape[:2]
-            ys, xs, vals = raster(uvl[tri_loops[hit]], fac[T[hit]], Ww, Hh)
-            x0, x1, y0, y1 = xs.min() - DILATE_PX, xs.max() + DILATE_PX + 1, ys.min() - DILATE_PX, ys.max() + DILATE_PX + 1
-            x0, y0 = max(x0, 0), max(y0, 0)
-            g = np.ones((y1 - y0, x1 - x0, 3))
-            g[ys - y0, xs - x0] = vals
-            done = np.zeros(g.shape[:2], bool)
+            bframe = np.repeat(np.concatenate(tri_frames(f["new"][T[hit]], uvl[tri_loops[hit]])[:2], 1)[:, None], 3, 1)
+            ys, xs, vals = raster(uvl[tri_loops[hit]], np.concatenate([fac[T[hit]], f["new"][T[hit]], bframe], 2), Ww, Hh)
+            x0, x1 = max(xs.min() - DILATE_PX, 0), min(xs.max() + DILATE_PX + 1, Ww)
+            y0, y1 = max(ys.min() - DILATE_PX, 0), min(ys.max() + DILATE_PX + 1, Hh)
+            patch = a[y0:y1, x0:x1, :3].copy()
+            v = np.clip(patch[ys - y0, xs - x0] * vals[:, :3], 0, 1)
+            d = seg_dist(vals[:, 3:6], H)
+            m = 1 - smoothstep((d - DETAIL_HOLD_M) / (DETAIL_M - DETAIL_HOLD_M))
+            k = np.nonzero(m > 0)[0]
+            mir = mirror_read(G, angles(F, vals[k, 3:6]), d[k])
+            ok = ~np.isnan(mir[:, 0])
+            k, mir = k[ok], mir[ok]
+            if normal:  # the mirrored world detail in this texel's tangent frame, blended in tangent x and y
+                xy = decode_normal(v[k])[:, :2]
+                xy += m[k, None] * (np.c_[(mir * vals[k, 6:9]).sum(1), (mir * vals[k, 9:12]).sum(1)] - xy)
+                v[k] = encode_normal(xy)
+            else:
+                v[k] += m[k, None] * (mir - v[k])
+            patch[ys - y0, xs - x0] = v
+            done = np.zeros(patch.shape[:2], bool)
             done[ys - y0, xs - x0] = True
-            # texels no triangle of this slot covers take the gain of a band texel next to them
+            # texels no triangle of this slot covers take the new colour of a band texel next to them
             uvt = uvl[tri_loops[tri_slot == s]]
             box = ((uvt[..., 0].max(1) * Ww >= x0) & (uvt[..., 0].min(1) * Ww <= x1) &
                    (uvt[..., 1].max(1) * Hh >= y0) & (uvt[..., 1].min(1) * Hh <= y1))
             cy, cx, _ = raster(uvt[box], np.zeros((box.sum(), 3, 1)), Ww, Hh)
-            used = np.zeros(g.shape[:2], bool)
-            m = (cy >= y0) & (cy < y1) & (cx >= x0) & (cx < x1)
-            used[cy[m] - y0, cx[m] - x0] = True
-            for _ in range(DILATE_PX):
-                for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-                    src = np.roll(np.roll(done, dy, 0), dx, 1)
-                    take = src & ~done & ~used
-                    g[take] = np.roll(np.roll(g, dy, 0), dx, 1)[take]
-                    done |= take
-            a[y0:y1, x0:x1, :3] = np.clip(a[y0:y1, x0:x1, :3] * g, 0, 1)
-            if s == base:  # the band under the ring again, from the changed map: per sector against the head
+            used = np.zeros(patch.shape[:2], bool)
+            inb = (cy >= y0) & (cy < y1) & (cx >= x0) & (cx < x1)
+            used[cy[inb] - y0, cx[inb] - x0] = True
+            dilate(patch, done, used, DILATE_PX)
+            a[y0:y1, x0:x1, :3] = patch
+            if s == base and not normal:  # the band under the ring again, from the changed map: against the head
                 th_a, c_a = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], a, F, H, -SAMPLE_M, 0.0, rng)
                 hm = sector_means(th_h, c_h)
                 lr["sector_diff_255"] = {"before": round(float(np.abs(sector_means(th_b, c_b) - hm).max() * 255), 2),
@@ -605,7 +891,7 @@ def main():
             img.file_format = "PNG"
             img.save()
             os.replace(dst + ".partial.png", dst)
-            lr["maps"][os.path.basename(dst)] = {"slot": mname, "texels": int(len(ys)),
+            lr["maps"][os.path.basename(dst)] = {"slot": mname, "texels": int(len(ys)), "mirrored_texels": int(len(k)),
                                                  "uv_box_px": [int(xs.min()), int(Hh - 1 - ys.max()), int(xs.max()),
                                                                int(Hh - 1 - ys.min())]}
     if fails:
