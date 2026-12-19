@@ -163,11 +163,23 @@ end
 -- The first Online arrival (made after front); the look the realm was last given (nil: none yet in this Lua load,
 -- whatever the native part still holds from an earlier one).
 local arrival,look=nil,nil
+-- The characters batch at the title on the coop save files (characters/rows/rows.lua), asked from the characters tick,
+-- which main/pass.lua runs before every other title ask. shortcut: kept() reads nothing until the per-slot store
+-- (plan C S15) and give/equip are the pick's calls (S8); until then late rows find no item to give back.
+local rows=M.link and require('characters.rows.rows').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
+    status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
+    kept=function() return nil end,slot5=function() return nil end,
+    give=function() return false end,equip=function() return false end})
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop
     function M.characters.tick()
         M.guarded('characters wear',tick)
         M.guarded('characters stage',stage.tick)
+        if rows then
+            local at=M.at_title==true
+            M.guarded('characters rows',rows.title,at,at and (M.link.saves() or {}).saves=='coop')
+            M.guarded('characters rows',rows.tick,require('core.player').her)
+        end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
         local realm=require('main.loader').get(M,'online.mmo','realm')()
@@ -181,6 +193,7 @@ if M.characters then
         end
         local ok,e=pcall(stage.close)
         if not ok then M.print('[SBO][CH] stage stop: '..tostring(e)..'\n') end
+        if rows then rows.stop() end
         stop()
     end
 end
