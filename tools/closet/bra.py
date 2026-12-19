@@ -227,6 +227,12 @@ def build_sheet(trees, W, nips, sigma=NIPPLE_SIGMA_M, point=NIPPLE_POINT_M):
     return chart, sh, stats
 
 
+def _rows(width, first=0.003, second=0.0046):
+    """across of the double topstitch rows first and second in from each edge of a strip width wide."""
+    h = width / 2
+    return [h - first, h - second, -h + second, -h + first]
+
+
 def _pipe_profile(r, sides, centre=(0.0, 0.0)):
     return G.circle(r, sides, centre)
 
@@ -266,13 +272,16 @@ def _bar(a, b, n, r, sides=6):
 
 class Garment:
     """Parts gathered into one mesh: v world points, f faces (tuples), part per face, uv per face corner (metres,
-    laid out by uv_layout), island per face (faces of one UV island share it, panels 1000 + region), anchor per vertex (the point whose
-    skin weights it takes) and strap per vertex (0, or the side 1 / -1 of a strap: clavicle and spine2 only)."""
+    laid out by uv_layout), island per face (faces of one UV island share it, panels 1000 + region), anchor per
+    vertex (the point whose skin weights it takes) and strap per vertex (0, or the side 1 / -1 of a strap: its
+    clavicle and Spine2 only)."""
 
     def __init__(self):
         self.v, self.f, self.part, self.uv, self.island = [], [], [], [], []
         self.anchor, self.strap = [], []
         self.islands = 0
+        self.stitch = {}  # part: v of its stitch rows (uv_local) on the top side of the strip
+        self.logo = None  # (island, u, v of the logo centre in uv_local, metres)
 
     def add(self, verts, faces, uvs, part, anchor=None, strap=0, island=None):
         base = len(self.v)
@@ -375,11 +384,17 @@ def build(body):
                                                                                     0.5)], STEP_M)
     prof = G.rounded_profile(BAND_W, BAND_T, 3, 2)
     v, f, uv, ch = G3.strip(surface, bottom, prof, 0.0, BAND_LIFT, 1, True, chunk)
-    g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BAND)
+    isl = g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BAND)
+    g.stitch[BAND] = [G3.top_v(prof, x) for x in _rows(BAND_W)]
+    s_band = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff([chart.point(t, z) for t, z in bottom], axis=0), axis=1))]
+    k = int(np.argmin([abs(math.remainder(t - math.radians(LOGO_DEG[1]), 2 * math.pi)) for t, _ in bottom]))
+    assert s_band[k] < chunk, "the logo must sit in the band's first UV island"
+    g.logo = (isl[0], float(s_band[k]), G3.top_v(prof, 0.0))
     top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], STEP_M)
     prof = G.rounded_profile(BIND_W, BIND_T, 2, 2)
     v, f, uv, ch = G3.strip(surface, top_path, prof, BIND_IN, BIND_LIFT, -1, True, chunk)
     g.add_strip(v, f, G3.squeeze_under(uv, prof), ch, BIND)
+    g.stitch[BIND] = [G3.top_v(prof, x) for x in _rows(BIND_W)]
     pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2))
     v, f, uv, ch = G3.strip(surface, top_path, pipe, BIND_IN - BIND_W / 2 - PIPE_R * 0.4, BIND_LIFT, -1, True,
                             chunk)
@@ -390,7 +405,7 @@ def build(body):
             continue
         pts = [p for pc in ln for p in (pc if pc is ln[0] else pc[1:])]
         path = G3.even_path(surface, to_rad([pts])[0], STEP_M)
-        v, f, uv, ch = G3.strip(surface, path, _pipe_profile(seam_r, 5), 0.0, -seam_r * 0.4, 1, False, chunk)
+        v, f, uv, ch = G3.strip(surface, path, _pipe_profile(seam_r, 5), 0.0, seam_r * 0.3, 1, False, chunk)
         f = G3.cap_ends(v, f, 5, len(path))
         uv = uv + [tuple((0.0, 0.0) for _ in f[-2]), tuple((0.0, 0.0) for _ in f[-1])]
         g.add_strip(v, f, uv, ch, SEAM_PIPE)
@@ -412,6 +427,7 @@ def build(body):
         f = G3.cap_ends(v, f, len(prof), len(pts))
         uv = G3.squeeze_under(uv, prof) + [tuple((0.0, 0.0) for _ in f[-2]), tuple((0.0, 0.0) for _ in f[-1])]
         g.add_strip(v, f, uv, ch, STRAP, strap=side)
+        g.stitch[STRAP] = [G3.top_v(prof, x) for x in _rows(STRAP_W)]
         # gold ring at the cup peak: its long side across the strap
         t0 = tang[0]
         a0 = np.cross(ring_n, t0)

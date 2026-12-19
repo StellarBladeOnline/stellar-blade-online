@@ -7,7 +7,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
-from underwear import CROTCH_HEM_M, CROTCH_KEEP_M, CROTCH_LIFT_M, crotch_lift, keep_weights, region_faces  # noqa: E402
+from underwear import (CROTCH_HEM_M, CROTCH_KEEP_M, CROTCH_LIFT_M, crotch_lift, keep_weights,  # noqa: E402
+                       region_faces, strap_weights)
 
 A, B = {"A": 1.0}, {"B": 1.0}
 # one entry per face: (z, weights) of each of its vertices
@@ -39,5 +40,12 @@ lifts = [crotch_lift(D, CROTCH_KEEP_M + i * (CROTCH_LIFT_M - CROTCH_KEEP_M) / 20
 assert all(a >= b for a, b in zip(lifts, lifts[1:])), lifts
 hems = [crotch_lift(D, 0.0, i * CROTCH_HEM_M / 20) for i in range(21)]
 assert all(a <= b <= D for a, b in zip(hems, hems[1:])), hems
+
+# strap_weights: only the clavicle and Spine2 stay, scaled to sum 1; none of them: half on each
+w = strap_weights({1: 0.2, 2: 0.6, 3: 0.2}, [1, 3])
+assert w == {1: 0.5, 3: 0.5}, w
+w = strap_weights({1: 0.3, 2: 0.7}, [1, 3])
+assert w == {1: 1.0}, w
+assert strap_weights({2: 1.0}, [1, 3]) == {1: 0.5, 3: 0.5}
 
 print("closet_underwear_test ok")

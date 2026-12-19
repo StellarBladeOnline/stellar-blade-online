@@ -108,8 +108,8 @@ class Chart:
         return float((1 - t) * np.interp(s, self.s[i], self.ths) + t * np.interp(s, self.s[i + 1], self.ths))
 
     def point(self, th, z):
-        """World point of the field at th, z."""
-        r = self._at(self.r, th, z)
+        """World point of the field at th (any turn), z."""
+        r = self._at(self.r, math.remainder(th, 2 * math.pi), z)
         return np.array([self.axis[0] + r * math.cos(th), self.axis[1] + r * math.sin(th), z])
 
 
@@ -120,7 +120,8 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
     outline: the closed outline as pieces, lists of (th, z), each starting where the last one ended; lines: seams
     inside it, each as pieces the same way; spots: ((th, z), radius) for the fine spacing. Each piece is resampled
     every fine in (s, z) and keeps its ends, so a seam that ends on a piece end of the outline or of another seam
-    meets it in one vertex. Returns a dict: v (n, 3) points, n (n, 3) outward ray directions, th_z (n, 2), f (m, 3) triangles (counter-clockwise seen from outside),
+    meets it in one vertex. Returns a dict: v (n, 3) points, n (n, 3) outward ray directions, th_z (n, 2),
+    f (m, 3) triangles (counter-clockwise seen from outside),
     h (n,) target spacing, seam {vertex: (prev, next)} along the lines, lines [[vertex, ...], ...] for each line,
     pieces [[vertex, ...], ...] for each outline piece (both ends included), region (m,) the panel of each face
     (faces joined across edges that are not on a seam).
@@ -236,9 +237,9 @@ def sheet(chart, outline, lines, fine, coarse, band, spots=()):
 
 def refine(chart, res, factor=1.6, rounds=4):
     """Split the edges of a sheet (from sheet()) longer than factor times their target spacing h at their middle
-    in (th, z), on the chart's field: the chart's z is no length on the body, so where the field is steep in z (under and
-    over the breast) the (s, z) mesh comes out long. A triangle with one split edge becomes two, with two three,
-    with three four. Changes res: v, n, th_z, h, f, region (pieces, lines and seam no longer hold and are
+    in (th, z), on the chart's field: the chart's z is no length on the body, so where the field is steep in z
+    (under and over the breast) the (s, z) mesh comes out long. A triangle with one split edge becomes two, with
+    two three, with three four. Changes res: v, n, th_z, h, f, region (pieces, lines and seam no longer hold and are
     dropped)."""
     v, f, h = res["v"].copy(), res["f"].copy(), res["h"].copy()
     th, region = res["th_z"][:, 0].copy(), res["region"].copy()
@@ -600,3 +601,17 @@ def squeeze_under(uvs, profile, factor=0.15):
         old.append(old[-1] + d)
         new.append(new[-1] + d * (factor if under else 1.0))
     return [tuple((u, float(np.interp(v, old, new))) for u, v in fc) for fc in uvs]
+
+
+def top_v(profile, across, factor=0.15):
+    """v (as squeeze_under leaves it) of the point at across on the profile's top side (its highest height)."""
+    m = len(profile)
+    lo, hi = min(h for _, h in profile), max(h for _, h in profile)
+    v = 0.0
+    for k in range(m):
+        a, b = profile[k], profile[(k + 1) % m]
+        d = math.dist(a, b)
+        if abs(a[1] - hi) < 1e-9 and abs(b[1] - hi) < 1e-9 and min(a[0], b[0]) <= across <= max(a[0], b[0]):
+            return v + d * (across - a[0]) / (b[0] - a[0])
+        v += d * (factor if abs(a[1] - lo) < 1e-9 and abs(b[1] - lo) < 1e-9 else 1.0)
+    raise ValueError(("across off the top side", across))
