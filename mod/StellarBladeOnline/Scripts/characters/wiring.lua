@@ -189,6 +189,17 @@ local rows=M.link and require('characters.rows.rows').new({log=function(m) M.pri
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
     kept=function() return nil end,slot5=function() local t=sb.read(); return t and t.slot5 or nil end,
     give=give,equip=equip})
+-- Plan C's face-and-hair hook (characters/face.lua): for now its probe line at each NotifyBP_SetMesh of EVE's
+-- Blueprint, registered once the local EVE is of its class, each call dropped while the module is off (as the stage's
+-- hooks).
+local face=M.link and require('characters.face').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
+    her=function() return require('core.player').her() end,
+    hook=function(path,cb)
+        RegisterHook(path,function(ctx,...)
+            if M.off_modules['characters'] then return end
+            cb(ctx,...)
+        end)
+    end})
 -- Plan C's switch (S19): off until it, so the pick keeps today's path. shortcut: row() keeps no Lily row until the
 -- per-slot store (S15) and the cut swap (S11).
 local PLAN_C=false
@@ -206,6 +217,7 @@ if M.characters then
         if PLAN_C and M.link.saves() and M.link.saves().saves=='coop' then
             M.guarded('characters seen',function() local t=sb.read(); front.seen(t and t.slot5) end)
         end
+        if face then M.guarded('characters face',face.tick) end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
         local realm=require('main.loader').get(M,'online.mmo','realm')()
