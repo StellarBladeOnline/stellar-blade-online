@@ -13,8 +13,9 @@
 # export bundle chunk (retoc get, .zen), whose reference pose is all the tool reads of it. The cut keeps everything
 # of the game mesh but positions, frames, reference pose, bounds and the skin materials: weights, sections, LODs,
 # morph targets (deltas turned with their vertex), sockets, the physics asset and post-process AnimBP references, the
-# clothing asset (its simulation mesh posed with the render vertices it is nearest to). An FBX import would drop the
-# clothing of 25 census suits and rebuild LOD 1 and the tangents; the patch keeps the file's size and layout.
+# clothing asset (each simulation mesh vertex moved by the render vertices whose cloth mapping lands on it, by their
+# barycentric weight, else by its nearest render vertex). An FBX import would drop the clothing of 25 census suits and
+# rebuild LOD 1 and the tangents; the patch keeps the file's size and layout.
 #
 # - Pose: each bone the row body has takes the row's local transform, unless its name holds Hair, Skirt, Cape or Tail
 #   (core/skeleton_size.lua leaves those out of AnimationScaled: they keep the worn mesh's reference pose in game).
@@ -288,10 +289,11 @@ def layout(pkg):
             strip = r.take('BB'); r.take('H'); r.take('II'); r.take('i'); r.take('B'); r.take('i')
             base = r.take('I'); cloth_at = r.p + 4; cloth = r.take('i'); r.p += 64 * cloth
             nmap = r.take('i'); bonemap = struct.unpack_from('<%dH' % nmap, x, r.p); r.p += 2 * nmap
-            nv = r.take('i'); r.take('i'); r.take('h'); r.p += 20
+            nv = r.take('i'); r.take('i'); asset = r.take('h'); r.p += 16; alod = r.take('i')
             if not strip[1] & 1: r.skip(4); r.skip(8)  # duplicated vertices
             r.take('i')
-            sections.append({'base': base, 'count': nv, 'bonemap': bonemap, 'cloth': (cloth_at, cloth)})
+            sections.append({'base': base, 'count': nv, 'bonemap': bonemap, 'cloth': (cloth_at, cloth), 'asset': asset,
+                             'alod': alod})
         r.skip(2)  # ActiveBoneIndices
         size_streamed = r.take('I'); streamed = r.p
         r.take('BB'); r.take('B'); es, cnt = r.take('ii'); r.p += es * cnt  # index buffer
@@ -374,8 +376,9 @@ def cloth_meshes(pkg):
             n = struct.unpack_from('<i', x, at)[0]
             if not 3 <= n <= 200000 or at + 8 + 24 * n > start + size: continue
             if struct.unpack_from('<i', x, at + 4 + 12 * n)[0] != n: continue
-            nrm = np.frombuffer(x, '<f4', 3 * n, at + 8 + 12 * n).reshape(n, 3).astype(float)
-            with np.errstate(all='ignore'): unit = np.all(np.abs(np.linalg.norm(nrm, axis=1) - 1) < 1e-3)
+            with np.errstate(all='ignore'):
+                nrm = np.frombuffer(x, '<f4', 3 * n, at + 8 + 12 * n).reshape(n, 3).astype(float)
+                unit = np.all(np.abs(np.linalg.norm(nrm, axis=1) - 1) < 1e-3)
             if unit: found.append((at + 4, n))
         if not found: sys.exit('%s: no simulation mesh in %s' % (pkg.path, pkg.export_name(i)))
         out.append((pkg.export_name(i), found))
@@ -462,20 +465,35 @@ def cut(suit_path, row_path, groups, group, out):
             d['p'] = np.einsum('vij,vj->vi', r3, d['p']); d['t'] = np.einsum('vij,vj->vi', r3, d['t'])
             x[at:at + 28 * nd] = d.tobytes()
         report.setdefault('morphs', []).append(name)
-    cloth_secs = [s for s in lay['lods'][0]['sections'] if s['cloth'][1]]
-    for name, meshes in cloth_meshes(pkg):
-        m0, p0 = landed[0][0], np.frombuffer(bytes(open(suit_path[:-6] + 'uexp', 'rb').read()[lay['lods'][0]['pos']:
-                                                     lay['lods'][0]['pos'] + 12 * lay['lods'][0]['count']]), '<f4').reshape(-1, 3)
-        ref = np.concatenate([np.arange(s['base'], s['base'] + s['count']) for s in cloth_secs]) if cloth_secs \
-            else np.arange(len(p0))
-        for at, n in meshes:
+    cloths = cloth_meshes(pkg)
+    if len(cloths) > 1: sys.exit('%s: %d clothing assets, one expected' % (suit_path, len(cloths)))
+    for name, meshes in cloths:
+        for lk, (at, n) in enumerate(meshes):  # the simulation mesh of clothing LOD lk
             v = np.frombuffer(bytes(x[at:at + 12 * n]), '<f4').reshape(n, 3).astype(float)
             nr = np.frombuffer(bytes(x[at + 4 + 12 * n:at + 4 + 24 * n]), '<f4').reshape(n, 3).astype(float)
-            near = np.array([ref[np.argmin(np.sum((p0[ref] - q) ** 2, axis=1))] for q in v])
-            mv = m0[near]
+            acc, wsum, near_p, near_m = np.zeros((n, 4, 4)), np.zeros(n), [], []
+            for li, lod in enumerate(lay['lods']):  # each sim vertex: the render vertices that map onto it, by weight
+                orig = np.frombuffer(open(suit_path[:-6] + 'uexp', 'rb').read(), '<f4', 3 * lod['count'], lod['pos']).reshape(-1, 3)
+                for s in lod['sections']:
+                    cat, cn = s['cloth']
+                    if not cn or s['alod'] != lk: continue
+                    d = np.frombuffer(bytes(x[cat:cat + 64 * cn]), np.dtype([('p', '<f4', 4), ('n', '<f4', 4), ('t', '<f4', 4),
+                                                                            ('i', '<u2', 4), ('w', '<f4'), ('pad', '<u4')]))
+                    mm = landed[li][0][s['base']:s['base'] + cn]
+                    for c in range(3):
+                        b = d['p'][:, c].astype(float); ok = d['i'][:, c] < n
+                        np.add.at(acc, d['i'][ok, c], mm[ok] * b[ok, None, None]); np.add.at(wsum, d['i'][ok, c], b[ok])
+                    near_p.append(orig[s['base']:s['base'] + cn]); near_m.append(mm)
+            if not near_p:  # no section maps onto it: the nearest render vertex of LOD 0
+                near_p, near_m = [np.frombuffer(open(suit_path[:-6] + 'uexp', 'rb').read(), '<f4', 3 * lay['lods'][0]['count'],
+                                                lay['lods'][0]['pos']).reshape(-1, 3)], [landed[0][0]]
+            rp, rm = np.concatenate(near_p), np.concatenate(near_m)
+            mv = np.empty((n, 4, 4)); mapped = wsum > 1e-6
+            mv[mapped] = acc[mapped] / wsum[mapped, None, None]
+            for j in np.nonzero(~mapped)[0]: mv[j] = rm[np.argmin(np.sum((rp - v[j]) ** 2, axis=1))]
             pv, (nv,) = land(mv, v, [nr])
             x[at:at + 12 * n] = pv.astype('<f4').tobytes(); x[at + 4 + 12 * n:at + 4 + 24 * n] = nv.astype('<f4').tobytes()
-            report.setdefault('cloth', []).append({'asset': name, 'vertices': n})
+            report.setdefault('cloth', []).append({'asset': name, 'lod': lk, 'vertices': n, 'mapped': int(mapped.sum())})
     pose_at = lay['refskel'] + 8 + 12 * len(suit)
     for i, (_, _, q, t, s) in enumerate(newp):
         struct.pack_into('<10f', x, pose_at + 40 * i, *q, *t, *s)

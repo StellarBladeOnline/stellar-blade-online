@@ -7,7 +7,8 @@
 has other lengths and turns. The cut's rest pose must equal the follower picture (the suit under the row's pose, by
 rigid transforms of each bone built here from axis and angle) within 0.01 cm; the chain bone and the suit-only bone keep
 the suit's local offsets; the '<mesh>|<material>' key wins over the plain key; the object keeps the suit's name in the
-group's LilyCuts folder; the morph delta and the clothing mesh turn with their vertices; a suit with no skin key goes
+group's LilyCuts folder; the morph delta turns with its vertex; a clothing vertex moves with the render vertex whose
+mapping lands on it, else with its nearest; a suit with no skin key goes
 to the folder 'all'; a suit without a PhysicsAsset reference is refused; a cut over the seam limit exits 1 and leaves no
 file. Run: python3 -I tests/tools/suitfit_test.py"""
 import math
@@ -92,9 +93,15 @@ def mesh_uexp(names, bones, n_imp, with_morph, with_cloth):
     m += b'\x01\x00' + struct.pack('<ii', 0, 1) + struct.pack('<i', len(bones)) + struct.pack('<%dH' % len(bones), *range(len(bones)))
     bonemap = list(range(len(bones)))
     tris = np.arange(nv - nv % 3).reshape(-1, 3)
-    m += struct.pack('<i', 1) + b'\x01\x01' + struct.pack('<HIIiBiIi', 0, 0, len(tris), 0, 1, 1, 0, 0)
+    m += struct.pack('<i', 1) + b'\x01\x01' + struct.pack('<HIIiBiI', 0, 0, len(tris), 0, 1, 1, 0)
+    # cloth mapping, one entry per vertex: vertex 90 (on the neck) lands on simulation vertex 0 (next to vertex 10, on
+    # the spine); no other vertex lands anywhere (zero weights)
+    mapping = np.zeros(nv if with_cloth else 0, np.dtype([('p', '<f4', 4), ('n', '<f4', 4), ('t', '<f4', 4), ('i', '<u2', 4),
+                                                           ('w', '<f4'), ('pad', '<u4')]))
+    if with_cloth: mapping['i'][:, :3] = (0, 1, 2); mapping['p'][90] = (1, 0, 0, 0); mapping['i'][90, :3] = (0, 1, 2)
+    m += struct.pack('<i', len(mapping)) + mapping.tobytes()
     m += struct.pack('<i', len(bonemap)) + struct.pack('<%dH' % len(bonemap), *bonemap)
-    m += struct.pack('<iih', nv, 4, -1) + b'\0' * 16 + struct.pack('<i', -1) + struct.pack('<i', 0)
+    m += struct.pack('<iih', nv, 4, 0 if with_cloth else -1) + b'\0' * 16 + struct.pack('<i', 0 if with_cloth else -1) + struct.pack('<i', 0)
     m += struct.pack('<i', len(bones)) + struct.pack('<%dH' % len(bones), *range(len(bones)))
     s = bytearray(b'\x01\x00' + b'\x02' + struct.pack('<ii', 2, tris.size) + tris.astype('<u2').tobytes())
     s += struct.pack('<IIii', 12, nv, 12, nv) + pos.astype('<f4').tobytes()
@@ -209,8 +216,9 @@ want_d = rw[2][0] @ sw[2][0].T @ np.array((0, 1, 0))
 check(np.allclose(d, want_d, atol=1e-5), 'the morph delta turns with its vertex: %s' % (d,))
 cl = sf.cloth_meshes(cut_pkg)[0][1][0]
 sim = np.frombuffer(cut_pkg.uexp, '<f4', 9, cl[0]).reshape(3, 3)
-want_sim = np.array([rw[bone[i]][0] @ sw[bone[i]][0].T @ (pos[i] + (0.01, 0, 0) - sw[bone[i]][1]) + rw[bone[i]][1] for i in (10, 50, 90)])
-check(np.abs(sim - want_sim).max() < 1e-4, 'the clothing mesh moves with its nearest render vertices')
+want_sim = np.array([rw[b][0] @ sw[b][0].T @ (pos[i] + (0.01, 0, 0) - sw[b][1]) + rw[b][1] for i, b in ((10, 2), (50, 1), (90, 2))])
+check(np.abs(sim[0] - want_sim[0]).max() < 1e-4, 'a clothing vertex moves with the render vertex whose mapping lands on it')
+check(np.abs(sim[1:] - want_sim[1:]).max() < 1e-4, 'a clothing vertex no mapping lands on moves with its nearest render vertex')
 
 # a suit with no skin key: one cut for every group, folder 'all'
 cloth_only = sf.cut(suit, row, {'lily': {}}, 'lily', str(WORK / 'out2'))
