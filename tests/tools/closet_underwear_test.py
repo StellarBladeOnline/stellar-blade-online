@@ -31,15 +31,13 @@ assert w == {1: 1.0}, w
 assert strap_weights({2: 1.0}, [1, 3]) == {1: 0.5, 3: 0.5}
 assert strap_weights({2: 1.0}, [1, 3, 4, 5], base=[1, 3]) == {1: 0.5, 3: 0.5}  # none kept: evenly on base
 
-# strap_area: the trapezius area of the strap's own side and the middle (clavicle, spine, neck, the shoulder-top
-# helpers), never an upper arm group, the other side or the neck accessory chain
+# strap_area: the trapezius area of the strap's own side and the middle (clavicle, spine, neck), never an upper arm
+# group, a helper under the upper arm (Dm-*-Deltoid-Point), the other side or the neck accessory chain
 names = ["Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-R-Clavicle", "Dm-L-Deltoid-Point", "Dm-R-Deltoid-Point",
          "Ab-L-UpperArm-Tw0", "Bip001-L-UpperArm", "Ab-L-Shoulder1", "Bip001-Neck", "Ab_NeckAcc01", "Ab-L-Breast",
          "Ab-L-Side"]
-assert [names[i] for i in strap_area(names, 1)] == ["Bip001-Spine2", "Bip001-L-Clavicle", "Dm-L-Deltoid-Point",
-                                                     "Bip001-Neck", "Ab-L-Side"]
-assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-Clavicle", "Dm-R-Deltoid-Point",
-                                                      "Bip001-Neck"]
+assert [names[i] for i in strap_area(names, 1)] == ["Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-Neck", "Ab-L-Side"]
+assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-Clavicle", "Bip001-Neck"]
 
 # strap_blend: the skin's weights at t 0, the strap's at t 1, in between a blend that still sums to 1
 mix = {1: 0.2, 2: 0.6, 3: 0.2}
