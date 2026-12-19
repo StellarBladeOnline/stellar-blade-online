@@ -97,6 +97,7 @@ BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
 # ring's middle); past its outer tip it tucks under it, across positions from TUCK_M[1] before TUCK_M[0] inside the
 # tip on closing in softly
 SEAT_RAMP_M, SEAT_REACH_M, TUCK_M = 0.004, 0.012, (0.0003, 0.001)
+SEAT_LIFT_M = 0.0001  # the cup sheet sits this far under the top binding's underside (seat, build)
 STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0017  # the centre line this far off: the edges keep 0.8 mm
 STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from the skin under it to the strap's
 RING = (0.014, 0.010, 0.003, 0.001)  # strap ring centre line w x h, corner radius, wire radius (2 mm section)
@@ -793,7 +794,25 @@ def build(body):
     top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], TOP_STEP_M)
     if np.linalg.norm(chart.point(*top_path[0]) - chart.point(*top_path[-1])) < TOP_STEP_M / 4:
         top_path = top_path[:-1]  # a last sample on the cut at th +-180 repeats the first: the run closes there
-    binding(g, surface, top_path, -1, chunk, metric=TOP_BIND_METRIC)
+    run = binding(g, surface, top_path, -1, chunk, metric=TOP_BIND_METRIC)[0]
+    # the sheet under the top binding lies under its underside (seat): a sheet fold the binding's rings bridge (the
+    # wing round the left armhole stood up to 1.4 mm through its top) goes under it. Outer and inner side together,
+    # then the inner side back off the body
+    mv = seat(np.asarray(g.v[:m]), run, BIND_PROFILE, SEAT_LIFT_M)
+    stats["top_seat_moved"] = int((np.linalg.norm(mv, axis=1) > 0).sum())
+    stats["top_seat_max_mm"] = round(float(np.linalg.norm(mv, axis=1).max()) * 1000, 2)
+    for i in np.nonzero(np.linalg.norm(mv, axis=1) > 0)[0]:
+        g.v[i] = tuple(np.asarray(g.v[i]) + mv[i])
+        g.v[m + i] = tuple(np.asarray(g.v[m + i]) + mv[i])
+    inner = np.array(g.v[m:2 * m])
+    before = inner.copy()
+    stats["top_seat_inner_pushed"] = G3.push_out(inner, range(m), trees["clear"], CLEAR_M)
+    for i in np.nonzero(np.linalg.norm(inner - before, axis=1) > 0)[0]:
+        g.v[m + i] = tuple(inner[i])
+        g.v[i] = tuple(np.asarray(g.v[i]) + inner[i] - before[i])
+    left = seat(np.asarray(g.v[:m]), run, BIND_PROFILE, 0.0, tuck=(0.0, 1e-7))
+    stats["top_seat_left_mm"] = round(float(np.linalg.norm(left, axis=1).max()) * 1000, 3)
+    assert stats["top_seat_left_mm"] < BIND_T * 1000 / 2, ("the sheet shows through the top binding", stats)
     seam_r = PIPE_R * 0.75
     for k, ln in enumerate(lines):
         if k % 3 == 2:  # the side seams stay flat (stitched only)

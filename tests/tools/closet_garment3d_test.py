@@ -395,4 +395,10 @@ _, roll2 = bra.roll_angles(faired.reshape(-1, 3), len(prof), inner, outer)
 assert np.abs(np.diff(roll2)).max() < math.radians(10), np.degrees(np.abs(np.diff(roll2)).max())
 assert np.allclose(faired[:, inner], r[:, inner], atol=1e-9)
 
+# the bra's cup sheet goes under its top binding (seat, as the brief's sheet under its leg bindings): bra.build seats
+# the sheet on the top binding's run and gates what is left under half the binding's thickness
+src = inspect.getsource(bra.build)
+assert 0.0 < bra.SEAT_LIFT_M < bra.BIND_LIFT
+assert "seat(np.asarray(g.v[:m]), run, BIND_PROFILE, SEAT_LIFT_M)" in src and 'stats["top_seat_left_mm"] <' in src
+
 print("closet_garment3d_test: PASS")
