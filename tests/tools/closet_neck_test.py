@@ -216,6 +216,16 @@ try:
 except ValueError as e:
     assert "shorter than the rung" in str(e), e
 assert np.percentile(neck.crease_deg(f_new["new"], T2, Phn, Thn, Hn_), 90) < 2.0  # the seam stays smooth
+# the shipped chain (this fit, then shoulder_reshape with its defaults: the 4 mm hold, the arc, the volume) keeps the
+# turn at the ring: the seam crease stays 1.22 degrees and the largest edge turn in the 12 mm under the ring 12.5
+# (11.5 after the fit alone, under 0.75 of R2b's 18.9). The hold is what keeps the seam: with hold 0 the reshape
+# moves the first row off the head's planes and the crease rises to 8.3 degrees
+sPn = neck.shoulder_reshape(f_new["new"], T2, Hn_, (Phn, Thn))[0]
+dn = neck.seg_dist(sPn, Hn_)
+assert neck.dihedral_deg(sPn, T2, dn < 0.0121).max() < 0.75 * t_old, neck.dihedral_deg(sPn, T2, dn < 0.0121).max()
+assert neck.crease_deg(sPn, T2, Phn, Thn, Hn_).max() < 2.0, neck.crease_deg(sPn, T2, Phn, Thn, Hn_).max()
+sP0 = neck.shoulder_reshape(f_new["new"], T2, Hn_, (Phn, Thn), hold=0.0)[0]
+assert neck.crease_deg(sP0, T2, Phn, Thn, Hn_).max() > 5.0
 
 # colour sectors: per sector means; a sector with no sample takes its neighbours' mean, linear round the ring
 S = neck.SECTORS
@@ -374,8 +384,11 @@ assert wh[up5, 1].mean() > 0.25, wh[up5, 1].mean()  # 0.35 (0.15 if the solve di
 # degrees from the horizontal into the ring (radius 57 mm, 45 mm higher up), so the joined mesh turns 54.7 degrees at
 # the ring. The ring and the shoulder past RESHAPE_M stay at one height, so a move along the normals can only spread
 # that turn over a dip under the ring (the neck runs on down into the shoulder). Without the reshape the turn stays
-# 54.7 degrees (16.6 a mm); with it no edge turns more than 30 degrees (26.0) or 8 degrees a mm (6.8). The ring, the
-# head and the body past RESHAPE_M stay put. The arc window keeps the front still
+# 54.7 degrees (16.6 a mm); with it no edge turns more than 30 degrees (26.0) or 8 degrees a mm (6.8). 30 degrees is
+# just over half the 54.7: the turn is split over two edges or more. It is not "as smooth as the head" (the head's own
+# 5 mm rows turn up to 8.8 degrees). The shipped case further down holds the reshape to that. This case runs without
+# the hold, the arc and the volume to show the solve alone. The ring, the head and the body past RESHAPE_M stay put.
+# The arc window keeps the front still
 n_s, r0, r_top = 44, 0.057, 0.045
 a_s = 2 * np.pi * np.arange(n_s) / n_s
 z_s = np.linspace(0, 0.06, 13)
@@ -415,7 +428,7 @@ def max_turn(X):
 
 
 assert max_turn(bP)[0] > 54.0
-sP, sh = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.0, arc=None)
+sP, sh = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.0, arc=None, volume=False)
 turn_deg, turn_mm = max_turn(sP)
 assert turn_deg < 30.0 and turn_mm < 8.0, (turn_deg, turn_mm)
 d_s = neck.seg_dist(bP, ring_s)
@@ -424,18 +437,66 @@ assert np.array_equal(sP[d_s < 1e-9], bP[d_s < 1e-9])  # the ring stays on the h
 # the move fades out: the last row inside the region moves under a tenth of the largest move
 edge_row = (d_s > neck.RESHAPE_M - 0.006) & (d_s < neck.RESHAPE_M)
 assert np.abs(sh[edge_row]).max() < 0.1 * np.abs(sh).max(), (np.abs(sh[edge_row]).max(), np.abs(sh).max())
+# C1 at R: the shipped move's last step (the row 85 mm out to 0 at 90) is under half the step before it (80 to 85 mm):
+# 0.08 against 0.38 mm. Without the outer taper it is 0.56 against 0.40 mm, a kink in the slope at 90 mm
+hf = np.abs(neck.shoulder_reshape(bP, bT, ring_s, (hP, hT))[1])
+h80, h85 = (hf[np.isclose(d_s, x)].max() for x in (neck.RESHAPE_M - 0.010, neck.RESHAPE_M - 0.005))
+assert h85 < 0.5 * (h80 - h85), (h80, h85)
 # hold: the body this close under the ring stays as it was (here the flat rows past it then have nothing to undo)
-sPh, shh = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.006, arc=None)
+shh = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.006, arc=None)[1]
 assert np.abs(shh[d_s < 0.006]).max() == 0.0
 # the arc window: with it the front (0 degrees) does not move, the side (90 degrees) does
-sPa, sha = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.0)
+sha = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.0)[1]
 th_s = np.degrees(np.abs(neck.angles(neck.frame(ring_s), bP)))
 assert np.abs(sha[th_s < neck.RESHAPE_ARC_DEG[0]]).max() == 0.0
 assert np.abs(sha[np.abs(th_s - 90) < 10]).max() > 0.002
+# the shipped settings (hold, arc, volume): past the hold no edge turns more than 10 degrees (9.1) or 2.5 degrees a mm
+# (2.0), about the head's own 8.8 degrees (1.8 a mm) between its 5 mm rows. The rows under the hold keep the turn
+# they came with (here the full 54.7 degrees between the head and the first body row). The reshape does not reach
+# them: the fit owns them (the shipped chain on the flare above keeps the ring turn)
+sPd, shd = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT))
+
+
+def turn_past(X, lo):
+    """Largest turn between two body faces whose corners all lie lo or more from the ring, and per mm across."""
+    wid, Q, t, E = neck.welded_mesh(X, bT)
+    keep = (neck.seg_dist(Q, ring_s)[t] >= lo - 1e-9).all(1)
+    fn = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]])
+    fn /= np.linalg.norm(fn, axis=1, keepdims=True)
+    ed = {}
+    for f_, tri in enumerate(t):
+        if keep[f_]:
+            for i in range(3):
+                ed.setdefault(tuple(sorted((tri[i], tri[(i + 1) % 3]))), []).append(f_)
+    pairs = np.array([v for v in ed.values() if len(v) == 2])
+    ang = np.degrees(np.arccos(np.clip((fn[pairs[:, 0]] * fn[pairs[:, 1]]).sum(1), -1, 1)))
+    fc = Q[t].mean(1)
+    return ang.max(), (ang / (np.linalg.norm(fc[pairs[:, 0]] - fc[pairs[:, 1]], axis=1) * 1000)).max()
+
+
+side = np.abs(th_s - 90) < 30
+assert np.abs(shd[(d_s < neck.RESHAPE_HOLD_M) & side]).max() == 0.0
+assert max_turn(sPd)[0] > 54.0  # the ring rows' turn stays (54.7)
+pd_deg, pd_mm = turn_past(sPd, neck.RESHAPE_HOLD_M)
+assert pd_deg < 10.0 and pd_mm < 2.5, (pd_deg, pd_mm)
+# volume: the shipped reshape moves as much outward as inward (sum of vertex area times the move is 0), the reshape
+# without it only digs in (sum < 0)
+_, Mv = neck.cotan_laplacian(bP, bT)
+vol_on, vol_off = (Mv * shd).sum(), (Mv * neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), volume=False)[1]).sum()
+assert abs(vol_on) < 1e-3 * (Mv * np.abs(shd)).sum() and vol_off < -0.2 * (Mv * np.abs(shd)).sum(), (vol_on, vol_off)
+
+# weld_normals: a tent (two faces meeting at 90 degrees along x) with its ridge vertices split in two copies. Both
+# copies take one normal, half way between the faces (straight up). A plain vertex of one face takes that face's
+tP = np.array([[0.0, 0, 0], [1.0, 0, 0], [0.0, -1, -1], [1.0, -1, -1], [0.0, 1, -1], [1.0, 1, -1],
+               [0, 0, 0], [1.0, 0, 0]])
+tT = np.array([[0, 2, 3], [0, 3, 1], [6, 7, 5], [6, 5, 4]])
+wn = neck.weld_normals(tP, tT)
+assert np.allclose(wn[[0, 1, 6, 7]], [0, 0, 1]) and np.allclose(wn[2], [0, -np.sqrt(0.5), np.sqrt(0.5)]), wn
 
 # clamp_turn: a normal 30 degrees off its own comes back to 10 on their great circle, one 5 degrees off stays
 own_n = np.array([[0.0, 0, 1], [0.0, 0, 1]])
-tgt = np.array([[np.sin(np.radians(30)), 0, np.cos(np.radians(30))], [0, np.sin(np.radians(5)), np.cos(np.radians(5))]])
+tgt = np.array([[np.sin(np.radians(30)), 0, np.cos(np.radians(30))],
+                [0, np.sin(np.radians(5)), np.cos(np.radians(5))]])
 cl = neck.clamp_turn(own_n, tgt, 10.0)
 assert np.allclose(cl[0], [np.sin(np.radians(10)), 0, np.cos(np.radians(10))]) and np.allclose(cl[1], tgt[1]), cl
 

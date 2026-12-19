@@ -31,11 +31,13 @@ Shoulder: then the body's shoulder top 4 to 90 mm from the ring (RESHAPE_HOLD_M,
 back moves along its normals so the surface, read with the head's rows over the ring, bends as little as it can
 (shoulder_reshape). The fit alone turns the head's neck 25 to 35 degrees into the shoulder within 5 mm under the ring
 at the sides: that turn draws a line in a head turn. The move fades out C1 to 0 at RESHAPE_M and over the arc ends
-(RESHAPE_ARC_DEG, the throat keeps its shape). The run fails if a vertex past RESHAPE_M moves.
+(RESHAPE_ARC_DEG, the throat keeps its shape). The move keeps the shoulder's volume (RESHAPE_KEEP_VOLUME). The run
+fails if a vertex past RESHAPE_M moves.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
-is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M), to at most
-NORMAL_OFF_MAX_DEG off its own (clamp_turn). The reshaped corners past the
-fade keep their own normal turned with the surface.
+is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M). The reshaped corners past the
+fade keep their own normal turned with the surface. Every moved corner then lies at most NORMAL_OFF_MAX_DEG off the
+welded surface's own normal (weld_normals; on the ring the mean of the body's and the head's), else it is turned back
+to that limit (clamp_turn). The run fails past the limit.
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
 under the ring, to WEIGHT_BAND_M along the surface (edge paths), takes the weights that bend least across the ring:
 the head's rows over the ring and the body past the band are held, the band between is solved (skin_fill). So the
@@ -86,8 +88,14 @@ RESHAPE_M = 0.09
 RESHAPE_HOLD_M = 0.004
 RESHAPE_BETA = 0.1
 RESHAPE_ARC_DEG = (40.0, 65.0, 160.0, 180.0)
-# a fade corner's normal turns at most this far from its own (the surface's) towards the head normal: more is a
-# shading trick that hides the shape. It is also wrong on the turned neck
+# the reshape keeps the shoulder's volume (the dip under the ring is paid back outward farther out). Without it 993
+# of 1374 vertices move inward (up to 3.19 mm) and the trapezius line reads thinner
+RESHAPE_KEEP_VOLUME = True
+# the reshape tapers to 0 over its last 20 mm before RESHAPE_M (smoothstep, flat at both ends): without it the row
+# 85-90 mm out still moved 0.62 mm and the move stopped with a step in slope at 90 mm
+RESHAPE_FADE_M = 0.02
+# a moved corner's normal lies at most this far from the welded surface's own normal (weld_normals; on the ring the
+# mean of the body's and the head's): more is a shading trick that hides the shape. It is also wrong on the turned neck
 NORMAL_OFF_MAX_DEG = 10.0
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
@@ -487,14 +495,32 @@ def welded_mesh(P, T):
     return wid, Q, t, E
 
 
+def weld_normals(P, T):
+    """Unit normal per vertex of the welded surface P, T: the face normals summed with the corner angle as weight.
+    Copies of one position (UV and normal splits) get the same normal."""
+    wid, Q, t, E = welded_mesh(P, T)
+    fn = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]])
+    fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-18)
+    n = np.zeros_like(Q)
+    for i in range(3):
+        u, v = Q[t[:, (i + 1) % 3]] - Q[t[:, i]], Q[t[:, (i + 2) % 3]] - Q[t[:, i]]
+        cosa = (u * v).sum(1) / np.maximum(np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1), 1e-18)
+        np.add.at(n, t[:, i], np.arccos(np.clip(cosa, -1, 1))[:, None] * fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
+    return n[wid]
+
+
 def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESHAPE_HOLD_M, head_rows=HEAD_ROWS_M,
-                     beta=RESHAPE_BETA, arc=RESHAPE_ARC_DEG):
+                     beta=RESHAPE_BETA, arc=RESHAPE_ARC_DEG, volume=RESHAPE_KEEP_VOLUME, fade=RESHAPE_FADE_M):
     """Fill the corner where the body's shoulder top meets the neck ring (the body P, T with its ring on the head
     ring H, head = (head P, head T)). Each body vertex hold to R from the ring moves along its vertex normal by h;
     the h minimise sum s |L X|^2 / M + (s + beta) |L (h n)|^2 / M over the body to R + margin and the head's rows
     over the ring (L the cotangent Laplacian, M the vertex areas, s the arc weight at the vertex's angle). The first
     term bends the surface as little as it can (a sharp turn into the neck is a large |L X|), the second keeps the
-    move itself smooth, so it fades out C1 to 0 at R. The move is then scaled by s, so it fades out over the arc ends. The ring, the head rows and the body under hold or past R stay.
+    move itself smooth. The move is then scaled by s, so it fades out over the arc ends. It is also scaled by
+    1 - smoothstep over the last fade to R, so it reaches 0 at R with no slope (C1).
+    With volume the solve keeps sum M h at 0: the dip under the ring is paid back outward farther out, so the
+    shoulder keeps its volume (no thinner trapezius). The ring, the head rows and the body under hold or past R stay.
     Returns the new P and h per vertex (metres, along the outward normal)."""
     wid, Q, tw, E = welded_mesh(P, T)
     F = frame(H)
@@ -537,8 +563,20 @@ def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESH
         A += Ak.T @ ((Mi * (s + beta))[:, None] * Ak)
         b -= Ak.T @ (Mi * s * LX[:, k])
     h = np.zeros(len(Q))
-    # times s: the beta term alone lets the arc ends move, so a held centre line (s = 0) would show as a step
-    h[region[free]] = np.linalg.solve(A, b) * s[free]
+    # the move as it lands: times s and an outer taper that is flat at R (smoothstep), so the move fades out C1
+    g = s[free] * (1 - smoothstep((dist[region[free]] - (R - fade)) / fade))
+    if volume:  # one more row: sum M g x = 0, the volume the landed move adds
+        c = M[free] * g
+        c /= np.linalg.norm(c)
+        sc = float(np.median(np.diag(A)))
+        kkt = np.block([[A / sc, c[:, None]], [c[None, :], np.zeros((1, 1))]])
+        x = np.linalg.solve(kkt, np.r_[b / sc, 0.0])[:-1]
+    else:
+        x = np.linalg.solve(A, b)
+    # times s: the beta term alone lets the arc ends move, so a held centre line (s = 0) would show as a step.
+    # shortcut: the solve does not see this scale g (its bending term is for the unscaled move), so the arc ends and
+    # the outer fade bend a little more than solved for; put g inside the unknown (h = g y) if they show a step
+    h[region[free]] = x * g
     nq = np.zeros((len(Q), 3))
     nq[region] = n[:len(region)]
     return P + h[wid][:, None] * nq[wid], h[wid]
@@ -1277,17 +1315,21 @@ def main():
     cn1 = cn0.copy()
     cn1[li] = blend_rows(own, head_n[pv[li]], w[pv[li]], unit=True)
     off = ~ring[pv[li]]  # the ring corners keep the head's normal: half the body/head turn off the seam's
-    cn1[li[off]] = clamp_turn(own[off], cn1[li[off]], NORMAL_OFF_MAX_DEG)
-    own_u = own / np.linalg.norm(own, axis=1, keepdims=True)
-    # the surface's normal: the corner's own, at the ring the mean of the body's and the head's (one-sided each)
-    hn_u = head_n[pv[li]] / np.linalg.norm(head_n[pv[li]], axis=1, keepdims=True)
-    geo = np.where(off[:, None], own_u, own_u + hn_u)
+    # the surface's own normal (welded, angle weighted); on the ring the mean of the body's and the head's one-sided
+    geo_v = weld_normals(f["new"], T)
+    hgeo = weld_normals(head["P"], hts)[[int(np.argmin(np.linalg.norm(head["P"] - x, axis=1))) for x in H]]
+    hside = ring_values(f, H, hgeo)
+    geo_v[ring] = geo_v[ring] + hside[ring] / np.linalg.norm(hside[ring], axis=1, keepdims=True)
+    geo = geo_v[pv[li]] @ R  # world to mesh space
     geo /= np.linalg.norm(geo, axis=1, keepdims=True)
+    cn1[li] = clamp_turn(geo, cn1[li], NORMAL_OFF_MAX_DEG)
     dev = np.degrees(np.arccos(np.clip((geo * cn1[li]).sum(1), -1, 1)))
-    rep["normal_off_own_deg"] = {"fade_max": round(float(dev[off].max()), 3) if off.any() else 0.0,
-                                 "ring_max": round(float(dev[~off].max()), 3) if (~off).any() else 0.0}
+    rep["normal_off_surface_deg"] = {"fade_max": round(float(dev[off].max()), 3) if off.any() else 0.0,
+                                     "ring_max": round(float(dev[~off].max()), 3) if (~off).any() else 0.0,
+                                     "clamped": int((dev > NORMAL_OFF_MAX_DEG - 1e-3).sum())}
     if (dev > NORMAL_OFF_MAX_DEG + 1e-3).any():
-        fails.append(f"a corner normal lies over {NORMAL_OFF_MAX_DEG} degrees off its own: {rep['normal_off_own_deg']}")
+        fails.append(f"a corner normal lies over {NORMAL_OFF_MAX_DEG} degrees off the surface: "
+                     f"{rep['normal_off_surface_deg']}")
     me.normals_split_custom_set(cn1.tolist())
     me.update()
     cn2 = np.zeros(len(me.loops) * 3)
@@ -1295,7 +1337,8 @@ def main():
     cn2 = cn2.reshape(-1, 3)
     far = ~moved[pv]
     rep["normal_error"] = {"fade": float(np.abs(cn2 - cn1).max()), "outside": float(np.abs(cn2[far] - cn0[far]).max())}
-    hr_err = float(np.abs(cn2[ring[pv]] - (head_n[pv] / np.linalg.norm(head_n[pv], axis=1, keepdims=True))[ring[pv]]).max())
+    hn_u = head_n[pv] / np.linalg.norm(head_n[pv], axis=1, keepdims=True)
+    hr_err = float(np.abs(cn2[ring[pv]] - hn_u[ring[pv]]).max())
     rep["normal_error"]["ring_vs_head"] = hr_err
     if rep["normal_error"]["fade"] > 2e-3 or rep["normal_error"]["outside"] > 2e-3:
         fails.append(f"custom normals were not kept: {rep['normal_error']}")
