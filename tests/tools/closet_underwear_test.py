@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
+from strap_sweep import GATED, failures as sweep_failures  # noqa: E402
 from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance, spread,  # noqa: E402
                        strap_area, strap_blend, strap_weights)
 
@@ -31,13 +32,27 @@ assert w == {1: 1.0}, w
 assert strap_weights({2: 1.0}, [1, 3]) == {1: 0.5, 3: 0.5}
 assert strap_weights({2: 1.0}, [1, 3, 4, 5], base=[1, 3]) == {1: 0.5, 3: 0.5}  # none kept: evenly on base
 
-# strap_area: the trapezius area of the strap's own side and the middle (clavicle, spine, neck), never an upper arm
-# group, a helper under the upper arm (Dm-*-Deltoid-Point), the other side or the neck accessory chain
+# strap_area: the trapezius area of the strap's own side and the middle (clavicle, spine, neck, the shoulder-top
+# helper Dm-*-Deltoid-Point), never an upper arm group, the other side or the neck accessory chain
 names = ["Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-R-Clavicle", "Dm-L-Deltoid-Point", "Dm-R-Deltoid-Point",
          "Ab-L-UpperArm-Tw0", "Bip001-L-UpperArm", "Ab-L-Shoulder1", "Bip001-Neck", "Ab_NeckAcc01", "Ab-L-Breast",
          "Ab-L-Side"]
-assert [names[i] for i in strap_area(names, 1)] == ["Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-Neck", "Ab-L-Side"]
-assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-Clavicle", "Bip001-Neck"]
+assert [names[i] for i in strap_area(names, 1)] == ["Bip001-Spine2", "Bip001-L-Clavicle", "Dm-L-Deltoid-Point",
+                                                     "Bip001-Neck", "Ab-L-Side"]
+assert [names[i] for i in strap_area(names, -1)] == ["Bip001-Spine2", "Bip001-R-Clavicle", "Dm-R-Deltoid-Point",
+                                                      "Bip001-Neck"]
+
+# strap_sweep.failures: a gated pose fails when it is missing, has a strap vertex inside the skin or comes closer
+# than GATE_MIN_M; the other poses never fail
+ok = {"min_mm": 0.9, "inside": 0}
+res = {p: dict(ok) for p in GATED}
+res["arms_raised"] = {"min_mm": -9.0, "inside": 70}
+assert sweep_failures(res) == []
+res["across_z-0.25"] = {"min_mm": 0.22, "inside": 0}
+res["across_z-0.35"] = {"min_mm": 1.2, "inside": 2}
+del res["rest"]
+assert sweep_failures(res) == ["rest", "across_z-0.35", "across_z-0.25"]
+assert sweep_failures({p: {"min_mm": 0.8, "inside": 0} for p in GATED}) == []
 
 # strap_blend: the skin's weights at t 0, the strap's at t 1, in between a blend that still sums to 1
 mix = {1: 0.2, 2: 0.6, 3: 0.2}

@@ -16,8 +16,8 @@ piping, straps and hardware come in as new faces. Each vertex takes the weights 
 anchor (itself, or the point a hardware piece hangs on), interpolated over that face's vertices (a nearest face
 interpolated data transfer), without the arm groups (ARM_GROUPS). For the brief the cover's faces count as skin:
 its gusset moves with the cover under it. Strap vertices keep only the trapezius area's groups of the skin under
-them (STRAP_AREA: clavicle, spine and neck, never a bone under the upper arm), blended from the
-skin's weights at each strap end (strap_blend), so the strap root moves with the ring on the cup.
+them (STRAP_AREA: clavicle, spine, neck and the shoulder-top helper, never an upper arm group), blended
+from the skin's weights at each strap end (strap_blend), so the strap root moves with the ring on the cup.
 Then the brief's weights settle (settle_brief) in the review poses (POSES: arms raised, deep squat, two wide stances):
 a gusset vertex under SETTLE_Z_M that comes within SETTLE_CLEAR_M of the posed skin or cover takes a share of the
 weights of the skin it meets (clear_mix), spread over its neighbours (spread). The rest shape does not change. Above
@@ -37,9 +37,10 @@ BASE, EVE43, DETAIL, COVER, BRA, PANTY = ("MI_Basebody_V02_F2", "MI_CH_P_EVE_43"
 # vertex groups (bones) of the baked armature: a strap with none of STRAP_AREA under it hangs on these
 STRAP_GROUPS = {1: ("Bip001-L-Clavicle", "Bip001-Spine2"), -1: ("Bip001-R-Clavicle", "Bip001-Spine2")}
 # the groups a strap keeps of the skin under it: the trapezius area over the middle of the shoulder (clavicle, spine,
-# neck, Ab-*-Side). Dm-*-Deltoid-Point stays out: in the rig it hangs under Dm-*-Deltoid-A under the upper arm, so it
-# moves with the upper arm. The UpperArm groups (twist bones too) stay out.
-STRAP_AREA = re.compile(r"Clavicle|Spine|Bip001-Neck|Side")
+# neck, Ab-*-Side) and the shoulder-top helper Dm-*-Deltoid-Point (in the rig under Dm-*-Deltoid-A under the upper
+# arm). Without the helper the strap sits 0.2 mm off the skin with the arm across the chest low (strap_sweep
+# across_z-0.25); the skin there follows the helper. The UpperArm groups (twist bones too) stay out.
+STRAP_AREA = re.compile(r"Clavicle|Spine|Bip001-Neck|Deltoid-Point|Side")
 # arm bones the pieces never follow: the skin at the bra's side edge carries up to 0.83 upper arm weight
 ARM_GROUPS = re.compile(r"UpperArm|Forearm|Hand|Shoulder")
 # review poses: per side (y mirrored) a bone aimed so that its child lies in a world direction; the squat also bends

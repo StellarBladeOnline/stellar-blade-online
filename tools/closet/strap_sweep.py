@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+# SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""The SBO bra strap's pose gate: the strap, its ring, tab and slider against the posed skin over arm sweeps.
+
+Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/strap_sweep.py -- <body.fbx> <out.json>
+<body.fbx> is underwear.py's output. Each pose aims the upper arms (Blender linear skinning), then every strap vertex
+is measured by its signed distance to the nearest skin face. The strap group is the bra over STRAP_Z_M away from the
+centre front (the strap's front run, its ring and tab) and the bra behind the back over BACK_Z_M (the back run and the
+slider). The shoulder top is the bra over TOP_Z_M.
+Gated (exit 1 when one fails): rest and the arm across the chest held low (GATED): no strap vertex inside the skin,
+GATE_MIN_M or more off it. The other poses are reported only: there the skin of the upper arm folds through the torso
+skin on the strap line (a fold of the body itself, rulings R36, R44 and R46).
+"""
+import json
+import sys
+
+STRAP_Z_M, BACK_Z_M, TOP_Z_M, MID_Y_M = 1.362, 1.285, 1.43, 0.05
+GATE_MIN_M = 0.0008
+# arm aims (world directions of the upper arm): both arms, or the left arm across the chest (forearm aimed too)
+ARMS = {"arms_raised": (0.05, 0.35, 1.0)}
+ARMS.update({"forward_z%+.2f" % z: (1.0, 0.15, z) for z in (-0.6, -0.3, -0.05, 0.0, 0.3, 0.6, 1.0)})
+ACROSS = {"across_z%+.2f" % z: (0.65, -0.72, z) for z in (-0.45, -0.35, -0.25, -0.18, -0.10, 0.0, 0.15, 0.3)}
+GATED = ("rest", "across_z-0.45", "across_z-0.35", "across_z-0.25")
+
+
+def failures(results):
+    """The gated poses of results ({pose: {"min_mm": x, "inside": n}}) that fail: missing, a strap vertex inside the
+    skin or one closer than GATE_MIN_M."""
+    bad = []
+    for pose in GATED:
+        r = results.get(pose)
+        if r is None or r["inside"] > 0 or r["min_mm"] < GATE_MIN_M * 1000 - 1e-6:
+            bad.append(pose)
+    return bad
+
+
+def main():
+    import bpy
+    import numpy as np
+    from mathutils import Matrix, Vector
+    from mathutils.bvhtree import BVHTree
+
+    src, out_path = sys.argv[sys.argv.index("--") + 1:][:2]
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False, primary_bone_axis="Y",
+                             secondary_bone_axis="X")
+    arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
+    body = [o for o in bpy.data.objects if o.type == "MESH"][0]
+    me = body.data
+    names = [m.name for m in me.materials]
+    bra = names.index("MI_SBO_Bra")
+    skin = {names.index(n) for n in ("MI_Basebody_V02_F2", "MI_FitBase_Detail", "MI_CH_P_EVE_43")}
+    pb, aw = arm.pose.bones, arm.matrix_world
+
+    def reset():
+        for b in pb:
+            b.matrix_basis = Matrix()
+        bpy.context.view_layer.update()
+
+    def aim(n, child, d):
+        bpy.context.view_layer.update()
+        cur = ((aw @ pb[child].head) - (aw @ pb[n].head)).normalized()
+        q = cur.rotation_difference(Vector(d).normalized())
+        mw = aw @ pb[n].matrix
+        h = mw.translation.copy()
+        pb[n].matrix = aw.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ mw)
+        bpy.context.view_layer.update()
+
+    def both(d):
+        reset()
+        for s, y in (("L", 1), ("R", -1)):
+            aim("Bip001-%s-UpperArm" % s, "Bip001-%s-Forearm" % s, (d[0], d[1] * y, d[2]))
+
+    def across(d):
+        reset()
+        aim("Bip001-L-UpperArm", "Bip001-L-Forearm", d)
+        aim("Bip001-L-Forearm", "Bip001-L-Hand", (0.3, -0.9, 0.3))
+
+    poses = {"rest": reset}
+    poses.update({k: (lambda d=d: both(d)) for k, d in ARMS.items()})
+    poses.update({k: (lambda d=d: across(d)) for k, d in ACROSS.items()})
+    mw = body.matrix_world
+    rest = np.array([tuple(mw @ v.co) for v in me.vertices])
+    bv = np.array(sorted({i for p in me.polygons if p.material_index == bra for i in p.vertices}))
+    p = rest[bv]
+    side = np.abs(p[:, 1]) > MID_Y_M
+    strap = bv[side & ((p[:, 2] > STRAP_Z_M) | ((p[:, 0] < -0.02) & (p[:, 2] > BACK_Z_M)))]
+    top = bv[p[:, 2] > TOP_Z_M]
+    out = {"n_strap": int(len(strap))}
+    dg = bpy.context.evaluated_depsgraph_get()
+    for name, pose in poses.items():
+        pose()
+        dg.update()
+        ev = body.evaluated_get(dg)
+        em = ev.to_mesh()
+        v = np.array([tuple(mw @ x.co) for x in em.vertices])
+        tree = BVHTree.FromPolygons([tuple(x) for x in v], [tuple(f.vertices) for f in em.polygons
+                                                           if f.material_index in skin])
+
+        def sd(ids):
+            r = []
+            for i in ids:
+                loc, n, _, _ = tree.find_nearest(Vector(v[i]))
+                r.append((Vector(v[i]) - loc).dot(n))
+            return np.array(r)
+
+        d = sd(strap)
+        res = {"min_mm": round(float(d.min()) * 1000, 2), "inside": int((d < 0).sum())}
+        for s, nm in ((1, "L"), (-1, "R")):
+            ids = [i for i in top if np.sign(rest[i, 1]) == s]
+            dt = sd(ids)
+            res["top_" + nm] = [round(float(dt.min()) * 1000, 2), int((dt < 0).sum())]
+        out[name] = res
+        ev.to_mesh_clear()
+        print("POSE", name, res)
+    reset()
+    bad = failures(out)
+    out["gate_failures"] = bad
+    with open(out_path, "w") as f:
+        json.dump(out, f, indent=1)
+    print("STRAPSWEEP", "fail " + ", ".join(bad) if bad else "pass")
+    if bad:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
