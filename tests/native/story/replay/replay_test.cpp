@@ -41,7 +41,8 @@ std::string done_list(int32_t count, const std::string &entries) {
 }
 const std::string kDone = done_entry("Ach_UT_SkillUnlock_JustEvade_Complete") +
                           done_entry("Ach_UT_SkillUnlock_Blink_Complete") +
-                          done_entry("Ach_UT_SkillUnlock_Repulse_Complete") + done_entry("Ach_Guide_AcqSkill_JustEvade1");
+                          done_entry("Ach_UT_SkillUnlock_Repulse_Complete") +
+                          done_entry("Ach_Guide_AcqSkill_JustEvade1");
 const std::string kTutorials = done_list(4, kDone);
 const std::string kOnline = done_list(6, kDone + done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") +
                                              done_entry("Ach_Equip_OpenFinishHair"));

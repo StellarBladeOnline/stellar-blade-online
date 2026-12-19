@@ -75,18 +75,21 @@ constexpr int32_t kSuitType = 5;
 constexpr float kMaxCoord = 1e7f;
 constexpr char kShell[] = "StellarBladeOnln00.sav", kTemp[] = ".coop-tmp";
 
-// The tutorials and the hair salon, done: story/replay/replay.h's kTutorialsDone, kOnlineOpen and tutorials_done(true),
-// copied for online.saves, in the same order, so Eidos 7's start (replay.h's build with online) keeps the list as it is.
-// A new character keeps the template's learned skills (DataMap_SBAcquisitionSkill). SB's UITutorialTable has three
-// chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and _Repulse_0. Each starts only while its StartConditionGroup
-// (ConditionGroupTable CG_UT_SkillUnlock_*) finds its CompleteAchievementAlias, one of these three, not completed (an
-// ActorAchievement condition with ESBEQ_NOT). The chain then waits for one skill to be learned (CompleteWidgetEventName
-// JustEvade1, FlashBehindAttack1), so a skill the template already holds locks the chain in Eidos 7. Each of the three
+// The tutorials and the hair salon, done: story/replay/replay.h's kTutorialsDone, kOnlineOpen and
+// tutorials_done(true), copied for online.saves in the same order (here one list, kTutorialsDone), so Eidos 7's start
+// (replay.h's build with online) keeps the list as it is. A new character keeps the template's learned skills
+// (DataMap_SBAcquisitionSkill). SB's UITutorialTable has three chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and
+// _Repulse_0. Each starts only while its StartConditionGroup (ConditionGroupTable CG_UT_SkillUnlock_*) finds the
+// chain's CompleteAchievementAlias, one of the first three, not completed (an ActorAchievement condition with
+// ESBEQ_NOT); Repulse's also needs Blink's completed. JustEvade's and Blink's chains wait for a skill to be learned
+// (CompleteWidgetEventName JustEvade1, FlashBehindAttack1), so a skill the template already holds locks the chain in
+// Eidos 7; Repulse's would start once Blink's is completed. Each of the three
 // AchievementTable rows has EventType None and CompleteValue 1, and moves no other achievement and no trophy on
 // completion. Read in the UITutorialTable, ConditionGroupTable, ConditionTable and AchievementTable of build
-// 26123051's base paks (pakchunk0), 2026-12-18. Ach_Guide_AcqSkill_JustEvade1 ends the first camp's guide in Zone_DED10
-// (DED10_ZTrigger_093, _094 and _095 turn EVE back to the camp and ask for upgrades until then); it completes only with
-// learning Perfect Dodge. Ach_LV_Quest_Sub_031_Complete_Maintain shows the equipment menu's hair button
+// 26123051's base paks (pakchunk0), 2026-12-18. Ach_Guide_AcqSkill_JustEvade1 ends the first camp's guide in
+// Zone_DED10 (DED10_ZTrigger_093 turns EVE back to the camp and DED10_E_Seq_035 asks for upgrades until then;
+// DED10_ZTrigger_094 still turns her back until her first rest on the camp's chair); it completes only with learning
+// Perfect Dodge. Ach_LV_Quest_Sub_031_Complete_Maintain shows the equipment menu's hair button
 // (WB_Equip_LookButton7's UnlockAchievement), which opens the hair salon; Ach_Equip_OpenFinishHair is its one-time
 // unlock flash. None of the three moves another achievement or a trophy or gives a reward. Read in ZoneTriggerTable,
 // ConditionGroupTable, AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe 0x141dd16c0, 2026-12-18.

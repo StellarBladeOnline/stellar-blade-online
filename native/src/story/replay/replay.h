@@ -47,33 +47,40 @@ constexpr float kPlace[3] = {44642.76171875f, -88091.546875f, 15031.5390625f}, k
 constexpr const char *kLeftOut[] = {"DataMap_SBEnv", "DataMap_SBQuest", "GamePlayProgressRecordData",
                                     "bEnableSnapShot", "SnapShotZoneAlias"};
 // The skill menu's tutorials, done. SB's UITutorialTable has three chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and
-// _Repulse_0. Each starts only while its StartConditionGroup (ConditionGroupTable CG_UT_SkillUnlock_*) finds its
-// CompleteAchievementAlias, one of these three, not completed (an ActorAchievement condition with ESBEQ_NOT). The chain
-// then waits for one skill to be learned (CompleteWidgetEventName JustEvade1, FlashBehindAttack1). The replay keeps the
-// learned skills (DataMap_SBAcquisitionSkill), so that skill is already learned and the chain never ends. Each of the
-// three AchievementTable rows has EventType None and CompleteValue 1, and moves no other achievement and no trophy on
+// _Repulse_0. Each starts only while its StartConditionGroup (ConditionGroupTable CG_UT_SkillUnlock_*) finds the
+// chain's CompleteAchievementAlias, one of these three, not completed (an ActorAchievement condition with ESBEQ_NOT);
+// Repulse's also needs Blink's completed. JustEvade's and Blink's chains wait for a skill to be learned
+// (CompleteWidgetEventName JustEvade1, FlashBehindAttack1) before the row that completes them (JustEvade_4,
+// Training_0). The replay keeps the learned skills (DataMap_SBAcquisitionSkill), so that skill is already learned and
+// the chain never ends. Repulse's starts once Blink's is completed, so it is marked done too. Each of the three
+// AchievementTable rows has EventType None and CompleteValue 1, and moves no other achievement and no trophy on
 // completion. Read in the UITutorialTable, ConditionGroupTable, ConditionTable and AchievementTable of build
 // 26123051's base paks (pakchunk0), 2026-12-18. online/saves/shell.h has its own copy of this list.
 // The first camp's guide in Zone_DED10 waits the same way on Ach_Guide_AcqSkill_JustEvade1, which completes only with
 // Acquire_Skill_JustEvade1, learning Perfect Dodge. Without it, ZoneTriggerTable DED10_ZTrigger_093
-// (DED10_ConditionGroup_010: NOT Ach_Guide_AcqSkill_JustEvade1) and DED10_ZTrigger_094 turn EVE back to the camp
-// (ZoneEventTable DED10_E_Seq_042, _043), DED10_E_Seq_035 asks for upgrades (DED10_ConditionGroup_011: NOT
-// Ach_Guide_AcqSkill_JustEvade1) and DED10_ZTrigger_095 (DED10_ConditionGroup_014: the chair's DED10_EnvS_098 NotFirst
-// and Ach_Guide_AcqSkill_JustEvade1) never ends the guide. Its AchievementTable row moves no other achievement and no
-// trophy. Acquire_Skill_JustEvade1 stays out: it moves Trophy_Acquire_AllSkill. Read in ZoneTriggerTable,
-// ZoneEventTable, ConditionGroupTable, ConditionTable and AchievementTable of the same paks, 2026-12-18.
+// (DED10_ConditionGroup_010: NOT Ach_Guide_AcqSkill_JustEvade1) turns EVE back to the camp (ZoneEventTable
+// DED10_E_Seq_043), DED10_E_Seq_035 asks for upgrades (DED10_ConditionGroup_011: NOT Ach_Guide_AcqSkill_JustEvade1)
+// and DED10_ZTrigger_095 (DED10_ConditionGroup_014: the chair's DED10_EnvS_098 NotFirst and
+// Ach_Guide_AcqSkill_JustEvade1) never ends the guide. With it, DED10_ZTrigger_094 (DED10_ConditionGroup_025: the chair
+// not NotFirst OR NOT Ach_Guide_AcqSkill_JustEvade1, DED10_E_Seq_042) still turns EVE back until her first rest on the
+// camp's chair, the story's scene; DED10_ZTrigger_095 then ends the guide. Its AchievementTable row moves no other
+// achievement and no trophy (its CompleteUIRequestGroup Guide_Skill_JustEvade is a guide popup on completion).
+// Acquire_Skill_JustEvade1 stays out: it moves Trophy_Acquire_AllSkill. Read in ZoneTriggerTable, ZoneEventTable,
+// ConditionGroupTable, ConditionTable and AchievementTable of the same paks, 2026-12-18.
 constexpr const char *kTutorialsDone[] = {"Ach_UT_SkillUnlock_JustEvade_Complete", "Ach_UT_SkillUnlock_Blink_Complete",
                                           "Ach_UT_SkillUnlock_Repulse_Complete", "Ach_Guide_AcqSkill_JustEvade1"};
 // The hair salon from the start, on the Online save only: the equipment menu's hair button (WB_Equip_MainTab's
 // WB_Equip_LookButton7) shows once its UnlockAchievement Ach_LV_Quest_Sub_031_Complete_Maintain is completed
 // (0x141dd16c0 looks it up through 0x141a34130) and opens the salon (0x141dbfbf0, 0x141fcb080 "GameMenuToHairSalon").
-// Ach_Equip_OpenFinishHair is its PresentationAchievement, the one-time unlock flash, done too. Neither AchievementTable
-// row moves another achievement or a trophy or gives a reward; Quest_Sub_031's reward hangs on the quest, which stays
-// open. Read in AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe of build 26123051, 2026-12-18.
+// Ach_Equip_OpenFinishHair is its PresentationAchievement, the one-time unlock flash, done too. Neither
+// AchievementTable row moves another achievement or a trophy or gives a reward; Quest_Sub_031's reward hangs on the
+// quest, which stays open. Read in AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe of build 26123051,
+// 2026-12-18.
 constexpr const char *kOnlineOpen[] = {"Ach_LV_Quest_Sub_031_Complete_Maintain", "Ach_Equip_OpenFinishHair"};
-// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online), each entry as the game writes a completed one (a released-game
-// save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
-// SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
+// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online), each entry as the game writes a
+// completed one (a released-game save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose
+// AchievementList is an array of SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true,
+// bRecievedReward false}.
 inline std::string tutorials_done(bool online = false) {
   auto tag = [](const char *name, const char *type, const std::string &extra, const std::string &value) {
     return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) +
@@ -323,7 +330,8 @@ inline const Refusal *plan(const std::string &b, Edits &edits, Done &done, bool 
     if (slot)
       *slot = &t;
   }
-  // The achievement list: the tutorials' alone, in place of the save's own, or before the closing None when it has none.
+  // The achievement list: the tutorials' alone, in place of the save's own, or before the closing None when it has
+  // none.
   // A list that already is the tutorials' stays, so a replay save plans no change.
   const std::string tutorials = tutorials_done(online);
   if (!flags)
