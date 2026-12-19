@@ -433,6 +433,12 @@ th_s = np.degrees(np.abs(neck.angles(neck.frame(ring_s), bP)))
 assert np.abs(sha[th_s < neck.RESHAPE_ARC_DEG[0]]).max() == 0.0
 assert np.abs(sha[np.abs(th_s - 90) < 10]).max() > 0.002
 
+# clamp_turn: a normal 30 degrees off its own comes back to 10 on their great circle, one 5 degrees off stays
+own_n = np.array([[0.0, 0, 1], [0.0, 0, 1]])
+tgt = np.array([[np.sin(np.radians(30)), 0, np.cos(np.radians(30))], [0, np.sin(np.radians(5)), np.cos(np.radians(5))]])
+cl = neck.clamp_turn(own_n, tgt, 10.0)
+assert np.allclose(cl[0], [np.sin(np.radians(10)), 0, np.cos(np.radians(10))]) and np.allclose(cl[1], tgt[1]), cl
+
 # rasteriser: a right triangle over a 8x8 map, values 0 / 1 / 0 at its corners
 ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.array([[[0.0], [1.0], [0.0]]]), 8, 8)
 assert len(ys) == 36, len(ys)  # texel centres inside or on the triangle

@@ -33,7 +33,8 @@ back moves along its normals so the surface, read with the head's rows over the 
 at the sides: that turn draws a line in a head turn. The move fades out C1 to 0 at RESHAPE_M and over the arc ends
 (RESHAPE_ARC_DEG, the throat keeps its shape). The run fails if a vertex past RESHAPE_M moves.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
-is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M). The reshaped corners past the
+is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M), to at most
+NORMAL_OFF_MAX_DEG off its own (clamp_turn). The reshaped corners past the
 fade keep their own normal turned with the surface.
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
 under the ring, to WEIGHT_BAND_M along the surface (edge paths), takes the weights that bend least across the ring:
@@ -85,6 +86,9 @@ RESHAPE_M = 0.09
 RESHAPE_HOLD_M = 0.004
 RESHAPE_BETA = 0.1
 RESHAPE_ARC_DEG = (40.0, 65.0, 160.0, 180.0)
+# a fade corner's normal turns at most this far from its own (the surface's) towards the head normal: more is a
+# shading trick that hides the shape, and it is wrong on the turned neck
+NORMAL_OFF_MAX_DEG = 10.0
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
 SECTORS = 24  # colour sectors round the ring
@@ -747,6 +751,21 @@ def blend_rows(own, head, w, unit=False):
     return out / np.maximum(out.sum(1, keepdims=True), 1e-12)
 
 
+def clamp_turn(a, b, max_deg):
+    """Unit rows b, each turned back towards unit row a (on their great circle) to at most max_deg from it."""
+    a = a / np.linalg.norm(a, axis=1, keepdims=True)
+    b = b / np.linalg.norm(b, axis=1, keepdims=True)
+    ang = np.arccos(np.clip((a * b).sum(1), -1, 1))
+    lim = np.radians(max_deg)
+    over = ang > lim
+    out = b.copy()
+    if over.any():
+        t = (lim / ang[over])[:, None]
+        sa = np.sin(ang[over])[:, None]
+        out[over] = (np.sin((1 - t) * ang[over][:, None]) * a[over] + np.sin(t * ang[over][:, None]) * b[over]) / sa
+    return out
+
+
 def raster(uv, vals, W, H):
     """Texels whose centres fall inside each UV triangle (uv (k, 3, 2), v up, row 0 at v = 0) and the corner values
     (vals (k, 3, c)) blended by barycentric weight there. Returns rows, columns and values."""
@@ -1257,6 +1276,18 @@ def main():
         own[k] = (np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K) @ own[k]
     cn1 = cn0.copy()
     cn1[li] = blend_rows(own, head_n[pv[li]], w[pv[li]], unit=True)
+    off = ~ring[pv[li]]  # the ring corners keep the head's normal: half the body/head turn off the seam's
+    cn1[li[off]] = clamp_turn(own[off], cn1[li[off]], NORMAL_OFF_MAX_DEG)
+    own_u = own / np.linalg.norm(own, axis=1, keepdims=True)
+    # the surface's normal: the corner's own, at the ring the mean of the body's and the head's (one-sided each)
+    hn_u = head_n[pv[li]] / np.linalg.norm(head_n[pv[li]], axis=1, keepdims=True)
+    geo = np.where(off[:, None], own_u, own_u + hn_u)
+    geo /= np.linalg.norm(geo, axis=1, keepdims=True)
+    dev = np.degrees(np.arccos(np.clip((geo * cn1[li]).sum(1), -1, 1)))
+    rep["normal_off_own_deg"] = {"fade_max": round(float(dev[off].max()), 3) if off.any() else 0.0,
+                                 "ring_max": round(float(dev[~off].max()), 3) if (~off).any() else 0.0}
+    if (dev > NORMAL_OFF_MAX_DEG + 1e-3).any():
+        fails.append(f"a corner normal lies over {NORMAL_OFF_MAX_DEG} degrees off its own: {rep['normal_off_own_deg']}")
     me.normals_split_custom_set(cn1.tolist())
     me.update()
     cn2 = np.zeros(len(me.loops) * 3)
