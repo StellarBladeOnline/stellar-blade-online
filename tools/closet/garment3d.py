@@ -130,8 +130,9 @@ class Chart:
         """Origin and direction of the chart ray at (th, z)."""
         return np.array([self.axis[0], self.axis[1], z]), self.out(th, z)
 
-    def across(self, at, d):
-        """The chart step per metre across a path at (th, z) that runs along the chart step d (either side)."""
+    def across(self, at, d, point=None):
+        """The chart step per metre across a path at (th, z) that runs along the chart step d (either side). point
+        is not needed: the cylinder's own radius gives it."""
         r = math.hypot(*(self.point(*at)[:2] - np.asarray(self.axis)))
         e = np.array([d[0] * r, d[1]])
         e /= np.linalg.norm(e)
@@ -191,12 +192,14 @@ class SphereChart:
     def th_of(self, s, q):
         return s
 
-    def across(self, at, d, h=1e-4):
+    def across(self, at, d, point=None, h=0.0015):
         """The chart step per metre across a path at (p, q) that runs along the chart step d (either side), from the
-        Jacobian of point()."""
+        Jacobian of point (default: the chart's own point(); a strip passes the garment surface's) over steps of h:
+        fine steps on a faceted body would turn the strip's edges into a saw."""
+        point = point or self.point
         c = np.asarray(at, float)
-        J = np.c_[(self.point(c[0] + h, c[1]) - self.point(c[0] - h, c[1])) / (2 * h),
-                  (self.point(c[0], c[1] + h) - self.point(c[0], c[1] - h)) / (2 * h)]
+        J = np.c_[(point(c[0] + h, c[1]) - point(c[0] - h, c[1])) / (2 * h),
+                  (point(c[0], c[1] + h) - point(c[0], c[1] - h)) / (2 * h)]
         t = J @ np.asarray(d, float)
         a = np.cross(np.cross(J[:, 0], J[:, 1]), t)
         a /= np.linalg.norm(a)
@@ -707,9 +710,12 @@ def point_height(v, f, centre, axis, r_fill=15, half=25):
 class Surface:
     """The finished sheet as a height field over the chart: at(th, z) is the sheet point on the chart ray, normal(th,
     z) the outward normal there. Where the ray misses the sheet: the chart's field, or with extend (the sheet's chart
-    coordinates th_z, one row per vertex) the plane of the sheet at its vertex nearest in the chart, met by the ray:
-    an edge treatment past the sheet's edge stays level with the sheet instead of dropping onto the body (or onto a
-    thigh past a fold)."""
+    coordinates th_z, one row per vertex) the plane of the sheet at its EXTEND_K vertices nearest in the chart
+    (blended, the farthest at weight 0, so the plane moves smoothly along the edge), met by the ray: an edge
+    treatment past the sheet's edge stays level with the sheet instead of dropping onto the body (or onto a thigh
+    past a fold)."""
+
+    EXTEND_K = 6
 
     def __init__(self, chart, v, f, extend=None):
         from mathutils import Vector
@@ -735,8 +741,12 @@ class Surface:
             return np.array(hit[0])
         if self.kd is None:
             return self.chart.point(th, z)
-        k = self.kd.find((th, z, 0.0))[1]
-        p, n = self.v[k], self.n[k]
+        near = self.kd.find_n((th, z, 0.0), self.EXTEND_K)
+        w = np.array([(1.0 - dist / max(near[-1][2], 1e-12)) ** 2 for _, _, dist in near]) + 1e-9
+        ks = [k for _, k, _ in near]
+        p = (self.v[ks] * w[:, None]).sum(0) / w.sum()
+        n = (self.n[ks] * w[:, None]).sum(0)
+        n /= np.linalg.norm(n)
         dn = float(np.dot(d, n))
         return o + d * float(np.dot(p - o, n)) / dn if abs(dn) > 0.2 else p
 
@@ -772,7 +782,7 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
         d = a[i1] - a[i0]
         if period:
             d[0] = math.remainder(d[0], period)
-        perp = surface.chart.across(a[i], d)  # chart step per metre across the path
+        perp = surface.chart.across(a[i], d, surface.at)  # chart step per metre across the path
         keep = inward_z(a[i], perp) if callable(inward_z) else perp[1] * inward_z >= 0
         if not keep:
             perp = -perp

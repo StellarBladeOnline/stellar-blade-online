@@ -294,7 +294,7 @@ def build(body):
                            for p, q in band_path]))
         i0, i1 = (k - 1) % len(band_path), (k + 1) % len(band_path)
         at = np.asarray(band_path[k])
-        perp = chart.across(at, np.asarray(band_path[i1]) - np.asarray(band_path[i0]))
+        perp = chart.across(at, np.asarray(band_path[i1]) - np.asarray(band_path[i0]), surface.at)
         if not inside_waist(at, perp):
             perp = -perp
         c = at + perp * band_in

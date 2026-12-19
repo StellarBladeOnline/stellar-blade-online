@@ -188,6 +188,21 @@ assert abs(np.linalg.norm(sco.point(0.0, 0.2)) - 0.1) < 2e-4  # above the shell:
 # across: a unit step across the path (0.01, 0) -> (0.02, 0) points along +q
 assert np.allclose(sc.across(np.array([0.015, 0.0]), np.array([0.01, 0.0])), [0.0, 1.0], atol=0.05)
 
+# across with a point function (a strip passes its garment surface): the step across maps to a 3D direction
+# perpendicular to the path on that surface, here a tilted plane under the centre
+def tilted(p_, q_):
+    o, d_ = sc.ray(p_, q_)
+    n_ = np.array([0.3, 0.1, 1.0])
+    return o + d_ * float(np.dot(np.array([0.0, 0.0, -0.1]) - o, n_) / np.dot(d_, n_))
+
+
+at, step = np.array([0.02, 0.01]), np.array([0.01, 0.004])
+perp = sc.across(at, step, tilted)
+J = np.c_[(tilted(at[0] + 1e-6, at[1]) - tilted(at[0] - 1e-6, at[1])) / 2e-6,
+          (tilted(at[0], at[1] + 1e-6) - tilted(at[0], at[1] - 1e-6)) / 2e-6]
+assert abs(np.dot(J @ perp, J @ step)) < 1e-3 * np.linalg.norm(J @ step), "not across the path"
+assert abs(np.linalg.norm(J @ perp) - 1.0) < 1e-3, "not a step per metre"
+
 # sheet with a hole: a square in the chart with a square hole, no face inside the hole, the hole's loop returned
 sq = [[(-0.06, -0.06), (0.06, -0.06)], [(0.06, -0.06), (0.06, 0.06)], [(0.06, 0.06), (-0.06, 0.06)],
       [(-0.06, 0.06), (-0.06, -0.06)]]
