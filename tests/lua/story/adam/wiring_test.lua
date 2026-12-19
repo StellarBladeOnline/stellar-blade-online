@@ -6,6 +6,7 @@
 -- story.escalation's start at the tier shown, its answer said; another call running: wait. The framing line heard is
 -- the server's while story.escalation has the record, the local file's while it does not.
 -- Once the server started the run, story.replay's Online start is asked: Eidos 7 loads, or did not load.
+-- Resume: the run's mission save when it is on this PC, else Eidos 7's start again; Give up and Join the host asked.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -24,7 +25,11 @@ local class=nil
 M.classes={state=function() return class end}
 local asked,answer,refuse={},nil,nil
 local framing=nil
-M.escalation={top=function() return 2 end,open=function() return true end,done_at=function() return false end,
+local open_run,kept,invite,gave,joined=nil,false,nil,nil,nil
+M.escalation={top=function() return 2 end,run=function() return open_run end,resumable=function() return kept end,
+    invite=function() return invite end,
+    giveup=function() if not open_run then return false,'no_run' end gave=open_run.run return true end,
+    join=function() if not invite then return false,'no_invite' end joined=invite.run return true end,open=function() return true end,done_at=function() return false end,
     name=function() return nil end,framing=function() return framing end,
     mark_framing=function() framing=true end,
     start=function(i,t,done)
@@ -60,6 +65,26 @@ assert(loads==2 and #told==n)
 refuse='wait'
 ok,why=row('start').select()
 assert(ok==false and why==p.server.wait)
+-- Mid-mission play: Resume plays the run's mission save when it is on this PC, else Eidos 7's start again.
+assert(row('resume')==nil and row('join')==nil,'no run, no invite: no such rows')
+open_run={run='00000000000000ac',mission=1,tier=2}
+local resumes=0
+M.story_replay.resume=function() resumes=resumes+1 return true,'asked' end
+load_ok=true
+ok,why=row('resume').select()
+assert(ok and why==p.mid.restarted:format(1,W.difficulty[2]) and loads==3 and resumes==0,tostring(why))
+kept=true
+ok,why=row('resume').select()
+assert(ok and why==p.mid.resumed:format(1,W.difficulty[2]) and resumes==1,tostring(why))
+M.story_replay.resume=function() return false,'no zone' end
+ok,why=row('resume').select()
+assert(not ok and why==p.mid.no_resume:format(1))
+ok,why=row('giveup').select()
+assert(ok and why==p.mid.giveup_asked:format(1) and gave==open_run.run)
+invite={run='00000000000000cc',mission=1,tier=3,host='76561198000000001'}
+ok,why=row('join').select()
+assert(ok and why==p.mid.join_asked:format(1) and joined==invite.run)
+open_run,invite=nil,nil
 -- The framing line: the server's when read, the file's otherwise.
 framing=false
 assert(M.adam.seen()==false)

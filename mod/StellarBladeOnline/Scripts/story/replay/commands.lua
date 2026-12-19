@@ -11,12 +11,16 @@
 -- part writes the Online save again as a replay save's start (the story's state left out, EVE at the start of Eidos 7)
 -- and SB reloads it, only from the zone EVE stands in. Once she stands in the area the game thread asks Quest_Epic_02,
 -- as on a replay save.
+-- The mission save of an Online run (native/src/story/replay/keep.h, story.escalation's): keep(character, run, step)
+-- arms the copies of SB's saves of Eidos 7's start for that run from the SBO server's step, keep_off() ends them,
+-- resume() writes the run's copy over the Online save and SB reloads it from the zone EVE stands in. saved() reads
+-- the status line's mission_save= line.
 local Replay={}
 local USE='Use: sbo replay eidos7 <0-3> (the coop save it starts from, counted from 0)'
 local WINDOW=10 -- Seconds between the two.
 -- o: ask(line) a request as a function, state() the status line's text or nil, online(), session() a session is open,
 -- coop() the game uses the coop saves, tell(build) a notice, clock(), zone() the FName index of the zone EVE stands in
--- or nil.
+-- or nil, saved() the status line's mission_save= line or nil.
 function Replay.new(o)
     local self={}
     local first,at=nil,nil -- The first of the two: its slot and when it came.
@@ -43,11 +47,27 @@ function Replay.new(o)
         return true,tostring(said)..': sbo replay eidos7 shows how it went, sbo-link.log has the steps'
     end
     -- true and the native part's word, or false and why.
-    function self.online()
+    local function from_zone(word)
         if not o.online() then return false,'Eidos 7 in Online: not on the Online save' end
         local zone=o.zone()
         if not zone then return false,'Eidos 7 in Online: the zone EVE stands in is not known' end
-        return o.ask('replay eidos7 online '..zone)()
+        return o.ask('replay eidos7 '..word..' '..zone)()
+    end
+    function self.online() return from_zone('online') end
+    function self.resume() return from_zone('resume') end
+    local function hex16(s) return type(s)=='string' and #s==16 and s:find('^[0-9a-f]+$')~=nil end
+    function self.keep(character,run,step)
+        if not (hex16(character) and hex16(run) and math.tointeger(step) and step>=0) then
+            return false,'mission save: a character or a run not 16 hex digits, or a step below 0'
+        end
+        return o.ask(('replay eidos7 keep %s %s %d'):format(character,run,step))()
+    end
+    function self.keep_off() return o.ask('replay eidos7 keep off')() end
+    -- {run (nil unarmed), step, resumable, playing} or nil.
+    function self.saved()
+        local run,step,res,play=(o.saved() or ''):match('^mission_save=(%S+) (%d+) ([01]) ([01])$')
+        if not run then return nil end
+        return {run=run~='-' and run or nil,step=tonumber(step),resumable=res=='1',playing=play=='1'}
     end
     return self
 end

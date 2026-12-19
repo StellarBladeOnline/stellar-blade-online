@@ -4,7 +4,7 @@
 -- story/adam/ui/page.lua: Talk to Adam first; with a record Start is the top row, Talk below it; no record: one row that says why; the Tier row at the squad's tier
 -- (tops 4, 2, 3: 2), right past it refused, left goes to 1; tier 1 shows mission 3 Done; mission 5 with 4 undone is
 -- Locked and names 4; a pick, then Start runs o.start with the mission and the tier; Start without a pick refused; no
--- title while hidden.
+-- title while hidden. Resume and Give up above Start while her run is open, Join the host on top while invited.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('story.adam.ui.page')
 local W=require('ui.text').en
@@ -37,4 +37,26 @@ ok,why=m5.select(); assert(not ok and why==P.locked_why:format(4),'mission 5 nam
 ok,why=by('start').select(); assert(not ok and why==P.no_pick,'Start without a pick')
 assert(by('mission4').select()); assert(by('start').value=='4')
 ok,why=by('start').select(); assert(not ok and why=='not yet' and started[1]==4 and started[2]==1,'Start: mission 4, tier 1')
+-- Mid-mission play: Resume and Give up over Start while her run is open; Join the host on top while invited.
+local run,inv,said=nil,nil,{}
+local mid=Page.new({hidden=function() return false end,members=function() return {2} end,
+    open=function() return true end,done_at=function() return false end,name=function() end,
+    talk=function() return true end,start=function() return true end,
+    run=function() return run end,invite=function() return inv end,
+    resume=function() said[#said+1]='resume' return true,'r' end,
+    giveup=function() said[#said+1]='giveup' return true,'g' end,
+    join=function() said[#said+1]='join' return true,'j' end})
+rows=mid.rows(W)
+assert(rows[1].id=='start','no run, no invite: Start on top')
+run={run='aa',mission=1,tier=2}
+rows=mid.rows(W)
+assert(rows[1].id=='resume' and rows[2].id=='giveup' and rows[3].id=='start')
+assert(rows[1].label==P.resume and rows[1].value==P.run_value:format(1,W.difficulty[2]))
+assert(select(2,rows[1].select())=='r' and select(2,rows[2].select())=='g')
+inv={run='bb',mission=1,tier=3}
+rows=mid.rows(W)
+assert(rows[1].id=='join' and rows[1].value==P.run_value:format(1,W.difficulty[3]) and rows[2].id=='resume')
+assert(select(2,rows[1].select())=='j' and table.concat(said,' ')=='resume giveup join')
+-- The page without the mid-mission options (an older escalation): no such rows.
+assert(page.rows(W)[1].id=='start')
 print('adam_page_test ok')

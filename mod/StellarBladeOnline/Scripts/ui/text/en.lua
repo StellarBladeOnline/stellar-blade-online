@@ -1232,7 +1232,23 @@ return {
             words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
                 rate_limited='too many calls. Try again in a moment.'}},
-        no_instance='Missions cannot start yet. Mission instances are not on the server yet.'}},
+        no_instance='Missions cannot start yet. Mission instances are not on the server yet.',
+        -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
+        -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
+        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        resume='Resume',giveup='Give up',join='Join the host',run_value='Mission %d, %s',
+        mid={invited='The host plays mission %d at %s. Join it on Adam\'s page.',
+            joined='You joined the host\'s mission %d at %s. Eidos 7 is loading.',
+            no_load='You joined the host\'s mission %d at %s. Eidos 7 did not load. Try again.',
+            credited='Mission %d done with the host at %s: %d class XP.',
+            ended='The host\'s mission %d ended. It gave you no credit.',
+            left='You left the host\'s session. Mission %d gives you no credit.',
+            given_up='Mission %d given up. Start it again on Adam\'s page.',
+            giveup_asked='Asking the SBO server to end mission %d.',join_asked='Asking the SBO server to join mission %d.',
+            resumed='Mission %d at %s goes on from your last save in it.',
+            restarted='Mission %d at %s starts again. Its save is not on this PC.',
+            no_resume='Mission %d did not load. Try again.',no_run='No mission is open.',
+            words={no_invite='no invite.',self='you cannot invite yourself.',full='the run has 7 members already.'}}}},
     -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
     -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
     -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:

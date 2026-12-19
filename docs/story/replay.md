@@ -102,14 +102,31 @@ replay save is in play. `sbo-link.log` has each step and the reason of a refusal
 | File | Job |
 |---|---|
 | `story/replay/commands.lua` | `sbo replay eidos7`, asked twice, its refusals |
-| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-` |
+| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's |
 | `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes |
 | `native/src/story/replay/ask.h` | The checks, the read, the write through the coop saves' plant, the mark |
 | `native/src/story/replay/quest.h` | When the quest is asked for |
 | `native/src/story/replay/replay_game.inc` | The reads and the one call on the game thread |
 | `native/src/story/replay/replay_worker.inc` | The log lines and the status fields |
+| `native/src/story/replay/keep.h` | The mission save of an Online run: its copies, its mark, the resume's copy |
+
+## The mission save of an Online run
+
+Story.escalation arms it for her open run in Online (`replay eidos7 keep <character> <run> <step>`, both ids 16 hex
+digits). While Eidos 7's start plays on the Online save, each finished write of `StellarBladeOnln00.sav` is copied into
+the mod folder as `sbo-mission-<character>.sav`. A write is finished once its size and time held for one pass of 5 s.
+`sbo-mission-<character>.txt` beside it is the mark: `sbo-mission 1 <character> <run> <step> <size>`. The step goes on
+from the server's. The copy is written beside itself and renamed. The mod folder keeps it out of SB's slot list.
+
+`replay eidos7 resume <zone>` writes that copy over the Online save in place of the shell, then SB reloads from the
+zone. It refuses when the mark names another run, an older step than the server's or another size. `replay eidos7 keep
+off` ends the copies (a new run, a join of a host's run).
+
+The status line: `mission_save=<run|-> <step> <0|1> <0|1>`. The first digit is 1 when the copy resumes. The second is 1
+while Eidos 7's start played at the last pass. The host invites members only then. The export's `saved()` reads it.
+No game address is used: the copy reads and writes files only. Nothing of this is tested in the game yet.
 
 `sbo replay` and `sbo replay off` belong to the [ghost](../online/partner.md), which hands `eidos7` to this module.
 
 `tests/lua/story/replay/`: `commands_test`, `wiring_test` and `off_test`. `tests/native/story/replay/`: `replay_test`,
-`ask_test` and `quest_test`.
+`ask_test`, `quest_test` and `keep_test`.

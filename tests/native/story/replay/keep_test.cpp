@@ -16,6 +16,7 @@ using sbo::twins::Stat;
 namespace {
 const std::string C = "00000000000000e1", RUN = "5be07a91c3d2f460", OTHER = "a03f9c1d22e4b780";
 const std::string SAVE = rp::Keep::save_name(C), MARK = rp::Keep::mark_name(C);
+const std::string ONLINE = "StellarBladeOnln00.sav"; // The Online save (the glue passes online/saves/shell.h's).
 
 struct Folder {
   std::map<std::string, std::string> files;
@@ -51,7 +52,7 @@ struct Folder {
 };
 
 // SB writes the Online save.
-void sb_saves(Folder &shell, const std::string &bytes) { shell.write(sbo::online_shell::kShell, bytes); }
+void sb_saves(Folder &shell, const std::string &bytes) { shell.write(ONLINE, bytes); }
 
 void copies_a_finished_write_only() {
   Folder shell, mod;
@@ -60,21 +61,21 @@ void copies_a_finished_write_only() {
   assert(keep.arm(mod, C, RUN, 0).find("no copy") != std::string::npos);
   assert(keep.status() == "mission_save=" + RUN + " 0 0 0");
   sb_saves(shell, "save one");
-  assert(keep.pass(shell, mod, true).empty()); // Just changed: SB may still write it.
+  assert(keep.pass(shell, ONLINE, mod, true).empty()); // Just changed: SB may still write it.
   assert(!mod.files.count(SAVE));
-  const std::string line = keep.pass(shell, mod, true);
+  const std::string line = keep.pass(shell, ONLINE, mod, true);
   assert(line.find("step 1 of run " + RUN + " kept (8 bytes)") != std::string::npos);
   assert(mod.files[SAVE] == "save one");
   assert(mod.files[MARK] == "sbo-mission 1 " + C + " " + RUN + " 1 8\n");
   assert(keep.status() == "mission_save=" + RUN + " 1 1 1");
-  assert(keep.pass(shell, mod, true).empty()); // The same write: no second copy.
+  assert(keep.pass(shell, ONLINE, mod, true).empty()); // The same write: no second copy.
   assert(keep.status() == "mission_save=" + RUN + " 1 1 1");
   // A write while SB keeps writing waits for a pass without a change.
   sb_saves(shell, "save two, longer");
-  assert(keep.pass(shell, mod, true).empty());
+  assert(keep.pass(shell, ONLINE, mod, true).empty());
   sb_saves(shell, "save two, longest");
-  assert(keep.pass(shell, mod, true).empty());
-  assert(!keep.pass(shell, mod, true).empty());
+  assert(keep.pass(shell, ONLINE, mod, true).empty());
+  assert(!keep.pass(shell, ONLINE, mod, true).empty());
   assert(mod.files[SAVE] == "save two, longest");
   assert(keep.status() == "mission_save=" + RUN + " 2 1 1");
 }
@@ -83,17 +84,18 @@ void copies_nothing_off_the_start_or_unarmed() {
   Folder shell, mod;
   rp::Keep keep;
   sb_saves(shell, "her own shell");
-  keep.pass(shell, mod, true);
-  assert(keep.pass(shell, mod, true).empty() && mod.files.empty()); // Not armed.
+  keep.pass(shell, ONLINE, mod, true);
+  assert(keep.pass(shell, ONLINE, mod, true).empty() && mod.files.empty()); // Not armed.
   keep.arm(mod, C, RUN, 0);
-  keep.pass(shell, mod, false);
-  assert(keep.pass(shell, mod, false).empty() && !mod.files.count(SAVE)); // The shell plays, not Eidos 7's start.
+  keep.pass(shell, ONLINE, mod, false);
+  // The shell plays, not Eidos 7's start.
+  assert(keep.pass(shell, ONLINE, mod, false).empty() && !mod.files.count(SAVE));
   assert(keep.status() == "mission_save=" + RUN + " 0 0 0");
   keep.off();
-  keep.pass(shell, mod, true);
+  keep.pass(shell, ONLINE, mod, true);
   assert(keep.status() == "mission_save=- 0 0 1"); // Unarmed: it still says Eidos 7's start plays.
-  keep.pass(shell, mod, true);
-  assert(keep.pass(shell, mod, true).empty() && !mod.files.count(SAVE));
+  keep.pass(shell, ONLINE, mod, true);
+  assert(keep.pass(shell, ONLINE, mod, true).empty() && !mod.files.count(SAVE));
 }
 
 void goes_on_from_the_server_step() {
@@ -101,8 +103,8 @@ void goes_on_from_the_server_step() {
   rp::Keep keep;
   keep.arm(mod, C, RUN, 5); // Five saves on another PC.
   sb_saves(shell, "start again");
-  keep.pass(shell, mod, true);
-  keep.pass(shell, mod, true);
+  keep.pass(shell, ONLINE, mod, true);
+  keep.pass(shell, ONLINE, mod, true);
   assert(mod.files[MARK] == "sbo-mission 1 " + C + " " + RUN + " 6 11\n");
   assert(keep.status() == "mission_save=" + RUN + " 6 1 1");
 }
@@ -114,8 +116,8 @@ void resumes_only_this_run_at_the_server_step() {
     keep.arm(mod, C, RUN, 0);
     for (int i = 0; i < 3; ++i) { // Three saves.
       sb_saves(shell, "save " + std::to_string(i));
-      keep.pass(shell, mod, true);
-      keep.pass(shell, mod, true);
+      keep.pass(shell, ONLINE, mod, true);
+      keep.pass(shell, ONLINE, mod, true);
     }
     assert(keep.status() == "mission_save=" + RUN + " 3 1 1");
   }
@@ -148,12 +150,12 @@ void refuses_bad_ids_and_keeps_a_failed_write_for_later() {
   keep.arm(mod, C, RUN, 0);
   mod.fail = SAVE + ".tmp";
   sb_saves(shell, "save");
-  keep.pass(shell, mod, true);
-  assert(keep.pass(shell, mod, true).find("could not be written") != std::string::npos);
+  keep.pass(shell, ONLINE, mod, true);
+  assert(keep.pass(shell, ONLINE, mod, true).find("could not be written") != std::string::npos);
   assert(!mod.files.count(SAVE) && !mod.files.count(SAVE + ".tmp"));
   assert(keep.status() == "mission_save=" + RUN + " 0 0 1");
   mod.fail.clear();
-  assert(keep.pass(shell, mod, true).find("step 1") != std::string::npos);
+  assert(keep.pass(shell, ONLINE, mod, true).find("step 1") != std::string::npos);
 }
 } // namespace
 

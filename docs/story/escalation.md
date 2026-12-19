@@ -212,6 +212,33 @@ An old file goes to `sbo-escalation-<SteamID>-<coop index>.old.txt`. When that o
 With all nine there, or one of them that cannot be read, the new file is not written and the log says so once. The save
 then keeps its old tier until a file is moved away. An install keeps every `sbo-*.txt` file.
 
+## Mid-mission play in Online
+
+Schizo's decisions of 19 December. In Online the SBO server keeps the mission record (`story/escalation/online.lua`,
+through online.entry's `entry_api`).
+
+- **Resume.** An open run has no time limit. It ends at a new Start or a Give up. While a run is open, story.replay's
+  mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step>`). Each new step that
+  the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits 30 s. Adam's
+  Resume plays the copy when it is this run's at the server's step or later. Otherwise it starts Eidos 7 again. Only
+  Eidos 7 part 1 can start in Online, so its start is the last boss split the server holds.
+- **Invite.** The host of a Coop session invites each member past the handshake into her open run while Eidos 7's start
+  plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
+- **Join.** A member sees the invite of her session's host once as a notice. The invite is also a row on Adam's page.
+  Her join (`POST /v1/me/missions/join`) turns her mission save off and loads Eidos 7's start in her own game. The
+  follow of the host brings her into the host's mission. Her own open run waits as it was: no done of hers is posted
+  and no mission save is kept while she is joined. She reads the record every 30 s then.
+- **Credit.** The host's done names the session's members (`with`). The server credits each one who joined and has not
+  cleared that mission at that tier: her own closed run, the mark and first-clear class XP. One who cleared it gets kill
+  XP only. A joiner may join a mission she has not unlocked. She needs the run's tier open.
+- **The end of a join.** The server's `joined` says when the host's done credited her (a notice with the class XP) or
+  when the host's run closed without it. Leaving the host's session ends the join with no credit. After a game restart in
+  the host's session, a joined run still open is hers again. If the host quits first, the mission ends for everyone.
+  The host can resume later and invite them again.
+
+Not built: a public list of runs open to join. It waits for MotherSphere's yes on the party rows (board #212). Only the
+host plus one guest share enemies and story in a Coop session. Nothing of this is tested in the game yet.
+
 ## For other modules
 
 | Export | Gives |
@@ -224,6 +251,11 @@ then keeps its old tier until a file is moved away. An install keeps every `sbo-
 | `M.escalation.open(i)` | Whether mission i can be played: mission 1 always, any other once the one before it was done at any tier, the finales once mission 10 was. One done once stays open. A new tier locks nothing. When it is not: false, `previous`. nil without a tier |
 | `M.escalation.top()` | The highest tier open: the tier itself. nil without a tier |
 | `M.escalation.name(i)` | Mission i's name in the player's language: the game's quest title where one quest is the mission, else SBO's |
+| `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online and while she plays a host's run |
+| `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step |
+| `M.escalation.invite()` | The invite of her Coop session's host, `{run, mission, tier, host}`, or nil |
+| `M.escalation.member()` | The host's run she plays, or nil |
+| `M.escalation.giveup(done)`, `M.escalation.join(done)` | Asked of the SBO server: true, or false and why (`wait`, `no_run`, `no_invite`, `online`) |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |
 
@@ -235,11 +267,13 @@ then keeps its old tier until a file is moved away. An install keeps every `sbo-
 | `story/escalation/missions.lua` | What a read of the missions changes at a tier |
 | `story/escalation/ui/page.lua` | The page |
 | `story/escalation/commands.lua` | `sbo difficulty` |
+| `story/escalation/online.lua` | The mission record of the Online save, mid-mission play |
 | `story/escalation/wiring.lua` | The save's key, the reads, the file |
 | `native/src/story/escalation/ending.h` | The achievements' lookup: the story's end and the three kills |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
 | `native/src/story/escalation/missions.h` | The 13 missions from the quest unit and the achievements, the line's text |
 | `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
 
-`tests/lua/story/escalation/`: `tier_test`, `missions_test`, `ui/page_test`, `commands_test`, `wiring_test` and `off_test`.
+`tests/lua/story/escalation/`: `tier_test`, `missions_test`, `online_test`, `ui/page_test`, `commands_test`, `wiring_test`
+and `off_test`.
 `tests/native/story/escalation/ending_test.cpp` and `missions_test.cpp` run the two reads over a fake memory image.

@@ -5,14 +5,17 @@
 -- only way in while he has no body). Without a mission record: one row that says why. With one: Start first, so it is
 -- in sight after a pick (Schizo, 18 December: at the bottom it was hard to find), then Talk, the Tier row (left and
 -- right over the tiers every member has open, by default the highest of them) and the 13 missions at that tier (Done,
--- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it).
+-- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it). Mid-mission play
+-- above Start: Join the host while the host of her Coop session invited her, Resume and Give up while her own run is
+-- open (Schizo, 19 December).
 -- Words: ui/text's adam.page, the tiers' names its difficulty list.
 local Line=require('core.line')
 local Pick=require('story.adam.missions.pick')
 local Page={}
 local LABEL=34 -- The menu's label columns.
 -- o: hidden(), members() each member's highest open tier (Pick.common_tier), open(i), done_at(i,t), name(i) or nil
--- (then ui/text's escalation.names), talk() and start(i,t) each (ok, why).
+-- (then ui/text's escalation.names), talk() and start(i,t) each (ok, why). Optional: run() her open run and
+-- invite() the host's ({mission, tier} or nil), resume(), giveup() and join() each (ok, why).
 function Page.new(o)
     local self={}
     local tier,picked=nil,nil
@@ -48,6 +51,14 @@ function Page.new(o)
             if not picked then return false,p.no_pick end
             return o.start(picked,tier)
         end})
+        local function value(r) return p.run_value:format(r.mission,w.difficulty[r.tier] or r.tier) end
+        local run=o.run and o.run()
+        if run then
+            table.insert(rows,1,{id='giveup',label=p.giveup,value=value(run),select=o.giveup})
+            table.insert(rows,1,{id='resume',label=p.resume,value=value(run),select=o.resume})
+        end
+        local invite=o.invite and o.invite()
+        if invite then table.insert(rows,1,{id='join',label=p.join,value=value(invite),select=o.join}) end
         return rows
     end
     return self

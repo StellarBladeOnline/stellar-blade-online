@@ -129,6 +129,38 @@ M.adam_page=require('story.adam.ui.page').new({
         if ok then return true,p.server.asked:format(i) end
         return false,why=='wait' and p.server.wait or p.no_instance
     end,
+    -- Mid-mission play (story.escalation's): her open run plays on from its mission save on this PC, else Eidos 7's
+    -- start again; Give up ends it; Join takes the invite of her Coop session's host.
+    run=function() return M.escalation.run() end,
+    invite=function() return M.escalation.invite() end,
+    resume=function()
+        local w=M.words()
+        local p=w.adam.page
+        local r=M.escalation.run()
+        if not r then return false,p.mid.no_run end
+        local replay=story_replay()
+        if not replay then return false,'story.replay is off' end
+        local kept=M.escalation.resumable()
+        local went,said=(kept and replay.resume or replay.online)()
+        log('run '..r.run..': '..(kept and 'resume' or 'Eidos 7 again')..(went and ' asked: ' or ' refused: ')
+            ..tostring(said))
+        if not went then return false,p.mid.no_resume:format(r.mission) end
+        return true,p.mid[kept and 'resumed' or 'restarted']:format(r.mission,w.difficulty[r.tier])
+    end,
+    giveup=function()
+        local p=M.words().adam.page
+        local r=M.escalation.run()
+        local ok,why=M.escalation.giveup()
+        if ok then return true,p.mid.giveup_asked:format(r.mission) end
+        return false,why=='wait' and p.server.wait or p.mid.no_run
+    end,
+    join=function()
+        local p=M.words().adam.page
+        local i=M.escalation.invite()
+        local ok,why=M.escalation.join()
+        if ok then return true,p.mid.join_asked:format(i.mission) end
+        return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)
+    end,
 })
 end,
 }

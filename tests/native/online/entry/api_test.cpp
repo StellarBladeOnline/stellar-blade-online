@@ -58,12 +58,16 @@ int main() {
   assert(api_route("POST", "/v1/me/class/use") && api_route("POST", "/v1/me/class/steps"));
   assert(api_route("POST", "/v1/me/class/respec") && !api_route("GET", "/v1/me/class/pick"));
   assert(!api_route("POST", "/v1/me/class/grant") && !api_route("POST", "/v1/me/class/pick/x"));
-  // The mission routes (story/escalation/online.lua): GET with a 16 hex id, the three POSTs, nothing else.
+  // The mission routes (story/escalation/online.lua): GET with a 16 hex id, the seven POSTs, nothing else.
   assert(api_route("GET", "/v1/me/missions?character=0123456789abcdef"));
   assert(!api_route("GET", "/v1/me/missions?character=c1") && !api_route("POST", "/v1/me/missions"));
   assert(api_route("POST", "/v1/me/missions/start") && api_route("POST", "/v1/me/missions/done"));
   assert(api_route("POST", "/v1/me/missions/framing") && !api_route("GET", "/v1/me/missions/start"));
   assert(!api_route("POST", "/v1/me/missions/mark") && !api_route("DELETE", "/v1/me/missions/start"));
+  for (const char *what : {"step", "giveup", "invite", "join"})
+    assert(api_route("POST", std::string("/v1/me/missions/") + what) &&
+           !api_route("GET", std::string("/v1/me/missions/") + what));
+  assert(!api_route("POST", "/v1/me/missions/joined") && !api_route("POST", "/v1/me/missions/step/1"));
 
   Api api;
   std::string file;

@@ -1643,7 +1643,7 @@ bool step() {
     if (account && !folder.empty() && GetTickCount64() >= next_keep) { // The mission save, every 5 s.
       next_keep = GetTickCount64() + 5000;
       const bool start = online_start.in_play(saves_state, sbo::pose::lua_state().world) && !switched_off;
-      if (const std::string line = mission_keep.pass(*account, mission_files(), start); !line.empty())
+      if (const std::string line = mission_keep.pass(*account, sbo::online_shell::kShell, mission_files(), start); !line.empty())
         event(line);
     }
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.

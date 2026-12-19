@@ -89,10 +89,31 @@ local tier=Tier.new({
     end,
     clock=os.clock,log=log,
 })
--- The Online save's mission record.
+-- The Online save's mission record, with mid-mission play: story.replay's mission save and Eidos 7's start. Also the
+-- Coop session (core/link.lua: the host's members past the handshake, or the host's SteamID on a member).
+local story_replay=require('main.loader').get(M,'story.replay','story_replay')
+local function replay(k,...)
+    local r=story_replay()
+    if r and r[k] then return r[k](...) end
+    return false,'story.replay is off'
+end
+local function session()
+    local link=M.link
+    local h=link and link.host()
+    if not h then return nil end
+    if link.mode()~='host' then return {host=false,id=h.id} end
+    local ids={}
+    for _,m in ipairs(link.members() or {}) do if m.linked and not m.lost then ids[#ids+1]=m.id end end
+    return {host=true,members=ids}
+end
 local online=require('story.escalation.online').new({api=require('main.loader').get(M,'online.entry','entry_api'),
     missions=function() return status():match(PLACES) end,
-    tell=M.tell,log=log,clock=os.clock})
+    tell=M.tell,log=log,clock=os.clock,
+    saved=function() local r=story_replay() return r and r.saved and r.saved() or nil end,
+    keep=function(c,run,step) return replay('keep',c,run,step) end,
+    keep_off=function() return replay('keep_off') end,
+    load=function() return replay('online') end,
+    session=session})
 local function here() return M.off~=true and M.online()==true end
 local escalation={}
 for _,k in ipairs({'tier','state','open','done_at','ever_done','top'}) do
@@ -108,6 +129,17 @@ function escalation.start(i,t,done)
     return online.start(i,t,done)
 end
 function escalation.framing() if here() then return online.framing() end end
+-- Mid-mission play, in Online only: her open run, whether its mission save resumes, the host's invite, the host's run
+-- she plays, give up and join (each true once asked, or false and why).
+for _,k in ipairs({'run','resumable','invite','member'}) do
+    escalation[k]=function() if here() then return online[k]() end end
+end
+for _,k in ipairs({'giveup','join'}) do
+    escalation[k]=function(done)
+        if not here() then return false,'online' end
+        return online[k](done)
+    end
+end
 function escalation.mark_framing() if here() then online.mark_framing() end end
 M.escalation=escalation
 -- The game's title of mission i in the player's language where one whole quest is the mission: the TitleName key of

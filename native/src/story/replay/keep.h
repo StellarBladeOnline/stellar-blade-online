@@ -4,12 +4,13 @@
 // The mission save of an Online run (Schizo, 2026-12-19: a player picks up a mission where she was, after a quit, a
 // crash or a map change), free of Windows. While Eidos 7's start is in play (ask.h's OnlineStart) and a run is armed
 // ("replay eidos7 keep <character> <run> <step>", story.escalation once the SBO server names her open run), each
-// finished write of SB's own save of the Online save (online_shell::kShell) is copied into the mod folder as
-// sbo-mission-<character>.sav, with its mark sbo-mission-<character>.txt: "sbo-mission 1 <character> <run> <step>
-// <size>". step counts those copies and goes on from the SBO server's step, so a copy made on another PC never reads as
-// newer. A write counts as finished when the save's size and write time held for one whole pass (5 s). Adam's Resume
-// ("replay eidos7 resume <zone>") writes the copy over the Online save instead of the shell: only a copy of this run
-// whose step is at least the server's (resumable()). Nothing of the game is read: the save files only.
+// finished write of SB's own save of the Online save (the glue passes online/saves/shell.h's kShell) is copied into
+// the mod folder as sbo-mission-<character>.sav, with its mark sbo-mission-<character>.txt: "sbo-mission 1
+// <character> <run> <step> <size>". step counts those copies and goes on from the SBO server's step, so a copy made on
+// another PC never reads as newer. A write counts as finished when the save's size and write time held for one whole
+// pass (5 s). Adam's Resume ("replay eidos7 resume <zone>") writes the copy over the Online save instead of the shell:
+// only a copy of this run whose step is at least the server's (resumable()). Nothing of the game is read: the save
+// files only.
 // tests/native/story/replay/keep_test.cpp checks this file on the build machine.
 // Shell: the account folder's stat(name) and read(name, out, max) (game/twins.h's). Mod: the mod folder's read(name,
 // out, max), write(name, bytes), rename(from, to) and remove(name).
@@ -20,7 +21,6 @@
 #include <string>
 
 #include "game/twins.h"
-#include "online/saves/shell.h"
 
 namespace sbo::replay {
 
@@ -58,15 +58,16 @@ public:
   bool armed() const { return !run_.empty(); }
   bool resumable() const { return resumable_; }
 
-  // Each watcher pass: in_play, Eidos 7's start is the save in play. Its line when a copy was made or failed, else
-  // empty.
-  template <class Shell, class Mod> std::string pass(Shell &shell, Mod &mod, bool in_play) {
+  // Each watcher pass: online, the Online save's file name in shell; in_play, Eidos 7's start is the save in play. Its
+  // line when a copy was made or failed, else empty.
+  template <class Shell, class Mod>
+  std::string pass(Shell &shell, const std::string &online, Mod &mod, bool in_play) {
     playing_ = in_play;
     if (!armed() || !in_play) {
       seen_ = {};
       return {};
     }
-    const twins::Stat s = shell.stat(online_shell::kShell);
+    const twins::Stat s = shell.stat(online);
     if (!s.exists || twins::same(s, copied_))
       return {};
     if (!twins::same(s, seen_)) { // Changed since the last pass: SB may still be writing it.
@@ -74,7 +75,7 @@ public:
       return {};
     }
     std::string bytes;
-    if (!shell.read(online_shell::kShell, bytes, twins::kMaxSave) || bytes.size() != s.size)
+    if (!shell.read(online, bytes, twins::kMaxSave) || bytes.size() != s.size)
       return "mission save: the Online save could not be read whole; tried again at the next pass";
     const std::string temp = save_name(character_) + ".tmp";
     const uint32_t next = step_ + 1;
@@ -136,7 +137,7 @@ private:
   std::string character_, run_;
   uint32_t step_ = 0;
   bool resumable_ = false, playing_ = false;
-  twins::Stat seen_{}, copied_{}; // The Online save at the last pass, and at the last copy.
+  twins::Stat seen_{}, copied_{}; // The Online save at the last pass. The same at the last copy.
 };
 
 } // namespace sbo::replay

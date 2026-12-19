@@ -7,12 +7,14 @@
 -- story.escalation and fight.classes read M.story_replay.source(): the coop save (0 to 3) the replay save in play came
 -- from. false while that is not known, so it counts for nobody. nil when no replay save is in play.
 -- story.adam calls M.story_replay.online() once the SBO server started Eidos 7's run: the Online save written again as
--- Eidos 7's start and reloaded from the zone EVE stands in (the link's engine line names it).
+-- Eidos 7's start and reloaded from the zone EVE stands in (the link's engine line names it). story.escalation arms the
+-- mission save of her open run (keep, keep_off, saved) and Adam's Resume calls resume().
 return {
 uses={},
 exports={'story_replay'},
 new=function(M)
 local function state() return ('\n'..(M.link and M.link.status() or '')):match('\n(replay=[^\r\n]*)') end
+local function saved() return ('\n'..(M.link and M.link.status() or '')):match('\n(mission_save=[^\r\n]*)') end
 -- story.replay's copy of world/maps/sboxion/engine.lua's zone_index: an FName's index, or nil when this game run has
 -- not made the name.
 local function zone_index(alias)
@@ -22,7 +24,7 @@ local function zone_index(alias)
     if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
     return index
 end
-M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,
+M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,saved=saved,
     online=function() return M.online() end,state=state,
     session=function()
         if not M.link then return false end

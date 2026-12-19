@@ -69,7 +69,7 @@ inline bool class_route(std::string_view verb, std::string_view path) {
 }
 
 // Whether verb and path are one of the mission routes (story/escalation/online.lua): GET
-// /v1/me/missions?character=<id16>, POST /v1/me/missions/start, done and framing.
+// /v1/me/missions?character=<id16>, POST /v1/me/missions/start, done, framing, step, giveup, invite and join.
 inline bool mission_route(std::string_view verb, std::string_view path) {
   constexpr std::string_view kGet = "/v1/me/missions?character=", kPost = "/v1/me/missions/";
   if (path.substr(0, kGet.size()) == kGet)
@@ -77,7 +77,8 @@ inline bool mission_route(std::string_view verb, std::string_view path) {
   if (verb != "POST" || path.substr(0, kPost.size()) != kPost)
     return false;
   const std::string_view what = path.substr(kPost.size());
-  return what == "start" || what == "done" || what == "framing";
+  return what == "start" || what == "done" || what == "framing" || what == "step" || what == "giveup" ||
+         what == "invite" || what == "join";
 }
 
 // Whether verb and path are one of the Online flow's routes.
