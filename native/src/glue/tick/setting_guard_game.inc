@@ -42,14 +42,14 @@ bool guard_read(uint64_t address, void *out, size_t n) {
   std::memcpy(out, reinterpret_cast<const void *>(address), n);
   return true;
 }
-__declspec(noinline) guard::Found guard_copy_body(uint64_t actor) {
-  return guard::copy_check(guard_read, actor, guard_names, guard_count);
+__declspec(noinline) guard::Found guard_copy_body(uint64_t actor, uint64_t diary) {
+  return guard::copy_gate(guard_read, diary, actor, guard_names, guard_count);
 }
-__declspec(noinline) guard::Found guard_save_body(uint64_t client) {
+__declspec(noinline) guard::Found guard_save_body(uint64_t client, uint64_t) {
   return guard::save_check(guard_read, client, guard_names, guard_count);
 }
 // One call's check: true when SB's call runs.
-bool guard_pass(GuardPoint &g, guard::Found (*body)(uint64_t), uint64_t arg) {
+bool guard_pass(GuardPoint &g, guard::Found (*body)(uint64_t, uint64_t), uint64_t arg, uint64_t arg2 = 0) {
   if (!g.thread) {
     g.logic = at<uint32_t>(base + (guard::kLogicThread - game::kImageBase));
     g.thread = GetCurrentThreadId();
@@ -59,7 +59,7 @@ bool guard_pass(GuardPoint &g, guard::Found (*body)(uint64_t), uint64_t arg) {
   guard::Found f;
   bool fault = false;
   __try {
-    f = body(arg);
+    f = body(arg, arg2);
   } __except (fault_filter(GetExceptionInformation(), g.code, g.rva, g.address)) {
     fault = true;
   }
@@ -67,7 +67,7 @@ bool guard_pass(GuardPoint &g, guard::Found (*body)(uint64_t), uint64_t arg) {
 }
 // FUN_141ab6e10's stand-in (point A): SB's four register arguments go through as they came.
 void guard_copy_detour(void *diary, void *actor, void *p3, uintptr_t preset) {
-  if (guard_pass(guard_copy, &guard_copy_body, reinterpret_cast<uint64_t>(actor)))
+  if (guard_pass(guard_copy, &guard_copy_body, reinterpret_cast<uint64_t>(actor), reinterpret_cast<uint64_t>(diary)))
     reinterpret_cast<GuardCopy>(guard_copy.tramp)(diary, actor, p3, preset);
 }
 // FUN_141cf0210's stand-in (point B).

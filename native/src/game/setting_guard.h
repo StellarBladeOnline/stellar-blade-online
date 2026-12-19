@@ -12,8 +12,11 @@
 // +0x3e8) into the diary's preset record and its +0x50 record, then saves the block (its call of FUN_141cf0210 at
 // 0x141ab7119). Its callers: the client tick in a type-5 zone (0x141cd5b31), the result, death and pause screens
 // through FUN_141ce4560 (0x141ce45ee) and the exit through FUN_141ab4620 (0x141ab4630); none reads RAX after it.
-// Skipped while any slot of the equipped map holds an SBO alias: the diary and the file keep what the last clean
-// call wrote. RDX 0 (the client has no actor logic) runs it unchanged.
+// Skipped while any slot of the equipped map holds an SBO alias and the diary holds none: the diary and the file keep
+// what the last clean call wrote. A diary that already holds one (the entry's copy, below) lets it run: point B holds
+// its save, and SB dresses EVE from that diary again at a retry (FUN_141ce4560 calls point A, then FUN_141cda420
+// sets the zone to BeginDestoryZone; every type-5 zone load runs FUN_141c21d10 through FUN_141c17870). RDX 0 (the
+// client has no actor logic) runs it unchanged.
 //
 // Point B, FUN_141cf0210(client RCX), void: converts the Boss Challenge block at client +0x3628 (FUN_141ab17d0; its
 // diary at block +0x570, client +0x3b98, through FUN_14b993bb0: the preset map's records, then the records at +0x50,
@@ -161,15 +164,30 @@ template <class Read> Found copy_check(Read &read, uint64_t actor, const uint64_
   return f;
 }
 
-// Point B's check: the diary of the client at client, its preset records first, then its three records.
-template <class Read> Found save_check(Read &read, uint64_t client, const uint64_t *names, size_t n) {
+// The diary at diary: its preset records first, then its three records.
+template <class Read> Found diary_check(Read &read, uint64_t diary, const uint64_t *names, size_t n) {
   Found f;
-  const uint64_t diary = client + kDiary;
   f.verdict = walk(read, diary, kPreset, kPresetNext,
                    [&](uint64_t e) { return items(read, e + kPresetRecord + kRecordMap, names, n, 1, f); });
   for (int32_t k = 0; k < 3 && f.verdict == Verdict::clean; ++k)
     f.verdict = items(read, diary + kRecords[k] + kRecordMap, names, n, 2 + k, f);
   return f;
+}
+
+// Point B's check: the diary of the client at client.
+template <class Read> Found save_check(Read &read, uint64_t client, const uint64_t *names, size_t n) {
+  return diary_check(read, client + kDiary, names, n);
+}
+
+// Point A's whole check: copy_check, then the diary it copies into. Its three callers pass client +0x3b98 (0x141cd5b1d
+// and 0x141ce45e1 LEA RCX,[RDI+0x3b98]; FUN_141ab4620 adds 0x570 to client +0x3628). Held only while the diary is
+// clean: a diary that already holds an SBO alias lets SB's copy run, so a retry dresses EVE in her current gear.
+template <class Read> Found copy_gate(Read &read, uint64_t diary, uint64_t actor, const uint64_t *names, size_t n) {
+  const Found f = copy_check(read, actor, names, n);
+  if (f.verdict != Verdict::held)
+    return f;
+  const Found d = diary_check(read, diary, names, n);
+  return d.verdict == Verdict::clean ? f : d.verdict == Verdict::bad ? d : Found{};
 }
 
 // One detour's state, shared by the thread SB calls it on and the worker's log.

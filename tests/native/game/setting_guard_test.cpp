@@ -164,6 +164,26 @@ void test_copy() {
   assert(copy_check(e, kActor, kNames, 2).verdict == Verdict::clean);
 }
 
+void test_gate() {
+  // An SBO alias worn with a clean diary holds point A back.
+  Memory m = diary();
+  item_map(m, kActor + 0x3e8, {{5, kSboA}, {3, kSbSuit}});
+  Found f = copy_gate(m, kDiaryAt, kActor, kNames, 2);
+  assert(f.verdict == Verdict::held && f.alias == 0 && f.where == 0);
+  // A diary that already holds one (the entry's copy): SB's copy runs, a retry dresses EVE from it.
+  for (Memory d : {diary(kSboA), diary(kSbSuit, kSboB), diary(kSbSuit, kSbSuit, kSbSuit, kSboA)}) {
+    item_map(d, kActor + 0x3e8, {{5, kSboA}, {3, kSbSuit}});
+    assert(copy_gate(d, kDiaryAt, kActor, kNames, 2).verdict == Verdict::clean);
+  }
+  // Nothing worn: the diary is not read.
+  Memory none;
+  item_map(none, kActor + 0x3e8, {{5, kSbSuit}});
+  assert(copy_gate(none, kDiaryAt, kActor, kNames, 2).verdict == Verdict::clean);
+  // A diary the walk does not know turns the point off like any bad map.
+  m.put<int32_t>(kDiaryAt + 0x50 + 8 + 0x48, 3);
+  assert(copy_gate(m, kDiaryAt, kActor, kNames, 2).verdict == Verdict::bad);
+}
+
 void test_save() {
   Memory clean = diary();
   assert(save_check(clean, kClient, kNames, 2).verdict == Verdict::clean);
@@ -265,6 +285,7 @@ void test_lines() {
 int main() {
   test_aliases();
   test_copy();
+  test_gate();
   test_save();
   test_bad();
   test_point();
