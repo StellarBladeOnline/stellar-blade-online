@@ -191,23 +191,75 @@ assert bra.classify(30.0, 1.32, top, diag) == bra.UPPER_L
 assert bra.classify(-30.0, 1.24, top, diag) == bra.LOWER_R
 assert bra.classify(120.0, 1.25, top, diag) == bra.WING_L
 assert bra.classify(-179.0, 1.25, top, diag) == bra.WING_R
-# the top edge is mirrored, dips at the front centre and rises from the gore to its peak at the strap root
-# (STRAP_DEG, over the bust apex), then falls to the underarm
+# the top edge is mirrored, dips at the front centre and in the chart rises from the gore side to its peak inward of
+# the ring (STRAP_DEG: the breast top recedes there), then falls to the underarm
 assert math.isclose(bra.z_top(33.0, top), bra.z_top(-33.0, top), abs_tol=1e-6)
 ths = np.arange(8.0, 72.01, 0.5)
 zt = np.array([bra.z_top(t, top) for t in ths])
 peak = ths[np.argmax(zt)]
-assert abs(peak - bra.STRAP_DEG) <= 2.0 and zt.max() - bra.z_top(bra.STRAP_DEG, top) < 0.0005, peak
-assert bra.z_top(bra.STRAP_DEG, top) > bra.z_top(0.0, top) + 0.035
-assert bra.z_top(20.0, top) < bra.z_top(45.0, top) < bra.z_top(bra.STRAP_DEG, top) > bra.z_top(70.0, top) + 0.02
+assert 45.0 <= peak < bra.STRAP_DEG and np.all(np.diff(zt[ths <= peak]) >= -1e-6), peak
+assert zt.max() > bra.z_top(0.0, top) + 0.035 and zt.max() < bra.Z_RING_M - bra.RING[1] / 2, zt.max()
+assert bra.z_top(70.0, top) < zt.max() - 0.02
+
+# front_shape: one curve rising to the ring passes; 3e's level shelf (a corner, then flat), 3c's inward peak and a
+# kinked rise fail. Front view (y, z) of Eve's left cup top, the ring at y 0.097
+yy = np.linspace(0.013, 0.13, 400)
+ring_y = 0.097
+u = (yy - 0.013) / (ring_y - 0.013)
+curve = np.where(u <= 1, 1.3205 + 0.038 * (1 - (1 - u) ** 2), 1.3585 - 3.0 * (yy - ring_y) ** 2)
+pk, dp, rise, turn = bra.front_shape(yy, curve, ring_y, 0.02)
+assert abs(pk) <= bra.FRONT_PEAK_M and dp <= 1e-4 and rise >= bra.FRONT_RISE[1] and turn <= bra.FRONT_TURN_DEG, (
+    pk, dp, rise, turn)
+shelf = np.minimum(1.322 + 1.7 * np.clip(yy - 0.0184, 0, None), 1.355) + 0.02 * np.clip(yy - 0.04, 0, 0.057)
+pk, dp, rise, turn = bra.front_shape(yy, shelf, ring_y, 0.02)
+assert rise < bra.FRONT_RISE[1] and turn > bra.FRONT_TURN_DEG, (rise, turn)
+inward = 1.32 + 0.062 * np.exp(-((yy - 0.055) / 0.025) ** 2)
+pk, dp, rise, turn = bra.front_shape(yy, inward, ring_y, 0.02)
+assert pk < -bra.FRONT_PEAK_M and dp > 0.01, (pk, dp)
+kink = np.where(yy < 0.06, curve, curve + 0.012 * (yy - 0.06) / 0.04)
+assert bra.front_shape(yy, kink, ring_y, 0.02)[3] > bra.FRONT_TURN_DEG
+# top_front: the edge between the gore top and the side seam's top, y and z of its points
+fy, fz = bra.top_front(Surf().at, top)
+assert np.isclose(fy[0], math.sin(math.radians(bra.GORE_DEG[1])), atol=0.01) and np.all(np.diff(fy) > 0), fy[:3]
+# th_at_y and edge_z on the unit cylinder: |y| = sin(th)
+assert math.isclose(bra.th_at_y(Surf(), 0.7, 0.5), math.asin(0.7), abs_tol=1e-4)
+assert math.isclose(bra.th_at_y(Surf(), -0.7, 0.5), -math.asin(0.7), abs_tol=1e-4)
+assert math.isclose(bra.edge_z(Surf(), top, math.sin(math.radians(30.0))), bra.z_top(30.0, top), abs_tol=2e-5)
+
+# ring_frame: the ring's up axis lies in its plane (across its normal), toward the given point
+class Tilted(Surf):
+    def normal(self, th, z):
+        n = np.array([math.cos(th), math.sin(th), 0.8])
+        return n / np.linalg.norm(n)
+
+
+for sd in (1, -1):
+    rc, rn, ru = bra.ring_frame(Tilted(), sd, (0.0, 0.0, 2.0))
+    assert abs(ru @ rn) < 1e-9 and ru[2] > 0.5 and math.isclose(np.linalg.norm(ru), 1.0), (rn, ru)
+    assert np.sign(rc[1]) == sd and math.isclose(rc[2], bra.Z_RING_M + bra.HW_GAP * rn[2])
+    to = rc + np.array([-0.04, 0.0, 0.03])
+    ru2 = bra.ring_frame(Tilted(), sd, to)[2]
+    lay = (to - rc) - ((to - rc) @ rn) * rn
+    assert np.allclose(ru2, lay / np.linalg.norm(lay)), (ru2, lay)
+
 # strap_y: from the ring's |y| straight up to STRAP_Y_M at the shoulder top, then straight down the back to the end's
 ring, end = (0.08, -0.097, 1.37), (-0.03, -0.099, 1.26)
-assert math.isclose(bra.strap_y(0.08, 1.37, ring, end), 0.097)
-assert math.isclose(bra.strap_y(0.0, bra.STRAP_TOP_Z_M, ring, end), bra.STRAP_Y_M)
-assert math.isclose(bra.strap_y(-0.05, bra.STRAP_TOP_Z_M, ring, end), bra.STRAP_Y_M)
-assert math.isclose(bra.strap_y(-0.03, 1.26, ring, end), 0.099)
-ys = [bra.strap_y(0.05, z, ring, end) for z in np.linspace(1.37, bra.STRAP_TOP_Z_M, 8)]
+assert math.isclose(bra.strap_y(1.37, ring, end, True), 0.097)
+assert math.isclose(bra.strap_y(bra.STRAP_TOP_Z_M, ring, end, True), bra.STRAP_Y_M)
+assert math.isclose(bra.strap_y(bra.STRAP_TOP_Z_M, ring, end, False), bra.STRAP_Y_M)
+assert math.isclose(bra.strap_y(1.26, ring, end, False), 0.099)
+ys = [bra.strap_y(z, ring, end, True) for z in np.linspace(1.37, bra.STRAP_TOP_Z_M, 8)]
 assert np.all(np.diff(ys) >= 0) and math.degrees(math.atan2(ys[-1] - ys[0], bra.STRAP_TOP_Z_M - 1.37)) < 5.0
+
+# wrap: the strap end runs from its tail behind (-n) round the underside of the bar to the front, r off the bar's
+# axis, its normals pointing away from the bar; it ends where the strap starts (in front of the bar)
+bar, n_, u_ = np.array([0.1, 0.1, 1.37]), np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0])
+wp, wn = bra.wrap(bar, n_, u_, bra.WRAP_R, bra.WRAP_TAIL_M, 0.004)
+assert np.allclose(wp[0], bar - n_ * bra.WRAP_R + u_ * bra.WRAP_TAIL_M) and np.allclose(wp[-1], bar + n_ * bra.WRAP_R)
+arc = wp[np.isclose(np.linalg.norm(wp - bar, axis=1), bra.WRAP_R)]
+assert len(arc) >= 7 and arc[:, 2].min() < bar[2] - bra.WRAP_R + 1e-9, "round the underside"
+assert np.allclose(wn[-1], n_) and np.allclose(wn[0], -n_) and len(wn) == len(wp)
+assert all(np.dot(q - bar, m) > 0 for q, m in zip(wp, wn) if np.linalg.norm(q - bar) < bra.WRAP_R + 1e-9)
 
 # SphereChart: param() and out() are inverse, the crotch under centre is p = q = 0, +p is the front, +q Eve's left
 sc = G3.SphereChart(None, (0.0, 0.0, 1.0), 0.1)

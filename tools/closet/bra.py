@@ -28,15 +28,24 @@ AXIS = (0.03, 0.0)  # chart axis (x, y): the middle of the chest section
 CHART_TH = np.radians(np.arange(-180.0, 180.01, 0.5))
 CHART_Z = np.arange(1.212, 1.402, 0.001)
 Z_BOTTOM = 1.226  # sheet bottom edge, under the middle of the underband
-# top edge (th degrees, z) on Eve's left, mirrored: gore top in the cleavage, over the breast to the cup peak at
-# STRAP_DEG, down under the arm (the armpit skin follows the upper arm above z 1.29) and level across the back.
-# The peak sits over the bust apex: its ring at |y| 0.099, 4 mm inside the nipple line in front view.
-TOP = ((0.0, 1.318), (8.0, 1.322), (20.0, 1.355), (33.0, 1.3555), (50.0, 1.3565), (62.0, 1.3585), (66.0, 1.354),
-       (72.0, 1.315), (90.0, 1.280), (110.0, 1.272), (140.0, 1.268), (180.0, 1.264))
+# top edge (th degrees, z) on Eve's left, mirrored: gore top in the cleavage, then in front view one curve rising over
+# the cup to its highest point right under the strap ring (at the ring's |y|: 50.5 deg here), down under the arm (the
+# armpit skin follows the upper arm above z 1.29) and level across the back. In the chart the edge peaks inward of
+# STRAP_DEG: the breast top recedes above the bust, so the ring at STRAP_DEG, Z_RING_M sits at the |y| of 50.5 deg.
+TOP = ((0.0, 1.318), (8.0, 1.322), (13.6, 1.3321), (19.5, 1.3406), (25.6, 1.3475), (31.6, 1.3527), (37.8, 1.3562),
+       (44.9, 1.3581), (50.5, 1.3585), (56.0, 1.3575), (62.0, 1.3535), (67.0, 1.344), (72.0, 1.315), (90.0, 1.280),
+       (110.0, 1.272), (140.0, 1.268), (180.0, 1.264))
 GORE_DEG = (10.0, 5.5)  # gore side at the bottom edge and at the top edge
 SIDE_DEG = (68.0, 70.0)  # side seam at the bottom and at the top edge
 DIAG = ((None, 1.262), (38.0, 1.279), (None, 1.298))  # diagonal cup seam: from the gore side to the side seam
-STRAP_DEG, BACK_STRAP_DEG = 62.0, 119.0  # strap root at the cup peak, strap end on the back top edge (at |y| 0.098)
+STRAP_DEG, BACK_STRAP_DEG = 62.0, 119.0  # strap ring over the bust apex, strap end on the back top edge (|y| 0.098)
+# the ring's centre on the chart at STRAP_DEG, above the edge's peak. On the built body it lies at |y| 0.0974 (left)
+# and 0.0972 (right), z 1.369: 3.6 / 4.4 mm inside the pasty centres (|y| 0.1010 / 0.1016) in front view
+Z_RING_M = 1.3675
+# the cup top in front view (top_front, front_shape): the edge's highest point within FRONT_PEAK_M of the ring's |y|,
+# no dip on the way up, over FRONT_RISE[0] of its run from FRONT_FROM_DEG to the ring it climbs at least
+# FRONT_RISE[1] degrees (no level shelf) and it turns at most FRONT_TURN_DEG between 2 mm chords (no corner)
+FRONT_PEAK_M, FRONT_RISE, FRONT_TURN_DEG, FRONT_FROM_DEG = 0.003, (0.75, 5.0), 8.0, 10.0
 # panel mesh: FINE_M within BAND_M of an edge or a seam (and over the nipple spots), COARSE_M inside
 FINE_M, COARSE_M, BAND_M, SPOT_M = 0.003, 0.006, 0.015, 0.012
 CLEAR_M = 0.0008  # every part off the skin and the cover (the sheet's inner side)
@@ -55,6 +64,9 @@ STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from
 RING = (0.014, 0.010, 0.003, 0.001)  # strap ring centre line w x h, corner radius, wire radius (2 mm section)
 SLIDER = (0.016, 0.008, 0.002, 0.0008)
 HW_GAP = 0.002  # hardware sits this far off the fabric under it
+# the strap's front end wraps the ring's top bar: its inner side this far off the wire's axis (the wire radius and a
+# 0.2 mm gap), then a tail this long runs down behind it (sewn back on the strap)
+WRAP_R, WRAP_TAIL_M = RING[3] + 0.0002, 0.007
 MEDAL_R, MEDAL_T = 0.010, 0.003
 STEP_M = 0.008  # sweep ring spacing along a path
 
@@ -78,6 +90,32 @@ def top_curve():
 def z_top(th_deg, top):
     ths = [p[0] for p in top]
     return float(np.interp(th_deg, ths, [p[1] for p in top]))
+
+
+def top_front(point, top):
+    """The cup top in front view: (y, z) arrays of the top edge on Eve's left from the gore's top (GORE_DEG) out to
+    the side seam's top (SIDE_DEG), point(th radians, z) giving the edge's world point."""
+    p = np.array([point(math.radians(t), z) for t, z in top if GORE_DEG[1] <= t <= SIDE_DEG[1]])
+    return p[:, 1], p[:, 2]
+
+
+def front_shape(y, z, y_ring, y_from=None):
+    """How the front view (y, z) of the cup top meets FRONT_*, up to the ring's |y| y_ring. Returns (peak: the y of
+    its highest point less y_ring, dip: the most it falls on the way to the ring, rise: the least climb in degrees
+    over FRONT_RISE[0] of the run from y at FRONT_FROM_DEG (y_from: that start's y) to the ring, turn: the largest
+    turn in degrees between 2 mm chords up to the ring), all in metres and degrees."""
+    y, z = np.asarray(y, float), np.asarray(z, float)
+    near = y <= y_ring + 0.02  # the run up to the ring and a little past it: the peak may lie just outside
+    peak = float(y[near][np.argmax(z[near])] - y_ring)
+    up = y <= y_ring
+    dip = float((np.maximum.accumulate(z[up]) - z[up]).max())
+    s = np.r_[0.0, np.cumsum(np.hypot(np.diff(y[up]), np.diff(z[up])))]
+    at = np.arange(0.0, s[-1], 0.002)
+    ys, zs = np.interp(at, s, y[up]), np.interp(at, s, z[up])
+    ang = np.degrees(np.arctan2(np.diff(zs), np.diff(ys)))
+    y0 = y[0] if y_from is None else y_from
+    span = (ys[1:] >= y0) & (ys[1:] <= y0 + FRONT_RISE[0] * (y_ring - y0))
+    return peak, dip, float(ang[span].min()), float(np.abs(np.diff(ang)).max())
 
 
 def gore_th(z, top):
@@ -341,53 +379,105 @@ def _ramp(s, total, length):
     return t * t * (3 - 2 * t)
 
 
-def strap_y(x, z, ring, end):
-    """|y| of the strap's centre line at x, z: in front of STRAP_TOP_X_M from the ring's |y| straight up to STRAP_Y_M
-    at the shoulder top (STRAP_TOP_Z_M), behind it from there straight down to the end's |y| (ring, end: world
-    points)."""
+def strap_y(z, ring, end, front):
+    """|y| of the strap's centre line at height z: on the front run (front true) from the ring's |y| straight up to
+    STRAP_Y_M at the shoulder top (STRAP_TOP_Z_M), on the back run from there straight down to the end's |y| (ring,
+    end: world points)."""
     z_top = STRAP_TOP_Z_M
     yr, ye = abs(ring[1]), abs(end[1])
-    if x > STRAP_TOP_X_M:
+    if front:
         t = np.clip((z - ring[2]) / (z_top - ring[2]), 0.0, 1.0)
         return yr + (STRAP_Y_M - yr) * t
     t = np.clip((z_top - z) / (z_top - end[2]), 0.0, 1.0)
     return STRAP_Y_M + (ye - STRAP_Y_M) * t
 
 
+def ring_frame(surface, side, toward):
+    """The strap ring on Eve's side (1 left, -1 right): its centre (HW_GAP off the surface at STRAP_DEG, Z_RING_M),
+    its normal n and its up axis u (the way to the world point toward, laid into the ring's plane: the strap leaves
+    the ring square to its top bar). The wire's long side runs across u, its top bar lies at centre + u * RING[1] / 2,
+    lifted along n by the wire radius (garment3d.wire_loop)."""
+    th = math.radians(STRAP_DEG) * side
+    n = surface.normal(th, Z_RING_M)
+    c = surface.at(th, Z_RING_M) + n * HW_GAP
+    u = np.asarray(toward, float) - c
+    u -= (u @ n) * n
+    return c, n, u / np.linalg.norm(u)
+
+
+def wrap(bar, n, u, r, tail, step):
+    """A strap end wrapped round a bar (centre bar, axis across n and u): from the end of a tail tail long that runs
+    up behind the strap (on the -n side), down to the bar, round its underside to its front, r off its axis. Returns
+    (points, normals): the normals point away from the bar, so the strap's thickness stacks outward."""
+    k = max(int(math.ceil(tail / step)), 1)
+    pts = [bar - n * r + u * tail * (1 - i / k) for i in range(k)]
+    nrm = [-n] * k
+    m = max(int(math.ceil(math.pi * r / (step / 4))), 6)
+    for a in np.linspace(math.pi, 0.0, m + 1):
+        radial = n * math.cos(a) - u * math.sin(a)
+        pts.append(bar + radial * r)
+        nrm.append(radial)
+    return np.array(pts), np.array(nrm)
+
+
+def th_at_y(surface, y, z, deg=(30.0, 80.0)):
+    """The chart angle (radians, Eve's left for y > 0) where the surface at height z lies at world |y| y: searched
+    over deg, where the surface's |y| grows with the angle."""
+    ths = np.radians(np.arange(deg[0], deg[1], 0.25)) * np.sign(y)
+    ys = np.array([abs(surface.at(t, z)[1]) for t in ths])
+    k = int(np.argmax(ys >= abs(y)))
+    assert ys[k] >= abs(y) and k > 0, ("no surface at that y", y, z)
+    return float(ths[k - 1] + (ths[k] - ths[k - 1]) * (abs(y) - ys[k - 1]) / (ys[k] - ys[k - 1]))
+
+
+def edge_z(surface, top, y):
+    """The height of the top edge where it lies at world y in front view (between the gore and STRAP_DEG)."""
+    p = np.array([surface.at(math.radians(t) * np.sign(y), z) for t, z in top if GORE_DEG[1] <= t <= STRAP_DEG])
+    k = int(np.argmax(np.abs(p[:, 1]) >= abs(y)))
+    assert k > 0 and abs(p[k, 1]) >= abs(y), ("the top edge does not reach that y", y)
+    return float(np.interp(abs(y), np.abs(p[k - 1:k + 1, 1]), p[k - 1:k + 1, 2]))
+
+
 def strap_path(trees, surface, side, top):
-    """3D points of a strap on Eve's side (1 left, -1 right): from the ring at the cup peak straight up, over the
-    trapezius at STRAP_Y_M and straight down the back to the back binding, taut over the skin (strap_y keeps its
-    line). Returns (points, normals, ring centre, ring normal, back end)."""
+    """3D points of a strap on Eve's side (1 left, -1 right): wrapped round the top bar of the ring over the bust
+    apex (wrap), from there straight up, over the trapezius at STRAP_Y_M and straight down the back to the back
+    binding, taut over the skin (strap_y keeps its line). Returns (points, normals, the index of the first point
+    past the wrap, ring centre, ring normal, ring up axis, back end)."""
     from mathutils import Vector
 
-    th_f = math.radians(STRAP_DEG) * side
-    z_ring = z_top(STRAP_DEG, top) + 0.004 + RING[1] / 2
-    ring_n = surface.normal(th_f, z_ring)
-    ring_c = surface.at(th_f, z_ring) + ring_n * HW_GAP
     th_b = math.radians(BACK_STRAP_DEG) * side
     z_b = z_top(BACK_STRAP_DEG, top) - BIND_IN
     n_b = surface.normal(th_b, z_b)
     end = surface.at(th_b, z_b) + n_b * (BIND_LIFT + BIND_T + 0.0008)
-    start = ring_c + np.array([0, 0, RING[1] / 2])
-    guide = [start]
-    for x, z, d in SHOULDER:
-        if d == 0:
-            o, ray = Vector((x, strap_y(x, STRAP_TOP_Z_M, start, end) * side, 1.7)), Vector((0, 0, -1))
-        else:
-            o, ray = Vector((x, strap_y(-d * 0.05, z, start, end) * side, z)), Vector((d, 0, 0))  # -d: its side
-        hit = trees["skin"].ray_cast(o, ray, 1.0)
-        assert hit[0] is not None, ("strap guide missed the body", x, z)
-        guide.append(np.array(hit[0]))
-    guide.append(end)
+
+    def guides(start):
+        out = [start]
+        for x, z, d in SHOULDER:
+            if d == 0:
+                o, ray = Vector((x, strap_y(STRAP_TOP_Z_M, start, end, False) * side, 1.7)), Vector((0, 0, -1))
+            else:
+                o, ray = Vector((x, strap_y(z, start, end, d < 0) * side, z)), Vector((d, 0, 0))  # front rays: -x
+            hit = trees["skin"].ray_cast(o, ray, 1.0)
+            assert hit[0] is not None, ("strap guide missed the body", x, z)
+            out.append(np.array(hit[0]))
+        return out + [end]
+
+    # the ring's up axis toward the strap's first guide point, so the strap leaves its top bar square
+    c0 = ring_frame(surface, side, (0.0, 0.0, 2.0))[0]
+    ring_c, ring_n, ring_u = ring_frame(surface, side, guides(c0)[1])
+    bar = ring_c + ring_u * RING[1] / 2 + ring_n * RING[3]
+    start = bar + ring_n * WRAP_R
+    guide = guides(start)
 
     def keep_line(p):
         q = p.copy()
-        q[:, 1] = [strap_y(x, z, start, end) * side for x, _, z in p]
+        q[:, 1] = [strap_y(z, start, end, x > STRAP_TOP_X_M) * side for x, _, z in p]
         return q
 
     pts, nrm = G3.taut_path(trees["skin"], guide, STEP_M, STRAP_CLEAR, constrain=keep_line)
     nrm[0], nrm[-1] = ring_n, n_b
-    return pts, np.array(nrm), ring_c, ring_n, end
+    wp, wn = wrap(bar, ring_n, ring_u, WRAP_R, WRAP_TAIL_M, STEP_M / 2)
+    return (np.r_[wp[:-1], pts], np.r_[wn[:-1], np.array(nrm)], len(wp) - 1, ring_c, ring_n, ring_u, end)
 
 
 def build(body):
@@ -454,7 +544,7 @@ def build(body):
     prof = G.rounded_profile(STRAP_W, STRAP_T, 2, 2)
     stats["strap_clear_min_mm"] = 1e9
     for side in (1, -1):
-        pts, nrm, ring_c, ring_n, end = strap_path(trees, surface, side, top)
+        pts, nrm, k0, ring_c, ring_n, ring_u, end = strap_path(trees, surface, side, top)
         tang = np.gradient(pts, axis=0)
         tang /= np.linalg.norm(tang, axis=1, keepdims=True)
         across = np.cross(nrm, tang)
@@ -468,16 +558,21 @@ def build(body):
         g.add_strip(v, G3.cap_ends(v, f, len(prof), len(pts)), G3.squeeze_under(uv, prof) + G3.cap_uvs(prof), ch,
                     STRAP, strap=side, strap_t=blend)
         g.stitch[STRAP] = [G3.top_v(prof, x) for x in G3.stitch_rows(STRAP_W)]
-        # gold ring at the cup peak: its long side across the strap
-        t0 = tang[0]
-        a0 = np.cross(ring_n, t0)
-        a0 /= np.linalg.norm(a0)
-        v, f, uv = G3.wire_loop(ring_c, a0, np.cross(ring_n, a0), ring_n, RING)
+        # gold ring over the bust apex: its long side across the strap, its top bar inside the strap's wrap
+        a0 = np.cross(ring_u, ring_n)
+        v, f, uv = G3.wire_loop(ring_c, a0 / np.linalg.norm(a0), ring_u, ring_n, RING)
         g.add(v, f, uv, HARDWARE, anchor=ring_c, island=hw_isl)
-        # tab from the binding up through the ring's lower bar
-        th_f = math.radians(STRAP_DEG) * side
-        z0, z1 = z_top(STRAP_DEG, top) - BIND_IN, z_top(STRAP_DEG, top) + 0.004 + RING[3]
-        tab = G3.even_path(surface, [(th_f, z0), (th_f, z1)], STEP_M / 2)
+        stats["ring_y_mm_%d" % (side < 0)] = round(float(ring_c[1]) * 1000, 2)
+        stats["ring_z_mm_%d" % (side < 0)] = round(float(ring_c[2]) * 1000, 2)
+        # tab from the binding under the ring straight up (at the ring's world y) round the ring's lower bar
+        y_r = float(ring_c[1])
+        z_edge = edge_z(surface, top, y_r)
+        z1 = float((ring_c - ring_u * (RING[1] / 2 - RING[3]))[2])
+        tab = [(th_at_y(surface, y_r, z), z) for z in np.linspace(z_edge - BIND_IN, z1, 7)]
+        tab = G3.even_path(surface, tab, STEP_M / 2)
+        ends = np.array([surface.at(*tab[0]), surface.at(*tab[-1])])
+        stats["tab_lean_deg_%d" % (side < 0)] = round(math.degrees(math.atan2(abs(ends[1, 1] - ends[0, 1]),
+                                                                             ends[1, 2] - ends[0, 2])), 2)
         tp = G.rounded_profile(STRAP_W * 0.8, STRAP_T, 2, 2)
         v, f, uv, ch = G3.strip(surface, tab, tp, 0.0, BIND_LIFT + BIND_T + 0.0002, 1, False, chunk)
         g.add_strip(v, G3.cap_ends(v, f, len(tp), len(tab)), uv + G3.cap_uvs(tp), ch, STRAP)
@@ -490,10 +585,23 @@ def build(body):
         half = SLIDER[0] / 2
         v, f, uv = G3.bar(c - across[i] * half, c + across[i] * half, up[i], SLIDER[3])
         g.add(v, f, uv, HARDWARE, anchor=pts[i], strap=side, island=hw_isl, strap_t=t_i * len(v))
-        loc_d = [trees["skin"].find_nearest(Vector(p)) for p in pts]
+        loc_d = [trees["skin"].find_nearest(Vector(p)) for p in pts[k0:]]  # the strap past its wrap
         stats["strap_clear_min_mm"] = min(stats["strap_clear_min_mm"],
                                           round(float(min((np.array(p) - np.array(lc[0])) @ np.array(lc[1])
-                                                          for p, lc in zip(pts, loc_d))) * 1000, 2))
+                                                          for p, lc in zip(pts[k0:], loc_d))) * 1000, 2))
+    # the cup top in front view: one curve from the gore up to the ring, highest at the ring (FRONT_*)
+    for side in (1, -1):
+        def point(th, z, side=side):
+            return surface.at(th * side, z) * (1.0, side, 1.0)
+
+        y, z = top_front(point, top)
+        y0 = point(math.radians(FRONT_FROM_DEG), z_top(FRONT_FROM_DEG, top))[1]
+        shape = front_shape(y, z, abs(stats["ring_y_mm_%d" % (side < 0)]) / 1000, y0)
+        for name, x in zip(("peak_mm", "dip_mm", "rise_deg", "turn_deg"), (shape[0] * 1000, shape[1] * 1000,
+                                                                          shape[2], shape[3])):
+            stats["front_%s_%d" % (name, side < 0)] = round(float(x), 2)
+        assert (abs(shape[0]) <= FRONT_PEAK_M and shape[1] <= 0.0001 and shape[2] >= FRONT_RISE[1]
+                and shape[3] <= FRONT_TURN_DEG), ("the cup top is not one curve up to the ring", side, shape)
     # gold medallion with an enamel inlay on the band at the front centre
     n0 = surface.normal(0.0, Z_BOTTOM)
     c0 = surface.at(0.0, Z_BOTTOM) + n0 * (BAND_LIFT + BAND_T + 0.0002)
