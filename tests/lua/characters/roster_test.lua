@@ -5,6 +5,7 @@
 -- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused. EVE
 -- is look 0 and has no row. Each row's height_cm is the measured one: EVE's 170 for a row shown at her size. Lily's
 -- seven rows carry of='lily', the group the creator's outfit row walks. Each of them names its neck band, no other row.
+-- Each of them also names a band for each suit mesh of characters/skins.lua's Skins.necks.
 -- Lily's seven rows carry her skin for EVE's 61 skin materials and 22 cloth materials that paint skin
 -- (characters/skins.lua). No other row has skin.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -104,6 +105,35 @@ for id,group in pairs(GROUP) do
         if mesh then assert(Roster.skin_on(row.skin,mesh)[mat]==to,id..' '..from)
         else assert(Roster.skin_on(row.skin,'/Game/SBO_Test/NoSuit.NoSuit')[from]==to,id..' '..from..' in '..group) end
     end
+end
+-- A band per suit (option 1a, her yes of 2026-12-19): characters/skins.lua's Skins.necks gives 20 suit meshes the
+-- suffix of their band, each mesh a game object path. CH_P_EVE_47 and CH_P_EVE_Nikke_04 keep the band as built (Baked):
+-- their normal maps were baked toward it. Each Lily row names, for each of those meshes, her outfit's band with that
+-- suffix. No other row has necks.
+local Skins=require('characters.skins')
+local SUFFIX={['07']=2,['11']=1,['14']=4,['26']=2,['40']=3,['46']=2,['49']=2,Nier03=1,OneMillion=1,Baked=2}
+local per,meshes={},0
+for mesh,suffix in pairs(Skins.necks) do
+    assert(object_path(mesh) and not mesh:find('^/Game/Art/Character/SBO/'),'Skins.necks key '..tostring(mesh))
+    assert(SUFFIX[suffix],'Skins.necks suffix '..tostring(suffix))
+    per[suffix],meshes=(per[suffix] or 0)+1,meshes+1
+end
+assert(meshes==20,meshes..' suit meshes in Skins.necks')
+for suffix,n in pairs(SUFFIX) do assert(per[suffix]==n,suffix..': '..tostring(per[suffix])) end
+assert(Skins.necks['/Game/Art/Character/PC/CH_P_EVE_47/CH_P_EVE_47.CH_P_EVE_47']=='Baked'
+    and Skins.necks['/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_04/CH_P_EVE_Nikke_04.CH_P_EVE_Nikke_04']=='Baked',
+    'CH_P_EVE_47 and Anis keep the band as built')
+for _,id in ipairs(Roster.list) do
+    local row,outfit=Roster.get(id),NECK[id]
+    if outfit then
+        local n=0
+        for mesh,band in pairs(row.necks) do
+            local name='SBO_Lily_'..outfit..'_Neck_'..tostring(Skins.necks[mesh])
+            assert(band=='/Game/Art/Character/SBO/Lily/'..name..'.'..name,id..' '..mesh..': '..tostring(band))
+            n=n+1
+        end
+        assert(n==20,id..' has '..n..' suit bands')
+    else assert(row.necks==nil,id..' has necks') end
 end
 assert(Roster.get('eve')==nil,'EVE has no row')
 print('characters_roster_test ok')

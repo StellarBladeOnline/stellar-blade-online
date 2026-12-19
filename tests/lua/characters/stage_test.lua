@@ -1434,6 +1434,76 @@ c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{}
 f.frame()
 assert(path(band)==nil and band.bHiddenInGame==true,'NECK_UNDER_LOOKS false: a closet look takes it off')
 w.Stage.NECK_UNDER_LOOKS=true
+-- A band per suit (option 1a, her yes of 2026-12-19): a suit with a neck ring of its own wears the band of its family
+-- (her row's necks, from characters/skins.lua's Skins.necks), any other suit her row's band. A closet look follows its
+-- mesh as the skin step does. The band is written when the band to wear changes, so a preview from one suit of a family
+-- to another writes nothing. A suit band missing on this PC (phase C's pak has none) gives her row's band, said once a
+-- path, its load not tried again.
+local S07='/Game/Art/Character/PC/CH_P_EVE_07/CH_P_EVE_07.CH_P_EVE_07'
+local S07B='/Game/Art/Character/PC/CH_P_EVE_07/CH_P_EVE_07_Type_B.CH_P_EVE_07_Type_B'
+local S11='/Game/Art/Character/PC/CH_P_EVE_11/CH_P_EVE_11.CH_P_EVE_11'
+local B07,B11=LILY.necks[S07],LILY.necks[S11]
+assert(B07=='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Neck_07.SBO_Lily_Artemis_Neck_07' and LILY.necks[S07B]==B07
+    and B11=='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Neck_11.SBO_Lily_Artemis_Neck_11','Her row names the bands')
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+preview(s,S07)
+f.frame()
+assert(path(c)==S07 and path(band)==B07 and band.bHiddenInGame==false and band.leader==s.MeshBody,
+    'A suit with a neck ring of its own: its band')
+assert(times(w,"stage: lily's neck band SBO_Lily_Artemis_Neck_07 under CH_P_EVE_07")==1,w.log[#w.log])
+w.calls={}
+preview(s,S07B)
+f.frame()
+assert(path(c)==S07B and path(band)==B07 and not touched(w,'SBOFit_2'),'The same family: the band not written')
+preview(s,S11)
+f.frame()
+assert(path(c)==S11 and path(band)==B11,'Another family: its band')
+preview(s,NEW_BODY)
+f.frame()
+assert(path(c)==NEW_BODY and path(band)==LILY.neck and band.bHiddenInGame==false,'Any other suit: her row band')
+preview(s,S07)
+f.frame()
+assert(path(band)==B07,'A family suit again: its band again')
+preview(s,EVE_BODY) -- Her own suit.
+f.frame()
+assert(path(c)==LILY.body and path(band)==nil and band.bHiddenInGame==true,'Her own outfit: the band off')
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(S11),{} -- A closet look in a family's suit.
+f.frame()
+assert(path(band)==B11,"A closet look: the band of the look's mesh")
+c.SkeletalMesh,c.OverrideMaterials=LoadAsset(CLOSET),{}
+f.frame()
+assert(path(band)==LILY.neck,'A closet look of another mesh: her row band')
+preview(s,S07)
+f.frame()
+w.cb(s) -- An equip: SB's rebuild keeps the suit on the follower.
+assert(path(c)==S07 and path(band)==B07,'An equipped family suit keeps its band')
+assert(logged(w,"stage: fit mode on for lily, her own suit CH_P_EVE_08, in CH_P_EVE_07, lit as her body: channels"
+    .." 1000 (the body's), shadow 1, custom depth 0 stencil 0, neck band SBO_Lily_Artemis_Neck_07"),w.log[#w.log])
+-- Phase C's pak: no suit band on this PC. Her row band under every suit, one line a band, no load tried again.
+w,f,s=fit_world()
+w.gone[B07]=true
+local load_asset,tries=LoadAsset,0
+LoadAsset=function(p)
+    if p==B07 then tries=tries+1 end
+    return load_asset(p)
+end
+w.worn='lily'
+w.cb(s)
+c,band=s.added[1],s.added[2]
+for _,mesh in ipairs({S07,NEW_BODY,S07B,EVE_BODY,S07}) do
+    preview(s,mesh)
+    f.frame()
+end
+assert(path(c)==S07 and path(band)==LILY.neck and band.bHiddenInGame==false,'Missing: her row band')
+assert(times(w,'stage: SBO_Lily_Artemis_Neck_07 cannot be loaded: lily wears SBO_Lily_Artemis_Neck under'
+    ..' CH_P_EVE_07')==1,w.log[#w.log])
+assert(tries==1,'The missing band loaded once: '..tries)
+preview(s,S11)
+f.frame()
+assert(path(band)==B11,'Another band on this PC: on')
 
 -- The row's own skin on EVE's skin slots (her decision, 2026-12-09): skin maps an EVE skin material to the row's
 -- material in SBO's pak. A slot whose material, or the first parent of its dynamic instance that is not one, is a key

@@ -91,9 +91,12 @@
 -- under every suit. A row with neck (characters/roster.lua) gets a second follower on MeshBody, tagged Stage.NECK,
 -- which wears the band while the follower shows an SB suit, lit as the body. A Stellar Closet look on the follower
 -- shows it too while Stage.NECK_UNDER_LOOKS holds (her choice, 2026-12-09: under any EVE suit body). Her own outfit,
--- the closet's off, fit mode's end and a band write that fails empty it. It is written when the follower's kind
--- changes, never at the preview of another suit. A hide_face row has no follower, so no band. A band mesh missing on
--- this PC leaves fit mode on without it.
+-- the closet's off, fit mode's end and a band write that fails empty it. A suit whose neck ring is its own wears the
+-- band turned toward its family (option 1a, her yes of 2026-12-19: the row's necks, characters/skins.lua's
+-- Skins.necks), any other suit or look the row's band. A closet look follows its mesh, as the skin does. The band is
+-- written when the band to wear changes: a preview of another suit of the same band writes nothing. A suit band
+-- missing on this PC (phase C's pak has none) gives the row's band, said once. A hide_face row has no follower, so no
+-- band. The row's band missing on this PC leaves fit mode on without one.
 -- The row's own skin (her decision, 2026-12-09). EVE's suits draw her skin with EVE's skin materials on their own UV
 -- layout. A row with skin (characters/roster.lua) maps each such material to one of the row's, cooked for that layout
 -- in SBO's pak. A key '<suit mesh>|<material>' maps it on that mesh only and wins over the material's own key there:
@@ -307,7 +310,8 @@ function Stage.new(o)
     -- c_at=<the follower's mesh address at the last read>, failed_at=<the address of a mesh whose move failed>,
     -- sig=<a hide_face row's overrides by address>, shown=<MeshBody shown by something else, logged>,
     -- painted=<SB's colour taken off a hide_face row, logged>, n=<the neck band's follower; nil without the row's
-    -- neck>, neck=<the band's path>, n_on=<the band worn>, skin=<the row's skin; nil without one or after a write
+    -- neck>, neck=<the row's band>, necks=<the row's band by suit mesh, or nil>, n_on=<the band worn, false for none>,
+    -- skin=<the row's skin; nil without one or after a write
     -- failed>, skin_key=<the follower's mesh and overrides by address after the last skin step>, skin_lost=<the row's
     -- skin paths not on this PC, said>} or nil.
     local fitting
@@ -465,17 +469,36 @@ function Stage.new(o)
         for _,x in ipairs(Fit.overrides(b)) do out[#out+1]=x.slot..'='..U.address(x.m) end
         return table.concat(out,',')
     end
+    local neck_lost={} -- The suit bands that did not load this Lua load: said once, not loaded again.
+    -- The band for fit mode f under the follower's mesh: the row's band for that suit mesh (row.necks), else the
+    -- row's own band. The follower's mesh path comes second. A suit band missing on this PC gives the row's band, said
+    -- once a band: phase C's pak has none.
+    local function band_of(f)
+        local c=f.necks and f.c and valid(f.c)
+        local mesh=c and mesh_of(c)
+        local own=mesh and f.necks[mesh]
+        if not own or neck_lost[own] then return f.neck,mesh end
+        if Wear.load(own) then return own,mesh end
+        neck_lost[own]=true
+        log('stage: '..name_of(own)..' cannot be loaded: '..f.id..' wears '..name_of(f.neck)..' under '..name_of(mesh))
+        return f.neck,mesh
+    end
     -- The neck band of fit mode f worn while the follower shows an SB suit (a closet look too under
-    -- Stage.NECK_UNDER_LOOKS), emptied otherwise. It writes only when that changes. A failure leaves the band off for
-    -- this fit mode, said once.
+    -- Stage.NECK_UNDER_LOOKS), emptied otherwise: band_of's band for the follower's mesh. It writes only when the band
+    -- to wear changes. A failure leaves the band off for this fit mode, said once.
     local function neck(f)
         local n=f.n and valid(f.n)
-        local on=f.kind=='suit' or f.kind=='look' and Stage.NECK_UNDER_LOOKS==true
-        if not n or on==f.n_on then return end
+        if not n then return end
+        local want,mesh=false,nil
+        if f.kind=='suit' or f.kind=='look' and Stage.NECK_UNDER_LOOKS==true then want,mesh=band_of(f) end
+        if want==f.n_on then return end
         local ok,why=pcall(function()
-            if on then Fit.wear(n,need(Wear.load(f.neck),f.neck),nil,f.body) else Fit.empty(n) end
+            if want then Fit.wear(n,need(Wear.load(want),want),nil,f.body) else Fit.empty(n) end
         end)
-        f.n_on=ok and on
+        f.n_on=ok and want
+        if ok and want and want~=f.neck then
+            log('stage: '..f.id.."'s neck band "..name_of(want)..' under '..name_of(mesh))
+        end
         if ok then return end
         pcall(Fit.empty,n)
         f.n=nil
@@ -600,7 +623,7 @@ function Stage.new(o)
                 if untagged then
                     log('stage: the neck band is not tagged ('..untagged..'): a Lua reload makes another')
                 end
-                f.n,f.neck,f.n_on=n,row.neck,false
+                f.n,f.neck,f.necks,f.n_on=n,row.neck,row.necks,false
             end)
             if made then neck(f) else log('stage: no neck band on '..want..': '..U.why(lost)) end
         end
@@ -615,7 +638,8 @@ function Stage.new(o)
         local lit=''
         pcall(function() lit=', lit as her body: '..Fit.look(f.c,p.body) end)
         log('stage: fit mode on for '..want..', her own suit '..(own and name_of(own) or 'unknown')
-            ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')..lit..(f.n and ', neck band '..name_of(f.neck) or '')
+            ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')..lit
+            ..(f.n and ', neck band '..name_of(f.n_on or f.neck) or '')
             ..(keys+mesh_keys>0 and string.format(', her skin on %d EVE skin material%s',keys,keys==1 and '' or 's')
                 ..(mesh_keys>0 and string.format(' and %d suit mesh key%s',mesh_keys,mesh_keys==1 and '' or 's')
                     or '') or ''))
