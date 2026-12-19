@@ -53,12 +53,12 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 # corner up the groin fold, over the hip, down the seat to the back gusset corner, then along the crease beside the
 # crotch back to the front corner. Along the gusset the bindings run parallel (|y| 0.0164-0.018 from x 0.001 to
 # -0.05, on the crease between the crotch and the inner thigh): their outer edges lie 30-34 mm apart from x -0.005 to
-# -0.05 (GUSSET_OUTER_M) with 9-15 mm of gusset fabric between the two bindings (GUSSET_GAP_M). They widen to 54 mm at
-# the front corner and 44 mm at x -0.07 toward the back corner. From x -0.04 to -0.015 the binding's outer edge lies
-# in the crease: its rings turn up into it and come off it whole (bra.binding keep_off), so the band keeps 11.6 mm
-# or more. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows the binding under
-# 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart, their direction
-# turning 5-7 degrees at each): the binding's rings turn 8.5 degrees or less there.
+# -0.05 (R55 and GUSSET_OUTER_M ask 32-35) with 9-15 mm of gusset fabric between the two bindings (GUSSET_GAP_M).
+# They widen to 54 mm at the front corner and 44 mm at x -0.07 toward the back corner. From x -0.04 to -0.015 the
+# binding's outer edge lies in the crease: its rings turn up into it and come off it whole (bra.binding keep_off), so
+# the band keeps 11.6 mm or more. A wider edge (|y| 0.0188 there) runs down the inner thigh under its bulge and narrows
+# the binding under 10 mm. From x 0.001 the edge bends out to the front corner on one even arc (the marks 4.7 mm apart,
+# their direction turning 5-7 degrees at each): the binding's rings turn 8.5 degrees or less there.
 LEG = (("w", (0.022, 0.030, 0.939)), ("w", (0.034, 0.041, 0.951)), ("w", (0.047, 0.051, 0.971)),
        ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
        ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
@@ -108,10 +108,11 @@ CHUNK_M = 0.08  # strips are cut into UV islands this long (0.08 packs the 2048 
 BIND_W_TOL = 0.0005  # every binding ring's width lies within this of BIND_W
 # gusset stations (gusset_stations) every 5 mm from the front gusset corner to the back one: the two leg bindings'
 # inner edges keep GUSSET_GAP_M of gusset fabric between them at each. Their outer edges lie GUSSET_OUTER_M apart
-# where they run parallel (x GUSSET_RUN_X): the crease beside the crotch caps them at 30-32 mm from x -0.015 to -0.04
-# (the thigh's bulge overhangs it, so an edge out past |y| 0.0155 there runs under the bulge)
+# where they run parallel (x GUSSET_RUN_X): R55's 32-35 mm. The build fails this gate until Schizo rules on R55: the
+# crease beside the crotch caps the edges at 30-32 mm from x -0.015 to -0.04 (the thigh's bulge overhangs it, so an
+# edge out past |y| 0.0155 there runs under the bulge)
 GUSSET_XS = tuple(round(0.020 - 0.005 * i, 3) for i in range(19))
-GUSSET_GAP_M, GUSSET_OUTER_M, GUSSET_RUN_X = 0.008, (0.030, 0.035), (-0.050, -0.005)
+GUSSET_GAP_M, GUSSET_OUTER_M, GUSSET_RUN_X = 0.008, (0.032, 0.035), (-0.050, -0.005)
 GUSSET_LOW_M = 0.96  # a binding crosses a station's plane x under this z along the gusset (over it: the hip)
 
 
