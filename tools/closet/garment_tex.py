@@ -30,7 +30,7 @@ STITCH = (0.0025, 0.0050)  # panel coverstitch rows from the panel edge
 STITCH_W, STITCH_DASH, STITCH_GAP = 0.00045, 0.0030, 0.0010
 AO_RAYS, AO_REACH = 24, 0.03
 LOGO_TINT = 0.10  # the logo darkens the base colour this much (tone-on-tone: mainly normal and roughness)
-WEAR_ROUGH = 0.10  # metallic edges are this much smoother (gold 0.3 to 0.2 on its sharp edges)
+WEAR_ROUGH = 0.20  # metallic edges are this much smoother (gold 0.3 to 0.1 on its sharp edges, spec 0.15-0.25)
 WEAR_DEG = (62.0, 85.0)  # edge wear from none to full between these face angles (6-sided wires: none)
 
 

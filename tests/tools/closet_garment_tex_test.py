@@ -73,4 +73,6 @@ c90, s90 = np.zeros((1, 1)), np.ones((1, 1))
 assert np.allclose(garment_tex.combine_normals(flat, c90, s90, relief), relief)
 tilt = np.array([[[0.4, 0.0, np.sqrt(1 - 0.16)]]])
 assert np.allclose(garment_tex.combine_normals(tilt, c90, s90, flat), [[[0.0, 0.4, np.sqrt(1 - 0.16)]]])
+# spec: gold edge wear 0.15-0.25 in roughness, logo about 10 % colour contrast
+assert 0.15 <= garment_tex.WEAR_ROUGH <= 0.25 and abs(garment_tex.LOGO_TINT - 0.10) < 0.02
 print("closet_garment_tex_test ok")
