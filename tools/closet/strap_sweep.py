@@ -6,17 +6,19 @@
 
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/strap_sweep.py -- <body.fbx> <out.json>
 <body.fbx> is underwear.py's output. Each pose aims the upper arms (Blender linear skinning), then every strap vertex
-is measured by its signed distance to the nearest skin face. The strap group is the bra over STRAP_Z_M away from the
-centre front (the strap's front run, its ring and tab) and the bra behind the back over BACK_Z_M (the back run and the
-slider). The shoulder top is the bra over TOP_Z_M.
+is measured by its signed distance to the nearest skin face. The strap group is the bra over STRAP_OVER_TOP_M above
+the cup top's highest point (bra.top_curve: 1.362 m at the 3f ring height) away from the centre front (the strap's
+front run, its ring and tab) and the bra behind the back over BACK_Z_M (the back run and the slider). The shoulder
+top is the bra over TOP_Z_M.
 Gated (exit 1 when one fails): rest and the arm across the chest held low (GATED): no strap vertex inside the skin,
 GATE_MIN_M or more off it. The other poses are reported only: there the skin of the upper arm folds through the torso
 skin on the strap line (a fold of the body itself, rulings R36, R44 and R46).
 """
 import json
+import os
 import sys
 
-STRAP_Z_M, BACK_Z_M, TOP_Z_M, MID_Y_M = 1.362, 1.285, 1.43, 0.05
+STRAP_OVER_TOP_M, BACK_Z_M, TOP_Z_M, MID_Y_M = 0.0035, 1.285, 1.43, 0.05
 GATE_MIN_M = 0.0008
 # arm aims (world directions of the upper arm): both arms, or the left arm across the chest (forearm aimed too)
 ARMS = {"arms_raised": (0.05, 0.35, 1.0)}
@@ -42,7 +44,11 @@ def main():
     from mathutils import Matrix, Vector
     from mathutils.bvhtree import BVHTree
 
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from bra import top_curve
+
     src, out_path = sys.argv[sys.argv.index("--") + 1:][:2]
+    strap_z = max(z for _, z in top_curve()) + STRAP_OVER_TOP_M
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False, primary_bone_axis="Y",
@@ -87,9 +93,9 @@ def main():
     bv = np.array(sorted({i for p in me.polygons if p.material_index == bra for i in p.vertices}))
     p = rest[bv]
     side = np.abs(p[:, 1]) > MID_Y_M
-    strap = bv[side & ((p[:, 2] > STRAP_Z_M) | ((p[:, 0] < -0.02) & (p[:, 2] > BACK_Z_M)))]
+    strap = bv[side & ((p[:, 2] > strap_z) | ((p[:, 0] < -0.02) & (p[:, 2] > BACK_Z_M)))]
     top = bv[p[:, 2] > TOP_Z_M]
-    out = {"n_strap": int(len(strap))}
+    out = {"n_strap": int(len(strap)), "strap_z_mm": round(strap_z * 1000, 2)}
     dg = bpy.context.evaluated_depsgraph_get()
     for name, pose in poses.items():
         pose()

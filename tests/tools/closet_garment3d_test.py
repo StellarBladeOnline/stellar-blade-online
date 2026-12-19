@@ -208,15 +208,32 @@ assert bra.classify(30.0, 1.32, top, diag) == bra.UPPER_L
 assert bra.classify(-30.0, 1.24, top, diag) == bra.LOWER_R
 assert bra.classify(120.0, 1.25, top, diag) == bra.WING_L
 assert bra.classify(-179.0, 1.25, top, diag) == bra.WING_R
-# the top edge is mirrored, dips at the front centre and in the chart rises from the gore side to its peak inward of
-# the ring (STRAP_DEG: the breast top recedes there), then falls to the underarm
+# the top edge is mirrored, dips at the front centre and in the chart rises from the gore side to its peak on the
+# ring's vertical line (chart 84-87 deg: the breast top recedes above the bust), under the ring's lower bar, then
+# falls to the underarm
 assert math.isclose(bra.z_top(33.0, top), bra.z_top(-33.0, top), abs_tol=1e-6)
-ths = np.arange(8.0, 72.01, 0.5)
+ths = np.arange(8.0, 92.01, 0.5)
 zt = np.array([bra.z_top(t, top) for t in ths])
 peak = ths[np.argmax(zt)]
-assert 45.0 <= peak < bra.STRAP_DEG and np.all(np.diff(zt[ths <= peak]) >= -1e-6), peak
-assert zt.max() > bra.z_top(0.0, top) + 0.035 and zt.max() < bra.Z_RING_M - bra.RING[1] / 2, zt.max()
-assert bra.z_top(70.0, top) < zt.max() - 0.02
+assert 80.0 <= peak <= 88.0 and np.all(np.diff(zt[ths <= peak]) >= -1e-6), peak
+assert zt.max() > bra.z_top(0.0, top) + 0.065 and zt.max() < bra.Z_RING_M - bra.RING[1] / 2, zt.max()
+assert bra.z_top(95.0, top) < zt.max() - 0.06
+# the inner cup (3c's coverage) already stands high at chart 30 deg, the ring's height is one constant: at
+# RING_RAISE_M 0 the top is task 3f's (TOP_3F)
+assert bra.z_top(30.0, top) > 1.377 and bra.z_top(30.0, top) > bra.z_top(30.0, bra._cr(bra.TOP_3F, 0.001)) + 0.02
+raise_kept = bra.RING_RAISE_M
+bra.RING_RAISE_M = 0.0
+top_3f = bra.top_curve()
+bra.RING_RAISE_M = raise_kept
+for t in (0.0, 20.0, 50.5, 72.0, 140.0):
+    assert math.isclose(bra.z_top(t, top_3f), bra.z_top(t, bra._cr(bra.TOP_3F, 0.001)), abs_tol=2e-4), t
+assert math.isclose(bra.Z_RING_M, bra.Z_RING_3F_M + bra.RING_RAISE_M)
+# cover_margin: the front view against 3c's cup top (COVER_3C, task 3f's table). Task 3f's top lay 5-37 mm lower;
+# the 3g build's front view lies over it
+y3f = [0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09]
+assert bra.cover_margin(y3f, [1.3320, 1.3395, 1.3457, 1.3507, 1.3544, 1.3569, 1.3583]) < -0.03
+assert bra.cover_margin(y3f, [1.3590, 1.3779, 1.3829, 1.3850, 1.3864, 1.3877, 1.3887]) > 0.0
+assert math.isclose(bra.cover_margin([-c[0] for c in bra.COVER_3C], [c[1] for c in bra.COVER_3C]), 0.0, abs_tol=1e-9)
 
 # front_shape: one curve rising to the ring passes; 3e's level shelf (a corner, then flat), 3c's inward peak and a
 # kinked rise fail. Front view (y, z) of Eve's left cup top, the ring at y 0.097
