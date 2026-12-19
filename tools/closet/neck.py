@@ -79,11 +79,12 @@ FAIR_WEIGHT = 1.25
 # it. The first RESHAPE_HOLD_M under the ring stays as the fit left it (the seam faces keep the head's planes).
 # RESHAPE_BETA: the move's own bending against the surface's (smaller fills the corner more, 0.1 moves the shoulder
 # top up to 3.4 mm). RESHAPE_ARC_DEG: the move is full from the 2nd to the 3rd angle round the ring (0 = front) and
-# fades out to the 1st and 4th (here: the throat keeps its shape, the back is full to the spine)
+# fades out to the 1st and 4th. The throat keeps its shape. Full to the spine, the move lifts a 6 mm back edge 5.05
+# degrees in a 45 degree head turn (over R2b2 + 0.5)
 RESHAPE_M = 0.09
 RESHAPE_HOLD_M = 0.004
 RESHAPE_BETA = 0.1
-RESHAPE_ARC_DEG = (40.0, 65.0, 180.0, 181.0)
+RESHAPE_ARC_DEG = (40.0, 65.0, 160.0, 180.0)
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
 SECTORS = 24  # colour sectors round the ring
@@ -489,7 +490,7 @@ def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESH
     the h minimise sum s |L X|^2 / M + (s + beta) |L (h n)|^2 / M over the body to R + margin and the head's rows
     over the ring (L the cotangent Laplacian, M the vertex areas, s the arc weight at the vertex's angle). The first
     term bends the surface as little as it can (a sharp turn into the neck is a large |L X|), the second keeps the
-    move itself smooth, so it fades out C1 to 0 at R. The ring, the head rows and the body under hold or past R stay.
+    move itself smooth, so it fades out C1 to 0 at R. The move is then scaled by s, so it fades out over the arc ends. The ring, the head rows and the body under hold or past R stay.
     Returns the new P and h per vertex (metres, along the outward normal)."""
     wid, Q, tw, E = welded_mesh(P, T)
     F = frame(H)
@@ -532,7 +533,8 @@ def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESH
         A += Ak.T @ ((Mi * (s + beta))[:, None] * Ak)
         b -= Ak.T @ (Mi * s * LX[:, k])
     h = np.zeros(len(Q))
-    h[region[free]] = np.linalg.solve(A, b)
+    # times s: the beta term alone lets the arc ends move, so a held centre line (s = 0) would show as a step
+    h[region[free]] = np.linalg.solve(A, b) * s[free]
     nq = np.zeros((len(Q), 3))
     nq[region] = n[:len(region)]
     return P + h[wid][:, None] * nq[wid], h[wid]
