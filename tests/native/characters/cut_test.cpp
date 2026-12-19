@@ -31,6 +31,13 @@ struct Fake {
   int entered() { return slot; }
   int row(int s) { return store.row[s]; }
   bool busy() { return is_busy; }
+  std::string five; // Slot 5's alias, empty for none.
+  size_t slot5(char *out, size_t cap) {
+    if (five.size() >= cap)
+      return 0;
+    std::memcpy(out, five.c_str(), five.size() + 1);
+    return five.size();
+  }
   uint64_t player() {
     if (fault)
       throw 1;
@@ -198,6 +205,22 @@ int main() {
     f.is_coop = true;
     s.on = true;
     f.store.row[2] = int8_t(stargazer);
+    // Raven's and Scarlet's bodies are SB's suits BS_Raven_Hair and BS_Nikke_01 too (review F2): with their SBOChar_
+    // item in slot 5, R8 stays SB's; with SB's suit there, Lily's row dresses.
+    for (const char *path : {"/Game/Art/Character/PC/CH_P_EVE_11/CH_P_EVE_11_1.CH_P_EVE_11_1",
+                             "/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_01/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01"}) {
+      const uint64_t m = f.name(path);
+      for (const char *five : {"SBOChar_raven", "SBOChar_scarlet", "BS_Raven_Hair"}) {
+        f.five = five;
+        sb.calls.clear();
+        const Args b = args(f.me, 0, m);
+        dress(f, s, b, sb);
+        const bool sbo = std::string(five).rfind("SBOChar_", 0) == 0;
+        assert(sb.calls.size() == 1 && (sb.calls[0].v[2] == m) == sbo);
+      }
+    }
+    f.five.clear();
+    f.lines.clear(); // The two meshes' no-cut lines.
     // The coop slot played picks its row: slot 0 holds lily_dayoff, whose group is lily_offduty.
     f.slot = 0;
     f.store.row[0] = int8_t(row_of("lily_dayoff", 11));

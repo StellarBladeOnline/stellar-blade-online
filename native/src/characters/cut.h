@@ -31,6 +31,17 @@
 // FUN_141cd8230 stores before it parses the save (D line 65 then line 193; A 0x141cd82ed MOV [RSI+0x54],EDI), so it
 // names the slot at SB's first dress of a load. The client is the global 0x1470373f8.
 //
+// Slot 5 of our FSBActor (review F2): SB's equip job SBPresentation::FSBActorEquip::Execute FUN_141b26d80 hands the
+// FSBActor of FindActor FUN_141aae0d0(world +0xc8, the job's actor ID) to FUN_141a88130 (A 0x141b26db7 then RCX=R14
+// at 0x141b26e88; D). That function files the item in the FSBActor's equipped map at +0x3e8 under its equip type
+// (D; A 0x141a88156 LEA RSI,[RCX+0x3e8]): elements of 0x160 bytes, the key at +0, the next index at +0x158, the item
+// instance copied at +8 (A 0x141a881d4; D FUN_141a87c50(element + 8, item)), whose FName at +0x20 keys SB's row find
+// FUN_141a9b870 (A 0x141a884cc LEA R8,[R14+0x20]; D: an FName against None), so the alias at element +0x28. SB's find
+// FUN_141a9aa60(map, &index, key) walks the same map (D and A: +8 against +0x34, buckets +0x38 or +0x40, mask +0x48).
+// Only then does it dress: FUN_141a71fc0 (0x141a8853a), the row apply FUN_141a72340 (0x141a72212), FUN_14227ac90
+// (0x141a7276e), FUN_1420c33a0 (0x14227af0d; D line 74), SetMeshInfo (0x1420c3800). So at an equip's dress slot 5
+// already holds the new item. Read in Ghidra on build 26123051 on 2026-12-19.
+//
 // The mesh text: R8's text from the name pool (game/pilot.h's fname). SB's EquipmentTable holds a suit's path in two
 // forms, "SkeletalMesh'/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20'" (166 suit paths) and the bare
 // path (25) [zen dump 2026-12-18], DLC suits under /Game/DLC_<n>/. Text compares ignore case, as FNames do.
@@ -55,8 +66,11 @@ constexpr uint64_t kRegistry = 0x1470373c8; // SB's registry (FUN_141a98bc0's gl
 constexpr uint64_t kLogic = 0x1470373e0;    // The logic singleton: +0x5c0 the logic task in flight, 0 for none.
 constexpr uint64_t kFindActor = 0x141aae0d0;     // FUN_141aae0d0(manager, int32 id): the FSBActor of an actor ID.
 constexpr uint64_t kFindCharacter = 0x14201d4e0; // FUN_14201d4e0(map, FGuid *): the character, 0 when none.
+constexpr uint64_t kSlotFind = 0x141a9aa60;      // FUN_141a9aa60(map, int *index, key): the equipped map's find.
 constexpr size_t kEntered = 0x54, kPlayerId = 0x58, kActorManager = 0xc8, kCharacterMap = 0x48, kFsbGuid = 0x4a4,
                  kLogicTask = 0x5c0;
+constexpr size_t kEquipped = 0x3e8, kSlotElement = 0x160, kSlotAlias = 0x28; // The FSBActor's equipped map (above).
+constexpr int32_t kNanoSuit = 5;                                             // Equip slot 5, the body suit.
 constexpr int kSlots = 5;          // Coop slots 00 to 04 (game/slot.h's kSlots).
 constexpr size_t kMaxText = 512;   // An FName's text at most (a mesh path), with its NUL.
 constexpr size_t kMaxLatched = 64; // Cuts latched off a run; more are tried again at each dress.
@@ -240,13 +254,14 @@ struct Pick {
 //   int row(int slot)              the store's Lily row for that coop slot, -1 for none;
 //   bool busy()                    a logic task in flight (logic +0x5c0), or no logic singleton to tell;
 //   uint64_t player()              our character (FindActor, then the character map), 0 when none;
+//   size_t slot5(char *out, size_t cap)  the alias in our FSBActor's slot 5 after player(), 0 for none or unread;
 //   size_t text(uint64_t name, char *out, size_t cap)  the FName's text from the name pool, 0 when unread;
 //   uint64_t name(const char *text) the FName of a text (FNAME_Add, SB's split of a trailing number), 0 for none;
 //   uint64_t mesh(uint64_t character)  slot 0's SkeletalMesh (record +0x28, then +0x568), 0 for none;
 //   bool guard(F &&f)              runs f, false when it faulted;
 //   void say(const char *line)     one line for the log.
 // The decision, inside the Game's guard: the player's slot 0 with an EVE suit while the coop slot played has a Lily
-// row. A suit without a cut, or whose cut is latched off, gets the row's own body (her answer for a suit with no cut).
+// row and slot 5 holds no SBOChar_ item. A suit without a cut, or whose cut is latched off, gets the row's own body (her answer for a suit with no cut).
 template <class Game> Pick choose(Game &g, State &s, uint64_t character, uint64_t mesh) {
   Pick p;
   if (!g.coop())
@@ -264,6 +279,9 @@ template <class Game> Pick choose(Game &g, State &s, uint64_t character, uint64_
   if (!character || g.player() != character)
     return p;
   char text[kMaxText];
+  if (g.slot5(text, sizeof text) > 8 && same(text, "SBOChar_", 8))
+    return p; // An SBOChar_ item's body is SB's: raven's and scarlet's are SB's suit meshes too (review F2).
+
   const size_t n = g.text(mesh, text, sizeof text);
   const char *asset = nullptr;
   const size_t an = n ? eve_asset(text, n, asset) : 0;

@@ -15,6 +15,7 @@ namespace sbo::pose {
 namespace {
 using CutFindActor = void *(*)(void *manager, int32_t id);             // FUN_141aae0d0: the FSBActor of an actor ID.
 using CutFindCharacter = void *(*)(void *map, const int32_t *guid);    // FUN_14201d4e0: the character of an FGuid.
+using CutSlotFind = int32_t *(*)(uintptr_t map, int32_t *index, int32_t key); // FUN_141a9aa60: the equipped map's find.
 using CutSetMeshInfo = uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
                                     uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
                                     uint64_t); // FUN_1420c0ba0's 17 parameters, each in its 8-byte slot.
@@ -42,6 +43,7 @@ __declspec(noinline) bool cut_seh(void (*fn)(void *), void *context) {
 
 // cut.h's Game on the game thread: SB's globals read again at each call, never kept.
 struct CutGame {
+  uintptr_t fsb = 0; // player()'s FSBActor, for slot5().
   static uintptr_t global(uint64_t at_) { return at<uintptr_t>(base + (at_ - game::kImageBase)); }
   bool coop() { return cut_coop; }
   int entered() {
@@ -65,6 +67,7 @@ struct CutGame {
     void *fsb = id ? game_function<CutFindActor>(kFindActor)(reinterpret_cast<void *>(manager), id) : nullptr;
     if (!game::plausible(reinterpret_cast<uintptr_t>(fsb)))
       return 0;
+    this->fsb = reinterpret_cast<uintptr_t>(fsb);
     const int32_t *guid = reinterpret_cast<const int32_t *>(static_cast<uint8_t *>(fsb) + kFsbGuid);
     if (!(guid[0] | guid[1] | guid[2] | guid[3])) // SB's own test before its lookup (0x14b9567dd to 0x14b9567f9).
       return 0;
@@ -81,6 +84,15 @@ struct CutGame {
                         cap, n)
                ? n
                : 0;
+  }
+  size_t slot5(char *out, size_t cap) {
+    using namespace sbo::charcut;
+    int32_t index = -1;
+    if (!game::plausible(fsb))
+      return 0;
+    game_function<CutSlotFind>(kSlotFind)(fsb + kEquipped, &index, kNanoSuit);
+    const uintptr_t data = index < 0 ? 0 : at<uintptr_t>(fsb + kEquipped);
+    return game::plausible(data) ? text(at<uint64_t>(data + uint64_t(index) * kSlotElement + kSlotAlias), out, cap) : 0;
   }
   uint64_t name(const char *text) { return bike_name(text, 1); } // FNAME_Add, SB's split of a trailing number.
   uint64_t mesh(uint64_t character) {
