@@ -129,6 +129,7 @@ local function plan(t)
         give=function(a) w.gives[#w.gives+1]=a; return true end,
         equip=function(a) w.equips[#w.equips+1]=a; return true end,
         row=function(id) w.rows[#w.rows+1]=tostring(id); return w.store end,
+        suit=function() return w.suit end,
         log=function(m) w.logs[#w.logs+1]=m end})
     for k,v in pairs(t or {}) do w[k]=v end
     return w
@@ -185,6 +186,11 @@ assert(#w.equips==0 and told(w)=='none','An EVE suit on: off equips nothing')
 w=plan()
 w.slot5='SBOChar_kaya'
 assert(not w.f.character('off') and #w.equips==0,'No suit kept: off equips nothing and says so')
+w=plan()
+w.f.seen('BS_37_Var2')
+w.slot5,w.suit='SBOChar_kaya','BS_21'
+w.f.character('off')
+assert(w.equips[1]=='BS_21','off equips the suit the per-slot store keeps for the slot played')
 w=plan()
 w.items.scarlet.pass=false
 assert(w.f.locked('scarlet')=='NIKKE' and w.f.locked('lily_yorha')==nil and w.f.locked('tachy')==nil,

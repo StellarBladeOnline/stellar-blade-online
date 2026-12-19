@@ -17,7 +17,7 @@
 -- SB's suits seen in slot 5) when slot 5 holds an SBOChar_ item, and clears the Lily row.
 -- o for it: native() the switch; where() 'coop', 'online' or 'save'; sb() characters/sb.lua's read (a table, or nil
 -- and why); give(alias) and equip(alias), true once sent; row(id) the Lily row for the coop slot (nil: no store yet);
--- log(line).
+-- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; log(line).
 local Roster=require('characters.roster')
 local List=require('characters.rows.list')
 local Front={}
@@ -135,13 +135,14 @@ function Front.new(o)
             o.tell('none')
             return true,'No character is worn.'
         end
-        if not kept_suit then
+        local suit=o.suit and o.suit() or kept_suit
+        if not suit then
             log('off: no suit of SB kept, nothing equipped')
             o.tell('none')
             return false,'No suit of EVE is kept.'
         end
-        local equipped=o.equip(kept_suit)
-        log('off: '..kept_suit..' equipped ('..tostring(equipped)..') over '..t.slot5)
+        local equipped=o.equip(suit)
+        log('off: '..suit..' equipped ('..tostring(equipped)..') over '..t.slot5)
         o.tell('off',Roster.get(t.slot5:sub(9)) and Roster.get(t.slot5:sub(9)).name or t.slot5)
         return true,'EVE\'s own suit is back.'
     end

@@ -182,12 +182,24 @@ local function give(alias) return request(function(pc,guid) require('core.items'
 local function equip(alias)
     return request(function(pc,guid) pc:ServerRequest_ActorEquipBodySuit(guid,FName(alias)) end)
 end
+-- The coop slot played: the status line's slot index (game/slot.h's line: client +0x54, the slot the game entered),
+-- nil while unread.
+local function played()
+    return tonumber(('\n'..(M.link.status() or '')):match('\nslot=%a+ index=(%d) ') or '')
+end
+-- The per-coop-slot store sbo-character-slots.txt (characters/slots.lua), which the DLL's cut swap reads too, and the
+-- one-time read of sbo-character.txt's id (today's wear, characters/wear.lua).
+local slots=M.link and require('characters.slots').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
+    read=function() return M.link.read_file('sbo-character-slots.txt') end,
+    write=function(text) return M.link.write_file('sbo-character-slots.txt',text) end,
+    old=function() local f=M.link.store('sbo-character.txt').load(); return f and f:match('^[^\t]+') end,
+    sb=sb.read,give=give,equip=equip})
+local function kept(k) local r=slots and slots.get(played()); return r and r[k] end
 -- The characters batch at the title on the coop save files (characters/rows/rows.lua), asked from the characters tick,
--- which main/pass.lua runs before every other title ask. shortcut: kept() reads nothing until the per-slot store
--- (plan C S15); until then late rows find no item to give back.
+-- which main/pass.lua runs before every other title ask. Late rows give back the item the store keeps for the slot.
 local rows=M.link and require('characters.rows.rows').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
-    kept=function() return nil end,slot5=function() local t=sb.read(); return t and t.slot5 or nil end,
+    kept=function() return kept('worn') end,slot5=function() local t=sb.read(); return t and t.slot5 or nil end,
     give=give,equip=equip})
 -- Plan C's face-and-hair hook (characters/face.lua): for now its probe line at each NotifyBP_SetMesh of EVE's
 -- Blueprint, registered once the local EVE is of its class, each call dropped while the module is off (as the stage's
@@ -211,8 +223,7 @@ local face=M.link and require('characters.face').new({log=function(m) M.print('[
             cb(ctx,...)
         end)
     end})
--- Plan C's switch (S19): off until it, so the pick keeps today's path. shortcut: row() keeps no Lily row until the
--- per-slot store (S15) and the cut swap (S11). PLAN_C is declared with the face hook above.
+-- Plan C's switch (S19): off until it, so the pick keeps today's path. PLAN_C is declared with the face hook above.
 local front
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop
@@ -224,8 +235,16 @@ if M.characters then
             M.guarded('characters rows',rows.title,at,at and (M.link.saves() or {}).saves=='coop')
             M.guarded('characters rows',rows.tick,require('core.player').her)
         end
-        if PLAN_C and M.link.saves() and M.link.saves().saves=='coop' then
-            M.guarded('characters seen',function() local t=sb.read(); front.seen(t and t.slot5) end)
+        -- On a coop save with the rows in and EVE in the world: the one-time read first (a slot noted before it
+        -- would count as one with its own line), then SB's slot 5 into the store and front's kept suit.
+        if PLAN_C and M.link.saves() and M.link.saves().saves=='coop' and rows.ok()==true
+            and require('core.player').her() then
+            M.guarded('characters seen',function()
+                slots.first('coop',played(),true)
+                local t=sb.read()
+                front.seen(t and t.slot5)
+                slots.note(played(),t and t.slot5)
+            end)
         end
         if face then M.guarded('characters face',face.tick) end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
@@ -257,7 +276,8 @@ front=require('characters.front').new({commands=commands,wear=M.characters,aside
         if M.online() then return 'online' end
         return (M.link.saves() or {}).saves=='coop' and 'coop' or 'save'
     end,
-    sb=sb.read,give=give,equip=equip,row=function() return nil end,
+    sb=sb.read,give=give,equip=equip,
+    row=function(id) return slots and slots.set(played(),{'id','row'},id) end,suit=function() return kept('suit') end,
     log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 made.stage,made.front=stage,front
 if M.link and M.characters then
