@@ -370,11 +370,26 @@ do
     Stage.new=function(o) given=o; return stage_new2(o) end
     RegisterHook=function(path,f) hooked[path]=f end
     online,saves=false,{saves='coop'}
+    -- The rows in and EVE in the world, for the title check below (the Coop block's gate).
+    local Rows=require('characters.rows.rows')
+    local rows_new=Rows.new
+    Rows.new=function(o) local r=rows_new(o); r.ok=function() return true end; return r end
     local C=wired()
+    Rows.new=rows_new
     Stage.new=stage_new2
     C.realm={state=function() return {joined=false} end,look=function(n) looks[#looks+1]=n; return true end}
-    C.link.status=function() return 'slot=coop index=2 x' end
     C.link.read_file=function() return 'slot=2 id=lily_stargazer row=lily_stargazer worn=SBOChar_lily_stargazer suit=BS_37\n' end
+    -- The title with the coop saves on (slot=none): no one-time read and no store write before a coop save loads.
+    local writes,write_file=0,C.link.write_file
+    C.link.write_file=function(...) writes=writes+1; return write_file(...) end
+    C.link.status=function() return 'slot=none index=2 x' end
+    local player_her=Player.her
+    Player.her=function() return {} end
+    C.characters.tick()
+    Player.her=player_her
+    assert(writes==0,'The title: the store untouched, the read once kept for the coop load')
+    C.link.write_file=write_file
+    C.link.status=function() return 'slot=coop index=2 x' end
     C.characters.event=function() reput=reput+1 end
     order={}
     C.characters.tick(); C.characters.tick()

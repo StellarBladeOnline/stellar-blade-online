@@ -204,6 +204,11 @@ end
 local function played()
     return tonumber(('\n'..(M.link.status() or '')):match('\nslot=%a+ index=(%d) ') or '')
 end
+-- The coop slot of a loaded coop save, nil on the title (slot=none) and elsewhere: the one-time read waits for it (her
+-- test: read on the title, nothing equipped at the load).
+local function coop_played()
+    return tonumber(('\n'..(M.link.status() or '')):match('\nslot=coop index=(%d) ') or '')
+end
 -- The per-coop-slot store sbo-character-slots.txt (characters/slots.lua), which the DLL's cut swap reads too, and the
 -- one-time read of sbo-character.txt's id (today's wear, characters/wear.lua).
 local slots=M.link and require('characters.slots').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
@@ -310,7 +315,7 @@ if M.characters then
         end
         -- On a coop save with the rows in and EVE in the world: the one-time read first (a slot noted before it
         -- would count as one with its own line), then SB's slot 5 into the store and front's kept suit.
-        if PLAN_C and M.link.saves() and M.link.saves().saves=='coop' and rows.ok()==true
+        if PLAN_C and M.link.saves() and M.link.saves().saves=='coop' and coop_played() and rows.ok()==true
             and require('core.player').her() then
             M.guarded('characters seen',function()
                 slots.first('coop',played(),true)
