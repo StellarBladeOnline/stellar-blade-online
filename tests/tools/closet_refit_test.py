@@ -103,8 +103,44 @@ assert out[1, 0] == 1.5
 # kernel average: one source in reach gives its value, none in reach gives 0, two average by distance
 src = np.array([[0.0, 0.0, 0.0], [0.002, 0.0, 0.0]])
 val = np.array([[1.0, 0.0, 0.0], [3.0, 0.0, 0.0]])
-k = R.kernel_average(src, val, [[0.001, 0.0, 0.0], [0.0, 0.0, -0.0005], [0.0, 0.1, 0.0]], 0.0015, 0.001)
-assert abs(k[0, 0] - 2.0) < 1e-9 and abs(k[1, 0] - 1.0) < 1e-9 and k[2, 0] == 0.0
+k = R.kernel_average(src, val, [[0.001, 0.0, 0.0]], 0.003, 0.001)
+assert abs(k[0, 0] - 2.0) < 1e-9, k
+k = R.kernel_average(src, val, [[0.0, 0.0, -0.0005], [0.0, 0.1, 0.0]], 0.0015, 0.001)
+assert abs(k[0, 0] - 1.0) < 1e-9 and k[1, 0] == 0.0, k
+# it fades out towards the radius: no step where the last source leaves reach (a hard cut stepped the gold piping)
+line = [[0.0, 0.0, -d / 1000.0] for d in np.arange(0.0, 1.6, 0.05)]
+k = R.kernel_average(src[:1], val[:1], line, 0.0015, 0.001)[:, 0]
+assert k[0] == 1.0 and k[-1] == 0.0 and np.all(np.diff(k) <= 1e-12), k
+assert np.max(np.abs(np.diff(k))) < 0.15, np.diff(k)
+
+# fade: every refit move reaches 0 at the zone edge (w 0) without a step, full from FADE_W on
+f = R.fade(np.linspace(0.0, 1.0, 201))
+assert f[0] == 0.0 and np.all(f[np.linspace(0.0, 1.0, 201) >= R.FADE_W] == 1.0) and np.all(np.diff(f) >= 0.0)
+assert np.max(np.diff(f)) < 0.05, np.max(np.diff(f))
+# the clearance floor: CLEAR_M where the fade is full, the gap before (never more) at the zone edge
+assert abs(R.clear_floor(-0.0002, 1.0) - R.CLEAR_M) < 1e-12 and abs(R.clear_floor(0.003, 1.0) - R.CLEAR_M) < 1e-12
+assert abs(R.clear_floor(0.0003, 0.0) - 0.0003) < 1e-12 and abs(R.clear_floor(0.003, 0.0) - R.CLEAR_M) < 1e-12
+assert R.clear_floor(0.0002, 0.5) < R.clear_floor(0.0002, 0.75) < R.CLEAR_M
+# riding on the fabric fades between half ATTACH_M and ATTACH_M
+assert R.ride_share(0.0) == 1.0 and R.ride_share(0.5 * R.ATTACH_M) == 1.0 and R.ride_share(R.ATTACH_M) == 0.0
+assert 0.0 < R.ride_share(0.75 * R.ATTACH_M) < 1.0
+
+# edge steps: a smooth move reads low, one vertex moved alone reads its move over the edge length
+strip = np.array([[i * 0.002, 0.0, 0.0] for i in range(6)])
+edges = [(i, i + 1) for i in range(5)]
+ramp = strip + np.array([[0.0, 0.0, 0.0002 * i] for i in range(6)])
+st, at = R.edge_steps(strip, ramp, edges)
+assert abs(st - 0.1) < 1e-9, st
+notch = strip.copy()
+notch[3, 2] += 0.0025
+st, at = R.edge_steps(strip, notch, edges)
+assert abs(st - 1.25) < 1e-9 and abs(at[0] - 0.005) < 1e-9, (st, at)
+# folded faces: a face turned over counts, a face moved or tilted does not
+quad = [(0, 1, 2, 3)]
+sq = np.array([[0.0, 0.0, 0.0], [0.001, 0.0, 0.0], [0.001, 0.001, 0.0], [0.0, 0.001, 0.0]])
+assert R.flipped(sq, sq + 0.01, quad) == 0
+assert R.flipped(sq, sq * [1.0, 1.0, 0.0] + [[0, 0, 0], [0, 0, 0.0005], [0, 0, 0.0005], [0, 0, 0]], quad) == 0
+assert R.flipped(sq, sq * [1.0, -1.0, 1.0], quad) == 1
 
 # rotation between normals: takes a onto b, keeps lengths, identity when a equals b
 a3 = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])

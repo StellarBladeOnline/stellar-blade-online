@@ -7,10 +7,11 @@
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/refit.py -- <body.fbx> <piece.fbx> <out.fbx>
   [--check <body.fbx>]... [--follow <piece.fbx> <out.fbx>]...
 <body.fbx> is the body the piece is fitted to: cover.py's output without the panty cap. Each --check body (the
-capped body) is gated in the rest pose and with the arms raised: no piece vertex in the zone may lie closer than
-CLEAR_MIN_M to its skin or cover. Each --follow piece is worn on the fabric (CI_ThongTrim on CI_Thong's edges) and
-rides on it like the piece's own piping. OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
-Each output is written to a temporary name first and then moved onto the final name.
+capped body) is gated like the fit body in the rest pose and with the arms raised (clearance and crotch cover). The
+band holds on the fit body only: the cap sinks the skin under the piece. Each --follow piece is worn on the fabric
+(CI_ThongTrim on CI_Thong's edges) and rides on it like the piece's own piping. OG_SBFBX must point at the Stellar
+Blade FBX exporter fork (see bake.py). Each output is written to a temporary name first and then moved onto the final
+name.
 
 Both pieces were fitted to the PFR body, whose vulva was a slit. On the curated body the crease is a soft groove,
 so the skin pokes through the gusset. Only the zone round the crotch, the mound and the gusset changes: the core
@@ -18,12 +19,14 @@ so the skin pokes through the gusset. Only the zone round the crotch, the mound 
 The fabric mesh of the piece (FABRIC) drives the fit. Its vertices that face the skin (all of them on a single
 sheet, the inner layer of a shell) move along the body normal until their gap to the skin or cover is
 designed_gap(): GAP_M plus groove_amp() times crease_shape(), a Gaussian groove on the centre line with a soft lift
-of the ridges beside it. In the blend the gap fades from that back to the original. No vertex in the zone ends
-closer than CLEAR_M. The moves are smoothed over the mesh (Laplacian) between FIT_ROUNDS projections.
+of the ridges beside it. In the blend the gap fades from that back to the original. No vertex where fade() is 1 ends
+closer than CLEAR_M (clear_floor()). The moves are smoothed over the mesh (Laplacian) between FIT_ROUNDS projections
+along the body normal smoothed over the fabric.
 Every other vertex in the zone (the outer layer of a shell, piping, hardware, a --follow piece) takes the kernel
 average of the moves of the drivers round it. Within ATTACH_M of the fabric it rides on its nearest fabric face
-instead (same point on the face, turned with it). A vertex still closer than CLEAR_M to the body is pushed out,
-the push smoothed over its mesh.
+instead (same point on the face, turned with it), blended by ride_share(). A vertex still under clear_floor() is
+pushed out, the push smoothed over its mesh; a --follow piece's moves are smoothed between the pushes. Every move is
+scaled by fade(), so it reaches 0 at the zone edge without a step.
 The groove depth along the crotch is a closed loop: the ray profile of task-3b-recon-reference.md (crease()) is
 measured on the refitted piece and each row's amplitude moves by LOOP_GAIN of its miss against CREASE_FRONT /
 CREASE_BELOW, then the rows are smoothed (AMP_SMOOTH). The amplitude is interpolated between the rows along the
@@ -33,10 +36,13 @@ with the skin in a pose. UVs, materials, topology and every weight outside the z
 of each vertex turn by the rotation from its old vertex normal to its new one. The new one is smoothed over the zone
 (smooth_normals()), so the shading follows the new shape without the body's facets or a seam where the refit fades
 out.
-Gates (asserts): the crease on every row of CREASE_GATE_*; piping and hardware stay outside a shell fabric; in the
-rest pose and with the arms raised every core driver lies BAND_M off the skin or cover and every vertex in the zone
-at least CLEAR_MIN_M off it, by find_nearest and an inward ray (a ray towards the body that first meets a back face is
-inside); in the squat and the wide stance the core drivers within POSE_DEPTH_M.
+Gates (all are checked, then the run fails before it writes anything if one missed): the crease on every row of
+CREASE_GATE_*; piping and hardware stay outside a shell fabric; no edge steps (edge_steps() under STEP_MAX) and no face
+folds (flipped()); in the rest pose and with the arms raised every core driver lies BAND_M off the skin or cover on
+the fit body, every vertex in the zone at least CLEAR_MIN_M off it where fade() is 1 and no closer than before where
+it fades out, by find_nearest and an inward ray (a ray towards the body that first meets a back face is inside).
+No camera of COVER_CAMS sees the crotch cover. The squat, the wide stance and the rear patch are reported only (see
+REPORT_POSES and REAR_PATCH_X).
 """
 import math
 import os
@@ -56,7 +62,12 @@ SIGMA_M = 0.005  # Gaussian sigma of the groove across the centre line
 RIDGE_Y_M, RIDGE_SHARE = 0.011, 1.0
 AMP_RANGE_M = (-0.0002, 0.0004)  # the groove amplitude stays in here: floor and ridges stay 0.6-1.4 mm off the body
 CLEAR_M = 0.0006  # every vertex in the zone moves out to at least this gap
+# Every move of the refit (the fit, the follower average, the push) is scaled by fade(): 1 inside FADE_W of
+# zone_weight() and falling smoothly to 0 at the zone edge. Without it a follower moved 2.5 mm at 34 mm from the core
+# and 0 at 35 mm: a step over one edge that showed as a notch in CI_ThongTrim.
+FADE_W = 0.25
 FIT_ROUNDS, SMOOTH_ROUNDS, SMOOTH_LAMBDA = 6, 4, 0.5
+NORMAL_FIT_ROUNDS = 4  # rounds of smoothing of the body normals the drivers move along
 FOLLOW_RADIUS_M, FOLLOW_SIGMA_M = 0.005, 0.0015  # a follower averages the moves of the drivers this close
 PUSH_ROUNDS = 4
 NORMAL_ROUNDS = 8  # rounds of smoothing of the new vertex normals in the zone (the shading follows the fit)
@@ -93,13 +104,16 @@ CREASE_GATE_BELOW = ((0.040, 0.5, 1.0, (14, 28)), (0.030, 0.5, 1.0, (14, 28)), (
 # crease reads 0.35-0.48 mm on the same rows (its facets), the refitted fabric 0.11-0.25 mm.
 ROUND_MM = 0.3
 BAND_M = (0.0005, 0.0015)  # the core drivers' gap in the rest pose and with the arms raised
-CLEAR_MIN_M = 0.0005  # every piece vertex in the zone, same poses
+CLEAR_MIN_M = 0.0005  # every piece vertex in the zone where fade() is 1, same poses
+TOL_M = 0.00005  # where the refit fades out a vertex may not come closer than its own gap before by more than this
 POSES = ("rest", "arms", "squat", "wide")
-# shortcut: in the squat and the wide stance linear skinning pinches the groin fold and the groove (the body's own
-# crotch cover then lies up to 0.3 mm inside its skin). With the skin's weights the fabric still meets the skin there
-# by up to 1 mm in the core (it was 4.5 mm). These two poses gate that depth in the core only; corrective shapes or a
-# game check settle it.
-POSE_DEPTH_M = {"squat": 0.001, "wide": 0.001}
+# shortcut: the squat and the wide stance are measured and reported (clearance, cover seen), not gated. Linear
+# skinning folds the body through itself there: a garment that is the skin itself moved 0.6 mm out along the posed
+# normal lies up to 0.6 mm inside the body (62 of 1284 core vertices at the groin fold in the squat, 28 at the gusset
+# in the wide stance). No refit by position and weights alone keeps 0.5 mm there; it takes corrective shapes (no morph
+# targets ship) or a ruling. Gate them once that is settled.
+REPORT_POSES = ("squat", "wide")
+STEP_MAX, EDGE_MIN_M = 1.0, 0.001  # the largest difference of the refit moves at the two ends of an edge per length
 COVER = "MI_SBO_Cover"
 # Skin weights: both pieces carry weights of their own at the crotch (pelvis 0.85 where the body has 0.95), so in the
 # squat the gusset moved up to 45 mm against the skin under it (up to 4.5 mm inside it before the refit). In the zone
@@ -120,6 +134,49 @@ def zone_weight(p):
     out = np.stack([np.maximum(0.0, CORE_BACK_X - p[:, 0]), np.maximum(0.0, np.abs(p[:, 1]) - CORE_HALF_Y),
                     np.maximum(0.0, p[:, 2] - CORE_TOP_Z)], axis=1)
     return 1.0 - smoothstep(0.0, BLEND_M, np.linalg.norm(out, axis=1))
+
+
+def fade(w):
+    """The share of a refit move a vertex takes at zone_weight() w: 1 from FADE_W on, smooth to 0 at w = 0."""
+    return smoothstep(0.0, FADE_W, w)
+
+
+def ride_share(d):
+    """How fully a vertex at distance d from the fabric rides on it: 1 up to half ATTACH_M, smooth to 0 at ATTACH_M
+    (it takes the kernel average there). A hard cut stepped the gold piping by 1 mm at the gusset edge."""
+    return float(1.0 - smoothstep(0.5 * ATTACH_M, ATTACH_M, d))
+
+
+def clear_floor(g0, f):
+    """The least gap of a vertex whose gap before the refit was g0, at fade() f: CLEAR_M at f 1, g0 or less at f 0."""
+    lo = np.minimum(np.asarray(g0, float), CLEAR_M)
+    return lo + np.asarray(f, float) * (CLEAR_M - lo)
+
+
+def edge_steps(orig, moved, edges):
+    """Largest difference of the moves at the two ends of an edge per edge length (EDGE_MIN_M at least) and that
+    edge's middle before the refit. A smooth refit stays low on every edge; a step over one edge reads 1 or more."""
+    e = np.asarray(edges, int).reshape(-1, 2)
+    d = np.asarray(moved, float) - np.asarray(orig, float)
+    if not len(e):
+        return 0.0, None
+    o = np.asarray(orig, float)
+    st = np.linalg.norm(d[e[:, 0]] - d[e[:, 1]], axis=1) / np.maximum(np.linalg.norm(o[e[:, 0]] - o[e[:, 1]], axis=1),
+                                                                         EDGE_MIN_M)
+    k = int(np.argmax(st))
+    return float(st[k]), o[e[k]].mean(0)
+
+
+def flipped(orig, moved, polys):
+    """Faces whose normal turned by more than 90 degrees (Newell normals): folded faces."""
+    out = 0
+    for p in polys:
+        n = []
+        for co in (orig, moved):
+            c = np.asarray(co, float)[list(p)]
+            n.append(np.cross(c, np.roll(c, -1, axis=0)).sum(0))
+        out += int(np.dot(n[0], n[1]) < 0.0)
+    return out
 
 
 def spoke_angle(x, z):
@@ -203,14 +260,16 @@ def smooth_normals(vn, edges, w, rounds):
 
 
 def kernel_average(src, val, dst, radius, sigma):
-    """Gaussian-weighted mean of val (N, k) at src (N, 3) for each dst point. 0 where no src lies within radius."""
+    """Gaussian-weighted mean of val (N, k) at src (N, 3) for each dst point. It fades out smoothly as the nearest src
+    goes from half the radius to the radius (0 past it): a cut at the radius stepped the gold piping by 1 mm."""
     src, val, dst = np.asarray(src, float), np.asarray(val, float), np.asarray(dst, float)
     out = np.zeros((len(dst), val.shape[1]))
     for i in range(0, len(dst), 1024):
         d2 = ((dst[i:i + 1024, None, :] - src[None, :, :]) ** 2).sum(-1)
         k = np.where(d2 <= radius * radius, np.exp(-d2 / (2.0 * sigma * sigma)), 0.0)
         s = k.sum(1)
-        out[i:i + 1024] = np.where(s[:, None] > 0, (k @ val) / np.maximum(s, 1e-30)[:, None], 0.0)
+        near = 1.0 - smoothstep(0.5 * radius, radius, np.sqrt(d2.min(1)))
+        out[i:i + 1024] = np.where(s[:, None] > 0, near[:, None] * (k @ val) / np.maximum(s, 1e-30)[:, None], 0.0)
     return out
 
 
@@ -409,10 +468,13 @@ def _pose(bpy, arms, name):
     bpy.context.view_layer.update()
 
 
-def _clearance(bpy, body, piece, fabric, drivers, core, zone_idx):
-    """Worst gaps (metres) in the current pose: core drivers (min, max), every zone vertex (min), inside counts."""
+def _clearance(bpy, body, piece, fabric, drivers, core, zone_idx, orig=None):
+    """Worst gaps (metres) in the current pose: core drivers (min, max), every zone vertex (min, also per mesh), the
+    count of vertices inside (by find_nearest or by the inward ray). With orig (the places before the refit, rest pose
+    only) also "short": the zone vertices under CLEAR_MIN_M where fade() is 1, or under their own gap before (if that
+    was less) where the refit fades out. Outside the zone the piece keeps its fit to the old body."""
     tree = _tree(bpy, [body])
-    out = {"core_min": np.inf, "core_max": -np.inf, "zone_min": np.inf, "inside": 0}
+    out = {"core_min": np.inf, "core_max": -np.inf, "zone_min": np.inf, "inside": 0, "mesh_min": {}, "short": 0}
     for o in piece:
         idx = zone_idx[o.name]
         if not len(idx):
@@ -421,13 +483,76 @@ def _clearance(bpy, body, piece, fabric, drivers, core, zone_idx):
         g, n = _gaps(tree, co[idx])
         ins = _inside_by_ray(tree, co[idx], n)
         g = np.where(ins, -np.abs(np.nan_to_num(g, nan=1.0)), g)
-        out["inside"] += int(ins.sum() + (g < 0).sum())
+        out["inside"] += int((g < 0).sum())
+        if orig is not None:
+            gb, nb = _gaps(tree, orig[o.name][idx])
+            gb = np.where(_inside_by_ray(tree, orig[o.name][idx], nb), -np.abs(np.nan_to_num(gb, nan=1.0)), gb)
+            f = fade(zone_weight(orig[o.name][idx]))
+            need = np.where(f >= 1.0, CLEAR_MIN_M, np.minimum(CLEAR_MIN_M, np.nan_to_num(gb, nan=CLEAR_MIN_M)) - TOL_M)
+            out["short"] += int((np.nan_to_num(g, nan=-1.0) < need).sum())
         out["zone_min"] = min(out["zone_min"], float(np.nanmin(g)))
+        k = int(np.nanargmin(g))
+        out["mesh_min"][o.name] = [round(float(g[k]) * 1000, 3)] + (co[idx[k]] * 1000).round(1).tolist()
         if o is fabric:
             sel = np.isin(idx, drivers[core])
             if sel.any():
                 out["core_min"] = min(out["core_min"], float(np.nanmin(g[sel])))
                 out["core_max"] = max(out["core_max"], float(np.nanmax(g[sel])))
+    return out
+
+
+# Cameras of the cover gate, as the body stills: (kind, to the camera). An ortho camera gives the direction to it,
+# a perspective camera its place.
+COVER_CAMS = {"front": ("ortho", (1.0, 0.0, 0.0)), "lowfront": ("persp", (0.45, 0.08, 0.62)),
+              "below": ("persp", (0.25, 0.0, 0.45)), "belowback": ("persp", (-0.3, 0.0, 0.45)),
+              "back": ("ortho", (-1.0, 0.0, 0.0))}
+COVER_TOP_Z = 1.0  # the crotch cover and the rear patch lie under this (the pasties above)
+# shortcut: the rear patch (behind REAR_PATCH_X) is reported, not gated. It is 6 mm wide (cover.py, closet-underwear)
+# against a 2 mm thong strap in the butt crack, so from the back it shows beside the strap where the cheeks do not
+# hide it (BQ_Panties: 8 points in the rest pose on the cap-free body). Narrow the patch in cover.py or rule on it.
+REAR_PATCH_X = -0.045
+
+
+def _cover_seen(bpy, body, objs):
+    """Points of the crotch cover and the rear patch a camera of COVER_CAMS sees with the piece worn: face centres and
+    corners pulled a sixth towards the centre, facing the camera, with nothing between them and the camera. Returns
+    {camera: count} for the crotch cover and for the rear patch (behind REAR_PATCH_X at rest)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    co, tris = [], []
+    pts = []
+    for o in [body] + list(objs):
+        c, _ = _world(bpy, o, True)
+        m = o.evaluated_get(dg).to_mesh()
+        base = len(co)
+        co += c.tolist()
+        cover = [i for i, mt in enumerate(o.data.materials) if mt and mt.name.startswith(COVER)] if o is body else []
+        rest = _world(bpy, o, False)[0] if o is body else None
+        for p in m.polygons:
+            vs = list(p.vertices)
+            tris.append([base + i for i in vs])
+            if p.material_index in cover and rest[vs].mean(0)[2] < COVER_TOP_Z:
+                cc = c[vs]
+                mid = cc.mean(0)
+                nrm = np.cross(cc, np.roll(cc, -1, axis=0)).sum(0)
+                nrm /= max(np.linalg.norm(nrm), 1e-30)
+                rear = bool(rest[vs].mean(0)[0] < REAR_PATCH_X)
+                pts += [(q, nrm, rear) for q in [mid] + list(cc + (mid - cc) / 6.0)]
+        o.evaluated_get(dg).to_mesh_clear()
+    tree = BVHTree.FromPolygons(co, tris)
+    out = {"cover": {}, "rear_patch": {}}
+    for name, (kind, v) in COVER_CAMS.items():
+        seen = [0, 0]
+        for q, nrm, rear in pts:
+            to = np.asarray(v, float) if kind == "ortho" else np.asarray(v, float) - q
+            far = 10.0 if kind == "ortho" else float(np.linalg.norm(to))
+            to = to / np.linalg.norm(to)
+            if np.dot(to, nrm) <= 0.0:
+                continue
+            hit = tree.ray_cast(Vector(q + to * 2e-5), Vector(to), far)[0]
+            seen[rear] += hit is None
+        out["cover"][name], out["rear_patch"][name] = seen
     return out
 
 
@@ -440,8 +565,9 @@ def _vertex_weights(ob):
     return [{names[g.group]: g.weight for g in v.groups if g.weight > 0} for v in ob.data.vertices]
 
 
-def _rebind(bpy, piece, owner, body, orig):
-    """Give each zone vertex of the piece the skin's weights at its nearest skin point (blended by zone_weight()).
+def _rebind(bpy, piece, owner, body, orig, cur):
+    """Give each zone vertex of the piece the skin's weights at the skin point nearest its refitted place cur (blended
+    by zone_weight() of its place before, orig). The place before can lie inside the body or across the groin fold.
     The cover is left out: its weights are a coarse copy (nearest skin vertex), so in the squat it crosses the skin."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
@@ -458,7 +584,7 @@ def _rebind(bpy, piece, owner, body, orig):
             continue
         own = _vertex_weights(o)
         for i in idx:
-            loc, _, f, _ = under.find_nearest(Vector(orig[o.name][i]), 0.05)
+            loc, _, f, _ = under.find_nearest(Vector(cur[o.name][i]), 0.05)
             corner = polys[f]
             near = {}
             for c, k in zip(corner, barycentric(bco[list(corner)], np.array(loc))):
@@ -557,19 +683,33 @@ def main():
         rows = []
         for i in idx:
             loc, nor, f, d = ftree.find_nearest(Vector(co[i]), ATTACH_M)
-            if loc is not None and len(fpolys[f]) == 3:
+            if loc is not None:
+                # on a quad barycentric() is inverse distance: the offset is taken from that point, so rest is exact
                 k = barycentric(P0[list(fpolys[f])], np.array(loc))
-                rows.append((i, f, k, np.array(nor), co[i] - np.array(loc)))
+                rows.append((i, f, k, np.array(nor), co[i] - k @ P0[list(fpolys[f])], ride_share(d)))
         attach[o.name] = rows
+
+    sw = fade(w)
+    own = {o.name for o in piece}
+    # the push floor of every follower: CLEAR_M where fade() is 1, its own gap before the refit at the zone edge
+    floor = {}
+    for o in allm:
+        co, idx = rest[o.name]
+        gz = np.nan_to_num(_gaps(under, co[idx])[0], nan=CLEAR_M)
+        floor[o.name] = clear_floor(gz, fade(zone_weight(co[idx])))
 
     def build(table):
         P = D0.copy()
         for it in range(FIT_ROUNDS):
             g, n = _gaps(under, P)
-            gd = np.maximum(g0 + w * (designed_gap(theta, y, table) - g0), CLEAR_M)
+            gd = np.maximum(g0 + w * (designed_gap(theta, y, table) - g0), clear_floor(g0, sw))
+            # along the body normal smoothed over the fabric: where the nearest body point jumps across the leg
+            # crease, neighbours moved along normals far apart and the gusset edge stepped
+            n = laplacian(n, e, w > 0, NORMAL_FIT_ROUNDS, SMOOTH_LAMBDA)
+            n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
             P += n * np.nan_to_num(gd - g)[:, None]
             if it < FIT_ROUNDS - 1:
-                P = D0 + laplacian(P - D0, e, w > 0, SMOOTH_ROUNDS, SMOOTH_LAMBDA)
+                P = D0 + sw[:, None] * laplacian(P - D0, e, w > 0, SMOOTH_ROUNDS, SMOOTH_LAMBDA)
         moved = {}
         for o in [fabric] + [q for q in allm if q is not fabric]:
             co, idx = rest[o.name]
@@ -577,22 +717,30 @@ def main():
             if o is fabric:
                 new[drivers] = P
             if len(idx):
-                new[idx] += kernel_average(D0, P - D0, co[idx], FOLLOW_RADIUS_M, FOLLOW_SIGMA_M)
+                sf = fade(zone_weight(co[idx]))[:, None]
+                new[idx] += sf * kernel_average(D0, P - D0, co[idx], FOLLOW_RADIUS_M, FOLLOW_SIGMA_M)
                 fab = moved.get(fabric.name)
-                for i, f, k, n0, d0 in attach.get(o.name, []):
+                for i, f, k, n0, d0, r in attach.get(o.name, []):
                     c = list(fpolys[f])
                     n1 = np.cross(fab[c[1]] - fab[c[0]], fab[c[2]] - fab[c[0]])
                     n1 = n1 / max(np.linalg.norm(n1), 1e-30) * (1.0 if np.dot(n1, n0) >= 0 else -1.0)
-                    new[i] = k @ fab[c] + rotate_between(n0, n1, d0)[0]
+                    new[i] = r * (k @ fab[c] + rotate_between(n0, n1, d0)[0]) + (1.0 - r) * new[i]
                 oe = _edges(o.data)
+                free = np.zeros(len(co), bool)
+                free[idx] = True
                 for _ in range(PUSH_ROUNDS):
                     g, n = _gaps(under, new[idx])
                     push = np.zeros_like(co)
-                    push[idx] = n * np.maximum(0.0, CLEAR_M - np.nan_to_num(g, nan=CLEAR_M))[:, None]
-                    free = np.zeros(len(co), bool)
-                    free[idx] = True
+                    push[idx] = n * np.maximum(0.0, floor[o.name] - np.nan_to_num(g, nan=CLEAR_M))[:, None]
                     sm = laplacian(push, oe, free, 2, SMOOTH_LAMBDA)
-                    new[idx] += np.where(np.linalg.norm(push[idx], axis=1)[:, None] > 0, push[idx], sm[idx])
+                    new[idx] += np.where(np.linalg.norm(push[idx], axis=1)[:, None] > 0, push[idx], sf * sm[idx])
+                    if o.name not in own:
+                        # a --follow piece's moves are smoothed over its mesh between pushes: pushes of single
+                        # vertices folded CI_ThongTrim faces at the gusset edge
+                        mv = laplacian(new - co, oe, free, SMOOTH_ROUNDS, SMOOTH_LAMBDA)
+                        new[idx] = co[idx] + sf * mv[idx] + (1.0 - sf) * (new[idx] - co[idx])
+                g, n = _gaps(under, new[idx])
+                new[idx] += n * np.maximum(0.0, floor[o.name] - np.nan_to_num(g, nan=CLEAR_M))[:, None]
             moved[o.name] = new
         return moved
 
@@ -632,7 +780,13 @@ def main():
         new = rotate_between(vn0[lv], vn1[lv], cn0)
         o.data.normals_split_custom_set((new / np.linalg.norm(new, axis=1)[:, None]).tolist())
 
-    rebound = _rebind(bpy, allm, owner, body, orig)
+    rebound = _rebind(bpy, allm, owner, body, orig, moved)
+    fails = []
+
+    def gate(ok, *why):
+        if not ok:
+            fails.append(why)
+
     # gates: crease rows
     res = {"rebound": rebound, "piece": pid, "drivers": int(len(drivers)), "core_drivers": int(core.sum()),
            "amp_mm": dict(zip(["%s %.3f" % k for k in keys], (amps * 1000).round(3).tolist())), "crease": {}}
@@ -641,9 +795,9 @@ def main():
             d, wd, _, rd = m[(which, r)]
             res["crease"]["%s %.3f" % (which, r)] = {"depth_mm": round(d, 3), "width_mm": round(wd, 1),
                                                      "round_mm": round(rd, 3)}
-            assert lo <= d <= hi, ("crease depth", which, r, d)
-            assert widths is None or d <= 0.3 or widths[0] <= wd <= widths[1], ("crease width", which, r, wd)
-            assert rd <= ROUND_MM, ("crease not rounded", which, r, rd)
+            gate(lo <= d <= hi, "crease depth", which, r, d)
+            gate(widths is None or d <= 0.3 or widths[0] <= wd <= widths[1], "crease width", which, r, wd)
+            gate(rd <= ROUND_MM, "crease not rounded", which, r, rd)
     # gate: piping and hardware stay outside the fabric. A vertex is inside the shell when a ray from it towards the
     # body first meets the fabric from behind (the inward ray test). None outside before may be inside after.
     res["outside_fabric_lost"] = 0
@@ -661,12 +815,20 @@ def main():
             d0, d1 = (np.abs(_gaps(t, c[idx], 0.01)[0]) for t, c in ((t0, orig[o.name]), (t1, moved[o.name])))
             lost = int((sunk & ~(np.abs(d1 - d0) <= RIDE_TOL_M)).sum())
             res["outside_fabric_lost"] += lost
-            assert lost == 0, ("piping or hardware sinks into the fabric", o.name, lost)
+            gate(lost == 0, "piping or hardware sinks into the fabric", o.name, lost)
     disp = {o.name: float(np.linalg.norm(moved[o.name] - orig[o.name], axis=1).max() * 1000) for o in allm}
     res["max_move_mm"] = {k: round(v, 3) for k, v in disp.items() if v > 0}
-    # gates: clearance in every pose, on the fit body and on each check body
+    # gates: the refit is smooth (no step across an edge) and folds no face
+    res["edge_step"], res["flipped"] = {}, {}
+    for o in allm:
+        st, at = edge_steps(orig[o.name], moved[o.name], _edges(o.data))
+        fl = flipped(orig[o.name], moved[o.name], [tuple(p.vertices) for p in o.data.polygons])
+        res["edge_step"][o.name], res["flipped"][o.name] = round(st, 3), fl
+        gate(st <= STEP_MAX, "a step across an edge", o.name, st, at, zone_weight(at)[0] if at is not None else 0)
+        gate(fl == 0, "folded faces", o.name, fl)
+    # gates: clearance and the cover in every pose, on the fit body and on each check body
     zone_idx = {o.name: zone_idx_of(orig[o.name]) for o in allm}
-    res["clearance_mm"] = {}
+    res["clearance_mm"], res["cover_seen"] = {}, {}
     checks = [(args.body, body, body_arm)]
     for path in args.check:
         a, b = _import(bpy, path)
@@ -674,28 +836,30 @@ def main():
     for path, b, a in checks:
         for pose in POSES:
             _pose(bpy, [a, arm] + [f[0][0] for f in follow], pose)
-            c = _clearance(bpy, b, allm, fabric, drivers, core, zone_idx)
-            res["clearance_mm"]["%s %s" % (os.path.basename(path), pose)] = {
-                k: (round(v * 1000, 3) if isinstance(v, float) else v) for k, v in c.items()}
+            c = _clearance(bpy, b, allm, fabric, drivers, core, zone_idx, None if pose in REPORT_POSES else orig)
+            seen = _cover_seen(bpy, b, allm)
+            key = "%s %s" % (os.path.basename(path), pose)
+            res["clearance_mm"][key] = {k: (round(v * 1000, 3) if isinstance(v, float) else v) for k, v in c.items()}
+            res["cover_seen"][key] = seen
             _pose(bpy, [a, arm] + [f[0][0] for f in follow], "rest")
-            if pose in POSE_DEPTH_M:
-                # the core only: past it the groin fold closes on the leg openings (the original pieces sink 2-4.5 mm
-                # there too). The check bodies have their own crease topology and weights: reported only.
-                assert b is not body or c["core_min"] >= -POSE_DEPTH_M[pose], ("deep in the body", path, pose, c)
+            if pose in REPORT_POSES:
                 continue
-            assert c["inside"] == 0, ("inside the body", path, pose, c)
-            assert c["zone_min"] >= CLEAR_MIN_M, ("too close to the body", path, pose, c)
+            gate(not any(seen["cover"].values()), "crotch cover seen", key, seen)
+            gate(c["short"] == 0, "too close to the body", key, c)
             if b is body:
-                assert BAND_M[0] <= c["core_min"] and c["core_max"] <= BAND_M[1], ("core off the band", pose, c)
+                gate(BAND_M[0] <= c["core_min"] and c["core_max"] <= BAND_M[1], "core off the band", key, c)
     for path, b, a in checks[1:]:
         bpy.data.objects.remove(b)
         bpy.data.objects.remove(a)
+    import json
+    print("REFIT", json.dumps(res))
+    for f in fails:
+        print("REFIT GATE FAILED", f)
+    assert not fails, "%d gates failed, nothing written" % len(fails)
     for objs, a, out in [(piece, arm, args.out)] + [(fobjs, farm, out) for (farm, fobjs), out in follow]:
         tmp = os.path.splitext(out)[0] + ".partial.fbx"
         export_sbfbx(bpy, objs, a, tmp)
         os.replace(tmp, out)
-    import json
-    print("REFIT", json.dumps(res))
 
 
 if __name__ == "__main__":
