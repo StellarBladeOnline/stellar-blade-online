@@ -71,8 +71,8 @@ function Slots.new(o)
         return save(t,old)
     end
     -- Each characters tick on a coop slot with SB's slot 5 alias: an SBOChar_ item there sets id, row (a Lily row, else
-    -- none) and worn; one of SB's suits sets suit, and worn to none unless it is SB's load fallback (late rows then
-    -- give worn back).
+    -- none) and worn; one of SB's suits sets suit. It sets worn to none unless it is SB's load fallback (late rows
+    -- then give worn back).
     function self.note(slot,alias)
         if not (slot and type(alias)=='string') then return end
         local t,old=load()

@@ -13,10 +13,10 @@
 -- Tachy mode (plan C, S12): a post-hook on the same class's NotifyShowEvent(EventTagName, CustomNameValue). At 'Start'
 -- with tag Tachy or TachyFusion the Blueprint has set Mesh to its Tachy mesh (CH_P_EVE_10, CH_P_EVE_Fusion or
 -- CH_P_EVE_Fusion_NoAcc) and each of Mesh's slots to that mesh's own material (bytecode statements 28591 and 1068 to
--- 1237, two decoders, READS P-4). The hook then sets the chosen Lily row's cut of that mesh, and each slot to the
+-- 1237, two decoders, READS P-4). The hook then sets the chosen Lily row's cut of that mesh. Each slot gets the
 -- cut's own material. At 'End' the Blueprint puts back the mesh and materials it saved at 'Start' (statements 27768,
--- 5610 to 5669): the suit's cut that SetMeshInfo dressed. No Lily row or no cut: nothing. Once the cut is on at
--- 'Start', and at 'End', the rule's tachy (o.rule.tachy) puts the row's other parts again (review F4).
+-- 5610 to 5669): the suit's cut that SetMeshInfo dressed. No Lily row or no cut: nothing. The rule's tachy
+-- (o.rule.tachy) puts the row's other parts again at 'Start' once the cut is on. It does so again at 'End' (review F4).
 local U=require('core.unreal')
 local Face={}
 Face.CLASS='/Game/Art/Character/PC/CH_P_EVE_01/Blueprints/CH_P_EVE_01_Blueprint.CH_P_EVE_01_Blueprint_C'
@@ -130,10 +130,10 @@ end
 -- hook's first write over it, then again at each SB dress of it; G-6 gave no call that dresses the hair item again);
 -- the components it hid are shown (SB's own SetVisibility rule then holds); the band is emptied. With no roster body
 -- or cut before or now it writes nothing: plain EVE is never changed.
--- Tachy mode (S12, review F4), on the pawn the rule's body is on: at 'Start', once the hook put the row's cut of the
--- Tachy mesh, and at 'End', once the Blueprint put the suit's body back, the row's parts go on again where they differ
--- (SB's restore may change the face or the hair) with the band worn on the new body. SB may show the ponytail and the
--- hairpin again during Tachy mode: each tick until 'End' asks the next frame's pass again.
+-- Tachy mode (S12, review F4), on the pawn the rule's body is on: the row's parts go on again where they differ (SB's
+-- restore may change the face or the hair) with the band worn on the new body. That happens at 'Start' once the hook
+-- put the row's cut of the Tachy mesh. It happens again at 'End' once the Blueprint put the suit's body back. SB may
+-- show the ponytail and the hairpin again during Tachy mode: each tick until 'End' asks the next frame's pass again.
 -- The template: export Mesh_Face_GEN_VARIABLE (SBSkeletalMeshComponent) with outer CH_P_EVE_01_Blueprint_C, the
 -- template of the Blueprint's SCS node for Mesh_Face, holding SkeletalMesh CH_P_EVE_Face_Jali3 (EVE_01's pak data,
 -- build 26123051: two parsers agree on the export and its outer, its name is in the package's name table).

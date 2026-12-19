@@ -14,9 +14,9 @@
 // through FUN_141ce4560 (0x141ce45ee) and the exit through FUN_141ab4620 (0x141ab4630); none reads RAX after it.
 // Skipped while any slot of the equipped map holds an SBO alias and the diary holds none: the diary and the file keep
 // what the last clean call wrote. A diary that already holds one (the entry's copy, below) lets it run: point B holds
-// its save, and SB dresses EVE from that diary again at a retry (FUN_141ce4560 calls point A, then FUN_141cda420
-// sets the zone to BeginDestoryZone; every type-5 zone load runs FUN_141c21d10 through FUN_141c17870). RDX 0 (the
-// client has no actor logic) runs it unchanged.
+// its save. SB dresses EVE from that diary again at a retry (FUN_141ce4560 calls point A, then FUN_141cda420 sets the
+// zone to BeginDestoryZone; every type-5 zone load runs FUN_141c21d10 through FUN_141c17870). RDX 0 (the client has
+// no actor logic) runs it unchanged.
 //
 // Point B, FUN_141cf0210(client RCX), void: converts the Boss Challenge block at client +0x3628 (FUN_141ab17d0; its
 // diary at block +0x570, client +0x3b98, through FUN_14b993bb0: the preset map's records, then the records at +0x50,
