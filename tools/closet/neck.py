@@ -35,6 +35,9 @@ across the ring (a body point d under the ring takes the head texel d over it at
 gone at DETAIL_M. So the head's skin detail runs on over the seam. Normal maps the same way, as world vectors in the
 plane of the surface (the head's from its own UV frame, written back in the body's UV frame). Unreal normal maps are
 read with green down (DirectX). The changed texels also go DILATE_PX texels into the map space no triangle uses.
+UV: a body whose ring corners copy the UV of the row under the ring (Eve's curated body does: its top faces have no
+UV height, so their tangents are undefined and a normal map draws a line along the seam) gets UVs for those corners
+from the faces round them (ring_uv). The run fails if the new faces cover another face's texels or turn over.
 The helpers above main() need numpy only (tests/tools/closet_neck_test.py runs them without Blender).
 """
 import json
@@ -61,6 +64,7 @@ DILATE_PX = 4  # the changed colours also go this many texels past the band into
 DETAIL_M = 0.01  # the body's top DETAIL_M takes the head's own texels mirrored across the ring, fading out
 DETAIL_HOLD_M = 0.002  # in full to here (the body's first texels lie 1 to 2 mm under the ring)
 DETAIL_CELL_M = 0.0002  # grid cell of the mirrored head texels
+UV_CHECK_PX = 4096  # texel grid of the ring UV overlap check (the body maps' size)
 
 
 # ---- rings (numpy) ----
@@ -333,6 +337,39 @@ def ring_values(f, H, V):
     if f["pair"] is not None:
         out[f["ring_mask"]] = V[f["pair"][f["ring_order"]]]
     return out
+
+
+def ring_uv(P, lv, lf, uv, ring, tol=1e-7):
+    """New UVs for the ring corners that copy the UV of a vertex next to them. The faces on such a ring have no UV
+    height: they stretch one line of texels and their tangents are undefined, so a normal map draws a line along the
+    ring. Each such corner (loop l, vertex lv[l], face lf[l]) takes the UV of its position in the UV map of the faces
+    round that neighbour (least squares in their plane, faces with no ring vertex only). Returns the UVs (a copy) and
+    the changed loops."""
+    out = uv.copy()
+    nf = int(lf.max()) + 1
+    ring_face = np.zeros(nf, bool)
+    ring_face[lf[ring[lv]]] = True
+    o = np.argsort(lf, kind="stable")
+    face_loops = np.split(o, np.cumsum(np.bincount(lf, minlength=nf))[:-1])
+    o = np.argsort(lv, kind="stable")
+    vert_loops = np.split(o, np.cumsum(np.bincount(lv, minlength=len(P)))[:-1])
+    changed = []
+    for l in np.nonzero(ring[lv])[0]:
+        near = np.concatenate([face_loops[lf[m]] for m in vert_loops[lv[l]]])
+        same = near[~ring[lv[near]] & (np.abs(uv[near] - uv[l]).max(1) < tol)]
+        if not len(same):
+            continue
+        b = lv[same[0]]
+        fs = [lf[m] for m in vert_loops[b] if not ring_face[lf[m]] and np.abs(uv[m] - uv[l]).max() < tol]
+        if not fs:
+            continue
+        ls = np.unique(np.concatenate([face_loops[x] for x in fs]))
+        X = P[lv[ls]] - P[b]
+        E = np.linalg.svd(X, full_matrices=False)[2][:2]  # the plane of those faces
+        A = np.linalg.lstsq(X @ E.T, uv[ls] - uv[l], rcond=None)[0]
+        out[l] = uv[l] + (P[lv[l]] - P[b]) @ E.T @ A
+        changed.append(l)
+    return out, np.array(changed, int)
 
 
 def blend_rows(own, head, w, unit=False):
@@ -769,6 +806,41 @@ def main():
                 vg[b].add([int(v)], float(x), "REPLACE")
     rw = nw[ring[fv]]
     rep["weights"] = {"bones": bones, "ring_vs_head": float(np.abs(rw - hv[ring[fv]]).max())}
+
+    # UV: ring corners that copy the UV of the row under them get a UV height (ring_uv). The new UV faces must not
+    # cover texels of another face of their slot or turn over against the faces round them.
+    uv0 = np.zeros(len(me.loops) * 2)
+    me.uv_layers[0].data.foreach_get("uv", uv0)
+    uv0 = uv0.reshape(-1, 2)
+    uv1, ch = ring_uv(f["new"], pv, poly_of_loop, uv0, ring)
+    rep["ring_uv"] = {"corners": int(len(ch)), "move_px_max": round(float(np.abs(uv1 - uv0).max() * UV_CHECK_PX), 2),
+                      "overlap_texels": 0, "turned_faces": 0}
+    if len(ch):
+        tl = np.zeros(len(me.loop_triangles) * 3, int)
+        me.loop_triangles.foreach_get("loops", tl)
+        tl = tl.reshape(-1, 3)
+        ts = np.zeros(len(me.loop_triangles), int)
+        me.loop_triangles.foreach_get("material_index", ts)
+        e1, e2 = uv1[tl[:, 1]] - uv1[tl[:, 0]], uv1[tl[:, 2]] - uv1[tl[:, 0]]
+        area = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+        rt = np.isin(tl, ch).any(1)
+        for s in np.unique(ts[rt]):
+            a = rt & (ts == s)
+            lo, hi = uv1[tl[a]].min((0, 1)), uv1[tl[a]].max((0, 1))
+            o = ~rt & (ts == s) & (uv1[tl].max(1) >= lo).all(1) & (uv1[tl].min(1) <= hi).all(1)
+            ta = uv1[tl[a]]
+            c = ta.mean(1, keepdims=True)  # pulled in by 0.01 texel: a texel centre on a shared edge is no overlap
+            rad = np.maximum(np.linalg.norm(c - ta, axis=2, keepdims=True), 1e-12)
+            ta = ta + (c - ta) * np.minimum(1, 0.01 / UV_CHECK_PX / rad)
+            ya, xa, _ = raster(ta, np.zeros((a.sum(), 3, 1)), UV_CHECK_PX, UV_CHECK_PX)
+            yb, xb, _ = raster(uv1[tl[o]], np.zeros((o.sum(), 3, 1)), UV_CHECK_PX, UV_CHECK_PX)
+            rep["ring_uv"]["overlap_texels"] += len(np.intersect1d(ya * UV_CHECK_PX + xa, yb * UV_CHECK_PX + xb))
+            side = np.sign(np.median(area[o])) if o.any() else 1.0
+            rep["ring_uv"]["turned_faces"] += int((area[a] * side <= 0).sum())
+        if rep["ring_uv"]["overlap_texels"] or rep["ring_uv"]["turned_faces"]:
+            fails.append(f"the ring's new UVs overlap or turn over: {rep['ring_uv']}")
+        me.uv_layers[0].data.foreach_set("uv", uv1.ravel())
+        me.update()
 
     if fails:
         stop(fails, rep)

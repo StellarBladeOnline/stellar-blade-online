@@ -8,8 +8,8 @@ top ring lies on the head ring (gap 0.02 mm or less both ways), no vertex past t
 the neck, the ring takes the head's weights and normals and the fade blends them into the body's. The body's faces on
 the ring continue the head's lowest faces (no crease) and the fade bends no face sharply. The colour pass: sector
 means (an empty sector takes its neighbours'), the smoothed sector gain, the band sampler, the dilation into unused
-texels, the mirrored head grid, the normal map texel conversions and the rasteriser, which fills each texel of a UV
-triangle with the values at its corners blended by its barycentric weights.
+texels, the mirrored head grid, the normal map texel conversions, the ring UVs and the rasteriser, which fills each
+texel of a UV triangle with the values at its corners blended by its barycentric weights.
 Run: python -I tests/tools/closet_neck_test.py (needs numpy)"""
 import os
 import sys
@@ -178,6 +178,28 @@ rgb = np.array([[0.6, 0.3, 0.9]])
 xy = neck.decode_normal(rgb)[:, :2]
 assert xy[0, 0] > 0 and xy[0, 1] > 0 and np.allclose(neck.decode_normal(neck.encode_normal(xy))[:, :2], xy)
 assert np.allclose(neck.normal_detail(rgb, t, b), xy[0, 0] * t + xy[0, 1] * b)
+
+# ring UVs: the top ring's corners copy the UV of the row under it (no UV height, as Eve's body). Each gets the UV of
+# its place in the map of the faces round that row vertex: u round the tube (a seam where u goes from 1 back to 0),
+# v up the tube. Corners that do not copy a neighbour's UV stay as they are.
+Pu, Tu = tube(0.0464, 1.30, 1.47, 35)
+n = 44
+lv = Tu.ravel()
+lf = np.repeat(np.arange(len(Tu)), 3)
+k = lv % n
+wrap_face = np.repeat((Tu % n).max(1) == n - 1, 3) & np.repeat((Tu % n).min(1) == 0, 3)
+uv_true = np.c_[np.where(wrap_face & (k == 0), 1.0, k / n), (Pu[lv, 2] - 1.30) / 0.17 * 0.5]
+top_v = lv >= 34 * n
+uv_copy = uv_true.copy()
+uv_copy[top_v, 1] = uv_true[top_v, 1] - 0.005 / 0.17 * 0.5  # the row 5 mm under the ring
+ring_u = np.zeros(len(Pu), bool)
+ring_u[34 * n:] = True
+uv_new, ch = neck.ring_uv(Pu, lv, lf, uv_copy, ring_u)
+assert len(ch) == top_v.sum() and set(ch.tolist()) == set(np.nonzero(top_v)[0].tolist())
+assert np.abs(uv_new - uv_true).max() < 1e-3, np.abs(uv_new - uv_true).max()
+assert np.array_equal(uv_new[~top_v], uv_copy[~top_v])
+uv_new, ch = neck.ring_uv(Pu, lv, lf, uv_true, ring_u)  # proper ring UVs: nothing changes
+assert len(ch) == 0 and np.array_equal(uv_new, uv_true)
 
 # rasteriser: a right triangle over a 8x8 map, values 0 / 1 / 0 at its corners
 ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.array([[[0.0], [1.0], [0.0]]]), 8, 8)
