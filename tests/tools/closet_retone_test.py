@@ -2,8 +2,8 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""tools/closet/retone.py: a hue + lightness shift moves the source tone's hue and lightness onto the target tone,
-keeps each pixel's saturation and keeps the detail."""
+"""tools/closet/retone.py: one HLS shift moves the source tone's hue, lightness and saturation onto the target tone
+and keeps the detail."""
 import colorsys
 import json
 import os
@@ -39,11 +39,9 @@ out = retone.retone(img, sh)
 assert out.dtype == np.uint8 and out.shape == img.shape
 assert (out[..., 3] == 255).all()  # alpha untouched
 med = np.median(out[..., :3].reshape(-1, 3), axis=0)
-h0, h1, h2 = hls(SRC), hls(DST), hls(med)
-assert abs(h2[0] - h1[0]) < 0.004 and abs(h2[1] - h1[1]) < 0.004, (h2, h1)  # hue and lightness land on the target
-assert abs(h2[2] - h0[2]) < 0.01, (h2, h0)  # saturation stays the source's
-s_in, s_out = retone.rgb_to_hls(img[..., :3] / 255.0)[..., 2], retone.rgb_to_hls(out[..., :3] / 255.0)[..., 2]
-assert np.median(np.abs(s_out - s_in)) < 0.01  # per pixel too, up to 8-bit rounding
+h1, h2 = hls(DST), hls(med)
+assert np.abs(h2 - h1).max() < 0.006, (h2, h1)  # hue, lightness and saturation land on the target
+assert np.abs(med - np.array(DST)).max() <= 2, med  # the median is the target tone, up to rounding
 # the detail stays: each channel is still the same picture
 for c in range(3):
     corr = np.corrcoef(img[..., c].ravel(), out[..., c].ravel())[0, 1]
@@ -64,7 +62,7 @@ with tempfile.TemporaryDirectory() as d:
     assert back.tolist() == out.tolist()
     j = json.load(open(tone))
     assert j["source_tone"] == list(SRC) and j["target_tone"] == list(DST), j
-    assert np.allclose([j["hue_shift"], j["lightness_scale"]], sh, atol=1e-6), j
+    assert np.allclose([j["hue_shift"], j["lightness_scale"], j["saturation_scale"]], sh, atol=1e-6), j
     assert abs(j["maps"]["T_A.png"]["median_hls_after"][1] - h1[1]) < 0.004, j["maps"]
     assert not [f for f in os.listdir(dst) if f.endswith(".tmp")]  # temp names replaced
     Image.new("L", (4, 4)).save(os.path.join(src, "T_L.png"))

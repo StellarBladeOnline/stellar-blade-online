@@ -2,11 +2,12 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Re-tone PFR's skin base-colour maps to another character's skin tone by a hue and lightness shift.
+"""Re-tone PFR's skin base-colour maps to another character's skin tone by one HLS shift: hue moved, lightness and saturation scaled.
 
 Run: python -I tools/closet/retone.py <src dir> <out dir> <tone.json> <from r,g,b> <to r,g,b> <map.png>...
 (numpy + Pillow). Each pixel goes to HLS. Its hue moves by the hue difference of the two tones and its lightness
-is scaled by their lightness ratio. Its saturation stays as it is. Every pixel gets the same shift: the painted
+and saturation are scaled by the two tones' ratios, so the median lands on the target tone. Every pixel gets the
+same shift: the painted
 detail stays. Alpha stays as it is. Maps must be RGB or RGBA. Each map is written as PNG under its own name
 (temp name, then os.replace).
 Writes <tone.json>: source_tone, target_tone (RGB and HLS), the shift and per map the median skin colour before
@@ -44,18 +45,19 @@ def hls_to_rgb(x):
 
 
 def shift(src, dst):
-    """Hue shift (turns, -0.5 to 0.5) and lightness scale that move tone src onto tone dst (RGB 0-255)."""
+    """Hue shift (turns, -0.5 to 0.5), lightness scale and saturation scale that move tone src onto tone dst (RGB 0-255)."""
     a, b = rgb_to_hls(np.asarray(src, float) / 255), rgb_to_hls(np.asarray(dst, float) / 255)
-    return (b[0] - a[0] + 0.5) % 1 - 0.5, b[1] / a[1]
+    return (b[0] - a[0] + 0.5) % 1 - 0.5, b[1] / a[1], (b[2] / a[2] if a[2] else 1.0)
 
 
 def retone(img, sh):
-    """img: H x W x 3 or 4 uint8. Returns the same shape with hue + sh[0] and lightness x sh[1], alpha untouched."""
+    """img: H x W x 3 or 4 uint8. Returns the same shape with hue + sh[0], lightness x sh[1] and saturation x sh[2], alpha untouched."""
     out = img.copy()
     for y in range(0, img.shape[0], 512):  # row bands keep a 4096 map's float temporaries small
         hls = rgb_to_hls(img[y:y + 512, :, :3] / 255.0)
         hls[..., 0] = (hls[..., 0] + sh[0]) % 1
         hls[..., 1] = np.clip(hls[..., 1] * sh[1], 0, 1)
+        hls[..., 2] = np.clip(hls[..., 2] * sh[2], 0, 1)
         out[y:y + 512, :, :3] = np.clip(np.rint(hls_to_rgb(hls) * 255), 0, 255).astype(np.uint8)
     return out
 
@@ -77,7 +79,8 @@ def main(argv):
     os.makedirs(dst, exist_ok=True)
     rec = {"source_tone": src_tone, "target_tone": dst_tone, "source_hls": hls(src_tone), "target_hls": hls(dst_tone),
            "hue_shift": round(float(sh[0]), 6), "lightness_scale": round(float(sh[1]), 6),
-           "transform": "per pixel in HLS: h = (h + hue_shift) mod 1, l = l * lightness_scale, s kept, alpha kept",
+           "saturation_scale": round(float(sh[2]), 6),
+           "transform": "per pixel in HLS: h = (h + hue_shift) mod 1, l = l * lightness_scale, s = s * saturation_scale, alpha kept",
            "maps": {}}
     for name in maps:
         im = Image.open(os.path.join(src, name))
