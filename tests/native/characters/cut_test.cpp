@@ -356,6 +356,39 @@ int main() {
     dress(f, s, args(f.me, 0, suit), changed);
     assert(names.size() == 1 && s.latched_count == 0);
   }
+  // The in-game diagnosis (her first test showed no swap and no line): with explain on, each reason a slot 0 dress is
+  // left to SB is said once in a row, and a dress the swap takes resets it; probe_limit logs the first calls' values.
+  {
+    const auto npos = std::string::npos;
+    Fake f;
+    f.store.row[2] = int8_t(stargazer);
+    State s;
+    s.on = true;
+    s.cuts = kTable;
+    s.cut_count = 3;
+    s.explain = true;
+    s.probe_limit = 1;
+    Sb sb(f);
+    const uint64_t suit = f.name("/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20.CH_P_EVE_20");
+    dress(f, s, args(0x2000, 0, suit), sb);
+    assert(f.lines.size() == 2);
+    assert(f.lines[0].find("call 1: slot 0, character 0x2000, ours 0x1000, coop 1, coop slot 2, mesh ") != npos);
+    assert(f.lines[1].find("left to SB: character 0x2000 is not ours (0x1000)") != npos);
+    dress(f, s, args(0x2000, 0, suit), sb);
+    assert(f.lines.size() == 2);
+    f.is_coop = false;
+    dress(f, s, args(f.me, 0, suit), sb);
+    assert(f.lines.size() == 3 && f.lines[2].find("left to SB: not the coop save") != npos);
+    f.is_coop = true;
+    dress(f, s, args(f.me, 0, suit), sb);
+    f.is_coop = false;
+    dress(f, s, args(f.me, 0, suit), sb);
+    assert(f.lines.size() == 4 && f.lines[3].find("not the coop save") != npos);
+    f.is_coop = true;
+    f.store.row[2] = -1;
+    dress(f, s, args(f.me, 0, suit), sb);
+    assert(f.lines.size() == 5 && f.lines[4].find("no Lily row for coop slot 2") != npos);
+  }
   std::puts("cut_test ok");
   return 0;
 }

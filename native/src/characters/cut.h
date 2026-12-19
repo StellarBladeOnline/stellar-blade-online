@@ -238,6 +238,11 @@ struct State {
   size_t latched_count = 0;
   uint64_t said[kMaxSaid] = {};
   size_t said_count = 0;
+  // The in-game diagnosis (her first test showed no swap and no line): explain says why a slot 0 dress is left to SB
+  // when the reason changes; probe_limit logs the first calls' raw values. Both off in the tests by default.
+  bool explain = false;
+  int skip_said = 0;
+  uint32_t probes = 0, probe_limit = 0;
 };
 inline bool holds(const uint64_t *set, size_t n, uint64_t v) {
   for (size_t k = 0; k < n; ++k)
@@ -270,29 +275,52 @@ struct Pick {
 // row and slot 5 holds no SBOChar_ item. A suit without a cut, or whose cut is latched off, gets the row's own body (her answer for a suit with no cut).
 template <class Game> Pick choose(Game &g, State &s, uint64_t character, uint64_t mesh) {
   Pick p;
-  if (!g.coop())
+  char why[kMaxText + 96];
+  // Says why the dress is left to SB, once per reason in a row; a dress the swap takes resets it.
+  auto skip = [&](int code) {
+    if (s.explain && s.skip_said != code) {
+      s.skip_said = code;
+      char line[kMaxText + 160];
+      std::snprintf(line, sizeof line, "characters cut: slot 0 dress left to SB: %s", why);
+      g.say(line);
+    }
     return p;
+  };
+  if (!g.coop()) {
+    std::snprintf(why, sizeof why, "not the coop save");
+    return skip(1);
+  }
   const int slot = g.entered();
   const int row = slot >= 0 && slot < kSlots ? g.row(slot) : -1;
-  if (row < 0 || row >= kRowCount)
-    return p;
+  if (row < 0 || row >= kRowCount) {
+    std::snprintf(why, sizeof why, "no Lily row for coop slot %d", slot);
+    return skip(2);
+  }
   if (g.busy()) { // The lookups walk maps a logic task may grow: SB's mesh this time.
     if (!s.busy_said)
       g.say("characters cut: a dress ran during a logic task; SB's suit stays on until the next dress");
     s.busy_said = true;
     return p;
   }
-  if (!character || g.player() != character)
-    return p;
+  if (const uint64_t ours = g.player(); !character || ours != character) {
+    std::snprintf(why, sizeof why, "character 0x%llx is not ours (0x%llx)", static_cast<unsigned long long>(character),
+                  static_cast<unsigned long long>(ours));
+    return skip(3);
+  }
   char text[kMaxText];
-  if (g.slot5(text, sizeof text) > 8 && same(text, "SBOChar_", 8))
-    return p; // An SBOChar_ item's body is SB's: raven's and scarlet's are SB's suit meshes too (review F2).
+  if (g.slot5(text, sizeof text) > 8 && same(text, "SBOChar_", 8)) {
+    std::snprintf(why, sizeof why, "slot 5 holds %s, whose body is SB's", text);
+    return skip(4); // An SBOChar_ item's body is SB's: raven's and scarlet's are SB's suit meshes too (review F2).
+  }
 
   const size_t n = g.text(mesh, text, sizeof text);
   const char *asset = nullptr;
   const size_t an = n ? eve_asset(text, n, asset) : 0;
-  if (!an)
-    return p;
+  if (!an) {
+    std::snprintf(why, sizeof why, "the mesh %.*s is no EVE suit", int(n ? n : 6), n ? text : "unread");
+    return skip(5);
+  }
+  s.skip_said = 0;
   p.row = row;
   if (has_cut(s.cuts, s.cut_count, asset, an)) {
     char path[kMaxText];
@@ -321,6 +349,23 @@ template <class Game> Pick choose(Game &g, State &s, uint64_t character, uint64_
 // A failed load is AL 0 with the mesh unchanged: the next pick is tried, then SB's own mesh. The cut is latched off
 // for the run only when a later call dressed, so an exit for another reason (all calls fail) latches nothing.
 template <class Game, class Sb> uint64_t dress(Game &g, State &s, const Args &a, Sb &&sb) {
+  if (s.on && !s.faulted && s.probes < s.probe_limit) {
+    ++s.probes;
+    if (!g.guard([&] {
+          char t[kMaxText], line[kMaxText + 200];
+          const size_t n = g.text(a.v[2], t, sizeof t);
+          std::snprintf(line, sizeof line,
+                        "characters cut: call %u: slot %u, character 0x%llx, ours 0x%llx, coop %d, coop slot %d, mesh %.*s",
+                        s.probes, uint32_t(a.v[1]), static_cast<unsigned long long>(a.v[0]),
+                        static_cast<unsigned long long>(g.player()), int(g.coop()), g.entered(), int(n ? n : 6),
+                        n ? t : "unread");
+          g.say(line);
+        })) {
+      s.faulted = true;
+      g.say("characters cut: fault in the call probe; the swap is off for this run");
+      return sb(a);
+    }
+  }
   if (uint32_t(a.v[1]) != 0 || !s.on || s.faulted)
     return sb(a);
   Pick p;
