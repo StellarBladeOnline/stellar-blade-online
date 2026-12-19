@@ -17,16 +17,16 @@ help if the body's material uses them: the run writes them, the material wiring 
 
 Shape. The body's neck ring is its open boundary loop nearest the head's lowest open loop (the head ring). First the
 rows of quads under it get NECK_CUTS new edge loops (band_loops, add_loops): the head's neck turns 40 to 55 degrees
-into the body's shoulder there, so the turn needs rows of about 2 mm to spread over (the first body rows lie about 2,
-6, 12 and 19 mm under the fitted ring). The new vertices, UVs, colours, weights and normals blend those of their
-rung's ends, inside one old quad. With as
-many vertices on both, each body ring vertex goes onto the head ring vertex nearest in angle round the head ring's
-centre (one turn of the order for the whole ring), so the two polylines are one. Else it goes to the head ring at its
-own angle. The body vertices within BAND_M of the ring (straight-line distance to the ring polyline) move by a least
-squares solve (see fit): the move bends as little as it can, the surface bends as little as it can (read with the
-head's rows over the ring, so the body leaves the ring along the head's surface and turns into the shoulder over the
-rows) and each body face on a ring edge lies in the plane of the head face on that edge (ring_faces), so the seam has
-no crease. No other vertex moves. The run fails if the seam crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
+into the body's shoulder there, so the turn needs more rows to spread over (the first body rows lie about 2, 6, 12
+and 19 mm under the fitted ring). The new vertices, UVs, colours, weights and normals blend those of their rung's
+ends, inside one old quad. With as many vertices on both, each body ring vertex goes onto the head ring vertex
+nearest in angle round the head ring's centre (one turn of the order for the whole ring), so the two polylines are
+one. Else it goes to the head ring at its own angle. The body vertices within BAND_M of the ring (straight-line
+distance to the ring polyline) move by a least squares solve (see fit): the move bends as little as it can, the
+surface bends as little as it can (read with the head's rows over the ring, so the body leaves the ring along the
+head's surface and turns into the shoulder over the rows) and each body face on a ring edge lies in the plane of the
+head face on that edge (ring_faces), so the seam has no crease. No other vertex moves. The run fails if the seam
+crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
 is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M).
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
@@ -64,9 +64,11 @@ BAND_M = 0.03  # the shape and normal fade down the neck
 BAND_MARGIN_M = 0.03  # mesh past the band the bending solve reads (two rings of neighbours)
 WEIGHT_BAND_M = 0.06  # the bone weights change this far under the ring, along the surface (see skin_fill)
 WEIGHT_MARGIN_M = 0.03  # mesh past the weight band held at its own weights (two rings of neighbours)
-HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights (skin_fill) and read by the fit's surface bending
+HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights (skin_fill), read by the fit's bending
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
-FAIR_WEIGHT = 1.0  # bending of the surface itself against the bending of the move (spreads the turn over the band)
+# bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
+# Raven's NECK_CUTS it keeps the seam crease rise in a 45 degree head turn under R2b's plus 0.5 degrees
+FAIR_WEIGHT = 1.25
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
 SECTORS = 24  # colour sectors round the ring
@@ -83,7 +85,10 @@ DILATE_PX = 4  # the changed colours also go this many texels past the band into
 DETAIL_M = 0.01  # the body's top DETAIL_M takes the head's own texels mirrored across the ring, fading out
 DETAIL_HOLD_M = 0.002  # in full to here (the body's first texels lie 1 to 2 mm under the ring)
 DETAIL_CELL_M = 0.0002  # grid cell of the mirrored head texels
-NECK_CUTS = (0, 1, 2, 2)  # new edge loops between rows 0-1, 1-2, 2-3 and 3-4 under the ring (about 2 mm rows)
+# new edge loops between rows 0-1, 1-2, 2-3 and 3-4 under the ring: rows about 2, 4, 3 x 2 and 3 x 2.3 mm wide. One
+# loop between rows 1 and 2 puts a dihedral spike of 6.4 degrees on its short rungs in a 45 degree head turn (R2b 4.5),
+# two loops there turn ring UVs over
+NECK_CUTS = (0, 0, 2, 2)
 UV_CHECK_PX = 4096  # texel grid of the ring UV overlap check (the body maps' size)
 
 
@@ -465,12 +470,14 @@ def welded_mesh(P, T):
 def band_loops(P, T, ring, cuts):
     """New edge loops in the rows of quads under the ring of the triangle mesh P, T (ring: its vertex ids). Row k is
     the vertices k edges from the ring. The triangles between rows k and k + 1 must form a strip of quads (two
-    triangles each, one rung edge per vertex of row k to row k + 1). cuts[k] new loops go into that strip, evenly
-    along each rung, so each quad becomes cuts[k] + 1 quads split as the old one was. Returns (parents, t, T2, ref,
-    rt, gone): new vertex i lies at (1 - t[i]) P[a] + t[i] P[b] for parents[i] = (a, b); its id is len(P) + i. T2 are
-    the new triangles (gone, the old band triangles, are dropped). Each corner c of T2[j] reads its attributes as
-    (1 - rt[j, c]) times corner ref[j, c, 0] plus rt[j, c] times corner ref[j, c, 1], where a corner is (old triangle,
-    0 to 2): corner values (UVs, normals) interpolate inside one old quad, so a UV seam between quads stays."""
+    triangles each, one rung edge per vertex of row k to row k + 1, each rung the shortest edge from both its ends
+    into the other row, else the run fails: a diagonal could pass for a rung). cuts[k] new loops go into that strip,
+    evenly along each rung, so each quad becomes cuts[k] + 1 quads split as the old one was. Returns (parents, t, T2,
+    ref, rt, gone): new vertex i lies at (1 - t[i]) P[a] + t[i] P[b] for parents[i] = (a, b); its id is len(P) + i.
+    T2 are the new triangles (gone, the old band triangles, are dropped). Each corner c of T2[j] reads its attributes
+    as (1 - rt[j, c]) times corner ref[j, c, 0] plus rt[j, c] times corner ref[j, c, 1], where a corner is (old
+    triangle, 0 to 2): corner values (UVs, normals) interpolate inside one old quad, so a UV seam between quads
+    stays."""
     T = np.asarray(T)
     wid = weld(P)
     nb = [[] for _ in range(len(P))]
@@ -518,6 +525,11 @@ def band_loops(P, T, ring, cuts):
         rungs = [tuple(sorted(e, key=lambda v: hop[v])) for e in seq[par::2]]  # (row k, row k + 1)
         if len({a for a, _ in rungs}) != nk or len({b for _, b in rungs}) != nk:
             raise ValueError(f"row {k} to {k + 1}: the rungs are no one to one match")
+        # a rung joins each end to its nearest vertex in the other row, else a diagonal may pass for it (sheared quads)
+        for a, b in rungs:
+            ab = np.linalg.norm(P[a] - P[b])
+            if any(np.linalg.norm(P[v] - P[x]) < ab for v, h in ((a, k + 1), (b, k)) for x in nb[v] if hop[x] == h):
+                raise ValueError(f"row {k} to {k + 1}: a diagonal is shorter than the rung {a}-{b}")
         base = len(P) + len(parents)
         rid = {}  # new vertex ids along each rung, ends included
         for r, (a, b) in enumerate(rungs):
@@ -947,6 +959,12 @@ def add_loops(bpy, me, P, T, mw, bl):
     me.polygons.foreach_get("loop_start", start)
     if (sizes != 3).any():
         raise ValueError("the body has faces that are not triangles")
+    # new vertices get default values on shape keys and point-domain layers: refuse a body that has them
+    if me.shape_keys is not None:
+        raise ValueError("the body has shape keys: the neck loops do not carry them")
+    pts = [a.name for a in me.attributes if a.domain == "POINT" and a.name != "position" and not a.name.startswith(".")]
+    if pts:
+        raise ValueError(f"the body has point attributes the neck loops do not carry: {pts}")
     lt = np.zeros(len(me.loop_triangles) * 3, int)
     me.loop_triangles.foreach_get("loops", lt)
     lt = lt.reshape(-1, 3)
@@ -982,7 +1000,8 @@ def add_loops(bpy, me, P, T, mw, bl):
     keep = np.setdiff1d(np.arange(len(poly)), gone)
     kp = np.setdiff1d(np.arange(len(sizes)), poly[gone])  # the kept faces, in order
     old = cn[(start[kp][:, None] + np.arange(3)).ravel()]
-    new = (1 - rt)[..., None] * cn[lt[ref[..., 0, 0], ref[..., 0, 1]]] + rt[..., None] * cn[lt[ref[..., 1, 0], ref[..., 1, 1]]]
+    new = ((1 - rt)[..., None] * cn[lt[ref[..., 0, 0], ref[..., 0, 1]]]
+           + rt[..., None] * cn[lt[ref[..., 1, 0], ref[..., 1, 1]]])
     new /= np.linalg.norm(new, axis=2, keepdims=True)
     lv = np.zeros(len(me.loops), int)
     me.loops.foreach_get("vertex_index", lv)
@@ -1044,6 +1063,13 @@ def main():
     add_loops(bpy, me, P, T, mw, bl)
     P, T = geometry()
     rep["neck_loops"]["corners"] = len(me.loops)
+    X = P[T[len(T) - len(bl[2]):]]  # the new triangles (at the end): their shape, for "no long thin faces"
+    el = np.linalg.norm(X - np.roll(X, -1, 1), axis=2)
+    ang = np.degrees(np.arccos(np.clip(np.einsum("ijk,ijk->ij", np.roll(X, 1, 1) - X, np.roll(X, -1, 1) - X)
+                                       / (np.roll(el, 1, 1) * el), -1, 1)))
+    rep["neck_loops"].update({"min_angle_deg": round(float(ang.min()), 2),
+                              "edge_mm": [round(float(el.min()) * 1000, 2), round(float(el.max()) * 1000, 2)],
+                              "max_aspect": round(float((el.max(1) / el.min(1)).max()), 2)})
     if len(P) != rep["neck_loops"]["vertices"][1] or len(T) != rep["neck_loops"]["triangles"][1]:
         fails.append(f"the new neck loops did not land: {rep['neck_loops']}")
     nv = len(me.vertices)

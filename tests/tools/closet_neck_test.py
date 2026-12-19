@@ -10,10 +10,11 @@ the ring continue the head's lowest faces (no crease) and the fade bends no face
 neck bent 30 degrees the body under the ring folds far less than with R2's 30 mm straight-line fade. The fill reaches
 past 35 mm. Held rows (a reference body's split) stay. A twisted head: the body faces on the ring take each head face's
 plane. Neck loops: new edge loops under the ring keep a closed surface and its UV seams, and with the head's rows
-in the fit the turn from the head's flare into a flat shoulder spreads over them. The colour pass: sector means (an empty sector takes its neighbours'), the smoothed sector gain, the band
-sampler, the dilation into unused texels, the mirrored head grid, the normal map texel conversions, the ring UVs and
-the rasteriser, which fills each texel of a UV triangle with the values at its corners blended by its barycentric
-weights.
+in the fit the turn from the head's flare into a flat shoulder spreads over them. A strip whose diagonals are shorter
+than its rungs fails. The colour pass: sector means (an empty sector takes its neighbours'), the smoothed sector gain,
+the band sampler, the dilation into unused texels, the mirrored head grid, the normal map texel conversions, the ring
+UVs and the rasteriser, which fills each texel of a UV triangle with the values at its corners blended by its
+barycentric weights.
 Run: python -I tests/tools/closet_neck_test.py (needs numpy)"""
 import os
 import sys
@@ -194,8 +195,8 @@ u = np.where(((k44.max(1) == 43) & (k44.min(1) == 0))[:, None] & (k44 == 0), 1.0
 un = (1 - rt) * u[ref[..., 0, 0], ref[..., 0, 1]] + rt * u[ref[..., 1, 0], ref[..., 1, 1]]
 assert np.ptp(un, axis=1).max() < 2 / 44 + 1e-9
 # with the head's rows in the surface's bending the new loops take the turn from the head's 45 degrees to the body's 10
-# in steps: the largest edge turn in the 12 mm under the ring drops from 18.6 (R2b's fit) to 12.4 degrees. Without the
-# new loops it is 15.0, without the head's rows 21.2
+# in steps: the largest edge turn in the 12 mm under the ring drops from 18.9 (R2b's fit) to 11.5 degrees. Without the
+# new loops it is 14.3, without the head's rows 21.8 (FAIR_WEIGHT 1.25)
 def turn(f, T_):
     return neck.dihedral_deg(f["new"], T_, f["dist"] < 0.0121).max()
 
@@ -205,6 +206,15 @@ f_new = neck.fit(P2, T2, Hn_, Hun, BAND, Hf=Hfn, head=(Phn, Thn))
 t_new = turn(f_new, T2)
 assert t_new < 0.75 * t_old, (t_new, t_old)
 assert f_new["head_rows"] > 0 and np.abs(f_new["new"][:44] - Pn[:44]).max() < 1e-12  # the ring stays on the head ring
+# a strip sheared so that some diagonals are shorter than their rungs: the rungs are not sure, so the split fails
+Ps = Pn.copy()
+a1 = 2 * np.pi * (np.arange(44) + 0.8 * (np.arange(44) < 22)) / 44  # row 2 turned 0.8 of a step on one half
+Ps[88:132, :2] = np.linalg.norm(Pn[88:132, :2], axis=1)[:, None] * np.c_[np.cos(a1), np.sin(a1)]
+try:
+    neck.band_loops(Ps, Tn, np.arange(44), cuts)
+    raise AssertionError("a sheared strip passed")
+except ValueError as e:
+    assert "shorter than the rung" in str(e), e
 assert np.percentile(neck.crease_deg(f_new["new"], T2, Phn, Thn, Hn_), 90) < 2.0  # the seam stays smooth
 
 # colour sectors: per sector means; a sector with no sample takes its neighbours' mean, linear round the ring
