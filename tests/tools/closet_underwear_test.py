@@ -161,4 +161,10 @@ fixed = np.array([False, False, True, False])
 d2, f2 = tie_needs(d, fixed, fol)
 assert np.allclose(d2[0], [0.1, -0.1]) and np.allclose(d2[1], [0.1, -0.1]) and list(f2) == [True, True, True, False]
 assert np.allclose(tie_needs(d, np.zeros(4, bool), fol)[0], d), "no need, no change"
+# an anchor fixed by its own need too takes the mean of its own need (weight 1) and its followers' (never their sum)
+d[0] = [0.3, -0.3]
+fixed = np.array([True, False, True, False])
+d3, _ = tie_needs(d, fixed, fol)
+assert np.allclose(d3[0], (np.array([0.3, -0.3]) + 0.25 * np.array([0.1, -0.1])) / 1.25), d3[0]
+assert np.allclose(d3[1], [0.1, -0.1]), d3[1]
 print("closet_underwear_test ok")

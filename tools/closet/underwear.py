@@ -154,7 +154,8 @@ def tie_weights(w, follow):
 
 def tie_needs(d, fixed, follow):
     """A follower's weight change (d, fixed: settle_brief's round) moved onto its anchors: each anchor takes the
-    bary-weighted mean of its followers' changes. The followers take theirs back through tie_weights."""
+    bary-weighted mean of its followers' changes, with its own change (weight 1) in that mean when it is fixed too.
+    The followers take theirs back through tie_weights."""
     acc, tot = np.zeros_like(d), np.zeros(len(d))
     for k, bs, bw in follow:
         if fixed[k]:
@@ -163,7 +164,8 @@ def tie_needs(d, fixed, follow):
                 tot[b] += x
     hit = tot > 0
     d = d.copy()
-    d[hit] = np.where(fixed[hit, None], d[hit], 0.0) + acc[hit] / tot[hit, None]
+    own = fixed[hit].astype(float)
+    d[hit] = (own[:, None] * d[hit] + acc[hit]) / (own + tot[hit])[:, None]
     fixed = fixed | hit
     return d, fixed
 
