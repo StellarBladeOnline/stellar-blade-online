@@ -310,6 +310,12 @@
 // sbo_closet_sb hands Lua SB's equipped suit, hair, earring and face accessory of our EVE (closet/sb_equip.h), one
 // character a call, for the closet's presets: a read of SB's own map, never a write.
 //
+// The StellarBladeSetting guard (game/setting_guard.h, glue/tick/setting_guard_game.inc), shared and never turned off:
+// sbo_tick writes two detours once on the pinned build, at a frame without SB's logic task. They stay for the run.
+// They keep SB from writing an ItemTable alias SBO adds into its option file. Point A skips the Boss Challenge diary's
+// copy of EVE's equipped items while she wears one. Point B skips the block's save while the diary holds one. The
+// worker logs the install, each skipped write and a fault.
+//
 // Her declared moves (realm wire 5, online/mmo/travel/declare_game.inc): while the realm is on, a detour on SB's warp
 // start puts each warp SB accepted in an outbox. Each frame a rise of the world's camp process type to 2 puts a
 // respawn there. The worker drains it into the realm session (glue/realm.h). The detour's bytes go back once the
@@ -422,6 +428,7 @@
 #include "story/quests/own.h"
 #include "game/rotation.h"
 #include "game/sbo_record.h"
+#include "game/setting_guard.h"
 #include "game/shortcut.h"
 #include "game/shortcut_load.h"
 #include "game/slot.h"
@@ -525,6 +532,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/mmo/acts/acts_game.inc"
 #include "online/mmo/bodies/notify_game.inc" // After fight_worker_shared.inc: its swap_slot and slot_value.
 #include "online/mmo/travel/declare_game.inc" // After fight_worker_shared.inc: its fault_where.
+#include "glue/tick/setting_guard_game.inc" // After rows_game.inc, worker.inc, fight_worker_shared.inc.
 // After acts_game.inc, notify_game.inc, pose_game_shared.inc and worker.inc: acts_name, the gate, clock_us and read_file.
 #include "online/mmo/bodies/bodies_game.inc"
 #include "fight/enemies/fight_worker.inc"
@@ -1062,6 +1070,9 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // its bytes back once not wanted, after sbo off and after its fault too; the respawn edge each frame while wanted.
   if (game_pinned && (declare_patched || (!declare_faulted && !declare_refused && !blocked && declare_want)))
     declare_tick();
+  // The StellarBladeSetting guard, shared: its detours written once, after sbo off too (setting_guard_game.inc).
+  if (game_pinned && !guard_done)
+    guard_install();
   // The realm's bodies, their own latch: each frame until sbo off or their fault, then once to hide the bodies and
   // give the notify slots back.
   if (game_pinned && !realm_bodies_done)

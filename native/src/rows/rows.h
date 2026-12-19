@@ -258,6 +258,25 @@ inline NameParts split_number(const char *text) {
   return n < 0x7fffffff ? NameParts{len - 1 - digits, uint32_t(n + 1)} : NameParts{len, 0};
 }
 
+// The StellarBladeSetting guard's set (game/setting_guard.h): every ItemTable row the batches add (a shipped row
+// patched in place is SB's own), whether its batch went in this run or not. A refused batch leaves the worn alias in
+// SB's equipped map with no row: the set cannot be the rows added this run. name(text, len, number) makes the FName as
+// SB would. The count, written into out up to cap; a count above cap means the set did not fit.
+inline bool added_item(const Row &r) { return r.table == Table::item && !shipped_row(r); }
+template <class Name>
+size_t item_aliases(const Batch *const *batches, size_t n, Name &&name, uint64_t *out, size_t cap) {
+  size_t count = 0;
+  for (size_t b = 0; b < n; ++b)
+    for (size_t k = 0; k < batches[b]->count; ++k)
+      if (const Row &r = batches[b]->rows[k]; added_item(r)) {
+        const NameParts p = split_number(r.name);
+        if (count < cap)
+          out[count] = name(r.name, p.len, p.number);
+        ++count;
+      }
+  return count;
+}
+
 // Why a run stopped. table: not SB's UDataTable (its vtable or AddRow slot); size: its row struct's size is not the
 // SDK's; fname: no FName for a name; name: a row of the new name is already in the table; id: the new ID is taken;
 // donor: the template row is missing; pool: the block's pool is full; busy, net, unread: the gate stayed shut for
