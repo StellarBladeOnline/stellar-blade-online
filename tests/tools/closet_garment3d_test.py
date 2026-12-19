@@ -53,11 +53,15 @@ assert np.allclose(Fp[15, 15], plane[15, 15], atol=0.005), (Fp[15, 15], plane[15
 assert Fp[0, 0] == Hb[0, 0]
 
 # lathe: a closed solid with its faces outward (positive volume), about a disc of radius 1 and height 0.25
-v, f, _ = G3.lathe([(0, 0.3), (0.6, 0.3), (1.0, 0.2), (1.0, 0.0), (0, 0)], 32, (0, 0, 0), (0, 0, 1), (1, 0, 0))
+v, f, luv = G3.lathe([(0, 0.3), (0.6, 0.3), (1.0, 0.2), (1.0, 0.0), (0, 0)], 32, (0, 0, 0), (0, 0, 1), (1, 0, 0))
 v = np.array(v)
 vol = sum(np.dot(v[fc[0]], np.cross(v[fc[k]], v[fc[k + 1]])) / 6 for fc in f for k in range(1, len(fc) - 1))
 assert 0.7 < vol < 0.85, vol
 assert all(len(set(fc)) == len(fc) for fc in f)
+# no UV face is mirrored: the planar uvs of the faces turned away from the axis (the back) are flipped in u.
+# The upright wall faces project to a line (area 0).
+assert all(sum(u[k][0] * u[(k + 1) % len(u)][1] - u[(k + 1) % len(u)][0] * u[k][1] for k in range(len(u))) > -1e-12
+           for u in luv)
 
 # chunk_ids: faces of rings past each 10 cm start a new chunk
 assert G3.chunk_ids([0.0, 0.06, 0.12, 0.18], 2, 6, 0.1) == [0, 0, 0, 0, 1, 1]

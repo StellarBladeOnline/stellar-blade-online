@@ -556,7 +556,8 @@ def cap_ends(verts, faces, m, rings):
 def lathe(profile, sides, centre, axis, ref):
     """Revolve an open profile (radius, height) that starts and ends on the axis (radius 0) round axis through
     centre. ref: a direction across the axis for angle 0. Returns verts, faces (triangles on the axis, quads
-    between), uvs (planar, metres: radius * cos, radius * sin)."""
+    between), uvs (planar, metres: radius * cos, radius * sin; mirrored in u on the faces turned away from the axis,
+    so that no UV face is flipped)."""
     n = np.asarray(axis, float) / np.linalg.norm(axis)
     u = np.asarray(ref, float) - n * np.dot(ref, n)
     u /= np.linalg.norm(u)
@@ -584,7 +585,11 @@ def lathe(profile, sides, centre, axis, ref):
         for j in range(q - 1):
             faces.append((vid(k, j), vid(k, j + 1), vid(k + 1, j + 1), vid(k + 1, j)))
         faces.append((vid(k, q - 1), bottom, vid(k + 1, q - 1)))
-    uvs = [tuple(uv(i) for i in fc) for fc in faces]
+    uvs = []
+    for fc in faces:
+        p = np.asarray([verts[i] for i in fc])
+        back = np.dot(np.cross(p[1] - p[0], p[-1] - p[0]), n) < 0  # faces away from the axis: mirror u
+        uvs.append(tuple((-x, y) if back else (x, y) for x, y in map(uv, fc)))
     return verts, faces, uvs
 
 
