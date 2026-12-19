@@ -51,7 +51,8 @@ assert np.abs(move - np.outer(along, axis)).max() < 1e-12 and (along >= 0).all()
 assert (along[n:] == 0).all() and (along[:n][r >= AREOLA_FIT_M[0]] == 0).all()  # the back and the skin past it stay
 dome, height, _, _ = areola_numbers(out, centre, axis)
 assert dome <= AREOLA_DOME_MAX_MM, dome
-assert along[before[2]] <= (before[3] + NIPPLE_DROP_TOL_MM) / 1000, (along[before[2]], before[3])  # tip: by the cone's base
+# the tip: by the cone's base
+assert along[before[2]] <= (before[3] + NIPPLE_DROP_TOL_MM) / 1000, (along[before[2]], before[3])
 assert abs(height - before[1]) <= NIPPLE_KEEP_MM, (height, before[1])
 # the nipple moves down whole (the spread of its move) by the cone's height at its base (r 6.5-8 mm).
 # The skin past its fillet lies on the fair surface.
