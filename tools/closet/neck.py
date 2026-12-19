@@ -27,8 +27,14 @@ surface bends as little as it can (read with the head's rows over the ring, so t
 head's surface and turns into the shoulder over the rows) and each body face on a ring edge lies in the plane of the
 head face on that edge (ring_faces), so the seam has no crease. No other vertex moves. The run fails if the seam
 crease p90 is over the head's own edge p90 in the CREASE_REF_M over the ring.
+Shoulder: then the body's shoulder top 4 to 90 mm from the ring (RESHAPE_HOLD_M, RESHAPE_M) at the sides and the
+back moves along its normals so the surface, read with the head's rows over the ring, bends as little as it can
+(shoulder_reshape). The fit alone turns the head's neck 25 to 35 degrees into the shoulder within 5 mm under the ring
+at the sides: that turn draws a line in a head turn. The move fades out C1 to 0 at RESHAPE_M and over the arc ends
+(RESHAPE_ARC_DEG, the throat keeps its shape). The run fails if a vertex past RESHAPE_M moves.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
-is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M).
+is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M). The reshaped corners past the
+fade keep their own normal turned with the surface.
 Weights: the ring vertices take the head ring vertex's bone weights, so the seam has no gap in any pose. The body
 under the ring, to WEIGHT_BAND_M along the surface (edge paths), takes the weights that bend least across the ring:
 the head's rows over the ring and the body past the band are held, the band between is solved (skin_fill). So the
@@ -69,6 +75,15 @@ TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' plane
 # bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
 # Raven's NECK_CUTS it keeps the seam crease rise in a 45 degree head turn under R2b's plus 0.5 degrees
 FAIR_WEIGHT = 1.25
+# shoulder reshape (see shoulder_reshape): the body to RESHAPE_M from the ring moves along its normals, nothing past
+# it. The first RESHAPE_HOLD_M under the ring stays as the fit left it (the seam faces keep the head's planes).
+# RESHAPE_BETA: the move's own bending against the surface's (smaller fills the corner more, 0.1 moves the shoulder
+# top up to 3.4 mm). RESHAPE_ARC_DEG: the move is full from the 2nd to the 3rd angle round the ring (0 = front) and
+# fades out to the 1st and 4th (here: the throat keeps its shape, the back is full to the spine)
+RESHAPE_M = 0.09
+RESHAPE_HOLD_M = 0.004
+RESHAPE_BETA = 0.1
+RESHAPE_ARC_DEG = (40.0, 65.0, 180.0, 181.0)
 COLOUR_HOLD_M, COLOUR_FADE_M = 0.02, 0.06  # the colour gain is full to the hold, gone at the fade
 SAMPLE_M = 0.015  # the head and body colour bands either side of the ring
 SECTORS = 24  # colour sectors round the ring
@@ -465,6 +480,62 @@ def welded_mesh(P, T):
     t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
     E = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
     return wid, Q, t, E
+
+
+def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESHAPE_HOLD_M, head_rows=HEAD_ROWS_M,
+                     beta=RESHAPE_BETA, arc=RESHAPE_ARC_DEG):
+    """Fill the corner where the body's shoulder top meets the neck ring (the body P, T with its ring on the head
+    ring H, head = (head P, head T)). Each body vertex hold to R from the ring moves along its vertex normal by h;
+    the h minimise sum s |L X|^2 / M + (s + beta) |L (h n)|^2 / M over the body to R + margin and the head's rows
+    over the ring (L the cotangent Laplacian, M the vertex areas, s the arc weight at the vertex's angle). The first
+    term bends the surface as little as it can (a sharp turn into the neck is a large |L X|), the second keeps the
+    move itself smooth, so it fades out C1 to 0 at R. The ring, the head rows and the body under hold or past R stay.
+    Returns the new P and h per vertex (metres, along the outward normal)."""
+    wid, Q, tw, E = welded_mesh(P, T)
+    F = frame(H)
+    Hs = by_angle(F, H)
+    dist = np.full(len(Q), np.inf)
+    near = np.linalg.norm(Q - F[0], axis=1) < np.linalg.norm(H - F[0], axis=1).max() + R + margin
+    dist[near] = seg_dist(Q[near], Hs)
+    region = np.nonzero(dist < R + margin)[0]
+    loc = np.full(len(Q), -1)
+    loc[region] = np.arange(len(region))
+    tl = loc[tw[(loc[tw] >= 0).all(1)]]
+    hid, HQ, ht, HE = welded_mesh(*head)
+    rv = np.nonzero(dist < 1e-6)[0]
+    hr = np.array([int(np.argmin(np.linalg.norm(HQ - Q[v], axis=1))) for v in rv])
+    hrows = np.setdiff1d(np.nonzero(edge_paths(HQ, HE, hr) < head_rows)[0], hr)
+    hl = np.full(len(HQ), -1)
+    hl[hr] = loc[rv]
+    hl[hrows] = len(region) + np.arange(len(hrows))
+    t2 = np.r_[tl, hl[ht[(hl[ht] >= 0).all(1)]]]
+    X = np.r_[Q[region], HQ[hrows]]
+    L, M = cotan_laplacian(X, t2)
+    fa = np.cross(X[t2[:, 1]] - X[t2[:, 0]], X[t2[:, 2]] - X[t2[:, 0]])
+    n = np.zeros_like(X)
+    for i in range(3):
+        np.add.at(n, t2[:, i], fa)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
+    if arc is None:
+        s = np.ones(len(X))
+    else:
+        x = np.degrees(np.abs(wrap(angles(F, X))))
+        s = smoothstep((x - arc[0]) / (arc[1] - arc[0])) * (1 - smoothstep((x - arc[2]) / (arc[3] - arc[2])))
+    # outside the arc (s = 0) the body is held like the body past R
+    free = np.nonzero((dist[region] < R) & (dist[region] > max(hold, 1e-6)) & (s[:len(region)] > 0))[0]
+    Mi = 1 / np.maximum(M, 1e-18)
+    LX = L @ X
+    A = np.zeros((len(free), len(free)))
+    b = np.zeros(len(free))
+    for k in range(3):
+        Ak = L[:, free] * n[free, k][None, :]
+        A += Ak.T @ ((Mi * (s + beta))[:, None] * Ak)
+        b -= Ak.T @ (Mi * s * LX[:, k])
+    h = np.zeros(len(Q))
+    h[region[free]] = np.linalg.solve(A, b)
+    nq = np.zeros((len(Q), 3))
+    nq[region] = n[:len(region)]
+    return P + h[wid][:, None] * nq[wid], h[wid]
 
 
 def band_loops(P, T, ring, cuts):
@@ -1096,6 +1167,8 @@ def main():
     Hu = across(head["P"], head["T"], hwid, hlp)
     f = fit(P, T, H, Hu, BAND_M, Hf=ring_faces(head["P"], head["T"], hwid, hlp), head=(head["P"], hts))
     ring, w = f["ring_mask"], f["w"]
+    fitted = f["new"]
+    f["new"], reshape_h = shoulder_reshape(fitted, T, H, (head["P"], hts))
     if (f["dist"][rep["neck_loops"]["vertices"][0]:] >= BAND_M).any():
         fails.append("a new neck loop vertex lies past the shape fade")
     rep["neck_loops"]["head_rows"] = f["head_rows"]
@@ -1117,15 +1190,27 @@ def main():
                                   "head_low_neck_p90": round(float(np.percentile(own, 90)), 2)}
         if len(cr) != len(H) or np.percentile(cr, 90) > np.percentile(own, 90):
             fails.append(f"seam crease {rep['seam_crease_deg']}: the ring edges must be as smooth as the head's own")
-    moved = w > 0
-    rep["fade_vertices"] = int(moved.sum())
-    out_move = float(np.abs(f["new"][~moved] - P[~moved]).max())
+    moved = (w > 0) | (reshape_h != 0)
+    rep["fade_vertices"] = int((w > 0).sum())
+    out_move = float(np.abs(fitted[w == 0] - P[w == 0]).max())
     rep["move_outside_fade_m"] = out_move
     if out_move != 0.0:
-        fails.append("a vertex outside the fade moved")
+        fails.append("a vertex outside the fade moved in the fit")
+    d_ring = seg_dist(P, by_angle(F, H))
+    past = float(np.abs(f["new"][d_ring >= RESHAPE_M] - P[d_ring >= RESHAPE_M]).max())
+    dm = np.linalg.norm(f["new"] - fitted, axis=1)
+    k = int(np.argmax(dm))
+    rep["shoulder_reshape"] = {
+        "vertices": int((dm > 0).sum()), "max_mm": round(float(dm.max()) * 1000, 3),
+        "p95_mm": round(float(np.percentile(dm[dm > 0], 95)) * 1000, 3) if (dm > 0).any() else 0.0,
+        "max_at_deg": round(float(np.degrees(angles(F, f["new"][k])[0])), 1),
+        "max_at_mm": round(float(d_ring[k]) * 1000, 1), "move_past_m": past,
+        "total_vs_input_max_mm": round(float(np.linalg.norm(f["new"] - P, axis=1).max()) * 1000, 3)}
+    if past != 0.0:
+        fails.append("a vertex past the shoulder reshape moved")
     # no overlap: no fade vertex rises over the head ring at its angle
     rk = ring_height(F, H)
-    up = ((f["new"][moved] - F[0]) @ F[1]) - np.interp(angles(F, f["new"][moved]), *rk)
+    up = ((f["new"][moved] - F[0]) @ F[1]) - np.interp(angles(F, f["new"][moved]), *rk)  # fade and reshape
     rep["fade_over_ring_mm"] = round(float(up.max()) * 1000, 4)
     if up.max() > GAP_M:
         fails.append(f"a fade vertex lies {up.max() * 1000:.2f} mm over the head ring")
@@ -1135,7 +1220,10 @@ def main():
     pv = np.zeros(len(me.loops), int)
     me.loops.foreach_get("vertex_index", pv)
     poly_of_loop = np.repeat(np.arange(len(me.polygons)), [p.loop_total for p in me.polygons])
-    rep["fade_slots"] = sorted({names[s] for s in slot[poly_of_loop[moved[pv]]]})
+    rep["fade_slots"] = sorted({names[s] for s in slot[poly_of_loop[(w > 0)[pv]]]})
+    rep["shoulder_reshape"]["slots"] = sorted({names[s] for s in slot[poly_of_loop[(reshape_h != 0)[pv]]]})
+    if "MI_SBO_Cover" in rep["shoulder_reshape"]["slots"]:
+        fails.append("the shoulder reshape reaches the cover slot MI_SBO_Cover")
     if "MI_SBO_Cover" in rep["fade_slots"]:
         fails.append("the neck fade reaches the cover slot MI_SBO_Cover")
 

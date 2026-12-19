@@ -370,6 +370,69 @@ assert wh.min() >= 0 and np.allclose(wh.sum(1), 1.0)
 up5 = np.isclose(P[:, 2], 1.45)
 assert wh[up5, 1].mean() > 0.25, wh[up5, 1].mean()  # 0.35 (0.15 if the solve did not read the held rows)
 
+# shoulder reshape: a flat shoulder (a disc at z = 0, 5 mm rows out to 207 mm) meets a head whose neck flares out 50
+# degrees from the horizontal into the ring (radius 57 mm, 45 mm higher up), so the joined mesh turns 54.7 degrees at
+# the ring. The ring and the shoulder past RESHAPE_M stay at one height, so a move along the normals can only spread
+# that turn over a dip under the ring (the neck runs on down into the shoulder). Without the reshape the turn stays
+# 54.7 degrees (16.6 a mm); with it no edge turns more than 30 degrees (26.0) or 8 degrees a mm (6.8). The ring, the
+# head and the body past RESHAPE_M stay put. The arc window keeps the front still
+n_s, r0, r_top = 44, 0.057, 0.045
+a_s = 2 * np.pi * np.arange(n_s) / n_s
+z_s = np.linspace(0, 0.06, 13)
+r_z = r_top + (r0 - r_top) * np.exp(-z_s / (1.19 * (r0 - r_top)))  # 50 degrees from the horizontal at z = 0
+hP = np.array([[r * np.cos(t), r * np.sin(t), z] for r, z in zip(r_z, z_s) for t in a_s])
+hT = []
+for i in range(len(z_s) - 1):
+    for k in range(n_s):
+        p_, q_ = i * n_s + k, i * n_s + (k + 1) % n_s
+        hT += [[p_, q_, q_ + n_s], [p_, q_ + n_s, p_ + n_s]]
+hT = np.array(hT)
+rad = r0 + np.arange(0, 0.15, 0.005)
+bP = np.array([[r * np.cos(t), r * np.sin(t), 0.0] for r in rad for t in a_s])
+bT = []
+for i in range(len(rad) - 1):
+    for k in range(n_s):
+        p_, q_ = i * n_s + k, i * n_s + (k + 1) % n_s
+        bT += [[p_, q_ + n_s, q_], [p_, p_ + n_s, q_ + n_s]]
+bT = np.array(bT)
+ring_s = hP[:n_s]
+
+
+def max_turn(X):
+    """Largest angle between two faces of the body and head joined at the ring, and the largest per mm across."""
+    wid, Q, t, E = neck.welded_mesh(np.r_[X, hP], np.r_[bT, hT + len(X)])
+    fn = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]])
+    fn /= np.linalg.norm(fn, axis=1, keepdims=True)
+    fc = Q[t].mean(1)
+    ed = {}
+    for f_, tri in enumerate(t):
+        for i in range(3):
+            ed.setdefault(tuple(sorted((tri[i], tri[(i + 1) % 3]))), []).append(f_)
+    pairs = np.array([v for v in ed.values() if len(v) == 2])
+    ang = np.degrees(np.arccos(np.clip((fn[pairs[:, 0]] * fn[pairs[:, 1]]).sum(1), -1, 1)))
+    per_mm = ang / (np.linalg.norm(fc[pairs[:, 0]] - fc[pairs[:, 1]], axis=1) * 1000)
+    return ang.max(), per_mm.max()
+
+
+assert max_turn(bP)[0] > 54.0
+sP, sh = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.0, arc=None)
+turn_deg, turn_mm = max_turn(sP)
+assert turn_deg < 30.0 and turn_mm < 8.0, (turn_deg, turn_mm)
+d_s = neck.seg_dist(bP, ring_s)
+assert np.array_equal(sP[d_s >= neck.RESHAPE_M], bP[d_s >= neck.RESHAPE_M])  # nothing past the region moves
+assert np.array_equal(sP[d_s < 1e-9], bP[d_s < 1e-9])  # the ring stays on the head
+# the move fades out: the last row inside the region moves under a tenth of the largest move
+edge_row = (d_s > neck.RESHAPE_M - 0.006) & (d_s < neck.RESHAPE_M)
+assert np.abs(sh[edge_row]).max() < 0.1 * np.abs(sh).max(), (np.abs(sh[edge_row]).max(), np.abs(sh).max())
+# hold: the body this close under the ring stays as it was (here the flat rows past it then have nothing to undo)
+sPh, shh = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.006, arc=None)
+assert np.abs(shh[d_s < 0.006]).max() == 0.0
+# the arc window: with it the front (0 degrees) does not move, the side (90 degrees) does
+sPa, sha = neck.shoulder_reshape(bP, bT, ring_s, (hP, hT), hold=0.0)
+th_s = np.degrees(np.abs(neck.angles(neck.frame(ring_s), bP)))
+assert np.abs(sha[th_s < neck.RESHAPE_ARC_DEG[0]]).max() == 0.0
+assert np.abs(sha[np.abs(th_s - 90) < 10]).max() > 0.002
+
 # rasteriser: a right triangle over a 8x8 map, values 0 / 1 / 0 at its corners
 ys, xs, vals = neck.raster(np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]]), np.array([[[0.0], [1.0], [0.0]]]), 8, 8)
 assert len(ys) == 36, len(ys)  # texel centres inside or on the triangle
