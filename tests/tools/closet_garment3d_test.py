@@ -175,6 +175,12 @@ g = G3.Garment()
 g.add(lv, lf, luv2, 0)
 assert G3.signed_volume(g.v, g.f) > 0 and all(G3.uv_area(u) > 0 for u in g.uv)
 
+# strip with scale: a 10 mm band on the cylinder, its edge on the path, narrowed to 4 mm at the middle point only
+band = [(-0.005, 0.0), (0.005, 0.0), (0.005, 0.001), (-0.005, 0.001)]
+sv, sf, suv, sch = G3.strip(Surf(), path, band, 0.005, 0.0, 1, scale=[1, 1, 0.4, 1, 1])
+sz = np.array(sv)[:, 2].reshape(len(path), len(band))
+assert np.allclose(sz[:, 0], 0.5) and np.allclose(sz.max(1), [0.51, 0.51, 0.504, 0.51, 0.51]), sz
+
 # the bra layout: a closed outline, panels on each side of every seam
 outline, lines, top, diag = bra.layout()
 for a, b in zip(outline, outline[1:] + outline[:1]):

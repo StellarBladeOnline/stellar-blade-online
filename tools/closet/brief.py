@@ -11,10 +11,13 @@ back and gusset. CENTRE lies on the vertical axis of the landmark rays: the char
 Cut (Stellar Blade's own panty proportions): the waist edge 102 mm over the lowest gusset point at the front centre,
 163 mm at the back, a side band about 28 mm high at the hip. The leg openings run up the groin folds, over the hip
 and down the seat to the gusset; their gusset part follows the fold between crotch and thigh.
-Panels: front, a side panel per hip (side seams at SIDE_DEG), back left and right (centre back seam), gusset (seams
-25 mm in front of and 45 mm behind the lowest point, on the underside).
+Panels: front, a side panel per hip (side seams at SIDE_DEG), a charcoal yoke over the front above a V seam that
+runs from the side seams' tops down to the centre front V_DROP_M under the waist edge (recipe (c)), back left and
+right (centre back seam), gusset (seams 25 mm in front of and 45 mm behind the lowest point, on the underside).
 Edges: a 15 mm elastic waistband with the SBO letters at the left hip and a gold slider over each hip; the leg
-openings carry a 10 mm binding with a 1.6 mm gold piping on its outer edge. The side seams carry a light seam cord.
+openings carry the bra's binding (bra.BIND_W, 12 mm) with a 1.6 mm gold piping on its outer edge, narrowed to
+GUSSET_BIND_W along the gusset so that the gusset fabric shows between the two bindings. The side seams and the V
+seam carry a light seam cord.
 Fit: the sheet is meshed on the skin, spans the hollows (garment3d.bridge: the cleft, the groin folds) and stands
 OUTER_M off the body, less toward its edges (elastic). Over the crotch the fabric settles into a soft crease (crease):
 the cover under it is smooth, so the crease is shaped, a hint only. It is SHEET_T thick (garment3d.solidify) and keeps
@@ -24,6 +27,7 @@ import math
 
 import numpy as np
 
+import bra
 import garment as G
 import garment3d as G3
 
@@ -31,6 +35,7 @@ CENTRE = (-0.01, 0.0, 1.06)  # chart centre, on the vertical axis of the landmar
 COVER_M = 0.015  # the sheet is meshed on the cover where the cover lies within this of the skin
 SCALE = 0.11  # chart metres per radian
 SIDE_DEG = (55.0, 125.0)  # side seams: front and back of each side panel (azimuth)
+V_DROP_M = 0.040  # the V seam's point: this far under the waist edge at the centre front (recipe (c))
 # waist edge (th degrees, z) on Eve's left from the front centre to the back centre, mirrored
 WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057), (70.0, 1.073), (90.0, 1.086),
          (110.0, 1.091), (125.0, 1.091), (150.0, 1.088), (180.0, 1.084))
@@ -48,7 +53,9 @@ FRONT_MID, BACK_MID = (0.026, 0.0, 0.930), (-0.046, 0.0, 0.932)  # gusset seams 
 CREASE_SPOTS = tuple(((x, 0.0, z), 0.012) for x, z in ((0.058, 0.962), (0.050, 0.953), (0.042, 0.944),
                                                          (0.034, 0.936), (0.024, 0.929), (0.012, 0.924),
                                                          (0.0, 0.922)))
-FINE_M, COARSE_M, BAND_M = 0.003, 0.006, 0.015  # mesh spacing at the edges and seams, inside, band width
+# mesh spacing at the edges and seams, inside, band width (chart metres: a chart metre is shorter on the body over
+# the seat, so COARSE_M meshes the panels at 4-8 mm edges)
+FINE_M, COARSE_M, BAND_M = 0.003, 0.008, 0.004
 SPLINE_M = 0.0005  # landmark splines are sampled this fine before the sheet resamples them
 NORMAL_RINGS, BRIDGE_STEPS = 6, 1500  # normal smoothing rings, bridge passes
 OUTER_M, EDGE_OUTER_M, EDGE_RAMP_M = 0.0022, 0.0015, 0.012  # outer side off the body: inside, at the edges, ramp
@@ -61,24 +68,27 @@ CLEAR_M, SHEET_T, SEAM_SINK_M = 0.0008, 0.0006, 0.0003
 # depth along the normal shows as depth / n_x, seen from below as depth / n_z: the knots keep both views in range.
 # Then half its width, the share of the depth taken from the centre (the rest raises the ridges beside it) and the
 # fade of the ridges past CREASE_W_M.
-CREASE_P = (0.004, 0.012, 0.024, 0.033, 0.037, 0.044, 0.053, 0.062, 0.070)
-CREASE_D = (0.0, 0.0007, 0.0006, 0.00065, 0.0011, 0.0003, 0.0006, 0.00015, 0.0)
-CREASE_W_M, CREASE_DOWN, CREASE_FADE_M = 0.011, 0.8, 0.010
-FRONT, SIDE_L, SIDE_R, BACK_L, BACK_R, GUSSET = range(6)
-PANEL_NAMES = ("front", "side_l", "side_r", "back_l", "back_r", "gusset")
-PANEL_PARTS = tuple(range(6))
-BAND, BIND, PIPE, SEAM_PIPE, HARDWARE = range(6, 11)
+CREASE_P = (0.004, 0.012, 0.024, 0.033, 0.037, 0.040, 0.044, 0.053, 0.062, 0.070)
+CREASE_D = (0.0, 0.0013, 0.0009, 0.00055, 0.0012, 0.0003, 0.0003, 0.0008, 0.00015, 0.0)
+CREASE_W_M, CREASE_DOWN, CREASE_FADE_M = 0.0115, 0.8, 0.010
+FRONT, SIDE_L, SIDE_R, BACK_L, BACK_R, GUSSET, YOKE = range(7)
+PANEL_NAMES = ("front", "side_l", "side_r", "back_l", "back_r", "gusset", "yoke")
+PANEL_PARTS = tuple(range(7))
+BAND, BIND, PIPE, SEAM_PIPE, HARDWARE = range(7, 12)
 PART_NAMES = PANEL_NAMES + ("band", "binding", "piping", "seam_piping", "hardware")
 BAND_W, BAND_T, BAND_LIFT = 0.015, 0.0012, 0.0002
-BIND_W, BIND_T, BIND_LIFT = 0.010, 0.0009, 0.0002
+BIND_W, BIND_T, BIND_LIFT = bra.BIND_W, bra.BIND_T, bra.BIND_LIFT  # one set: the bra's binding
+# along the gusset the binding narrows to GUSSET_BIND_W where the leg opening lies within the first |y| of the centre
+# line, full width past the second: the two bindings leave about 20 mm of gusset fabric between them
+GUSSET_BIND_W, GUSSET_BIND_Y = 0.003, (0.015, 0.024)
 PIPE_R, PIPE_SIDES = 0.0008, 6
 SLIDER_DEG = 72.0  # gold slider on the waistband over each hip
 SLIDER = (0.014, 0.010, 0.003, 0.001)  # w x h of the wire's centre line, corner radius, wire radius
 HW_GAP = 0.0004
 LOGO_DEG = (22.0, 34.0)  # band UV start and the logo centre (azimuth, Eve's left hip)
 LOGO_H_M = 0.009  # SBO letter height (SB suits: about 9-12 mm); the stitch rows stay off it
-STEP_M = 0.008  # sweep ring spacing along a path
-CHUNK_M = 0.10  # strips are cut into UV islands this long
+STEP_M = 0.010  # sweep ring spacing along a path
+CHUNK_M = 0.08  # strips are cut into UV islands this long (0.08 packs the 2048 map at 46 px/cm; 0.10 at 44)
 
 
 def smoothstep(a, b, x):
@@ -95,6 +105,13 @@ def crease(p, y):
     groove = math.cos(math.pi * y / (2 * CREASE_W_M)) ** 2 if y < CREASE_W_M else 0.0
     ridge = 1.0 - smoothstep(CREASE_W_M, CREASE_W_M + CREASE_FADE_M, y)
     return d * ((1.0 - CREASE_DOWN) * ridge - groove)
+
+
+def bind_scale(y):
+    """Width factor of the leg binding where the leg opening is |y| metres off the centre line (garment3d.strip's
+    scale): GUSSET_BIND_W / BIND_W along the gusset, 1 from GUSSET_BIND_Y[1] out."""
+    lo = GUSSET_BIND_W / BIND_W
+    return lo + (1.0 - lo) * smoothstep(*GUSSET_BIND_Y, abs(y))
 
 
 def outer_offset(d_edge, r=1.0):
@@ -149,8 +166,9 @@ def _pieces(dense, idx):
 def layout(to_param):
     """The brief's outline, seams and holes in the chart: to_param((kind, a)) is the chart point of a landmark
     ("h": (th degrees, z), "w": world point). Returns a dict: outline (waist pieces), holes (leg loops as pieces,
-    Eve's left then right), lines (seams), gusset (the gusset's outline polygon), waist (the closed waist samples
-    from the front centre), legs (each leg's closed samples), seams (the side seams, for the seam cords)."""
+    Eve's left then right), lines (seams), gusset (the gusset's outline polygon), yoke (the yoke's outline polygon),
+    waist (the closed waist samples from the front centre), legs (each leg's closed samples), seams (the side seams
+    and the two arms of the V seam, for the seam cords)."""
     # waist: closed loop from the front side seam on Eve's left round the back, split at the side seams and the back
     left = [("h", tw) for tw in WAIST]
     loop = left + [mirror(it) for it in left[-2:0:-1]]  # 0 .. 180 on the left, then the right side back to 0
@@ -193,15 +211,26 @@ def layout(to_param):
     lines.append([front])
     lines.append([back[:k + 1], back[k:]])
     lines.append([[back_top, tuple(bm)]])  # centre back seam
+    # V seam: straight in the chart from the top of each front side seam to the point under the front waist centre
+    tip = np.asarray(to_param(("h", (0.0, WAIST[0][1] - V_DROP_M))))
+    arms = [[tuple(np.asarray(a) + (tip - np.asarray(a)) * t) for t in np.linspace(0, 1, 9)]
+            for a in (marks[0], marks[4])]
+    arms[1] = arms[1][::-1]  # the right arm from the tip to the right side seam
+    lines.append(arms)
+    seams += arms
+    yoke = outline[4] + arms[0][1:] + arms[1][1:-1]  # front waist (right to left), down to the tip, up to the right
     # gusset polygon: front seam (right to left), Eve's left fold back, back seam (left to right), right fold forward
     gusset = (front + holes[0][3][::-1][1:] + back[::-1][1:] + holes[1][3][1:])
-    return dict(outline=outline, holes=holes, lines=lines, gusset=gusset, waist=waist, legs=legs, seams=seams)
+    return dict(outline=outline, holes=holes, lines=lines, gusset=gusset, yoke=yoke, waist=waist, legs=legs,
+                seams=seams)
 
 
-def classify(p, q, gusset):
+def classify(p, q, gusset, yoke=()):
     """Panel of a chart point (p, q)."""
     if G.point_in_poly((p, q), gusset):
         return GUSSET
+    if yoke and G.point_in_poly((p, q), yoke):
+        return YOKE
     phi = abs(math.degrees(math.atan2(q, p)))
     if phi < SIDE_DEG[0]:
         return FRONT
@@ -269,7 +298,7 @@ def build(body):
     votes = {}
     for k, r in enumerate(sh["region"]):
         c = sh["th_z"][sh["f"][k]].mean(0)
-        votes.setdefault(int(r), []).append(classify(c[0], c[1], lay["gusset"]))
+        votes.setdefault(int(r), []).append(classify(c[0], c[1], lay["gusset"], lay["yoke"]))
     panel_of = {r: max(set(c), key=c.count) for r, c in votes.items()}
     assert sorted(panel_of.values()) == list(PANEL_PARTS), ("one region per panel", panel_of)
     g.add_sheet(pts, fo, fi, rim, loops, sh["f"], sh["region"], panel_of, SHEET_T, CHUNK_M)
@@ -317,16 +346,18 @@ def build(body):
             return not G.point_in_poly(tuple(np.asarray(at) + step * 0.002), poly)
 
         path = G3.even_path(surface, leg + leg[:1], STEP_M)[:-1]
-        v, f, uv, ch = G3.strip(surface, path, bind, BIND_W / 2 - 0.0005, BIND_LIFT, outside_hole, True, CHUNK_M)
+        scale = [bind_scale(surface.at(*pt)[1]) for pt in path]
+        v, f, uv, ch = G3.strip(surface, path, bind, BIND_W / 2 - 0.0005, BIND_LIFT, outside_hole, True, CHUNK_M,
+                                scale)
         g.add_strip(v, f, G3.squeeze_under(uv, bind), ch, BIND)
         v, f, uv, ch = G3.strip(surface, path, pipe, -PIPE_R * 0.4, BIND_LIFT, outside_hole, True, CHUNK_M)
         g.add_strip(v, f, uv, ch, PIPE)
-    g.stitch[BIND] = [G3.top_v(bind, x) for x in G3.stitch_rows(BIND_W, 0.0025, 0.0040)]
-    # light seam cords on the side seams, from under the band to under the binding
+    g.stitch[BIND] = [G3.top_v(bind, x) for x in G3.stitch_rows(BIND_W)]
+    # light seam cords on the side seams (from under the band to under the binding) and on the V seam
     seam_r = PIPE_R * 0.75
     cord = G.circle(seam_r, 5)
     for seam in lay["seams"]:
-        path = G3.even_path(surface, seam, STEP_M / 2)
+        path = G3.even_path(surface, seam, STEP_M)
         v, f, uv, ch = G3.strip(surface, path, cord, 0.0, seam_r * 0.3, 1, False, CHUNK_M)
         g.add_strip(v, G3.cap_ends(v, f, 5, len(path)), uv + G3.cap_uvs(cord), ch, SEAM_PIPE)
     # a gold slider on the band over each hip: a rounded frame with a middle bar

@@ -767,12 +767,13 @@ def even_path(surface, thz, step):
     return list(zip(np.interp(at, s, a[:, 0]), np.interp(at, s, a[:, 1])))
 
 
-def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None):
+def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None, scale=None):
     """Sweep the closed profile (across, height) along a chart path (th, z) on the surface. across runs in the
     surface across the path, offset added and positive toward the side where z grows if inward_z > 0 (else
     falls), or toward the side for which inward_z(path point, chart step across) is true when it is a function;
-    height runs along the surface normal, lift added. Returns sweep()'s verts, faces, uvs (metres) and the
-    chunk of each face (chunk_ids)."""
+    height runs along the surface normal, lift added. scale (one factor per path point) narrows across + offset
+    there: a band that tapers, its edge on the path kept where offset puts it at scale 1. Returns sweep()'s verts,
+    faces, uvs (metres) and the chunk of each face (chunk_ids)."""
     a = np.asarray(path, float)
     m = len(a)
     period = surface.chart.period
@@ -788,11 +789,12 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
             perp = -perp
         frames.append(perp)
     cache = {}
+    sc = np.ones(m) if scale is None else np.asarray(scale, float)
 
     def place(i, x, h):
         key = (i, round(x + offset, 6))
         if key not in cache:
-            th, z = a[i] + frames[i] * (x + offset)
+            th, z = a[i] + frames[i] * ((x + offset) * sc[i])
             cache[key] = (surface.at(th, z), surface.normal(th, z))
         p, n = cache[key]
         return tuple(p + n * (h + lift))

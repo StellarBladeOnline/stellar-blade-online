@@ -5,7 +5,7 @@
 """The SBO brief's maps: T_SBO_Brief_A.png, T_SBO_Brief_N.png and T_SBO_Brief_ORM.png (garment_tex.write), with the
 look of each brief part, in the bra's fabrics (bra_tex.py):
 - front, back and gusset: Poly Haven bi_stretch (stretch fabric scan);
-- side panels: the spandex swatch in a charcoal contrast;
+- side panels and the yoke over the front's V seam: the spandex swatch in a charcoal contrast;
 - waistband: the rib_elastic swatch, light grey, with a double topstitch 3 mm in;
 - leg bindings: the spandex swatch, light grey, with the double topstitch;
 - gold piping and sliders: the measured gold of physically-based/materials.json with the piping and gold_brushed
@@ -26,6 +26,7 @@ LOOK = {
     brief.GUSSET: bra_tex.LOOK[bra_tex.bra.GORE],
     brief.SIDE_L: bra_tex.LOOK[bra_tex.bra.WING_L],
     brief.SIDE_R: bra_tex.LOOK[bra_tex.bra.WING_R],
+    brief.YOKE: bra_tex.LOOK[bra_tex.bra.WING_L],
     brief.BAND: bra_tex.LOOK[bra_tex.bra.BAND],
     brief.BIND: bra_tex.LOOK[bra_tex.bra.BIND],
     brief.PIPE: bra_tex.LOOK[bra_tex.bra.PIPE],

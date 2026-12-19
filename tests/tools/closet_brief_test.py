@@ -82,9 +82,15 @@ for a, b in zip(holes[0], holes[1]):
     assert np.allclose(np.array(a)[:, 1], -np.array(b)[:, 1], atol=2e-4)
 # each side seam runs from a waist piece end to a leg piece end
 ends = [tuple(np.round(pc[0], 9)) for pc in out_] + [tuple(np.round(pc[0], 9)) for h in holes for pc in h]
-for seam in lay["seams"]:
+for seam in lay["seams"][:4]:
     assert tuple(np.round(seam[0], 9)) in ends and tuple(np.round(seam[-1], 9)) in ends
-assert len(lay["lines"]) == 4 + 3, "four side seams, the gusset's front and back seams, the centre back seam"
+assert len(lay["lines"]) == 4 + 3 + 1, "four side seams, the gusset's seams, the centre back seam, the V seam"
+# the V seam: from the top of each front side seam down to one point under the front waist centre, 40 mm down
+v_arms = lay["lines"][-1]
+assert len(v_arms) == 2 and np.allclose(v_arms[0][-1], v_arms[1][0])
+assert np.allclose(v_arms[0][0], out_[0][0]) and np.allclose(v_arms[1][-1], out_[4][0])
+assert np.allclose(v_arms[0][-1], to_param(("h", (0.0, B.WAIST[0][1] - 0.040))))
+assert lay["seams"][-2:] == v_arms
 # no leg opening reaches the waist, the two leg openings do not meet
 waist = lay["waist"]
 for h in holes:
@@ -94,7 +100,12 @@ assert not any(G.point_in_poly(tuple(pt), [x for pc in holes[1] for x in pc]) fo
 # the panels: the crotch is gusset, the mound front, the hips side panels, the seat back panels
 gus = lay["gusset"]
 assert B.classify(*chart.param((0.0, 0.0, 0.92)), gus) == B.GUSSET
-assert B.classify(*chart.param((0.07, 0.0, 0.99)), gus) == B.FRONT
+assert B.classify(*chart.param((0.07, 0.0, 0.99)), gus, lay["yoke"]) == B.FRONT
+# above the V seam the yoke, beside its point the front
+assert B.classify(*to_param(("h", (0.0, 1.012))), gus, lay["yoke"]) == B.YOKE
+assert B.classify(*to_param(("h", (30.0, 1.030))), gus, lay["yoke"]) == B.YOKE
+assert B.classify(*to_param(("h", (0.0, 0.975))), gus, lay["yoke"]) == B.FRONT
+assert B.classify(*to_param(("h", (40.0, 1.0))), gus, lay["yoke"]) == B.FRONT
 assert B.classify(*chart.param((-0.01, 0.12, 1.06)), gus) == B.SIDE_L
 assert B.classify(*chart.param((-0.01, -0.12, 1.06)), gus) == B.SIDE_R
 assert B.classify(*chart.param((-0.10, 0.05, 1.00)), gus) == B.BACK_L
@@ -106,5 +117,14 @@ assert math.isclose(B.WAIST[-1][1] - 0.921, 0.163, abs_tol=0.001)
 leg90 = [a[1] for k, a in B.LEG if k == "h" and a[0] == 90.0][0]
 waist90 = [z for t, z in B.WAIST if t == 90.0][0]
 assert 0.025 <= waist90 - leg90 <= 0.030, waist90 - leg90
+
+# the leg binding is the bra's (one set), narrowed along the gusset and full width from GUSSET_BIND_Y[1] out
+assert (B.BIND_W, B.BIND_T, B.BIND_LIFT) == (B.bra.BIND_W, B.bra.BIND_T, B.bra.BIND_LIFT) == (0.012, 0.0010, 0.0006)
+assert math.isclose(B.bind_scale(0.0), B.GUSSET_BIND_W / B.BIND_W) and B.bind_scale(-0.010) == B.bind_scale(0.010)
+assert B.bind_scale(B.GUSSET_BIND_Y[1]) == 1.0 and B.bind_scale(0.05) == 1.0
+sc = [B.bind_scale(y) for y in np.linspace(0, 0.03, 31)]
+assert all(b >= a for a, b in zip(sc, sc[1:]))
+# about 20 mm of gusset fabric between the bindings where the gusset is 25 mm wide (the legs at y +-12.5 mm)
+assert 0.025 - 2 * B.GUSSET_BIND_W >= 0.017
 
 print("closet_brief_test: PASS")

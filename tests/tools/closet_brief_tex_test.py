@@ -15,7 +15,7 @@ import brief  # noqa: E402
 import brief_tex  # noqa: E402
 
 assert set(brief_tex.LOOK) == set(range(len(brief.PART_NAMES))), sorted(brief_tex.LOOK)
-assert brief.PANEL_PARTS == tuple(range(6))
+assert brief.PANEL_PARTS == tuple(range(7))
 assert brief_tex.SIZE == 2048
 # fabric (38, 40, 46) at roughness 0.6, elastic at 0.45, gold metallic 1.0 at roughness 0.3
 assert brief_tex.LOOK[brief.FRONT][0] == (38, 40, 46) and brief_tex.LOOK[brief.FRONT][3] == 0.60
@@ -24,5 +24,7 @@ for part in (brief.PIPE, brief.HARDWARE):
     assert brief_tex.LOOK[part][0] is None and brief_tex.LOOK[part][4] == 1.0 and brief_tex.LOOK[part][3] == 0.30
 # the side panels are the charcoal contrast: lighter than the front
 assert sum(brief_tex.LOOK[brief.SIDE_L][0]) > sum(brief_tex.LOOK[brief.FRONT][0])
+# the yoke over the V seam is in the side panels' charcoal (recipe (c))
+assert brief_tex.LOOK[brief.YOKE] == brief_tex.LOOK[brief.SIDE_L]
 
 print("closet_brief_tex_test ok")
