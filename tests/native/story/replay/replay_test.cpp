@@ -26,21 +26,25 @@ std::string word(const std::string &save) {
   return why ? why->word : "";
 }
 std::string word_of(const std::string &props) { return word(wrap(gvas(props))); }
-// The achievement list a replay save holds: the skill menu's three tutorials done, as a released-game save holds a
-// completed entry.
+// The achievement list a replay save holds: the skill menu's three tutorials and the first camp's guide done, as a
+// released-game save holds a completed entry. Eidos 7's start on the Online save adds the hair salon's two (kOnline).
 std::string done_entry(const std::string &alias) {
   return name_prop("AchievementAlias", alias) + tag("ProgressValue", "UInt32Property", "", i32(1)) +
          tag("bCompleted", "BoolProperty", std::string(1, '\1'), "") + tag("bRecievedReward", "BoolProperty", kNo, "") +
          kNone;
 }
-const std::string kTutorials = raw(
-    "SBAchievement", "SBSaveGameData_Achievement",
-    tag("AchievementList", "ArrayProperty", fs("StructProperty"),
-        i32(3) + raw("AchievementList", "SBSaveGameData_AchievementObject",
-                     done_entry("Ach_UT_SkillUnlock_JustEvade_Complete") +
-                         done_entry("Ach_UT_SkillUnlock_Blink_Complete") +
-                         done_entry("Ach_UT_SkillUnlock_Repulse_Complete"))) +
-        kNone);
+std::string done_list(int32_t count, const std::string &entries) {
+  return raw("SBAchievement", "SBSaveGameData_Achievement",
+             tag("AchievementList", "ArrayProperty", fs("StructProperty"),
+                 i32(count) + raw("AchievementList", "SBSaveGameData_AchievementObject", entries)) +
+                 kNone);
+}
+const std::string kDone = done_entry("Ach_UT_SkillUnlock_JustEvade_Complete") +
+                          done_entry("Ach_UT_SkillUnlock_Blink_Complete") +
+                          done_entry("Ach_UT_SkillUnlock_Repulse_Complete") + done_entry("Ach_Guide_AcqSkill_JustEvade1");
+const std::string kTutorials = done_list(4, kDone);
+const std::string kOnline = done_list(6, kDone + done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") +
+                                             done_entry("Ach_Equip_OpenFinishHair"));
 } // namespace
 
 int main() {
@@ -67,7 +71,16 @@ int main() {
   std::string twice;
   assert(!rp::build(out, twice, done) && twice == out && done.left_out.empty() && done.items.empty());
 
-  assert(rp::tutorials_done() == kTutorials);
+  assert(rp::tutorials_done() == kTutorials && rp::tutorials_done(true) == kOnline);
+  // Eidos 7's start on the Online save: the same save with the hair salon's entries in the list, and only there.
+  {
+    std::string online, again;
+    assert(!rp::build(source, online, done, true) && online.size() == out.size() + kOnline.size() - kTutorials.size());
+    assert(online.find(kOnline) != std::string::npos && out.find(kOnline) == std::string::npos);
+    assert(!rp::build(online, again, done, true) && again == online && done.left_out.empty());
+    // A coop replay of it drops the salon's entries again.
+    assert(!rp::build(online, again, done) && again == out);
+  }
 
   // Every refusal, each with its own word.
   const std::string good = kOldActors + kOldItems + kOldStrings;

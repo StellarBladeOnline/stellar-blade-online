@@ -54,7 +54,8 @@ together again.
 |---|---|
 | Outfits, weapons, skills, gears, items, difficulty, New Game+ count | As in the source |
 | Zones, quests, play records, achievements and story flags | Left out |
-| The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) | Done |
+| The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
+| The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
 | Map and camp | `F02`, `DED10_EnvS_158` |
 | EVE's place | The landing spot of Eidos 7 |
@@ -63,8 +64,11 @@ The album and the boss challenges read the achievements, so they are locked in t
 beaten, so a kill can complete an achievement as on a first run.
 
 The skills stay learned, so the skill menu's tutorials are marked done. Each of the three waits for a skill to be
-learned (Perfect Dodge first). With that skill already learned, the tutorial would never end. The Online save gets
-the same three entries when it is written (`native/src/online/saves/shell.h`).
+learned (Perfect Dodge first). With that skill already learned, the tutorial would never end. The first camp's guide
+waits for Perfect Dodge too: until then it turns EVE back to the camp and asks for upgrades. With its entry done, the
+camp asks only for the first rest on its chair, which plays the story's scene. The Online save gets the same entries
+when it is written (`native/src/online/saves/shell.h`). Eidos 7's start on the Online save also shows the hair salon's
+button in the equipment menu from the start. The salon's quest in Xion stays open. No reward comes with these entries.
 
 ## The quest
 

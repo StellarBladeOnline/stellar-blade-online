@@ -34,7 +34,7 @@ std::string bool_prop(const std::string &name, bool v) {
 std::string struct_prop(const std::string &name, const std::string &sname, const std::string &raw) {
   return tag(name, "StructProperty", fs(sname) + std::string(16, '\0'), raw);
 }
-// The skill menu's three tutorials as done, written from its parts as a released-game save holds a completed entry.
+// The tutorials and the hair salon as done, written from their parts as a released-game save holds a completed entry.
 std::string done_entry(const std::string &alias) {
   return name_prop("AchievementAlias", alias) + tag("ProgressValue", "UInt32Property", "", i32(1)) +
          bool_prop("bCompleted", true) + bool_prop("bRecievedReward", false) + kNone;
@@ -42,10 +42,13 @@ std::string done_entry(const std::string &alias) {
 const std::string kTutorials = struct_prop(
     "SBAchievement", "SBSaveGameData_Achievement",
     tag("AchievementList", "ArrayProperty", fs("StructProperty"),
-        i32(3) + struct_prop("AchievementList", "SBSaveGameData_AchievementObject",
+        i32(6) + struct_prop("AchievementList", "SBSaveGameData_AchievementObject",
                              done_entry("Ach_UT_SkillUnlock_JustEvade_Complete") +
                                  done_entry("Ach_UT_SkillUnlock_Blink_Complete") +
-                                 done_entry("Ach_UT_SkillUnlock_Repulse_Complete"))) +
+                                 done_entry("Ach_UT_SkillUnlock_Repulse_Complete") +
+                                 done_entry("Ach_Guide_AcqSkill_JustEvade1") +
+                                 done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") +
+                                 done_entry("Ach_Equip_OpenFinishHair"))) +
         kNone);
 // A save with kTutorials before its closing None, as the shell adds it.
 std::string with_tutorials(const std::string &save) {

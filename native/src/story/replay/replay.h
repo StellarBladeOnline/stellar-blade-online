@@ -13,8 +13,9 @@
 // the load 0x141cd8230 takes the zone from the camp's row unless the save's byte +0x8c (bEnableSnapShot) is 1, then
 // from +0x90 (SnapShotZoneAlias).
 // Two key items go from DataMap_SBItem's Inventory and ItemOtaineSet, since conditions of the area's zones test them.
-// The achievement list with the story flags (SBAchievement) is replaced by one that holds only the skill menu's three
-// tutorials as done (kTutorialsDone), and added when the save has none.
+// The achievement list with the story flags (SBAchievement) is replaced by one that holds only the tutorials as done
+// that wait for a skill already learned (kTutorialsDone), and added when the save has none. Eidos 7's start on the
+// Online save adds the hair salon's menu button (kOnlineOpen).
 //
 // Set: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor. 0x141cf03d0 puts EVE
 // where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its CampEnvSpawnAlias (+0xc8),
@@ -53,25 +54,43 @@ constexpr const char *kLeftOut[] = {"DataMap_SBEnv", "DataMap_SBQuest", "GamePla
 // three AchievementTable rows has EventType None and CompleteValue 1, and moves no other achievement and no trophy on
 // completion. Read in the UITutorialTable, ConditionGroupTable, ConditionTable and AchievementTable of build
 // 26123051's base paks (pakchunk0), 2026-12-18. online/saves/shell.h has its own copy of this list.
+// The first camp's guide in Zone_DED10 waits the same way on Ach_Guide_AcqSkill_JustEvade1, which completes only with
+// Acquire_Skill_JustEvade1, learning Perfect Dodge. Without it, ZoneTriggerTable DED10_ZTrigger_093
+// (DED10_ConditionGroup_010: NOT Ach_Guide_AcqSkill_JustEvade1) and DED10_ZTrigger_094 turn EVE back to the camp
+// (ZoneEventTable DED10_E_Seq_042, _043), DED10_E_Seq_035 asks for upgrades (DED10_ConditionGroup_011: NOT
+// Ach_Guide_AcqSkill_JustEvade1) and DED10_ZTrigger_095 (DED10_ConditionGroup_014: the chair's DED10_EnvS_098 NotFirst
+// and Ach_Guide_AcqSkill_JustEvade1) never ends the guide. Its AchievementTable row moves no other achievement and no
+// trophy. Acquire_Skill_JustEvade1 stays out: it moves Trophy_Acquire_AllSkill. Read in ZoneTriggerTable,
+// ZoneEventTable, ConditionGroupTable, ConditionTable and AchievementTable of the same paks, 2026-12-18.
 constexpr const char *kTutorialsDone[] = {"Ach_UT_SkillUnlock_JustEvade_Complete", "Ach_UT_SkillUnlock_Blink_Complete",
-                                          "Ach_UT_SkillUnlock_Repulse_Complete"};
-// SBAchievement with kTutorialsDone and nothing else, each entry as the game writes a completed one (a released-game
+                                          "Ach_UT_SkillUnlock_Repulse_Complete", "Ach_Guide_AcqSkill_JustEvade1"};
+// The hair salon from the start, on the Online save only: the equipment menu's hair button (WB_Equip_MainTab's
+// WB_Equip_LookButton7) shows once its UnlockAchievement Ach_LV_Quest_Sub_031_Complete_Maintain is completed
+// (0x141dd16c0 looks it up through 0x141a34130) and opens the salon (0x141dbfbf0, 0x141fcb080 "GameMenuToHairSalon").
+// Ach_Equip_OpenFinishHair is its PresentationAchievement, the one-time unlock flash, done too. Neither AchievementTable
+// row moves another achievement or a trophy or gives a reward; Quest_Sub_031's reward hangs on the quest, which stays
+// open. Read in AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe of build 26123051, 2026-12-18.
+constexpr const char *kOnlineOpen[] = {"Ach_LV_Quest_Sub_031_Complete_Maintain", "Ach_Equip_OpenFinishHair"};
+// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online), each entry as the game writes a completed one (a released-game
 // save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
 // SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
-inline std::string tutorials_done() {
+inline std::string tutorials_done(bool online = false) {
   auto tag = [](const char *name, const char *type, const std::string &extra, const std::string &value) {
     return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) +
            extra + '\0' + value;
   };
   const std::string guid(16, '\0'), none = twins::fstring("None");
   std::string list;
-  for (const char *alias : kTutorialsDone)
+  std::vector<const char *> aliases(std::begin(kTutorialsDone), std::end(kTutorialsDone));
+  if (online)
+    aliases.insert(aliases.end(), std::begin(kOnlineOpen), std::end(kOnlineOpen));
+  for (const char *alias : aliases)
     list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
             tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
             tag("bCompleted", "BoolProperty", std::string(1, '\1'), "") +
             tag("bRecievedReward", "BoolProperty", std::string(1, '\0'), "") + none;
   const std::string array =
-      shortcut::i32(int32_t(std::size(kTutorialsDone))) +
+      shortcut::i32(int32_t(aliases.size())) +
       tag("AchievementList", "StructProperty", twins::fstring("SBSaveGameData_AchievementObject") + guid, list);
   return tag("SBAchievement", "StructProperty", twins::fstring("SBSaveGameData_Achievement") + guid,
              tag("AchievementList", "ArrayProperty", twins::fstring("StructProperty"), array) + none);
@@ -279,8 +298,8 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
 }
 
 // The edits that make a GVAS body a replay's, in order, or the refusal. A replay's own body gives edits that change
-// nothing, which proven() uses.
-inline const Refusal *plan(const std::string &b, Edits &edits, Done &done) {
+// nothing, which proven() uses. online: Eidos 7's start on the Online save (tutorials_done(true)).
+inline const Refusal *plan(const std::string &b, Edits &edits, Done &done, bool online = false) {
   edits.clear();
   done = Done();
   shortcut::Body parts;
@@ -306,7 +325,7 @@ inline const Refusal *plan(const std::string &b, Edits &edits, Done &done) {
   }
   // The achievement list: the tutorials' alone, in place of the save's own, or before the closing None when it has none.
   // A list that already is the tutorials' stays, so a replay save plans no change.
-  const std::string tutorials = tutorials_done();
+  const std::string tutorials = tutorials_done(online);
   if (!flags)
     edits.push_back({parts.tags.back().start, parts.tags.back().start, tutorials});
   else if (b.compare(flags->start, flags->end - flags->start, tutorials)) {
@@ -334,7 +353,7 @@ inline std::string splice(const std::string &b, const Edits &edits) {
 }
 // Whether made is b with these edits and nothing else: every byte between two edits is b's. Then made is parsed from
 // its start and planned again: it must need no change, so nothing left out is there and every field is set.
-inline bool proven(const std::string &b, const Edits &edits, const std::string &made) {
+inline bool proven(const std::string &b, const Edits &edits, const std::string &made, bool online = false) {
   size_t from = 0, at = 0;
   for (const Edit &e : edits) {
     const size_t same = e.at - from;
@@ -347,7 +366,7 @@ inline bool proven(const std::string &b, const Edits &edits, const std::string &
     return false;
   Edits again;
   Done none;
-  if (plan(made, again, none))
+  if (plan(made, again, none, online))
     return false;
   return std::none_of(again.begin(), again.end(),
                       [&](const Edit &e) { return made.compare(e.at, e.end - e.at, e.bytes) != 0; });
@@ -365,8 +384,8 @@ inline bool names_key_item(const std::string &b) {
 }
 
 // save: the bytes of a coop save as the game wrote them. Null with out the replay save, wrapped as the game wraps its
-// own, or the refusal with out empty. done is what was left out.
-inline const Refusal *build(const std::string &save, std::string &out, Done &done) {
+// own, or the refusal with out empty. done is what was left out. online: Eidos 7's start on the Online save.
+inline const Refusal *build(const std::string &save, std::string &out, Done &done, bool online = false) {
   out.clear();
   done = Done();
   if (save.size() < 16 || save.compare(0, 4, "EVAS") || save[4] != 1 || save.compare(8, 4, "GVAS"))
@@ -375,10 +394,10 @@ inline const Refusal *build(const std::string &save, std::string &out, Done &don
     return &kChecksum;
   const std::string b = save.substr(8, save.size() - 12);
   Edits edits;
-  if (const Refusal *why = plan(b, edits, done))
+  if (const Refusal *why = plan(b, edits, done, online))
     return why;
   const std::string made = splice(b, edits);
-  if (!proven(b, edits, made))
+  if (!proven(b, edits, made, online))
     return &kResult;
   if (names_key_item(made))
     return &kNamed;

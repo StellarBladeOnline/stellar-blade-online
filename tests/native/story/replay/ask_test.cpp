@@ -282,7 +282,8 @@ int main() {
     assert(rp::OnlineStart::shape(kSource, out).empty());
     std::string built;
     rp::Done done;
-    assert(!rp::build(kSource, built, done) && out == built);
+    assert(!rp::build(kSource, built, done, true) && out == built); // With the Online save's list (kOnlineOpen).
+    assert(out.find(rp::tutorials_done(true)) != std::string::npos);
     std::string none = "x";
     assert(rp::OnlineStart::shape("not a save", none) == std::string("Eidos 7's start: ") + rp::kHeader.text);
     rp::OnlineStart start;

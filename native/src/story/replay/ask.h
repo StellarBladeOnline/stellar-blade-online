@@ -92,14 +92,15 @@ private:
 
 // Eidos 7's start on the Online save (replay eidos7 online <zone>): glue/steam.cpp writes the Online save again through
 // online.saves' play, with shape() between the shell and its write, then SB reloads it. Shaped, the save is a replay
-// save's: build() leaves its story state out and puts EVE at the start of Eidos 7, so quest.h's ask runs on it. The
+// save's: build() leaves its story state out and puts EVE at the start of Eidos 7, so quest.h's ask runs on it. Its
+// achievement list also opens the hair salon (replay.h's kOnlineOpen). The
 // Online save keeps no mark beside it: written() remembers which shell was written last in this game run.
 class OnlineStart {
 public:
   // The shell made into Eidos 7's start in out: empty, or why not.
   static std::string shape(const std::string &shell, std::string &out) {
     Done done;
-    const Refusal *why = build(shell, out, done);
+    const Refusal *why = build(shell, out, done, true);
     return why ? std::string("Eidos 7's start: ") + why->text : std::string();
   }
   // A shell was written over the Online save: Eidos 7's start (shaped) or the character's own.
