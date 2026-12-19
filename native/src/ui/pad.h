@@ -426,8 +426,10 @@ private:
 };
 
 // sbo_pad's focus rule (ui/pad_game.inc), one call a poll; true when the pad is read this poll. With another
-// program's window in front, nothing is read from the hooks or XInput and the held state counts as released (a
-// disconnect for Pad), so nothing acts on a screen the player cannot see. Slate may never deliver the release of a
+// program's window in front, nothing is read from XInput and the held state counts as released (a disconnect for Pad):
+// XInput answers whatever window is in front. The hooks on Slate's handler (away: true) are read with another window in
+// front too: they hold only the events SB itself takes there, so SBO's screens answer the pad whenever SB's own menus do
+// (Schizo, 18 December: SB's title took the DualSense with the Claude app in front, SBO's character list did not). Slate may never deliver the release of a
 // button held across an alt-tab, so each change of focus (lost or gained) forgets every hold in PadKeys and Pad once. A
 // wheel held across that change would then read "not held" and play its slot: each change arms cancels(), which stays
 // true (no timer: a game that hitches after an alt-tab still gets it) until a fresh D-pad press, a hold that began
@@ -437,7 +439,7 @@ private:
 class PadFocus {
 public:
   uint16_t hold = 0; // More buttons whose fresh press ends cancels(). 0: the D-pad's alone.
-  bool poll(bool in_front, Pad &pad, PadKeys &keys, uint64_t now_ms) {
+  bool poll(bool in_front, Pad &pad, PadKeys &keys, uint64_t now_ms, bool away = false) {
     const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT | hold)) != 0;
     if (dpad && !dpad_)
       armed_ = false; // A fresh press (the last poll's state).
@@ -450,7 +452,7 @@ public:
       pad.step(PadState{}, now_ms);
       return false;
     }
-    if (in_front)
+    if (in_front || away)
       return true;
     pad.step(PadState{}, now_ms);
     return false;

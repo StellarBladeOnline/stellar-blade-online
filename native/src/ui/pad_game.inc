@@ -49,10 +49,10 @@ void poll_pad(uint64_t now) {
   const XInputGetStateFn get = xinput_get;
   if (!slate && !get)
     return; // Not loaded yet (the worker's first pass), or no XInput and no hook.
-  // With another program's window in front nothing is read, so nothing acts on a screen the player cannot see
+  // With another program's window in front XInput is not read; the hooks still are, as SB itself takes those events
   // (ui/pad.h's PadFocus). Each change of focus forgets the holds: Slate may never deliver the release of a button held
   // across an alt-tab.
-  if (!pad_focus.poll(game_in_front(), pad, pad_keys, now))
+  if (!pad_focus.poll(game_in_front(), pad, pad_keys, now, slate))
     return;
   const bool closet = pad_closet.load(std::memory_order_relaxed);
   if (slate) {

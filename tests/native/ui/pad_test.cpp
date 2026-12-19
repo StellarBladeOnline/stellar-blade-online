@@ -516,6 +516,31 @@ int main() {
     assert(!x.poll(false, pad, keys, 5032));
     assert(!x.poll(true, pad, keys, 5048));
     assert(x.poll(true, pad, keys, 5064));
+    { // The hooks (away): read with another window in front too, as SB takes those events; each change of focus still
+      // reads nothing once and forgets the holds.
+      PadKeys k;
+      for (int i = 0; i < PadKeys::kKeys; ++i)
+        k.names[i] = key(PadKeys::Key(i));
+      Pad p;
+      sbo::PadFocus f;
+      const auto step = [&](bool front, uint64_t now) {
+        if (f.poll(front, p, k, now, true))
+          p.step(k.state(), now);
+      };
+      step(true, 0);
+      assert(!f.poll(false, p, k, 16, true)); // The change itself reads nothing.
+      k.press(key(PadKeys::kDpadDown), 0, false);
+      step(false, 32);
+      assert(drain(p) == V{Pad::kDown}); // D-pad Down behind the other window moves the list.
+      k.release(key(PadKeys::kDpadDown), 0);
+      step(false, 48);
+      k.press(key(PadKeys::kA), 0, false);
+      step(false, 64);
+      assert(drain(p) == V{Pad::kSelect});
+      step(true, 80); // Focus back while A is held: the hold forgotten, no second Select.
+      step(true, 96);
+      assert(drain(p).empty());
+    }
     { // A wheel held across a change of focus is cancelled (the held read is 2, not 0, the stick's 73) however late
       // the reads come, until a fresh D-pad press with the game in front; then the reads are live.
       PadKeys k;
