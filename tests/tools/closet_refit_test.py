@@ -169,4 +169,31 @@ many = {"b%d" % i: 0.1 + i * 0.01 for i in range(6)}
 cut = R.blend_weights(many, {}, 0.0)
 assert len(cut) == R.INFLUENCES and "b0" not in cut and abs(sum(cut.values()) - 1.0) < 1e-12
 assert R.blend_weights({"a": 1.0, "dust": 0.001}, {}, 0.0) == {"a": 1.0}
+
+# open items: a run that meets every open target lists none; each miss is listed under its ruling
+cams = {k: 0 for k in R.COVER_CAMS}
+good = {"core_min": 0.6, "core_max": 1.4, "zone_min": 0.6, "mesh_min": {}}
+ok_res = {"piece": "CI_Thong", "rebound": 0,
+          "crease": {"below %.3f" % r: {"depth_mm": 0.7, "width_mm": 20.0} for r in R.RECON_BELOW[0]},
+          "clearance_mm": {"%s %s" % (b, p): dict(good) for b in ("fit.fbx", "cap.fbx") for p in R.POSES},
+          "cover_seen": {"%s %s" % (b, p): {"cover": dict(cams), "rear_patch": dict(cams)}
+                         for b in ("fit.fbx", "cap.fbx") for p in R.POSES}}
+assert R.open_items(ok_res, "fit.fbx") == []
+bad = {"piece": "CI_Thong", "rebound": 5, "crease": {k: dict(v) for k, v in ok_res["crease"].items()},
+       "clearance_mm": {k: dict(v) for k, v in ok_res["clearance_mm"].items()},
+       "cover_seen": {k: {c: dict(n) for c, n in v.items()} for k, v in ok_res["cover_seen"].items()}}
+bad["crease"]["below 0.030"]["width_mm"] = 14.0
+bad["clearance_mm"]["cap.fbx squat"]["zone_min"] = -2.5
+bad["clearance_mm"]["fit.fbx wide"]["core_min"] = -0.7
+bad["clearance_mm"]["cap.fbx rest"]["core_max"] = 4.4  # the band holds on the fit body only
+bad["clearance_mm"]["fit.fbx rest"]["zone_min"] = 0.3  # rest is gated elsewhere, not open
+bad["cover_seen"]["fit.fbx rest"]["rear_patch"]["back"] = 6
+bad["cover_seen"]["fit.fbx squat"]["cover"]["below"] = 4
+got = [(o[0], o[1], o[2]) for o in R.open_items(bad, "fit.fbx")]
+assert sorted(got) == sorted([("R-d", "below crease off the recon range", 0.030),
+                              ("R-b", "zone weights are the skin's", "CI_Thong"),
+                              ("R-a", "zone under 0.5 mm", "cap.fbx squat"),
+                              ("R-a", "core off the band", "fit.fbx wide"),
+                              ("R-c", "rear patch seen", "fit.fbx rest"),
+                              ("R-a", "crotch cover seen", "fit.fbx squat")]), got
 print("closet_refit_test ok")

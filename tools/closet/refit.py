@@ -41,8 +41,9 @@ CREASE_GATE_*; piping and hardware stay outside a shell fabric; no edge steps (e
 folds (flipped()); in the rest pose and with the arms raised every core driver lies BAND_M off the skin or cover on
 the fit body, every vertex in the zone at least CLEAR_MIN_M off it where fade() is 1 and no closer than before where
 it fades out, by find_nearest and an inward ray (a ray towards the body that first meets a back face is inside).
-No camera of COVER_CAMS sees the crotch cover. The squat, the wide stance and the rear patch are reported only (see
-REPORT_POSES and REAR_PATCH_X).
+No camera of COVER_CAMS sees the crotch cover. The squat, the wide stance, the rear patch, the below crease width
+and the rebound weights miss the brief and wait on rulings R-a to R-d: open_items() lists each miss as REFIT OPEN (and
+in the JSON under "open"), so a run that passes its gates does not read as closed.
 """
 import math
 import os
@@ -97,7 +98,7 @@ CREASE_GATE_FRONT = ((0.966, 0.0, 0.5, None), (0.962, 0.0, 0.5, None), (0.958, 0
 # From below the ridges sit 7-8 mm off the centre line at x 0.030-0.020: the body falls away across the crotch there
 # (0.3 mm at |y| 10 mm, 1.1 mm at x 0.010), so ridges further out need more gap than BAND_M allows.
 # shortcut: below the width gate is 14 mm (recon target 18-24 mm); a wider crease there needs a body with a flatter
-# crotch bottom.
+# crotch bottom. open_items() lists every row off the recon range (ruling R-d).
 CREASE_GATE_BELOW = ((0.040, 0.5, 1.0, (14, 28)), (0.030, 0.5, 1.0, (14, 28)), (0.020, 0.5, 1.0, (14, 28)),
                      (0.010, 0.0, 1.0, (14, 28)))
 # rounded: no second difference (1 mm steps) between the ridges and 2 mm past them above this. The body skin under the
@@ -111,7 +112,7 @@ POSES = ("rest", "arms", "squat", "wide")
 # skinning folds the body through itself there: a garment that is the skin itself moved 0.6 mm out along the posed
 # normal lies up to 0.6 mm inside the body (62 of 1284 core vertices at the groin fold in the squat, 28 at the gusset
 # in the wide stance). No refit by position and weights alone keeps 0.5 mm there; it takes corrective shapes (no morph
-# targets ship) or a ruling. Gate them once that is settled.
+# targets ship) or a ruling (R-a). open_items() lists every miss there. Gate them once that is settled.
 REPORT_POSES = ("squat", "wide")
 STEP_MAX, EDGE_MIN_M = 1.0, 0.001  # the largest difference of the refit moves at the two ends of an edge per length
 COVER = "MI_SBO_Cover"
@@ -509,7 +510,8 @@ COVER_CAMS = {"front": ("ortho", (1.0, 0.0, 0.0)), "lowfront": ("persp", (0.45, 
 COVER_TOP_Z = 1.0  # the crotch cover and the rear patch lie under this (the pasties above)
 # shortcut: the rear patch (behind REAR_PATCH_X) is reported, not gated. It is 6 mm wide (cover.py, closet-underwear)
 # against a 2 mm thong strap in the butt crack, so from the back it shows beside the strap where the cheeks do not
-# hide it (BQ_Panties: 8 points in the rest pose on the cap-free body). Narrow the patch in cover.py or rule on it.
+# hide it (BQ_Panties: 8 points in the rest pose on the cap-free body). Narrow the patch in cover.py or rule on it
+# (R-c). open_items() lists every pose where it shows.
 REAR_PATCH_X = -0.045
 
 
@@ -553,6 +555,42 @@ def _cover_seen(bpy, body, objs):
             hit = tree.ray_cast(Vector(q + to * 2e-5), Vector(to), far)[0]
             seen[rear] += hit is None
         out["cover"][name], out["rear_patch"][name] = seen
+    return out
+
+
+# The brief's targets no gate holds, each waiting on a ruling (task-4c-report.md, "Open: rulings needed"):
+# R-a the squat and the wide stance: every zone vertex 0.5 mm off every body, the core in BAND_M on the fit body, no
+#     crotch cover seen. R-b the zone weights are the skin's (against "keep weights"). R-c no rear patch seen in any
+#     pose. R-d the below crease at x 0.040-0.010 0.5-1.0 mm deep and 18-24 mm wide (task-3b-recon-reference.md).
+# Once a ruling is in progress.md, turn its items into gates or drop them.
+RECON_BELOW = ((0.040, 0.030, 0.020, 0.010), (0.5, 1.0), (18, 24))
+
+
+def open_items(res, fit_body):
+    """[(ruling, what, where, value)] for every miss in res (the run's REFIT JSON, mm) against the open targets
+    above. fit_body is the file name of the fit body in the keys of res["clearance_mm"]."""
+    out = []
+    rows, (d0, d1), (w0, w1) = RECON_BELOW
+    for r in rows:
+        c = res["crease"]["below %.3f" % r]
+        if not (d0 <= c["depth_mm"] <= d1 and w0 <= c["width_mm"] <= w1):
+            out.append(("R-d", "below crease off the recon range", r, [c["depth_mm"], c["width_mm"]]))
+    if res["rebound"]:
+        out.append(("R-b", "zone weights are the skin's", res["piece"], res["rebound"]))
+    lo, hi = (v * 1000 for v in BAND_M)
+    for key, c in res["clearance_mm"].items():
+        body, pose = key.rsplit(" ", 1)
+        seen = res["cover_seen"][key]
+        if any(seen["rear_patch"].values()):
+            out.append(("R-c", "rear patch seen", key, seen["rear_patch"]))
+        if pose not in REPORT_POSES:
+            continue
+        if c["zone_min"] < CLEAR_MIN_M * 1000:
+            out.append(("R-a", "zone under 0.5 mm", key, c["mesh_min"]))
+        if body == fit_body and not lo <= c["core_min"] <= c["core_max"] <= hi:
+            out.append(("R-a", "core off the band", key, [c["core_min"], c["core_max"]]))
+        if any(seen["cover"].values()):
+            out.append(("R-a", "crotch cover seen", key, seen["cover"]))
     return out
 
 
@@ -852,7 +890,10 @@ def main():
         bpy.data.objects.remove(b)
         bpy.data.objects.remove(a)
     import json
+    res["open"] = open_items(res, os.path.basename(args.body))
     print("REFIT", json.dumps(res))
+    for o in res["open"]:
+        print("REFIT OPEN", o)
     for f in fails:
         print("REFIT GATE FAILED", f)
     assert not fails, "%d gates failed, nothing written" % len(fails)
