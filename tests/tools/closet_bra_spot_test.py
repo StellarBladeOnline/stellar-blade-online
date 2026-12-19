@@ -80,5 +80,15 @@ assert np.abs(pointed).max() < 0.01, pointed
 step = bra.sheet_disc_mm(plane + np.outer(0.0005 * (rr < 0.017), axis), skin, (0.0, 0.0, 0.0), axis, 0.0014)
 assert min(step) > bra.SPOT_DISC_MAX_MM, step
 
+# spot_check.clear_scene: after a build in the same session (underwear.py runs the check) nothing is left to rename
+# the imported materials ("MI_SBO_Bra.001")
+import bpy  # noqa: E402
+
+import spot_check  # noqa: E402
+
+bpy.data.materials.new("MI_SBO_Bra")
+bpy.data.objects.new("o", bpy.data.meshes.new("m"))
+spot_check.clear_scene(bpy)
+assert not bpy.data.materials and not bpy.data.meshes and not bpy.data.objects
 print("closet_bra_spot_test ok", np.round(raw, 3), round(float(over.max()), 3), round(float(over.min()), 3),
       np.round(disc, 3), np.round(step, 3))

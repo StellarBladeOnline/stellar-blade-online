@@ -56,6 +56,14 @@ def sheet_outer(faces, normals, n_verts, out):
     return piece[(np.asarray(normals)[piece] * np.asarray(out)[piece]).sum(1) > 0]
 
 
+def clear_scene(bpy):
+    """Removes the objects, meshes, armatures and materials: the imported FBX keeps its material names (after
+    underwear.py's build in the same session they would come in as "MI_SBO_Bra.001")."""
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.armatures, bpy.data.materials):
+        for d in list(coll):
+            coll.remove(d)
+
+
 def check(src, out_path):
     """Measures src (underwear.py's FBX) into out_path (JSON). Clears the scene first. Returns failures()."""
     import bpy
@@ -68,8 +76,7 @@ def check(src, out_path):
 
     with open(os.path.splitext(src)[0] + "_underwear.json") as f:
         built = json.load(f)
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o)
+    clear_scene(bpy)
     bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False, primary_bone_axis="Y",
                              secondary_bone_axis="X")
     body = [o for o in bpy.data.objects if o.type == "MESH"][0]
