@@ -592,4 +592,57 @@ hpk = (kept - neck.box_mean(kept, usedm, 4))[..., 0]
 assert rms(hpx, 0, 0.1) < 0.75 * rms(hpa, 0, 0.1) and 0.95 < rms(hpk, 0, 0.1) / rms(hpa, 0, 0.1) < 1.05
 assert np.abs(neck.box_mean(kept - mix, usedm, 8)).max() < 0.002
 assert np.array_equal(neck.keep_detail(mix, usedm, ys_, xs_, np.ones(len(ys_)), 4), mix[ys_, xs_])  # m 1: as it is
+# R3: lift_band is the main() block on a base slot band: the body's own detail lifted on its share of the mirror blend,
+# then the blend's loss given back. A synthetic band (texels 0.25 mm, 0 to 80 mm under the ring): the body's own detail
+# is half as strong as the head detail mirrored into its top DETAIL_M. Colour and a normal map (in tangent x, y). The
+# detail RMS runs on with no step from 0 to 60 mm: every 2.5 mm row band within 12 percent of the one over it, the top
+# 10 mm within 15 percent of the head's. Without the lift (the mirror blend alone) the band drops to 0.7 of the head's
+# 4 to 8 mm under the ring and to half past DETAIL_M. A texel the mirror read nothing for (m 0) takes the full lift.
+def band_rms(img, lo, hi):
+    h = (img - neck.box_mean(img, usedm2, 4))
+    sel = (dd2 >= lo) & (dd2 < hi)
+    return float(np.sqrt((h[sel] ** 2).sum(-1).mean()))
+
+
+rows2, cols2 = 320, 120
+dd2 = np.repeat(((np.arange(rows2) + 0.5) * 0.00025)[:, None], cols2, 1)
+usedm2 = np.ones((rows2, cols2), bool)
+ys2, xs2 = np.nonzero(usedm2)
+d2 = dd2[ys2, xs2]
+m2 = 1 - neck.smoothstep((d2 - neck.DETAIL_HOLD_M) / (neck.DETAIL_M - neck.DETAIL_HOLD_M))
+for normal in (False, True):
+    rs2 = np.random.default_rng(7)
+    if normal:  # tangent x, y detail round a slight tilt, as Unreal normal map texels
+        own_xy = 0.05 + 0.02 * rs2.standard_normal((rows2 * cols2, 2))
+        mir_xy = 0.05 + 0.04 * rs2.standard_normal((rows2 * cols2, 2))
+        own2 = neck.encode_normal(own_xy)
+        v2 = neck.encode_normal(own_xy + m2[:, None] * (mir_xy - own_xy))
+        as_img = lambda t: neck.decode_normal(t)[:, :2].reshape(rows2, cols2, 2)
+    else:
+        tone2 = 0.5 + 0.1 * np.linspace(0, 1, cols2)[xs2]
+        own2 = np.c_[tone2, tone2, tone2] + 0.01 * rs2.standard_normal((rows2 * cols2, 3))
+        v2 = own2 + m2[:, None] * (np.c_[tone2, tone2, tone2] + 0.02 * rs2.standard_normal((rows2 * cols2, 3)) - own2)
+        as_img = lambda t: t.reshape(rows2, cols2, 3)
+    patch2 = own2.reshape(rows2, cols2, 3).copy()
+    out2, g2, _ = neck.lift_band(patch2, own2, v2, m2, d2, usedm2, ys2, xs2, 4, normal)
+    assert out2.min() >= 0 and out2.max() <= 1 and (g2 > 1.5).all(), g2
+    head2 = band_rms(as_img(v2), 0.0, 0.002)
+    for img2, want in ((as_img(v2), False), (as_img(out2), True)):
+        r2 = [band_rms(img2, lo, lo + 0.0025) for lo in np.arange(0, 0.06, 0.0025)]
+        cont = all(0.88 < b / a < 1.12 for a, b in zip(r2, r2[1:])) and all(0.85 < x / head2 < 1.15 for x in r2[:4])
+        assert cont == want, (normal, want, np.round(np.array(r2) / head2, 2))
+    assert np.array_equal(out2[d2 >= neck.COLOUR_FADE_M], v2[d2 >= neck.COLOUR_FADE_M])
+    if not normal:
+        assert np.abs(neck.box_mean(as_img(out2) - as_img(v2), usedm2, 8)).max() < 0.002  # the tone stays
+        # columns 0 to 11 had no mirror read (v is the body's own there, m 0): they take the whole lift. With the full
+        # m there they would get only the 1 - m share of it (the main() slip this guards against)
+        hole = (xs2 < 12) & (d2 < neck.DETAIL_M)
+        vh, mh0, mh1 = v2.copy(), m2.copy(), m2.copy()
+        vh[hole], mh0[hole] = own2[hole], 0
+        hole_img = np.zeros((rows2, cols2), bool)
+        hole_img[ys2[hole], xs2[hole]] = True
+        for mh_, ok_ in ((mh0, True), (mh1, False)):
+            o_h, _, _ = neck.lift_band(patch2, own2, vh, mh_, d2, usedm2, ys2, xs2, 4, False)
+            hh = (as_img(o_h) - neck.box_mean(as_img(o_h), usedm2, 4))[hole_img & (dd2 >= 0.002) & (dd2 < 0.005) & (xs2.reshape(rows2, cols2) >= 4)]
+            assert (0.85 < np.sqrt((hh ** 2).sum(-1).mean()) / head2 < 1.15) == ok_
 print("closet_neck_test ok")

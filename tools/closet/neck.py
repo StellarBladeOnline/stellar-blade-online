@@ -61,10 +61,11 @@ plane of the surface (the head's from its own UV frame, written back in the body
 read with green down (DirectX). The changed texels also go DILATE_PX texels into the map space no triangle uses.
 ORSS moves all 4 channels (LAYER_CHANNELS): the head's 4th channel reads about 149 over the ring, Eve's body 111.
 Skin detail: the body's own texel detail (what a DETAIL_LP_M box mean leaves) is weaker than the head detail mirrored
-into its top. So under the mirror the skin read smoother. On the base slot the body's own detail is lifted to the
-mirrored detail's strength (match_detail; colour and normal x, y; ORSS needs none), in full to DETAIL_M, gone at
-COLOUR_FADE_M. Inside the mirror zone the lift acts on the body's share of the blend only. The mirror's cross-fade
-of two unrelated textures loses detail (0.71 of it at half and half): keep_detail gives it back.
+into its top. So under the mirror the skin reads smoother than the head next to it. On the base slot the body's
+own detail is lifted to the mirrored detail's strength (match_detail; colour and normal x, y; ORSS needs none), in
+full to DETAIL_M, gone at COLOUR_FADE_M. Inside the mirror zone the lift acts on the body's share of the blend only
+(lift_band; a texel the mirror read nothing for is all the body's). The mirror's cross-fade of two unrelated
+textures loses detail (0.71 of it at half and half): keep_detail gives it back.
 UV: a body whose ring corners copy the UV of the row under the ring (Eve's curated body does: its top faces have no
 UV height, so their tangents are undefined and a normal map draws a line along the seam) gets UVs for those corners
 from the faces round them (ring_uv). The run fails if the new faces cover another face's texels or turn over.
@@ -1115,6 +1116,27 @@ def keep_detail(img, used, ys, xs, m, r):
     return np.where((m >= 1)[:, None], img[ys, xs], lp + k[:, None] * (img[ys, xs] - lp))
 
 
+def lift_band(patch, own, v, m, d, used, ys, xs, r, normal):
+    """The base slot's band texels ys, xs of patch (h, w, c: the map round the band) after the mirror blend (v), with
+    the body's own detail lifted to the mirrored strength (match_detail) on the body's share 1 - m of the blend, then
+    the blend's detail loss given back (keep_detail). own: the band before the mirror. m: the mirror's share per texel
+    (0 where the mirror read nothing). Normal maps (encoded texels) work in tangent x and y. Texels COLOUR_FADE_M or
+    more under the ring keep v. Returns the band's new values, the gain and the RMS numbers."""
+    to = (lambda t: decode_normal(t)[:, :2]) if normal else (lambda t: t)
+    base_img = to(patch.reshape(-1, patch.shape[2])).reshape(patch.shape[:2] + (-1,))
+    o_img, p_img = base_img.copy(), base_img.copy()
+    o_img[ys, xs], p_img[ys, xs] = to(own), to(v)
+    lift, gain, info = match_detail(o_img, p_img, used, ys, xs, d, r)
+    new = to(v) + (1 - m[:, None]) * (lift - to(own))
+    n_img = base_img.copy()
+    n_img[ys, xs] = new
+    sel = d < COLOUR_FADE_M
+    new = keep_detail(n_img, used, ys, xs, np.clip(m, 0, 1), r)[sel]
+    out = v.copy()
+    out[sel] = encode_normal(new) if normal else np.clip(new, 0, 1)
+    return out, gain, info
+
+
 def sample_band(P, T, UVt, tex, F, ring, lo, hi, rng, per_mm2=1.0, ch=3):
     """Texture colour (tex rows bottom up, UVt the UV of each triangle corner, v up, its first ch channels) at random
     points of the triangles whose centre lies lo to hi from the ring polyline (signed: + over the ring along the frame
@@ -1636,17 +1658,12 @@ def main():
                 auv = np.abs(np.cross(tu[:, 1] - tu[:, 0], tu[:, 2] - tu[:, 0])) * Ww * Hh
                 texel = float(np.sqrt(np.median(a3[auv > 0] / auv[auv > 0])))
                 r = max(1, int(round(DETAIL_LP_M / 2 / texel)))
-                to = (lambda t: decode_normal(t)[:, :2]) if normal else (lambda t: t)
-                base_img = to(patch.reshape(-1, C)).reshape(patch.shape[:2] + (-1,))
-                o_img, p_img = base_img.copy(), base_img.copy()
-                o_img[ys - y0, xs - x0], p_img[ys - y0, xs - x0] = to(own), to(v)
-                lift, dg, info = match_detail(o_img, p_img, used, ys - y0, xs - x0, d, r)
-                sel = d < COLOUR_FADE_M
-                new = to(v) + (1 - m[:, None]) * (lift - to(own))  # the lift on the body's share
-                n_img = base_img.copy()
-                n_img[ys - y0, xs - x0] = new
-                new = keep_detail(n_img, used, ys - y0, xs - x0, np.clip(m, 0, 1), r)[sel]  # the cross-fade's loss
-                v[sel] = encode_normal(new) if normal else np.clip(new, 0, 1)
+                m_got = np.zeros_like(m)  # a texel the mirror read nothing for is all the body's own
+                m_got[k] = m[k]
+                try:
+                    v, dg, info = lift_band(patch, own, v, m_got, d, used, ys - y0, xs - x0, r, normal)
+                except ValueError as e:
+                    stop([f"the {layer} detail lift: {e}"], rep)
                 lr["detail_lift"] = {"gain": dg.round(3).tolist(), **info, "texel_mm": round(texel * 1000, 3),
                                      "box_texels": 2 * r + 1}
             patch[ys - y0, xs - x0] = v
