@@ -192,7 +192,18 @@ local rows=M.link and require('characters.rows.rows').new({log=function(m) M.pri
 -- Plan C's face-and-hair hook (characters/face.lua): for now its probe line at each NotifyBP_SetMesh of EVE's
 -- Blueprint, registered once the local EVE is of its class, each call dropped while the module is off (as the stage's
 -- hooks).
+-- Its slot 0 events also drive the size claim in SB's dress (characters/size.lua's dress) once plan C's switch is on.
+-- shortcut: cut() knows no Lily cut until the cut table (plan C S22); Lily's own body and resize rows claim already.
+local PLAN_C=false
+local dress -- Made at the first event with the switch on: nothing touches the shared skeleton before.
 local face=M.link and require('characters.face').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
+    body=function(slot,path,skeleton)
+        if not PLAN_C then return end
+        local Size=require('characters.size')
+        dress=dress or Size.dress({size=Size.new(),cut=function() return nil end,
+            log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
+        dress.event(slot,path,skeleton)
+    end,
     her=function() return require('core.player').her() end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)
@@ -201,8 +212,7 @@ local face=M.link and require('characters.face').new({log=function(m) M.print('[
         end)
     end})
 -- Plan C's switch (S19): off until it, so the pick keeps today's path. shortcut: row() keeps no Lily row until the
--- per-slot store (S15) and the cut swap (S11).
-local PLAN_C=false
+-- per-slot store (S15) and the cut swap (S11). PLAN_C is declared with the face hook above.
 local front
 if M.characters then
     local tick,stop=M.characters.tick,M.characters.stop

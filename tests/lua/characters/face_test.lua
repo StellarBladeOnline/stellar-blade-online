@@ -13,16 +13,18 @@ local function object(addr,full,fields)
     o.GetFullName=function() return full end
     return setmetatable(o,{__newindex=function() error('the probe writes nothing') end})
 end
-local mesh=object(7,'SkeletalMesh /Game/Art/Character/SBO/Lily/SBO_Lily_Body.SBO_Lily_Body')
+local skeleton=object(8,'Skeleton /Game/s.s')
+local mesh=object(7,'SkeletalMesh /Game/Art/Character/SBO/Lily/SBO_Lily_Body.SBO_Lily_Body',{Skeleton=skeleton})
 local class=object(9,'BlueprintGeneratedClass '..Face.CLASS)
 local function pawn(addr)
     return object(addr,'CH_P_EVE_01_Blueprint_C /Game/x.y',{Mesh=object(addr+1,'C /x',{SkeletalMesh=mesh}),
         GetClass=function() return class end})
 end
 local me,other=pawn(100),pawn(200)
-local logs,hooks,loaded={},{},false
+local logs,hooks,loaded,bodies={},{},false,{}
 local f=Face.new({log=function(m) logs[#logs+1]=m end,her=function() return loaded and me or nil end,
-    hook=function(path,cb) hooks[#hooks+1]={path,cb} end})
+    hook=function(path,cb) hooks[#hooks+1]={path,cb} end,
+    body=function(slot,path,sk) bodies[#bodies+1]={slot,path,sk} end})
 f.tick()
 assert(#hooks==0,'No hook before EVE is in the world')
 loaded=true
@@ -34,4 +36,6 @@ assert(logs[#logs]=='SetMesh slot 0 body /Game/Art/Character/SBO/Lily/SBO_Lily_B
     logs[#logs])
 hooks[1][2](param(other),param(2))
 assert(logs[#logs]:find('^SetMesh slot 2 .* pawn 200 other$'),logs[#logs])
+assert(#bodies==1 and bodies[1][1]==0 and bodies[1][2]:find('SBO_Lily_Body$') and bodies[1][3]==skeleton,
+    'The size claim gets the local pawn\'s events only, with the body and its skeleton')
 print('characters_face_test ok')

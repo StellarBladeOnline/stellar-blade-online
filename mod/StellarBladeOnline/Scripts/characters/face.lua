@@ -15,7 +15,8 @@ local Face={}
 Face.CLASS='/Game/Art/Character/PC/CH_P_EVE_01/Blueprints/CH_P_EVE_01_Blueprint.CH_P_EVE_01_Blueprint_C'
 Face.EVENT=Face.CLASS..':NotifyBP_SetMesh'
 -- o: log(line); her() the local player's EVE or nil; hook(path, cb) the wiring's RegisterHook behind the module's off
--- switch.
+-- switch; body(slot, path, skeleton) (optional) each event of the local pawn with the body's mesh path and that mesh's
+-- skeleton (characters/size.lua's claim in SB's dress).
 function Face.new(o)
     local self={}
     local registered=false
@@ -31,6 +32,7 @@ function Face.new(o)
         local mesh=body and U.valid(body.SkeletalMesh)
         o.log(string.format('SetMesh slot %s body %s pawn %s %s',tostring(slot),mesh and path_of(mesh) or '-',
             tostring(U.address(pawn)),here and 'local' or 'other'))
+        if here and o.body then o.body(slot,mesh and path_of(mesh) or nil,mesh and U.valid(mesh.Skeleton) or nil) end
     end
     -- Each characters tick: the hook registered once the local EVE is of the Blueprint's class.
     function self.tick()
