@@ -747,8 +747,8 @@ function Stage.new(o)
                 or 'read by the poll'))
         end
     end
-    -- SB dressed the worn row's own item again while another character was previewed (plan C, Coop): her look back on
-    -- the stage EVE, her own outfit on the follower, MeshBody her body, hidden, with no override.
+    -- SB dressed the worn row's own item again at the end of a preview (ended): her look back on the stage EVE after
+    -- another character, her own outfit on the follower, MeshBody her body, hidden, with no override.
     local function own_again(f,b,c)
         local ok,why=pcall(function()
             local v=Wear.read_hair(b)
@@ -762,6 +762,15 @@ function Stage.new(o)
         still_on(again())
         log(ok and 'stage: '..f.id..' in her own outfit again' or 'stage: '..f.id.."'s own outfit not put back: "
             ..tostring(why))
+    end
+    -- Whether SB's write of the worn row's own body (d: the dress hook's flag) ends a preview of fit mode f. Another
+    -- character always. Plan C in Coop (review of her test, D4): a cut on MeshBody (its mesh changed back to hers), or a
+    -- suit on the follower once SB dressed MeshBody with her own item (its mesh stays hers: the dress hook says it). The
+    -- suit's overrides and SB's colour copied on it go with it.
+    local function ended(f,d)
+        if f.preview then return true end
+        if not (o.coop and o.coop()==true) then return false end
+        return f.kind=='cut' or f.kind=='suit' and d~=nil
     end
     -- Fit mode's read: SB's write on MeshBody moved (a mesh whose move failed is not tried again). A follower turned
     -- back into the row's body gets her materials again. Another mesh on it is the closet's look (kind 'look'), or SB's
@@ -778,7 +787,7 @@ function Stage.new(o)
         local m=valid(b.SkeletalMesh)
         local at=m and U.address(m)
         if at and at~=f.row_at and at~=f.failed_at and at~=f.cut_at then move(f,b,c,m,at,d)
-        elseif at and at==f.row_at and f.preview then own_again(f,b,c) end
+        elseif at and at==f.row_at and c and ended(f,d) then own_again(f,b,c) end
         if not c then return end
         local cm=valid(c.SkeletalMesh)
         local cat=cm and U.address(cm)

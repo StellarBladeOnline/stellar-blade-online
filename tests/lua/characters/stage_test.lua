@@ -1193,6 +1193,41 @@ w.worn=nil
 w.cb(s)
 assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false and path(c)==nil,
     "No row: EVE in the equipped suit, the cut gone")
+-- Plan C in Coop (review of her test, D4): a preview ends when SB dresses the worn row's own item again. Kaya (no cut)
+-- previews a suit with SB's colour copied on it, then SB dresses her own item (her body, the same mesh object, the
+-- dress hook fired): her own outfit with her materials, none of the suit's overrides or colour, MeshBody hidden with no
+-- override. Lily's cut, then SB's write of her own body: her own outfit, MeshBody hidden, the band off.
+w,f,s=fit_world()
+w.coop,w.worn=true,'kaya'
+w.cb(s)
+c=s.added[1]
+preview(s,NEW_BODY)
+f.frame()
+s.MeshBody:SetMaterial(0,PAINT)
+f.tick()
+assert(path(c)==NEW_BODY and c.OverrideMaterials[1]==PAINT,'The suit with SB\'s colour on the follower')
+preview(s,FK.body)
+w.dress(s,'EVE',s.MeshBody,0)
+f.frame()
+local function has(x,m) for _,y in ipairs(x.OverrideMaterials) do if y==m then return true end end end
+assert(path(c)==FK.body and c.bHiddenInGame==false and not has(c,PAINT) and not has(c,SUIT_MID),
+    "Kaya's own item again: her own outfit, the suit's overrides and colour gone")
+assert(s.MeshBody.bHiddenInGame==true and held(s.MeshBody)==0,'MeshBody hidden, no override')
+assert(logged(w,'stage: kaya in her own outfit again'),w.log[#w.log])
+w,f,s=fit_world()
+w.coop,w.worn=true,'lily'
+w.cut=function(suit,id) if suit==NEW_BODY and id=='lily' then return CUT end end
+w.cb(s)
+c=s.added[1]
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.MeshBody)==CUT)
+preview(s,LILYR.body)
+f.frame()
+local band
+for _,x in ipairs(s.added) do if x.ComponentTags[1]==w.Stage.NECK then band=x end end
+assert(path(c)==LILYR.body and s.MeshBody.bHiddenInGame==true and held(s.MeshBody)==0 and path(band)==nil,
+    "Lily's own item after her cut: her own outfit, the band off")
 w.cut=nil
 -- An equip whose rebuild writes the suit (no preview before it): moved with SB's object, kept on the follower.
 w,f,s=fit_world()
