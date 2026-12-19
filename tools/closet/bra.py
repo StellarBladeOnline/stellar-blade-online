@@ -78,12 +78,18 @@ BAND_W, BAND_T, BAND_LIFT = 0.018, 0.0012, 0.0002  # underband: width, shell thi
 BIND_W, BIND_T, BIND_LIFT, BIND_IN = 0.012, 0.0010, 0.0006, 0.0055  # binding: centre this far inside the edge
 PIPE_R, PIPE_SIDES = 0.0008, 6
 RUN_FAIR = 6  # Taubin passes along a binding run (smooth_rings)
+ROLL_SIGMA = 3.0  # fair_roll: rings of the Gaussian that spreads a twist along a run
 BIND_PUSH_M = 0.0001  # a binding kept off a crease keeps this over the clearance (the built skin differs)
 # where a crease squeezes a binding's outer edge its rings first turn whole about their inner edge, the outer edge
 # toward the body (into the crease, BIND_TURN_DEG at most: turn_rings), then lift whole to BIND_SQUEEZE_M short of the
 # clearance, then the verts still closer push out (the band narrows by about this, so it stays in BIND_W +- 0.5 mm)
 BIND_TURN_DEG, BIND_SQUEEZE_M = 20.0, 0.00045
+TURN_REACH = 7  # a ring's turn reaches this many rings each way, tapered (the band twists 15 degrees per 10 mm at most)
 BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
+# seat: the sheet under a binding comes SEAT_RAMP_M inside its inner edge in to it (points within SEAT_REACH_M of a
+# ring's middle); past its outer tip it tucks under it, across positions from TUCK_M[1] before TUCK_M[0] inside the
+# tip on closing in softly
+SEAT_RAMP_M, SEAT_REACH_M, TUCK_M = 0.004, 0.012, (0.0003, 0.001)
 STRAP_W, STRAP_T, STRAP_CLEAR = 0.012, 0.0010, 0.0017  # the centre line this far off: the edges keep 0.8 mm
 STRAP_BLEND_M = 0.03  # along this much of each strap end the weights blend from the skin under it to the strap's
 RING = (0.014, 0.010, 0.003, 0.001)  # strap ring centre line w x h, corner radius, wire radius (2 mm section)
@@ -356,6 +362,54 @@ def smooth_rings(v, n, passes=RUN_FAIR, lam=0.5, mu=-0.53):
     return [tuple(p) for p in r.reshape(-1, 3)]
 
 
+def roll_angles(v, n, inner, outer):
+    """Per ring of a closed run (rings of n verts): its tangent (from the ring middles) and the roll (radians) of its
+    across line (vertex inner to vertex outer) about that tangent, against a frame carried along the run without
+    turning about the tangent (parallel transport). Returns (tangents, rolls): m + 1 rolls for m rings, the last one
+    the first ring's again after the frame went once round the run (it differs by the run's holonomy), all unwrapped."""
+    r = np.asarray(v, float).reshape(-1, n, 3)
+    m = len(r)
+    mid = r.mean(1)
+    t = np.roll(mid, -1, 0) - np.roll(mid, 1, 0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    a = r[:, outer] - r[:, inner]
+    ref = a[0] - (a[0] @ t[0]) * t[0]
+    ref /= np.linalg.norm(ref)
+    roll = np.zeros(m + 1)
+    for j in range(m + 1):
+        k, p = j % m, (j - 1) % m
+        if j:
+            ax = np.cross(t[p], t[k])  # carry ref from ring p to k: the least turn taking t[p] to t[k]
+            sa = np.linalg.norm(ax)
+            if sa > 1e-12:
+                ax /= sa
+                ang = math.atan2(sa, float(t[p] @ t[k]))
+                ref = ref * math.cos(ang) + np.cross(ax, ref) * math.sin(ang) + ax * (ax @ ref) * (1 - math.cos(ang))
+            ref -= (ref @ t[k]) * t[k]
+            ref /= np.linalg.norm(ref)
+        ak = a[k] - (a[k] @ t[k]) * t[k]
+        roll[j] = math.atan2(np.cross(ref, ak) @ t[k], ref @ ak)
+    return t, np.unwrap(roll)
+
+
+def fair_roll(v, n, inner, outer, sigma=ROLL_SIGMA):
+    """Rings of n verts (a closed run, ring by ring) turned about the line through each ring's vertex inner along the
+    run so that their roll (roll_angles) follows its Gaussian mean over sigma rings: a twist along the run spreads
+    out, the band stays on the surface at its inner edge. Returns the verts."""
+    r = np.asarray(v, float).reshape(-1, n, 3)
+    m = len(r)
+    t, roll = roll_angles(v, n, inner, outer)
+    c = roll[m] - roll[0]  # once round the run the roll comes back c higher (the frame's holonomy)
+    half = min(int(3 * sigma), m - 1)
+    k = np.arange(-half, half + 1)
+    w = np.exp(-0.5 * (k / sigma) ** 2)
+    w /= w.sum()
+    ext = np.r_[roll[m - half:m] - c, roll[:m], roll[:half] + c]
+    smooth = np.convolve(ext, w, mode="valid")
+    axes = [(r[i, inner].copy(), t[i]) for i in range(m)]
+    return rotate_rings(v, n, axes, smooth - roll[:m])
+
+
 def lift_dir(d, w):
     """The unit direction of a ring's lift from the lifts d (rows) its neighbours need, weighted w: their weighted
     sum, or the largest weighted one alone where opposed lifts cancel (the normals of the two sides of a fold)."""
@@ -477,8 +531,9 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
     if keep_off is not None:
         tree, clear = keep_off[0], keep_off[1] + BIND_PUSH_M
         a = [x for x, _ in BIND_PROFILE]  # the +across tip lies BIND_IN inside, the -across tip past the edge
+        v = fair_roll(v, len(a), int(np.argmax(a)), int(np.argmin(a)))
         down = (BIND_PROFILE.index((0.0, 0.0)), BIND_PROFILE.index((0.0, BIND_T)))  # the underside, the top side
-        v, axes, angles = turn_rings(v, len(a), int(np.argmax(a)), int(np.argmin(a)), down, tree, clear)
+        v, axes, angles = turn_rings(v, len(a), int(np.argmax(a)), int(np.argmin(a)), down, tree, clear, TURN_REACH)
         v = np.array(lift_rings(v, len(a), tree, clear - BIND_SQUEEZE_M)[0])
         G3.push_out(v, range(len(v)), tree, clear)
         v = [tuple(p) for p in v]
@@ -494,6 +549,57 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None):
         pv, lift = lift_rings(rotate_rings(pv, len(pipe), axes, angles), len(pipe), keep_off[0], clear)
     g.add_strip(pv, pf, puv, pch, parts[1])
     return v, f0, isl, lift
+
+
+def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUCK_M):
+    """How far (n x 3 moves) each sheet point of v must go toward the body so that it lies lift or more under the
+    underside of a binding over it (rings: the binding's verts ring by ring, profile per ring, its underside the
+    profile points at height 0): the sheet under a binding that turned or lifted off it follows it, so its edge
+    never shows outside the binding. A point takes the move of the band's underside over it (its across position
+    on the underside, its height along the band's normal), full from the band's inner edge out and fading to 0 over
+    ramp inside it, blended between the two nearest rings along the run. Points past the outer tip tuck under it
+    (tuck: from tuck[1] before tuck[0] inside the tip on, softly). Points farther than reach from every ring stay."""
+    r = np.asarray(rings, float).reshape(-1, len(profile), 3)
+    under = sorted((i for i, (_, h) in enumerate(profile) if h == 0.0), key=lambda i: -profile[i][0])  # inner first
+    top = [i for i, (_, h) in enumerate(profile) if h > 0.0]
+    mid = r.mean(1)
+    tang = np.roll(mid, -1, 0) - np.roll(mid, 1, 0)
+    tang /= np.linalg.norm(tang, axis=1, keepdims=True)
+    nrm = r[:, top].mean(1) - r[:, under].mean(1)
+    nrm -= (nrm * tang).sum(1, keepdims=True) * tang
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    v = np.asarray(v, float)
+    move = np.zeros_like(v)
+    near = np.nonzero(np.min(np.linalg.norm(v[:, None, :] - mid[None, ::2, :], axis=2), axis=1) < reach + 0.006)[0]
+    for i in near:
+        p = v[i]
+        d = np.linalg.norm(mid - p, axis=1)
+        k = int(np.argmin(d))
+        if d[k] > reach:
+            continue
+        along = (p - mid[k]) @ tang[k]
+        j = (k + (1 if along > 0 else -1)) % len(r)
+        gap = abs((mid[j] - mid[k]) @ tang[k])
+        t = min(abs(along) / gap, 1.0) if gap > 1e-9 else 0.0
+        total = np.zeros(3)
+        for kk, wk in ((k, 1.0 - t), (j, t)):
+            q = r[kk, under]
+            across = (q[-1] - q[0]) / np.linalg.norm(q[-1] - q[0])  # from the inner edge out
+            s = (p - q[0]) @ across
+            if s < -ramp or s > np.linalg.norm(q[-1] - q[0]) + ramp:
+                continue
+            seg = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+            s0 = seg[-1] - tuck[0] - tuck[1]
+            st = s if s <= s0 else s0 + tuck[1] * (1.0 - math.exp(-(s - s0) / tuck[1]))
+            base = np.array([np.interp(np.clip(st, 0.0, seg[-1]), seg, q[:, c]) for c in range(3)])
+            if s < 0:
+                base = q[0] + across * s
+            h = (p - base) @ nrm[kk]
+            w = 1.0 if s >= 0 else 1.0 - s / -ramp
+            w = w * w * (3 - 2 * w)
+            total += wk * w * (max(0.0, h + lift) * -nrm[kk] + (st - s) * across)
+        move[i] = total
+    return move
 
 
 def _ramp(s, total, length):

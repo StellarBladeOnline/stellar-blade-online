@@ -83,6 +83,7 @@ OUTER_M, EDGE_OUTER_M, EDGE_RAMP_M = 0.0022, 0.0015, 0.012  # outer side off the
 GUSSET_EXTRA_M, GUSSET_R_M = 0.0009, (0.020, 0.035)  # full within the first chart radius, 0 past the second
 FAIR_STEPS = 12  # Taubin passes over the moved sheet: the fabric does not follow small bumps of the skin
 CLEAR_M, SHEET_T, SEAM_SINK_M = 0.0008, 0.0006, 0.0003
+SEAT_LIFT_M = 0.0001  # the sheet sits this far under a leg binding (bra.seat)
 # crease: its depth along the normal (metres) by the chart's p (down the front, then back under the crotch: p 0.062
 # at the front's z 0.958, 0.037 at z 0.934, 0.033 under it at x 0.030, 0.016 at x 0.010). Seen from the front a
 # depth along the normal shows as depth / n_x, seen from below as depth / n_z: the knots keep both views in range.
@@ -505,6 +506,23 @@ def build(body):
 
         path = G3.even_path(surface, leg + leg[:1], BIND_STEP_M)[:-1]
         bind_runs.append(bra.binding(g, surface, path, outside_hole, CHUNK_M, (BIND, PIPE), keep_off))
+    # the sheet under the leg bindings follows them (bra.seat): outer side and inner side together
+    mv = sum(bra.seat(np.asarray(g.v[:m]), r[0], bra.BIND_PROFILE, SEAT_LIFT_M) for r in bind_runs[1:])
+    stats["seat_moved"] = int((np.linalg.norm(mv, axis=1) > 0).sum())
+    stats["seat_max_mm"] = round(float(np.linalg.norm(mv, axis=1).max()) * 1000, 2)
+    for i in np.nonzero(np.linalg.norm(mv, axis=1) > 0)[0]:
+        g.v[i] = tuple(np.asarray(g.v[i]) + mv[i])
+        g.v[m + i] = tuple(np.asarray(g.v[m + i]) + mv[i])
+    inner = np.array(g.v[m:2 * m])
+    before = inner.copy()
+    stats["seat_inner_pushed"] = G3.push_out(inner, range(m), trees["clear"], CLEAR_M)
+    for i in np.nonzero(np.linalg.norm(inner - before, axis=1) > 0)[0]:
+        g.v[m + i] = tuple(inner[i])
+        g.v[i] = tuple(np.asarray(g.v[i]) + inner[i] - before[i])
+    # where the push took the sheet back out it may lie a little over a binding's underside: never through its top
+    left = sum(bra.seat(np.asarray(g.v[:m]), r[0], bra.BIND_PROFILE, 0.0, tuck=(0.0, 1e-7)) for r in bind_runs[1:])
+    stats["seat_left_mm"] = round(float(np.linalg.norm(left, axis=1).max()) * 1000, 3)
+    assert stats["seat_left_mm"] < BIND_T * 1000 / 2, ("the sheet shows through a leg binding", stats["seat_left_mm"])
     # light seam cords on the side seams (from under the waist binding to under the leg binding) and on the V seam
     seam_r = PIPE_R * 0.75
     cord = G.circle(seam_r, 5)

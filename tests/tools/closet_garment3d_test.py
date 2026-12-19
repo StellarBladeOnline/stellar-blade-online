@@ -350,4 +350,41 @@ assert np.allclose(out[:, 1, 2] - out[:, 0, 2], 0.002), "the section keeps its h
 still = np.asarray(bra.smooth_rings(np.repeat(circle, 2, axis=0), 2)).reshape(-1, 2, 3)
 assert np.abs(np.linalg.norm(still[:, 0, :2], axis=1) - 0.05).max() < 1e-4
 
+# bra.seat: binding rings along x (every 5 mm), underside flat at z 2 mm, the inner edge at +y, the top side +z. A sheet
+# point over the underside goes to SEAT lift under it; one well under it stays; one past the ramp inside the inner
+# edge stays; points past the outer tip tuck under it in their order, never past TUCK_M[0] inside its end
+prof = bra.BIND_PROFILE
+band = np.array([(0.005 * i, a, 0.002 + h) for i in range(-10, 11) for a, h in prof])
+lift = 0.0001
+pts = np.array([(0.001, 0.0, 0.0025), (0.001, 0.003, 0.0), (0.001, 0.0055 + bra.SEAT_RAMP_M + 0.001, 0.0025),
+                (0.001, -0.0060, 0.0025), (0.001, -0.0070, 0.0025)])
+mv = bra.seat(pts, band, prof, lift)
+assert np.allclose(mv[0], (0.0, 0.0, -0.0005 - lift)), mv[0]
+assert np.allclose(mv[1], 0.0) and np.allclose(mv[2], 0.0), mv[1:3]
+tucked = pts[3:] + mv[3:]
+assert np.all(tucked[:, 1] > -0.0055 + bra.TUCK_M[0] - 1e-9) and tucked[0, 1] > tucked[1, 1], tucked
+assert np.allclose(tucked[:, 2], 0.002 - lift), tucked
+# a point between the inner edge and the ramp's end moves part way
+part = bra.seat(np.array([(0.001, 0.0055 + bra.SEAT_RAMP_M / 2, 0.0025)]), band, prof, lift)[0]
+assert -0.0005 - lift < part[2] < 0.0, part
+
+# bra.roll_angles / fair_roll: a band round a circle (radius 50 mm, across radial, flat) has one ring rolled 30 deg
+# about its inner edge: fair_roll spreads it (no neighbour pair rolls 10 deg apart) and keeps the inner edges; the
+# band without the roll stays as it is
+inner, outer = int(np.argmax([a for a, _ in prof])), int(np.argmin([a for a, _ in prof]))
+ang = np.arange(60) * 2 * math.pi / 60
+rad = np.c_[np.cos(ang), np.sin(ang), 0 * ang]
+flat = np.array([0.05 * rad[i] + rad[i] * a + np.array([0, 0, h]) for i in range(60) for a, h in prof])
+t, roll = bra.roll_angles(flat, len(prof), inner, outer)
+assert np.allclose(roll, roll[0], atol=1e-9) and len(roll) == 61, roll
+same = np.asarray(bra.fair_roll(flat, len(prof), inner, outer))
+assert np.allclose(same, flat, atol=1e-9)
+r = flat.reshape(60, -1, 3).copy()
+axis = (r[20, inner].copy(), t[20])
+r[20] = np.asarray(bra.rotate_rings(r[20], len(prof), [axis], [math.radians(30)])).reshape(-1, 3)
+faired = np.asarray(bra.fair_roll(r.reshape(-1, 3), len(prof), inner, outer)).reshape(60, -1, 3)
+_, roll2 = bra.roll_angles(faired.reshape(-1, 3), len(prof), inner, outer)
+assert np.abs(np.diff(roll2)).max() < math.radians(10), np.degrees(np.abs(np.diff(roll2)).max())
+assert np.allclose(faired[:, inner], r[:, inner], atol=1e-9)
+
 print("closet_garment3d_test: PASS")
