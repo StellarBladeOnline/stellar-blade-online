@@ -179,6 +179,10 @@ local function mesh_of(c)
     local m=valid(c.SkeletalMesh)
     return m and path_of(m) or nil
 end
+-- The roster id whose body is mesh (an SBOChar_ item's mesh), or nil.
+local function body_row(mesh)
+    for _,id in ipairs(Roster.list) do if Roster.get(id).body==mesh then return id end end
+end
 -- A slot's material as an asset: the first of m and its parents that is not a dynamic instance (Wear.snapshot reads
 -- parents so), or nil.
 local function asset_of(m)
@@ -291,7 +295,14 @@ Stage.EVENTS={'ApplyMeshInfo','NotifyBP_SetMesh'}
 -- the context, then the arguments), native(name) loads a DLL export (package.loadlib's answers; nil without the native
 -- part), worn() the row worn on the pawn (nil without the Steam link), menu() true while SB's menu is open (fit mode
 -- reads only then; nil reads never), cut(suit, id) the object path of the Lily cut of SB's suit for row id (plan C,
--- characters/cut.h's folder), nil for none or no cut list.
+-- characters/cut.h's folder), nil for none or no cut list, coop() true while plan C's Coop rules hold (the stage then
+-- shows what the game shows; nil or false: today's fit mode, Online).
+-- Plan C in Coop (review of her test, D2): SB's write on MeshBody that is another roster row's body (an SBOChar_ item's
+-- mesh, characters/rows/list.lua) previews that character: her body, face and hair (the row swap), the follower empty,
+-- MeshBody shown (kind 'row'). The next write of SB's gives the worn row's look back first. Each SBOChar_ body
+-- equipped goes on the stage EVE whole once SB rebuilds the stage (o.worn: the equipped item decides there).
+-- shortcut: raven's and scarlet's bodies are SB's suits BS_Raven_Hair and BS_Nikke_01 too (face.lua's F1 note), so
+-- previewing those two suits shows the character; read SB's hovered item if that matters.
 function Stage.new(o)
     local log=o.log
     local keep=o.keep or require('core.keep')
@@ -305,7 +316,9 @@ function Stage.new(o)
     -- Fit mode: {at=<the stage's address>, id=<the row>, body=<MeshBody>, row_at=<the address of the row's body mesh>,
     -- c=<our follower; nil for a hide_face row>, tick=<MeshBody's option before>, kind=<'own' or 'suit': what we put on
     -- the follower; 'look': a Stellar Closet look the closet put on it; 'cut': the row's cut of SB's suit on MeshBody,
-    -- shown, the follower empty>, cut_at=<that cut's address>, mesh=<the suit's path>, suit_at=<its address>,
+    -- shown, the follower empty; 'row': another character previewed whole, MeshBody shown>, preview=<that character's
+    -- id while her look is on the stage EVE>, cut_at=<the cut's or that body's address>, mesh=<the suit's path>,
+    -- suit_at=<its address>,
     -- c_at=<the follower's mesh address at the last read>, failed_at=<the address of a mesh whose move failed>,
     -- sig=<a hide_face row's overrides by address>, shown=<MeshBody shown by something else, logged>,
     -- painted=<SB's colour taken off a hide_face row, logged>, n=<the neck band's follower; nil without the row's
@@ -422,6 +435,13 @@ function Stage.new(o)
         end
         put=read_all(p)
         return true
+    end
+    -- A character previewed in fit mode f (kind 'row'): the worn row's look again on the stage EVE.
+    local function unpreview(f)
+        local s=again()
+        local p=assert(s and parts(s),'the stage went')
+        f.preview=nil
+        assert(swap(p,Roster.get(f.id)))
     end
     -- A kept value back on each field that the swap changed and that still holds what it put.
     local function give_back(p)
@@ -631,10 +651,38 @@ function Stage.new(o)
         local began=os.clock()
         local now=mesh_of(b)
         local row=Roster.get(f.id)
+        -- SB's write as it stands: the end of a preview below writes MeshBody.
+        local read,was=pcall(function() local v=Wear.read_hair(b); v.overrides=Fit.overrides(b); return v end)
+        if not read then
+            f.failed_at=at
+            return log('stage: '..tostring(name_of(now))..' not read on '..f.id..': '..tostring(was))
+        end
+        if f.preview then
+            local ok,why=pcall(unpreview,f)
+            if not ok then log('stage: '..f.id..' not shown again after a preview: '..tostring(why)) end
+        end
+        local other=o.coop and o.coop()==true and c and body_row(now)
+        if other and other~=f.id then -- Plan C in Coop: that character whole, as the game shows her item.
+            local ok,why=pcall(function()
+                local s=again()
+                local p=assert(s and parts(s),'the stage went')
+                assert(swap(p,Roster.get(other)))
+                kept.body.mesh,kept.body.physics,kept.body.mats=was.mesh,was.physics,was.mats
+                Fit.empty(c)
+                if b.bHiddenInGame==true then b:SetHiddenInGame(false,false) end
+                f.kind,f.mesh,f.suit_at,f.c_at,f.cut_at,f.preview='row',now,at,nil,U.address(valid(b.SkeletalMesh)),other
+            end)
+            neck(f)
+            still_on(again())
+            if ok then return log('stage: '..name_of(now)..' previewed as '..other..' whole, in place of '..f.id) end
+            f.failed_at=at
+            if not kept then fit_off() end -- The swap's own failure forgot the stage.
+            return log('stage: '..other..' not previewed in place of '..f.id..': '..tostring(why))
+        end
         local cut=c and now~=own and o.cut and o.cut(now,f.id)
         if cut then -- Plan C: the row's cut of SB's suit on MeshBody, shown, its overrides off; no follower.
             local ok,why=pcall(function()
-                local v=Wear.read_hair(b)
+                local v=was
                 kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
                 Fit.empty(c)
                 WRITE.mesh(b,cut)
@@ -652,11 +700,11 @@ function Stage.new(o)
             return
         end
         local ok,why=pcall(function()
-            local v=Wear.read_hair(b)
+            local v=was
             kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
             if c and now==own then wear_own(f,c,b,row)
             elseif c then
-                Fit.wear(c,m,Fit.overrides(b),b)
+                Fit.wear(c,m,was.overrides,b)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',now,at,at
             end
             WRITE.mesh(b,row.body)
@@ -684,6 +732,22 @@ function Stage.new(o)
                 or 'read by the poll'))
         end
     end
+    -- SB dressed the worn row's own item again while another character was previewed (plan C, Coop): her look back on
+    -- the stage EVE, her own outfit on the follower, MeshBody her body, hidden, with no override.
+    local function own_again(f,b,c)
+        local ok,why=pcall(function()
+            local v=Wear.read_hair(b)
+            kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
+            if f.preview then unpreview(f) end
+            wear_own(f,c,b,Roster.get(f.id))
+            Fit.clear(b)
+            if b.bHiddenInGame~=true then b:SetHiddenInGame(true,false) end
+        end)
+        neck(f)
+        still_on(again())
+        log(ok and 'stage: '..f.id..' in her own outfit again' or 'stage: '..f.id.."'s own outfit not put back: "
+            ..tostring(why))
+    end
     -- Fit mode's read: SB's write on MeshBody moved (a mesh whose move failed is not tried again). A follower turned
     -- back into the row's body gets her materials again. Another mesh on it is the closet's look (kind 'look'), or SB's
     -- suit again: the band and the skin follow. Addresses only: names are read on a change.
@@ -698,7 +762,8 @@ function Stage.new(o)
         end
         local m=valid(b.SkeletalMesh)
         local at=m and U.address(m)
-        if at and at~=f.row_at and at~=f.failed_at and at~=f.cut_at then move(f,b,c,m,at,d) end
+        if at and at~=f.row_at and at~=f.failed_at and at~=f.cut_at then move(f,b,c,m,at,d)
+        elseif at and at==f.row_at and f.preview then own_again(f,b,c) end
         if not c then return end
         local cm=valid(c.SkeletalMesh)
         local cat=cm and U.address(cm)
@@ -732,7 +797,8 @@ function Stage.new(o)
             return
         end
         local c=valid(f.c)
-        if f.kind=='cut' then return end -- MeshBody wears the cut, shown: SB's later colour stays as in the world.
+        -- MeshBody wears the cut or another character previewed, shown: SB's later colour stays as in the world.
+        if f.kind=='cut' or f.kind=='row' then return end
         if b.bHiddenInGame~=true then
             b:SetHiddenInGame(true,false)
             if not f.shown then f.shown=true; log('stage: MeshBody was shown by something else: hidden again') end

@@ -789,7 +789,7 @@ local function follower(w)
         if path==w.Stage.HOOK then w.cb=cb else w.dress=cb end -- The rebuild hook, else the dress hook.
     end,native=function(name) if w.native then return w.native(name) end return nil,'no dll' end,
     worn=function() return w.worn end,menu=function() return w.menu~=false end,
-    cut=function(suit,id) if w.cut then return w.cut(suit,id) end end,
+    cut=function(suit,id) if w.cut then return w.cut(suit,id) end end,coop=function() return w.coop end,
     keep={want=function(list) for _,x in ipairs(list) do w.wanted[#w.wanted+1]=x end end,
         serves=function(x) return w.serves and x==w.Stage.STUDIO end}})
 end
@@ -1119,6 +1119,42 @@ f.frame()
 assert(path(c)==NEW_HAIR and path(s.MeshBody)==Roster.get('lily').body and s.MeshBody.bHiddenInGame==true,
     "No cut: the suit on the follower, MeshBody the row's body, hidden")
 w.cut=nil
+-- Plan C in Coop (review of her test, D2): SB previews an SBOChar_ item's body (Tachy's) while Lily is worn. Tachy shows
+-- whole: her body on MeshBody, shown, her face, the fringe and the ponytail hidden (her hair is in her body), the
+-- follower empty: Lily's hair never stays over Tachy's. SB's dress of Lily's own item gives Lily's look back. A suit
+-- after the preview goes on Lily's look. Online: today's fit mode.
+local LILYR=Roster.get('lily')
+w,f,s=fit_world()
+w.coop,w.worn=true,'lily'
+w.cb(s)
+c=s.added[1]
+preview(s,FT.body)
+f.frame()
+assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false and path(c)==nil,
+    "Tachy's body on MeshBody, shown, the follower empty")
+assert(path(s.Mesh_Face_Jali)==FT.face and s.Mesh_Frindge.bHiddenInGame==true
+    and path(s.Mesh_Frindge)~=LILYR.hair.mesh and s.Mesh_Ponytail.bHiddenInGame==true,"Tachy's head, no hair of Lily's")
+assert(logged(w,'stage: CH_NPC_TachyNPC_Body previewed as tachy whole, in place of lily'),w.log[#w.log])
+preview(s,LILYR.body)
+f.frame()
+assert(path(s.Mesh_Face_Jali)==LILYR.face and path(s.Mesh_Frindge)==LILYR.hair.mesh
+    and s.Mesh_Frindge.bHiddenInGame==false,"Lily's own item again: her head")
+assert(path(c)==LILYR.body and c.bHiddenInGame==false and s.MeshBody.bHiddenInGame==true and held(s.MeshBody)==0,
+    'Her own outfit on the follower')
+assert(logged(w,'stage: lily in her own outfit again'),w.log[#w.log])
+preview(s,FT.body)
+f.frame()
+preview(s,NEW_BODY)
+f.frame()
+assert(path(s.Mesh_Face_Jali)==LILYR.face and path(s.Mesh_Frindge)==LILYR.hair.mesh and path(c)==NEW_BODY,
+    "A suit after the preview: on Lily's look")
+w,f,s=fit_world()
+w.worn='lily'
+w.cb(s)
+c=s.added[1]
+preview(s,FT.body)
+f.frame()
+assert(path(c)==FT.body and path(s.Mesh_Frindge)==LILYR.hair.mesh,"Online: today's fit mode")
 -- An equip whose rebuild writes the suit (no preview before it): moved with SB's object, kept on the follower.
 w,f,s=fit_world()
 w.worn='lily'

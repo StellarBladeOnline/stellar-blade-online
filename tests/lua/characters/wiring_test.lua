@@ -430,6 +430,33 @@ do
     face_o.rule.event(p,0,CUT)
     assert(C.characters.worn()=='lily_stargazer' and given.worn()=='lily_stargazer',
         'Coop: worn() and the stage follow the hook after her cut\'s event')
+    -- The stage follows SB's equipment in Coop (review of her test, D2): an SBOChar_ item in slot 5 goes on at SB's
+    -- rebuild of the stage before the world's dress (SB's menu pauses it); an EVE suit there: the coop slot's Lily row;
+    -- slot 5 unread: the hook's; Online: the wear's. sbo_char_items gives one character a call (characters/sb.lua).
+    local items
+    local zeros={}
+    for i=1,129 do zeros[i]=0 end
+    local with=package.loadlib
+    package.loadlib=function(dll,name)
+        if name~='sbo_char_items' then return with(dll,name) end
+        local i=0
+        return function()
+            if not items then return end
+            i=i+1
+            if i>#items then i=0; return 0 end
+            return table.unpack(zeros,1,items:byte(i)+1)
+        end
+    end
+    local held=string.rep('11',#require('characters.sb').ids())
+    items='SBOChar_tachy '..held
+    assert(given.worn()=='tachy' and C.characters.worn()=='lily_stargazer','Slot 5 SBOChar_tachy: Tachy on the stage')
+    items='BS_37 '..held
+    assert(given.worn()=='lily_stargazer','An EVE suit in slot 5: the coop slot\'s Lily row')
+    items=nil
+    assert(given.worn()=='lily_stargazer','Slot 5 unread: the hook\'s')
+    online,items=true,'SBOChar_tachy '..held
+    assert(given.worn()==C.characters.worn() and given.worn()~='tachy','Online: the wear\'s')
+    online,items,package.loadlib=false,nil,with
     C.characters.tick()
     -- A load's re-dress (a new EVE, the same cut): still her look, never 0.
     face_o.rule.event(pawn(),0,CUT)

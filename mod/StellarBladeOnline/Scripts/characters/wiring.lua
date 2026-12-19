@@ -135,6 +135,7 @@ end
 -- arguments too.
 -- The Lily cuts (characters/cuts.lua, in the container zSBO_LilyCuts_P), read only with the switch on.
 local Cuts=require('characters.cuts')
+local equipped -- Plan C in Coop: the row SB's equipment shows (set below, once SB's item reader is made).
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)
@@ -146,10 +147,13 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
     -- SB's own Esc menu shows the row worn on the pawn (characters/stage.lua's follow), with the Steam link only. A
     -- suit previewed or equipped there goes on the row (its fit mode, which reads only while SB's menu pauses the
     -- game).
-    worn=M.characters and function() return M.characters.worn() end or nil,
+    -- Plan C in Coop: the row SB's equipment shows (equipped), so an SBOChar_ item equipped in SB's menu goes on at
+    -- SB's rebuild of the stage. The world's dress waits for the menu to close: the face rule's worn() is the item before.
+    worn=M.characters and function() return (equipped or M.characters.worn)() end or nil,
     menu=function() return M.kit~=nil and M.kit.paused(true) end,
     -- Plan C: SB's suit previewed for a Lily row shows her cut of it.
     cut=PLAN_C and Cuts.of or nil,
+    coop=PLAN_C and function() return M.online()~=true end or nil,
     native=M.link and M.folder
         and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 -- The follower that shows the worn row's outfit on SB's menu stage while fit mode holds on studio, false under a
@@ -217,6 +221,19 @@ local slots=M.link and require('characters.slots').new({log=function(m) M.print(
     old=function() local f=M.link.store('sbo-character.txt').load(); return f and f:match('^[^\t]+') end,
     sb=sb.read,give=give,equip=equip})
 local function kept(k) local r=slots and slots.get(played()); return r and r[k] end
+-- The stage's worn row in Coop (review of her test, D2): slot 5's SBOChar_ item first (the item is the choice), else the
+-- coop slot's Lily row, else none (EVE). Slot 5 unread: the face rule's worn(). Online: the wear's.
+if PLAN_C and M.characters then
+    function equipped()
+        if M.online()==true then return M.characters.worn() end
+        local t=sb.read()
+        local alias=t and t.slot5
+        if alias==nil then return M.characters.worn() end
+        local id=type(alias)=='string' and alias:match('^SBOChar_(.+)$')
+        if id then return Roster.get(id) and id or nil end
+        return (M.link.saves() or {}).saves=='coop' and kept('row') or nil
+    end
+end
 -- The characters batch at the title on the coop save files (characters/rows/rows.lua), asked from the characters tick,
 -- which main/pass.lua runs before every other title ask. Late rows give back the item the store keeps for the slot.
 local rows=M.link and require('characters.rows.rows').new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
