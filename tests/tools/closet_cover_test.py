@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 from cover import (areola_rim, clear_along, crease_window, envelope, fit_uv, from_spoke, groove_depth,  # noqa: E402
-                   groove_sigma, loop_fit, pasty_push, ridge, rounded_box, settle, side_of, smooth_cap,
+                   groove_sigma, loop_fit, pasty_push, pasty_rows, ridge, rounded_box, settle, side_of, smooth_cap,
                    smooth_normals, smooth_rows, smooth_target, smoothstep, spoke)
 from cover import PASTY_FEATHER_M, PASTY_MARGIN_M, PUSH_M  # noqa: E402
 
@@ -130,6 +130,14 @@ assert pasty_push(0.0) == 0.0 and pasty_push(PASTY_FEATHER_M) == PUSH_M and past
 steps = [pasty_push(k * PASTY_FEATHER_M / 20) for k in range(21)]
 assert all(b >= a for a, b in zip(steps, steps[1:])) and 0.0 < steps[1] < steps[10] < PUSH_M, steps
 assert PASTY_FEATHER_M < PASTY_MARGIN_M[0]
+# the rows past the nipple out to a rim at 12 mm: the inner ones PUSH_M off the skin, then at least three rows inside
+# the feather ramp down (the edge is a feather, not a one-row bevel), then the rim on the skin
+rows = pasty_rows(0.007, 0.012, 4)
+radii, pushes = [r for r, _ in rows], [h for _, h in rows]
+assert all(b > a for a, b in zip(radii, radii[1:])) and radii[-1] == 0.012 and pushes[-1] == 0.0, rows
+assert all(h == PUSH_M for r, h in rows if 0.012 - r > PASTY_FEATHER_M - 1e-9), rows
+ramp = [h for r, h in rows if 0.012 - r < PASTY_FEATHER_M - 1e-9]
+assert len(ramp) >= 4 and all(b < a for a, b in zip(ramp, ramp[1:])) and 0.0 < ramp[-2] < ramp[0] < PUSH_M, rows
 
 # the patch UVs come from a cubic fit of the body UVs around it: a cubic map is found again, also inside the ring
 cubic = lambda x, y: (0.5 + 2 * x - y + 30 * x * y + 400 * x ** 3, 0.8 + x + 3 * y - 20 * y * y)  # noqa: E731

@@ -60,6 +60,9 @@ AREOLA_ROUND_M = 0.0003  # the centre of the index 0.5 contour lies within this 
 RIM_HARMONICS = 3  # the rim follows the edge smoothed to this many harmonics round the nipple
 PASTY_MARGIN_M = (0.001, 0.002)  # the pasty reaches this far past the pigment edge in every direction, no less, no more
 PASTY_SEGMENTS = 64  # points per pasty ring (the rim: 1.6 mm apart)
+# the feather's rings (from its start to the rim) take this many times PASTY_SEGMENTS points: past the areola edge the
+# skin bulges about 0.05 mm over a 1.6 mm chord, more than the feather's last ring stands off it
+PASTY_EDGE_SPLIT = 2
 PASTY_RINGS_M = (0.0003, 0.007, 0.001)  # ring spacing out to the second value (the nipple), about the spacing past it
 PASTY_TOP_M, PASTY_FROM_M = 0.02, 0.001  # a pasty point looks for the skin from this far above the plane and
 # comes down onto it from this far above the skin
@@ -67,8 +70,9 @@ PASTY_BALL_M = 0.0008  # the pasty is laid on like a ball this big rolled over t
 # nipple tip (narrower than the ball) and stays PUSH_M off flat skin
 # the pasty's outer edge feathers onto the skin: over this much inside the rim its height off the skin falls from
 # PUSH_M to 0 (pasty_push), so no lip shows on flat skin. It is less than PASTY_MARGIN_M[0]: over the pigment the
-# pasty keeps its full PUSH_M
-PASTY_FEATHER_M = 0.0009
+# pasty keeps its full PUSH_M. PASTY_FEATHER_ROWS rings lie inside the feather (pasty_rows): the edge ramps over
+# several rows, not one bevel row
+PASTY_FEATHER_M, PASTY_FEATHER_ROWS = 0.0009, 3
 # The patch and the areola ring leave their own textures for the body's (MI_Basebody, T_FitBase_Body_A, plain skin
 # there): their UVs come from a cubic fit of the body UVs in this ring around the nipple (plane radius, metres).
 UV_FIT_M = (0.030, 0.055)
@@ -379,6 +383,17 @@ def pasty_push(to_rim):
     """The pasty's height off the skin to_rim metres inside its rim (in the plane across the nipple axis): 0 at the
     rim, rising by smoothstep to PUSH_M over PASTY_FEATHER_M."""
     return PUSH_M * smoothstep(0.0, PASTY_FEATHER_M, to_rim)
+
+
+def pasty_rows(r0, r, k):
+    """(radius, height off the skin) of the pasty rings past the nipple ring r0 out to the rim r (in one direction):
+    k rings PUSH_M off the skin out to the feather's start (PASTY_FEATHER_M inside the rim), PASTY_FEATHER_ROWS rings
+    evenly inside the feather (pasty_push), then the rim on the skin."""
+    start = r - PASTY_FEATHER_M
+    rows = [(r0 + (start - r0) * i / k, PUSH_M) for i in range(1, k + 1)]
+    n = PASTY_FEATHER_ROWS + 1
+    return rows + [(r - PASTY_FEATHER_M * j / n, pasty_push(PASTY_FEATHER_M * j / n)) for j in range(n - 1, 0, -1)] + [
+        (r, 0.0)]
 
 
 def settle(dist_at, want, step, reach):
@@ -1113,17 +1128,28 @@ def main():
 
     pasty, margin, reach = [], {}, {}  # per side: (least, most) the rim lies past the pigment edge; its widest
     feathered = set()  # the pasty rims: on the skin (pasty_push 0)
+    feather = set()  # the rings inside the feather: between the skin and PUSH_M off it
     for s in "LR":
         c, axis, e1, e2 = rims[s]
         rim = loop_fit(areolas[s], RIM_HARMONICS)
-        angles = [2 * math.pi * j / PASTY_SEGMENTS for j in range(PASTY_SEGMENTS)]
+        n = PASTY_SEGMENTS
+        angles = [2 * math.pi * j / n for j in range(n)]
+        fine = [2 * math.pi * j / (n * PASTY_EDGE_SPLIT) for j in range(n * PASTY_EDGE_SPLIT)]  # the feather's rings
         out_r = [rim(a) + sum(PASTY_MARGIN_M) / 2 for a in angles]
-        k = max(1, round((sum(out_r) / len(out_r) - PASTY_RINGS_M[1]) / PASTY_RINGS_M[2]))  # rings past the nipple
+        # rings past the nipple out to the feather's start
+        k = max(1, round((sum(out_r) / len(out_r) - PASTY_FEATHER_M - PASTY_RINGS_M[1]) / PASTY_RINGS_M[2]))
+
+        def ring(ang, i):  # ring i past the nipple (pasty_rows) at the angles ang
+            out = []
+            for a in ang:
+                r, push = pasty_rows(PASTY_RINGS_M[1], rim(a) + sum(PASTY_MARGIN_M) / 2, k)[i]
+                out.append(drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * r, axis, push))
+            return out
+
+        last = k + PASTY_FEATHER_ROWS  # the rim's index in pasty_rows
         grid = [[drape(c, axis)]] + [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * r, axis) for a in angles]
-                                      for r in inner] + \
-            [[drape(c + (e1 * math.cos(a) + e2 * math.sin(a)) * (PASTY_RINGS_M[1] + (r - PASTY_RINGS_M[1]) * i / k),
-                    axis, pasty_push((r - PASTY_RINGS_M[1]) * (k - i) / k)) for a, r in zip(angles, out_r)]
-             for i in range(1, k + 1)]
+                                      for r in inner] + [ring(angles, i) for i in range(k - 1)] + \
+            [ring(fine, i) for i in range(k - 1, last + 1)]
         rows = []
         for i, row in enumerate(grid):
             rows.append([])
@@ -1133,17 +1159,26 @@ def main():
                     v[dvert][g] = w
                 rows[-1].append(v)
         feathered.update(rows[-1])
-        n = PASTY_SEGMENTS
+        feather.update(v for row in rows[-1 - PASTY_FEATHER_ROWS:-1] for v in row)
+        first = len(pasty)
         for j in range(n):
             pasty.append(bm.faces.new((rows[0][0], rows[1][j], rows[1][(j + 1) % n])))
-            for i in range(1, len(rows) - 1):
-                pasty.append(bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % n], rows[i][(j + 1) % n])))
+        for a, b in zip(rows[1:-1], rows[2:]):
+            m = len(a)
+            for j in range(m):
+                if len(b) == m:
+                    pasty.append(bm.faces.new((a[j], b[j], b[(j + 1) % m], a[(j + 1) % m])))
+                    continue
+                assert len(b) == 2 * m, "the step to the feather's rings doubles the points"
+                b0, b1, b2 = (b[(2 * j + t) % len(b)] for t in range(3))
+                pasty += [bm.faces.new((a[j], b0, b1)), bm.faces.new((a[j], b1, a[(j + 1) % m])),
+                          bm.faces.new((a[(j + 1) % m], b1, b2))]
         # the rim as built, round the pigment centre, against the pigment edge in its sector
         plane = [((mw @ v.co - c).dot(e1), (mw @ v.co - c).dot(e2)) for v in rows[-1]]
         past = [math.hypot(x, y) - areolas[s][int(math.atan2(y, x) % (2 * math.pi) / (2 * math.pi) * AREOLA_SECTORS)
                                                 % AREOLA_SECTORS] for x, y in plane]
         margin[s], reach[s] = (min(past), max(past)), max(math.hypot(x, y) for x, y in plane)
-        for f in pasty[-n * (len(rows) - 1):]:
+        for f in pasty[first:]:
             f.smooth = True
             for lp in f.loops:  # flat UVs across the disc
                 d = mw @ lp.vert.co - c
@@ -1151,20 +1186,24 @@ def main():
     bm.normal_update()
     new_faces = crotch_cover + anus_patch + pasty
     cover_verts = {v for f in new_faces for v in f.verts}
-    clear = min(gap(mw @ v.co) for v in cover_verts - feathered)
+    edge = feathered | feather
+    clear = min(gap(mw @ v.co) for v in cover_verts - edge)
     assert clear >= CLEAR_MIN_M, ("a cover vertex lies on the skin", clear)
-    face_clear = min(gap(mw @ f.calc_center_median()) for f in new_faces if not feathered & set(f.verts))
+    face_clear = min(gap(mw @ f.calc_center_median()) for f in new_faces if not edge & set(f.verts))
     assert face_clear >= CLEAR_MIN_M, ("a cover face lies on the skin", face_clear)
-    # the pasty rims feather onto the skin: on it (within CLEAR_STEP_M of 0), never under it, as their faces
+    # the pasty rims feather onto the skin: on it (within CLEAR_STEP_M of 0), never under it, as their faces. The
+    # rings inside the feather stand over the skin, never under it, nor do their faces
     def over(p):  # signed: under 0 inside the skin
         loc, nrm = skin.find_nearest(p)[:2]
         return (p - loc).dot(nrm)
 
     rim_gap = [gap(mw @ v.co) for v in feathered]
-    rim_faces = [over(mw @ f.calc_center_median()) for f in pasty if feathered & set(f.verts)]
-    assert rim_gap and max(rim_gap) <= CLEAR_STEP_M and min(rim_faces) >= 0.0, (
-        "a pasty rim off the skin or a rim face under it", max(rim_gap), min(rim_faces))
-    print("PASTY rim mm", round(max(rim_gap) * 1000, 4), "rim faces mm", round(min(rim_faces) * 1000, 4))
+    rim_faces = [over(mw @ f.calc_center_median()) for f in pasty if edge & set(f.verts)]
+    ramp = [over(mw @ v.co) for v in feather]
+    assert rim_gap and max(rim_gap) <= CLEAR_STEP_M and min(rim_faces) >= 0.0 and min(ramp) > 0.0, (
+        "a pasty rim off the skin or a rim face under it", max(rim_gap), min(rim_faces), min(ramp))
+    print("PASTY rim mm", round(max(rim_gap) * 1000, 4), "rim faces mm", round(min(rim_faces) * 1000, 4),
+          "feather rings mm", round(min(ramp) * 1000, 4), round(max(ramp) * 1000, 4))
     # cut corners take the weights of both ends of their edge: every cover vertex is fully weighted
     assert all(abs(sum(v[dvert].values()) - 1.0) < 1e-3 for v in cover_verts), "a cover vertex is not fully weighted"
     # in every direction the rim lies PASTY_MARGIN_M past the pigment edge, measured on the built rim
