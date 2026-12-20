@@ -75,6 +75,12 @@ hold()
 f.word='other'
 hold()
 assert(#f.calls==1,'a null never goes without the closet\'s word none')
+-- A look read only between other reads does not count as held: SCARF, then 'other', then SCARF again waits HOLD s.
+f.worn,f.word=SCARF,nil
+f.worn=TEE; tick(); f.worn=nil; f.word='other'; for _=1,Send.HOLD//Send.EVERY+1 do tick() end
+f.worn,f.word=TEE,nil; tick()
+assert(#f.calls==1,'the hold starts again after an other look')
+f.worn,f.word=nil,'other'
 f.word='none'
 hold()
 assert(#f.calls==2 and f.calls[2].json=='{"character":"c1","look":null}',f.calls[2].json)

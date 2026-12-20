@@ -163,7 +163,10 @@ flow=function(M,Ui)
     -- The played character's closet look in Online goes to the server (online/entry/closet_look.lua), ticked with the
     -- flow. It reads the look while EVE stands in a world off the Online map.
     local closet_look=require('online.entry.closet_look').new({api=function() return api end,
-        ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
+        ready=function() return signin()==true and idle() end,
+        -- The Online save loaded, not only its name in use: after Quit to Title a coop save may load with
+        -- saves=online still in the slot line (main/base.lua's M.online), and its look is no Online look.
+        online=function() return (M.slot_line() or ''):find('^slot=online ')~=nil end,
         character=flow.played,known=flow.look,log=log,clock=os.clock,
         worn=function()
             if M.off_modules['closet'] or not M.closet_online_look then return false end

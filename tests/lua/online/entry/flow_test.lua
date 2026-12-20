@@ -597,6 +597,9 @@ assert(L.body=='SBO_Eve' and L.pieces.Chest=='CI_Tee' and Flow.look_key(L)=='SBO
 assert(Flow.look_of(Json.null)==nil and Flow.look_of(nil)==nil and Flow.look_of({body='SBO_Eve'})==nil)
 assert(Flow.look_of({body='SBO_Eve',pieces={Chest=3}})==nil and Flow.look_of({body=1,pieces={}})==nil)
 assert(Flow.look_key(nil)=='-' and Flow.look_key(Flow.look_of({body='SBO_Eve',pieces={}}))=='SBO_Eve ')
+-- A look this client cannot read is no known look: the closet keeps its own then. JSON null is a known 'none'.
+local ODD={slots={{slot=1,character={id='q1',name='Q',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null,
+    look={body='SBO_Eve',pieces={Chest=7}}}}}}
 -- The stage wears the slot under the cursor's closet look on EVE: asked once, again while the closet says no studio
 -- (logged once), SB's look back for an EVE slot with no look, never on another character, taken off before another
 -- character's dress (its give-back would put EVE's parts over hers), again on EVE after another character.
@@ -684,6 +687,26 @@ env.kept=nil
 f.nav('select'); answer(200,{character_id='o1'})
 assert(env.played=='o1' and env.kept==nil and f.look()==nil)
 assert(has('the SBO server gives no closet look for o1: the closet keeps its own'))
+f.stop()
+title_state()
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,ODD)
+env.saves='online'; f.tick()
+env.world,env.title,env.map=true,false,Map.MAP; f.tick(); f.tick()
+env.kept=nil
+f.nav('select'); answer(200,{character_id='q1'})
+assert(env.kept==nil and f.look()==nil and has('gives no closet look for q1'))
+-- The closet module off: nothing put on, so nothing taken off and no line says so.
+f.stop()
+env.look_answer,env.look_why=nil,nil
+to_old()
+f.nav('down'); f.tick()
+local offs=0
+for _,l in ipairs(logs) do if l:find('closet look taken off',1,true) then offs=offs+1 end end
+f.stop()
+local offs2=0
+for _,l in ipairs(logs) do if l:find('closet look taken off',1,true) then offs2=offs2+1 end end
+assert(offs2==offs,'nothing was put on: nothing taken off')
+env.look_answer=true
 chars.dress=nil
 f.stop()
 print('online.entry flow_test ok')

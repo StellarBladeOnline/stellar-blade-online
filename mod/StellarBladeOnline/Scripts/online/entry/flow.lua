@@ -43,6 +43,7 @@
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
 local Shell=require('online.entry.shell')
 local Map=require('online.entry.map.data')
+local Json=require('online.entry.json')
 local Flow={}
 -- The template of the shell (a shortcut save: online/saves/shell.h). shortcut: one fixed template; take the one she
 -- picks for the Online world once she has picked it.
@@ -156,7 +157,7 @@ function Flow.new(o)
         if key==looked then return end
         if key=='-' then return unlook() end
         local ok,why=o.look(look)
-        if ok==nil and why==nil then looked=key; return end -- The closet module is off: SB's look stays.
+        if ok==nil and why==nil then return end -- The closet module is off: SB's look stays, nothing to take off.
         if ok then
             looked,look_said=key,nil
             log('entry: flow: the stage wears the slot\'s closet look '..key)
@@ -242,7 +243,7 @@ function Flow.new(o)
                         level=math.tointeger(c.level) or 1,xp=math.tointeger(c.xp) or 0,
                         play=math.tointeger(c.play_seconds) or 0,place=text_of(c.last_place),
                         login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at),
-                        look=Flow.look_of(c.look),look_known=c.look~=nil}
+                        look=Flow.look_of(c.look),look_known=c.look==Json.null or Flow.look_of(c.look)~=nil}
                     local purge=slots[i].deleted_at and slots[i].purge_at
                     -- ISO 8601 UTC, compared on its first 19 characters (the server may add milliseconds).
                     slots[i].purging=purge and purge:sub(1,19)<=os.date('!%Y-%m-%dT%H:%M:%S',now()) or nil

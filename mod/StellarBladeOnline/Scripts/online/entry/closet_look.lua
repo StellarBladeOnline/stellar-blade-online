@@ -81,10 +81,11 @@ function Send.new(o)
             server=k and key_of(k.look) or nil
         end
         local id=o.online() and o.character() or nil
-        if not id or not known or not o.world() then return end
+        -- Each return before a look is read starts the hold again: a look held only while EVE wore it counts.
+        if not id or not known or not o.world() then held,since=nil,nil; return end
         local look,word=o.worn()
-        if look==false then return end -- The closet module is off.
-        if not look and word~='none' then return end -- No Online look to send (see the top).
+        if look==false then held,since=nil,nil; return end -- The closet module is off.
+        if not look and word~='none' then held,since=nil,nil; return end -- No Online look to send (see the top).
         local key=key_of(look)
         if not armed then
             if key~=server then return end
