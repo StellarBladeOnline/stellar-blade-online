@@ -162,5 +162,12 @@ M.adam_page=require('story.adam.ui.page').new({
         return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)
     end,
 })
+local U=require('core.unreal')
+return require('story.adam.commands').new({probe=function()
+    return require('story.adam.probe').run({find_all=function(n) return FindAllOf and FindAllOf(n) end,
+        each=U.each,text=U.text,
+        her=function() local ok,p=pcall(Player.her); return ok and p or nil end,
+        spot=function() local s=M.adam_spot.at(); return s and s.feet end,log=log})
+end})
 end,
 }
