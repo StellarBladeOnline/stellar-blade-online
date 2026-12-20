@@ -376,6 +376,43 @@ return run('region_list', {
         Debug.on = false
         eq(#said(), 3, 'each click with sbo closet debug on')
     end,
+    -- Game test of 77214534f (a click on Crimson Tear about 150 ms after the Earring page opened: "the scroll offset
+    -- not known (first drawn row 0, offset set nil)"; controller's ruling): before any offset of ours, the list's
+    -- offset is the one the open set: 0 while the first drawn row is 0, the open's selection stays and the open's row
+    -- is one of the whole rows at the top (no scroll into view moved the list). A row further down, or the selection
+    -- moved since (keys, the wheel, a click: a scroll the list may have made), leaves it unknown until our offset is
+    -- read.
+    a_click_right_after_the_open_reads_the_rows_from_the_opens_offset = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r, spy = make(p)
+        local many = {}
+        for i = 0, 11 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local function at(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
+        r.open('custom', many, nil, p.lv, 'custom:3')
+        local lv = p.overlay.children[2]
+        eq(r.under(x, at(4)).id, 'custom:4', 'a click before any tick: row 4 by the open offset 0')
+        local said = false
+        for _, m in ipairs(spy.logs) do
+            if m:find("row 4 of the list (custom:4) under the offset 0 (the open's), by layout", 1, true) then
+                said = true
+            end
+        end
+        ok(said, 'the click line names the open\'s offset')
+        lv.select(5)
+        eq(r.under(x, at(4)), nil, 'the selection moved since the open: not known')
+        -- The open's row past the whole rows: the open scrolled it into view.
+        r.open('custom', many, nil, p.lv, 'custom:' .. R.full)
+        eq(r.under(x, at(4)), nil, 'the open scrolled: not known')
+        -- The first drawn row not 0: not known.
+        r.open('custom', many, nil, p.lv, 'custom:1')
+        lv = p.overlay.children[2]
+        lv.first = 1
+        eq(r.under(x, at(4)), nil, 'first drawn row 1: not known')
+    end,
     -- After a scroll (the Custom list scrolled by the keys, two clicks on a drawn row acted on nothing): our
     -- list scrolls in whole rows we set to keep the selection in its RegionList.ROWS.full whole rows; a click by layout
     -- reads the rows from that offset once a later tick finds it drawn. A key scroll by a part of a row (the engine's)

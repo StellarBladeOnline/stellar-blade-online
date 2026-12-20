@@ -443,6 +443,8 @@ function RegionList.new(o)
         cur.top=nil
         if first then lv:BP_SetSelectedItem(first) end
         if picked then pcall(function() lv:BP_ScrollItemIntoView(picked) end) end
+        -- The open's selection (by_layout: the open's offset while it stays).
+        cur.s0=first and tonumber(lv:GetIndexForItem(first)) or nil
         local pc=controller()
         if pc and not typing() then lv:SetUserFocus(pc) end
     end
@@ -661,6 +663,12 @@ function RegionList.new(o)
         if x<R.x or x>=R.x+R.w or y<R.y or y>=R.bottom[1] then return nil,'off the rows' end
         local t,f,off=top(lv),cur.fol,cur.off
         local s=index_of(lv)
+        -- Game test of 77214534f (a click about 150 ms after the Earring page opened read no offset; controller's
+        -- ruling): before any offset of ours the list's offset is the open's: 0 while the first drawn row is 0, the
+        -- open's selection stays and that row is one of the whole rows at the top (its scroll into view moved nothing).
+        if not f and t==0 and cur.s0 and s==cur.s0 and cur.s0<R.full then
+            f,off={s=s,lo=0,hi=0,open=true},0
+        end
         if not (off and t==off and f and s==f.s) then
             return nil,('the scroll offset not known (first drawn row %s, offset set %s%s): no layout'):format(
                 tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or '')
@@ -674,7 +682,8 @@ function RegionList.new(o)
         end
         local k=cur.kept[i+1]
         if not k then return nil,('row %d: none of ours'):format(i) end
-        return k.row,('row %d of the list (%s) under the offset %s, by layout'):format(i,tostring(k.row.id),span)
+        return k.row,('row %d of the list (%s) under the offset %s%s, by layout'):format(i,tostring(k.row.id),span,
+            f.open and " (the open's)" or '')
     end
     -- After a scroll: UListViewBase has no read of its scroll offset in this build [V Ghidra 26123051:
     -- GetScrollOffset (pair 0x1461f0390, exec 0x143d59dd0) is one of the 0x12 pairs at 0x1461f0380 that FUN_143d5ad10
