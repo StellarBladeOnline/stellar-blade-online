@@ -176,4 +176,26 @@ pna, pnb, _, _ = skinseam.pair_blend(na_img, nb_img, UV, X, cross, used_a, used_
 ra, rb = skinseam.seam_reads(pna, UV, X, cross, fr1)[0][3], skinseam.seam_reads(pnb, UV, X, cross, fr1)[1][3]
 tilt = lambda r_: np.degrees(np.arccos(np.clip(r_[:, 2], -1, 1))).max()
 assert tilt(ra) < 1.0 and tilt(rb) < 1.0, (tilt(ra), tilt(rb))
+# R4: detail_shape keeps the skin map (A, 10 degrees to +x) and takes the detail map (B, 10 degrees to -x, its rim
+# of 2 texels 25 degrees to -x as Eve's detail map's island rim) to the skin's world normal at the edge: the step
+# there falls under 2 degrees, the rim goes, the offset fades out over SHAPE_REACH_M (half way 6 mm in). Texels past
+# the reach (B's far end, off the rim) keep their values
+rim_b = used_b & ~(neck._shift(used_b, 0, 2) & neck._shift(used_b, 0, -2) & neck._shift(used_b, 2, 0)
+                   & neck._shift(used_b, -2, 0))
+nb_rim = nb_img.copy()
+nb_rim[rim_b] = neck.encode_normal(np.array([[-np.sin(np.radians(25)), 0.0]]))[0]
+dsl = right.copy()
+dout, dn_, drep = skinseam.detail_shape(nb_rim, UV, X, cross, na_img, fr1, dsl, used_b)
+dpair = lambda d_: skinseam.seam_step([skinseam.seam_reads(na_img, UV, X, cross, fr1)[0],
+                                       skinseam.seam_reads(d_, UV, X, cross, fr1)[1]], True)
+assert dpair(nb_rim).min() > 30 and dpair(dout).max() < 2.0 and dn_ > 0, (dpair(nb_rim).min(), dpair(dout).max())
+dtx = lambda c: np.degrees(np.arcsin(neck.decode_normal(dout[30:40, c])[:, 0])).mean()
+assert abs(dtx(301) - 10) < 2 and abs(dtx(318) - 0) < 3 and abs(dtx(340) + 10) < 0.5, (dtx(301), dtx(318), dtx(340))
+assert np.array_equal(dout[far_b & ~rim_b], nb_rim[far_b & ~rim_b]) and drep["edges_crease"] == 0
+# the same strip with B folded 90 degrees up at the seam: every shared edge is a crease (the cleft's floor), so no
+# edge gives a value: the map is kept as it is
+Xf = X.copy()
+Xf[right] = np.stack([np.full(Xf[right][..., 0].shape, 0.02), Xf[right][..., 1], Xf[right][..., 0] - 0.02], -1)
+fout, _, frep = skinseam.detail_shape(nb_rim, UV, Xf, cross, na_img, fr1, dsl, used_b)
+assert frep["edges_crease"] == len(cross[0]) and frep["reads"] == 0 and np.array_equal(fout, nb_rim), frep
 print("closet_skinseam_test ok")
