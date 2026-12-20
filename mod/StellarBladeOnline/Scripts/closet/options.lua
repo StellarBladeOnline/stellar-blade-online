@@ -44,8 +44,10 @@
 -- fit id as Fits.word gives it. They are read once at new. reset(fit) gives one outfit its pack values back, off()
 -- (Reset Stellar Closet) every outfit and clears the file. hold_variant(fit, v) wears a variant as set_variant does
 -- but keeps it in memory only (an Online look's: closet/wiring.lua), so the file keeps the offline variant through a
--- reload or a crash; release() wears the kept variants again (offline). set_variant, reset and off drop a held one. stop() (sbo off) drops the changes not shown yet and
--- removes the shape keys it set: the dress gave EVE her own look back.
+-- reload or a crash; release() wears the kept variants again (offline). set_variant, reset and off drop a held one.
+-- kept_variant(fit) gives the kept variant and the held one (closet/presets.lua's rollback puts each back as it was).
+-- stop() (sbo off) drops the changes not shown yet and removes the shape keys it set: the dress gave EVE her own look
+-- back.
 -- o: {dress=closet/dress.lua's (plan, again, reshow, loads, applied, parts), store=link.store(Options.FILE), log=,
 -- head=closet/head/wear.lua's (rewear, applied, worn), clock= (os.clock)}. A change of a worn head fit (Hair,
 -- Ponytail) puts that piece on again with head.rewear, not dress.again. A stock ponytail worn with a stock hair takes
@@ -503,6 +505,8 @@ function Options.new(o)
         log('options: '..fit..' variant '..v)
         return true,'closet: '..fit..' variant '..v
     end
+    -- The variant kept in the file (the offline one) and the one an Online look holds (nil: none), for a rollback.
+    function self.kept_variant(fit) return variants[fit] or 1,held[fit] end
     function self.hold_variant(fit,v)
         local fine,why=choose(fit,v)
         if not fine then return false,why end

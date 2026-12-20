@@ -182,6 +182,32 @@ run('presets', {
             eq(r.shape.words(), sbefore, 'the shape from before')
         end)
     end,
+    -- Task OL6b: a failed wear while Online holds the variant an Online look held again (closet/options.lua's
+    -- hold_variant). The file keeps its offline variant. Offline that variant comes back.
+    a_failed_wear_while_online_holds_the_held_variant_again = function()
+        with_suit(function()
+            local r = rig()
+            r.p.save() -- The suit in its first variant.
+            ok(r.options.hold_variant('s', 2)) -- An Online look's (closet/wiring.lua's look_variant).
+            r.dress.wear = function() return false, 'no EVE in the world' end
+            eq(r.p.wear(1), false, 'not worn')
+            eq(r.options.variant('s'), 2, 'the held variant worn again')
+            ok(not (r.ostore.file or ''):find('variant=2', 1, true), 'not kept: ' .. tostring(r.ostore.file))
+            r.options.release()
+            eq(r.options.variant('s'), 1, 'offline: the offline variant')
+            -- A kept offline variant under a held one: the file keeps it.
+            r = rig()
+            r.options.set_variant('s', 2)
+            r.p.save()
+            ok(r.options.hold_variant('s', 1))
+            r.dress.wear = function() return false, 'no EVE in the world' end
+            eq(r.p.wear(1), false, 'not worn')
+            eq(r.options.variant('s'), 1, 'the held variant worn again')
+            eq(r.ostore.file, 's variant=2', 'the offline variant kept')
+            r.options.release()
+            eq(r.options.variant('s'), 2, 'offline: the offline variant')
+        end)
+    end,
     a_gone_fit_is_left_out_and_the_rest_worn = function()
         with_suit(function()
             Fits.use({s = suit('s'), h = hair('h')})
