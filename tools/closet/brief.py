@@ -489,6 +489,7 @@ def build(body):
     lay = layout(to_param)
     sh, stats = build_sheet(trees, chart, lay)
     stats["chart_blend_miss"] = chart.blend_miss
+    assert chart.blend_miss == 0, ("the gusset chart jumps to the sphere's point in its blend zone", chart.blend_miss)
     pts, fo, fi, rim, loops = G3.solidify(sh["v"], sh["f"], SHEET_T, trees["clear"], CLEAR_M)
     m = len(sh["v"])
     sh["v"] = pts[:m]

@@ -216,7 +216,7 @@ ths = np.arange(8.0, 92.01, 0.5)
 zt = np.array([bra.z_top(t, top) for t in ths])
 peak = ths[np.argmax(zt)]
 assert 80.0 <= peak <= 88.0 and np.all(np.diff(zt[ths <= peak]) >= -1e-6), peak
-assert bra.Z_RING_M - bra.RING[1] / 2 - 0.003 < zt.max() < bra.Z_RING_M - bra.RING[1] / 2, zt.max()
+assert bra.z_ring() - bra.RING[1] / 2 - 0.003 < zt.max() < bra.z_ring() - bra.RING[1] / 2, zt.max()
 assert zt.max() > bra.z_top(0.0, top) + 0.06, zt.max()
 assert bra.z_top(95.0, top) < zt.max() - 0.06
 # the inner cup stands well over 3f's at chart 30 deg (one rising curve, no shelf), the ring's height is one
@@ -281,7 +281,7 @@ class Tilted(Surf):
 for sd in (1, -1):
     rc, rn, ru = bra.ring_frame(Tilted(), sd, (0.0, 0.0, 2.0))
     assert abs(ru @ rn) < 1e-9 and ru[2] > 0.5 and math.isclose(np.linalg.norm(ru), 1.0), (rn, ru)
-    assert np.sign(rc[1]) == sd and math.isclose(rc[2], bra.Z_RING_M + bra.HW_GAP * rn[2])
+    assert np.sign(rc[1]) == sd and math.isclose(rc[2], bra.z_ring() + bra.HW_GAP * rn[2])
     to = rc + np.array([-0.04, 0.0, 0.03])
     ru2 = bra.ring_frame(Tilted(), sd, to)[2]
     lay = (to - rc) - ((to - rc) @ rn) * rn
@@ -368,6 +368,11 @@ assert np.allclose(tucked[:, 2], 0.002 - lift), tucked
 # a point between the inner edge and the ramp's end moves part way
 part = bra.seat(np.array([(0.001, 0.0055 + bra.SEAT_RAMP_M / 2, 0.0025)]), band, prof, lift)[0]
 assert -0.0005 - lift < part[2] < 0.0, part
+# a point half way between two rings, the second of which lies 20 mm off across (out of its range): the first ring's
+# move is its whole move, not half of it
+jog = np.array([(0.005 * i, a + (0.02 if i > 0 else 0.0), 0.002 + h) for i in range(-10, 11) for a, h in prof])
+half = bra.seat(np.array([(0.0025, 0.0, 0.0025)]), jog, prof, lift)[0]
+assert np.isclose(half[2], -0.0005 - lift), half
 
 # the bra's top binding (R68): as wide as task 3c's ring by ring. top_keys finds the current top's peak under the ring
 # and the end of its round into the armhole; top_width maps 3c's angles onto them: 12.9 mm at the gore, 3c's width at

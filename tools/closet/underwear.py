@@ -425,9 +425,17 @@ def main():
     with open(os.path.splitext(out)[0] + "_underwear.json", "w") as f:
         json.dump(counts, f, indent=1)
     print("UNDERWEAR", counts)
-    import spot_check  # the areola check on the file that ships (it clears the scene: the build is done)
+    spot_gate(out)
 
-    bad = spot_check.check(out, os.path.splitext(out)[0] + "_spot.json")
+
+def spot_gate(out, check=None):
+    """The areola check (spot_check.check, or check) on the file that ships, into <out without extension>_spot.json:
+    fails the build on its failures. It clears the scene: the build is done."""
+    if check is None:
+        import spot_check
+
+        check = spot_check.check
+    bad = check(out, os.path.splitext(out)[0] + "_spot.json")
     assert not bad, ("spot_check", bad)
 
 

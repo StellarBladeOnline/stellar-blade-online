@@ -742,7 +742,8 @@ def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUC
     profile points at height 0): the sheet under a binding that turned or lifted off it follows it, so its edge
     never shows outside the binding. A point takes the move of the band's underside over it (its across position
     on the underside, its height along the band's normal), full from the band's inner edge out and fading to 0 over
-    ramp inside it, blended between the two nearest rings along the run. Points past the outer tip tuck under it
+    ramp inside it, blended between the two nearest rings along the run (a ring the point lies past across takes no
+    share: the other ring's move is the point's whole move). Points past the outer tip tuck under it
     (tuck: from tuck[1] before tuck[0] inside the tip on, softly). Points farther than reach from every ring stay."""
     r = np.asarray(rings, float).reshape(-1, len(profile), 3)
     under = sorted((i for i, (_, h) in enumerate(profile) if h == 0.0), key=lambda i: -profile[i][0])  # inner first
@@ -766,7 +767,7 @@ def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUC
         j = (k + (1 if along > 0 else -1)) % len(r)
         gap = abs((mid[j] - mid[k]) @ tang[k])
         t = min(abs(along) / gap, 1.0) if gap > 1e-9 else 0.0
-        total = np.zeros(3)
+        total, share = np.zeros(3), 0.0
         for kk, wk in ((k, 1.0 - t), (j, t)):
             q = r[kk, under]
             across = (q[-1] - q[0]) / np.linalg.norm(q[-1] - q[0])  # from the inner edge out
@@ -783,7 +784,8 @@ def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUC
             w = 1.0 if s >= 0 else 1.0 - s / -ramp
             w = w * w * (3 - 2 * w)
             total += wk * w * (max(0.0, h + lift) * -nrm[kk] + (st - s) * across)
-        move[i] = total
+            share += wk
+        move[i] = total / share if share > 0.0 else total
     return move
 
 
