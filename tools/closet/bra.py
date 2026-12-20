@@ -111,10 +111,13 @@ PIPE_EDGE, PIPE_TOP, PIPE_TOP_DEG, PIPE_SEAT_M = (-0.4 * PIPE_R, 0.0), (0.003, P
 # hides its outer edge from below (pipe_hidden: straight under plus PIPE_VIEW_DEG toward the front, the crotchbelow
 # camera's tilt) the piping goes further onto its top: its centre PIPE_GAP_M plus its radius past the hidden
 # part, PIPE_IN_MAX_M from the tip at most. The run's need is spread over PIPE_SPREAD rings each way (the largest
-# within, then a Gaussian of a third of that), so the piping leaves the edge in one even line. On b6 the thigh hid
-# up to 3.5 mm from straight under (x -0.03 to -0.01) and up to 5 mm from crotchbelow (x -0.09 to -0.07)
+# within them, then a Gaussian over them), so the piping leaves the edge in one even line. R69: 12 rings (task 3h: 6)
+# take the S where it leaves the edge (x 0 to -0.015) over twice the run, its slide at most PIPE_SLOPE_MM per 10 mm
+# (pipe_slope_mm: 1.0 here, 1.83 with 6). A longer fade alone (6 rings held, 12 faded) left a hidden ring at a run's
+# end 5 % short of its need. On b6 the thigh hid up to 3.5 mm from straight under (x -0.03 to -0.01)
+# and up to 5 mm from crotchbelow (x -0.09 to -0.07)
 PIPE_DOWN_DEG, PIPE_VIEW_DEG, PIPE_VIEW_M = 37.0, 19.4, 0.05
-PIPE_GAP_M, PIPE_IN_MAX_M, PIPE_SPREAD = 0.0002, 0.005, 6
+PIPE_GAP_M, PIPE_IN_MAX_M, PIPE_SPREAD, PIPE_SLOPE_MM = 0.0002, 0.005, 12, 1.5
 # seat: the sheet under a binding comes SEAT_RAMP_M inside its inner edge in to it (points within SEAT_REACH_M of a
 # ring's middle); past its outer tip it tucks under it, across positions from TUCK_M[1] before TUCK_M[0] inside the
 # tip on closing in softly
@@ -612,7 +615,8 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     with the gold piping on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
     piping) with the binding's stitch rows. Returns
     (binding verts, the binding's first face, its UV islands, the piping's largest lift, pipe_seat_mm with keep_off
-    else None, the piping rings the body hides from below (pipe_unseen) with keep_off else None): the binding's verts
+    else None, the piping rings the body hides from below (pipe_unseen) with keep_off else None, the piping's slide
+    across the band (pipe_slope_mm) with keep_off else None): the binding's verts
     run ring by ring, BIND_PROFILE per ring. keep_off (BVH tree, clearance): where the binding's outer edge runs into a
     crease of that body its rings turn whole about their inner edge, the outer edge into the crease (turn_rings), lift
     whole to BIND_SQUEEZE_M short of the clearance (lift_rings: a pushed vertex alone would narrow the band), then the
@@ -645,7 +649,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 + PIPE_EDGE[0], BIND_LIFT, inward, True,
                                 chunk, metric=metric)
     pv = smooth_rings(pv, len(pipe))
-    lift, seat_mm, unseen = 0.0, None, None
+    lift, seat_mm, unseen, slope = 0.0, None, None, None
     if keep_off is not None:  # the piping turns and lifts with the band's rings, then onto its top where it turned
         pv = rotate_rings(rotate_rings(pv, len(pipe), roll_axes, rolls), len(pipe), axes, angles)
         pv = np.asarray(pv, float).reshape(-1, len(pipe), 3) + shift[:, None, :]
@@ -662,11 +666,20 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
         pv += ((across - PIPE_EDGE[0])[:, None] * u + (height - PIPE_EDGE[1])[:, None] * h)[:, None, :]
         pv += (r[:, outer] + across[:, None] * u + height[:, None] * h - pv.mean(1))[:, None, :]  # onto its place
         seat_mm = pipe_seat_mm(v, pv, len(a), outer, len(pipe), np.hypot(across, height))
+        slope = pipe_slope_mm(across, r.mean(1))
+        assert slope <= PIPE_SLOPE_MM, ("the piping slides across the band in a kink", slope)
         assert seat_mm <= PIPE_SEAT_M * 1000, ("the piping left the binding's outer edge", seat_mm)
         pv, lift = lift_rings(pv.reshape(-1, 3), len(pipe), keep_off[0], clear)
         unseen = pipe_unseen(pv, len(pipe), r, BIND_PROFILE, keep_off[0], pipe_views())
     g.add_strip(pv, pf, puv, pch, parts[1])
-    return v, f0, isl, lift, seat_mm, unseen
+    return v, f0, isl, lift, seat_mm, unseen, slope
+
+
+def pipe_slope_mm(across, mid, span=0.010):
+    """The most the piping slides across a closed run's band (across: per ring, metres from the outer tip) over span
+    along it (mid: the ring middles): mm per span."""
+    step = float(np.median(np.linalg.norm(np.roll(mid, -1, 0) - mid, axis=1)))
+    return round(float(np.abs(np.roll(across, -1) - across).max()) * span / step * 1000, 3)
 
 
 def pipe_views(deg=PIPE_VIEW_DEG):

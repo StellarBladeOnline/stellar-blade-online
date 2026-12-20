@@ -433,6 +433,22 @@ sp = bra.spread(x, 6)
 assert np.all(sp[[0, 1, 2, 38, 39]] > 3.9) and sp[3] > 2.0, sp
 assert np.allclose(sp[13:28], 0.0) and np.all(sp >= 0.0) and sp.max() <= 4.0 + 1e-12, sp
 assert np.allclose(bra.spread(np.full(40, 2.5), 6), 2.5)
+# R69: the piping's spread (PIPE_SPREAD rings, task 3h: 6) holds a 15-ring hidden run's need to its last ring and
+# slopes about half as much ring to ring as 3h's
+run = np.zeros(80)
+run[:15] = 4.0
+sl, s6 = bra.spread(run, bra.PIPE_SPREAD), bra.spread(run, 6)
+assert np.all(sl[:15] > 4.0 - 1e-2), sl[:15]
+assert np.max(np.abs(np.diff(sl))) < 0.6 * np.max(np.abs(np.diff(s6))), "a longer spread slopes less"
+assert bra.PIPE_SPREAD == 12
+
+# bra.pipe_slope_mm: rings 2 mm apart round a closed run, the piping 1 mm further across at one ring: 5 mm per 10 mm
+mid = np.c_[np.arange(40) * 0.002, np.zeros(40), np.zeros(40)]
+across = np.full(40, 0.003)
+across[20] = 0.004
+assert bra.pipe_slope_mm(across, mid) == 5.0, bra.pipe_slope_mm(across, mid)
+assert bra.pipe_slope_mm(np.full(40, 0.003), mid) == 0.0
+assert bra.PIPE_SLOPE_MM == 1.5
 assert bra.PIPE_IN_MAX_M <= bra.BIND_W / 2 and bra.PIPE_VIEW_DEG > 0, (bra.PIPE_IN_MAX_M, bra.PIPE_VIEW_DEG)
 
 # bra.twist_deg: the flat band round the circle does not twist; rolled 1 degree more at each ring (5.2 mm apart) about

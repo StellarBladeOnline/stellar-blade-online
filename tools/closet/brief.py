@@ -664,6 +664,7 @@ def build(body):
     assert all(outer_range(x)[0] <= o <= outer_range(x)[1] for x, o in run), ("gusset outer width", stats["gusset_mm"])
     stats["pipe_lift_mm"] = round(max(r[3] for r in bind_runs) * 1000, 2)
     stats["pipe_seat_mm"] = max(r[4] for r in bind_runs)
+    stats["pipe_slope_mm"] = max(r[6] for r in bind_runs)
     stats["pipe_unseen"] = [r[5] for r in bind_runs]
     assert not any(stats["pipe_unseen"]), ("the body hides the leg piping from below", stats["pipe_unseen"])
     stats["front_width_mm"] = [round(front_width(r[0]) * 1000, 2) for r in bind_runs[1:]]
