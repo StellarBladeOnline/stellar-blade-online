@@ -43,7 +43,9 @@ function Api.hex(s) return (s:gsub('.',function(c) return ('%02x'):format(c:byte
 -- o: request(line) -> ok, why (the native part's request); read(name) -> text or nil (a file beside it); clock() -> s;
 -- log(line); first (the first call's number; os.time's by default, so a file of an earlier Lua load never matches).
 function Api.new(o)
-    local self={}
+    -- null: Api.null, for a body's JSON null. online/entry/equip.lua sends a slot's none with it; without it the key
+    -- was left out and SBO-Server answered 400 bad_request (game log of 2026-12-20, the ear and face slots).
+    local self={null=Api.null}
     local n=o.first or (os.time()%100000)*1000
     local pending=nil -- {n=, done=, at=}
     local forgotten=nil -- The number of a call forgotten before its answer: the native part may still run it.
