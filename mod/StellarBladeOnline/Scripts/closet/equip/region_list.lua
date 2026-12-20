@@ -443,8 +443,9 @@ function RegionList.new(o)
         cur.top=nil
         if first then lv:BP_SetSelectedItem(first) end
         if picked then pcall(function() lv:BP_ScrollItemIntoView(picked) end) end
-        -- The open's selection (by_layout: the open's offset while it stays).
-        cur.s0=first and tonumber(lv:GetIndexForItem(first)) or nil
+        -- The open's selection (by_layout: the open's offset while it stays). Only the open's own fill sets it (review
+        -- of OL7f: keep's refill set it again).
+        cur.s0=not cur.refilled and first and tonumber(lv:GetIndexForItem(first)) or nil
         local pc=controller()
         if pc and not typing() then lv:SetUserFocus(pc) end
     end
@@ -477,7 +478,7 @@ function RegionList.new(o)
             once(('region list: %d rows not ours in our list (%d of ours): ours put in again'):format(n-#cur.kept,
                 #cur.kept))
             lv:ClearListItems()
-            cur.kept,cur.lv={},nil
+            cur.kept,cur.lv,cur.refilled={},nil,true
             fill()
             return
         end
@@ -590,6 +591,9 @@ function RegionList.new(o)
                 if p then
                     pcall(function() lv:BP_SetSelectedItem(p) end)
                     pcall(function() lv:BP_ScrollItemIntoView(p) end)
+                    -- The open's selection (by_layout), as fill's: the open's row further down (game test of
+                    -- 8835b5659, Face Decorations).
+                    if not cur.refilled then cur.s0=tonumber(lv:GetIndexForItem(p)) end
                 end
             end
         -- No row but headers in the open's chunk: the first other row selected once put in.
@@ -663,6 +667,7 @@ function RegionList.new(o)
         if x<R.x or x>=R.x+R.w or y<R.y or y>=R.bottom[1] then return nil,'off the rows' end
         local t,f,off=top(lv),cur.fol,cur.off
         local s=index_of(lv)
+        local opens=false -- Read from the open's offset (the click line says so).
         -- Game test of 77214534f (a click about 150 ms after the Earring page opened read no offset; controller's
         -- ruling): before any offset of ours the list's offset is the open's: 0 while the first drawn row is 0, the
         -- open's selection stays and that row is one of the whole rows at the top (its scroll into view moved nothing:
@@ -671,7 +676,17 @@ function RegionList.new(o)
         -- an index outside the rows drawn from the offset +0x418 and keeps the desired one +0x420 for a row in view
         -- [V Ghidra 26123051]).
         if not f and t==0 and cur.s0 and s==cur.s0 and cur.s0<R.full then
-            f,off={s=s,lo=0,hi=0,open=true},0
+            f,off,opens={s=s,lo=0,hi=0},0,true
+        -- Game test of 8835b5659 (Face Decorations opens scrolled; clicks 260 ms after it read 'first drawn row 20,
+        -- offset set 20': no layout; controller's ruling): the open's own offset counts for any value. Follow's first
+        -- set over the open's selection (f.open), a whole row that lands where it was set, with the first drawn row on
+        -- it: read at once. A part-row landing (the list's end) waits for the read back.
+        -- shortcut: in the pass of the set the drawn offset may still be the open's scroll into view's (0x143cce280
+        -- sets index - lines/2, or index - (lines - 1 - its nav offset), clamped to items - lines: a part of a row)
+        -- until the view's next tick lands ours (0x142e2513b) [V Ghidra 26123051]; a click in that pass reads from the
+        -- whole set. Check the click line at the game test if a click there acts on the row next to it.
+        elseif f and f.open and not off and f.lo==f.x and f.hi==f.x and t==f.x and s==f.s then
+            off,opens=f.x,true
         end
         if not (off and t==off and f and s==f.s) then
             return nil,('the scroll offset not known (first drawn row %s, offset set %s%s): no layout'):format(
@@ -687,7 +702,7 @@ function RegionList.new(o)
         local k=cur.kept[i+1]
         if not k then return nil,('row %d: none of ours'):format(i) end
         return k.row,('row %d of the list (%s) under the offset %s%s, by layout'):format(i,tostring(k.row.id),span,
-            f.open and " (the open's)" or '')
+            opens and " (the open's)" or '')
     end
     -- After a scroll: UListViewBase has no read of its scroll offset in this build [V Ghidra 26123051:
     -- GetScrollOffset (pair 0x1461f0390, exec 0x143d59dd0) is one of the 0x12 pairs at 0x1461f0380 that FUN_143d5ad10
@@ -767,10 +782,9 @@ function RegionList.new(o)
         local n,fixed=tonumber(lv:GetNumItems()) or #cur.kept,cur.fixed
         local lo,hi=lands(x,n,(R.bottom[2]-R.y)/R.pitch,fixed),lands(x,n,(R.bottom[1]-R.y)/R.pitch,fixed)
         local e=math.floor(lo)==math.floor(hi) and math.floor(lo) or nil
-        -- Review of 12becc7be (a click in the tick after this set read no layout): the first set of 0 over the open's
-        -- offset 0 (by_layout's case) leaves it 0, known at once.
-        cur.fol,cur.off={s=s,t=t,x=x,lo=lo,hi=hi,e=e},not f and x==0 and e==0 and t==0 and cur.s0 and s==cur.s0
-            and 0 or nil
+        -- Review of 12becc7be (a click in the tick after this set read no layout): the first set over the open's
+        -- selection is the open's offset (open: by_layout reads it at once when whole and drawn).
+        cur.fol,cur.off={s=s,t=t,x=x,lo=lo,hi=hi,e=e,open=not f and cur.s0~=nil and s==cur.s0},nil
         if lo~=target(x,fixed) and not told.lands then
             told.lands=true
             log(('region list: our offset %d lands at the list\'s end (%d rows): %s to %s; a click by layout reads '..

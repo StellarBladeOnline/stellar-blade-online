@@ -416,6 +416,81 @@ return run('region_list', {
         lv.first = 1
         eq(r.under(x, at(4)), nil, 'first drawn row 1: not known')
     end,
+    -- Game test of 8835b5659 (Face Decorations opens scrolled to its open row; clicks 260 ms after the open: "the
+    -- scroll offset not known (first drawn row 20, offset set 20)"; controller's ruling): the open's own offset counts
+    -- for any value. Follow's first set over the open's selection, a whole row that lands where it was set, with the
+    -- first drawn row on it: the click reads the rows from it at once. The open's row further down (put in by the
+    -- ticks) is the open's selection too. A part-row landing (the list's end) waits for the read back.
+    a_click_right_after_a_scrolled_open_reads_the_rows_from_the_opens_whole_offset = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r, spy = make(p)
+        local many = {}
+        for i = 0, 29 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local function at(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
+        local open = RegionList.CHUNK + 8 -- Past the open's chunk: put in by the ticks.
+        r.open('custom', many, nil, p.lv, 'custom:' .. open)
+        local lv = p.overlay.children[2]
+        local n = 0
+        while lv.sel == nil do r.tick(); n = n + 1; ok(n < 20, 'the open row put in') end
+        local whole = open - R.full + 1 -- Follow's first set: the open row the last whole row.
+        -- The engine's scroll into view drew from that row (the fake's SetScrollOffset lands at once, as its tick).
+        lv.offset, lv.first = whole, whole
+        lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end -- Not drawn yet.
+        r.tick()
+        eq(lv.set, whole, "follow's first set")
+        eq(r.under(x, at(4)).id, 'custom:' .. (whole + 4), "a click before the read back: by the open's whole offset")
+        local said = false
+        for _, m in ipairs(spy.logs) do
+            if m:find(("under the offset %d (the open's), by layout"):format(whole), 1, true) then said = true end
+        end
+        ok(said, "the click line names the open's offset")
+        lv.select(open - 1)
+        eq(r.under(x, at(4)), nil, 'the selection moved since: not known')
+        -- The first drawn row not the set: not known.
+        r.open('custom', many, nil, p.lv, 'custom:' .. open)
+        lv = p.overlay.children[2]
+        n = 0
+        while lv.sel == nil do r.tick(); n = n + 1; ok(n < 20, 'the open row put in') end
+        lv.offset, lv.first = whole - 1, whole - 1
+        lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end
+        r.tick()
+        eq(r.under(x, at(4)), nil, 'first drawn row not the set: not known')
+        -- At the list's end the set lands on a part of a row: it waits for the read back.
+        local few = {}
+        for i = 0, 14 do few[#few + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        r.open('custom', few, nil, p.lv, 'custom:14')
+        lv = p.overlay.children[2]
+        n = 0
+        while lv.sel == nil do r.tick(); n = n + 1; ok(n < 20, 'the open row put in') end
+        lv.offset, lv.first = 14 - R.full + 1, 14 - R.full + 1
+        lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end
+        r.tick()
+        eq(r.under(x, at(2)), nil, 'a part-row landing: not known')
+    end,
+    -- Review minor of OL7f: the keep refill (rows not ours in our list) sets no open's offset again: only the open's
+    -- own fill does.
+    a_refill_sets_no_opens_offset = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r = make(p)
+        local many = {}
+        for i = 0, 11 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local at = R.y + 4 * R.pitch + (R.pitch - R.gap) / 2
+        r.open('custom', many, nil, p.lv, 'custom:3')
+        local lv = p.overlay.children[2]
+        eq(r.under(x, at).id, 'custom:4', "the open's offset 0")
+        for i = 0, 2 do lv.items[#lv.items + 1] = F.row(i) end
+        r.tick()
+        eq(F.count('ClearListItems'), 1, 'ours put in again')
+        eq(r.under(x, at), nil, "after a refill: no open's offset before the read back")
+    end,
     -- After a scroll (the Custom list scrolled by the keys, two clicks on a drawn row acted on nothing): our
     -- list scrolls in whole rows we set to keep the selection in its RegionList.ROWS.full whole rows; a click by layout
     -- reads the rows from that offset once a later tick finds it drawn. A key scroll by a part of a row (the engine's)
