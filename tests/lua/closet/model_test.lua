@@ -331,10 +331,12 @@ local tests = {
             eq(m.warm(), true, 'asked') same(asked, {paths = {'/Game/Shades', '/Game/Queen'},
                 what = 'closet curated meshes'})
             eq(m.warm(), true, 'loading') eq(m.warm(), true, 'loaded') eq(#loads, 0, 'no check before the load ended')
+            local rev = m.rev
             eq(m.warm(), false, 'checked') same(loads, {'c.glasses', 'c.suit'}, 'by id')
+            eq(m.rev, rev + 1, 'a fit listed now: the revision bumped (review of OL7d)')
             eq(logs[#logs], 'model: 2 curated mesh(es) asked async, then checked')
             ok(whole('c.suit'), 'its mesh loads: listed') eq(tile('Glasses', 'c.glasses'), nil, 'not loading: not listed')
-            eq(m.warm(), false, 'nothing left to ask') eq(#loads, 2)
+            eq(m.warm(), false, 'nothing left to ask') eq(#loads, 2) eq(m.rev, rev + 1, 'no bump with nothing checked')
         end)
         Fits.PACKS, Fits.REV = packs, rev + 1
         ok(good, why)

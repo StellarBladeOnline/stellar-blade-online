@@ -99,6 +99,7 @@ function Model.new(o)
     -- so no load on the game thread. A step a call; true while it has work (closet/wiring.lua's packs_tick runs it in a
     -- world). No route (no EVE): not listed until a later call, one line a Lua load.
     local warming, route_said = nil, false
+    m.rev = 0 -- Bumped when m.warm lists a curated fit that was not listed before.
     local function say(line) if o.log then o.log(line) end end
     function m.warm()
         if not warming then
@@ -131,7 +132,11 @@ function Model.new(o)
             warming.step = nil
             return true -- Checked at the next call: the last poll and the checks in a call each.
         end
-        for _, id in ipairs(warming.ids) do o.installed(id) end
+        local found = false
+        for _, id in ipairs(warming.ids) do found = o.installed(id) == true or found end
+        -- Review of OL7d: a cache of what is listed (closet/equip/page_model.lua's counts, an open page's rows) keys on
+        -- m.rev too: a curated fit found here was not listed before.
+        if found then m.rev = m.rev + 1 end
         say(('model: %d curated mesh(es) asked async, then checked'):format(#warming.ids))
         warming = nil
         return false

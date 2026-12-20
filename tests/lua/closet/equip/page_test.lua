@@ -277,6 +277,7 @@ local function make(w, real, opts)
             return true
         end}
     local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+    s.model = model
     -- SB's Equipment page (fakes.lua): 8 SB rows, the cursor on index 5; WB_Equip_MainTab with a visibility.
     local items = {}
     for i = 0, 7 do items[#items + 1] = F.row(i) end
@@ -2648,6 +2649,31 @@ return run('page', {
         Fits.PACKS, Fits.REV = packs, rev
         if not good then error(why, 0) end
     end,
+    -- Review of OL7d: the model's warm lists a curated fit (closet/ui/model.lua's m.rev) with no Fits.REV change. An
+    -- open region page reads its rows again then, as on a Fits.REV change.
+    an_open_page_reads_its_rows_again_when_the_model_lists_more = function()
+        local packs = Fits.PACKS
+        local body, top = suit('Ripped'), suit('Ripped top')
+        body.Body, body.Role, body.Skin, body.Pack, body.Base = 'ripped', 'body', {[0] = {'TorsoUpper'}}, 'Ripped', true
+        top.Body, top.Role, top.Pieces = 'ripped', 'parts', {{Slot = 'Chest', Name = 'Top'}}
+        Fits.PACKS = {r = body, rt = top}
+        for k, v in pairs(packs) do Fits.PACKS[k] = v end
+        local good, why = pcall(function()
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            p.pad('select') grid_to(p, s, 'base')
+            local opens = #R.opens
+            eq(R.opens[opens], 'base', 'the Base Body page')
+            s.now = s.now + 1; p.tick() s.now = s.now + 1; p.tick()
+            eq(#R.opens, opens, 'nothing changed: not read again')
+            s.model.rev = s.model.rev + 1
+            s.now = s.now + 1; p.tick()
+            eq(#R.opens, opens + 1, 'read again') eq(R.opens[#R.opens], 'base')
+            s.now = s.now + 1; p.tick()
+            eq(#R.opens, opens + 1, 'once')
+        end)
+        Fits.PACKS = packs
+        if not good then error(why, 0) end
+    end,
     -- Measured in game (region 6.0 KB a pass idle): the region page's tick is still once no input came for
     -- EquipPage.SENSE s with the pointer and the wheel still; a key, a pointer move or a wheel notch ends it.
     a_region_tick_is_still_with_no_input = function()
@@ -2998,7 +3024,7 @@ return run('page', {
         for _, r in ipairs(R.rows) do if r.slot == 'Glasses' then glasses = glasses or r.id end end
         ok(glasses ~= nil, 'a Glasses row: ' .. table.concat(ids_of(R.rows), ', '))
         eq(R.at, glasses, 'the Face Decorations tile: its first Glasses row')
-        ok(earring_at ~= glasses, 'the Earring tile: our Head tile\'s row, ' .. tostring(earring_at))
+        eq(earring_at, 'none:EarringL', 'the Earring tile: our Head tile\'s row ("Earring L: None")')
         p.key('back')
         -- A click on the Earring tile.
         B.sb_id = 'WB_Equip_LookButton3'; B.sb_hov = 'WB_Equip_LookButton3'; s.now = 5; p.tick()

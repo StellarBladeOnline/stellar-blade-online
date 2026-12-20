@@ -1565,6 +1565,7 @@ function EquipPage.new(o)
     -- the Favorites sort ('fav') the favourite pieces only.
     local function region_rows(id,sort,sub)
         pace.rev=Fits.REV -- The catalogue's revision the rows were read on (the tick reads them again on a change).
+        pace.mrev=model and model.rev -- The model's (closet/ui/model.lua's m.rev: a curated fit listed by its warm).
         if id=='weapons' then return pace.weapon_rows() end
         local rows=pm.region_rows(id,sub)
         if not sortable(id) then return rows end
@@ -3569,8 +3570,8 @@ function EquipPage.new(o)
                 -- the page's rows read again on the row under the cursor, so a dropped base body leaves its list. The
                 -- Weapons page's too when the catalogue read ended after its open (a new table).
                 local e=region_view() and stack[1]
-                if e and (pace.rev~=Fits.REV or e.region=='weapons' and o.weapon.items
-                    and o.weapon.items()~=pace.weapon_items) then
+                if e and (pace.rev~=Fits.REV or pace.mrev~=(model and model.rev)
+                    or e.region=='weapons' and o.weapon.items and o.weapon.items()~=pace.weapon_items) then
                     local at=region.selected()
                     region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),at and at.id,
                         region_label(e),e.sub,e.tile=='mix' or nil)
