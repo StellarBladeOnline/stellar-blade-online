@@ -650,7 +650,9 @@ closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a 
 - a stock suit, `SB.<ItemTable row>` (`suits.lua`). A colour variant past the first is `SB.<the variant's row>`
   (`SB.BS_05_Var2_E`). The variant is held in the look line and in memory, never in `sbo-closet-options.txt`. Before
   an Online look wears the suit, the options layer holds that variant (`hold_variant`) for this Lua load only. Off
-  Online each pass gives every held suit back its variant from `sbo-closet-options.txt`. A reload or a crash finds
+  Online each pass gives every held suit back its variant from `sbo-closet-options.txt`. A switch to another Online
+  character does the same before her look or her own look goes on. A failed preset wear puts a held variant back as
+  held. A reload or a crash finds
   only that file, so the offline variant is the one from before the session. The select-screen studio wears the
   variant on its own EVE alone: no variant is chosen for EVE herself. A variant the player picks while Online
   (the Colour and options page, `sbo closet option`, a reset) is kept in the file as offline;
@@ -691,6 +693,8 @@ rule `^[0-9A-Za-z_.-]{1,128}$`, an `SB.` id off `^SB\.[0-9A-Za-z_.-]{1,125}$`), 
 pieces take through `Occupies`). The closet's own word `stock_unread` refuses a look with an `SB.` id while the stock
 items are not read: no live read in a world has ended well yet. `closet-stock.txt` merged with the packs counts as read
 until a live read fails. `M.closet_wear_look` keeps such a look all the same (above).
+`M.closet_studio_look` also refuses a stock suit variant whose mesh does not load with `false` and
+`closet: <suit> variant <n>: its mesh does not load`.
 With the closet module off each of the four answers nothing.
 
 ### The offline look while Online
