@@ -243,8 +243,11 @@ end
 -- While a closet page hides SB's list (showing) the list keeps its state.
 local Rows=require('closet.equip.rows')
 local equip_fits=require('closet.fits')
+-- Its curated fits are listed by dress's cached answer (known); model.warm asks the unknown ones async (packs_tick).
 local model=require('closet.ui.model').new({slots=require('closet.slots'),fits=equip_fits,
-    installed=M.closet.installed,presets=M.closet_presets})
+    installed=M.closet.installed,known=M.closet.known,log=log,
+    preload=function(paths,what) if look_preload then return look_preload(paths,what) end end,
+    presets=M.closet_presets})
 local T=require('ui.text')
 -- A language change shows within a second.
 local all_words=per_while(1,function() return M.words and M.words() or T.en end)
@@ -933,6 +936,10 @@ local function packs_tick()
     -- 2026 05:48 had an 847 ms pass of two synchronous loads at the Presets page's first open). A list() that meets an
     -- unknown fit starts it again.
     elseif hud and not phase and M.closet_presets.warm and M.closet_presets.warm() then
+        return
+    -- Then the curated meshes not known yet (closet/ui/model.lua's warm: async, then checked; game test of 86a9b4bcb:
+    -- their synchronous loads at the Equipment page's first pass took 1746 ms with no curated pak).
+    elseif hud and not phase and model.warm and model.warm() then
         return
     -- Measured in game (icons 15-16 ms a frame on a menu): then the framed squares of the catalogue, one a frame, on
     -- the title screen only (an import in a world is a frame over 16 ms while the player is in control).

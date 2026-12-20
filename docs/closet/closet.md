@@ -661,7 +661,10 @@ out and logged: the preset still wears. A preset from an older file with no head
 ## Online looks
 
 Online shows only SBO's curated pieces besides SB's stock suits and head pieces. A curated piece is listed (rows,
-tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. Each
+tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. A list
+never loads a curated mesh: it reads the closet's cached answer. In a world the closet asks the curated meshes not
+known yet async, then checks each with no load on the game thread (`closet/ui/model.lua`'s warm, after the key
+icons). Until then those pieces are not listed. Each
 Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
 `{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:
