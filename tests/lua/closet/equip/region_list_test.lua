@@ -469,7 +469,12 @@ return run('region_list', {
         lv.offset, lv.first = 14 - R.full + 1, 14 - R.full + 1
         lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end
         r.tick()
+        local before = #spy.logs
         eq(r.under(x, at(2)), nil, 'a part-row landing: not known')
+        -- Review of OL7g: the reason, not a pointer between rows, so the test fails without the part-row guard.
+        local why = table.concat(spy.logs, '\n', before + 1)
+        local t = 14 - R.full + 1
+        ok(why:find(('the scroll offset not known (first drawn row %d, offset set %d)'):format(t, t), 1, true), why)
     end,
     -- Review minor of OL7f: the keep refill (rows not ours in our list) sets no open's offset again: only the open's
     -- own fill does.

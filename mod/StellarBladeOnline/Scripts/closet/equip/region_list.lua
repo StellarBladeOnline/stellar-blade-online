@@ -427,6 +427,10 @@ function RegionList.new(o)
     -- walk (about 2 to 4 ms) moves from the ticks to the frame its row is drawn in.
     -- shortcut: an SB entry class with a native NativeOnListItemObjectSet that skips the BP event never runs the hook
     -- (no star hidden early, the ticks hide them as before); check the stars at the game test.
+    -- Crash risk: online/modes/sp/legacy/main.lua (lua245) took its OnListItemObjectSet hook out as the prime suspect
+    -- for the 2952 frame-copy crash (UE4SS 3.0.1 copies a BP frame for its hooks and read past its end, lua97/lua99).
+    -- Our list remakes entries often (regen, refills, a 238-row sort), so this hook fires many times. Game test: open,
+    -- scroll and sort each region page many times and watch for a UE4SS crash before this ships.
     local star_hook=nil -- nil: not tried this Lua load; true: hooked; else why not.
     local function star_set(ctx,item)
         if not cur then return end
