@@ -255,9 +255,11 @@ of the earlier fix is the game's row data struct, not a class: a row made from i
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.
 The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
-a piece or None wears it. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list and
-grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the
-game's own Back.
+a piece or None wears it. A left click acts on the row under the pointer. The page counts each press of the left mouse
+button itself (one a click), so a short click right after the page opens selects its row too. UE4SS's mouse bind can
+miss a press shorter than its poll. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's
+list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is
+the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
