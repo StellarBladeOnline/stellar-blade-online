@@ -57,14 +57,14 @@ skin lies within REF_NEAR_M (ref_split), held in a second fill. It is an option:
 share, a clavicle share held this close under the ring folds the body more when the shoulders shrug than the plain
 fill does. The head ring's bones must sit where the body's do (BONE_TOL_M), so both land alike.
 Head (--head-out, ruling R72): the game head folds its own lowest 20 mm in a head turn (its Neck share climbs 0.2 to
-0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of
-the head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
+0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of the
+head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
 surface (joint_fill), the Head share across the ring on the body to RING_BAND_M only, the Ab-NeckSub share on the
-head's rows only. The head past HEAD_BAND_M
-(60 mm, ruling R76) keeps its weights, and no head vertex moves. The copy is written with its glb's positions,
-normals, UVs, colours, materials and morph targets, skinned to a copy of the body's armature that also holds every
-glb joint the body lacks (the face joints and sockets, at their glb rest frames), by write_head, with <head.fbx without extension>.json.
-The game's own head asset is never written. The run fails if a head row past HEAD_BAND_M would change.
+head's rows only. The head past HEAD_BAND_M (60 mm, ruling R76) keeps its weights, and no head vertex moves. The copy
+is written with its glb's positions, normals, UVs, colours, materials and morph targets, skinned to a copy of the
+body's armature that also holds every glb joint the body lacks (the face joints and sockets, at their glb rest
+frames), by write_head, with <head.fbx without extension>.json. The game's own head asset is never written. The run
+fails if a head row past HEAD_BAND_M would change.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
 fade it out by COLOUR_FADE_M (60 mm, past the 30 mm shape fade: the skin tone changes slowly down the neck). One gain
