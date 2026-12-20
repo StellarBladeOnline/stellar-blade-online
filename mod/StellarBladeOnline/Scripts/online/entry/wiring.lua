@@ -161,13 +161,13 @@ flow=function(M,Ui)
         ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
         character=flow.played,known=flow.equipped,status=link.status,tell=M.tell,log=log,clock=os.clock})
     -- The played character's closet look in Online goes to the server (online/entry/closet_look.lua), ticked with the
-    -- flow. EVE in a world off the Online map: the closet has worn the kept look there.
+    -- flow. It reads the look while EVE stands in a world off the Online map.
     local closet_look=require('online.entry.closet_look').new({api=function() return api end,
         ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
         character=flow.played,known=flow.look,log=log,clock=os.clock,
         worn=function()
-            if M.off_modules['closet'] or not M.closet_online_look then return nil,false end
-            return M.closet_online_look(),true
+            if M.off_modules['closet'] or not M.closet_online_look then return false end
+            return M.closet_online_look()
         end,
         world=function()
             local ok,world=pcall(require('core.where').world)

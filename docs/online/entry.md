@@ -166,17 +166,21 @@ this PC (`closet_online_look`, `closet_wear_look`, `closet_studio_look` and `clo
 `docs/closet/closet.md`).
 
 - **The select screen.** On an EVE slot the stage wears that slot's look over SB's dress (`closet_studio_look`).
-  Another character, an empty or deleted slot and a slot with no look show SB's look. A look the closet cannot put on
-  yet (no studio found) is asked again each pass. `UE4SS.log` says `the slot's closet look ... waits: <why>` once.
-  The look comes off the stage when the list goes (Play, the creator, a message, Back).
+  Another character, an empty or deleted slot and a slot with no look show SB's look. Before another character's
+  dress the look comes off: the closet's give-back writes EVE's own parts on the stage. A look the closet cannot put
+  on yet (no studio found) is asked again each pass. `UE4SS.log` says `the slot's closet look ... waits: <why>` once.
+  The look comes off the stage when the list goes (Play, the creator, a message, Back, `sbo off`).
 - **Play.** After the select the closet is told the slot's id and keeps the server's look of that slot
-  (`closet_wear_look`). It wears it once EVE stands in a world. The server's look wins over the one this PC kept.
+  (`closet_wear_look`). It wears it once EVE stands in a world. The server's look wins over the one this PC kept. A
+  server with no look route gives no `look` key: then the closet keeps its own and nothing goes to the server.
 - **A change.** `online/entry/closet_look.lua` sends the look EVE wears with `PUT /v1/me/look`
-  `{"character","look"}` (`look` null for none) when it differs from the server's. It waits until EVE has stood 10 s
-  in a world off the Online map, so the look of before the Play never goes. A 200 is held. A 400 (`bad_look` and its
-  why) is logged and the look does not go again until it changes. A 503 `closet_closed` (the server has no curated
-  list) waits 300 s. Anything else goes again 30 s later. Solo and Coop send nothing. Its lines start with
-  `[SBO][EN] entry: closet look:`.
+  `{"character","look"}` when it differs from the server's. Nothing goes until EVE is seen in the server's look in a
+  world off the Online map: before that she may still wear the look of before the Play. A server look this PC cannot
+  wear never arms it, so the server's look stays. A changed look goes once it held 5 s. `look` is null only when the
+  closet says `none` (a stock suit or no closet look). A look that is no Online look (`other`, a stock hair under
+  curated pieces) sends nothing. A 200 is held. A 400 (`bad_look` and its why) is logged and the look does not go
+  again until it changes. A 503 `closet_closed` (the server has no curated list) or a 404 waits 300 s. Anything else
+  goes again 30 s later. Solo and Coop send nothing. Its lines start with `[SBO][EN] entry: closet look:`.
 
 What other players see of the look waits for MotherSphere (design board #212, Q6 and Q13).
 

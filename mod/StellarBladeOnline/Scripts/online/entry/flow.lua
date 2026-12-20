@@ -141,8 +141,7 @@ function Flow.new(o)
     -- deleted slot and a slot with no look give SB's look back. A look the closet cannot put on yet (no studio found, its
     -- catalogue not read) is asked again each pass, logged once.
     local dressed=nil
-    local looked=nil -- The look key the closet put on the stage ('-': SB's own; '?': put again after SB's dress), nil:
-    -- none since the list showed.
+    local looked=nil -- The look key the closet put on the stage, nil: none (SB's own).
     local look_said=nil -- The look key whose wait was logged.
     local function unlook()
         if looked and looked~='-' and o.look then
@@ -173,10 +172,12 @@ function Flow.new(o)
         local slot=slots[cursor]
         local want=slot and not slot.deleted_at and slot.model~='' and slot.model or 'eve'
         if want~=dressed then
+            -- The closet's look off first: its give-back writes EVE's own parts on the stage, so after another
+            -- character's dress it would put EVE's body back over hers (review of 2026-12-20).
+            unlook()
             dressed=want
             local ok,why=c.dress(want)
             log('entry: flow: the stage shows '..want..(ok and '' or ': '..tostring(why)))
-            if looked and looked~='-' then looked='?' end -- SB's dress may have covered the look.
         end
         put_look(want=='eve' and slot and not slot.deleted_at and slot.look or nil)
     end
@@ -241,7 +242,7 @@ function Flow.new(o)
                         level=math.tointeger(c.level) or 1,xp=math.tointeger(c.xp) or 0,
                         play=math.tointeger(c.play_seconds) or 0,place=text_of(c.last_place),
                         login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at),
-                        look=Flow.look_of(c.look)}
+                        look=Flow.look_of(c.look),look_known=c.look~=nil}
                     local purge=slots[i].deleted_at and slots[i].purge_at
                     -- ISO 8601 UTC, compared on its first 19 characters (the server may add milliseconds).
                     slots[i].purging=purge and purge:sub(1,19)<=os.date('!%Y-%m-%dT%H:%M:%S',now()) or nil
@@ -396,11 +397,14 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
-            played,played_equip,played_look=c.id,nil,{look=c.look}
-            -- The closet keeps each character's look under this id (the server's look "character") and takes the
-            -- server's look of the slot: the server holds it for every PC the player plays on.
+            -- The closet keeps each character's look under this id (the server's look "character"). It takes the
+            -- server's look of the slot: the server holds it for every PC the player plays on. A server that gives no
+            -- look (one older than its look route) changes nothing here and gets no look from this PC.
+            played,played_equip,played_look=c.id,nil,c.look_known and {look=c.look} or nil
             if o.played then o.played(c.id) end
-            if o.keep then
+            if not c.look_known then
+                log('entry: flow: the SBO server gives no closet look for '..c.id..': the closet keeps its own')
+            elseif o.keep then
                 local kept,kwhy=o.keep(c.id,c.look)
                 log('entry: flow: the closet keeps '..Flow.look_key(c.look)..' for '..c.id..(kept==true and ''
                     or kept==nil and ': the closet module is off' or ': refused ('..tostring(kwhy)..')'))
@@ -438,7 +442,7 @@ function Flow.new(o)
     -- until its GET /v1/me/online answers.
     function self.equipped() return played_equip end
     -- {look=} of the last Play's slot as the server holds it (online/entry/closet_look.lua starts from it), nil before
-    -- a Play's select answered. A new table each Play.
+    -- a Play's select answered or when the server gave no look. A new table each Play.
     function self.look() return played_look end
     function self.is_open() return screen~='closed' end
     -- The server id of the slot's character whose load was asked last, or nil before a Play. online.tour keys Lily's
