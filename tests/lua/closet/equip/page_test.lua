@@ -750,6 +750,26 @@ return run('page', {
         eq(R.picks, 1, 'no row under the pointer: no pick') eq(#s.wears, wears)
         eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 1)
     end,
+    -- Game test of 77214534f (a click on the worn Battle Goggles row 1 s after the Face Decorations page opened logged
+    -- nothing): a counted left click a region page drops says why, each one. Off our list (over EVE) a left press
+    -- pans the view; a count read after a pass that read none (another tab, SB's window away) is a backlog.
+    a_counted_click_a_region_page_drops_says_why = function()
+        local p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head')
+        s.clicking, s.clicks = true, 0
+        s.now = 1; p.tick()
+        eq(p.pad('select'), true) same(R.opens, {'head'})
+        R.spots = {{row = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}, x = 300, y = 500, w = 1400, h = 120}}
+        s.mouse = {2500, 800} -- Over EVE, right of our list.
+        for i = 1, 2 do s.clicks = 1; s.now = 1 + i; p.tick() end
+        eq(R.picks, nil, 'off the list: no pick')
+        eq(count(s.logs, 'equip: a left click off the head list (pointer 2500,800) pans the view: no row'), 2,
+            'each one')
+        s.clicking = nil; s.now = 4; p.tick() -- SB's window away: no count read.
+        s.clicking, s.clicks = true, 2; s.now = 5; p.tick()
+        eq(s.clicks, 0, 'the count read')
+        eq(count(s.logs, 'equip: 2 left click(s) dropped on the head page: counted before a pass that read the count'),
+            1)
+    end,
     -- The Presets button opens the Presets page (pad A, Enter, a click); its rows: Save current look, then each
     -- preset. A preset row under the cursor shows what wearing it puts on; select on it (A, Enter, a click) opens its
     -- page over the list; back (B, Esc, a right click) opens the list again on that row; Load wears it and closes every
