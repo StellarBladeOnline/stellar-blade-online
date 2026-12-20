@@ -1346,7 +1346,8 @@ local tests = {
         ok(good, why)
     end,
     -- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done'): an asset step that takes
-    -- Head.SYNC_SLOW s or more names what it resolved and its path, once a path a Lua load; a fast one says nothing.
+    -- Head.SYNC_SLOW s or more names what it resolved and its path, once a path a Lua load and once more when it is
+    -- slow again (game test of 1c86d0cc4: a reload after the collector freed it said nothing); a fast one says nothing.
     a_slow_asset_step_names_its_path = function()
         local w = world()
         -- Each read steps 2x Head.SYNC_SLOW: a step of exactly SYNC_SLOW came out a float just under it in some runs.
@@ -1362,6 +1363,10 @@ local tests = {
             eq(count(w.logs, mesh), 1, 'the mesh step') eq(count(w.logs, anim), 1, 'the AnimBP step')
             ok(w.wear({hair('SB.Hair_024')})) ok(w.wear({hair('SB.Hair_001')}))
             eq(count(w.logs, mesh), 1, 'once a path')
+            local again = mesh:gsub('%)$', ', again)')
+            eq(count(w.logs, again), 1, 'slow again: said once more')
+            ok(w.wear({hair('SB.Hair_024')})) ok(w.wear({hair('SB.Hair_001')}))
+            eq(count(w.logs, again), 1, 'then no more')
             Head.clock = function() return now end
             local fast = world() -- A new Lua load's head: nothing said yet.
             ok(fast.wear({hair('SB.Hair_001')}))

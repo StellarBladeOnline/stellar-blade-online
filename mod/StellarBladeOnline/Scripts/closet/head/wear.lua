@@ -189,7 +189,7 @@ Head.named_physics=named_physics
 -- Whether a slot's component takes the game's physics asset rule (assets_of asks named_physics then).
 function Head.rigged(slot) return RIGGED[COMPONENT[slot]]==true end
 -- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done', each with 'Asset loaded'): a step of
--- assets_of that takes Head.SYNC_SLOW s or more names what it resolved, once a path a Lua load, so a game test shows
+-- assets_of that takes Head.SYNC_SLOW s or more names what it resolved, twice a path a Lua load, so a game test shows
 -- the synchronous load closet/equip/studio.lua's warm left out.
 Head.SYNC_SLOW=0.01
 Head.clock=os.clock
@@ -575,9 +575,13 @@ function Head.new(o)
         local t0=Head.clock()
         local x,y=f(...)
         local took=Head.clock()-t0
-        if took>=Head.SYNC_SLOW and path and not slow_said[path] then
-            slow_said[path]=true
-            log(('head: %s %s took %.0f ms on the game thread (a synchronous load)'):format(what,path,took*1000))
+        -- Game test of 1c86d0cc4 (a Crystal Drop wear's assets 46 ms with 'Asset loaded' and no line): a path said
+        -- before that is slow again (loaded again once the collector freed it) is said once more.
+        local n=slow_said[path] or 0
+        if took>=Head.SYNC_SLOW and path and n<2 then
+            slow_said[path]=n+1
+            log(('head: %s %s took %.0f ms on the game thread (a synchronous load%s)'):format(what,path,took*1000,
+                n>0 and ', again' or ''))
         end
         return x,y
     end
