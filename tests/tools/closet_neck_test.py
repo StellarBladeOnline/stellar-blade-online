@@ -645,4 +645,66 @@ for normal in (False, True):
             o_h, _, _ = neck.lift_band(patch2, own2, vh, mh_, d2, usedm2, ys2, xs2, 4, False)
             hh = (as_img(o_h) - neck.box_mean(as_img(o_h), usedm2, 4))[hole_img & (dd2 >= 0.002) & (dd2 < 0.005) & (xs2.reshape(rows2, cols2) >= 4)]
             assert (0.85 < np.sqrt((hh ** 2).sum(-1).mean()) / head2 < 1.15) == ok_
+
+# R3 fix 2: front_fair on a made-up throat. Head and body are surfaces of revolution round z, the ring (radius 40 mm)
+# at z = 0. The head's meridian meets the ring at pitch 40 degrees, turning 0.7 degrees a mm (its pitch falls 0.7 a mm
+# going up). The body under the ring turns 40 degrees in its first 6 mm (pitch 40 to 80), back to 60 by 25 mm and
+# stays at 60: the shelf the fit left under the front of Raven's ring. With front_fair (arc None, all round) the body's
+# faces turn under 2.5 degrees a mm in the first 6 mm (1.2; before 6.7), the first face row lies within 3 degrees of the
+# head's pitch at the ring, nothing folds or tips past 90, the ring and the body past FRONT_M stay put and the move
+# fades out to the last row under FRONT_M. With the shipped arc the back (180 degrees) does not move
+def revolve(rv, n=44):
+    a = 2 * np.pi * np.arange(n) / n
+    X = np.array([[r * np.cos(t), r * np.sin(t), v] for r, v in rv for t in a])
+    Tr = []
+    for i in range(len(rv) - 1):
+        for k in range(n):
+            p_, q_ = i * n + k, i * n + (k + 1) % n
+            Tr += [[p_, q_, q_ + n], [p_, q_ + n, p_ + n]]
+    return X, np.array(Tr)
+
+
+def run_down(p_of_mm, stops_mm, r0=0.04):
+    """(r, v) at the arc lengths stops_mm down a meridian from (r0, 0) whose pitch at s mm is p_of_mm(s) degrees."""
+    s = np.linspace(0, stops_mm[-1], 4001)
+    r, v = neck.pitch_curve(np.radians(p_of_mm(s)), stops_mm[-1] / 1000)
+    return np.c_[r0 + np.interp(stops_mm, s, r), np.interp(stops_mm, s, v)]
+
+
+hs = np.linspace(0, 30, 11)  # head rows 3 mm apart up to 30 mm over the ring: going up the pitch falls 0.7 a mm
+hrv = run_down(lambda s: 40 - 0.7 * s, hs) * [-1, -1] + [0.08, 0]  # mirrored up: r0 - dr, +dv
+fP, fT = revolve(hrv[::-1])
+fb = np.r_[np.arange(0, 30, 2.0), np.arange(30, 125, 5.0)]
+bpitch = lambda s: np.interp(s, [0, 6, 25, 200], [40, 80, 60, 60])
+fbP, fbT = revolve(run_down(bpitch, fb))
+fring = fbP[:44]
+assert np.allclose(fring, fP[-44:])
+
+
+def row_pitch(X):
+    """Pitch (degrees) and distance under the ring (mm) of each body face row, read at angle 0."""
+    rv = X[::44][:, [0, 2]]
+    d = np.diff(rv, axis=0)
+    return np.degrees(np.arctan2(d[:, 0], -d[:, 1])), (fb[1:] + fb[:-1]) / 2
+
+
+def row_turn_per_mm(X, upto):
+    p_, s_ = row_pitch(X)
+    k_ = np.abs(np.diff(p_)) / np.diff(s_)
+    return k_[s_[1:] <= upto].max()
+
+
+assert row_turn_per_mm(fbP, 6.0) > 6.0
+ffP, ffh, ffi = neck.front_fair(fbP, fbT, fring, (fP, fT), arc=None)
+assert row_turn_per_mm(ffP, 6.0) < 2.5, row_turn_per_mm(ffP, 6.0)
+assert abs(row_pitch(ffP)[0][0] - 40.0) < 3.0, row_pitch(ffP)[0][0]
+assert np.degrees(ffi[:, 1]).max() < 90.0 and np.all(np.diff(np.hypot(*(ffP[::44][:, [0, 2]] - [0.04, 0]).T)) > 0)
+fd = neck.seg_dist(fbP, fring)
+assert np.array_equal(ffP[fd < 1e-9], fbP[fd < 1e-9])
+assert np.array_equal(ffP[fd >= neck.FRONT_M], fbP[fd >= neck.FRONT_M])
+last = (fd < neck.FRONT_M) & (fd > neck.FRONT_M - 0.0055)
+assert ffh[last].max() < 0.2 * ffh.max(), (ffh[last].max(), ffh.max())
+_, ffa, _ = neck.front_fair(fbP, fbT, fring, (fP, fT))
+fth = np.degrees(np.abs(neck.angles(neck.frame(fring), fbP)))
+assert ffa[fth > neck.FRONT_ARC_DEG[1]].max() == 0.0 and ffa[fth < 1].max() > 0.002
 print("closet_neck_test ok")

@@ -33,6 +33,11 @@ back moves along its normals so the surface, read with the head's rows over the 
 at the sides: that turn draws a line in a head turn. The move fades out C1 to 0 at RESHAPE_M and over the arc ends
 (RESHAPE_ARC_DEG, the throat keeps its shape). The move keeps the shoulder's volume (RESHAPE_KEEP_VOLUME). The run
 fails if a vertex past RESHAPE_M moves.
+Front: before the shoulder reshape the body FRONT_M under the front of the ring is redrawn along its meridians
+(front_fair): each starts with the head's pitch and turn at the ring and ends on the body's own meridian FRONT_M down
+with its pitch and turn, so the turn from the throat into the chest spreads over 15 to 25 mm. The fit alone turns it
+within 7 mm, so a glossy highlight on the throat ends on the ring. Full to FRONT_ARC_DEG[0] from the front, gone at
+FRONT_ARC_DEG[1]. The run fails if a meridian has no solution or folds, or if a vertex past FRONT_M moves.
 Normals: the ring corners take the head ring's normal. In the fade each corner's own normal (turned with the surface)
 is blended into the head normal at its angle by w = 1 - smoothstep(distance / BAND_M). The reshaped corners past the
 fade keep their own normal turned with the surface. Every moved corner then lies at most NORMAL_OFF_MAX_DEG off the
@@ -109,6 +114,18 @@ RESHAPE_KEEP_VOLUME = True
 # the reshape tapers to 0 over its last 20 mm before RESHAPE_M (smoothstep, flat at both ends): without it the row
 # 85-90 mm out still moved 0.62 mm and the move stopped with a step in slope at 90 mm
 RESHAPE_FADE_M = 0.02
+# front fairing (see front_fair): under the front of the ring the fit turned the head's throat (normal pitch about 40
+# degrees in the ring frame, turning 0.5 to 0.8 degrees a mm) into the body's shelf within 7 mm (pitch 48 at 2 mm, 72
+# at 7 mm). A glossy highlight on the throat ends on a line along the ring there. The body FRONT_M from the ring is
+# redrawn along its meridians with the head's pitch and turn at the ring: the turn spreads over 15 to 25 mm (pitch 42
+# at the ring, 50 at 7 mm, 73 at 17 mm). Full to FRONT_ARC_DEG[0] from the front, gone at FRONT_ARC_DEG[1], so it
+# overlaps the shoulder reshape's arc. 50 mm: 60 mm spreads it more (66 at 17 mm) with moves of 12 mm, not 10
+FRONT_M = 0.05
+FRONT_ARC_DEG = (50.0, 80.0)
+FRONT_STEP_DEG = 2.0  # knot angles of the meridians
+FRONT_SMOOTH_DEG = 4.0  # the knots' ends, lengths and moves are smoothed over this (a Gaussian's sigma)
+FRONT_HEAD_DEG = 10.0  # head vertices this far either side of a knot give its pitch and turn at the ring
+FRONT_SAMPLES = 400  # steps along a meridian
 # a moved corner's normal lies at most this far from the welded surface's own normal (weld_normals; on the ring the
 # mean of the body's and the head's): more is a shading trick that hides the shape. It is also wrong on the turned neck
 NORMAL_OFF_MAX_DEG = 10.0
@@ -603,6 +620,182 @@ def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESH
     nq = np.zeros((len(Q), 3))
     nq[region] = n[:len(region)]
     return P + h[wid][:, None] * nq[wid], h[wid]
+
+
+def gauss_rows(x, knots, sigma):
+    """Rows x (one per knot angle, degrees) smoothed over the knots by a Gaussian of sigma degrees (open ends)."""
+    W = np.exp(-0.5 * ((knots[:, None] - knots[None]) / sigma) ** 2)
+    return np.tensordot(W / W.sum(1, keepdims=True), x, axes=(1, 0))
+
+
+def pitch_curve(p, L):
+    """The (r, v) points of a meridian from (0, 0) whose pitch (the normal's angle up from the radial direction; 0 is
+    a wall going straight down, pi/2 a flat shelf going out) is p at evenly spaced steps over the length L."""
+    ds = L / (len(p) - 1)
+    dr, dv = np.sin(p), -np.cos(p)
+    return (np.r_[0.0, np.cumsum((dr[1:] + dr[:-1]) / 2) * ds], np.r_[0.0, np.cumsum((dv[1:] + dv[:-1]) / 2) * ds])
+
+
+def meridian(p0, k0, p1, k1, end, L, ns=FRONT_SAMPLES):
+    """Pitch along a meridian of length L from p0 (turning k0 radians a metre) to p1 (k1) whose far end lands on end
+    (r, v from the start): the cubic Hermite from (p0, k0) to (p1, k1) plus a t^2 (1-t)^2 and a t^2 (1-t)^2 (2t - 1)
+    bump, both solved for the end point (Newton). Returns the pitch and the (r, v) points, or None with no solution."""
+    t = np.linspace(0.0, 1.0, ns)
+    base = ((2 * t ** 3 - 3 * t ** 2 + 1) * p0 + (t ** 3 - 2 * t ** 2 + t) * k0 * L + (3 * t ** 2 - 2 * t ** 3) * p1
+            + (t ** 3 - t ** 2) * k1 * L)
+    b = t ** 2 * (1 - t) ** 2
+    B = np.stack([b, b * (2 * t - 1)])
+    q = np.zeros(2)
+    for _ in range(200):
+        p = base + q @ B
+        r, v = pitch_curve(p, L)
+        res = np.array([r[-1] - end[0], v[-1] - end[1]])
+        if np.abs(res).max() < 1e-9:
+            return p, r, v
+        J = np.stack([(np.cos(p) * B).sum(1), (np.sin(p) * B).sum(1)]) * L / (ns - 1)  # d end / d q
+        dq = np.linalg.solve(J, res)
+        q -= dq * min(1.0, 0.5 / max(np.abs(dq).max(), 1e-12))  # at most 0.5 rad a step
+    return None
+
+
+def slice_at(F, Q, t, th):
+    """(r, v) in the frame F of the points where the half plane at angle th round the frame's axis cuts the edges of
+    the triangles t over Q."""
+    c, n, e1, e2 = F
+    u = np.cos(th) * e1 + np.sin(th) * e2
+    sd = (Q - c) @ np.cross(n, u)
+    out = []
+    for i, j in ((0, 1), (1, 2), (2, 0)):
+        a, b = t[:, i], t[:, j]
+        x = (sd[a] <= 0) != (sd[b] <= 0)
+        X = Q[a[x]] + (sd[a[x]] / (sd[a[x]] - sd[b[x]]))[:, None] * (Q[b[x]] - Q[a[x]])
+        out.append(X[(X - c) @ u > 0])
+    X = np.concatenate(out) - c
+    v = X @ n
+    return np.linalg.norm(X - v[:, None] * n, axis=1), v
+
+
+def front_fair(P, T, H, head, R=FRONT_M, arc=FRONT_ARC_DEG, step=FRONT_STEP_DEG, sigma=FRONT_SMOOTH_DEG,
+               head_deg=FRONT_HEAD_DEG, head_m=HEAD_ROWS_M):
+    """Spread the turn from the head's throat into the body under the front of the ring (the body P, T with its ring
+    on the head ring H, head = (head P, head T)). The surface is read as meridians: (r, v) round and along the ring
+    frame's axis at each knot angle (step degrees apart). Per knot the head's rows over the ring give the pitch p0 and
+    its turn k0 per metre at the ring (a quadratic r(v) through the ring point, head vertices head_deg either side and
+    head_m over it). The body's own meridian (slice_at) gives the end: its point R from the ring point, with the pitch
+    and turn there. The new meridian runs from the ring with the head's pitch and turn to that end with the body's
+    (meridian, C2 at both ends), its length the one whose turn is least (sum k^2); p0, k0, the end's pitch and turn
+    and the length are smoothed over the knots (sigma degrees). Each body vertex under the ring and under R from its
+    ring point moves by the new meridian against the old one at its distance from the ring point (the moves smoothed
+    over the knots, read between the knots and distances), times s = 1 - smoothstep over the arc (full to arc[0]
+    degrees from the front, gone at arc[1]; arc None: all round). The ring and the body past R stay.
+    Returns the new P, the move per vertex (metres) and per knot the angle, the largest pitch and the largest turn
+    per metre in the first 6 mm and in all (radians). Raises ValueError where a meridian has no solution or folds."""
+    wid, Q, tw, E = welded_mesh(P, T)
+    F = frame(H)
+    c, n, e1, e2 = F
+    Hs = by_angle(F, H)
+
+    def cyl(X):
+        d = np.atleast_2d(X) - c
+        v = d @ n
+        return np.degrees(angles(F, X)), np.linalg.norm(d - v[:, None] * n, axis=1), v
+
+    def ring_rv(a):
+        return [x[0] for x in cyl(at_angle(F, Hs, np.radians(a)))[1:]]
+
+    def off(x, a):
+        return np.abs((x - a + 180) % 360 - 180)
+
+    lim = 180.0 if arc is None else arc[1]
+    knots = np.arange(-lim - 3 * step, lim + 3 * step + 1e-9, step) if arc is not None else np.arange(-180, 180, step)
+    dist = np.full(len(Q), np.inf)
+    near = np.linalg.norm(Q - c, axis=1) < np.linalg.norm(H - c, axis=1).max() + R + 0.03
+    dist[near] = seg_dist(Q[near], Hs)
+    tz = tw[(dist[tw] < R + 0.02).all(1)]
+    hid, HQ, ht, HE = welded_mesh(*head)
+    hth, hr, hv = cyl(HQ)
+    hd = np.full(len(HQ), np.inf)
+    hnear = np.linalg.norm(HQ - c, axis=1) < np.linalg.norm(H - c, axis=1).max() + head_m
+    hd[hnear] = seg_dist(HQ[hnear], Hs)
+    ring0 = np.array([ring_rv(a) for a in knots])
+    D = np.linspace(0.0, R, 241)
+    rows = []
+    for a, (r0, v0) in zip(knots, ring0):
+        x, y = [], []
+        for i in np.nonzero((off(hth, a) < head_deg) & (hd > 0.0005) & (hd < head_m))[0]:
+            rq, vq = ring_rv(hth[i])
+            if hv[i] > vq + 0.0005:  # over the ring: x is the height under the ring (negative), y the radius past it
+                x.append(vq - hv[i])
+                y.append(hr[i] - rq)
+        x, y = np.array(x), np.array(y)
+        if len(x) < 3:
+            raise ValueError(f"front_fair: {len(x)} head vertices over the ring at {a:.0f} degrees")
+        a1, a2 = np.linalg.lstsq(np.c_[x, x * x], y, rcond=None)[0]
+        br, bv = slice_at(F, Q, tz, np.radians(a))
+        k = bv < v0 + 1e-6
+        br, bv = br[k] - r0, bv[k] - v0
+        dd = np.hypot(br, bv)
+        o = np.argsort(dd)
+        dd, br, bv = dd[o], br[o], bv[o]
+        m = np.abs(dd - R) < 0.008
+        if m.sum() < 3 or dd.max() < R + 0.004:
+            raise ValueError(f"front_fair: the body's meridian at {a:.0f} degrees does not reach {R * 1000:.0f} mm")
+        kr, kv = np.polyfit(dd[m] - R, br[m], 2), np.polyfit(dd[m] - R, bv[m], 2)
+        dx, dy, ddx, ddy = kr[1], kv[1], 2 * kr[0], 2 * kv[0]
+        rows.append([np.arctan(a1), 2 * a2 / (1 + a1 * a1) ** 1.5, np.arctan2(dx, -dy),
+                     (dy * ddx - dx * ddy) / (dx * dx + dy * dy) ** 1.5, np.interp(R, dd, br), np.interp(R, dd, bv),
+                     np.interp(D, dd, br), np.interp(D, dd, bv)])
+    p0, k0, p1, k1 = (gauss_rows(np.array([r[i] for r in rows]), knots, sigma) for i in range(4))
+    ends = np.array([r[4:6] for r in rows])
+    chord = np.linalg.norm(ends, axis=1)
+    best = []
+    for i in range(len(knots)):
+        en = []
+        for f_ in np.linspace(1.0, 1.4, 41):
+            s = meridian(p0[i], k0[i], p1[i], k1[i], ends[i], f_ * chord[i])
+            en.append((np.diff(s[0]) ** 2).sum() / (f_ * chord[i]) if s is not None else np.inf)
+        if not np.isfinite(min(en)):
+            raise ValueError(f"front_fair: no meridian at {knots[i]:.0f} degrees")
+        best.append(1.0 + 0.01 * int(np.argmin(en)))
+    Lf = gauss_rows(np.array(best), knots, sigma) * chord
+    dR, dV, info = [], [], []
+    for i, a in enumerate(knots):
+        s = meridian(p0[i], k0[i], p1[i], k1[i], ends[i], Lf[i])
+        if s is None:
+            raise ValueError(f"front_fair: no meridian at {a:.0f} degrees")
+        p, r, v = s
+        dd = np.hypot(r, v)
+        if (np.diff(dd) <= 0).any():
+            raise ValueError(f"front_fair: the meridian at {a:.0f} degrees folds back to the ring")
+        dR.append(np.interp(D, dd, r) - rows[i][6])
+        dV.append(np.interp(D, dd, v) - rows[i][7])
+        sl = np.linspace(0, Lf[i], len(p))
+        kk = np.gradient(p, sl)
+        info.append([float(a), float(p.max()), float(kk[sl < 0.006].max()), float(kk.max())])
+    dR, dV = gauss_rows(np.array(dR), knots, sigma), gauss_rows(np.array(dV), knots, sigma)
+    th, r_, v_ = cyl(Q)
+    sel = np.nonzero((dist < R + 0.01) & (off(th, 0.0) < lim) & (dist > 1e-6))[0]
+    fi = np.interp(th[sel], knots, np.arange(len(knots)))
+    j = np.clip(fi.astype(int), 0, len(knots) - 2)
+    fj = fi - j
+    r0v = ring0[j, 0] + fj * (ring0[j + 1, 0] - ring0[j, 0])
+    v0v = ring0[j, 1] + fj * (ring0[j + 1, 1] - ring0[j, 1])
+    ddv = np.hypot(r_[sel] - r0v, v_[sel] - v0v)
+    k = (ddv < R) & (v_[sel] < v0v + 1e-6)
+    sel, j, fj, ddv = sel[k], j[k], fj[k], ddv[k]
+    fd = ddv / (D[1] - D[0])
+    jd = np.clip(fd.astype(int), 0, len(D) - 2)
+    g = fd - jd
+
+    def at(M):
+        lo = (1 - g) * M[j, jd] + g * M[j, jd + 1]
+        hi = (1 - g) * M[j + 1, jd] + g * M[j + 1, jd + 1]
+        return lo + fj * (hi - lo)
+    s = np.ones(len(sel)) if arc is None else 1 - smoothstep((off(th[sel], 0.0) - arc[0]) / (arc[1] - arc[0]))
+    u = np.cos(np.radians(th[sel]))[:, None] * e1 + np.sin(np.radians(th[sel]))[:, None] * e2
+    mv = np.zeros((len(Q), 3))
+    mv[sel] = s[:, None] * (at(dR)[:, None] * u + at(dV)[:, None] * n)
+    return P + mv[wid], np.linalg.norm(mv, axis=1)[wid], np.array(info)
 
 
 def band_loops(P, T, ring, cuts):
@@ -1321,7 +1514,11 @@ def main():
     f = fit(P, T, H, Hu, BAND_M, Hf=ring_faces(head["P"], head["T"], hwid, hlp), head=(head["P"], hts))
     ring, w = f["ring_mask"], f["w"]
     fitted = f["new"]
-    f["new"], reshape_h = shoulder_reshape(fitted, T, H, (head["P"], hts))
+    try:
+        fronted, front_h, front_info = front_fair(fitted, T, H, (head["P"], hts))
+    except ValueError as e:
+        stop([str(e)], rep)
+    f["new"], reshape_h = shoulder_reshape(fronted, T, H, (head["P"], hts))
     if (f["dist"][rep["neck_loops"]["vertices"][0]:] >= BAND_M).any():
         fails.append("a new neck loop vertex lies past the shape fade")
     rep["neck_loops"]["head_rows"] = f["head_rows"]
@@ -1343,7 +1540,16 @@ def main():
                                   "head_low_neck_p90": round(float(np.percentile(own, 90)), 2)}
         if len(cr) != len(H) or np.percentile(cr, 90) > np.percentile(own, 90):
             fails.append(f"seam crease {rep['seam_crease_deg']}: the ring edges must be as smooth as the head's own")
-    moved = (w > 0) | (reshape_h != 0)
+    moved = (w > 0) | (reshape_h != 0) | (front_h != 0)
+    fk = np.abs(front_info[:, 0]) <= FRONT_ARC_DEG[1]
+    rep["front_fair"] = {
+        "vertices": int((front_h != 0).sum()), "max_mm": round(float(front_h.max()) * 1000, 3),
+        "move_past_m": float(front_h[seg_dist(P, by_angle(f["frame"], H)) >= FRONT_M].max()),
+        "peak_pitch_deg": round(float(np.degrees(front_info[fk, 1]).max()), 1),
+        "turn_first_6mm_deg_per_mm": round(float(np.degrees(front_info[fk, 2]).max()) / 1000, 3),
+        "turn_max_deg_per_mm": round(float(np.degrees(front_info[fk, 3]).max()) / 1000, 3)}
+    if rep["front_fair"]["move_past_m"] != 0.0:
+        fails.append("a vertex past the front fairing moved")
     rep["fade_vertices"] = int((w > 0).sum())
     out_move = float(np.abs(fitted[w == 0] - P[w == 0]).max())
     rep["move_outside_fade_m"] = out_move
@@ -1351,7 +1557,7 @@ def main():
         fails.append("a vertex outside the fade moved in the fit")
     d_ring = seg_dist(P, by_angle(F, H))
     past = float(np.abs(f["new"][d_ring >= RESHAPE_M] - P[d_ring >= RESHAPE_M]).max())
-    dm = np.linalg.norm(f["new"] - fitted, axis=1)
+    dm = np.linalg.norm(f["new"] - fronted, axis=1)
     k = int(np.argmax(dm))
     rep["shoulder_reshape"] = {
         "vertices": int((dm > 0).sum()), "max_mm": round(float(dm.max()) * 1000, 3),
@@ -1375,6 +1581,9 @@ def main():
     poly_of_loop = np.repeat(np.arange(len(me.polygons)), [p.loop_total for p in me.polygons])
     rep["fade_slots"] = sorted({names[s] for s in slot[poly_of_loop[(w > 0)[pv]]]})
     rep["shoulder_reshape"]["slots"] = sorted({names[s] for s in slot[poly_of_loop[(reshape_h != 0)[pv]]]})
+    rep["front_fair"]["slots"] = sorted({names[s] for s in slot[poly_of_loop[(front_h != 0)[pv]]]})
+    if "MI_SBO_Cover" in rep["front_fair"]["slots"]:
+        fails.append("the front fairing reaches the cover slot MI_SBO_Cover")
     if "MI_SBO_Cover" in rep["shoulder_reshape"]["slots"]:
         fails.append("the shoulder reshape reaches the cover slot MI_SBO_Cover")
     if "MI_SBO_Cover" in rep["fade_slots"]:
