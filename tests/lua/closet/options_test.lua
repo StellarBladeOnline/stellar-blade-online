@@ -1201,7 +1201,7 @@ local tests = {
         end)
     end,
     -- Task OL6: an Online look's variant (hold_variant, closet/wiring.lua's look_variant) is worn but never kept in
-    -- the file: the offline variant stays there through a reload or a crash, and release() wears it again offline.
+    -- the file: the offline variant stays there through a reload or a crash. release() wears it again offline.
     an_online_variant_never_reaches_the_file = function()
         with_suit(function()
             local r = rig()
@@ -1263,11 +1263,13 @@ local tests = {
             eq(r.new().get('s', 2, 'toggle:4'), false, 'read back')
         end)
     end,
-    -- An Online look (closet/look.lua) over this layer: each character wears its own suit variant, a switch and a
-    -- switch back wear it again, offline the offline variant comes back, and the file never holds an Online one.
+    -- An Online look (closet/look.lua) over this layer: each character wears its own suit variant. A switch and a
+    -- switch back wear it again. Offline the offline variant comes back. The file never holds an Online one.
     an_online_look_wears_its_variant_through_a_switch = function()
-        package.loaded.UEHelpers = package.loaded.UEHelpers or {GetPlayer = function() return nil end} -- For dress.lua.
+        local helpers = package.loaded.UEHelpers
+        package.loaded.UEHelpers = helpers or {GetPlayer = function() return nil end} -- For dress.lua.
         local Look = require('closet.look')
+        package.loaded.UEHelpers = helpers
         local item = suit('SB.S')
         item.Origin, item.Variants[1].Row, item.Variants[2].Row = 'original', 'S', 'S_Var2'
         local items = {['SB.S'] = item}

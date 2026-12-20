@@ -172,7 +172,7 @@ function Studio.new(o)
     local actor,named=nil,nil -- The studio found and its full name.
     local find_at=-math.huge -- No walk before this clock (the last one found none).
     local choices=nil -- What show put on, or nil: SB's own look.
-    -- EVE's fits on the studio: o.fits's, but a suit whose choice in the look shown names a variant ({fit, variant}:
+    -- EVE's fits on the studio: o.fits's. A suit whose choice in the look shown names a variant ({fit, variant}:
     -- closet_studio_look's Online look) wears that one here alone. It is never chosen in Fits, so world EVE's own
     -- variant and sbo-closet-options.txt stay. own: fit -> v; made: fit -> {item, v, fit}, one table per pick.
     local base_fits=o.fits or Fits
