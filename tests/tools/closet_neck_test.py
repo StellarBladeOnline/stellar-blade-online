@@ -16,6 +16,8 @@ the band sampler, the dilation into unused texels, the mirrored head grid, the n
 UVs and the rasteriser, which fills each texel of a UV triangle with the values at its corners blended by its
 barycentric weights. R3: the ORSS 4th channel goes through the band sampler and the gain. The masked box mean. The
 skin detail lift: the body's own detail under the mirrored head detail is lifted to its strength, the tone stays.
+R2e: the joint fill on a head tube over a body tube in a 45 degree twist and a 30 degree bend. The head skeleton
+helpers: the glb joint reader, the quaternion matrix and the axis change into the armature.
 Run: python -I tests/tools/closet_neck_test.py (needs numpy)"""
 import os
 import sys
@@ -765,6 +767,73 @@ try:
     raise AssertionError("a 1 mm margin ran")
 except ValueError as e:
     assert "margin" in str(e), e
+# a 30 degree bend (about x through the ring centre) on the same tubes: joint_fill keeps the head's lowest 30 mm under
+# the body's 30 mm band and the body 30-60 mm band within R2d's plus 0.5 degrees (R2b2's gate margin)
+def jedges(T):
+    k = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1)
+    f = np.tile(np.arange(len(T)), 3)
+    o = np.lexsort((k[:, 1], k[:, 0]))
+    k, f = k[o], f[o]
+    s = (k[1:] == k[:-1]).all(1)
+    return k[1:][s], f[:-1][s], f[1:][s]
+
+
+def jrot(deg):
+    t = np.radians(deg)
+    M = np.eye(4)
+    M[1:3, 1:3] = [[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]
+    return M
+
+
+def jband(P, T, W, keep, M):
+    """Largest dihedral rise (degrees) over the edges with both ends in keep, posed by the bone matrices M per column
+    (the edges of the rest topology: a weld of the posed points could pair them differently)."""
+    X = sum(W[:, c:c + 1] * (P @ M[c][:3, :3].T + M[c][:3, 3]) for c in range(W.shape[1]))
+    ek, f1, f2 = jedges(T)
+
+    def angle(Y):
+        n = np.cross(Y[T[:, 1]] - Y[T[:, 0]], Y[T[:, 2]] - Y[T[:, 0]])
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        return np.degrees(np.arccos(np.clip((n[f1] * n[f2]).sum(1), -1, 1)))
+    return (angle(X) - angle(P))[keep[ek].all(1)].max()
+
+
+BEND = [np.eye(4), jrot(30), np.eye(4)]
+jb60 = (jbP[:, 2] <= -0.03 + 1e-9) & (jbP[:, 2] > -0.06 - 1e-9)
+bend_ref = jband(jbP, jbT, jbW, jb60, BEND)
+bend = [jband(jhP, jhT, jhw, jhk, BEND), jband(jbP, jbT, jbw, jbk, BEND), jband(jbP, jbT, jbw, jb60, BEND)]
+assert jband(jhP, jhT, jhW, jhk, BEND) > 30.0 and bend[0] <= bend[1] and bend[2] <= bend_ref + 0.5, (bend, bend_ref)
+# the head skeleton: glb_joints reads a skin's joints (names, parents, world matrices from the node TRS and matrices),
+# joint_frames maps glb joint frames into the armature with the one axis change the shared bones give
+import json  # noqa: E402
+import struct  # noqa: E402
+import tempfile  # noqa: E402
+q90 = [0, 0, np.sin(np.pi / 4), np.cos(np.pi / 4)]  # 90 degrees about z (x, y, z, w)
+assert np.allclose(neck.quat_matrix(q90), [[0, -1, 0], [1, 0, 0], [0, 0, 1]])
+gj = {"nodes": [{"name": "root", "children": [1]}, {"name": "Neck", "translation": [0, 1, 0], "rotation": q90,
+                 "children": [2, 3]}, {"name": "Head", "translation": [1, 0, 0], "scale": [2, 2, 2]},
+                {"name": "Sock", "matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0.5, 1]}],
+      "skins": [{"joints": [1, 2, 3]}]}
+js = json.dumps(gj).encode()
+js += b" " * (-len(js) % 4)
+with tempfile.TemporaryDirectory() as tmp:
+    gp = os.path.join(tmp, "j.glb")
+    with open(gp, "wb") as fh:
+        fh.write(struct.pack("<III", 0x46546C67, 2, 20 + len(js)) + struct.pack("<II", len(js), 0x4E4F534A) + js)
+    gn, gpar, gw = neck.glb_joints(gp)
+assert gn == ["Neck", "Head", "Sock"] and gpar == ["", "Neck", "Neck"], (gn, gpar)
+assert np.allclose(gw[1][:3, 3], [0, 2, 0]) and np.allclose(gw[1][:3, :3], 2 * neck.quat_matrix(q90))
+assert np.allclose(gw[2][:3, 3], [0, 1, 0.5])
+amw_t = np.eye(4)
+amw_t[:3, 3] = [0.1, 0, 0]
+Ct = np.eye(4)
+Ct[:3, :3] = neck.quat_matrix([0, np.sin(0.3), 0, np.cos(0.3)])
+sw_t = np.array([np.eye(4), gw[0]])
+sl_t = [np.linalg.inv(amw_t) @ neck.GLTF_TO_BLENDER @ w @ Ct for w in sw_t]
+fr_t, sp_t = neck.joint_frames(amw_t, sl_t, sw_t, gw)
+assert sp_t < 1e-12 and np.allclose(fr_t[2], np.linalg.inv(amw_t) @ neck.GLTF_TO_BLENDER @ gw[2] @ Ct)
+sl_t[1] = sl_t[1] @ np.diag([1, -1, -1, 1.0])
+assert neck.joint_frames(amw_t, sl_t, sw_t, gw)[1] > 1e-4  # two axis changes: the spread shows it
 pr = neck.prune_rows(np.array([[0.5, 0.3, 0.15, 0.04, 0.01, 5e-5]]), n=4)
 assert np.allclose(pr, [[0.5, 0.3, 0.15, 0.04, 0, 0]] / np.float64(0.99)), pr
 print("closet_neck_test ok")

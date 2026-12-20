@@ -60,8 +60,9 @@ Head (--head-out, ruling R72): the game head folds its own lowest 20 mm in a hea
 0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of
 the head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
 surface (joint_fill), the head's own Head and Ab-NeckSub shares on its rows only. The head past HEAD_BAND_M keeps
-its weights, and no head vertex moves. The copy is written with its glb's positions, normals, UVs, colours,
-materials and morph targets, skinned to the body's armature (write_head), with <head.fbx without extension>.json.
+its weights, and no head vertex moves. The copy is written with its glb's positions, normals, UVs, colours, materials and morph
+targets, skinned to a copy of the body's armature that also holds every glb joint the body lacks (the face joints and
+sockets, at their glb rest frames), by write_head, with <head.fbx without extension>.json.
 The game's own head asset is never written. The run fails if a head row past HEAD_BAND_M would change.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
@@ -153,6 +154,10 @@ REF_FROM_M, REF_TO_M = 0.008, 0.02  # with --ref: the body this far under the ri
 REF_NEAR_M = 0.008  # reference vertices this close to a body vertex give its split
 REF_BONES = ("Bip001-Neck", "Bip001-Spine2", "Bip001-L-Clavicle", "Bip001-R-Clavicle")
 MAX_INFLUENCES = 8
+# a glb joint added to SBO's head skeleton (write_head) lies this close to its glb frame. A Blender bone cannot hold every
+# frame exactly: a bone that points back along its parent (y near the parent's -y) gets its roll from an approximation
+# (0.1 to 0.28 degrees off on 11 of Raven's 134 face joints). Positions stay within 0.0002 mm
+JOINT_TOL_DEG = 0.5
 WELD_M = 0.00001
 SKIN_MAPS = {"MI_Basebody_V02_F2": "T_FitBase_Body_A.png", "MI_FitBase_Detail": "T_FitBase_Detail_A.png"}
 DILATE_PX = 4  # the changed colours also go this many texels past the band into empty map space (mip and filter bleed)
@@ -1229,6 +1234,59 @@ def read_head(path):
             "T": np.concatenate(T), "mat": np.array(M)}
 
 
+def quat_matrix(q):
+    """3 x 3 rotation of the unit quaternion q = (x, y, z, w) (glTF order)."""
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def glb_joints(path):
+    """The joints of the first skin of a glb: names, parent joint names ("" for a root) and rest world matrices
+    (4 x 4, glTF axes and units) from the node transforms."""
+    with open(path, "rb") as f:
+        b = f.read()
+    n = struct.unpack_from("<I", b, 12)[0]
+    j = json.loads(b[20:20 + n])
+    nodes = j["nodes"]
+    par = {c: i for i, x in enumerate(nodes) for c in x.get("children", [])}
+
+    def local(x):
+        if "matrix" in x:
+            return np.array(x["matrix"], float).reshape(4, 4).T  # glTF matrices are column major
+        m = np.eye(4)
+        m[:3, :3] = quat_matrix(x.get("rotation", (0, 0, 0, 1))) * np.array(x.get("scale", (1, 1, 1)), float)
+        m[:3, 3] = x.get("translation", (0, 0, 0))
+        return m
+
+    def world(i):
+        m = local(nodes[i])
+        while i in par:
+            i = par[i]
+            m = local(nodes[i]) @ m
+        return m
+    ids = j["skins"][0]["joints"]
+    names = [nodes[i]["name"] for i in ids]
+    parents = [nodes[par[i]]["name"] if i in par and par[i] in ids else "" for i in ids]
+    return names, parents, np.array([world(i) for i in ids])
+
+
+GLTF_TO_BLENDER = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float)  # Y up to Z up
+
+
+def joint_frames(arm_mw, shared_local, shared_world, world):
+    """Armature-space rest matrices for glb joints. arm_mw: the armature's world matrix. shared_local: the
+    matrix_local of the bones the armature and the glb both have, shared_world: the same joints' glb world matrices
+    (glTF axes). The axis change from a glb joint's frame to its bone's frame is one matrix for all shared bones (the
+    run fails if not): it is applied to each matrix of world. Returns the matrices and the largest spread of the axis
+    change over the shared bones."""
+    C = [np.linalg.inv(GLTF_TO_BLENDER @ w) @ arm_mw @ m for m, w in zip(shared_local, shared_world)]
+    spread = float(max(np.abs(c - C[0]).max() for c in C) / np.abs(C[0]).max())
+    inv = np.linalg.inv(arm_mw)
+    return np.array([inv @ GLTF_TO_BLENDER @ w @ C[0] for w in world]), spread
+
+
 def head_ring(head):
     """The head's lowest open loop: positions, unit normals and bone weights ({name: weight}) per welded vertex."""
     loops, wid, Q = open_loops(head["P"], head["T"])
@@ -1533,10 +1591,12 @@ def add_loops(bpy, me, P, T, mw, bl):
 def write_head(bpy, glb, arm, X, rows, bones, name, path):
     """SBO's own copy of the game head glb: its vertices at the world positions X take the weight rows rows (one
     column per bone in bones), every other vertex keeps the glb's own weights. Positions, normals, UVs, colours,
-    materials and morph targets stay as the glTF import gives them. The mesh is skinned to arm (the body's armature:
-    the head's bones sit where the body's do) and written to path with the Stellar Blade exporter fork. Returns a
-    report: the vertices set, the bones, the most influences and each morph target that moves a vertex set (its
-    largest move there in mm)."""
+    materials and morph targets stay as the glTF import gives them. The mesh is skinned to a copy of arm (the body's
+    armature: the head's bones sit where the body's do) with each glb joint arm lacks added at its glb rest frame and
+    parent, and written to path with the Stellar Blade exporter fork. The run fails if an added joint is off its glb
+    position by 0.01 mm, its frame by JOINT_TOL_DEG or its parent differs. Returns a report: the vertices set, the
+    bones, the most influences, each morph target that moves a vertex set (its largest move there in mm) and the
+    skeleton."""
     from bake import export_sbfbx
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=glb)
@@ -1589,16 +1649,56 @@ def write_head(bpy, glb, arm, X, rows, bones, name, path):
             d = float(np.linalg.norm((k.reshape(-1, 3)[vs] - base) @ m[:3, :3].T, axis=1).max())
             if d > 0:
                 morphs[kb.name] = round(d * 1000, 3)
+    # the head's skeleton: the body's armature plus every glb joint it lacks (face joints, sockets), each at its glb
+    # rest transform in the body bones' axis convention (joint_frames), parented as in the glb
+    jn, jp, jw = glb_joints(glb)
+    shared = [k for k, b in enumerate(jn) if b in arm.data.bones]
+    amw = np.array(arm.matrix_world)
+    frames, spread = joint_frames(amw, [np.array(arm.data.bones[jn[k]].matrix_local) for k in shared], jw[shared], jw)
+    if spread > 1e-4:
+        raise ValueError(f"the head glb's joints and the body's bones differ in axes (spread {spread:.3g})")
+    harm = arm.copy()
+    harm.data = arm.data.copy()
+    harm.name = harm.data.name = name + "_skeleton"
+    bpy.context.scene.collection.objects.link(harm)
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is harm)
+    bpy.context.view_layer.objects.active = harm
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = harm.data.edit_bones
+    added = [k for k, b in enumerate(jn) if b not in arm.data.bones]
+    for k in added:
+        e = eb.new(jn[k])  # head, tail along the frame's y, roll from its z
+        f = frames[k]
+        e.head, e.tail = f[:3, 3].tolist(), (f[:3, 3] + f[:3, 1]).tolist()
+        e.align_roll(f[:3, 2].tolist())
+    for k in added:
+        if jp[k]:
+            eb[jn[k]].parent = eb[jp[k]]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    hmw = np.array(harm.matrix_world)
+    got = np.array([hmw @ np.array(harm.data.bones[b].matrix_local) for b in jn])
+    pos = np.linalg.norm(got[:, :3, 3] - (GLTF_TO_BLENDER @ jw)[:, :3, 3], axis=1) * 1000
+    want = amw @ frames
+    rg = got[:, :3, :3] / np.linalg.norm(got[:, :3, 0], axis=1)[:, None, None]
+    rw = want[:, :3, :3] / np.linalg.norm(want[:, :3, 0], axis=1)[:, None, None]
+    ang = np.degrees(np.arccos(np.clip((np.einsum("kij,kij->k", rg, rw) - 1) / 2, -1, 1)))
+    pos_mm, ang = float(pos[added].max()), float(ang[added].max())  # the shared bones are the body's own
+    wrong_parent = [b for b, p in zip(jn, jp) if (harm.data.bones[b].parent.name if harm.data.bones[b].parent else "") != p]
+    if pos_mm > 0.01 or ang > JOINT_TOL_DEG or wrong_parent:
+        raise ValueError(f"the head skeleton's joints miss the glb's: {pos_mm:.4f} mm, {ang:.4f} deg, parents {wrong_parent}")
     for md in list(ob.modifiers):
         ob.modifiers.remove(md)
-    ob.parent = arm
-    ob.matrix_parent_inverse = arm.matrix_world.inverted()
-    ob.modifiers.new("Armature", "ARMATURE").object = arm
+    ob.parent = harm
+    ob.matrix_parent_inverse = harm.matrix_world.inverted()
+    ob.modifiers.new("Armature", "ARMATURE").object = harm
     ob.name = me.name = name
-    export_sbfbx(bpy, [ob], arm, path)
+    export_sbfbx(bpy, [ob], harm, path)
     return {"vertices_set": int(len(vs)), "bones": used, "max_influences": int((rows > 0).sum(1).max()) if len(rows) else 0,
             "shape_keys": max(len(keys) - 1, 0), "morphs_in_band_mm": morphs,
-            "materials": [x.name for x in me.materials if x], "uv_layers": len(me.uv_layers)}
+            "materials": [x.name for x in me.materials if x], "uv_layers": len(me.uv_layers),
+            "skeleton": {"glb_joints": len(jn), "from_body": len(shared), "added": len(added),
+                         "bones": len(harm.data.bones), "joint_max_mm": round(pos_mm, 6), "joint_max_deg": round(ang, 6)}}
 
 
 def stop(fails, rep):
