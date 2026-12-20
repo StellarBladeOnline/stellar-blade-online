@@ -1089,7 +1089,8 @@ local tint_said=false -- The world tint's wait for a world said once a Lua load.
 -- the kept look once a world shows and the catalogue is merged, as the dress's restore waits.
 local Look=require('closet.look')
 local online_looks=Look.online({dress=M.closet,items=function() return M.closet_packs.catalogue() end,online=online,
-    character=function() local s=M.realm and M.realm.character_state(); return s and s.id end,
+    -- The status text's chr= line parsed at most once a second inside passes (no garbage each frame).
+    character=per_while(1,function() local s=M.realm and M.realm.character_state(); return s and s.id end),
     ready=function() return in_world() and M.closet_packs.once(true) end,
     read=function(name) return M.link and M.link.read_file(name) end,
     write=function(name,text) return M.link~=nil and M.link.write_now(name,text) end,
