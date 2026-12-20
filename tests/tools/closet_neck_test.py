@@ -709,10 +709,10 @@ assert ffh[last].max() < 0.2 * ffh.max(), (ffh[last].max(), ffh.max())
 _, ffa, _ = neck.front_fair(fbP, fbT, fring, (fP, fT))
 fth = np.degrees(np.abs(neck.angles(neck.frame(fring), fbP)))
 assert ffa[fth > neck.FRONT_ARC_DEG[1]].max() == 0.0 and ffa[fth < 1].max() > 0.002
-# R2e: SBO's own head. A head tube on a body tube (radius 5 cm, rows 2.5 mm apart), the ring at z 0 shared. The
+# R2e / R2f: SBO's own head (head band 60 mm, ruling R76). A head tube on a body tube (radius 5 cm, rows 2.5 mm apart), the ring at z 0 shared. The
 # head's Neck share climbs 0.2 to 0.7 in its lowest 20 mm (as the game head's 0.2 to 0.69), the body's falls from
 # 0.2 to 0 over 60 mm (R2d). A second head bone rises from 20 mm up (as Ab-NeckSub). A 45 degree twist (LBS) folds
-# the head's lowest 30 mm 13.9 degrees. joint_fill solves the Neck share on both sides as one surface.
+# the head's lowest 60 mm 13.9 degrees. joint_fill solves the Neck share on both sides as one surface.
 def jtube(z0, z1, rows, n=32):
     a = 2 * np.pi * np.arange(n) / n
     P = np.array([[0.05 * np.cos(t), 0.05 * np.sin(t), z] for z in np.linspace(z0, z1, rows) for t in a])
@@ -738,6 +738,7 @@ def jrise(P, T, Wt, keep, deg=45.0):
     return (neck.dihedral_deg(P + Wt[:, 1:2] * (P @ R.T - P), T, keep) - neck.dihedral_deg(P, T, keep)).max()
 
 
+assert neck.HEAD_BAND_M == 0.06, neck.HEAD_BAND_M
 jbP, jbT = jtube(-0.2, 0.0, 81)
 jhP, jhT = jtube(0.0, 0.09, 37)
 jbW, jhW = jweights(jbP[:, 2], False), jweights(jhP[:, 2], True)
@@ -746,8 +747,8 @@ head_before, body_before = jrise(jhP, jhT, jhW, jhk), jrise(jbP, jbT, jbW, jbk)
 assert head_before > 12.0, head_before
 jbw, jhw, jgd, jhd, jrep = neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2])
 head_after, body_after = jrise(jhP, jhT, jhw, jhk), jrise(jbP, jbT, jbw, jbk)
-# the bound (R2e brief): the head's lowest 30 mm fold no more than the body band's 30 mm under the ring. The joint
-# field spreads the 0.5 climb over the 150 mm the bands span in place of 20 mm, so the head's fold falls by four or more
+# the bound (R2e brief): the head's lowest 60 mm fold no more than the body band's 30 mm under the ring. The joint
+# field spreads the 0.5 climb over the 180 mm the bands span in place of 20 mm, so the head's fold falls by four or more
 assert head_after <= body_after and head_after < 0.25 * head_before, (head_after, body_after, head_before)
 assert body_after < 2 * body_before, (body_after, body_before)
 # nothing past HEAD_BAND_M on the head or JOINT_BAND_M on the body changes (exact), the rings agree, rows sum to 1
@@ -767,7 +768,7 @@ try:
     raise AssertionError("a 1 mm margin ran")
 except ValueError as e:
     assert "margin" in str(e), e
-# a 30 degree bend (about x through the ring centre) on the same tubes: joint_fill keeps the head's lowest 30 mm under
+# a 30 degree bend (about x through the ring centre) on the same tubes: joint_fill keeps the head's lowest 60 mm under
 # the body's 30 mm band and the body 30-60 mm band within R2d's plus 0.5 degrees (R2b2's gate margin)
 def jedges(T):
     k = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1)
@@ -836,4 +837,10 @@ sl_t[1] = sl_t[1] @ np.diag([1, -1, -1, 1.0])
 assert neck.joint_frames(amw_t, sl_t, sw_t, gw)[1] > 1e-4  # two axis changes: the spread shows it
 pr = neck.prune_rows(np.array([[0.5, 0.3, 0.15, 0.04, 0.01, 5e-5]]), n=4)
 assert np.allclose(pr, [[0.5, 0.3, 0.15, 0.04, 0, 0]] / np.float64(0.99)), pr
+# head_rows: the head rows near the ring take every copy of a split vertex. Vertex 3 is a copy of vertex 2 (a UV
+# split) and sits only in a triangle past reach: without it the two copies got different rows (R2e fix round 2)
+hrP = np.array([[0, 0, 0.001], [0.01, 0, 0.001], [0, 0, 0.02], [0, 0, 0.02], [0.01, 0, 0.04], [0, 0, 0.04]])
+hring = np.array([[0, 0, 0], [0.1, 0, 0], [0.1, 0.1, 0], [0, 0.1, 0.0]])
+assert neck.head_rows(hrP, np.array([[0, 1, 2], [3, 4, 5]]), hring, 0.01).tolist() == [0, 1, 2, 3]
+assert neck.head_rows(hrP, np.array([[0, 1, 2], [3, 4, 5]]), hring, 0.05).tolist() == [0, 1, 2, 3, 4, 5]
 print("closet_neck_test ok")

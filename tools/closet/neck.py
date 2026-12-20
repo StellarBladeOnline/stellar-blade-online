@@ -59,10 +59,10 @@ fill does. The head ring's bones must sit where the body's do (BONE_TOL_M), so b
 Head (--head-out, ruling R72): the game head folds its own lowest 20 mm in a head turn (its Neck share climbs 0.2 to
 0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of
 the head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
-surface (joint_fill), the head's own Head and Ab-NeckSub shares on its rows only. The head past HEAD_BAND_M keeps
-its weights, and no head vertex moves. The copy is written with its glb's positions, normals, UVs, colours, materials and morph
-targets, skinned to a copy of the body's armature that also holds every glb joint the body lacks (the face joints and
-sockets, at their glb rest frames), by write_head, with <head.fbx without extension>.json.
+surface (joint_fill), the head's own Head and Ab-NeckSub shares on its rows only. The head past HEAD_BAND_M
+(60 mm, ruling R76) keeps its weights, and no head vertex moves. The copy is written with its glb's positions,
+normals, UVs, colours, materials and morph targets, skinned to a copy of the body's armature that also holds every
+glb joint the body lacks (the face joints and sockets, at their glb rest frames), by write_head, with <head.fbx without extension>.json.
 The game's own head asset is never written. The run fails if a head row past HEAD_BAND_M would change.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
@@ -105,7 +105,8 @@ CLAVICLE_BONES = ("Bip001-L-Clavicle", "Bip001-R-Clavicle")
 HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights (skin_fill), read by the fit's bending
 # with --head-out (SBO's own copy of the head, ruling R72): the shares of JOINT_BONES are solved across the ring on
 # the body to JOINT_BAND_M and on the head to HEAD_BAND_M (joint_fill). The head past HEAD_BAND_M is never changed.
-HEAD_BAND_M = 0.03
+# 60 mm (ruling R76): with 30 mm the slope change lands at the band's top and leaves a crease in a turn, tilt or nod
+HEAD_BAND_M = 0.06
 JOINT_BAND_M = 0.12  # 60 and 90 mm fold the body band more in a 45 degree turn (R2e: 9.4 and 6.8 deg against 4.75)
 JOINT_BONES = ("Bip001-Neck",)
 HEAD_ONLY_BONES = ("Bip001-Head", "Ab-NeckSub")  # bones the body does not use: solved on the head's rows only
@@ -541,6 +542,13 @@ def edge_paths(Q, E, src):
                 out[v] = x + d
                 heapq.heappush(todo, (x + d, v))
     return out
+
+
+def head_rows(P, T, ring, reach):
+    """The vertices of the triangles T of P whose centre lies closer than reach to the polyline ring, with every copy
+    of each at its spot: a split vertex whose other copy sits only in triangles past reach must get the same row."""
+    wid = weld(P)
+    return np.nonzero(np.isin(wid, wid[np.unique(T[seg_dist(P[T].mean(1), ring) < reach])]))[0]
 
 
 def welded_mesh(P, T):
@@ -1921,7 +1929,7 @@ def main():
     # weights: the ring takes the head ring's, the body under it the least bending fill along the surface (skin_fill)
     head_out = sys.argv[sys.argv.index("--head-out") + 1] if "--head-out" in sys.argv else None
     reach = max(HEAD_ROWS_M, HEAD_BAND_M + WEIGHT_MARGIN_M if head_out else 0.0) + 0.01
-    near_head = np.unique(hts[(seg_dist(head["P"][hts].mean(1), H) < reach)])
+    near_head = head_rows(head["P"], hts, H, reach)
     head_bones = {str(b) for b, x in zip(head["names"][near_head].ravel(), head["w"][near_head].ravel()) if x > 0}
     for b in sorted(head_bones - set(arm.data.bones.keys())):
         fails.append(f"head bone {b} over the ring is not in the body's armature")
