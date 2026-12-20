@@ -811,6 +811,11 @@ function RegionList.new(o)
             told.under=true
             log(('region list: no drawn entry reads hovered at the click (pointer %s,%s; %d drawn; %s): %s')
                 :format(tostring(x),tostring(y),#shown,how,hover_chain(lv)))
+        else
+            -- Game test of 1c86d0cc4 (a click right after the Head page's open selected nothing): each later click on
+            -- no row says where the pointer was.
+            log(('region list: no row at the click (pointer %s,%s; %d drawn; %s)'):format(tostring(x),tostring(y),
+                #shown,how))
         end
         return nil
     end

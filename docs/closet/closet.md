@@ -255,9 +255,11 @@ of the earlier fix is the game's row data struct, not a class: a row made from i
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.
 The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
-a piece or None wears it. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list and
-grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the
-game's own Back.
+a piece or None wears it. A left click acts on the row under the pointer. The page counts each press of the left mouse
+button itself (one a click), so a short click right after the page opens selects its row too. UE4SS's mouse bind can
+miss a press shorter than its poll. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's
+list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is
+the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
@@ -638,6 +640,10 @@ On EVE the Hair piece goes on her own `SBHair` component: its mesh, its AnimBP c
 own, else the mesh's own, else the one the game names after the mesh, as the game does), its variant's materials and a
 stock row's rotation. The ponytail goes on `SBPonytail`. `SBPonytailShort` is hidden while the closet holds the
 ponytail. The game's own pieces on these three components are read before the first change.
+A wear finds the assets of the pieces it puts on only: a piece that stays on (the ponytail when the glasses change)
+finds none. The Equipment page's preview asks a piece's assets async before it wears it. For a ponytail fit and a
+stock hair that brings its ponytail that includes the collision the game names from the studio body's mesh. An asset
+step of 10 ms or more (a load on the game thread) is logged with its path, once more when it is slow again.
 
 Once a second, unless the game is paused or shows one of its screens, the head part checks its pieces. A component
 the game changed for 2 s (the Hair Salon, photo mode, a map load with a new EVE) gets the game's new look as the one to

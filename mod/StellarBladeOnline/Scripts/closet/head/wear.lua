@@ -189,7 +189,7 @@ Head.named_physics=named_physics
 -- Whether a slot's component takes the game's physics asset rule (assets_of asks named_physics then).
 function Head.rigged(slot) return RIGGED[COMPONENT[slot]]==true end
 -- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done', each with 'Asset loaded'): a step of
--- assets_of that takes Head.SYNC_SLOW s or more names what it resolved, once a path a Lua load, so a game test shows
+-- assets_of that takes Head.SYNC_SLOW s or more names what it resolved, twice a path a Lua load, so a game test shows
 -- the synchronous load closet/equip/studio.lua's warm left out.
 Head.SYNC_SLOW=0.01
 Head.clock=os.clock
@@ -200,6 +200,7 @@ local function body_collision(body)
     local dir,name=package:match('^(.*)/([^/]+)$')
     return dir and dir..'/'..name..'_PonytailPhysicsAsset.'..name..'_PonytailPhysicsAsset' or nil
 end
+Head.body_collision=body_collision
 
 -- The game's own look of component n: {mesh=, anim=, physics= (SBHair, SBAccSlot1), rotation= (SBHair), visible=,
 -- cloth= (the ponytails), materials={{slot=, object=, path=, base=}}} (Mesh_Face: its mesh and materials). was: the
@@ -574,9 +575,13 @@ function Head.new(o)
         local t0=Head.clock()
         local x,y=f(...)
         local took=Head.clock()-t0
-        if took>=Head.SYNC_SLOW and path and not slow_said[path] then
-            slow_said[path]=true
-            log(('head: %s %s took %.0f ms on the game thread (a synchronous load)'):format(what,path,took*1000))
+        -- Game test of 1c86d0cc4 (a Crystal Drop wear's assets 46 ms with 'Asset loaded' and no line): a path said
+        -- before that is slow again (loaded again once the collector freed it) is said once more.
+        local n=slow_said[path] or 0
+        if took>=Head.SYNC_SLOW and path and n<2 then
+            slow_said[path]=n+1
+            log(('head: %s %s took %.0f ms on the game thread (a synchronous load%s)'):format(what,path,took*1000,
+                n>0 and ', again' or ''))
         end
         return x,y
     end
@@ -713,6 +718,13 @@ function Head.new(o)
             table.concat(t.off or {},',')},'\n')
     end
 
+    -- Whether target t goes on component n (part p): another piece, another key, or forced (a rewear). Second: the same
+    -- piece still on.
+    local function puts(n,p,t,force)
+        local same_piece=p.worn and p.worn.fit==t.fit and p.worn.hidden==(t.hide or nil) and holds(n,p)
+        return not same_piece or p.worn.key~=key(t) or (force and force[n] and not t.hide) or false,same_piece
+    end
+
     -- Game check of 216ba002 (Schizo, 3 Dec 2026: SB's default ponytail stayed over SB's Poppin' Twin Tails). With a
     -- closet hair on, SB's salon put its own hair on SBHair (EVE_HR_Nikke_06, a hair with no ponytail). Taking the
     -- closet hair off then gave the ponytail back as read under SB's earlier hair (CH_P_EVE_Hair_PonyTail_2 shown): the
@@ -800,7 +812,9 @@ function Head.new(o)
                         log('head: the target has no '..n..': it is left as it is')
                     end
                     targets[n]=nil
-                else
+                elseif t.colour_only or puts(n,parts[n],t,force) then
+                    -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms, a Crystal Drop wear 51 ms: the ponytail's
+                    -- cloth loaded on the game thread at each wear, then freed): a piece that stays on finds no asset.
                     assets[n],why=assets_of(t)
                     if not assets[n] then return nil,why end
                 end
@@ -815,8 +829,8 @@ function Head.new(o)
                     end
                     if t then
                         t.key=key(t)
-                        local same_piece=p.worn and p.worn.fit==t.fit and p.worn.hidden==(t.hide or nil) and holds(n,p)
-                        if not same_piece or p.worn.key~=t.key or (force and force[n] and not t.hide) then
+                        local put,same_piece=puts(n,p,t,force)
+                        if put then
                             local only_paint=same_piece and not t.hide and p.worn.mesh==t.mesh
                             put_on(eve,n,p,t,assets[n],only_paint)
                             p.worn.key=t.key

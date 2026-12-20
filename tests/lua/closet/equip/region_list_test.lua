@@ -304,7 +304,7 @@ return run('region_list', {
     -- click's row is the entry the pointer hovers now; the selection never stands in for it.
     -- Measured in game (a click on the VIP Guard row, the pointer on it, read no row): under(x, y) takes the pointer;
     -- a click over no hovered entry logs once what reads hovered from our ListView up (no row from geometry: FGeometry
-    -- has no reflected property and reaches Lua empty).
+    -- has no reflected property and reaches Lua empty), each later one where the pointer was.
     under_reads_the_row_under_the_pointer_only = function()
         F.reset()
         require('closet.debug').on = false -- An earlier check may have turned it on.
@@ -323,6 +323,10 @@ return run('region_list', {
         eq(#said, 1, 'once a Lua load with debug off')
         ok(said[1]:find("region list: no drawn entry reads hovered at the click (pointer 300,900; 8 drawn; not in SB's "
             .. "list: no layout): ListView_Inven h? v0 e?", 1, true), said[1])
+        local later = 0
+        local line = "region list: no row at the click (pointer 300,950; 8 drawn; not in SB's list: no layout)"
+        for _, m in ipairs(spy.logs) do if m == line then later = later + 1 end end
+        eq(later, 1, 'a later click on no row: where the pointer was')
         local Debug = require('closet.debug')
         Debug.on = true
         r.under(1, 2)
