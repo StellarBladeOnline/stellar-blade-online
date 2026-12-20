@@ -161,6 +161,37 @@ local function row_of(rows, id)
 end
 
 return run('page_model', {
+    -- Review of OL7d: a curated fit not known yet is not listed until the model's warm checks it
+    -- (closet/ui/model.lua's m.warm, m.rev). A base body's parts counted before the warm are counted again after it.
+    a_count_read_before_the_curated_warm_is_read_again_after_it = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        Fits.BY_ID = {}
+        Fits.PACKS = {
+            pf = {Outfit = 'Peak Form', Pack = 'Pk', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/P',
+                Whole = true, Body = 'peakform', Role = 'body', Base = true, Skin = {[0] = {'TorsoUpper'}},
+                Pieces = {}},
+            bq = {Outfit = 'Battle Queen', Pack = 'Bq', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/B',
+                Whole = true, Body = 'peakform', Role = 'parts', Curated = true,
+                Pieces = {{Slot = 'Chest', Name = 'BQ top'}}}}
+        local good, why = pcall(function()
+            local known, done = {}, false
+            local model = Model.new({slots = Slots, fits = Fits, known = function(id) return known[id] end,
+                installed = function(id) known[id] = true; return true end,
+                preload = function() return function() return done end end})
+            local worn = {{fit = 'pf', slots = {'BaseBody'}}}
+            local pm = PageModel.new({model = model, words = function() return T.en end,
+                dress = {choices = function() return worn end}, studio = {show = function() return true end},
+                presets = {list = function() return {} end}})
+            eq(row_of(pm.region_rows('base'), 'BaseBody:pf'), nil, 'before the warm: no part over it, not listed')
+            eq(model.warm(), true, 'asked') done = true
+            eq(model.warm(), true, 'loaded') eq(model.warm(), false, 'checked')
+            local pf = row_of(pm.region_rows('base'), 'BaseBody:pf')
+            ok(pf, 'after the warm: its curated part counted')
+            eq(pf.text, T.en.closet.equip.part:format('Peak Form', 1))
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
+    end,
     -- A row per piece: its id and slot are the tile's word (Slot.Key for a keyed piece); worn only on the worn piece.
     region_rows_use_the_tile_word = function()
         with_parts(function(pm)

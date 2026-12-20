@@ -57,7 +57,9 @@ local function wire(raising, real, fields)
             p.comrade_worn = function(k) return k .. '.fit' end
             return p
         end},
-        ['closet.equip.list'] = {sb_row_class = function(lv)
+        ['closet.equip.list'] = {ROW_CLASS = '/Game/Row.Row_C',
+            hold_row_class = function(find) given.row_held = find('/Game/Row.Row_C') or false; return false end,
+            sb_row_class = function(lv)
             given.sb_lv = lv
             return given.row_cls, given.row_how, given.row_why
         end, new = function(o)
@@ -99,7 +101,8 @@ local function wire(raising, real, fields)
                 given.rows = {model = model, kind = kind, o = o}; return given.rows_out or {} end},
         ['closet.ui.model'] = {new = function(o)
             given.model = o
-            return {whole = function(fit) return {{fit = fit}} end}
+            return {whole = function(fit) return {{fit = fit}} end,
+                warm = function() given.model_warms = (given.model_warms or 0) + 1; return false end}
         end},
         -- The online page the closet's pages show on: its options in given.page_opts, removes counted.
         ['ui.kit.online_page'] = {new = function(o)
@@ -848,15 +851,18 @@ local tests = {
             M.at_title = true
             for _ = 1, 5 do M.closet.tick() end
             eq(#calls, 0, 'nothing at the title') eq(#asked, 0, 'no ask at the title')
+            eq(given.model_warms, nil, 'no curated warm at the title')
             eq(given.icon_preloads, 1, "the title's framed squares go on")
             M.at_title, M.hud_shown = false, true
             for _ = 1, 5 do M.closet.tick() end
             eq(#calls, 0, 'no EVE: nothing') eq(#asked, 0, 'no EVE: no ask')
             pawn = obj('EVE')
             for _ = 1, 40 do M.closet.tick() end
-            eq(#asked, #Hints.KEYS + 3, 'each key icon asked async, then the table and its pad glyphs')
+            eq(#asked, #Hints.KEYS + 4, "each key icon asked async, then the table and its pad glyphs, then SB's row class")
             eq(asked[1], Hints.key_path(Hints.KEYS[1]))
-            same({table.unpack(asked, #Hints.KEYS + 1)}, {Hints.KEY_IMAGES, DS .. 'Bottom.Bottom', DS .. 'Left.Left'})
+            same({table.unpack(asked, #Hints.KEYS + 1)}, {Hints.KEY_IMAGES, DS .. 'Bottom.Bottom', DS .. 'Left.Left',
+                '/Game/Row.Row_C'})
+            ok(given.row_held == mem['/Game/Row.Row_C'], "SB's row class held, found through the soft path")
             eq(#calls, #Hints.KEYS, 'then one held a pass')
             for _, f in ipairs(calls) do eq(type(f), 'function', 'found through the find given') end
             eq(#built, #Hints.KEYS + 2, 'each held, the pad glyphs too') ok(built[1] == IMAGE, 'the Image class through the soft path')
@@ -869,6 +875,11 @@ local tests = {
                 end
             end
             ok(said, 'one line at the end')
+            -- Game test of 86a9b4bcb: the curated meshes are asked async in a world (closet/ui/model.lua's warm) after
+            -- the key icons, its list reads dress's cached answer (known).
+            ok((given.model_warms or 0) > 0, 'the curated warm runs in a world')
+            ok(given.model.known == M.closet.known, "the model reads dress's known")
+            eq(type(given.model.preload), 'function', 'and asks through the async route')
             same(logged, {}, 'no part raised')
         end)
         U.controller, U.object_at, StaticFindObject, LoadAsset, StaticConstructObject, FName, Hints.new = table.unpack(saved)

@@ -124,6 +124,63 @@ return run('list', {
         eq(#loads, 1, 'no second load in the Lua load')
         List.clock, LoadAsset = clock, load
     end,
+    -- Game test of 86a9b4bcb: SB's row class asked async in a world, then kept in memory by one root-set row of it
+    -- (closet/wiring.lua's key parts), so the Head page's open from SB's empty Earring tile finds it with no walk and
+    -- no load. One row a Lua load; a find that gives no class holds nothing.
+    sbs_row_class_is_held_once_found = function()
+        F.reset()
+        local struct = F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end})
+        eq(List.hold_row_class(function() return struct end), false) eq(#F.calls, 0, 'no class: nothing made')
+        eq(List.hold_row_class(function() return nil end), false) eq(#F.calls, 0, 'not in memory: nothing made')
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA, GetOuter = function() return 'package' end})
+        local asked, made = nil, nil
+        local construct = StaticConstructObject
+        StaticConstructObject = function(c, outer, name, flags, internal)
+            made = {c = c, outer = outer, name = name, flags = flags, internal = internal}
+            return construct(c, outer)
+        end
+        eq(List.hold_row_class(function(p) asked = p; return cls end), false, 'nothing more to hold')
+        eq(asked, List.ROW_CLASS)
+        ok(made and made.c == cls, 'a row of the class') eq(made.outer, 'package') eq(made.internal, 0x40000000, 'root set')
+        eq(made.flags, 0x1, 'public')
+        eq(List.hold_row_class(function() return cls end), false) eq(#F.calls, 1, 'once')
+        StaticConstructObject = construct
+        -- Review of OL7d: the open takes the held row's class, with no walk of the object array (U.find).
+        local find, finds = StaticFindObject, 0
+        StaticFindObject = function(path)
+            if path == List.ROW_CLASS then finds = finds + 1 end
+            return find(path)
+        end
+        local c, how = List.sb_row_class({GetListItems = function() return {F.blank()} end})
+        StaticFindObject = find
+        ok(c == cls, "the held row's class") eq(how, List.ROW_CLASS) eq(finds, 0, 'no lookup')
+        F.free(cls) -- Gone (a later check's lookup asks again).
+    end,
+    -- Review of OL7d: closet/wiring.lua asks List.ROW_CLASS async. A class found while it still loads (the
+    -- AsyncLoading internal flag or RF_NeedLoad) may have no ClassConstructor yet: it is no row class and no row is
+    -- made of it. Loaded through, it is one. No flag tables in UE4SS: not told, a class as before.
+    a_class_still_loading_is_no_row_class = function()
+        F.reset()
+        local internal, flags = 1, 0
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA,
+            HasAnyInternalFlags = function(_, f) return internal & f ~= 0 end,
+            HasAnyFlags = function(_, f) return flags & f ~= 0 end})
+        local fi, fo = EInternalObjectFlags, EObjectFlags
+        EInternalObjectFlags, EObjectFlags = {AsyncLoading = 1}, {RF_NeedLoad = 2}
+        local good, why = pcall(function()
+            eq(List.is_class(cls), false, 'AsyncLoading: no class')
+            eq(List.make_row(cls, F.view(), F.row(1)), nil, 'no row of it') same(F.calls, {}, 'nothing constructed')
+            internal, flags = 0, 2
+            eq(List.is_class(cls), false, 'RF_NeedLoad: no class')
+            flags = 0
+            eq(List.is_class(cls), true, 'loaded through: a class')
+            internal = 1
+            EInternalObjectFlags, EObjectFlags = nil, nil
+            eq(List.is_class(cls), true, 'no flag tables: a class, as before')
+        end)
+        EInternalObjectFlags, EObjectFlags = fi, fo
+        ok(good, why)
+    end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
         eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')

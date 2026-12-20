@@ -245,6 +245,10 @@ EquipPage.SB_NONE=1
 -- accessories. SB_NONE_SUB: that page's subcategory.
 EquipPage.SB_NONE_KINDS={earring=true,face=true}
 EquipPage.SB_NONE_SUB='accessories'
+-- Game test of 86a9b4bcb (controller's ruling): SB's empty Face Decorations tile opens that page on its first Glasses
+-- row, selected and scrolled into view. The kinds not named here (the Earring tile) open on the row our Head tile
+-- opens on (the first worn row: "Earring L: None" with no earring worn).
+EquipPage.SB_NONE_ROW={face='Glasses'}
 -- S after SB's window came to the front (left_clicks read again after a read not in front) in which a click on a
 -- row of ours acts on nothing: it is the click that brought the window to the front.
 EquipPage.FRONT=0.3
@@ -1565,6 +1569,7 @@ function EquipPage.new(o)
     -- the Favorites sort ('fav') the favourite pieces only.
     local function region_rows(id,sort,sub)
         pace.rev=Fits.REV -- The catalogue's revision the rows were read on (the tick reads them again on a change).
+        pace.mrev=model and model.rev -- The model's (closet/ui/model.lua's m.rev: a curated fit listed by its warm).
         if id=='weapons' then return pace.weapon_rows() end
         local rows=pm.region_rows(id,sub)
         if not sortable(id) then return rows end
@@ -1924,8 +1929,9 @@ function EquipPage.new(o)
         pace.grid_title(nil)
         return true
     end
-    -- want: the Head page's subcategory to open on when it has one (pace.sb_none), else its first.
-    local function open_region(id,rows,want)
+    -- want: the Head page's subcategory to open on when it has one (pace.sb_none), else its first. slot: the page opens
+    -- on the first row of that slot when it has one (EquipPage.SB_NONE_ROW), else on its worn row.
+    local function open_region(id,rows,want,slot)
         if #stack>0 then return false end
         if id=='mix' then return pace.grid_start() end
         -- No weapon module: the Weapons tile's select opens nothing and is ours (true): SB's Confirm on our LookButton
@@ -1948,6 +1954,7 @@ function EquipPage.new(o)
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
         rows=rows or region_rows(id,nil,sub)
         local at=(tile or id=='weapons' or id=='custom') and pace.worn_at(rows) or nil
+        for _,r in ipairs(slot and rows or EMPTY) do if r.slot==slot then at=r.id; break end end
         if not region.open(id,rows,m,sb_view(m),at,region_label(e),sub) then
             put_back(e)
             shown_sig=nil
@@ -2720,7 +2727,7 @@ function EquipPage.new(o)
         if d.focused then
             pace.sb_none=nil
             if up and #stack==0 and o.pause_page()==1 and not salon.shown() and not cam_on then
-                open_region('head',nil,d.sub)
+                open_region('head',nil,d.sub,d.slot)
             end
             return
         end
@@ -2737,7 +2744,7 @@ function EquipPage.new(o)
         end
         log(("equip: SB's %s tile opened no list: the Head page's %s, through our Head tile"):format(d.kind,sub))
         if buttons.focus then buttons.focus('head') end
-        pace.sb_none={focused=true,sub=sub}
+        pace.sb_none={focused=true,sub=sub,slot=EquipPage.SB_NONE_ROW[d.kind]}
     end
     -- Save preset (Schizo, 1 Dec 2026): EVE's whole look as a new preset, as the Presets page's Save current look
     -- (presets.save); presets still live only on the Presets page. On the top screen only. Its hint then reads
@@ -3589,8 +3596,8 @@ function EquipPage.new(o)
                 -- the page's rows read again on the row under the cursor, so a dropped base body leaves its list. The
                 -- Weapons page's too when the catalogue read ended after its open (a new table).
                 local e=region_view() and stack[1]
-                if e and (pace.rev~=Fits.REV or e.region=='weapons' and o.weapon.items
-                    and o.weapon.items()~=pace.weapon_items) then
+                if e and (pace.rev~=Fits.REV or pace.mrev~=(model and model.rev)
+                    or e.region=='weapons' and o.weapon.items and o.weapon.items()~=pace.weapon_items) then
                     local at=region.selected()
                     region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),at and at.id,
                         region_label(e),e.sub,e.tile=='mix' or nil)

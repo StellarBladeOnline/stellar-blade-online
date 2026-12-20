@@ -95,7 +95,14 @@ end
 -- EarringL on Mesh_Acc1) and lists them in parts. Eyes is colour only (closet/head/wear.lua): no mesh put on, its
 -- part on the face's mesh at the wear with its eye slot 1. Each wear counted in h.wears.
 local function fake_head(w)
-    return {new = function(o)
+    -- closet/head/wear.lua's rigged slots (only with w.rigged: the checks of the named physics asset) and the game's
+    -- physics asset name for a mesh with none.
+    return {rigged = function(slot) return w.rigged == true and (slot == 'Hair' or slot == 'EarringL') end,
+        named_physics = function(path)
+            local dir, name = (path or ''):match('^(.*)/([^/]+)%.[^/]*$')
+            return dir and dir .. '/' .. name .. '_PhysicsAsset.' .. name .. '_PhysicsAsset' or nil
+        end,
+        new = function(o)
         local h = {o = o, list = {}, ticks = 0, wears = 0, at = {}}
         w.head = h
         local function target(c) local a = o.her(); return a and a[o.names[SLOT_PART[c.slot]]] end
@@ -579,6 +586,35 @@ run('studio_test', {
         eq(asked[#asked].p, '/Game/W/X.X', "the weapon's mesh asked") eq(#sync, 0)
         loading['/Game/W/X.X'] = nil
         eq(w.studio.warm('weapon:x:1', {Mesh = '/Game/W/X.X'}), true) eq(w.studio.warmed('weapon:x:1'), true)
+    end),
+    -- Game test of 86a9b4bcb (wear 100 ms with 'Asset loaded' twice after 'studio: warm async done' for a stock
+    -- earring): the head wear resolves a rigged slot's physics asset by the game's name when its mesh has none. The
+    -- warm asks it too. It waits for it only until the mesh is in with a physics asset of its own.
+    warm_asks_a_rigged_slots_named_physics_asset = done(function()
+        local w = world()
+        w.rigged = true
+        local Studio = require('closet.equip.studio')
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        local kept = w.assets[EAR]
+        w.assets[EAR] = nil
+        local sync, asked, loading = {}, {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p)
+            asked[#asked + 1] = p
+            if p == EAR then w.assets[p], loading[p] = kept, true end -- The named one is not in this game.
+        end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false) same(asked, {NAMED, EAR}, 'the named physics asset asked with the mesh')
+        eq(w.studio.warm('e.ear'), false, 'the mesh still loading')
+        loading[EAR] = nil
+        eq(w.studio.warm('e.ear'), false, 'the mesh in with no physics asset: the named one waited for')
+        kept.PhysicsAsset = obj('/Game/E/Own_Phys.Own_Phys')
+        eq(w.studio.warm('e.ear'), true, 'the mesh has its own: not waited for') eq(#sync, 0, 'no synchronous load')
+        kept.PhysicsAsset = nil
+        w.rigged = false
+        eq(w.studio.warm('h.hair'), true) eq(w.studio.warm('e.ear'), true, 'not rigged: nothing named asked')
+        eq(#asked, 2)
     end),
     warm_falls_back_when_the_async_load_raises = done(function()
         local w = world()

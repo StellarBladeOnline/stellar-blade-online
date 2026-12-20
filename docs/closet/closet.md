@@ -239,14 +239,18 @@ under Accessories, the stock ones too, so a character who owns no earring or fac
 The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
 Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. When
-the game's list opens in that time, the game's list keeps the keys.
+the game's list opens in that time, the game's list keeps the keys. From the Face Decorations icon the page opens on
+its first Glasses row ("Glasses: None"), selected and scrolled into view (`EquipPage.SB_NONE_ROW`). From the Earring
+icon it opens on the row the Head icon opens on (the first worn row: "Earring L: None" with no earring worn).
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
 row class by name (`List.ROW_CLASS`, the class of the game's row asset
 `/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C`, which the game loads only when it adds a row; a miss
 loads its Blueprint once a Lua load, then looks again; a failed lookup is not tried again for `List.ROW_WAIT` s; the
-log says "SB's list holds no SB row" once). The native `/Script/SB.SBGameMenuEquipInvenData`
+log says "SB's list holds no SB row" once). In a world the closet asks that class async after the key icons and
+keeps it in memory with one row of it in the root set (`List.hold_row_class`), so the page's open takes it from that
+row with no load and no search. A class still loading (the AsyncLoading or NeedLoad flag) makes no row. The native `/Script/SB.SBGameMenuEquipInvenData`
 of the earlier fix is the game's row data struct, not a class: a row made from it crashed the game. A row class must
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.
@@ -659,7 +663,11 @@ out and logged: the preset still wears. A preset from an older file with no head
 ## Online looks
 
 Online shows only SBO's curated pieces besides SB's stock suits and head pieces. A curated piece is listed (rows,
-tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. Each
+tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. A list
+never loads a curated mesh: it reads the closet's cached answer. In a world the closet asks the curated meshes not
+known yet async, then checks each with no load on the game thread (`closet/ui/model.lua`'s warm, after the key
+icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
+again (`m.rev`). Each
 Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
 `{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:

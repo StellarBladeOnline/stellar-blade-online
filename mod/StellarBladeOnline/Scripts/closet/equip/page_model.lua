@@ -452,11 +452,14 @@ function PageModel.new(o)
         end
         return out
     end
-    -- What is read from the catalogue alone, kept until it changes (Fits.PACKS, Fits.REV, Fits.BY_ID).
+    -- What is read from the catalogue alone, kept until it changes (Fits.PACKS, Fits.REV, Fits.BY_ID) or the model
+    -- lists another curated fit (closet/ui/model.lua's m.rev, bumped by its warm).
     local counted = {}
     local function fresh()
-        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
-            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
+        local mrev = o.model and o.model.rev
+        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID
+            or counted.mrev ~= mrev then
+            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID, mrev = mrev}
         end
         return counted
     end

@@ -36,7 +36,9 @@ local function sorted_fits(fits, custom)
     return ids
 end
 
--- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, presets=closet/presets.lua's or nil (its
+-- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, known=function(fit)->bool|nil (dress's
+-- cached installed answer, no load; nil: not asked yet), preload=function(paths, what)->step|nil (closet/wiring.lua's
+-- async route), log=function(line) (m.warm's lines), presets=closet/presets.lua's or nil (its
 -- favourites: no filter row or favourite marks without it; presets live only on the Equipment page's Presets page),
 -- owned=function(fit_id, key)->bool (default all true: a tile is locked while not installed or not owned; see owned below),
 -- filter=function()->the filter row's list: 'all', 'favourites', 'original' (Shift Up's own suits) or 'custom' (the
@@ -79,9 +81,66 @@ function Model.new(o)
     -- (fit.Curated: closet/packs.lua's curated sidecar) is listed, as a row, a tile or a count, only while its mesh
     -- loads (o.installed), so its rows show once the curated pak is in. Every other fit is listed as before (locked
     -- when it does not load).
-    -- shortcut: o.installed loads a curated mesh on the game thread at its first ask (dress caches it per path);
-    -- the curated catalogue is a few dozen meshes. Ask them async first if a menu open hitches on it.
-    local function listed(id, fit) return not (fit and fit.Curated) or o.installed(id) end
+    -- Game test of 86a9b4bcb: o.installed loaded each curated mesh on the game thread at its first ask. With no curated
+    -- pak each miss cost about 80 ms (a walk, a LoadAsset that finds nothing, a walk, the registry): the Equipment
+    -- page's first pass took 1746 ms for 21 curated meshes, the Head page's open from SB's empty Earring tile 118 ms
+    -- for BQ_Crown. Now listed reads o.known (dress's cached answer, no load); a curated fit not known yet is not
+    -- listed and m.warm asks its mesh async, then checks it (a find, no load). No o.known: o.installed as before.
+    local stale = true -- A curated fit not known yet: m.warm has work.
+    local function listed(id, fit)
+        if not (fit and fit.Curated) then return true end
+        if not o.known then return o.installed(id) end
+        local k = o.known(id)
+        if k == nil then stale = true end
+        return k == true
+    end
+    -- The curated meshes not known yet asked async (o.preload(paths, what) -> a step that answers true once done, as
+    -- closet/presets.lua's warm), then each checked by o.installed: in memory, or in closet/dress.lua's Dress.LATE,
+    -- so no load on the game thread. A step a call; true while it has work (closet/wiring.lua's packs_tick runs it in a
+    -- world). No route (no EVE): not listed until a later call, one line a Lua load.
+    local warming, route_said = nil, false
+    m.rev = 0 -- Bumped when m.warm lists a curated fit that was not listed before.
+    local function say(line) if o.log then o.log(line) end end
+    function m.warm()
+        if not warming then
+            if not (stale and o.known) then return false end
+            stale = false
+            local ids, paths = {}, {}
+            for id, fit in pairs(Fits.PACKS) do
+                if fit.Curated and fit.Mesh and fit.Mesh ~= '' and o.known(id) == nil then ids[#ids + 1] = id end
+            end
+            if #ids == 0 then return false end
+            table.sort(ids)
+            for i, id in ipairs(ids) do paths[i] = Fits.PACKS[id].Mesh end
+            local fine, step = pcall(o.preload or function() return nil, 'no route' end, paths, 'closet curated meshes')
+            if not (fine and type(step) == 'function') then
+                if not route_said then
+                    route_said = true
+                    local why = fine and (step or 'no route') or step
+                    say('model: no async load of the curated meshes (' .. tostring(why)
+                        .. '): they are not listed until a later try')
+                end
+                return false
+            end
+            warming = {ids = ids, step = step}
+            return true
+        end
+        if warming.step then
+            local fine, done = pcall(warming.step)
+            if fine and not done then return true end
+            if not fine then say('model: the async load of the curated meshes stopped (' .. tostring(done) .. ')') end
+            warming.step = nil
+            return true -- Checked at the next call: the last poll and the checks in a call each.
+        end
+        local found = false
+        for _, id in ipairs(warming.ids) do found = o.installed(id) == true or found end
+        -- Review of OL7d: a cache of what is listed (closet/equip/page_model.lua's counts, an open page's rows) keys on
+        -- m.rev too: a curated fit found here was not listed before.
+        if found then m.rev = m.rev + 1 end
+        say(('model: %d curated mesh(es) asked async, then checked'):format(#warming.ids))
+        warming = nil
+        return false
+    end
 
     -- The suits' pieces in a slot (not BaseBody) that m.tiles lists, in sorted_fits order, kept until the catalogue
     -- changes (as sorted_fits): each {id, fit = its pinned variant (Ruling 17), piece, own}. A Role body's pieces

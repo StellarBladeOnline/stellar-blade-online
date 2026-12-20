@@ -1322,6 +1322,29 @@ local tests = {
         StaticFindObject = find
         ok(good, why)
     end,
+    -- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done'): an asset step that takes
+    -- Head.SYNC_SLOW s or more names what it resolved and its path, once a path a Lua load; a fast one says nothing.
+    a_slow_asset_step_names_its_path = function()
+        local w = world()
+        local now, was = 0, Head.clock
+        Head.clock = function() now = now + Head.SYNC_SLOW; return now end
+        local good, why = pcall(function()
+            ok(w.wear({hair('SB.Hair_001')}))
+            local mesh = ('head: mesh %s took %.0f ms on the game thread (a synchronous load)')
+                :format(h07.at_path, Head.SYNC_SLOW * 1000)
+            local anim = ('head: AnimBP class %s took %.0f ms on the game thread (a synchronous load)')
+                :format(h07_anim.at_path, Head.SYNC_SLOW * 1000)
+            eq(count(w.logs, mesh), 1, 'the mesh step') eq(count(w.logs, anim), 1, 'the AnimBP step')
+            ok(w.wear({hair('SB.Hair_024')})) ok(w.wear({hair('SB.Hair_001')}))
+            eq(count(w.logs, mesh), 1, 'once a path')
+            Head.clock = function() return now end
+            local fast = world() -- A new Lua load's head: nothing said yet.
+            ok(fast.wear({hair('SB.Hair_001')}))
+            for _, l in ipairs(fast.logs) do ok(not l:find('synchronous load', 1, true), l) end
+        end)
+        Head.clock = was
+        ok(good, why)
+    end,
     -- Measured in game (the restore's head-pieces frame 17 ms): a wear over Dress.SLOW names its phases; a fast
     -- one says nothing more.
     a_slow_head_wear_names_its_phases = function()

@@ -185,6 +185,14 @@ local function named_physics(path)
     local dir,name=(path or ''):match('^(.*)/([^/]+)%.[^/]*$')
     return dir and dir..'/'..name..'_PhysicsAsset.'..name..'_PhysicsAsset' or nil
 end
+Head.named_physics=named_physics
+-- Whether a slot's component takes the game's physics asset rule (assets_of asks named_physics then).
+function Head.rigged(slot) return RIGGED[COMPONENT[slot]]==true end
+-- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done', each with 'Asset loaded'): a step of
+-- assets_of that takes Head.SYNC_SLOW s or more names what it resolved, once a path a Lua load, so a game test shows
+-- the synchronous load closet/equip/studio.lua's warm left out.
+Head.SYNC_SLOW=0.01
+Head.clock=os.clock
 -- The ponytail collision the game names from the body mesh (see the header), or nil. body: the body component.
 local function body_collision(body)
     body=valid(body)
@@ -560,28 +568,42 @@ function Head.new(o)
 
     -- A target's assets, loaded before anything changes: {mesh=, anim=, physics=, cloth=, materials={[slot]=obj}},
     -- or nil and why. The cloth and a variant's material that do not load are left out.
+    local slow_said={}
+    -- f(...)'s first two answers; what, path: the line Head.SYNC_SLOW above says.
+    local function timed(what,path,f,...)
+        local t0=Head.clock()
+        local x,y=f(...)
+        local took=Head.clock()-t0
+        if took>=Head.SYNC_SLOW and path and not slow_said[path] then
+            slow_said[path]=true
+            log(('head: %s %s took %.0f ms on the game thread (a synchronous load)'):format(what,path,took*1000))
+        end
+        return x,y
+    end
     local function assets_of(t)
         local a={materials={}}
         if t.colour_only then return a end
         if t.mesh and t.mesh~='' then
             local why
-            a.mesh,why=Dress.usable(t.mesh)
+            a.mesh,why=timed('mesh',t.mesh,Dress.usable,t.mesh)
             if not a.mesh then return nil,why end
         end
         -- An empty path is none (Bayonetta's hair names "AnimationBP": "": in game, 27 Nov 2026).
         if t.anim and t.anim~='' then
-            a.anim=class_of(t.anim)
+            a.anim=timed('AnimBP class',t.anim,class_of,t.anim)
             if not a.anim then return nil,name_of(t.anim)..' is missing on this PC' end
         end
         if t.physics and t.physics~='' then
-            a.physics=resolve(t.physics,PHYSICS)
+            a.physics=timed('physics',t.physics,resolve,t.physics,PHYSICS)
             if not a.physics then return nil,name_of(t.physics)..' is missing on this PC' end
         elseif RIGGED[COMPONENT[t.slot]] and a.mesh and not valid(a.mesh.PhysicsAsset) then
-            a.physics=resolve(named_physics(t.mesh),PHYSICS) -- The game's second try; none when it does not load.
+            local named=named_physics(t.mesh)
+            -- The game's second try; none when it does not load.
+            a.physics=timed('named physics',named,resolve,named,PHYSICS)
         end
-        a.cloth=t.cloth and resolve(t.cloth,PHYSICS)
+        a.cloth=t.cloth and timed('cloth',t.cloth,resolve,t.cloth,PHYSICS)
         for i,p in ipairs(t.materials or {}) do
-            local m=p~='' and resolve(p,MATERIAL)
+            local m=p~='' and timed('material',p,resolve,p,MATERIAL)
             if m then a.materials[i-1]=m
             elseif p~='' and not said[p] then said[p]=true; log('head: '..p..' does not load: left out') end
         end

@@ -893,6 +893,17 @@ function Studio.new(o)
         return true
     end
     local async_off=nil -- Why async loads do not go this Lua load (a call raised, no flag table), or nil.
+    -- Game test of 86a9b4bcb (wear 100 ms, 'Asset loaded' twice, after 'studio: warm async done' for SB.Earring_001):
+    -- the head wear resolves a rigged slot's physics asset by the game's name when its mesh has none
+    -- (closet/head/wear.lua's assets_of). The warm asks that path too. It is waited for only until the mesh is loaded
+    -- through with a physics asset of its own (then the wear never resolves it).
+    local warm_named={} -- The named physics asset's path -> its mesh's.
+    local function needless(p)
+        local mesh=warm_named[p]
+        if not (mesh and loaded(mesh)) then return false end
+        local ok,own=pcall(function() return U.valid(object(mesh).PhysicsAsset) end)
+        return ok and own~=nil
+    end
     local uuid=0
     -- Each path of warm_paths not loaded through asked once; the count asked, or nil and why.
     local function ask(a)
@@ -950,7 +961,7 @@ function Studio.new(o)
     -- record: what fit names when it is no fit of Fits (a Weapons row: {Mesh=}).
     function self.warm(fit,record)
         if fit~=warm_fit then
-            warm_fit,warm_paths,warm_i,async=fit,{},1,nil
+            warm_fit,warm_paths,warm_i,async,warm_named=fit,{},1,nil,{}
             local f=record or (o.fits or Fits).get(fit)
             local added={}
             -- A path in Dress.GONE is never asked again. One in Dress.LATE is (a slow one, or one freed since)
@@ -972,6 +983,9 @@ function Studio.new(o)
                 for _,m in ipairs(type(f.Materials)=='table' and f.Materials or {}) do add(m) end
                 add(f.PhysicsAsset)
                 add(f.PonyPhysics) -- A pack hair's collision (Fits.pack: the variant's), resolved by the head wear.
+                local named=not (type(f.PhysicsAsset)=='string' and f.PhysicsAsset~='') and Head.rigged(f.Slot)
+                    and Head.named_physics(f.Mesh)
+                if named then add(named); warm_named[named]=f.Mesh end
                 -- Measured in game (every BG3Hair warm waited ASYNC_WAIT s, then a 49 ms sync load): a cooked
                 -- package keeps the AnimBP's generated class '<path>_C', never an object at the Blueprint's own path,
                 -- so the poll never saw that one. The class path is asked and polled (closet/head/wear.lua's class_of
@@ -1000,7 +1014,9 @@ function Studio.new(o)
             -- in after its wait (late above); a path still loading waits on, never loaded here.
             local took,all=clock()-async.t0,true
             for _,p in ipairs(warm_paths) do
-                if all and not Dress.GONE[gone_key(p)] and not loaded(p) and not late(p,took) then all=false end
+                if all and not Dress.GONE[gone_key(p)] and not loaded(p) and not needless(p) and not late(p,took) then
+                    all=false
+                end
             end
             if not all then return false end
             log(('studio: warm async done in %.0f ms (%d paths)'):format(took*1000,async.n))
