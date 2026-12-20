@@ -39,12 +39,16 @@ end
 
 -- true, or false and the server's why word: bad_request (shape), unknown_body, unknown_piece, wrong_slot,
 -- not_on_body, overlap, checked in that order over every piece.
+-- bad_request as the server's putLook: a key besides body and pieces, or a body, slot or piece id off the id rule.
 function Look.check(look, items)
-    if type(look) ~= 'table' or type(look.body) ~= 'string' or type(look.pieces) ~= 'table' then
+    if type(look) ~= 'table' or not Look.valid_id(look.body) or type(look.pieces) ~= 'table' then
         return false, 'bad_request'
     end
+    for k in pairs(look) do
+        if k ~= 'body' and k ~= 'pieces' then return false, 'bad_request' end
+    end
     for slot, id in pairs(look.pieces) do
-        if type(slot) ~= 'string' or type(id) ~= 'string' then return false, 'bad_request' end
+        if not (Look.valid_id(slot) and Look.valid_id(id)) then return false, 'bad_request' end
     end
     if not body_of(items, look.body) then return false, 'unknown_body' end
     local slots = sorted(look.pieces)
@@ -109,12 +113,23 @@ function Look.of(choices, items)
     return look
 end
 
+-- Whether worn choices leave no look to keep: none worn, or a stock suit (a fit of Origin original in FullOutfit).
+local function no_look(choices)
+    if not choices or #choices == 0 then return true end
+    for _, c in ipairs(choices) do
+        local f = Fits.get(c.fit)
+        if f and f.Origin == 'original' and f.Slot == 'FullOutfit' then return true end
+    end
+    return false
+end
+
 -- Each Online character's own look. o: dress (closet/dress.lua's: wear, off, choices, choices_key), items() (the raw
 -- catalogue), online() (true while Online), character() (the Online character's id, or nil), ready() (true once a
 -- look may go on: a world with the catalogue merged), read(name) (the file's text or nil), write(name, text) (true,
 -- or false), log.
--- While Online with a known id: a new id wears its kept look once ready() (her own look with none); each later change
--- of the worn look is kept under that id (a look that is not an Online look clears the line). Off Online nothing.
+-- While Online with a known id: a new id wears its kept look once ready() (her own look with none), tried again each
+-- pass while the dress refuses it as busy; each later change of the worn look is kept under that id (a stock suit or
+-- no closet look clears the line, any other look that is not an Online look leaves it). Off Online nothing.
 function Look.online(o)
     local self = {}
     local lines = nil -- {[id] = words}, read at first use.
@@ -148,15 +163,18 @@ function Look.online(o)
         o.log('online look: ' .. Look.FILE .. ' not written')
         return false, Look.FILE .. ' not written'
     end
+    -- false while the dress refuses as busy (SBO's own state holds her body: closet/dress.lua's held()).
     local function wear_kept(id)
         local line = load()[id]
         if line then
             local fine, why = o.dress.wear(Dress.parse(words_of(line)))
-            if fine then return end
+            if fine then return true end
+            if tostring(why):find('^closet: not while ') then return false end
             -- Never another character's look: her own look back.
             o.log('online look: the look of ' .. id .. ' did not go on (' .. tostring(why) .. '): her own look back')
         end
         o.dress.off()
+        return true
     end
     function self.tick()
         if not o.online() then cur, pending = nil, false; return end
@@ -165,19 +183,22 @@ function Look.online(o)
         if id ~= cur then cur, pending = id, id ~= nil end
         if not cur then return end
         if pending then
-            if not o.ready() then return end
+            if not o.ready() or not wear_kept(cur) then return end
             pending = false
-            wear_kept(cur)
             key = o.dress.choices_key()
             return
         end
         local k = o.dress.choices_key()
         if k == key then return end
         key = k
-        put(cur, Look.of(o.dress.choices(), o.items()))
+        local choices = o.dress.choices()
+        local look = Look.of(choices, o.items())
+        if look or no_look(choices) then put(cur, look) end
     end
-    -- closet_wear_look: look (nil clears) kept under id; worn now when id is the Online character.
+    -- closet_wear_look: look (nil clears) kept under id; worn now when id is the Online character. Off Online:
+    -- refused, the file untouched.
     function self.keep(id, look)
+        if not o.online() then return false, 'offline' end
         if not Look.valid_id(id) then return false, 'bad_request' end
         if look ~= nil then
             local fine, why = Look.check(look, o.items())
@@ -185,7 +206,7 @@ function Look.online(o)
         end
         local saved, why = put(id, look)
         if not saved then return false, why end
-        if not (o.online() and id == cur and not pending) then return true end
+        if not (id == cur and not pending) then return true end
         local fine, said
         if look then fine, said = o.dress.wear(Look.choices(look, o.items())) else fine, said = o.dress.off() end
         key = o.dress.choices_key()

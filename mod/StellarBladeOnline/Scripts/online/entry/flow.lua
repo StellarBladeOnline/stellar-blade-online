@@ -67,7 +67,8 @@ local function text_of(v) return type(v)=='string' and v or nil end
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
--- the title stage (M.entry_title: its loading) or nil, creator() -> characters' character_title (open, close, enter,
+-- the title stage (M.entry_title: its loading) or nil, played(id) (the played slot's id once selected; optional),
+-- creator() -> characters' character_title (open, close, enter,
 -- leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
 -- map, here false), moving() -> EVE's movement mode is not MOVE_None,
 -- words() -> ui/text's entry words, now() -> Unix s (os.time by default), studio() -> the Online map
@@ -331,6 +332,8 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
+            -- The closet keeps each character's look under this id (the server's look "character").
+            if o.played then o.played(c.id) end
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
                 local id=text_of(state.character)

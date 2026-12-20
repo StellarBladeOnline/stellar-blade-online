@@ -1787,8 +1787,7 @@ local tests = {
     -- M.link, the studio dressed through its show. The store's own rules: tests/lua/closet/look_test.lua.
     the_look_exports_are_wired = function()
         local flag, files, shown = false, {}, {}
-        local M, _, logged, given = wire({}, nil, {online = function() return flag end,
-            realm = {character_state = function() return {state = 'set', id = 'eve'} end}})
+        local M, _, logged, given = wire({}, nil, {online = function() return flag end})
         local Fits = require('closet.fits') -- The real one: the stub has no piece words.
         given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
         local helpers = package.loaded.UEHelpers
@@ -1803,16 +1802,29 @@ local tests = {
             P = {Curated = true, Closet = {Role = 'parts', Pieces = {{Slot = 'Chest', OnlyOn = {'B'}}}}}}
         local look = {body = 'B', pieces = {Chest = 'P'}}
         eq(M.closet_online_look(), nil, 'offline: no Online look')
+        same({M.closet_wear_look('c1', look)}, {false, 'offline'}, 'offline: refused')
+        eq(files['sbo-closet-online.txt'], nil, 'offline: no file')
+        flag = true
+        same({M.closet_online_character('bad id')}, {false, 'bad_request'}, 'a bad played id refused')
+        eq(M.closet_online_character('7d2c4f90a1b3e856'), true, 'the played slot id')
         same({M.closet_wear_look('bad id', look)}, {false, 'bad_request'}, 'a bad id refused')
-        same({M.closet_wear_look('eve', {body = 'P', pieces = {}})}, {false, 'unknown_body'}, 'a bad look refused')
-        eq(M.closet_wear_look('eve', look), true, 'kept')
-        eq(files['sbo-closet-online.txt'], 'eve\tB:BaseBody P:Chest\n', 'through M.link')
+        same({M.closet_wear_look('c1', {body = 'P', pieces = {}})}, {false, 'unknown_body'}, 'a bad look refused')
+        eq(M.closet_wear_look('c1', look), true, 'kept')
+        eq(files['sbo-closet-online.txt'], 'c1\tB:BaseBody P:Chest\n', 'through M.link')
+        local worn = {}
+        M.closet.wear = function(c) worn[#worn + 1] = c; return true, 'worn' end
+        M.closet.off = function() worn[#worn + 1] = 'off'; return true, 'closet: off' end
+        M.closet.choices_key = function() return #worn end
+        M.hud_shown, M.closet_packs.once = true, function() return true end
+        M.closet.tick() -- The played id's switch: no line yet, her own look.
+        same(worn, {'off'}, 'the played id switched to')
+        same({M.closet_wear_look('7d2c4f90a1b3e856', look)}, {true, 'worn'}, 'the played id: worn now')
+        ok(files['sbo-closet-online.txt']:find('7d2c4f90a1b3e856\tB:BaseBody P:Chest\n', 1, true), 'by the slot id')
         same({M.closet_studio_look(look)}, {true, 'shown'}, 'the studio answer passed on')
         same(shown[1], {{fit = 'B', slots = {'BaseBody'}}, {fit = 'P', slots = {'Chest'}}}, 'the studio in the look')
         same({M.closet_studio_look({body = 'B', pieces = {Collar = 'P'}})}, {false, 'wrong_slot'}, 'refused')
         M.closet_studio_look(nil)
         eq(shown[2], 'sb', "nil: SB's look back")
-        flag = true
         M.closet.choices = function() return {{fit = 'B', slots = {'BaseBody'}}} end
         same(M.closet_online_look(), {body = 'B', pieces = {}}, 'online: the worn look')
         same(logged, {}, 'no part raised')

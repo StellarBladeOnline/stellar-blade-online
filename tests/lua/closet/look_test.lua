@@ -8,7 +8,11 @@ local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- closet/dress.lua needs it to load
 local CnsImport = require('closet.cns_import')
 local Dress = require('closet.dress')
+local Fits = require('closet.fits')
 local Look = require('closet.look')
+-- The merged catalogue's stock fits (closet/suits.lua's suit, closet/head/stock.lua's hair), as Fits.use makes them.
+Fits.PACKS['SB.CH_P_EVE_01'] = {Slot = 'FullOutfit', Origin = 'original'}
+Fits.PACKS['SB.HR_01'] = {Slot = 'Hair', Origin = 'original'}
 
 local DIR = 'mod/StellarBladeOnline/Scripts/closet/curated/'
 local function read(path)
@@ -39,11 +43,13 @@ end
 
 -- The store over fakes: dress (wear, off, choices, choices_key), the file and the Online character.
 local function store(file)
-    local s = {online = true, id = 'c1', ready = true, worn = nil, key = false, wore = {}, files = {}, logged = {}}
+    local s = {online = true, id = 'c1', ready = true, worn = nil, key = false, wore = {}, files = {}, logged = {},
+        busy = false}
     s.files['sbo-closet-online.txt'] = file
     local it = items()
     s.dress = {
         wear = function(choices)
+            if s.busy then s.wore[#s.wore + 1] = 'busy'; return false, 'closet: not while on the bike' end
             s.wore[#s.wore + 1] = Dress.words(choices)
             s.worn, s.key = choices, {}
             return true, 'worn'
@@ -80,6 +86,11 @@ local tests = {
         eq(why('no body', {pieces = {}}), 'bad_request')
         eq(why('pieces not a table', {body = 'SBO_Eve', pieces = 'CI_Tee'}), 'bad_request')
         eq(why('a piece not a string', {body = 'SBO_Eve', pieces = {Chest = 3}}), 'bad_request')
+        eq(why('a body off the id rule', {body = 'bad id', pieces = {}}), 'bad_request')
+        eq(why('an empty body', {body = '', pieces = {}}), 'bad_request')
+        eq(why('a slot off the id rule', {body = 'SBO_Eve', pieces = {['Ch est'] = 'CI_Tee'}}), 'bad_request')
+        eq(why('a piece off the id rule', {body = 'SBO_Eve', pieces = {Chest = 'CI Tee'}}), 'bad_request')
+        eq(why('an extra key', {body = 'SBO_Eve', pieces = {}, hat = 'x'}), 'bad_request')
         eq(why('unknown body', {body = 'sbo_eve', pieces = {}}), 'unknown_body')
         eq(why('a part as the body', {body = 'CI_Tee', pieces = {}}), 'unknown_body')
         eq(why('unknown piece', {body = 'SBO_Eve', pieces = {Chest = 'CI_Nope'}}), 'unknown_piece')
@@ -152,6 +163,29 @@ local tests = {
         s.look.tick()
         eq(s.files['sbo-closet-online.txt'], 'c2\tSBO_Eve:BaseBody CI_Collar:Collar\n', 'a stock suit clears c1')
     end,
+    a_stock_hair_over_a_look_leaves_the_line = function()
+        local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
+        s.look.tick()
+        s.worn, s.key = {{fit = 'SBO_Eve', slots = {'BaseBody'}}, {fit = 'CI_Collar', slots = {'Collar'}},
+            {fit = 'SB.HR_01'}}, {}
+        s.look.tick()
+        eq(s.files['sbo-closet-online.txt'], 'c1\tSBO_Eve:BaseBody CI_Collar:Collar\n', 'a stock hair: c1 kept')
+        s.worn, s.key = nil, {}
+        s.look.tick()
+        eq(s.files['sbo-closet-online.txt'], '', 'no closet look clears c1')
+    end,
+    a_busy_switch_is_tried_again = function()
+        local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
+        s.busy = true
+        s.look.tick()
+        s.look.tick()
+        same(s.wore, {'busy', 'busy'}, 'busy: tried each pass, never off')
+        s.busy = false
+        s.look.tick()
+        same(s.wore, {'busy', 'busy', 'SBO_Eve:BaseBody CI_Collar:Collar'}, 'free: her kept look')
+        s.look.tick()
+        eq(#s.wore, 3, 'worn once')
+    end,
     the_switch_waits_for_the_catalogue = function()
         local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
         s.ready = false
@@ -181,7 +215,8 @@ local tests = {
         s.look.tick()
         eq(s.files['sbo-closet-online.txt'], nil, 'offline: no file')
         eq(#s.wore, 0, 'offline: nothing worn by the store')
-        eq(s.look.keep('c1', LOOK), true, 'kept for later')
+        same({s.look.keep('c1', LOOK)}, {false, 'offline'}, 'offline: refused')
+        eq(s.files['sbo-closet-online.txt'], nil, 'offline: the keep wrote no file')
         eq(#s.wore, 0, 'offline: not worn now')
     end,
 }
