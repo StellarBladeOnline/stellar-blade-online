@@ -18,6 +18,7 @@ local lines,files,now,logs,refuse={},{},0,{},nil
 local api=Api.new({request=function(l) if refuse then return false,refuse end lines[#lines+1]=l; return true end,
     read=function(name) return files[name] end,clock=function() return now end,
     log=function(l) logs[#logs+1]=l end,first=41})
+assert(api.null==Api.null and Api.encode({item=api.null})=='{"item":null}','the client gives JSON null')
 local got={}
 local function done(status,v) got[#got+1]={status,v} end
 assert(api.call('PUT','/v1/me/account',{account_id='Ana'},done))
