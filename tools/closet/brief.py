@@ -92,6 +92,11 @@ FOLLOW_M = 0.001  # sheet vertices this close to a leg binding take its weights 
 # seen from the front (FRONT_VIEW: the crotchfront camera, eye and target) the leg bindings at the crease end (rings
 # under GUSSET_LOW_M from FRONT_X back) show no wider than the band (front_width)
 FRONT_VIEW, FRONT_X = ((1.6, 0.0, 0.62), (0.01, 0.0, 0.935)), -0.06
+# the front gusset corner (rings at x CORNER_X, under CORNER_Z_M): the binding's centre path turns CORNER_TURN_DEG or
+# less from ring to ring (corner_turn_deg). Only the centre path is gated: the band's rings turn as one, so its inner
+# tip, on the inside of the bend, turns more by the band's half width over the bend's radius (9.6 / 9.7 degrees in
+# task 3h at 8.3 / 8.4 on the centre). Its stats list the inner and outer tips too
+CORNER_X, CORNER_Z_M, CORNER_TURN_DEG = (-0.012, 0.035), 0.945, 9.0
 # crease: its depth along the normal (metres) by the chart's p (down the front, then back under the crotch: p 0.062
 # at the front's z 0.958, 0.037 at z 0.934, 0.033 under it at x 0.030, 0.016 at x 0.010). Seen from the front a
 # depth along the normal shows as depth / n_x, seen from below as depth / n_z: the knots keep both views in range.
@@ -371,6 +376,19 @@ def gusset_bridge(v, legs, low=GUSSET_LOW_M):
         drop[k] = share * max(p[2] - zc, 0.0)
         v[k, 2] -= drop[k]
     return v, drop
+
+
+def corner_turn_deg(run, k=None, xs=CORNER_X, z_max=CORNER_Z_M):
+    """The most (degrees) a binding run (its verts ring by ring, bra.BIND_PROFILE per ring) turns from one ring to the
+    next at its rings in x xs under z_max: of its centre path (k None) or of the path of its profile vertex k."""
+    r = np.asarray(run, float).reshape(-1, len(bra.BIND_PROFILE), 3)
+    p = r.mean(1) if k is None else r[:, k]
+    d = np.roll(p, -1, 0) - p
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    turn = np.degrees(np.arccos(np.clip((d * np.roll(d, 1, 0)).sum(1), -1.0, 1.0)))
+    mid = r.mean(1)
+    sel = (mid[:, 0] >= xs[0]) & (mid[:, 0] <= xs[1]) & (mid[:, 2] < z_max)
+    return float(turn[sel].max()) if sel.any() else 0.0
 
 
 def fair(v, f, fixed, steps, lam=0.5, mu=-0.53):
@@ -667,6 +685,9 @@ def build(body):
     stats["pipe_slope_mm"] = max(r[6] for r in bind_runs)
     stats["pipe_unseen"] = [r[5] for r in bind_runs]
     assert not any(stats["pipe_unseen"]), ("the body hides the leg piping from below", stats["pipe_unseen"])
+    for name, k in (("centre", None), ("inner", int(np.argmax(a))), ("outer", int(np.argmin(a)))):
+        stats["corner_turn_deg_" + name] = [round(corner_turn_deg(r[0], k), 1) for r in bind_runs[1:]]
+    assert max(stats["corner_turn_deg_centre"]) <= CORNER_TURN_DEG, ("the front gusset corner kinks", stats)
     stats["front_width_mm"] = [round(front_width(r[0]) * 1000, 2) for r in bind_runs[1:]]
     assert max(stats["front_width_mm"]) <= (BIND_W + BIND_W_TOL) * 1000, ("a leg binding shows wide from the front",
                                                                           stats["front_width_mm"])

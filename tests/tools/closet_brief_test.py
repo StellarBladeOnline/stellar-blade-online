@@ -261,4 +261,17 @@ assert np.allclose(moved[1:], pts[1:]) and not drop[1:].any(), moved
 lifted = [(x, y, z + 0.01) for x, y, z in right]
 assert np.isclose(B.gusset_bridge(pts[:1], [leg, lifted])[0][0, 2], 0.925)
 
+# corner_turn_deg: a binding run round a circle of 36 rings in the plane z 0.93 (10 degrees per ring) turns 10 degrees
+# ring to ring on its centre path; only rings at x CORNER_X under CORNER_Z_M count (none above it: 0)
+prof = np.array([(a, h) for a, h in B.bra.BIND_PROFILE])
+ring_pts = []
+for i in range(36):
+    t = math.radians(10.0 * i)
+    c, out = np.array([0.012 + 0.03 * math.cos(t), 0.03 * math.sin(t), 0.93]), np.array([math.cos(t), math.sin(t), 0.0])
+    ring_pts += [c + a * out + (0.0, 0.0, h) for a, h in prof]
+assert abs(B.corner_turn_deg(ring_pts) - 10.0) < 1e-6, B.corner_turn_deg(ring_pts)
+assert abs(B.corner_turn_deg(ring_pts, 0) - 10.0) < 1e-6
+assert B.corner_turn_deg([p + (0.0, 0.0, 0.1) for p in ring_pts]) == 0.0
+assert B.CORNER_TURN_DEG == 9.0
+
 print("closet_brief_test: PASS")
