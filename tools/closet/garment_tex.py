@@ -256,6 +256,15 @@ def combine_normals(fabric, cos_t, sin_t, relief):
     return G.rnm(turned / np.maximum(np.linalg.norm(turned, axis=-1, keepdims=True), 1e-9), relief)
 
 
+def tip_rows_on(tipd, by_tip, rows, width=STITCH_W):
+    """The texels on a varying-width strip's stitch rows: those whose face carries tip distances (by_tip) and lie
+    within width of a row's distance (rows, metres) from the strip's nearer tip (tipd)."""
+    on = np.zeros(len(tipd), bool)
+    for rd in rows:
+        on |= by_tip & (np.abs(tipd - rd) < width)
+    return on
+
+
 def write(g, texel, body, folder, looks, panels, prefix, build=None, fab=None, logo=None, ao=None):
     """Bake and write the three maps of the garment g (texel: uv per metre) into folder as <prefix>_A/_N/_ORM.png.
     panels: the part ids that get the coverstitch. build: the folder with fabrics/ and swatches/ (default: folder's
@@ -354,12 +363,19 @@ def write(g, texel, body, folder, looks, panels, prefix, build=None, fab=None, l
         width = lh * mw / mh
         lg = (lsel, u0, v0, su, sv, lh, width, mask_img)
     # double topstitch on the strips: light thread rows at the stitch v, dashed along u
+    # a strip of varying width: its rows at their distances from the nearer tip (g.row, g.stitch_tip) in place of v
+    rowd = getattr(g, "row", {})
+    by_tip = np.isin(k_of, list(rowd))
+    tipd = corner_interp([np.asarray(rowd.get(k, (-1.0,) * len(fc)), float)[:, None]
+                          for k, fc in enumerate(g.f)])[:, 0] if rowd else None
     for p, rows in g.stitch.items():
         sel = np.nonzero(part == p)[0]
         u, v = local[sel, 0], local[sel, 1]
         on = np.zeros(len(sel), bool)
+        if rowd:
+            on |= tip_rows_on(tipd[sel], by_tip[sel], getattr(g, "stitch_tip", {}).get(p, ()))
         for rv in rows:
-            row = np.abs(v - rv) < STITCH_W
+            row = (np.abs(v - rv) < STITCH_W) & ~by_tip[sel]
             if lg is not None and abs(rv - lg[2]) < lg[5] / 2 + 0.0005:
                 row &= ~(np.isin(sel, lg[0]) & (np.abs(u - lg[1]) < lg[6] / 2 + 0.003))
             on |= row

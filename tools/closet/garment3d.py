@@ -806,7 +806,70 @@ def even_path(surface, thz, step):
 WALK_M = 0.0015  # strip(metric=True): steps of the walk across a ring (as across(): finer steps add the facets)
 
 
-def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None, scale=None, metric=False):
+# fan_frames: passes at most, rings the fan zone reaches round a fold at most, passes on once none folds (they fair
+# away the dip a fan leaves in the tips' track)
+FAN_ROUNDS, FAN_REACH, FAN_FAIR = 300, 12, 20
+
+
+def fan_frames(surface, a, frames, walks, across_at, closed, reach, least):
+    """Fan a strip's rings (frames: their across directions per path point a, changed in place) where a tight bend
+    of the path folds the band: on the inside of a bend tighter than the band is wide its rings, square to the path,
+    cross before their far tips (reach metres across), which then step back. The fan zone starts at the rings whose
+    far tips step less than least of the path's step forward (fan_ratio) and grows by a ring each way every pass, up
+    to FAN_REACH rings round them (a sharp corner elsewhere on the path keeps its rings).
+    Each pass fairs the far tips' track in the zone (in the chart, its axes in metres where the path runs) and turns
+    each ring there toward its far tip, until none folds and FAN_FAIR passes more. The path edge stays where it is.
+    Each ring keeps its length."""
+    p = np.array([surface.at(*c) for c in a])
+    m = len(a)
+    period = surface.chart.period
+    h = 1e-4
+    mid = a[m // 2]
+    unit = np.array([np.linalg.norm(surface.at(mid[0] + h, mid[1]) - surface.at(mid[0] - h, mid[1])),
+                     np.linalg.norm(surface.at(mid[0], mid[1] + h) - surface.at(mid[0], mid[1] - h))]) / (2 * h)
+    seeds, clean = np.zeros(m, bool), 0
+
+    def grow(mask):
+        return mask | np.roll(mask, 1) | np.roll(mask, -1) if closed else \
+            mask | np.r_[False, mask[:-1]] | np.r_[mask[1:], False]
+
+    def rel(c, o):  # chart step from o to c, in metres along the chart's axes
+        d = np.asarray(c, float) - o
+        if period:
+            d[0] = math.remainder(d[0], period)
+        return d * unit
+    for n in range(FAN_ROUNDS):
+        walks.clear()
+        ends = [across_at(i, reach[i]) for i in range(m)]
+        tips = np.array([surface.at(*c) for c in ends])
+        bad = fan_ratio(p, tips, closed) < least
+        clean = 0 if bad.any() else clean + 1
+        if not seeds.any() and not bad.any() or clean > FAN_FAIR:
+            return
+        seeds |= bad | np.roll(bad, -1)
+        zone = seeds
+        for _ in range(min(n + 1, FAN_REACH)):
+            zone = grow(zone)
+        c = np.array([rel(ends[i], a[0]) for i in range(m)])
+        for k in np.nonzero(zone)[0]:
+            j0, j1 = ((k - 1) % m, (k + 1) % m) if closed else (max(k - 1, 0), min(k + 1, m - 1))
+            want = (c[j0] + 2.0 * c[k] + c[j1]) / 4.0 - rel(a[k], a[0])
+            d = want / unit
+            frames[k] = d * (np.linalg.norm(frames[k]) / max(np.linalg.norm(d), 1e-12))
+    raise AssertionError(("fan_frames: the band still folds", np.nonzero(bad)[0].tolist()))
+
+
+def fan_ratio(path_pts, tips, closed):
+    """Per ring of a strip: its far tip's step to the next ring (tips) along the path's own step (path_pts), over
+    that step's length squared. Under 0 the band folds there."""
+    nxt = (lambda q: np.roll(q, -1, 0)) if closed else (lambda q: np.r_[q[1:], q[-1:]])
+    s, e = nxt(path_pts) - path_pts, nxt(tips) - tips
+    n2 = (s * s).sum(1)
+    return np.where(n2 > 0, (e * s).sum(1) / np.maximum(n2, 1e-18), 1.0)
+
+
+def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None, scale=None, metric=False,
+          fan=None):
     """Sweep the closed profile (across, height) along a chart path (th, z) on the surface. across runs in the
     surface across the path, offset (one, or one per path point) added and positive toward the side where z grows if
     inward_z > 0 (else
@@ -814,8 +877,9 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
     height runs along the surface normal, lift added. scale (one factor per path point) narrows across + offset
     there: a band that tapers, its edge on the path kept where offset puts it at scale 1. metric: across + offset
     is a length on the surface, walked along the ring's across line in WALK_M steps (a band of one width where the
-    chart stretches across it); else it is scaled by the chart step per metre at the path point. Returns sweep()'s
-    verts, faces, uvs (metres) and the chunk of each face (chunk_ids)."""
+    chart stretches across it); else it is scaled by the chart step per metre at the path point. fan: the rings fan
+    out where they would fold (fan_frames, fan its least). Returns sweep()'s verts, faces, uvs (metres) and the chunk
+    of each face (chunk_ids)."""
     a = np.asarray(path, float)
     m = len(a)
     period = surface.chart.period
@@ -850,6 +914,10 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
         k = np.interp(abs(d), w, np.arange(len(w)))
         return a[i] + frames[i] * (sign * WALK_M * k)
 
+    if fan is not None:
+        fan_frames(surface, a, frames, walks, across_at, closed, [max((x + offs[i]) * sc[i] for x, _ in profile)
+                                                                   for i in range(m)], fan)
+
     def place(i, x, h):
         key = (i, round(x + offs[i], 6))
         if key not in cache:
@@ -868,6 +936,42 @@ def chunk_ids(along, m, faces, chunk):
     if not chunk:
         return [0] * faces
     return [int(math.floor(along[k // m] / chunk + 1e-9)) for k in range(faces)]
+
+
+def metric_v(uvs, m, scale, closed):
+    """A sweep's uvs (sweep(): faces ring by ring, m per ring, corners 0 and 3 on ring i, 1 and 2 on the next) with
+    each corner's v times its ring's scale (strip(scale)): across a band that scale widens the v stays metres, so its
+    fabric keeps its size and its texels per mm."""
+    sc = np.asarray(scale, float)
+    n = len(sc)
+    out = []
+    for k, fc in enumerate(uvs):
+        i = k // m
+        j = (i + 1) % n if closed else min(i + 1, n - 1)
+        s = (sc[i], sc[j], sc[j], sc[i])
+        out.append(tuple((u, v * s[c]) for c, (u, v) in enumerate(fc)))
+    return out
+
+
+def tip_distance(profile, scale, closed, faces):
+    """Per face of a sweep (as metric_v) of the profile scaled across by scale per ring: its corners' distance
+    (metres) from the band's nearer tip on its top side (the profile's highest height), -1 for a face off it."""
+    m = len(profile)
+    sc = np.asarray(scale, float)
+    n = len(sc)
+    hi = max(h for _, h in profile)
+    half = max(abs(x) for x, _ in profile)
+    out = []
+    for k in range(faces):
+        i, q = divmod(k, m)
+        j = (i + 1) % n if closed else min(i + 1, n - 1)
+        (x0, h0), (x1, h1) = profile[q], profile[(q + 1) % m]
+        if abs(h0 - hi) > 1e-12 or abs(h1 - hi) > 1e-12:
+            out.append((-1.0,) * 4)
+            continue
+        out.append(((half - abs(x0)) * sc[i], (half - abs(x0)) * sc[j], (half - abs(x1)) * sc[j],
+                    (half - abs(x1)) * sc[i]))
+    return out
 
 
 def cap_ends(verts, faces, m, rings):
@@ -1161,14 +1265,21 @@ class Garment:
         self.blend = {}
         self.islands = 0
         self.stitch = {}  # part: v of its stitch rows (uv_local) on the top side of the strip
+        # a strip whose width varies along it (tip_distance): face -> its corners' distance from the strip's nearer
+        # tip on its top side (metres, -1 off it); its part's stitch rows at these distances (stitch_tip) in place of v
+        self.row, self.stitch_tip = {}, {}
         self.logo = None  # (island, u, v of the logo centre in uv_local, u and v sign to the right and up, height)
 
-    def add(self, verts, faces, uvs, part, anchor=None, strap=0, island=None, strap_t=None):
+    def add(self, verts, faces, uvs, part, anchor=None, strap=0, island=None, strap_t=None, row=None):
         """Add a piece. A closed piece with a negative volume (faces inward, whatever the sweep's direction) is
-        turned outward: corner order reversed, u mirrored so that its uvs stay unflipped. Returns its island."""
+        turned outward: corner order reversed, u mirrored so that its uvs stay unflipped. row: per face the corners'
+        tip distances (g.row). Returns its island."""
         if is_closed(faces) and signed_volume(verts, faces) < 0:
             faces = [tuple(fc[::-1]) for fc in faces]
             uvs = [tuple((-u, w) for u, w in uv[::-1]) for uv in uvs]
+            row = None if row is None else [tuple(r[::-1]) for r in row]
+        if row is not None:
+            self.row.update({len(self.f) + k: tuple(r) for k, r in enumerate(row)})
         base = len(self.v)
         self.v += [tuple(p) for p in verts]
         self.anchor += [tuple(anchor) if anchor is not None else tuple(p) for p in verts]

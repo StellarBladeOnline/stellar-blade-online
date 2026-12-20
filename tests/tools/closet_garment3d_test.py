@@ -395,6 +395,50 @@ wv = np.array(G3.strip(Surf(), wpath, wband, 0.005 - tip / sc, 0.0, 1, scale=sc)
 assert np.allclose(wv.min(1), 0.5 - tip) and np.allclose(wv.max(1) - wv.min(1), wide), (wv.min(1), wv.max(1))
 assert bra.TOP_STEP_M <= 0.004
 
+# strip(fan): a 15 mm band on the inside of a 90 degree bend of 6 mm radius folds (its far tips step back); fanned,
+# every far tip steps on at least fan of the path's step, the path edge stays and each ring keeps its 15 mm
+cx, cz, rb = 0.0, 0.5, 0.006
+arc = [(cx + rb * math.sin(t), cz + rb * math.cos(t)) for t in np.linspace(0, math.pi / 2, 6)]
+bend = [(cx - 0.002 * k, cz + rb) for k in range(15, 0, -1)] + arc + [(cx + rb, cz - 0.002 * k) for k in range(1, 16)]
+fband = [(0.0, 0.0), (0.015, 0.0), (0.015, 0.001), (0.0, 0.001)]
+
+
+def toward(at, perp):  # the side of the bend's centre
+    return float(np.dot(perp, (cx - at[0], cz - at[1]))) >= 0 if math.hypot(at[0] - cx, at[1] - cz) < rb + 1e-9 \
+        else (perp[1] < 0 if at[1] > cz else perp[0] < 0)
+
+
+def tips_of(fan):
+    r = np.array(G3.strip(Surf(), bend, fband, 0.0, 0.0, toward, metric=True, fan=fan)[0]).reshape(len(bend), 4, 3)
+    return r[:, 0], r[:, 1]
+
+
+e0, t0 = tips_of(None)
+e1, t1 = tips_of(0.3)
+assert G3.fan_ratio(e0, t0, False).min() < 0, G3.fan_ratio(e0, t0, False).min()
+assert G3.fan_ratio(e1, t1, False)[:-1].min() >= 0.3 and np.allclose(e1, e0)
+assert np.allclose(np.linalg.norm(t1 - e1, axis=1), 0.015, atol=3e-4), np.linalg.norm(t1 - e1, axis=1)
+assert np.allclose(t1[0], t0[0]) and np.allclose(t1[-3:], t0[-3:])  # past FAN_REACH the rings stay square
+# metric_v: each corner's v times its ring's scale (corners 0 and 3 on a ring, 1 and 2 on the next); tip_distance:
+# on the top side the distance from the nearer tip, scaled per ring, -1 off it
+mv = G3.metric_v([((0, 1.0), (1, 1.0), (1, 2.0), (0, 2.0))] * 4 + [((1, 1.0), (2, 1.0), (2, 2.0), (1, 2.0))] * 4,
+                 4, [1.0, 2.0], True)
+assert mv[0] == ((0, 1.0), (1, 2.0), (1, 4.0), (0, 2.0)) and mv[4] == ((1, 2.0), (2, 1.0), (2, 2.0), (1, 4.0)), mv
+td = G3.tip_distance([(-0.006, 0.0), (0.006, 0.0), (0.006, 0.001), (0.0, 0.001), (-0.006, 0.001)], [1.0, 2.0],
+                     False, 5)
+assert td[0] == (-1.0,) * 4 and np.allclose(td[2], (0.0, 0.0, 0.012, 0.006)) and np.allclose(td[3], (0.006, 0.012, 0, 0))
+# Garment.add keeps a strip's tip distances on its own faces, reversed with the corners when it turns the piece
+gt = G3.Garment()
+gt.add([(0, 0, 0)] * 3, [(0, 1, 2)], [((0, 0), (1, 0), (0, 1))], 0)
+gt.add(lv, lf, luv2, 0, row=[(float(k), 0.0, 0.0, 1.0)[:len(fc)] for k, fc in enumerate(lf)])
+assert set(gt.row) == set(range(1, len(lf) + 1)) and gt.row[1] == (0.0, 0.0, 0.0, 1.0)[:len(lf[0])]
+gr = G3.Garment()
+gr.add([tuple(p) for p in lv], [tuple(fc[::-1]) for fc in lf], luv2, 0, row=[(1.0, 2.0, 3.0, 4.0)] * len(lf))
+assert gr.row[0] == (4.0, 3.0, 2.0, 1.0)
+# bra.limit_steps: a 7 mm step between two rings spreads to TOP_W_STEP_M at most per ring, the sum kept
+lw = bra.limit_steps([0.020, 0.020, 0.0284, 0.021, 0.020, 0.020], bra.TOP_W_STEP_M)
+assert np.abs(np.diff(np.r_[lw, lw[0]])).max() <= bra.TOP_W_STEP_M + 1e-12 and math.isclose(lw.sum(), 0.1294)
+
 # bra.roll_angles / fair_roll: a band round a circle (radius 50 mm, across radial, flat) has one ring rolled 30 deg
 # about its inner edge: fair_roll spreads it (no neighbour pair rolls 10 deg apart) and keeps the inner edges; the
 # band without the roll stays as it is

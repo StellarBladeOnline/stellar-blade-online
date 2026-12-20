@@ -153,6 +153,15 @@ TOP_W_3C = ((3.0, 12.93), (6.8, 13.30), (10.4, 14.01), (13.2, 14.33), (15.3, 14.
             (132.4, 13.58), (136.4, 13.37), (140.4, 13.16), (144.5, 13.02), (149.0, 12.92), (153.6, 12.84),
             (158.5, 12.81), (163.4, 12.79), (168.4, 12.57), (173.7, 12.58), (179.3, 12.77))
 TOP_KEYS_3C, TOP_ROUND_SHARE, TOP_W_TOL_M, TOP_W_GORE_DEG = (0.0, 41.0, 89.8, 180.0), 0.131, 0.001, 3.0
+# 3c's width on the round into the armhole under the strap ring (th 80-90) is wider than the round's radius: square to
+# the edge the rings crossed before their inner tips and the band folded there (task 3i: a pinched square corner, its
+# inner edge running back 0.38 of a ring step). The rings fan out there instead (garment3d.fan_frames): their inner
+# tips step on at least BIND_FAN of the edge's step. The top edge keeps R62's round and each ring 3c's width (R68)
+BIND_FAN = 0.3
+# 3c's steep fall past its peak lands in one ring step there (28.4 to 21.0 mm): fanned rings that change length that
+# much still fold (their inner tips step back). The width changes TOP_W_STEP_M at most from ring to ring (limit_steps:
+# the two rings of a larger step move toward each other by equal shares, so the band keeps its area)
+TOP_W_STEP_M = 0.0015
 
 
 def mirror(pts):
@@ -197,6 +206,22 @@ def top_width(th_deg, top):
     for th_deg (top_keys mapped onto TOP_KEYS_3C piece by piece)."""
     old = np.interp(abs(th_deg), top_keys(top), TOP_KEYS_3C)
     return float(np.interp(old, [t for t, _ in TOP_W_3C], [w for _, w in TOP_W_3C])) / 1000
+
+
+def limit_steps(w, most):
+    """A closed run's per-ring widths w with no step from ring to ring over most: the two rings of a larger step
+    each move half its excess toward the other, pass by pass. The sum stays."""
+    w = np.array(w, float)
+    for _ in range(10000):
+        d = np.roll(w, -1) - w
+        k = np.nonzero(np.abs(d) > most + 1e-12)[0]
+        if not len(k):
+            return w
+        k = k[np.argmax(np.abs(d[k]))]
+        e = (abs(d[k]) - most) / 2 * np.sign(d[k])
+        w[k] += e
+        w[(k + 1) % len(w)] -= e
+    raise AssertionError("limit_steps does not settle")
 
 
 def z_top(th_deg, top):
@@ -628,7 +653,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     scale = None if width is None else np.asarray(width, float) / BIND_W
     offset = BIND_IN if width is None else BIND_W / 2 - tip / scale  # (across + offset) * scale: the tip stays at -tip
     v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, offset, BIND_LIFT, inward, True, chunk, scale=scale,
-                            metric=metric)
+                            metric=metric, fan=None if width is None else BIND_FAN)
     v = smooth_rings(v, len(BIND_PROFILE))
     a = [x for x, _ in BIND_PROFILE]  # the +across tip lies BIND_IN inside, the -across tip past the edge
     inner, outer = int(np.argmax(a)), int(np.argmin(a))
@@ -643,7 +668,12 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
         G3.push_out(v, range(len(v)), tree, clear, PUSH_PASSES)
         v = [tuple(p) for p in v]
     f0 = len(g.f)
-    isl = g.add_strip(v, f, G3.squeeze_under(uv, BIND_PROFILE), ch, parts[0])
+    uv, row = G3.squeeze_under(uv, BIND_PROFILE), None
+    if width is not None:  # the v across stays metres (the rib keeps its size): the stitch rows follow the tips
+        uv = G3.metric_v(uv, len(a), scale, True)
+        row = G3.tip_distance(BIND_PROFILE, scale, True, len(f))
+        g.stitch_tip[parts[0]] = sorted({round(BIND_W / 2 - abs(x), 9) for x in G3.stitch_rows(BIND_W)})
+    isl = g.add_strip(v, f, uv, ch, parts[0], row=row)
     g.stitch[parts[0]] = [G3.top_v(BIND_PROFILE, x) for x in G3.stitch_rows(BIND_W)]
     pipe = _pipe_profile(PIPE_R, PIPE_SIDES, (0.0, BIND_T / 2 + PIPE_EDGE[1]))
     pv, pf, puv, pch = G3.strip(surface, path, pipe, BIND_IN - BIND_W / 2 + PIPE_EDGE[0], BIND_LIFT, inward, True,
@@ -1008,15 +1038,23 @@ def build(body):
     top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], TOP_STEP_M)
     if np.linalg.norm(chart.point(*top_path[0]) - chart.point(*top_path[-1])) < TOP_STEP_M / 4:
         top_path = top_path[:-1]  # a last sample on the cut at th +-180 repeats the first: the run closes there
-    want = np.array([top_width(math.degrees(t), top) for t, _ in top_path])
-    run = binding(g, surface, top_path, -1, chunk, width=want)[0]
+    sched = np.array([top_width(math.degrees(t), top) for t, _ in top_path])
+    want = limit_steps(sched, TOP_W_STEP_M)
+    stats["top_bind_width_step_mm"] = round(float(np.abs(want - sched).max()) * 1000, 2)  # off 3c's for the steps
     a = [x for x, _ in BIND_PROFILE]
-    r = np.asarray(run, float).reshape(len(top_path), len(a), 3)
-    got = np.linalg.norm(r[:, int(np.argmax(a))] - r[:, int(np.argmin(a))], axis=1)
-    stats["top_bind_width_mm"] = [round(float(got.min()) * 1000, 2), round(float(got.max()) * 1000, 2)]
+
+    def widths(run):
+        r = np.asarray(run, float).reshape(len(top_path), len(a), 3)
+        return np.linalg.norm(r[:, int(np.argmax(a))] - r[:, int(np.argmin(a))], axis=1)
     # against the schedule faired as the rings are (smooth_rings: 3c's steep fall past its peak rounds off) and past
-    # the gore's cusp (3c's first ring lay at th TOP_W_GORE_DEG: the two sides' rings meet in a V there)
+    # the gore's cusp (3c's first ring lay at th TOP_W_GORE_DEG: the two sides' rings meet in a V there). A trial run
+    # first: where the rings fan the smoothing along the run draws their tips together (up to 1.07 mm short), so each
+    # ring's width is set by the trial's shortfall
     faired = np.array(smooth_rings(np.c_[want, np.zeros((len(want), 2))], 1))[:, 0]
+    trial = widths(binding(G3.Garment(), surface, top_path, -1, chunk, width=want)[0])
+    run = binding(g, surface, top_path, -1, chunk, width=want * faired / trial)[0]
+    got = widths(run)
+    stats["top_bind_width_mm"] = [round(float(got.min()) * 1000, 2), round(float(got.max()) * 1000, 2)]
     off = np.abs(got - faired)[np.abs(np.degrees([t for t, _ in top_path])) >= TOP_W_GORE_DEG]
     stats["top_bind_width_off_mm"] = round(float(off.max()) * 1000, 2)
     assert stats["top_bind_width_off_mm"] <= TOP_W_TOL_M * 1000, ("the top binding is not 3c's width", stats)

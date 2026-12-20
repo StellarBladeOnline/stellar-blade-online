@@ -106,4 +106,9 @@ assert garment_tex.filtered("t", maps, 8) is f1 and np.allclose(f1[0], 0.5)
 assert garment_tex.filtered("t", [stripes, stripes[..., 0]], 8) is not f1
 assert 2 <= garment_tex.SS <= 8
 assert 0.15 <= garment_tex.WEAR_ROUGH <= 0.25 and abs(garment_tex.LOGO_TINT - 0.10) < 0.02
+# tip_rows_on: a widened band's rows lie 3 and 4.6 mm from its nearer tip wherever it is wide, only on the faces that
+# carry tip distances
+td = np.array([0.003, 0.0046, 0.0038, 0.003, 0.010])
+on = garment_tex.tip_rows_on(td, np.array([True, True, True, False, True]), [0.003, 0.0046])
+assert on.tolist() == [True, True, False, False, False], on
 print("closet_garment_tex_test ok")
