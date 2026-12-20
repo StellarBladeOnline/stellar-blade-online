@@ -257,7 +257,10 @@ once and the page shows no rows.
 The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
 a piece or None wears it. A left click acts on the row under the pointer. The page counts each press of the left mouse
 button itself (one a click), so a short click right after the page opens selects its row too. UE4SS's mouse bind can
-miss a press shorter than its poll. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's
+miss a press shorter than its poll. Until the page sets the list's scroll offset itself, a click reads the rows from the
+offset the open left: the top of the list while its first drawn row is the first row, the open's row is one of the
+whole rows at the top and no key, wheel notch or click moved the selection. A counted click that lands off the list
+pans the view, and a click counted while no pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's
 list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is
 the game's own Back.
 
