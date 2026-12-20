@@ -33,6 +33,7 @@ local function game(s)
     s.online, s.ready, s.busy, s.wore, s.logged = false, true, false, {}, {}
     local dress = {}
     s.look = Look.offline({store = link.store('sbo-closet.txt'), aside = link.store(Look.ASIDE),
+        guard = link.store('sbo-closet-restoring.txt'),
         online = function() return s.online end, ready = function() return s.ready end,
         dress = function() return dress end, log = function(m) s.logged[#s.logged + 1] = m end})
     local store = s.look.store
@@ -50,6 +51,7 @@ local function game(s)
 end
 local function closet(s) return s.files[DIR .. 'sbo-closet.txt'] end
 local function aside(s) return s.files[DIR .. Look.ASIDE] end
+local function guard(s) return s.files[DIR .. 'sbo-closet-restoring.txt'] end
 local function offline_look(files)
     local s = game()
     if files ~= false then s.files[DIR .. 'sbo-closet.txt'] = OFF .. '\n' end
@@ -109,6 +111,27 @@ local tests = {
         same(s.wore, {}, 'the restore wears it, not the tick')
         s.look.tick()
         same(s.wore, {}, 'nor later')
+    end,
+    -- 3 with the crash guard: an Online restore's guard (its words) left by a crash within Dress.GUARD.
+    an_online_crash_guard_goes_with_the_put_back = function()
+        local s = offline_look()
+        s.online = true
+        s.dress.wear(choices('B:BaseBody'))
+        s.files[DIR .. 'sbo-closet-restoring.txt'] = 'B:BaseBody\n' -- The Online load's restore, then the crash.
+        s = game(s) -- The game starts again, offline.
+        eq(s.dress.restore(), OFF, "the restore's read gets the offline look")
+        eq(guard(s), nil, "the Online look's guard gone")
+        eq(closet(s), OFF .. '\n', 'the offline line kept')
+        eq(aside(s), nil, 'the aside file gone')
+    end,
+    the_offline_look_s_own_guard_stays = function()
+        local s = offline_look()
+        s.online = true
+        s.dress.wear(choices('B:BaseBody'))
+        s.files[DIR .. 'sbo-closet-restoring.txt'] = 'A:BaseBody\n'
+        s = game(s)
+        s.dress.restore()
+        eq(guard(s), 'A:BaseBody\n', "a guard naming the offline look kept: the restore drops it as before")
     end,
     -- 4. Online with no offline closet look: offline she has her own look again.
     no_offline_look = function()

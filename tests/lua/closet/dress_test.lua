@@ -2309,6 +2309,43 @@ local tests = {
         w2.d.tick()
         eq(w2.guarded, nil)
     end,
+    -- Task OL2 review: an Online restore's guard left by a crash never drops the offline look put back at the next
+    -- offline start (closet/look.lua's Look.offline over this dress).
+    an_online_crash_guard_never_drops_the_offline_look = function()
+        local Look = require('closet.look')
+        local kept_aside
+        local aside = {save = function(l) kept_aside = l; return true end, clear = function() kept_aside = nil end,
+            load = function() if kept_aside then return kept_aside end return nil, 'missing', 2 end}
+        local function layered(w, online) -- w's dress over the offline layer, Online or not.
+            w.store = Look.offline({store = w.store, aside = aside, guard = w.guard, log = function() end,
+                online = function() return online end, ready = function() return true end,
+                dress = function() return w.d end}).store
+            w.d = w.new()
+        end
+        local w = world() -- Offline: the offline look.
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local offline = w.file
+        local w2 = world() -- Online: another look, the offline one set aside.
+        w2.file = offline
+        layered(w2, true)
+        w2.d.tick()
+        assert(w2.d.wear({{fit = 'AiK_CH27_14595'}}))
+        eq(kept_aside, offline, 'set aside')
+        local w3 = world() -- An Online Lua load: its restore guards the Online look.
+        w3.file = w2.file
+        layered(w3, true)
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, OM, 'the Online look worn again')
+        ok(w3.guarded, 'guarded')
+        local w4 = world() -- The game crashed within Dress.GUARD, then started on an offline save.
+        w4.file, w4.guarded = w3.file, w3.guarded
+        layered(w4, false)
+        w4.d.tick()
+        eq(w4.eve.Mesh.SkeletalMesh.path, KS, 'the offline look worn again')
+        ok(not logged(w4, 'never held'), 'not dropped for the Online look\'s guard')
+        eq(fields(w4.file)[5], fields(offline)[5], 'the offline line kept')
+        eq(kept_aside, nil, 'the aside file gone')
+    end,
     off_before_eve_drops_the_kept_look = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))

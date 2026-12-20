@@ -697,6 +697,10 @@ Offline again, the line goes back into `sbo-closet.txt`, `sbo-closet-offline.txt
   With no offline look she gets her own look back. While SBO's own state holds her body it tries again each pass. A
   look that does not go on gives her own look back. The line stays in `sbo-closet.txt` for the next restore.
 
+The put-back also removes the restore's crash guard (`sbo-closet-restoring.txt`) when it names another look than the
+line put back. That guard is an Online restore's, left by a crash within 20 s. So the next restore never drops the
+offline look for the Online look's crash. A guard that names the offline look itself stays.
+
 A file that cannot be read (any error but a missing file) is never written over. While Online the write is refused.
 Offline the line is not put back and that restore wears no look. The log says so once. A player who never goes Online
 never gets `sbo-closet-offline.txt`.

@@ -222,19 +222,26 @@ function Look.online(o)
 end
 
 -- The offline look kept aside while Online. o: store (link.store of sbo-closet.txt: closet/dress.lua's line),
--- aside (link.store of Look.ASIDE), online(), ready() (as Look.online's), dress() (the dress, at the tick), log.
+-- aside (link.store of Look.ASIDE), online(), ready() (as Look.online's), dress() (the dress, at the tick), log,
+-- guard (optional: the dress's crash guard store, sbo-closet-restoring.txt).
 -- self.store is the dress's store. Its first write while Online first copies sbo-closet.txt's line (none: an empty
 -- line) into the aside file, unless that file is there already: an earlier Online stretch's, never replaced. Online
 -- writes then go to sbo-closet.txt as before, so the dress can still give her own look back from its fields. A read
 -- that fails (not a missing file) writes nothing. Offline, the line goes back into sbo-closet.txt and the aside file
 -- goes: at the restore's read of a Lua load (a reload or a game start), or once ready() after Online this Lua load,
--- when the tick wears it again (tried again each pass while the dress refuses it as busy).
+-- when the tick wears it again (tried again each pass while the dress refuses it as busy). A crash guard left by an
+-- Online restore names the Online look: it goes with the put-back, so the restore never drops the offline line for it.
 function Look.offline(o)
     local self = {}
     local taken = false -- The aside file holds the offline look (seen or written while Online).
     local was = false -- Online this Lua load: offline again, the tick puts the look back.
     local due = nil -- The line put back, to wear ('' for none).
     local said = {}
+    local function fields(line)
+        local f = {}
+        for x in (line .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = x end
+        return f
+    end
     local function failed(what, e)
         if not said[what] then said[what] = true; o.log('offline look: ' .. what .. ': ' .. tostring(e)) end
         return false, what
@@ -271,6 +278,9 @@ function Look.offline(o)
             local saved, why = o.store.save(line)
             if not saved then failed('cannot write sbo-closet.txt', why); return nil end
         end
+        -- Before the aside goes: a cut here leaves both files. The next load puts the line back and drops the guard.
+        local guarded = o.guard and o.guard.load()
+        if type(guarded) == 'string' and guarded ~= '' and guarded ~= (fields(line)[5] or '') then o.guard.clear() end
         o.aside.clear()
         taken = false
         o.log('offline look back from ' .. Look.ASIDE .. ': ' .. (line ~= '' and line or 'none'))
@@ -304,8 +314,7 @@ function Look.offline(o)
             if not line then return end
             due = line
         end
-        local f = {}
-        for x in (due .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = x end
+        local f = fields(due)
         local words = {}
         for w in (f[5] or ''):gmatch('%S+') do words[#words + 1] = w end
         local choices = #words > 0 and Dress.parse(words)

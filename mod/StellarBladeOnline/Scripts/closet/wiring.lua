@@ -103,7 +103,8 @@ local head=require('closet.head.wear').new({log=log,
 -- which sets the line aside in sbo-closet-offline.txt at the first write Online and puts it back offline.
 local Look=require('closet.look')
 local closet_store=M.link and M.link.store('sbo-closet.txt')
-local offline_look=closet_store and Look.offline({store=closet_store,
+local closet_guard=M.link and M.link.store('sbo-closet-restoring.txt')
+local offline_look=closet_store and Look.offline({store=closet_store,guard=closet_guard,
     aside=M.link.store(Look.ASIDE),online=function() return M.online~=nil and M.online() end,
     ready=function() return in_world() and M.closet_packs.once(true) end,
     dress=function() return M.closet end,log=log})
@@ -111,7 +112,7 @@ M.closet=require('closet.dress').new({
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
     frame=function() return frames end,world=in_world,
     log=log,
-    store=offline_look and offline_look.store,guard=M.link and M.link.store('sbo-closet-restoring.txt'),paused=paused,
+    store=offline_look and offline_look.store,guard=closet_guard,paused=paused,
     packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,
     toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
