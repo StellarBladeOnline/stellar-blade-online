@@ -172,6 +172,22 @@ function Studio.new(o)
     local actor,named=nil,nil -- The studio found and its full name.
     local find_at=-math.huge -- No walk before this clock (the last one found none).
     local choices=nil -- What show put on, or nil: SB's own look.
+    -- EVE's fits on the studio: o.fits's. A suit whose choice in the look shown names a variant ({fit, variant}:
+    -- closet_studio_look's Online look) wears that one here alone. It is never chosen in Fits, so world EVE's own
+    -- variant and sbo-closet-options.txt stay. own: fit -> v; made: fit -> {item, v, fit}, one table per pick.
+    local base_fits=o.fits or Fits
+    local own,made={},{}
+    local eve_fits=setmetatable({get=function(id)
+        local f,v=base_fits.get(id),own[id]
+        if not (f and v) or f.Variant==v then return f end
+        local item=(base_fits.ITEMS or {})[id]
+        local m=made[id]
+        if not (m and m.item==item and m.v==v) then
+            m={item=item,v=v,fit=item and (base_fits.pack or Fits.pack)(item,v) or f}
+            made[id]=m
+        end
+        return m.fit
+    end},{__index=base_fits})
     -- World EVE's look on each studio part no look covers while the page asks for it (self.mirror): on, the page or
     -- the salon is up; slots, the closet slots of the SB row SB previews (nil: none); at, no step before this clock;
     -- due, a step at the next tick (the covered set changed).
@@ -288,7 +304,7 @@ function Studio.new(o)
     local function make()
         head=Head.new({log=log,fits=o.fits,her=live,body=body_of,names=Studio.NAMES,paused=never,clock=clock,
             toggles=o.toggles,read_parts=o.read_parts})
-        dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=o.fits,
+        dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=eve_fits,
             packs=o.packs,toggles=o.toggles,clock=clock,paused=never,busy=function() return nil end,
             leave_others=fitted})
         for _,c in ipairs(comrades) do c.reset() end
@@ -653,7 +669,7 @@ function Studio.new(o)
     -- painters repaint).
     local worn_look=nil
     local function worn_of(c,words)
-        local f=o.fits or Fits
+        local f=eve_fits
         local out={words=words,fits={},toggles={}}
         for _,x in ipairs(c) do out.fits[x.fit],out.toggles[x.fit]=f.get(x.fit),Dress.copy_toggles(toggles_of(x.fit)) end
         return out
@@ -692,7 +708,7 @@ function Studio.new(o)
     local moved_said=false
     local function look_moved()
         if not (worn_look and choices and dress.plan()) then return end
-        local f=o.fits or Fits
+        local f=eve_fits
         local moved=false
         for _,x in ipairs(choices) do
             moved=moved or f.get(x.fit)~=worn_look.fits[x.fit]
@@ -722,7 +738,7 @@ function Studio.new(o)
             if s=='Hair' or s=='Ponytail' or s=='PonytailShort' then out.Mesh_Ponytail=true end
         end
         if not c then return out end
-        local f=o.fits or Fits
+        local f=eve_fits
         local plan=c==choices and dress.plan()
         if not plan then
             if c~=planned_c then planned_c,planned=c,Dress.plan(c,f,'auto',o.toggles and o.toggles()) end
@@ -773,7 +789,7 @@ function Studio.new(o)
     -- true at once: it goes on in the ticks (headed above), a failed wear tried again there.
     function self.show(c)
         if c==nil then
-            worn_look=nil
+            worn_look,own=nil,{}
             -- Review of b7c0530e: the head pieces of a first look whose body is not on yet have no dress state, so
             -- dress.off() gives nothing back. They come off here (closet/dress.lua's restore guards the same case).
             local loose=headed~=nil and not dress.plan()
@@ -789,6 +805,8 @@ function Studio.new(o)
             return false,'no studio'
         end
         said=false
+        own={}
+        for _,x in ipairs(c) do if x.variant then own[x.fit]=x.variant end end
         -- The parts this look takes given back before it goes on (the dress then reads the studio's own state).
         if mirror_on then mirror_step(actor,c,true) end
         pcall(sb_body,actor,true) -- SB's suit read before ours goes on.
@@ -1172,7 +1190,7 @@ function Studio.new(o)
             if wait_pass~=nil and wait_pass==pass() then wore,what=true,'eve waits'; return false end
             if Studio.SPLIT and headed~=choices then -- The head pieces first, in a tick of their own.
                 headed=choices
-                local f=o.fits or Fits
+                local f=eve_fits
                 -- 'auto': the studio dress's body rule (nothing sets another on it).
                 local plan=Dress.plan(choices,f,'auto',o.toggles and o.toggles())
                 if plan and #plan.head>0 then

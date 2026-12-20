@@ -654,6 +654,7 @@ package.loaded['closet.options']={FILE='sbo-closet-options.txt',USE='Use: sbo cl
     return {tick=function() op.ticks=op.ticks+1 end,stop=function() op.stops=op.stops+1 end,
         toggles=function() return {} end,variant=function() return 1 end,get=function() end,
         set=function() return true,'op set' end,set_variant=function() return true,'op variant' end,
+        hold_variant=function() return true,'op held' end,release=function() end,kept_variant=function() return 1 end,
         reset=function() return true,'op reset' end,off=function() return true,'op off' end,
         painter=function() return function() return 0 end,{} end}
 end}

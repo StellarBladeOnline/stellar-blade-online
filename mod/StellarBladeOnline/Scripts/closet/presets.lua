@@ -510,15 +510,25 @@ function Presets.new(o)
         for _,c in ipairs(choices) do
             local x=p.opts[c.fit]
             if x and not pieces[c.fit] then
-                local was=options.variant(c.fit)
-                pieces[c.fit]={fit=c.fit,x=x,was=was,words=options.words(c.fit,x.variant)}
+                local kept,held=options.kept_variant(c.fit)
+                pieces[c.fit]={fit=c.fit,x=x,kept=kept,held=held,worn=options.variant(c.fit),
+                    words=options.words(c.fit,x.variant)}
             end
         end
         local cwas,swas=colour.words(),shape.words()
         local function back()
             for _,piece in pairs(pieces) do
                 options.take(piece.fit,piece.x.variant,piece.words)
-                if options.variant(piece.fit)~=piece.was then options.set_variant(piece.fit,piece.was) end
+                -- The file's variant as a file variant, an Online look's held one as held (never in the file).
+                -- A kept variant whose mesh no longer loads is refused: the worn one goes back (and into the file).
+                -- A worn variant that was held goes back as held below, never into the file.
+                if options.kept_variant(piece.fit)~=piece.kept and not options.set_variant(piece.fit,piece.kept)
+                    and piece.worn~=piece.held then
+                    options.set_variant(piece.fit,piece.worn)
+                end
+                if piece.held and options.variant(piece.fit)~=piece.held then
+                    options.hold_variant(piece.fit,piece.held)
+                end
             end
             if not p.keep.colour then colour.take(cwas) end
             if not p.keep.shape then shape.take(swas) end

@@ -1131,14 +1131,15 @@ local function online_items()
     return look_items
 end
 local function stock_read() return stock_ok or stock_cached and packs_ready and not stock_failed end
--- A stock suit's variant before a look wears it (closet/options.lua's, kept in sbo-closet-options.txt as the
--- Colour and options page keeps it): set only when it changes.
+-- A stock suit's variant before an Online look wears it: held by closet/options.lua (hold_variant), never kept in
+-- sbo-closet-options.txt, so the offline variant stays there. Chosen only when it changes. Released off Online and at
+-- a switch to another Online character (Look.online's release).
 local function look_variant(fit,v)
     if options.variant(fit)==v then return true end
-    return options.set_variant(fit,v)
+    return options.hold_variant(fit,v)
 end
 local online_looks=Look.online({dress=M.closet,items=online_items,stock=stock_read,variant=look_variant,online=online,
-    character=function() return played end,
+    character=function() return played end,release=options.release,
     ready=function() return in_world() and M.closet_packs.once(true) end,
     read=function(name) return M.link and M.link.read_file(name) end,
     write=function(name,text) return M.link~=nil and M.link.write_now(name,text) end,
@@ -1146,7 +1147,9 @@ local online_looks=Look.online({dress=M.closet,items=online_items,stock=stock_re
 M.closet_online_look=online_looks.worn
 M.closet_wear_look=online_looks.keep
 -- The studio actor (closet/equip/studio.lua) in a look, nil: SB's look back. It finds the studio wherever one stands
--- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut.
+-- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut. A stock
+-- suit's variant goes in its choice ({fit, variant}): the studio wears it alone, EVE's own variant never changes. A
+-- variant whose mesh does not load (the dress's loads) is refused as closet/options.lua's set_variant refuses it.
 M.closet_studio_look=function(look)
     if look==nil then return studio.show(nil) end
     local items=online_items()
@@ -1154,9 +1157,10 @@ M.closet_studio_look=function(look)
     if not fine then return false,why end
     local choices=Look.choices(look,items)
     for _,c in ipairs(choices) do
-        if c.variant then
-            fine,why=look_variant(c.fit,c.variant)
-            if not fine then return false,why end
+        local variant=c.variant and items[c.fit] and items[c.fit].Variants[c.variant]
+        local mesh=variant and variant.Mesh
+        if mesh and mesh~='' and not M.closet.loads(mesh) then
+            return false,'closet: '..c.fit..' variant '..c.variant..': its mesh does not load'
         end
     end
     return studio.show(choices)
@@ -1172,6 +1176,8 @@ M.closet.tick=function()
     if open_asked then run('open','closet open',open_equip) end
     run('packs','closet packs',packs_tick)
     run('dress','closet',dress_tick)
+    -- Off Online the variants Online looks held go (the offline look wears its own), then the look ticks.
+    if not online() then run('online variants','closet online variants',options.release) end
     run('online look','closet online look',online_looks.tick) -- After the dress: a look it just wore is kept.
     if offline_look then run('offline look','closet offline look',offline_look.tick) end
     run('head','closet head',head.tick) -- Its own watchdog, also with no body mixed; before the options layer.

@@ -116,7 +116,11 @@ local function wire(raising, real, fields)
         ['closet.head.stock'] = {build = function() return given.stock or {} end, env = function() end, loc_key = function() end,
             steps = function() return function() return true, {} end, {steps = 1, units = 0, slowest = 0} end},
         ['closet.pin'] = {new = function() return {} end},
-        ['closet.options'] = {FILE = 'o', new = function() return part('options') end},
+        ['closet.options'] = {FILE = 'o', new = function()
+            local p = part('options')
+            p.release = function() given.released = (given.released or 0) + 1 end
+            return p
+        end},
         ['closet.presets'] = {FILE = 'p', BACKUP = 'p1', new = function(o) given.presets = o; return {} end},
         ['closet.colour'] = {FILE = 'c', new = function() return part('colour') end},
         ['closet.comrade_world'] = {characters = function(pass)
@@ -1862,12 +1866,14 @@ local tests = {
         same(logged, {}, 'no part raised')
     end,
     -- A stock look on the studio (closet/look.lua's stock suits and head pieces): refused as stock_unread before the
-    -- stock is in, then dressed with the suit's variant chosen first (closet/options.lua's set_variant).
+    -- stock is in, then dressed with the suit's variant in its choice. Task OL6: no variant is chosen in the options
+    -- layer (neither set_variant nor hold_variant): EVE's own variant and sbo-closet-options.txt stay.
     the_studio_takes_a_stock_look_once_the_stock_is_in = function()
         local dir = os.getenv('TEMP') or os.getenv('TMP') or '.'
         local file = dir .. '\\closet-stock.txt'
         os.remove(file)
         local look = {body = 'SB.S_Var2', pieces = {Hair = 'SB.H'}}
+        local loads_var2 = true
         local function wired()
             local M, _, logged, given = wire({}, nil, {folder = dir, online = function() return true end})
             local Fits = require('closet.fits')
@@ -1877,6 +1883,8 @@ local tests = {
             given.studio_part.show = function(c) shown[#shown + 1] = c; return true, 'shown' end
             M.closet_options.variant = function() return 1 end
             M.closet_options.set_variant = function(fit, v) chose[#chose + 1] = fit .. ' ' .. v; return true end
+            M.closet_options.hold_variant = function(fit, v) chose[#chose + 1] = 'held ' .. fit .. ' ' .. v; return true end
+            M.closet.loads = function(path) return path ~= '/Game/S2.S2' or loads_var2 end
             M.closet.tick()
             given.step_done = true
             M.closet.tick()
@@ -1891,7 +1899,7 @@ local tests = {
         local f = assert(io.open(file, 'wb'))
         f:write('sbo-closet-stock 1\n' .. Index.encode({
             ['SB.S'] = {UniqueFitID = 'SB.S', Slot = 'FullOutfit', Origin = 'original',
-                Variants = {{Row = 'S'}, {Row = 'S_Var2'}}},
+                Variants = {{Row = 'S', Mesh = '/Game/S.S'}, {Row = 'S_Var2', Mesh = '/Game/S2.S2'}}},
             ['SB.H'] = {UniqueFitID = 'SB.H', Slot = 'Hair', Origin = 'original', Variants = {{}}}}))
         f:close()
         local chose
@@ -1899,11 +1907,72 @@ local tests = {
         os.remove(file)
         same({M.closet_studio_look(look)}, {true, 'shown'}, 'the stock in: shown')
         same(shown[1], {{fit = 'SB.S', variant = 2}, {fit = 'SB.H', slots = {'Hair'}}}, 'the suit and the hair')
-        same(chose, {'SB.S 2'}, 'the variant chosen before')
+        same(chose, {}, 'no variant chosen in the options layer')
         same({M.closet_studio_look({pieces = {Hair = 'SB.H'}})}, {true, 'shown'}, 'no body: the hair alone')
         same(shown[2], {{fit = 'SB.H', slots = {'Hair'}}}, 'her own suit stays')
         same({M.closet_studio_look({body = 'SB.S', pieces = {Ponytail = 'SB.H'}})}, {false, 'wrong_slot'}, 'checked')
+        -- Task OL6b: a variant whose mesh does not load (the dress's loads) is refused as OL5's set_variant refused it.
+        loads_var2 = false
+        same({M.closet_studio_look(look)}, {false, 'closet: SB.S variant 2: its mesh does not load'}, 'refused')
+        eq(#shown, 2, 'nothing shown')
+        same({M.closet_studio_look({body = 'SB.S', pieces = {}})}, {true, 'shown'}, 'its first variant loads: shown')
         same(logged, {}, 'no part raised')
+    end,
+    -- Task OL6: an Online look's suit variant is held by the options layer (hold_variant), never set (set_variant
+    -- writes sbo-closet-options.txt). Off Online each pass releases the held variants, never while Online.
+    an_online_look_holds_its_variant_and_offline_releases_it = function()
+        local STOCK = {['SB.S'] = {UniqueFitID = 'SB.S', Slot = 'FullOutfit', Origin = 'original',
+            Variants = {{Row = 'S'}, {Row = 'S_Var2'}}}}
+        local was = package.loaded['closet.head.stock']
+        package.loaded['closet.head.stock'] = {loc_key = function() end, env = function() return {} end,
+            steps = function()
+                return function() return true, STOCK end, {steps = 1, units = 1, slowest = 0}
+            end}
+        local good, why = pcall(function()
+            local flag, files, chose, worn = true, {}, {}, {}
+            local M, _, logged, given = wire({}, {['closet.head.stock'] = true}, {online = function() return flag end})
+            local Fits = require('closet.fits')
+            given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
+            local helpers = package.loaded.UEHelpers
+            package.loaded.UEHelpers = helpers or {GetPlayer = function() return nil end} -- closet/dress.lua's require.
+            local Dress = require('closet.dress')
+            given.dress_mod.words, given.dress_mod.parse = Dress.words, Dress.parse
+            package.loaded['closet.dress'], package.loaded.UEHelpers = nil, helpers
+            given.catalogue = {}
+            M.link.read_file = function(name) return files[name] end
+            M.link.write_now = function(name, text) files[name] = text; return true end
+            M.closet_options.variant = function() return 1 end
+            M.closet_options.set_variant = function(fit, v) chose[#chose + 1] = 'set ' .. fit .. ' ' .. v; return true end
+            M.closet_options.hold_variant = function(fit, v)
+                chose[#chose + 1] = 'held ' .. fit .. ' ' .. v
+                return true
+            end
+            M.closet.wear = function(c) worn[#worn + 1] = c; return true, 'worn' end
+            M.closet.off = function() worn[#worn + 1] = 'off'; return true, 'closet: off' end
+            M.closet.choices_key = function() return #worn end
+            M.closet.choices = function() return worn[#worn] end
+            eq(M.closet_online_character('c1'), true)
+            same({M.closet_wear_look('c1', {body = 'SB.S_Var2', pieces = {}})}, {true}, 'kept')
+            given.step_done = true
+            M.hud_shown, M.closet_packs.once = true, function() return true end
+            for _ = 1, 8 do M.closet.tick() end
+            same(worn[1], {{fit = 'SB.S', variant = 2}}, 'worn in its variant')
+            same(chose, {'held SB.S 2'}, 'the variant held, not set')
+            eq(given.released, nil, 'Online: nothing released')
+            -- Task OL6b: a switch to another Online character releases before her own look goes on.
+            eq(M.closet_online_character('c2'), true)
+            M.closet.tick()
+            eq(given.released, 1, 'a switch to c2: released')
+            eq(worn[#worn], 'off', 'c2 has no line: her own look')
+            flag = false
+            M.closet.tick()
+            eq(given.released, 2, 'off Online: released')
+            M.closet.tick()
+            eq(given.released, 3, 'each pass off Online (nothing held: no work)')
+            same(logged, {}, 'no part raised')
+        end)
+        package.loaded['closet.head.stock'] = was
+        assert(good, why)
     end,
     -- Review of OL5: closet-stock.txt merged at the title, then a live read in the world that fails (the cut hairs and
     -- a why): the stock is not read for a look, so a stock look is stock_unread, never unknown_body.

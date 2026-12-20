@@ -2178,4 +2178,28 @@ run('studio_test', {
         eq(path(w.s1.MeshBody), STOCK1)
         Fits.PACKS['SB.BS_01'] = nil; Fits.REV = Fits.REV + 1
     end),
+    -- Task OL6: an Online look shown here with a suit's variant ({fit, variant}: closet_studio_look's) wears that
+    -- variant on the studio alone. It is never chosen in Fits: world EVE's own variant stays (the options file too).
+    a_previewed_variant_never_changes_eves_own = done(function()
+        local V2 = '/Game/P/V2.V2'
+        local w = world()
+        w.assets[V2] = mesh(V2, 4)
+        local Fits = require('closet.fits')
+        local two = item('p.two', 'FullOutfit', SUIT)
+        two.Variants[2] = {Mesh = V2, HiddenMats = {}}
+        Fits.ITEMS['p.two'] = two
+        Fits.PACKS['p.two'] = Fits.pack(two, 1)
+        local eves = Fits.PACKS['p.two']
+        ok(w.studio.show({{fit = 'p.two', variant = 2}})) w.studio.tick()
+        eq(path(w.s1.MeshBody), V2, 'the preview in its variant')
+        ok(rawequal(Fits.PACKS['p.two'], eves), "EVE's own fit stays") eq(Fits.PACKS['p.two'].Variant, 1)
+        eq(Fits.CHOSEN['p.two'], nil, 'no variant chosen')
+        w.studio.tick()
+        eq(count(w, 'pieces of p.two'), 1, 'worn once: the preview fit is one table')
+        ok(w.studio.show({{fit = 'p.two', variant = 1}})) w.studio.tick()
+        eq(path(w.s1.MeshBody), SUIT, 'variant 1 asked: worn')
+        ok(w.studio.show({{fit = 'p.two', variant = 2}})) w.studio.tick()
+        ok(w.studio.show({{fit = 'p.two'}})) w.studio.tick()
+        eq(path(w.s1.MeshBody), SUIT, "no variant named: EVE's own")
+    end),
 })

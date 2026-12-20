@@ -1200,5 +1200,111 @@ local tests = {
             eq(Fits.get('s').Mesh, '/Game/P/V1.V1', 'variant 1 again')
         end)
     end,
+    -- Task OL6: an Online look's variant (hold_variant, closet/wiring.lua's look_variant) is worn but never kept in
+    -- the file: the offline variant stays there through a reload or a crash. release() wears it again offline.
+    an_online_variant_never_reaches_the_file = function()
+        with_suit(function()
+            local r = rig()
+            r.plan = {body = {fit = 's'}, added = {}}
+            ok(r.o.hold_variant('s', 2))
+            eq(r.o.variant('s'), 2, 'worn') eq(Fits.get('s').Mesh, '/Game/P/V2.V2', 'the fit wears variant 2')
+            eq(r.file, nil, 'the offline variant (the first) stays in the file')
+            r.o.tick()
+            eq(r.again, 1, 'the worn look in its new variant')
+            Fits.CHOSEN = {} -- A reload or a crash and restart: the catalogue scanned again, the file read again.
+            Fits.use({s = suit('s')})
+            eq(r.new().variant('s'), 1, 'a reload or a crash: the offline variant')
+            Fits.choose('s', 2) -- This load's Online wear again.
+            r.o.release()
+            eq(r.o.variant('s'), 1, 'offline: the offline variant') eq(Fits.get('s').Mesh, '/Game/P/V1.V1')
+            r.o.tick()
+            eq(r.again, 2, 'worn again in it')
+            r.o.release()
+            r.o.tick()
+            eq(r.again, 2, 'nothing held: nothing worn again')
+            local good, why = r.o.hold_variant('s', 3)
+            eq(good, false) ok(why:find('no variant 3', 1, true), why)
+            eq(r.o.variant('s'), 1, 'a refused hold keeps the variant')
+        end)
+    end,
+    -- A kept offline variant comes back over the held one; a variant the player sets while Online is kept.
+    a_set_variant_while_online_is_kept = function()
+        with_suit(function()
+            local r = rig()
+            ok(r.o.set_variant('s', 2))
+            ok(r.o.hold_variant('s', 1))
+            eq(r.o.variant('s'), 1, 'the look\'s variant worn') eq(r.file, 's variant=2', 'the offline one kept')
+            r.o.release()
+            eq(r.o.variant('s'), 2, 'offline: variant 2 again')
+            ok(r.o.hold_variant('s', 1))
+            ok(r.o.set_variant('s', 1))
+            eq(r.file, nil, 'the player\'s pick kept')
+            r.o.release()
+            eq(r.o.variant('s'), 1, 'not undone offline')
+            ok(r.o.hold_variant('s', 2))
+            r.o.reset('s')
+            r.o.release()
+            eq(r.o.variant('s'), 1, 'a reset drops the held variant')
+            ok(r.o.hold_variant('s', 2))
+            r.o.off()
+            r.o.release()
+            eq(r.o.variant('s'), 1, 'off drops it too')
+        end)
+    end,
+    -- Every other option changed while Online is kept, in the variant the look wears.
+    a_non_variant_option_set_while_online_stays = function()
+        with_suit(function()
+            local r = rig()
+            ok(r.o.hold_variant('s', 2))
+            ok(r.o.set('s', 2, 'toggle:4', false))
+            eq(r.file, 's 2 toggle:4=off', 'the toggle kept, not the variant')
+            r.o.release()
+            eq(r.file, 's 2 toggle:4=off', 'kept offline')
+            eq(r.new().get('s', 2, 'toggle:4'), false, 'read back')
+        end)
+    end,
+    -- An Online look (closet/look.lua) over this layer: each character wears its own suit variant. A switch and a
+    -- switch back wear it again. Offline the offline variant comes back. The file never holds an Online one.
+    an_online_look_wears_its_variant_through_a_switch = function()
+        local helpers = package.loaded.UEHelpers
+        package.loaded.UEHelpers = helpers or {GetPlayer = function() return nil end} -- For dress.lua.
+        local Look = require('closet.look')
+        package.loaded.UEHelpers = helpers
+        local item = suit('SB.S')
+        item.Origin, item.Variants[1].Row, item.Variants[2].Row = 'original', 'S', 'S_Var2'
+        local items = {['SB.S'] = item}
+        Fits.use(items)
+        local good, why = pcall(function()
+            local r = rig('SB.S 1 toggle:4=off')
+            local id, online, worn, meshes = 'c1', true, nil, {}
+            local files = {[Look.FILE] = 'c1\tSB.S_Var2\nc2\tSB.S\n'}
+            local dress = {wear = function(c) worn = c; meshes[#meshes + 1] = Fits.get('SB.S').Mesh; return true end,
+                off = function() worn = nil; return true end, choices = function() return worn end,
+                choices_key = function() return worn end}
+            local look = Look.online({dress = dress, items = function() return items end,
+                stock = function() return true end, online = function() return online end,
+                character = function() return id end, ready = function() return true end,
+                variant = function(fit, v)
+                    if r.o.variant(fit) == v then return true end
+                    return r.o.hold_variant(fit, v)
+                end,
+                read = function(name) return files[name] end,
+                write = function(name, text) files[name] = text; return true end, log = function() end})
+            look.tick() look.tick()
+            id = 'c2' look.tick() look.tick()
+            id = 'c1' look.tick() look.tick()
+            same(meshes, {'/Game/P/V2.V2', '/Game/P/V1.V1', '/Game/P/V2.V2'}, 'each character in its own variant')
+            same({look.worn()}, {{body = 'SB.S_Var2', pieces = {}}}, 'the look in its variant')
+            eq(files[Look.FILE], 'c1\tSB.S_Var2\nc2\tSB.S\n', 'the looks kept')
+            eq(r.file, 'SB.S 1 toggle:4=off', 'the options file as before the session')
+            online = false
+            look.tick()
+            r.o.release() -- closet/wiring.lua's tick off Online.
+            eq(r.o.variant('SB.S'), 1, 'offline: the offline variant')
+        end)
+        Fits.use(nil)
+        Fits.CHOSEN = {}
+        ok(good, why)
+    end,
 }
 run('options_test', tests)
