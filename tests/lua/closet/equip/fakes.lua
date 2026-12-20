@@ -46,8 +46,12 @@ function F.untouchable()
     return setmetatable({}, {__index = function() F.touched = F.touched + 1 end})
 end
 
-F.CLASS = F.obj('BP_EquipInvenData_C')
-F.TILE_CLASS = F.obj('BP_HairSalonItemData_Tile_C')
+-- The engine's Class class (/Script/CoreUObject.Class): F.CLASS and F.TILE_CLASS are UClasses (IsA it). A test
+-- that loads these fakes again gets new ones while U.find keeps the first Class: any load's Class answers.
+F.UCLASS = F.obj('Class', {is_uclass = true})
+local function uclass(o) o.IsA = function(_, k) return type(k) == 'table' and k.is_uclass == true end; return o end
+F.CLASS = uclass(F.obj('BP_EquipInvenData_C'))
+F.TILE_CLASS = uclass(F.obj('BP_HairSalonItemData_Tile_C'))
 function F.item(props, cls)
     local o = F.obj('Item', props or {})
     local c = cls or F.CLASS
@@ -160,7 +164,8 @@ F.EMPTY = F.obj('SBListViewEmptyItem')
 -- Review: it has an SB row's name fields, so a check that took a blank for a row fails on the loop it
 -- makes, not on a nil read.
 function F.blank() return F.item({ItemName = '', ItemAlias = 'None', SlotType = 0, DataIndex = 0}, F.EMPTY) end
-local found_paths = {['/Script/UMG.Default__UserObjectListEntryLibrary'] = LIB, ['/Script/SB.SBListViewEmptyItem'] = F.EMPTY}
+local found_paths = {['/Script/UMG.Default__UserObjectListEntryLibrary'] = LIB, ['/Script/SB.SBListViewEmptyItem'] = F.EMPTY,
+    ['/Script/CoreUObject.Class'] = F.UCLASS}
 F.paths = found_paths
 StaticFindObject = function(path) return found_paths[path] end
 
