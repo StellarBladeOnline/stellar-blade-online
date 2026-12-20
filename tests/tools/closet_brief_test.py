@@ -260,15 +260,13 @@ assert np.allclose(moved[1:], pts[1:]) and not drop[1:].any(), moved
 # a slanted chord: the edges at z 0.92 and 0.93 give 0.925 half way
 lifted = [(x, y, z + 0.01) for x, y, z in right]
 assert np.isclose(B.gusset_bridge(pts[:1], [leg, lifted])[0][0, 2], 0.925)
-# bridge_blend: under the crotch (share 1) a vertex a quarter of the way across from the left edge (y 0.01 of
-# 0.02 .. -0.02) takes 3/4 of its own skin's weights and 1/4 of its mirror point's; one on the middle half of each, so
-# the two sides meet there; in front of the bridge (share 0) its own only
-bl = B.bridge_blend(np.array([(-0.05, 0.01, 0.935), (-0.05, 0.0, 0.935), (-0.01, 0.0, 0.935)]), [leg, right], [0, 1, 2])
-(own, wo), (mir, wm) = bl[0]
-assert np.allclose(own, (-0.05, 0.01, 0.935)) and np.allclose(mir, (-0.05, -0.01, 0.935)), (own, mir)
-assert np.isclose(wo, 0.75) and np.isclose(wm, 0.25), (wo, wm)
-assert np.isclose(bl[1][0][1], 0.5) and np.isclose(bl[1][1][1], 0.5), bl[1]
-assert bl[2] == (((-0.01, 0.0, 0.935), 1.0),)
+# bridge_mirror: under the crotch (share 1) a vertex on the middle of the chord (y 0 of 0.02 .. -0.02) takes half
+# its mirror point's weights; a quarter of the way across, a little (smoothstep from BRIDGE_MIRROR_T); within
+# BRIDGE_MIRROR_T of an edge and in front of the bridge (share 0), none
+bm = B.bridge_mirror(np.array([(-0.05, 0.0, 0.935), (-0.05, 0.01, 0.935), (-0.05, 0.017, 0.935), (-0.01, 0.0, 0.935)]),
+                     [leg, right], [0, 1, 2, 3])
+assert np.isclose(bm[0], 0.5) and np.isclose(bm[1], 0.5 * B.smoothstep(B.BRIDGE_MIRROR_T, 0.5, 0.25)), bm
+assert 0.0 < bm[1] < 0.1 and 2 not in bm and 3 not in bm, bm
 
 # corner_turn_deg: a binding run round a circle of 36 rings in the plane z 0.93 (10 degrees per ring) turns 10 degrees
 # ring to ring on its centre path; only rings at x CORNER_X under CORNER_Z_M count (none above it: 0)

@@ -145,8 +145,9 @@ def spread(d, fixed, i, j, rings, keep=0.6):
 
 # the gusset across the cleft (brief.build's g.bridge): the largest weight step (L1, weight_jump) between two of its
 # joined vertices. Task 3i: 0.906 with each vertex on the skin nearest its own place (one buttock or the other, a
-# vertex apart: the sheet tears in the wide stance), 0.281 with brief.bridge_blend
-BRIDGE_JUMP = 0.35
+# vertex apart: the sheet tears in the wide stance), 0.396 with brief.bridge_mirror (the steps left lie near the leg
+# edges, where the sheet keeps its own weights to move with the bindings)
+BRIDGE_JUMP = 0.45
 
 
 def weight_jump(rows, edges):

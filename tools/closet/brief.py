@@ -143,6 +143,8 @@ BRIDGE_FAIR, BRIDGE_FAIR_RINGS = 24, 6
 # the sheet points the chord took more than BRIDGE_OFF_M off the body (g.bridge): posed they keep brief CLEAR_M or more
 # off the skin and the cover (underwear.settle_brief)
 BRIDGE_OFF_M = 0.001
+# the bridged sheet within BRIDGE_MIRROR_T of the chord's width from a leg edge keeps its own weights (bridge_mirror)
+BRIDGE_MIRROR_T = 0.2
 
 
 class GussetChart(G3.SphereChart):
@@ -355,25 +357,25 @@ def bridge_share(x):
     return smoothstep(-xs[0], -xs[1], -x) * (1.0 - smoothstep(-xs[2], -xs[3], -x))
 
 
-def bridge_blend(pre, legs, idx, low=GUSSET_LOW_M):
-    """The weights of the sheet the bridge moved or faired (idx; pre: the sheet before the bridge): the skin's under its
-    place before the bridge (the cleft's), mixed with the skin's under its mirror point (y to -y) by bridge_share(x)
-    times its distance from the nearer leg edge across the chord (legs as in gusset_bridge: 0 at the edges, half at
-    the middle). The cleft's own skin is split, its two walls on the two hips: one side's weights next to the other's
-    tear the sheet when the legs spread. Mixed, the two sides meet at the middle. (The leg edges' own weights fold
-    the gusset into the body in the squat.) Returns vertex -> ((point, share), ...) (g.blend)."""
+def bridge_mirror(v, legs, idx, low=GUSSET_LOW_M):
+    """The share of its mirror point's (y to -y) skin weights each vertex of idx takes (g.blend), by its place across
+    the chord between the leg edges' lowest points in its plane x (legs as in gusset_bridge): bridge_share(x) times
+    half a smoothstep from BRIDGE_MIRROR_T of the chord's width off the nearer edge to the middle. The cleft's own skin
+    is split, its two walls on the two hips: one side's weights next to the other's tear the sheet when the legs
+    spread; mixed, the two sides meet at the middle. Near a leg edge the sheet keeps its own weights: it moves with
+    the binding. (The leg edges' own weights across the chord fold the gusset into the body in the squat.) Returns
+    vertex -> share, for shares over 0."""
     out = {}
     for k in idx:
-        p = pre[k]
+        p = v[k]
         share = bridge_share(p[0])
         ends = [edge_crossing(lp, p[0], low) for lp in legs]
-        if share <= 0.0 or None in ends:
-            out[int(k)] = ((tuple(p), 1.0),)
+        if share <= 0.0 or None in ends or ends[0][0] == ends[1][0]:
             continue
-        (ya, _), (yb, _) = ends
-        t = float(np.clip((p[1] - ya) / (yb - ya), 0.0, 1.0)) if yb != ya else 0.5
-        m = share * min(t, 1.0 - t)
-        out[int(k)] = ((tuple(p), 1.0 - m), ((p[0], -p[1], p[2]), m))
+        t = float(np.clip((p[1] - ends[0][0]) / (ends[1][0] - ends[0][0]), 0.0, 1.0))
+        m = share * 0.5 * smoothstep(BRIDGE_MIRROR_T, 0.5, min(t, 1.0 - t))
+        if m > 0.0:
+            out[int(k)] = m
     return out
 
 
@@ -558,7 +560,6 @@ def build_sheet(trees, chart, lay):
     v = fair(v, f, edge, FAIR_STEPS)
     legs = sorted([lp for lp in G3.boundary_loops(f) if v[lp, 2].min() < GUSSET_LOW_M], key=lambda lp: -v[lp, 1].mean())
     assert len(legs) == 2, ("two leg openings under the gusset", len(legs))
-    pre = v.copy()
     v, drop = gusset_bridge(v, [v[lp] for lp in legs])
     stats["bridge_drop_mm"] = round(float(drop.max()) * 1000, 2)
     sh["bridged"] = np.nonzero(drop > BRIDGE_OFF_M)[0]
@@ -568,7 +569,7 @@ def build_sheet(trees, chart, lay):
         near[i[near[j]]] = True
     near[edge] = False
     v = fair(v, f, np.nonzero(~near)[0], BRIDGE_FAIR)
-    sh["blend"] = bridge_blend(pre, [pre[lp] for lp in legs], np.nonzero(near)[0])
+    sh["mirror"] = bridge_mirror(v, [v[lp] for lp in legs], np.nonzero(drop > 0.0)[0])
     stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T, bra.PUSH_PASSES)
     stats["seam_sunk"] = G3.sink_seams(v, f, sh["region"], SEAM_SINK_M)
     G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T, bra.PUSH_PASSES)
@@ -612,8 +613,10 @@ def build(body):
     panel_of = {r: max(set(c), key=c.count) for r, c in votes.items()}
     assert sorted(panel_of.values()) == list(PANEL_PARTS), ("one region per panel", panel_of)
     g.add_sheet(pts, fo, fi, rim, loops, sh["f"], sh["region"], panel_of, SHEET_T, CHUNK_M)
-    for k, parts in sh["blend"].items():  # outer and inner side
-        g.blend[k] = g.blend[m + k] = parts
+    for k, share in sh["mirror"].items():  # outer and inner side
+        for j in (k, m + k):
+            p = g.v[j]
+            g.blend[j] = ((tuple(p), 1.0 - share), ((p[0], -p[1], p[2]), share))
 
     def inside_waist(at, step):
         return G.point_in_poly(tuple(np.asarray(at) + step * 0.002), lay["waist"])
