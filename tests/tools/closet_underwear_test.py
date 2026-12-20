@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import strap_sweep  # noqa: E402
 from strap_sweep import BACK_Z_M, FOLD, GATED, MID_Y_M, failures as sweep_failures, folds, strap_group  # noqa: E402
 from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance,  # noqa: E402
-                       signed_distance, spread, strap_area, strap_blend, strap_weights, tie_needs, tie_weights)
+                       signed_distance, spread, strap_area, strap_blend, strap_weights, tie_needs, tie_weights,
+                       weight_jump)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -167,4 +168,11 @@ fixed = np.array([True, False, True, False])
 d3, _ = tie_needs(d, fixed, fol)
 assert np.allclose(d3[0], (np.array([0.3, -0.3]) + 0.25 * np.array([0.1, -0.1])) / 1.25), d3[0]
 assert np.allclose(d3[1], [0.1, -0.1]), d3[1]
+# weight_jump: the largest L1 step between the weight rows of two joined vertices. A vertex on the right hip next to
+# one on the left (the bridge's anchors under the cleft, task 3i c3) steps 0.9; rows alike, 0; no edges, 0
+rows = {0: {"Pelvis": 0.55, "R-Hip": 0.3, "R-Thigh": 0.15}, 1: {"Pelvis": 0.55, "L-Hip": 0.3, "L-Thigh": 0.15},
+        2: {"Pelvis": 0.55, "R-Hip": 0.3, "R-Thigh": 0.15}}
+assert np.isclose(weight_jump(rows, [(0, 1), (0, 2)]), 0.9)
+assert weight_jump(rows, [(0, 2)]) == 0.0 and weight_jump(rows, []) == 0.0
+
 print("closet_underwear_test ok")

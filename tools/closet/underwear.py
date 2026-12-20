@@ -143,6 +143,18 @@ def spread(d, fixed, i, j, rings, keep=0.6):
     return d
 
 
+# the gusset across the cleft (brief.build's g.bridge): the largest weight step (L1, weight_jump) between two of its
+# joined vertices. Task 3i: 0.906 with each vertex on the skin nearest its own place (one buttock or the other, a
+# vertex apart: the sheet tears in the wide stance), 0.281 with brief.bridge_blend
+BRIDGE_JUMP = 0.35
+
+
+def weight_jump(rows, edges):
+    """The largest L1 difference between the weight rows (dicts group -> weight) of two vertices an edge joins."""
+    return max((sum(abs(rows[a].get(k, 0.0) - rows[b].get(k, 0.0)) for k in set(rows[a]) | set(rows[b]))
+                for a, b in edges), default=0.0)
+
+
 def tie_weights(w, follow):
     """w (vertices x groups) with each follower's row the blend of its anchors' rows. follow: (k, anchors, bary)
     per follower: the brief's sheet under a leg binding moves with the binding face over it."""
@@ -375,13 +387,14 @@ def main():
             bm.verts.index_update()
             follow = [(gverts[k].index, [gverts[b].index for b in bs], bw) for k, bs, bw in g.follow]
             bridge = [gverts[k].index for k in g.bridge]
-        for v, a, side, t in zip(gverts, g.anchor, g.strap, g.strap_t):
-            loc, _, i, _ = src_tree.find_nearest(inv @ Vector(a))
-            f = src[i]
+        for n, (v, a, side, t) in enumerate(zip(gverts, g.anchor, g.strap, g.strap_t)):
             mix = {}
-            for u, k in zip(f.verts, poly_3d_calc([u.co for u in f.verts], loc)):
-                for gr, x in u[dl].items():
-                    mix[gr] = mix.get(gr, 0.0) + k * x
+            for p, share in g.blend.get(n, ((a, 1.0),)):
+                loc, _, i, _ = src_tree.find_nearest(inv @ Vector(p))
+                f = src[i]
+                for u, k in zip(f.verts, poly_3d_calc([u.co for u in f.verts], loc)):
+                    for gr, x in u[dl].items():
+                        mix[gr] = mix.get(gr, 0.0) + share * k * x
             mix = keep_weights(mix, drop)
             if side:
                 mix = strap_blend(mix, area[side], t, [gid[gr] for gr in STRAP_GROUPS[side]])
@@ -391,6 +404,12 @@ def main():
                     v[dl][gr] = x
             assert v[dl] and abs(sum(v[dl].values()) - 1.0) < 0.01, (name + " vertex weights", dict(v[dl]))
             assert not any(gr in drop for gr in v[dl].keys()), (name + " vertex on an arm group", dict(v[dl]))
+        if name == "brief":  # the gusset across the cleft moves as one piece: no weight step between its vertices
+            on = set(g.bridge)
+            edges = {(min(a, b), max(a, b)) for fc in g.f for a, b in zip(fc, fc[1:] + fc[:1]) if a in on and b in on}
+            jump = weight_jump({k: dict(gverts[k][dl]) for k in on}, edges)
+            counts["brief_bridge_weight_jump"] = round(jump, 3)
+            assert jump <= BRIDGE_JUMP, ("the gusset across the cleft steps between the hips' weights", jump)
 
         def nearest(p, tree=src_tree, src=src):  # the brief's surface under it is the skin and the cover
             loc, _, i, _ = tree.find_nearest(p)

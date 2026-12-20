@@ -1152,11 +1152,13 @@ class Garment:
     laid out by uv_layout), island per face (faces of one UV island share it; panels 1000 + region, their inner
     side 2000 + region), anchor per vertex (the point whose skin weights it takes), strap per vertex (0, or the
     side 1 / -1 of a strap) and strap_t per vertex (0 keeps the skin weights under the anchor, 1 the strap's own
-    bones only; between them a blend)."""
+    bones only; between them a blend). blend: vertex -> ((point, share), ...): that vertex takes the share-weighted
+    sum of the skin weights under those points in place of its anchor's."""
 
     def __init__(self):
         self.v, self.f, self.part, self.uv, self.island = [], [], [], [], []
         self.anchor, self.strap, self.strap_t = [], [], []
+        self.blend = {}
         self.islands = 0
         self.stitch = {}  # part: v of its stitch rows (uv_local) on the top side of the strip
         self.logo = None  # (island, u, v of the logo centre in uv_local, u and v sign to the right and up, height)
