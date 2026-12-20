@@ -244,8 +244,9 @@ Our rows are objects of the game's row class. Before any game list opened, the p
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
 row class by name (`List.ROW_CLASS`, the class of the game's row asset
-`/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C`; a failed lookup is not tried again for
-`List.ROW_WAIT` s; the log says "SB's list holds no SB row" once). The native `/Script/SB.SBGameMenuEquipInvenData`
+`/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C`, which the game loads only when it adds a row; a miss
+loads its Blueprint once a Lua load, then looks again; a failed lookup is not tried again for `List.ROW_WAIT` s; the
+log says "SB's list holds no SB row" once). The native `/Script/SB.SBGameMenuEquipInvenData`
 of the earlier fix is the game's row data struct, not a class: a row made from it crashed the game. A row class must
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.

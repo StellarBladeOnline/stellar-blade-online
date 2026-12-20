@@ -101,6 +101,28 @@ return run('list', {
         ok(List.make_row(F.CLASS, F.view(), nil) ~= nil, 'a class still makes its row')
         List.clock = clock
     end,
+    -- Review of f77427d67: SB loads its row class only when it adds a row (FUN_1424ddb70's StaticLoadObject), so a
+    -- slot with no SB row may leave it out of memory. A miss loads its Blueprint once a Lua load, then looks again.
+    a_miss_loads_sbs_row_class_once = function()
+        F.reset()
+        local view = {GetListItems = function() return {F.blank()} end}
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA}) -- A UClass of this check's own.
+        local clock, t, load, loads = List.clock, -500, LoadAsset, {}
+        List.clock = function() return t end
+        LoadAsset = function(path)
+            loads[#loads + 1] = path
+            F.paths[List.ROW_CLASS] = cls
+        end
+        local c, how = List.sb_row_class(view)
+        ok(c == cls, 'not in memory: loaded, then found') eq(how, List.ROW_CLASS)
+        same(loads, {'/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData'}, "the class's Blueprint, once")
+        F.paths[List.ROW_CLASS] = nil
+        F.free(cls) -- U.find keeps what it found while it lives: the next lookup asks again.
+        t = t + List.ROW_WAIT
+        eq(List.sb_row_class(view), nil, 'gone again: none')
+        eq(#loads, 1, 'no second load in the Lua load')
+        List.clock, LoadAsset = clock, load
+    end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
         eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')

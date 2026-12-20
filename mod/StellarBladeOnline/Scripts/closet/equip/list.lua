@@ -129,11 +129,19 @@ List.EMPTY='/Script/SB.SBListViewEmptyItem'
 -- (CALL RBX at 0x142b9dc64): on the struct that read its flags 0x1001 and the byte 1 as the address 0x100001001, the
 -- faulting address of the crash. SB's refill sends for each row the asset path
 -- '/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData' (string 0x145c29a50) and that struct with the row's
--- data (FUN_141dcac30 to FUN_141fd1e90, a command of the UI's list, op 2): the struct holds the row's data. The code
--- that turns the command into the row object is not read in Ghidra (it is sent through a vtable call, +0x28).
--- List.ROW_CLASS is that asset's generated class: '_C' is the engine's name of a Blueprint's class (not read in
--- Ghidra: the game test shows whether it is in memory). Whatever a lookup gives, a row class must be a UClass
--- (List.is_class): a struct, a CDO or a stale object is none. List.make_row constructs nothing from it.
+-- data (FUN_141dcac30 to FUN_141fd1e90, a command of the UI's list, op 2): the struct holds the row's data.
+-- That command makes the row [V Ghidra 26123051: FUN_141fd1e90's vtable +0x28 is FUN_141fd0030
+-- (FSBUIWidgetWarp::SendWidgetAction by its log text), which gives the widget the action through FUN_142535310 and
+-- FUN_1424db5d0; category 5 goes to its handler's +0x38, FUN_1424dd750 (vtable 0x145d09be8, registered by
+-- FUN_1407ed400), whose op 2 is FUN_1424ddb70. FUN_1424ddb70 adds '_C' to the path at the action's +0x40 when it
+-- has none (FUN_142270b50 checks, FUN_142270bc0 adds), loads it by StaticLoadObject (FUN_142b97b30, its "Failed to
+-- find object" text) as a BlueprintGeneratedClass (FUN_1446fa580 registers /Script/Engine BlueprintGeneratedClass),
+-- takes it only if it IsA Class (FUN_140e49900, /Script/CoreUObject Class) of UObject, constructs the row from it
+-- (FUN_142b9daf0), copies the struct's data in (FUN_1424e9360) and adds the row (FUN_14252b290)]. So List.ROW_CLASS
+-- is SB's row class. SB loads it only when it adds a row: a slot with no SB row may leave it out of memory. A miss
+-- loads its Blueprint once a Lua load (LoadAsset, as closet/head/wear.lua's class_of), then looks again.
+-- Whatever a lookup gives, a row class must be a UClass (List.is_class): a struct, a CDO or a stale object is none.
+-- List.make_row constructs nothing from it.
 -- A miss walks the object array (25 to 35 ms, core/unreal.lua's U.find). The region list asks on every fill and
 -- keep check: a miss is not asked again for List.ROW_WAIT s.
 List.ROW_CLASS='/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C'
@@ -147,6 +155,7 @@ function List.is_class(x)
     return ok and yes==true
 end
 local row_missed=nil -- List.clock() of the last lookup of List.ROW_CLASS that failed or gave no class.
+local row_loaded=false -- The LoadAsset of List.ROW_CLASS's Blueprint was asked (once a Lua load).
 -- SB's row class from SB's ListView lv: the class of its first item that is no blank, else List.ROW_CLASS.
 -- Returns the class and how it was found ('row', or the path), or nil; a lookup that gave no class also returns
 -- nil, nil and why (the caller tells it).
@@ -164,6 +173,11 @@ function List.sb_row_class(lv)
     if c and List.is_class(c) then return c,'row' end
     if row_missed and List.clock()-row_missed<List.ROW_WAIT then return nil end
     local ok,k=pcall(U.find,List.ROW_CLASS)
+    if not (ok and k) and not row_loaded and type(LoadAsset)=='function' then
+        row_loaded=true
+        pcall(LoadAsset,List.ROW_CLASS:sub(1,-3))
+        ok,k=pcall(U.find,List.ROW_CLASS)
+    end
     if ok and k and List.is_class(k) then row_missed=nil; return k,List.ROW_CLASS end
     row_missed=List.clock()
     if not (ok and k) then return nil end
