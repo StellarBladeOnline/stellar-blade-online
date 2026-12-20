@@ -147,13 +147,24 @@ List.EMPTY='/Script/SB.SBListViewEmptyItem'
 List.ROW_CLASS='/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C'
 List.ROW_WAIT=5
 List.UCLASS='/Script/CoreUObject.Class'
--- x is a live UClass (IsA the engine's Class class).
+-- x is a live UClass (IsA the engine's Class class) that is loaded through.
+-- Review of OL7d: closet/wiring.lua asks List.ROW_CLASS async. U.find (StaticFindObject, a walk) is not shown to
+-- skip an object still loading. A Blueprint class still loading may have no ClassConstructor yet, which
+-- StaticConstructObject calls unchecked (Ghidra 26123051: FUN_142b9daf0 calls [class+0xb0] with no null check).
+-- So a class with the AsyncLoading internal flag or RF_NeedLoad (closet/equip/studio.lua's Studio.done_loading) is
+-- none. No flag tables in UE4SS: not told, as before.
 function List.is_class(x)
     x=U.valid(x)
     if not x then return false end
-    local ok,yes=pcall(function() return x:IsA(U.find(List.UCLASS)) end)
+    local ok,yes=pcall(function()
+        if not x:IsA(U.find(List.UCLASS)) then return false end
+        local i,f=rawget(_G,'EInternalObjectFlags'),rawget(_G,'EObjectFlags')
+        if not (i and f and i.AsyncLoading and f.RF_NeedLoad) then return true end
+        return not x:HasAnyInternalFlags(i.AsyncLoading) and not x:HasAnyFlags(f.RF_NeedLoad)
+    end)
     return ok and yes==true
 end
+local row_held=nil -- List.hold_row_class's row of List.ROW_CLASS, kept in the root set.
 local row_missed=nil -- List.clock() of the last lookup of List.ROW_CLASS that failed or gave no class.
 local row_loaded=false -- The LoadAsset of List.ROW_CLASS's Blueprint was asked (once a Lua load).
 -- SB's row class from SB's ListView lv: the class of its first item that is no blank, else List.ROW_CLASS.
@@ -171,6 +182,9 @@ function List.sb_row_class(lv)
     end)
     local c=first and U.valid(first:GetClass())
     if c and List.is_class(c) then return c,'row' end
+    -- The held row's class: no walk of the object array.
+    local okh,hc=pcall(function() return U.valid(row_held:GetClass()) end)
+    if okh and hc and List.is_class(hc) then return hc,List.ROW_CLASS end
     if row_missed and List.clock()-row_missed<List.ROW_WAIT then return nil end
     local ok,k=pcall(U.find,List.ROW_CLASS)
     if not (ok and k) and not row_loaded and type(LoadAsset)=='function' then
@@ -191,7 +205,6 @@ end
 -- (RF_Public, EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51]). The collector then keeps the class, so the
 -- lookup at the open finds it in memory. false: nothing more to hold.
 local PUBLIC,ROOT_SET=0x1,0x40000000
-local row_held=nil
 function List.hold_row_class(find)
     if U.valid(row_held) then return false end
     local ok,c=pcall(find,List.ROW_CLASS)
