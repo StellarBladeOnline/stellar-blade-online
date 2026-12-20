@@ -128,7 +128,7 @@ local function region_make()
         presets = {list = function() return {} end}})
     return pm, s, model
 end
-local HAIRS = {Hair = true, Ponytail = true, PonytailShort = true, EarringL = true}
+local HAIRS = {Hair = true, Ponytail = true, PonytailShort = true}
 -- A page model over the real model with Peak Form's body, Battle Queen's parts (two capes) and a hand outfit's top
 -- (family eve); worn: the Peak Form body and the static cape. f(pm) runs with them, the fits put back after.
 local function with_parts(f)
@@ -616,8 +616,9 @@ return run('page_model', {
             ok(not r.header, 'no header row: SB draws it as a blank selected row')
             if r.none then starts[#starts + 1] = r.id; at[#at + 1] = i end
         end
-        same(starts, want, 'Slots.in_menu order without hair and earring, each slot opened by its None row')
-        same(starts, {'none:Face', 'none:Eyes', 'none:Glasses', 'none:Headwear', 'none:Mask'})
+        same(starts, want, 'Slots.in_menu order without hair, each slot opened by its None row')
+        same(starts, {'none:Face', 'none:Eyes', 'none:EarringL', 'none:Glasses', 'none:Headwear',
+            'none:Mask'}, 'the earring with the glasses (closet menu game test 2026-12-20)')
         for k, i in ipairs(at) do
             local n = rows[i]
             local name = T.en.closet.slots[n.slot]

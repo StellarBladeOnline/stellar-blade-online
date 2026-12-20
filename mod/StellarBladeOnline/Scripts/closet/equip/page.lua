@@ -234,6 +234,17 @@ EquipPage.CLICK_SAME=0.5 -- s after a left click counted on a page in which the 
 -- "can't select any of our icons with the mouse while nanosuit is open"); a list that showed later was the click's.
 EquipPage.SB_BEFORE=0.25
 EquipPage.CLICK_FOCUS=0.5 -- s after a left click that found none of our buttons in which a focus it gives opens it.
+-- Closet menu game test (2026-12-20, a new Online character owning no earrings and no face decorations): Select on
+-- SB's Earring or Face Decorations tile (Enter, Space, the pad's Confirm, a click) opened no SB list, so the closet's
+-- stock earrings and glasses were out of reach. s after such a Select in which SB's own list may still open; with
+-- none by then the Head page opens on its accessories (pace.sb_none). SB's list open waits its state change delay
+-- [V Ghidra 26123051: FUN_141dc0110 writes +0x240 from 'GameMenu_EquipStateChangeDelayTime', 0.2 s
+-- (0x3e4ccccd) with no row], well under this.
+EquipPage.SB_NONE=1
+-- The kinds of SB's tiles (closet/equip/sb_tile.lua's SbTile.KIND) whose Select with no SB list opens the Head page's
+-- accessories. SB_NONE_SUB: that page's subcategory.
+EquipPage.SB_NONE_KINDS={earring=true,face=true}
+EquipPage.SB_NONE_SUB='accessories'
 -- S after SB's window came to the front (left_clicks read again after a read not in front) in which a click on a
 -- row of ours acts on nothing: it is the click that brought the window to the front.
 EquipPage.FRONT=0.3
@@ -1913,7 +1924,8 @@ function EquipPage.new(o)
         pace.grid_title(nil)
         return true
     end
-    local function open_region(id,rows)
+    -- want: the Head page's subcategory to open on when it has one (pace.sb_none), else its first.
+    local function open_region(id,rows,want)
         if #stack>0 then return false end
         if id=='mix' then return pace.grid_start() end
         -- No weapon module: the Weapons tile's select opens nothing and is ours (true): SB's Confirm on our LookButton
@@ -1925,6 +1937,7 @@ function EquipPage.new(o)
         if tile then
             subs=pm.subs(id)
             sub=subs[1]
+            for _,x in ipairs(subs) do if x==want then sub=want end end
         end
         local m=menu()
         if not m then log('equip: no pause menu for the region page'); return false end
@@ -2678,6 +2691,36 @@ function EquipPage.new(o)
     local function top_screen()
         return up and #stack==0 and o.pause_page()==1 and not salon.shown() and not sb_list_shown() and not cam_on
     end
+    -- EquipPage.SB_NONE: a Select on SB's Earring or Face Decorations tile (hover: a click, SB's tile under the mouse
+    -- read now) on the top screen waits for SB's list; false (the press stays SB's). Review of 7ba59c6fc: a click arms
+    -- only on SB's tile under the mouse. The keys' focus left on the Earring tile is no click on it. pace.sb_none_tick opens the Head
+    -- page's accessories when SB's list did not open in time; an SB list, a page, the salon, the camera mode,
+    -- another tab or another SB tile (the focus or the mouse moved on) drop the wait.
+    function pace.sb_none_arm(hover)
+        local id,hov=nil,nil
+        if top_screen() and buttons.sb_tile then id,hov=buttons.sb_tile(hover) end
+        if hover then id=hov end
+        local kind=id and SbTile.KIND[id]
+        if EquipPage.SB_NONE_KINDS[kind] then pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind} end
+        return false
+    end
+    function pace.sb_none_tick()
+        local d=pace.sb_none
+        if not d then return end
+        local id=buttons.sb_tile and buttons.sb_tile()
+        if not top_screen() or SbTile.KIND[id or '']~=d.kind then pace.sb_none=nil; return end
+        if clock()<d.at then return end
+        pace.sb_none=nil
+        local sub=EquipPage.SB_NONE_SUB
+        local has=false
+        for _,x in ipairs(pm.subs('head')) do has=has or x==sub end
+        if not has then
+            log(("equip: SB's %s tile opened no list: the Head page has no %s"):format(d.kind,sub))
+            return
+        end
+        log(("equip: SB's %s tile opened no list: the Head page's %s"):format(d.kind,sub))
+        open_region('head',nil,sub)
+    end
     -- Save preset (Schizo, 1 Dec 2026): EVE's whole look as a new preset, as the Presets page's Save current look
     -- (presets.save); presets still live only on the Presets page. On the top screen only. Its hint then reads
     -- '<preset> saved' for SAVED s.
@@ -3149,7 +3192,7 @@ function EquipPage.new(o)
             if word=='right' and clock()<dropped_at then return true end -- The D-pad press that opened the page.
             return paged(word)
         end
-        if word=='select' then return select() end
+        if word=='select' then return select() or pace.sb_none_arm(false) end
         if word=='refresh' then return salon.shown() and colour() or false end -- Y: salon Colour & options.
         if word=='menu' then return frame_start() end -- View held: Make preview.
         -- On a list, left and right are swallowed (the left stick makes them too). In the Hair Salon they move
@@ -3178,7 +3221,7 @@ function EquipPage.new(o)
             if counted and (word=='up' or word=='down') then return true end -- nav_presses walks them.
             return paged(word)
         end
-        if word=='select' then return select() end
+        if word=='select' then return select() or pace.sb_none_arm(false) end
         -- In the Hair Salon the arrows move the grid (the UE4SS bind would otherwise eat them).
         if salon.shown() then
             if word=='left' or word=='right' or word=='up' or word=='down' then
@@ -3415,6 +3458,7 @@ function EquipPage.new(o)
             -- on sb_hovered: SB's tiles read no hover either (game check of 09586557, 12:27:47: the Esc after a click
             -- on the Nano Suit tile did nothing and no focus line was logged).
             if not salon.shown() then sb_click={at=clicked,n=0} end
+            pace.sb_none_arm(true)
             if not salon.shown() and not sb_list_shown() then click_at={at=clicked,x=px,y=py} end
         end
         if hovered then
@@ -3508,6 +3552,7 @@ function EquipPage.new(o)
                 if not fine and not said_buttons then said_buttons=true; log('equip: buttons: '..tostring(e)) end
                 lap('buttons')
                 pace.bt=t
+                pace.sb_none_tick()
             end
             if not up then
                 studio.mirror(false) -- Its parts given back before forget drops the studio.

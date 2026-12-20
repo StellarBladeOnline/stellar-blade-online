@@ -266,9 +266,11 @@ return run('buttons', {
         same(spy.logs, {})
         eq(b.under and true, true)
     end,
-    head_has_no_hair_or_earring = function()
-        same(Buttons.slots('head', Slots), {'Face', 'Eyes', 'Glasses', 'Headwear', 'Mask', 'BrowPiercing', 'NosePiercing',
-            'SeptumPiercing', 'BridgePiercing'})
+    -- Closet menu game test (2026-12-20, a new Online character owning no earrings): SB's Earring list never opens
+    -- for her, so the Head page lists the earring slot (its stock earrings) with the glasses. Hairs stay the salon's.
+    head_has_the_earring_and_no_hair = function()
+        same(Buttons.slots('head', Slots), {'Face', 'Eyes', 'EarringL', 'Glasses', 'Headwear', 'Mask', 'BrowPiercing',
+            'NosePiercing', 'SeptumPiercing', 'BridgePiercing'})
     end,
     -- Measured in game (buttons 199 ms in one pass): a build makes at most one tile a tick, in id order. It ends
     -- with the same tiles, rows and moves as a build in one tick. building() answers while it runs.
@@ -533,7 +535,7 @@ return run('buttons', {
     end,
     -- SB's suit tile named SB's worn suit over the closet's pack outfit (game check): sb_tile tells the page which of
     -- SB's own tiles is hovered (a read on hover=true, kept until the next) or focused (focus_seen's last look), nil
-    -- when none; no table or string made a call.
+    -- when none; no table or string made a call. Its second answer is the hovered tile alone (review of 7ba59c6fc).
     sb_tile_names_sbs_hovered_or_focused_tile = function()
         F.reset()
         local p = F.page({})
@@ -554,8 +556,10 @@ return run('buttons', {
         p.focused = 5
         eq(b.focus_seen(nil), nil, 'no tile of ours')
         eq(b.sb_tile(), 'WB_Equip_LookButton5', "SB's Lily tile focused")
+        eq(select(2, b.sb_tile(true)), nil, 'the focus is no hover')
         p.buttons[7].hover = true
         eq(b.sb_tile(true), 'WB_Equip_LookButton7', 'the hovered tile first')
+        eq(select(2, b.sb_tile()), 'WB_Equip_LookButton7', 'the hovered tile alone')
         p.buttons[7].hover = false
         collectgarbage('collect') collectgarbage('stop')
         local before = collectgarbage('count')

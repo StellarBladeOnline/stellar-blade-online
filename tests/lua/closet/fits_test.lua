@@ -251,6 +251,16 @@ local tests = {
         Fits.use(nil)
         ok(ok_use and good, why)
     end,
+    -- A curated item (closet/packs.lua: Curated) gives a curated fit: closet/ui/model.lua lists it only while its mesh
+    -- loads (closet menu game test 2026-12-20).
+    curated_items_give_curated_fits = function()
+        local ok_use = pcall(Fits.use, {c = item('c', {Curated = true}), s = item('s')})
+        local good, why = pcall(function()
+            eq(Fits.get('c').Curated, true) eq(Fits.get('s').Curated, nil)
+        end)
+        Fits.use(nil)
+        ok(ok_use and good, why)
+    end,
     every_head_slot_reaches_the_packs = function()
         local catalogue = {s = item('s')}
         for _, slot in ipairs({'Face', 'Glasses', 'Mask', 'Headwear', 'EarringL'}) do
