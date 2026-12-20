@@ -153,4 +153,27 @@ pair = lambda im: [skinseam.seam_reads(im, UV, X, cross)[0], skinseam.seam_reads
 outx, nx_ = skinseam.seam_blend(img_a, UV, X, cross, used_a, other=img_b)
 assert skinseam.seam_step(pair(img_a), False).min() > 0.08 and skinseam.seam_step(pair(outx), False).max() < 0.01
 assert np.array_equal(img_b, img_b0) and np.array_equal(outx[far], img_a[far]) and nx_ > 0
+# R3 fix 2: pair_blend, both slots change: they meet half way (0.55 at the seam on both sides, step under a tenth),
+# texels far from the seam keep their values on both maps. The one-sided blend above leaves A's side at 0.6
+used_b = np.zeros((W, W), bool)
+by_, bx_, _ = neck.raster(UV[right], X[right], W, W)
+used_b[by_, bx_] = True
+far_b = used_b & (np.abs(np.arange(W)[None, :] - 345) < 10)  # island B 15 mm past the seam
+side = lambda a_, b_: [np.median(skinseam.seam_reads(a_, UV, X, cross)[0][3]),
+                       np.median(skinseam.seam_reads(b_, UV, X, cross)[1][3])]
+pa, pb, na_, nb_ = skinseam.pair_blend(img_a, img_b, UV, X, cross, used_a, used_b)
+assert np.allclose(side(pa, pb), 0.55, atol=0.01) and skinseam.seam_step([skinseam.seam_reads(pa, UV, X, cross)[0],
+       skinseam.seam_reads(pb, UV, X, cross)[1]], False).max() < 0.01, side(pa, pb)
+assert abs(side(outx, img_b)[0] - 0.6) < 0.01 and na_ > 0 and nb_ > 0
+assert np.array_equal(pa[far], img_a[far]) and np.array_equal(pb[far_b], img_b[far_b])
+# normal maps: A tilts 10 degrees to +x, B 10 degrees to -x (a 20 degree step). Both meet at 0 (straight up)
+na_img = np.zeros((W, W, 3))
+na_img[:] = neck.encode_normal(np.array([[s10, 0.0]]))[0]
+nb_img = np.zeros((W, W, 3))
+nb_img[:] = neck.encode_normal(np.array([[-s10, 0.0]]))[0]
+fr1 = (np.tile([1.0, 0, 0], (len(T), 3, 1)), np.tile([0.0, 1, 0], (len(T), 3, 1)), np.tile([0.0, 0, 1], (len(T), 3, 1)))
+pna, pnb, _, _ = skinseam.pair_blend(na_img, nb_img, UV, X, cross, used_a, used_b, fr1)
+ra, rb = skinseam.seam_reads(pna, UV, X, cross, fr1)[0][3], skinseam.seam_reads(pnb, UV, X, cross, fr1)[1][3]
+tilt = lambda r_: np.degrees(np.arccos(np.clip(r_[:, 2], -1, 1))).max()
+assert tilt(ra) < 1.0 and tilt(rb) < 1.0, (tilt(ra), tilt(rb))
 print("closet_skinseam_test ok")

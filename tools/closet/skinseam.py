@@ -25,11 +25,14 @@ past the seam line or more than 1.5 SEAM_FEATHER_M from the edge on the body (an
 keeps its value. SEAM_PASSES passes. Texels no triangle covers within DILATE_PX of a changed texel take its value
 (mip and filter bleed). The run fails if the seam step left after the blend (per edge, from the mean of its reads
 each side; p90) is over SEAM_LEFT of the step before.
-Detail edge (--detail). The skin slot's edge with DETAIL_SLOT (the hips and groin piece, its own maps, shared with
-Eve and kept): at the top of the gluteal cleft the two normal maps differ by over 20 degrees. The skin's normal map
-takes the detail map's value at the edge the same way (cross_edges, seam_blend with other), only the skin side
-changes. The colour and ORSS steps there are under 4/255 (p90): left as they are. The run fails if the normal step's
-p90 is left over SEAM_LEFT of the step before.
+Detail edge (--detail). The skin slot's edge with DETAIL_SLOT (the hips and groin piece with its own maps): at the
+top of the gluteal cleft the two normal maps differ by over 20 degrees. Eve's detail normal map is flat at its island
+edge, so a skin side that goes all the way to it turns over 4 mm and still draws the piece's outline. Both sides meet
+half way (pair_blend): the detail map's edge takes half the skin's shape normals and the skin half the detail's, each
+over SEAM_FEATHER_M, so the step turns over 8 mm. The detail normal map is written as the character's own copy into
+<out folder>/tex/ (Eve's stays as it is). The colour and ORSS steps there are under 4/255 (p90; Raven's colour 1.16,
+a two-sided blend leaves 0.77 of texel noise): left as they are. The run fails if the normal step's p90 is left over
+SEAM_LEFT of the step before.
 The helpers above main() need numpy only (tests/tools/closet_skinseam_test.py runs them without Blender).
 """
 import json
@@ -287,6 +290,24 @@ def seam_blend(img, UV, X, seams, used, frames=None, feather=SEAM_FEATHER_M, pas
     return out, int(hit.sum())
 
 
+def pair_blend(a, b, UV, X, cross, used_a, used_b, frames=None, pos_a=None, pos_b=None):
+    """The seam between two slots with their own maps a and b (cross_edges, the slot a face first; used_a, used_b and
+    pos_a, pos_b per map): both sides meet half way. b goes all the way to a's value at the seam (seam_blend with
+    other), then half back to its own (a normal map's tangent x, y halved). Then a goes all the way to that half way b.
+    Each side changes up to SEAM_FEATHER_M in from the seam, so the step turns over twice the feather. Returns the
+    new a, the new b and the texels changed in each."""
+    swap = cross[3:] + cross[:3]
+    bf, nb = seam_blend(b, UV, X, swap, used_b, frames, pos=pos_b, other=a)
+    if frames is None:
+        bh = (b + bf) / 2
+    else:
+        bh = b.copy()
+        k = (bf != b).any(-1)  # the texels the blend changed (the others stay byte for byte)
+        bh[k, :3] = encode_normal((decode_normal(b[k, :3])[:, :2] + decode_normal(bf[k, :3])[:, :2]) / 2)
+    an, na = seam_blend(a, UV, X, cross, used_a, frames, pos=pos_a, other=bh)
+    return an, bh, na, nb
+
+
 def main():
     import bpy
 
@@ -398,25 +419,46 @@ def main():
         b, n = seam_blend(a[..., :C].astype(np.float64), UV, X, seams, used, fr, pos=pos)
         after = seam_step(seam_reads(b, UV, X, seams, fr), layer == "normal")
         if layer == "normal" and "--detail" in args and DETAIL_SLOT in names:
-            # the skin's edge with the detail slot (its own normal map, kept): the skin side takes its value
-            dimg = bpy.data.images.load(args[args.index("--detail") + 1])
+            # the skin's edge with the detail slot (its own maps): both sides meet half way, the detail map is
+            # written as the character's own copy next to the skin maps
+            dsrc = args[args.index("--detail") + 1]
+            ddst = os.path.join(out_dir, "tex", os.path.basename(dsrc))
+            if os.path.normcase(os.path.abspath(dsrc)) == os.path.normcase(os.path.abspath(ddst)):
+                stop([f"the source map {dsrc} is the output map"], rep)
+            dimg = bpy.data.images.load(dsrc)
             dn = np.zeros(dimg.size[0] * dimg.size[1] * 4, np.float32)
             dimg.pixels.foreach_get(dn)
-            dn = dn.reshape(dimg.size[1], dimg.size[0], 4)[..., :C].astype(np.float64)
+            dn = dn.reshape(dimg.size[1], dimg.size[0], 4)
             o = np.r_[np.nonzero(sk)[0], np.nonzero(ts == names.index(DETAIL_SLOT))[0]]
             La = tl[o]
-            UVa, Xa, fra = uvl[La], P[pv[La]], (tg[La], bt[La], cn[La])
+            UVa, Xa = uvl[La], P[pv[La]]
+            fra = (tg[La], bt[La], cn[La]) if layer == "normal" else None
             cross = cross_edges(wid[pv[La]], ts[o], names.index(SLOT), names.index(DETAIL_SLOT))
-            pair = lambda im: [seam_reads(im, UVa, Xa, cross, fra)[0], seam_reads(dn, UVa, Xa, cross, fra)[1]]
-            cb = seam_step(pair(b), True)
-            b, nd = seam_blend(b, UVa, Xa, cross, used, fra, pos=pos, other=dn)
-            ca = seam_step(pair(b), True)
-            rep["detail_edge"] = {"edges": int(len(cross[0])), "texels": nd,
-                                  "step_p90_before": round(float(np.percentile(cb, 90)), 3),
-                                  "step_p90_after": round(float(np.percentile(ca, 90)), 3),
-                                  "step_max_after": round(float(ca.max()), 3), "unit": "deg"}
+            dsl = ts[o] == names.index(DETAIL_SLOT)
+            dy, dx, dv = raster(UVa[dsl], Xa[dsl], dn.shape[1], dn.shape[0])
+            used_d = np.zeros(dn.shape[:2], bool)
+            used_d[dy, dx] = True
+            pos_d = np.zeros(dn.shape[:2] + (3,), np.float32)
+            pos_d[dy, dx] = dv
+            pair = lambda im, dm: [seam_reads(im, UVa, Xa, cross, fra)[0], seam_reads(dm, UVa, Xa, cross, fra)[1]]
+            dC = dn[..., :C].astype(np.float64)
+            cb = seam_step(pair(b, dC), layer == "normal")
+            b, dC, na_, nb_ = pair_blend(b, dC, UVa, Xa, cross, used, used_d, fra, pos, pos_d)
+            ca = seam_step(pair(b, dC), layer == "normal")
+            sc = 1 if layer == "normal" else 255
+            rep.setdefault("detail_edge", {})[layer] = {
+                "edges": int(len(cross[0])), "texels_skin": na_, "texels_detail": nb_, "map": os.path.basename(dsrc),
+                "step_p90_before": round(float(np.percentile(cb, 90)) * sc, 3),
+                "step_p90_after": round(float(np.percentile(ca, 90)) * sc, 3),
+                "step_max_after": round(float(ca.max()) * sc, 3), "unit": "deg" if sc == 1 else "/255"}
             if np.percentile(ca, 90) > SEAM_LEFT * np.percentile(cb, 90):
-                fails.append(f"the detail edge normal step is left at {rep['detail_edge']}")
+                fails.append(f"the detail edge {layer} step is left at {rep['detail_edge'][layer]}")
+            dn[..., :C] = dC
+            dimg.pixels.foreach_set(dn.ravel())
+            dimg.filepath_raw = ddst + ".partial.png"
+            dimg.file_format = "PNG"
+            dimg.save()
+            os.replace(ddst + ".partial.png", ddst)
         a[..., :C] = b
         scale = 1 if layer == "normal" else 255
         rep[layer] = {"texels": n, "step_p90_before": round(float(np.percentile(before, 90)) * scale, 3),
