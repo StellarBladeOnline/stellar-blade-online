@@ -89,6 +89,14 @@ function Stand.new(o)
         end
     end
     function self.status() return 'body: '..(body and 'here' or failed and 'none' or 'away') end
+    -- sbo adam here: his body stands at EVE's place now ({X, Y, Z}, her capsule centre), until the mod reloads; his
+    -- spot stays at Spot.AT. A game test of the body away from his spot. Gives the line for Spot.AT.
+    function self.here(place)
+        at={X=place.X,Y=place.Y,Z=place.Z}
+        gone()
+        failed=nil
+        return string.format('Spot.AT={X=%.0f,Y=%.0f,Z=%.0f}',at.X,at.Y,at.Z)
+    end
     return self
 end
 return Stand
