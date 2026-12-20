@@ -262,8 +262,8 @@ offset the open left: the top of the list while its first drawn row is the first
 whole rows at the top and no key, wheel notch or click moved the selection. A page that opens scrolled to its row (Face
 Decorations) reads the rows from the page's first offset at once while that offset is a whole row, the first drawn row
 is on it and the selection is still the open's. At the list's end the offset can stop on a part of a row: a click then
-waits a tick or two for the page to read it back. The game's grade stars never show on our rows: the page hides them
-as each row is put on screen. A counted click that lands off the list
+waits a tick or two for the page to read it back. The page hides the game's grade stars on our rows in its ticks.
+They can show for about one frame after an open. A counted click that lands off the list
 pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read the count
 is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list
 and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the

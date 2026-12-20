@@ -1411,6 +1411,8 @@ return run('region_list', {
     -- hides SB's stars there on an entry of our row, none on SB's.
     stars_hidden_as_an_entry_takes_our_row = function()
         F.reset()
+        local was = RegionList.STAR_HOOK
+        RegionList.STAR_HOOK = true
         local p = F.page({})
         local hooks, spy = {}, {logs = {}}
         local entry_cls = F.obj('Class', {GetFullName = function()
@@ -1446,6 +1448,15 @@ return run('region_list', {
         local e3, g3 = entry()
         fn(param(e3), param(lv.items[1]))
         ok(g3.vis ~= HIDDEN_V, 'no page: nothing done')
+        RegionList.STAR_HOOK = was
+        -- Off (the default until a game test clears the frame-copy crash): no hook is set.
+        F.reset()
+        local q, off = F.page({}), {}
+        local r2 = RegionList.new({master = function() return q.master end, class = function() return cls end,
+            make_row = List.make_row, row_class = function() return F.CLASS end, controller = function() return PC end,
+            clock = still, register_hook = function(path) off[#off + 1] = path end, log = function() end})
+        r2.open('custom', {{id = 'custom:a', text = 'A', fit = 'a'}})
+        eq(#off, 0, 'STAR_HOOK off: no hook')
     end,
     -- (AiK : War Aegis before its picture and AiK Ocean String, selected, drew their hanger white on SB's
     -- white highlight): a selected row whose icon is SB's outline (the framed square of an OutfitImage among SB's UI

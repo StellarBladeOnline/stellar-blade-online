@@ -95,6 +95,9 @@ RegionList.AT={x=100,y=452,w=1240,h=1448}
 -- Rows put in at an open and at each fill_step; false: all at the open. Measured in game (region 22
 -- ms for 40 rows, about 0.5 ms a row): 12.
 RegionList.CHUNK=12
+-- false: no OnListItemObjectSet hook (the ticks hide SB's stars on our rows). The hook stays off until a game test
+-- of many region opens, scrolls and sorts shows no UE4SS frame-copy crash (see watch_stars).
+RegionList.STAR_HOOK=false
 -- Measured in game (region 11-22 ms a fill step, about 0.5 ms a row in game): a step also ends once its rows took
 -- BUDGET s (at least one row a step), as closet/equip/list.lua's fill.
 RegionList.BUDGET=0.004
@@ -439,7 +442,7 @@ function RegionList.new(o)
         if e and at~=nil and cur.mine[at] then List.stars(e,true,nil,log) end
     end
     local function watch_stars(lv)
-        if star_hook~=nil then return end
+        if star_hook~=nil or not RegionList.STAR_HOOK then return end
         local ok,err=pcall(function()
             local reg=assert(o.register_hook or RegisterHook,'no RegisterHook')
             local cls=assert(U.valid(lv.EntryWidgetClass),'our ListView has no EntryWidgetClass')
