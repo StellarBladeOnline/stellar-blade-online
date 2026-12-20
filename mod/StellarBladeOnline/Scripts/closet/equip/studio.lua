@@ -986,9 +986,9 @@ function Studio.new(o)
                 local named=not (type(f.PhysicsAsset)=='string' and f.PhysicsAsset~='') and Head.rigged(f.Slot)
                     and Head.named_physics(f.Mesh)
                 if named then add(named); warm_named[named]=f.Mesh end
-                -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms: CH_P_EVE_35_PonytailPhysicsAsset loaded on the game
-                -- thread in 48 ms): a ponytail the head wear puts on takes the body's collision when no fit names one
-                -- (closet/head/wear.lua's plan): a ponytail fit, a stock hair that brings its own.
+                -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms: CH_P_EVE_35_PonytailPhysicsAsset loaded on
+                -- the game thread in 48 ms): a ponytail the head wear puts on takes the body's collision when no fit
+                -- names one (closet/head/wear.lua's plan): a ponytail fit, a stock hair that brings its own.
                 local pony=f.Slot=='Ponytail' and (f.Mesh or '')~='' or f.Slot=='Hair' and f.Origin=='original'
                     and f.Ponytail and not f.HidePonytail
                 local s=pony and not f.PonyPhysics and Head.body_collision and live()

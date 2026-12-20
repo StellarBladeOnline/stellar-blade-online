@@ -323,7 +323,8 @@ return run('region_list', {
         eq(#said, 1, 'once a Lua load with debug off')
         ok(said[1]:find("region list: no drawn entry reads hovered at the click (pointer 300,900; 8 drawn; not in SB's "
             .. "list: no layout): ListView_Inven h? v0 e?", 1, true), said[1])
-        local later, line = 0, "region list: no row at the click (pointer 300,950; 8 drawn; not in SB's list: no layout)"
+        local later = 0
+        local line = "region list: no row at the click (pointer 300,950; 8 drawn; not in SB's list: no layout)"
         for _, m in ipairs(spy.logs) do if m == line then later = later + 1 end end
         eq(later, 1, 'a later click on no row: where the pointer was')
         local Debug = require('closet.debug')
