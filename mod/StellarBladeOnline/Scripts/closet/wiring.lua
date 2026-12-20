@@ -551,6 +551,7 @@ local function merge() Fits.use(merged_catalogue()) end
 local STOCK_FILE=M.folder and M.folder..'\\closet-stock.txt'
 local STOCK_HEADER='sbo-closet-stock 1'
 local stock_cached=false -- The stock from closet-stock.txt merged; the live read not ended yet.
+local stock_failed=false -- The last live read ended with a why: the stock may hold only the cut hairs.
 local stock_body=nil -- The literal the file holds (as read or last written), or nil.
 local stock_save=nil -- Index.encode_steps of the live read's items, or nil.
 local function stock_cache_read()
@@ -578,6 +579,7 @@ local function stock_cache_read()
 end
 -- The live read ended: its items written to the file in steps (stock_save_tick) when they are good.
 local function stock_read_ended()
+    stock_failed=not stock_ok
     if stock_ok then stock_cached,stock_save=false,Index.encode_steps(stock) end
 end
 local function stock_save_tick()
@@ -1115,7 +1117,27 @@ M.closet_online_character=function(id)
     played=id
     return true
 end
-local online_looks=Look.online({dress=M.closet,items=function() return M.closet_packs.catalogue() end,online=online,
+-- A look's items: the pack catalogue with the stock items (SB. ids: the stock's alone, as merged_catalogue), made
+-- again when either is read again. The stock counts as read once its live read is in, or closet-stock.txt merged
+-- with the packs while no live read failed.
+local look_items,look_of={},{}
+local function online_items()
+    local cat=M.closet_packs.catalogue()
+    if look_of[1]~=cat or look_of[2]~=stock then
+        look_items,look_of={},{cat,stock}
+        for id,item in pairs(cat) do if tostring(id):sub(1,3)~='SB.' then look_items[id]=item end end
+        for id,item in pairs(stock) do look_items[id]=item end
+    end
+    return look_items
+end
+local function stock_read() return stock_ok or stock_cached and packs_ready and not stock_failed end
+-- A stock suit's variant before a look wears it (closet/options.lua's, kept in sbo-closet-options.txt as the
+-- Colour and options page keeps it): set only when it changes.
+local function look_variant(fit,v)
+    if options.variant(fit)==v then return true end
+    return options.set_variant(fit,v)
+end
+local online_looks=Look.online({dress=M.closet,items=online_items,stock=stock_read,variant=look_variant,online=online,
     character=function() return played end,
     ready=function() return in_world() and M.closet_packs.once(true) end,
     read=function(name) return M.link and M.link.read_file(name) end,
@@ -1127,10 +1149,17 @@ M.closet_wear_look=online_looks.keep
 -- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut.
 M.closet_studio_look=function(look)
     if look==nil then return studio.show(nil) end
-    local items=M.closet_packs.catalogue()
-    local fine,why=Look.check(look,items)
+    local items=online_items()
+    local fine,why=Look.check(look,items,not stock_read())
     if not fine then return false,why end
-    return studio.show(Look.choices(look,items))
+    local choices=Look.choices(look,items)
+    for _,c in ipairs(choices) do
+        if c.variant then
+            fine,why=look_variant(c.fit,c.variant)
+            if not fine then return false,why end
+        end
+    end
+    return studio.show(choices)
 end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
