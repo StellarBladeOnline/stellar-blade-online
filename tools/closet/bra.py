@@ -91,6 +91,7 @@ RUN_FAIR = 6  # Taubin passes along a binding run (smooth_rings)
 ROLL_SIGMA = 4.0
 TWIST_SPAN_M, TWIST_MAX_DEG = 0.010, 15.0  # a binding twists at most this over any span of its run (twist_deg)
 BIND_PUSH_M = 0.0001  # a binding kept off a crease keeps this over the clearance (the built skin differs)
+PUSH_PASSES = 4  # push_out passes for a binding kept off a crease: a move off one wall can bring it nearer the other
 # where a crease squeezes a binding's outer edge its rings first turn whole about their inner edge, the outer edge
 # toward the body (into the crease, BIND_TURN_DEG at most: turn_rings), then lift whole to BIND_SQUEEZE_M short of the
 # clearance, then the verts still closer push out (the band narrows by about this, so it stays in BIND_W +- 0.5 mm)
@@ -101,10 +102,10 @@ BIND_PROFILE = G.rounded_profile(BIND_W, BIND_T, 2, 2)
 # Where a ring turned into a crease (keep_off) the piping slides onto the band's top, PIPE_TOP from the tip (its outer
 # side 2.2 mm in, its lowest 0.5 mm sunk), full from PIPE_TOP_DEG of turn: from below the thigh over the crease hides
 # the band's outer 2 mm (brief mask renders, crotchbelow's lower half: gold on 63 rows on the edge, 126 at 2 mm in,
-# 351 at 3 mm). Before it lifts off a fold each ring's piping centre lies within PIPE_SEAT_M of its place
-# (pipe_seat_mm): it turned, lifted and slid with the band. Band verts that push_out moved alone (0.25 mm at most) it
-# does not follow
-PIPE_EDGE, PIPE_TOP, PIPE_TOP_DEG, PIPE_SEAT_M = (-0.4 * PIPE_R, 0.0), (0.003, PIPE_R), 8.0, 0.0005
+# 351 at 3 mm). It turns, lifts and slides with the band, then each ring's piping centre goes onto its place over the
+# band's final ring (push_out moved some band verts alone, by up to 0.4 mm). Before it lifts off a fold each lies
+# within PIPE_SEAT_M of its place (pipe_seat_mm; R70: 0.4 mm)
+PIPE_EDGE, PIPE_TOP, PIPE_TOP_DEG, PIPE_SEAT_M = (-0.4 * PIPE_R, 0.0), (0.003, PIPE_R), 8.0, 0.0004
 # where the band faces down (its top's normal within PIPE_DOWN_DEG of straight down: under the crotch from x 0 back to
 # the back gusset corner; the front corner's rings face 38-50 degrees off it and are seen from the front) and the body
 # hides its outer edge from below (pipe_hidden: straight under plus PIPE_VIEW_DEG toward the front, the crotchbelow
@@ -635,7 +636,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
         turned = np.asarray(v, float).reshape(-1, len(a), 3)
         v = np.array(lift_rings(v, len(a), tree, clear - BIND_SQUEEZE_M)[0])
         shift = (v.reshape(-1, len(a), 3) - turned).mean(1)  # each ring's whole lift: the piping rides with it
-        G3.push_out(v, range(len(v)), tree, clear)
+        G3.push_out(v, range(len(v)), tree, clear, PUSH_PASSES)
         v = [tuple(p) for p in v]
     f0 = len(g.f)
     isl = g.add_strip(v, f, G3.squeeze_under(uv, BIND_PROFILE), ch, parts[0])
@@ -659,6 +660,7 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
         on_top = np.clip((across - PIPE_EDGE[0]) / (PIPE_TOP[0] - PIPE_EDGE[0]), 0.0, 1.0)
         height = PIPE_EDGE[1] + on_top * (PIPE_TOP[1] - PIPE_EDGE[1])
         pv += ((across - PIPE_EDGE[0])[:, None] * u + (height - PIPE_EDGE[1])[:, None] * h)[:, None, :]
+        pv += (r[:, outer] + across[:, None] * u + height[:, None] * h - pv.mean(1))[:, None, :]  # onto its place
         seat_mm = pipe_seat_mm(v, pv, len(a), outer, len(pipe), np.hypot(across, height))
         assert seat_mm <= PIPE_SEAT_M * 1000, ("the piping left the binding's outer edge", seat_mm)
         pv, lift = lift_rings(pv.reshape(-1, 3), len(pipe), keep_off[0], clear)
@@ -789,7 +791,7 @@ def seat(v, rings, profile, lift, ramp=SEAT_RAMP_M, reach=SEAT_REACH_M, tuck=TUC
     return move
 
 
-def seat_sheet(g, m, runs, lift, tree, clear=CLEAR_M):
+def seat_sheet(g, m, runs, lift, tree, clear=CLEAR_M, passes=1):
     """The sheet of g (its outer side g.v[:m], its inner side g.v[m:2m]) under the bindings runs (each its verts ring
     by ring, BIND_PROFILE per ring) goes under their undersides (seat, lift): outer and inner side together. Then the
     inner side goes back off the body (BVH tree, clear) and the outer side with it. Where that push took the sheet
@@ -803,7 +805,7 @@ def seat_sheet(g, m, runs, lift, tree, clear=CLEAR_M):
         g.v[m + i] = tuple(np.asarray(g.v[m + i]) + mv[i])
     inner = np.array(g.v[m:2 * m])
     before = inner.copy()
-    out["inner_pushed"] = G3.push_out(inner, range(m), tree, clear)
+    out["inner_pushed"] = G3.push_out(inner, range(m), tree, clear, passes)
     for i in np.nonzero(np.linalg.norm(inner - before, axis=1) > 0)[0]:
         g.v[m + i] = tuple(inner[i])
         g.v[i] = tuple(np.asarray(g.v[i]) + inner[i] - before[i])

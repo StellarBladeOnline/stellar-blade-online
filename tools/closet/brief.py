@@ -64,7 +64,7 @@ WAIST = ((0.0, 1.023), (15.0, 1.026), (30.0, 1.035), (45.0, 1.048), (55.0, 1.057
 LEG = (("w", (0.022, 0.030, 0.939)), ("w", (0.034, 0.041, 0.951)), ("w", (0.047, 0.051, 0.971)),
        ("h", (42.0, 0.990)), ("h", (SIDE_DEG[0], 1.012)), ("h", (72.0, 1.040)), ("h", (90.0, 1.058)),
        ("h", (108.0, 1.052)), ("h", (SIDE_DEG[1], 1.025)), ("h", (140.0, 0.995)), ("h", (152.0, 0.970)),
-       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("g", (-0.050, 0.0168)),
+       ("w", (-0.110, 0.050, 0.948)), ("w", (-0.075, 0.028, 0.936)), ("g", (-0.050, 0.0174)),
        ("g", (-0.040, 0.0172)), ("g", (-0.030, 0.0172)), ("g", (-0.020, 0.0172)), ("g", (-0.0135, 0.0165)),
        ("g", (-0.0085, 0.0164)), ("g", (-0.0035, 0.0170)), ("g", (0.0014, 0.0180)), ("g", (0.0061, 0.0195)),
        ("g", (0.0107, 0.0215)), ("g", (0.0150, 0.0240)), ("g", (0.0191, 0.0269)))
@@ -83,7 +83,10 @@ OUTER_M, EDGE_OUTER_M, EDGE_RAMP_M = 0.0022, 0.0015, 0.012  # outer side off the
 # under the crotch the brief stands GUSSET_EXTRA_M further off: the skin there moves most against it (wide stance)
 GUSSET_EXTRA_M, GUSSET_R_M = 0.0009, (0.020, 0.035)  # full within the first chart radius, 0 past the second
 FAIR_STEPS = 12  # Taubin passes over the moved sheet: the fabric does not follow small bumps of the skin
-CLEAR_M, SHEET_T, SEAM_SINK_M = 0.0008, 0.0006, 0.0003
+# R70: the brief keeps CLEAR_M (1 mm) off the skin and the cover at rest, its sheet SHEET_T thick: the outer side
+# keeps task 3h's place (0.8 mm clearance and 0.6 mm thick), so the bindings on it keep their 12 mm and the gusset its
+# 30 mm where the thigh caps it
+CLEAR_M, SHEET_T, SEAM_SINK_M = 0.001, 0.0004, 0.0003
 SEAT_LIFT_M = 0.0001  # the sheet sits this far under a leg binding (bra.seat)
 FOLLOW_M = 0.001  # sheet vertices this close to a leg binding take its weights (g.follow, underwear.settle_brief)
 # seen from the front (FRONT_VIEW: the crotchfront camera, eye and target) the leg bindings at the crease end (rings
@@ -122,6 +125,19 @@ GUSSET_XS = tuple(round(0.020 - 0.005 * i, 3) for i in range(19))
 GUSSET_GAP_M, GUSSET_OUTER_M, GUSSET_RUN_X = 0.008, (0.032, 0.035), (-0.050, -0.005)
 GUSSET_CAP_X, GUSSET_CAP_M = (-0.040, -0.015), 0.030
 GUSSET_LOW_M = 0.96  # a binding crosses a station's plane x under this z along the gusset (over it: the hip)
+# R71 (Schizo: "Fabric across the gap"): behind the crotch the gusset spans straight across the buttock cleft from one
+# leg edge to the other, as real briefs do, instead of following the body up into the cleft (gusset_bridge). The leg
+# bindings lie on that sheet, so they seat on its edge and none hangs below it. The chord's share: 0 at x
+# BRIDGE_X[0] (the front crease stays as it is), full from [1] to [2], 0 again by [3] up the seat. The chord drops the
+# sheet up to 20 mm under the cleft at x -0.09 (task 3i: 0 binding px under the gusset from the low front camera)
+BRIDGE_X = (-0.015, -0.025, -0.090, -0.125)
+# the chord's ends faired into the sheet round it (BRIDGE_FAIR Taubin passes over the moved sheet and BRIDGE_FAIR_RINGS
+# rings round it): without them the sheet folds where the chord gives way to the seat (a crease across the back gusset
+# seen from below). The sheet beside the crease, where the chord stays over the body, keeps its shape
+BRIDGE_FAIR, BRIDGE_FAIR_RINGS = 24, 6
+# the sheet points the chord took more than BRIDGE_OFF_M off the body (g.bridge): posed they keep brief CLEAR_M or more
+# off the skin and the cover (underwear.settle_brief)
+BRIDGE_OFF_M = 0.001
 
 
 class GussetChart(G3.SphereChart):
@@ -317,6 +333,46 @@ def front_width(run, view=FRONT_VIEW, x_from=FRONT_X, z_max=GUSSET_LOW_M, reach=
     return worst
 
 
+def edge_crossing(loop, x, low=GUSSET_LOW_M):
+    """(y, z) where a closed loop of points crosses the plane x lowest under low, or None."""
+    a = np.asarray(loop, float)
+    b = np.roll(a, -1, 0)
+    d0, d1 = a[:, 0] - x, b[:, 0] - x
+    hit = np.nonzero((d0 * d1 <= 0) & (d0 != d1))[0]
+    pts = [a[i] + (b[i] - a[i]) * (d0[i] / (d0[i] - d1[i])) for i in hit]
+    pts = [p for p in pts if p[2] < low]
+    return (float(min(pts, key=lambda p: p[2])[1]), float(min(p[2] for p in pts))) if pts else None
+
+
+def bridge_share(x):
+    """gusset_bridge's share at world x: 0 in front of BRIDGE_X[0], full from [1] to [2], 0 behind [3]."""
+    xs = BRIDGE_X
+    return smoothstep(-xs[0], -xs[1], -x) * (1.0 - smoothstep(-xs[2], -xs[3], -x))
+
+
+def gusset_bridge(v, legs, low=GUSSET_LOW_M):
+    """The sheet (v, metres) with the gusset spanning the buttock cleft (R71): each vertex under low between the two leg
+    edges (legs: each leg opening's closed loop of points, Eve's left then right) in its plane x comes down to the
+    chord from one edge's lowest crossing to the other's, by bridge_share(x), where the chord lies under it. Returns
+    (the new positions, the drop per vertex)."""
+    v = np.array(v, float)
+    drop = np.zeros(len(v))
+    for k, p in enumerate(v):
+        share = bridge_share(p[0])
+        if share <= 0.0 or p[2] >= low:
+            continue
+        ends = [edge_crossing(lp, p[0], low) for lp in legs]
+        if None in ends:
+            continue
+        (yl, zl), (yr, zr) = ends
+        if not min(yl, yr) < p[1] < max(yl, yr):
+            continue
+        zc = zl + (zr - zl) * (p[1] - yl) / (yr - yl)
+        drop[k] = share * max(p[2] - zc, 0.0)
+        v[k, 2] -= drop[k]
+    return v, drop
+
+
 def fair(v, f, fixed, steps, lam=0.5, mu=-0.53):
     """Taubin smoothing of a sheet (v, f): each pass moves every vertex not in fixed by lam, then by mu, toward the
     mean of its neighbours. Small bumps go, the overall shape does not shrink. Returns new positions."""
@@ -460,9 +516,20 @@ def build_sheet(trees, chart, lay):
     off = np.array([outer_offset(kd.find(p)[2], math.hypot(*t)) for p, t in zip(v, sh["th_z"])])
     v += n * (off + shape)[:, None]
     v = fair(v, f, edge, FAIR_STEPS)
-    stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T)
+    legs = sorted([lp for lp in G3.boundary_loops(f) if v[lp, 2].min() < GUSSET_LOW_M], key=lambda lp: -v[lp, 1].mean())
+    assert len(legs) == 2, ("two leg openings under the gusset", len(legs))
+    v, drop = gusset_bridge(v, [v[lp] for lp in legs])
+    stats["bridge_drop_mm"] = round(float(drop.max()) * 1000, 2)
+    sh["bridged"] = np.nonzero(drop > BRIDGE_OFF_M)[0]
+    near = drop > 0.0  # the chord's sheet and BRIDGE_FAIR_RINGS rings round it, the leg edges kept
+    i, j = G3.neighbours(f)
+    for _ in range(BRIDGE_FAIR_RINGS):
+        near[i[near[j]]] = True
+    near[edge] = False
+    v = fair(v, f, np.nonzero(~near)[0], BRIDGE_FAIR)
+    stats["sheet_pushed"] = G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T, bra.PUSH_PASSES)
     stats["seam_sunk"] = G3.sink_seams(v, f, sh["region"], SEAM_SINK_M)
-    G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T)
+    G3.push_out(v, range(len(v)), trees["clear"], CLEAR_M + SHEET_T, bra.PUSH_PASSES)
     sh["v"] = v
     return sh, stats
 
@@ -490,7 +557,7 @@ def build(body):
     sh, stats = build_sheet(trees, chart, lay)
     stats["chart_blend_miss"] = chart.blend_miss
     assert chart.blend_miss == 0, ("the gusset chart jumps to the sphere's point in its blend zone", chart.blend_miss)
-    pts, fo, fi, rim, loops = G3.solidify(sh["v"], sh["f"], SHEET_T, trees["clear"], CLEAR_M)
+    pts, fo, fi, rim, loops = G3.solidify(sh["v"], sh["f"], SHEET_T, trees["clear"], CLEAR_M, bra.PUSH_PASSES)
     m = len(sh["v"])
     sh["v"] = pts[:m]
     assert len(loops) == 3, ("the brief must be open at the waist and the two legs only", len(loops))
@@ -512,7 +579,7 @@ def build(body):
                         for p, q in lay["waist"]]))
     wl = lay["waist"][a0:] + lay["waist"][:a0]
     band_path = G3.even_path(surface, wl + wl[:1], BIND_STEP_M)[:-1]
-    keep_off = (trees["clear"], CLEAR_M)
+    keep_off = (trees["clear"], CLEAR_M - bra.BIND_PUSH_M)  # the bindings end CLEAR_M off (BIND_PUSH_M past it)
     bind_runs = [bra.binding(g, surface, band_path, inside_waist, CHUNK_M, (BIND, PIPE), keep_off)]
     _, f0, isl = bind_runs[0][:3]
 
@@ -546,7 +613,7 @@ def build(body):
         bind_runs.append(bra.binding(g, surface, path, outside_hole, CHUNK_M, (BIND, PIPE), keep_off))
     # the sheet under the leg bindings follows them (bra.seat): outer side and inner side together
     stats.update({"seat_" + k: x for k, x in bra.seat_sheet(g, m, [r[0] for r in bind_runs[1:]], SEAT_LIFT_M,
-                                                             trees["clear"], CLEAR_M).items()})
+                                                             trees["clear"], CLEAR_M, bra.PUSH_PASSES).items()})
     # posed, the sheet under a leg binding moves with it (underwear.settle_brief): each sheet vertex (outer side, and
     # its inner side) within FOLLOW_M of a leg binding face follows that face at its nearest point
     from mathutils.bvhtree import BVHTree
@@ -561,6 +628,7 @@ def build(body):
             bw = [float(b) for b in poly_3d_calc([Vector(g.v[j]) for j in leg_f[fi]], loc)]
             g.follow += [(i, leg_f[fi], bw), (m + i, leg_f[fi], bw)]
     stats["follow_verts"] = len(g.follow)
+    g.bridge = [int(i) for i in sh["bridged"]] + [m + int(i) for i in sh["bridged"]]  # outer and inner side
     # light seam cords on the side seams (from under the waist binding to under the leg binding) and on the V seam
     seam_r = PIPE_R * 0.75
     cord = G.circle(seam_r, 5)

@@ -36,6 +36,7 @@ assert max(B.CREASE_D) <= 0.0025, "the crease stays a hint"
 assert math.isclose(B.outer_offset(0.0), B.EDGE_OUTER_M)
 assert math.isclose(B.outer_offset(B.EDGE_RAMP_M), B.OUTER_M)
 assert B.EDGE_OUTER_M >= B.CLEAR_M + B.SHEET_T, "push_out would move the edge again"
+assert B.CLEAR_M >= 0.001, "R70: 1 mm off the skin and the cover"
 assert math.isclose(B.outer_offset(1.0, 0.0), B.OUTER_M + B.GUSSET_EXTRA_M), "under the crotch: further off"
 assert math.isclose(B.outer_offset(1.0, B.GUSSET_R_M[1]), B.OUTER_M)
 assert math.isclose(B.outer_offset(0.0, 0.0), B.EDGE_OUTER_M), "the edge hugs the body under the crotch too"
@@ -238,5 +239,26 @@ for k in range(-6, 7):
     acr = side * math.cos(a) + d * math.sin(a)
     tw += [tuple(np.array([0.0, 0.0, 0.92]) + up * 0.004 * k + acr * w + np.cross(up, acr) * h) for w, h in prof]
 assert B.front_width(tw) <= B.BIND_W + 1e-9, B.front_width(tw)
+
+# R71: the gusset spans the cleft. edge_crossing: where a closed loop crosses a plane x lowest under GUSSET_LOW_M (a
+# leg opening along x at |y| 0.02, z 0.92, closed over the hip at z 0.97); None where it misses or crosses over it
+leg = [(x, 0.02, 0.92) for x in np.linspace(0.0, -0.12, 25)] + [(x, 0.06, 0.97) for x in np.linspace(-0.12, 0.0, 25)]
+assert np.allclose(B.edge_crossing(leg, -0.05), (0.02, 0.92)) and B.edge_crossing(leg, 0.01) is None
+assert B.edge_crossing([(x, y, 0.97) for x, y, _ in leg], -0.05) is None
+# bridge_share: none at the front crease, full under the crotch and the cleft's foot, none up the seat
+assert B.bridge_share(B.BRIDGE_X[0] + 0.001) == 0.0 and B.bridge_share(B.BRIDGE_X[3] - 0.001) == 0.0
+assert B.bridge_share(B.BRIDGE_X[1]) == 1.0 and B.bridge_share(B.BRIDGE_X[2]) == 1.0
+sh = [B.bridge_share(x) for x in np.linspace(B.BRIDGE_X[2], B.BRIDGE_X[3], 9)]
+assert all(b <= a for a, b in zip(sh, sh[1:])) and 0.0 < sh[4] < 1.0
+# gusset_bridge: a point up in the cleft between the two edges comes down to the chord (straight across, the edges at
+# z 0.92); one already under it, one outside the edges, one in front of the bridge and one over GUSSET_LOW_M stay
+right = [(x, -y, z) for x, y, z in leg]
+pts = [(-0.05, 0.0, 0.935), (-0.05, 0.01, 0.91), (-0.05, 0.03, 0.935), (-0.01, 0.0, 0.935), (-0.05, 0.0, 0.965)]
+moved, drop = B.gusset_bridge(pts, [leg, right])
+assert np.allclose(moved[0], (-0.05, 0.0, 0.92)) and math.isclose(drop[0], 0.015), (moved[0], drop[0])
+assert np.allclose(moved[1:], pts[1:]) and not drop[1:].any(), moved
+# a slanted chord: the edges at z 0.92 and 0.93 give 0.925 half way
+lifted = [(x, y, z + 0.01) for x, y, z in right]
+assert np.isclose(B.gusset_bridge(pts[:1], [leg, lifted])[0][0, 2], 0.925)
 
 print("closet_brief_test: PASS")

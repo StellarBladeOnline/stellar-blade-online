@@ -618,21 +618,27 @@ def bridge(v, f, fixed, normals, steps):
     return h
 
 
-def push_out(v, idx, tree, clear):
-    """Move the vertices idx of v that lie closer than clear to the body (BVH tree) out along the body normal.
-    Returns how many moved."""
+def push_out(v, idx, tree, clear, passes=1):
+    """Move the vertices idx of v that lie closer than clear to the body (BVH tree) out along the body normal, up to
+    passes times (in a crease a move off one wall can bring a vertex nearer the other). Returns how many moved."""
     from mathutils import Vector
 
-    moved = 0
-    for i in idx:
-        loc, nrm, _, _ = tree.find_nearest(Vector(v[i]))
-        if loc is None:
-            continue
-        d = (Vector(v[i]) - loc).dot(nrm)
-        if d < clear:
-            v[i] = np.array(loc + nrm * clear)
-            moved += 1
-    return moved
+    moved, todo = set(), list(idx)
+    for _ in range(passes):
+        again = []
+        for i in todo:
+            loc, nrm, _, _ = tree.find_nearest(Vector(v[i]))
+            if loc is None:
+                continue
+            d = (Vector(v[i]) - loc).dot(nrm)
+            if d < clear:
+                v[i] = np.array(loc + nrm * clear)
+                moved.add(i)
+                again.append(i)
+        if not again:
+            break
+        todo = again
+    return len(moved)
 
 
 def bump(v, f, centre, axis, sigma, samples, clear, reach):
@@ -1024,7 +1030,7 @@ def sink_seams(v, f, region, depth):
     return len(idx)
 
 
-def solidify(v, f, thick, tree, clear):
+def solidify(v, f, thick, tree, clear, passes=1):
     """Give a sheet (v, f: outward faces, open along its outline) a thickness: an inner copy thick inward along
     the vertex normals (its faces reversed), kept clear off the body (BVH tree; where it is pushed, the outer
     point moves out with it), and a rim of quads along every open edge.
@@ -1033,7 +1039,7 @@ def solidify(v, f, thick, tree, clear):
     n = vertex_normals(v, f)
     inner = v - n * thick
     before = inner.copy()
-    push_out(inner, range(len(inner)), tree, clear)
+    push_out(inner, range(len(inner)), tree, clear, passes)
     moved = np.linalg.norm(inner - before, axis=1) > 0
     v[moved] = inner[moved] + n[moved] * thick
     m = len(v)

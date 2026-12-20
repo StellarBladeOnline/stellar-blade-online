@@ -178,12 +178,13 @@ def cap_weights(w, n, floor=1e-4):
     return w / w.sum(1, keepdims=True)
 
 
-def settle_brief(body, arm, panty, piece_slots, drop, follow=()):
+def settle_brief(body, arm, panty, piece_slots, drop, follow=(), bridge=(), bridge_clear=0.0):
     """Settle the brief's weights in the review poses (module docstring). panty: the brief's material slot,
     piece_slots: the bra's and the brief's (not skin), drop: the arm group indices. follow: (body vertex, its
     anchors' body vertices, bary) per sheet vertex under a leg binding (brief.build's g.follow): it keeps the
-    weights of the binding point over it (tie_weights) and its needs go to the binding (tie_needs). Returns stats
-    for the JSON."""
+    weights of the binding point over it (tie_weights) and its needs go to the binding (tie_needs). bridge: the body
+    vertices of the gusset that spans the cleft (brief.build's g.bridge): in every pose they keep bridge_clear or more
+    off the posed skin and cover. Returns stats for the JSON."""
     import bpy
     from mathutils import Matrix, Quaternion, Vector
     from mathutils.bvhtree import BVHTree
@@ -295,6 +296,10 @@ def settle_brief(body, arm, panty, piece_slots, drop, follow=()):
         stats["brief_%s_gusset_under" % name] = int((under & (x[:, 2] < GUSSET_Z_M)).sum())
         stats["brief_%s_shift_max_mm" % name] = round(float(np.linalg.norm(pts - posed(w0, q), axis=1).max()) * 1000, 2)
         assert gusset == 0 and not (under & (x[:, 2] < GUSSET_Z_M)).any(), ("brief gusset in the " + name, stats)
+        if len(bridge):
+            low = min(sdist(q, pts[at[b]]) for b in bridge)
+            stats["brief_%s_bridge_min_mm" % name] = round(low * 1000, 3)
+            assert low >= bridge_clear, ("the gusset bridge comes near the body in the " + name, stats)
     return stats
 
 
@@ -369,6 +374,7 @@ def main():
         if name == "brief":  # the sheet under the leg bindings follows them (settle_brief)
             bm.verts.index_update()
             follow = [(gverts[k].index, [gverts[b].index for b in bs], bw) for k, bs, bw in g.follow]
+            bridge = [gverts[k].index for k in g.bridge]
         for v, a, side, t in zip(gverts, g.anchor, g.strap, g.strap_t):
             loc, _, i, _ = src_tree.find_nearest(inv @ Vector(a))
             f = src[i]
@@ -405,7 +411,7 @@ def main():
     bm.free()
     names = [m.name for m in me.materials]
     assert names == [BASE, EVE43, DETAIL, COVER, BRA, PANTY], names
-    counts.update(settle_brief(body, arm, slot[PANTY], set(slot.values()), drop, follow))
+    counts.update(settle_brief(body, arm, slot[PANTY], set(slot.values()), drop, follow, bridge, brief.CLEAR_M))
     # the FBX carries custom normals: the new faces copied the skin's. They get the normals of their own shape.
     nrm = [tuple(n.vector) for n in me.corner_normals]
     with bpy.context.temp_override(object=body, active_object=body):

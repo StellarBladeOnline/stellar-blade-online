@@ -113,6 +113,17 @@ q = np.array([u3 * (R - 0.002), u3 * (R + 0.01) * (1, -1, 1)])
 assert G3.push_out(q, range(2), sphere, 0.001) == 1
 assert abs(np.linalg.norm(q[0]) - (R + 0.001)) < 2e-4 and np.isclose(np.linalg.norm(q[1]), R + 0.01)
 
+# push_out passes: in a groove (two walls at 90 degrees) a move off the nearer wall leaves the point 0.99 mm off the
+# other; a second pass moves it off that one, so it keeps 1 mm off both
+groove = BVHTree.FromPolygons([(-0.05, -0.05, 0.05), (0.05, -0.05, 0.05), (0.05, 0, 0), (-0.05, 0, 0), (-0.05, 0.05, 0.05),
+                               (0.05, 0.05, 0.05)], [(0, 1, 2, 3), (3, 2, 5, 4)])
+def least_clear(p):
+    return min((Vector(p) - loc).dot(n) for loc, n, _, _ in [groove.find_nearest(Vector(p))])
+for passes, want in ((1, False), (2, True)):
+    q = np.array([[0.0, 0.0002, 0.0012]])
+    assert G3.push_out(q, range(1), groove, 0.001, passes) == 1
+    assert (least_clear(q[0]) > 0.001 - 1e-6) == want, (passes, least_clear(q[0]))
+
 # taut_path: a strap over the sphere between two points at y 0.03 slides toward the great circle through them (out
 # to 0.0315 in its middle after the default rounds); with constrain holding y it keeps its line, only the push off
 # the body moves it
