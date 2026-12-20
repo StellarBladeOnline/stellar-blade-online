@@ -5,4 +5,6 @@ local M=dofile('tests/lua/main/isolation.lua')('closet')
 assert(M.off_modules.closet and M.closet_open.shown()==nil,
     'closet off: its open answers nothing, so the SBO menu lists no Closet row')
 assert(M.closet_equip.shown()==nil,'closet off: the Equipment page answers nothing, so the routes of main fall through')
+assert(M.closet_online_look()==nil and M.closet_wear_look('c1',nil)==nil and M.closet_studio_look(nil)==nil,
+    'closet off: the three look exports answer nothing, so online.entry sends no look and dresses nothing')
 print('closet_off_test ok')

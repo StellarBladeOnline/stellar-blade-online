@@ -172,6 +172,7 @@ local function wire(raising, real, fields)
     given.fits_mod = stubs['closet.fits']
     for name, stub in pairs(stubs) do package.loaded[name] = stub end
     package.loaded['closet.wiring'] = nil
+    package.loaded['closet.look'] = nil -- Real, over this wire's fits stub.
     local M = {print = ue4ss(function(m) given.printed = given.printed or {}; given.printed[#given.printed + 1] = m end)}
     for k, v in pairs(fields or {}) do M[k] = v end
     function M.guarded(name, f, ...)
@@ -1781,6 +1782,40 @@ local tests = {
         end)
         package.loaded['closet.weapon'] = real
         ok(good, why)
+    end,
+    -- The three look exports (closet/look.lua): the Online character's id from online.mmo's realm, the file through
+    -- M.link, the studio dressed through its show. The store's own rules: tests/lua/closet/look_test.lua.
+    the_look_exports_are_wired = function()
+        local flag, files, shown = false, {}, {}
+        local M, _, logged, given = wire({}, nil, {online = function() return flag end,
+            realm = {character_state = function() return {state = 'set', id = 'eve'} end}})
+        local Fits = require('closet.fits') -- The real one: the stub has no piece words.
+        given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
+        local helpers = package.loaded.UEHelpers
+        package.loaded.UEHelpers = helpers or {GetPlayer = function() return nil end} -- closet/dress.lua's require.
+        local Dress = require('closet.dress') -- The real one's word form.
+        given.dress_mod.words, given.dress_mod.parse = Dress.words, Dress.parse
+        package.loaded['closet.dress'], package.loaded.UEHelpers = nil, helpers
+        M.link.read_file = function(name) return files[name] end
+        M.link.write_now = function(name, text) files[name] = text; return true end
+        given.studio_part.show = function(c) shown[#shown + 1] = c or 'sb'; return true, 'shown' end
+        given.catalogue = {B = {Curated = true, Closet = {Role = 'body', Base = true, Pieces = {}}},
+            P = {Curated = true, Closet = {Role = 'parts', Pieces = {{Slot = 'Chest', OnlyOn = {'B'}}}}}}
+        local look = {body = 'B', pieces = {Chest = 'P'}}
+        eq(M.closet_online_look(), nil, 'offline: no Online look')
+        same({M.closet_wear_look('bad id', look)}, {false, 'bad_request'}, 'a bad id refused')
+        same({M.closet_wear_look('eve', {body = 'P', pieces = {}})}, {false, 'unknown_body'}, 'a bad look refused')
+        eq(M.closet_wear_look('eve', look), true, 'kept')
+        eq(files['sbo-closet-online.txt'], 'eve\tB:BaseBody P:Chest\n', 'through M.link')
+        same({M.closet_studio_look(look)}, {true, 'shown'}, 'the studio answer passed on')
+        same(shown[1], {{fit = 'B', slots = {'BaseBody'}}, {fit = 'P', slots = {'Chest'}}}, 'the studio in the look')
+        same({M.closet_studio_look({body = 'B', pieces = {Collar = 'P'}})}, {false, 'wrong_slot'}, 'refused')
+        M.closet_studio_look(nil)
+        eq(shown[2], 'sb', "nil: SB's look back")
+        flag = true
+        M.closet.choices = function() return {{fit = 'B', slots = {'BaseBody'}}} end
+        same(M.closet_online_look(), {body = 'B', pieces = {}}, 'online: the worn look')
+        same(logged, {}, 'no part raised')
     end,
 }
 run('wiring_test', tests)

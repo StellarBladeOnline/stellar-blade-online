@@ -27,9 +27,11 @@ local function busy_of(M)
     if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 return {
-uses={'characters','eve','fight.gunmode','online.modes.race'},
+uses={'characters','eve','fight.gunmode','online.mmo','online.modes.race'},
 exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs','closet_options',
     'closet_presets','closet_open','closet_equip',
+    -- Each Online character's own look (closet/look.lua): the worn one, one kept by id, the studio dressed in one.
+    'closet_online_look','closet_wear_look','closet_studio_look',
     -- The closet's own DLL entry points (closet/native.lua).
     'pad_bits','pad_levels','held_keys','nav_held','nav_presses','nav_presses_drop','left_clicks',
     'pause_hold','pause_top','top_presses','pause_sticks','pause_open_equip','closet_sb'},
@@ -1081,6 +1083,28 @@ local paint_next,paint_said=nil,false
 local tint_said=false -- The world tint's wait for a world said once a Lua load.
 -- Each part of a closet pass under a guard of its own, timed (closet/timer.lua): main/frame.lua calls the restore,
 -- then the tick, each frame; the tick ends the pass, said when it took over closet/timer.lua's BUDGET.
+-- Each Online character's own look (closet/look.lua) in sbo-closet-online.txt, by the Online character's id: online.mmo's
+-- realm.character_state().id (the chr= line, nil while that module is off). The SBO server keeps the same looks
+-- (PUT /v1/me/look); online.entry sends them and dresses its select screen through the three exports. A switch wears
+-- the kept look once a world shows and the catalogue is merged, as the dress's restore waits.
+local Look=require('closet.look')
+local online_looks=Look.online({dress=M.closet,items=function() return M.closet_packs.catalogue() end,online=online,
+    character=function() local s=M.realm and M.realm.character_state(); return s and s.id end,
+    ready=function() return in_world() and M.closet_packs.once(true) end,
+    read=function(name) return M.link and M.link.read_file(name) end,
+    write=function(name,text) return M.link~=nil and M.link.write_now(name,text) end,
+    log=log})
+M.closet_online_look=online_looks.worn
+M.closet_wear_look=online_looks.keep
+-- The studio actor (closet/equip/studio.lua) in a look, nil: SB's look back. It finds the studio wherever one stands
+-- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut.
+M.closet_studio_look=function(look)
+    if look==nil then return studio.show(nil) end
+    local items=M.closet_packs.catalogue()
+    local fine,why=Look.check(look,items)
+    if not fine then return false,why end
+    return studio.show(Look.choices(look,items))
+end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
     if not in_pass then frames=frames+1 end
@@ -1092,6 +1116,7 @@ M.closet.tick=function()
     if open_asked then run('open','closet open',open_equip) end
     run('packs','closet packs',packs_tick)
     run('dress','closet',dress_tick)
+    run('online look','closet online look',online_looks.tick) -- After the dress: a look it just wore is kept.
     run('head','closet head',head.tick) -- Its own watchdog, also with no body mixed; before the options layer.
     run('head parts','closet head parts',head.parts_tick) -- SB's own hair's parts, with or without a closet look.
     -- In a frame a restore or mix again stage wore, the paint layers wait for the next. A dress with no
