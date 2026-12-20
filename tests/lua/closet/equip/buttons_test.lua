@@ -233,9 +233,11 @@ return run('buttons', {
         same(spy.logs, {})
         eq(b.under and true, true)
     end,
-    head_has_no_hair_or_earring = function()
-        same(Buttons.slots('head', Slots), {'Face', 'Eyes', 'Glasses', 'Headwear', 'Mask', 'BrowPiercing', 'NosePiercing',
-            'SeptumPiercing', 'BridgePiercing'})
+    -- Closet menu game test (2026-12-20, a new Online character owning no earrings): SB's Earring list never opens
+    -- for her, so the Head page lists the earring slot (its stock earrings) with the glasses. Hairs stay the salon's.
+    head_has_the_earring_and_no_hair = function()
+        same(Buttons.slots('head', Slots), {'Face', 'Eyes', 'EarringL', 'Glasses', 'Headwear', 'Mask', 'BrowPiercing',
+            'NosePiercing', 'SeptumPiercing', 'BridgePiercing'})
     end,
     -- Measured in game (buttons 199 ms in one pass): a build makes at most one tile a tick, in id order. It ends
     -- with the same tiles, rows and moves as a build in one tick. building() answers while it runs.

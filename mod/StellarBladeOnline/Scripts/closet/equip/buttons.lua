@@ -352,12 +352,13 @@ local function default_controller(m)
 end
 local MISS_EVERY=1 -- s between two looks for a missing piece (each may walk).
 -- The slots a region's page lists (slots: closet/slots.lua). Head has no hair (SB's Hair Salon holds hairs and
--- ponytails) and no earring (SB's Earring list holds it).
+-- ponytails). Closet menu game test (2026-12-20): SB's Earring list never opens for a character who owns no earring
+-- (a new Online character), so Head lists the earring slot with the glasses: its stock earrings are reached there.
 function Buttons.slots(id,slots)
     local out={}
     local skip={}
     if id=='head' then
-        for _,k in ipairs({'hair','earring'}) do for _,s in ipairs(Rows.SLOTS[k] or {}) do skip[s]=true end end
+        for _,s in ipairs(Rows.SLOTS.hair) do skip[s]=true end
     end
     for _,s in ipairs(slots.in_menu(id)) do if not skip[s] then out[#out+1]=s end end
     return out
