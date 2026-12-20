@@ -3439,7 +3439,14 @@ function EquipPage.new(o)
                 end
                 return back()
             end
-            if button=='left' and region_view() and off_list() then return true end -- Over EVE: the left drag pans.
+            if button=='left' and region_view() and off_list() then -- Over EVE: the left drag pans.
+                -- Game test of 77214534f (a click 1 s after a region open logged nothing): each counted one says so.
+                if counted then
+                    log(('equip: a left click off the %s list (pointer %s,%s) pans the view: no row'):format(
+                        tostring(on_region()),tostring(px),tostring(py)))
+                end
+                return true
+            end
             if button~='left' then return false end
             -- Measured in game (a click on the VIP Guard row with SB's window behind another one wore Mai, the selected
             -- row): a click acts on the row under the pointer now only, never on the selection. The click that brought
@@ -3451,8 +3458,10 @@ function EquipPage.new(o)
             local front=pace.came_front()
             local row=not front and region.under and region.under(px,py) or nil
             if not row then
-                why('click page '..(front and 'front' or 'none'),('a click on the %s page acts on nothing: %s'):format(
-                    tostring(on_region()),front and "it brought SB's window to the front" or 'no row under the pointer'))
+                local line=('a click on the %s page acts on nothing: %s'):format(tostring(on_region()),
+                    front and "it brought SB's window to the front" or 'no row under the pointer')
+                -- Review of 12becc7be (a second click with no row said nothing): each counted click says it.
+                if counted then log('equip: '..line) else why('click page '..(front and 'front' or 'none'),line) end
                 return true
             end
             -- The row clicked becomes the selection (region.pick); the preview and the bar follow it.
@@ -4270,7 +4279,14 @@ function EquipPage.new(o)
                     local c=o.left_clicks()
                     clicks_counted=c~=nil
                     pace.front(c) -- SB's window in front.
-                    if c and not clicks_read then c=0 end
+                    if c and not clicks_read then
+                        -- Game test of 77214534f (a click 1 s after a region open logged nothing): said, each read.
+                        if c>0 then
+                            log(('equip: %d left click(s) dropped on the %s page: counted before a pass that read the '
+                                ..'count'):format(c,tostring(on_region())))
+                        end
+                        c=0
+                    end
                     reading=c~=nil
                     local top0=stack[#stack]
                     for _=1,c or 0 do
