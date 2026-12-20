@@ -74,7 +74,6 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     end,
     zone_index=function(alias) env.zone=alias; return env.zone_id end,
     wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
-    played=function(id) env.played=id end,
     saves=function() return env.saves end,
     continue=function() env.continued=env.continued+1; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
@@ -293,10 +292,8 @@ ev={}
 f.nav('pick',nil,1)
 assert(kind()=='wait' and ev[1]=='show Loading SBO Xion... | Ana \u{B7} Level 3',ev[1])
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c1/select')
-assert(env.played==nil)
 answer(200,{character_id='c1'})
 assert(last().path=='/v1/me/online?character=c1')
-assert(env.played=='c1','the selected slot id goes to the closet\'s look store')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
 answer(200,STATE)

@@ -1094,9 +1094,10 @@ local tint_said=false -- The world tint's wait for a world said once a Lua load.
 -- Each part of a closet pass under a guard of its own, timed (closet/timer.lua): main/frame.lua calls the restore,
 -- then the tick, each frame; the tick ends the pass, said when it took over closet/timer.lua's BUDGET.
 -- Each Online character's own look (closet/look.lua) in sbo-closet-online.txt, by the played slot's id: the server's
--- look "character" (GET /v1/me/characters' id), which online.entry's Play hands over through closet_online_character
--- after its select. online.mmo's chr= line holds the model id instead, which two slots may share. The SBO server keeps
--- the same looks (PUT /v1/me/look); online.entry sends them and dresses its select screen through the exports. A
+-- look "character" (GET /v1/me/characters' id), which the select-screen branch's Play hands over through
+-- closet_online_character after its select. online.mmo's chr= line holds the model id instead, which two slots may
+-- share. The SBO server keeps the same looks (PUT /v1/me/look); the select-screen branch sends them and dresses its
+-- select screen through the exports. A
 -- switch wears the kept look once a world shows and the catalogue is merged, as the dress's restore waits. The id stays
 -- until the next Play.
 local played=nil
