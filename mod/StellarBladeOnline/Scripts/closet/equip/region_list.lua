@@ -98,6 +98,10 @@ RegionList.CHUNK=12
 -- false: no OnListItemObjectSet hook (the ticks hide SB's stars on our rows). The hook stays off until a game test
 -- of many region opens, scrolls and sorts shows no UE4SS frame-copy crash (see watch_stars).
 RegionList.STAR_HOOK=false
+-- Game test of bd0b7daf6 (Face Decorations: clicks 297 ms and 464 ms after the open found no row, our first offset
+-- set 62 ms after the first; controller's ruling): how long (s) a click that finds no row because the list's view is
+-- not known yet is held (self.under). It acts only on the view it was made on (settle below).
+RegionList.HOLD=0.6
 -- Measured in game (region 11-22 ms a fill step, about 0.5 ms a row in game): a step also ends once its rows took
 -- BUDGET s (at least one row a step), as closet/equip/list.lua's fill.
 RegionList.BUDGET=0.004
@@ -730,8 +734,9 @@ function RegionList.new(o)
             off,opens=f.x,true
         end
         if not (off and t==off and f and s==f.s) then
+            -- Third value: the first drawn row while the view is not known (a click there is held: self.under).
             return nil,('the scroll offset not known (first drawn row %s, offset set %s%s): no layout'):format(
-                tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or '')
+                tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or ''),t
         end
         local d=(y-R.y)/R.pitch
         local a,b=f.lo+d,f.hi+d
@@ -857,7 +862,50 @@ function RegionList.new(o)
         end
         return table.concat(out,' < ')
     end
+    -- A held click (RegionList.HOLD) dropped with one line saying why.
+    local function drop(why)
+        if not (cur and cur.held) then return end
+        cur.held=nil
+        log('region list: a held click dropped: '..why)
+    end
+    -- At each tick while a click is held: the click acts (take_held) only on the view it was made on. That is our
+    -- offset read back as a whole row equal to the first drawn row at the click, with the same selection and drawn
+    -- count. Anything else drops it: a wrong row is worse than a lost click (one click wears).
+    local function settle()
+        local h=cur and cur.held
+        if not h then return end
+        local lv=list_live()
+        if not lv then return drop('the list is gone') end
+        if clock()-h.at>RegionList.HOLD then return drop(('the hold ran out (%.1f s)'):format(RegionList.HOLD)) end
+        if index_of(lv)~=h.s then return drop('the selection moved') end
+        local f=cur.fol
+        if f and f.e~=h.t then
+            return drop(('our offset shows the list from row %s, the click was made on the view from row %d')
+                :format(tostring(f.e),h.t))
+        end
+        local t=top(lv)
+        if not (cur.off==t and f) then return end -- Not read back yet (a scroll before it: tick's check).
+        if f.lo~=t or f.hi~=t then
+            return drop(('the offset read back is a part of a row (%s to %s)'):format(rows_text(f.lo),rows_text(f.hi)))
+        end
+        local n=#displayed(lv)
+        if n~=h.n then return drop(('%d drawn, %d at the click'):format(n,h.n)) end
+        local row,how=by_layout(lv,h.x,h.y)
+        if not row then return drop(how) end
+        cur.held,cur.take=nil,row
+        log('region list: the held click acts on '..how)
+    end
+    -- The row a held click acts on, once (the page selects and wears it as a click's), else nil.
+    function self.take_held()
+        local row=cur and cur.take
+        if cur then cur.take=nil end
+        return row
+    end
+    -- Another click or a key came (closet/equip/page.lua): a held click is dropped.
+    function self.unhold(why) drop(why) end
+    -- The row under x, y, else nil and true when the click is held (RegionList.HOLD: the view not known yet).
     function self.under(x,y)
+        drop('another click came')
         local lv=list_live()
         local found,lib=pcall(U.find,ENTRY_LIB)
         if not (lv and found and lib) then return nil end
@@ -870,13 +918,19 @@ function RegionList.new(o)
                 if k then return k.row end
             end
         end
-        local row,how=by_layout(lv,x,y)
+        local row,how,drawn=by_layout(lv,x,y)
         if row then
             if Debug.on or not told.layout then
                 told.layout=true
                 log(('region list: a click at %s,%s: %s (after a scroll)'):format(tostring(x),tostring(y),how))
             end
             return row
+        end
+        if drawn then
+            cur.held={x=x,y=y,t=drawn,n=#shown,s=index_of(lv),at=clock()}
+            log(('region list: a click held until its view is known (pointer %s,%s; %d drawn; %s; up to %.1f s)')
+                :format(tostring(x),tostring(y),#shown,how,RegionList.HOLD))
+            return nil,true
         end
         if Debug.on or not told.under then
             told.under=true
@@ -1343,6 +1397,7 @@ function RegionList.new(o)
     -- no drawn entry is read. SB's list texts are written again once a List.QUIET s there. Said once a Lua load.
     local function tick(still)
         if cur and not alive() then
+            drop('the page closed')
             local c=cur
             cur=nil; detail.forget(); hid=nil; texts_back()
             -- Our ListView in SB's list (INTO) out of it when it still lives: no list of ours left over SB's.
@@ -1398,6 +1453,10 @@ function RegionList.new(o)
         if lv and not busy and cur.late then self.fill_step()
         elseif lv and not busy then
             local t=top(lv)
+            -- A held click (settle): its view moved before this tick's offset set made the entries again.
+            if cur.held and t~=cur.held.t then
+                drop(('the list scrolled (first drawn row %s, %d at the click)'):format(tostring(t),cur.held.t))
+            end
             -- After a scroll: an offset of ours that moves the first drawn row is a scroll (the entries made again
             -- in this tick when they can be); a tick that set one is not calm (the next reads it back).
             local ok,moved,set=pcall(follow,lv,t)
@@ -1446,12 +1505,14 @@ function RegionList.new(o)
         wb.t0,wb.n,wb.last=clock(),0,0 -- The tick's entry walks share one budget from here.
         if cur then cur.in_tick,cur.de=true,nil end
         local fine,e=pcall(tick,still)
+        if fine then fine,e=pcall(settle) end -- After follow: an offset read back in this tick counts.
         if cur then cur.in_tick,cur.de=false,nil end
         if not fine then error(e,0) end
     end
     -- Our list out of the pause menu, SB's detail texts back.
     function self.close()
         if not cur then return end
+        drop('the page closed')
         local c=cur
         cur=nil
         if c.refills>0 then
@@ -1467,6 +1528,7 @@ function RegionList.new(o)
     -- menu is not touched). The page forgets on a tab change with the menu kept: a list left there drew under the
     -- next open's list, two rows' texts stacked after a scroll (game check of 8f8ef9a7).
     function self.forget()
+        drop('the page closed')
         local c=cur
         cur,hid=nil,nil
         detail.forget()
