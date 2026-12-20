@@ -726,6 +726,30 @@ return run('page', {
         R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
         eq(p.click('left'), true) eq(#s.wears, 4, 'a click on a tile wears it')
     end,
+    -- OL7e review (game check of 5f501292a: the first click on Crystal Drop right after the earring page opened ran no
+    -- bind line and selected nothing): on a region page each left click left_clicks counts presses the row under the
+    -- pointer, the first right after the open too; the bind's own left click is then dropped.
+    a_counted_click_right_after_a_region_open_selects_the_row_under_the_pointer = function()
+        local p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head')
+        s.clicking, s.clicks = true, 0
+        s.now = 1; p.tick() -- SB's grid reads the count.
+        eq(p.pad('select'), true) same(R.opens, {'head'})
+        local drop = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+        R.spots = {{row = drop, x = 300, y = 500, w = 1400, h = 120}}
+        R.sel, s.mouse = nil, {900, 560} -- On the row, no row selected.
+        s.clicks = 1; s.now = 1.5; p.tick() -- The first pass of the page.
+        eq(s.clicks, 0, 'the count read')
+        eq(R.sel, drop, 'the row under the pointer selected') eq(R.picks, 1)
+        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        local wears = #s.wears
+        eq(p.click('left'), true, "the bind's late click of the same press")
+        eq(R.picks, 1, "the bind's click dropped: no second pick") eq(#s.wears, wears)
+        -- A counted click on no row presses nothing.
+        s.mouse = {900, 1500}
+        s.clicks = 1; s.now = 2; p.tick()
+        eq(R.picks, 1, 'no row under the pointer: no pick') eq(#s.wears, wears)
+        eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 1)
+    end,
     -- The Presets button opens the Presets page (pad A, Enter, a click); its rows: Save current look, then each
     -- preset. A preset row under the cursor shows what wearing it puts on; select on it (A, Enter, a click) opens its
     -- page over the list; back (B, Esc, a right click) opens the list again on that row; Load wears it and closes every
