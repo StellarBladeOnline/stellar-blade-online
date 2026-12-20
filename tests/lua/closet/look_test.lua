@@ -209,6 +209,17 @@ local tests = {
         s.look.tick()
         eq(s.wore[#s.wore], 'SB.CH_P_EVE_01', 'read: c2\'s look kept unread goes on')
     end,
+    a_stock_look_kept_unread_keeps_its_raw_words = function()
+        local s = store()
+        s.stock = false
+        for id in pairs(STOCK) do s.items[id] = nil end -- No stock read yet: the items lack every stock item.
+        same({s.look.keep('c2', STOCK_LOOKS.suit)}, {true}, 'unread: kept')
+        eq(s.files['sbo-closet-online.txt'], 'c2\tSB.CH_P_EVE_01\n', 'the stock suit\'s own id')
+        same({s.look.keep('c3', STOCK_LOOKS.suit_and_head)}, {true}, 'unread: kept with head pieces')
+        eq(s.files['sbo-closet-online.txt']:match('c3\t([^\n]*)'),
+            'SB.BS_05 SB.Earring_02:EarringL SB.Glasses_01:Glasses SB.HR_01:Hair SB.Ponytail_Short:Ponytail',
+            'the suit and its piece words')
+    end,
     the_stock_checks_have_the_servers_words = function()
         eq(why('an unknown SB. suit', {body = 'SB.BS_99', pieces = {}}), 'unknown_body')
         eq(why('a stock hair as the body', {body = 'SB.HR_01', pieces = {}}), 'unknown_body')

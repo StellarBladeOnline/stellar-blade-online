@@ -226,7 +226,8 @@ function Look.online(o)
         local words = nil
         if look then
             local choices = Look.choices(look, o.items())
-            -- A stock suit's word is the look's body id: its variant comes back with it.
+            -- A stock suit's word is the look's body id: its variant comes back with it. While the stock is unread the
+            -- suit is not in the items (Look.choices gives {fit = nil, variant = 1}): the id is kept raw all the same.
             for _, c in ipairs(choices) do if c.variant then c.fit, c.variant = look.body, nil end end
             words = Dress.words(choices)
         end
