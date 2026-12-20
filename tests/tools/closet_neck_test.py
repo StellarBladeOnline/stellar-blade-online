@@ -707,4 +707,64 @@ assert ffh[last].max() < 0.2 * ffh.max(), (ffh[last].max(), ffh.max())
 _, ffa, _ = neck.front_fair(fbP, fbT, fring, (fP, fT))
 fth = np.degrees(np.abs(neck.angles(neck.frame(fring), fbP)))
 assert ffa[fth > neck.FRONT_ARC_DEG[1]].max() == 0.0 and ffa[fth < 1].max() > 0.002
+# R2e: SBO's own head. A head tube on a body tube (radius 5 cm, rows 2.5 mm apart), the ring at z 0 shared. The
+# head's Neck share climbs 0.2 to 0.7 in its lowest 20 mm (as the game head's 0.2 to 0.69), the body's falls from
+# 0.2 to 0 over 60 mm (R2d). A second head bone rises from 20 mm up (as Ab-NeckSub). A 45 degree twist (LBS) folds
+# the head's lowest 30 mm 13.9 degrees. joint_fill solves the Neck share on both sides as one surface.
+def jtube(z0, z1, rows, n=32):
+    a = 2 * np.pi * np.arange(n) / n
+    P = np.array([[0.05 * np.cos(t), 0.05 * np.sin(t), z] for z in np.linspace(z0, z1, rows) for t in a])
+    T = []
+    for i in range(rows - 1):
+        for k in range(n):
+            p, q = i * n + k, i * n + (k + 1) % n
+            T += [[p, q, q + n], [p, q + n, p + n]]
+    return P, np.array(T)
+
+
+def jweights(z, on_head):
+    if on_head:
+        nk, sb = 0.2 + 0.5 * np.clip(z / 0.02, 0, 1), 0.3 * neck.smoothstep((z - 0.02) / 0.03)
+    else:
+        nk, sb = 0.2 * (1 - neck.smoothstep(-z / 0.06)), 0 * z
+    return np.c_[1 - nk - sb, nk, sb]
+
+
+def jrise(P, T, Wt, keep, deg=45.0):
+    t = np.radians(deg)
+    R = np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]])
+    return (neck.dihedral_deg(P + Wt[:, 1:2] * (P @ R.T - P), T, keep) - neck.dihedral_deg(P, T, keep)).max()
+
+
+jbP, jbT = jtube(-0.2, 0.0, 81)
+jhP, jhT = jtube(0.0, 0.09, 37)
+jbW, jhW = jweights(jbP[:, 2], False), jweights(jhP[:, 2], True)
+jhk, jbk = jhP[:, 2] < neck.HEAD_BAND_M + 1e-9, jbP[:, 2] > -0.03 - 1e-9
+head_before, body_before = jrise(jhP, jhT, jhW, jhk), jrise(jbP, jbT, jbW, jbk)
+assert head_before > 12.0, head_before
+jbw, jhw, jgd, jhd, jrep = neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2])
+head_after, body_after = jrise(jhP, jhT, jhw, jhk), jrise(jbP, jbT, jbw, jbk)
+# the bound (R2e brief): the head's lowest 30 mm fold no more than the body band's 30 mm under the ring. The joint
+# field spreads the 0.5 climb over the 150 mm the bands span in place of 20 mm, so the head's fold falls by four or more
+assert head_after <= body_after and head_after < 0.25 * head_before, (head_after, body_after, head_before)
+assert body_after < 2 * body_before, (body_after, body_before)
+# nothing past HEAD_BAND_M on the head or JOINT_BAND_M on the body changes (exact), the rings agree, rows sum to 1
+assert np.array_equal(jhw[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9], jhW[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9])
+assert np.array_equal(jbw[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9], jbW[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9])
+assert np.array_equal(jhw[np.abs(jhP[:, 2]) < 1e-9], jbw[np.abs(jbP[:, 2]) < 1e-9])
+assert np.allclose(jhw.sum(1), 1) and np.allclose(jbw.sum(1), 1) and jhw.min() >= 0 and jbw.min() >= 0
+assert jbw[:, 2].max() == 0.0  # the head-only bone stays off the body
+# C1 at the ring: the Neck share's slope over the row under the ring and the row over it agree within 30 percent
+s_dn = (jbw[np.abs(jbP[:, 2]) < 1e-9, 1].mean() - jbw[np.abs(jbP[:, 2] + 0.0025) < 1e-9, 1].mean()) / 0.0025
+s_up = (jhw[np.abs(jhP[:, 2] - 0.0025) < 1e-9, 1].mean() - jhw[np.abs(jhP[:, 2]) < 1e-9, 1].mean()) / 0.0025
+assert abs(s_up - s_dn) < 0.3 * abs(s_dn), (s_dn, s_up)
+assert jhd[jhP[:, 2] > 0.0299].min() > 0.0299 and jgd[jbP[:, 2] < -0.0999].min() > 0.0999
+# held rows too few to close the solve (a 1 mm margin, rows 2.5 mm apart) raise
+try:
+    neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2], margin=0.001)
+    raise AssertionError("a 1 mm margin ran")
+except ValueError as e:
+    assert "margin" in str(e), e
+pr = neck.prune_rows(np.array([[0.5, 0.3, 0.15, 0.04, 0.01, 5e-5]]), n=4)
+assert np.allclose(pr, [[0.5, 0.3, 0.15, 0.04, 0, 0]] / np.float64(0.99)), pr
 print("closet_neck_test ok")

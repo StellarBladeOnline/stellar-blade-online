@@ -7,6 +7,7 @@
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/neck.py --
   <body.fbx> <head.glb> <head base colour .png> <skin map folder> <out.fbx>
   [--orss <head ORSS .png> <body ORSS .png>] [--normal <head normal .png> <body normal .png>] [--ref <body.glb> <slot>]
+  [--head-out <head.fbx>]
 body.fbx is a curated body build (build/sbo01/body/sbo_eve_body_cover.fbx). head.glb is the glTF export of the game
 head (Y up, metres, bind pose). The head colour map is the base colour of the head's skin slot. The skin map folder
 holds the character's skin maps (SKIN_MAPS). OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
@@ -55,6 +56,13 @@ and its skin slot) the body REF_FROM_M to REF_TO_M under the ring takes that bod
 skin lies within REF_NEAR_M (ref_split), held in a second fill. It is an option: where the head ring has no clavicle
 share, a clavicle share held this close under the ring folds the body more when the shoulders shrug than the plain
 fill does. The head ring's bones must sit where the body's do (BONE_TOL_M), so both land alike.
+Head (--head-out, ruling R72): the game head folds its own lowest 20 mm in a head turn (its Neck share climbs 0.2 to
+0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of
+the head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
+surface (joint_fill), the head's own Head and Ab-NeckSub shares on its rows only. The head past HEAD_BAND_M keeps
+its weights, and no head vertex moves. The copy is written with its glb's positions, normals, UVs, colours,
+materials and morph targets, skinned to the body's armature (write_head), with <head.fbx without extension>.json.
+The game's own head asset is never written. The run fails if a head row past HEAD_BAND_M would change.
 Colour: the mean head colour 0 to SAMPLE_M above the ring and the body colour 0 to SAMPLE_M under it, per SECTORS
 sector round the ring, give a gain per sector. The body texels take it in full to COLOUR_HOLD_M from the ring and
 fade it out by COLOUR_FADE_M (60 mm, past the 30 mm shape fade: the skin tone changes slowly down the neck). One gain
@@ -94,6 +102,12 @@ WEIGHT_MARGIN_M = 0.03  # mesh past the weight band held at its own weights (two
 CLAVICLE_BAND_M = 0.09
 CLAVICLE_BONES = ("Bip001-L-Clavicle", "Bip001-R-Clavicle")
 HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights (skin_fill), read by the fit's bending
+# with --head-out (SBO's own copy of the head, ruling R72): the shares of JOINT_BONES are solved across the ring on
+# the body to JOINT_BAND_M and on the head to HEAD_BAND_M (joint_fill). The head past HEAD_BAND_M is never changed.
+HEAD_BAND_M = 0.03
+JOINT_BAND_M = 0.12  # 60 and 90 mm fold the body band more in a 45 degree turn (R2e: 9.4 and 6.8 deg against 4.75)
+JOINT_BONES = ("Bip001-Neck",)
+HEAD_ONLY_BONES = ("Bip001-Head", "Ab-NeckSub")  # bones the body does not use: solved on the head's rows only
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
 # bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
 # Raven's NECK_CUTS it keeps the seam crease rise in a 45 degree head turn under R2b's plus 0.5 degrees
@@ -1007,6 +1021,93 @@ def spread_columns(base, wide, cols, into):
     return out
 
 
+def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_M, head_band=HEAD_BAND_M,
+               margin=WEIGHT_MARGIN_M):
+    """Bone weights across the ring of the body P, T (own: its weights, one column per bone) and of the head's
+    lowest rows. head = (positions, triangles, weights in own's columns) of the head mesh, its ring on the body's
+    ring (both have a vertex at each ring point). The columns cols are solved on the body and the head as one
+    surface: the body closer than band to the ring along the surface, the ring and the head closer than head_band
+    take the weights whose squared cotangent Laplacian is least, the mesh past them (to margin further) is held at
+    its own weights. So each share runs across the ring with no kink in its value or slope (C1) and lands on the
+    head's own weights at head_band. A kink folds the side it is on when the neck bends: the game head's Neck share
+    rises 0.2 to 0.69 in its lowest 20 mm, so a 45 degree turn folds those rows 20 degrees. The columns head_cols
+    (bones the body does not use) are solved on the head's rows only, with the body held: a share that rises up
+    the head would run on into the body under 0 and be cut there, which is a kink. The column into takes
+    what is left of each changed row (the rows keep their sum, the others are scaled down if they pass it). Other
+    columns keep their values. Negative weights are cut to 0. Returns the body weights, the head weights and a
+    report. Raises ValueError if the rings do not share vertices, the held rows do not close the solve or a row
+    past the bands would change."""
+    wid, Q, t, E = welded_mesh(P, T)
+    rw = np.unique(wid[ring])
+    g = edge_paths(Q, E, rw)
+    hid, HQ, ht, HE = welded_mesh(head[0], head[1])
+    hr = np.array([int(np.argmin(np.linalg.norm(HQ - x, axis=1))) for x in Q[rw]])
+    if np.linalg.norm(HQ[hr] - Q[rw], axis=1).max() > WELD_M:
+        raise ValueError("the head ring and the body ring do not share vertices")
+    hg = edge_paths(HQ, HE, hr)
+    Wq = np.zeros((len(Q), own.shape[1]))
+    Wq[wid] = own
+    HW = np.zeros((len(HQ), own.shape[1]))
+    HW[hid] = head[2]
+    breg = np.nonzero(g < band + margin)[0]
+    hreg = np.setdiff1d(np.nonzero(hg < head_band + margin)[0], hr)
+    bl = np.full(len(Q), -1)
+    bl[breg] = np.arange(len(breg))
+    hl = np.full(len(HQ), -1)
+    hl[hreg] = len(breg) + np.arange(len(hreg))
+    hl[hr] = bl[rw]
+    X = np.r_[Q[breg], HQ[hreg]]
+    V = np.r_[Wq[breg], HW[hreg]]
+    tri = np.r_[bl[t[(bl[t] >= 0).all(1)]], hl[ht[(hl[ht] >= 0).all(1)]]]
+    free = np.r_[g[breg] < band, hg[hreg] < head_band]
+    # the energy reads the Laplacian rows of the free vertices and of their neighbours: each needs all its faces
+    for loc, Ex in ((bl, E), (hl, HE)):
+        a, b = loc[Ex[:, 0]], loc[Ex[:, 1]]
+        near = free.copy()
+        near[b[(a >= 0) & (b >= 0) & free[np.maximum(a, 0)]]] = True
+        near[a[(a >= 0) & (b >= 0) & free[np.maximum(b, 0)]]] = True
+        if ((a >= 0) & (b < 0) & near[np.maximum(a, 0)]).any() or ((b >= 0) & (a < 0) & near[np.maximum(b, 0)]).any():
+            raise ValueError("the joint weight band's neighbourhood reaches past its margin")
+    fr, fx = np.nonzero(free)[0], np.nonzero(~free)[0]
+    L, M = cotan_laplacian(X, tri)
+    K = L.T @ (L / np.maximum(M, 1e-18)[:, None])
+    x = np.linalg.solve(K[np.ix_(fr, fr)], -K[np.ix_(fr, fx)] @ V[np.ix_(fx, cols)])
+    out = V.copy()
+    out[np.ix_(fr, cols)] = np.clip(x, 0, None)
+    cut = float(min(x.min(), 0.0))
+    if len(head_cols):
+        hf = np.nonzero(free & (np.arange(len(X)) >= len(breg)))[0]
+        hx = np.setdiff1d(np.arange(len(X)), hf)
+        y = np.linalg.solve(K[np.ix_(hf, hf)], -K[np.ix_(hf, hx)] @ V[np.ix_(hx, list(head_cols))])
+        out[np.ix_(hf, list(head_cols))] = np.clip(y, 0, None)
+        cut = min(cut, float(y.min()))
+    rep = {"band_mm": band * 1000, "head_band_mm": head_band * 1000, "cut_min": cut}
+    rest = [c for c in range(V.shape[1]) if c != into]
+    s = out[fr][:, rest].sum(1)
+    k = s > 1
+    out[fr[k][:, None], rest] /= s[k, None]
+    out[fr, into] = np.clip(1 - out[fr][:, rest].sum(1), 0, None)
+    Wq[breg] = out[:len(breg)]
+    HW[hreg] = out[len(breg):]
+    HW[hr] = Wq[rw]
+    bw, hw = Wq[wid], HW[hid]
+    hd = hg[hid]
+    if np.abs(bw - own)[g[wid] >= band].max() > 0 or np.abs(hw - head[2])[hd >= head_band].max() > 0:
+        raise ValueError("a weight past the joint bands changed")
+    rep.update({"body_changed": int((np.abs(bw - own).max(1) > 1e-9).sum()),
+                "head_changed": int((np.abs(hw - head[2]).max(1) > 1e-9).sum()), "scaled_rows": int(k.sum())})
+    return bw, hw, g[wid], hd, rep
+
+
+def prune_rows(W, n=MAX_INFLUENCES, small=1e-4):
+    """Weight rows with at most n bones (the largest), shares under small dropped, each row then summing to 1."""
+    W = W.copy()
+    o = np.argsort(-W, axis=1)
+    np.put_along_axis(W, o[:, n:], 0.0, axis=1)
+    W[W < small] = 0.0
+    return W / W.sum(1, keepdims=True)
+
+
 def blend_rows(own, head, w, unit=False):
     """(1 - w) own + w head per row, then made unit length (normals) or made to sum to 1 (weights)."""
     out = (1.0 - w)[:, None] * own + w[:, None] * head
@@ -1429,6 +1530,77 @@ def add_loops(bpy, me, P, T, mw, bl):
     me.update()
 
 
+def write_head(bpy, glb, arm, X, rows, bones, name, path):
+    """SBO's own copy of the game head glb: its vertices at the world positions X take the weight rows rows (one
+    column per bone in bones), every other vertex keeps the glb's own weights. Positions, normals, UVs, colours,
+    materials and morph targets stay as the glTF import gives them. The mesh is skinned to arm (the body's armature:
+    the head's bones sit where the body's do) and written to path with the Stellar Blade exporter fork. Returns a
+    report: the vertices set, the bones, the most influences and each morph target that moves a vertex set (its
+    largest move there in mm)."""
+    from bake import export_sbfbx
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=glb)
+    new = [o for o in bpy.data.objects if o not in before]
+    ob = [o for o in new if o.type == "MESH" and o.vertex_groups]  # the importer adds an unskinned bone shape mesh
+    if len(ob) != 1:
+        raise ValueError(f"the head glb has {len(ob)} skinned meshes, not 1")
+    ob = ob[0]
+    mw = ob.matrix_world.copy()
+    ob.parent = None
+    ob.matrix_world = mw
+    for o in new:
+        if o is not ob:
+            bpy.data.objects.remove(o)
+    me = ob.data
+    co = np.zeros(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    m = np.array(mw)
+    co = co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+    hit, near = {}, np.inf  # head vertex -> row: every vertex within 1 micrometre of a row's position (split copies)
+    for i, x in enumerate(X):
+        dd = np.linalg.norm(co - x, axis=1)
+        vs_ = np.nonzero(dd < 1e-6)[0]
+        if not len(vs_):
+            near = min(near, float(dd.min()))
+        for v in vs_.tolist():
+            if v in hit and not np.array_equal(rows[hit[v]], rows[i]):
+                raise ValueError(f"two weight rows differ at head vertex {v}")
+            hit[v] = i
+    if near < np.inf:
+        raise ValueError(f"a weight row has no head vertex at its position (misses by {near:.3g} m)")
+    hit = sorted(hit.items())
+    used = sorted({bones[c] for c in np.nonzero(rows.any(0))[0]})
+    vg = {b: ob.vertex_groups.get(b) or ob.vertex_groups.new(name=b) for b in used}
+    for v, i in hit:
+        for g in list(me.vertices[v].groups):
+            ob.vertex_groups[g.group].remove([v])
+        for c in np.nonzero(rows[i] > 0)[0]:
+            vg[bones[c]].add([v], float(rows[i, c]), "REPLACE")
+    vs = np.array([v for v, _ in hit], int)
+    morphs = {}
+    keys = me.shape_keys.key_blocks if me.shape_keys else []
+    if len(keys) and len(vs):
+        base = np.zeros(len(me.vertices) * 3)
+        keys[0].data.foreach_get("co", base)
+        base = base.reshape(-1, 3)[vs]
+        for kb in list(keys)[1:]:
+            k = np.zeros(len(me.vertices) * 3)
+            kb.data.foreach_get("co", k)
+            d = float(np.linalg.norm((k.reshape(-1, 3)[vs] - base) @ m[:3, :3].T, axis=1).max())
+            if d > 0:
+                morphs[kb.name] = round(d * 1000, 3)
+    for md in list(ob.modifiers):
+        ob.modifiers.remove(md)
+    ob.parent = arm
+    ob.matrix_parent_inverse = arm.matrix_world.inverted()
+    ob.modifiers.new("Armature", "ARMATURE").object = arm
+    ob.name = me.name = name
+    export_sbfbx(bpy, [ob], arm, path)
+    return {"vertices_set": int(len(vs)), "bones": used, "max_influences": int((rows > 0).sum(1).max()) if len(rows) else 0,
+            "shape_keys": max(len(keys) - 1, 0), "morphs_in_band_mm": morphs,
+            "materials": [x.name for x in me.materials if x], "uv_layers": len(me.uv_layers)}
+
+
 def stop(fails, rep):
     for x in fails:
         print("FAIL", x)
@@ -1647,7 +1819,9 @@ def main():
         fails.append(f"custom normals were not kept: {rep['normal_error']}")
 
     # weights: the ring takes the head ring's, the body under it the least bending fill along the surface (skin_fill)
-    near_head = np.unique(hts[(seg_dist(head["P"][hts].mean(1), H) < HEAD_ROWS_M + 0.01)])
+    head_out = sys.argv[sys.argv.index("--head-out") + 1] if "--head-out" in sys.argv else None
+    reach = max(HEAD_ROWS_M, HEAD_BAND_M + WEIGHT_MARGIN_M if head_out else 0.0) + 0.01
+    near_head = np.unique(hts[(seg_dist(head["P"][hts].mean(1), H) < reach)])
     head_bones = {str(b) for b, x in zip(head["names"][near_head].ravel(), head["w"][near_head].ravel()) if x > 0}
     for b in sorted(head_bones - set(arm.data.bones.keys())):
         fails.append(f"head bone {b} over the ring is not in the body's armature")
@@ -1695,13 +1869,19 @@ def main():
         wide, gd, _ = skin_fill(*fill, band=CLAVICLE_BAND_M, head=(head["P"], hts, hw_all), hold=hold)
         sw = spread_columns(sw, wide, clav, col["Bip001-Spine2"])
         wrep["clavicle_band_mm"] = CLAVICLE_BAND_M * 1000
-    fv = np.nonzero(gd < max(WEIGHT_BAND_M, CLAVICLE_BAND_M if clav else 0.0))[0]
-    nw = sw[fv]
-    for r in range(len(nw)):  # at most MAX_INFLUENCES, small ones dropped
-        o = np.argsort(-nw[r])
-        nw[r, o[MAX_INFLUENCES:]] = 0
-        nw[r, nw[r] < 1e-4] = 0
-    nw /= nw.sum(1, keepdims=True)
+    if head_out:  # SBO's own head: the Neck share solved across the ring on the body and the head's lowest rows
+        try:
+            sw, new_hw, gd, head_d, jrep = joint_fill(f["new"], T, sw, ring, (head["P"], hts, hw_all),
+                                                      [col[b] for b in JOINT_BONES if b in col], col["Bip001-Spine2"],
+                                                      [col[b] for b in HEAD_ONLY_BONES if b in col])
+        except ValueError as e:
+            stop([str(e)], rep)
+        head_changed = np.abs(new_hw - hw_all).max(1) > 0
+        new_hw[head_changed] = prune_rows(new_hw[head_changed])
+        hv = ring_values(f, H, new_hw[[int(np.argmin(np.linalg.norm(head["P"] - x, axis=1))) for x in H]])
+        wrep["joint"] = jrep
+    fv = np.nonzero(gd < max(WEIGHT_BAND_M, CLAVICLE_BAND_M if clav else 0.0, JOINT_BAND_M if head_out else 0.0))[0]
+    nw = prune_rows(sw[fv])
     used = sorted({bones[i] for i in np.nonzero(nw.any(0))[0]})
     vg = {b: body.vertex_groups.get(b) or body.vertex_groups.new(name=b) for b in used}
     for r, v in enumerate(fv):
@@ -1899,9 +2079,28 @@ def main():
         stop(fails, rep)
 
     stem = os.path.splitext(out)[0]
+    if head_out:  # SBO's own head (never the game's asset name), next to the body build
+        hstem = os.path.splitext(head_out)[0]
+        os.makedirs(os.path.dirname(os.path.abspath(head_out)), exist_ok=True)
+        hk = np.nonzero(head_changed)[0]
+        hrep = {"glb": os.path.basename(head_glb), "band_mm": HEAD_BAND_M * 1000,
+                "changed_max_mm": round(float(head_d[hk].max()) * 1000, 3) if len(hk) else 0.0}
+        try:
+            hrep.update(write_head(bpy, head_glb, arm, head["P"][hk], new_hw[hk], bones, os.path.basename(hstem),
+                                   hstem + ".partial.fbx"))
+        except ValueError as e:
+            stop([str(e)], rep)
+        if hrep["changed_max_mm"] >= HEAD_BAND_M * 1000 or hrep["max_influences"] > MAX_INFLUENCES:
+            stop([f"the head change passes its band or its influences: {hrep}"], rep)
+        rep["head"] = hrep
     export_sbfbx(bpy, [body], arm, stem + ".partial.fbx")
     with open(stem + ".partial.json", "w") as fh:
         json.dump(rep, fh, indent=1)
+    if head_out:
+        with open(hstem + ".partial.json", "w") as fh:
+            json.dump(rep["head"], fh, indent=1)
+        os.replace(hstem + ".partial.fbx", head_out)
+        os.replace(hstem + ".partial.json", hstem + ".json")
     os.replace(stem + ".partial.fbx", out)
     os.replace(stem + ".partial.json", stem + ".json")
     print("NECK", json.dumps(rep))
