@@ -239,7 +239,9 @@ under Accessories, the stock ones too, so a character who owns no earring or fac
 The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
 Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. When
-the game's list opens in that time, the game's list keeps the keys.
+the game's list opens in that time, the game's list keeps the keys. From the Face Decorations icon the page opens on
+its first Glasses row ("Glasses: None"), selected and scrolled into view (`EquipPage.SB_NONE_ROW`). From the Earring
+icon it opens on the row the Head icon opens on (the first worn row: "Earring L: None" with no earring worn).
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's

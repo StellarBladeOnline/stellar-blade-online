@@ -2982,6 +2982,7 @@ return run('page', {
         eq(#R.opens, 0, 'our Head tile takes the focus first') eq(B.focuses[#B.focuses], 'head')
         s.now = 1 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head'}) eq(R.sub, 'accessories', 'on its accessories') eq(held(s), 1)
+        local earring_at = R.at
         ok(has('EarringL:e') and has('Glasses:g'), 'the earring and the glasses rows: ' .. table.concat(ids_of(R.rows), ', '))
         eq(count(s.logs, "equip: SB's earring tile opened no list: the Head page's accessories, through our Head tile"), 1)
         p.pad('back') eq(R.up, false)
@@ -2991,6 +2992,13 @@ return run('page', {
         s.now = 3 + EquipPage.SB_NONE + 0.1; p.tick()
         s.now = 3 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head', 'head'}) eq(R.sub, 'accessories')
+        -- Game test of 86a9b4bcb (controller's ruling): the Face Decorations tile opens on the first Glasses row; the
+        -- Earring tile's open stays on the row our Head tile opens on.
+        local glasses = nil
+        for _, r in ipairs(R.rows) do if r.slot == 'Glasses' then glasses = glasses or r.id end end
+        ok(glasses ~= nil, 'a Glasses row: ' .. table.concat(ids_of(R.rows), ', '))
+        eq(R.at, glasses, 'the Face Decorations tile: its first Glasses row')
+        ok(earring_at ~= glasses, 'the Earring tile: our Head tile\'s row, ' .. tostring(earring_at))
         p.key('back')
         -- A click on the Earring tile.
         B.sb_id = 'WB_Equip_LookButton3'; B.sb_hov = 'WB_Equip_LookButton3'; s.now = 5; p.tick()
