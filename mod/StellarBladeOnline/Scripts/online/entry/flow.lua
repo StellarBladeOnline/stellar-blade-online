@@ -43,6 +43,7 @@
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
 local Shell=require('online.entry.shell')
 local Map=require('online.entry.map.data')
+local Json=require('online.entry.json')
 local Flow={}
 -- The template of the shell (a shortcut save: online/saves/shell.h). shortcut: one fixed template; take the one she
 -- picks for the Online world once she has picked it.
@@ -61,13 +62,35 @@ Flow.MAP_WAIT,Flow.RELOAD_WAIT=240,240
 Flow.STUDIO_WAIT,Flow.TITLE_BACK=80,240
 Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
+-- A slot's closet look from the SBO server (GET /v1/me/characters' character.look): {body=, pieces={[slot]=piece}},
+-- or nil for none (a stock suit, no look yet, JSON null or a shape this client does not read).
+function Flow.look_of(v)
+    if type(v)~='table' or not text_of(v.body) or type(v.pieces)~='table' then return nil end
+    local pieces={}
+    for slot,piece in pairs(v.pieces) do
+        if type(slot)~='string' or not text_of(piece) then return nil end
+        pieces[slot]=piece
+    end
+    return {body=v.body,pieces=pieces}
+end
+-- A look as one word, to see a change: its body, then each slot=piece sorted by slot. '-' for none.
+function Flow.look_key(look)
+    if not look then return '-' end
+    local parts={}
+    for slot,piece in pairs(look.pieces) do parts[#parts+1]=slot..'='..piece end
+    table.sort(parts)
+    return look.body..' '..table.concat(parts,' ')
+end
 
 -- o: api (online/entry/api.lua), log(line), signin() -> true, false (a build without the sign-in) or nil (unread),
 -- ban() -> the auth line's ban reason or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
--- the title stage (M.entry_title: its loading) or nil, travel(what) -> online.mmo's realm_travel (each map load
+-- the title stage (M.entry_title: its loading) or nil, played(id) (the closet's look store told the played slot's id
+-- once selected), keep(id, look) -> true, false and why, or nil (closet_wear_look: the server's look of that slot kept
+-- and worn by the closet), look(look) -> true, false and why, or nil (closet_studio_look: the map's stage dressed in a
+-- slot's look, nil: SB's look back), travel(what) -> online.mmo's realm_travel (each map load
 -- declared to the SBO relay first, realm wire 5; nil for none), creator() -> characters' character_title (open,
 -- close, enter, leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
 -- map, here false), moving() -> EVE's movement mode is not MOVE_None,
@@ -89,6 +112,7 @@ function Flow.new(o)
     local typed='' -- The field's text as the view last gave it.
     local played=nil -- The character id the server selected at the last Play (played()).
     local played_equip=nil -- The server's equipped map (slot -> item) of that Play's GET /v1/me/online (equipped()).
+    local played_look=nil -- {look=} of that Play's slot as the server gave it (look()), a new table each Play.
     local black=false -- SB's loading screen is up with our lines.
     local played=nil -- The id of the slot's character whose load was asked last (played()).
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
@@ -113,20 +137,53 @@ function Flow.new(o)
     end
     -- The character on the map's stage while the list shows: the slot under the cursor's (EVE for an empty or deleted
     -- slot), set again only when it changes (2026-12-07: the stage showed EVE over a slot holding Lily).
+    -- On EVE the slot's closet look goes over the stage's dress through the closet (o.look): the look the server keeps
+    -- for that slot (2026-12-20: the list showed the template EVE, not her hair or suit). Another character, an empty or
+    -- deleted slot and a slot with no look give SB's look back. A look the closet cannot put on yet (no studio found, its
+    -- catalogue not read) is asked again each pass, logged once.
     local dressed=nil
+    local looked=nil -- The look key the closet put on the stage, nil: none (SB's own).
+    local look_said=nil -- The look key whose wait was logged.
+    local function unlook()
+        if looked and looked~='-' and o.look then
+            local ok,why=o.look(nil)
+            log('entry: flow: the stage\'s closet look taken off'..(ok==false and ': '..tostring(why) or ''))
+        end
+        looked,look_said=nil,nil
+    end
+    local function put_look(look)
+        if not o.look then return end
+        local key=Flow.look_key(look)
+        if key==looked then return end
+        if key=='-' then return unlook() end
+        local ok,why=o.look(look)
+        if ok==nil and why==nil then return end -- The closet module is off: SB's look stays, nothing to take off.
+        if ok then
+            looked,look_said=key,nil
+            log('entry: flow: the stage wears the slot\'s closet look '..key)
+        elseif look_said~=key then
+            look_said=key
+            log('entry: flow: the slot\'s closet look '..key..' waits: '..tostring(why))
+        end
+    end
     local function dress()
         if screen~='slots' or not on_map() then return end
         local c=chars()
         if not (c and c.dress) or c.state()~='on' then return end
         local slot=slots[cursor]
         local want=slot and not slot.deleted_at and slot.model~='' and slot.model or 'eve'
-        if want==dressed then return end
-        dressed=want
-        local ok,why=c.dress(want)
-        log('entry: flow: the stage shows '..want..(ok and '' or ': '..tostring(why)))
+        if want~=dressed then
+            -- The closet's look off first: its give-back writes EVE's own parts on the stage, so after another
+            -- character's dress it would put EVE's body back over hers (review of 2026-12-20).
+            unlook()
+            dressed=want
+            local ok,why=c.dress(want)
+            log('entry: flow: the stage shows '..want..(ok and '' or ': '..tostring(why)))
+        end
+        put_look(want=='eve' and slot and not slot.deleted_at and slot.look or nil)
     end
     local function show(kind,b,n)
-        if kind~='slots' then dressed=nil end -- The creator or a message dresses the stage its own way.
+        if kind~='slots' then dressed=nil; unlook() end -- The creator or a message dresses the stage its own way.
         screen,body,note=kind,b,n
         log('entry: flow: screen '..kind..(b and ' ('..b[1]..')' or '')..(n and ' note '..n[1] or ''))
     end
@@ -185,7 +242,8 @@ function Flow.new(o)
                     slots[i]={id=c.id,name=text_of(c.name) or '',model=text_of(c.model) or '',
                         level=math.tointeger(c.level) or 1,xp=math.tointeger(c.xp) or 0,
                         play=math.tointeger(c.play_seconds) or 0,place=text_of(c.last_place),
-                        login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at)}
+                        login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at),
+                        look=Flow.look_of(c.look),look_known=c.look==Json.null or Flow.look_of(c.look)~=nil}
                     local purge=slots[i].deleted_at and slots[i].purge_at
                     -- ISO 8601 UTC, compared on its first 19 characters (the server may add milliseconds).
                     slots[i].purging=purge and purge:sub(1,19)<=os.date('!%Y-%m-%dT%H:%M:%S',now()) or nil
@@ -340,7 +398,18 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
-            played,played_equip=c.id,nil
+            -- The closet keeps each character's look under this id (the server's look "character"). It takes the
+            -- server's look of the slot: the server holds it for every PC the player plays on. A server that gives no
+            -- look (one older than its look route) changes nothing here and gets no look from this PC.
+            played,played_equip,played_look=c.id,nil,c.look_known and {look=c.look} or nil
+            if o.played then o.played(c.id) end
+            if not c.look_known then
+                log('entry: flow: the SBO server gives no closet look for '..c.id..': the closet keeps its own')
+            elseif o.keep then
+                local kept,kwhy=o.keep(c.id,c.look)
+                log('entry: flow: the closet keeps '..Flow.look_key(c.look)..' for '..c.id..(kept==true and ''
+                    or kept==nil and ': the closet module is off' or ': refused ('..tostring(kwhy)..')'))
+            end
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
                 played_equip=type(state.equipped)=='table' and state.equipped or {}
@@ -373,6 +442,9 @@ function Flow.new(o)
     -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil from a Play's select
     -- until its GET /v1/me/online answers.
     function self.equipped() return played_equip end
+    -- {look=} of the last Play's slot as the server holds it (online/entry/closet_look.lua starts from it), nil before
+    -- a Play's select answered or when the server gave no look. A new table each Play.
+    function self.look() return played_look end
     function self.is_open() return screen~='closed' end
     -- The server id of the slot's character whose load was asked last, or nil before a Play. online.tour keys Lily's
     -- intro by it (one intro a character slot). shortcut: memory only, a Lua reload forgets it until the next Play.
@@ -412,6 +484,8 @@ function Flow.new(o)
         if c then c.close() end
         api.forget()
         log('entry: flow: closed')
+        dressed=nil
+        unlook()
         screen,body,note=('closed'),nil,nil
     end
     -- Closed by Back, Esc or sbo ui reset. On the Online map with no load under way: SB's return to the title (see the
