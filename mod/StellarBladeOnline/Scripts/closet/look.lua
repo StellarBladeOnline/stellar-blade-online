@@ -345,7 +345,8 @@ function Look.offline(o)
         if not (was or due) or not o.ready() then return end
         if not due then
             local line = put_back()
-            if line == nil then return end
+            -- Offline writes wait for the put-back too: else this older line comes back over a newer look.
+            if line == nil then unread = true; return end
             was = false
             if not line then return end
             due = line

@@ -702,7 +702,8 @@ line put back. That guard is an Online restore's, left by a crash within 20 s. S
 offline look for the Online look's crash. A guard that names the offline look itself stays.
 
 A file that cannot be read (any error but a missing file) is never written over. While Online the write is refused.
-Offline the line is not put back and that restore wears no look. The log says so once. Each later offline write of
+Offline the line is not put back and that restore wears no look. The log says so once. The same holds when Online
+ends in that Lua load: the put-back at the tick waits for the file. Each later offline write of
 `sbo-closet.txt` in that Lua load is then refused while `sbo-closet-offline.txt` cannot be read: its older line would
 come back over the newer look at the next load. The log says why once. Once it reads, the write puts the older line
 back first. The newer look then goes over it and stays.

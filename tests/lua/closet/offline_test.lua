@@ -293,6 +293,27 @@ local tests = {
         s = game(s)
         eq(s.dress.restore(), C, 'the next load: the newer look')
     end,
+    an_aside_file_unread_at_the_tick_holds_the_offline_writes = function()
+        local s = offline_look()
+        s.online = true
+        s.dress.wear(choices('B:BaseBody'))
+        s.online = false -- Online then offline in one Lua load, the aside file unreadable at the tick.
+        s.refused[DIR .. Look.ASIDE] = true
+        s.look.tick()
+        local C = line_of(choices('C:BaseBody'))
+        same({s.look.store.save(C)}, {false, 'sbo-closet.txt not written while ' .. Look.ASIDE .. ' cannot be read'},
+            'an offline write refused')
+        eq(closet(s), line_of(choices('B:BaseBody')) .. '\n', 'sbo-closet.txt untouched')
+        s.refused = {}
+        eq(s.look.store.save(C), true, 'readable again: written')
+        eq(aside(s), nil, 'the older line put back first: the aside file gone')
+        local wore = #s.wore
+        s.look.tick()
+        eq(closet(s), C .. '\n', 'the tick leaves the newer look')
+        eq(#s.wore, wore, 'the tick wears nothing')
+        s = game(s)
+        eq(s.dress.restore(), C, 'the next load: the newer look')
+    end,
     never_online_changes_nothing = function()
         local s = offline_look()
         s.dress.wear(choices('B:BaseBody'))
