@@ -4,10 +4,9 @@
 -- story.adam's copy of online/tour/lily.lua's spot (near, hint, press), as fight/classes/trainer/aria.lua has it.
 -- story/adam/spot.lua: Adam's spot in SBO Xion. EVE within TALK cm of his place: the SBO menu's hint names him, SB's
 -- interact button, menu_key or View held opens his talk (main/input.lua's M.SPOTS, export adam_spot). Online save only.
--- shortcut: no body stands here yet. The asset paths of SB's Adam body, face, hair and idle are not strings in
--- SB-Win64-Shipping.exe (Ghidra, build 26123051, 17 Dec 2026: no path among the strings holding 'adam'; the exe holds
--- only his id CharID_N_Adam at 0x145bfd4e8, UTF-16). Add the body (a copy of online/tour/lily.lua's and body.lua's)
--- once those paths are read from SB's own data.
+-- His body stands at AT (body/stand.lua). Its asset paths are not strings in SB-Win64-Shipping.exe (Ghidra, build
+-- 26123051, 17 Dec 2026: the exe holds only his id CharID_N_Adam at 0x145bfd4e8, UTF-16): they were read from the
+-- game's pak data (body/stand.lua's PARTS).
 local Spot={TALK=250}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Spot.MAP='/game/sbo_world/xion_p'
