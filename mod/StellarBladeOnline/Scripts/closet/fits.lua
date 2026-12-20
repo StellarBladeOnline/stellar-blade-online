@@ -183,7 +183,7 @@ function Fits.pack(item, v)
         Description = item.Description or '', AnimationBP = item.AnimationBP,
         PonyPhysics = variant.PonyPhysics, PhysicsAsset = item.PhysicsAsset, Rotation = item.Rotation,
         Alias = item.Alias, HidePonytail = item.HidePonytail, Ponytail = item.Ponytail, Glyph = item.Glyph,
-        Unlisted = item.Unlisted,
+        Unlisted = item.Unlisted, Curated = item.Curated,
         Mesh = variant.Mesh, Image = item.Image or hand.Image, Variant = v, Hidden = variant.HiddenMats,
         Materials = variant.Materials, Parameters = variant.Parameters, Variants = item.Variants,
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,

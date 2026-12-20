@@ -75,6 +75,14 @@ function Model.new(o)
 
     local function is_head(slot) return Slots.group(slot) == 'head' end
 
+    -- Closet menu game test (2026-12-20): the curated Battle Queen rows showed with no curated pak. A curated fit
+    -- (fit.Curated: closet/packs.lua's curated sidecar) is listed, as a row, a tile or a count, only while its mesh
+    -- loads (o.installed), so its rows show once the curated pak is in. Every other fit is listed as before (locked
+    -- when it does not load).
+    -- shortcut: o.installed loads a curated mesh on the game thread at its first ask (dress caches it per path);
+    -- the curated catalogue is a few dozen meshes. Ask them async first if a menu open hitches on it.
+    local function listed(id, fit) return not (fit and fit.Curated) or o.installed(id) end
+
     -- The suits' pieces in a slot (not BaseBody) that m.tiles lists, in sorted_fits order, kept until the catalogue
     -- changes (as sorted_fits): each {id, fit = its pinned variant (Ruling 17), piece, own}. A Role body's pieces
     -- (one with no Hide: Ayane's are parts over another base body) are own with a Role body as the base body
@@ -176,7 +184,8 @@ function Model.new(o)
             for _, origin in ipairs({'custom', 'original'}) do
                 local header = origin == 'original'
                 for _, id in ipairs(b[origin]) do
-                    if show == 'all' or show == origin or show == 'favourites' and presets.is_fav(id) then
+                    if (show == 'all' or show == origin or show == 'favourites' and presets.is_fav(id))
+                        and listed(id, all[id]) then
                         if header then header = false; out[#out + 1] = {header = 'original'} end
                         local fit = all[id]
                         out[#out + 1] = setmetatable({whole = id, outfit = fit.Outfit, pack = fit.Pack,
@@ -390,18 +399,23 @@ function Model.new(o)
         if is_head(slot) then
             for _, id in ipairs(Fits.heads(slot)) do
                 local fit = Fits.get(id)
-                -- locked is read on first use, once (as a Full row's): o.installed loads the mesh. An empty Mesh
-                -- (SB.Ponytail_None) has nothing to load: installed.
-                out[#out + 1] = setmetatable({fit = id, slot = slot, name = fit.Pieces[1].Name, outfit = fit.Outfit,
-                    pack = fit.Pack, display = fit.Origin == 'original' or nil}, {__index = function(tile, k)
-                        if k ~= 'locked' then return nil end
-                        rawset(tile, 'locked', fit.Mesh ~= '' and not (o.installed(id) and owned(id)))
-                        return tile.locked
-                    end})
+                if listed(id, fit) then
+                    -- locked is read on first use, once (as a Full row's): o.installed loads the mesh. An empty Mesh
+                    -- (SB.Ponytail_None) has nothing to load: installed.
+                    out[#out + 1] = setmetatable({fit = id, slot = slot, name = fit.Pieces[1].Name,
+                        outfit = fit.Outfit, pack = fit.Pack, display = fit.Origin == 'original' or nil},
+                        {__index = function(tile, k)
+                            if k ~= 'locked' then return nil end
+                            rawset(tile, 'locked', fit.Mesh ~= '' and not (o.installed(id) and owned(id)))
+                            return tile.locked
+                        end})
+                end
             end
             local ids = {}
             for id, fit in pairs(Fits.PACKS) do
-                if fit.Role == 'head' and fit.Slot ~= slot and not fit.Unlisted then ids[#ids + 1] = id end
+                if fit.Role == 'head' and fit.Slot ~= slot and not fit.Unlisted and listed(id, fit) then
+                    ids[#ids + 1] = id
+                end
             end
             table.sort(ids)
             for _, id in ipairs(ids) do
@@ -415,7 +429,7 @@ function Model.new(o)
         if slot == 'BaseBody' then
             for _, id in ipairs(sorted_fits(Fits, true)) do
                 local piece = m.piece(id, slot)
-                if piece then out[#out + 1] = piece_tile(id, Fits.pinned(id), piece) end
+                if piece and listed(id, Fits.get(id)) then out[#out + 1] = piece_tile(id, Fits.pinned(id), piece) end
             end
             return out
         end
@@ -423,7 +437,7 @@ function Model.new(o)
         -- A head slot's piece fits any base body (the Head page, Schizo 5 Dec 2026).
         local body = family and not is_head(slot)
         for _, e in ipairs(candidates(slot, role_base).list) do
-            if not e.own or e.id == base then
+            if (not e.own or e.id == base) and listed(e.id, e.fit) then
                 out[#out + 1] = piece_tile(e.id, e.fit, e.piece, body and need_of(e, family, base) or nil)
             end
         end
@@ -448,7 +462,9 @@ function Model.new(o)
                 end
             else
                 for _, e in ipairs(candidates(slot, role_base).by[family] or {}) do
-                    if (not e.own or e.id == base) and not need_of(e, family, base) then add(e.id) end
+                    if (not e.own or e.id == base) and not need_of(e, family, base) and listed(e.id, e.fit) then
+                        add(e.id)
+                    end
                 end
             end
         end
@@ -469,7 +485,8 @@ function Model.new(o)
                 end
             else
                 for _, e in ipairs(candidates(slot, role_base).by[family] or {}) do
-                    if (not e.own or e.id == base) and not need_of(e, family, base) and in_sub(slot, e.piece.Sub) then
+                    if (not e.own or e.id == base) and not need_of(e, family, base) and in_sub(slot, e.piece.Sub)
+                        and listed(e.id, e.fit) then
                         return true
                     end
                 end

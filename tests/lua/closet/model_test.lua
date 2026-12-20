@@ -261,6 +261,42 @@ local tests = {
         for _, r in ipairs(new().rows('full')) do eq(r.clear_thumbs, nil, 'no pictures: no Clear row') end
     end,
 
+    -- Closet menu game test (2026-12-20): the curated Battle Queen rows showed in the Nano Suit list with no curated
+    -- pak. A curated fit (its pack item Curated) whose mesh does not load has no row and no tile, and counts for no
+    -- region; once it loads it is listed. Another fit that does not load keeps its row, locked.
+    curated_fits_are_listed_only_while_their_mesh_loads = function()
+        local packs, rev = Fits.PACKS, Fits.REV
+        local function fit(name, slot, curated, piece)
+            return {Outfit = name, Pack = 'p', Origin = 'custom', Slot = slot, Mesh = '/Game/' .. name, Whole = true,
+                Curated = curated, Pieces = {{Slot = piece or slot, Name = name}}}
+        end
+        Fits.PACKS = {['c.suit'] = fit('Queen', 'FullOutfit', true, 'Chest'),
+            ['p.suit'] = fit('Plain', 'FullOutfit', nil, 'Chest'), ['c.glasses'] = fit('Shades', 'Glasses', true)}
+        Fits.REV = Fits.REV + 1
+        local good, why = pcall(function()
+            local loads = false
+            local m = new({installed = function() return loads end})
+            local function whole(id)
+                for _, r in ipairs(m.rows('full')) do if r.whole == id then return r end end
+            end
+            local function tile(slot, id)
+                for _, t in ipairs(m.tiles(slot, {})) do if t.fit == id then return t end end
+            end
+            eq(whole('c.suit'), nil, 'a curated suit that does not load: no row')
+            eq(tile('Chest', 'c.suit'), nil, 'nor its pieces') eq(tile('Glasses', 'c.glasses'), nil, 'nor a curated head')
+            eq(whole('p.suit').locked, true, 'another suit that does not load: its row, locked')
+            ok(tile('Chest', 'p.suit'), 'and its piece')
+            local n = m.count({'Chest', 'Glasses'}, {})
+            eq(m.any({'Glasses'}, {}), false, 'no region for a curated piece that does not load')
+            loads = true
+            ok(whole('c.suit'), 'its mesh loads: listed') ok(tile('Chest', 'c.suit')) ok(tile('Glasses', 'c.glasses'))
+            eq(m.count({'Chest', 'Glasses'}, {}), n + 2, 'and counted')
+            eq(m.any({'Glasses'}, {}), true)
+        end)
+        Fits.PACKS, Fits.REV = packs, rev + 1
+        ok(good, why)
+    end,
+
     -- Every installed pack's suit (FitMeshType Body or none, EVE's) gets a row, the hand fits with them, by name.
     every_pack_suit_gets_a_row = function()
         local file = '~mods\\P\\p.dekcns.json'
