@@ -249,8 +249,8 @@ row class by name (`List.ROW_CLASS`, the class of the game's row asset
 `/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C`, which the game loads only when it adds a row; a miss
 loads its Blueprint once a Lua load, then looks again; a failed lookup is not tried again for `List.ROW_WAIT` s; the
 log says "SB's list holds no SB row" once). In a world the closet asks that class async after the key icons and
-keeps it in memory with one row of it in the root set (`List.hold_row_class`), so the page's open finds it with no
-load. The native `/Script/SB.SBGameMenuEquipInvenData`
+keeps it in memory with one row of it in the root set (`List.hold_row_class`), so the page's open takes it from that
+row with no load and no search. A class still loading (the AsyncLoading or NeedLoad flag) makes no row. The native `/Script/SB.SBGameMenuEquipInvenData`
 of the earlier fix is the game's row data struct, not a class: a row made from it crashed the game. A row class must
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.
@@ -666,7 +666,8 @@ Online shows only SBO's curated pieces besides SB's stock suits and head pieces.
 tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. A list
 never loads a curated mesh: it reads the closet's cached answer. In a world the closet asks the curated meshes not
 known yet async, then checks each with no load on the game thread (`closet/ui/model.lua`'s warm, after the key
-icons). Until then those pieces are not listed. Each
+icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
+again (`m.rev`). Each
 Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
 `{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:
