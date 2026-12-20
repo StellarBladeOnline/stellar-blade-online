@@ -68,8 +68,7 @@ local function text_of(v) return type(v)=='string' and v or nil end
 function Flow.look_of(v)
     if type(v)~='table' or type(v.pieces)~='table' then return nil end
     local body=v.body
-    if body==Json.null then body=nil end
-    if body~=nil and not text_of(body) then return nil end
+    if body==Json.null then body=nil elseif not text_of(body) then return nil end
     local pieces={}
     for slot,piece in pairs(v.pieces) do
         if type(slot)~='string' or not text_of(piece) then return nil end

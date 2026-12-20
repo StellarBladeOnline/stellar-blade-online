@@ -601,6 +601,8 @@ assert(Flow.look_key(nil)=='-' and Flow.look_key(Flow.look_of({body='SBO_Eve',pi
 local B=Flow.look_of({body=Json.null,pieces={Hair='SB.Hair_01'}})
 assert(B and B.body==nil and B.pieces.Hair=='SB.Hair_01' and Flow.look_key(B)=='- Hair=SB.Hair_01')
 assert(Flow.look_of({body=Json.null,pieces={}})==nil and Flow.look_of({body=false,pieces={Hair='SB.Hair_01'}})==nil)
+-- Only JSON null means no body: a look with no body key is a shape this client does not read.
+assert(Flow.look_of({pieces={Hair='SB.Hair_01'}})==nil)
 assert(Flow.look_key(Flow.look_of({body='SB.BS_Nikke_06',pieces={}}))=='SB.BS_Nikke_06 ')
 -- A look this client cannot read is no known look: the closet keeps its own then. JSON null is a known 'none'.
 local ODD={slots={{slot=1,character={id='q1',name='Q',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null,

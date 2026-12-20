@@ -163,8 +163,8 @@ Coop send nothing. Its lines in `UE4SS.log` start with `[SBO][EN] entry: equip:`
 The SBO server keeps one closet look per Online character: a body and at most one piece per slot, or none. Bodies
 and pieces are SBO's curated entries and SB's stock suits, hair, ponytails, earrings and glasses (`SB.<row>`,
 Schizo's rule of 2026-12-20). Pieces of other mods are never part of it. A look with body `null` holds pieces over
-the suit of her save. `GET /v1/me/characters` gives it as each character's `look`. The closet module holds the same looks on
-this PC (`closet_online_look`, `closet_wear_look`, `closet_studio_look` and `closet_online_character`, in
+the suit of her save. `GET /v1/me/characters` gives it as each character's `look`. The closet module holds the same
+looks on this PC (`closet_online_look`, `closet_wear_look`, `closet_studio_look` and `closet_online_character`, in
 `docs/closet/closet.md`).
 
 - **The select screen.** On an EVE slot the stage wears that slot's look over SB's dress (`closet_studio_look`).

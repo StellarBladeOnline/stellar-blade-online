@@ -6,8 +6,8 @@
 -- {body=, pieces={[slot]=piece}} of SBO's curated pieces and SB's stock items ("SB.<row>", Schizo's rule of
 -- 2026-12-20). body is nil when the closet wears no suit or body: the pieces go over the suit of her save, sent as
 -- body null. With no look it gives nil and a word: 'none' when the closet wears nothing, 'other' for a look that is no
--- Online look (a piece of another mod, say). Only 'none' sends JSON null. A look with no word (a closet older than that word) or 'other' sends nothing: a null would delete
--- the server's look (review of 2026-12-20).
+-- Online look (a piece of another mod, say). Only 'none' sends JSON null. A look with no word (a closet older than
+-- that word) or 'other' sends nothing: a null would delete the server's look (review of 2026-12-20).
 -- The server's look of the slot (flow.look(), from GET /v1/me/characters at the Play) is the start. Nothing goes until
 -- EVE is seen wearing that look in a world off the Online map (armed). Before that she may wear the look of before the
 -- Play: the closet wears the kept look only once its stock read is done (18.9 s after the world in its game check of

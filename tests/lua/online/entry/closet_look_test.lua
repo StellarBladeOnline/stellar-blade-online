@@ -69,7 +69,7 @@ assert(#f.calls==1,'one call at a time')
 answer(200,{character='c1'})
 hold()
 assert(#f.calls==1 and has('SBO_Eve Cape=CI_Scarf Chest=CI_Tee taken by the SBO server for c1'))
--- No Online look: no word or 'other' sends nothing. 'none' (a stock suit) sends JSON null.
+-- No Online look: no word or 'other' sends nothing. 'none' (the closet wears nothing) sends JSON null.
 f.worn,f.word=nil,nil
 hold()
 f.word='other'
