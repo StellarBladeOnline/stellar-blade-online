@@ -129,10 +129,26 @@ HW_GAP = 0.002  # hardware sits this far off the fabric under it
 WRAP_R, WRAP_TAIL_M = RING[3] + 0.0002, 0.007
 MEDAL_R, MEDAL_T = 0.010, 0.003
 STEP_M = 0.008  # sweep ring spacing along a path
-# the top binding's rings: every TOP_STEP_M (8 mm rings facet the 20 mm round into the armhole and bead its piping).
-# TOP_BIND_METRIC False: its width follows the chart's stretch as task 3c's did (12 mm at the gore, about 26 mm in
-# front of the ring, 12-15 mm round the armhole); the brief's bindings keep 12 mm (metric)
-TOP_STEP_M, TOP_BIND_METRIC = 0.004, False
+# the top binding's rings: every TOP_STEP_M (8 mm rings facet the 20 mm round into the armhole and bead its piping)
+TOP_STEP_M = 0.004
+# R68: the top binding is as wide as task 3c's ring by ring (top_width). TOP_W_3C: 3c's built binding on Eve's left,
+# (chart angle degrees, width mm) per ring (each ring's widest span, fix-t3h bw3c). 3c's top edge rose from the gore
+# (th 0) to its peak at th 41, came down round the armhole to th 89.8 and ran on level to the back (180): TOP_KEYS_3C.
+# The current top edge has its own peak and round end (top_keys: the round ends where the edge falls under
+# TOP_ROUND_SHARE of the peak's height over the back, 3c's share at th 89.8); 3c's angles are mapped onto them piece
+# by piece. So the band is 12.9 mm at the gore, widest (30.8 mm) on the rise to the peak, about 20 mm under the ring,
+# 12-15.4 mm round the armhole and 12-13.6 mm across the back. Each built ring past TOP_W_GORE_DEG keeps within
+# TOP_W_TOL_M of it, faired as the rings are
+TOP_W_3C = ((3.0, 12.93), (6.8, 13.30), (10.4, 14.01), (13.2, 14.33), (15.3, 14.59), (17.2, 15.10), (19.0, 15.84),
+            (20.8, 17.02), (23.0, 18.43), (25.3, 20.36), (27.6, 22.73), (29.9, 25.01), (32.3, 27.85), (35.1, 30.75),
+            (38.9, 29.76), (42.7, 27.74), (44.7, 23.66), (46.5, 20.60), (48.5, 20.48), (50.5, 19.49), (52.5, 18.89),
+            (54.5, 18.55), (56.6, 18.00), (58.5, 17.41), (60.3, 16.86), (62.0, 16.31), (63.7, 15.74), (65.5, 15.29),
+            (67.5, 14.86), (69.8, 14.30), (72.1, 13.81), (74.3, 13.38), (76.3, 12.86), (78.2, 12.55), (80.0, 13.00),
+            (81.7, 14.26), (83.5, 15.35), (86.0, 13.59), (89.8, 11.94), (94.4, 12.13), (99.0, 12.21), (103.4, 12.33),
+            (107.5, 12.52), (111.7, 12.76), (115.8, 13.06), (120.1, 13.38), (124.2, 13.61), (128.4, 13.62),
+            (132.4, 13.58), (136.4, 13.37), (140.4, 13.16), (144.5, 13.02), (149.0, 12.92), (153.6, 12.84),
+            (158.5, 12.81), (163.4, 12.79), (168.4, 12.57), (173.7, 12.58), (179.3, 12.77))
+TOP_KEYS_3C, TOP_ROUND_SHARE, TOP_W_TOL_M, TOP_W_GORE_DEG = (0.0, 41.0, 89.8, 180.0), 0.131, 0.001, 3.0
 
 
 def mirror(pts):
@@ -159,6 +175,24 @@ def top_curve():
     peak = max(z for _, z in new)
     k = (RING_RAISE_M - RING_RAISE_TOP_M + peak - TOP_GORE_Z_M) / (peak - TOP_GORE_Z_M)
     return [(t, TOP_GORE_Z_M + (z - TOP_GORE_Z_M) * k if z > TOP_GORE_Z_M else z) for t, z in new]
+
+
+def top_keys(top):
+    """The top edge's key angles (degrees, Eve's left): the gore (0), its peak, the end of its round into the armhole
+    (where it first falls under TOP_ROUND_SHARE of the peak's height over its height at the back) and the back (180)."""
+    t = np.array([p[0] for p in top])
+    z = np.array([p[1] for p in top])
+    t, z = t[t >= 0.0], z[t >= 0.0]
+    i = int(np.argmax(z))
+    j = i + int(np.argmax(z[i:] < z[-1] + TOP_ROUND_SHARE * (z[i] - z[-1])))
+    return 0.0, float(t[i]), float(t[j]), 180.0
+
+
+def top_width(th_deg, top):
+    """The top binding's width (metres) at chart angle th_deg (either side) of the top edge top: TOP_W_3C at 3c's angle
+    for th_deg (top_keys mapped onto TOP_KEYS_3C piece by piece)."""
+    old = np.interp(abs(th_deg), top_keys(top), TOP_KEYS_3C)
+    return float(np.interp(old, [t for t, _ in TOP_W_3C], [w for _, w in TOP_W_3C])) / 1000
 
 
 def z_top(th_deg, top):
@@ -570,11 +604,11 @@ def turn_rings(v, n, inner, outer, down, tree, clear, reach=4, max_deg=BIND_TURN
     return rotate_rings(v, n, axes, angles), axes, angles
 
 
-def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, metric=True):
+def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, metric=True, width=None):
     """The bra's binding over a sheet edge (a closed chart path on the surface): BIND_W wide on the surface
-    (strip(metric=True)), its centre BIND_IN
-    toward the sheet (inward: strip()'s inward_z), so its outer edge lies 0.5 mm past the edge, with the gold piping
-    on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
+    (strip(metric=True)), or width (metres per path point) wide, its centre BIND_IN
+    toward the sheet (inward: strip()'s inward_z) at BIND_W, so its outer edge lies 0.5 mm past the edge at every width,
+    with the gold piping on that outer edge. Both are faired along the run (smooth_rings). Adds both strips to g as parts (binding,
     piping) with the binding's stitch rows. Returns
     (binding verts, the binding's first face, its UV islands, the piping's largest lift, pipe_seat_mm with keep_off
     else None, the piping rings the body hides from below (pipe_unseen) with keep_off else None): the binding's verts
@@ -585,7 +619,11 @@ def binding(g, surface, path, inward, chunk, parts=(BIND, PIPE), keep_off=None, 
     rolls, turns and lifts with the binding's rings and slides onto its top where they turned (PIPE_TOP) or where the
     body hides the band's outer edge from below (pipe_hidden, PIPE_IN_MAX_M at most), then its rings
     lift whole off the body (BIND_PUSH_M past the clearance too) where its outer edge runs onto a fold."""
-    v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, BIND_IN, BIND_LIFT, inward, True, chunk, metric=metric)
+    tip = BIND_W / 2 - BIND_IN  # the outer tip past the edge
+    scale = None if width is None else np.asarray(width, float) / BIND_W
+    offset = BIND_IN if width is None else BIND_W / 2 - tip / scale  # (across + offset) * scale: the tip stays at -tip
+    v, f, uv, ch = G3.strip(surface, path, BIND_PROFILE, offset, BIND_LIFT, inward, True, chunk, scale=scale,
+                            metric=metric)
     v = smooth_rings(v, len(BIND_PROFILE))
     a = [x for x, _ in BIND_PROFILE]  # the +across tip lies BIND_IN inside, the -across tip past the edge
     inner, outer = int(np.argmax(a)), int(np.argmin(a))
@@ -953,7 +991,18 @@ def build(body):
     top_path = G3.even_path(surface, [(math.radians(t), z) for t, z in top if -180.0 <= t < 180.0], TOP_STEP_M)
     if np.linalg.norm(chart.point(*top_path[0]) - chart.point(*top_path[-1])) < TOP_STEP_M / 4:
         top_path = top_path[:-1]  # a last sample on the cut at th +-180 repeats the first: the run closes there
-    run = binding(g, surface, top_path, -1, chunk, metric=TOP_BIND_METRIC)[0]
+    want = np.array([top_width(math.degrees(t), top) for t, _ in top_path])
+    run = binding(g, surface, top_path, -1, chunk, width=want)[0]
+    a = [x for x, _ in BIND_PROFILE]
+    r = np.asarray(run, float).reshape(len(top_path), len(a), 3)
+    got = np.linalg.norm(r[:, int(np.argmax(a))] - r[:, int(np.argmin(a))], axis=1)
+    stats["top_bind_width_mm"] = [round(float(got.min()) * 1000, 2), round(float(got.max()) * 1000, 2)]
+    # against the schedule faired as the rings are (smooth_rings: 3c's steep fall past its peak rounds off) and past
+    # the gore's cusp (3c's first ring lay at th TOP_W_GORE_DEG: the two sides' rings meet in a V there)
+    faired = np.array(smooth_rings(np.c_[want, np.zeros((len(want), 2))], 1))[:, 0]
+    off = np.abs(got - faired)[np.abs(np.degrees([t for t, _ in top_path])) >= TOP_W_GORE_DEG]
+    stats["top_bind_width_off_mm"] = round(float(off.max()) * 1000, 2)
+    assert stats["top_bind_width_off_mm"] <= TOP_W_TOL_M * 1000, ("the top binding is not 3c's width", stats)
     # the sheet under the top binding lies under its underside (seat): a sheet fold the binding's rings bridge (the
     # wing round the left armhole stood up to 1.4 mm through its top) goes under it. Outer and inner side together,
     # then the inner side back off the body

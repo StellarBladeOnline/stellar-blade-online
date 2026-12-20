@@ -369,12 +369,26 @@ assert np.allclose(tucked[:, 2], 0.002 - lift), tucked
 part = bra.seat(np.array([(0.001, 0.0055 + bra.SEAT_RAMP_M / 2, 0.0025)]), band, prof, lift)[0]
 assert -0.0005 - lift < part[2] < 0.0, part
 
-# the bra's top binding: rings every TOP_STEP_M (8 mm rings facet the 20 mm round into the armhole and bead its
-# piping); its width follows the chart's stretch as task 3c's did (metric False). The brief's bindings stay metric
-import inspect  # noqa: E402
-
-assert bra.TOP_STEP_M <= 0.004 and bra.TOP_BIND_METRIC is False
-assert inspect.signature(bra.binding).parameters["metric"].default is True
+# the bra's top binding (R68): as wide as task 3c's ring by ring. top_keys finds the current top's peak under the ring
+# and the end of its round into the armhole; top_width maps 3c's angles onto them: 12.9 mm at the gore, 3c's width at
+# its own peak (th 41: 28.6 mm) at the current peak, 30.75 mm at most (on the rise), 3c's back width at the back,
+# the same on Eve's right
+top = bra.top_curve()
+keys = bra.top_keys(top)
+assert keys[0] == 0.0 and abs(keys[1] - 82.2) < 1.0 and 95.0 < keys[2] < 105.0 and keys[3] == 180.0, keys
+assert math.isclose(bra.top_width(0.0, top), 0.01293) and math.isclose(bra.top_width(180.0, top), 0.01277)
+assert abs(bra.top_width(keys[1], top) - 0.0286) < 0.0002, bra.top_width(keys[1], top)
+ws = [bra.top_width(t, top) for t in np.arange(0.0, 180.0, 0.25)]
+assert abs(max(ws) - 0.03075) < 5e-5 and min(ws) >= 0.0119 and bra.top_width(-60.0, top) == bra.top_width(60.0, top)
+assert 0.019 < bra.top_width(bra.STRAP_DEG + 22.5, top) < 0.022  # under the ring (th 84.5): about 20 mm
+# strip with an offset and a scale per path point (bra.binding's width): the band's outer edge stays 0.5 mm past the
+# path where it is 10 or 25 mm wide
+tip, wide = 0.0005, np.array([0.010, 0.010, 0.025, 0.010, 0.010])
+sc, wpath = wide / 0.010, [(t, 0.5) for t in np.linspace(-0.1, 0.1, 5)]
+wband = [(-0.005, 0.0), (0.005, 0.0), (0.005, 0.001), (-0.005, 0.001)]
+wv = np.array(G3.strip(Surf(), wpath, wband, 0.005 - tip / sc, 0.0, 1, scale=sc)[0])[:, 2].reshape(5, len(wband))
+assert np.allclose(wv.min(1), 0.5 - tip) and np.allclose(wv.max(1) - wv.min(1), wide), (wv.min(1), wv.max(1))
+assert bra.TOP_STEP_M <= 0.004
 
 # bra.roll_angles / fair_roll: a band round a circle (radius 50 mm, across radial, flat) has one ring rolled 30 deg
 # about its inner edge: fair_roll spreads it (no neighbour pair rolls 10 deg apart) and keeps the inner edges; the

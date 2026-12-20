@@ -802,7 +802,8 @@ WALK_M = 0.0015  # strip(metric=True): steps of the walk across a ring (as acros
 
 def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=None, scale=None, metric=False):
     """Sweep the closed profile (across, height) along a chart path (th, z) on the surface. across runs in the
-    surface across the path, offset added and positive toward the side where z grows if inward_z > 0 (else
+    surface across the path, offset (one, or one per path point) added and positive toward the side where z grows if
+    inward_z > 0 (else
     falls), or toward the side for which inward_z(path point, chart step across) is true when it is a function;
     height runs along the surface normal, lift added. scale (one factor per path point) narrows across + offset
     there: a band that tapers, its edge on the path kept where offset puts it at scale 1. metric: across + offset
@@ -825,6 +826,7 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
         frames.append(perp)
     cache = {}
     sc = np.ones(m) if scale is None else np.asarray(scale, float)
+    offs = np.broadcast_to(np.asarray(offset, float), (m,))
     walks = {}
 
     def across_at(i, d):
@@ -843,9 +845,9 @@ def strip(surface, path, profile, offset, lift, inward_z, closed=False, chunk=No
         return a[i] + frames[i] * (sign * WALK_M * k)
 
     def place(i, x, h):
-        key = (i, round(x + offset, 6))
+        key = (i, round(x + offs[i], 6))
         if key not in cache:
-            th, z = across_at(i, (x + offset) * sc[i])
+            th, z = across_at(i, (x + offs[i]) * sc[i])
             cache[key] = (surface.at(th, z), surface.normal(th, z))
         p, n = cache[key]
         return tuple(p + n * (h + lift))
