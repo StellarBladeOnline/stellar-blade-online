@@ -238,10 +238,13 @@ None"), then its pieces. Head has no hair: hairs live in the Hair Salon. Head li
 under Accessories, the stock ones too, so a character who owns no earring or face decoration still reaches them.
 The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
-Accessories. When the game's list opens in that time, the game's list keeps the keys.
+Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. The
+game stays on its grid there with its own icon focused, so a page opened over that icon drew no row. When the game's
+list opens in that time, the game's list keeps the keys.
 The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
-a piece or None wears it. Back (B, Esc, a right click) closes the page, the game's list and grid come back and the
-focus goes back to the icon. Back on an icon is the game's own Back.
+a piece or None wears it. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list and
+grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the
+game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
@@ -373,7 +376,7 @@ line).
 
 - Keyboard and mouse, at any time on those lists: J and L turn 10 degrees, U and O zoom, I and K raise and lower 5 cm.
   Shift with I or K held raises, Shift with J or L held pans (20 cm/s). A right drag turns, a middle drag pans.
-  Backspace resets the camera.
+  Backspace resets the camera. On a closet page (outside Camera/Lighting) Backspace is Back.
 - Camera/Lighting (the camera mode): L3 on a pad, C on the keyboard or a click on its hint turns it on. L3, C, B,
   Esc or a click on the Leave hint leaves it. A closet page over a region page and the Hair Salon leave it too. Its
   hints show its keys (see [Hints and clicks](#hints-and-clicks)): pad glyphs while the game reads a pad, else the
