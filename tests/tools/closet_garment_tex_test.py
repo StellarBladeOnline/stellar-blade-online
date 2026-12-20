@@ -83,5 +83,27 @@ assert garment_tex.prefilter(stripes, 16) is stripes and garment_tex.prefilter(s
 ramp = np.tile(np.arange(6, dtype=float), (6, 1))
 third = garment_tex.prefilter(ramp, 4)
 assert np.allclose(third[0], [1 / 3, 5 / 3, 10 / 3, 14 / 3]) and np.isclose(third.mean(), ramp.mean()), third[0]
+# jacobians: the step in uv_local per step in the packed uv, per triangle (a turned, scaled triangle; a flat one 0)
+jac = garment_tex.jacobians([[(0, 0), (1, 0), (0, 1)], [(0, 0), (1, 0), (2, 0)]],
+                            [[(0, 0), (0, 2), (-3, 0)], [(0, 0), (1, 0), (2, 0)]])
+assert np.allclose(jac[0], [[0, -3], [2, 0]]) and np.allclose(jac[1], 0.0), jac
+# footprint_sample (R67): a texel that spans two stripes of the scan along x is their mean (no alias), across the
+# stripes it keeps them (no blur); with no footprint it is the bilinear sample; k 1 is the sample at the centre
+st = np.tile(np.array([0.0, 1.0] * 4), (8, 1))  # 8 x 8, stripes one texel wide along x
+xs, ys = (np.arange(4) * 2 + 0.5) / 8, np.full(4, 0.3)
+wide = np.tile(np.array([[2 / 8, 0.0], [0.0, 0.0]]), (4, 1, 1))  # two scan texels along x per bake texel
+got = garment_tex.footprint_sample([st], xs, ys, wide, 4)[0]
+assert np.allclose(got, 0.5), got
+assert np.allclose(garment_tex.sample(st, xs, ys), 0.0)
+along = np.tile(np.array([[0.0, 0.0], [0.0, 2 / 8]]), (4, 1, 1))
+assert np.allclose(garment_tex.footprint_sample([st], xs + 1 / 8, ys, along, 4)[0], 1.0)
+assert np.allclose(garment_tex.footprint_sample([st], xs, ys, np.zeros((4, 2, 2)), 3)[0], 0.0)
+assert np.allclose(garment_tex.footprint_sample([st], xs, ys, wide, 1)[0], 0.0)
+# filtered: one prefilter per (scan, size) while the same maps come in; new maps are filtered again
+maps = [stripes, stripes[..., 0]]
+f1 = garment_tex.filtered("t", maps, 8)
+assert garment_tex.filtered("t", maps, 8) is f1 and np.allclose(f1[0], 0.5)
+assert garment_tex.filtered("t", [stripes, stripes[..., 0]], 8) is not f1
+assert 2 <= garment_tex.SS <= 8
 assert 0.15 <= garment_tex.WEAR_ROUGH <= 0.25 and abs(garment_tex.LOGO_TINT - 0.10) < 0.02
 print("closet_garment_tex_test ok")

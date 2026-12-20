@@ -32,6 +32,11 @@ AO_RAYS, AO_REACH = 24, 0.03
 LOGO_TINT = 0.10  # the logo darkens the base colour this much (tone-on-tone: mainly normal and roughness)
 WEAR_ROUGH = 0.20  # metallic edges are this much smoother (gold 0.3 to 0.1 on its sharp edges, spec 0.15-0.25)
 WEAR_DEG = (62.0, 85.0)  # edge wear from none to full between these face angles (6-sided wires: none)
+# supersampled bake (R67): SS x SS scan samples spread over each bake texel's footprint (footprint_sample), from the
+# scan averaged to SS samples per texel (prefilter): each sample stands for its own share of the texel. Chosen by
+# measure on the bra (task 3i, RMS against SS 8 in % of full scale, worst part): SS 2 3.05, SS 3 1.44, SS 4 0.95
+SS = 4
+_FABRICS, _FILTERED = {}, {}  # fabrics() per build folder; filtered() per (scan, texels per tile)
 
 
 def srgb(linear):
@@ -55,7 +60,11 @@ def _image(path):
 
 
 def fabrics(build):
-    """name: (base colour, DirectX normal, roughness) tiles of the scans and swatches under build."""
+    """name: (base colour, DirectX normal, roughness) tiles of the scans and swatches under build (read once per
+    build folder)."""
+    key = os.path.abspath(build)
+    if key in _FABRICS:
+        return _FABRICS[key]
     sw = os.path.join(build, "swatches")
     fb = os.path.join(build, "fabrics")
     files = {
@@ -72,7 +81,17 @@ def fabrics(build):
         rough = _image(r)
         out[name] = (_image(b), _image(n), rough[..., 1] if name in ("spandex", "rib_elastic", "piping",
                                                                      "gold_brushed") else rough[..., 0])
+    _FABRICS[key] = out
     return out
+
+
+def filtered(name, maps, px):
+    """The scan's maps (fab[name]) each averaged to px x px texels (prefilter), kept per (name, px) for as long as
+    the same maps are passed: the bra and the brief share their scans."""
+    hit = _FILTERED.get((name, px))
+    if hit is None or hit[0] is not maps:
+        hit = _FILTERED[(name, px)] = (maps, [prefilter(m, px) for m in maps])
+    return hit[1]
 
 
 def sample(tile, x, y):
@@ -88,10 +107,9 @@ def sample(tile, x, y):
 
 
 def prefilter(tile, size):
-    """A tiling image (rows x cols [x channels]) averaged down to size x size texels: each texel the mean of the
-    image over its own span (box filter, wrapping round the tile). Sampled at the bake's texel density a scan keeps
-    its look; sampled finer than its own texels (sample() is bilinear, no mip levels) its weave would alias into
-    noise and streaks. A tile already at size or smaller comes back as it is."""
+    """A tiling image (rows x cols [x channels]) averaged down to size x size texels: each output texel the mean of
+    the input texels under its own span (a box filter; the spans tile the image exactly, so nothing wraps). A tile
+    already at size or smaller comes back as it is."""
     def weights(n_in, n_out):
         edges = np.arange(n_out + 1) * n_in / n_out
         lo, hi = edges[:-1, None], edges[1:, None]
@@ -103,6 +121,32 @@ def prefilter(tile, size):
         return tile
     out = np.tensordot(weights(h, size), tile, axes=(1, 0))
     return np.moveaxis(np.tensordot(weights(w, size), out, axes=(1, 1)), 0, 1)
+
+
+def jacobians(tri_uv, tri_local):
+    """Per triangle (corners in the packed uv, the same corners in uv_local) the 2 x 2 map from a step in the packed
+    uv to the step in uv_local: (n, 2, 2), columns per uv axis. 0 for a triangle with no area in the packed uv."""
+    a, b = np.asarray(tri_uv, float), np.asarray(tri_local, float)
+    A = np.stack([a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]], axis=2)
+    L = np.stack([b[:, 1] - b[:, 0], b[:, 2] - b[:, 0]], axis=2)
+    det = A[:, 0, 0] * A[:, 1, 1] - A[:, 0, 1] * A[:, 1, 0]
+    inv = np.zeros_like(A)
+    ok = np.abs(det) > 1e-20
+    inv[ok] = np.linalg.inv(A[ok])
+    return L @ inv
+
+
+def footprint_sample(tiles, x, y, jac, k):
+    """The tiles (tiling images) each averaged over k x k samples (sample) on a regular grid over every texel's
+    footprint: x, y its centre in tiles, jac (n, 2, 2) the step in tiles per texel along the bake's two axes."""
+    o = (np.arange(k) + 0.5) / k - 0.5
+    out = [0.0] * len(tiles)
+    for oy in o:
+        for ox in o:
+            xs = x + jac[:, 0, 0] * ox + jac[:, 0, 1] * oy
+            ys = y + jac[:, 1, 0] * ox + jac[:, 1, 1] * oy
+            out = [acc + sample(t, xs, ys) for acc, t in zip(out, tiles)]
+    return [acc / (k * k) for acc in out]
 
 
 def logo_mask(svg, area, folder, px_h):
@@ -231,6 +275,8 @@ def write(g, texel, body, folder, looks, panels, prefix, build=None, fab=None, l
     tri_id = face[mask]
     w = bary[mask]
     k_of = np.array([o[0] for o in owner])[tri_id]
+    # uv_local metres per bake texel at each texel (its triangle's map): the supersampled bake spreads its samples
+    jac = jacobians(tris, [[g.uv_local[k][0], g.uv_local[k][j], g.uv_local[k][j + 1]] for k, j in owner])[tri_id] / SIZE
 
     def corner_interp(per_corner):
         """Interpolate a per-face-corner array (list of (n_corners, c)) at the texels."""
@@ -279,10 +325,10 @@ def write(g, texel, body, folder, looks, panels, prefix, build=None, fab=None, l
             continue
         x, y = local[sel, 0] / tile, local[sel, 1] / tile
         if name:
-            # the scan averaged to the bake's own texels over one tile (prefilter): no weave finer than a texel
-            px = max(int(round(tile * texel * SIZE)), 8)
-            b, nmap, rmap = (prefilter(m, px) for m in fab[name])
-            tb, tn, tr = sample(b, x, y), sample(nmap, x, y), sample(rmap, x, y)
+            # the scan averaged to SS samples per bake texel over one tile, then SS x SS of them over each texel's
+            # footprint: the texel is the mean of the scan under it (no weave finer than a texel aliases, none blurs)
+            px = max(int(round(tile * texel * SIZE)), 8) * SS
+            tb, tn, tr = footprint_sample(filtered(name, fab[name], px), x, y, jac[sel] / tile, SS)
             lum = tb.mean(1, keepdims=True)
             detail = lum / max(float(lum.mean()), 1e-6)
             n = tn * 2.0 - 1.0
