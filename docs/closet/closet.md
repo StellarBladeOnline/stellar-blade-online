@@ -638,6 +638,10 @@ On EVE the Hair piece goes on her own `SBHair` component: its mesh, its AnimBP c
 own, else the mesh's own, else the one the game names after the mesh, as the game does), its variant's materials and a
 stock row's rotation. The ponytail goes on `SBPonytail`. `SBPonytailShort` is hidden while the closet holds the
 ponytail. The game's own pieces on these three components are read before the first change.
+A wear finds the assets of the pieces it puts on only: a piece that stays on (the ponytail when the glasses change)
+finds none. The Equipment page's preview asks a piece's assets async before it wears it. For a ponytail fit and a
+stock hair that brings its ponytail that includes the collision the game names from the studio body's mesh. An asset
+step of 10 ms or more (a load on the game thread) is logged with its path, once more when it is slow again.
 
 Once a second, unless the game is paused or shows one of its screens, the head part checks its pieces. A component
 the game changed for 2 s (the Hair Salon, photo mode, a map load with a new EVE) gets the game's new look as the one to
