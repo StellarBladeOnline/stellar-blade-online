@@ -834,6 +834,8 @@ assert np.array_equal(jhw4[jfront & jup], jhW4[jfront & jup])
 assert np.abs(jhw4[jback & jup] - jhs4[jback & jup]).max() < 1e-3 and np.abs(jhs4 - jhW4)[jback & jup].max() > 0.01
 assert np.allclose(jhw4.sum(1), 1) and (jhw4 > 0).sum(1).max() <= neck.MAX_INFLUENCES
 jpast = jhd4 >= neck.HEAD_BAND_M - 1e-9  # past the head band no row changes, not even by rounding
+# head_own_rows counts the rows the front blend changed, none of them past the band
+assert 0 < jrep4["head_own_rows"] <= (jhw4 != jhs4).any(1).sum(), jrep4["head_own_rows"]
 assert np.array_equal(jhw4[jpast], jhW4[jpast]), np.abs(jhw4[jpast] - jhW4[jpast]).max()
 # held rows too few to close the solve (a 1 mm margin, rows 2.5 mm apart) raise
 try:

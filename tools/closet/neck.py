@@ -1178,8 +1178,9 @@ def head_joint(P, T, sw, ring, head, col):
     a0, a1 = HEAD_OWN_ARC_DEG
     s = smoothstep((hd - HEAD_OWN_M[0]) / (HEAD_OWN_M[1] - HEAD_OWN_M[0])) * (1 - smoothstep((th - a0) / (a1 - a0)))
     # exact where the solve left a row (head - hw is 0 there) and at s 1 (the head's own row)
-    hw = np.where(s[:, None] == 1, head[2], hw + s[:, None] * (head[2] - hw))
-    rep["head_own_rows"] = int((s > 0).sum())
+    own = np.where(s[:, None] == 1, head[2], hw + s[:, None] * (head[2] - hw))
+    rep["head_own_rows"] = int((own != hw).any(1).sum())  # the rows the blend changed
+    hw = own
     changed = np.abs(hw - head[2]).max(1) > 0
     hw[changed] = prune_rows(hw[changed])
     return sw, hw, gd, hd, rep
