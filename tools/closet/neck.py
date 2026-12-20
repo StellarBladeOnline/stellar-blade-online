@@ -117,6 +117,12 @@ JOINT_BONES = ("Bip001-Neck",)
 RING_BONES = ("Bip001-Head",)
 RING_BAND_M = 0.03
 HEAD_ONLY_BONES = ("Ab-NeckSub",)  # a bone the body does not use (Spine2's child, not moved by the rig): head rows only
+# R4: at the front the head rows go back to the head's own weights from 15 to 45 mm over the ring (along the head):
+# the solved Neck share held lower there than the game's (0.29 against 0.41 at 45 to 55 mm), so a chin-down with the
+# jaw open pressed a darker pocket under the chin than R2d. Full to 45 degrees either side of the front, none past 75
+HEAD_OWN_M = (0.015, 0.045)
+NONNEG_TOL = 1e-12  # nonneg_fill: a value or a pull this far under 0 is rounding
+HEAD_OWN_ARC_DEG = (45.0, 75.0)
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
 # bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
 # Raven's NECK_CUTS it keeps the seam crease rise in a 45 degree head turn under R2b's plus 0.5 degrees
@@ -1041,6 +1047,36 @@ def spread_columns(base, wide, cols, into):
     return out
 
 
+def nonneg_fill(K, f, h, Vh):
+    """The values on the rows f whose energy y K y is least with the rows h held at Vh (one column each), none under
+    0. A plain solve's rows under 0 are held at 0 and the rest solved again. A held row is let go again while the
+    energy falls as it rises. So the values meet 0 with no kink in their slope (a cut to 0 leaves one). Returns the
+    values, the plain solve's lowest value (0 if none is under 0) and the number of rows held at 0."""
+    A, B = K[np.ix_(f, f)], K[np.ix_(f, h)]
+    b = B @ Vh
+    Y = np.linalg.solve(A, -b)
+    low, zero = float(min(Y.min(), 0.0)) if Y.size else 0.0, 0
+    for c in range(Y.shape[1]):
+        if Y[:, c].min() >= 0:
+            continue
+        act = Y[:, c] < 0
+        for _ in range(len(f)):
+            y = np.zeros(len(f))
+            y[~act] = np.linalg.solve(A[np.ix_(~act, ~act)], -b[~act, c])
+            if (y < -NONNEG_TOL).any():
+                act |= y < -NONNEG_TOL
+                continue
+            back = np.nonzero(act)[0][A[act] @ y + b[act, c] < -NONNEG_TOL]
+            if not len(back):
+                break
+            act[back] = False
+        else:
+            raise ValueError("the joint weights under 0 did not settle")
+        Y[:, c] = np.maximum(y, 0.0)  # rounding (1e-17) only: the loop above left nothing under -NONNEG_TOL
+        zero += int(act.sum())
+    return Y, low, zero
+
+
 def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_M, head_band=HEAD_BAND_M,
                margin=WEIGHT_MARGIN_M, ring_cols=(), ring_band=RING_BAND_M):
     """Bone weights across the ring of the body P, T (own: its weights, one column per bone) and of the head's
@@ -1056,9 +1092,14 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
     across the ring like cols with the body free only closer than ring_band (under band): the body past it keeps its
     own share of them, so a move of those bones alone does not bend the body there. The column into takes
     what is left of each changed row (the rows keep their sum, the others are scaled down if they pass it). Other
-    columns keep their values. Negative weights are cut to 0. Returns the body weights, the head weights and a
-    report. Raises ValueError if the rings do not share vertices, the held rows do not close the solve or a row
-    past the bands would change."""
+    columns keep their values. No weight goes under 0: the rows a solve puts under 0 are held at 0 and the others
+    solved again (nonneg_fill), so a share meets 0 with no kink in its slope. Returns the body weights, the head
+    weights and a report (per set of columns the plain solve's lowest value and the rows held at 0). Raises
+    ValueError if the column sets overlap, the rings do not share vertices, the held rows do not close the solve or a
+    row past the bands would change."""
+    sets = [set(cols), set(head_cols), set(ring_cols)]
+    if sum(len(x) for x in sets) != len(set.union(*sets)) or into in set.union(*sets):
+        raise ValueError("the joint column sets overlap")
     wid, Q, t, E = welded_mesh(P, T)
     rw = np.unique(wid[ring])
     g = edge_paths(Q, E, rw)
@@ -1093,23 +1134,18 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
     fr, fx = np.nonzero(free)[0], np.nonzero(~free)[0]
     L, M = cotan_laplacian(X, tri)
     K = L.T @ (L / np.maximum(M, 1e-18)[:, None])
-    x = np.linalg.solve(K[np.ix_(fr, fr)], -K[np.ix_(fr, fx)] @ V[np.ix_(fx, cols)])
     out = V.copy()
-    out[np.ix_(fr, cols)] = np.clip(x, 0, None)
-    cut = float(min(x.min(), 0.0))
-    if len(head_cols):
-        hf = np.nonzero(free & (np.arange(len(X)) >= len(breg)))[0]
-        hx = np.setdiff1d(np.arange(len(X)), hf)
-        y = np.linalg.solve(K[np.ix_(hf, hf)], -K[np.ix_(hf, hx)] @ V[np.ix_(hx, list(head_cols))])
-        out[np.ix_(hf, list(head_cols))] = np.clip(y, 0, None)
-        cut = min(cut, float(y.min()))
-    if len(ring_cols):
-        rf = np.nonzero(free & np.r_[g[breg] < ring_band, np.ones(len(hreg), bool)])[0]
-        rx = np.setdiff1d(np.arange(len(X)), rf)
-        y = np.linalg.solve(K[np.ix_(rf, rf)], -K[np.ix_(rf, rx)] @ V[np.ix_(rx, list(ring_cols))])
-        out[np.ix_(rf, list(ring_cols))] = np.clip(y, 0, None)
-        cut = min(cut, float(y.min()))
-    rep = {"band_mm": band * 1000, "head_band_mm": head_band * 1000, "cut_min": cut}
+    rep = {"band_mm": band * 1000, "head_band_mm": head_band * 1000}
+    for name, c_, f_ in (("cols", list(cols), fr),
+                         ("head_cols", list(head_cols), np.nonzero(free & (np.arange(len(X)) >= len(breg)))[0]),
+                         ("ring_cols", list(ring_cols),
+                          np.nonzero(free & np.r_[g[breg] < ring_band, np.ones(len(hreg), bool)])[0])):
+        if not c_:
+            continue
+        h_ = np.setdiff1d(np.arange(len(X)), f_)
+        out[np.ix_(f_, c_)], low, zero = nonneg_fill(K, f_, h_, V[np.ix_(h_, c_)])
+        rep[f"cut_min_{name}"], rep[f"zeroed_{name}"] = low, zero
+    rep["cut_min"] = min((v for k, v in rep.items() if k.startswith("cut_min_")), default=0.0)
     if len(ring_cols):
         rep["ring_band_mm"] = ring_band * 1000
     rest = [c for c in range(V.shape[1]) if c != into]
@@ -1127,6 +1163,25 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
     rep.update({"body_changed": int((np.abs(bw - own).max(1) > 1e-9).sum()),
                 "head_changed": int((np.abs(hw - head[2]).max(1) > 1e-9).sum()), "scaled_rows": int(k.sum())})
     return bw, hw, g[wid], hd, rep
+
+
+def head_joint(P, T, sw, ring, head, col):
+    """main's joint step for SBO's own head: joint_fill with JOINT_BONES, HEAD_ONLY_BONES and RING_BONES by name
+    (col: bone name to column, the rest of each row to Bip001-Spine2). At the front the head rows then go back to
+    the head's own weights over HEAD_OWN_M (smoothstep along the head, full inside HEAD_OWN_ARC_DEG[0] of the
+    front and none past HEAD_OWN_ARC_DEG[1]). The head rows that changed are cut to MAX_INFLUENCES. head =
+    (positions, triangles, weights). Returns what joint_fill returns."""
+    pick = lambda names: [col[b] for b in names if b in col]  # noqa: E731
+    sw, hw, gd, hd, rep = joint_fill(P, T, sw, ring, head, pick(JOINT_BONES), col["Bip001-Spine2"],
+                                     pick(HEAD_ONLY_BONES), ring_cols=pick(RING_BONES))
+    th = np.degrees(np.abs(angles(frame(P[ring]), head[0])))
+    a0, a1 = HEAD_OWN_ARC_DEG
+    s = smoothstep((hd - HEAD_OWN_M[0]) / (HEAD_OWN_M[1] - HEAD_OWN_M[0])) * (1 - smoothstep((th - a0) / (a1 - a0)))
+    hw = hw * (1 - s[:, None]) + head[2] * s[:, None]
+    rep["head_own_rows"] = int((s > 0).sum())
+    changed = np.abs(hw - head[2]).max(1) > 0
+    hw[changed] = prune_rows(hw[changed])
+    return sw, hw, gd, hd, rep
 
 
 def prune_rows(W, n=MAX_INFLUENCES, small=1e-4):
@@ -2023,14 +2078,10 @@ def main():
         wrep["clavicle_band_mm"] = CLAVICLE_BAND_M * 1000
     if head_out:  # SBO's own head: the Neck share solved across the ring on the body and the head's lowest rows
         try:
-            sw, new_hw, gd, head_d, jrep = joint_fill(f["new"], T, sw, ring, (head["P"], hts, hw_all),
-                                                      [col[b] for b in JOINT_BONES if b in col], col["Bip001-Spine2"],
-                                                      [col[b] for b in HEAD_ONLY_BONES if b in col],
-                                                      ring_cols=[col[b] for b in RING_BONES if b in col])
+            sw, new_hw, gd, head_d, jrep = head_joint(f["new"], T, sw, ring, (head["P"], hts, hw_all), col)
+            head_changed = np.abs(new_hw - hw_all).max(1) > 0
         except ValueError as e:
             stop([str(e)], rep)
-        head_changed = np.abs(new_hw - hw_all).max(1) > 0
-        new_hw[head_changed] = prune_rows(new_hw[head_changed])
         hv = ring_values(f, H, new_hw[[int(np.argmin(np.linalg.norm(head["P"] - x, axis=1))) for x in H]])
         wrep["joint"] = jrep
     fv = np.nonzero(gd < max(WEIGHT_BAND_M, CLAVICLE_BAND_M if clav else 0.0, JOINT_BAND_M if head_out else 0.0))[0]

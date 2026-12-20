@@ -788,6 +788,50 @@ assert np.array_equal(jhw2[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9], jhW[jhP[:, 2] 
 assert np.array_equal(jbw2[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9], jbW[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9])
 assert np.array_equal(jhw2[np.abs(jhP[:, 2]) < 1e-9], jbw2[np.abs(jbP[:, 2]) < 1e-9])
 assert np.allclose(jhw2.sum(1), 1) and np.allclose(jbw2.sum(1), 1) and jbw2.min() >= 0
+# R4: the report holds per set of columns the plain solve's lowest value and the rows held at 0 (none here)
+assert (jrep2["cut_min_cols"], jrep2["cut_min_ring_cols"], jrep2["zeroed_cols"], jrep2["zeroed_ring_cols"]) == \
+    (0.0, 0.0, 0, 0), jrep2
+# a column in two sets (or the column that takes the rest) raises
+for c_, h_, r_, i_ in (([1], [1], [], 0), ([1], [], [1], 0), ([1], [2], [2], 0), ([1], [2], [], 2)):
+    try:
+        neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), c_, i_, h_, ring_cols=r_)
+        raise AssertionError(f"overlapping sets ran: {c_} {h_} {r_} {i_}")
+    except ValueError as e:
+        assert "overlap" in str(e), e
+# a head share that climbs steeply at the head band's top (0.3 over 40 to 80 mm): a plain solve dips under 0 near
+# the ring (-0.011). A cut to 0 leaves a kink where the share leaves 0 (second difference 0.0031 per 2.5 mm row);
+# held at 0 and solved again it leaves 0 with no kink (the largest second difference is the band's top, 0.0014)
+jzW = jhW.copy()
+jzW[:, 2] = 0.3 * np.clip((jhP[:, 2] - 0.04) / 0.04, 0, 1)
+jzW[:, 0] = 1 - jzW[:, 1] - jzW[:, 2]
+jbz, jhz, _, _, jrz = neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jzW), [1], 0, [],
+                                      ring_cols=[2])
+assert -0.012 < jrz["cut_min_ring_cols"] < -0.009 and jrz["zeroed_ring_cols"] > 0, jrz
+assert jhz.min() >= 0 and jbz.min() >= 0
+jzs = np.r_[np.unique(jbP[:, 2]), np.unique(jhP[:, 2])[1:]]
+jzp = np.r_[[jbz[np.abs(jbP[:, 2] - a) < 1e-9, 2].mean() for a in np.unique(jbP[:, 2])],
+            [jhz[np.abs(jhP[:, 2] - a) < 1e-9, 2].mean() for a in np.unique(jhP[:, 2])[1:]]]
+jzm = (jzs > -0.035) & (jzs < 0.0501)
+assert np.abs(np.diff(jzp[jzm], 2)).max() < 0.002, np.abs(np.diff(jzp[jzm], 2)).max()
+# main's joint step (head_joint): the bone sets by name, the head bone across the ring to RING_BAND_M, Ab-NeckSub on
+# the head only. At the front (+x) the head rows go back to the head's own weights from 15 to 45 mm up the head
+# (R4: a darker pocket under the chin than R2d). At the back they keep the solved weights
+jcol = {"Bip001-Spine2": 0, "Bip001-Neck": 1, "Ab-NeckSub": 2, "Bip001-Head": 3}
+jhH = 0.1 * neck.smoothstep(jhP[:, 2] / 0.03)
+jhW4 = np.c_[jhW[:, 0] - jhH, jhW[:, 1:], jhH]
+jbW4 = np.c_[jbW, np.zeros(len(jbW))]
+jbw4, jhw4, _, jhd4, jrep4 = neck.head_joint(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), jcol)
+assert jrep4["ring_band_mm"] == 30.0 and "cut_min_ring_cols" in jrep4 and "cut_min_head_cols" in jrep4, jrep4
+assert jbw4[:, 2].max() == 0.0 and jbw4[np.abs(jbP[:, 2] + 0.01) < 1e-9, 3].min() > 0.0
+assert jbw4[jbP[:, 2] <= -neck.RING_BAND_M + 1e-9, 3].max() == 0.0
+assert np.array_equal(jhw4[np.abs(jhP[:, 2]) < 1e-9], jbw4[np.abs(jbP[:, 2]) < 1e-9])
+jfront, jback = jhP[:, 0] > 0.049, jhP[:, 0] < -0.049
+jup = (jhd4 >= neck.HEAD_OWN_M[1]) & (jhd4 < neck.HEAD_BAND_M)
+_, jhs4, _, _, _ = neck.joint_fill(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), [1], 0, [2],
+                                   ring_cols=[3])
+assert np.array_equal(jhw4[jfront & jup], jhW4[jfront & jup])
+assert np.abs(jhw4[jback & jup] - jhs4[jback & jup]).max() < 1e-3 and np.abs(jhs4 - jhW4)[jback & jup].max() > 0.01
+assert np.allclose(jhw4.sum(1), 1) and (jhw4 > 0).sum(1).max() <= neck.MAX_INFLUENCES
 # held rows too few to close the solve (a 1 mm margin, rows 2.5 mm apart) raise
 try:
     neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2], margin=0.001)
