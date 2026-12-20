@@ -2688,11 +2688,14 @@ function EquipPage.new(o)
         return up and #stack==0 and o.pause_page()==1 and not salon.shown() and not sb_list_shown() and not cam_on
     end
     -- EquipPage.SB_NONE: a Select on SB's Earring or Face Decorations tile (hover: a click, SB's tile under the mouse
-    -- read now) on the top screen waits for SB's list; false (the press stays SB's). pace.sb_none_tick opens the Head
+    -- read now) on the top screen waits for SB's list; false (the press stays SB's). Review of 7ba59c6fc: a click arms
+    -- only on SB's tile under the mouse. The keys' focus left on the Earring tile is no click on it. pace.sb_none_tick opens the Head
     -- page's accessories when SB's list did not open in time; an SB list, a page, the salon, the camera mode,
     -- another tab or another SB tile (the focus or the mouse moved on) drop the wait.
     function pace.sb_none_arm(hover)
-        local id=top_screen() and buttons.sb_tile and buttons.sb_tile(hover)
+        local id,hov=nil,nil
+        if top_screen() and buttons.sb_tile then id,hov=buttons.sb_tile(hover) end
+        if hover then id=hov end
         local kind=id and SbTile.KIND[id]
         if EquipPage.SB_NONE_KINDS[kind] then pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind} end
         return false

@@ -502,7 +502,7 @@ return run('buttons', {
     end,
     -- SB's suit tile named SB's worn suit over the closet's pack outfit (game check): sb_tile tells the page which of
     -- SB's own tiles is hovered (a read on hover=true, kept until the next) or focused (focus_seen's last look), nil
-    -- when none; no table or string made a call.
+    -- when none; no table or string made a call. Its second answer is the hovered tile alone (review of 7ba59c6fc).
     sb_tile_names_sbs_hovered_or_focused_tile = function()
         F.reset()
         local p = F.page({})
@@ -523,8 +523,10 @@ return run('buttons', {
         p.focused = 5
         eq(b.focus_seen(nil), nil, 'no tile of ours')
         eq(b.sb_tile(), 'WB_Equip_LookButton5', "SB's Lily tile focused")
+        eq(select(2, b.sb_tile(true)), nil, 'the focus is no hover')
         p.buttons[7].hover = true
         eq(b.sb_tile(true), 'WB_Equip_LookButton7', 'the hovered tile first')
+        eq(select(2, b.sb_tile()), 'WB_Equip_LookButton7', 'the hovered tile alone')
         p.buttons[7].hover = false
         collectgarbage('collect') collectgarbage('stop')
         local before = collectgarbage('count')

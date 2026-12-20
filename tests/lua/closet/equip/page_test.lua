@@ -2967,7 +2967,8 @@ return run('page', {
     -- earrings and glasses). An SB list that opens in that time keeps the keys: no page. Other SB tiles: nothing.
     sbs_earring_or_face_tile_with_no_list_opens_the_head_accessories = function()
         local p, s, _, _, _, B, R = on_button({}, nil)
-        function B.sb_tile() return B.sb_id end
+        -- As buttons' sb_tile: SB's hovered tile else its focused one, then the hovered one alone.
+        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
         local function has(id)
             for _, x in ipairs(ids_of(R.rows)) do if x == id then return true end end
             return false
@@ -2988,11 +2989,12 @@ return run('page', {
         same(R.opens, {'head', 'head'}) eq(R.sub, 'accessories')
         p.key('back')
         -- A click on the Earring tile.
-        B.sb_id = 'WB_Equip_LookButton3'; s.now = 5; p.tick()
+        B.sb_id = 'WB_Equip_LookButton3'; B.sb_hov = 'WB_Equip_LookButton3'; s.now = 5; p.tick()
         p.click('left')
         s.now = 5 + EquipPage.SB_NONE + 0.1; p.tick()
         same(R.opens, {'head', 'head', 'head'}, 'a click opens it too')
         p.pad('back')
+        B.sb_hov = nil
         -- SB's Earring list opens (a character owning earrings): its list keeps the keys.
         s.now = 7; p.tick()
         p.pad('select')
@@ -3013,6 +3015,20 @@ return run('page', {
         p.pad('select')
         s.now = 12 + EquipPage.SB_NONE + 0.1; p.tick()
         eq(#R.opens, 3, "the Nano Suit tile: SB's")
+    end,
+    -- Review of 7ba59c6fc: a left click on empty space or on EVE while the keys' focus rests on SB's Earring tile (after
+    -- Back from SB's Earring list) is no Select on it. Only SB's tile under the mouse arms the wait on a click.
+    a_click_off_sbs_tiles_with_the_focus_on_the_earring_tile_opens_nothing = function()
+        local p, s, _, _, _, B, R = on_button({}, nil)
+        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
+        B.sb_id = 'WB_Equip_LookButton3'; s.now = 1; p.tick()
+        p.click('left')
+        s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#R.opens, 0, 'the focus alone: no page')
+        B.sb_id = 'WB_Equip_LookButton1'; B.sb_hov = 'WB_Equip_LookButton2'; s.now = 3; p.tick()
+        p.click('left')
+        s.now = 3 + EquipPage.SB_NONE + 0.1; p.tick()
+        same(R.opens, {'head'}, 'the Face Decorations tile under the mouse')
     end,
     -- A click whose focus on our small tile shows only at a later frame (game check of b2183eca: a click on a small
     -- tile only focused it) opens that tile; the click logs what our buttons read.
