@@ -262,7 +262,10 @@ offset the open left: the top of the list while its first drawn row is the first
 whole rows at the top and no key, wheel notch or click moved the selection. A page that opens scrolled to its row (Face
 Decorations) reads the rows from the page's first offset at once while that offset is a whole row, the first drawn row
 is on it and the selection is still the open's. At the list's end the offset can stop on a part of a row: a click then
-waits a tick or two for the page to read it back. The page hides the game's grade stars on our rows in its ticks.
+waits a tick or two for the page to read it back. A click made while the page does not know the list's view yet is
+held for up to 0.6 s. It acts once the page reads its offset back, only if that offset is a whole row on the first row
+drawn at the click with the same selection and the same number of rows drawn. A scroll, a part row, another click or
+key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
 They can show for about one frame after an open. A counted click that lands off the list
 pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read the count
 is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list
