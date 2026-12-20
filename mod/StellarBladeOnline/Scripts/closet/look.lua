@@ -133,8 +133,8 @@ function Look.check(look, items, unread)
 end
 
 -- A checked look as the closet's choices, as its screens build them: a curated body picked as BaseBody or a stock
--- suit worn whole with variant (the one to choose before the wear: closet/options.lua's set_variant), then each piece
--- by its slot word, in slot order.
+-- suit worn whole with variant (the one held before the wear: closet/options.lua's hold_variant; the studio wears it
+-- alone), then each piece by its slot word, in slot order.
 function Look.choices(look, items)
     local out = {}
     if body_of(items, look.body) then out[1] = {fit = look.body, slots = {'BaseBody'}}
