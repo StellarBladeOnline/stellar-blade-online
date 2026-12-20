@@ -3440,8 +3440,10 @@ function EquipPage.new(o)
             local front=pace.came_front()
             local row=not front and region.under and region.under(px,py) or nil
             if not row then
-                why('click page '..(front and 'front' or 'none'),('a click on the %s page acts on nothing: %s'):format(
-                    tostring(on_region()),front and "it brought SB's window to the front" or 'no row under the pointer'))
+                local line=('a click on the %s page acts on nothing: %s'):format(tostring(on_region()),
+                    front and "it brought SB's window to the front" or 'no row under the pointer')
+                -- Review of 12becc7be (a second click with no row said nothing): each counted click says it.
+                if counted then log('equip: '..line) else why('click page '..(front and 'front' or 'none'),line) end
                 return true
             end
             -- The row clicked becomes the selection (region.pick); the preview and the bar follow it.

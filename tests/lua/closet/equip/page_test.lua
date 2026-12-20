@@ -764,6 +764,11 @@ return run('page', {
         eq(R.picks, nil, 'off the list: no pick')
         eq(count(s.logs, 'equip: a left click off the head list (pointer 2500,800) pans the view: no row'), 2,
             'each one')
+        s.mouse = {300, 1500} -- On the list, under no row.
+        for _, t in ipairs({3.2, 3.4}) do s.clicks = 1; s.now = t; p.tick() end
+        eq(R.picks, nil, 'no row: no pick')
+        eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 2,
+            'each counted click with no row')
         s.clicking = nil; s.now = 4; p.tick() -- SB's window away: no count read.
         s.clicking, s.clicks = true, 2; s.now = 5; p.tick()
         eq(s.clicks, 0, 'the count read')
