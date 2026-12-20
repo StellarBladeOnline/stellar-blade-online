@@ -47,6 +47,7 @@ local function store(file)
         busy = false}
     s.files['sbo-closet-online.txt'] = file
     local it = items()
+    s.items = it -- The catalogue the store reads.
     s.dress = {
         wear = function(choices)
             if s.busy then s.wore[#s.wore + 1] = 'busy'; return false, 'closet: not while on the bike' end
@@ -147,9 +148,10 @@ local tests = {
         s.id = 'c2'
         s.look.tick()
         same(s.wore, {'off', 'off'}, 'c2 has no line: her own look')
-        eq(s.look.keep('c2', {body = 'SBO_Eve', pieces = {Collar = 'CI_Collar'}}), true, 'c2 kept and worn')
-        eq(s.wore[3], 'SBO_Eve:BaseBody CI_Collar:Collar', 'c2 is the current one: worn now')
+        eq(s.look.keep('c2', {body = 'SBO_Eve', pieces = {Collar = 'CI_Collar'}}), true, 'c2 kept')
+        eq(#s.wore, 2, 'not worn in the keep')
         s.look.tick()
+        eq(s.wore[3], 'SBO_Eve:BaseBody CI_Collar:Collar', 'c2 is the current one: worn at the next pass')
         eq(s.files['sbo-closet-online.txt'], 'c1\tSBO_Eve:BaseBody CI_Tee:Chest BQ_Collar:Collar BQ_Heels:Shoes\n'
             .. 'c2\tSBO_Eve:BaseBody CI_Collar:Collar\n', 'two ids, two looks')
         s.id = 'c1'
@@ -173,6 +175,62 @@ local tests = {
         s.worn, s.key = nil, {}
         s.look.tick()
         eq(s.files['sbo-closet-online.txt'], '', 'no closet look clears c1')
+    end,
+    -- closet_online_look's words: 'none' (the sender PUTs null, the line goes), 'other' (nothing sent, the line stays).
+    the_online_look_says_none_or_other = function()
+        local function says(s, want, what)
+            same({s.look.worn()}, want, what)
+            s.key = {}
+            s.look.tick()
+        end
+        local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
+        local KEPT = 'c1\tSBO_Eve:BaseBody CI_Collar:Collar\n'
+        s.look.tick()
+        s.worn = Look.choices(LOOK, items())
+        local look = {s.look.worn()}
+        eq(#look, 1, 'a look: no second value')
+        same(look[1], LOOK, 'a look: the table')
+        s.worn = {{fit = 'SBO_Eve', slots = {'BaseBody'}}, {fit = 'CI_Collar', slots = {'Collar'}}}
+        s.key = {}
+        s.look.tick()
+        s.worn = {{fit = 'SBO_Eve', slots = {'BaseBody'}}, {fit = 'CI_Collar', slots = {'Collar'}}, {fit = 'SB.HR_01'}}
+        says(s, {nil, 'other'}, 'a curated body with a stock hair')
+        eq(s.files['sbo-closet-online.txt'], KEPT, "'other': the line kept")
+        s.worn = {{fit = 'SBO_Eve', slots = {'BaseBody'}}, {fit = 'CI_Tee', slots = {'Collar'}}}
+        says(s, {nil, 'other'}, 'a curated piece under another slot')
+        eq(s.files['sbo-closet-online.txt'], KEPT, "'other': the line kept")
+        s.online = false
+        same({s.look.worn()}, {nil, 'other'}, 'offline')
+        s.online = true
+        s.worn = {{fit = 'SB.CH_P_EVE_01'}}
+        says(s, {nil, 'none'}, 'a stock suit')
+        eq(s.files['sbo-closet-online.txt'], '', "'none': the line cleared")
+        s.look.keep('c1', {body = 'SBO_Eve', pieces = {Collar = 'CI_Collar'}})
+        s.look.tick()
+        s.worn = nil
+        says(s, {nil, 'none'}, 'nothing worn')
+        eq(s.files['sbo-closet-online.txt'], '', "'none': the line cleared")
+        local e = store('c1\tSBO_Eve:BaseBody\n')
+        e.look.tick()
+        for id in pairs(e.items) do e.items[id] = nil end
+        e.worn = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+        says(e, {nil, 'other'}, 'an empty catalogue')
+        eq(e.files['sbo-closet-online.txt'], 'c1\tSBO_Eve:BaseBody\n', "'other': the line kept")
+    end,
+    a_same_id_keep_refused_as_busy_goes_on_later = function()
+        local s = store()
+        s.look.tick()
+        same(s.wore, {'off'}, 'c1 has no line: her own look')
+        s.busy = true
+        eq(s.look.keep('c1', {body = 'SBO_Eve', pieces = {Collar = 'CI_Collar'}}), true, 'kept')
+        s.look.tick()
+        s.look.tick()
+        same(s.wore, {'off', 'busy', 'busy'}, 'busy: tried each pass')
+        s.busy = false
+        s.look.tick()
+        same(s.wore, {'off', 'busy', 'busy', 'SBO_Eve:BaseBody CI_Collar:Collar'}, 'free: the kept look on')
+        s.look.tick()
+        eq(#s.wore, 4, 'worn once')
     end,
     a_busy_switch_is_tried_again = function()
         local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')

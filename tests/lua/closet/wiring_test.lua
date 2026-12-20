@@ -1801,7 +1801,7 @@ local tests = {
         given.catalogue = {B = {Curated = true, Closet = {Role = 'body', Base = true, Pieces = {}}},
             P = {Curated = true, Closet = {Role = 'parts', Pieces = {{Slot = 'Chest', OnlyOn = {'B'}}}}}}
         local look = {body = 'B', pieces = {Chest = 'P'}}
-        eq(M.closet_online_look(), nil, 'offline: no Online look')
+        same({M.closet_online_look()}, {nil, 'other'}, 'offline: no Online look')
         same({M.closet_wear_look('c1', look)}, {false, 'offline'}, 'offline: refused')
         eq(files['sbo-closet-online.txt'], nil, 'offline: no file')
         flag = true
@@ -1818,7 +1818,9 @@ local tests = {
         M.hud_shown, M.closet_packs.once = true, function() return true end
         M.closet.tick() -- The played id's switch: no line yet, her own look.
         same(worn, {'off'}, 'the played id switched to')
-        same({M.closet_wear_look('7d2c4f90a1b3e856', look)}, {true, 'worn'}, 'the played id: worn now')
+        same({M.closet_wear_look('7d2c4f90a1b3e856', look)}, {true}, 'the played id: kept')
+        M.closet.tick()
+        same(worn[2], {{fit = 'B', slots = {'BaseBody'}}, {fit = 'P', slots = {'Chest'}}}, 'worn at the next pass')
         ok(files['sbo-closet-online.txt']:find('7d2c4f90a1b3e856\tB:BaseBody P:Chest\n', 1, true), 'by the slot id')
         same({M.closet_studio_look(look)}, {true, 'shown'}, 'the studio answer passed on')
         same(shown[1], {{fit = 'B', slots = {'BaseBody'}}, {fit = 'P', slots = {'Chest'}}}, 'the studio in the look')
@@ -1826,7 +1828,9 @@ local tests = {
         M.closet_studio_look(nil)
         eq(shown[2], 'sb', "nil: SB's look back")
         M.closet.choices = function() return {{fit = 'B', slots = {'BaseBody'}}} end
-        same(M.closet_online_look(), {body = 'B', pieces = {}}, 'online: the worn look')
+        same({M.closet_online_look()}, {{body = 'B', pieces = {}}}, 'online: the worn look')
+        M.closet.choices = function() return {} end
+        same({M.closet_online_look()}, {nil, 'none'}, 'online: no look, said')
         same(logged, {}, 'no part raised')
     end,
     -- The dress's store is closet/look.lua's Look.offline over M.link's sbo-closet.txt and sbo-closet-offline.txt;
