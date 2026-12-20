@@ -119,7 +119,7 @@ int main() {
     // An index past the count: no read.
     Fake g = map_of(1, 1, 0);
     g.put<int32_t>(kHash, 5);
-    assert(!walk_equip(g, kActor, r) && !r.ok);
+    assert(!walk_equip(g, kActor, r) && !r.ok && r.why == 4);
   }
   { // quiet_two_seconds
     const EquipRead a = walk(outfit());
