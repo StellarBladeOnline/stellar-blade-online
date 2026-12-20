@@ -1833,6 +1833,50 @@ local tests = {
         same({M.closet_online_look()}, {nil, 'none'}, 'online: no look, said')
         same(logged, {}, 'no part raised')
     end,
+    -- A stock look on the studio (closet/look.lua's stock suits and head pieces): refused as stock_unread before the
+    -- stock is in, then dressed with the suit's variant chosen first (closet/options.lua's set_variant).
+    the_studio_takes_a_stock_look_once_the_stock_is_in = function()
+        local dir = os.getenv('TEMP') or os.getenv('TMP') or '.'
+        local file = dir .. '\\closet-stock.txt'
+        os.remove(file)
+        local look = {body = 'SB.S_Var2', pieces = {Hair = 'SB.H'}}
+        local function wired()
+            local M, _, logged, given = wire({}, nil, {folder = dir, online = function() return true end})
+            local Fits = require('closet.fits')
+            given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
+            given.catalogue = {}
+            local shown, chose = {}, {}
+            given.studio_part.show = function(c) shown[#shown + 1] = c; return true, 'shown' end
+            M.closet_options.variant = function() return 1 end
+            M.closet_options.set_variant = function(fit, v) chose[#chose + 1] = fit .. ' ' .. v; return true end
+            M.closet.tick()
+            given.step_done = true
+            M.closet.tick()
+            M.closet.tick()
+            return M, shown, chose, logged
+        end
+        local M, shown, _, logged = wired()
+        same({M.closet_studio_look(look)}, {false, 'stock_unread'}, 'no stock yet: stock_unread')
+        eq(#shown, 0, 'nothing shown')
+        same(logged, {}, 'no part raised')
+        local Index = require('closet.cache.index')
+        local f = assert(io.open(file, 'wb'))
+        f:write('sbo-closet-stock 1\n' .. Index.encode({
+            ['SB.S'] = {UniqueFitID = 'SB.S', Slot = 'FullOutfit', Origin = 'original',
+                Variants = {{Row = 'S'}, {Row = 'S_Var2'}}},
+            ['SB.H'] = {UniqueFitID = 'SB.H', Slot = 'Hair', Origin = 'original', Variants = {{}}}}))
+        f:close()
+        local chose
+        M, shown, chose, logged = wired()
+        os.remove(file)
+        same({M.closet_studio_look(look)}, {true, 'shown'}, 'the stock in: shown')
+        same(shown[1], {{fit = 'SB.S', variant = 2}, {fit = 'SB.H', slots = {'Hair'}}}, 'the suit and the hair')
+        same(chose, {'SB.S 2'}, 'the variant chosen before')
+        same({M.closet_studio_look({pieces = {Hair = 'SB.H'}})}, {true, 'shown'}, 'no body: the hair alone')
+        same(shown[2], {{fit = 'SB.H', slots = {'Hair'}}}, 'her own suit stays')
+        same({M.closet_studio_look({body = 'SB.S', pieces = {Ponytail = 'SB.H'}})}, {false, 'wrong_slot'}, 'checked')
+        same(logged, {}, 'no part raised')
+    end,
     -- The dress's store is closet/look.lua's Look.offline over M.link's sbo-closet.txt and sbo-closet-offline.txt;
     -- its tick puts the offline look back. The layer's own rules: tests/lua/closet/offline_test.lua.
     the_offline_look_is_kept_aside_through_m_link = function()
