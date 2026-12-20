@@ -234,7 +234,11 @@ Our Exterior icons Head, Torso, Arms, Hips, Legs and Body sit under the game's E
 game's own, before the Comrades title, in the game's style with our glyphs. Each shows only when its region has
 wearable pieces. Select on an icon (A, Enter, Space) or one click opens its region's page in the game's suit-list
 style: our own list in the game's list box, below the tab strip. Each slot starts with its None row ("Glasses:
-None"), then its pieces. Head has no hair and no earrings: hairs live in the Hair Salon, earrings in the Earring list.
+None"), then its pieces. Head has no hair: hairs live in the Hair Salon. Head lists the earrings with the glasses
+under Accessories, the stock ones too, so a character who owns no earring or face decoration still reaches them.
+The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
+Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
+Accessories. When the game's list opens in that time, the game's list keeps the keys.
 The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
 a piece or None wears it. Back (B, Esc, a right click) closes the page, the game's list and grid come back and the
 focus goes back to the icon. Back on an icon is the game's own Back.
@@ -642,8 +646,10 @@ out and logged: the preset still wears. A preset from an older file with no head
 
 ## Online looks
 
-Online shows only SBO's curated pieces besides SB's stock suits and head pieces. Each Online character keeps its own
-closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body and its pieces by slot:
+Online shows only SBO's curated pieces besides SB's stock suits and head pieces. A curated piece is listed (rows,
+tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. Each
+Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
+and its pieces by slot:
 `{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:
 
 - a curated entry with `Base` (`SBO_Eve`);
