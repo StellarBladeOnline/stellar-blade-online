@@ -99,7 +99,7 @@ void options_pass(bool linked) {
     }
     if (const uint64_t skip = options_skip[k]; skip && skip != options_skip_logged[k]) {
       options_skip_logged[k] = skip;
-      say(skip == 1 ? "popups: the game's option registry has no " + name + " option; it is left alone"
+      say(skip == 1 ? "popups: the game's settings manager has no " + name + " option; it is left alone"
                     : "popups: the game's " + name + " option holds the vtable " + slot_value(skip) + ", not " +
                           world_hex(kKinds[k].vtable) + "; it is left alone");
     }
