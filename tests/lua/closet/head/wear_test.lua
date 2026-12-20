@@ -1326,14 +1326,16 @@ local tests = {
     -- Head.SYNC_SLOW s or more names what it resolved and its path, once a path a Lua load; a fast one says nothing.
     a_slow_asset_step_names_its_path = function()
         local w = world()
+        -- Each read steps 2x Head.SYNC_SLOW: a step of exactly SYNC_SLOW came out a float just under it in some runs.
+        local step = 2 * Head.SYNC_SLOW
         local now, was = 0, Head.clock
-        Head.clock = function() now = now + Head.SYNC_SLOW; return now end
+        Head.clock = function() now = now + step; return now end
         local good, why = pcall(function()
             ok(w.wear({hair('SB.Hair_001')}))
             local mesh = ('head: mesh %s took %.0f ms on the game thread (a synchronous load)')
-                :format(h07.at_path, Head.SYNC_SLOW * 1000)
+                :format(h07.at_path, step * 1000)
             local anim = ('head: AnimBP class %s took %.0f ms on the game thread (a synchronous load)')
-                :format(h07_anim.at_path, Head.SYNC_SLOW * 1000)
+                :format(h07_anim.at_path, step * 1000)
             eq(count(w.logs, mesh), 1, 'the mesh step') eq(count(w.logs, anim), 1, 'the AnimBP step')
             ok(w.wear({hair('SB.Hair_024')})) ok(w.wear({hair('SB.Hair_001')}))
             eq(count(w.logs, mesh), 1, 'once a path')
