@@ -1924,11 +1924,16 @@ local tests = {
             same(worn[1], {{fit = 'SB.S', variant = 2}}, 'worn in its variant')
             same(chose, {'held SB.S 2'}, 'the variant held, not set')
             eq(given.released, nil, 'Online: nothing released')
+            -- Task OL6b: a switch to another Online character releases before her own look goes on.
+            eq(M.closet_online_character('c2'), true)
+            M.closet.tick()
+            eq(given.released, 1, 'a switch to c2: released')
+            eq(worn[#worn], 'off', 'c2 has no line: her own look')
             flag = false
             M.closet.tick()
-            eq(given.released, 1, 'off Online: released')
+            eq(given.released, 2, 'off Online: released')
             M.closet.tick()
-            eq(given.released, 2, 'each pass off Online (nothing held: no work)')
+            eq(given.released, 3, 'each pass off Online (nothing held: no work)')
             same(logged, {}, 'no part raised')
         end)
         package.loaded['closet.head.stock'] = was

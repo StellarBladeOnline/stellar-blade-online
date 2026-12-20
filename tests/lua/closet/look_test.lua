@@ -61,7 +61,7 @@ end
 -- the variant chosen (closet/options.lua's set_variant: the pack fit's Variant).
 local function store(file)
     local s = {online = true, id = 'c1', ready = true, worn = nil, key = false, wore = {}, files = {}, logged = {},
-        busy = false, stock = true, chose = {}}
+        busy = false, stock = true, chose = {}, released = {}}
     s.files['sbo-closet-online.txt'] = file
     local it = items()
     s.items = it -- The catalogue the store reads.
@@ -85,6 +85,7 @@ local function store(file)
             return true
         end,
         ready = function() return s.ready end,
+        release = function() s.released[#s.released + 1] = #s.wore end, -- The wears before each release.
         read = function(name) return s.files[name] end,
         write = function(name, text) s.files[name] = text; return true end,
         log = function(m) s.logged[#s.logged + 1] = m end})
@@ -325,6 +326,22 @@ local tests = {
         eq(s.look.worn(), nil, 'a fit not curated')
         s.worn = {{fit = 'SBO_Eve', slots = {'BaseBody'}}, {fit = 'CI_Tee'}}
         eq(s.look.worn(), nil, 'a parts entry worn whole')
+    end,
+    -- Task OL6b: a switch to another Online character releases the variants the earlier look held (o.release) before
+    -- her look or her own look goes on.
+    a_switch_releases_the_held_variants_first = function()
+        local s = store('c1\tSB.CH_P_EVE_01\n')
+        s.look.tick()
+        eq(s.wore[1], 'SB.CH_P_EVE_01', 'c1 in her look')
+        same(s.released, {}, 'the first character: nothing released')
+        s.id = 'c2'
+        s.look.tick()
+        same(s.released, {1}, 'released before c2 goes on')
+        eq(s.wore[2], 'off', 'c2 has no line: her own look')
+        s.id = 'c1'
+        s.look.tick()
+        same(s.released, {1, 2}, 'released before c1 goes on again')
+        eq(s.wore[3], 'SB.CH_P_EVE_01', 'c1 in her look again')
     end,
     each_character_keeps_its_own_look = function()
         local s = store()

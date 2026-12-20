@@ -1123,13 +1123,14 @@ local function online_items()
 end
 local function stock_read() return stock_ok or stock_cached and packs_ready and not stock_failed end
 -- A stock suit's variant before an Online look wears it: held by closet/options.lua (hold_variant), never kept in
--- sbo-closet-options.txt, so the offline variant stays there. Chosen only when it changes; released off Online.
+-- sbo-closet-options.txt, so the offline variant stays there. Chosen only when it changes. Released off Online and at
+-- a switch to another Online character (Look.online's release).
 local function look_variant(fit,v)
     if options.variant(fit)==v then return true end
     return options.hold_variant(fit,v)
 end
 local online_looks=Look.online({dress=M.closet,items=online_items,stock=stock_read,variant=look_variant,online=online,
-    character=function() return played end,
+    character=function() return played end,release=options.release,
     ready=function() return in_world() and M.closet_packs.once(true) end,
     read=function(name) return M.link and M.link.read_file(name) end,
     write=function(name,text) return M.link~=nil and M.link.write_now(name,text) end,

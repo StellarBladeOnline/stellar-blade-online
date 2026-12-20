@@ -195,7 +195,8 @@ end
 -- catalogue with the stock items), stock() (true once the stock items are read), variant(fit, v) (a stock suit's
 -- variant chosen before its wear: true, or false and why), online() (true while Online), character() (the Online
 -- character's id, or nil), ready() (true once a look may go on: a world with the catalogue merged), read(name) (the
--- file's text or nil), write(name, text) (true, or false), log.
+-- file's text or nil), write(name, text) (true, or false), log, release() (optional: the variants the earlier
+-- character's look held go, closet/options.lua's release; called when the Online character changes from a known one).
 -- While Online with a known id: a new id wears its kept look once ready() (her own look with none), tried again each
 -- pass while the dress refuses it as busy or a kept SB. id waits for stock(); each later change of the worn look (a
 -- variant pick alone too) is kept under that id (answer's 'none' clears the line, its 'other' leaves it). Off Online
@@ -268,7 +269,11 @@ function Look.online(o)
         if not o.online() then cur, pending = nil, false; return end
         local id = o.character()
         if not Look.valid_id(id) then id = nil end
-        if id ~= cur then cur, pending = id, id ~= nil end
+        if id ~= cur then
+            -- The earlier character's variants never stay on the next one, her look or her own look.
+            if cur and o.release then o.release() end
+            cur, pending = id, id ~= nil
+        end
         if not cur then return end
         if pending then
             if not o.ready() or not wear_kept(cur) then return end
