@@ -238,7 +238,7 @@ EquipPage.CLICK_FOCUS=0.5 -- s after a left click that found none of our buttons
 -- (0x3e4ccccd) with no row], well under this.
 EquipPage.SB_NONE=1
 -- The kinds of SB's tiles (closet/equip/sb_tile.lua's SbTile.KIND) whose Select with no SB list opens the Head page's
--- accessories, and that page's subcategory.
+-- accessories. SB_NONE_SUB: that page's subcategory.
 EquipPage.SB_NONE_KINDS={earring=true,face=true}
 EquipPage.SB_NONE_SUB='accessories'
 -- S after SB's window came to the front (left_clicks read again after a read not in front) in which a click on a

@@ -262,7 +262,7 @@ local tests = {
     end,
 
     -- Closet menu game test (2026-12-20): the curated Battle Queen rows showed in the Nano Suit list with no curated
-    -- pak. A curated fit (its pack item Curated) whose mesh does not load has no row and no tile, and counts for no
+    -- pak. A curated fit (its pack item Curated) whose mesh does not load has no row and no tile. It counts for no
     -- region; once it loads it is listed. Another fit that does not load keeps its row, locked.
     curated_fits_are_listed_only_while_their_mesh_loads = function()
         local packs, rev = Fits.PACKS, Fits.REV
