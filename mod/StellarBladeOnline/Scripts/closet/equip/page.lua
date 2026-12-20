@@ -2700,9 +2700,24 @@ function EquipPage.new(o)
         if EquipPage.SB_NONE_KINDS[kind] then pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind} end
         return false
     end
+    -- Game test of 6966730ec (Tester, no earrings): the Head page opened over SB's Earring tile drew no row (our rows
+    -- put in again 28 times, 0 drawn) and Back did not leave it. SB's state there [V Ghidra 26123051]: its tile press
+    -- FUN_141dbfbf0 opens the list (FUN_141dc0110) only when FUN_141dbbac0 answers for the slot; else it shows the
+    -- 'UI_Toast_NotOwnedEquipItems' toast and returns 2, so SB stays on its grid with its Earring tile holding the
+    -- keys' focus. That tile's focus delegate FUN_141dd1d00 refills the list of MainTab+0x108 through FUN_141db8c60
+    -- (FUN_141dc9810 empties the item array +0x1f8, count +0x200, then fills it for the slot): an empty slot gives
+    -- no row. So the page opens by our Head tile's route: the keys' focus on our Head tile first (SB's tile's refill
+    -- runs then, before our open, as on the keyboard path), the page at the next read (stage 'focused').
     function pace.sb_none_tick()
         local d=pace.sb_none
         if not d then return end
+        if d.focused then
+            pace.sb_none=nil
+            if up and #stack==0 and o.pause_page()==1 and not salon.shown() and not cam_on then
+                open_region('head',nil,d.sub)
+            end
+            return
+        end
         local id=buttons.sb_tile and buttons.sb_tile()
         if not top_screen() or SbTile.KIND[id or '']~=d.kind then pace.sb_none=nil; return end
         if clock()<d.at then return end
@@ -2714,8 +2729,9 @@ function EquipPage.new(o)
             log(("equip: SB's %s tile opened no list: the Head page has no %s"):format(d.kind,sub))
             return
         end
-        log(("equip: SB's %s tile opened no list: the Head page's %s"):format(d.kind,sub))
-        open_region('head',nil,sub)
+        log(("equip: SB's %s tile opened no list: the Head page's %s, through our Head tile"):format(d.kind,sub))
+        if buttons.focus then buttons.focus('head') end
+        pace.sb_none={focused=true,sub=sub}
     end
     -- Save preset (Schizo, 1 Dec 2026): EVE's whole look as a new preset, as the Presets page's Save current look
     -- (presets.save); presets still live only on the Presets page. On the top screen only. Its hint then reads
@@ -3192,6 +3208,10 @@ function EquipPage.new(o)
             return frame_word(word)
         end
         if word=='picture' and frame_start() then return true end -- P: Make preview.
+        -- Game test of 6966730ec: Backspace on the Head page did nothing a player saw (it reset the view). On a closet
+        -- page outside the camera mode it is Back, as Esc, B and a right click; in the camera mode it stays Reset (its
+        -- hint). The top Equipment screen keeps it as the view's reset.
+        if word=='cam_reset' and not cam_on and #stack>0 then word='back' end
         local c=cam_word(word)
         if c~=nil then return c end
         if word=='preset_save' then return save_preset('N') end
@@ -3381,7 +3401,10 @@ function EquipPage.new(o)
         if on_region() then
             if button=='right' then
                 -- Over EVE: the camera's right drag turns.
-                if (region_view() or custom_only()) and off_list() then return true end
+                if (region_view() or custom_only()) and off_list() then
+                    why('right off list',"a right click off the list (over EVE) turns the view: no Back there")
+                    return true
+                end
                 return back()
             end
             if button=='left' and region_view() and off_list() then return true end -- Over EVE: the left drag pans.
