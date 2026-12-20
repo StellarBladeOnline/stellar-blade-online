@@ -648,10 +648,12 @@ closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a 
 
 - a curated entry with `Base` (`SBO_Eve`);
 - a stock suit, `SB.<ItemTable row>` (`suits.lua`). A colour variant past the first is `SB.<the variant's row>`
-  (`SB.BS_05_Var2_E`). The closet chooses that variant before it wears the suit, as the Colour and options page does.
-  That choice is the outfit's one variant in `sbo-closet-options.txt`, offline too: an Online look (worn, or shown on
-  the select-screen studio) in another variant changes the variant EVE's offline look wears in that suit. The offline
-  look line itself is kept aside (below). Its variant is not;
+  (`SB.BS_05_Var2_E`). The variant is held in the look line and in memory, never in `sbo-closet-options.txt`. Before
+  an Online look wears the suit, the options layer holds that variant (`hold_variant`) for this Lua load only. Off
+  Online each pass gives every held suit back its variant from `sbo-closet-options.txt`. A reload or a crash finds
+  only that file, so the offline variant is the one from before the session. The select-screen studio wears the
+  variant on its own EVE alone: no variant is chosen for EVE herself. A variant the player picks while Online
+  (the Colour and options page, `sbo closet option`, a reset) is kept in the file as offline;
 - left out when the closet wears no suit or body: SB's own suit stays and only the head pieces go on.
 
 Each piece is a curated parts entry of one piece under its `Slot`, or a stock head piece (`head/stock.lua`) under
@@ -669,8 +671,8 @@ own state holds her body (the bike, Doro, the rifle, an emote, a `sbo wear` suit
 character with no line gets her own look back. A kept look with an `SB.` id waits until the stock items are read. Each
 later change of the worn look is kept under the character, a variant picked on the Colour and options page too. No closet look clears the line. Any other look that is no
 Online look (a CNS piece, a hand fit) leaves the line as it was. Off Online the file is not touched: `sbo-closet.txt` stays the closet's store. Going
-Online never replaces the offline look line: see [The offline look while Online](#the-offline-look-while-online). A
-stock suit's variant is the exception above.
+Online never replaces the offline look line or a suit's offline variant: see
+[The offline look while Online](#the-offline-look-while-online) and the stock suit above.
 
 Four exports serve the Online screens (the select-screen branch):
 
@@ -816,7 +818,8 @@ The Lua tests are in `tests/lua/closet/`. All but `off_test.lua` and `closet_tes
   pieces for the names the body lacks, the shape put on again after a wear, her own look, the shape file, `sbo off`
   and `sbo closet shape`.
 - `options_test.lua` runs the options layer on a fake dress: followers, values per outfit and variant
-  kept only when they differ from the pack, gone values said once, the tick, reset and off. On fake components it
+  kept only when they differ from the pack, gone values said once, the tick, reset and off, an Online look's held
+  variant that never reaches the file (through a switch and back offline). On fake components it
   checks the colours (swatches and Custom channels), a value above its range, the steps, the finishes and a missing
   texture, the numbers, the shape keys and the values written again after a new look. With the shape layer on the
   same component and the same name it checks that nothing is written again after the first paint. It runs
