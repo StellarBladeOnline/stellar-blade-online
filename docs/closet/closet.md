@@ -243,7 +243,8 @@ the game's list opens in that time, the game's list keeps the keys.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
-row class by name (`List.ROW_CLASSES`; the log says "SB's list holds no SB row" once).
+row class by name (`List.ROW_CLASS`, the native `/Script/SB.SBGameMenuEquipInvenData`; a failed lookup is not tried
+again for `List.ROW_WAIT` s; the log says "SB's list holds no SB row" once).
 The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
 a piece or None wears it. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list and
 grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the

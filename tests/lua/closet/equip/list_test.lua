@@ -49,14 +49,29 @@ return run('list', {
         c = List.sb_row_class(view({F.blank()}))
         eq(c, nil, 'no class found: none (the region list waits for an SB row)')
         ok(List.sb_row_class(view({})) == nil, 'an empty list, no class found: none')
-        local bp, native = F.obj('BP_EquipInvenData_C'), F.obj('SBGameMenuEquipInvenData')
-        F.paths[List.ROW_CLASSES[2]] = native
+        -- A miss walks the object array (25 to 35 ms): it is not looked up again for List.ROW_WAIT s.
+        local clock, t, finds = List.clock, 100, 0
+        List.clock = function() return t end
+        local find = StaticFindObject
+        StaticFindObject = function(path)
+            if path == List.ROW_CLASS then finds = finds + 1 end
+            return find(path)
+        end
+        t = t + List.ROW_WAIT
+        eq(List.sb_row_class(view({F.blank()})), nil, 'the wait after the miss above ended: asked again, still none')
+        eq(finds, 1, 'the miss: one lookup')
+        local native = F.obj('SBGameMenuEquipInvenData')
+        F.paths[List.ROW_CLASS] = native
+        eq(List.sb_row_class(view({F.blank()})), nil, 'within List.ROW_WAIT s of a miss: not asked again')
+        eq(finds, 1, 'no lookup within the wait')
+        t = t + List.ROW_WAIT
         c, how = List.sb_row_class(view({F.blank(), F.blank()}))
-        ok(c == native, 'only blanks, no blueprint class loaded: the native row class') eq(how, List.ROW_CLASSES[2])
-        F.paths[List.ROW_CLASSES[1]] = bp
-        c, how = List.sb_row_class(view({F.blank()}))
-        ok(c == bp, 'only blanks: the blueprint row class first') eq(how, List.ROW_CLASSES[1])
-        F.paths[List.ROW_CLASSES[1]], F.paths[List.ROW_CLASSES[2]] = nil, nil
+        ok(c == native, 'only blanks, the wait over: the native row class') eq(how, List.ROW_CLASS)
+        eq(finds, 2, 'one lookup after the wait')
+        c = List.sb_row_class(view({F.blank()}))
+        ok(c == native, 'found: kept') eq(finds, 2, 'a found class is not looked up again')
+        StaticFindObject, List.clock = find, clock
+        F.paths[List.ROW_CLASS] = nil
     end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
