@@ -399,7 +399,9 @@ function RegionList.new(o)
             if x and fine then
                 -- A row is known by its address (one full name a row was garbage and time); the list
                 -- holds it while it lives.
-                cur.kept[#cur.kept+1]={o=x,at=address_of(x),row=row}
+                local at=address_of(x)
+                cur.kept[#cur.kept+1]={o=x,at=at,row=row}
+                if at~=nil then cur.mine[at]=true end -- watch_stars: an entry of our row.
                 if not cur.first and not row.header then cur.first=x end
                 if cur.at and row.id==cur.at then cur.picked={o=x,full=full(x)}; cur.picked_at=#cur.kept end
             end
@@ -413,11 +415,43 @@ function RegionList.new(o)
     -- o.typing(): the Nano Suit search box types (closet/equip/search.lua): the keys are its own, never taken by the
     -- list (game check of 783c1d250: the 'n' of 'ocean' went to the list as it filled).
     local function typing() return o.typing~=nil and o.typing()==true end
+    -- Game test of 8835b5659 (SB's grade stars on our rows right after a Face Decorations open, gone 1 s later: the
+    -- ticks that put rows in, read icons or made the entries again hide no stars, unstar below): an entry takes its row
+    -- before it is drawn. The object row's init (0x143cd2310, a vtable slot at 0x1461d4b00) reads the row's item
+    -- and calls UserObjectListEntry's SetListItemObject (0x143c924d0) on the entry widget; with no native interface
+    -- of the entry's class it runs the BP event OnListItemObjectSet (0x143d49ee0: the UFunction found by the FName
+    -- 0x146fc54e8 of 'OnListItemObjectSet' 0x1461e7288, then called through the object's vtable +0x218). The entry
+    -- class is our ListView's EntryWidgetClass (UListViewBase's class property at +0x108, params 0x1461ef280)
+    -- [V Ghidra 26123051]. A hook on it hides SB's stars on an entry of our row (cur.mine) as it takes the row. SB's
+    -- rows keep theirs. Hooked once a Lua load, one line. unstar stays for an entry the hook missed. An entry's first
+    -- walk (about 2 to 4 ms) moves from the ticks to the frame its row is drawn in.
+    -- shortcut: an SB entry class with a native NativeOnListItemObjectSet that skips the BP event never runs the hook
+    -- (no star hidden early, the ticks hide them as before); check the stars at the game test.
+    local star_hook=nil -- nil: not tried this Lua load; true: hooked; else why not.
+    local function star_set(ctx,item)
+        if not cur then return end
+        local e,x=U.valid(ctx:get()),U.valid(item:get())
+        local at=x and address_of(x)
+        if e and at~=nil and cur.mine[at] then List.stars(e,true,nil,log) end
+    end
+    local function watch_stars(lv)
+        if star_hook~=nil then return end
+        local ok,err=pcall(function()
+            local reg=assert(o.register_hook or RegisterHook,'no RegisterHook')
+            local cls=assert(U.valid(lv.EntryWidgetClass),'our ListView has no EntryWidgetClass')
+            local path=assert(U.text(cls:GetFullName()):match('^%S+%s+(.+)$'),'no class path')
+            reg(path..':OnListItemObjectSet',function(ctx,item) pcall(star_set,ctx,item) end)
+        end)
+        star_hook=ok or tostring(err)
+        log(ok and "region list: SB's stars hidden as an entry takes our row (OnListItemObjectSet hooked)"
+            or "region list: SB's stars hidden by the ticks only: "..tostring(err))
+    end
     local function fill()
         local lv=child(cur.w,'ListView_Inven')
         if not lv then return end
         local cls=o.row_class()
         if not cls then once('region list: no row class yet (open an SB list first)'); return end
+        watch_stars(lv)
         cur.lv,cur.lfull=lv,full(lv)
         cur.next,cur.first,cur.picked,cur.picked_at=1,nil,nil,nil
         -- Measured in game (the Custom sort's open of 238 rows took 31 ms, one row made and added at a time): the
@@ -478,7 +512,7 @@ function RegionList.new(o)
             once(('region list: %d rows not ours in our list (%d of ours): ours put in again'):format(n-#cur.kept,
                 #cur.kept))
             lv:ClearListItems()
-            cur.kept,cur.lv,cur.refilled={},nil,true
+            cur.kept,cur.mine,cur.lv,cur.refilled={},{},nil,true
             fill()
             return
         end
@@ -551,7 +585,7 @@ function RegionList.new(o)
             log('region list: WB_Equip_InvenList_C visible at open: ours '..mine..", SB's "..#theirs..
                 ' ('..table.concat(theirs,'; ')..')')
         end
-        cur={w=w,full=full(w),region=region,sub=sub,mix=mix,rows=rows or {},kept={},refocus=0,refills=0,slot=slot,m=m,at=at,
+        cur={w=w,full=full(w),region=region,sub=sub,mix=mix,rows=rows or {},kept={},mine={},refocus=0,refills=0,slot=slot,m=m,at=at,
             hold=AT_HOLD,moved=moved and {w=moved,full=full(moved)},dk={next=-math.huge,hot=-math.huge}}
         if moved and region~='custom' then
             local fine,e=pcall(titled,m,region,label)

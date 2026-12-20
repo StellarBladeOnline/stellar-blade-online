@@ -1400,6 +1400,48 @@ return run('region_list', {
         ok(log:find('1 Image_Icon ? v0 c0.10,0.10,0.10,1.00 tint nil brush Texture2D', 1, true), log)
         Debug.on = false
     end,
+    -- Game test of 8835b5659 (SB's grade stars on our rows right after a Face Decorations open, gone 1 s later): the
+    -- ticks that read icons or made the entries again hide no stars. An entry takes its row in the engine's
+    -- OnListItemObjectSet, called through ProcessEvent before the row is drawn: a hook on our ListView's entry class
+    -- hides SB's stars there on an entry of our row, none on SB's.
+    stars_hidden_as_an_entry_takes_our_row = function()
+        F.reset()
+        local p = F.page({})
+        local hooks, spy = {}, {logs = {}}
+        local entry_cls = F.obj('Class', {GetFullName = function()
+            return 'WidgetBlueprintGeneratedClass /Game/UI/WB_Slot.WB_Slot_C' end})
+        local cls = F.class('WB_Equip_InvenList_C', function(w)
+            w.ListView_Inven = F.view({})
+            w.ListView_Inven.EntryWidgetClass = entry_cls
+            function w.ListView_Inven:SetUserFocus() self.focus = true end
+        end)
+        local r = RegionList.new({master = function() return p.master end, class = function() return cls end,
+            make_row = List.make_row, row_class = function() return F.CLASS end, controller = function() return PC end,
+            clock = still, register_hook = function(path, fn) hooks[path] = fn end,
+            log = function(m) spy.logs[#spy.logs + 1] = m end})
+        r.open('custom', {{id = 'custom:a', text = 'A', fit = 'a'}, {id = 'custom:b', text = 'B', fit = 'b'}})
+        local fn = hooks['/Game/UI/WB_Slot.WB_Slot_C:OnListItemObjectSet']
+        ok(fn ~= nil, 'hooked: ' .. table.concat(spy.logs, ' | '))
+        local lv = ours(p).ListView_Inven
+        local function entry()
+            local grade = F.panel('Image_Grade')
+            grade.Brush = {ResourceObject = F.obj('grade_3')}
+            local root = F.panel('Overlay')
+            root:AddChild(grade)
+            return F.obj('Entry', {WidgetTree = F.obj('WidgetTree', {RootWidget = root})}), grade
+        end
+        local function param(v) return {get = function() return v end} end
+        local e1, g1 = entry()
+        fn(param(e1), param(lv.items[2]))
+        eq(g1.vis, HIDDEN_V, 'our row: stars Hidden before any tick')
+        local e2, g2 = entry()
+        fn(param(e2), param(F.row(0)))
+        ok(g2.vis ~= HIDDEN_V, "SB's row: its stars stay")
+        r.close()
+        local e3, g3 = entry()
+        fn(param(e3), param(lv.items[1]))
+        ok(g3.vis ~= HIDDEN_V, 'no page: nothing done')
+    end,
     -- (AiK : War Aegis before its picture and AiK Ocean String, selected, drew their hanger white on SB's
     -- white highlight): a selected row whose icon is SB's outline (the framed square of an OutfitImage among SB's UI
     -- textures with no Make preview mark, or one of SB's DLC UI textures) keeps SB's selected style; a picture (Make
