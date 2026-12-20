@@ -2961,6 +2961,59 @@ return run('page', {
         p.pad('back'); s.now = 5; p.tick()
         eq(p.click('left'), false) same(R.opens, {'arms', 'legs', 'hips'}, 'no hover at that frame: nothing')
     end,
+    -- Closet menu game test (2026-12-20, a new Online character owning no earrings and no face decorations): Enter,
+    -- Space or a click on SB's Earring or Face Decorations tile opened no list. Select on either tile (pad, key, click)
+    -- that leaves SB's list closed EquipPage.SB_NONE s opens the Head page on its accessories (the closet's stock
+    -- earrings and glasses). An SB list that opens in that time keeps the keys: no page. Other SB tiles: nothing.
+    sbs_earring_or_face_tile_with_no_list_opens_the_head_accessories = function()
+        local p, s, _, _, _, B, R = on_button({}, nil)
+        function B.sb_tile() return B.sb_id end
+        local function has(id)
+            for _, x in ipairs(ids_of(R.rows)) do if x == id then return true end end
+            return false
+        end
+        -- The pad on the Earring tile: SB opens nothing.
+        B.sb_id = 'WB_Equip_LookButton3'; s.now = 1; p.tick()
+        eq(p.pad('select'), false, "SB's Confirm passes")
+        s.now = 1 + EquipPage.SB_NONE / 2; p.tick() eq(#R.opens, 0, 'SB may still open its list')
+        s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick()
+        same(R.opens, {'head'}) eq(R.sub, 'accessories', 'on its accessories') eq(held(s), 1)
+        ok(has('EarringL:e') and has('Glasses:g'), 'the earring and the glasses rows: ' .. table.concat(ids_of(R.rows), ', '))
+        eq(count(s.logs, "equip: SB's earring tile opened no list: the Head page's accessories"), 1)
+        p.pad('back') eq(R.up, false)
+        -- The key on the Face Decorations tile.
+        B.sb_id = 'WB_Equip_LookButton2'; s.now = 3; p.tick()
+        eq(p.key('select'), false)
+        s.now = 3 + EquipPage.SB_NONE + 0.1; p.tick()
+        same(R.opens, {'head', 'head'}) eq(R.sub, 'accessories')
+        p.key('back')
+        -- A click on the Earring tile.
+        B.sb_id = 'WB_Equip_LookButton3'; s.now = 5; p.tick()
+        p.click('left')
+        s.now = 5 + EquipPage.SB_NONE + 0.1; p.tick()
+        same(R.opens, {'head', 'head', 'head'}, 'a click opens it too')
+        p.pad('back')
+        -- SB's Earring list opens (a character owning earrings): its list keeps the keys.
+        s.now = 7; p.tick()
+        p.pad('select')
+        s.W.inven.vis = 4; s.now = 7.1; p.tick()
+        s.now = 7 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#R.opens, 3, "SB's own list: no page")
+        s.W.inven.vis = 1; s.now = 9; p.tick()
+        s.now = 9 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#R.opens, 3, 'the select was spent on SB\'s list')
+        -- The focus moved on to SB's Nano Suit tile before the wait ended: no page.
+        B.sb_id = 'WB_Equip_LookButton2'; s.now = 10; p.tick()
+        p.pad('select')
+        B.sb_id = 'WB_Equip_LookButton1'; s.now = 10.1; p.tick()
+        B.sb_id = 'WB_Equip_LookButton2'; s.now = 10 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#R.opens, 3, 'the wait went with the focus')
+        -- SB's Nano Suit tile: nothing of ours.
+        B.sb_id = 'WB_Equip_LookButton1'; s.now = 12; p.tick()
+        p.pad('select')
+        s.now = 12 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#R.opens, 3, "the Nano Suit tile: SB's")
+    end,
     -- A click whose focus on our small tile shows only at a later frame (game check of b2183eca: a click on a small
     -- tile only focused it) opens that tile; the click logs what our buttons read.
     a_click_that_focuses_our_button_a_frame_later_opens_it = function()
