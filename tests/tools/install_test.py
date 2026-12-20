@@ -440,6 +440,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
+                              'story/adam/probe', 'story/adam/commands',
                               'world/areas/commands', 'world/areas/lines', 'world/areas/rule',
                               'world/areas/voice', 'world/areas/lengths',
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
