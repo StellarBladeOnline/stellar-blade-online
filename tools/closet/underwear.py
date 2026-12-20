@@ -25,7 +25,8 @@ weights of the skin it meets (clear_mix), spread over its neighbours (spread). T
 SETTLE_Z_M the skin it meets in the squat is the thigh folding onto the belly (a fold of the body itself): no weights
 fix that, so it is only counted. The sheet under a leg binding (brief.build's g.follow) keeps the weights of the
 binding point over it (tie_weights): posed, it stays under the binding. A sheet vertex that needs to settle passes
-its need to the binding over it (tie_needs).
+its need to the binding over it (tie_needs). The brief's sheet over the buttock cleft (brief.build's g.span) takes
+weights harmonic over its faces from the sheet round it (span_weights): it moves as one piece when the legs spread.
 """
 import json
 import math
@@ -148,6 +149,30 @@ def spread(d, fixed, i, j, rings, keep=0.6):
 # vertex apart: the sheet tears in the wide stance), 0.396 with brief.bridge_mirror (the steps left lie near the leg
 # edges, where the sheet keeps its own weights to move with the bindings)
 BRIDGE_JUMP = 0.45
+# the same step within the sheet over the cleft (brief.build's g.span) once span_weights fairs it: 0.231 (task 3i; the
+# largest steps lie where it meets the sheet kept round it)
+SPAN_JUMP = 0.3
+
+
+def span_weights(w, free, i, j):
+    """Weights (vertices x groups) with the free vertices' rows harmonic over the edges (i, j, both ways): each the
+    mean of its neighbours' rows, the other rows fixed (one linear solve). Over a sheet that spans the cleft (brief
+    g.span) the weights then run smoothly from the sheet's own round it, the two hips meeting with no step in the
+    middle. Capped to MAX_INFLUENCES."""
+    w = np.array(w, float)
+    f = np.nonzero(free)[0]
+    at = np.full(len(w), -1)
+    at[f] = np.arange(len(f))
+    e = free[i]
+    a, b = at[i[e]], j[e]
+    A = np.zeros((len(f), len(f)))
+    np.add.at(A, (a, a), 1.0)
+    inner = free[b]
+    np.add.at(A, (a[inner], at[b[inner]]), -1.0)
+    B = np.zeros((len(f), w.shape[1]))
+    np.add.at(B, a[~inner], w[b[~inner]])
+    w[f] = np.linalg.solve(A, B)
+    return cap_weights(w, MAX_INFLUENCES)
 
 
 def weight_jump(rows, edges):
@@ -405,6 +430,29 @@ def main():
                     v[dl][gr] = x
             assert v[dl] and abs(sum(v[dl].values()) - 1.0) < 0.01, (name + " vertex weights", dict(v[dl]))
             assert not any(gr in drop for gr in v[dl].keys()), (name + " vertex on an arm group", dict(v[dl]))
+        if name == "brief" and g.span:  # the sheet over the cleft: weights faired from the sheet round it
+            groups = sorted({gr for v in gverts for gr in v[dl].keys()})
+            col = {gr: c for c, gr in enumerate(groups)}
+            w = np.zeros((len(gverts), len(groups)))
+            for k, v in enumerate(gverts):
+                for gr, x in v[dl].items():
+                    w[k, col[gr]] = x
+            pairs = {(min(a, b), max(a, b)) for fc in g.f for a, b in zip(fc, fc[1:] + fc[:1])}
+            ei = np.array([a for a, b in pairs] + [b for a, b in pairs])
+            ej = np.array([b for a, b in pairs] + [a for a, b in pairs])
+            free = np.zeros(len(gverts), bool)
+            free[g.span] = True
+            w = span_weights(w, free, ei, ej)
+            for k in g.span:
+                gverts[k][dl].clear()
+                for c in np.nonzero(w[k])[0]:
+                    gverts[k][dl][groups[c]] = float(w[k, c])
+            counts["brief_span_verts"] = len(g.span)
+            on = set(g.span)
+            jump = weight_jump({k: dict(gverts[k][dl]) for k in on},
+                               {(a, b) for a, b in pairs if a in on and b in on})
+            counts["brief_span_weight_jump"] = round(jump, 3)
+            assert jump <= SPAN_JUMP, ("the sheet over the cleft steps between its vertices' weights", jump)
         if name == "brief":  # the gusset across the cleft moves as one piece: no weight step between its vertices
             on = set(g.bridge)
             edges = {(min(a, b), max(a, b)) for fc in g.f for a, b in zip(fc, fc[1:] + fc[:1]) if a in on and b in on}

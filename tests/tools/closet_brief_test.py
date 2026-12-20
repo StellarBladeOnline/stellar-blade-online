@@ -268,6 +268,14 @@ bm = B.bridge_mirror(np.array([(-0.05, 0.0, 0.935), (-0.05, 0.01, 0.935), (-0.05
 assert np.isclose(bm[0], 0.5) and np.isclose(bm[1], 0.5 * B.smoothstep(B.BRIDGE_MIRROR_T, 0.5, 0.25)), bm
 assert 0.0 < bm[1] < 0.1 and 2 not in bm and 3 not in bm, bm
 
+# span_lift: a sheet point behind the front crease the bridge lifted over SPAN_LIFT_M, near the centre line and under
+# SPAN_Z_M spans the cleft (g.span); one lifted less, one in front, one out at the hip and one up the back do not
+lifted = 2 * B.SPAN_LIFT_M
+assert B.span_lift((-0.06, 0.01, 0.93), lifted)
+assert not B.span_lift((-0.06, 0.01, 0.93), B.SPAN_LIFT_M / 2) and not B.span_lift((0.0, 0.01, 0.93), lifted)
+assert not B.span_lift((-0.06, B.SPAN_Y_M + 0.01, 0.93), lifted)
+assert not B.span_lift((-0.06, 0.01, B.SPAN_Z_M + 0.01), lifted)
+
 # corner_turn_deg: a binding run round a circle of 36 rings in the plane z 0.93 (10 degrees per ring) turns 10 degrees
 # ring to ring on its centre path; only rings at x CORNER_X under CORNER_Z_M count (none above it: 0)
 prof = np.array([(a, h) for a, h in B.bra.BIND_PROFILE])

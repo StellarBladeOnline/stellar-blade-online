@@ -143,6 +143,16 @@ BRIDGE_FAIR, BRIDGE_FAIR_RINGS = 24, 6
 # the sheet points the chord took more than BRIDGE_OFF_M off the body (g.bridge): posed they keep brief CLEAR_M or more
 # off the skin and the cover (underwear.settle_brief)
 BRIDGE_OFF_M = 0.001
+# the sheet that spans air (g.span): the bridged gusset and, behind the crotch, the sheet the bridge (G3.bridge) lifted
+# more than SPAN_LIFT_M over the buttock cleft (|y| under SPAN_Y_M, z under SPAN_Z_M: up to the lower back's hollow).
+# The skin nearest each of its vertices is one cleft wall or the other, a vertex apart: their weights tear it into
+# a fold and zigzag facets when the legs spread (task 3i review). underwear.span_weights fairs its weights between
+# the sheet's own round it
+SPAN_LIFT_M, SPAN_Y_M, SPAN_Z_M = 0.002, 0.04, 1.06
+# behind the bridge the sheet within SPAN_RINGS rings of a leg binding stays out of g.span: its own weights lie between
+# the binding's (g.follow) and the span's. All the bridged sheet is in g.span: with its edge rings out the squat
+# brought it 0.65 mm off the body (bridge_clear 1 mm)
+SPAN_RINGS = 3
 # the bridged sheet within BRIDGE_MIRROR_T of the chord's width from a leg edge keeps its own weights (bridge_mirror)
 BRIDGE_MIRROR_T = 0.2
 
@@ -357,6 +367,11 @@ def bridge_share(x):
     return smoothstep(-xs[0], -xs[1], -x) * (1.0 - smoothstep(-xs[2], -xs[3], -x))
 
 
+def span_lift(p, lift):
+    """True for a sheet point p (world metres) the bridge lifted lift metres over the buttock cleft (g.span)."""
+    return lift > SPAN_LIFT_M and p[0] < BRIDGE_X[0] and abs(p[1]) < SPAN_Y_M and p[2] < SPAN_Z_M
+
+
 def bridge_mirror(v, legs, idx, low=GUSSET_LOW_M):
     """The share of its mirror point's (y to -y) skin weights each vertex of idx takes (g.blend), by its place across
     the chord between the leg edges' lowest points in its plane x (legs as in gusset_bridge): bridge_share(x) times
@@ -551,6 +566,7 @@ def build_sheet(trees, chart, lay):
     n = G3.smooth_normals(v, f, NORMAL_RINGS)
     shape = np.array([crease(t[0], p[1]) for t, p in zip(sh["th_z"], v)])
     stats["bridge_max_mm"] = round(float(lift.max()) * 1000, 2)
+    sh["lift"] = lift
     kd = KDTree(len(edge))
     for k, i in enumerate(edge):
         kd.insert(v[i], k)
@@ -676,6 +692,17 @@ def build(body):
             g.follow += [(i, leg_f[fi], bw), (m + i, leg_f[fi], bw)]
     stats["follow_verts"] = len(g.follow)
     g.bridge = [int(i) for i in sh["bridged"]] + [m + int(i) for i in sh["bridged"]]  # outer and inner side
+    tied = {k for k, _, _ in g.follow}
+    bridged = set(sh["bridged"].tolist())
+    edge = np.zeros(m, bool)  # the sheet within SPAN_RINGS rings of a leg binding keeps its own weights
+    edge[[k for k in tied if k < m]] = True
+    i, j = G3.neighbours(sh["f"])
+    for _ in range(SPAN_RINGS):
+        edge[i[edge[j]]] = True
+    span = [i for i in range(m)
+            if i in bridged and i not in tied or not edge[i] and span_lift(sh["v"][i], sh["lift"][i])]
+    g.span = [k for i in span for k in (i, m + i)]
+    stats["span_verts"] = len(g.span)
     # light seam cords on the side seams (from under the waist binding to under the leg binding) and on the V seam
     seam_r = PIPE_R * 0.75
     cord = G.circle(seam_r, 5)

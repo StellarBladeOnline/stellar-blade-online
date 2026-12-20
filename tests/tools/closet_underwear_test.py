@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import strap_sweep  # noqa: E402
 from strap_sweep import BACK_Z_M, FOLD, GATED, MID_Y_M, failures as sweep_failures, folds, strap_group  # noqa: E402
 from underwear import (ARM_GROUPS, POSES, cap_weights, clear_mix, keep_weights, min_clearance,  # noqa: E402
-                       signed_distance, spread, strap_area, strap_blend, strap_weights, tie_needs, tie_weights,
-                       weight_jump)
+                       signed_distance, span_weights, spread, strap_area, strap_blend, strap_weights, tie_needs,
+                       tie_weights, weight_jump)
 
 # the arm groups the pieces never follow
 assert all(ARM_GROUPS.search(n) for n in ("Bip001-L-UpperArm", "Bip001-R-Forearm", "Bip001-L-Hand", "Ab-L-Shoulder"))
@@ -174,5 +174,15 @@ rows = {0: {"Pelvis": 0.55, "R-Hip": 0.3, "R-Thigh": 0.15}, 1: {"Pelvis": 0.55, 
         2: {"Pelvis": 0.55, "R-Hip": 0.3, "R-Thigh": 0.15}}
 assert np.isclose(weight_jump(rows, [(0, 1), (0, 2)]), 0.9)
 assert weight_jump(rows, [(0, 2)]) == 0.0 and weight_jump(rows, []) == 0.0
+
+# span_weights: a strip of 5 vertices across the cleft, the left end on the left hip, the right end on the right; the
+# three free ones between them take the weights harmonic over the strip's edges: a quarter step each, no jump in the
+# middle. The fixed rows stay
+w = np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 1.0], [0.0, 1.0]])
+free = np.array([False, True, True, True, False])
+ei, ej = np.array([0, 1, 2, 3, 1, 2, 3, 4]), np.array([1, 2, 3, 4, 0, 1, 2, 3])
+sw = span_weights(w, free, ei, ej)
+assert np.allclose(sw[:, 0], [1.0, 0.75, 0.5, 0.25, 0.0]) and np.allclose(sw.sum(1), 1.0), sw
+assert np.allclose(sw[[0, 4]], w[[0, 4]])
 
 print("closet_underwear_test ok")

@@ -426,7 +426,8 @@ mv = G3.metric_v([((0, 1.0), (1, 1.0), (1, 2.0), (0, 2.0))] * 4 + [((1, 1.0), (2
 assert mv[0] == ((0, 1.0), (1, 2.0), (1, 4.0), (0, 2.0)) and mv[4] == ((1, 2.0), (2, 1.0), (2, 2.0), (1, 4.0)), mv
 td = G3.tip_distance([(-0.006, 0.0), (0.006, 0.0), (0.006, 0.001), (0.0, 0.001), (-0.006, 0.001)], [1.0, 2.0],
                      False, 5)
-assert td[0] == (-1.0,) * 4 and np.allclose(td[2], (0.0, 0.0, 0.012, 0.006)) and np.allclose(td[3], (0.006, 0.012, 0, 0))
+assert td[0] == (-1.0,) * 4 and np.allclose(td[2], (0.0, 0.0, 0.012, 0.006))
+assert np.allclose(td[3], (0.006, 0.012, 0, 0))
 # Garment.add keeps a strip's tip distances on its own faces, reversed with the corners when it turns the piece
 gt = G3.Garment()
 gt.add([(0, 0, 0)] * 3, [(0, 1, 2)], [((0, 0), (1, 0), (0, 1))], 0)
