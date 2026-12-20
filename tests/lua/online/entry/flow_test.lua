@@ -38,7 +38,7 @@ local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
 local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,
     zone_id=4321,
-    xion=0,realm=0,black=false,ready=false,open_ok=true,done=nil}
+    xion=0,realm=0,black=false,ready=false,open_ok=true,done=nil,looks={},look_answer=true,keep_answer=true}
 local stage={loading={}}
 function stage.loading.show(a,b) env.black=true; ev[#ev+1]='show '..a..' | '..b; return true end
 function stage.loading.hide() env.black=false; ev[#ev+1]='hide'; return true end
@@ -78,6 +78,12 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     travel=function(what) loads[#loads+1]='travel '..what; return true end,
     zone_index=function(alias) env.zone=alias; return env.zone_id end,
     wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
+    played=function(id) env.played=id end,
+    keep=function(id,look) env.kept={id=id,look=look}; return env.keep_answer,env.keep_why end,
+    look=function(look)
+        env.looks[#env.looks+1]=look and look.body..':'..(look.pieces.Chest or '') or 'nil'
+        return env.look_answer,env.look_why
+    end,
     saves=function() return env.saves end,
     continue=function() env.continued=env.continued+1; loads[#loads+1]='continue'; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
@@ -582,4 +588,66 @@ env.moving=true
 f.tick()
 assert(table.concat(ev,',')=='pawn false here,stage leave')
 env.moving=false
+
+-- The server's look of a slot (character.look): read when it holds a body and pieces of words; none for JSON null,
+-- a missing look or another shape. Its key sorts the pieces by slot.
+local L=Flow.look_of({body='SBO_Eve',pieces={Chest='CI_Tee',Cape='CI_Scarf'}})
+assert(L.body=='SBO_Eve' and L.pieces.Chest=='CI_Tee' and Flow.look_key(L)=='SBO_Eve Cape=CI_Scarf Chest=CI_Tee')
+assert(Flow.look_of(Json.null)==nil and Flow.look_of(nil)==nil and Flow.look_of({body='SBO_Eve'})==nil)
+assert(Flow.look_of({body='SBO_Eve',pieces={Chest=3}})==nil and Flow.look_of({body=1,pieces={}})==nil)
+assert(Flow.look_key(nil)=='-' and Flow.look_key(Flow.look_of({body='SBO_Eve',pieces={}}))=='SBO_Eve ')
+-- The stage wears the slot under the cursor's closet look on EVE: asked once, again while the closet says no studio
+-- (logged once), SB's look back for an EVE slot with no look, never on another character, again after SB's dress.
+local LOOKS={slots={
+    {slot=1,character={id='e1',name='Ana',model='eve',level=3,deleted_at=Json.null,purge_at=Json.null,
+        look={body='SBO_Eve',pieces={Chest='CI_Tee'}}}},
+    {slot=2,character={id='e2',name='Bea',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null,look=Json.null}},
+    {slot=3,character={id='r3',name='Cy',model='raven',level=1,deleted_at=Json.null,purge_at=Json.null,
+        look={body='SBO_Eve',pieces={Chest='CI_Tee'}}}}}}
+title_state()
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,LOOKS)
+env.saves='online'; f.tick()
+env.world,env.title,env.map=true,false,Map.MAP; f.tick()
+local worn={}
+chars.dress=function(id) worn[#worn+1]=id; return true end
+env.looks,env.look_answer,env.look_why={},false,'no studio'
+f.tick()
+assert(kind()=='slots' and table.concat(worn,',')=='eve' and table.concat(env.looks,',')=='SBO_Eve:CI_Tee',
+    table.concat(env.looks,','))
+f.tick()
+assert(table.concat(env.looks,',')=='SBO_Eve:CI_Tee,SBO_Eve:CI_Tee','asked again while the studio is not found')
+local waits=0
+for _,l in ipairs(logs) do if l:find('closet look SBO_Eve Chest=CI_Tee waits: no studio',1,true) then waits=waits+1 end end
+assert(waits==1,'the wait logged once: '..waits)
+env.look_answer,env.look_why=true,nil
+f.tick(); f.tick()
+assert(#env.looks==3 and has('the stage wears the slot\'s closet look SBO_Eve Chest=CI_Tee'),#env.looks)
+f.nav('down'); f.tick() -- EVE with no look: SB's look back, no new dress (the same character).
+assert(table.concat(worn,',')=='eve' and env.looks[4]=='nil' and #env.looks==4)
+f.nav('down'); f.tick() -- Raven: her dress, no look (none is on).
+assert(table.concat(worn,',')=='eve,raven' and #env.looks==4)
+f.nav('up'); f.nav('up'); f.tick() -- EVE again after Raven: dressed, then her look again.
+assert(table.concat(worn,',')=='eve,raven,eve' and env.looks[5]=='SBO_Eve:CI_Tee' and #env.looks==5)
+-- Play: the closet told the slot's id and keeps the server's look; the look comes off the stage with the list.
+f.nav('select')
+assert(env.looks[6]=='nil' and #env.looks==6,'the stage\'s look taken off when the list goes')
+answer(200,{character_id='e1'})
+assert(env.played=='e1' and env.kept.id=='e1' and Flow.look_key(env.kept.look)=='SBO_Eve Chest=CI_Tee')
+assert(f.look().look==env.kept.look and has('the closet keeps SBO_Eve Chest=CI_Tee for e1'))
+local first=f.look()
+chars.dress=nil
+f.stop()
+-- A Play of a slot with no look: the closet keeps none; refused: logged. A new table each Play.
+title_state()
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,LOOKS)
+env.saves='online'; f.tick()
+env.world,env.title,env.map=true,false,Map.MAP; f.tick(); f.tick()
+assert(kind()=='slots')
+f.nav('down')
+env.keep_answer,env.keep_why=false,'unknown_body'
+f.nav('select'); answer(200,{character_id='e2'})
+assert(env.kept.id=='e2' and env.kept.look==nil and f.look()~=first and f.look().look==nil)
+assert(has('the closet keeps - for e2: refused (unknown_body)'))
+env.keep_answer,env.keep_why=true,nil
+f.stop()
 print('online.entry flow_test ok')

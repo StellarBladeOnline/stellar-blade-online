@@ -13,6 +13,10 @@ assert(Api.encode({final=true,subboss=false,guest=Api.null,tier=2})=='{"final":t
 -- A list of strings (the SteamIDs of a mission's done) is a JSON array; an empty one is [].
 assert(Api.encode({run='aa',with={'7656','76"5'}})=='{"run":"aa","with":["7656","76\\"5"]}')
 assert(Api.encode({with={}})=='{"with":[]}')
+-- A nested object marked with Api.object, its keys sorted too; an empty one stays an object.
+assert(Api.encode({character='c1',look=Api.object({body='SBO_Eve',pieces=Api.object({Chest='CI_Tee',Cape='CI_"S'})})})
+    =='{"character":"c1","look":{"body":"SBO_Eve","pieces":{"Cape":"CI_\\"S","Chest":"CI_Tee"}}}')
+assert(Api.encode({look=Api.object({pieces=Api.object({})})})=='{"look":{"pieces":{}}}')
 assert(Api.hex('{}')=='7b7d')
 local lines,files,now,logs,refuse={},{},0,{},nil
 local api=Api.new({request=function(l) if refuse then return false,refuse end lines[#lines+1]=l; return true end,

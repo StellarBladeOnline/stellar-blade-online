@@ -17,13 +17,16 @@
 -- online.notices' announcements, notices and appeals): call(verb, path, body, done) and busy() as
 -- online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come (as the rules' idle: the flow
 -- closed, no load, the title not shown); character() the played character's id or nil; null, the value a body gives for
--- JSON null. The same client sends her outfit in Online to the server (online/entry/equip.lua, ticked with the flow).
+-- JSON null. The same client sends her outfit in Online to the server (online/entry/equip.lua, ticked with the flow)
+-- and the played character's closet look (online/entry/closet_look.lua, ticked with the flow).
 -- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
 -- on the list; EVE alone while the characters module is off), the characters' take (M.character_take: the played
 -- slot's
--- character, worn after the load), online.mmo's realm (realm on) and realm_travel (each map load declared) and SBO
+-- character, worn after the load), the closet's Online looks (M.closet_online_character: the played slot's id;
+-- M.closet_wear_look: the server's look of that slot kept and worn; M.closet_studio_look: the map's stage dressed in
+-- the slot under the cursor's look; M.closet_online_look: the look EVE wears, for the server), online.mmo's realm (realm on) and realm_travel (each map load declared) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 -- The title look (online/entry/look/): SBO's title music (the zSBO_Title_P pak) over SB's muted music, ticked with
 -- M.entry; M.entry's stop stops it. SBO's title movie (SB/Content/Movies/SBO_Title.bk2) is the native part's
@@ -114,6 +117,10 @@ flow=function(M,Ui)
             return ok and moving==true
         end,
         wear=function(id) return M.character_take(id) end,
+        -- The closet's Online looks: nil while it is off or older than its look exports.
+        played=function(id) return M.closet_online_character and M.closet_online_character(id) end,
+        keep=function(id,look) if M.closet_wear_look then return M.closet_wear_look(id,look) end end,
+        look=function(look) if M.closet_studio_look then return M.closet_studio_look(look) end end,
         saves=function() return (link.saves() or {}).saves end,
         continue=function()
             local ok,done,why=pcall(require('online.entry.engine').continue)
@@ -153,11 +160,26 @@ flow=function(M,Ui)
     local equip=require('online.entry.equip').new({api=function() return api end,
         ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
         character=flow.played,known=flow.equipped,status=link.status,tell=M.tell,log=log,clock=os.clock})
+    -- The played character's closet look in Online goes to the server (online/entry/closet_look.lua), ticked with the
+    -- flow. EVE in a world off the Online map: the closet has worn the kept look there.
+    local closet_look=require('online.entry.closet_look').new({api=function() return api end,
+        ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
+        character=flow.played,known=flow.look,log=log,clock=os.clock,
+        worn=function()
+            if M.off_modules['closet'] or not M.closet_online_look then return nil,false end
+            return M.closet_online_look(),true
+        end,
+        world=function()
+            local ok,world=pcall(require('core.where').world)
+            local me=require('core.where').me()
+            return ok and world==true and me~=nil and me.map~=nil and me.map~=require('online.entry.map.data').MAP
+        end})
     local tick=M.entry_flow.tick
     function M.entry_flow.tick()
         tick()
         rules.tick()
         equip.tick()
+        closet_look.tick()
     end
     M.entry_rules=rules.get
     M.entry_api={call=api.call,busy=api.busy,ready=function() return signin()==true and idle() end,

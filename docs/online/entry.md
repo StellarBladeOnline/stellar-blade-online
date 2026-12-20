@@ -158,6 +158,28 @@ once it read her outfit again, also when the outfit did not change.
 EVE keeps a refused piece on her own screen until the next load, which dresses her from the server's items. Solo and
 Coop send nothing. Its lines in `UE4SS.log` start with `[SBO][EN] entry: equip:`.
 
+### Each character's closet look
+
+The SBO server keeps one closet look per Online character: a body and at most one curated piece per slot, or none for
+a stock suit. `GET /v1/me/characters` gives it as each character's `look`. The closet module holds the same looks on
+this PC (`closet_online_look`, `closet_wear_look`, `closet_studio_look` and `closet_online_character`, in
+`docs/closet/closet.md`).
+
+- **The select screen.** On an EVE slot the stage wears that slot's look over SB's dress (`closet_studio_look`).
+  Another character, an empty or deleted slot and a slot with no look show SB's look. A look the closet cannot put on
+  yet (no studio found) is asked again each pass. `UE4SS.log` says `the slot's closet look ... waits: <why>` once.
+  The look comes off the stage when the list goes (Play, the creator, a message, Back).
+- **Play.** After the select the closet is told the slot's id and keeps the server's look of that slot
+  (`closet_wear_look`). It wears it once EVE stands in a world. The server's look wins over the one this PC kept.
+- **A change.** `online/entry/closet_look.lua` sends the look EVE wears with `PUT /v1/me/look`
+  `{"character","look"}` (`look` null for none) when it differs from the server's. It waits until EVE has stood 10 s
+  in a world off the Online map, so the look of before the Play never goes. A 200 is held. A 400 (`bad_look` and its
+  why) is logged and the look does not go again until it changes. A 503 `closet_closed` (the server has no curated
+  list) waits 300 s. Anything else goes again 30 s later. Solo and Coop send nothing. Its lines start with
+  `[SBO][EN] entry: closet look:`.
+
+What other players see of the look waits for MotherSphere (design board #212, Q6 and Q13).
+
 ## The title look
 
 On SB's title screen the entry also shows SBO's own title movie and plays SBO's title music. No game file is
