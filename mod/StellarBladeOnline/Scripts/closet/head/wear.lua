@@ -713,6 +713,13 @@ function Head.new(o)
             table.concat(t.off or {},',')},'\n')
     end
 
+    -- Whether target t goes on component n (part p): another piece, another key, or forced (a rewear). Second: the same
+    -- piece still on.
+    local function puts(n,p,t,force)
+        local same_piece=p.worn and p.worn.fit==t.fit and p.worn.hidden==(t.hide or nil) and holds(n,p)
+        return not same_piece or p.worn.key~=key(t) or (force and force[n] and not t.hide) or false,same_piece
+    end
+
     -- Game check of 216ba002 (Schizo, 3 Dec 2026: SB's default ponytail stayed over SB's Poppin' Twin Tails). With a
     -- closet hair on, SB's salon put its own hair on SBHair (EVE_HR_Nikke_06, a hair with no ponytail). Taking the
     -- closet hair off then gave the ponytail back as read under SB's earlier hair (CH_P_EVE_Hair_PonyTail_2 shown): the
@@ -800,7 +807,9 @@ function Head.new(o)
                         log('head: the target has no '..n..': it is left as it is')
                     end
                     targets[n]=nil
-                else
+                elseif t.colour_only or puts(n,parts[n],t,force) then
+                    -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms, a Crystal Drop wear 51 ms: the ponytail's
+                    -- cloth loaded on the game thread at each wear, then freed): a piece that stays on finds no asset.
                     assets[n],why=assets_of(t)
                     if not assets[n] then return nil,why end
                 end
@@ -815,8 +824,8 @@ function Head.new(o)
                     end
                     if t then
                         t.key=key(t)
-                        local same_piece=p.worn and p.worn.fit==t.fit and p.worn.hidden==(t.hide or nil) and holds(n,p)
-                        if not same_piece or p.worn.key~=t.key or (force and force[n] and not t.hide) then
+                        local put,same_piece=puts(n,p,t,force)
+                        if put then
                             local only_paint=same_piece and not t.hide and p.worn.mesh==t.mesh
                             put_on(eve,n,p,t,assets[n],only_paint)
                             p.worn.key=t.key
