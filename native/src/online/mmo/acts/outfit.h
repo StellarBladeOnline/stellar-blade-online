@@ -46,6 +46,9 @@ struct EquipRead {
   bool ok = false;
   std::array<Part, 4> parts; // kEquipTypes' order.
   uint8_t player = 0;
+  // Why the walk failed, for the status line's realm_outfit_watch: 0 none, 1 the map's header, 2 its hash shape, 3 a
+  // bucket, 4 an index outside the count, 5 a key, 6 a record or its name, 7 a next index. Not compared.
+  uint8_t why = 0;
   bool operator==(const EquipRead &o) const { return ok == o.ok && parts == o.parts && player == o.player; }
   bool operator!=(const EquipRead &o) const { return !(*this == o); }
 };
@@ -64,37 +67,37 @@ template <class Mem> bool walk_equip(const Mem &m, uint64_t actor, EquipRead &ou
   if (!m.read(actor + kEquipElements, &elements, 8) || !m.read(actor + kEquipCount, &count, 4) ||
       !m.read(actor + kEquipFree, &free_count, 4) || !m.read(actor + kEquipHashHeap, &heap, 8) ||
       !m.read(actor + kEquipHashSize, &size, 4) || !m.read(actor + kPlayerFlag, &player, 1) || count < 0)
-    return false;
+    return out.why = 1, false;
   EquipRead r;
   r.player = player ? 1 : 0;
   if (count != free_count) {
     if (size <= 0 || (size & (size - 1)) || !elements)
-      return false;
+      return out.why = 2, false;
     const uint64_t hash = heap ? heap : actor + kEquipHashInline;
     const size_t steps = std::min<size_t>(size_t(count), kMaxEntries);
     for (size_t t = 0; t < 4; ++t) {
       const int32_t type = kEquipTypes[t];
       int32_t index = -1;
       if (!m.read(hash + 4 * uint64_t(type & (size - 1)), &index, 4))
-        return false;
+        return out.why = 3, false;
       for (size_t step = 0; index != -1 && step < steps; ++step) {
         if (index < 0 || index >= count)
-          return false;
+          return out.why = 4, false;
         const uint64_t e = elements + uint64_t(index) * kEntryBytes;
         int32_t key = 0;
         if (!m.read(e, &key, 4))
-          return false;
+          return out.why = 5, false;
         if (key == type) {
           uint32_t name[2] = {};
           int32_t colour = -1;
           if (!m.read(e + kRecord + kRecordRow, name, 8) || !m.read(e + kRecord + kRecordColour, &colour, 4) ||
               (name[0] && !m.name(name[0], name[1], r.parts[t].row)))
-            return false;
+            return out.why = 6, false;
           r.parts[t].colour = colour;
           break;
         }
         if (!m.read(e + kEntryNext, &index, 4))
-          return false;
+          return out.why = 7, false;
       }
     }
   }

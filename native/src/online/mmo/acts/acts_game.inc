@@ -124,6 +124,11 @@ std::vector<std::string> realm_pending; // Probe lines not handed over yet.
 uint64_t realm_next_second = 0, realm_next_life = 0;
 bool realm_down = false;
 uint32_t realm_outfit_gen = 0;
+// The outfit watch's counts for the status line's realm_outfit_watch (2026-12-20: realm on in SBO Xion, no
+// realm_outfit line): frames with her, seconds that reached the outfit read, those with a logic actor, walks, good
+// walks, the last failed walk's why (outfit.h). Game thread writes, the worker reads.
+std::atomic<uint32_t> realm_watch_frames{0}, realm_watch_seconds{0}, realm_watch_fsb{0}, realm_watch_walks{0},
+    realm_watch_ok{0}, realm_watch_why{0};
 // Her anim instance's class and its MoveInputDirectionAngle offset (0: none), found again when the class changes.
 uint64_t realm_roll_class = 0;
 int32_t realm_roll_at = 0;
@@ -260,6 +265,7 @@ __declspec(noinline) void realm_frame() {
     }
   if (!her)
     return;
+  realm_watch_frames.fetch_add(1, std::memory_order_relaxed);
   acts::FrameIn in;
   in.now_us = now;
   const uint64_t slots = at<uint64_t>(her + kActsSlots);
@@ -382,10 +388,17 @@ __declspec(noinline) void realm_frame() {
   acts::EquipRead a, b;
   if (realm_outfit_again.exchange(false, std::memory_order_relaxed))
     realm_outfit.again();
+  realm_watch_seconds.fetch_add(1, std::memory_order_relaxed);
+  if (fsb)
+    realm_watch_fsb.fetch_add(1, std::memory_order_relaxed);
   if (fsb && realm_outfit.wants(ms, meshes, option)) {
     ActsMem m;
     acts::walk_equip(m, fsb, a);
     acts::walk_equip(m, fsb, b);
+    realm_watch_walks.fetch_add(2, std::memory_order_relaxed);
+    realm_watch_ok.fetch_add(uint32_t(a.ok) + uint32_t(b.ok), std::memory_order_relaxed);
+    if (!a.ok || !b.ok)
+      realm_watch_why.store(!a.ok ? a.why : b.why, std::memory_order_relaxed);
   }
   realm_outfit.tick(ms, meshes, option, a, b);
   if (realm_outfit.gen() != realm_outfit_gen) {
@@ -512,6 +525,14 @@ std::string realm_game_status() {
     std::lock_guard<std::mutex> lock(realm_m);
     if (!realm_outfit_text.empty())
       out += (out.empty() ? "" : "\n") + realm_outfit_text;
+  }
+  if (realm_want) {
+    char line[200];
+    std::snprintf(line, sizeof line, "realm_outfit_watch frames=%u seconds=%u fsb=%u walks=%u ok=%u why=%u faulted=%d",
+                  unsigned(realm_watch_frames), unsigned(realm_watch_seconds), unsigned(realm_watch_fsb),
+                  unsigned(realm_watch_walks), unsigned(realm_watch_ok), unsigned(realm_watch_why),
+                  int(bool(realm_faulted)));
+    out += (out.empty() ? "" : "\n") + std::string(line);
   }
   if (const std::string bodies = realm_bodies_status(); !bodies.empty())
     out += (out.empty() ? "" : "\n") + bodies;
