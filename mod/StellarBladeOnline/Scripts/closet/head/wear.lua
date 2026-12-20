@@ -200,6 +200,7 @@ local function body_collision(body)
     local dir,name=package:match('^(.*)/([^/]+)$')
     return dir and dir..'/'..name..'_PonytailPhysicsAsset.'..name..'_PonytailPhysicsAsset' or nil
 end
+Head.body_collision=body_collision
 
 -- The game's own look of component n: {mesh=, anim=, physics= (SBHair, SBAccSlot1), rotation= (SBHair), visible=,
 -- cloth= (the ponytails), materials={{slot=, object=, path=, base=}}} (Mesh_Face: its mesh and materials). was: the

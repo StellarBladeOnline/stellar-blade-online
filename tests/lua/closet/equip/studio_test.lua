@@ -102,6 +102,11 @@ local function fake_head(w)
             local dir, name = (path or ''):match('^(.*)/([^/]+)%.[^/]*$')
             return dir and dir .. '/' .. name .. '_PhysicsAsset.' .. name .. '_PhysicsAsset' or nil
         end,
+        -- The ponytail collision the game names from the body's mesh.
+        body_collision = function(body)
+            local dir, name = (body.SkeletalMesh.path or ''):match('^(.*)/([^/]+)%.[^/]*$')
+            return dir and dir .. '/' .. name .. '_PonytailPhysicsAsset.' .. name .. '_PonytailPhysicsAsset' or nil
+        end,
         new = function(o)
         local h = {o = o, list = {}, ticks = 0, wears = 0, at = {}}
         w.head = h
@@ -207,7 +212,8 @@ local function world(o)
         ['e.ear'] = item('e.ear', 'EarringL', EAR), ['l.suit'] = item('l.suit', 'FullOutfit', LSUIT, 'LILY'),
         ['a.suit'] = item('a.suit', 'FullOutfit', LSUIT, 'ADAM'), ['v.suit'] = item('v.suit', 'FullOutfit', SUIT,
             'EVE'), ['hp.suit'] = item('hp.suit', 'FullOutfit', SUIT), ['m.mask'] = item('m.mask', 'EarringL', EAR),
-        ['y.eyes'] = item('y.eyes', 'Eyes')})
+        ['y.eyes'] = item('y.eyes', 'Eyes'),
+        ['t.tail'] = item('t.tail', 'Ponytail', HAIR)})
     local F = require('closet.fits')
     F.get('hp.suit').HidePonytail = true -- A suit whose row hides the ponytail (the mirror's Mesh_Ponytail rule).
     F.get('m.mask').Role = 'head' -- A head fit's piece outside Face and Eyes (the mirror's Mesh_Face_Jali rule).
@@ -615,6 +621,24 @@ run('studio_test', {
         w.rigged = false
         eq(w.studio.warm('h.hair'), true) eq(w.studio.warm('e.ear'), true, 'not rigged: nothing named asked')
         eq(#asked, 2)
+    end),
+    -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms: the body's ponytail collision loaded on the game thread):
+    -- the warm of a ponytail fit asks the collision the game names from the studio body's mesh; a pack hair's warm
+    -- does not (its wear hides the ponytail).
+    warm_asks_the_bodys_ponytail_collision = done(function()
+        local w = world()
+        local Studio = require('closet.equip.studio')
+        local COLLISION = '/Game/Art/Character/PC/CH_P_EVE_29/CH_P_EVE_29_PonytailPhysicsAsset.'
+            .. 'CH_P_EVE_29_PonytailPhysicsAsset'
+        local asked, sync = {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        Studio.done_loading = function() return true end
+        w.studio.actor()
+        eq(w.studio.warm('t.tail'), false) same(asked, {COLLISION}, 'the body collision asked, the mesh in')
+        w.assets[COLLISION] = obj(COLLISION)
+        eq(w.studio.warm('t.tail'), true, 'in: the warm ends') eq(#sync, 0, 'no synchronous load')
+        eq(w.studio.warm('h.hair'), true) eq(#asked, 1, 'a pack hair: no collision asked')
     end),
     warm_falls_back_when_the_async_load_raises = done(function()
         local w = world()
