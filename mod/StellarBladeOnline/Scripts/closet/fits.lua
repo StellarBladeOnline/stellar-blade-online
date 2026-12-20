@@ -25,8 +25,9 @@
 --            when the outfit is worn as pieces
 -- A pack fit with a sidecar (closet/cns_import.lua's CnsImport.sidecar) also has Body, Role, Hide, Pin (the variant
 -- worn as parts: Fits.pinned), MorphAlias ({[base morph] = {names}}: closet/options.lua writes them on parts), Primary
--- (its family's main base body), Base (listed under Base Body) and Expect (the mesh it was made for: Fits.mismatch). A
--- piece may carry OnlyOn = {base body UniqueFitIDs}: the base bodies it sits on.
+-- (its family's main base body), Base (listed under Base Body), Expect (the mesh it was made for: Fits.mismatch) and
+-- Defaults (the Keys of its pieces worn while no worn piece claims their slots). A piece may carry OnlyOn = {base
+-- body UniqueFitIDs}: the base bodies it sits on.
 local Slots = require('closet.slots')
 local Fits = {}
 
@@ -188,6 +189,7 @@ function Fits.pack(item, v)
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,
         Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide,
         Pin = hand.Variant, MorphAlias = hand.MorphAlias, Primary = hand.Primary, Base = hand.Base,
+        Defaults = hand.Defaults,
         -- The entry's own Expect is its pinned variant's (variant 1 with no pin); another variant's is its Variants'.
         Expect = own and own.Expect or v == (entry.Variant or 1) and entry.Expect or nil}
 end
@@ -302,7 +304,7 @@ end
 -- Every suit by UniqueFitID: the hand fits, then the pack suits of catalogue (Fits.PACKS when nil) over them.
 function Fits.all(catalogue)
     local out = {}
-    for id, fit in pairs(Fits.BY_ID) do out[id] = fit end
+    for id, fit in pairs(Fits.only_curated and {} or Fits.BY_ID) do out[id] = fit end
     for id, fit in pairs(catalogue and packs_of(catalogue) or Fits.PACKS) do
         if fit.Slot == nil or fit.Slot == 'FullOutfit' then out[id] = fit end
     end
@@ -368,8 +370,9 @@ function Fits.shows(fit, count)
     return out
 end
 
--- The fit of an outfit (a pack fit first, then a hand fit), or nil.
-function Fits.get(fit_id) return Fits.PACKS[fit_id] or Fits.BY_ID[fit_id] end
+-- The fit of an outfit (a pack fit first, then a hand fit unless Fits.only_curated: closet/wiring.lua sets it in
+-- Online, where only SBO's curated suits are offered), or nil.
+function Fits.get(fit_id) return Fits.PACKS[fit_id] or not Fits.only_curated and Fits.BY_ID[fit_id] or nil end
 
 -- An outfit's origin: 'original' or 'custom' (the default).
 function Fits.origin(fit_id) return (Fits.get(fit_id) or {}).Origin or 'custom' end
@@ -454,6 +457,14 @@ end
 -- The piece of a fit map for a word (Fits.piece_in), or nil: a word names a piece worn as a part, so a sidecar fit's
 -- is its pinned variant's (Fits.pinned).
 function Fits.piece(fit_id, word) return Fits.piece_in(Fits.pinned(fit_id), word) end
+-- The pieces a fit's Defaults name by Key (SBO_Eve's bra and panty), in Defaults order; {} for none or no fit.
+function Fits.defaults(fit)
+    local out = {}
+    for _, key in ipairs(fit and fit.Defaults or {}) do
+        for _, piece in ipairs(fit.Pieces or {}) do if piece.Key == key then out[#out + 1] = piece end end
+    end
+    return out
+end
 
 -- A fit id as a word of the closet's files and back: each byte outside [A-Za-z0-9_.-] is %XX, so a pack's UniqueFitID
 -- with a space, ':', ',', a tab or a non-ASCII letter survives the files' splits. A plain id is its own word.

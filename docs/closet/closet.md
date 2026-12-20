@@ -103,6 +103,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `tone.lua` | `sbo closet tone`: one log of EVE's skin as drawn on the player pawn and in the menu studio, to compare her head with her body. It names each mesh, its lighting channels, its materials and their parameter values. It changes nothing |
 | `options.lua` | `sbo closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
 | `presets.lua` | `sbo closet preset` and `sbo closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
+| `look.lua` | Online looks: the SBO server's look form, its checks and each Online character's own look in `sbo-closet-online.txt`, the offline look kept aside in `sbo-closet-offline.txt`. See [Online looks](#online-looks) |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
 
 The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces. `head/wear.lua` makes engine calls.
@@ -638,6 +639,79 @@ head pieces.
 Presets keep the worn head pieces with their variants and values. A preset head piece whose pack is gone is left
 out and logged: the preset still wears. A preset from an older file with no head piece leaves the worn ones on.
 `sbo closet thumbs` makes no picture of a head piece. A head piece has no body shape.
+
+## Online looks
+
+Online shows only SBO's curated pieces. Each Online character keeps its own closet look. The SBO server keeps it too
+(`PUT /v1/me/look`). A look there is a body and its pieces by slot:
+`{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is a curated entry with `Base`. Each piece is a curated
+parts entry of one piece. The body's underwear (its `Defaults`) is never in a look: the closet puts it on while no
+piece takes its slot.
+
+While Online, `sbo-closet-online.txt` holds one line per character: its id, a tab, then the look in the words of
+`sbo closet wear`. The id is the server's character id, the one `GET /v1/me/characters` gives each slot. The
+select-screen branch's Play hands it over once the server has selected the slot. It is not the model id of
+online.mmo's `chr=` line, since two slots may wear the same model. A line with a bad id or bad words is skipped. The log says so once. When the Online
+character changes, the closet puts that character's look on once a world shows and the catalogue is in. While SBO's
+own state holds her body (the bike, Doro, the rifle, an emote, a `sbo wear` suit) it tries again each pass. A
+character with no line gets her own look back. Each later change of the worn look is kept under the character. A
+stock suit or no closet look clears the line. Any other look that is no Online look (a stock hair over the pieces)
+leaves the line as it was. Off Online the file is not touched: `sbo-closet.txt` stays the closet's store. Going
+Online never replaces the offline look: see [The offline look while Online](#the-offline-look-while-online).
+
+Four exports serve the Online screens (the select-screen branch):
+
+| Export | What it does |
+| --- | --- |
+| `M.closet_online_look()` | The worn Online look. Else nil and a word: `none` when a stock suit or nothing is worn (the line goes: the sender PUTs null only then), `other` for anything else (off Online, a stock hair over the pieces, a piece under another slot, an empty catalogue: the line stays). It also answers `other` while a wear is due: after a switch until the kept look is on (or her own look is back), after a same-id keep until it goes on. A switch the next pass has not seen yet counts too. The look she wears then is not this character's yet |
+| `M.closet_wear_look(id, look)` | Keeps `look` under the character `id` (nil clears it) and answers true. When `id` is the current Online character the look goes on at the next pass, as at a switch: once a world shows and the catalogue is in, tried again each pass while SBO's own state holds her body. Off Online it answers false and `offline` |
+| `M.closet_studio_look(look)` | Dresses the menu studio's EVE (`BP_Studio_GameMenu_C`) in `look`. nil gives her SB's look back. It answers as the studio does: false and `no studio` when none stands |
+| `M.closet_online_character(id)` | Makes `id` the played Online character (the select-screen branch's Play). True, or false and `bad_request` for a bad id |
+
+`M.closet_wear_look` and `M.closet_studio_look` refuse a look with `false` and the server's word: `bad_request` (not
+a body and a table of pieces, a key besides those two, or a character, body, slot or piece id off the rule
+`^[0-9A-Za-z_.-]{1,128}$`), `unknown_body`, `unknown_piece`, `wrong_slot` (a piece under another slot),
+`not_on_body` (the piece's `OnlyOn` does not list the body) or `overlap` (a slot two pieces take through `Occupies`).
+With the closet module off each of the four answers nothing.
+
+### The offline look while Online
+
+Three files hold looks:
+
+| File | Look |
+| --- | --- |
+| `sbo-closet.txt` | The look worn now, Online or offline. The next Lua load or game start wears it again. Its fields also give her own look back |
+| `sbo-closet-online.txt` | Each Online character's look (above) |
+| `sbo-closet-offline.txt` | EVE's offline look while she is Online: the line `sbo-closet.txt` held before |
+
+The closet's first write of `sbo-closet.txt` while Online (a wear, an off, the restore's own) first copies its line
+into `sbo-closet-offline.txt`. With no offline look the copy is an empty line. An `sbo-closet-offline.txt` already
+there is never replaced: it is the first offline look, even after a Lua reload or a crash while Online. The log says
+`offline look set aside in sbo-closet-offline.txt` once.
+
+Offline again, the line goes back into `sbo-closet.txt`, `sbo-closet-offline.txt` is removed and the log says
+`offline look back from sbo-closet-offline.txt`. This happens at one of two times:
+
+- At the restore's read of a Lua load or game start that is offline. The restore then wears the line as usual.
+- After Online in the same Lua load, once a world shows and the catalogue is in. Then the closet wears the line again.
+  With no offline look she gets her own look back. While SBO's own state holds her body it tries again each pass. A
+  look that does not go on gives her own look back. The line stays in `sbo-closet.txt` for the next restore.
+
+The put-back also removes the restore's crash guard (`sbo-closet-restoring.txt`) when it names another look than the
+line put back. That guard is an Online restore's, left by a crash within 20 s. So the next restore never drops the
+offline look for the Online look's crash. A guard that names the offline look itself stays.
+
+A file that cannot be read (any error but a missing file) is never written over. While Online the write is refused.
+Offline the line is not put back and that restore wears no look. The log says so once. The same holds when Online
+ends in that Lua load: the put-back at the tick waits for the file. Each later offline write of
+`sbo-closet.txt` in that Lua load is then refused while `sbo-closet-offline.txt` cannot be read: its older line would
+come back over the newer look at the next load. The log says why once. Once it reads, the write puts the older line
+back first. The newer look then goes over it and stays.
+
+A `sbo-closet-offline.txt` still there after the put-back removed it (the removal failed) is said once in the log:
+`sbo-closet-offline.txt not removed`. Each offline write tries to remove it again and is refused while it stays. So it
+never brings its older line back over a look worn offline since then. A player who never goes Online never gets
+`sbo-closet-offline.txt`.
 
 ## Coop sessions
 

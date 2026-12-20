@@ -521,8 +521,9 @@ function Options.new(o)
                         map[i]=map[i]~=false and resolved(list,set,t)
                     end
                 end
-                -- A hair whose parts closet/head/parts.lua has not read yet lists no toggle: its kept ones alone.
-                if #list==0 then
+                -- A hair whose parts closet/head/parts.lua has not read yet lists no toggle: its kept ones alone. Any
+                -- other fit with no toggle keeps none (the load said them ignored): SBO_Eve's bra stays on.
+                if #list==0 and fit.Slot=='Hair' then
                     for key,v in pairs(set or {}) do
                         local kind,i=split(key)
                         if kind=='toggle' then map[i]=v end

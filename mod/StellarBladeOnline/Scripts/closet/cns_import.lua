@@ -370,7 +370,9 @@ end
 -- Pieces, Expect}}: what variant n wears instead, MorphAlias = {[base morph] = {names it also writes on parts}},
 -- Primary = true for its family's main base body, Base = true for a base body the Base Body list shows (the closet's
 -- own compat sidecars mark theirs; Schizo 7 Dec 2026: a few bodies, not every pack's Role body), Expect = {Sections, Materials = {slot names}}: the mesh of the
--- variant worn as parts it was made for} (Rulings 17, 18, 20 and 22 of the mix and match plan). A file that is not an object of Format 1 changes nothing.
+-- variant worn as parts it was made for, Defaults = {Keys of its own pieces}: the pieces a body wears while no worn
+-- piece claims their slots (the curated plan's SBO bra and panty)} (Rulings 17, 18, 20 and 22 of the mix and match
+-- plan). A file that is not an object of Format 1 changes nothing.
 -- A bad entry, piece, index, pin, variant or name is dropped alone. Each drop gives one 'source: where: why' line; it
 -- never raises.
 function CnsImport.sidecar(text_in, source, items)
@@ -437,9 +439,16 @@ function CnsImport.sidecar(text_in, source, items)
             if entry.Primary ~= nil and entry.Primary ~= true then bad(where .. '.Primary', 'not true, dropped') end
             if entry.Base ~= nil and entry.Base ~= true then bad(where .. '.Base', 'not true, dropped') end
             local skin, hide, pieces = parts_of(entry, where, bad)
+            local defaults
+            if entry.Defaults ~= nil then
+                local keys = {}
+                for _, p in ipairs(pieces) do if p.Key then keys[p.Key] = true end end
+                if not is_array(entry.Defaults) then bad(where .. '.Defaults', 'not a list, dropped') end
+                defaults = known_words(entry.Defaults, function(w) return keys[w] == true end, where .. '.Defaults', bad)
+            end
             item.Closet = {Body = text(entry.Body), Role = entry.Role, Skin = skin, Hide = hide, Pieces = pieces,
                 Variant = pin or nil, Variants = variants, MorphAlias = alias, Primary = entry.Primary == true or nil,
-                Base = entry.Base == true or nil, Expect = expect_of(entry, where, bad)}
+                Base = entry.Base == true or nil, Expect = expect_of(entry, where, bad), Defaults = defaults}
         end
     end
     return lines

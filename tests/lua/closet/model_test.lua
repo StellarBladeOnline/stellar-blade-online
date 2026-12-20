@@ -15,7 +15,7 @@ local CH27, CH46 = 'AiK_CH27_14595', 'AiK_CH46_xSH_14462'
 local function new(o)
     o = o or {}
     return Model.new({slots = Slots, fits = Fits, installed = o.installed or function() return true end,
-        adult = o.adult, shapes = o.shapes})
+        adult = o.adult, shapes = o.shapes, owned = o.owned})
 end
 
 local function slots_of(choices, fit)
@@ -79,6 +79,24 @@ local function with_peakform(fn)
             {Slot = 'Chest', Name = 'Top', Materials = {37, 32}},
             {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9, 10}},
             {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0, 1}, Off = true}}})})
+    local good, why = pcall(fn)
+    Fits.use(nil)
+    ok(good, why)
+end
+-- SBO's curated catalogue as shipped (Scripts/closet/curated) beside a Nexus Peak Form body pf: fn runs with them.
+local function with_curated(fn)
+    local function read(name)
+        local h = assert(io.open('mod/StellarBladeOnline/Scripts/closet/curated/' .. name, 'rb'))
+        local s = h:read('a')
+        h:close()
+        return s
+    end
+    local out = CnsImport.parse(read('SBO_Curated.dekcns.json'), 'SBO_Curated.dekcns.json')
+    same(CnsImport.sidecar(read('SBO_Curated.closet.json'), 'SBO_Curated.closet.json', out.items), {}, 'sidecar')
+    local catalogue = {pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+        {Slot = 'UndergarmentTop', Name = 'Bra', Materials = {3}}}})}
+    for _, item in ipairs(out.items) do catalogue[item.UniqueFitID] = item end
+    Fits.use(catalogue)
     local good, why = pcall(fn)
     Fits.use(nil)
     ok(good, why)
@@ -396,6 +414,37 @@ local tests = {
                 eq(t.unavailable, nil, tostring(t.fit))
             end
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
+        end)
+    end,
+    -- The curated plan's underwear rule (owner answer 3): a slot of the base body's Defaults (SBO_Eve's bra and
+    -- panty) has no None; another base body's slot keeps its None.
+    a_default_slot_of_the_base_body_has_no_none = function()
+        with_curated(function()
+            local m = new()
+            local eve = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+            eq(m.tiles('UndergarmentTop', eve)[1].none, nil, 'SBO_Eve: no None for the bra')
+            eq(m.tiles('UndergarmentBottom', eve)[1].none, nil, 'SBO_Eve: no None for the panty')
+            eq(m.tiles('Chest', eve)[1].none, true, 'SBO_Eve: Chest keeps its None')
+            eq(m.tiles('UndergarmentTop', {{fit = 'pf', slots = {'BaseBody'}}})[1].none, true, 'peakform: None')
+            eq(m.tiles('UndergarmentTop')[1].none, true, 'no look given: None')
+        end)
+    end,
+    -- The shop's hook (o.owned(fit_id, key)): a piece tile is locked while not owned; no hook: installed only.
+    a_piece_tile_is_locked_while_not_owned = function()
+        with_curated(function()
+            local eve = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+            local function first(m)
+                for _, t in ipairs(m.tiles('Chest', eve)) do if t.fit then return t end end
+            end
+            ok(first(new()), 'a curated chest piece')
+            eq(first(new()).locked, false, 'no hook: follows installed')
+            eq(first(new({installed = function() return false end})).locked, true, 'not installed')
+            eq(first(new({owned = function() return false end})).locked, true, 'not owned')
+            local asked
+            eq(first(new({owned = function() return true end})).locked, false, 'owned')
+            local t = first(new({owned = function(id, key) asked = {id, key}; return true end}))
+            local _ = t.locked
+            eq(asked[1], t.fit, 'asked with the fit id')
         end)
     end,
     -- The Hex model: over a Base body a sidecar part of its own family is available, one of eve (the family of every

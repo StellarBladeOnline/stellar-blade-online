@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+  <!-- SBO logo redrawn from sbo_logo_ref.png: white diamond with a 2x2 square cut-out, SBO below, gold corner brackets.
+       Paths use only absolute M, L, H, V and Z (tools/closet/underwear.py reads them). -->
+  <path fill="#B58C4C" d="M5 5 H19 V6.5 H6.5 V19 H5 Z"/>
+  <path fill="#B58C4C" d="M95 5 V19 H93.5 V6.5 H81 V5 Z"/>
+  <path fill="#B58C4C" d="M5 95 V81 H6.5 V93.5 H19 V95 Z"/>
+  <path fill="#B58C4C" d="M95 95 H81 V93.5 H93.5 V81 H95 Z"/>
+  <path fill="#ECE8DF" fill-rule="evenodd" d="M50 8.5 L69.2 41 L50 73.5 L30.8 41 Z M42.5 33.5 H47.5 V38.5 H42.5 Z M52.5 33.5 H57.5 V38.5 H52.5 Z M42.5 43.5 H47.5 V48.5 H42.5 Z M52.5 43.5 H57.5 V48.5 H52.5 Z"/>
+  <path fill="#B58C4C" d="M33.5 81.5 H40.5 V83.1 H35.1 V85.7 H40.5 V91.5 H33.5 V89.9 H38.9 V87.3 H33.5 Z"/>
+  <path fill="#B58C4C" fill-rule="evenodd" d="M46.8 81.5 H52.8 L53.8 82.5 V85.9 L53.2 86.5 L53.8 87.1 V90.5 L52.8 91.5 H46.8 Z M48.4 83.1 H52.2 V85.7 H48.4 Z M48.4 87.3 H52.2 V89.9 H48.4 Z"/>
+  <path fill="#B58C4C" fill-rule="evenodd" d="M59.7 81.5 H66.7 V91.5 H59.7 Z M61.3 83.1 H65.1 V89.9 H61.3 Z"/>
+</svg>

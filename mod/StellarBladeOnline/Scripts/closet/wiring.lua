@@ -30,6 +30,9 @@ return {
 uses={'characters','eve','fight.gunmode','online.modes.race'},
 exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs','closet_options',
     'closet_presets','closet_open','closet_equip',
+    -- Each Online character's own look (closet/look.lua): the worn one, one kept by id, the studio dressed in one, the
+    -- played character's id.
+    'closet_online_look','closet_wear_look','closet_studio_look','closet_online_character',
     -- The closet's own DLL entry points (closet/native.lua).
     'pad_bits','pad_levels','held_keys','nav_held','nav_presses','nav_presses_drop','left_clicks',
     'pause_hold','pause_top','top_presses','page_presses','pause_sticks','pause_open_equip','closet_sb'},
@@ -97,11 +100,20 @@ local head=require('closet.head.wear').new({log=log,
     fits=require('closet.fits'),paused=paused,read_parts=read_parts,
     toggles=function() return M.closet_options.toggles() end,
     tell=function(build) if M.tell then M.tell(build) end end})
+-- EVE's offline look kept aside while Online (closet/look.lua's Look.offline): the dress's sbo-closet.txt store,
+-- which sets the line aside in sbo-closet-offline.txt at the first write Online and puts it back offline.
+local Look=require('closet.look')
+local closet_store=M.link and M.link.store('sbo-closet.txt')
+local closet_guard=M.link and M.link.store('sbo-closet-restoring.txt')
+local offline_look=closet_store and Look.offline({store=closet_store,guard=closet_guard,
+    aside=M.link.store(Look.ASIDE),online=function() return M.online~=nil and M.online() end,
+    ready=function() return in_world() and M.closet_packs.once(true) end,
+    dress=function() return M.closet end,log=log})
 M.closet=require('closet.dress').new({
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
     frame=function() return frames end,world=in_world,
     log=log,
-    store=M.link and M.link.store('sbo-closet.txt'),guard=M.link and M.link.store('sbo-closet-restoring.txt'),paused=paused,
+    store=offline_look and offline_look.store,guard=closet_guard,paused=paused,
     packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,
     toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
@@ -496,6 +508,7 @@ local Packs=require('closet.packs')
 M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
     list=M.folder and M.folder..'\\sbo-cns-packs.txt',read=Link.files.read,
     compat=M.folder and M.folder..'\\Scripts\\closet\\compat',
+    curated=M.folder and M.folder..'\\Scripts\\closet\\curated', -- SBO's own catalogue, read first
     index=M.folder and Index.new({file=M.folder..'\\closet-index.txt',version='parser '..Packs.FORMAT,
         read=Link.files.read,write=Index.write_file,log=log}),
     size=function(path) -- Bytes by seek, no read; nil when it does not open (gone).
@@ -515,11 +528,16 @@ M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
 local Fits=require('closet.fits')
 local Stock=require('closet.head.stock')
 local stock,stock_ok,last={},false,{}
+-- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule): M.online is
+-- main/base.lua's, absent before the first pass.
+local online_was=false -- The online value the catalogue was last built with.
+local function online() return M.online~=nil and M.online() end
 local function merged_catalogue()
-    local merged={}
+    local merged,only_curated={},online()
+    online_was,Fits.only_curated=only_curated,only_curated -- Fits: no hand fits (the AiK suits) in Online.
     for id,item in pairs(last) do
         if tostring(id):sub(1,3)=='SB.' then log('pack item '..tostring(id)..' refused: SB. ids are the stock ids')
-        else merged[id]=item end
+        elseif not only_curated or item.Curated then merged[id]=item end
     end
     for id,item in pairs(stock) do merged[id]=item end
     return merged
@@ -848,6 +866,10 @@ end
 -- The packs' step of a closet pass: the read at boot, the load check at each later load, then the stock and merge.
 local function packs_tick()
     local hud=M.hud_shown==true
+    -- An Online flip between ticks merges again once the packs are in, also at the title before the world's stock
+    -- merge (a restore waits on once(), which answers false while the value differs). A read or merge going on picks
+    -- the new value up at its next merge.
+    if packs_ready and (not phase or phase=='stock' or phase=='stock read') and online()~=online_was then merge() end
     if hud and not hud_was then
         loads=loads+1
         if loads>1 and ready and not phase then M.closet_packs.begin(true); phase='read' end
@@ -919,6 +941,7 @@ end
 -- once the packs alone are merged, before the stock. Else (a page, a wear) a read not ended is ended now, under a guard
 -- of its own, one line said. A stock read that failed is made again at the next call in a world (a map load).
 M.closet_packs.once=function(wait,packs_only)
+    if wait and packs_ready and online()~=online_was then return false end -- The Online flip's merge is due.
     if (ready or (packs_only or stock_cached) and packs_ready) and wait and in_pass and merged_at==pass_n then
         return false -- A pass after the merge.
     end
@@ -999,8 +1022,19 @@ local function weapon_loading(path)
     local fine,done=pcall(Studio.done_loading,x)
     return x~=nil and fine and done==false
 end
+-- The pack items the weapons offer: in Online the curated ones only (the catalogue itself is the raw packs').
+local offered_from,offered_flag,offered=nil,nil,nil
+local function offered_items()
+    local items,flag=M.closet_packs.catalogue(),online()
+    if not flag then return items end
+    if offered_from~=items or offered_flag~=flag then
+        offered_from,offered_flag,offered=items,flag,{}
+        for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+    end
+    return offered
+end
 local weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,loading=weapon_loading,
+    items=offered_items,usable=Dress.usable,loading=weapon_loading,
     -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
     ready=function() return (ready or packs_ready) and not boot_why end,
     unread=function() return M.closet_packs.unread() end,
@@ -1037,7 +1071,7 @@ equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua'
 -- Mesh_Weapon holds said once a studio actor (a world makes its own), each read under a pcall (Task 4 diagnostics).
 local studio_told
 equip.studio_weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    items=offered_items,usable=Dress.usable,
     pawn=function() return equip.studio.actor() end,any=true,
     components=function(a)
         local read,c=pcall(function() return require('core.unreal').valid(a.Mesh_Weapon) end)
@@ -1068,6 +1102,36 @@ local paint_next,paint_said=nil,false
 local tint_said=false -- The world tint's wait for a world said once a Lua load.
 -- Each part of a closet pass under a guard of its own, timed (closet/timer.lua): main/frame.lua calls the restore,
 -- then the tick, each frame; the tick ends the pass, said when it took over closet/timer.lua's BUDGET.
+-- Each Online character's own look (closet/look.lua) in sbo-closet-online.txt, by the played slot's id: the server's
+-- look "character" (GET /v1/me/characters' id), which the select-screen branch's Play hands over through
+-- closet_online_character after its select. online.mmo's chr= line holds the model id instead, which two slots may
+-- share. The SBO server keeps the same looks (PUT /v1/me/look); the select-screen branch sends them and dresses its
+-- select screen through the exports. A
+-- switch wears the kept look once a world shows and the catalogue is merged, as the dress's restore waits. The id stays
+-- until the next Play.
+local played=nil
+M.closet_online_character=function(id)
+    if not Look.valid_id(id) then return false,'bad_request' end
+    played=id
+    return true
+end
+local online_looks=Look.online({dress=M.closet,items=function() return M.closet_packs.catalogue() end,online=online,
+    character=function() return played end,
+    ready=function() return in_world() and M.closet_packs.once(true) end,
+    read=function(name) return M.link and M.link.read_file(name) end,
+    write=function(name,text) return M.link~=nil and M.link.write_now(name,text) end,
+    log=log})
+M.closet_online_look=online_looks.worn
+M.closet_wear_look=online_looks.keep
+-- The studio actor (closet/equip/studio.lua) in a look, nil: SB's look back. It finds the studio wherever one stands
+-- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut.
+M.closet_studio_look=function(look)
+    if look==nil then return studio.show(nil) end
+    local items=M.closet_packs.catalogue()
+    local fine,why=Look.check(look,items)
+    if not fine then return false,why end
+    return studio.show(Look.choices(look,items))
+end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
     if not in_pass then frames=frames+1 end
@@ -1079,6 +1143,8 @@ M.closet.tick=function()
     if open_asked then run('open','closet open',open_equip) end
     run('packs','closet packs',packs_tick)
     run('dress','closet',dress_tick)
+    run('online look','closet online look',online_looks.tick) -- After the dress: a look it just wore is kept.
+    if offline_look then run('offline look','closet offline look',offline_look.tick) end
     run('head','closet head',head.tick) -- Its own watchdog, also with no body mixed; before the options layer.
     run('head parts','closet head parts',head.parts_tick) -- SB's own hair's parts, with or without a closet look.
     -- In a frame a restore or mix again stage wore, the paint layers wait for the next. A dress with no

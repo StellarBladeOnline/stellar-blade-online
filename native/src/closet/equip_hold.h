@@ -199,8 +199,10 @@ constexpr uint64_t kGameMenu = 0x146f52f38;     // The FName global of UI_GameMe
 constexpr uint64_t kLeftTrigger = 0x146f52ee8;  // The FName global of UI_LeftTrigger (FUN_14076edf0 fills it).
 constexpr uint64_t kRightTrigger = 0x146f52ef0; // The FName global of UI_RightTrigger (FUN_14076eea0 fills it).
 constexpr uint64_t kFaceTop = 0x146f52eb8;      // The FName global of UI_FaceButton_Top (FUN_14076e9d0 fills it).
-constexpr uint64_t kCancelName = 0x1424fb070;   // FName *(FName *out): SB's Cancel name, as both dispatchers ask it.
-constexpr uint64_t kConfirmName = 0x1424fafc0;  // FName *(FName *out): SB's Confirm name (the salon's Apply), the same.
+constexpr uint64_t kCancelName = 0x1424fb070;   // FName *(FName *out): SB's Cancel name.
+//   FUN_141db2c60 asks it (0x141db2d4e). FUN_141e25f10 never does.
+constexpr uint64_t kConfirmName = 0x1424fafc0;  // FName *(FName *out): SB's Confirm name (the salon's Apply).
+//   FUN_141db2c60 asks it (0x141db2d25), FUN_141e25f10 too (0x141e25f49).
 constexpr size_t kEventName = 0x28;             // The action event's FName.
 constexpr size_t kEventPhase = 0x30;            // The action event's phase: 0 a press (FUN_141db2c60 acts only then).
 

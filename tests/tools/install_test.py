@@ -209,6 +209,9 @@ with tempfile.TemporaryDirectory() as tmp:
                *(f'Scripts/fight/classes/emblems/{name}.png'
                  for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',
                               'splicer')),
+               # SBO's curated catalogue (tools/closet/catalogue.py's files, closet/packs.lua's env.curated).
+               *(f'Scripts/closet/curated/{n}'
+                 for n in ('list.txt', 'SBO_Curated.dekcns.json', 'SBO_Curated.closet.json')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',

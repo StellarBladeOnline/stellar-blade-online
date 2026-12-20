@@ -229,6 +229,30 @@ return run('buttons', {
         same(Buttons.regions(model(), Slots, none), {}, 'no region content')
         Fits.BY_ID, Fits.PACKS = {}, nil
     end,
+    -- Curated bodies ship no morph targets: with SBO's curated catalogue and no shape row, regions says whether Body shows.
+    regions_with_the_curated_catalogue_and_no_shape_rows = function()
+        local CnsImport = require('closet.cns_import')
+        local function read(name)
+            local h = assert(io.open('mod/StellarBladeOnline/Scripts/closet/curated/' .. name, 'rb'))
+            local s = h:read('a')
+            h:close()
+            return s
+        end
+        local out = CnsImport.parse(read('SBO_Curated.dekcns.json'), 'SBO_Curated.dekcns.json')
+        CnsImport.sidecar(read('SBO_Curated.closet.json'), 'SBO_Curated.closet.json', out.items)
+        local catalogue = {}
+        for _, item in ipairs(out.items) do item.Curated = true; catalogue[item.UniqueFitID] = item end
+        Fits.use(catalogue)
+        local good, why = pcall(function()
+            local got = Buttons.regions(model(), Slots, {rows = function() return {} end})
+            local has_body = false
+            for _, id in ipairs(got) do has_body = has_body or id == 'body' end
+            eq(has_body, false, 'no shape row: no Body region')
+            same(Buttons.regions(model(), Slots, {rows = function() return {'Breasts'} end})[#got + 1], 'body', 'a shape row: Body')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     two_tiles_at_sb_size = function()
         F.reset()
         local p = F.page({})

@@ -402,7 +402,8 @@ end
 -- alone, Ruling 18 of the mix and match plan)} or nil and why. A fit worn as pieces or as the picked base body wears
 -- its pinned variant (closet/fits.lua's Fits.pinned, Ruling 17): its mesh and pieces. A slot word is Slot or Slot.Key
 -- (closet/fits.lua's Fits.piece). Pure: no engine call; choices are never changed. The slot BaseBody of a fit with Skin
--- (no piece) picks its body, which is never switched. Else the body rule mode
+-- (no piece) picks its body, which is never switched. The plan's body worn with its skin, picked or not, also wears its
+-- Defaults (Fits.defaults) whose slot no worn piece's Slot or Occupies claims. Else the body rule mode
 -- (Dress.BODY_MODES, default auto, or a fit id): auto keeps the Shoes' outfit, else the first, unless its skin shows on
 -- a region another outfit's piece covers; then the look's outfit with Skin that hides the most covered regions (ties:
 -- the Shoes' outfit, then choice order). slots: material index -> the closet slot of its piece (BaseBody for the
@@ -544,6 +545,12 @@ function Dress.plan(choices,fits,mode,toggles,character)
             end
             if body~=base then switched=body.fit end
         end
+    end
+    -- The body's Defaults (SBO_Eve's bra and panty) are worn while no worn piece's Slot or Occupies takes their slot:
+    -- never a free None (owner answer 3 of the curated bodies spec). Picked or not: SBO_Eve's skin worn by the body rule
+    -- (a look of her bra alone) wears her panty too. They carry no Covers, so the body above does not depend on them.
+    for _,piece in ipairs(body.skin and Fits.defaults(body.map) or {}) do
+        if not taken[piece.Slot] then body.pieces[#body.pieces+1]=piece end
     end
     local plan={added={},pieces=#head,switched=switched,head=head,unmatched=#unmatched>0 and unmatched or nil}
     local clips=skin_of(body,covered)
