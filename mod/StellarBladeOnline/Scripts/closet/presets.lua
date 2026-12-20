@@ -521,7 +521,9 @@ function Presets.new(o)
                 options.take(piece.fit,piece.x.variant,piece.words)
                 -- The file's variant as a file variant, an Online look's held one as held (never in the file).
                 -- A kept variant whose mesh no longer loads is refused: the worn one goes back (and into the file).
-                if options.kept_variant(piece.fit)~=piece.kept and not options.set_variant(piece.fit,piece.kept) then
+                -- A worn variant that was held goes back as held below, never into the file.
+                if options.kept_variant(piece.fit)~=piece.kept and not options.set_variant(piece.fit,piece.kept)
+                    and piece.worn~=piece.held then
                     options.set_variant(piece.fit,piece.worn)
                 end
                 if piece.held and options.variant(piece.fit)~=piece.held then

@@ -227,6 +227,27 @@ run('presets', {
             eq(r.ostore.file, nil, 'the preset variant not kept: ' .. tostring(r.ostore.file))
         end)
     end,
+    -- The same with an Online look's held variant worn: it goes back as held, never into the file.
+    a_failed_wear_over_a_kept_variant_that_no_longer_loads_holds_the_held_one_again = function()
+        with_suit(function()
+            local s = suit('s')
+            s.Variants[3] = {Mesh = '/Game/P/V3.V3', HiddenMats = {}, Materials = {}, Parameters = {}}
+            Fits.use({s = s})
+            local r = rig()
+            local bad
+            r.dress.loads = function(m) return m ~= bad end
+            r.p.save() -- The preset: variant 1.
+            ok(r.options.set_variant('s', 2)) -- Kept: 2.
+            ok(r.options.hold_variant('s', 3)) -- Held and worn: 3.
+            bad = '/Game/P/V2.V2' -- 2's mesh gone.
+            r.dress.wear = function() return false, 'no EVE in the world' end
+            eq(r.p.wear(1), false, 'not worn')
+            eq(r.options.variant('s'), 3, 'the held variant worn again')
+            local _, held = r.options.kept_variant('s')
+            eq(held, 3, 'held again')
+            ok(not (r.ostore.file or ''):find('variant=3', 1, true), 'not kept: ' .. tostring(r.ostore.file))
+        end)
+    end,
     a_gone_fit_is_left_out_and_the_rest_worn = function()
         with_suit(function()
             Fits.use({s = suit('s'), h = hair('h')})
