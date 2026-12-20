@@ -59,7 +59,8 @@ fill does. The head ring's bones must sit where the body's do (BONE_TOL_M), so b
 Head (--head-out, ruling R72): the game head folds its own lowest 20 mm in a head turn (its Neck share climbs 0.2 to
 0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of
 the head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
-surface (joint_fill), the head's own Head and Ab-NeckSub shares on its rows only. The head past HEAD_BAND_M
+surface (joint_fill), the Head share across the ring on the body to RING_BAND_M only, the Ab-NeckSub share on the
+head's rows only. The head past HEAD_BAND_M
 (60 mm, ruling R76) keeps its weights, and no head vertex moves. The copy is written with its glb's positions,
 normals, UVs, colours, materials and morph targets, skinned to a copy of the body's armature that also holds every
 glb joint the body lacks (the face joints and sockets, at their glb rest frames), by write_head, with <head.fbx without extension>.json.
@@ -109,7 +110,13 @@ HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights 
 HEAD_BAND_M = 0.06
 JOINT_BAND_M = 0.12  # 60 and 90 mm fold the body band more in a 45 degree turn (R2e: 9.4 and 6.8 deg against 4.75)
 JOINT_BONES = ("Bip001-Neck",)
-HEAD_ONLY_BONES = ("Bip001-Head", "Ab-NeckSub")  # bones the body does not use: solved on the head's rows only
+# Bip001-Head (R2f): solved on the head's rows only, its share rose from 0 at the ring with no slope under it, so a
+# head-only nod of 30 degrees left a 3.8 degree crease on the ring. Solved across the ring to JOINT_BAND_M, a head-only
+# move bent the body 30 to 60 mm under the ring (4.0 degrees in that nod, R2b2 0). So it runs across the ring on the
+# body to RING_BAND_M only: the body past it keeps no Head share
+RING_BONES = ("Bip001-Head",)
+RING_BAND_M = 0.03
+HEAD_ONLY_BONES = ("Ab-NeckSub",)  # a bone the body does not use (Spine2's child, not moved by the rig): head rows only
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
 # bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
 # Raven's NECK_CUTS it keeps the seam crease rise in a 45 degree head turn under R2b's plus 0.5 degrees
@@ -1035,7 +1042,7 @@ def spread_columns(base, wide, cols, into):
 
 
 def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_M, head_band=HEAD_BAND_M,
-               margin=WEIGHT_MARGIN_M):
+               margin=WEIGHT_MARGIN_M, ring_cols=(), ring_band=RING_BAND_M):
     """Bone weights across the ring of the body P, T (own: its weights, one column per bone) and of the head's
     lowest rows. head = (positions, triangles, weights in own's columns) of the head mesh, its ring on the body's
     ring (both have a vertex at each ring point). The columns cols are solved on the body and the head as one
@@ -1045,7 +1052,9 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
     head's own weights at head_band. A kink folds the side it is on when the neck bends: the game head's Neck share
     rises 0.2 to 0.69 in its lowest 20 mm, so a 45 degree turn folds those rows 20 degrees. The columns head_cols
     (bones the body does not use) are solved on the head's rows only, with the body held: a share that rises up
-    the head would run on into the body under 0 and be cut there, which is a kink. The column into takes
+    the head would run on into the body under 0 and be cut there, which is a kink. The columns ring_cols are solved
+    across the ring like cols with the body free only closer than ring_band (under band): the body past it keeps its
+    own share of them, so a move of those bones alone does not bend the body there. The column into takes
     what is left of each changed row (the rows keep their sum, the others are scaled down if they pass it). Other
     columns keep their values. Negative weights are cut to 0. Returns the body weights, the head weights and a
     report. Raises ValueError if the rings do not share vertices, the held rows do not close the solve or a row
@@ -1094,7 +1103,15 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
         y = np.linalg.solve(K[np.ix_(hf, hf)], -K[np.ix_(hf, hx)] @ V[np.ix_(hx, list(head_cols))])
         out[np.ix_(hf, list(head_cols))] = np.clip(y, 0, None)
         cut = min(cut, float(y.min()))
+    if len(ring_cols):
+        rf = np.nonzero(free & np.r_[g[breg] < ring_band, np.ones(len(hreg), bool)])[0]
+        rx = np.setdiff1d(np.arange(len(X)), rf)
+        y = np.linalg.solve(K[np.ix_(rf, rf)], -K[np.ix_(rf, rx)] @ V[np.ix_(rx, list(ring_cols))])
+        out[np.ix_(rf, list(ring_cols))] = np.clip(y, 0, None)
+        cut = min(cut, float(y.min()))
     rep = {"band_mm": band * 1000, "head_band_mm": head_band * 1000, "cut_min": cut}
+    if len(ring_cols):
+        rep["ring_band_mm"] = ring_band * 1000
     rest = [c for c in range(V.shape[1]) if c != into]
     s = out[fr][:, rest].sum(1)
     k = s > 1
@@ -1981,7 +1998,8 @@ def main():
         try:
             sw, new_hw, gd, head_d, jrep = joint_fill(f["new"], T, sw, ring, (head["P"], hts, hw_all),
                                                       [col[b] for b in JOINT_BONES if b in col], col["Bip001-Spine2"],
-                                                      [col[b] for b in HEAD_ONLY_BONES if b in col])
+                                                      [col[b] for b in HEAD_ONLY_BONES if b in col],
+                                                      ring_cols=[col[b] for b in RING_BONES if b in col])
         except ValueError as e:
             stop([str(e)], rep)
         head_changed = np.abs(new_hw - hw_all).max(1) > 0

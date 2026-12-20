@@ -762,6 +762,32 @@ s_dn = (jbw[np.abs(jbP[:, 2]) < 1e-9, 1].mean() - jbw[np.abs(jbP[:, 2] + 0.0025)
 s_up = (jhw[np.abs(jhP[:, 2] - 0.0025) < 1e-9, 1].mean() - jhw[np.abs(jhP[:, 2]) < 1e-9, 1].mean()) / 0.0025
 assert abs(s_up - s_dn) < 0.3 * abs(s_dn), (s_dn, s_up)
 assert jhd[jhP[:, 2] > 0.0299].min() > 0.0299 and jgd[jbP[:, 2] < -0.0999].min() > 0.0999
+# R2f: the head bone's share runs across the ring (RING_BONES) on the body to RING_BAND_M only. Solved on the head
+# only (head_cols) it leaves the ring with a slope over it and none under it: a head-only nod creases the ring. Across
+# the ring it is C1. Past RING_BAND_M under the ring the body keeps its own share (none), so a head-only move does not
+# bend the body's 30-60 mm band
+assert neck.RING_BONES == ("Bip001-Head",) and neck.RING_BAND_M == 0.03, (neck.RING_BONES, neck.RING_BAND_M)
+assert "Bip001-Head" not in neck.HEAD_ONLY_BONES + neck.JOINT_BONES, neck.HEAD_ONLY_BONES
+
+
+def jslopes(bw, hw, c):
+    dn = (bw[np.abs(jbP[:, 2]) < 1e-9, c].mean() - bw[np.abs(jbP[:, 2] + 0.0025) < 1e-9, c].mean()) / 0.0025
+    up = (hw[np.abs(jhP[:, 2] - 0.0025) < 1e-9, c].mean() - hw[np.abs(jhP[:, 2]) < 1e-9, c].mean()) / 0.0025
+    return dn, up
+
+
+h_dn, h_up = jslopes(jbw, jhw, 2)
+assert h_dn == 0.0 and h_up > 0.5, (h_dn, h_up)
+jbw2, jhw2, _, _, jrep2 = neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [],
+                                          ring_cols=[2])
+j_dn, j_up = jslopes(jbw2, jhw2, 2)
+assert j_dn > 0.5 and abs(j_up - j_dn) < 0.3 * j_dn, (j_dn, j_up)
+assert jbw2[jbP[:, 2] <= -neck.RING_BAND_M + 1e-9, 2].max() == 0.0 and jbw2[:, 2].max() > 0.0
+assert np.array_equal(jbw2[:, 1], jbw[:, 1]) and jrep2["ring_band_mm"] == 30.0
+assert np.array_equal(jhw2[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9], jhW[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9])
+assert np.array_equal(jbw2[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9], jbW[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9])
+assert np.array_equal(jhw2[np.abs(jhP[:, 2]) < 1e-9], jbw2[np.abs(jbP[:, 2]) < 1e-9])
+assert np.allclose(jhw2.sum(1), 1) and np.allclose(jbw2.sum(1), 1) and jbw2.min() >= 0
 # held rows too few to close the solve (a 1 mm margin, rows 2.5 mm apart) raise
 try:
     neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2], margin=0.001)
