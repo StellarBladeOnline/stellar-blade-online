@@ -3190,6 +3190,7 @@ function EquipPage.new(o)
     end
     function self.pad(word)
         if not up then return false end
+        if region.unhold then region.unhold('a pad button came') end -- Task OL7h: a pad button drops a held click.
         if pace.search and pace.search.typing() then return pace.search_word(word=='select' and 'enter' or word) end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then return frame_word(word) end
@@ -3212,6 +3213,7 @@ function EquipPage.new(o)
     end
     function self.key(word)
         if not up then return false end
+        if region.unhold then region.unhold('a key came') end -- Task OL7h: a key drops a held region click.
         if pace.search and pace.search.typing() then return pace.search_word(word) end
         if word=='search' then return pace.search_open() end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
@@ -3400,6 +3402,11 @@ function EquipPage.new(o)
             and clicks_counted and clicks_read then
             return true
         end
+        -- Task OL7h: another click drops a held region click (region_list.lua HOLD); the bind's copy of a counted one
+        -- (EquipPage.CLICK_SAME) is the same click.
+        if region.unhold and not (button=='left' and not counted and clock()-clicks_at<EquipPage.CLICK_SAME) then
+            region.unhold('another click came')
+        end
         local h=pace.hovered()
         -- SB's hint takes its hover a frame after the click; a hover starting within CLICK_HINT s acts (pass).
         local px,py=pace.pointer()
@@ -3438,7 +3445,11 @@ function EquipPage.new(o)
             -- GetMousePositionOnViewport [V Ghidra 26123051: native pair 0x14620d6a0, exec 0x143d861a0], the
             -- viewport's layout units of EquipPage.AT and RegionList.AT).
             local front=pace.came_front()
-            local row=not front and region.under and region.under(px,py) or nil
+            local row,held=nil,false
+            if not front and region.under then row,held=region.under(px,py) end
+            -- Task OL7h: the list's view not known yet: region_list.lua holds the click (its line) and the tick acts
+            -- on it (region.take_held).
+            if held then return true end
             if not row then
                 local line=('a click on the %s page acts on nothing: %s'):format(tostring(on_region()),
                     front and "it brought SB's window to the front" or 'no row under the pointer')
@@ -3593,6 +3604,12 @@ function EquipPage.new(o)
                 -- Measured in game (region 6.0 KB a pass idle): the row the tick read (one read of the drawn
                 -- entries, none on a still tick), not a read of its own.
                 region.tick(still)
+                -- Task OL7h: a click held until the list's view was known acts now, as a click on its row does.
+                local held=region.take_held and region.take_held()
+                if held then
+                    if region.pick then pcall(region.pick,held) end
+                    region_select(held)
+                end
                 local row=region.seen()
                 -- Game check of ffff77e3: SB's leftover 'E Equipped' on Custom rows EVE does not wear: the row's
                 -- layout as SB draws its own rows (closet/equip/layout.lua): 'EquipedDetail' on a worn row, else
