@@ -103,6 +103,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `tone.lua` | `sbo closet tone`: one log of EVE's skin as drawn on the player pawn and in the menu studio, to compare her head with her body. It names each mesh, its lighting channels, its materials and their parameter values. It changes nothing |
 | `options.lua` | `sbo closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
 | `presets.lua` | `sbo closet preset` and `sbo closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
+| `look.lua` | Online looks: the SBO server's look form, its checks and each Online character's own look in `sbo-closet-online.txt`. See [Online looks](#online-looks) |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
 
 The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces. `head/wear.lua` makes engine calls.
@@ -638,6 +639,34 @@ head pieces.
 Presets keep the worn head pieces with their variants and values. A preset head piece whose pack is gone is left
 out and logged: the preset still wears. A preset from an older file with no head piece leaves the worn ones on.
 `sbo closet thumbs` makes no picture of a head piece. A head piece has no body shape.
+
+## Online looks
+
+Online shows only SBO's curated pieces. Each Online character keeps its own closet look. The SBO server keeps it too
+(`PUT /v1/me/look`). A look there is a body and its pieces by slot:
+`{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is a curated entry with `Base`. Each piece is a curated
+parts entry of one piece. The body's underwear (its `Defaults`) is never in a look: the closet puts it on while no
+piece takes its slot.
+
+While Online, `sbo-closet-online.txt` holds one line per character: its id, a tab, then the look in the words of
+`sbo closet wear`. The id is the one in online.mmo's `chr=` line. A line with a bad id or bad words is skipped. The log
+says so once. When the Online character changes, the closet puts that character's look on once a world shows and the
+catalogue is in. A character with no line gets her own look back. Each later change of the worn look is kept under
+the character. A look that is no Online look (a stock suit, no closet look) clears the line. Off Online the file is
+not touched: `sbo-closet.txt` stays the closet's store.
+
+Three exports serve the Online screens (online.entry):
+
+| Export | What it does |
+| --- | --- |
+| `M.closet_online_look()` | The worn Online look, or nil: not Online, no closet look, a stock suit, or a choice that is not a curated body or piece |
+| `M.closet_wear_look(id, look)` | Keeps `look` under the character `id` (nil clears it). When `id` is the current Online character the look goes on now and the dress's answer comes back. Else true |
+| `M.closet_studio_look(look)` | Dresses the menu studio's EVE (`BP_Studio_GameMenu_C`) in `look`. nil gives her SB's look back. It answers as the studio does: false and `no studio` when none stands |
+
+`M.closet_wear_look` and `M.closet_studio_look` refuse a look with `false` and the server's word: `bad_request` (not
+a body and a table of pieces, or a bad id), `unknown_body`, `unknown_piece`, `wrong_slot` (a piece under another
+slot), `not_on_body` (the piece's `OnlyOn` does not list the body) or `overlap` (a slot two pieces take through
+`Occupies`). With the closet module off each of the three answers nothing.
 
 ## Coop sessions
 
