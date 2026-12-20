@@ -648,7 +648,10 @@ closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a 
 
 - a curated entry with `Base` (`SBO_Eve`);
 - a stock suit, `SB.<ItemTable row>` (`suits.lua`). A colour variant past the first is `SB.<the variant's row>`
-  (`SB.BS_05_Var2_E`). The closet chooses that variant before it wears the suit, as the Colour and options page does;
+  (`SB.BS_05_Var2_E`). The closet chooses that variant before it wears the suit, as the Colour and options page does.
+  That choice is the outfit's one variant in `sbo-closet-options.txt`, offline too: an Online look (worn, or shown on
+  the select-screen studio) in another variant changes the variant EVE's offline look wears in that suit. The offline
+  look line itself is kept aside (below). Its variant is not;
 - left out when the closet wears no suit or body: SB's own suit stays and only the head pieces go on.
 
 Each piece is a curated parts entry of one piece under its `Slot`, or a stock head piece (`head/stock.lua`) under
@@ -664,26 +667,28 @@ online.mmo's `chr=` line, since two slots may wear the same model. A line with a
 character changes, the closet puts that character's look on once a world shows and the catalogue is in. While SBO's
 own state holds her body (the bike, Doro, the rifle, an emote, a `sbo wear` suit) it tries again each pass. A
 character with no line gets her own look back. A kept look with an `SB.` id waits until the stock items are read. Each
-later change of the worn look is kept under the character. No closet look clears the line. Any other look that is no
+later change of the worn look is kept under the character, a variant picked on the Colour and options page too. No closet look clears the line. Any other look that is no
 Online look (a CNS piece, a hand fit) leaves the line as it was. Off Online the file is not touched: `sbo-closet.txt` stays the closet's store. Going
-Online never replaces the offline look: see [The offline look while Online](#the-offline-look-while-online).
+Online never replaces the offline look line: see [The offline look while Online](#the-offline-look-while-online). A
+stock suit's variant is the exception above.
 
 Four exports serve the Online screens (the select-screen branch):
 
 | Export | What it does |
 | --- | --- |
 | `M.closet_online_look()` | The worn Online look: curated, stock or both. Else nil and a word: `none` when the closet wears nothing (the line goes: the sender PUTs null only then), `other` for anything else (off Online, a CNS piece, a hand fit, a piece under another slot, an empty catalogue, stock items not read yet: the line stays). It also answers `other` while a wear is due: after a switch until the kept look is on (or her own look is back), after a same-id keep until it goes on. A switch the next pass has not seen yet counts too. The look she wears then is not this character's yet |
-| `M.closet_wear_look(id, look)` | Keeps `look` under the character `id` (nil clears it) and answers true. When `id` is the current Online character the look goes on at the next pass, as at a switch: once a world shows and the catalogue is in, tried again each pass while SBO's own state holds her body. Off Online it answers false and `offline` |
+| `M.closet_wear_look(id, look)` | Keeps `look` under the character `id` (nil clears it) and answers true. When `id` is the current Online character the look goes on at the next pass, as at a switch: once a world shows and the catalogue is in, tried again each pass while SBO's own state holds her body. While the stock items are not read a look with an `SB.` id is kept after the shape checks alone: its wear waits for the stock and checks the rest then (a look that fails them gives her own look back, logged). Off Online it answers false and `offline` |
 | `M.closet_studio_look(look)` | Dresses the menu studio's EVE (`BP_Studio_GameMenu_C`) in `look`, stock pieces too. A look with no body keeps her own suit and puts the head pieces on. nil gives her SB's look back. It answers as the studio does: false and `no studio` when none stands |
 | `M.closet_online_character(id)` | Makes `id` the played Online character (the select-screen branch's Play). True, or false and `bad_request` for a bad id |
 
 `M.closet_wear_look` and `M.closet_studio_look` refuse a look with `false` and the server's word: `bad_request` (not
 a table of pieces, a key besides body and pieces, no body and no piece, or a character, body, slot or piece id off the
 rule `^[0-9A-Za-z_.-]{1,128}$`, an `SB.` id off `^SB\.[0-9A-Za-z_.-]{1,125}$`), `unknown_body`, `unknown_piece`
-(also an `SB.` id the closet has no stock item for), `wrong_slot` (a piece under another slot than its `Slot`),
+(also an `SB.` id the closet has no stock item for), `wrong_slot` (a piece under another slot than its `Slot`, an `SB.` piece under a slot word besides the four head ones),
 `not_on_body` (the piece's `OnlyOn` does not list the body, a stock suit or no body included) or `overlap` (a slot two
 pieces take through `Occupies`). The closet's own word `stock_unread` refuses a look with an `SB.` id while the stock
-items are not read: neither the live read in a world nor `closet-stock.txt` is in yet.
+items are not read: no live read in a world has ended well yet. `closet-stock.txt` merged with the packs counts as read
+until a live read fails. `M.closet_wear_look` keeps such a look all the same (above).
 With the closet module off each of the four answers nothing.
 
 ### The offline look while Online

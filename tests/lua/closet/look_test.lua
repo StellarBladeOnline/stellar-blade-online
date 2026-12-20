@@ -186,7 +186,9 @@ local tests = {
     a_stock_look_waits_for_the_stock = function()
         local s = store('c1\tSB.BS_05 SB.HR_01:Hair\n')
         s.stock = false
-        same({s.look.keep('c2', STOCK_LOOKS.suit)}, {false, 'stock_unread'}, 'a keep: stock_unread')
+        same({s.look.keep('c2', {body = 'SB.', pieces = {}})}, {false, 'bad_request'}, 'unread: the shape checked')
+        same({s.look.keep('c2', STOCK_LOOKS.suit)}, {true}, 'unread: a keep kept, its stock checked at the wear')
+        eq(s.files['sbo-closet-online.txt'], 'c1\tSB.BS_05 SB.HR_01:Hair\nc2\tSB.CH_P_EVE_01\n', 'c2 kept')
         s.look.tick()
         s.look.tick()
         same(s.wore, {}, 'unread: nothing worn, never off')
@@ -197,15 +199,25 @@ local tests = {
         s.stock = false
         s.key = {}
         s.look.tick()
-        eq(s.files['sbo-closet-online.txt'], 'c1\tSB.BS_05 SB.HR_01:Hair\n', 'unread: other leaves the line')
+        eq(s.files['sbo-closet-online.txt'], 'c1\tSB.BS_05 SB.HR_01:Hair\nc2\tSB.CH_P_EVE_01\n',
+            'unread: other leaves the line')
         same({s.look.worn()}, {nil, 'other'}, 'unread while worn: other')
+        s.stock, s.id = false, 'c2'
+        s.look.tick()
+        eq(s.wore[#s.wore], 'SB.BS_05 SB.HR_01:Hair', 'a switch to c2 unread: its look waits, never off')
+        s.stock = true
+        s.look.tick()
+        eq(s.wore[#s.wore], 'SB.CH_P_EVE_01', 'read: c2\'s look kept unread goes on')
     end,
     the_stock_checks_have_the_servers_words = function()
         eq(why('an unknown SB. suit', {body = 'SB.BS_99', pieces = {}}), 'unknown_body')
         eq(why('a stock hair as the body', {body = 'SB.HR_01', pieces = {}}), 'unknown_body')
         eq(why('an unknown SB. piece', {body = 'SB.BS_05', pieces = {Hair = 'SB.HR_99'}}), 'unknown_piece')
         eq(why('a stock suit as a piece', {pieces = {Hair = 'SB.BS_05'}}), 'unknown_piece')
-        eq(why('the stock eyes', {pieces = {Eyes = 'SB.Eyes_Own'}}), 'unknown_piece')
+        eq(why('the stock eyes', {pieces = {Eyes = 'SB.Eyes_Own'}}), 'wrong_slot')
+        eq(why('an SB. piece under a curated slot', {body = 'SBO_Eve', pieces = {Chest = 'SB.X'}}), 'wrong_slot')
+        same({Look.check({pieces = {Chest = 'SB.X'}}, items(), true)}, {false, 'wrong_slot'},
+            'an SB. piece off the head slots: wrong_slot also unread, as the server')
         eq(why('SB. alone', {body = 'SB.', pieces = {}}), 'bad_request')
         eq(why('an SB. piece off the rule', {body = 'SB.BS_05', pieces = {Hair = 'SB.HR 01'}}), 'bad_request')
         eq(why('an SB. id too long', {body = 'SB.' .. ('x'):rep(126), pieces = {}}), 'bad_request')
@@ -240,6 +252,19 @@ local tests = {
         same({s.look.worn()}, {nil, 'other'}, 'a CNS piece')
         s.look.keep('c1', STOCK_LOOKS.suit)
         same({s.look.worn()}, {nil, 'other'}, 'pending')
+    end,
+    -- A variant picked on the Colour and options page wears the same choices again (closet/dress.lua's again): only
+    -- Fits.REV changes (Fits.choose). The line keeps the new variant.
+    a_variant_pick_alone_is_kept = function()
+        local s = store()
+        s.look.tick()
+        s.worn, s.key = {{fit = 'SB.BS_05'}}, {}
+        s.look.tick()
+        eq(s.files['sbo-closet-online.txt'], 'c1\tSB.BS_05\n', 'the first variant kept')
+        Fits.PACKS['SB.BS_05'].Variant, Fits.REV = 2, Fits.REV + 1
+        s.look.tick()
+        eq(s.files['sbo-closet-online.txt'], 'c1\tSB.BS_05_Var2_E\n', 'the variant pick kept')
+        Fits.PACKS['SB.BS_05'].Variant = 1
     end,
     a_stock_look_is_kept_per_character_and_worn_again_on_a_switch = function()
         local s = store()

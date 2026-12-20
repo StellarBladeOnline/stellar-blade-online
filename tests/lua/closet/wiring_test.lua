@@ -1877,6 +1877,47 @@ local tests = {
         same({M.closet_studio_look({body = 'SB.S', pieces = {Ponytail = 'SB.H'}})}, {false, 'wrong_slot'}, 'checked')
         same(logged, {}, 'no part raised')
     end,
+    -- Review of OL5: closet-stock.txt merged at the title, then a live read in the world that fails (the cut hairs and
+    -- a why): the stock is not read for a look, so a stock look is stock_unread, never unknown_body.
+    the_studio_look_is_stock_unread_after_a_failed_live_read = function()
+        local dir = os.getenv('TEMP') or os.getenv('TMP') or '.'
+        local file = dir .. '\\closet-stock.txt'
+        local Index = require('closet.cache.index')
+        local f = assert(io.open(file, 'wb'))
+        f:write('sbo-closet-stock 1\n' .. Index.encode({
+            ['SB.S'] = {UniqueFitID = 'SB.S', Slot = 'FullOutfit', Origin = 'original', Variants = {{Row = 'S'}}}}))
+        f:close()
+        local was = package.loaded['closet.head.stock']
+        package.loaded['closet.head.stock'] = {loc_key = function() end, env = function() return {} end,
+            steps = function()
+                return function()
+                    return true, {['SB.Cut'] = {UniqueFitID = 'SB.Cut', Slot = 'Hair', Origin = 'original'}}, 'no table'
+                end, {steps = 1, units = 1, slowest = 0}
+            end}
+        local good, why = pcall(function()
+            local M, _, logged, given = wire({}, {['closet.head.stock'] = true},
+                {folder = dir, online = function() return true end})
+            local Fits = require('closet.fits')
+            given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
+            given.catalogue = {}
+            given.studio_part.show = function() return true, 'shown' end
+            M.closet_options.variant = function() return 1 end
+            local look = {body = 'SB.S', pieces = {}}
+            M.closet.tick()
+            same({M.closet_studio_look(look)}, {false, 'stock_unread'}, 'the kept stock read, not merged yet')
+            given.step_done = true
+            M.closet.tick()
+            M.closet.tick()
+            same({M.closet_studio_look(look)}, {true, 'shown'}, 'the kept stock merged: shown')
+            M.hud_shown = true
+            for _ = 1, 8 do M.closet.tick() end
+            same({M.closet_studio_look(look)}, {false, 'stock_unread'}, 'the live read failed: stock_unread')
+            same(logged, {}, 'no part raised')
+        end)
+        package.loaded['closet.head.stock'] = was
+        os.remove(file)
+        assert(good, why)
+    end,
     -- The dress's store is closet/look.lua's Look.offline over M.link's sbo-closet.txt and sbo-closet-offline.txt;
     -- its tick puts the offline look back. The layer's own rules: tests/lua/closet/offline_test.lua.
     the_offline_look_is_kept_aside_through_m_link = function()

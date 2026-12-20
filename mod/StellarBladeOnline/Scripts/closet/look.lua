@@ -81,8 +81,9 @@ local function sorted(pieces)
     return slots
 end
 
--- true, or false and the server's why word: bad_request (shape), stock_unread, unknown_body, unknown_piece,
--- wrong_slot, not_on_body, overlap, checked in that order over every piece.
+-- true, or false and the server's why word: bad_request (shape), wrong_slot (an SB. piece under a slot word besides
+-- Look.HEAD's, as the server's check), stock_unread, unknown_body, unknown_piece, wrong_slot, not_on_body, overlap,
+-- checked in that order over every piece.
 -- bad_request as the server's putLook: a key besides body and pieces, no body and no piece, or a body, slot or piece id
 -- off the id rule (an SB. id with nothing after SB.).
 function Look.check(look, items, unread)
@@ -97,6 +98,9 @@ function Look.check(look, items, unread)
     for slot, id in pairs(look.pieces) do
         if not (Look.valid_id(slot) and valid_fit(id)) then return false, 'bad_request' end
         any = any or stock_id(id)
+    end
+    for slot, id in pairs(look.pieces) do
+        if stock_id(id) and not Look.HEAD[slot] then return false, 'wrong_slot' end
     end
     if any and unread then return false, 'stock_unread' end
     local base = look.body and (body_of(items, look.body) and look.body or suit_of(items, look.body))
@@ -193,12 +197,14 @@ end
 -- character's id, or nil), ready() (true once a look may go on: a world with the catalogue merged), read(name) (the
 -- file's text or nil), write(name, text) (true, or false), log.
 -- While Online with a known id: a new id wears its kept look once ready() (her own look with none), tried again each
--- pass while the dress refuses it as busy or a kept SB. id waits for stock(); each later change of the worn look is
--- kept under that id (answer's 'none' clears the line, its 'other' leaves it). Off Online nothing.
+-- pass while the dress refuses it as busy or a kept SB. id waits for stock(); each later change of the worn look (a
+-- variant pick alone too) is kept under that id (answer's 'none' clears the line, its 'other' leaves it). Off Online
+-- nothing.
 function Look.online(o)
     local self = {}
     local lines = nil -- {[id] = words}, read at first use.
-    local cur, pending, key = nil, false, nil -- The Online character, its wear still due, the choices kept.
+    -- The Online character, its wear still due, the choices kept and Fits.REV then (a variant pick changes only that).
+    local cur, pending, key, rev = nil, false, nil, nil
     local function words_of(line)
         local w = {}
         for word in line:gmatch('%S+') do w[#w + 1] = word end
@@ -242,7 +248,7 @@ function Look.online(o)
             local kept = Dress.parse(words_of(line))
             for _, c in ipairs(kept) do c.variant = 1 end -- A suit's own id in a line is its first variant.
             local look = Look.of(kept, o.items(), not o.stock())
-            if not look and not o.stock() and line:find('SB.', 1, true) then return false end
+            if not look and not o.stock() and (' ' .. line):find(' SB.', 1, true) then return false end
             local choices = look and Look.choices(look, o.items())
             local fine, why = choices ~= nil, 'not a look the closet has'
             for _, c in ipairs(choices or {}) do
@@ -266,24 +272,25 @@ function Look.online(o)
         if pending then
             if not o.ready() or not wear_kept(cur) then return end
             pending = false
-            key = o.dress.choices_key()
+            key, rev = o.dress.choices_key(), Fits.REV
             return
         end
         local k = o.dress.choices_key()
-        if k == key then return end
-        key = k
+        if k == key and Fits.REV == rev then return end
+        key, rev = k, Fits.REV
         local look, why = answer(o.dress.choices(), o.items(), not o.stock())
         if why ~= 'other' then put(cur, look) end
     end
     -- closet_wear_look: look (nil clears) kept under id. When id is the Online character the tick wears it as a
     -- switch does: once ready(), tried again each pass while the dress refuses it as busy. Off Online: refused, the
-    -- file untouched.
+    -- file untouched. While the stock is not read a look with an SB. id is kept after the shape checks: its wear waits
+    -- for the stock and checks the rest then.
     function self.keep(id, look)
         if not o.online() then return false, 'offline' end
         if not Look.valid_id(id) then return false, 'bad_request' end
         if look ~= nil then
             local fine, why = Look.check(look, o.items(), not o.stock())
-            if not fine then return false, why end
+            if not fine and why ~= 'stock_unread' then return false, why end
         end
         local saved, why = put(id, look)
         if not saved then return false, why end

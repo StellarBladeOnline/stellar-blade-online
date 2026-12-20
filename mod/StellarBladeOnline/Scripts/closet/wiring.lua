@@ -542,6 +542,7 @@ local function merge() Fits.use(merged_catalogue()) end
 local STOCK_FILE=M.folder and M.folder..'\\closet-stock.txt'
 local STOCK_HEADER='sbo-closet-stock 1'
 local stock_cached=false -- The stock from closet-stock.txt merged; the live read not ended yet.
+local stock_failed=false -- The last live read ended with a why: the stock may hold only the cut hairs.
 local stock_body=nil -- The literal the file holds (as read or last written), or nil.
 local stock_save=nil -- Index.encode_steps of the live read's items, or nil.
 local function stock_cache_read()
@@ -569,6 +570,7 @@ local function stock_cache_read()
 end
 -- The live read ended: its items written to the file in steps (stock_save_tick) when they are good.
 local function stock_read_ended()
+    stock_failed=not stock_ok
     if stock_ok then stock_cached,stock_save=false,Index.encode_steps(stock) end
 end
 local function stock_save_tick()
@@ -1107,7 +1109,8 @@ M.closet_online_character=function(id)
     return true
 end
 -- A look's items: the pack catalogue with the stock items (SB. ids: the stock's alone, as merged_catalogue), made
--- again when either is read again. The stock counts as read once its live read or closet-stock.txt is in.
+-- again when either is read again. The stock counts as read once its live read is in, or closet-stock.txt merged
+-- with the packs while no live read failed.
 local look_items,look_of={},{}
 local function online_items()
     local cat=M.closet_packs.catalogue()
@@ -1118,7 +1121,7 @@ local function online_items()
     end
     return look_items
 end
-local function stock_read() return stock_ok or stock_cached end
+local function stock_read() return stock_ok or stock_cached and packs_ready and not stock_failed end
 -- A stock suit's variant before a look wears it (closet/options.lua's, kept in sbo-closet-options.txt as the
 -- Colour and options page keeps it): set only when it changes.
 local function look_variant(fit,v)
