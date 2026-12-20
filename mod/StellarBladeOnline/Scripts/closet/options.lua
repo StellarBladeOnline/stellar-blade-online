@@ -42,7 +42,9 @@
 -- The values are kept in sbo-closet-options.txt (link.store) as words split by tabs, '<fit> variant=<n>' and
 -- '<fit> <variant> <key>=<value>' (on|off, r,g,b,a with custom: before it for a Custom colour, a number), sorted, each
 -- fit id as Fits.word gives it. They are read once at new. reset(fit) gives one outfit its pack values back, off()
--- (Reset Stellar Closet) every outfit and clears the file. stop() (sbo off) drops the changes not shown yet and
+-- (Reset Stellar Closet) every outfit and clears the file. hold_variant(fit, v) wears a variant as set_variant does
+-- but keeps it in memory only (an Online look's: closet/wiring.lua), so the file keeps the offline variant through a
+-- reload or a crash; release() wears the kept variants again (offline). set_variant, reset and off drop a held one. stop() (sbo off) drops the changes not shown yet and
 -- removes the shape keys it set: the dress gave EVE her own look back.
 -- o: {dress=closet/dress.lua's (plan, again, reshow, loads, applied, parts), store=link.store(Options.FILE), log=,
 -- head=closet/head/wear.lua's (rewear, applied, worn), clock= (os.clock)}. A change of a worn head fit (Hair,
@@ -160,6 +162,7 @@ function Options.new(o)
     local self={}
     local values={} -- '<fit> <variant>' -> {[key]=value}, the values that differ from the pack's.
     local variants={} -- fit -> the variant chosen, 2 or more.
+    local held={} -- fit -> the variant an Online look wears (hold_variant), never in the file.
     local redress,reshow={},{} -- Fits whose variant or toggles changed since the last tick.
     local said,checked={},nil -- Gone values said; Fits.PACKS as of the last check.
     -- 'part:slot' (dress.parts()'s order) -> {c, index, mid, set={['kind|name']=value written}}; 'part:name' -> {c,
@@ -277,7 +280,10 @@ function Options.new(o)
     local function check()
         if checked==Fits.PACKS or next(Fits.PACKS)==nil then return end
         checked=Fits.PACKS
-        for fit,v in pairs(variants) do
+        local chosen={}
+        for fit,v in pairs(variants) do chosen[fit]=v end
+        for fit,v in pairs(held) do chosen[fit]=v~=1 and v or nil end
+        for fit,v in pairs(chosen) do
             local f=Fits.PACKS[fit]
             if f and f.Variant~=v then say('options: '..fit..' has no variant '..v..': the first is worn')
             elseif f and not dress.loads(f.Mesh) then
@@ -472,12 +478,13 @@ function Options.new(o)
         end
         return out
     end
-    -- The variant an outfit wears: its pack fit's, else the one kept, else the first.
+    -- The variant an outfit wears: its pack fit's, else the one held or kept, else the first.
     function self.variant(fit)
         local f=Fits.PACKS[fit]
-        return f and f.Variant or variants[fit] or 1
+        return f and f.Variant or held[fit] or variants[fit] or 1
     end
-    function self.set_variant(fit,v)
+    -- Variant v chosen in Fits (true), or false and why with the variant worn before kept.
+    local function choose(fit,v)
         local was=self.variant(fit)
         if not Fits.choose(fit,v) then return false,'closet: '..tostring(fit)..' has no variant '..tostring(v) end
         local f=Fits.PACKS[fit]
@@ -485,11 +492,34 @@ function Options.new(o)
             Fits.choose(fit,was)
             return false,'closet: '..fit..' variant '..v..': its mesh does not load'
         end
-        variants[fit]=v~=1 and v or nil
-        keep()
         redress[fit]=true
+        return true
+    end
+    function self.set_variant(fit,v)
+        local fine,why=choose(fit,v)
+        if not fine then return false,why end
+        variants[fit],held[fit]=v~=1 and v or nil,nil
+        keep()
         log('options: '..fit..' variant '..v)
         return true,'closet: '..fit..' variant '..v
+    end
+    function self.hold_variant(fit,v)
+        local fine,why=choose(fit,v)
+        if not fine then return false,why end
+        held[fit]=v
+        changed=changed+1
+        log('options: '..fit..' variant '..v..' held (not kept in '..Options.FILE..')')
+        return true,'closet: '..fit..' variant '..v
+    end
+    function self.release()
+        if next(held)==nil then return end
+        for fit in pairs(held) do
+            Fits.choose(fit,variants[fit] or 1)
+            redress[fit]=true
+            log('options: '..fit..' back to its kept variant '..(variants[fit] or 1))
+        end
+        held={}
+        changed=changed+1
     end
     -- {[fit]={[slot]=shown}}: every toggle's value, a follower's its leader's, for the outfits with a kept toggle in
     -- the variant they wear or a follower. Callers only read it.
@@ -563,7 +593,7 @@ function Options.new(o)
         for at in pairs(values) do
             if at:sub(1,#fit+1)==fit..' ' then values[at]=nil end
         end
-        variants[fit]=nil
+        variants[fit],held[fit]=nil,nil
         Fits.choose(fit,1)
         keep()
         redress[fit]=true
@@ -572,12 +602,14 @@ function Options.new(o)
     end
     -- Every outfit's pack values back and the file cleared (Reset Stellar Closet).
     function self.off()
-        for fit in pairs(variants) do
-            Fits.choose(fit,1)
-            redress[fit]=true
+        for _,map in ipairs({variants,held}) do
+            for fit in pairs(map) do
+                Fits.choose(fit,1)
+                redress[fit]=true
+            end
         end
         for at in pairs(values) do reshow[at:match('^(.+) %d+$')]=true end
-        values,variants={},{}
+        values,variants,held={},{},{}
         keep()
         log('options: every outfit back to its pack values')
         return true,'closet: options off'
