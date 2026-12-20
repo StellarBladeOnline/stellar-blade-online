@@ -59,7 +59,7 @@ local function wire(raising, real, fields)
         end},
         ['closet.equip.list'] = {sb_row_class = function(lv)
             given.sb_lv = lv
-            return given.row_cls, given.row_how
+            return given.row_cls, given.row_how, given.row_why
         end, new = function(o)
             given.list = o
             local p = part('list')
@@ -1143,11 +1143,25 @@ local tests = {
         given.row_cls, given.row_how = 'row class', 'row'
         eq(opts.row_class(), 'row class', "SB's ListView's row class") ok(given.sb_lv == lv, "SB's ListView read")
         eq(#said(), 0, 'a row of SB: no line')
-        given.row_cls, given.row_how = 'native', '/Script/SB.SBGameMenuEquipInvenData'
-        eq(opts.row_class(), 'native', 'no SB row: the class by name')
+        given.row_cls, given.row_how = 'by path', '/Game/X.X_C'
+        eq(opts.row_class(), 'by path', 'no SB row: the class by name')
         opts.row_class()
         eq(#said(), 1, 'said once')
-        ok(said()[1]:find('our rows of /Script/SB.SBGameMenuEquipInvenData', 1, true), said()[1])
+        ok(said()[1]:find('our rows of /Game/X.X_C', 1, true), said()[1])
+        -- Game test of 1abc0a1c8: the lookup found an object that is no class (a struct): no row class, said once.
+        local function no_class()
+            local out = {}
+            for _, l in ipairs(given.printed or {}) do
+                if l:find('is no class', 1, true) then out[#out + 1] = l end
+            end
+            return out
+        end
+        given.row_cls, given.row_how, given.row_why = nil, nil, '/Game/X.X_C is no class (ScriptStruct /Game/X.X_C)'
+        eq(opts.row_class(), nil, 'no class: no row class')
+        opts.row_class()
+        eq(#no_class(), 1, 'said once')
+        ok(no_class()[1]:find('region list: /Game/X.X_C is no class', 1, true), no_class()[1])
+        given.row_why = nil
         kept, given.sb_lv = 'kept', nil
         eq(opts.row_class(), 'kept', "the list's kept class first") eq(given.sb_lv, nil, "SB's ListView not read")
         same(logged, {}, 'nothing raised')

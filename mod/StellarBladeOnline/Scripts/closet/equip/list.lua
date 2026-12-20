@@ -119,17 +119,46 @@ List.EMPTY='/Script/SB.SBListViewEmptyItem'
 -- widget's padding counts its SBListViewEmptyItem items and adds or takes off blanks at the list's end down to the
 -- count its height needs [V Ghidra 26123051: FUN_142530c30 counts the items IsA FUN_142741340 (SBListViewEmptyItem's
 -- class), FUN_140e6be80 on +0x810 drops the last]. So the class of SB's row skips blanks; with no SB row in the list
--- it is SB's row class by name: SB's refill makes its rows from BP_EquipInvenData of class SBGameMenuEquipInvenData
--- [V Ghidra 26123051: FUN_141dcac30 passes '/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData' and the
--- class it finds by the name 'SBGameMenuEquipInvenData' in /Script/SB to FUN_141fd1e90 for each row].
--- The native class is registered by FUN_1427dcd00 in /Script/SB [V Ghidra 26123051], so its lookup hits at once
--- and U.find keeps it. A miss walks the object array (25 to 35 ms, core/unreal.lua's U.find), and the region list asks
--- on every fill and keep check: a miss is not asked again for List.ROW_WAIT s.
-List.ROW_CLASS='/Script/SB.SBGameMenuEquipInvenData'
+-- it is SB's row class by name.
+-- Game test of 1abc0a1c8 (Tester, SB's empty Earring tile): the game crashed at once. The class by name was
+-- /Script/SB.SBGameMenuEquipInvenData: a UScriptStruct, not a UClass [V Ghidra 26123051: FUN_1427dcd00
+-- gets it through FUN_142b89fe0 (GetStaticStruct: its registration events at 0x1429c0ec0 are of type 2, a struct;
+-- a class's, as SBListViewEmptyItem's FUN_142741340, are of type 0); FUN_140923800 defers its C++ struct ops (size
+-- 0x50); its params at 0x146dcb3d0 list 15 properties; FUN_142ba20a0 (ConstructUScriptStruct) writes its StructFlags
+-- at +0xb0 and a byte at +0xb4]. StaticConstructObject (FUN_142b9daf0) calls the class's ClassConstructor at +0xb0
+-- (CALL RBX at 0x142b9dc64): on the struct that read its flags 0x1001 and the byte 1 as the address 0x100001001, the
+-- faulting address of the crash. SB's refill sends for each row the asset path
+-- '/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData' (string 0x145c29a50) and that struct with the row's
+-- data (FUN_141dcac30 to FUN_141fd1e90, a command of the UI's list, op 2): the struct holds the row's data.
+-- That command makes the row [V Ghidra 26123051: FUN_141fd1e90's vtable +0x28 is FUN_141fd0030
+-- (FSBUIWidgetWarp::SendWidgetAction by its log text), which gives the widget the action through FUN_142535310 and
+-- FUN_1424db5d0; category 5 goes to its handler's +0x38, FUN_1424dd750 (vtable 0x145d09be8, registered by
+-- FUN_1407ed400), whose op 2 is FUN_1424ddb70. FUN_1424ddb70 adds '_C' to the path at the action's +0x40 when it
+-- has none (FUN_142270b50 checks, FUN_142270bc0 adds), loads it by StaticLoadObject (FUN_142b97b30, its "Failed to
+-- find object" text) as a BlueprintGeneratedClass (FUN_1446fa580 registers /Script/Engine BlueprintGeneratedClass),
+-- takes it only if it IsA Class (FUN_140e49900, /Script/CoreUObject Class) of UObject, constructs the row from it
+-- (FUN_142b9daf0), copies the struct's data in (FUN_1424e9360) and adds the row (FUN_14252b290)]. So List.ROW_CLASS
+-- is SB's row class. SB loads it only when it adds a row: a slot with no SB row may leave it out of memory. A miss
+-- loads its Blueprint once a Lua load (LoadAsset, as closet/head/wear.lua's class_of), then looks again.
+-- Whatever a lookup gives, a row class must be a UClass (List.is_class): a struct, a CDO or a stale object is none.
+-- List.make_row constructs nothing from it.
+-- A miss walks the object array (25 to 35 ms, core/unreal.lua's U.find). The region list asks on every fill and
+-- keep check: a miss is not asked again for List.ROW_WAIT s.
+List.ROW_CLASS='/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C'
 List.ROW_WAIT=5
-local row_missed=nil -- List.clock() of the last lookup of List.ROW_CLASS that failed.
+List.UCLASS='/Script/CoreUObject.Class'
+-- x is a live UClass (IsA the engine's Class class).
+function List.is_class(x)
+    x=U.valid(x)
+    if not x then return false end
+    local ok,yes=pcall(function() return x:IsA(U.find(List.UCLASS)) end)
+    return ok and yes==true
+end
+local row_missed=nil -- List.clock() of the last lookup of List.ROW_CLASS that failed or gave no class.
+local row_loaded=false -- The LoadAsset of List.ROW_CLASS's Blueprint was asked (once a Lua load).
 -- SB's row class from SB's ListView lv: the class of its first item that is no blank, else List.ROW_CLASS.
--- Returns the class and how it was found ('row', or the path), or nil.
+-- Returns the class and how it was found ('row', or the path), or nil; a lookup that gave no class also returns
+-- nil, nil and why (the caller tells it).
 function List.sb_row_class(lv)
     local okb,empty=pcall(U.find,List.EMPTY)
     empty=okb and empty or nil
@@ -141,12 +170,19 @@ function List.sb_row_class(lv)
         end)
     end)
     local c=first and U.valid(first:GetClass())
-    if c then return c,'row' end
+    if c and List.is_class(c) then return c,'row' end
     if row_missed and List.clock()-row_missed<List.ROW_WAIT then return nil end
     local ok,k=pcall(U.find,List.ROW_CLASS)
-    if ok and k then row_missed=nil; return k,List.ROW_CLASS end
+    if not (ok and k) and not row_loaded and type(LoadAsset)=='function' then
+        row_loaded=true
+        pcall(LoadAsset,List.ROW_CLASS:sub(1,-3))
+        ok,k=pcall(U.find,List.ROW_CLASS)
+    end
+    if ok and k and List.is_class(k) then row_missed=nil; return k,List.ROW_CLASS end
     row_missed=List.clock()
-    return nil
+    if not (ok and k) then return nil end
+    local okn,name=pcall(function() return U.text(k:GetFullName()) end)
+    return nil,nil,List.ROW_CLASS..' is no class ('..tostring(okn and name or '?')..')'
 end
 local SHOWN=4 -- ESlateVisibility SelfHitTestInvisible.
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
@@ -218,10 +254,10 @@ function List.props(src)
     return t
 end
 -- A copy of src (an SB row, its List.props table, or nil: nothing copied) of class cls in list, DataIndex -1; nil
--- with no class.
+-- with no class. Nothing is constructed when cls is no UClass (the crash of 1abc0a1c8, List.ROW_CLASS).
 function List.make_row(cls,list,src)
+    if not List.is_class(cls) then return nil end
     cls=U.valid(cls)
-    if not cls then return nil end
     local x=U.valid(StaticConstructObject(cls,list))
     if not x then return nil end
     if src then for _,k in ipairs(List.PROPS) do x[k]=src[k] end end

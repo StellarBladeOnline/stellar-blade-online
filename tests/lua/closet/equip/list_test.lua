@@ -61,18 +61,68 @@ return run('list', {
         t = t + List.ROW_WAIT
         eq(List.sb_row_class(view({F.blank()})), nil, 'the wait after the miss above ended: asked again, still none')
         eq(finds, 1, 'the miss: one lookup')
-        local native = F.obj('SBGameMenuEquipInvenData')
-        F.paths[List.ROW_CLASS] = native
+        local bp = F.CLASS -- A UClass (IsA F.UCLASS).
+        F.paths[List.ROW_CLASS] = bp
         eq(List.sb_row_class(view({F.blank()})), nil, 'within List.ROW_WAIT s of a miss: not asked again')
         eq(finds, 1, 'no lookup within the wait')
         t = t + List.ROW_WAIT
         c, how = List.sb_row_class(view({F.blank(), F.blank()}))
-        ok(c == native, 'only blanks, the wait over: the native row class') eq(how, List.ROW_CLASS)
+        ok(c == bp, 'only blanks, the wait over: the row class by its path') eq(how, List.ROW_CLASS)
         eq(finds, 2, 'one lookup after the wait')
         c = List.sb_row_class(view({F.blank()}))
-        ok(c == native, 'found: kept') eq(finds, 2, 'a found class is not looked up again')
+        ok(c == bp, 'found: kept') eq(finds, 2, 'a found class is not looked up again')
         StaticFindObject, List.clock = find, clock
         F.paths[List.ROW_CLASS] = nil
+    end,
+    -- Game test of 1abc0a1c8 (Tester, SB's empty Earring tile): the game crashed in StaticConstructObject. The row class
+    -- by name was /Script/SB.SBGameMenuEquipInvenData, a UScriptStruct, not a UClass. An object that is no class (a
+    -- struct, a CDO) is never a row class and never constructed: no row, the reason told once by the caller.
+    a_lookup_that_is_no_class_makes_no_row = function()
+        F.reset()
+        local view = {GetListItems = function() return {F.blank()} end}
+        local struct = F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end})
+        local cdo = F.item({}, F.CLASS) -- An object of the class: IsA F.CLASS, not F.UCLASS.
+        local clock, t = List.clock, -1000 -- Its misses end long before the other checks' clocks.
+        List.clock = function() return t end
+        for _, x in ipairs({struct, cdo}) do
+            t = t + List.ROW_WAIT
+            F.paths[List.ROW_CLASS] = x
+            local c, how, why = List.sb_row_class(view)
+            eq(c, nil, 'no class') eq(how, nil)
+            ok(type(why) == 'string' and why:find(List.ROW_CLASS, 1, true) ~= nil, tostring(why))
+            eq(List.make_row(x, F.view(), F.row(1)), nil, 'no row of it')
+            F.free(x) -- U.find keeps what it found while it lives: the next lookup asks again.
+        end
+        -- A row of SB whose class reads as no class: not taken either.
+        t = t + List.ROW_WAIT
+        F.paths[List.ROW_CLASS] = nil
+        local odd = F.item({}, F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end}))
+        eq(List.sb_row_class({GetListItems = function() return {odd} end}), nil, "a row's class that is no class")
+        same(F.calls, {}, 'nothing constructed')
+        ok(List.make_row(F.CLASS, F.view(), nil) ~= nil, 'a class still makes its row')
+        List.clock = clock
+    end,
+    -- Review of f77427d67: SB loads its row class only when it adds a row (FUN_1424ddb70's StaticLoadObject), so a
+    -- slot with no SB row may leave it out of memory. A miss loads its Blueprint once a Lua load, then looks again.
+    a_miss_loads_sbs_row_class_once = function()
+        F.reset()
+        local view = {GetListItems = function() return {F.blank()} end}
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA}) -- A UClass of this check's own.
+        local clock, t, load, loads = List.clock, -500, LoadAsset, {}
+        List.clock = function() return t end
+        LoadAsset = function(path)
+            loads[#loads + 1] = path
+            F.paths[List.ROW_CLASS] = cls
+        end
+        local c, how = List.sb_row_class(view)
+        ok(c == cls, 'not in memory: loaded, then found') eq(how, List.ROW_CLASS)
+        same(loads, {'/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData'}, "the class's Blueprint, once")
+        F.paths[List.ROW_CLASS] = nil
+        F.free(cls) -- U.find keeps what it found while it lives: the next lookup asks again.
+        t = t + List.ROW_WAIT
+        eq(List.sb_row_class(view), nil, 'gone again: none')
+        eq(#loads, 1, 'no second load in the Lua load')
+        List.clock, LoadAsset = clock, load
     end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()

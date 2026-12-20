@@ -410,6 +410,7 @@ local buttons=Buttons.new({log=log,master=menu_up,eve=eve,
 local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
 local sb_row_class=require('closet.equip.list').sb_row_class
 local row_class_said=false -- The region list's row class by name logged once a Lua load.
+local no_class_said=false -- A row class by name that is no class logged once a Lua load.
 local RegionList=require('closet.equip.region_list')
 local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     typing=function() return M.closet_equip~=nil and M.closet_equip.typing~=nil and M.closet_equip.typing() end,
@@ -424,13 +425,17 @@ local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     make_row=require('closet.equip.list').make_row,
     class=function() local ok,c=pcall(function() return sb_list():GetClass() end); return ok and c or nil end,
     -- No SB row kept: the class of a row SB's list holds, never its blanks, else SB's row class by name
-    -- (closet/equip/list.lua's List.sb_row_class).
+    -- (closet/equip/list.lua's List.sb_row_class); never an object that is no class.
     row_class=function()
         local c=list.row_class()
         if c then return c end
         local ok,lv=pcall(function() return sb_list().ListView_Inven end)
-        local k,how=nil,nil
-        if ok and lv then k,how=sb_row_class(lv) end
+        local k,how,why=nil,nil,nil
+        if ok and lv then k,how,why=sb_row_class(lv) end
+        if why and not no_class_said then
+            no_class_said=true
+            log('region list: '..why..': no rows of it')
+        end
         if how and how~='row' and not row_class_said then
             row_class_said=true
             log("region list: SB's list holds no SB row: our rows of "..how)
