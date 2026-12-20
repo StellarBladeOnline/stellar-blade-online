@@ -17,7 +17,7 @@ local function choices(words) return Dress.parse({words}) end
 
 -- A game run: files outlive it (a new world() over the same s is a Lua reload or a game start).
 local function game(s)
-    s = s or {files = {}, refused = {}}
+    s = s or {files = {}, refused = {}, stays = {}}
     local fs = {
         read = function(p)
             if s.refused[p] then return nil, p .. ': Permission denied', 13 end
@@ -26,7 +26,11 @@ local function game(s)
         end,
         write = function(p, t) s.files[p] = t; return true end,
         append = function() return true end,
-        remove = function(p) s.files[p] = nil; return true end,
+        remove = function(p)
+            if s.stays[p] then return nil, p .. ': Permission denied', 13 end
+            s.files[p] = nil
+            return true
+        end,
         rename = function(a, b) s.files[b], s.files[a] = s.files[a], nil; return true end,
     }
     local link = Link.new('C:\\Mod', fs)
@@ -244,6 +248,50 @@ local tests = {
         same(s.wore, {'B:BaseBody', 'off'}, 'her own look, never the Online one')
         eq(closet(s), OFF .. '\n', 'the line kept for the next restore')
         eq(aside(s), nil, 'the aside file gone')
+    end,
+    -- core/link.lua's clear drops os.remove's answer: an aside file left after its line went back never comes back
+    -- over a newer offline look.
+    an_aside_file_that_stays_never_brings_an_older_look_back = function()
+        local s = offline_look()
+        s.online = true
+        s.dress.wear(choices('B:BaseBody'))
+        s.stays[DIR .. Look.ASIDE] = true
+        s.online = false
+        s.look.tick()
+        eq(closet(s), OFF .. '\n', 'the offline look back')
+        eq(aside(s), OFF .. '\n', 'the aside file stays')
+        local said = #s.logged
+        ok(s.logged[said]:find('sbo%-closet%-offline%.txt not removed'), 'said: ' .. s.logged[said])
+        local C = line_of(choices('C:BaseBody'))
+        same({s.look.store.save(C)}, {false, Look.ASIDE .. ' not removed'}, 'an offline write refused')
+        s.look.store.clear()
+        eq(closet(s), OFF .. '\n', 'sbo-closet.txt untouched')
+        eq(#s.logged, said, 'said once')
+        s.stays = {}
+        eq(s.look.store.save(C), true, 'removed now: written')
+        eq(aside(s), nil, 'the aside file gone')
+        s = game(s)
+        eq(s.dress.restore(), C, 'the next load: the newer look')
+    end,
+    an_aside_file_unread_at_the_load_holds_the_offline_writes = function()
+        local s = offline_look()
+        s.online = true
+        s.dress.wear(choices('B:BaseBody'))
+        s = game(s) -- A game start with the aside file unreadable.
+        s.refused[DIR .. Look.ASIDE] = true
+        eq(s.dress.restore(), nil, 'no look this Lua load')
+        local C = line_of(choices('C:BaseBody'))
+        same({s.look.store.save(C)}, {false, 'sbo-closet.txt not written while ' .. Look.ASIDE .. ' cannot be read'},
+            'an offline write refused')
+        s.look.store.clear()
+        eq(closet(s), line_of(choices('B:BaseBody')) .. '\n', 'sbo-closet.txt untouched')
+        ok(s.logged[#s.logged]:find('not written while'), 'why said: ' .. s.logged[#s.logged])
+        s.refused = {}
+        eq(s.look.store.save(C), true, 'readable again: written')
+        eq(closet(s), C .. '\n', 'the newer look in sbo-closet.txt')
+        eq(aside(s), nil, 'the older line put back first: the aside file gone')
+        s = game(s)
+        eq(s.dress.restore(), C, 'the next load: the newer look')
     end,
     never_online_changes_nothing = function()
         local s = offline_look()

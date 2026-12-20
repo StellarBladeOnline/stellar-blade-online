@@ -702,8 +702,15 @@ line put back. That guard is an Online restore's, left by a crash within 20 s. S
 offline look for the Online look's crash. A guard that names the offline look itself stays.
 
 A file that cannot be read (any error but a missing file) is never written over. While Online the write is refused.
-Offline the line is not put back and that restore wears no look. The log says so once. A player who never goes Online
-never gets `sbo-closet-offline.txt`.
+Offline the line is not put back and that restore wears no look. The log says so once. Each later offline write of
+`sbo-closet.txt` in that Lua load is then refused while `sbo-closet-offline.txt` cannot be read: its older line would
+come back over the newer look at the next load. The log says why once. Once it reads, the write puts the older line
+back first. The newer look then goes over it and stays.
+
+A `sbo-closet-offline.txt` still there after the put-back removed it (the removal failed) is said once in the log:
+`sbo-closet-offline.txt not removed`. Each offline write tries to remove it again and is refused while it stays. So it
+never brings its older line back over a look worn offline since then. A player who never goes Online never gets
+`sbo-closet-offline.txt`.
 
 ## Coop sessions
 

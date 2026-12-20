@@ -236,11 +236,16 @@ end
 -- goes: at the restore's read of a Lua load (a reload or a game start), or once ready() after Online this Lua load,
 -- when the tick wears it again (tried again each pass while the dress refuses it as busy). A crash guard left by an
 -- Online restore names the Online look: it goes with the put-back, so the restore never drops the offline line for it.
+-- Offline writes are refused while an aside file would bring its older line back over them at the next load: one this
+-- Lua load's restore could not read (put back first once it reads), or one its removal left (removed again first).
 function Look.offline(o)
     local self = {}
     local taken = false -- The aside file holds the offline look (seen or written while Online).
     local was = false -- Online this Lua load: offline again, the tick puts the look back.
     local due = nil -- The line put back, to wear ('' for none).
+    -- Offline writes wait while an aside file would bring its older line back over them at the next load: one this Lua
+    -- load's restore could not read (unread), or one still there after its clear (stuck).
+    local unread, stuck = false, false
     local said = {}
     local function fields(line)
         local f = {}
@@ -289,23 +294,49 @@ function Look.offline(o)
         o.aside.clear()
         taken = false
         o.log('offline look back from ' .. Look.ASIDE .. ': ' .. (line ~= '' and line or 'none'))
+        -- core/link.lua's clear drops os.remove's answer.
+        stuck = aside() ~= false
+        if stuck then failed(Look.ASIDE .. ' not removed', 'offline writes wait until it goes') end
         return line
+    end
+    -- Before an offline write: nil, or false and why it waits. An unread aside file goes back first once it reads.
+    local function held()
+        if unread then
+            if put_back() == nil then
+                return failed('sbo-closet.txt not written while ' .. Look.ASIDE .. ' cannot be read',
+                    'its older line would come back over this look at the next load')
+            end
+            unread = false
+        end
+        if stuck then
+            o.aside.clear()
+            stuck = aside() ~= false
+            if stuck then return failed(Look.ASIDE .. ' not removed') end
+        end
     end
     self.store = {
         save = function(line)
             if o.online() then
                 local fine, why = set_aside()
                 if not fine then return false, why end
+            else
+                local fine, why = held()
+                if fine == false then return false, why end
             end
             return o.store.save(line)
         end,
         clear = function()
-            if o.online() and not set_aside() then return end
+            if o.online() then
+                if not set_aside() then return end
+            elseif held() == false then return end
             return o.store.clear()
         end,
-        -- An aside file that cannot be read: no look this Lua load, nothing written.
+        -- An aside file that cannot be read: no look this Lua load, no offline write while it stays unread.
         load = function()
-            if not o.online() and put_back() == nil then return nil end
+            if not o.online() then
+                unread = put_back() == nil
+                if unread then return nil end
+            end
             return o.store.load()
         end,
     }
