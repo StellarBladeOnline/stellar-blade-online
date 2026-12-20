@@ -2,22 +2,30 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- An Online look: the SBO server's form of a closet look (PUT /v1/me/look, SBO-Server branch closet-look),
--- {body=<UniqueFitID>, pieces={[<Slot>]=<UniqueFitID>}}, over SBO's curated catalogue. Bodies are the curated entries
--- with Base; pieces are the curated parts entries of exactly one piece. The body's Defaults (SBO_Eve's bra and panty)
--- are never in a look: closet/dress.lua wears them while no piece claims their slot.
+-- {body=<id or nil>, pieces={[<slot word>]=<id>}}. The body is a curated entry with Base, or a stock suit: SB.<its
+-- ItemTable row> (closet/suits.lua), SB.<a variant's row> for a colour variant past the first. No body: SB's own suit
+-- stays (head pieces over it). Pieces are the curated parts entries of exactly one piece under their Slot. The stock
+-- head pieces of closet/head/stock.lua go under its slot words Hair, Ponytail, EarringL and Glasses. The body's
+-- Defaults (SBO_Eve's bra and panty) are never in a look: closet/dress.lua wears them while no piece claims their slot.
 -- items: the raw pack catalogue (closet/packs.lua's catalogue(): {[id]=item}, a curated item has Curated and its
--- sidecar entry in Closet).
+-- sidecar entry in Closet) with the stock items (SB. ids, Origin original) merged in.
+-- unread (Look.check, Look.of): true while the stock items are not read: an SB. id is then refused as stock_unread.
 -- Look.online(o) keeps one look per Online character in sbo-closet-online.txt, one line per character:
--- <id><tab><the look's choices as Dress.words writes them>.
+-- <id><tab><the look's choices as Dress.words writes them>, a stock suit's word its look id (the variant's).
 -- Look.offline(o) keeps EVE's offline look (sbo-closet.txt's line) aside in sbo-closet-offline.txt while Online.
 local Dress = require('closet.dress')
 local Fits = require('closet.fits')
 local Look = {FILE = 'sbo-closet-online.txt', ASIDE = 'sbo-closet-offline.txt'}
+-- The stock head slot words a look takes (closet/head/stock.lua's slot_of and its fixed ponytail and empty ids).
+Look.HEAD = {Hair = true, Ponytail = true, EarringL = true, Glasses = true}
 
 -- Whether id is a character id the file takes (the server's id rule).
 function Look.valid_id(id)
     return type(id) == 'string' and #id >= 1 and #id <= 128 and id:match('^[%w_%.%-]+$') ~= nil
 end
+local function stock_id(id) return type(id) == 'string' and id:sub(1, 3) == 'SB.' end
+-- The server's rule for a body or piece id: an SB. id has 1 to 125 characters after SB.
+local function valid_fit(id) return Look.valid_id(id) and (not stock_id(id) or #id >= 4) end
 
 local function curated(items, id)
     local item = items[id]
@@ -31,6 +39,41 @@ local function piece_of(items, id)
     local c = curated(items, id)
     return c and c.Role == 'parts' and #(c.Pieces or {}) == 1 and c.Pieces[1] or nil
 end
+local function stock_of(items, id)
+    local item = stock_id(id) and items[id]
+    return item and item.Origin == 'original' and item or nil
+end
+local function suit(item) return item and item.Slot == 'FullOutfit' and item or nil end
+-- A stock suit id as its suit's id and variant: its own id (variant nil: the one worn), or a variant's SB.<row>.
+local function suit_of(items, id)
+    if suit(stock_of(items, id)) then return id, nil end
+    if not stock_id(id) or items[id] then return nil end
+    for base, item in pairs(items) do
+        if suit(stock_of(items, base)) then
+            for v, x in ipairs(item.Variants or {}) do
+                if v > 1 and x.Row and 'SB.' .. x.Row == id then return base, v end
+            end
+        end
+    end
+    return nil
+end
+-- A stock suit's look id in variant v: its own id for the first, else SB.<the variant's row>; nil with no such row.
+local function suit_id(items, base, v)
+    if v == 1 then return base end
+    local x = (items[base].Variants or {})[v]
+    return x and x.Row and 'SB.' .. x.Row or nil
+end
+local function head_of(items, id)
+    local item = stock_of(items, id)
+    return item and Look.HEAD[item.Slot] and item or nil
+end
+-- A piece's Slot and its piece entry (nil for a stock one) by id, or nil when the closet has no such piece.
+local function slot_of(items, id)
+    local p = piece_of(items, id)
+    if p then return p.Slot, p end
+    local h = head_of(items, id)
+    return h and h.Slot or nil
+end
 local function sorted(pieces)
     local slots = {}
     for slot in pairs(pieces) do slots[#slots + 1] = slot end
@@ -38,38 +81,46 @@ local function sorted(pieces)
     return slots
 end
 
--- true, or false and the server's why word: bad_request (shape), unknown_body, unknown_piece, wrong_slot,
--- not_on_body, overlap, checked in that order over every piece.
--- bad_request as the server's putLook: a key besides body and pieces, or a body, slot or piece id off the id rule.
-function Look.check(look, items)
-    if type(look) ~= 'table' or not Look.valid_id(look.body) or type(look.pieces) ~= 'table' then
+-- true, or false and the server's why word: bad_request (shape), stock_unread, unknown_body, unknown_piece,
+-- wrong_slot, not_on_body, overlap, checked in that order over every piece.
+-- bad_request as the server's putLook: a key besides body and pieces, no body and no piece, or a body, slot or piece id
+-- off the id rule (an SB. id with nothing after SB.).
+function Look.check(look, items, unread)
+    if type(look) ~= 'table' or type(look.pieces) ~= 'table' or look.body ~= nil and not valid_fit(look.body)
+        or look.body == nil and next(look.pieces) == nil then
         return false, 'bad_request'
     end
     for k in pairs(look) do
         if k ~= 'body' and k ~= 'pieces' then return false, 'bad_request' end
     end
+    local any = stock_id(look.body)
     for slot, id in pairs(look.pieces) do
-        if not (Look.valid_id(slot) and Look.valid_id(id)) then return false, 'bad_request' end
+        if not (Look.valid_id(slot) and valid_fit(id)) then return false, 'bad_request' end
+        any = any or stock_id(id)
     end
-    if not body_of(items, look.body) then return false, 'unknown_body' end
+    if any and unread then return false, 'stock_unread' end
+    local base = look.body and (body_of(items, look.body) and look.body or suit_of(items, look.body))
+    if look.body and not base then return false, 'unknown_body' end
     local slots = sorted(look.pieces)
     for _, slot in ipairs(slots) do
-        if not piece_of(items, look.pieces[slot]) then return false, 'unknown_piece' end
+        if not slot_of(items, look.pieces[slot]) then return false, 'unknown_piece' end
     end
     for _, slot in ipairs(slots) do
-        if piece_of(items, look.pieces[slot]).Slot ~= slot then return false, 'wrong_slot' end
+        if slot_of(items, look.pieces[slot]) ~= slot then return false, 'wrong_slot' end
     end
     for _, slot in ipairs(slots) do
-        local on = piece_of(items, look.pieces[slot]).OnlyOn
+        local on = piece_of(items, look.pieces[slot])
+        on = on and on.OnlyOn
         local fits = on == nil
-        for _, b in ipairs(on or {}) do fits = fits or b == look.body end
+        for _, b in ipairs(on or {}) do fits = fits or b == base end
         if not fits then return false, 'not_on_body' end
     end
     -- A piece's Occupies slots count as claimed: no two pieces claim one slot.
     local claimed = {}
     for _, slot in ipairs(slots) do claimed[slot] = true end
     for _, slot in ipairs(slots) do
-        for _, s in ipairs(piece_of(items, look.pieces[slot]).Occupies or {}) do
+        local p = piece_of(items, look.pieces[slot])
+        for _, s in ipairs(p and p.Occupies or {}) do
             if claimed[s] then return false, 'overlap' end
             claimed[s] = true
         end
@@ -77,23 +128,32 @@ function Look.check(look, items)
     return true
 end
 
--- A checked look as the closet's choices, as its screens build them: the body picked as BaseBody, then each piece
+-- A checked look as the closet's choices, as its screens build them: a curated body picked as BaseBody or a stock
+-- suit worn whole with variant (the one to choose before the wear: closet/options.lua's set_variant), then each piece
 -- by its slot word, in slot order.
 function Look.choices(look, items)
-    local out = {{fit = look.body, slots = {'BaseBody'}}}
+    local out = {}
+    if body_of(items, look.body) then out[1] = {fit = look.body, slots = {'BaseBody'}}
+    elseif look.body then
+        local base, v = suit_of(items, look.body)
+        out[1] = {fit = base, variant = v or 1}
+    end
     for _, slot in ipairs(sorted(look.pieces)) do
         local id = look.pieces[slot]
-        out[#out + 1] = {fit = id, slots = {Fits.word_of(piece_of(items, id))}}
+        local p = piece_of(items, id)
+        out[#out + 1] = {fit = id, slots = {p and Fits.word_of(p) or slot}}
     end
     return out
 end
 
--- The look of worn choices, or nil when any choice is not a curated body or a curated one-piece parts entry worn as
--- its piece, when there is no body or when the look does not pass Look.check.
-function Look.of(choices, items)
+-- The look of worn choices, or nil when any choice is not a curated body, a stock suit worn whole, a curated one-piece
+-- parts entry worn as its piece or a stock head piece in its slot, or when the look does not pass Look.check. A stock
+-- suit's variant: the one its id names, else the choice's variant, else the one worn (closet/fits.lua's pack fit).
+function Look.of(choices, items, unread)
     local look = {pieces = {}}
     for _, c in ipairs(choices or {}) do
-        local body, piece = body_of(items, c.fit), piece_of(items, c.fit)
+        local body, piece, head = body_of(items, c.fit), piece_of(items, c.fit), head_of(items, c.fit)
+        local base, v = suit_of(items, c.fit)
         if body and not look.body then
             local defaults = {}
             for _, p in ipairs(Fits.defaults(body)) do defaults[Fits.word_of(p)] = true end
@@ -103,42 +163,38 @@ function Look.of(choices, items)
             end
             if not picked then return nil end
             look.body = c.fit
+        elseif base and not c.slots and not look.body then
+            look.body = suit_id(items, base, v or c.variant or (Fits.get(base) or {}).Variant or 1)
+            if not look.body then return nil end
         elseif piece and c.slots and #c.slots == 1 and c.slots[1] == Fits.word_of(piece)
             and not look.pieces[piece.Slot] then
             look.pieces[piece.Slot] = c.fit
+        elseif head and (not c.slots or #c.slots == 1 and c.slots[1] == head.Slot) and not look.pieces[head.Slot] then
+            look.pieces[head.Slot] = c.fit
         else
             return nil
         end
     end
-    if not look.body or not Look.check(look, items) then return nil end
+    if not Look.check(look, items, unread) then return nil end
     return look
 end
 
--- Whether worn choices leave no look to keep: none worn, or a stock suit (a fit of Origin original in FullOutfit).
-local function no_look(choices)
-    if not choices or #choices == 0 then return true end
-    for _, c in ipairs(choices) do
-        local f = Fits.get(c.fit)
-        if f and f.Origin == 'original' and f.Slot == 'FullOutfit' then return true end
-    end
-    return false
-end
-
--- closet_online_look's answer for worn choices: the look; nil and 'none' when they leave no look to keep (the line
--- goes); nil and 'other' for any other look that is no Online look (the line stays).
-local function answer(choices, items)
-    local look = Look.of(choices, items)
+-- closet_online_look's answer for worn choices: the look; nil and 'none' when none is worn (the line goes); nil and
+-- 'other' for any other look that is no Online look (the line stays).
+local function answer(choices, items, unread)
+    local look = Look.of(choices, items, unread)
     if look then return look end
-    return nil, no_look(choices) and 'none' or 'other'
+    return nil, (not choices or #choices == 0) and 'none' or 'other'
 end
 
 -- Each Online character's own look. o: dress (closet/dress.lua's: wear, off, choices, choices_key), items() (the raw
--- catalogue), online() (true while Online), character() (the Online character's id, or nil), ready() (true once a
--- look may go on: a world with the catalogue merged), read(name) (the file's text or nil), write(name, text) (true,
--- or false), log.
+-- catalogue with the stock items), stock() (true once the stock items are read), variant(fit, v) (a stock suit's
+-- variant chosen before its wear: true, or false and why), online() (true while Online), character() (the Online
+-- character's id, or nil), ready() (true once a look may go on: a world with the catalogue merged), read(name) (the
+-- file's text or nil), write(name, text) (true, or false), log.
 -- While Online with a known id: a new id wears its kept look once ready() (her own look with none), tried again each
--- pass while the dress refuses it as busy; each later change of the worn look is kept under that id (answer's 'none'
--- clears the line, its 'other' leaves it). Off Online nothing.
+-- pass while the dress refuses it as busy or a kept SB. id waits for stock(); each later change of the worn look is
+-- kept under that id (answer's 'none' clears the line, its 'other' leaves it). Off Online nothing.
 function Look.online(o)
     local self = {}
     local lines = nil -- {[id] = words}, read at first use.
@@ -161,7 +217,13 @@ function Look.online(o)
         return lines
     end
     local function put(id, look)
-        local words = look and Dress.words(Look.choices(look, o.items())) or nil
+        local words = nil
+        if look then
+            local choices = Look.choices(look, o.items())
+            -- A stock suit's word is the look's body id: its variant comes back with it.
+            for _, c in ipairs(choices) do if c.variant then c.fit, c.variant = look.body, nil end end
+            words = Dress.words(choices)
+        end
         if load()[id] == words then return true end
         lines[id] = words
         local ids, text = {}, {}
@@ -172,11 +234,21 @@ function Look.online(o)
         o.log('online look: ' .. Look.FILE .. ' not written')
         return false, Look.FILE .. ' not written'
     end
-    -- false while the dress refuses as busy (SBO's own state holds her body: closet/dress.lua's held()).
+    -- false while the dress refuses as busy (SBO's own state holds her body: closet/dress.lua's held()) or a kept SB.
+    -- id waits for the stock read.
     local function wear_kept(id)
         local line = load()[id]
         if line then
-            local fine, why = o.dress.wear(Dress.parse(words_of(line)))
+            local kept = Dress.parse(words_of(line))
+            for _, c in ipairs(kept) do c.variant = 1 end -- A suit's own id in a line is its first variant.
+            local look = Look.of(kept, o.items(), not o.stock())
+            if not look and not o.stock() and line:find('SB.', 1, true) then return false end
+            local choices = look and Look.choices(look, o.items())
+            local fine, why = choices ~= nil, 'not a look the closet has'
+            for _, c in ipairs(choices or {}) do
+                if fine and c.variant then fine, why = o.variant(c.fit, c.variant) end
+            end
+            if fine then fine, why = o.dress.wear(choices) end
             if fine then return true end
             if tostring(why):find('^closet: not while ') then return false end
             -- Never another character's look: her own look back.
@@ -200,7 +272,7 @@ function Look.online(o)
         local k = o.dress.choices_key()
         if k == key then return end
         key = k
-        local look, why = answer(o.dress.choices(), o.items())
+        local look, why = answer(o.dress.choices(), o.items(), not o.stock())
         if why ~= 'other' then put(cur, look) end
     end
     -- closet_wear_look: look (nil clears) kept under id. When id is the Online character the tick wears it as a
@@ -210,7 +282,7 @@ function Look.online(o)
         if not o.online() then return false, 'offline' end
         if not Look.valid_id(id) then return false, 'bad_request' end
         if look ~= nil then
-            local fine, why = Look.check(look, o.items())
+            local fine, why = Look.check(look, o.items(), not o.stock())
             if not fine then return false, why end
         end
         local saved, why = put(id, look)
@@ -226,7 +298,7 @@ function Look.online(o)
         local id = o.character()
         if not Look.valid_id(id) then id = nil end
         if pending or id ~= cur then return nil, 'other' end
-        return answer(o.dress.choices(), o.items())
+        return answer(o.dress.choices(), o.items(), not o.stock())
     end
     return self
 end
