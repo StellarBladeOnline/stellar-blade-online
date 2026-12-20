@@ -817,14 +817,15 @@ assert np.abs(np.diff(jzp[jzm], 2)).max() < 0.002, np.abs(np.diff(jzp[jzm], 2)).
 # the head only. At the front (+x) the head rows go back to the head's own weights from 15 to 45 mm up the head
 # (R4: a darker pocket under the chin than R2d). At the back they keep the solved weights
 jcol = {"Bip001-Spine2": 0, "Bip001-Neck": 1, "Ab-NeckSub": 2, "Bip001-Head": 3}
-jhH = 0.1 * neck.smoothstep(jhP[:, 2] / 0.03)
-jhW4 = np.c_[jhW[:, 0] - jhH, jhW[:, 1:], jhH]
+jhH = 0.1 * neck.smoothstep(jhP[:, 2] / 0.03) * (1 + 0.1 * np.sin(7 * np.arctan2(jhP[:, 1], jhP[:, 0])))
+jhW4 = np.c_[jhW[:, 0], jhW[:, 1] - jhH, jhW[:, 2], jhH]  # uneven round the head: a blend there rounds unless it is exact
 jbW4 = np.c_[jbW, np.zeros(len(jbW))]
 jbw4, jhw4, _, jhd4, jrep4 = neck.head_joint(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), jcol)
 assert jrep4["ring_band_mm"] == 30.0 and "cut_min_ring_cols" in jrep4 and "cut_min_head_cols" in jrep4, jrep4
 assert jbw4[:, 2].max() == 0.0 and jbw4[np.abs(jbP[:, 2] + 0.01) < 1e-9, 3].min() > 0.0
 assert jbw4[jbP[:, 2] <= -neck.RING_BAND_M + 1e-9, 3].max() == 0.0
-assert np.array_equal(jhw4[np.abs(jhP[:, 2]) < 1e-9], jbw4[np.abs(jbP[:, 2]) < 1e-9])
+# the head's ring rows are cut to MAX_INFLUENCES here, the body's later in main by the same prune_rows
+assert np.array_equal(jhw4[np.abs(jhP[:, 2]) < 1e-9], neck.prune_rows(jbw4[np.abs(jbP[:, 2]) < 1e-9]))
 jfront, jback = jhP[:, 0] > 0.049, jhP[:, 0] < -0.049
 jup = (jhd4 >= neck.HEAD_OWN_M[1]) & (jhd4 < neck.HEAD_BAND_M)
 _, jhs4, _, _, _ = neck.joint_fill(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), [1], 0, [2],
@@ -832,6 +833,8 @@ _, jhs4, _, _, _ = neck.joint_fill(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jh
 assert np.array_equal(jhw4[jfront & jup], jhW4[jfront & jup])
 assert np.abs(jhw4[jback & jup] - jhs4[jback & jup]).max() < 1e-3 and np.abs(jhs4 - jhW4)[jback & jup].max() > 0.01
 assert np.allclose(jhw4.sum(1), 1) and (jhw4 > 0).sum(1).max() <= neck.MAX_INFLUENCES
+jpast = jhd4 >= neck.HEAD_BAND_M - 1e-9  # past the head band no row changes, not even by rounding
+assert np.array_equal(jhw4[jpast], jhW4[jpast]), np.abs(jhw4[jpast] - jhW4[jpast]).max()
 # held rows too few to close the solve (a 1 mm margin, rows 2.5 mm apart) raise
 try:
     neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2], margin=0.001)
