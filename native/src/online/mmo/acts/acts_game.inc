@@ -146,7 +146,7 @@ template <class T> T acts_at(uint64_t a) { return game::plausible(a) ? at<T>(a) 
 // outfit.h's Mem: plain reads of her logic actor's map (inside the latch), names from the pool.
 struct ActsMem {
   bool read(uint64_t a, void *out, size_t n) const {
-    if (!game::plausible(a))
+    if (!acts::readable(a))
       return false;
     std::memcpy(out, reinterpret_cast<const void *>(a), n);
     return true;

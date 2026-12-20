@@ -121,6 +121,11 @@ int main() {
     g.put<int32_t>(kHash, 5);
     assert(!walk_equip(g, kActor, r) && !r.ok && r.why == 4);
   }
+  { // readable: the walk's unaligned fields read (game::plausible alone refused them)
+    const uint64_t actor = 0x2000000000;
+    assert(readable(actor + kEquipFree) && !sbo::game::plausible(actor + kEquipFree));
+    assert(readable(actor + kPlayerFlag) && readable(actor + 4) && !readable(0x8) && !readable(0x7fffffff0004));
+  }
   { // quiet_two_seconds
     const EquipRead a = walk(outfit());
     EquipRead b = a;
