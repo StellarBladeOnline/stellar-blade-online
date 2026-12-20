@@ -767,7 +767,10 @@ function RegionList.new(o)
         local n,fixed=tonumber(lv:GetNumItems()) or #cur.kept,cur.fixed
         local lo,hi=lands(x,n,(R.bottom[2]-R.y)/R.pitch,fixed),lands(x,n,(R.bottom[1]-R.y)/R.pitch,fixed)
         local e=math.floor(lo)==math.floor(hi) and math.floor(lo) or nil
-        cur.fol,cur.off={s=s,t=t,x=x,lo=lo,hi=hi,e=e},nil
+        -- Review of 12becc7be (a click in the tick after this set read no layout): the first set of 0 over the open's
+        -- offset 0 (by_layout's case) leaves it 0, known at once.
+        cur.fol,cur.off={s=s,t=t,x=x,lo=lo,hi=hi,e=e},not f and x==0 and e==0 and t==0 and cur.s0 and s==cur.s0
+            and 0 or nil
         if lo~=target(x,fixed) and not told.lands then
             told.lands=true
             log(('region list: our offset %d lands at the list\'s end (%d rows): %s to %s; a click by layout reads '..

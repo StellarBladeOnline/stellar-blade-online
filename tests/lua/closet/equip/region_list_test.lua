@@ -402,6 +402,9 @@ return run('region_list', {
             end
         end
         ok(said, 'the click line names the open\'s offset')
+        -- Review of 12becc7be: follow's first set of 0 over the open's 0, not read back yet (a region tick).
+        r.tick()
+        eq(r.under(x, at(4)).id, 'custom:4', "a click after follow's first set: row 4 by the offset 0")
         lv.select(5)
         eq(r.under(x, at(4)), nil, 'the selection moved since the open: not known')
         -- The open's row past the whole rows: the open scrolled it into view.
