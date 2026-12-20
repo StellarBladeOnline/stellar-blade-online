@@ -248,7 +248,9 @@ padding took them off and the page drew no row. Now the class skips the blanks. 
 row class by name (`List.ROW_CLASS`, the class of the game's row asset
 `/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C`, which the game loads only when it adds a row; a miss
 loads its Blueprint once a Lua load, then looks again; a failed lookup is not tried again for `List.ROW_WAIT` s; the
-log says "SB's list holds no SB row" once). The native `/Script/SB.SBGameMenuEquipInvenData`
+log says "SB's list holds no SB row" once). In a world the closet asks that class async after the key icons and
+keeps it in memory with one row of it in the root set (`List.hold_row_class`), so the page's open finds it with no
+load. The native `/Script/SB.SBGameMenuEquipInvenData`
 of the earlier fix is the game's row data struct, not a class: a row made from it crashed the game. A row class must
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.

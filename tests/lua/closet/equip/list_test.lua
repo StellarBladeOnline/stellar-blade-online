@@ -123,6 +123,28 @@ return run('list', {
         eq(#loads, 1, 'no second load in the Lua load')
         List.clock, LoadAsset = clock, load
     end,
+    -- Game test of 86a9b4bcb: SB's row class asked async in a world, then kept in memory by one root-set row of it
+    -- (closet/wiring.lua's key parts), so the Head page's open from SB's empty Earring tile finds it with no walk and
+    -- no load. One row a Lua load; a find that gives no class holds nothing.
+    sbs_row_class_is_held_once_found = function()
+        F.reset()
+        local struct = F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end})
+        eq(List.hold_row_class(function() return struct end), false) eq(#F.calls, 0, 'no class: nothing made')
+        eq(List.hold_row_class(function() return nil end), false) eq(#F.calls, 0, 'not in memory: nothing made')
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA, GetOuter = function() return 'package' end})
+        local asked, made = nil, nil
+        local construct = StaticConstructObject
+        StaticConstructObject = function(c, outer, name, flags, internal)
+            made = {c = c, outer = outer, name = name, flags = flags, internal = internal}
+            return construct(c, outer)
+        end
+        eq(List.hold_row_class(function(p) asked = p; return cls end), false, 'nothing more to hold')
+        eq(asked, List.ROW_CLASS)
+        ok(made and made.c == cls, 'a row of the class') eq(made.outer, 'package') eq(made.internal, 0x40000000, 'root set')
+        eq(made.flags, 0x1, 'public')
+        eq(List.hold_row_class(function() return cls end), false) eq(#F.calls, 1, 'once')
+        StaticConstructObject = construct
+    end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
         eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')

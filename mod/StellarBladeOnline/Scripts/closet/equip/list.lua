@@ -184,6 +184,22 @@ function List.sb_row_class(lv)
     local okn,name=pcall(function() return U.text(k:GetFullName()) end)
     return nil,nil,List.ROW_CLASS..' is no class ('..tostring(okn and name or '?')..')'
 end
+-- Game test of 86a9b4bcb: the Head page from SB's empty Earring tile is the first open of SB's row class in a Lua load.
+-- Its lookup there may walk the object array (25 to 35 ms a miss) and load the Blueprint on the game thread. So
+-- closet/wiring.lua asks List.ROW_CLASS async in a world (its key icons' route, after them), then hands its find
+-- (no load) to List.hold_row_class: one row of that class in the root set, as closet/equip/hints.lua keeps a key icon
+-- (RF_Public, EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51]). The collector then keeps the class, so the
+-- lookup at the open finds it in memory. false: nothing more to hold.
+local PUBLIC,ROOT_SET=0x1,0x40000000
+local row_held=nil
+function List.hold_row_class(find)
+    if U.valid(row_held) then return false end
+    local ok,c=pcall(find,List.ROW_CLASS)
+    c=ok and U.valid(c) or nil
+    if not List.is_class(c) then return false end
+    pcall(function() row_held=U.valid(StaticConstructObject(c,c:GetOuter(),FName('None'),PUBLIC,ROOT_SET)) end)
+    return false
+end
 local SHOWN=4 -- ESlateVisibility SelfHitTestInvisible.
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
 

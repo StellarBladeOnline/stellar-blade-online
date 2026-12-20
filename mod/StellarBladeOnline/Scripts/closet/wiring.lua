@@ -827,13 +827,18 @@ local keys_left=true -- Key icons of the hints still to preload (closet/equip/hi
 -- is left for the first show, which loads it as before.
 -- Issue 161 (the pad glyphs' table and textures loaded at the first show): then SB's key image table, then the pad
 -- glyphs' PlayStation textures it names, each part asked and held the same way.
+local RowList=require('closet.equip.list') -- SB's row class (the last part below).
 local KEY_PARTS={
     {what='closet key icons',paths=function() return equip.hints.key_paths() end,
         hold=function(find) return equip.hints.preload_next(find) end},
     {what='closet pad glyph table',paths=function() return {require('closet.equip.hints').KEY_IMAGES} end,
         hold=function() return false end}, -- SB's own table: only read for the paths.
     {what='closet pad glyphs',paths=function() return equip.hints.pad_paths() end,
-        hold=function(find) return equip.hints.preload_pad(find) end}}
+        hold=function(find) return equip.hints.preload_pad(find) end},
+    -- Game test of 86a9b4bcb: SB's row class, which the Head page's rows need when SB's list holds no SB row (SB's
+    -- empty Earring tile): in memory before that open and kept there (closet/equip/list.lua's List.hold_row_class).
+    {what='closet row class',paths=function() return {RowList.ROW_CLASS} end,
+        hold=function(find) return RowList.hold_row_class(find) end}}
 local key_part=1
 local key_step,key_held=nil,false -- This world's async load of that part; true once it ended.
 local function key_find(p) return (stock_find(p,step_pc)) end

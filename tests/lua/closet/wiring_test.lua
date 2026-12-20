@@ -57,7 +57,9 @@ local function wire(raising, real, fields)
             p.comrade_worn = function(k) return k .. '.fit' end
             return p
         end},
-        ['closet.equip.list'] = {sb_row_class = function(lv)
+        ['closet.equip.list'] = {ROW_CLASS = '/Game/Row.Row_C',
+            hold_row_class = function(find) given.row_held = find('/Game/Row.Row_C') or false; return false end,
+            sb_row_class = function(lv)
             given.sb_lv = lv
             return given.row_cls, given.row_how, given.row_why
         end, new = function(o)
@@ -833,9 +835,11 @@ local tests = {
             eq(#calls, 0, 'no EVE: nothing') eq(#asked, 0, 'no EVE: no ask')
             pawn = obj('EVE')
             for _ = 1, 40 do M.closet.tick() end
-            eq(#asked, #Hints.KEYS + 3, 'each key icon asked async, then the table and its pad glyphs')
+            eq(#asked, #Hints.KEYS + 4, "each key icon asked async, then the table and its pad glyphs, then SB's row class")
             eq(asked[1], Hints.key_path(Hints.KEYS[1]))
-            same({table.unpack(asked, #Hints.KEYS + 1)}, {Hints.KEY_IMAGES, DS .. 'Bottom.Bottom', DS .. 'Left.Left'})
+            same({table.unpack(asked, #Hints.KEYS + 1)}, {Hints.KEY_IMAGES, DS .. 'Bottom.Bottom', DS .. 'Left.Left',
+                '/Game/Row.Row_C'})
+            ok(given.row_held == mem['/Game/Row.Row_C'], "SB's row class held, found through the soft path")
             eq(#calls, #Hints.KEYS, 'then one held a pass')
             for _, f in ipairs(calls) do eq(type(f), 'function', 'found through the find given') end
             eq(#built, #Hints.KEYS + 2, 'each held, the pad glyphs too') ok(built[1] == IMAGE, 'the Image class through the soft path')
