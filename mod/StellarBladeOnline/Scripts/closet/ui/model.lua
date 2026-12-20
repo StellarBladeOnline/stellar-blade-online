@@ -115,7 +115,8 @@ function Model.new(o)
             if not (fine and type(step) == 'function') then
                 if not route_said then
                     route_said = true
-                    say('model: no async load of the curated meshes (' .. tostring(fine and (step or 'no route') or step)
+                    local why = fine and (step or 'no route') or step
+                    say('model: no async load of the curated meshes (' .. tostring(why)
                         .. '): they are not listed until a later try')
                 end
                 return false
