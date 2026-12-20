@@ -665,7 +665,11 @@ function RegionList.new(o)
         local s=index_of(lv)
         -- Game test of 77214534f (a click about 150 ms after the Earring page opened read no offset; controller's
         -- ruling): before any offset of ours the list's offset is the open's: 0 while the first drawn row is 0, the
-        -- open's selection stays and that row is one of the whole rows at the top (its scroll into view moved nothing).
+        -- open's selection stays and that row is one of the whole rows at the top (its scroll into view moved nothing:
+        -- BP_ScrollItemIntoView's exec 0x143d4a730 puts the item in the view's request at +0x728; the view's tick
+        -- 0x142e24f90 runs its ScrollIntoView, vtable 0x1461d2978 +0x2a0 = 0x143cce280, which sets an offset only for
+        -- an index outside the rows drawn from the offset +0x418 and keeps the desired one +0x420 for a row in view
+        -- [V Ghidra 26123051]).
         if not f and t==0 and cur.s0 and s==cur.s0 and cur.s0<R.full then
             f,off={s=s,lo=0,hi=0,open=true},0
         end
