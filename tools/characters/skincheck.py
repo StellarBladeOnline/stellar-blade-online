@@ -8,12 +8,16 @@
 #
 #   python3 -I skincheck.py --plan <plan.json> --bake <folder with manifest.json> --tri <census tri folder> --out <folder>
 #                           --group <g> (--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve]
-#                           [--necks <neck band manifest.json>]
+#                           [--necks <neck band manifest.json>] [--cuts <cut root> --legacy <suit root>]
 #
 # Each suit is worn on the joints of the group's first row as the stage master-poses it, with the row's neck band and
 # face. With --necks (neckband.py's manifest of turned bands) the band is that manifest's part named as the row's band,
 # or for a suit mesh its suit_bands map names (object path -> suffix) the part '<row band>_<suffix>', as the mod's Lua
-# picks it. An FBX band's frames are then read as Unreal keeps them (int8, seam.q8), a re-extracted glb's as stored. The map each slot shows comes from the manifest's Lua map of the group (the form the mod's skins map uses): the
+# picks it. An FBX band's frames are then read as Unreal keeps them (int8, seam.q8), a re-extracted glb's as stored.
+# With --cuts (suitfit.py's cooked output root) each suit is its Lily cut of the group (else of the folder 'all') read as
+# baked, with no landing: LOD 0 positions and the int8 frames as stored (x / 127). The glb leaves out some render
+# vertices of the game mesh, so each glb vertex is taken as the next render vertex of the game suit (--legacy, retoc
+# to-legacy root) at its place within 0.001 cm. A missing cut or suit, or a glb vertex the suit lacks, is an input error. The map each slot shows comes from the manifest's Lua map of the group (the form the mod's skins map uses): the
 # key '<mesh object path>|<material object path>' first, then the material object path alone. A slot without a key
 # shows EVE's own material. --control-eve shows EVE's own skin in place of every baked one: the EVE-tone rule must
 # then fire on all of it. 20 views at --size px: front, back, both sides, 3/4 front L, 3/4 back R, top, low front, neck
@@ -52,6 +56,8 @@ import numpy as np
 
 _spec = importlib.util.spec_from_file_location('sbo_skinbake_check', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skinbake.py'))
 K = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(K)
+_spec = importlib.util.spec_from_file_location('sbo_suitfit_check', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'suitfit.py'))
+SF = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SF)
 S, NF, LIM = K.S, K.NF, K.LIM
 X, Y, Z = np.eye(3)
 EVE_TONE = dict(same=1.0, skin=6.0, her=2.0)   # dE2000
@@ -62,7 +68,8 @@ ALPHA_SHARE = 1e-4
 BLOCK = 16   # texels per block of the streak patches
 STEP = dict(r=16, n=12, eve=1.0, cm=1.0)   # texels at 4096 around a source border, samples per side, dE2000 over EVE's own, line length
 USAGE = ('usage: skincheck.py --plan <plan.json> --bake <folder> --tri <census tri folder> --out <folder> --group <g> '
-         '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve] [--necks <neck band manifest.json>]')
+         '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve] [--necks <neck band manifest.json>] '
+         '[--cuts <cut root> --legacy <suit root>]')
 class InputError(Exception): pass
 
 # ---- rules ----
@@ -292,11 +299,12 @@ def render(parts, v, size):
 
 class Check:
     suit_bands = {}   # suit mesh object path -> band suffix (--necks)
-    def __init__(s, plan, man, tri, group, control=False, necks=None):
+    cuts = None   # (cut root, game suit root) of --cuts
+    def __init__(s, plan, man, tri, group, control=False, necks=None, cuts=None):
         if group not in plan.get('groups', {}): raise InputError(f'no group {group} in the plan')
         if group not in man.get('lua', {}): raise InputError(f'no Lua map of group {group} in the manifest')
         if not os.path.isdir(tri): raise InputError(f'no census tri folder {tri}')
-        s.plan, s.man, s.tri, s.g, s.control = plan, man, tri, group, control
+        s.plan, s.man, s.tri, s.g, s.control, s.cuts = plan, man, tri, group, control, cuts
         s.pak = K.Pak(plan['json'], plan['export']); G = plan['groups'][group]; s.G = G; s.lua = man['lua'][group]
         s.mics = group_mics(man, group)
         fam = K.Pak.values(s.pak.get(G['mi'], 'MaterialInstanceConstant')); tint = np.array(fam['BaseTint'][1][:3]) if 'BaseTint' in fam else np.ones(3)
@@ -420,9 +428,32 @@ class Check:
     def landed(s, slots, row, glb=None):
         out = list(row['fixed']); x = s.suit_bands.get(game_path(glb)) if glb else None
         if x: out[0] = row['bands'][x]   # the band the mod's Lua gives this suit mesh
+        b = s.baked(slots, glb) if s.cuts and glb else None
         for p in slots:
+            if b is not None:   # --cuts: the cut as baked, no landing
+                k = p['m']['k']; out.append(dict(p, P=b['P'][k], N=b['N'][k], T=b['T'][k], F=p['m']['F'], uv=p['m']['uv'], P_eve=p['m']['P'])); continue
             PL, NL, TL, _ = K.land(p['m'], row['W']); out.append(dict(p, P=PL, N=NL, T=TL, F=p['m']['F'], uv=p['m']['uv'], P_eve=p['m']['P']))
         return out
+    def baked(s, slots, glb):
+        """The group's cut of this suit as suitfit.py baked it, indexed by glb vertex: positions and int8 frames as stored."""
+        if ('cut', glb) in s.cache: return s.cache['cut', glb]
+        root, legacy = s.cuts; asset = os.path.basename(glb)[:-4]; obj = game_path(glb)
+        cuts = [os.path.join(root, (SF.CUT_ROOT + f + '/' + asset).replace('/Game/', 'SB/Content/', 1) + '.uasset') for f in (s.g, SF.SHARED)]
+        cut = next((c for c in cuts if os.path.exists(c)), None)
+        suit = os.path.join(legacy, obj.rsplit('.', 1)[0].replace('/Game/', 'SB/Content/', 1) + '.uasset') if obj else None
+        if cut is None: raise InputError(f'no cut of {asset} for {s.g} under {root}')
+        if not suit or not os.path.exists(suit): raise InputError(f'no game suit {suit}')
+        sp = SF.Package(suit); sv = SF.vertices(sp, SF.layout(sp)['lods'][0])[0]
+        cp = SF.Package(cut); cv, tx, tz, _, _ = SF.vertices(cp, SF.layout(cp)['lods'][0])
+        if len(cv) != len(sv): raise InputError(f'{cut} has {len(cv)} vertices, {suit} {len(sv)}')
+        ks = np.concatenate([p['m']['k'] for p in slots]); Ps = np.concatenate([p['m']['P'] for p in slots]); o = np.argsort(ks, kind='stable')
+        at, j = np.zeros(int(ks.max()) + 1 if len(ks) else 0, int), 0
+        for k, p in zip(ks[o], Ps[o]):   # glb order is the suit's render order with some vertices left out
+            while j < len(sv) and np.abs(sv[j] - p).max() > 1e-3: j += 1
+            if j == len(sv): raise InputError(f'{glb}: vertex {k} is not in {suit}')
+            at[k] = j; j += 1
+        s.cache['cut', glb] = b = dict(path=cut, P=cv[at], N=tz[at], T=tx[at])
+        return b
 
     def run(s, glb, size, png):
         T = {}; t0 = time.time(); slots = s.suit(glb); row0 = s.rows[0]; parts = s.landed(slots, row0, glb); T['load'] = time.time() - t0
@@ -431,7 +462,7 @@ class Check:
         for _, (_, pid, fid, _) in shots:
             for i in range(len(parts)): seen[i][np.unique(fid[pid == i])] = True
         R = dict(suit=os.path.basename(glb)[:-4], group=s.g, rows=[r['name'] for r in s.rows], band=s.suit_bands.get(game_path(glb), ''), control=s.control,
-                 parts={}, seams={}, fails=[])
+                 parts={}, seams={}, fails=[], **({'cut': s.baked(slots, glb)['path']} if s.cuts else {}))
         flag = [np.zeros(len(p['F']), np.int8) for p in parts]   # 1 EVE tone, 2 painted skin left EVE's, 3 streaks, 4 tone steps
         steps = []
         area = dict(evetone=0.0, painted=0.0, streaks=0.0); largest = dict(evetone=0.0, painted=0.0, streaks=0.0)
@@ -540,9 +571,11 @@ def main(A):
     try:
         plan = json.load(open(arg('--plan'))); man = json.load(open(os.path.join(arg('--bake'), 'manifest.json')))
         necks = json.load(open(arg('--necks'))) if '--necks' in A else None
+        if ('--cuts' in A) != ('--legacy' in A) or '--cuts' in A and not (os.path.isdir(arg('--cuts')) and os.path.isdir(arg('--legacy'))):
+            raise InputError('--cuts and --legacy go together, each a folder')
         for what, o in (('plan', plan), ('manifest', man)) + ((('necks manifest', necks),) if '--necks' in A else ()):
             if not isinstance(o, dict): raise InputError(f'the {what} is no JSON object')
-        suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A, necks)
+        suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A, necks, cuts=(arg('--cuts'), arg('--legacy')) if '--cuts' in A else None)
     except (InputError, OSError, ValueError, KeyError) as e:
         print(f'input error: {why(e)}', file=sys.stderr); return 2
     os.makedirs(out, exist_ok=True); tinit = time.time() - t0; rows, code = [], 0
