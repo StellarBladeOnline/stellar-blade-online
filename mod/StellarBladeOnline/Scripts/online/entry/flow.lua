@@ -63,23 +63,27 @@ Flow.STUDIO_WAIT,Flow.TITLE_BACK=80,240
 Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
 -- A slot's closet look from the SBO server (GET /v1/me/characters' character.look): {body=, pieces={[slot]=piece}},
--- or nil for none (a stock suit, no look yet, JSON null or a shape this client does not read).
+-- or nil for none (no look yet, JSON null or a shape this client does not read). body is nil for a look of pieces over
+-- the suit of her save (JSON null). Such a look has a piece.
 function Flow.look_of(v)
-    if type(v)~='table' or not text_of(v.body) or type(v.pieces)~='table' then return nil end
+    if type(v)~='table' or type(v.pieces)~='table' then return nil end
+    local body=v.body
+    if body==Json.null then body=nil elseif not text_of(body) then return nil end
     local pieces={}
     for slot,piece in pairs(v.pieces) do
         if type(slot)~='string' or not text_of(piece) then return nil end
         pieces[slot]=piece
     end
-    return {body=v.body,pieces=pieces}
+    if body==nil and next(pieces)==nil then return nil end
+    return {body=body,pieces=pieces}
 end
--- A look as one word, to see a change: its body, then each slot=piece sorted by slot. '-' for none.
+-- A look as one word, to see a change: its body ('-' for none), then each slot=piece sorted by slot. '-' for no look.
 function Flow.look_key(look)
     if not look then return '-' end
     local parts={}
     for slot,piece in pairs(look.pieces) do parts[#parts+1]=slot..'='..piece end
     table.sort(parts)
-    return look.body..' '..table.concat(parts,' ')
+    return (look.body or '-')..' '..table.concat(parts,' ')
 end
 
 -- o: api (online/entry/api.lua), log(line), signin() -> true, false (a build without the sign-in) or nil (unread),
