@@ -1845,6 +1845,7 @@ local tests = {
         local file = dir .. '\\closet-stock.txt'
         os.remove(file)
         local look = {body = 'SB.S_Var2', pieces = {Hair = 'SB.H'}}
+        local loads_var2 = true
         local function wired()
             local M, _, logged, given = wire({}, nil, {folder = dir, online = function() return true end})
             local Fits = require('closet.fits')
@@ -1855,6 +1856,7 @@ local tests = {
             M.closet_options.variant = function() return 1 end
             M.closet_options.set_variant = function(fit, v) chose[#chose + 1] = fit .. ' ' .. v; return true end
             M.closet_options.hold_variant = function(fit, v) chose[#chose + 1] = 'held ' .. fit .. ' ' .. v; return true end
+            M.closet.loads = function(path) return path ~= '/Game/S2.S2' or loads_var2 end
             M.closet.tick()
             given.step_done = true
             M.closet.tick()
@@ -1869,7 +1871,7 @@ local tests = {
         local f = assert(io.open(file, 'wb'))
         f:write('sbo-closet-stock 1\n' .. Index.encode({
             ['SB.S'] = {UniqueFitID = 'SB.S', Slot = 'FullOutfit', Origin = 'original',
-                Variants = {{Row = 'S'}, {Row = 'S_Var2'}}},
+                Variants = {{Row = 'S', Mesh = '/Game/S.S'}, {Row = 'S_Var2', Mesh = '/Game/S2.S2'}}},
             ['SB.H'] = {UniqueFitID = 'SB.H', Slot = 'Hair', Origin = 'original', Variants = {{}}}}))
         f:close()
         local chose
@@ -1881,6 +1883,11 @@ local tests = {
         same({M.closet_studio_look({pieces = {Hair = 'SB.H'}})}, {true, 'shown'}, 'no body: the hair alone')
         same(shown[2], {{fit = 'SB.H', slots = {'Hair'}}}, 'her own suit stays')
         same({M.closet_studio_look({body = 'SB.S', pieces = {Ponytail = 'SB.H'}})}, {false, 'wrong_slot'}, 'checked')
+        -- Task OL6b: a variant whose mesh does not load (the dress's loads) is refused as OL5's set_variant refused it.
+        loads_var2 = false
+        same({M.closet_studio_look(look)}, {false, 'closet: SB.S variant 2: its mesh does not load'}, 'refused')
+        eq(#shown, 2, 'nothing shown')
+        same({M.closet_studio_look({body = 'SB.S', pieces = {}})}, {true, 'shown'}, 'its first variant loads: shown')
         same(logged, {}, 'no part raised')
     end,
     -- Task OL6: an Online look's suit variant is held by the options layer (hold_variant), never set (set_variant

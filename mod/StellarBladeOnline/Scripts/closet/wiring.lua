@@ -1139,13 +1139,22 @@ M.closet_online_look=online_looks.worn
 M.closet_wear_look=online_looks.keep
 -- The studio actor (closet/equip/studio.lua) in a look, nil: SB's look back. It finds the studio wherever one stands
 -- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut. A stock
--- suit's variant goes in its choice ({fit, variant}): the studio wears it alone, EVE's own variant never changes.
+-- suit's variant goes in its choice ({fit, variant}): the studio wears it alone, EVE's own variant never changes. A
+-- variant whose mesh does not load (the dress's loads) is refused as closet/options.lua's set_variant refuses it.
 M.closet_studio_look=function(look)
     if look==nil then return studio.show(nil) end
     local items=online_items()
     local fine,why=Look.check(look,items,not stock_read())
     if not fine then return false,why end
-    return studio.show(Look.choices(look,items))
+    local choices=Look.choices(look,items)
+    for _,c in ipairs(choices) do
+        local variant=c.variant and items[c.fit] and items[c.fit].Variants[c.variant]
+        local mesh=variant and variant.Mesh
+        if mesh and mesh~='' and not M.closet.loads(mesh) then
+            return false,'closet: '..c.fit..' variant '..c.variant..': its mesh does not load'
+        end
+    end
+    return studio.show(choices)
 end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
