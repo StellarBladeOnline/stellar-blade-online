@@ -597,6 +597,11 @@ assert(L.body=='SBO_Eve' and L.pieces.Chest=='CI_Tee' and Flow.look_key(L)=='SBO
 assert(Flow.look_of(Json.null)==nil and Flow.look_of(nil)==nil and Flow.look_of({body='SBO_Eve'})==nil)
 assert(Flow.look_of({body='SBO_Eve',pieces={Chest=3}})==nil and Flow.look_of({body=1,pieces={}})==nil)
 assert(Flow.look_key(nil)=='-' and Flow.look_key(Flow.look_of({body='SBO_Eve',pieces={}}))=='SBO_Eve ')
+-- SB stock pieces over the suit of her save: body JSON null, a piece needed. A look of nothing is no look.
+local B=Flow.look_of({body=Json.null,pieces={Hair='SB.Hair_01'}})
+assert(B and B.body==nil and B.pieces.Hair=='SB.Hair_01' and Flow.look_key(B)=='- Hair=SB.Hair_01')
+assert(Flow.look_of({body=Json.null,pieces={}})==nil and Flow.look_of({body=false,pieces={Hair='SB.Hair_01'}})==nil)
+assert(Flow.look_key(Flow.look_of({body='SB.BS_Nikke_06',pieces={}}))=='SB.BS_Nikke_06 ')
 -- A look this client cannot read is no known look: the closet keeps its own then. JSON null is a known 'none'.
 local ODD={slots={{slot=1,character={id='q1',name='Q',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null,
     look={body='SBO_Eve',pieces={Chest=7}}}}}}

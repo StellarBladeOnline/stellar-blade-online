@@ -3,9 +3,10 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The played character's closet look in Online goes to the SBO server (Schizo, 2026-12-20: the server look and the
 -- closet look match, per Online character). The closet (its closet_online_look export) gives the look EVE wears:
--- {body=, pieces={[slot]=piece}} of SBO's curated pieces. With no look it gives nil and a word: 'none' for a stock suit
--- or no closet look, 'other' for a look that is no Online look (a stock hair under curated pieces, say). Only 'none'
--- sends JSON null. A look with no word (a closet older than that word) or 'other' sends nothing: a null would delete
+-- {body=, pieces={[slot]=piece}} of SBO's curated pieces and SB's stock items ("SB.<row>", Schizo's rule of
+-- 2026-12-20). body is nil when the closet wears no suit or body: the pieces go over the suit of her save, sent as
+-- body null. With no look it gives nil and a word: 'none' when the closet wears nothing, 'other' for a look that is no
+-- Online look (a piece of another mod, say). Only 'none' sends JSON null. A look with no word (a closet older than that word) or 'other' sends nothing: a null would delete
 -- the server's look (review of 2026-12-20).
 -- The server's look of the slot (flow.look(), from GET /v1/me/characters at the Play) is the start. Nothing goes until
 -- EVE is seen wearing that look in a world off the Online map (armed). Before that she may wear the look of before the
@@ -43,7 +44,7 @@ function Send.new(o)
         if not look then return {character=id,look=a.null} end
         local pieces={}
         for slot,piece in pairs(look.pieces) do pieces[slot]=piece end
-        return {character=id,look=a.object({body=look.body,pieces=a.object(pieces)})}
+        return {character=id,look=a.object({body=look.body or a.null,pieces=a.object(pieces)})}
     end
     local function send(a,id,look,key)
         local mine=known

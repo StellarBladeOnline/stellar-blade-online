@@ -140,4 +140,17 @@ assert(#f.logs==said,'an answer of an older Play is dropped')
 f.known=nil
 f.worn=TEE; hold(); f.worn=SCARF; hold()
 assert(#f.calls==10)
+-- SB stock pieces over the suit of her save (Schizo's rule of 2026-12-20): no body, sent as body null.
+f.known={look={pieces={Hair='SB.Hair_01'}}}
+f.worn={pieces={Hair='SB.Hair_01'}}; tick()
+assert(has('EVE wears the SBO server\'s look - Hair=SB.Hair_01: changes go to the server'))
+f.worn={pieces={Hair='SB.Hair_02',Glasses='SB.Glasses_None'}}; hold()
+assert(#f.calls==11 and f.calls[11].json==
+    '{"character":"c1","look":{"body":null,"pieces":{"Glasses":"SB.Glasses_None","Hair":"SB.Hair_02"}}}',
+    f.calls[11].json)
+answer(200,{})
+-- A stock suit is a body like a curated one.
+f.worn={body='SB.BS_Nikke_06',pieces={}}; hold()
+assert(#f.calls==12 and f.calls[12].json=='{"character":"c1","look":{"body":"SB.BS_Nikke_06","pieces":{}}}',
+    f.calls[12].json)
 print('online.entry closet_look_test ok')
