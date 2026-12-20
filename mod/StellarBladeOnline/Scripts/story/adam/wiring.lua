@@ -178,7 +178,13 @@ M.adam_page=require('story.adam.ui.page').new({
     end,
 })
 local U=require('core.unreal')
-return require('story.adam.commands').new({probe=function()
+return require('story.adam.commands').new({
+    here=function()
+        local m=require('core.where').me()
+        if not m then return nil,'adam here: EVE is not in the world' end
+        return stand.here(m.at)
+    end,
+    probe=function()
     return require('story.adam.probe').run({find_all=function(n) return FindAllOf and FindAllOf(n) end,
         each=U.each,text=U.text,
         her=function() local ok,p=pcall(Player.her); return ok and p or nil end,

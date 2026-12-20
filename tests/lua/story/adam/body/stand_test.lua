@@ -26,7 +26,8 @@ local function fake()
                 return false
             end,
             spawn=function(got,at,yaw)
-                assert(got.body and got.face and got.stand and at==A)
+                assert(got.body and got.face and got.stand)
+                f.at=at
                 f.made,f.alive,f.yaw=f.made+1,f.alive+1,yaw
                 return {path='Actor '..f.made}
             end,
@@ -43,7 +44,7 @@ passes(N)
 assert(f.swept=='Actor 0','the body the last Lua load left is swept')
 assert(f.made==0 and f.s.status()=='body: away','still loading')
 passes(1)
-assert(f.made==1 and f.alive==1 and f.kept=='Actor 1' and f.s.status()=='body: here','he stands')
+assert(f.made==1 and f.alive==1 and f.kept=='Actor 1' and f.s.status()=='body: here' and f.at==A,'he stands')
 assert(math.abs(f.yaw-(0+Stand.MESH_YAW))<1e-9,'turned to EVE, who stands on his +X')
 f.swept=nil; passes(5); assert(f.made==1 and f.swept==nil,'one body, one sweep')
 f.me.at.X=A.X+Stand.FAR+1; passes(1); assert(f.alive==0 and f.kept=='','gone beyond FAR')
@@ -63,4 +64,10 @@ assert(f.made==0 and #f.logs==1 and f.logs[1]:find('CH_NPC_Adam_01_Face_Jali is 
     'a missing part said once')
 assert(f.s.status()=='body: none')
 f.missing=nil; passes(Stand.RETRY); assert(f.made==1 and #f.logs==2,'tried again after RETRY ticks')
+-- sbo adam here: the body stands at EVE's place, made again there; the line for Spot.AT
+fake(); passes(N+1); assert(f.made==1)
+f.me.at={X=A.X+20000,Y=A.Y,Z=A.Z}
+local line=f.s.here(f.me.at)
+assert(line==string.format('Spot.AT={X=%.0f,Y=%.0f,Z=%.0f}',A.X+20000,A.Y,A.Z) and f.alive==0,line)
+passes(1); assert(f.made==2 and f.alive==1 and f.at.X==A.X+20000,'made at her place, far from his spot')
 print('story.adam body stand_test ok')
