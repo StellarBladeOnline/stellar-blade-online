@@ -113,6 +113,38 @@ List.RELIST=5
 -- them]. So our rows land before SB's blanks. A blank entry is no SB row: split leaves it out of SB's rows (the order
 -- check, the engine index of our first row, SB's row count, the first row's class and SlotType).
 List.EMPTY='/Script/SB.SBListViewEmptyItem'
+-- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the Head page opened from SB's empty
+-- Earring tile drew no row, its rows put in again 28 times. With no SB row kept, the region list took the class of
+-- the first item of SB's ListView, and SB's list of an empty slot holds only blanks: our rows were blanks. SB's list
+-- widget's padding counts its SBListViewEmptyItem items and adds or takes off blanks at the list's end down to the
+-- count its height needs [V Ghidra 26123051: FUN_142530c30 counts the items IsA FUN_142741340 (SBListViewEmptyItem's
+-- class), FUN_140e6be80 on +0x810 drops the last]. So the class of SB's row skips blanks; with no SB row in the list
+-- it is SB's row class by name: SB's refill makes its rows from BP_EquipInvenData of class SBGameMenuEquipInvenData
+-- [V Ghidra 26123051: FUN_141dcac30 passes '/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData' and the
+-- class it finds by the name 'SBGameMenuEquipInvenData' in /Script/SB to FUN_141fd1e90 for each row].
+-- shortcut: the blueprint's class path ('_C') is UE's naming, not read in Ghidra; the native class stands in when it
+-- is not loaded.
+List.ROW_CLASSES={'/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C','/Script/SB.SBGameMenuEquipInvenData'}
+-- SB's row class from SB's ListView lv: the class of its first item that is no blank, else the first of
+-- List.ROW_CLASSES found. Returns the class and how it was found ('row', or the path), or nil.
+function List.sb_row_class(lv)
+    local okb,empty=pcall(U.find,List.EMPTY)
+    empty=okb and empty or nil
+    local first=nil
+    pcall(function()
+        U.each(lv:GetListItems(),function(_,x)
+            x=U.valid(x)
+            if first==nil and x and not (empty and x:IsA(empty)) then first=x end
+        end)
+    end)
+    local c=first and U.valid(first:GetClass())
+    if c then return c,'row' end
+    for _,path in ipairs(List.ROW_CLASSES) do
+        local ok,k=pcall(U.find,path)
+        if ok and k then return k,path end
+    end
+    return nil
+end
 local SHOWN=4 -- ESlateVisibility SelfHitTestInvisible.
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
 

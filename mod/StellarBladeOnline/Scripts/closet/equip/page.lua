@@ -2706,8 +2706,10 @@ function EquipPage.new(o)
     -- 'UI_Toast_NotOwnedEquipItems' toast and returns 2, so SB stays on its grid with its Earring tile holding the
     -- keys' focus. That tile's focus delegate FUN_141dd1d00 refills the list of MainTab+0x108 through FUN_141db8c60
     -- (FUN_141dc9810 empties the item array +0x1f8, count +0x200, then fills it for the slot): an empty slot gives
-    -- no row. So the page opens by our Head tile's route: the keys' focus on our Head tile first (SB's tile's refill
-    -- runs then, before our open, as on the keyboard path), the page at the next read (stage 'focused').
+    -- no row, so SB's ListView holds only blanks there. The rows that drew none were blanks: with no SB row kept the
+    -- region list took the class of SB's first item (fixed in closet/equip/list.lua's List.sb_row_class). The page
+    -- opens by our Head tile's route: the keys' focus on our Head tile first (SB's tile's refill runs then, before our
+    -- open, as on the keyboard path), the page at the next read (stage 'focused').
     function pace.sb_none_tick()
         local d=pace.sb_none
         if not d then return end

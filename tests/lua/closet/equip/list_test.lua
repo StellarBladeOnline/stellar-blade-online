@@ -36,6 +36,28 @@ local function ours(lv)
 end
 
 return run('list', {
+    -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list took the first item
+    -- of SB's ListView for SB's row class. SB's list of an empty slot holds only blanks (SBListViewEmptyItem), so our
+    -- rows were blanks SB's padding took off. SB's row class skips blanks; with no SB row it is SB's class by name.
+    sbs_row_class_is_never_a_blank = function()
+        F.reset()
+        local function view(items)
+            return {GetListItems = function() return items end}
+        end
+        local c, how = List.sb_row_class(view({F.blank(), F.blank(), F.row(0)}))
+        ok(c == F.CLASS, 'the class of the first item that is no blank') eq(how, 'row')
+        c = List.sb_row_class(view({F.blank()}))
+        eq(c, nil, 'no class found: none (the region list waits for an SB row)')
+        ok(List.sb_row_class(view({})) == nil, 'an empty list, no class found: none')
+        local bp, native = F.obj('BP_EquipInvenData_C'), F.obj('SBGameMenuEquipInvenData')
+        F.paths[List.ROW_CLASSES[2]] = native
+        c, how = List.sb_row_class(view({F.blank(), F.blank()}))
+        ok(c == native, 'only blanks, no blueprint class loaded: the native row class') eq(how, List.ROW_CLASSES[2])
+        F.paths[List.ROW_CLASSES[1]] = bp
+        c, how = List.sb_row_class(view({F.blank()}))
+        ok(c == bp, 'only blanks: the blueprint row class first') eq(how, List.ROW_CLASSES[1])
+        F.paths[List.ROW_CLASSES[1]], F.paths[List.ROW_CLASSES[2]] = nil, nil
+    end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
         eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')
