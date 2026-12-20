@@ -165,7 +165,7 @@ flow=function(M,Ui)
     local closet_look=require('online.entry.closet_look').new({api=function() return api end,
         ready=function() return signin()==true and idle() end,
         -- The Online save loaded, not only its name in use: after Quit to Title a coop save may load with
-        -- saves=online still in the slot line (main/base.lua's M.online), and its look is no Online look.
+        -- saves=online still in the slot line (main/base.lua's M.online). Its look is no Online look.
         online=function() return (M.slot_line() or ''):find('^slot=online ')~=nil end,
         character=flow.played,known=flow.look,log=log,clock=os.clock,
         worn=function()
