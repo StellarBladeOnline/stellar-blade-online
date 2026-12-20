@@ -869,4 +869,61 @@ hrP = np.array([[0, 0, 0.001], [0.01, 0, 0.001], [0, 0, 0.02], [0, 0, 0.02], [0.
 hring = np.array([[0, 0, 0], [0.1, 0, 0], [0.1, 0.1, 0], [0, 0.1, 0.0]])
 assert neck.head_rows(hrP, np.array([[0, 1, 2], [3, 4, 5]]), hring, 0.01).tolist() == [0, 1, 2, 3]
 assert neck.head_rows(hrP, np.array([[0, 1, 2], [3, 4, 5]]), hring, 0.05).tolist() == [0, 1, 2, 3, 4, 5]
+
+
+# keep_glb_normals on a stand-in for a Blender mesh: the glTF import's 16-bit custom normal is replaced by the glb's
+# float normals, read back bit for bit (R2f fix: the shipped head was up to 0.13 deg off the glb's NORMAL)
+class FakeAttr:
+    def __init__(self, kind, vals):
+        self.data_type, self.vals = kind, vals
+        self.data = self
+
+    def foreach_set(self, _key, flat):
+        self.vals = np.asarray(flat, np.float32).reshape(-1, 3)
+
+
+class FakeAttrs(dict):
+    def new(self, name, kind, domain):
+        assert domain == "CORNER"
+        self[name] = FakeAttr(kind, None)
+        return self[name]
+
+    def remove(self, a):
+        del self[next(k for k, v in self.items() if v is a)]
+
+
+class FakeSeq(list):
+    def __init__(self, flat, n):
+        super().__init__([0] * n)
+        self.flat = flat
+
+    def foreach_get(self, _key, out):
+        out[:] = self.flat()
+
+
+class FakeMesh:
+    def __init__(self, co, lv, cn, lossy=False):
+        self.attributes = FakeAttrs(custom_normal=FakeAttr("INT16_2D", np.round(cn * 300) / 300))
+        self.vertices = FakeSeq(co.ravel, len(co))
+        self.loops = FakeSeq(lambda: lv, len(lv))
+        # lossy: a read-back that is not the value set
+        self.corner_normals = FakeSeq(lambda: (self.attributes["custom_normal"].vals * (1 + 1e-6 * lossy)).ravel(), 0)
+
+    def update(self):
+        pass
+
+
+kP = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]], float)
+kN = np.array([[0.1, 0.2, 0.97], [0.3, -0.1, 0.94], [-0.2, 0.05, 0.977], [0, 0, 1]], np.float32).astype(float)
+klv = np.array([0, 1, 2, 1, 3, 2])
+km = FakeMesh(kP.astype(np.float32), klv, kN[klv])
+assert neck.keep_glb_normals(km, kP, kN) == 6
+assert km.attributes["custom_normal"].data_type == "FLOAT_VECTOR"
+assert (km.attributes["custom_normal"].vals == kN.astype(np.float32)[klv]).all()
+for bad in (FakeMesh(kP[[1, 0, 2, 3]].astype(np.float32), klv, kN[klv]), FakeMesh(kP.astype(np.float32), klv, kN[klv], True)):
+    try:
+        neck.keep_glb_normals(bad, kP, kN)
+        raise AssertionError("keep_glb_normals took a wrong vertex order or a lossy read-back")
+    except ValueError:
+        pass
 print("closet_neck_test ok")

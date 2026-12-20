@@ -1613,13 +1613,38 @@ def add_loops(bpy, me, P, T, mw, bl):
     me.update()
 
 
+def keep_glb_normals(me, P, N):
+    """Sets the glb's own NORMAL on every corner of me as a float custom normal. Blender's glTF import keeps custom
+    normals as 16-bit angles (INT16_2D custom_normal), up to 0.13 degrees off the glb's float32 values: with the
+    float attribute the FBX exporter reads them back bit for bit. P and N are the glb's positions and normals in
+    Blender's frame (read_head). Fails if me's vertices are not the glb's in its order or a normal does not read back.
+    Returns the number of corners set."""
+    co = np.zeros(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    if len(co) != P.size or np.abs(co.reshape(-1, 3) - P).max() > 1e-6:
+        raise ValueError("the imported head's vertices are not the glb's in its order")
+    lv = np.zeros(len(me.loops), int)
+    me.loops.foreach_get("vertex_index", lv)
+    want = N.astype(np.float32)[lv]
+    if "custom_normal" in me.attributes:
+        me.attributes.remove(me.attributes["custom_normal"])
+    me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", want.ravel())
+    me.update()
+    got = np.zeros(want.size, np.float32)
+    me.corner_normals.foreach_get("vector", got)
+    if (got.reshape(-1, 3) != want).any():
+        raise ValueError("the head's corner normals do not read back as the glb's")
+    return len(lv)
+
+
 def write_head(bpy, glb, arm, X, rows, bones, name, path):
     """SBO's own copy of the game head glb: its vertices at the world positions X take the weight rows rows (one
-    column per bone in bones), every other vertex keeps the glb's own weights. Positions, normals, UVs, colours,
-    materials and morph targets stay as the glTF import gives them. The mesh is skinned to a copy of arm (the body's
-    armature: the head's bones sit where the body's do) with each glb joint arm lacks added at its glb rest frame and
-    parent, and written to path with the Stellar Blade exporter fork. The run fails if an added joint is off its glb
-    position by 0.01 mm, its frame by JOINT_TOL_DEG or its parent differs. Returns a report: the vertices set, the
+    column per bone in bones), every other vertex keeps the glb's own weights. Positions, UVs, colours, materials
+    and morph targets stay as the glTF import gives them. The normals are the glb's float ones (keep_glb_normals).
+    The mesh is skinned to a copy of arm (the body's armature: the head's bones sit where the body's do) with each glb
+    joint arm lacks added at its glb rest frame and parent, and written to path with the Stellar Blade exporter fork.
+    The run fails if an added joint is off its glb position by 0.01 mm, its frame by JOINT_TOL_DEG or its parent
+    differs. Returns a report: the vertices set, the
     bones, the most influences, each morph target that moves a vertex set (its largest move there in mm) and the
     skeleton."""
     from bake import export_sbfbx
@@ -1637,6 +1662,8 @@ def write_head(bpy, glb, arm, X, rows, bones, name, path):
         if o is not ob:
             bpy.data.objects.remove(o)
     me = ob.data
+    g = read_head(glb)
+    corners = keep_glb_normals(me, g["P"], g["N"])
     co = np.zeros(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     m = np.array(mw)
@@ -1721,7 +1748,7 @@ def write_head(bpy, glb, arm, X, rows, bones, name, path):
     export_sbfbx(bpy, [ob], harm, path)
     return {"vertices_set": int(len(vs)), "bones": used, "max_influences": int((rows > 0).sum(1).max()) if len(rows) else 0,
             "shape_keys": max(len(keys) - 1, 0), "morphs_in_band_mm": morphs,
-            "materials": [x.name for x in me.materials if x], "uv_layers": len(me.uv_layers),
+            "materials": [x.name for x in me.materials if x], "uv_layers": len(me.uv_layers), "glb_normal_corners": corners,
             "skeleton": {"glb_joints": len(jn), "from_body": len(shared), "added": len(added),
                          "bones": len(harm.data.bones), "joint_max_mm": round(pos_mm, 6), "joint_max_deg": round(ang, 6)}}
 
