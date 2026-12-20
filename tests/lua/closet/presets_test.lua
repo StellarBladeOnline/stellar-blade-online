@@ -208,6 +208,25 @@ run('presets', {
             eq(r.options.variant('s'), 2, 'offline: the offline variant')
         end)
     end,
+    -- The kept variant's mesh gone (the first worn, the kept one stays in the file): a failed wear's rollback cannot
+    -- wear the kept one, so the worn one goes back, not the preset's.
+    a_failed_wear_over_a_kept_variant_that_no_longer_loads_wears_the_worn_one_again = function()
+        with_suit(function()
+            local s = suit('s')
+            s.Variants[3] = {Mesh = '/Game/P/V3.V3', HiddenMats = {}, Materials = {}, Parameters = {}}
+            Fits.use({s = s})
+            local r = rig()
+            local bad
+            r.dress.loads = function(m) return m ~= bad end
+            ok(r.options.set_variant('s', 3)) r.p.save() -- The preset: variant 3.
+            ok(r.options.set_variant('s', 2)) -- Kept: 2.
+            bad = '/Game/P/V2.V2'; Fits.choose('s', 1) -- 2's mesh gone: the first is worn (as the scan does).
+            r.dress.wear = function() return false, 'no EVE in the world' end
+            eq(r.p.wear(1), false, 'not worn')
+            eq(r.options.variant('s'), 1, 'the worn variant again')
+            eq(r.ostore.file, nil, 'the preset variant not kept: ' .. tostring(r.ostore.file))
+        end)
+    end,
     a_gone_fit_is_left_out_and_the_rest_worn = function()
         with_suit(function()
             Fits.use({s = suit('s'), h = hair('h')})
