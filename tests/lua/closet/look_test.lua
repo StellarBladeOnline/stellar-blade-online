@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- An Online look (closet/look.lua): the server's {body, pieces} form and the closet's choices, its refusals with the
--- server's why words, and each Online character's own look in sbo-closet-online.txt. Over SBO's curated catalogue as
--- closet/packs.lua reads it.
+-- An Online look (closet/look.lua): the server's {body, pieces} form and the closet's choices. Its refusals use the
+-- server's why words. Each Online character keeps its own look in sbo-closet-online.txt. Over SBO's curated catalogue
+-- as closet/packs.lua reads it.
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- closet/dress.lua needs it to load
 local CnsImport = require('closet.cns_import')
