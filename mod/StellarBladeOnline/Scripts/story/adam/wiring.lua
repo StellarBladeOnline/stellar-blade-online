@@ -4,10 +4,10 @@
 -- The wiring of Adam (story/adam/): the Starfall Squad's mission giver. His talk (talk/talk.lua) is drawn by
 -- ui/talk_box.lua, whose screen is the export adam_talk (main/base.lua's open_screen gives it the keys; main/pass.lua
 -- ticks it every 250 ms). His spot (spot.lua, export adam_spot) is 7 m from Lieutenant Aria in SBO Xion, Online only:
--- SB's interact button, menu_key or View held there starts his talk (main/input.lua's M.SPOTS). No body stands there
--- yet: the asset paths of SB's Adam are not in the exe (spot.lua). The export adam: talk() starts his talk (true, or
--- false and why), seen() whether the framing line was heard on this save (nil off a save of ours), for the guide's
--- objective (online.tour), at() his spot's place for the guide's world marker ({at, feet}, nil off the Online save).
+-- SB's interact button, menu_key or View held there starts his talk (main/input.lua's M.SPOTS). His body stands
+-- there (body/stand.lua: SB's own body, face and standing blend space of Adam). The export adam: talk() starts his
+-- talk (true, or false and why), seen() whether the framing line was heard on this save (nil off a save of ours),
+-- for the guide's objective (online.tour), at() his spot's place for the guide's world marker ({at, feet}, nil off the Online save).
 -- His missions page (ui/page.lua, export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is
 -- the way to his talk until he has a body. The class is fight.classes' (M.classes.state(): nil without one, and off a
 -- coop save, as classes are). The framing line heard is the SBO server's on the Online save (story.escalation's
@@ -100,6 +100,21 @@ M.adam_spot=require('story.adam.spot').new({me=require('core.where').me,
         local ok,why=M.adam.talk()
         if not ok then M.report(ok,why); M.say(why) end
     end})
+-- His body at his spot (body/stand.lua), ticked with his talk box: after sbo off too, so it leaves.
+local game=nil -- body/game.lua, loaded at his first build: it reads the engine (UEHelpers).
+local function body_game() game=game or require('story.adam.body.game') return game end
+local stand=require('story.adam.body.stand').new({me=require('core.where').me,
+    game={load=function(p) return body_game().load(p) end,spawn=function(...) return body_game().spawn(...) end,
+        same=function(d) return body_game().same(d) end,remove=function(d) return body_game().remove(d) end,
+        sweep=function(...) return body_game().sweep(...) end},
+    shown=function() return M.off~=true and M.online()==true end,
+    store=M.link and M.link.store('sbo-adam-body.txt') or {load=function() end,save=function() end},
+    log=log,off=function() return M.off end})
+local talk_tick=M.adam_talk.tick
+M.adam_talk.tick=function()
+    stand.tick()
+    talk_tick()
+end
 -- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
 -- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the
 -- squad is the player alone until the Online party exists (Q52); then members() lists each member's top.
