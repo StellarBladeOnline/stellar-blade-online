@@ -408,6 +408,8 @@ local buttons=Buttons.new({log=log,master=menu_up,eve=eve,
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).
 local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
+local sb_row_class=require('closet.equip.list').sb_row_class
+local row_class_said=false -- The region list's row class by name logged once a Lua load.
 local RegionList=require('closet.equip.region_list')
 local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     typing=function() return M.closet_equip~=nil and M.closet_equip.typing~=nil and M.closet_equip.typing() end,
@@ -421,15 +423,19 @@ local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     end,
     make_row=require('closet.equip.list').make_row,
     class=function() local ok,c=pcall(function() return sb_list():GetClass() end); return ok and c or nil end,
+    -- No SB row kept: the class of a row SB's list holds, never its blanks, else SB's row class by name
+    -- (closet/equip/list.lua's List.sb_row_class).
     row_class=function()
         local c=list.row_class()
         if c then return c end
-        local ok,r=pcall(function()
-            local first=nil
-            require('core.unreal').each(sb_list().ListView_Inven:GetListItems(),function(_,x) first=first or x end)
-            return first and first:GetClass()
-        end)
-        return ok and r or nil
+        local ok,lv=pcall(function() return sb_list().ListView_Inven end)
+        local k,how=nil,nil
+        if ok and lv then k,how=sb_row_class(lv) end
+        if how and how~='row' and not row_class_said then
+            row_class_said=true
+            log("region list: SB's list holds no SB row: our rows of "..how)
+        end
+        return k
     end})
 region_up=function() return region_list.shown() end
 region_reicon=function(fit) region_list.reicon(fit) end

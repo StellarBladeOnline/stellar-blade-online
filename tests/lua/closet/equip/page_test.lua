@@ -20,6 +20,7 @@ local Slots = require('closet.slots')
 local Model = require('closet.ui.model')
 local Rows = require('closet.equip.rows')
 local EquipPage = require('closet.equip.page')
+local RegionList = require('closet.equip.region_list')
 -- The turntable's weapon stands at the first tick here: its wait for a still view is turntable_test.lua's.
 require('closet.equip.turntable').WAIT = 0
 EquipPage.TICK = 0 -- Every test tick reads the list.
@@ -3006,20 +3007,24 @@ return run('page', {
         eq(p.pad('select'), false, "SB's Confirm passes")
         s.now = 1 + EquipPage.SB_NONE / 2; p.tick() eq(#R.opens, 0, 'SB may still open its list')
         s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#R.opens, 0, 'our Head tile takes the focus first') eq(B.focuses[#B.focuses], 'head')
+        s.now = 1 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head'}) eq(R.sub, 'accessories', 'on its accessories') eq(held(s), 1)
         ok(has('EarringL:e') and has('Glasses:g'), 'the earring and the glasses rows: ' .. table.concat(ids_of(R.rows), ', '))
-        eq(count(s.logs, "equip: SB's earring tile opened no list: the Head page's accessories"), 1)
+        eq(count(s.logs, "equip: SB's earring tile opened no list: the Head page's accessories, through our Head tile"), 1)
         p.pad('back') eq(R.up, false)
         -- The key on the Face Decorations tile.
         B.sb_id = 'WB_Equip_LookButton2'; s.now = 3; p.tick()
         eq(p.key('select'), false)
         s.now = 3 + EquipPage.SB_NONE + 0.1; p.tick()
+        s.now = 3 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head', 'head'}) eq(R.sub, 'accessories')
         p.key('back')
         -- A click on the Earring tile.
         B.sb_id = 'WB_Equip_LookButton3'; B.sb_hov = 'WB_Equip_LookButton3'; s.now = 5; p.tick()
         p.click('left')
         s.now = 5 + EquipPage.SB_NONE + 0.1; p.tick()
+        s.now = 5 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head', 'head', 'head'}, 'a click opens it too')
         p.pad('back')
         B.sb_hov = nil
@@ -3044,6 +3049,50 @@ return run('page', {
         s.now = 12 + EquipPage.SB_NONE + 0.1; p.tick()
         eq(#R.opens, 3, "the Nano Suit tile: SB's")
     end,
+    -- Game test of 6966730ec (Tester, no earrings): the Head page opened over SB's Earring tile drew no row and Back
+    -- did not leave it. SB stays on its grid there with its Earring tile holding the keys' focus (its tile press shows
+    -- a toast, no list). The page opens by our Head tile's route: our Head tile takes the keys' focus, the page opens
+    -- at the next read, as a Select on our Head tile opens it. Back from it (Esc, B, a right click on the list,
+    -- Backspace) closes it with the focus on our Head tile; a right click over EVE turns the view (one line).
+    the_empty_tile_page_opens_by_our_head_tiles_route_and_leaves_on_back = function()
+        local c = fake_cam()
+        local p, s, _, _, _, B, R = on_button({}, nil, {cam = c})
+        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
+        local function open_it(t, how)
+            B.sb_id = 'WB_Equip_LookButton3'; s.now = t; p.tick()
+            if how == 'pad' then p.pad('select') else p.key('select') end
+            s.now = t + EquipPage.SB_NONE + 0.1; p.tick()
+            eq(R.up, false, 'not over SB\'s Earring tile') eq(B.focuses[#B.focuses], 'head', 'our Head tile focused first')
+            B.sb_id = nil; B.focus_id = 'head' -- The focus landed on our Head tile.
+            s.now = t + EquipPage.SB_NONE + 0.2; p.tick()
+            eq(R.up, true, 'opened at the next read') eq(R.opens[#R.opens], 'head') eq(R.sub, 'accessories')
+            eq(held(s), 1)
+        end
+        local function closed(why)
+            eq(R.up, false, why) eq(p.showing(), false, why)
+            eq(B.focuses[#B.focuses], 'head', why .. ': the focus back on our Head tile')
+            B.focus_id = nil
+        end
+        local A = RegionList.AT
+        open_it(1, 'key') p.key('back') closed('Esc')
+        open_it(3, 'pad') p.pad('back') closed('B')
+        open_it(5, 'key')
+        s.mouse = {A.x + A.w + 400, 900}; s.now = 6.5; p.tick()
+        eq(p.click('right'), true) eq(R.up, true, 'over EVE: the page stays')
+        eq(count(s.logs, 'equip: a right click off the list (over EVE) turns the view: no Back there'), 1)
+        s.mouse = {A.x + 50, A.y + 50}; s.now = 6.6; p.tick()
+        eq(p.click('right'), true) closed('a right click on the list')
+        s.mouse = nil
+        open_it(7, 'key')
+        eq(p.key('cam_reset'), true) closed('Backspace')
+        eq(#c.words, 0, 'Backspace on a page resets no view')
+        -- The camera mode keeps Backspace its Reset; the top screen too.
+        open_it(9, 'key')
+        p.key('cam_mode') eq(c.on, true)
+        eq(p.key('cam_reset'), true) eq(R.up, true, 'camera mode: Backspace resets') eq(c.words[#c.words], 'cam_reset')
+        p.key('cam_mode') p.key('back') closed('Esc after the camera mode')
+        eq(p.key('cam_reset'), true) eq(c.words[#c.words], 'cam_reset', 'the top screen: the view reset')
+    end,
     -- Review of 7ba59c6fc: a left click on empty space or on EVE while the keys' focus rests on SB's Earring tile (after
     -- Back from SB's Earring list) is no Select on it. Only SB's tile under the mouse arms the wait on a click.
     a_click_off_sbs_tiles_with_the_focus_on_the_earring_tile_opens_nothing = function()
@@ -3056,6 +3105,7 @@ return run('page', {
         B.sb_id = 'WB_Equip_LookButton1'; B.sb_hov = 'WB_Equip_LookButton2'; s.now = 3; p.tick()
         p.click('left')
         s.now = 3 + EquipPage.SB_NONE + 0.1; p.tick()
+        s.now = 3 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head'}, 'the Face Decorations tile under the mouse')
     end,
     -- A click whose focus on our small tile shows only at a later frame (game check of b2183eca: a click on a small

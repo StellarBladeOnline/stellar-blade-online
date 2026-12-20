@@ -57,7 +57,10 @@ local function wire(raising, real, fields)
             p.comrade_worn = function(k) return k .. '.fit' end
             return p
         end},
-        ['closet.equip.list'] = {new = function(o)
+        ['closet.equip.list'] = {sb_row_class = function(lv)
+            given.sb_lv = lv
+            return given.row_cls, given.row_how
+        end, new = function(o)
             given.list = o
             local p = part('list')
             local tick = p.tick
@@ -1113,6 +1116,40 @@ local tests = {
         up = true
         M.closet.tick() eq(given.framed, nil, 'its open frame: no frame')
         M.closet.tick() eq(given.framed, 1, 'framed on the region page')
+        same(logged, {}, 'nothing raised')
+    end,
+    -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list's row class with no
+    -- SB row kept came from the first item of SB's ListView, a blank on an empty slot. It is List.sb_row_class of
+    -- SB's ListView (no blank; else SB's row class by name, logged once); the list's kept class first.
+    the_region_lists_row_class_is_never_sbs_blank = function()
+        local RL = require('closet.equip.region_list')
+        local new, opts = RL.new, nil
+        RL.new = function(o) opts = o; return new(o) end
+        local M, _, logged, given = wire({})
+        RL.new = new
+        local lv = {}
+        local master = {type = function() return 'UObject' end, IsValid = function() return true end,
+            GetAddress = function() return 1 end, WB_Equip_Set = {WB_Equip_Inven = {ListView_Inven = lv}}}
+        arm(M, master)
+        local kept = nil
+        given.list_part.row_class = function() return kept end
+        local function said()
+            local out = {}
+            for _, l in ipairs(given.printed or {}) do
+                if l:find("SB's list holds no SB row", 1, true) then out[#out + 1] = l end
+            end
+            return out
+        end
+        given.row_cls, given.row_how = 'row class', 'row'
+        eq(opts.row_class(), 'row class', "SB's ListView's row class") ok(given.sb_lv == lv, "SB's ListView read")
+        eq(#said(), 0, 'a row of SB: no line')
+        given.row_cls, given.row_how = 'native', '/Script/SB.SBGameMenuEquipInvenData'
+        eq(opts.row_class(), 'native', 'no SB row: the class by name')
+        opts.row_class()
+        eq(#said(), 1, 'said once')
+        ok(said()[1]:find('our rows of /Script/SB.SBGameMenuEquipInvenData', 1, true), said()[1])
+        kept, given.sb_lv = 'kept', nil
+        eq(opts.row_class(), 'kept', "the list's kept class first") eq(given.sb_lv, nil, "SB's ListView not read")
         same(logged, {}, 'nothing raised')
     end,
     -- Game check of 77d1e14c: 4520 ms of framing on the salon's open frame. Waiting icons are framed one a frame while

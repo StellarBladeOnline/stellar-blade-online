@@ -37,6 +37,43 @@ local function ours(lv)
 end
 
 return run('list', {
+    -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list took the first item
+    -- of SB's ListView for SB's row class. SB's list of an empty slot holds only blanks (SBListViewEmptyItem), so our
+    -- rows were blanks SB's padding took off. SB's row class skips blanks; with no SB row it is SB's class by name.
+    sbs_row_class_is_never_a_blank = function()
+        F.reset()
+        local function view(items)
+            return {GetListItems = function() return items end}
+        end
+        local c, how = List.sb_row_class(view({F.blank(), F.blank(), F.row(0)}))
+        ok(c == F.CLASS, 'the class of the first item that is no blank') eq(how, 'row')
+        c = List.sb_row_class(view({F.blank()}))
+        eq(c, nil, 'no class found: none (the region list waits for an SB row)')
+        ok(List.sb_row_class(view({})) == nil, 'an empty list, no class found: none')
+        -- A miss walks the object array (25 to 35 ms): it is not looked up again for List.ROW_WAIT s.
+        local clock, t, finds = List.clock, 100, 0
+        List.clock = function() return t end
+        local find = StaticFindObject
+        StaticFindObject = function(path)
+            if path == List.ROW_CLASS then finds = finds + 1 end
+            return find(path)
+        end
+        t = t + List.ROW_WAIT
+        eq(List.sb_row_class(view({F.blank()})), nil, 'the wait after the miss above ended: asked again, still none')
+        eq(finds, 1, 'the miss: one lookup')
+        local native = F.obj('SBGameMenuEquipInvenData')
+        F.paths[List.ROW_CLASS] = native
+        eq(List.sb_row_class(view({F.blank()})), nil, 'within List.ROW_WAIT s of a miss: not asked again')
+        eq(finds, 1, 'no lookup within the wait')
+        t = t + List.ROW_WAIT
+        c, how = List.sb_row_class(view({F.blank(), F.blank()}))
+        ok(c == native, 'only blanks, the wait over: the native row class') eq(how, List.ROW_CLASS)
+        eq(finds, 2, 'one lookup after the wait')
+        c = List.sb_row_class(view({F.blank()}))
+        ok(c == native, 'found: kept') eq(finds, 2, 'a found class is not looked up again')
+        StaticFindObject, List.clock = find, clock
+        F.paths[List.ROW_CLASS] = nil
+    end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
         eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')

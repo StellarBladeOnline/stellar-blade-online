@@ -113,6 +113,41 @@ List.RELIST=5
 -- them]. So our rows land before SB's blanks. A blank entry is no SB row: split leaves it out of SB's rows (the order
 -- check, the engine index of our first row, SB's row count, the first row's class and SlotType).
 List.EMPTY='/Script/SB.SBListViewEmptyItem'
+-- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the Head page opened from SB's empty
+-- Earring tile drew no row, its rows put in again 28 times. With no SB row kept, the region list took the class of
+-- the first item of SB's ListView, and SB's list of an empty slot holds only blanks: our rows were blanks. SB's list
+-- widget's padding counts its SBListViewEmptyItem items and adds or takes off blanks at the list's end down to the
+-- count its height needs [V Ghidra 26123051: FUN_142530c30 counts the items IsA FUN_142741340 (SBListViewEmptyItem's
+-- class), FUN_140e6be80 on +0x810 drops the last]. So the class of SB's row skips blanks; with no SB row in the list
+-- it is SB's row class by name: SB's refill makes its rows from BP_EquipInvenData of class SBGameMenuEquipInvenData
+-- [V Ghidra 26123051: FUN_141dcac30 passes '/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData' and the
+-- class it finds by the name 'SBGameMenuEquipInvenData' in /Script/SB to FUN_141fd1e90 for each row].
+-- The native class is registered by FUN_1427dcd00 in /Script/SB [V Ghidra 26123051], so its lookup hits at once
+-- and U.find keeps it. A miss walks the object array (25 to 35 ms, core/unreal.lua's U.find), and the region list asks
+-- on every fill and keep check: a miss is not asked again for List.ROW_WAIT s.
+List.ROW_CLASS='/Script/SB.SBGameMenuEquipInvenData'
+List.ROW_WAIT=5
+local row_missed=nil -- List.clock() of the last lookup of List.ROW_CLASS that failed.
+-- SB's row class from SB's ListView lv: the class of its first item that is no blank, else List.ROW_CLASS.
+-- Returns the class and how it was found ('row', or the path), or nil.
+function List.sb_row_class(lv)
+    local okb,empty=pcall(U.find,List.EMPTY)
+    empty=okb and empty or nil
+    local first=nil
+    pcall(function()
+        U.each(lv:GetListItems(),function(_,x)
+            x=U.valid(x)
+            if first==nil and x and not (empty and x:IsA(empty)) then first=x end
+        end)
+    end)
+    local c=first and U.valid(first:GetClass())
+    if c then return c,'row' end
+    if row_missed and List.clock()-row_missed<List.ROW_WAIT then return nil end
+    local ok,k=pcall(U.find,List.ROW_CLASS)
+    if ok and k then row_missed=nil; return k,List.ROW_CLASS end
+    row_missed=List.clock()
+    return nil
+end
 local SHOWN=4 -- ESlateVisibility SelfHitTestInvisible.
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
 
