@@ -26,7 +26,14 @@
 #include <cstdint>
 #include <string>
 
+#include "game/memory.h" // plausible
+
 namespace sbo::mmo::acts {
+
+// Whether acts_game.inc's reads may read at a: its 8-byte word is a plausible pointer. game::plausible refuses an
+// address that is not 8-byte aligned, so it refused the free count at +0x41c and the player flag at +0x49a: every walk
+// failed at its header and no realm_outfit line was ever published (status line, 2026-12-20: walks=102 ok=0 why=1).
+inline bool readable(uint64_t a) { return game::plausible(a & ~uint64_t(7)); }
 
 constexpr size_t kEquipElements = 0x3e8, kEquipCount = 0x3f0, kEquipFree = 0x41c, kEquipHashInline = 0x420,
                  kEquipHashHeap = 0x428, kEquipHashSize = 0x430;
