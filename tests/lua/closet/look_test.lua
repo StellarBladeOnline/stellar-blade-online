@@ -232,6 +232,49 @@ local tests = {
         s.look.tick()
         eq(#s.wore, 4, 'worn once')
     end,
+    -- While a wear is due the worn look is not this character's yet: the sender must never arm on it.
+    a_pending_switch_says_other_until_the_kept_look_is_on = function()
+        local KEPT = {body = 'SBO_Eve', pieces = {Collar = 'CI_Collar'}}
+        local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
+        s.worn, s.key = Look.choices(LOOK, items()), {} -- The previous character's curated Online look.
+        same({s.look.worn()}, {nil, 'other'}, 'a switch the tick has not seen yet')
+        s.ready = false
+        s.look.tick()
+        same({s.look.worn()}, {nil, 'other'}, 'not ready: a curated look worn, still other')
+        s.ready = true
+        s.look.tick()
+        same({s.look.worn()}, {KEPT}, 'the kept look on: the look itself')
+    end,
+    a_same_id_keep_refused_as_busy_says_other_each_pass = function()
+        local KEPT = {body = 'SBO_Eve', pieces = {Collar = 'CI_Collar'}}
+        local s = store()
+        s.look.tick()
+        s.worn, s.key = Look.choices(LOOK, items()), {}
+        s.look.tick()
+        same({s.look.worn()}, {LOOK}, 'before the keep: the worn look')
+        s.busy = true
+        s.look.keep('c1', KEPT)
+        same({s.look.worn()}, {nil, 'other'}, 'kept, the tick not yet run')
+        s.look.tick()
+        same({s.look.worn()}, {nil, 'other'}, 'busy: pass 1')
+        s.look.tick()
+        same({s.look.worn()}, {nil, 'other'}, 'busy: pass 2')
+        s.busy = false
+        s.look.tick()
+        same({s.look.worn()}, {KEPT}, 'on: the kept look')
+    end,
+    a_pending_switch_to_no_line_says_other_until_her_own_look = function()
+        local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
+        s.look.tick()
+        s.id, s.ready = 'c2', false
+        same({s.look.worn()}, {nil, 'other'}, 'c2 unseen: other')
+        s.look.tick()
+        same({s.look.worn()}, {nil, 'other'}, 'c2 not ready: other')
+        s.ready = true
+        s.look.tick()
+        same(s.wore[#s.wore], 'off', 'her own look back')
+        same({s.look.worn()}, {nil, 'none'}, 'her own look: none')
+    end,
     a_busy_switch_is_tried_again = function()
         local s = store('c1\tSBO_Eve:BaseBody CI_Collar:Collar\n')
         s.busy = true

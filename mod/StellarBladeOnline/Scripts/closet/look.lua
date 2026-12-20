@@ -218,9 +218,14 @@ function Look.online(o)
         if id == cur then pending = true end
         return true
     end
-    -- closet_online_look: the worn Online look, or nil and answer's word ('other' off Online).
+    -- closet_online_look: the worn Online look, or nil and answer's word ('other' off Online). 'other' too while a
+    -- wear is due (a switch the tick has not done yet, a same-id keep not on yet): the worn look is not this
+    -- character's yet.
     function self.worn()
         if not o.online() then return nil, 'other' end
+        local id = o.character()
+        if not Look.valid_id(id) then id = nil end
+        if pending or id ~= cur then return nil, 'other' end
         return answer(o.dress.choices(), o.items())
     end
     return self

@@ -663,7 +663,7 @@ Four exports serve the Online screens (the select-screen branch):
 
 | Export | What it does |
 | --- | --- |
-| `M.closet_online_look()` | The worn Online look. Else nil and a word: `none` when a stock suit or nothing is worn (the line goes: the sender PUTs null only then), `other` for anything else (off Online, a stock hair over the pieces, a piece under another slot, an empty catalogue: the line stays) |
+| `M.closet_online_look()` | The worn Online look. Else nil and a word: `none` when a stock suit or nothing is worn (the line goes: the sender PUTs null only then), `other` for anything else (off Online, a stock hair over the pieces, a piece under another slot, an empty catalogue: the line stays). It also answers `other` while a wear is due: after a switch until the kept look is on (or her own look is back), after a same-id keep until it goes on. A switch the next pass has not seen yet counts too. The look she wears then is not this character's yet |
 | `M.closet_wear_look(id, look)` | Keeps `look` under the character `id` (nil clears it) and answers true. When `id` is the current Online character the look goes on at the next pass, as at a switch: once a world shows and the catalogue is in, tried again each pass while SBO's own state holds her body. Off Online it answers false and `offline` |
 | `M.closet_studio_look(look)` | Dresses the menu studio's EVE (`BP_Studio_GameMenu_C`) in `look`. nil gives her SB's look back. It answers as the studio does: false and `no studio` when none stands |
 | `M.closet_online_character(id)` | Makes `id` the played Online character (the select-screen branch's Play). True, or false and `bad_request` for a bad id |
