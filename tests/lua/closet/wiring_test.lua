@@ -1829,5 +1829,34 @@ local tests = {
         same(M.closet_online_look(), {body = 'B', pieces = {}}, 'online: the worn look')
         same(logged, {}, 'no part raised')
     end,
+    -- The dress's store is closet/look.lua's Look.offline over M.link's sbo-closet.txt and sbo-closet-offline.txt;
+    -- its tick puts the offline look back. The layer's own rules: tests/lua/closet/offline_test.lua.
+    the_offline_look_is_kept_aside_through_m_link = function()
+        local flag, lines = true, {['sbo-closet.txt'] = 'e\to\tm\t\tA:BaseBody'}
+        local link = {store = function(name)
+            return {load = function()
+                    if lines[name] then return lines[name] end
+                    return nil, name .. ': No such file', 2
+                end,
+                save = function(l) lines[name] = l; return true end,
+                clear = function() lines[name] = nil end}
+        end}
+        local M, _, logged, given = wire({}, nil, {link = link, online = function() return flag end})
+        local helpers = package.loaded.UEHelpers
+        package.loaded.UEHelpers = helpers or {GetPlayer = function() return nil end} -- closet/dress.lua's require.
+        local Dress = require('closet.dress') -- The real one's word form.
+        given.dress_mod.parse = Dress.parse
+        package.loaded['closet.dress'], package.loaded.UEHelpers = nil, helpers
+        eq(given.dress.store.save('e\to\tm\t\tB:BaseBody'), true, 'an Online write')
+        eq(lines['sbo-closet-offline.txt'], 'e\to\tm\t\tA:BaseBody', 'the offline look set aside')
+        local worn = {}
+        M.closet.wear = function(c) worn[#worn + 1] = c; return true, 'worn' end
+        M.hud_shown, M.closet_packs.once, flag = true, function() return true end, false
+        M.closet.tick()
+        same(worn, {{{fit = 'A', slots = {'BaseBody'}}}}, 'offline: worn again')
+        eq(lines['sbo-closet.txt'], 'e\to\tm\t\tA:BaseBody', 'back in sbo-closet.txt')
+        eq(lines['sbo-closet-offline.txt'], nil, 'the aside file gone')
+        same(logged, {}, 'no part raised')
+    end,
 }
 run('wiring_test', tests)

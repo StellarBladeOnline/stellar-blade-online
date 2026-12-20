@@ -99,11 +99,19 @@ local head=require('closet.head.wear').new({log=log,
     fits=require('closet.fits'),paused=paused,read_parts=read_parts,
     toggles=function() return M.closet_options.toggles() end,
     tell=function(build) if M.tell then M.tell(build) end end})
+-- EVE's offline look kept aside while Online (closet/look.lua's Look.offline): the dress's sbo-closet.txt store,
+-- which sets the line aside in sbo-closet-offline.txt at the first write Online and puts it back offline.
+local Look=require('closet.look')
+local closet_store=M.link and M.link.store('sbo-closet.txt')
+local offline_look=closet_store and Look.offline({store=closet_store,
+    aside=M.link.store(Look.ASIDE),online=function() return M.online~=nil and M.online() end,
+    ready=function() return in_world() and M.closet_packs.once(true) end,
+    dress=function() return M.closet end,log=log})
 M.closet=require('closet.dress').new({
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
     frame=function() return frames end,world=in_world,
     log=log,
-    store=M.link and M.link.store('sbo-closet.txt'),guard=M.link and M.link.store('sbo-closet-restoring.txt'),paused=paused,
+    store=offline_look and offline_look.store,guard=M.link and M.link.store('sbo-closet-restoring.txt'),paused=paused,
     packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,
     toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
@@ -1090,7 +1098,6 @@ local tint_said=false -- The world tint's wait for a world said once a Lua load.
 -- the same looks (PUT /v1/me/look); online.entry sends them and dresses its select screen through the exports. A
 -- switch wears the kept look once a world shows and the catalogue is merged, as the dress's restore waits. The id stays
 -- until the next Play.
-local Look=require('closet.look')
 local played=nil
 M.closet_online_character=function(id)
     if not Look.valid_id(id) then return false,'bad_request' end
@@ -1126,6 +1133,7 @@ M.closet.tick=function()
     run('packs','closet packs',packs_tick)
     run('dress','closet',dress_tick)
     run('online look','closet online look',online_looks.tick) -- After the dress: a look it just wore is kept.
+    if offline_look then run('offline look','closet offline look',offline_look.tick) end
     run('head','closet head',head.tick) -- Its own watchdog, also with no body mixed; before the options layer.
     run('head parts','closet head parts',head.parts_tick) -- SB's own hair's parts, with or without a closet look.
     -- In a frame a restore or mix again stage wore, the paint layers wait for the next. A dress with no

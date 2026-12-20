@@ -9,9 +9,10 @@
 -- sidecar entry in Closet).
 -- Look.online(o) keeps one look per Online character in sbo-closet-online.txt, one line per character:
 -- <id><tab><the look's choices as Dress.words writes them>.
+-- Look.offline(o) keeps EVE's offline look (sbo-closet.txt's line) aside in sbo-closet-offline.txt while Online.
 local Dress = require('closet.dress')
 local Fits = require('closet.fits')
-local Look = {FILE = 'sbo-closet-online.txt'}
+local Look = {FILE = 'sbo-closet-online.txt', ASIDE = 'sbo-closet-offline.txt'}
 
 -- Whether id is a character id the file takes (the server's id rule).
 function Look.valid_id(id)
@@ -216,6 +217,112 @@ function Look.online(o)
     function self.worn()
         if not o.online() then return nil end
         return Look.of(o.dress.choices(), o.items())
+    end
+    return self
+end
+
+-- The offline look kept aside while Online. o: store (link.store of sbo-closet.txt: closet/dress.lua's line),
+-- aside (link.store of Look.ASIDE), online(), ready() (as Look.online's), dress() (the dress, at the tick), log.
+-- self.store is the dress's store. Its first write while Online first copies sbo-closet.txt's line (none: an empty
+-- line) into the aside file, unless that file is there already: an earlier Online stretch's, never replaced. Online
+-- writes then go to sbo-closet.txt as before, so the dress can still give her own look back from its fields. A read
+-- that fails (not a missing file) writes nothing. Offline, the line goes back into sbo-closet.txt and the aside file
+-- goes: at the restore's read of a Lua load (a reload or a game start), or once ready() after Online this Lua load,
+-- when the tick wears it again (tried again each pass while the dress refuses it as busy).
+function Look.offline(o)
+    local self = {}
+    local taken = false -- The aside file holds the offline look (seen or written while Online).
+    local was = false -- Online this Lua load: offline again, the tick puts the look back.
+    local due = nil -- The line put back, to wear ('' for none).
+    local said = {}
+    local function failed(what, e)
+        if not said[what] then said[what] = true; o.log('offline look: ' .. what .. ': ' .. tostring(e)) end
+        return false, what
+    end
+    -- The aside line ('' for none), false with no aside file, or nil and why when it cannot be read.
+    local function aside()
+        local line, e, code = o.aside.load()
+        if line then return line end
+        if not e then return '' end
+        if code == 2 then return false end
+        return nil, e
+    end
+    local function set_aside()
+        was = true
+        if taken then return true end
+        local kept, e = aside()
+        if kept == nil then return failed('cannot read ' .. Look.ASIDE, e) end
+        if kept == false then
+            local line, e2, code = o.store.load()
+            if not line and e2 and code ~= 2 then return failed('cannot read sbo-closet.txt', e2) end
+            local saved, why = o.aside.save(line or '')
+            if not saved then return failed('cannot write ' .. Look.ASIDE, why) end
+            o.log('offline look set aside in ' .. Look.ASIDE .. ': ' .. (line or 'none'))
+        end
+        taken = true
+        return true
+    end
+    -- The aside line back in sbo-closet.txt, the aside file gone: the line, false with none, nil after an error.
+    local function put_back()
+        local line, e = aside()
+        if line == nil then failed('cannot read ' .. Look.ASIDE, e); return nil end
+        if line == false then return false end
+        if line == '' then o.store.clear() else
+            local saved, why = o.store.save(line)
+            if not saved then failed('cannot write sbo-closet.txt', why); return nil end
+        end
+        o.aside.clear()
+        taken = false
+        o.log('offline look back from ' .. Look.ASIDE .. ': ' .. (line ~= '' and line or 'none'))
+        return line
+    end
+    self.store = {
+        save = function(line)
+            if o.online() then
+                local fine, why = set_aside()
+                if not fine then return false, why end
+            end
+            return o.store.save(line)
+        end,
+        clear = function()
+            if o.online() and not set_aside() then return end
+            return o.store.clear()
+        end,
+        -- An aside file that cannot be read: no look this Lua load, nothing written.
+        load = function()
+            if not o.online() and put_back() == nil then return nil end
+            return o.store.load()
+        end,
+    }
+    function self.tick()
+        if o.online() then was = true; return end
+        if not (was or due) or not o.ready() then return end
+        if not due then
+            local line = put_back()
+            if line == nil then return end
+            was = false
+            if not line then return end
+            due = line
+        end
+        local f = {}
+        for x in (due .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = x end
+        local words = {}
+        for w in (f[5] or ''):gmatch('%S+') do words[#words + 1] = w end
+        local choices = #words > 0 and Dress.parse(words)
+        local fine, why = false, 'no look'
+        if choices then
+            fine, why = o.dress().wear(choices)
+            if not fine and tostring(why):find('^closet: not while ') then return end
+        end
+        if not fine then
+            if due ~= '' then
+                o.log('offline look: did not go on (' .. tostring(why) .. '): her own look, the line kept')
+            end
+            o.dress().off()
+            -- The next Lua load's restore tries it again.
+            if due ~= '' then o.store.save(due) end
+        end
+        due = nil
     end
     return self
 end
