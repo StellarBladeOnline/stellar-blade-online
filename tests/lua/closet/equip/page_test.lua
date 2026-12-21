@@ -3443,6 +3443,50 @@ return run('page', {
             ok(root.vis ~= 1, tag .. ": the hint's content back")
         end
     end,
+    -- Measured in game (f_line 53 to 66 ms each time the cursor came onto a custom outfit row: every hint of SB's bar
+    -- walked for its label, before the switch and after it): one hint of the bar's class is walked once, then each
+    -- hint's label is read at that place. The Favorite hint found stays the same. A hint whose tree has no label there
+    -- is walked itself. The two reads have a lap of their own (f_fav).
+    sbs_bar_labels_are_read_by_place_after_one_walk = function()
+        local laps = {}
+        local p, s, L = make({}, nil, {lap = function(name) laps[name] = true end})
+        local bar = labelled_bar('Equip')
+        local box, class, walked = bar.ButtonHorizontalBox, F.obj('WB_Hint_C'), 0
+        for i, b in ipairs(box.children) do
+            b.GetClass = function() return class end
+            local root = b.WidgetTree.RootWidget
+            local key, label = F.panel('Key'), F.panel('Label') -- The label sits under other panels, as in game.
+            local text = table.remove(root.children)
+            for k = 1, 10 do key:AddChild(F.panel('Glyph' .. k)) end
+            root:AddChild(key); root:AddChild(label); label:AddChild(text)
+            for _, w in ipairs({root, key, label, table.unpack(key.children)}) do
+                local count = w.GetChildrenCount
+                function w:GetChildrenCount() walked = walked + 1; return count(self) end
+            end
+        end
+        s.master.WB_Common_Indicator = bar
+        L.kind = 'suit'
+        L.on('custom:x'); p.tick()
+        eq(box.children[2].WidgetTree.RootWidget.vis, 1, "SB's Favorite hint's content Collapsed")
+        eq(walked, 13, 'one hint walked for six labels')
+        ok(laps.f_fav, 'a lap of its own')
+        for n, id in ipairs({'custom:y', 'custom:x', 'custom:y'}) do
+            walked = 0
+            L.on(id); p.tick()
+            eq(walked, 0, id .. ': no walk')
+            eq(box.children[2].WidgetTree.RootWidget.vis, 1, id .. ": SB's Favorite hint's content Collapsed")
+            eq(box.children[2].vis, 1, id) eq(box.children[1].vis, 4, id) eq(box.children[3].vis, 4, id)
+            eq(count(s.logs, ("equip hints: SB's Favorite hint hidden on our %s row (hint 2 of 3: 'Deselect Favorite' "
+                .. "-> 'Favorite')"):format(id)), id == 'custom:y' and (n + 1) // 2 or 2, id)
+        end
+        -- SB makes the Favorite hint again with its label one panel up: no label at the place, the hint is walked.
+        local root = box.children[2].WidgetTree.RootWidget
+        root.children = {root.children[2].children[1]}
+        L.on('custom:x'); p.tick()
+        eq(root.vis, 1, 'found by a walk')
+        eq(count(s.logs, "equip hints: SB's Favorite hint hidden on our custom:x row (hint 2 of 3: 'Deselect Favorite' "
+            .. "-> 'Favorite')"), 3)
+    end,
     -- Measured in game (f_line 0.2 KB a pass on the idle Drone list): over engine-like objects (fakes.lua
     -- F.engine), idle on our custom row of a comrade's list with SB's Favorite hint Collapsed, the hint line's lap
     -- allocates under 0.05 KB a frame (one IsVisible a frame before).
