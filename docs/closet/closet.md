@@ -363,19 +363,31 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   on the Nano Suit, Glasses, Earrings and comrades' lists. The hold stays at level 1 for 0.25 s (`EquipPage.DROP`) after
   that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
-  mouse: a list click reaches the game through the list's own listener (`FUN_141df1220`, which calls `FUN_141dc0f20`). A
-  player who owns the default suit and has another one equipped gets the default suit from the game on that double click,
-  as with no closet. Only a native change can keep it.
+  mouse: a list click reaches the game through the list's own listeners. `FUN_141dc0f20` is the mouse's shared way to the
+  game's equip. It has four callers, each in a listener: `0x141df123b` (in `FUN_141df1220`), `0x141df1267`,
+  `0x141df12e9` (in `FUN_141df12c0`) and `0x141df1325`. The equip's one other caller is the Confirm handler
+  (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
+  suit from the game on that double click, as with no closet. Only a native change can keep it.
+- Mix and Match pieces on EVE's body count as the closet's outfit on the Nano Suit list: such a press takes them off, as
+  the first pick of a game suit does. Head pieces and hair stay.
 - A double click on the equipped Glasses or Earrings row: the game takes its piece off, the closet's stays on. The next
-  double click equips the game's piece again and takes the closet's off. Never both off in one press.
+  double click equips the game's piece again and takes the closet's off. Never both off in one press. The closet may read
+  a double click before or after the game acts on it. Both orders give the same result.
 - The Hair Salon has other code (`FUN_141e28e30` equips the tile's hair) and stays as it was: the game's Apply takes the
   closet's hair off once the game's badge shows on a tile.
 
 The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
 own type comes back when that outfit comes off and when the menu closes. When the selected row is no longer the equipped
-one (the game took its piece off, the player switched the list), the bar is left as the game wrote it. On a comrade's
+one (the game took its piece off, the player switched the list), the bar is left as the game wrote it. On Glasses and
+Earrings the bar's Equip holds for Enter, Space and the pad's Confirm only: a double click takes the game's piece off
+there. On a comrade's
 list the game's badge is off while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge
 is the flag `Equiped` of the game's list item. The closet writes it on the comrades' lists and in the salon only.
+
+After a start the game's own equipped row can show no E until the game equips it once. The game compares two things. The
+list's flag looks for the item's own instance id among the equipped items (`FUN_141dc9810`, the flag set at
+`0x141dca0a7`). The detail panel compares the item's table id (`0x141dc6f61`). So the panel can read Equipped while the
+row has no E. Why the two ids differ after a start is not known.
 
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
@@ -506,7 +518,29 @@ On the game's stats page (View Stats) none of our hints shows. Our keys, pad but
 one is the game's. The closet knows the page by the type of the game's hint bar (`EquipStatViewer`). The hints come back
 when Back returns to the list or the grid. The page cannot open over a closet page or the Custom list. Its two ways in
 (`FUN_141db73a0`, `0x141db6070`) are handlers of the game's input dispatcher. The native hold keeps every action from it
-there. A click on the game's View Stats hint should come as such an action. That was not checked in game.
+there. In a game test 3 of 3 clicks on the View Stats hint and 2 of 2 presses of R did nothing on the Custom list.
+
+A hint of the game's bar that does nothing is not drawn (`pace.sb_dead` in `equip/page.lua`). The bar shows on the Custom
+list and in Make preview over a game list. The other closet pages and the camera mode hide the whole bar. The bar's hints
+on the Custom list:
+
+| The game's hint | On the Custom list | Drawn |
+| --- | --- | --- |
+| Favorite | G, R3 or a click on it marks the row | With a row |
+| Zoom, Rotate | Read in the game's tick (`FUN_141dbe790`), which the hold does not reach | Always |
+| View Stats | Nothing: the hold keeps the action from the game | Never |
+| Equip, Unequip | Space, Enter, Confirm or a click on it wears the row or takes it off | With a row |
+| Back | Esc or B leaves the list | Always |
+
+With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they
+are not drawn either. The hints come back when the game's own list has the input again: Back, a sort step, a closed
+menu, `sbo off`. The game sets each hint's own visibility every frame (`FUN_141dbe210` queues a Refresh, `FUN_1425157f0` runs it). So the
+closet collapses the hint's content and takes the hint's padding in the bar off. The hints right of it close the gap. The
+closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
+and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
+
+The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it.
+It stays because the page keys page our lists once the branches are merged.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
@@ -539,6 +573,20 @@ checks them); `tools/install.py` ships them in the mod folder. An Exterior icon 
 `equip/icons.lua` imports each glyph or picture it shows once with the engine's `ImportFileAsTexture2D` and gives a
 row the texture's object path as its icon. A hidden image in the root set holds each texture, so the engine does not
 free it. A texture that reads invalid is imported again.
+
+One import is one block of the game's thread, about 12 ms: the engine reads the file, decodes the PNG and copies its
+pixels in the call. In one game test an import took 72 ms. Which part took the time is not known. An import over 16 ms
+(`Icons.SLOW_IMPORT`) logs one line with its file and its parts: the engine's call, the hidden image that holds the
+texture, the rest. The mod cannot split the engine's call. So the pictures are imported before a page needs them. On
+the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue with the game's own
+pieces: the glyphs of the region pages' slots, the hairs, the other head pieces, then the rest by id.
+It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). A picture of 256 x 256 holds 256 KB of
+graphics memory, so the squares and the glyphs hold 34 MB at most.
+
+A region page's row (the Head page, the Body page, the Custom list) never imports its picture itself. When the picture
+is not in memory (over the limit, a short title screen, a Lua reload in a world, a new picture) the row shows its glyph
+and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose other parts took
+under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled again for it.
 
 ### Preview pictures
 

@@ -118,10 +118,12 @@ local function in_world() return M.hud_shown==true end
 local function dress_world()
     return in_world() and (online() or slot_online~=nil or slotless or not (M.link and M.link.saves))
 end
+-- Lua keeps 200 locals a function at most and new is near it: state that serves one function sits in a do block with it.
+-- tests/lua/closet/wiring_test.lua keeps some free.
 -- Said once a Lua load: a world up for SLOT_WAIT s with no slot line read. Without it a kept look that waits says
 -- nothing. With the restore, the first of the frame's parts.
 local slot_tick
-do -- A block: this function is near Lua's 200 locals.
+do
     local SLOT_WAIT=5
     local slot_since,slot_said=nil,false
     function slot_tick()
@@ -317,23 +319,26 @@ local function rows_of(kind,owned,filter)
         is_fav=function(fit) return M.closet_presets.is_fav(fit) end,
         choices=choices,words=w.equip})
 end
--- Measured in game (a full name of the pause menu each closet pass, about 130 B): the menu the pause tab gave is kept
--- by its address while the game stays paused; the pause tab's own check (IsValid and full name) runs again at most once
--- a MASTER_NAMED s and at each pause (a menu opened again is read again at once).
-local MASTER_NAMED=0.25
-local kept_menu={m=nil,at=nil,till=-math.huge}
 -- One closure for every call (a new closure a call was garbage each pass).
 local function get_address(x) return x:GetAddress() end
 local function address_of(x) local ok,a=pcall(get_address,x); return ok and a or nil end
-local menu_up=per_pass(function()
-    local k=kept_menu
-    if not (M.pause_tab~=nil and game_paused()) then k.m=nil; return nil end
-    local now=os.clock()
-    if k.m and now<k.till and k.at~=nil and k.m:IsValid() and address_of(k.m)==k.at then return k.m end
-    local m=M.pause_tab.master() or nil
-    k.m,k.at,k.till=m,m and address_of(m),now+MASTER_NAMED
-    return m
-end)
+local menu_up
+do
+    -- Measured in game (a full name of the pause menu each closet pass, about 130 B): the menu the pause tab gave is
+    -- kept by its address while the game stays paused; the pause tab's own check (IsValid and full name) runs again at
+    -- most once a MASTER_NAMED s and at each pause (a menu opened again is read again at once).
+    local MASTER_NAMED=0.25
+    local kept_menu={m=nil,at=nil,till=-math.huge}
+    menu_up=per_pass(function()
+        local k=kept_menu
+        if not (M.pause_tab~=nil and game_paused()) then k.m=nil; return nil end
+        local now=os.clock()
+        if k.m and now<k.till and k.at~=nil and k.m:IsValid() and address_of(k.m)==k.at then return k.m end
+        local m=M.pause_tab.master() or nil
+        k.m,k.at,k.till=m,m and address_of(m),now+MASTER_NAMED
+        return m
+    end)
+end
 -- The closet pass's timer (M.closet.tick below): its 10 s summary while the pause menu or the Hair Salon shows (perf
 -- The salon had no summary, SB takes the pause menu out while it shows).
 local salon -- closet/equip/salon.lua's, made below.
@@ -397,19 +402,32 @@ local ICON_ROOM=0.002
 local ICON_WAIT=30
 local icon_skips=0
 -- A region page shows (its list made below): its pieces' pack images are framed there too (Schizo 1 Dec 2026: every
--- Head row showed the face glyph). A framed icon goes on its shown region rows at once; once the last waiting icon is
+-- Head row showed the face glyph). A framed icon goes on its shown region rows; once the last waiting icon is
 -- done the page's rows read their icons again, so an image that did not load shows its slot's glyph.
+-- Task OL8k: a region page's pictures are all imported here, one a pass. The rows that show one take it at the next
+-- pass (placed): the import and the walk of the drawn entries never add up in one pass.
 local region_up=function() return false end
 local region_reicon=function() end
+local placed=nil -- {fit, texture} imported in the last pass, for the region page's rows.
 local function frame_one()
-    if not (salon.shown() or listed or region_up()) then framing_up=false; return end
+    if not (salon.shown() or listed or region_up()) then framing_up,placed=false,nil; return end
     if not framing_up then framing_up=true; return end
+    if placed then
+        local p=placed
+        placed=nil
+        region_reicon(p[1],p[2])
+        if icons.waiting()==0 then region_reicon(nil) end
+        return
+    end
     if icons.waiting()==0 then return end
     if timer.spent()>=ICON_ROOM and icon_skips<ICON_WAIT then icon_skips=icon_skips+1; return end
     icon_skips=0
     local fit,path,tex=icons.frame_next()
-    if fit then salon.reicon(fit,path,tex); region_reicon(fit); relist=relist or listed end
-    if icons.waiting()==0 then region_reicon(nil) end
+    if fit then
+        salon.reicon(fit,path,tex); relist=relist or listed
+        if region_up() then placed={fit,tex} end
+    end
+    if icons.waiting()==0 and not placed then region_reicon(nil) end
     if relist and icons.waiting()==0 then relist=false; list.refresh() end
 end
 -- Each frame ends the icons' frame (their PNG imports are capped a frame; a frame over 50 ms is said).
@@ -459,7 +477,7 @@ local sb_row_class=require('closet.equip.list').sb_row_class
 local row_class_said=false -- The region list's row class by name logged once a Lua load.
 local no_class_said=false -- A row class by name that is no class logged once a Lua load.
 local RegionList=require('closet.equip.region_list')
-local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
+local region_list=RegionList.new({log=log,master=menu_up,icon=function(row) return icons.row(row,true) end,
     typing=function() return M.closet_equip~=nil and M.closet_equip.typing~=nil and M.closet_equip.typing() end,
     placeholder=icons.placeholder,room=room,
     -- A page names its subcategory too (RegionList.title).
@@ -489,7 +507,7 @@ local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
         return k
     end})
 region_up=function() return region_list.shown() end
-region_reicon=function(fit) region_list.reicon(fit) end
+region_reicon=function(fit,tex) region_list.reicon(fit,tex) end
 -- The list the page ticks: read only on the Equipment page; its kind also tells the salon's walk to wait.
 local paced=setmetatable({tick=function(still)
     if not (menu_up() and equip_page()) then listed=false; return nil end
@@ -1001,7 +1019,7 @@ local function packs_tick()
     -- Measured in game (icons 15-16 ms a frame on a menu): then the framed squares of the catalogue, one a frame, on
     -- the title screen only (an import in a world is a frame over 16 ms while the player is in control).
     elseif icons_left and not hud and M.at_title==true then
-        icons_left=icons.preload_next(last)
+        icons_left=icons.preload_next(equip_fits.ITEMS) -- The merged catalogue: SB's own pieces too.
     end
 end
 -- The catalogue for a caller: true once merged. wait (the dress's restore, the world Lily): false while the read in
@@ -1091,15 +1109,18 @@ local function weapon_loading(path)
     return x~=nil and fine and done==false
 end
 -- The pack items the weapons offer: in Online the curated ones only (the catalogue itself is the raw packs').
-local offered_from,offered_flag,offered=nil,nil,nil
-local function offered_items()
-    local items,flag=M.closet_packs.catalogue(),online()
-    if not flag then return items end
-    if offered_from~=items or offered_flag~=flag then
-        offered_from,offered_flag,offered=items,flag,{}
-        for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+local offered_items
+do
+    local offered_from,offered_flag,offered=nil,nil,nil
+    function offered_items()
+        local items,flag=M.closet_packs.catalogue(),online()
+        if not flag then return items end
+        if offered_from~=items or offered_flag~=flag then
+            offered_from,offered_flag,offered=items,flag,{}
+            for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+        end
+        return offered
     end
-    return offered
 end
 local weapon=require('closet.weapon').new({
     items=offered_items,usable=Dress.usable,loading=weapon_loading,
@@ -1233,7 +1254,7 @@ M.closet_studio_look=function(look)
 end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
-    if not in_pass then frames=frames+1; slot_tick() end
+    if not in_pass then frames=frames+1; run('restore','closet slot line',slot_tick) end
     run('restore','closet',dress_restore)
     if not weapon_restored then weapon_restored=true; run('restore','closet weapon',weapon.restore) end
 end

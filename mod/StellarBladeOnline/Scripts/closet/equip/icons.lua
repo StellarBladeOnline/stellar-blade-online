@@ -8,10 +8,11 @@
 -- import keeps each texture in the brush of a UImage in the root set. A texture that reads invalid is imported
 -- again.
 --
--- o: {import=fn(file) -> Texture2D|nil (default: ImportFileAsTexture2D, kept as above), log, folder=the mod folder
---     (the preview pictures), exists=fn(file) -> bool (default io.open)}
+-- o: {import=fn(file, clock) -> Texture2D|nil, s in the engine's import, s in its holder (default:
+--     ImportFileAsTexture2D, kept as above), log, folder=the mod folder (the preview pictures),
+--     exists=fn(file) -> bool (default io.open)}
 -- Icons.new(o) -> {path(file) -> 'Texture2D\'<path>\'' and its texture, or nil, glyph(name) -> the path of
---     closet/ui/icons/<name>.png, row(row) -> IconAssetPath|nil, placeholder(row) -> the row's glyph,
+--     closet/ui/icons/<name>.png, row(row, later) -> IconAssetPath|nil, placeholder(row) -> the row's glyph,
 --     frame_next() -> fit, path, texture | nil,
 --     waiting() -> how many icons wait for a frame, pass() -> ends an engine frame's work, drop(file), forget()}
 -- A pack image is never framed while a row is built (game check of 77d1e14c: 4520 ms on the salon's open frame). The
@@ -31,7 +32,8 @@ local Slots=require('closet.slots')
 local Icons={}
 Icons.BUDGET=0.004 -- s of PNG imports a frame (0.03 let one frame import for 30 ms of a fill).
 Icons.SLOW=0.05 -- s of icon work in one frame that is said.
-Icons.PRELOAD=96 -- Framed squares imported at most by preload_next (256x256 each).
+Icons.SLOW_IMPORT=0.016 -- s of one import that is said with its parts.
+Icons.PRELOAD=96 -- Framed squares imported at most by preload_next (256x256, 256 KB of GPU memory each).
 Icons.PRELOAD_CHECKS=16 -- File checks at most a preload_next call.
 
 -- SB's own Nano Suit icon, the last fallback of a suit or earring row.
@@ -52,15 +54,18 @@ local RENDER='/Script/Engine.Default__KismetRenderingLibrary'
 local IMAGE='/Script/UMG.Image' -- UImage; SetBrushFromTexture native entry 0x1461e9e70 [R closet/ui/view.lua:87].
 local PUBLIC,ROOT_SET=0x1,0x40000000 -- RF_Public; EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51].
 
-local function default_import(file)
+local function default_import(file,clock)
     local pc=U.controller()
     if not pc then return nil end
-    local t=U.valid(U.find(RENDER):ImportFileAsTexture2D(pc,file))
-    if not t then return nil end
+    local render=U.find(RENDER)
+    local t0=clock()
+    local t=U.valid(render:ImportFileAsTexture2D(pc,file))
+    local t1=clock()
+    if not t then return nil,t1-t0 end
     -- The holder: a root-set UImage whose brush references the texture, so the collector keeps it.
     local img=U.valid(StaticConstructObject(U.find(IMAGE),t:GetOuter(),FName('None'),PUBLIC,ROOT_SET))
     if img then img:SetBrushFromTexture(t,false) end
-    return t
+    return t,t1-t0,clock()-t1
 end
 local function default_exists(file)
     local f=io.open(file,'rb')
@@ -107,13 +112,22 @@ function Icons.new(o)
         local c=cache[file]
         local t=c and U.valid(c.o)
         if t and U.text(t:GetFullName())==c.full then return c.path,t end
-        local ok,x=pcall(import,file)
+        local t0=clock()
+        local ok,x,engine,holder=pcall(import,file,clock)
         x=ok and U.valid(x)
+        local f=x and U.text(x:GetFullName())
+        -- Which part made the 72 ms of task OL8k's game log is not known: a slow import says its parts.
+        local took=clock()-t0
+        if ok and took>Icons.SLOW_IMPORT then
+            engine,holder=engine or 0,holder or 0
+            log(('closet icons: an import took %.0f ms (ImportFileAsTexture2D %.0f, its holder %.0f, the rest %.0f): %s')
+                :format(took*1000,engine*1000,holder*1000,
+                    math.max(0,took-engine-holder)*1000,file))
+        end
         if not x then
             if not said[file] then said[file]=true; log('closet icons: '..file..' did not import ('..tostring(ok and 'no texture' or x)..')') end
             return nil
         end
-        local f=U.text(x:GetFullName())
         c={o=x,full=f,path="Texture2D'"..(f:match('^%S+ (.+)$') or f).."'"}
         cache[file]=c
         return c.path,x
@@ -126,12 +140,16 @@ function Icons.new(o)
         return a,b,c,d
     end
     -- A row's file imported now when it is in the cache or this frame's imports took under BUDGET; else nil and the
-    -- fit waits (frame_next imports it).
-    local function load(fit,file)
-        if cache[file] or spent<Icons.BUDGET then return timed('import',self.path,file) end
+    -- fit waits (frame_next imports it). later: never imported in this call. A file that did not import does not wait
+    -- again then: the row takes its next choice.
+    local function load(fit,file,later)
+        if cache[file] or not later and spent<Icons.BUDGET then return timed('import',self.path,file) end
+        if later and said[file] then return nil end
         if not files[fit] then
             files[fit]=file
-            if wanted[fit]==nil then waiting[#waiting+1]=fit end
+            -- A fit that waits for its framing keeps its place (wanted stays set once it was framed).
+            for _,f in ipairs(waiting) do if f==fit then return nil end end
+            waiting[#waiting+1]=fit
         end
     end
     -- A row's icon: a stock row's table icon (ItemTable row+0xd0, FSBItemTableProperty.Asset2D FString [V Ghidra
@@ -142,7 +160,12 @@ function Icons.new(o)
     -- row.fit) takes the same (game check of 1 Dec 2026: every Head row showed the face glyph, as the slot alone was
     -- read); a slot's header or None row (no fit) its slot's glyph. A hair row with none of those gives nil (the
     -- tile keeps SB's). A row with a glyph name (the Presets page's Save row) takes that glyph.
-    function self.row(row)
+    -- later (a region page's rows): a picture not imported yet waits for frame_next, the row shows its glyph until then.
+    -- Measured in game (task OL8k: 8 passes of 17 to 73 ms in 0.6 s as the Head page opened): one import is one block
+    -- of the game thread, about 12 ms, 72 ms once. ImportFileAsTexture2D's body FUN_144267a10 reads the file
+    -- (FUN_1428f2ba0), decodes the PNG and copies its pixels (FUN_1442680a0) in the call. Only the texture's upload is
+    -- queued to the render thread (FUN_1445fd980) [V Ghidra 26123051].
+    function self.row(row,later)
         if row.glyph then
             local g=self.glyph(row.glyph)
             if g then return g end
@@ -162,11 +185,11 @@ function Icons.new(o)
                 -- Square 256x256 cache first (note 32): pack thumbs are taller and overflowed SB's frame.
                 local framed=Thumbs.framed_file(o.folder,row.fit)
                 local p=exists(framed) and (not stock or exists(Thumbs.made_file(o.folder,row.fit)))
-                    and load(row.fit,framed)
+                    and load(row.fit,framed,later)
                 if p then decided(row,'framed '..framed); return p end
                 local file=not files[row.fit] and Thumbs.file(o.folder,row.fit,
                     Slots.group(slot)=='head' and slot or Thumbs.FULL)
-                p=file and exists(file) and load(row.fit,file)
+                p=file and exists(file) and load(row.fit,file,later)
                 if p then decided(row,'preview '..file); return p end
                 -- Its file waits for a later frame: the glyph until then.
                 if files[row.fit] then return self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit') end
@@ -233,11 +256,10 @@ function Icons.new(o)
             if made then
                 framed=framed+1
                 known[made]=nil -- Written by this framing.
-                local p=exists(made) and timed('import',self.path,made)
-                local c=cache[made]
                 log(('closet thumbs: framed %d of %d (%s%s)'):format(framed,total,fit,
                     took and (', %.0f ms: %s'):format(took*1000,parts) or ''))
-                if p then return fit,p,c and c.o end
+                -- Its import is one more block of time: the next call's.
+                if exists(made) then files[fit]=made; table.insert(waiting,1,fit) end
                 return nil
             end
             if why~='no texture' then -- Framing is off (said by closet/thumbs.lua): only the file imports stay.
@@ -253,21 +275,32 @@ function Icons.new(o)
     end
     -- Measured in game (icons 15-16 ms a frame, one PNG import that cannot be split): the framed squares imported
     -- before a menu shows, one a call (closet/wiring.lua: one a frame on the title screen, after the hints' key
-    -- icons). catalogue: the pack catalogue {[fit id]=item}; the hair fits first (the Hair Salon shows all its tiles at
-    -- once), then by id; at most Icons.PRELOAD files (each texture is GPU memory) and PRELOAD_CHECKS file checks a
-    -- call. True while more are left. An import that fails stops the preload (a menu imports as before).
-    local pre,pre_i,pre_n,pre_ms=nil,1,0,0
+    -- icons). catalogue: the catalogue {[fit id]=item}, SB's own pieces too (task OL8k: they were left out, so the Head
+    -- page imported all its pictures as it opened). First the glyphs of the region pages' slots: a row's stand-in is
+    -- imported as the page opens else. Then the hair fits (the Hair Salon shows all its tiles at once), the other head
+    -- pieces, the rest by id: at most Icons.PRELOAD squares (each texture is GPU memory) and PRELOAD_CHECKS file checks
+    -- a call. True while more are left. An import that fails stops the preload (a menu imports as before).
+    local pre,pre_i,pre_n,pre_g,pre_ms=nil,1,0,0,0
     function self.preload_next(catalogue)
         if not o.folder then return false end
         if pre==nil then
             pre={}
-            for id,item in pairs(catalogue or {}) do pre[#pre+1]={id=tostring(id),hair=type(item)=='table' and HAIR[item.Slot]==true} end
-            table.sort(pre,function(a,b) if a.hair~=b.hair then return a.hair end return a.id<b.id end)
+            for id,item in pairs(catalogue or {}) do
+                local slot=type(item)=='table' and item.Slot or nil
+                pre[#pre+1]={id=tostring(id),rank=HAIR[slot] and 1 or slot and Slots.group(slot)=='head' and 2 or 3}
+            end
+            local seen={}
+            for _,s in pairs(Slots.BY_ID) do
+                local g=not s.hidden and (Icons.GLYPH[s.id] or s.glyph)
+                if g and not seen[g] then seen[g]=true; pre[#pre+1]={id=g,rank=0} end
+            end
+            table.sort(pre,function(a,b) if a.rank~=b.rank then return a.rank<b.rank end return a.id<b.id end)
         end
         local checks=0
         while pre_i<=#pre and pre_n<Icons.PRELOAD and checks<Icons.PRELOAD_CHECKS do
-            local file=Thumbs.framed_file(o.folder,pre[pre_i].id)
-            pre_i,checks=pre_i+1,checks+1
+            local k=pre[pre_i]
+            local file=k.rank==0 and GLYPHS..k.id..'.png' or Thumbs.framed_file(o.folder,k.id)
+            pre_i,checks=pre_i+1,checks+(k.rank==0 and 0 or 1) -- The mod's own glyphs are on the disk.
             if not cache[file] and exists(file) then
                 local t=clock()
                 local p=self.path(file)
@@ -278,12 +311,14 @@ function Icons.new(o)
                     pre_i=#pre+1
                     return false
                 end
-                pre_n=pre_n+1
+                if k.rank==0 then pre_g=pre_g+1 else pre_n=pre_n+1 end
                 return true
             end
         end
         if pre_i<=#pre and pre_n<Icons.PRELOAD then return true end
-        if pre_n>0 then log(('closet icons: %d framed icons preloaded (%.0f ms, one a frame)'):format(pre_n,pre_ms)) end
+        if pre_n+pre_g>0 then
+            log(('closet icons: %d framed icons preloaded (%.0f ms, one a frame, with %d glyphs)'):format(pre_n,pre_ms,pre_g))
+        end
         return false
     end
     function self.waiting() return #waiting end
@@ -296,7 +331,7 @@ function Icons.new(o)
         spent,done.import,done.frame=0,0,0
     end
     -- One file's texture dropped (a new preview picture of it): the next path imports it again. Its holder stays.
-    function self.drop(file) cache[file]=nil; known={} end
+    function self.drop(file) cache[file],said[file]=nil,nil; known={} end
     -- The cache dropped, no engine call (the holders stay in the root set).
     function self.forget() cache,known={},{} end
     return self

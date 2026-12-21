@@ -37,7 +37,7 @@ local function wire(raising, real, fields)
         ['closet.dress'] = {new = function(o)
             given.dress = o
             local d = part('dress'); d.installed = function() end; d.choices = function() return {} end
-            d.restore = function() end
+            d.restore = fields and fields.on_dress_restore or function() end
             d.held = function() return given.held == true end
             return d
         end, usable = function(p) given.usable = p; return {path = p} end,
@@ -86,8 +86,11 @@ local function wire(raising, real, fields)
             end},
         ['closet.equip.icons'] = {new = function(o)
             given.icons = o
-            return {row = function() end, waiting = function() return given.waiting or 0 end,
-                preload_next = function() given.icon_preloads = (given.icon_preloads or 0) + 1; return false end,
+            return {row = function(...) given.icon_row = {...} end, waiting = function() return given.waiting or 0 end,
+                preload_next = function(c)
+                    given.icon_preloads, given.preloaded = (given.icon_preloads or 0) + 1, c
+                    return false
+                end,
                 drop = function(file) given.dropped = file end,
                 pass = function() given.passes = (given.passes or 0) + 1 end,
                 path = function(file) given.pathed = file; return 'path', 'tex' end,
@@ -1136,6 +1139,47 @@ local tests = {
         M.closet.tick() eq(given.framed, 1, 'framed on the region page')
         same(logged, {}, 'nothing raised')
     end,
+    -- Task OL8k (game log of 21 Dec 2026: 8 passes of 17 to 73 ms as the Head page opened, one picture import on top of
+    -- the region part's other work): a region row never imports. One pass imports one waiting picture, the next one puts
+    -- it on the page's rows with its texture. After the last one every row reads its icon again.
+    a_region_page_imports_and_shows_a_picture_in_two_passes = function()
+        local RL = require('closet.equip.region_list')
+        local new, up, opts, got = RL.new, false, nil, {}
+        RL.new = function(o)
+            opts = o
+            local r = new(o)
+            r.shown = function() return up end
+            r.reicon = function(fit, tex) got[#got + 1] = tostring(fit) .. ' ' .. tostring(tex); return 1 end
+            return r
+        end
+        local M, _, logged, given = wire({})
+        RL.new = new
+        opts.icon({fit = 'f'})
+        same(given.icon_row, {{fit = 'f'}, true}, 'its rows wait for their pictures')
+        given.waiting, up = 2, true
+        M.closet.tick() eq(given.framed, nil, 'its open frame: none')
+        M.closet.tick() eq(given.framed, 1, 'one import') same(got, {}, 'nothing else in that pass')
+        M.closet.tick() eq(given.framed, 1, 'no import in this pass') same(got, {'fit1 tex'}, 'its rows take it')
+        M.closet.tick() eq(given.framed, 2) same(got, {'fit1 tex'})
+        M.closet.tick() same(got, {'fit1 tex', 'fit2 tex', 'nil nil'}, 'the last one, then every row read again')
+        M.closet.tick() eq(#got, 3, 'nothing more')
+        given.waiting = 1
+        M.closet.tick() eq(given.framed, 3)
+        up = false
+        M.closet.tick()
+        up = true
+        M.closet.tick() M.closet.tick() eq(#got, 3, 'a page closed in between: a new page reads its icons itself')
+        same(logged, {}, 'nothing raised')
+    end,
+    -- Task OL8k: the title's preload took the packs' items alone, so none of SB's own pieces was imported ahead.
+    the_title_preloads_the_merged_catalogue = function()
+        local M, _, logged, given = wire({})
+        given.step_done, M.at_title = true, true
+        given.fits_mod.ITEMS = {['SB.glass'] = {Slot = 'Glasses'}}
+        for _ = 1, 5 do M.closet.tick() end
+        eq(given.icon_preloads, 1) eq(given.preloaded, given.fits_mod.ITEMS, 'the packs and SB\'s own pieces')
+        same(logged, {}, 'nothing raised')
+    end,
     -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list's row class with no
     -- SB row kept came from the first item of SB's ListView, a blank on an empty slot. It is List.sb_row_class of
     -- SB's ListView (no blank; else SB's row class by name, logged once); the list's kept class first.
@@ -1798,6 +1842,26 @@ local tests = {
         package.loaded['closet.weapon'] = real
         ok(good, why)
     end,
+    -- Task OL8j (review of Task OL8i): the frame's slot line watch runs under a guard of its own, as the restores beside
+    -- it. One that raises never keeps EVE's kept look or her weapon off.
+    a_slot_line_watch_that_raises_never_skips_the_restores = function()
+        local real = package.loaded['closet.weapon']
+        local dress, weapon = 0, 0
+        package.loaded['closet.weapon'] = {new = function()
+            return {tick = function() end, restore = function() weapon = weapon + 1 end}
+        end}
+        local good, why = pcall(function()
+            local M, _, logged = wire({}, nil, {on_dress_restore = function() dress = dress + 1 end})
+            M.hud_shown = true
+            M.link.saves = function() error('saves raised') end
+            M.guarded('closet', M.closet.restore) -- As main/frame.lua calls it.
+            M.guarded('closet', M.closet.restore)
+            eq(dress, 2, "the dress's restore each frame") eq(weapon, 1, "the weapon's once")
+            eq(#logged, 2) ok(logged[1]:find('^closet slot line: .*saves raised'), logged[1])
+        end)
+        package.loaded['closet.weapon'] = real
+        ok(good, why)
+    end,
     -- In Online only the curated pack items and the stock suits are offered; a change of the online value between
     -- ticks merges again. A runtime whose link has no saves() lists everything.
     online_offers_only_curated_content = function()
@@ -2263,6 +2327,16 @@ local tests = {
         eq(lines['sbo-closet.txt'], 'e\to\tm\t\tA:BaseBody', 'back in sbo-closet.txt')
         eq(lines['sbo-closet-offline.txt'], nil, 'the aside file gone')
         same(logged, {}, 'no part raised')
+    end,
+    -- Task OL8j: Lua keeps 200 locals a function at most. The wiring's new was full, so a merge that added two did not
+    -- load. Three more at its top must still load. Free some by a do block as slot_tick's.
+    the_wiring_keeps_room_for_three_more_locals = function()
+        local f = assert(io.open('mod/StellarBladeOnline/Scripts/closet/wiring.lua', 'rb'))
+        local text = f:read('a'); f:close()
+        local more, n = text:gsub('\nnew=function%(M%)\r?\n', '%0local spare_1,spare_2,spare_3\n')
+        eq(n, 1, 'the top of new')
+        local good, why = load(more, '=wiring')
+        assert(good, why)
     end,
 }
 run('wiring_test', tests)
