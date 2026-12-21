@@ -18,7 +18,7 @@ end of SB's story.
 - The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. Its open side faces the
   place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions page.
 - He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
-  log line names a part that is late. It is asked for again after 30 s.
+  log line names a part that is late. It is asked for again after 2 s, then every 30 s.
 - `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
   the numbers to write into `stand.lua`.
 

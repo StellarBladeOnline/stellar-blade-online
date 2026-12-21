@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/body/stand.lua with a fake game: SB's own Adam parts; the body at his spot near it only, turned to EVE,
 -- gone on leaving, off the Online save, at sbo off and when the map loads again; a missing part said once and tried
--- again after RETRY ticks; the body the last Lua load left swept once. The hologram look and the memory pod behind him:
--- he does not wait for them, one that is late comes when it is in, and one that fails is said once.
+-- again after SOON, then RETRY ticks; the body the last Lua load left swept once. The hologram look and the memory pod
+-- behind him: he does not wait for them, one that is late comes when it is in, and one that fails is said once.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Stand=require('story.adam.body.stand')
 local Holo=require('story.adam.body.holo')
@@ -97,7 +97,10 @@ passes(N+3)
 assert(f.made==0 and #f.logs==1 and f.logs[1]:find('CH_NPC_Adam_01_Face_Jali is missing on this PC',1,true),
     'a missing part said once')
 assert(f.s.status()=='body: none')
-f.missing=nil; passes(Stand.RETRY); assert(f.made==1 and #f.logs==2,'tried again after RETRY ticks')
+passes(Stand.SOON+3); f.missing=nil; passes(Stand.SOON); assert(f.made==0,'the second time it waits longer')
+passes(Stand.RETRY); assert(f.made==1 and #f.logs==2,'tried again after RETRY ticks')
+fake(); f.missing='face'; passes(N+3); f.missing=nil; passes(Stand.SOON)
+assert(f.made==1 and #f.logs==2,'the first time it is tried again after SOON ticks')
 -- a hologram part or the pod that comes late (the map's load holds the queue): said once, he stands without it and has
 -- it when it is in, also after he was made again
 for _,key in ipairs({'holo_head','pod'}) do
@@ -126,4 +129,14 @@ f.me.at={X=A.X+20000,Y=A.Y,Z=A.Z}
 local line=f.s.here(f.me.at)
 assert(line==string.format('Spot.AT={X=%.0f,Y=%.0f,Z=%.0f}',A.X+20000,A.Y,A.Z) and f.alive==0,line)
 passes(1); assert(f.made==2 and f.alive==1 and f.at.X==A.X+20000,'made at her place, far from his spot')
+-- the first time a part is late it is asked for again soon (game log of 21 December 2026: 10 s late at an arrival,
+-- so a new player's intro showed him without his look), from then on after RETRY ticks
+for _,key in ipairs({'holo_head','pod'}) do
+    local function has() return f.holo=='Actor 1' and f.pods==1 end
+    fake(); f.missing=key; passes(N+3); f.missing=nil; passes(Stand.SOON+1)
+    assert(has() and #f.logs==2,key..' in after SOON ticks')
+    fake(); f.missing=key; passes(N+Stand.SOON+5); f.missing=nil; passes(Stand.SOON+1)
+    assert(not has(),key..' late twice waits longer')
+    passes(Stand.RETRY); assert(has() and #f.logs==2,key..' in after RETRY ticks')
+end
 print('story.adam body stand_test ok')

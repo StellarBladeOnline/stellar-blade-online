@@ -9,16 +9,17 @@
 -- When a part fails, one log line says so and his spot works without a body. He turns to EVE when his body is made.
 -- He is a hologram (holo.lua) and SB's open drop pod stands behind him: the memory pod (Schizo, 21 Dec 2026). He does
 -- not wait for their parts, which load all at once: the map's load can hold them back over load.lua's WAIT at EVE's
--- arrival (game log of 21 December 2026). One that is late is said once and asked for again after RETRY ticks. A look
--- or a pod that fails is said once and he stands without it.
+-- arrival (game log of 21 December 2026). One that is late is said once and asked for again after SOON ticks, then
+-- each RETRY. A look or a pod that fails is said once and he stands without it.
 -- His parts load off the game thread, one after the other. The pass that makes him looks them all up again. The
 -- actor's path stays in the store, so the next Lua load removes the body this one left.
 -- NEAR: cm within which his parts load and his body is made. EVE arrives 129 m from him (world/maps/sboxion/data.lua's
 -- city) and Lily's intro shows him right then (online/tour/intro/pan.lua).
--- RETRY: 250 ms ticks after a failed build before the next try (Aria's: a part's load can wait behind a map's).
+-- SOON, RETRY: 250 ms ticks after a failed build or a late part before the next try, the first time and from then on
+-- (online/tour/lily.lua's: a part's load can wait behind a map's). SOON is short: Lily's intro shows him right then.
 local Spot=require('story.adam.spot')
 local Holo=require('story.adam.body.holo')
-local Stand={NEAR=15000,FAR=16000,RETRY=120}
+local Stand={NEAR=15000,FAR=16000,SOON=8,RETRY=120}
 Stand.DOWN=Spot.DOWN -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (game.lua).
 -- Read from the game's pakchunk0 on 2026-12-20 (retoc to-legacy of CH_NPC_Adam_01, the packages' name maps):
 -- CH_NPC_Adam_01_Blueprint's CharacterMesh0 wears CH_NPC_Adam_01_Body, its Mesh_Face CH_NPC_Adam_01_Face_Jali (head,
@@ -48,7 +49,8 @@ function Stand.new(o)
     local at=Spot.AT
     local spot={X=Stand.POD.X,Y=Stand.POD.Y,Z=Stand.POD.Z,yaw=Stand.POD.yaw} -- The pod's place.
     local body,pod,failed,yaw=nil,nil,nil,nil
-    local said,late={},{} -- late: ticks until a part of the look or the pod is asked for again, by key.
+    -- By key, a part of the look or the pod: ticks until it is asked for again, whether it was late before.
+    local said,late,again={},{},{}
     local dressed,placed=false,false -- The look and the pod of this body, tried once each.
     local swept=false
     local function once(m)
@@ -75,7 +77,7 @@ function Stand.new(o)
     local function stop(why)
         gone()
         if not failed then o.log('body: none: '..tostring(why)) end -- Once until he stands, not at each retry.
-        failed=Stand.RETRY
+        failed=failed and Stand.RETRY or Stand.SOON
     end
     local function build()
         local got={}
@@ -101,7 +103,8 @@ function Stand.new(o)
         end
         local a=o.game.load(p)
         if a==nil then
-            late[p.key]=Stand.RETRY
+            late[p.key]=again[p.key] and Stand.RETRY or Stand.SOON
+            again[p.key]=true
             once('body: '..p.path:match('[^.]+$')..' is not loaded yet or missing on this PC, he stands without it')
         end
         return a or nil
