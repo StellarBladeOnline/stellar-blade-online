@@ -90,23 +90,62 @@ struct TopPresses {
 };
 
 // The page presses: on the closet's own lists (the Custom sort, a region page: level all) SB's L2 and R2 page jumps
-// are kept from SB, as SB's own would page its hidden list. State 2 of the Equipment logic binds UI_LeftTrigger to FUN_141db73d0 and
-// UI_RightTrigger to FUN_141db74f0 (FUN_141db0f80); they send SB's list the UI message 0x14 (FUN_141fd2c40, page up)
-// and 0x15 (FUN_141fd2d60, page down). A kept trigger press (phase 0, as the dispatcher acts only then) is counted for
-// Lua, which pages its own list: -1 L2 (up), +1 R2 (down), 0 anything else.
+// are kept from SB, as SB's own would page its hidden list. State 2 of the Equipment logic binds UI_LeftTrigger to
+// FUN_141db73d0 and UI_RightTrigger to FUN_141db74f0 (FUN_141db0f80); they send SB's list the UI message 0x14
+// (FUN_141fd2c40, page up) and 0x15 (FUN_141fd2d60, page down). A kept trigger press (phase 0, as the dispatcher acts
+// only then) is counted for Lua, which pages its own list: -1 L2 (up), +1 R2 (down), 0 anything else.
 constexpr int page_dir(Verdict v, Action a, int32_t phase) {
   if (v != Verdict::held || phase != 0)
     return 0;
   return a == Action::left_trigger ? -1 : a == Action::right_trigger ? 1 : 0;
 }
+// The keys 1 and 3, SB's L2 and R2 on the keyboard, from the game window's messages (closet/wheel_game.inc). A region
+// page lies over SB's grid, where no trigger event reaches the logic: only state 2's enter FUN_141db6090 registers
+// UI_LeftTrigger (0x141db613b) and UI_RightTrigger (0x141db6185) and its exit FUN_141db6680 takes them off. The page's
+// open FUN_141db48e0 registers Confirm, Cancel and two face buttons only (0x141db4af6 to 0x141db4bdf). vk: a
+// WM_KEYDOWN's virtual-key code, lparam its LPARAM (bit 30: a held key's repeat, no press). Only at level all, as a list
+// of ours holds it.
+// shortcut: SB's default keys, a page key the player moved is not counted over the grid. Read SB's bindings when that
+// is asked for.
+constexpr int page_key(Hold h, int vk, int64_t lparam) {
+  if (h != Hold::all || ((lparam >> 30) & 1))
+    return 0;
+  return vk == '1' ? -1 : vk == '3' ? 1 : 0;
+}
+// us after a key in which SB's trigger event of the same direction is that key's own: the message comes first, SB's
+// action after it in the same frame or a next one (inferred, no time was measured). A pad press this soon after the key
+// is lost.
+constexpr uint64_t kKeyPairUs = 250000;
 // Read as up + 17 * down, each 0 to kTopRead (the rest kept for the next read). Counted only while on (a level set);
-// hold drops the count, as TopPresses.
+// hold drops the count, as TopPresses. A press counts once: over SB's open list a key comes as the key and as SB's
+// trigger event. now: clock_us.
 struct PagePresses {
   int up = 0, down = 0;
   bool on = false;
+  struct Keys { // The keys of one direction whose event has not come.
+    int n = 0;
+    uint64_t at = 0;
+  } up_keys, down_keys;
   void hold(bool v) {
     on = v;
     up = down = 0;
+    up_keys = down_keys = {};
+  }
+  void key(int dir, uint64_t now) {
+    if (!on || !dir)
+      return;
+    add(dir);
+    Keys &k = dir < 0 ? up_keys : down_keys;
+    k.n = now - k.at < kKeyPairUs ? k.n + 1 : 1;
+    k.at = now;
+  }
+  void event(int dir, uint64_t now) {
+    Keys &k = dir < 0 ? up_keys : down_keys;
+    if (dir && k.n > 0 && now - k.at < kKeyPairUs) {
+      --k.n;
+      return;
+    }
+    add(dir);
   }
   void add(int dir) {
     if (!on)

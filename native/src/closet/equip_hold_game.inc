@@ -45,7 +45,8 @@ __declspec(noinline) sbo::equip_hold::Verdict equip_hold_decide(uintptr_t event,
     return Verdict::held;
   }
   const Verdict v = decide(h, true, a, sb_pages);
-  equip_page_presses.add(page_dir(v, a, at<int32_t>(event + kEventPhase)));
+  if (const int dir = page_dir(v, a, at<int32_t>(event + kEventPhase)))
+    equip_page_presses.event(dir, clock_us());
   return v;
 }
 // True when the action is kept from SB. Cancel's and Confirm's names are SB's own calls, outside the guard as SB makes
@@ -271,8 +272,16 @@ int equip_top_read() {
     return 1;
   return 2 + equip_top_presses.read();
 }
-// sbo_equip_page_read's answer: 2 + the kept L2 and R2 presses since the last read as up + 17 * down (0 to kTopRead
-// each, the rest kept), 1 off.
+// A WM_KEYDOWN of SB's game window (closet/wheel_game.inc's window procedure, which SB's message pump runs on the game
+// thread, as Slate needs it): the keys 1 and 3 counted with the kept L2 and R2 (closet/equip_hold.h's page_key).
+void equip_page_key(int vk, int64_t lparam) {
+  if (equip_hold_live && !equip_hold_faulted && !blocked)
+    equip_page_presses.key(sbo::equip_hold::page_key(static_cast<sbo::equip_hold::Hold>(equip_hold_level.load()), vk,
+                                                     lparam),
+                           clock_us());
+}
+// sbo_equip_page_read's answer: 2 + the L2 and R2 presses (kept from SB, or the keys 1 and 3) since the last read as up
+// + 17 * down (0 to kTopRead each, the rest kept), 1 off.
 int equip_page_read() {
   if (!game_pinned || blocked || equip_hold_faulted || equip_hold_state != Filter::on)
     return 1;

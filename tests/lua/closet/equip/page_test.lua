@@ -762,24 +762,26 @@ local function real_list(p, s, slot)
         h.pass() -- The count's first read puts SB's window in front.
         s.now = s.now + EquipPage.FRONT + EquipPage.PAIR_MAX
         h.pass(5)
-        eq(#h.lv.items, 12, 'every row in') eq(h.selected(), 0, 'row 0 selected')
+        eq(#h.lv.items, h.n or 12, 'every row in') eq(h.selected(), 0, 'row 0 selected')
     end
     return h
 end
 -- Task OL8c: the Head page over the real region_list.lua (its layout state decides whether a click finds a row, no entry
 -- reads hovered, as in game): 12 rows Glasses:g0 to g11 in SB's list, none worn, row 0 selected, our offset read back,
--- the native counts read (s.clicks, s.dbls). opts: make's.
+-- the native counts read (s.clicks, s.dbls). opts: make's; opts.n: that many rows.
 local function head_list(opts)
     opts = opts or {}
     opts.real_region = true
     local p, s, _, _, _, B = on_button({FullOutfit = 'x'}, 'head', opts)
     local rows = {}
-    for i = 0, 11 do rows[i + 1] = {id = 'Glasses:g' .. i, slot = 'Glasses', fit = 'g' .. i, text = 'Row ' .. i} end
+    for i = 0, (opts.n or 12) - 1 do
+        rows[i + 1] = {id = 'Glasses:g' .. i, slot = 'Glasses', fit = 'g' .. i, text = 'Row ' .. i}
+    end
     local real = s.pm.region_rows
     s.pm.region_rows = function(id, ...) if id == 'head' then return rows end return real(id, ...) end
     s.clicking, s.clicks, s.dbls = true, 0, 0
     local h = real_list(p, s, 'Glasses')
-    h.B = B
+    h.B, h.n = B, opts.n
     s.now = 10
     eq(p.pad('select'), true)
     h.settle()
@@ -5511,6 +5513,149 @@ return run('page', {
             eq(R2.wheels, nil)
         end)
     end,
+    -- Task OL8m (game test: neither key moved the Head and Weapons pages): SB's own triggers never reach its logic over
+    -- its grid. The native part counts the keys 1 and 3 there, the pad's LT and RT come as words. Each press pages once.
+    l2_r2_and_keys_1_and_3_page_the_region_pages = function()
+        for _, id in ipairs({'head', 'weapons', 'torso', 'presets'}) do
+            local p, s, _, _, _, _, R = on_button({}, id, {weapon = weapons({SPEAR})})
+            local function later() s.now = s.now + EquipPage.PAGE_PAIR + 0.1; p.tick() end
+            eq(p.pad('select'), true) p.tick()
+            eq(R.up, true, id) eq(held(s), 1)
+            eq(p.pad('sub_left'), true) same(R.wheels, {8}, id .. ': LT a page up')
+            eq(p.pad('sub_right'), true) same(R.wheels, {8, -8}, id .. ': RT a page down')
+            eq(p.pad('sub_right'), true) same(R.wheels, {8, -8, -8}, id .. ': RT again at once')
+            later()
+            R.wheels = nil
+            s.pg_up = 1; p.tick() same(R.wheels, {8}, id .. ': 1 a page up')
+            s.pg_down = 1; p.tick() same(R.wheels, {8, -8}, id .. ': 3 a page down')
+            s.pg_down = 1; p.tick() same(R.wheels, {8, -8, -8}, id .. ': 3 again at once')
+            later()
+            R.wheels = nil
+            eq(p.key('sub_left'), true) p.tick() eq(R.wheels, nil, id .. ': Z alone pages nothing')
+            eq(#R.opens, 1, id .. ': nothing opened')
+        end
+    end,
+    -- A region page over SB's open list (SB opened it for the same click): the pad's press comes as the word and in the
+    -- native count, in either order, in one pass or two. It pages once, two fast presses twice.
+    a_page_press_that_comes_both_ways_counts_once = function()
+        local p, s, _, _, _, _, R = on_button({}, 'weapons', {weapon = weapons({SPEAR})})
+        p.pad('select') p.tick()
+        local function check(want, what)
+            same(R.wheels, want, what)
+            R.wheels = nil
+            s.now = s.now + EquipPage.PAGE_PAIR + 0.1; p.tick() eq(R.wheels, nil, what .. ': no late page')
+        end
+        s.pg_down = 1; p.pad('sub_right') p.tick() check({-8}, 'the word, then the count')
+        s.pg_up = 1; p.tick() s.now = s.now + 0.03; p.pad('sub_left') p.tick() check({8}, 'the count, then the word')
+        p.pad('sub_right') p.pad('sub_right') s.pg_down = 2; p.tick() check({-8, -8}, 'two words, then both counts')
+        s.pg_down = 2; p.tick() p.pad('sub_right') p.pad('sub_right') check({-16}, 'both counts, then two words')
+        p.pad('sub_right') s.pg_up = 1; p.tick() check({-8, 8}, 'the other direction is another press')
+    end,
+    -- SB's own list on a row of ours: SB pages its list (the native part lets L2 and R2 through at level 3), so no word
+    -- and no count of ours moves anything. The same on SB's row.
+    sbs_own_list_is_paged_by_sb_alone = function()
+        local p, s, L, _, _, _, R = make({})
+        for _, at in ipairs({'custom:x', 'sb'}) do
+            if at == 'sb' then L.sb() else L.on(at) end
+            p.tick() eq(held(s), at == 'sb' and 0 or 3, at)
+            for _, w in ipairs({'sub_left', 'sub_right'}) do eq(p.pad(w), false, at .. ' ' .. w) end
+            s.pg_up, s.pg_down = 1, 2; p.tick() eq(s.pg_up + s.pg_down, 0, 'read')
+            eq(R.wheels, nil, at .. ': nothing of ours') eq(#s.wears, 0)
+        end
+    end,
+    -- Keys 1 and 3 are SB's L2 and R2: on Mix and Match they step the region as LT and RT do, a press once.
+    keys_1_and_3_step_mix_and_matchs_region = function() with_more(function()
+        local p, s, _, _, _, B, R = on_button({}, 'mix')
+        s.pm.grid = function() return {{id = 'base', empty = false}, {id = 'torso', empty = false},
+            {id = 'arms', empty = false}} end
+        p.pad('select')
+        s.pg_down = 1; p.tick() eq(#R.opens, 0, 'the grid of regions: nothing')
+        B.focus_id = 'torso'; p.pad('select') eq(R.opens[#R.opens], 'torso')
+        s.now = s.now + 1; p.tick()
+        s.pg_up = 1; p.tick() eq(R.opens[#R.opens], 'base', '1: the region before')
+        s.pg_down = 1; p.tick() eq(R.opens[#R.opens], 'torso', '3: the next one')
+        s.now = s.now + 1; p.tick()
+        s.pg_down = 1; p.pad('sub_right') p.tick() eq(R.opens[#R.opens], 'arms', 'RT, counted natively too: once')
+        eq(R.wheels, nil, 'no page')
+    end) end,
+    -- No page of ours turns in the camera mode, Make preview, on a page over the list (a confirm window, Colour &
+    -- options), while the search box types and on SB's stats page. No sound either.
+    the_page_keys_do_nothing_off_our_lists = function()
+        local function press(p, s, R, at)
+            R.wheels = nil
+            local n, opens = #s.sounds, #R.opens
+            p.pad('sub_left') p.pad('sub_left') p.pad('sub_right')
+            s.now = s.now + EquipPage.PAGE_PAIR + 0.1; p.tick()
+            s.pg_up, s.pg_down = 1, 2; p.tick()
+            s.now = s.now + 0.5; p.tick()
+            eq(R.wheels, nil, at .. ': no page') eq(#s.sounds, n, at .. ': no sound') eq(#R.opens, opens, at)
+        end
+        for _, list in ipairs({'custom', 'torso'}) do
+            local S = {typing = false}
+            local search = {open = function() S.typing = true; return true end, tick = function() end,
+                typing = function() return S.typing end, query = function() return '' end,
+                commit = function() S.typing = false; return '' end, clear = function() S.typing = false end,
+                focus = function() end, forget = function() end, stop = function() end}
+            local function up()
+                local c = fake_cam()
+                function c.shot() return {at = {X = 1, Y = 2, Z = 3}, look = {X = 9, Y = 2, Z = 3}, tanv = 0.2} end
+                local p, s, L, _, _, _, R
+                if list == 'custom' then
+                    p, s, L, _, _, _, R = make({}, nil, {cam = c, search = search})
+                    L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+                    eq(p.sort(), 'custom')
+                else
+                    p, s, L, _, _, _, R = on_button({}, list, {cam = c, search = search})
+                    p.pad('select') p.tick()
+                end
+                R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'}
+                p.tick()
+                return p, s, R
+            end
+            local p, s, R = up()
+            p.key('cam_mode') press(p, s, R, list .. ', the camera mode')
+            p, s, R = up()
+            eq(p.key('picture'), true) eq(s.guide, true) press(p, s, R, list .. ', Make preview')
+            p, s, R = up()
+            p.key('right') eq(#s.opens, 1) press(p, s, R, list .. ', a page over it')
+            if list == 'custom' then
+                p, s, R = up()
+                p.key('search') eq(S.typing, true) press(p, s, R, 'the search box')
+                S.typing = false
+            end
+        end
+        -- SB's stats page opens over SB's own list only (pace.stats).
+        local p, s, L, _, _, _, R = make({})
+        L.on('custom:x'); p.tick()
+        local bar = F.widget('WB_Common_Indicator', 4)
+        bar.IndicatorType = 'EquipStatViewer'
+        function bar:EventNotification() end
+        s.master.WB_Common_Indicator = bar
+        s.now = s.now + 0.2; p.tick()
+        press(p, s, R, "SB's stats page")
+    end,
+    -- Over the real list: a page of 8 rows, the selection kept, clamped at both ends. A list that fits its page does not
+    -- move and makes no sound.
+    a_page_moves_the_view_and_a_list_that_fits_stays = function()
+        local h = head_list()
+        local n = #h.s.sounds
+        local function press(way) -- pg_up, pg_down: the keys 1 and 3 as counted natively; else the pad's word.
+            h.s.now = h.s.now + EquipPage.PAGE_PAIR + 0.1
+            if way:find('^pg_') then h.s[way] = 1 else h.p.pad(way) end
+            h.pass(3)
+        end
+        for _, x in ipairs({{'pg_down', 4}, {'pg_down', 4}, {'pg_up', 0}, {'pg_up', 0}, {'sub_right', 4},
+                {'sub_right', 4}, {'sub_left', 0}}) do
+            press(x[1])
+            eq(h.lv.offset, x[2], x[1]) eq(h.selected(), 0, 'the selection stays')
+        end
+        h = head_list({n = RegionList.ROWS.full})
+        n = #h.s.sounds
+        for _, w in ipairs({'pg_down', 'pg_up', 'sub_right', 'sub_left'}) do
+            press(w) eq(h.lv.offset, 0, w .. ': it fits')
+        end
+        eq(#h.s.sounds, n, 'no sound') eq(#h.fits(), 0, 'nothing worn')
+    end,
     -- In game (f57735d6) one F past SB's last mode logged the Custom open (one menu, our list shown and focused); then
     -- SB's MainTab, SB's list and its hint bar showed with 'Sort: Stock' and the arrows moved nothing, with no line
     -- that said what closed the Custom list. The real sequence: SB's list, the wrap (the top hold counts nothing on
@@ -8853,7 +8998,8 @@ return run('page', {
         eq(p.pad('select'), true)
         local before = c.ticks
         eq(p.key('cam_left'), true) same(c.words, {'cam_left'}, 'J turns')
-        p.tick() ok(c.ticks > before, 'the camera ticks') eq(c.view, true, "the pad's view")
+        p.tick() ok(c.ticks > before, 'the camera ticks')
+        eq(c.view, 'turn', "the pad's view: the stick turns and zooms, LT and RT page the list (Task OL8m)")
         eq(c.top, false, 'no mouse read: not the mouse camera')
         eq(s.sticks[#s.sticks], true, "SB's right stick paused: ours turns")
         s.mouse = {2400, 1000}; p.tick() eq(c.top, true, 'the mouse over EVE: drags and the wheel move the camera')
@@ -8879,7 +9025,7 @@ return run('page', {
             eq(p.pad('select'), true)
             s.mouse = {2400, 1000}
             for _ = 1, 50 do s.now = s.now + 0.009; p.tick() end
-            eq(c.view, true, 'a region page')
+            eq(c.view, 'turn', 'a region page')
             eq(type(c.top), 'function', 'top handed unread')
             local m, reads = s.mouse, 0
             s.mouse = setmetatable({}, {__index = function(_, i) if i == 1 then reads = reads + 1 end return m[i] end})

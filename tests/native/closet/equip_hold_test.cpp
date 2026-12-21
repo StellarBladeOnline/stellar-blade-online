@@ -123,6 +123,47 @@ int main() {
   pg.add(1);
   pg.add(0);
   assert(pg.read() == 2 + 17 * 1 && pg.read() == 0);
+  // The keys 1 (L2) and 3 (R2) from the game window's messages: a first WM_KEYDOWN counts, a held key's repeats (lParam
+  // bit 30) and other keys do not. Counted only at level all, where one of our lists or pages may be up.
+  constexpr int64_t kRepeat = int64_t{1} << 30;
+  assert(page_key(Hold::all, '1', 0) == -1 && page_key(Hold::all, '3', 0) == 1);
+  assert(page_key(Hold::all, '1', kRepeat) == 0 && page_key(Hold::all, '3', kRepeat | 1) == 0);
+  assert(page_key(Hold::all, '2', 0) == 0 && page_key(Hold::all, 0x26, 0) == 0);
+  for (Hold h : {Hold::off, Hold::camera, Hold::pick})
+    assert(page_key(h, '1', 0) == 0 && page_key(h, '3', 0) == 0);
+  // Over SB's grid (state 1) no trigger event follows the key: it counts by itself. Over SB's open list (state 2) SB's
+  // own event of the same press follows: one press. The pad's event has no key before it: it counts.
+  constexpr uint64_t kSecond = 1000000;
+  PagePresses pk;
+  pk.key(-1, kSecond); // Off: not counted.
+  assert(pk.read() == 0);
+  pk.hold(true);
+  pk.key(-1, kSecond);
+  assert(pk.read() == 1);
+  pk.key(1, 3 * kSecond);
+  pk.event(1, 3 * kSecond + 16000); // The key's own event, a frame later.
+  assert(pk.read() == 17);
+  pk.event(1, 3 * kSecond + 20000); // The pad.
+  assert(pk.read() == 17);
+  // The event after the count was read, and two fast presses whose events come together: once each.
+  pk.key(-1, 5 * kSecond);
+  assert(pk.read() == 1);
+  pk.key(-1, 5 * kSecond + 100000);
+  pk.event(-1, 5 * kSecond + 110000);
+  pk.event(-1, 5 * kSecond + 110000);
+  assert(pk.read() == 1 && pk.read() == 0);
+  // A key whose event never came pairs with no later press of the pad; the other direction neither.
+  pk.key(-1, 8 * kSecond);
+  assert(pk.read() == 1);
+  pk.event(1, 8 * kSecond + 1000);
+  assert(pk.read() == 17);
+  pk.event(-1, 8 * kSecond + kKeyPairUs + 1);
+  assert(pk.read() == 1);
+  // A level change forgets the key too.
+  pk.key(-1, 9 * kSecond);
+  pk.hold(true);
+  pk.event(-1, 9 * kSecond + 1000);
+  assert(pk.read() == 1);
   for (int i = 0; i < 20; ++i)
     pg.add(1);
   assert(pg.read() == 17 * 16 && pg.read() == 17 * 4 && pg.read() == 0);
