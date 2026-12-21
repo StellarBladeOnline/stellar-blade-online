@@ -222,8 +222,8 @@ it at Confirm.
 - Chat: a line typed in Online goes as `chat` (0x41, inside `rel`): the scope (0 say, 2 global), then the text as a
   length byte and 1 to 200 bytes. A say line reaches the players of her region and channel within 60 m. A global line
   reaches every player the server welcomed, in every region and channel. The mod sends no channel line (scope 1). Lua
-  writes the line to `sbo-say.txt` after a tab and its scope (`\tsay <text>` or `\tglobal <text>`), so the native part
-  sends it to the realm only, never on the Steam link. It goes after the
+  writes the line to `sbo-say.txt` after a tab and its scope (`\tsay <text>`, or `\tglobal <id> <text>` with Lua's
+  number of the line), so the native part sends it to the realm only, never on the Steam link. It goes after the
   `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). Lua hands
   realm lines on at that rate too. Lines typed faster wait in Lua, where a fifth one stays in the box. A line typed
   before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. A global line also
@@ -234,8 +234,10 @@ it at Confirm.
   its queue while the last one waits for its ack, then until N s minus the relay's grace of 1 s after that ack. The
   relay took the last line before its ack left. So jitter, resends and the lines ahead in the queue never bring two
   global lines closer than the relay allows. A line the relay still refuses (a staff change not heard yet) gets
-  `notice` `slowed` (code 10) with the seconds she waits. It reaches Lua as `slowed <s>`. Lua marks her newest global
-  line not sent with those seconds and starts the countdown from them. Both lines carry numbers only. The relay's
+  `notice` `slowed` (code 10) with the seconds she waits. The relay sends it in the datagram that acks the refused
+  line. The next global line leaves a second later at the soonest. So the native part hands it to Lua as
+  `slowed <s> <id>` with the id of the global line it sent last, never one still in its queue. Lua marks the line with
+  that id not sent with those seconds and starts the countdown from them. Both lines carry numbers only. The relay's
   `chat`
   (0x55, wire 9) holds the scope, the sender's SteamID, her name (`name_len` 0 to 48, then the bytes) and the line.
   Its lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`. The name is the one the relay's

@@ -6,7 +6,8 @@
 -- text must never reach event(), notice(), status, a log, a report, the console or the settings; counts may.
 -- A line is {who='you'|'partner'|'system', name=the partner's (partner only), text, at=the caller's clock in seconds,
 -- time='HH:MM', unsent=true once the native part could not send it (slowed=the seconds to wait when the relay's
--- slowmode refused it), scope='say'|'global' for a line of the SBO realm
+-- slowmode refused it), scope='say'|'global' for a line of the SBO realm, id=its number from 1 for one of ours to the
+-- whole server
 -- (Online's chat: say reaches the players within 60 m, global every player of the server; 'channel' only on a
 -- received line, from a sender that still uses that scope)}.
 local Chat={}
@@ -26,15 +27,15 @@ function Chat.new(lines,on)
     local self,feed,outbox,session,last,taken,realm={},{},{},false,nil,nil,false
     -- The relay's global chat slowmode (SBO-Server's relay.md "Limits", wire 9): slow seconds between two lines to the
     -- whole server, 0 off, from slowmode(); sent: when her last one was typed; ready: when the next may go (nil: now);
-    -- global: the global line taken last. A cleared feed or a new session keeps the first three.
-    local slow,sent,ready,global=0,nil,nil,nil
+    -- ids: the id of her last global line. A cleared feed or a new session keeps them.
+    local slow,sent,ready,ids=0,nil,nil,0
     local function add(line)
         line.time=os.date('%H:%M')
         feed[#feed+1]=line
         if #feed>lines then table.remove(feed,1) end
         return line
     end
-    function self.clear() feed,outbox,taken,global={},{},nil,nil end
+    function self.clear() feed,outbox,taken={},{},nil end
     -- Each check of the link: true while a session holds (a friend linked, a rejoin pending, the loopback, a lobby
     -- member linked, EVE in the SBO lobby, or the SBO realm in Online: main/pass.lua); realm_on: true while the lines
     -- go to the SBO realm (Online's chat) instead of the Steam link. Its end clears everything, notices too: call it
@@ -63,22 +64,24 @@ function Chat.new(lines,on)
         if not session then return false,'no_session' end
         if not on then return false,'off' end
         if #outbox>=WAIT then return false,'too_fast' end
+        local id=nil
         if scope=='global' then
             local left=self.wait(now)
             if left then return false,'wait',left end
-            sent,ready=now,now+slow
+            sent,ready,ids=now,now+slow,ids+1
+            id=ids
         end
-        local line=add({who='you',text=text,at=now,scope=scope})
+        local line=add({who='you',text=text,at=now,scope=scope,id=id})
         outbox[#outbox+1]=line
         return true,line
     end
     -- The next line for the native part, or nil: one a GAP for the Steam link, one a REALM_GAP for the SBO realm. Then
-    -- its scope for the SBO realm (nil for the Steam link).
+    -- its scope for the SBO realm (nil for the Steam link): 'say', or 'global' and the line's id ('global 7'), which
+    -- core/link.lua's say writes into sbo-say.txt and the native part hands back with the relay's refusal.
     function self.take(now)
         if not outbox[1] or (last and now-last<(outbox[1].scope and REALM_GAP or GAP)) then return nil end
         last,taken=now,table.remove(outbox,1)
-        if taken.scope=='global' then global=taken end
-        return taken.text,taken.scope
+        return taken.text,taken.id and taken.scope..' '..taken.id or taken.scope
     end
     -- The native part could not send the line taken last.
     function self.fail() if taken then taken.unsent=true end end
@@ -93,11 +96,14 @@ function Chat.new(lines,on)
         slow=math.tointeger(tonumber(n)) or 0
         ready=sent and sent+slow
     end
-    -- The relay refused her newest global line (sbo-chat.txt's "slowed <s>"): that line not sent with the seconds she
-    -- waits, the countdown from them.
-    function self.slowed(s,now)
-        s=math.tointeger(tonumber(s)) or 0
-        if global then global.unsent,global.slowed=true,s end
+    -- The relay refused her global line with that id (sbo-chat.txt's "slowed <s> <id>"): that line not sent with the
+    -- seconds she waits, never another one; the countdown from them. An id no line of the feed holds marks none.
+    function self.slowed(s,id,now)
+        s,id=math.tointeger(tonumber(s)) or 0,math.tointeger(tonumber(id))
+        for i=#feed,1,-1 do
+            local line=feed[i]
+            if id and line.id==id then line.unsent,line.slowed=true,s; break end
+        end
         ready=now+s
     end
     -- The partner's line, cleaned, or nil when there is no session, chat is off or nothing is left of it. scope: a

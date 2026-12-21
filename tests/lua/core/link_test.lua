@@ -1641,9 +1641,9 @@ assert(#chat==1 and chat[1].text=='once' and files[CHAT]==nil and #link.take_cha
 -- Online's chat (the SBO realm): a line with a scope goes after a tab and that scope, so the native part sends it to
 -- the realm only (online/mmo/session.h's say_scope). The realm's lines come back as
 -- "realm <say|channel|global> <name>\t<text>" with the sender's name (an SBO name may hold spaces), in order with the
--- others. Another scope is ignored.
-ok,message=link.say('à tous',"global")
-assert(ok and files[SAY]=='\tglobal à tous\n',message)
+-- others. Another scope is ignored. A global line's scope holds its id (online/session/chat.lua's take).
+ok,message=link.say('à tous',"global 7")
+assert(ok and files[SAY]=='\tglobal 7 à tous\n',message)
 files[SAY]=nil
 assert(link.say('près','say') and files[SAY]=='\tsay près\n')
 files[SAY]=nil
@@ -1654,10 +1654,13 @@ assert(#chat==5 and chat[1].text=='salut à tous' and chat[1].name=='Lily Rose' 
     and chat[1].from==nil and chat[2].fail and chat[3].name=='#0042' and chat[3].scope=='global'
     and chat[3].text=='tout le monde' and chat[4].scope=='channel' and chat[4].text=='la carte'
     and chat[5].from=='2002' and chat[5].scope==nil)
--- The SBO realm's slowmode (wire 9): its seconds and a refusal's, numbers only; any other shape is ignored.
-files[CHAT]='slowmode 5\nslowed 3\nslowmode\nslowed -1\nslowmode 10 s\nslowmode 0\n'
+-- The SBO realm's slowmode (wire 9): its seconds and a refusal's with the refused line's id, numbers only; any other
+-- shape is ignored.
+files[CHAT]='slowmode 5\nslowed 3 7\nslowmode\nslowed -1 7\nslowed 3\nslowed 3 x\nslowmode 10 s\nslowed 4 0\n'
+    ..'slowmode 0\n'
 chat=link.take_chat()
-assert(#chat==3 and chat[1].slowmode==5 and chat[2].slowed==3 and chat[3].slowmode==0 and chat[1].text==nil)
+assert(#chat==4 and chat[1].slowmode==5 and chat[2].slowed==3 and chat[2].id==7 and chat[3].slowed==4
+    and chat[3].id==0 and chat[4].slowmode==0 and chat[1].text==nil)
 
 -- A race track: read whole, written whole through a temporary file.
 local TRACK='C:\\Mod\\sbo-track-quest.txt'

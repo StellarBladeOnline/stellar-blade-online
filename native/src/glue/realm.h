@@ -416,11 +416,13 @@ public:
            chooser_.due() || desk_.due() || !gm_wait_.empty() || entry_.due();
   }
   // A line Lua typed for the realm (sbo-say.txt's line that starts with a tab, online/mmo/session.h's say_scope): into
-  // the session, which sends it once welcomed; false when refused, with a fail line for Lua. Never logged.
+  // the session with a global line's id, which sends it once welcomed; false when refused, with a fail line for Lua.
+  // Never logged.
   bool say(const std::string &line) {
     std::string text;
-    const uint8_t scope = sbo::mmo::say_scope(line, text);
-    return session_.say(scope, text);
+    uint32_t id = 0;
+    const uint8_t scope = sbo::mmo::say_scope(line, text, id);
+    return session_.say(scope, text, id);
   }
   // The realm's lines for sbo-chat.txt (online/mmo/session.h's take_chat), kept past the session's end until taken.
   std::vector<std::string> take_chat() { return session_.take_chat(); }

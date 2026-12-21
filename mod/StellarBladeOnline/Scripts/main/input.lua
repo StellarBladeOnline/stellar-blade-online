@@ -66,7 +66,7 @@ function M.inbox()
     for _,line in ipairs(M.link.take_chat()) do
         if line.fail then M.chat.fail()
         elseif line.slowmode then M.chat.slowmode(line.slowmode)
-        elseif line.slowed then M.chat.slowed(line.slowed,M.chat_clock)
+        elseif line.slowed then M.chat.slowed(line.slowed,line.id,M.chat_clock)
         elseif line.race then M.race.receive(line.race)
         elseif line.gift then
             local ok,e=true,nil

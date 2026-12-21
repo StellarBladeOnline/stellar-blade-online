@@ -34,6 +34,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace sbo::mmo {
@@ -70,14 +71,27 @@ constexpr const char *kScopes[] = {"say", "channel", "global"};
 enum class End : uint8_t { none, no_welcome, silent, bye, left };
 
 // A line Lua typed for the realm, as sbo-say.txt holds it (core/link.lua's say with a scope): a tab, say or global, a
-// space, then the text. Its scope (0 say, 2 global) with the text in text, else kNoScope: a line for the Steam link,
-// which never starts with a tab (Lua's clean drops every control). The mod offers no channel line (scope 1).
-inline uint8_t say_scope(const std::string &line, std::string &text) {
+// space, then the text. A global line has Lua's id of it (online/session/chat.lua's take) between: 1 to 9 digits and
+// a space. Its scope (0 say, 2 global) with the text in text and the id in id (0 for say), else kNoScope: a line for
+// the Steam link, which never starts with a tab (Lua's clean drops every control), or a global line with no id. The mod
+// offers no channel line (scope 1).
+inline uint8_t say_scope(const std::string &line, std::string &text, uint32_t &id) {
   const std::string say = "\tsay ", global = "\tglobal ";
-  const uint8_t scope = line.rfind(say, 0) == 0 ? 0 : line.rfind(global, 0) == 0 ? 2 : kNoScope;
-  if (scope != kNoScope)
-    text = line.substr(scope ? global.size() : say.size());
-  return scope;
+  id = 0;
+  if (line.rfind(say, 0) == 0) {
+    text = line.substr(say.size());
+    return 0;
+  }
+  if (line.rfind(global, 0) != 0)
+    return kNoScope;
+  size_t at = global.size();
+  uint32_t n = 0;
+  for (; at < line.size() && at < global.size() + 9 && line[at] >= '0' && line[at] <= '9'; ++at)
+    n = n * 10 + uint32_t(line[at] - '0');
+  if (at == global.size() || at == line.size() || line[at] != ' ')
+    return kNoScope;
+  text = line.substr(at + 1), id = n;
+  return 2;
 }
 
 class Session {
@@ -104,17 +118,17 @@ public:
     if (end_ == End::none)
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), travel_msg(what, has_target, x, y, z)));
   }
-  // A line she typed (say_scope's scope and text): chat_clean()ed and queued after the welcome, it goes as a chat rel,
-  // one a kChatMs at most, a global one also under the slowmode's hold. False, with a fail line for Lua, when it
-  // cannot go: before the welcome, after the end or the leave, kChatWait lines waiting, kNoScope, or nothing left of
-  // it. A line still waiting at the end never goes.
-  bool say(uint8_t scope, const std::string &text) {
+  // A line she typed (say_scope's scope, text and id): chat_clean()ed and queued after the welcome, it goes as a chat
+  // rel, one a kChatMs at most, a global one also under the slowmode's hold. A global line keeps Lua's id, which a
+  // slowed line hands back. False, with a fail line for Lua, when it cannot go: before the welcome, after the end or
+  // the leave, kChatWait lines waiting, kNoScope, or nothing left of it. A line still waiting at the end never goes.
+  bool say(uint8_t scope, const std::string &text, uint32_t id = 0) {
     const std::string line = chat_clean(text);
     if (!welcomed_ || end_ != End::none || leaving_ || scope > 2 || line.empty() || says_.size() >= kChatWait) {
       for_lua("fail");
       return false;
     }
-    says_.push_back(chat_msg(scope, line));
+    says_.emplace_back(chat_msg(scope, line), id);
     return true;
   }
   // The worn character's look and her outfit record: the next hellos and presences carry them. A change after the
@@ -188,13 +202,15 @@ public:
       rels_.push_back(rel_msg(profile_rel_, profile_msg(look_, outfit_, name_)));
       profile_due_ = false, profile_sent_ = true, profile_flying_ = true;
     }
-    const bool global = !says_.empty() && says_.front()[1] == 2; // chat_msg's scope byte.
+    const bool global = !says_.empty() && says_.front().first[1] == 2; // chat_msg's scope byte.
     if (!says_.empty() && (!chat_sent_ || now_ms >= chat_ms_ + kChatMs) &&
         (!global || !slow_s_ ||
          (!global_flying_ && (!global_sent_ || now_ms + kSlowGraceMs >= global_ms_ + slow_s_ * 1000ull)))) {
-      if (global)
-        global_rel_ = uint16_t(rel_base_ + rels_.size()), global_sent_ = global_flying_ = true;
-      rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front()));
+      if (global) {
+        global_rel_ = uint16_t(rel_base_ + rels_.size()), global_id_ = says_.front().second;
+        global_sent_ = global_flying_ = true;
+      }
+      rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front().first));
       says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++chat_out_;
     }
     for (; flying_ < rels_.size() && flying_ < kRelInFlight; ++flying_) {
@@ -350,8 +366,9 @@ public:
   // The lines for Lua's chat feed since the last call, oldest first, for sbo-chat.txt (glue/steam.cpp): "realm <say|
   // channel|global> <name>\t<text>" for each line the relay passed on (the name the relay's chat carries, else her
   // roster name, else '#' and the last 4 digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say()
-  // refused, "slowmode <n>" for the global chat slowmode of the welcome and of each change (wire 9), "slowed <s>" when
-  // the relay refused her newest global line (the seconds she waits). The last two carry numbers only.
+  // refused, "slowmode <n>" for the global chat slowmode of the welcome and of each change (wire 9), "slowed <s> <id>"
+  // when the relay refused her global line (the seconds she waits, Lua's id of the line: global_id_). The last two
+  // carry numbers only.
   std::vector<std::string> take_chat() { return std::move(chat_); }
   bool chat_waiting() const { return !chat_.empty(); }
   // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
@@ -471,8 +488,8 @@ private:
       lines_.push_back(std::string("notice: ") + notice_word(m.code));
       if (m.code == kSlowmode)
         slowmode(m.arg);
-      else if (m.code == kSlowed) // Her newest global line was refused: Lua marks it not sent, with the wait.
-        chat_.push_back("slowed " + std::to_string(m.arg));
+      else if (m.code == kSlowed) // Her global line refused: Lua marks the one with that id not sent, with the wait.
+        chat_.push_back("slowed " + std::to_string(m.arg) + " " + std::to_string(global_id_));
       break;
     case kPullAsk:
       lines_.push_back("pull ask: not answered in milestone 1"); // The asker gets expired after 10 s.
@@ -555,13 +572,20 @@ private:
   std::vector<std::string> lines_, world_;
   std::vector<Announce> announces_;
   std::vector<std::optional<Card>> mutes_;
-  std::deque<std::string> says_; // Our chat messages not queued as rels yet (chat_msg), oldest first.
+  // Our chat messages not queued as rels yet (chat_msg), oldest first, each with Lua's id of a global line (0: say).
+  std::deque<std::pair<std::string, uint32_t>> says_;
   bool chat_sent_ = false;
   uint64_t chat_ms_ = 0; // When the last one became a rel.
   uint32_t slow_s_ = 0;         // The relay's slowmode in seconds, 0: off (wire 9).
   bool global_sent_ = false, global_flying_ = false;
   uint16_t global_rel_ = 0;     // The last global line's rel number while global_flying_.
   uint64_t global_ms_ = 0;      // When its ack came.
+  // Lua's id of the global line sent last, the one a notice slowed answers: the relay refuses a line as it takes it
+  // and sends the notice in the datagram of that line's ack. The next global line goes a kChatMs later at the soonest.
+  // Once N is known, it also waits for that ack plus N s minus the grace. shortcut: a slowed that comes after the next
+  // global line left names that one (a lost datagram, or a round trip over kChatMs before N is known); name the refused
+  // line by its rel only if relay.md's notice ever carries it.
+  uint32_t global_id_ = 0;
   std::vector<std::string> chat_; // For Lua (take_chat).
   uint32_t chat_in_ = 0, chat_out_ = 0, chat_dropped_ = 0; // Since the last take_chat_count().
 };

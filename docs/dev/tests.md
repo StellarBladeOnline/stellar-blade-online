@@ -1492,12 +1492,12 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   aseq, her lean and roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to
   far to mid flip that keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without
   its text; the card of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log
-  lines that name the end only; the chat lines both ways: the scope of a typed line, one chat rel a second with four
-  waiting, each refusal as a `fail` line, the slowmode of the `welcome` and of `notice` `slowmode` handed on once each
-  as `slowmode <n>`, `notice` `slowed` as `slowed <s>`, both past the 64-line cap, a global line held while the last one
-  flies and until N s minus 1 s after its ack, none held with N = 0, a received line named by the relay's name
-  (cleaned), else the roster name, else `#` and 4 digits, the 64-line cap, a count line with no text and no name
-  (`session.h`);
+  lines that name the end only; the chat lines both ways: the scope of a typed line and a global line's id, one chat rel
+  a second with four waiting, each refusal as a `fail` line, the slowmode of the `welcome` and of `notice` `slowmode`
+  handed on once each as `slowmode <n>`, `notice` `slowed` as `slowed <s> <id>` with the id of the global line sent last
+  (not one still queued), both past the 64-line cap, a global line held while the last one flies and until N s minus 1 s
+  after its ack, none held with N = 0, a received line named by the relay's name (cleaned), else the roster name, else
+  `#` and 4 digits, the 64-line cap, a count line with no text and no name (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);

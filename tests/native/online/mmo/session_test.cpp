@@ -677,11 +677,18 @@ int main() {
   // line holds counts only.
   {
     std::string text;
-    assert(say_scope("\tsay hi there\n", text) == 0 && text == "hi there\n");
-    assert(say_scope("\tglobal x", text) == 2 && text == "x");
-    assert(say_scope("\tchannel x", text) == kNoScope); // The mod offers no channel line.
-    assert(say_scope("hi", text) == kNoScope && say_scope("\tshout x", text) == kNoScope);
-    assert(say_scope("say hi", text) == kNoScope && say_scope("", text) == kNoScope);
+    uint32_t id = 9;
+    assert(say_scope("\tsay hi there\n", text, id) == 0 && text == "hi there\n" && id == 0);
+    // A global line carries Lua's id of it: 1 to 9 digits and a space. One without is no line.
+    assert(say_scope("\tglobal 7 x", text, id) == 2 && text == "x" && id == 7);
+    assert(say_scope("\tglobal 123456789 4 u", text, id) == 2 && text == "4 u" && id == 123456789);
+    for (const char *odd : {"\tglobal x", "\tglobal 7", "\tglobal 7x", "\tglobal  7 x", "\tglobal 1234567890 x"}) {
+      id = 9;
+      assert(say_scope(odd, text, id) == kNoScope && id == 0);
+    }
+    assert(say_scope("\tchannel x", text, id) == kNoScope); // The mod offers no channel line.
+    assert(say_scope("hi", text, id) == kNoScope && say_scope("\tshout x", text, id) == kNoScope);
+    assert(say_scope("say hi", text, id) == kNoScope && say_scope("", text, id) == kNoScope);
 
     Session c;
     c.open(0, 0, kNoOutfit, "");
@@ -754,7 +761,7 @@ int main() {
     assert(g.take_chat() == std::vector<std::string>{"slowmode 5"});
     g.take(parse(welcome(1, 1795564800000ull, 5)), 10, 0); // A repeated welcome with the same N: nothing new.
     assert(g.take_chat().empty());
-    assert(g.say(2, "a") && g.say(2, "b") && g.say(0, "c"));
+    assert(g.say(2, "a", 1) && g.say(2, "b", 2) && g.say(0, "c"));
     const auto sent = [&g](uint64_t ms, uint16_t rel, const std::string &chat) {
       const std::vector<std::string> out = g.due(ms, nullptr);
       return out.size() == 1 && out[0].find(rel_msg(rel, chat)) != std::string::npos &&
@@ -772,15 +779,16 @@ int main() {
     g.take(parse(rel(0, notice(kSlowmode, 2))), 14300, 0);
     assert(g.take_chat() == std::vector<std::string>{"slowmode 2"} && g.take_lines().back() == "notice: slowmode");
     g.take(parse(ack_of(3)), 14400, 0);
-    assert(g.say(2, "d") && held(15399) && sent(15400, 3, chat_msg(2, "d")));
-    // The relay refused d: Lua gets the seconds; the log line names the code only.
+    assert(g.say(2, "d", 4) && held(15399) && sent(15400, 3, chat_msg(2, "d")));
+    // The relay refused d: Lua gets the seconds and d's id; the log line names the code only.
     g.take(parse(rel(1, notice(kSlowed, 4))), 16500, 0);
-    assert(g.take_chat() == std::vector<std::string>{"slowed 4"} && g.take_lines().back() == "notice: slowed");
+    assert(g.take_chat() == std::vector<std::string>{"slowed 4 4"} && g.take_lines().back() == "notice: slowed");
     // A welcome with another N (a repeated hello after a change): handed on.
     g.take(parse(welcome(1, 1795564800000ull, 0)), 16600, 0);
     assert(g.take_chat() == std::vector<std::string>{"slowmode 0"});
     // N = 0: no hold, not even while the last one flies: one chat rel a second only.
-    assert(g.say(2, "e") && g.say(2, "f") && sent(16400, 4, chat_msg(2, "e")) && sent(17400, 5, chat_msg(2, "f")));
+    assert(g.say(2, "e", 5) && g.say(2, "f", 6) && sent(16400, 4, chat_msg(2, "e")) &&
+           sent(17400, 5, chat_msg(2, "f")));
     // The slowmode lines pass the 64-line cap of the chat lines.
     std::string one(1, char(kChatIn)), many;
     one += char(0), le(one, 7, 8), one += char(0), one += char(1), one += "x"; // say "x", no name.
@@ -789,7 +797,25 @@ int main() {
     many += rel(66, notice(kSlowed, 3)) + rel(67, notice(kSlowmode, 9));
     g.take(parse(many), 18500, 0);
     const std::vector<std::string> got = g.take_chat();
-    assert(got.size() == 66 && got[64] == "slowed 3" && got[65] == "slowmode 9");
+    assert(got.size() == 66 && got[64] == "slowed 3 6" && got[65] == "slowmode 9");
+  }
+  // A refusal names the global line the relay refused by Lua's id, never the newest one she typed (CHECK-SLOWMODE
+  // finding 2): with N = 0 Lua handed on 7 then 8. 7 left, 8 waits its second when staff turn the slowmode on and the
+  // relay refuses 7. The notice comes in the datagram of 7's ack. A refusal before any global line of the session
+  // names id 0, which marks no line.
+  {
+    Session r;
+    r.open(0, 0, kNoOutfit, "");
+    r.due(0, nullptr);
+    r.take(parse(welcome(1)), 0, 0);
+    r.take(parse(rel(0, notice(kSlowed, 2))), 10, 0);
+    assert(r.take_chat() == (std::vector<std::string>{"slowmode 0", "slowed 2 0"}));
+    assert(r.say(2, "seven", 7) && r.say(2, "eight", 8));
+    const std::vector<std::string> out = r.due(100, nullptr);
+    assert(out.size() == 1 && out[0].find(rel_msg(0, chat_msg(2, "seven"))) != std::string::npos &&
+           out[0].find("eight") == std::string::npos);
+    r.take(parse(ack_of(1) + rel(1, notice(kSlowmode, 5)) + rel(2, notice(kSlowed, 5))), 300, 0);
+    assert(r.take_chat() == (std::vector<std::string>{"slowmode 5", "slowed 5 7"}));
   }
   std::puts("mmo_session_test ok");
 }

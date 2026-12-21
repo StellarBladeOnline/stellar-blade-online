@@ -177,14 +177,14 @@ do
     local sent,said=chat.send('/c  Hello all ',0)
     assert(sent and said.text=='Hello all' and said.scope=='global' and chat.lines()[1]==said)
     local text,scope=chat.take(0)
-    assert(text=='Hello all' and scope=='global','Its scope for the native part')
+    assert(said.id==1 and text=='Hello all' and scope=='global 1','Its scope and id for the native part')
     sent,said=chat.send('near',1)
     text,scope=chat.take(1)
-    assert(sent and said.scope=='say' and text=='near' and scope=='say')
+    assert(sent and said.scope=='say' and said.id==nil and text=='near' and scope=='say')
     for i,typed in ipairs({'/C up','/g up','/G up'}) do
         sent,said=chat.send(typed,10*i)
         text,scope=chat.take(10*i)
-        assert(sent and said.text=='up' and text=='up' and scope=='global',typed)
+        assert(sent and said.text=='up' and text=='up' and scope=='global '..(i+1),typed)
     end
     for _,typed in ipairs({'/c',' /C   ','/g','/G '}) do
         assert(select(2,chat.send(typed,35))=='empty',typed..': no line')
@@ -210,8 +210,8 @@ end
 -- The slowmode (SBO-Server's relay.md "Limits", wire 9): slowmode(n) sets N from the native part's lines; 0, the start,
 -- never waits. A global line sooner than N s after the last one typed is not shown or queued: 'wait' and the whole
 -- seconds left, as wait() gives them. Say lines and the Steam link are not slowed. A new N counts from the last global
--- line at once. A new session keeps the countdown. slowed(s) marks the global line taken last not sent with s, never a
--- say line taken after it. The countdown then starts from s.
+-- line at once. A new session keeps the countdown. slowed(s,id) marks the global line with that id not sent with s,
+-- never a say line taken after it. The countdown then starts from s.
 do
     chat=Chat.new()
     chat.session(true,true)
@@ -232,18 +232,35 @@ do
     assert(not ok and why=='wait' and left==10 and chat.wait(115)==1,'A new session keeps it')
     assert(chat.send('/g e',115.5) and chat.send('later',115.5))
     local text,scope=chat.take(116)
-    assert(text=='e' and scope=='global' and chat.take(117)=='later')
-    chat.slowed(7,117)
+    assert(text=='e' and scope=='global 5' and chat.take(117)=='later')
+    chat.slowed(7,5,117)
     local lines=chat.lines()
     assert(lines[#lines-1].text=='e' and lines[#lines-1].unsent and lines[#lines-1].slowed==7
         and not lines[#lines].unsent,'The global line taken last, not the say line after it')
     assert(chat.wait(117)==7 and select(2,chat.send('/g f',123.5))=='wait' and chat.send('/g f',124),
         'The countdown from the relay\'s seconds')
-    chat.clear(); chat.slowed(3,200); assert(chat.wait(200)==3,'A cleared feed: the countdown only')
+    chat.clear(); chat.slowed(3,5,200); assert(chat.wait(200)==3,'A cleared feed: the countdown only')
     chat.session(true) -- The Steam link: no scope, no wait.
     assert(chat.send('/g g',200))
 end
-
+-- A refusal marks the line with the id the native part hands back, never the newest global line (CHECK-SLOWMODE
+-- finding 2): the relay refused "one" while "two" still waited in the native part's queue. An id no line holds (0: no
+-- global line in the native part's session) marks none. The countdown runs all the same.
+do
+    chat=Chat.new()
+    chat.session(true,true)
+    assert(chat.send('/g one',300) and chat.send('/g two',300))
+    local t1,s1=chat.take(300)
+    local t2,s2=chat.take(301)
+    assert(t1=='one' and s1=='global 1' and t2=='two' and s2=='global 2')
+    chat.slowed(4,1,302)
+    local lines=chat.lines()
+    assert(lines[1].unsent and lines[1].slowed==4 and not lines[2].unsent,'The line the relay refused, not the newest')
+    assert(chat.wait(302)==4)
+    chat.slowed(3,0,303); chat.slowed(3,nil,303)
+    assert(not lines[2].unsent and chat.wait(303)==3,'No line holds id 0')
+    chat.clear(); assert(chat.send('/g three',310) and chat.lines()[1].id==3,'A cleared feed keeps counting the ids')
+end
 -- The SBO realm sends one line a second (online/mmo/session.h kChatMs): take hands its lines on one a second, never
 -- two, so the native part never refuses a line for its pace once the feed showed it (CHECK-SLOWMODE finding 8). The
 -- Steam link keeps two a second.
@@ -668,11 +685,11 @@ do
     local t2,s2=model.take(4e9)
     local t3,s3=model.take(5e9)
     local t4,s4=model.take(6e9)
-    assert(t1=='à tous' and s1=='global' and t2=='salut' and s2=='global' and t3=='encore' and s3=='global'
+    assert(t1=='à tous' and s1=='global 1' and t2=='salut' and s2=='global 2' and t3=='encore' and s3=='global 3'
         and t4=='près' and s4=='say')
 end
 -- The relay refused "encore" (its slowed): red with the seconds it gave, the countdown from them. "près" came after.
-model.slowed(9,80); view.slow(80)
+model.slowed(9,3,80); view.slow(80)
 assert(rows[9].s=='[21:04] [Global] Vous : encore (non envoyé : attendez 9 s)' and rows[9].c=='red',rows[9].s)
 assert(rows[10].s=='[21:04] Vous : près' and rows[10].c=='white' and slow.s=='[Global] 9 s',rows[10].s)
 model.slowmode(0); view.slow(80.25); assert(slow.s=='','Off: no countdown')
