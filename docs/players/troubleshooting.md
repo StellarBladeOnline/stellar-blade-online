@@ -1020,3 +1020,8 @@ for example `sbo mark 3 lift`. Each mark puts a numbered line with that text in 
 in the logs you send.
 
 This list is the same as in [INSTALL.md](../../INSTALL.md#which-logs-to-send).
+
+`sbo bugreport <reason> <description>` in the console sends these logs to the SBO staff from the game, without the
+Windows user name in paths and without chat lines (see [Bug reports](../online/bugreport.md)). It shows each log and
+its size first. `sbo bugreport send` sends it. Since a launch overwrites `UE4SS.log`, a report sent after a crash holds
+the new run's `UE4SS.log`.

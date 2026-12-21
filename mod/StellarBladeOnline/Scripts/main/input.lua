@@ -389,8 +389,9 @@ RegisterConsoleCommandHandler('sbo',function(_,parameters)
     -- A seventh word too, so a command that takes six (sbo leviathan show) refuses one more.
     local name,a,b,c,d,e,f=parameters[1],parameters[2],parameters[3],parameters[4],parameters[5],parameters[6],
         parameters[7]
-    -- Its text, whatever the number of words: a mark, an SBO name (spaces between letters), a staff command's reason.
-    if name=='mark' or name=='name' or name=='gm' then a=table.concat(parameters,' ',2) end
+    -- Its text, whatever the number of words: a mark, an SBO name (spaces between letters), a staff command's reason,
+    -- a bug report's description.
+    if name=='mark' or name=='name' or name=='gm' or name=='bugreport' then a=table.concat(parameters,' ',2) end
     ExecuteInGameThread(function() M.run(name,a,b,c,d,e,f) end)
     return true
 end)

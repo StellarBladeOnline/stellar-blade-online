@@ -4,7 +4,7 @@ Public play in Stellar Blade Online needs a sign-in with the SBO server, `auth.s
 a Public Coop session, the Public tab of Find a session, a Public match lobby and Search in the
 [SBO lobby](lobby.md#search), whichever mode it searches. Solo play never contacts the server. Neither do Friends
 only, Invitation and Private Coop sessions, the Friends tab's search or a Private match (one that only a join code
-opens).
+opens). A [bug report](bugreport.md) you send is the one exception: it signs in from any save.
 
 Every build signs in, releases included. The owner's local test build (`tools/install.py --auth-local`, see
 [Building](../dev/building.md)) only changes where the sign-in goes: `http://127.0.0.1:8787` in place of
@@ -30,6 +30,9 @@ The notice `Signing in to SBO for public play.` shows. The request waits for the
 hosted, the list searches or Search starts. Only the newest public request waits: a later host, join, list, match or
 leave request drops it. A join waits in another way: you enter the lobby at once, then your game holds its first
 message to the host until the sign-in ends. If the sign-in fails, you leave that lobby.
+
+A [bug report](bugreport.md) signs in the same way when you send it (`sbo bugreport send`) without a valid sign-in, from
+any save. Its POST goes to the SBO server with the API token.
 
 After `sbo off` no sign-in starts until the game restarts.
 

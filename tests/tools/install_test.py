@@ -389,6 +389,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',
+                              'online/bugreport/clean', 'online/bugreport/commands', 'online/bugreport/report',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -404,7 +405,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'world/xionlift', 'online/auth', 'online/mmo',
                                                                    'online/staff', 'online/entry', 'online/modes/sp',
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
-                                                                   'online/notices')),
+                                                                   'online/notices', 'online/bugreport')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and

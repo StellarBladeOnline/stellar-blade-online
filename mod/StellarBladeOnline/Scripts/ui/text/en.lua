@@ -183,7 +183,8 @@ return {
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
         ['fight.scaling']='Enemy scaling',
-        ['online.entry']='Online entry',['online.notices']='Announcements and notices'},
+        ['online.entry']='Online entry',['online.notices']='Announcements and notices',
+        ['online.bugreport']='Bug reports'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -1029,4 +1030,25 @@ return {
         owner_wait='You can play Online again when that ban ends.',
         mute_head='Muted in the chat until %s',mute_head_permanent='Muted in the chat',
         chat_open='The chat is open again.',no_reason='No reason given.'},
+    -- Bug reports (online/bugreport/report.lua): the reasons' names for the form, the words of a send and of
+    -- each answer of the SBO server (SBO-Server docs/api.md, "POST /v1/bug-reports").
+    bugreport={reasons={crash='Crash',visual='Visual bug',connection='Connection',coop='Coop',online='Online',
+        other='Other'},
+        sending='Sending your bug report to the SBO server.',
+        sent='Bug report %d sent. Thank you.',
+        nothing='No bug report waits to be sent. Make one first.',
+        unavailable='Bug reports cannot be sent: a part of SBO they need is off.',
+        title='Bug reports can be sent once a save is loaded.',
+        busy='SBO is waiting for another answer from its server. Try again in a moment.',
+        signed_out='Bug report not sent: the SBO sign-in failed. Try again later.',
+        banned='Bug report not sent: SBO has banned this account.',
+        daily_limit='Bug report not sent: 3 reports a day at most. Try again in %d h.',
+        storage_full='Bug report not sent: the SBO server has no room for reports. Try again tomorrow.',
+        bad_text='Bug report not sent: the SBO server refused a character in %s.',
+        your_words='your description',
+        bad_request='Bug report not sent: the SBO server did not take its form. Update SBO.',
+        server_error='Bug report not sent: the SBO server failed. Try again later.',
+        no_answer='Bug report not sent: the SBO server did not answer. Try again later.',
+        refused='Bug report not sent: the SBO server answered %d.',
+        failed='Bug report not sent: SBO could not hand it to its native part. UE4SS.log says why.'},
 }

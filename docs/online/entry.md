@@ -142,7 +142,9 @@ part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the 
 /v1/me/account`, `GET` and `POST /v1/me/characters`, `DELETE /v1/me/characters/<id>`, `POST
 /v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select`, `GET /v1/me/online?character=<id>`, `PUT
 /v1/me/equipped` and `GET /v1/rules` (below). It also takes Survival Protocol's routes and the three routes of
-online.notices: `GET /v1/announcements`, `GET /v1/notices` and `POST /v1/appeals`. It never takes `POST
+online.notices: `GET /v1/announcements`, `GET /v1/notices` and `POST /v1/appeals`. It takes online.bugreport's `POST
+/v1/bug-reports` with no hex: its body, up to 2 MiB, comes from `sbo-bug-report.json` beside `sbo-request.txt`, which
+the glue reads and deletes ([Bug reports](bugreport.md#how-it-works)). It never takes `POST
 /v1/me/online/changes`: the server grants every gain. It posts one call at a time with the API token. A first `401` asks
 one fresh sign-in, then the same call again. The answer goes to `sbo-entry-api.txt`:
 
