@@ -1,12 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The SBO realm wire, revision 8, the game's side: the datagram header and the AES-GCM nonce, the messages the game
+// The SBO realm wire, revision 9, the game's side: the datagram header and the AES-GCM nonce, the messages the game
 // sends, the strict reader of what the relay sends (mid and far entries included) and the 64-datagram replay window.
 // Written from SBO-Server's docs/relay.md and the anti-cheat plan's contract C3 (revision 5), then the realm action
-// history design (revision 6), the live announcements (revision 7) and the sanction card design (revision 8: the card
-// in bye kicked, online/mmo/card.h; the chat mute's card in mute, then mute_end), never from the server's code. No Windows types and no cipher here: the glue seals
-// and opens (glue/realm.h). tests/native/online/mmo/wire_test.cpp checks it.
+// history design (revision 6), the live announcements (revision 7), the sanction card design (revision 8: the card
+// in bye kicked, online/mmo/card.h; the chat mute's card in mute, then mute_end) and the global chat (revision 9),
+// never from the server's code. No Windows types and no cipher here: the glue seals and opens (glue/realm.h).
+// tests/native/online/mmo/wire_test.cpp checks it.
 #pragma once
 
 #include "link/protocol.h"           // chat_clean
@@ -29,8 +30,8 @@ namespace sbo::mmo {
 // relay, inside a rel) and the close reason removed. 6: the lean and roll bytes and up to four older action records
 // (kPrevActs) in presence and mid entries. 7: revision 6's layout unchanged plus announce (relay to game, inside a
 // rel). 8: revision 7's layout unchanged plus the sanction card in bye kicked, mute and mute_end (relay to game, the
-// last two inside a rel).
-constexpr uint16_t kRealmWire = 8;
+// last two inside a rel). 9: revision 8's layout unchanged plus the chat scope 2 (global) in chat, both ways.
+constexpr uint16_t kRealmWire = 9;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
 constexpr size_t kMaxName = 48, kMaxChat = 200;
@@ -172,6 +173,16 @@ inline std::string profile_msg(uint32_t look, const Outfit &outfit, const std::s
   m.append(reinterpret_cast<const char *>(outfit.data()), outfit.size());
   put(m, n.size(), 1);
   return m + n;
+}
+
+// chat (0x41), inside a rel: scope (0 say, 1 channel, 2 global since wire 9), then the line as u8 len and 1 to
+// kMaxChat bytes (relay.md "chat", 3 + len bytes). The caller cleans the text and never sends an empty one: the relay
+// drops it.
+inline std::string chat_msg(uint8_t scope, const std::string &text) {
+  const std::string t = wire_detail::cut(text, kMaxChat);
+  std::string m(1, char(kChatOut));
+  wire_detail::put(m, scope, 1), wire_detail::put(m, t.size(), 1);
+  return m + t;
 }
 
 // travel (0x46, wire 5), inside a rel: a move of EVE the game declares before the relay sees it. what: 1 warp, 2
@@ -370,7 +381,7 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
         size = 7, m.region = uint32_t(get(q + 1, 4)), m.channel = uint16_t(get(q + 5, 2));
         break;
       case kChatIn:
-        if (!has(11) || q[1] > 1 || q[10] < 1 || q[10] > kMaxChat || !has(size_t(11) + q[10]))
+        if (!has(11) || q[1] > 2 || q[10] < 1 || q[10] > kMaxChat || !has(size_t(11) + q[10]))
           return false;
         size = 11 + q[10], m.scope = q[1], m.id = get(q + 2, 8);
         m.text.assign(reinterpret_cast<const char *>(q + 11), q[10]);

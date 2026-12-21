@@ -81,6 +81,8 @@ return {
     unreadable='Non salvato: impossibile leggere sbo-settings.txt.',not_saved='Non salvato: %s',
     report='La segnalazione va in sbo-report.txt, nella cartella della mod.',
     chat={you='Tu',partner='Partner',said='%s: ',hint='Messaggio · Invio: invia · Tab: risposte · Esc: chiudi',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='Ai vicini · /c o /g: tutto il server · Tab: risposte',global='[Globale] ',
         no_session='La chat richiede una sessione o la lobby PvP.',
         alone='Nessun altro giocatore è ancora connesso: i tuoi messaggi restano sul tuo schermo.',
         off='La chat è disattivata (menu SBO, Impostazioni, Chat).',

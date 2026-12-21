@@ -971,12 +971,14 @@ function Link.new(folder,fs)
     end
     -- Chat (UI-DESIGN 4.2, 5.2). A typed line goes into sbo-say.txt, written only while the native part has taken the
     -- last one (else false, 'busy'), whole and never left as a temporary; false, 'cannot write' when it cannot be.
+    -- scope ('say' or 'global'): a line for the SBO realm (Online's chat), written after a tab and the scope, so the
+    -- native part sends it to the realm only (online/mmo/session.h's say_scope); a cleaned line never holds a tab.
     -- No message here ever holds the text: callers log them.
-    function self.say(text)
+    function self.say(text,scope)
         local final=path('sbo-say.txt')
         if fs.read(final) then return false,'busy' end
         local temp=final..'.tmp'
-        if fs.write(temp,text..'\n') and fs.rename(temp,final) then return true end
+        if fs.write(temp,(scope and '\t'..scope..' ' or '')..text..'\n') and fs.rename(temp,final) then return true end
         fs.remove(temp)
         return false,'cannot write'
     end
@@ -1034,10 +1036,12 @@ function Link.new(folder,fs)
         return out
     end
     -- The native part's sbo-chat.txt, taken and deleted at once: {text=,from=} for each member's line (from: her
-    -- SteamID as digits; ours in the loopback), {fail=true} when one of ours could not go, {race=} for each of her race
-    -- lines, {gift=} for each of her gift lines (or a gift of ours that could not go, as her refusal), {rest=,from=} for
-    -- each member's camp rest (the zone's alias, her SteamID as digits), oldest first; a score line goes to
-    -- take_score(), a dr line to take_dr(), a mode line to take_mode(); anything else is ignored.
+    -- SteamID as digits; ours in the loopback), {text=,name=,scope=} for each line of the SBO realm (name: her SBO
+    -- name, or '#' and the last 4 digits of her SteamID; scope: 'say', 'channel' or 'global'), {fail=true} when one
+    -- of ours could not go, {race=} for each of her race lines, {gift=} for each of her gift lines (or a gift of ours
+    -- that could not go, as her refusal), {rest=,from=} for each member's camp rest (the zone's alias, her SteamID as
+    -- digits), oldest first; a score line goes to take_score(), a dr line to take_dr(), a mode line to take_mode();
+    -- anything else is ignored.
     function self.take_chat()
         local name=path('sbo-chat.txt')
         local text,lines=fs.read(name),{}
@@ -1049,7 +1053,10 @@ function Link.new(folder,fs)
             local scorer,scored=line:match('^score (%d+) (.+)$')
             local dr_from,dr_text=line:match('^dr (%d+) (.+)$')
             local moder,word,moded=line:match('^mode (%d+) (%l+) (.+)$')
-            if scorer then
+            local scope,named,heard=line:match('^realm (%l+) ([^\t]+)\t(.+)$')
+            if scope=='say' or scope=='channel' or scope=='global' then
+                lines[#lines+1]={text=heard,name=named,scope=scope}
+            elseif scorer then
                 if #scores>=64 then table.remove(scores,1) end
                 scores[#scores+1]={from=scorer,text=scored}
             elseif dr_from then

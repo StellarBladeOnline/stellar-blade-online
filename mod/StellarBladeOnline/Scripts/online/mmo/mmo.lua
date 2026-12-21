@@ -61,11 +61,12 @@ function Mmo.new(o)
     local items=Items.new({rows=function() return o.item_rows() end,log=o.log})
     local took=o.took or Took.NONE
     -- The realm's state for other modules: {joined, region (the map hash), wx (weather region index or nil), channel,
-    -- roster}. joined holds 60 s past a lost session (online/mmo/join.h).
+    -- roster, phase}. joined holds 60 s past a lost session (online/mmo/join.h). phase: the realm= line's word, 'on'
+    -- while a session is welcomed (the chat's realm route, main/pass.lua).
     function self.state()
         local r=last
-        if not r then return {joined=false,region=0,wx=nil,channel=0,roster=0} end
-        return {joined=r.joined,region=r.map,wx=Rule.wx(r.map),channel=r.channel,roster=r.roster}
+        if not r then return {joined=false,region=0,wx=nil,channel=0,roster=0,phase='off'} end
+        return {joined=r.joined,region=r.map,wx=Rule.wx(r.map),channel=r.channel,roster=r.roster,phase=r.phase}
     end
     function self.tick()
         took.start()

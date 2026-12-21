@@ -511,8 +511,8 @@ local on_line=table.concat(said,'|')
 assert(on_line:find('|Kaanta: secret one|Kaanta joined.|',1,true) and on_line:find('|Kaanta: secret two|',1,true),
     'Her lines on the line above EVE while the feed cannot show them (no root yet)')
 local made=table.concat(chat_calls,'|',calls+1)
-assert(made:find('^session false|receive Kaanta secret one [%d.]+|fail|session true|receive Kaanta secret two [%d.]+$'),
-    made)
+assert(made:find('^session false false|receive Kaanta secret one [%d.]+ nil|fail|session true false|receive Kaanta '
+    ..'secret two [%d.]+ nil$'),made) -- No realm (online.mmo's realm): the Steam link's lines, with no scope.
 chat_lines={{text='\u{E000}4 Thanks!'},{text='\u{E000}9 x'}}; loops[2].f(); local tail=table.concat(said,'|')
 assert(tail:find('Kaanta: Thanks!',1,true) and tail:find('Kaanta: x',1,true) and not tail:find('\u{E000}',1,true),
     'U10: a quick reply on the line above EVE, never the marker')
@@ -1237,9 +1237,9 @@ assert(#gr.ticks==gr.count+3,'No revive tick after sbo off')
 assert(#tv.ticks==tv.count+2,'No follow tick after sbo off')
 assert(gf.ticks==gift_ticks_off and #gf.received==2,'No gift tick nor gift line after sbo off')
 assert(chat_takes==takes+1,'sbo-chat.txt is still taken after sbo off')
-assert(table.concat(chat_calls,'|',#chat_calls-1)=='clear|session false','sbo off clears the chat and ends it')
+assert(table.concat(chat_calls,'|',#chat_calls-1)=='clear|session false false','sbo off clears the chat and ends it')
 chatting=true; loops[2].f(); chatting=false
-assert(chat_calls[#chat_calls]=='session false','No session after sbo off, whatever the link says')
+assert(chat_calls[#chat_calls]=='session false false','No session after sbo off, whatever the link says')
 assert(#states==written+2 and photos[#photos]:sub(1,2)=='0 ','The world state goes on after sbo off, no photo mode')
 local was_world,was_title=in_world,at_title
 in_world,at_title=false,true; loops[2].f()

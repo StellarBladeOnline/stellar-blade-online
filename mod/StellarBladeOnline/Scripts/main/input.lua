@@ -58,9 +58,10 @@ function M.gap_line(began)
         log('gap '..ms(began-last)..' ms before this frame; no pass in it')
     end
 end
--- sbo-chat.txt, taken and deleted at once: her chat lines to the chat (on the line above EVE while the feed cannot
--- show them: the UI off or failed, or still warming), her race lines to the race, her camp rests to the group module, a
--- line of ours that could not go to the chat's fail. Every 250 ms, and each frame while a race is armed.
+-- sbo-chat.txt, taken and deleted at once: her chat lines (a member's, or a player's of the SBO realm in Online) to
+-- the chat (on the line above EVE while the feed cannot show them: the UI off or failed, or still warming), her race
+-- lines to the race, her camp rests to the group module, a line of ours that could not go to the chat's fail. Every
+-- 250 ms, and each frame while a race is armed.
 function M.inbox()
     for _,line in ipairs(M.link.take_chat()) do
         if line.fail then M.chat.fail()
@@ -73,9 +74,10 @@ function M.inbox()
             local ok,e=true,nil
             if not M.off then ok,e=pcall(M.group.rest,line.rest,line.from) end
             if not ok then log('rest: '..tostring(e)) end
-        elseif line.text then
+        elseif line.text then -- A member's line, or one of the SBO realm with its sender's name and scope.
             local m=line.from and M.link.member(line.from)
-            local got=M.chat.receive((m and m.name) or (M.link.friend()) or '',line.text,M.chat_clock)
+            local got=M.chat.receive(line.name or (m and m.name) or (M.link.friend()) or '',line.text,M.chat_clock,
+                line.scope)
             if got and not M.kit.ready() then
                 local function said(w) return w.chat.said:format(got.name~='' and got.name or w.chat.partner) end
                 local function body(w) return got.quick and w.chat.quick[got.quick] or got.plain or got.text end

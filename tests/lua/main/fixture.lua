@@ -146,6 +146,7 @@ fight_text,fight_reads=nil,0 -- What link.fight() says (the fight= line), and ho
 pilot_text,pilot_reads=nil,0 -- What link.pilot() says (the pilot= line), and how often it was asked.
 chatting,chat_lines,chat_takes=false,{},0 -- link.chatting(), sbo-chat.txt's lines, and its takes.
 said_lines,say_refusal={},nil -- Our lines link.say wrote into sbo-say.txt; why it refuses (nil: it writes).
+said_scopes={} -- Each said line's scope by its index (link.say's second word, for the SBO realm), or none.
 saves_info={} -- link.saves(): the slot line's verdict and saves=, the convert= line, the Steam ID.
 -- Our own files beside sbo-settings.txt (link.read_file, link.write_file): sbo-guide.txt there unless a test removes
 -- it, so the guide does not open by itself at the title.
@@ -191,9 +192,10 @@ fake_link={
     pilot=function() pilot_reads=pilot_reads+1; return pilot_text end,
     chatting=function() return chatting end,
     take_chat=function() chat_takes=chat_takes+1; local lines=chat_lines; chat_lines={}; return lines end,
-    say=function(text)
+    say=function(text,scope)
         if say_refusal then return false,say_refusal end
         said_lines[#said_lines+1]=text
+        said_scopes[#said_lines]=scope
         return true
     end,
     notices=function() return link_notices or {'Kaanta joined.','Kaanta: connection lost.'} end,
@@ -1139,9 +1141,9 @@ package.loaded['ui.kit.kit']={kit=function(opts)
         end}
 end,THEME={text='white',grey='grey',teal='teal',error='red'}}
 -- online/session/chat.lua's model calls as main.lua and the real view make them, each as its words (chat_test tests the
--- model and the view): a session (chat_active), her line given back for the screen, ours queued (chat_out: what take
--- gives).
-chat_calls,chat_active,chat_out,chat_new={},false,{},nil
+-- model and the view): a session (chat_active), lines to the SBO realm (chat_realm), her line given back for the
+-- screen, ours queued (chat_out: what take gives, a text or {text, scope}).
+chat_calls,chat_active,chat_out,chat_new,chat_realm={},false,{},nil,false
 chat_feed=nil -- The model's lines: its notices, once a test asks for them (nil: none kept).
 Chat=dofile('mod/StellarBladeOnline/Scripts/online/session/chat.lua')
 package.loaded['online.session.chat']={new=function(lines,on)
@@ -1162,7 +1164,12 @@ package.loaded['online.session.chat']={new=function(lines,on)
             return {who='partner',name=name,text=text,quick=tonumber(text:match('^\u{E000}([1-8]) ')),plain=(text:gsub('^\u{E000}%d? ?',''))}
         end),
         send=spy('send',function() return true end),active=function() return chat_active end,
-        enable=function() end,lines=function() return chat_feed or {} end,take=function() return table.remove(chat_out,1) end}
+        realm=function() return chat_realm end,enable=function() end,lines=function() return chat_feed or {} end,
+        take=function()
+            local out=table.remove(chat_out,1)
+            if type(out)=='table' then return out[1],out[2] end
+            return out
+        end}
 end,view=Chat.view,clean=Chat.clean,wrap=Chat.wrap,entry=Chat.entry}
 package.loaded.version='v9-test'
 USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | '
@@ -1427,6 +1434,7 @@ function load_main(with_native,no_folder,source)
     kit_calls,kit_opts,menu_view,kit_ready,kit_off,kit_paused,kit_language,kit_sounds={},nil,nil,false,false,false,nil,{}
     menu_place,strip_view,kit_input,input_asks,kit_language_seen=nil,nil,false,0,nil
     kit_views,kit_holder,box_text,box_focuses,said_lines,say_refusal,chat_out,code_text={},nil,'',0,{},nil,{},''
+    said_scopes,chat_realm={},false
     kit_order,kit_projects,her_anchor,markers,mate_v,kit_shown={},0,nil,{},nil,{}
     fake_link.Q={notes={}}
     local chunk

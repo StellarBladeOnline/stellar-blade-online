@@ -1618,8 +1618,14 @@ bool step() {
           delete_chat();
         chat_was = chatting;
         if (!switched_off) {
-          if (!typed.empty())
+          // A line for the realm starts with a tab (core/link.lua's say with a scope): it goes there only, never on
+          // the Steam link too.
+          if (!typed.empty() && typed[0] == '\t') {
+            if (!realm_link.say(typed))
+              event("realm chat: a line refused (no welcomed session or 4 waiting)");
+          } else if (!typed.empty()) {
             link->say(typed);
+          }
           if (!night.empty() && link->linked())
             link->night(night); // Lua logs its lines; the link logs a refusal past the rate.
           if (!parked.empty())
@@ -1641,9 +1647,12 @@ bool step() {
             next_vitals = now + (took_us > 1000 ? 500 : 100); // 10 Hz; 2 Hz after a read over 1 ms (UI-DESIGN 7.3).
           }
           const std::wstring chat = folder + L"sbo-chat.txt";
-          if (link->chat_waiting() && GetFileAttributesW(chat.c_str()) == INVALID_FILE_ATTRIBUTES) {
+          if ((link->chat_waiting() || realm_link.chat_waiting()) &&
+              GetFileAttributesW(chat.c_str()) == INVALID_FILE_ATTRIBUTES) {
             std::string text;
             for (const std::string &line : link->take_chat())
+              text += line + "\n";
+            for (const std::string &line : realm_link.take_chat()) // The realm's lines (online/mmo/session.h).
               text += line + "\n";
             if (!write_text(chat, text))
               DeleteFileW((chat + L".tmp").c_str()); // A line lost, never one left on disk.

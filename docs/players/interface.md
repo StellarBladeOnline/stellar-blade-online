@@ -548,13 +548,13 @@ A slot whose module is off shows blank. `UE4SS.log` says `functions: <entry> (re
 
 ## Session chat
 
-During a session, in the PvP lobby (Xion's training room or a hall lobby) or with `sbo loopback`, Enter opens a text
-box at the top left of the screen, under the feed. It opens in a world only, and not while the game is paused or shows
-the mouse cursor for one of its own screens. In a hall lobby it does not open while EVE sits on one of the game's
-chairs: Enter there picks the game's Get up. While the box is open, the game ignores its own keys, so EVE stands still,
-and the mod's keys (F5, F6, F8) do nothing. If the game pauses or shows the mouse cursor while the box is open (EVE
-dies, or your friend's photo mode pauses your game), the box closes and what you typed is lost. Alt+Enter never opens
-it.
+During a session, in the PvP lobby (Xion's training room or a hall lobby), in Online (SBO Xion and every other map) or
+with `sbo loopback`, Enter opens a text box at the top left of the screen, under the feed. It opens in a world only,
+and not while the game is paused or shows the mouse cursor for one of its own screens. In a hall lobby it does not
+open while EVE sits on one of the game's chairs: Enter there picks the game's Get up. While the box is open, the game
+ignores its own keys, so EVE stands still. The mod's keys (F5, F6, F8) do nothing. If the game pauses or shows the
+mouse cursor while the box is open (EVE dies, or your friend's photo mode pauses your game), the box closes and what
+you typed is lost. Alt+Enter never opens it.
 
 | Key | In the chat box |
 | --- | --- |
@@ -593,10 +593,10 @@ after a later change of language. A player on an older version sees a box glyph,
 | LB | Shift |
 | RB | The accents and symbols page |
 
-The keyboard has the digits, the QWERTY letters, an apostrophe, a comma, a period and a question mark, then Shift,
-the accents page, Space, Delete, Send and Replies. Shift gives the capitals and symbols. The accents page holds accented
-letters, ¡ and ¿. It types at the end of the line only, in the same box the physical keyboard types in, which
-keeps working. Other scripts than the Latin one need the keyboard and the input methods of Windows.
+The keyboard has the digits, the QWERTY letters, an apostrophe, a comma, a period and a question mark, then Shift, the
+accents page, Space, Delete, Send and Replies. Shift gives the capitals and symbols, `/` among them. The accents page
+holds accented letters, ¡ and ¿. It types at the end of the line only, in the same box the physical keyboard types in,
+which keeps working. Other scripts than the Latin one need the keyboard and the input methods of Windows.
 
 - Any keyboard layout works, with accents: the game's own text box turns your keys into characters. A line holds at
   most 200 bytes (200 letters, fewer with accents or emoji), and the rest is cut. From 160 bytes, a counter at the
@@ -616,7 +616,18 @@ keeps working. Other scripts than the Latin one need the keyboard and the input 
 - While you host or have joined a Coop session and nobody is connected yet, the box opens too. Your lines stay on
   your screen, with the same grey notice once. The pad chat (LB and D-pad Left, the function wheel's Chat, the
   quick-reply strip, the on-screen keyboard) works then.
-- Outside a Coop session and the PvP lobby, Enter shows `Chat needs a session or the PvP lobby.`, at most once every 10 s.
+- In Online the chat goes through the SBO server. It opens once the server took you in on the map, after the notice
+  `Joined the shared world, channel <n>.` A line reaches the players of your channel within 60 m. A line that starts
+  with `/c` or `/g` and a space reaches every player on the whole server, on every map and in every channel, for
+  example `/g group at the lift`. Upper case works too (`/C`, `/G`). The prefix is not sent. Lines to the whole server
+  show `[Global]` in front, yours and theirs. The box's hint says `Message nearby · /c or /g: whole server · Tab:
+  replies`. On a controller, `/` is on the Shift page of the keyboard, in place of `$`. The server takes one line a
+  second. Lines typed faster wait their turn. A line that finds four waiting turns red and ends with `(not sent)`. The
+  server never sends you your own line back. After a map change the box and the history stay while the game joins the
+  new map. A line typed during that join turns red too. 30 s with no welcome from the server ends the chat as the end of
+  a session does. A group in Online chats the same way: its lines go through the server too.
+- Outside a Coop session, the PvP lobby and Online, Enter shows `Chat needs a session or the PvP lobby.`, at most once
+  every 10 s.
 - `chat=off` in [sbo-settings.txt](settings.md#sbo-settingstxt), or the Chat section of the Settings tab, hides your
   friend's lines and sends none. Enter then shows `Chat is off (SBO menu, Settings, Chat).`
 - The history is kept in memory only, 50 lines at most. It is cleared when the session ends, at `sbo off` and when

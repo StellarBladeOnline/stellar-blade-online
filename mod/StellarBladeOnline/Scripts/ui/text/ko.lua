@@ -75,6 +75,8 @@ return {
     unreadable='저장 안 됨: sbo-settings.txt를 읽을 수 없습니다.',not_saved='저장 안 됨: %s',
     report='버그 리포트는 모드 폴더의 sbo-report.txt에 저장됩니다.',
     chat={you='나',partner='파트너',said='%s: ',hint='메시지 · Enter로 전송 · Tab으로 빠른답장 · Esc로 닫기',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='근처에 메시지 · /c나 /g로 서버 전체 · Tab으로 빠른답장',global='[전체] ',
         no_session='채팅은 세션 중이나 PvP 로비에서만 쓸 수 있습니다.',
         alone='아직 연결된 다른 플레이어가 없습니다. 메시지는 내 화면에만 표시됩니다.',
         off='채팅이 꺼져 있습니다(SBO 메뉴 > 설정 > 채팅).',

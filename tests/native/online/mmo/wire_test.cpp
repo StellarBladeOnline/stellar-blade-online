@@ -88,10 +88,10 @@ int main() {
   assert(hex(reinterpret_cast<const uint8_t *>(ping.data()), ping.size()) == "03e8030000");
   assert(hello_msg(0, 0, kNoOutfit, "").size() == 33 && hello_msg(1, 7, kNoOutfit, "EVE").size() == 36);
   const std::string hello = hello_msg(0, 0x01020304, kNoOutfit, "EVE");
-  // wire 8 in hello.
-  assert(kRealmWire == 8 && hello == bytes({0x01, 8, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
+  // wire 9 in hello (SBO-Server's relay-global-chat: a relay of another wire refuses the join, then the hello).
+  assert(kRealmWire == 9 && hello == bytes({0x01, 9, 0, 0, 4, 3, 2, 1}) + text(kNoOutfit) + bytes({3, 'E', 'V', 'E'}));
   // Since revision 3 the game sends an empty name: sbo-api names her (relay.md "Join over HTTPS", n=).
-  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 8, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
+  assert(hello_msg(0, 0, kNoOutfit, "") == bytes({0x01, 9, 0, 0, 0, 0, 0, 0, 1}) + std::string(23, '\0') + bytes({0}));
   assert(hello_msg(0, 0, kNoOutfit, std::string(60, 'a')).size() == 33 + 48);
   // A 48-byte cut never splits a character: 47 ASCII bytes then a 2-byte é keeps 47.
   assert(hello_msg(0, 0, kNoOutfit, std::string(47, 'a') + "\xc3\xa9").size() == 33 + 47);
@@ -122,6 +122,28 @@ int main() {
     assert(travel_msg(1, true, 1048577, 0, 0) == bytes({0x46, 1, 0}) + std::string(12, '\0'));
     assert(travel_msg(1, true, 0, 0, -1048577) == bytes({0x46, 1, 0}) + std::string(12, '\0'));
     assert(travel_msg(1, true, -1048576, 1048576, 0) == bytes({0x46, 1, 1, 0, 0, 0xf0, 0xff, 0, 0, 0x10, 0, 0, 0, 0, 0}));
+  }
+
+  // chat (0x41) as SBO-Server's put_msg(GameChat) writes and read_inner decodes it: kind, scope u8, then the text as u8
+  // len and bytes (relay.md: 3 + len bytes); inside rel n as rel's kind, n u16 LE, then the message. At most 200 bytes,
+  // never cut inside a character.
+  {
+    assert(kChatOut == 0x41 && kChatIn == 0x55);
+    assert(chat_msg(0, "hi") == bytes({0x41, 0, 2, 'h', 'i'}));
+    assert(chat_msg(1, "\xc3\xa9" "a") == bytes({0x41, 1, 3, 0xc3, 0xa9, 'a'}));
+    assert(rel_msg(0x0102, chat_msg(1, "ok")) == bytes({0x22, 0x02, 0x01, 0x41, 1, 2, 'o', 'k'}));
+    assert(chat_msg(0, std::string(250, 'a')) == bytes({0x41, 0, 200}) + std::string(200, 'a'));
+    const std::string e = chat_msg(0, std::string(199, 'a') + "\xc3\xa9"); // An e acute on bytes 200 and 201.
+    assert(e.size() == 3 + 199 && uint8_t(e[2]) == 199);
+    // Wire 9's global scope, SBO-Server relay-global-chat world/tests/wire_test.cpp wire9(): rel 0x0102, global "hi"
+    // both ways (the relay's from 76561198000000001).
+    assert(rel_msg(0x0102, chat_msg(2, "hi")) == bytes({0x22, 0x02, 0x01, 0x41, 0x02, 0x02, 'h', 'i'}));
+    std::vector<In> in;
+    assert(read_text(bytes({0x22, 0x02, 0x01, 0x55, 0x02, 0x01, 0x4c, 0x5e, 0x02, 0x01, 0x00, 0x10, 0x01, 0x02, 'h',
+                            'i'}),
+                     in));
+    assert(in.size() == 1 && in[0].kind == kChatIn && in[0].reliable && in[0].rel == 0x0102 && in[0].scope == 2 &&
+           in[0].id == 76561198000000001ull && in[0].text == "hi");
   }
 
   // Everything the relay sends, in one plaintext: welcome, pong, mid (1 entry), far (0), ack, bye, then each inner kind.
@@ -345,8 +367,8 @@ int main() {
   {
     std::string chat0(1, char(kChatIn));
     chat0 += char(0), le(chat0, 1, 8), chat0 += char(0); // A chat of 0 bytes.
-    std::string scope2(1, char(kChatIn));
-    scope2 += char(2), le(scope2, 1, 8), scope2 += char(1), scope2 += "x";
+    std::string scope3(1, char(kChatIn)); // Wire 9 knows scopes 0 to 2.
+    scope3 += char(3), le(scope3, 1, 8), scope3 += char(1), scope3 += "x";
     std::string flag2(1, char(kRosterAdd));
     flag2 += char(0), le(flag2, 1, 8), le(flag2, 0, 4), flag2 += char(2), flag2 += text(kNoOutfit), flag2 += char(0);
     std::string name49(1, char(kRosterAdd));
@@ -357,7 +379,7 @@ int main() {
     // A world line of 0 bytes, of 201, or with a byte outside 0x20 to 0x7e.
     const std::string world0 = bytes({kWorld, 0}), world201 = bytes({kWorld, 201}) + std::string(201, 'a');
     const std::string world_tab = bytes({kWorld, 2}) + "a\t", world_high = bytes({kWorld, 1}) + "\x80";
-    for (const std::string &bad : {chat0, scope2, flag2, name49, short_add, world0, world201, world_tab, world_high}) {
+    for (const std::string &bad : {chat0, scope3, flag2, name49, short_add, world0, world201, world_tab, world_high}) {
       std::vector<In> out;
       assert(!read_text(rel(0, bad), out));
     }
@@ -402,7 +424,7 @@ int main() {
     v.prev_n = 9; // Never more than four go out: the relay would refuse the datagram.
     assert(presence_msg(0x0102, v).size() == 63 && presence_msg(0x0102, v)[42] == 4);
     const Outfit o = outfit_of(kOutfitHex);
-    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010800010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
+    assert(hello_msg(1, 0x0a0b0c0d, o, "Ann") == unhex("010900010d0c0b0a") + unhex(kOutfitHex) + unhex("03416e6e"));
     assert(rel_msg(0x0102, profile_msg(7, o, "")) == unhex("2202014307000000") + unhex(kOutfitHex) + unhex("00"));
     std::vector<In> got;
     assert(read_text(unhex("1301020105010000" "00ffffffff020000000807feff03000400a500090c11ed0f341256"

@@ -80,6 +80,8 @@ return {
     unreadable='Nie zapisano: nie można odczytać sbo-settings.txt.',not_saved='Nie zapisano: %s',
     report='Raport o błędzie trafi do pliku sbo-report.txt w folderze moda.',
     chat={you='Ty',partner='Partner',said='%s: ',hint='Wiadomość · Enter: wyślij · Tab: odpowiedzi · Esc: zamknij',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='W pobliżu · /c lub /g: cały serwer · Tab: odpowiedzi',global='[Globalny] ',
         no_session='Czat wymaga sesji lub lobby PvP.',
         alone='Żaden inny gracz nie jest jeszcze połączony: twoje wiadomości widać tylko na twoim ekranie.',
         off='Czat jest wyłączony (menu SBO, Ustawienia, Czat).',not_sent=' (nie wysłano)',

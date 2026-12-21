@@ -79,6 +79,8 @@ return {
     unreadable='Non enregistré : sbo-settings.txt est illisible.',not_saved='Non enregistré : %s',
     report='Le rapport de bug va dans sbo-report.txt, dans le dossier du mod.',
     chat={you='Vous',partner='Partenaire',said='%s : ',hint='Message · Entrée : envoyer · Tab : réponses · Échap : fermer',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='À proximité · /c ou /g : tout le serveur · Tab : réponses',global='[Global] ',
         no_session='La discussion demande une session ou le lobby JcJ.',
         alone="Aucun autre joueur connecté pour l'instant : vos messages restent sur votre écran.",
         off='La discussion est coupée (menu SBO, Réglages, Discussion).',

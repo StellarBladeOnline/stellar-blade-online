@@ -81,6 +81,8 @@ return {
     unreadable='No guardado: no se puede leer sbo-settings.txt.',not_saved='No guardado: %s',
     report='El informe de errores se guarda en sbo-report.txt, en la carpeta del mod.',
     chat={you='Tú',partner='Compañero',said='%s: ',hint='Mensaje · Intro para enviar · Tab: frases · Esc para cerrar',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='Mensaje cercano · /c o /g: todo el servidor · Tab: frases',global='[Global] ',
         no_session='El chat necesita una sesión o la sala PvP.',
         alone='Aún no hay otro jugador conectado: tus mensajes solo se ven en tu pantalla.',
         off='El chat está desactivado (menú SBO, Ajustes, Chat).',

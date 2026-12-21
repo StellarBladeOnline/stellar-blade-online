@@ -71,6 +71,8 @@ return {
     unreadable='未儲存：無法讀取sbo-settings.txt。',not_saved='未儲存：%s',
     report='錯誤報告會寫入模組資料夾中的sbo-report.txt。',
     chat={you='你',partner='隊友',said='%s：',hint='輸入訊息 · Enter傳送 · Tab快捷語 · Esc關閉',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='傳給附近玩家 · /c或/g傳給整個伺服器 · Tab快捷語',global='[全服] ',
         no_session='必須先加入房間或PvP大廳才能聊天。',
         alone='還沒有其他玩家連線：你的訊息只會顯示在你的畫面上。',
         off='聊天已關閉（SBO選單 > 設定 > 聊天）。',not_sent='（未送出）',

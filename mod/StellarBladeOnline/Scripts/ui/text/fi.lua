@@ -79,6 +79,8 @@ return {
     unreadable='Ei tallennettu: sbo-settings.txt ei ole luettavissa.',not_saved='Ei tallennettu: %s',
     report='Virheraportti tallentuu modin kansioon tiedostoon sbo-report.txt.',
     chat={you='Sinä',partner='Kumppani',said='%s: ',hint='Viesti · Enter lähettää · Tab: vastaukset · Esc sulkee',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='Lähellä oleville · /c tai /g: koko palvelin · Tab: vastaukset',global='[Globaali] ',
         no_session='Keskustelu vaatii istunnon tai PvP-aulan.',
         alone='Kukaan muu pelaaja ei ole vielä yhteydessä: viestisi näkyvät vain sinun näytölläsi.',
         off='Keskustelu on pois päältä (SBO-valikko, Asetukset, Keskustelu).',

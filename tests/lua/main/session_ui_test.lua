@@ -117,7 +117,7 @@ load_main(true)
 in_world,kit_ready=true,true
 local ALONE='system No other player is connected yet: your messages stay on your screen. '
 local function last_session()
-    for i=#chat_calls,1,-1 do local s=chat_calls[i]:match('^session (%a+)$') if s then return s end end
+    for i=#chat_calls,1,-1 do local s=chat_calls[i]:match('^session (%a+) %a+$') if s then return s end end
 end
 local function alones(from)
     local count=0
@@ -178,6 +178,58 @@ assert(last_session()=='true','Joined alone: a session')
 link_mode='none'; quarter()
 assert(last_session()=='false','Mode none outside the lobby: no session')
 chat_active,in_world,kit_ready=false,false,false
+
+-- Online (the SBO realm, online.mmo's realm; SBO Xion is one of its maps): from its welcome (realm=on) the chat holds a
+-- session with no Coop session at all. Its lines go to the realm only (link.say with their scope), never stay on our
+-- screen alone. A map change keeps it for 30 s of passes, then it ends: its loading screen (no pawn: realm map 0, so
+-- closed for "no map") and its new join (signing, joining, hello). Only off ends it at once.
+settings_text,status_text,link_mode='',plain,'none'
+load_main(true)
+in_world,kit_ready=true,true
+local REALM='realm=%s joined=1 map=77c240fe r=77c240fe ch=2 n=3 rtt=40 mid=1 far=0 err=- note=0:- until=0\n'
+local function realm_session()
+    for i=#chat_calls,1,-1 do local a,b=chat_calls[i]:match('^session (%a+) (%a+)$') if a then return a,b end end
+end
+chatting=false; quarter()
+assert(realm_session()=='false','Online before the realm: no session')
+status_text=plain..REALM:format('on'); quarter(); quarter() -- The realm's tick reads its line after the chat's turn.
+local held,to_realm=realm_session()
+assert(held=='true' and to_realm=='true','Welcomed: a session, its lines to the realm')
+calls_at,said_at=#chat_calls,#said_lines
+chat_out={{'à tous','global'}}; quarter()
+assert(said_lines[#said_lines]=='à tous' and said_scopes[#said_lines]=='global' and alones(calls_at)==0
+    and not fails(calls_at) and not logged('à tous'),'To the realm with its scope, never in the log')
+calls_at=#chat_calls
+say_refusal='busy'; chat_out={{'encore','say'}}; quarter()
+assert(fails(calls_at) and #said_lines==said_at+1,'Refused: marked not sent')
+say_refusal=nil
+-- A player's line of the realm (sbo-chat.txt's realm line): to the feed with her name and its scope.
+calls_at=#chat_calls
+chat_lines={{text='salut',name='Lily Rose',scope='global'}}; quarter()
+assert(('|'..table.concat(chat_calls,'|',calls_at+1)..'|'):find('|receive Lily Rose salut [%d.]+ global|'),
+    'Her name and the scope')
+status_text=plain..REALM:format('signing'); quarter(); quarter()
+held,to_realm=realm_session()
+assert(held=='true' and to_realm=='true','A new join after a map change: still held')
+for _=1,120 do quarter() end
+assert(realm_session()=='false','30 s of passes with no welcome: no session')
+status_text=plain..REALM:format('on'); quarter(); quarter()
+assert(realm_session()=='true')
+status_text=plain..REALM:format('closed'); quarter(); quarter()
+held,to_realm=realm_session()
+assert(held=='true' and to_realm=='true','A loading screen (closed, no map): still held')
+status_text=plain..REALM:format('signing'); quarter(); quarter()
+assert(realm_session()=='true','Its new join after the load: still held')
+status_text=plain..REALM:format('on'); quarter(); quarter()
+assert(realm_session()=='true')
+status_text=plain..REALM:format('closed'); quarter(); quarter()
+for _=1,120 do quarter() end
+assert(realm_session()=='false','Closed for 30 s of passes (a refusal or a ban): no session')
+status_text=plain..REALM:format('on'); quarter(); quarter()
+assert(realm_session()=='true')
+status_text=plain..REALM:format('off'); quarter(); quarter()
+assert(realm_session()=='false','Realm off: no session at once')
+chat_active,in_world,kit_ready,status_text=false,false,false,plain
 
 -- Join codes (online/session/join.lua for real on the fake kit; join_test tests it). who_can_join=invitation hosts with
 -- a code (0.11's code reads as invitation). Join

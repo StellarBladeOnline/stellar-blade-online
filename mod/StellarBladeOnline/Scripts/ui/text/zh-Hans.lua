@@ -73,6 +73,8 @@ return {
     unreadable='未保存：无法读取sbo-settings.txt。',not_saved='未保存：%s',
     report='错误报告将写入模组文件夹中的sbo-report.txt。',
     chat={you='你',partner='队友',said='%s：',hint='输入消息 · 按Enter发送 · 按Tab快捷语 · 按Esc关闭',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='发给附近玩家 · /c或/g发给整个服务器 · 按Tab快捷语',global='[全服] ',
         no_session='聊天需要先加入房间或PvP大厅。',
         alone='还没有其他玩家连接：你的消息只显示在你的屏幕上。',
         off='聊天已关闭（SBO菜单 > 设置 > 聊天）。',not_sent='（未发送）',

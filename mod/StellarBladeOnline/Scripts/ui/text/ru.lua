@@ -80,6 +80,8 @@ return {
     unreadable='Не сохранено: не удается прочитать sbo-settings.txt.',not_saved='Не сохранено: %s',
     report='Отчет об ошибке сохраняется в sbo-report.txt в папке мода.',
     chat={you='Вы',partner='Партнер',said='%s: ',hint='Сообщение · Enter: отправить · Tab: ответы · Esc: закрыть',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='Рядом · /c или /g: весь сервер · Tab: ответы',global='[Общий] ',
         no_session='Для чата нужна сессия или PvP-лобби.',
         alone='Пока не подключен ни один другой игрок: ваши сообщения видны только вам.',
         off='Чат выключен (меню SBO, Настройки, Чат).',not_sent=' (не отправлено)',
