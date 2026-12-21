@@ -1221,7 +1221,7 @@ M.closet_studio_look=function(look)
 end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
-    if not in_pass then frames=frames+1; slot_tick() end
+    if not in_pass then frames=frames+1; run('restore','closet slot line',slot_tick) end
     run('restore','closet',dress_restore)
     if not weapon_restored then weapon_restored=true; run('restore','closet weapon',weapon.restore) end
 end

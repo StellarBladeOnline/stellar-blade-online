@@ -37,7 +37,7 @@ local function wire(raising, real, fields)
         ['closet.dress'] = {new = function(o)
             given.dress = o
             local d = part('dress'); d.installed = function() end; d.choices = function() return {} end
-            d.restore = function() end
+            d.restore = fields and fields.on_dress_restore or function() end
             d.held = function() return given.held == true end
             return d
         end, usable = function(p) given.usable = p; return {path = p} end,
@@ -1766,6 +1766,26 @@ local tests = {
             M.closet.tick()
             ok(contains(given.ticked, 'thumbs'), 'the pass went on')
             eq(#logged, 1, 'one error') ok(logged[1]:find('^closet weapon: .*weapon raised'), logged[1])
+        end)
+        package.loaded['closet.weapon'] = real
+        ok(good, why)
+    end,
+    -- Task OL8j (review of Task OL8i): the frame's slot line watch runs under a guard of its own, as the restores beside
+    -- it. One that raises never keeps EVE's kept look or her weapon off.
+    a_slot_line_watch_that_raises_never_skips_the_restores = function()
+        local real = package.loaded['closet.weapon']
+        local dress, weapon = 0, 0
+        package.loaded['closet.weapon'] = {new = function()
+            return {tick = function() end, restore = function() weapon = weapon + 1 end}
+        end}
+        local good, why = pcall(function()
+            local M, _, logged = wire({}, nil, {on_dress_restore = function() dress = dress + 1 end})
+            M.hud_shown = true
+            M.link.saves = function() error('saves raised') end
+            M.guarded('closet', M.closet.restore) -- As main/frame.lua calls it.
+            M.guarded('closet', M.closet.restore)
+            eq(dress, 2, "the dress's restore each frame") eq(weapon, 1, "the weapon's once")
+            eq(#logged, 2) ok(logged[1]:find('^closet slot line: .*saves raised'), logged[1])
         end)
         package.loaded['closet.weapon'] = real
         ok(good, why)
