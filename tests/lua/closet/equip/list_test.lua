@@ -2383,6 +2383,64 @@ return run('list', {
         List.clock, List.BUDGET = clock, math.huge
         if not good then error(why, 0) end
     end,
+    -- Game test of 5f30b9edc (screenshot 12): after F to By Name SB's list lit Planet Diving while its detail panel
+    -- kept our old row's name. F is no input of ours. SB's sort moved its SortIndex and its selection and left the
+    -- same items at the same places (one row of SB's), so the still reads kept the last hover. SB's redraw for the
+    -- sort draws other rows in the entries too, so the stars are read again. late: SB selects two reads later.
+    sbs_own_sort_is_read_with_no_input = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock = function() return t end
+        local good, why = pcall(function()
+            for _, late in ipairs({false, true}) do
+                local by = late and 'late: ' or 'at once: '
+                F.reset()
+                List.sorted_said = nil
+                local p = F.page({items = sb(1), focused = 1})
+                p.inven.SortIndex = 0
+                local lv = p.lv
+                F.pooled(lv, function(e)
+                    local grade = F.panel('Image_Grade')
+                    grade.Brush = {ResourceObject = F.obj('grade_3')}
+                    local root = F.panel('Overlay')
+                    root:AddChild(grade)
+                    e.grade, e.WidgetTree = grade, F.obj('WidgetTree', {RootWidget = root})
+                end)
+                local l, spy = make(p, {n = 3, pass = function() return pass end})
+                local function read(n, still)
+                    for _ = 1, n do pass = pass + 1; t = t + 0.1; l.tick(still); lv:paint() end
+                end
+                read(6)
+                lv.select(2)
+                read(6)
+                eq((l.hovered(true)).id, 'custom:c2', by .. 'our row selected')
+                eq(p.title.t, 'Ours 2', by .. 'its name in the panel')
+                read(12, true)
+                local function sbs() lv.select(0); p.title.t = 'Planet Diving' end
+                p.inven.SortIndex = 1
+                lv:RegenerateAllEntries() -- SB's own.
+                if not late then sbs() end
+                lv:paint()
+                read(2, true)
+                if late then sbs() end
+                read(12, true)
+                eq(p.title.t, 'Planet Diving', by .. "SB's row named in the panel")
+                eq(l.hovered(true), nil, by .. "SB's row is the row read") eq(l.selected(true), nil, by .. 'none of ours')
+                for i, e in ipairs(lv:GetDisplayedEntryWidgets()) do
+                    eq(e.grade.vis, e.item.DataIndex == -1 and 2 or 0, by .. 'the stars of entry ' .. i)
+                end
+                local n = 0
+                for _, m in ipairs(spy.logs) do
+                    if m:find("equip: SB's sort (SortIndex 0 to 1) with no input: the list read as after input", 1, true) then
+                        n = n + 1 end end
+                eq(n, 1, by .. 'said once')
+                local reads, shown = 0, lv.GetDisplayedEntryWidgets
+                lv.GetDisplayedEntryWidgets = function(x) reads = reads + 1; return shown(x) end
+                read(5, true) eq(reads, 0, by .. 'the still reads rest again')
+            end
+        end)
+        List.clock = clock
+        if not good then error(why, 0) end
+    end,
     -- Review of 3c50eee8 (closet/thumbs.lua's note: IsValid passes on a reused pointer): an entry's kept Images
     -- (List.IMAGES) and grade stars (List.GRADES) are used only while the entry and each Image keep the full names read
     -- when they were kept. A new entry at a freed entry's address, other widgets at its Images' addresses (their

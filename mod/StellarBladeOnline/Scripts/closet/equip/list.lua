@@ -832,6 +832,7 @@ function List.new(o)
     -- read is still (closet/equip/page.lua's: no input for its SENSE s, the pointer still); only a still read rests
     -- SB's items (rests below), a read after input reads them.
     local memo,still_read={},false
+    local sort_hot=-math.huge -- Until then no read is still: SB sorted its list (split).
     -- (game check of 43ebf5e7: the Drone's list with its pack row Bayonetta Weapons clicked was filled again each
     -- pass, the highlight went between SB's Pod 042 Pack and our row and our row could not be kept): the id of our row
     -- under the selection at the last read, put back on its row by a refill (SB's rebuild or ours took it off).
@@ -1192,6 +1193,19 @@ function List.new(o)
         local p,at=pass(),id_of(lv)
         if p~=nil and memo.p==p and memo.at==at then return memo.sb,memo.mine end
         if rests(lv,at) then memo.p,memo.worn=p,nil; return memo.sb,memo.mine end
+        -- Game test of 5f30b9edc: F on SB's own sort is no input of ours. SB's sort of one row of its own leaves the
+        -- items at their places (this memo stays), so the still reads kept our old row, its text in SB's panel and the
+        -- old stars. The reads for a List.QUIET s after a sort are read as after input: SB selects its row and draws
+        -- its entries again in them. One line a Lua load.
+        local si=sort_now()
+        if memo.at==at and memo.si~=nil and si~=memo.si then
+            if still_read and not List.sorted_said then
+                List.sorted_said=true
+                log(("equip: SB's sort (SortIndex %s to %s) with no input: the list read as after input for %.1f s")
+                    :format(tostring(memo.si),tostring(si),List.QUIET))
+            end
+            sort_hot,still_read=List.clock()+List.QUIET,false
+        end
         local xs=items_of(lv)
         local all=memo.at==at and memo.all or NONE
         -- Measured in game (l_split 3 to 7 ms with the collector at list opens; over engine-like fakes 20 KB a
@@ -1200,7 +1214,7 @@ function List.new(o)
         local keep,n=0,math.min(#all,#xs)
         while keep<n and all[keep+1].at==id_of(xs[keep+1]) do keep=keep+1 end
         if keep==#all and keep==#xs and memo.all then
-            memo.p,memo.worn,memo.si,memo.till=p,nil,sort_now(),List.clock()+List.AGAIN
+            memo.p,memo.worn,memo.si,memo.till=p,nil,si,List.clock()+List.AGAIN
             if not List.split_said then
                 List.split_said=true
                 log('equip: list rows unchanged since the last read: their tables kept')
@@ -1232,7 +1246,7 @@ function List.new(o)
             sb={}
             for _,r in ipairs(rows) do if not (r.mine or r.blank) then sb[#sb+1]=r end end
         end
-        memo={p=p,at=at,sb=sb,mine=mine,all=rows,blanks=blanks,si=sort_now(),till=List.clock()+List.AGAIN}
+        memo={p=p,at=at,sb=sb,mine=mine,all=rows,blanks=blanks,si=si,till=List.clock()+List.AGAIN}
         return sb,mine
     end
     -- SB's texts back. sb_row: SB's own row is hovered, SB set the panel's visibility for it: left alone. Else
@@ -1495,6 +1509,7 @@ function List.new(o)
         local lv=live_list()
         if not lv then return nil end
         local p=pass()
+        still=still and List.clock()>=sort_hot
         if sl.lv==l_at and sl.memo==memo and (p~=nil and sl.p==p or still) then sl.p=p; return sl.row end
         local sel=U.valid(lv:BP_GetSelectedItem())
         local row=nil
@@ -1522,7 +1537,8 @@ function List.new(o)
             end
         end
         local p=pass()
-        if hv.lv==l_at and hv.memo==memo and (p~=nil and hv.p==p or still==true) then
+        still=still==true and List.clock()>=sort_hot
+        if hv.lv==l_at and hv.memo==memo and (p~=nil and hv.p==p or still) then
             hv.p=p
             return hv.row,hv.at,hv.s
         end
@@ -1747,7 +1763,7 @@ function List.new(o)
     function self.tick(still)
         local t_tick=List.clock() -- A fill step's budget counts the tick's reads before it.
         wb.t0,wb.n,wb.last=t_tick,0,0 -- The tick's entry walks share one budget from here.
-        still_read=still==true
+        still_read=still==true and t_tick>=sort_hot
         local m=o.master and U.valid(o.master())
         if m and named(m,m_named)~=mname then self.forget(); mname,missing=m_named.full,{} end
         local _,set,inven,lv=widgets(true)
@@ -1940,7 +1956,7 @@ function List.new(o)
         last_hover,last_sel=nil,nil
         hv,sl,nm_memo={},{},nil
         aimed,marked,gone=false,false,nil
-        sel_id,rf=nil,{n=0,at=-math.huge}
+        sel_id,rf,sort_hot=nil,{n=0,at=-math.huge},-math.huge
         lk,lit_due={till=-math.huge},false -- No engine call: the master and its entries may be freed.
         star_q,star_i={},1
         -- Review of 3c50eee8: the entries' records and the stars Hidden (List.IMAGES, GRADES, STARS) end with the list:
