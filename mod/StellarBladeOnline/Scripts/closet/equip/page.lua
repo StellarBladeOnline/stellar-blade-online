@@ -1178,6 +1178,13 @@ function EquipPage.new(o)
     -- So the bar's type is compared without case. Its Favorite part (_FavoritesOff) is kept as read.
     -- pace.part(t): t without its Favorite part (any case), or nil. pace.same(a, b): a and b alike without case.
     -- pace.listed(t): t's part without the Favorite part is Equip or UnEquip. A spelling other than SB's is said once.
+    -- pace.stats(): SB's stats page (View Stats) shows. Task OL8h (pictures 07-09): our hints showed and acted on it.
+    -- It is state 3 of SB's Equipment logic: Square goes there from an open list (FUN_141db73a0) and from the grid
+    -- (0x141db6070). Its enter (FUN_141db82b0) writes 'EquipStatViewer' (0x145c2a3a8, read there alone) into
+    -- WB_Common_Indicator.IndicatorType. Its Cancel (0x141db8c50) goes back to the state before (logic +0x1ec): its
+    -- enter selects the list's row again (FUN_141db6090) or focuses the last tile (FUN_141db5590), and a selection or a
+    -- tile's focus writes its own type (0x141dce9a0, FUN_141dd1f40, FUN_141dbe210) [V Ghidra 26123051]. Hold 1 keeps
+    -- Square from SB, so a closet page has no stats page under it: not read there.
     function pace.part(t)
         if t==nil then return nil end
         local n=#t-#FAV_PART
@@ -1185,6 +1192,15 @@ function EquipPage.new(o)
         return t
     end
     function pace.same(a,b) return a~=nil and b~=nil and (a==b or a:lower()==b:lower()) end
+    function pace.stats()
+        if #stack>0 then return false end
+        local ok,on=pcall(function()
+            local m=menu()
+            local w=m and U.valid(m.WB_Common_Indicator)
+            return w and pace.same(U.text(w.IndicatorType),'EquipStatViewer')
+        end)
+        return ok and on==true
+    end
     function pace.listed(t)
         local base=pace.part(t)
         local l=base and base:lower()
@@ -2461,6 +2477,7 @@ function EquipPage.new(o)
     end
     local function cam_where()
         if framing or region_view() or self.showing_grid() then return nil end
+        if pace.stats_on then return "camera: not on SB's stats page" end
         if stack[1] and stack[1].region and not custom_only() then return 'camera: not on a closet page' end
         -- SB's Exterior grid, one of its lists or the Custom list in SB's list.
         if (#stack==0 or custom_only()) and not salon.shown() then return nil end
@@ -3417,6 +3434,7 @@ function EquipPage.new(o)
         pace.unpair()
         if pace.search and pace.search.typing() then return pace.search_word(word=='select' and 'enter' or word) end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
+        if pace.stats() then return word=='left' or word=='right' end -- SB's stats page: no word of ours, as on a list.
         if framing then return frame_word(word) end
         if word=='refresh' and pace.settling() then pace.top_word=clock(); return true end
         if cam_on and word=='back' then return leave(true) end
@@ -3441,6 +3459,7 @@ function EquipPage.new(o)
         if region.unhold then region.unhold('a key came') end -- Task OL7h: a key drops a held region click.
         pace.unpair()
         if pace.search and pace.search.typing() then return pace.search_word(word) end
+        if pace.stats() then pace.sense.at=clock(); return false end -- SB's stats page: its own keys only.
         if word=='search' then return pace.search_open() end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then -- The camera's keys move the view; C (its mode) does nothing there.
@@ -3631,6 +3650,7 @@ function EquipPage.new(o)
         elseif counted then pace.count_at=clock()
         elseif pace.count_at and clock()-pace.count_at<EquipPage.CLICK_SAME then return true end
         pace.sense.at,pace.sense.settle,pace.close_due=clock(),nil,nil -- An input ends the grid's settle.
+        if pace.stats() then return false end -- SB's stats page: each click is SB's.
         -- On SB's grid and a region page (the Custom list too) left_clicks presses each left click (the pass).
         if button=='left' and not counted and (#stack==0 or on_region()) and not framing
             and clicks_counted and clicks_read then
@@ -4144,6 +4164,17 @@ function EquipPage.new(o)
                 or (o.nav_held and o.nav_held() or 0)~=0
             if inp or bits~=sense.bits or h~=sense.h then sense.at=t end
             sense.bits,sense.h=bits,h
+            -- SB's stats page (pace.stats): read each frame after input, else once a TICK. A click that waits for a
+            -- hover or a focus was the one that opened it.
+            if t-sense.at<EquipPage.SENSE or t>=(sense.stats_at or -math.huge) then
+                sense.stats_at,pace.stats_on=t+EquipPage.TICK,pace.stats()
+                if pace.stats_on and not pace.stats_said then
+                    pace.stats_said=true
+                    log("equip: SB's stats page shows: none of our hints, keys and clicks there")
+                end
+            end
+            local stats=pace.stats_on
+            if stats then hint_wait,click_at,clicked,sb_click=nil,nil,nil,nil end
             lap('f_rd_in') -- The native reads apart from SB's list read (f_reads) for the game check.
             -- Game check (test-all, 9 Dec: f_reads 39 ms at 19:57:35 with no collector said, 15-29 ms with it): the
             -- first f_reads over 8 ms says its pad levels' share and the heap's change (down: the collector ran), once.
@@ -4206,7 +4237,7 @@ function EquipPage.new(o)
             lap('f_reads')
             local l=(bits//2)%2 -- L3 [R closet/native.lua M.pad_bits: 2 L3]
             local v=(bits//8)%2 -- Back (View) [R closet/native.lua M.pad_bits: 8 Back]
-            if v==1 and view_bit==0 then save_preset("the pad's View") end
+            if v==1 and view_bit==0 and not stats then save_preset("the pad's View") end
             view_bit=v
             -- The lighting set in Camera/Lighting holds everywhere (Schizo 1 Dec 2026): no page, list or row of ours
             -- changes it. Where the camera does not tick, keep() still puts it on a studio that came.
@@ -4375,7 +4406,7 @@ function EquipPage.new(o)
             lap('f_tile')
             if sort and top_ok and o.top_presses then
                 local n=pace.settled(o.top_presses() or 0)
-                if #stack>0 and not custom_only() then n=0 end -- A closet page over the Custom list: not a step.
+                if stats or #stack>0 and not custom_only() then n=0 end -- A page over the list: not a step.
                 if clock()<(pace.top_drop or -math.huge) then n=0 end -- The Y press of an Apply: not a step.
                 for _=1,math.min(n,2) do if sort then sort_step('top hold presses '..n) end end
             end
@@ -4470,13 +4501,13 @@ function EquipPage.new(o)
             end
             -- SB's Equip or Unequip hint on the Custom row under the cursor as it is worn (pace.sb_equip).:
             -- our worn row of SB's list too (SB gives a row past its own Equip, list_layout); not worn, SB's own.
-            local lrow=#stack==0 and not cam_on and cur and cur.target==list and cur.row
+            local lrow=#stack==0 and not (cam_on or stats) and cur and cur.target==list and cur.row
             local crow=custom_only() and not cam_on and region.seen() or lrow and lrow.fit and lrow.worn and lrow or nil
             local fine_eq,e_eq=pcall(pace.sb_equip,crow and crow.fit and crow or nil,
                 #stack==0 and cur and cur.target==list and cur.row==nil,crow~=nil and crow==lrow,cur and cur.sel)
             if not fine_eq then why('sb_equip',"SB's Equip hint on our Custom row: "..tostring(e_eq)) end
             -- A custom outfit row of SB's list: its favourite mark (G, R3, a click on this hint).
-            local fr=#stack==0 and not cam_on and cur and cur.target==list and cur.row
+            local fr=#stack==0 and not (cam_on or stats) and cur and cur.target==list and cur.row
             local fav_id=fr and fr.fit and fr.id:find('^custom:') and fr.id or nil
             local fine_fav,e_fav=pcall(pace.sb_fav,fav_id,cur and cur.target==list and cur.row==nil)
             if not fine_fav then why('fav',"SB's Favorite hint: "..tostring(e_fav)) end
@@ -4536,7 +4567,7 @@ function EquipPage.new(o)
                         or pace.hint('preview',label,'None','preview','P',nil,nil,base)
                 end
             end
-            show_hints(line)
+            show_hints(not stats and line or nil)
             local names=(((o.words and o.words() or {}).closet or {}).equip or {}).sorts
             local ok_label,e_label=pcall(label_show,sort and names and names[sort] or nil)
             if not ok_label then why('label',"SB's sort label: "..tostring(e_label)) end
@@ -4611,12 +4642,14 @@ function EquipPage.new(o)
                 local custom=custom_only()
                 if custom then reading=pace.region_clicks() end
                 -- The Custom list's favourite is region_fav's (its rows are not SB's list's rows under cur).
-                if r==1 and r3==0 then if cam_on then cam.reset() elseif not region_fav() then fav() end end
+                if r==1 and r3==0 and not stats then
+                    if cam_on then cam.reset() elseif not region_fav() then fav() end
+                end
                 -- 3 D-pad Right alone, 1 D-pad Left alone [R main/boot.lua sbo_held]
                 if cam_on then
                     -- D-pad Right steps the light preset, as its hint shows (the pad's way to V).
                     if h==3 and dpad~=nil and dpad~=3 then cam.word('light_next') end
-                elseif (not salon.shown()) and h==3 and dpad~=nil and dpad~=3 and colour() then
+                elseif not (stats or salon.shown()) and h==3 and dpad~=nil and dpad~=3 and colour() then
                     dropped_at=clock()+EquipPage.DROP end
                 -- S5: SB's grid's left clicks from the native count (each WM_LBUTTONDOWN), pressed as the bind's
                 -- (self.click); a count after a pass with no read is a backlog (another tab, a region page): dropped.

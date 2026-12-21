@@ -5957,6 +5957,62 @@ return run('page', {
     -- Equipped badge and SB's bar said Equip): SB draws a row past its own as one not worn [V Ghidra 26123051:
     -- SBO_EquipInven_SelectRow calls SetIndicator(inven, 0, 1, 0, 0) at 0x141dcd3f6]. Our worn row of SB's list takes
     -- 'EquipedDetail' and UnEquip, the Favorite part kept; once it is no longer worn SB's own layout and type come back.
+    -- Task OL8h (pictures 07-09, log 23:50:20.331 "hint colour hovered after the click: acted"): on SB's stats page our
+    -- Camera/Lighting and Colour & options hints showed and acted, over the place where View Stats was. There none
+    -- shows or acts by mouse, key or pad, from a row of ours, SB's row and the Stock sort. They come back on Back.
+    sbs_stats_page_has_none_of_our_hints_keys_and_clicks = function()
+        for _, case in ipairs({'custom:x', 'sb', 'stock'}) do
+            local at = case .. ': '
+            local cam = fake_cam()
+            local p, s, L = make({}, nil, {cam = cam})
+            local bar = F.widget('WB_Common_Indicator', 4)
+            bar.IndicatorType = 'UnEquip'
+            function bar:EventNotification() end
+            s.master.WB_Common_Indicator = bar
+            s.clicking = true
+            local function step(dt) s.now = s.now + (dt or 0.02); p.tick() end
+            if case == 'stock' then
+                L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+                s.top_n = 1; step(EquipPage.TOP_SETTLE + 0.01)
+                eq(p.sort(), 'stock')
+            end
+            if case == 'custom:x' then L.on(case) else L.sb() end
+            step(); step(0.1); step()
+            eq(has_hint(s, 'camera'), true, at .. 'on the list') eq(has_hint(s, 'colour'), true, at .. 'on the list')
+            -- The first click on View Stats: SB opens its stats page, our hint is under the pointer a moment later.
+            s.clicks = 1; step()
+            bar.IndicatorType = 'EquipStatViewer'; s.hint_hover = 'colour'
+            step()
+            eq(#s.opens, 0, at .. 'the late hover opens no colour page') eq(#(s.hint_line or {}), 0, at .. 'no hint')
+            -- The second click of the double, then one on each of our hints.
+            s.dbls = 1; step()
+            for _, id in ipairs({'colour', 'camera', 'sort', 'fav', 'preview', 'search', 'save_preset'}) do
+                s.hint_hover = id
+                s.clicks = 1; step() s.now = s.now + 0.6
+                eq(p.click('left'), false, at .. id) eq(p.click('right'), false, at .. id)
+                step()
+            end
+            s.hint_hover = nil
+            local ticks = cam.ticks
+            for _, w in ipairs({'right', 'left', 'select', 'fav', 'refresh', 'cam_mode', 'light_next', 'picture',
+                'search', 'preset_save', 'back'}) do eq(p.key(w), false, at .. 'key ' .. w) end
+            for _, w in ipairs({'select', 'refresh', 'menu', 'back'}) do eq(p.pad(w), false, at .. 'pad ' .. w) end
+            s.held = 3; step(); s.held = 0; step() -- D-pad Right: Colour & options.
+            for _, b in ipairs({2, 4, 8}) do s.bits = b; step(); s.bits = 0; step() end -- L3, R3, View.
+            s.top_n = 1; step() -- F and Triangle.
+            for _ = 1, 5 do step(0.1) end
+            eq(#s.opens, 0, at .. 'no page') eq(cam.toggles, 0, at .. 'no camera mode')
+            eq(#cam.words, 0, at .. 'no light')
+            eq(cam.ticks, ticks, at .. "the camera does not tick: L3 is the camera's own read")
+            eq(p.showing(), false, at .. 'no closet page') eq(#s.wears + #s.fav_calls, 0, at .. "nothing worn, no star")
+            eq(p.sort(), case == 'stock' and 'stock' or nil, at .. 'the sort stays')
+            eq(#(s.hint_line or {}), 0, at .. 'still no hint')
+            bar.IndicatorType = 'UnEquip' -- Back.
+            step(0.1)
+            eq(has_hint(s, 'camera'), true, at .. 'back on Back') eq(has_hint(s, 'colour'), true, at .. 'back on Back')
+            p.key('cam_mode') eq(cam.toggles, 1, at .. 'the keys too')
+        end
+    end,
     -- EVE's Nano Suit list as Lily's.
     our_worn_row_of_sbs_list_shows_the_badge_and_unequip = function()
         for _, kind in ipairs({'lily', 'suit'}) do

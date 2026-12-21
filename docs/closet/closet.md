@@ -193,8 +193,8 @@ The next sort press returns to the game's own sort. A line above the game's hint
 the native hold of the sort key (an older DLL) each sort of the game's steps the closet's sort.
 
 In the first 2 s after Custom opens (`EquipPage.TOP_SETTLE`) the closet does not trust a counted sort press alone: a
-press once came there with no key pressed. A press steps the sort then when the F key or the pad's Triangle (Y) came with
-it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without.
+press once came there with no key pressed. A press steps the sort then when the F key or the pad's Triangle (Y) came
+with it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without.
 
 The sort key on the game's own sort is no input the closet counts. When the game's sort index moves, the closet reads
 the list in full for half a second. The detail panel, the stars and the selection then follow the row the game selects.
@@ -459,6 +459,10 @@ reads Customize. A result message (`<preset> saved`, `Preview picture saved for 
 (the log line `key icons preloaded: 14 of 14` would confirm it). The icons and the pad glyphs come into memory through
 the async load after a world start. A hint never loads one itself: without its icon a key shows as text and a pad action
 keeps the game's glyph (the missing `/` icon had frozen the menu for 88 ms).
+
+On the game's stats page (View Stats) none of our hints shows. Our keys, pad buttons and clicks do nothing there: each
+one is the game's. The closet knows the page by the type of the game's hint bar (`EquipStatViewer`). The hints come back
+when Back returns to the list or the grid.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
