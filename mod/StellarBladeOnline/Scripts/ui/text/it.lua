@@ -944,6 +944,7 @@ return {
                 ..'giorni. Al massimo 3 segnalazioni al giorno.',
             empty='Scrivi prima cosa è successo.',
             done='Fatto',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Cambia',
             hints='◀ ▶ Cambia    Invio Seleziona    Esc Indietro'}},
 }

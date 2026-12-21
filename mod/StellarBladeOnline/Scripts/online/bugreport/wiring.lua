@@ -6,7 +6,7 @@
 -- export bugreport: preview(reason, description), send(), last(), last_run(), reasons (the reason ids; their names are
 -- T.<language>.bugreport.reasons), form (the pause menu's Online page shows it: main/input.lua; the SBO menu's Help
 -- page too: main/ui.lua), pad(word) (the pad's words while its description is typed), typing() (true while it is typed:
--- main/keys.lua) and, after the build step box (main/ui.lua, after the SBO menu), box (its text box on the SBO menu:
+-- main/keys.lua) and, after the build step box (main/ui.lua, after the SBO menu), box (the form drawn on the SBO menu:
 -- online/bugreport/ui/hub_box.lua). While the description is typed the form calls the native part's sbo_pause_typing
 -- each frame (ui/pause_tab.h: Q and E do not switch the pause menu's tab then). sbo bugreport. Its one late read, at
 -- call time: online.entry's entry_api (the SBO server's API client; nil while that module is off or before its build
@@ -57,9 +57,10 @@ end
 return require('online.bugreport.commands').new({report=report})
 end,
 build={
--- The form's text box on the SBO menu's Help page, over the menu's groups.
-box=function(M,Ui) -- Ui unused: the shape of a build step.
-    M.bugreport.box=require('online.bugreport.ui.hub_box').new({kit=M.kit,form=M.bugreport.form,words=M.words})
+-- The form on the SBO menu's Help page, over the menu's groups.
+box=function(M,Ui)
+    M.bugreport.box=require('online.bugreport.ui.hub_box').new({kit=M.kit,form=M.bugreport.form,words=M.words,
+        theme=Ui.THEME,log=M.log})
 end,
 },
 }

@@ -57,7 +57,17 @@ local secs=form.sections(w)
 local box=secs[1].rows[2].box
 assert(box.text=='' and box.count=='0/2000' and box.hint==f.hint and secs[1].rows[1].desc==f.about)
 assert(form.hints(w)==f.hints and f.hints:find(w.hint.select,1,true),'The mock\'s key hints')
--- The French hint of the box ends with the mock's period.
+-- In each language the word Change of the SBO menu's hints is the line's. The French hint of the box ends with the
+-- mock's period.
+local languages=0
+for culture,t in pairs(T) do
+    if type(t)=='table' and rawget(t,'bugreport') then
+        languages=languages+1
+        local own=rawget(t.bugreport,'form')
+        assert(own.hints:find('◀ ▶ '..rawget(own,'change')..'    ',1,true)==1,culture)
+    end
+end
+assert(languages==22,languages)
 assert(T.fr.bugreport.form.hint=='Ce qui s\'est passé, et ce que vous faisiez juste avant.')
 -- The answer line under Send to staff: {text=, tone=} or nil.
 local function said()

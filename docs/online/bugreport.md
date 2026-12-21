@@ -25,9 +25,9 @@ selected in the left list:
 The log lines are 64 units high, drawn by the mod. With all six logs, the versions line and the answer line, Send to
 staff stays inside the rows window. Under Send to staff an answer line shows what came of the last Confirm: a refusal
 in red, the sending words, then `Bug report 12 sent. Thank you.` in teal or the server's answer in red. New words in
-the box empty it. A sent report empties the description, unless new words were written since the send. Under the rows, right-aligned, the key hints read
-`◀ ▶ Change    Enter Select    Esc Back`. The pane shows Report a problem and the mock's words (where the report goes,
-who reads it, the user name out of the paths, no chat, 90 days, 3 a day).
+the box empty it. A sent report empties the description, unless new words were written since the send. Under the rows,
+right-aligned, the key hints read `◀ ▶ Change    Enter Select    Esc Back`. The pane shows Report a problem and the
+mock's words (where the report goes, who reads it, the user name out of the paths, no chat, 90 days, 3 a day).
 
 Confirm with an empty or blank description plays the refusal beep and the answer line says
 `Write first what happened.` Otherwise it makes the report again from the logs, the reason and the words now, then
@@ -47,11 +47,27 @@ the box types, the form calls the native part's `sbo_pause_typing` each frame. T
 (`native/src/ui/pause_tab.h`) then drops both on the Online and Shop tabs for 500 ms after the last call, so they type
 in the box and never switch the tab. An older `StellarBladeOnline.dll` without that export leaves them to the game.
 
-In Online the Online page shows Help with Report a problem as its only row. The SBO menu's Help tab does the same. That
-tab (F5) has Report a problem too (`ui/kit/hub_help.lua`): the form's rows as a page, its answer line in the menu's detail
-line. Enter on Description puts the kit's text box (`online/bugreport/ui/hub_box.lua`, one line) over the row's value
-and gives it the keys: W, A, S, D, Z, Q, E, F and Space type there (`main/keys.lua`), Esc ends the typing. The SBO
-menu has no pad keyboard.
+In Online the Online page shows Help with Report a problem as its only row. The SBO menu's Help tab (F5) does the same
+(`ui/kit/hub_help.lua`, its `online`).
+
+### On the SBO menu (F5)
+
+Report a problem on the Help tab opens the same form as a page. `online/bugreport/ui/hub_box.lua` draws it in the
+column of the menu's rows, in the layout of the table above: the description two rows high with its box of several
+lines and its count, one compact line a log, then Send to staff with the answer line under it. The mock's words (where
+the report goes and the rest) stand under the answer line, since this menu has no pane. The key hints at the bottom are
+the game's own hint parts with Change, Select and Back.
+
+| | Pause menu page | SBO menu page |
+| --- | --- | --- |
+| Up and down | Every row, the log lines too | Reason, Description and Send to staff |
+| A click on Reason | The previous reason on the left half of its value, the next one on the right half | The next one |
+| Pad keyboard | Yes | No |
+
+The box is the kit's field of several lines (`ui/kit/kit.lua`, `b.field` with `multi`), read-only until Enter on
+Description or a click on it gives it the keys. W, A, S, D, Z, Q, E, F and Space type there then (`main/keys.lua`).
+Enter starts a new line. Esc ends the typing. A click off the box ends it too and acts as a click. Closing the menu or
+changing its tab ends it and hides the form.
 
 At the launch after a run that ended as `cut` (below), a notice says once, as soon as a world shows, that the game did
 not close normally and where Report a problem is: pause menu, Online, Help, Report a problem. That way exists in
@@ -186,9 +202,12 @@ Log lines start with `[SBO][BR]`. They give the state, the body's size and the n
 - `tests/lua/online/bugreport/ui/form_test.lua`: the form's rows in the mock's order, the reason's roll, the empty
   description refused on the answer line, the send and its answer, the typing with its hold and the pad keyboard, the
   crash notice said once.
-- `tests/lua/online/bugreport/ui/hub_box_test.lua`: the SBO menu's text box over a fake kit (its place, the input, the
-  text to the form, the input given back).
-- `tests/lua/ui/kit/hub_help_test.lua`: Report a problem on the SBO menu's Help tab over a fake form and box.
+- `tests/lua/online/bugreport/ui/hub_box_test.lua`: the form on the SBO menu over a fake kit (its rows and lines, Send
+  to staff under the last one, the answer line, the box, the input, the text to the form, the input given back).
+- `tests/lua/ui/kit/hub_help_test.lua`: Report a problem on the SBO menu's Help tab over a fake form and view, alone in
+  Online, with its key hints, its focus, its mouse and the ways the typing ends.
+- `tests/lua/main/menu_test.lua`: the same page opened, typed in, sent and left through `main.lua`.
+- `tests/lua/ui/kit/kit_test.lua`: the kit's field of several lines (its style, read-only until typed).
 - `tests/lua/online/bugreport/ui/keys_test.lua`: the pad keyboard model, its copy of the chat's test.
 - `tests/lua/ui/kit/online_page_test.lua`: Report a problem's sub-page over a fake form (the box, the compact lines,
   the answer line, the hints, six logs that fit, the typing and the guards that hold while it types, the pad keyboard

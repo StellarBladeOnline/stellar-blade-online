@@ -915,6 +915,7 @@ return {
                 ..'dagen.',
             empty='Skriv først hva som skjedde.',
             done='Ferdig',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Endre',
             hints='◀ ▶ Endre    Enter Velg    Esc Tilbake'}},
 }

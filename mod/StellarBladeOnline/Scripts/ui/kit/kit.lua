@@ -25,7 +25,8 @@ local Z=100 -- The root's viewport z.
 -- s of warm-up lookups a 250 ms tick while veiled (veil) or while the keep serves them: at least one, then more until
 -- this is spent. The 7 assets a map change frees took up to 36 ms each to load again.
 Ui.VEIL_BUDGET=0.1
-local UMG={'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image','ProgressBar','EditableTextBox'}
+local UMG={'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image','ProgressBar','EditableTextBox',
+    'MultiLineEditableTextBox'}
 local GAME_FONT,ENGINE_FONT='/Game/Art/Font/Bold.Bold','/Engine/EngineFonts/Roboto.Roboto'
 local DOTS='/Game/Art/UI/Texture/HUD/Gauge/Hp_Dot1_5x.Hp_Dot1_5x'
 local HIT_TEST_INVISIBLE,TILE_BOTH=3,3 -- ESlateVisibility, ESlateBrushTileType.
@@ -56,6 +57,7 @@ Ui.THEME={text=hex('ECECEC'),grey=hex('B5B5B5'),dim=hex('6E6E6E'),teal=hex('ADD1
     rail=hex('DEDBDE',0.25),focus=hex('CCE9F4',0.12),empty=hex('6E6E6E',0.5),clear=hex('000000',0),
     shade=hex('000000',0.55)}
 local THEME=Ui.THEME
+local INK=hex('141A21') -- The dark words of a light text box (b.field's multi).
 local function path(p) return p..'.'..p:match('[^/]+$') end
 local TEX,GAUGE='/Game/Art/UI/Texture/','/Game/Art/UI/Texture/HUD/Gauge/'
 -- The key icons of the game's own menus (80 by 80; PC_ActionAssist's are 128 with a shadow, two of them named in
@@ -473,13 +475,25 @@ function Ui.kit(opts)
         -- characters, so any layout, accents and dead keys work. It keeps its keyboard focus on Enter and reverts on
         -- Esc, Mideum 34 white on the dark glass, all set before AddToViewport; a style the engine refuses leaves
         -- Slate's own box (dark text on white), a refused flag or hint only that. It takes the mouse: a click focuses
-        -- it. text(), set(s), focus(), hint(s).
-        function b.field(x,y,width,height,hint)
-            local w=make(n,'EditableTextBox',n.tree.o)
-            if not pcall(function() w.o.ClearKeyboardFocusOnCommit=false; w.o.RevertTextOnEscape=true end) then
+        -- it. text(), set(s), focus(), hint(s), hovered() (the mouse is over it), edit(on) (read-only while off).
+        -- multi: a box of several lines instead (UMG's MultiLineEditableTextBox, its natives in build 26123051 at
+        -- 0x1461ed350: GetText, SetText, SetHintText and SetIsReadOnly among them), light with dark words in Bold 34,
+        -- read-only until edit(true). Enter types a line feed in it. It has neither of the two flags above. It draws
+        -- its words in its TextStyle (+0x9d0, a TextBlockStyle: Font, ColorAndOpacity).
+        function b.field(x,y,width,height,hint,multi)
+            local w=make(n,multi and 'MultiLineEditableTextBox' or 'EditableTextBox',n.tree.o)
+            if not pcall(function()
+                if multi then w.o:SetIsReadOnly(true)
+                else w.o.ClearKeyboardFocusOnCommit=false; w.o.RevertTextOnEscape=true end
+            end) then
                 n.look['text box behaviour refused']=true
             end
-            local f=get('Mideum') or get('Roboto')
+            local f=get(multi and 'Bold' or 'Mideum') or get('Roboto')
+            local ink=multi and INK or THEME.text
+            local function font(info)
+                info=value_of(info)
+                if f then info.FontObject=f; info.Size=34 end
+            end
             local function color(slate,c)
                 slate.ColorUseRule=0
                 local v=value_of(slate.SpecifiedColor)
@@ -488,9 +502,14 @@ function Ui.kit(opts)
             local style=nil
             if not pcall(function()
                 style=value_of(w.o.WidgetStyle)
-                if f then local font=value_of(style.Font); font.FontObject=f; font.Size=34 end
-                color(value_of(style.BackgroundColor),THEME.panel)
-                color(value_of(style.ForegroundColor),THEME.text)
+                font(style.Font)
+                color(value_of(style.BackgroundColor),multi and THEME.white or THEME.panel)
+                color(value_of(style.ForegroundColor),ink)
+                if multi then
+                    local words=value_of(w.o.TextStyle)
+                    font(words.Font)
+                    color(value_of(words.ColorAndOpacity),ink)
+                end
             end) then
                 n.look['text box style refused (default box)']=true
                 if style then pcall(color,value_of(style.BackgroundColor),THEME.white) end -- Never white on white.
@@ -510,7 +529,13 @@ function Ui.kit(opts)
                 end,
                 set=function(s) upd(w,function(x2) x2:SetText(FText(s)) end) end,
                 focus=function() upd(w,function(x2) x2:SetKeyboardFocus() end) end,
-                hint=function(s) upd(w,function(x2) set_hint(x2,s) end) end}
+                hint=function(s) upd(w,function(x2) set_hint(x2,s) end) end,
+                edit=function(on) upd(w,function(x2) x2:SetIsReadOnly(not on) end) end,
+                hovered=function()
+                    local on=false
+                    upd(w,function(x2) on=x2:IsHovered()==true end)
+                    return on
+                end}
         end
         -- Key hints cell units apart, {{key, label}, ...}; keys: move (WASD, ZQSD with azerty), arrows, up, enter,
         -- space, escape. A missing icon leaves its label. Returns the labels (text's views: the language may change),

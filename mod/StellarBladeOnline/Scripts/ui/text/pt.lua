@@ -937,6 +937,7 @@ return {
                 ..'dias. No máximo 3 relatórios por dia.',
             empty='Escreve primeiro o que aconteceu.',
             done='Concluído',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Alterar',
             hints='◀ ▶ Alterar    Enter Selecionar    Esc Retroceder'}},
 }

@@ -1079,6 +1079,7 @@ return {
                 ..'most.',
             empty='Write first what happened.',
             done='Done',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Change',
             hints='◀ ▶ Change    Enter Select    Esc Back'}},
 }

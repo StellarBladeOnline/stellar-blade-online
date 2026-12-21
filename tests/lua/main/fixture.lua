@@ -1042,6 +1042,12 @@ function builder(group)
             return {text=function() return code_text end,set=function(v) code_text=v end,focus=function() end,
                 hint=function() end}
         end
+        if group=='bugreport_box' then -- The bug report form's on the SBO menu: its text, typed (edit) or not.
+            local f={s=''}
+            f.text,f.set,f.hint=function() return f.s end,function(v) f.s=v end,function(v) f.h=v end
+            f.edit,f.hovered=function(on) f.typed=on end,function() return f.hover==true end
+            return f
+        end
         return {text=function() return box_text end,set=function(v) box_text=v end,
             focus=function() box_focuses=box_focuses+1 end,hint=function() end}
     end

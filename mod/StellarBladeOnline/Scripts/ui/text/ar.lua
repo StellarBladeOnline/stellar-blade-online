@@ -886,6 +886,7 @@ return {
                 ..'الإرسال. الدردشة ليست في السجلات أبدًا. يُحفظ التقرير 90 يومًا. 3 تقارير في اليوم على الأكثر.',
             empty='اكتب أولًا ما الذي حدث.',
             done='تم',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='تغيير',
             hints='◀ ▶ تغيير    Enter تحديد    Esc رجوع'}},
 }

@@ -809,6 +809,7 @@ return {
                 ..'1日に送れるのは3件までです。',
             empty='先に何が起きたかを書いてください。',
             done='完了',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='変更',
             hints='◀ ▶ 変更    Enter 選択    Esc 戻る'}},
 }

@@ -909,6 +909,7 @@ return {
                 ..'rapporter om dagen.',
             empty='Skriv först vad som hände.',
             done='Klar',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Ändra',
             hints='◀ ▶ Ändra    Enter Välj    Esc Tillbaka'}},
 }

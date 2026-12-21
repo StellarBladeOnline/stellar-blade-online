@@ -922,6 +922,7 @@ return {
                 ..'yollardan çıkarılır. Sohbet asla günlüklerde olmaz. Rapor 90 gün saklanır. Günde en fazla 3 rapor.',
             empty='Önce ne olduğunu yaz.',
             done='Tamam',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Değiştir',
             hints='◀ ▶ Değiştir    Enter Seç    Esc Geri'}},
 }

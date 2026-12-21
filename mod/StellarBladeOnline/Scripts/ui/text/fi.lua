@@ -931,6 +931,7 @@ return {
                 ..'raporttia päivässä.',
             empty='Kirjoita ensin, mitä tapahtui.',
             done='Valmis',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Muuta',
             hints='◀ ▶ Muuta    Enter Valitse    Esc Takaisin'}},
 }

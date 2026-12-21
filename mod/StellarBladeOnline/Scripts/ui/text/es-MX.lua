@@ -942,6 +942,7 @@ return {
                 ..'3 reportes al día como máximo.',
             empty='Escribe primero qué pasó.',
             done='Listo',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Cambiar',
             hints='◀ ▶ Cambiar    Enter Seleccionar    Esc Atrás'}},
 }

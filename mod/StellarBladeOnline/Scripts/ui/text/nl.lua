@@ -928,6 +928,7 @@ return {
                 ..'bewaard. Hoogstens 3 rapporten per dag.',
             empty='Schrijf eerst wat er gebeurde.',
             done='Klaar',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Aanpassen',
             hints='◀ ▶ Aanpassen    Enter Selecteren    Esc Terug'}},
 }

@@ -866,6 +866,7 @@ return {
                 ..'แชตไม่อยู่ในล็อกเลย รายงานจะเก็บไว้ 90 วัน ส่งได้วันละไม่เกิน 3 รายงาน',
             empty='เขียนก่อนว่าเกิดอะไรขึ้น',
             done='เสร็จ',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='เปลี่ยน',
             hints='◀ ▶ เปลี่ยน    Enter เลือก    Esc กลับ'}},
 }

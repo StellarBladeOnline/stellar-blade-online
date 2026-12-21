@@ -754,6 +754,7 @@ return {
             about='你的报告会发送到SBO服务器，只有工作人员能看到。发送前会从路径中删除你的Windows用户名。聊天内容不会出现在日志中。报告保存90天。每天最多3份报告。',
             empty='请先写下发生了什么。',
             done='完成',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='变更',
             hints='◀ ▶ 变更    Enter 选中    Esc 返回'}},
 }

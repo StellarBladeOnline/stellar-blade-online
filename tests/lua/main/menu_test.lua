@@ -896,6 +896,38 @@ end)()
     key('ESCAPE')
     in_world,kit_ready,status_text=false,false,plain
 end)()
+-- Help's Report a problem through main.lua: the form over the cleared rows (online/bugreport/ui/hub_box.lua), its box
+-- typed on Enter with the game's input, W and Space its letters then, a click on Send to staff ends the typing and
+-- answers under it, Esc back to the list with the form hidden; F5 closes the menu with the form hidden.
+;(function()
+    settings_text,status_text,link_mode,in_world='',plain,'none',true
+    load_main(true)
+    kit_ready=true; quarter()
+    key('F5'); tab('Help'); to('Report a problem')
+    key('RETURN')
+    local form,send,box=kit_views.bugreport_form,kit_views.bugreport_send,kit_views.bugreport_box
+    local words=T.en.bugreport.form
+    assert(screen()=='' and kit_shown.bugreport_form and kit_shown.bugreport_send and kit_shown.bugreport_box)
+    assert(form.rows[2].l=='Reason' and form.rows[2].st=='focus' and form.rows[3].l=='Description')
+    assert(send.rows[1].l==words.send and send.status.s==words.about and box.field.h==words.hint)
+    key('RIGHT_ARROW'); assert(form.rows[2].v=='Visual bug')
+    key('DOWN_ARROW'); key('RETURN')
+    assert(box.field.typed==true and kit_holder=='bugreport_box','Enter on Description: its box has the keys')
+    key('W'); key('SPACE'); key('UP_ARROW')
+    assert(form.rows[3].st=='focus' and box.field.typed,'Letters and arrows stay in the box')
+    box.field.s='It froze'; loops[1].f()
+    assert(box.count.s=='8/2000')
+    send.rows[1].hover=true; key('LEFT_MOUSE_BUTTON'); send.rows[1].hover=nil
+    assert(box.field.typed==false and kit_holder=='sbo_menu' and send.rows[1].st=='focus' and send.note.s~='',
+        'The click ends the typing and sends')
+    key('ESCAPE')
+    assert(kit_shown.sbo_menu and not (kit_shown.bugreport_form or kit_shown.bugreport_send or kit_shown.bugreport_box)
+        and focus()=='Report a problem','Back on its row')
+    key('RETURN'); assert(kit_shown.bugreport_form)
+    key('F5')
+    assert(not (kit_shown.sbo_menu or kit_shown.bugreport_form or kit_shown.bugreport_box),'Closed with the menu')
+    in_world,kit_ready=false,false
+end)()
 -- sbo ui reset (and the focus watchdog, the same M.ui_reset) closes the menu forced: a tab whose leave waits (a
 -- leave held by its tab, here the Online tab's) reverts at once, no leave survives the kit's reset.
 ;(function()

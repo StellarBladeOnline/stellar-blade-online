@@ -916,6 +916,7 @@ return {
                 ..'перед отправкой. Чата в логах нет. Отчет хранится 90 дней. Не больше 3 отчетов в день.',
             empty='Сначала опишите, что случилось.',
             done='Готово',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Сменить',
             hints='◀ ▶ Сменить    Enter Выбрать    Esc Назад'}},
 }

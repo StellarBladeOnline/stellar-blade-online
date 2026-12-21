@@ -753,6 +753,7 @@ return {
             about='你的回報會送到SBO伺服器，只有工作人員能看到。送出前會從路徑中刪除你的Windows使用者名稱。聊天內容不會出現在記錄中。回報保存90天。每天最多3份回報。',
             empty='請先寫下發生了什麼。',
             done='完成',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='變更',
             hints='◀ ▶ 變更    Enter 選取    Esc 返回'}},
 }

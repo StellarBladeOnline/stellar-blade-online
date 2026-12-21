@@ -813,6 +813,7 @@ return {
                 ..'보관됩니다. 하루에 최대 3건입니다.',
             empty='먼저 무슨 일이 있었는지 적어 주세요.',
             done='완료',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='변경',
             hints='◀ ▶ 변경    Enter 선택    Esc 뒤로'}},
 }

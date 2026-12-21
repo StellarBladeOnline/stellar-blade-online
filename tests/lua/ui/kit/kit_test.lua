@@ -82,6 +82,9 @@ special['PC.IsA']=function(_,_,class) return stores[class].class=='PlayerControl
 special['TextBlock.SetText']=function(s,_,t) s.text=t.text end
 special['EditableTextBox.SetText']=function(s,_,t) s.text=t.text end
 special['EditableTextBox.GetText']=function(s) return {ToString=function() return s.text end} end
+special['MultiLineEditableTextBox.SetText']=special['EditableTextBox.SetText']
+special['MultiLineEditableTextBox.GetText']=special['EditableTextBox.GetText']
+special['MultiLineEditableTextBox.IsHovered']=function(s) return s.hovered end
 special['Image.IsHovered']=function(s) return s.hovered end
 special['TextBlock.SetFont']=function(s,_,info)
     if modes.SetFont then error(modes.SetFont,0) end
@@ -119,6 +122,24 @@ StaticConstructObject=function(class,outer)
             if modes.WidgetStyle then error(modes.WidgetStyle,0) end
             return struct('WidgetStyle',view)
         end
+    elseif name=='MultiLineEditableTextBox' then -- The same, and the style its words take.
+        s.text=''
+        local function style(color)
+            return {Font={Size=10},[color]={ColorUseRule=1,SpecifiedColor={R=0,G=0,B=0,A=1}}}
+        end
+        local function view(data)
+            local v={}
+            for key,d in pairs(data) do v[key]=struct(key=='Font' and 'BoxFont' or key,d) end
+            return v
+        end
+        s.style,s.words=style('ForegroundColor'),style('ColorAndOpacity')
+        s.style.BackgroundColor={ColorUseRule=1,SpecifiedColor={R=0,G=0,B=0,A=1}}
+        local box,words=view(s.style),view(s.words)
+        s.get.WidgetStyle=function() return struct('WidgetStyle',box) end
+        s.get.TextStyle=function()
+            if modes.TextStyle then error(modes.TextStyle,0) end
+            return struct('TextStyle',words)
+        end
     end
     constructed[#constructed+1]=o
     return o
@@ -141,7 +162,7 @@ local function reset()
     registry['/Script/Engine.Default__KismetInternationalizationLibrary']=object('KismetInternationalizationLibrary')
     registry['/Script/UMG.Default__WidgetLayoutLibrary']=object('WidgetLayoutLibrary')
     for _,c in ipairs({'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image','ProgressBar',
-            'EditableTextBox'}) do
+            'EditableTextBox','MultiLineEditableTextBox'}) do
         registry['/Script/UMG.'..c]=object(c)
     end
     for _,a in ipairs(Ui.ASSETS) do
@@ -196,7 +217,8 @@ local function up(k)
     end
     error('never built')
 end
-local UMG={'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image','ProgressBar','EditableTextBox'}
+local UMG={'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image','ProgressBar','EditableTextBox',
+    'MultiLineEditableTextBox'}
 local SOUNDS=0
 for _,a in ipairs(Ui.ASSETS) do if a.volume then SOUNDS=SOUNDS+1 end end
 
@@ -1466,6 +1488,42 @@ modes.WidgetStyle='no such property'
 k=chat_kit()
 up(k)
 assert(stores[of('EditableTextBox')[1]].style.Font.Size==10 and not k.off()
+    and logs[#logs]:find('text box style refused (default box)',1,true),logs[#logs])
+
+-- The several-line box (b.field's multi, the bug report form's on the SBO menu): a MultiLineEditableTextBox, light with
+-- dark words in Bold 34 (its frame's style and its words'), read-only until edit(true), with neither of the
+-- single-line box's two flags; hovered() reads the mouse; input gives it the keys as the chat's. A refused style only
+-- degrades: the box stays, light.
+local MULTI='MultiLineEditableTextBox'
+local function multi_kit()
+    local mk=Ui.kit({store=store,log=function(m) logs[#logs+1]=m end})
+    mk.add('area',{x=830,y=570,w=960,h=300,hit=true},function(b) return {box=b.field(0,0,960,196,'Say',true)} end)
+    return mk
+end
+reset()
+k=multi_kit()
+up(k)
+box=of(MULTI)[1]
+bs=stores[box]
+assert(#of('EditableTextBox')==0 and bs.last.SetIsReadOnly[1]==true and size(box)=='960x196' and vis(box)==0)
+assert(bs.props.ClearKeyboardFocusOnCommit==nil and bs.props.RevertTextOnEscape==nil)
+local DARK=((0x14/255+0.055)/1.055)^2.4 -- The mock's text, #141a21, as the engine takes it.
+for _,c in ipairs({bs.style.ForegroundColor,bs.words.ColorAndOpacity}) do
+    assert(c.ColorUseRule==0 and math.abs(c.SpecifiedColor.R-DARK)<1e-9 and c.SpecifiedColor.A==1,'Dark words')
+end
+assert(bs.style.BackgroundColor.ColorUseRule==0 and bs.style.BackgroundColor.SpecifiedColor.R==1,'A light box')
+for _,font in ipairs({bs.style.Font,bs.words.Font}) do assert(font.FontObject==asset('Bold') and font.Size==34) end
+field=k.view('area').box
+field.edit(true); assert(bs.last.SetIsReadOnly[1]==false,'Typed: no longer read-only')
+field.edit(false); assert(bs.last.SetIsReadOnly[1]==true)
+bs.hovered=true; assert(field.hovered()==true); bs.hovered=false; assert(field.hovered()==false)
+bs.text='a\nb'; assert(field.text()=='a\nb')
+k.input(true,'area',true); assert(count(MULTI..'.SetKeyboardFocus')==1); k.input(false,'area')
+reset()
+modes.TextStyle='no such property'
+k=multi_kit()
+up(k)
+assert(stores[of(MULTI)[1]].style.BackgroundColor.SpecifiedColor.R==1 and not k.off()
     and logs[#logs]:find('text box style refused (default box)',1,true),logs[#logs])
 
 -- A shade: flat colour that takes the mouse in a hit group (the coop saves' question: no click reaches the title menu

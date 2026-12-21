@@ -943,6 +943,7 @@ return {
                 ..'jours. 3 rapports par jour au plus.',
             empty='Écrivez d\'abord ce qui s\'est passé.',
             done='Terminé',
-            -- The mock's key hints under the rows.
+            -- The mock's key hints: Change for the SBO menu's (F5), then the pause menu page's line under its rows.
+            change='Changer',
             hints='◀ ▶ Changer    Entrée Choisir    Échap Retour'}},
 }
