@@ -9,7 +9,7 @@ return {
         session='SITZUNG',settings='EINSTELLUNGEN',help='HILFE',controls='STEUERUNG',photo='FOTOMODUS',
         partner='PARTNER',ghost='GEIST',saves='SPEICHERSTÄNDE',combat='KAMPF',display='BILDSCHIRM',chat='CHAT',
         line='KOOP-LEITUNG'},
-    row={closet_key='Funktionsrad',
+    row={bug_form='Problem melden',closet_key='Funktionsrad',
         emote_key='Taste für das Emote-Rad',emote_pad='Emote-Rad am Controller',
         scoreattack='Punktejagd',fishing='Angelturnier',race_match='Doro-Rennen',
         photohunt='Fotojagd',sp='Survival Protocol',
@@ -790,7 +790,8 @@ return {
         row='Name',
         unknown='Noch nicht gelesen',
         none='Keiner',
-        about='Der Name, den andere Spieler in der geteilten Welt und in öffentlichen Sitzungen sehen. Auswählen liest ihn neu. Um einen zu wählen, gib sbo name und den Namen in der Konsole ein.',
+        about='Der Name, den andere Spieler in der geteilten Welt und in öffentlichen Sitzungen sehen. Auswählen '
+            ..'liest ihn neu. Um einen zu wählen, gib sbo name und den Namen in der Konsole ein.',
         shown='Dein SBO-Name: %s.',
         empty='Du hast noch keinen SBO-Namen. Gib sbo name und den gewünschten Namen ein.',
         reset='Das Team hat deinen SBO-Namen zurückgesetzt. Gib sbo name und einen neuen Namen ein.',
@@ -816,7 +817,8 @@ return {
         role='Rolle',
         admin='Admin',
         moderator='Moderator',senior='Obermoderator',junior='Juniormoderator',
-        about='Deine Teamrolle bei SBO. Gib sbo gm in der Konsole ein, um die Teambefehle zu sehen. Jede Aktion braucht einen Grund und landet im Moderationsprotokoll.',
+        about='Deine Teamrolle bei SBO. Gib sbo gm in der Konsole ein, um die Teambefehle zu sehen. Jede Aktion '
+            ..'braucht einen Grund und landet im Moderationsprotokoll.',
         watch='Verdeckte Beobachtung',
         on='An',
         off='Aus',
@@ -916,5 +918,26 @@ return {
         no_answer='Fehlerbericht nicht gesendet: Der SBO-Server hat nicht geantwortet. Versuche es später erneut.',
         refused='Fehlerbericht nicht gesendet: Der SBO-Server antwortete %d.',
         failed='Fehlerbericht nicht gesendet: SBO konnte ihn nicht an seinen nativen Teil übergeben. '
-            ..'UE4SS.log sagt, warum.'},
+            ..'UE4SS.log sagt, warum.',
+        not_ready='Fehlerbericht nicht gesendet: SBO ist noch nicht bereit, seinen Server zu erreichen. Versuche es '
+            ..'gleich noch einmal.',
+        crash='Stellar Blade wurde beim letzten Mal nicht normal beendet. Fehlerbericht senden: Pausenmenü, Online, '
+            ..'Hilfe, Problem melden.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Problem melden',
+            reason='Grund',
+            description='Beschreibung',
+            hint='Was passiert ist und was du direkt davor getan hast',
+            sent='Das wird gesendet',
+            kb='%d KB',
+            kb_end='%d KB, das Ende der Datei',
+            versions='SBO- und Spielversion',
+            send='An das Team senden',
+            confirm='Bestätigen',
+            about='Dein Bericht geht an den SBO-Server. Nur das Team liest ihn. Dein Windows-Benutzername wird vor '
+                ..'dem Senden aus den Pfaden entfernt. Der Chat steht nie in den Logs. Der Bericht wird 90 Tage '
+                ..'aufbewahrt. Höchstens 3 Berichte pro Tag.',
+            empty='Schreib zuerst, was passiert ist.',
+            done='Fertig'}},
 }

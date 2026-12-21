@@ -9,7 +9,7 @@ return {
         session='OTURUM',settings='AYARLAR',help='YARDIM',controls='KONTROLLER',photo='FOTOĞRAF MODU',
         partner='TAKIM ARKADAŞI',ghost='HAYALET',saves='KAYITLAR',combat='ÇATIŞMA',display='GÖRÜNTÜ',chat='SOHBET',
         line='COOP HATTI'},
-    row={closet_key='Fonksiyon çarkı',
+    row={bug_form='Sorun bildir',closet_key='Fonksiyon çarkı',
         emote_key='İfade çarkı tuşu',emote_pad='Kumandada ifade çarkı',
         scoreattack='Skor avı',fishing='Balıkçılık turnuvası',race_match='Doro yarışı',
         photohunt='Fotoğraf avı',sp='Survival Protocol',
@@ -770,7 +770,8 @@ return {
         row='Ad',
         unknown='Henüz okunmadı',
         none='Yok',
-        about='Diğer oyuncuların ortak dünyada ve herkese açık oturumlarda gördüğü ad. Yeniden okumak için seç. Ad seçmek için konsola sbo name ve adı yaz.',
+        about='Diğer oyuncuların ortak dünyada ve herkese açık oturumlarda gördüğü ad. Yeniden okumak için seç. Ad '
+            ..'seçmek için konsola sbo name ve adı yaz.',
         shown='SBO adın: %s.',
         empty='Henüz SBO adın yok. sbo name ve istediğin adı yaz.',
         reset='Ekip SBO adını sıfırladı. sbo name ve yeni bir ad yaz.',
@@ -796,7 +797,8 @@ return {
         role='Rol',
         admin='Yönetici',
         moderator='Moderatör',senior='Kıdemli moderatör',junior='Yardımcı moderatör',
-        about='SBO ekibindeki rolün. Ekip komutları için konsola sbo gm yaz. Her işlem bir gerekçe ister ve moderasyon kaydına girer.',
+        about='SBO ekibindeki rolün. Ekip komutları için konsola sbo gm yaz. Her işlem bir gerekçe ister ve '
+            ..'moderasyon kaydına girer.',
         watch='Gizli izleme',
         on='Açık',
         off='Kapalı',
@@ -894,5 +896,24 @@ return {
         server_error='Hata raporu gönderilmedi: SBO sunucusunda hata oluştu. Daha sonra yeniden dene.',
         no_answer='Hata raporu gönderilmedi: SBO sunucusu yanıt vermedi. Daha sonra yeniden dene.',
         refused='Hata raporu gönderilmedi: SBO sunucusu %d yanıtını verdi.',
-        failed='Hata raporu gönderilmedi: SBO onu yerel parçasına aktaramadı. Nedeni UE4SS.log\'da.'},
+        failed='Hata raporu gönderilmedi: SBO onu yerel parçasına aktaramadı. Nedeni UE4SS.log\'da.',
+        not_ready='Hata raporu gönderilmedi: SBO henüz sunucusuna ulaşmaya hazır değil. Birazdan yeniden dene.',
+        crash='Stellar Blade geçen sefer normal kapanmadı. Hata raporu göndermek için: duraklatma menüsü, Çevrimiçi, '
+            ..'Yardım, Sorun bildir.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Sorun bildir',
+            reason='Neden',
+            description='Açıklama',
+            hint='Ne oldu ve hemen öncesinde ne yapıyordun',
+            sent='Gönderilecekler',
+            kb='%d KB',
+            kb_end='%d KB, dosyanın sonu',
+            versions='SBO ve oyun sürümleri',
+            send='Ekibe gönder',
+            confirm='Onayla',
+            about='Raporun SBO sunucusuna gider. Onu yalnızca ekip okur. Windows kullanıcı adın gönderilmeden önce '
+                ..'yollardan çıkarılır. Sohbet asla günlüklerde olmaz. Rapor 90 gün saklanır. Günde en fazla 3 rapor.',
+            empty='Önce ne olduğunu yaz.',
+            done='Tamam'}},
 }

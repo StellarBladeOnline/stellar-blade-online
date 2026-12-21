@@ -14,6 +14,8 @@ Report.MAX=2097152 -- The JSON body's 2 MiB (SBO-Server api/src/bugs.ts, MAX_BYT
 Report.WORDS=2000 -- Her description's characters at most.
 Report.WAIT=70 -- s: online/entry/api.lua's WAIT and a margin. A call its flow forgot never answers.
 Report.REASONS={'crash','visual','connection','coop','online','other'} -- SBO-Server's bug_report_reasons.
+-- The Stellar Blade version SBO is made for: Steam build 26123051 (AGENTS.md). The report's versions line names it.
+Report.GAME='1.5.0'
 -- SBO-Server's bug_log_names, in the order a report lists them. UE4SS.log is in UE4SS's folder, the others in ours.
 Report.LOGS={'UE4SS.log','sbo-link.log','sbo-link.old.log','sbo-fight.log','sbo-quests.log','sbo-report.txt'}
 -- The server's error words and the player's word each one gets (T.<language>.bugreport). Another word, or none,
@@ -125,10 +127,15 @@ local function auth_state(status)
     return line and (line:match('^local (.*)$') or line):match('^(%a+)')
 end
 
--- o: where(name) the path of a log of Report.LOGS, nil without a folder; api() online.entry's entry_api ({call, busy, ready}) or nil while that module is off; status() the status
--- text or nil; title() true while the title shows; write(name, text) a whole file beside sbo-request.txt (true when
--- written); remove(name); words() the language table; tell(build) a notice (build(words) gives it); clock() in s;
--- log(line).
+-- The line the first log sent starts with: SBO's version and the game's it is made for. The server takes no other
+-- field, so the versions go in a log's text.
+function Report.versions(version) return '[SBO bug report] SBO '..tostring(version)..', made for Stellar Blade '
+    ..Report.GAME..' (Steam build 26123051)\n' end
+
+-- o: where(name) the path of a log of Report.LOGS, nil without a folder; api() online.entry's entry_api ({call, busy,
+-- ready}) or nil while that module is off; status() the status text or nil; title() true while the title shows;
+-- write(name, text) a whole file beside sbo-request.txt (true when written); remove(name); words() the language
+-- table; tell(build) a notice (build(words) gives it); clock() in s; log(line); version: SBO's (main.lua's VERSION).
 function Report.new(o)
     local self={}
     local pending=nil -- {body=, logs=} of the last preview, until it is sent.
@@ -177,14 +184,20 @@ function Report.new(o)
     end
     -- The report of reason (one of Report.REASONS) and her words (cut to Report.WORDS characters), cleaned, ready to
     -- send: {reason, description, logs ({name, text, bytes, size, whole} each: bytes the text's, size the file's), bytes
-    -- (the body's), missing (the names of Report.LOGS not sent: no file or an empty one)}. nil and why (English, for
-    -- the console) for another reason. It replaces the last preview not sent.
+    -- (the body's), missing (the names of Report.LOGS not sent: no file or an empty one)}. The first log's text starts
+    -- with the versions line (Report.versions). nil and why (English, for the console) for another reason. It replaces
+    -- the last preview not sent.
     function self.preview(reason,description)
         if not reason_known(reason) then return nil,'the reason is not one of '..table.concat(Report.REASONS,', ') end
         local words=Clean.all(type(description)=='string' and description or '')
         local cut=utf8.offset(words,Report.WORDS+1)
         if cut then words=words:sub(1,cut-1) end
-        local logs,body=Report.collect(o.where,reason,words,Report.MAX)
+        local head=Clean.text(Report.versions(o.version))
+        local logs,body=Report.collect(o.where,reason,words,Report.MAX-#Clean.json(head))
+        if logs[1] then
+            logs[1].text=head..logs[1].text
+            body=Report.body(reason,words,logs)
+        end
         local out,sent={reason=reason,description=words,logs={},bytes=#body,missing={}},{}
         for i,l in ipairs(logs) do
             out.logs[i]={name=l.name,text=l.text,bytes=#l.text,size=l.size,whole=l.whole}
@@ -205,7 +218,8 @@ function Report.new(o)
         if type(api)~='table' then return false,w.unavailable end
         if o.title() then return false,w.title end
         if auth_state(o.status())=='banned' then return false,w.banned end
-        if api.ready()~=true or api.busy()==true then return false,w.busy end
+        if api.ready()~=true then return false,w.not_ready end -- The Online flow open or loading.
+        if api.busy()==true then return false,w.busy end
         if not o.write(Report.FILE,pending.body) then
             clear()
             o.log('bug report: '..Report.FILE..' could not be written')

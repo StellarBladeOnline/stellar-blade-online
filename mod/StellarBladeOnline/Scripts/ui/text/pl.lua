@@ -9,7 +9,7 @@ return {
         session='SESJA',settings='USTAWIENIA',help='POMOC',controls='STEROWANIE',photo='TRYB FOTOGRAFICZNY',
         partner='PARTNER',ghost='DUCH',saves='ZAPISY',combat='WALKA',display='WYŚWIETLANIE',chat='CZAT',
         line='LINIA COOP'},
-    row={closet_key='Koło funkcji',
+    row={bug_form='Zgłoś problem',closet_key='Koło funkcji',
         emote_key='Klawisz koła emotek',emote_pad='Koło emotek na padzie',
         scoreattack='Pogoń za punktami',fishing='Turniej wędkarski',race_match='Wyścig Doro',
         photohunt='Polowanie na zdjęcia',sp='Survival Protocol',
@@ -767,7 +767,8 @@ return {
         row='Nazwa',
         unknown='Jeszcze nie odczytana',
         none='Brak',
-        about='Nazwa, którą inni gracze widzą we wspólnym świecie i w sesjach publicznych. Wybierz, aby odczytać ją ponownie. Aby wybrać nazwę, wpisz w konsoli sbo name i nazwę.',
+        about='Nazwa, którą inni gracze widzą we wspólnym świecie i w sesjach publicznych. Wybierz, aby odczytać ją '
+            ..'ponownie. Aby wybrać nazwę, wpisz w konsoli sbo name i nazwę.',
         shown='Twoja nazwa SBO: %s.',
         empty='Nie masz jeszcze nazwy SBO. Wpisz sbo name i wybraną nazwę.',
         reset='Zespół wyzerował twoją nazwę SBO. Wpisz sbo name i nową nazwę.',
@@ -793,7 +794,8 @@ return {
         role='Rola',
         admin='Admin',
         moderator='Moderator',senior='Starszy moderator',junior='Młodszy moderator',
-        about='Twoja rola w zespole SBO. Wpisz w konsoli sbo gm, aby zobaczyć polecenia zespołu. Każda akcja wymaga powodu i trafia do dziennika moderacji.',
+        about='Twoja rola w zespole SBO. Wpisz w konsoli sbo gm, aby zobaczyć polecenia zespołu. Każda akcja wymaga '
+            ..'powodu i trafia do dziennika moderacji.',
         watch='Ukryta obserwacja',
         on='Wł.',
         off='Wył.',
@@ -892,5 +894,26 @@ return {
         server_error='Zgłoszenie nie wysłane: błąd serwera SBO. Spróbuj później.',
         no_answer='Zgłoszenie nie wysłane: serwer SBO nie odpowiedział. Spróbuj później.',
         refused='Zgłoszenie nie wysłane: serwer SBO odpowiedział %d.',
-        failed='Zgłoszenie nie wysłane: SBO nie mogło przekazać go swojej części natywnej. UE4SS.log podaje powód.'},
+        failed='Zgłoszenie nie wysłane: SBO nie mogło przekazać go swojej części natywnej. UE4SS.log podaje powód.',
+        not_ready='Zgłoszenie nie wysłane: SBO nie jest jeszcze gotowe, by połączyć się ze swoim serwerem. Spróbuj '
+            ..'ponownie za chwilę.',
+        crash='Stellar Blade nie zamknęło się ostatnio normalnie. Aby wysłać zgłoszenie błędu: menu pauzy, Online, '
+            ..'Pomoc, Zgłoś problem.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Zgłoś problem',
+            reason='Powód',
+            description='Opis',
+            hint='Co się stało i co działo się tuż przed tym',
+            sent='Co zostanie wysłane',
+            kb='%d KB',
+            kb_end='%d KB, koniec pliku',
+            versions='Wersje SBO i gry',
+            send='Wyślij do zespołu',
+            confirm='Potwierdź',
+            about='Zgłoszenie trafia na serwer SBO. Czyta je tylko zespół. Nazwa użytkownika Windows jest usuwana ze '
+                ..'ścieżek przed wysłaniem. Czatu nigdy nie ma w logach. Zgłoszenie jest przechowywane 90 dni. Najwyżej '
+                ..'3 zgłoszenia dziennie.',
+            empty='Najpierw opisz, co się stało.',
+            done='Gotowe'}},
 }

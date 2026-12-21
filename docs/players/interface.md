@@ -725,7 +725,8 @@ values in the middle, the name of the focused row on the right. Its rows change 
 Settings rows do. The page and the SBO menu's Settings tab run the same code: a value changed on one shows on the other, written on
 the same line of [sbo-settings.txt](settings.md#sbo-settingstxt). Host a session and Write a bug
 report run with the pause menu open. Find a session, Join with a code, Guide and Invite a friend open their own rows
-on the page ([below](#find-a-session-join-with-a-code-and-guide)). Chat and Lobby menu close the pause menu first,
+on the page ([below](#find-a-session-join-with-a-code-and-guide)), as does Report a problem
+([below](#report-a-problem)). Chat and Lobby menu close the pause menu first,
 then run once the game runs. The test tools pages stay in the [SBO menu](#sbo-menu)'s Help tab (F5): the page has
 none.
 
@@ -784,6 +785,7 @@ In the rows, up and down skip the headers and wrap around. A long category scrol
 | Copy my code | Nothing | Copies the code | Settings confirm |
 | Invite a friend | Nothing | Shows the friend picker's rows in place of the category's ([below](#find-a-session-join-with-a-code-and-guide)) | Settings focus |
 | Write a bug report | Nothing | Runs `sbo report`. The pane names `sbo-report.txt`. The pause menu stays open | Settings confirm |
+| Report a problem | Nothing | Shows the bug report form in place of Help's rows ([below](#report-a-problem)) | Settings focus |
 | Host a session | Nothing | Asks first. A second Enter within 3 s on the same row hosts with the Who can join value set on the page, the request that Start sends on the Create a session screen. The pause menu stays open. A refusal shows in the pane | Settings confirm |
 | Leave the session, Remove a player, Reset all keys | Nothing | Asks first; a second Enter within 3 s on the same row runs it, as in the SBO menu | Settings confirm |
 | Mute a player | Mute or unmute | Mute or unmute | Settings select |
@@ -897,6 +899,31 @@ Invite a friend. Leaving the rows any way (Esc or B, a click on a list item, clo
 session ending) stops the friend list. With no answer from Steam, Enter on `Invite with the Steam overlay` opens
 Steam's invite overlay, as `sbo invite`. The pause menu stays open.
 
+### Report a problem
+
+Help's Report a problem shows the bug report form ([Bug reports](../online/bugreport.md)) in place of Help's rows,
+the left list staying on Help. A header Report a problem stands over two rows. Reason rolls through Crash, Visual bug,
+Connection, Coop, Online and Other with left and right, Enter or a click. Description holds a text box with its count
+of the 2000 characters it keeps. A header What will be sent stands over one row for each log that goes, with its size
+and `the end of the file` when only its end goes. A row under them gives SBO's version and the game version SBO is
+made for.
+Send to staff reads Confirm. The pane shows Report a problem: where the report goes, who reads it, that the Windows
+user name leaves the paths, that the chat is never in the logs, the 90 days and the 3 reports a day.
+
+Enter, A or a click on Description gives its box the keys. Type with the keyboard: Esc or a click off the box ends
+the typing. On a pad, the first press shows a keyboard under the row (at once when A started the typing): the D-pad
+moves, A types the key, B deletes one character (with nothing typed it ends the typing), Y types a space, Done ends
+it. While the box has the keys, the other keys, the wheel and the mouse moving do nothing on the page.
+
+Confirm with no description plays the refusal beep and the pane says `Write first what happened.` Otherwise the report
+is read again from the logs and sent. A refusal shows its words in the pane (for example the daily limit). The pane
+then shows `Sending your bug report to the SBO server.`, then the report number or the server's answer above its
+words. A sent report empties the description. Esc or B goes back to Report a problem. The row shows only while the
+bug report module is on. It is not in Online, whose page has no Help.
+
+After a run that ended without the native part's exit line (a crash, a kill or a power cut), a notice says it once as
+soon as a world shows, with the way to Report a problem.
+
 ### When the page cannot open
 
 Then the Online tab does what it did before the page. A click on it, RB on Settings or LB on the first tab closes the
@@ -939,7 +966,10 @@ build when the game is closed. After each step keep `UE4SS.log` (the `[PT]`, `me
 6. Controls: Reset all keys. Enter once. Expect: the pane asks. Wait 4 s, Enter: it asks again. Enter twice fast: the
    keys go back to their defaults.
 7. Help: Write a bug report. Expect: the pause menu stays open, the pane names `sbo-report.txt`. After the test,
-   check the time of that file in the mod folder.
+   check the time of that file in the mod folder. Then Report a problem. Expect: the form's rows as in her mock, the
+   box over Description's value. Enter on Description, type a line with an E and a Q in it, then Esc. Note whether the
+   game's own keys (E, Q, Esc) acted on the pause menu while the box had the keys. Confirm with an empty box: the
+   beep and `Write first what happened.`
 8. Session: Join with a code. Expect: seven rows reading `_`, then Join reading `___-____`. Left and right change a
    place. Join with a place left `_`: the refusal beep, the pane says what a code looks like. Esc: back on Join with a
    code. Note whether `_` shows in the value's font.

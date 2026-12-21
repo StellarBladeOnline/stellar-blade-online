@@ -124,7 +124,8 @@ end
 -- emote_pad=dpad_left, in a world with our HUD shown and none of our screens open; otherwise it logs why and does
 -- nothing. While the wheel is open it takes LB and RB (its pages), A (play) and B (cancel); every other word is dropped.
 -- While the pause menu's Online or Shop page shows (ui/kit/pause_tab.lua), every word but pause_tab goes to it first:
--- up, down, left, right, select and back act there, the others do nothing. Before it, while the pause menu's Equipment
+-- up, down, left, right, select and back act there, the others do nothing. Before it, the bug report form's pad
+-- keyboard (online.bugreport's pad: true while its description is typed) takes the words it uses. Before it, while the pause menu's Equipment
 -- page shows (closet/equip/page.lua, M.closet_equip.shown), each word but pause_tab goes to the page's pad: select on
 -- our row wears it; left and right are swallowed there (the left stick makes them too); the words it does not take
 -- (back with nothing of ours up among them, so SB's own Back runs) go on down this list. R3 and the D-pad Right press
@@ -180,7 +181,10 @@ function M.pad_event(what)
     if M.sanction_card.is_open() then return M.sanction_card.nav(what) end -- Its button alone: A or B press it.
     if what=='pause_tab' then return M.pause_tab.event(os.clock()) end
     if M.closet_equip.pad(what) then return end -- The Equipment page took it (nil from an off closet's stub).
-    if M.pause_tab.page_shown() then return M.pause_tab.nav(what,os.clock()) end
+    if M.pause_tab.page_shown() then
+        if M.bugreport.pad(what)==true then return end -- The form's pad keyboard (nil from an off module's stub).
+        return M.pause_tab.nav(what,os.clock())
+    end
     if M.wheel and M.wheel.is_open() then
         if what=='tab_left' or what=='tab_right' or what=='select' or what=='back' then M.wheel.nav(what) end
         return
@@ -281,7 +285,13 @@ local function pt_log(m) print('[SBO][PT] '..tostring(m)..'\n') end
 -- (online/session/ui/sessions.lua), Join with a code through the code box's own check and join
 -- (online/session/join.lua): each nil while the Coop sessions are off. Lobby menu and our version in its ctx. Invite
 -- a friend lists the online Steam friends through the link.
--- The weather forecast's section comes from world/weather's forecast export, nil while the weather is off.
+-- The weather forecast's section comes from world/weather's forecast export, nil while the weather is off. Help's
+-- Report a problem shows the bug report form (online.bugreport's bugreport.form), nil while that module is off.
+local bugreport=require('main.loader').get(M,'online.bugreport','bugreport')
+local function bug_form()
+    local b=bugreport()
+    return type(b)=='table' and type(b.form)=='table' and b.form or nil
+end
 local page_built,page=pcall(function()
     return require('ui.kit.online_page').new({log=pt_log,words=M.words,
         sound=function(name) if M.kit then M.kit.sound(name) end end,
@@ -293,6 +303,7 @@ local page_built,page=pcall(function()
             c.words=c.words or M.words() -- online_ctx gives no words with no link; the page titles index them.
             -- No M.sbo without the native part.
             c.lobby,c.version=M.sbo~=nil and M.sbo.in_lobby()==true,M.VERSION
+            c.bug_form=bug_form()~=nil
             return c
         end,
         theme=require('ui.kit.kit').THEME,pointer=function() if M.kit then return M.kit.pointer() end end,
@@ -310,7 +321,7 @@ local page_built,page=pcall(function()
         end,
         sessions=require('main.loader').get(M,'online.session','sessions'),
         code=require('main.loader').get(M,'online.session','code_box'),
-        forecast=require('main.loader').get(M,'world.weather','forecast'),
+        forecast=require('main.loader').get(M,'world.weather','forecast'),report=bug_form,
         link=function() return M.link end}) -- Invite a friend's picker (ui/kit/friend_picker.lua).
 end)
 if not page_built then

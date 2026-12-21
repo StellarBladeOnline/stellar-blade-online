@@ -9,7 +9,7 @@ return {
         session='SESSIONE',settings='IMPOSTAZIONI',help='AIUTO',controls='COMANDI',photo='MODALITÀ FOTO',
         partner='PARTNER',ghost='FANTASMA',saves='SALVATAGGI',combat='COMBATTIMENTO',display='DISPLAY',chat='CHAT',
         line='LINEA COOP'},
-    row={closet_key='Ruota delle funzioni',
+    row={bug_form='Segnala un problema',closet_key='Ruota delle funzioni',
         emote_key='Tasto della ruota delle emote',emote_pad='Ruota delle emote col controller',
         scoreattack='Caccia ai punti',fishing='Torneo di pesca',race_match='Gara di Doro',
         photohunt='Caccia alle foto',sp='Survival Protocol',
@@ -787,7 +787,8 @@ return {
         row='Nome',
         unknown='Non ancora letto',
         none='Nessuno',
-        about='Il nome che gli altri giocatori vedono nel mondo condiviso e nelle sessioni pubbliche. Selezionalo per rileggerlo. Per sceglierne uno, scrivi sbo name seguito dal nome nella console.',
+        about='Il nome che gli altri giocatori vedono nel mondo condiviso e nelle sessioni pubbliche. Selezionalo per '
+            ..'rileggerlo. Per sceglierne uno, scrivi sbo name seguito dal nome nella console.',
         shown='Il tuo nome SBO: %s.',
         empty='Non hai ancora un nome SBO. Scrivi sbo name seguito dal nome che vuoi.',
         reset='Lo staff ha azzerato il tuo nome SBO. Scrivi sbo name seguito da un nuovo nome.',
@@ -813,7 +814,8 @@ return {
         role='Ruolo',
         admin='Admin',
         moderator='Moderatore',senior='Moderatore senior',junior='Moderatore junior',
-        about='Il tuo ruolo nello staff di SBO. Scrivi sbo gm nella console per i comandi dello staff. Ogni azione richiede un motivo e finisce nel registro di moderazione.',
+        about='Il tuo ruolo nello staff di SBO. Scrivi sbo gm nella console per i comandi dello staff. Ogni azione '
+            ..'richiede un motivo e finisce nel registro di moderazione.',
         watch='Osservazione nascosta',
         on='Sì',
         off='No',
@@ -912,5 +914,26 @@ return {
         server_error='Segnalazione non inviata: errore del server SBO. Riprova più tardi.',
         no_answer='Segnalazione non inviata: il server SBO non ha risposto. Riprova più tardi.',
         refused='Segnalazione non inviata: il server SBO ha risposto %d.',
-        failed='Segnalazione non inviata: SBO non è riuscito a passarla alla sua parte nativa. UE4SS.log dice perché.'},
+        failed='Segnalazione non inviata: SBO non è riuscito a passarla alla sua parte nativa. UE4SS.log dice perché.',
+        not_ready='Segnalazione non inviata: SBO non è ancora pronto a contattare il suo server. Riprova tra un '
+            ..'momento.',
+        crash='Stellar Blade non si è chiuso normalmente l\'ultima volta. Per inviare una segnalazione: menu di '
+            ..'pausa, Online, Aiuto, Segnala un problema.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Segnala un problema',
+            reason='Motivo',
+            description='Descrizione',
+            hint='Cosa è successo e cosa facevi subito prima',
+            sent='Cosa verrà inviato',
+            kb='%d KB',
+            kb_end='%d KB, la fine del file',
+            versions='Versioni di SBO e del gioco',
+            send='Invia allo staff',
+            confirm='Conferma',
+            about='La tua segnalazione va al server di SBO. La legge solo lo staff. Il tuo nome utente di Windows '
+                ..'viene tolto dai percorsi prima dell\'invio. La chat non è mai nei log. La segnalazione resta 90 '
+                ..'giorni. Al massimo 3 segnalazioni al giorno.',
+            empty='Scrivi prima cosa è successo.',
+            done='Fatto'}},
 }

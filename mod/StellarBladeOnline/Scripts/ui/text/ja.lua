@@ -8,7 +8,7 @@ return {
         modes='モード',
         session='セッション',settings='設定',help='ヘルプ',controls='操作',photo='フォトモード',partner='パートナー',
         ghost='ゴースト',saves='セーブ',combat='戦闘',display='ディスプレイ',chat='チャット',line='協力プレイ回線'},
-    row={closet_key='ファンクションホイール',
+    row={bug_form='問題を報告',closet_key='ファンクションホイール',
         emote_key='エモートホイールのキー',emote_pad='コントローラーのエモートホイール',
         scoreattack='スコアアタック',fishing='釣り大会',race_match='ドロレース',
         photohunt='フォトハント',sp='Survival Protocol',
@@ -785,5 +785,23 @@ return {
         server_error='バグ報告は送信されませんでした：SBOサーバーでエラーが発生しました。後でもう一度試してください。',
         no_answer='バグ報告は送信されませんでした：SBOサーバーが応答しませんでした。後でもう一度試してください。',
         refused='バグ報告は送信されませんでした：SBOサーバーの応答は%dでした。',
-        failed='バグ報告は送信されませんでした：SBOがネイティブ部分に渡せませんでした。理由はUE4SS.logにあります。'},
+        failed='バグ報告は送信されませんでした：SBOがネイティブ部分に渡せませんでした。理由はUE4SS.logにあります。',
+        not_ready='バグ報告は送信されませんでした：SBOはまだサーバーに接続できる状態ではありません。少し待ってからもう一度試してください。',
+        crash='前回、Stellar Bladeは正常に終了しませんでした。バグ報告を送るには：ポーズメニュー、オンライン、ヘルプ、問題を報告。',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='問題を報告',
+            reason='理由',
+            description='内容',
+            hint='何が起きたか、その直前に何をしていたか',
+            sent='送信される内容',
+            kb='%d KB',
+            kb_end='%d KB（ファイルの末尾）',
+            versions='SBOとゲームのバージョン',
+            send='スタッフに送信',
+            confirm='確定',
+            about='報告はSBOサーバーに送られ、スタッフだけが読みます。Windowsのユーザー名は送信前にパスから取り除かれます。チャットはログに含まれません。報告は90日間保存されます。'
+                ..'1日に送れるのは3件までです。',
+            empty='先に何が起きたかを書いてください。',
+            done='完了'}},
 }

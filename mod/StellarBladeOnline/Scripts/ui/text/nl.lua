@@ -8,7 +8,7 @@ return {
         modes='MODI',
         session='SESSIE',settings='INSTELLINGEN',help='HULP',controls='BESTURING',photo='FOTOMODUS',partner='PARTNER',
         ghost='GEEST',saves='OPGESLAGEN GAMES',combat='VECHTEN',display='WEERGAVE',chat='CHAT',line='COOPLIJN'},
-    row={closet_key='Functiewiel',
+    row={bug_form='Probleem melden',closet_key='Functiewiel',
         emote_key='Toets van het emotewiel',emote_pad='Emotewiel op een controller',
         scoreattack='Scorejacht',fishing='Viswedstrijd',race_match='Dororace',
         photohunt='Fotojacht',sp='Survival Protocol',
@@ -771,7 +771,8 @@ return {
         row='Naam',
         unknown='Nog niet gelezen',
         none='Geen',
-        about='De naam die andere spelers zien in de gedeelde wereld en in openbare sessies. Selecteer om hem opnieuw te lezen. Om er een te kiezen, typ sbo name gevolgd door de naam in de console.',
+        about='De naam die andere spelers zien in de gedeelde wereld en in openbare sessies. Selecteer om hem opnieuw '
+            ..'te lezen. Om er een te kiezen, typ sbo name gevolgd door de naam in de console.',
         shown='Je SBO-naam: %s.',
         empty='Je hebt nog geen SBO-naam. Typ sbo name gevolgd door de naam die je wilt.',
         reset='Het team heeft je SBO-naam gewist. Typ sbo name gevolgd door een nieuwe naam.',
@@ -797,7 +798,8 @@ return {
         role='Rol',
         admin='Admin',
         moderator='Moderator',senior='Hoofdmoderator',junior='Juniormoderator',
-        about='Je rol in het SBO-team. Typ sbo gm in de console voor de teamopdrachten. Elke actie vraagt een reden en komt in het moderatielogboek.',
+        about='Je rol in het SBO-team. Typ sbo gm in de console voor de teamopdrachten. Elke actie vraagt een reden '
+            ..'en komt in het moderatielogboek.',
         watch='Verborgen meekijken',
         on='Aan',
         off='Uit',
@@ -895,5 +897,26 @@ return {
         server_error='Bugrapport niet verstuurd: er ging iets mis op de SBO-server. Probeer het later opnieuw.',
         no_answer='Bugrapport niet verstuurd: de SBO-server antwoordde niet. Probeer het later opnieuw.',
         refused='Bugrapport niet verstuurd: de SBO-server antwoordde %d.',
-        failed='Bugrapport niet verstuurd: SBO kon het niet aan zijn native deel geven. UE4SS.log zegt waarom.'},
+        failed='Bugrapport niet verstuurd: SBO kon het niet aan zijn native deel geven. UE4SS.log zegt waarom.',
+        not_ready='Bugrapport niet verstuurd: SBO is nog niet klaar om zijn server te bereiken. Probeer het zo '
+            ..'opnieuw.',
+        crash='Stellar Blade is de vorige keer niet normaal afgesloten. Bugrapport sturen: pauzemenu, Online, Hulp, '
+            ..'Probleem melden.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Probleem melden',
+            reason='Reden',
+            description='Beschrijving',
+            hint='Wat er gebeurde en wat je net daarvoor deed',
+            sent='Dit wordt verstuurd',
+            kb='%d kB',
+            kb_end='%d kB, het einde van het bestand',
+            versions='Versies van SBO en het spel',
+            send='Naar het team sturen',
+            confirm='Bevestigen',
+            about='Je rapport gaat naar de SBO-server. Alleen het team leest het. Je Windows-gebruikersnaam wordt '
+                ..'voor het versturen uit de paden gehaald. De chat staat nooit in de logs. Het rapport wordt 90 dagen '
+                ..'bewaard. Hoogstens 3 rapporten per dag.',
+            empty='Schrijf eerst wat er gebeurde.',
+            done='Klaar'}},
 }

@@ -4,7 +4,7 @@
 -- The Online page's arrangement (ui/kit/online_model.lua): its categories in the solo state and in a Coop session,
 -- each with its sections and the rows visible now. No Test tools category and no row that opens the SBO menu: F5
 -- keeps them. Every row of today's main page and Options is placed once or left out with a reason. Hidden rows, empty
--- sections and empty categories drop. The order stays the same from call to call. Only ui/kit/online_page.lua requires
+-- sections and empty categories drop; Report a problem shows under Help while the bug report form is there. The order stays the same from call to call. Only ui/kit/online_page.lua requires
 -- it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local O=require('ui.kit.online_model')
@@ -130,7 +130,7 @@ for _,cat in ipairs(O.CATEGORIES) do
         for _,row in ipairs(sec.rows) do placed[row]=(placed[row] or 0)+1 end
     end
 end
-local today={[O.MUTES]=true,[O.LOBBY]=true,[O.VERSION]=true}
+local today={[O.MUTES]=true,[O.LOBBY]=true,[O.VERSION]=true,[O.REPORT]=true} -- The page's own rows too.
 local left={}
 for _,list in ipairs({Model.MAIN,Model.OPTIONS}) do
     for _,row in ipairs(list) do
@@ -190,6 +190,11 @@ assert(find(page.categories({mode='none',values=VALUES,lobby=true}),'session','p
     'The lobby world: Lobby menu under Play online')
 assert(find(page.categories({mode='none',values=VALUES,version='0.9.0'}),'help','help')=='guide report version',
     'Our version under Help')
+-- Report a problem (the bug report form) under Help while the form is there, before our version.
+assert(find(page.categories({mode='none',values=VALUES,version='0.9.0',bug_form=true}),'help','help')
+    =='guide report bug_form version','Report a problem under Help')
+assert(find(page.categories({mode='none',values=VALUES,bug_form=false}),'help','help')=='guide report',
+    'No form: no Report a problem')
 
 -- The order is stable: the same rows, the same tables, in the same order from call to call; the mute rows in the
 -- members' order, each the same table for her with her name and mute now; solo's categories in the session's order.

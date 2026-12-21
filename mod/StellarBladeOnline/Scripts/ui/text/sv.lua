@@ -9,7 +9,7 @@ return {
         session='SESSION',settings='INSTÄLLNINGAR',help='HJÄLP',controls='KONTROLLER',photo='FOTOLÄGE',
         partner='MEDSPELARE',ghost='SPÖKE',saves='SPARFILER',combat='STRID',display='VISNING',chat='CHATT',
         line='COOP-LINJE'},
-    row={closet_key='Funktionshjul',
+    row={bug_form='Rapportera ett problem',closet_key='Funktionshjul',
         emote_key='Tangent för emote-hjulet',emote_pad='Emote-hjul på handkontroll',
         scoreattack='Poängjakt',fishing='Fisketävling',race_match='Dorolopp',
         photohunt='Fotojakt',sp='Survival Protocol',
@@ -753,7 +753,8 @@ return {
         row='Namn',
         unknown='Inte läst än',
         none='Inget',
-        about='Namnet som andra spelare ser i den delade världen och i offentliga sessioner. Välj för att läsa det igen. För att välja ett, skriv sbo name följt av namnet i konsolen.',
+        about='Namnet som andra spelare ser i den delade världen och i offentliga sessioner. Välj för att läsa det '
+            ..'igen. För att välja ett, skriv sbo name följt av namnet i konsolen.',
         shown='Ditt SBO-namn: %s.',
         empty='Du har inget SBO-namn än. Skriv sbo name följt av namnet du vill ha.',
         reset='Teamet har nollställt ditt SBO-namn. Skriv sbo name följt av ett nytt namn.',
@@ -779,7 +780,8 @@ return {
         role='Roll',
         admin='Admin',
         moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
-        about='Din roll i SBO-teamet. Skriv sbo gm i konsolen för teamets kommandon. Varje åtgärd kräver ett skäl och hamnar i moderationsloggen.',
+        about='Din roll i SBO-teamet. Skriv sbo gm i konsolen för teamets kommandon. Varje åtgärd kräver ett skäl och '
+            ..'hamnar i moderationsloggen.',
         watch='Dold observation',
         on='På',
         off='Av',
@@ -878,5 +880,25 @@ return {
         server_error='Felrapporten skickades inte: SBO-servern fick ett fel. Försök igen senare.',
         no_answer='Felrapporten skickades inte: SBO-servern svarade inte. Försök igen senare.',
         refused='Felrapporten skickades inte: SBO-servern svarade %d.',
-        failed='Felrapporten skickades inte: SBO kunde inte lämna den till sin native-del. UE4SS.log säger varför.'},
+        failed='Felrapporten skickades inte: SBO kunde inte lämna den till sin native-del. UE4SS.log säger varför.',
+        not_ready='Felrapporten skickades inte: SBO är inte redo att nå sin server än. Försök igen om en stund.',
+        crash='Stellar Blade stängdes inte normalt förra gången. Skicka en felrapport: pausmenyn, Online, Hjälp, '
+            ..'Rapportera ett problem.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Rapportera ett problem',
+            reason='Orsak',
+            description='Beskrivning',
+            hint='Vad som hände och vad du gjorde precis innan',
+            sent='Det här skickas',
+            kb='%d kB',
+            kb_end='%d kB, slutet av filen',
+            versions='SBO- och spelversion',
+            send='Skicka till staff',
+            confirm='Bekräfta',
+            about='Din rapport går till SBO-servern. Bara staff läser den. Ditt Windows-användarnamn tas bort ur '
+                ..'sökvägarna innan den skickas. Chatten finns aldrig i loggarna. Rapporten sparas i 90 dagar. Högst 3 '
+                ..'rapporter om dagen.',
+            empty='Skriv först vad som hände.',
+            done='Klar'}},
 }

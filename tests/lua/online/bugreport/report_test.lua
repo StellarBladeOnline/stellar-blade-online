@@ -4,11 +4,12 @@
 -- online/bugreport/report.lua over real files: the preview reads only the server's six logs, a small one whole and a
 -- large one's end from a line start, each cleaned (no control, no user name, no chat line), with a body that is the
 -- JSON she saw and never over 2 MiB, even when every byte needs an escape; a kept end with no line end in it (one
--- line longer than the room) keeps its end from a character's start, read and fitted; her words are cleaned and cut
--- at 2000 characters; another reason is refused. The send: refused with her word with no preview, with online.entry
--- off, at the title, for a known ban, while the client is busy or not ready, when the file cannot be written or the
--- call is refused (the file and its temporary file then removed, as at each load); else the body written to
--- sbo-bug-report.json and POST /v1/bug-reports asked with no body. Every answer of the server becomes its word (the number, the hours of retry_after, the field of bad_text),
+-- line longer than the room) keeps its end from a character's start, read and fitted; the preview's first log
+-- starts with the versions line; her words are cleaned and cut at 2000 characters; another reason is refused. The
+-- send: refused with her word with no preview, with online.entry off, at the title, for a known ban, while the client
+-- is not ready (its own word) or busy, when the file cannot be written or the call is refused (the file and its
+-- temporary file then removed, as at each load); else the body written to sbo-bug-report.json and POST
+-- /v1/bug-reports asked with no body. Every answer of the server becomes its word (the number, the hours of retry_after, the field of bad_text),
 -- a notice and last(); no answer reads the sign-in's state; a call never answered ends as no answer. last_run() reads
 -- the end of sbo-link.old.log. Every language has each word within the feed's 200 bytes with its longest value; no
 -- English word joins two clauses with ", and" or ", but".
@@ -69,7 +70,6 @@ assert(#logs==1 and #body<=5000 and #body>4990 and #logs[1].text>2400,#body..' '
 put('sbo-fight.log','')
 put('sbo-link.log','end\n')
 
-
 -- The module, with a fake client.
 local clock,told,written,removed,log,n=0,{},{},{},{},0
 local state='auth=ok 0 0 0'
@@ -85,7 +85,7 @@ local r=Report.new({where=where,api=function() return on.api and api or nil end,
     write=function(name,text) if not on.write then return false end written[name]=text; return true end,
     remove=function(name) removed[#removed+1]=name end,words=function() return T.en end,
     tell=function(build) told[#told+1]=build(T.en) end,clock=function() return clock end,
-    log=function(line) log[#log+1]=line end})
+    log=function(line) log[#log+1]=line end,version='test-1'})
 -- One left by an earlier load and the temporary file of a write whose rename failed.
 assert(removed[1]=='sbo-bug-report.json' and removed[2]=='sbo-bug-report.json.tmp')
 local w=T.en.bugreport
@@ -96,7 +96,9 @@ put('UE4SS.log','[SBO] one line\n')
 local p=r.preview('visual','  The map\r\n froze \27[2J at C:\\Users\\Ann\\x '..('é'):rep(2100))
 assert(p.reason=='visual' and utf8.len(p.description)==2000 and p.description:sub(1,23)=='  The map\n froze  at C:')
 assert(p.description:find('C:\\Users\\<user>\\x',1,true))
-assert(p.logs[1].name=='UE4SS.log' and p.logs[1].bytes==15 and p.logs[1].whole and p.logs[1].size==15)
+local head='[SBO bug report] SBO test-1, made for Stellar Blade 1.5.0 (Steam build 26123051)\n'
+assert(Report.versions('test-1')==head and p.logs[1].text==head..'[SBO] one line\n')
+assert(p.logs[1].name=='UE4SS.log' and p.logs[1].bytes==#head+15 and p.logs[1].whole and p.logs[1].size==15)
 assert(table.concat(p.missing,',')=='sbo-link.old.log,sbo-fight.log,sbo-quests.log,sbo-report.txt')
 assert(#p.logs==2 and p.logs[2].name=='sbo-link.log' and p.bytes==#Report.body('visual',p.description,p.logs))
 
@@ -104,7 +106,7 @@ assert(#p.logs==2 and p.logs[2].name=='sbo-link.log' and p.bytes==#Report.body('
 on.api=false; ok,why=r.send(); assert(not ok and why==w.unavailable); on.api=true
 on.title=true; ok,why=r.send(); assert(not ok and why==w.title); on.title=false
 state='auth=banned 1 0 0 cheating'; ok,why=r.send(); assert(not ok and why==w.banned); state='auth=local ok 0 0 0'
-api.ready=function() return false end; ok,why=r.send(); assert(not ok and why==w.busy)
+api.ready=function() return false end; ok,why=r.send(); assert(not ok and why==w.not_ready and w.not_ready~=w.busy)
 api.ready=function() return true end; api.busy=function() return true end
 ok,why=r.send(); assert(not ok and why==w.busy); api.busy=function() return false end
 removed={}

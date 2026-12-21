@@ -32,6 +32,14 @@
 -- ui/kit/pause_tab.lua closes the pause menu, then runs the row as the SBO menu does. The Test tools and the
 -- developer pages stay in the SBO menu (F5), the menu for admins and debugging: the page has no row that opens it.
 -- Lobby menu answers 'away'. Version is an info row.
+-- Report a problem (shown while o.report gives the bug report form, online.bugreport's) opens the form as a sub-page
+-- in Help's place, as her approved mock draws it: its rows come from the form (sections, press), each with the form's
+-- title in the pane. Its Description row holds a text box of the UMG module over its value part (made at its first
+-- draw, its counter under it): select or a click on the row gives the box the keyboard focus. While it has the keys
+-- only back (Esc) ends the typing, a click off the box ends it and acts as a click; the other words, the mouse look,
+-- the wheel and a held direction do nothing. Each frame the box's text goes to the form (cut at its length); the pad's
+-- words go to the form's pad keyboard (main/input.lua), which the page draws under the row with the kit's drawing
+-- while it shows. Every way out of the sub-page ends the typing; the keyboard focus goes back to the pause menu.
 -- The modules' blocks (o.blocks, main/input.lua: SBO's account, the staff tools) show in a category of their own, SBO,
 -- before Help: each block a section, its rows option or rolling rows with their own words and press (Page.blocks).
 -- A row's press may answer a function as its third value: it runs once the pause menu closed, as a row of AWAY.
@@ -77,7 +85,7 @@ Page.SB_PAGES={'WB_Equip_Set','WB_QuestJournal','WB_Map_Set','WB_Bag_Set','WB_Ne
 -- The rows that still close the pause menu first: Chat needs the game's text box (typing and pasting a join code stay
 -- in the SBO menu's code box for the same reason).
 local AWAY={chat=true}
-local COLLAPSED,HIT_TEST_INVISIBLE,SELF_HIT_TEST_INVISIBLE=1,3,4 -- ESlateVisibility.
+local VISIBLE,COLLAPSED,HIT_TEST_INVISIBLE,SELF_HIT_TEST_INVISIBLE=0,1,3,4 -- ESlateVisibility.
 local SHOWN={[0]='Visible','Collapsed','Hidden','HitTestInvisible','SelfHitTestInvisible'}
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary'
 local BOLD='/Game/Art/Font/Bold.Bold' -- The kit's item font (ui/kit/kit.lua's GAME_FONT), for the kit's drawing.
@@ -374,7 +382,7 @@ function Page.specs(cats,cur,w,gw,ctx,at)
         else
             local row=line.row
             local s={kind=Page.kind(row),row=row,label=Page.label(w,gw,row,ctx),value=Page.value(w,row,ctx),
-                look=(not cur.list and p.i==cur.row) and 'focus' or 'normal',y=p.y}
+                look=(not cur.list and p.i==cur.row) and 'focus' or 'normal',y=p.y,info=row.info}
             if row.bind and row.key==cur.capturing then s.value=w.press end -- Waiting for a key, as in the SBO menu.
             if s.kind=='slider' then s.percent=percent(row,ctx) end
             out.rows[i]=s
@@ -382,7 +390,9 @@ function Page.specs(cats,cur,w,gw,ctx,at)
     end
     -- The F5 menu's rows have no description today: the pane shows the name alone, its media part collapsed (draw).
     local line=not cur.list and list[cur.row]
-    out.detail.title=line and line.row and Page.label(w,gw,line.row,ctx) or out.list[cur.cat] and out.list[cur.cat].label or ''
+    -- A row with a pane of its own (the bug report form's) shows its title there.
+    out.detail.title=line and line.row and (line.row.pane or Page.label(w,gw,line.row,ctx))
+        or out.list[cur.cat] and out.list[cur.cat].label or ''
     out.detail.desc=not cur.list and (cur.note or line and line.row and line.row.desc) or ''
     return out
 end
@@ -444,7 +454,9 @@ Page.FILL=FILL -- ui/kit/rows.lua makes the same parts with the same fills.
 -- model= the arrangement drawn (online_model's by default; ui/kit/shop_model.lua's for the Shop page), away_rows= a set
 -- of more answers that close the pause menu first (shop_model's AWAY), mouse_wheel=function() main/boot.lua's
 -- M.mouse_wheel: the wheel's notches since the last call, up positive, or nil, forecast=function() the weather's block
--- maker (function(words) -> a Page.blocks block or nil) or nil while the weather is off}.
+-- maker (function(words) -> a Page.blocks block or nil) or nil while the weather is off, report=function() the bug
+-- report form (online/bugreport/ui/form.lua: open, sections, press, close, text, value, typing, stop, revision, keys)
+-- or nil while it is off}.
 function Page.new(o)
     local log,theme=o.log,o.theme
     local AT=o.at or Page.AT
@@ -487,6 +499,7 @@ function Page.new(o)
         local slot=assert(U.valid(canvas:AddChildToCanvas(w)),'the page canvas took no '..tostring(w))
         slot:SetPosition({X=x,Y=y})
         if width then slot:SetSize({X=width,Y=height}) else slot:SetAutoSize(true) end
+        return slot
     end
     -- The kit's drawing of a kind, in place of SB's part: a clear back, a Beta bar and the words.
     local function text(str,color,size,x,y)
@@ -499,15 +512,13 @@ function Page.new(o)
         end)
         t:SetText(FText(str or ''))
         t:SetColorAndOpacity({SpecifiedColor=color,ColorUseRule=0})
-        put(t,x,y)
-        return t
+        return t,put(t,x,y)
     end
     local function border(color,x,y,width,height)
         local b=new_widget('Border')
         b:SetVisibility(HIT_TEST_INVISIBLE)
         b:SetBrushColor(color)
-        put(b,x,y,width,height)
-        return b
+        return b,put(b,x,y,width,height)
     end
     local function drawn(kind,s,x,y)
         local rec={kind=kind,kit=true,look='normal',widgets={}}
@@ -598,6 +609,162 @@ function Page.new(o)
     end
     -- A press the SBO menu's rules refuse: SB's refusal sound, nothing changed, the why in the pane (or none).
     local function refuse(n) sound('refuse'); cur.note=n end
+    -- The bug report form (o.report) and its description's typing: {row=, focus= true until the box takes the focus,
+    -- focused= true once it took it} while it is typed; seen: the form's revision drawn. A typing the pad started (the
+    -- form's pad keyboard shows at once) leaves the focus where it was: the pad types through the form alone.
+    local function report_form() return o.report and o.report() end
+    local typing,seen=nil,nil
+    -- The form's text box over its row's value part: an EditableTextBox read-only and passed through by the mouse
+    -- unless typed, light with dark text in the kit's Bold as in the mock (a style the engine refuses leaves UMG's
+    -- own box, dark text on white), its counter under its right end, both over the rows. {o, slot, count, count_slot,
+    -- y, text, hint, counted, shown}.
+    local box=nil
+    local DARK={R=0.007,G=0.010,B=0.015,A=1} -- The mock's text, #141a21.
+    local BOX={dy=10,h=78,count_dy=92,count_w=180} -- Units in the row: the box, then its counter's line.
+    local function make_box()
+        local b=new_widget('EditableTextBox')
+        call('text box behaviour',function()
+            b.ClearKeyboardFocusOnCommit=false
+            b.RevertTextOnEscape=false
+            b:SetIsReadOnly(true)
+        end)
+        call('text box style',function()
+            local style=U.value_of(b.WidgetStyle)
+            local font=U.value_of(style.Font)
+            if Keep.serves(BOLD) then font.FontObject=Keep.get(BOLD) end
+            font.Size=36
+            local function color(slate,c)
+                slate.ColorUseRule=0
+                local v=U.value_of(slate.SpecifiedColor)
+                v.R,v.G,v.B,v.A=c.R,c.G,c.B,c.A
+            end
+            color(U.value_of(style.BackgroundColor),theme.white)
+            color(U.value_of(style.ForegroundColor),DARK)
+        end)
+        b:SetVisibility(COLLAPSED)
+        local slot=put(b,0,0,10,10)
+        local count,count_slot=text('',theme.grey,26,0,0)
+        count:SetVisibility(COLLAPSED)
+        slot:SetZOrder(5)
+        count_slot:SetZOrder(5)
+        return {o=b,slot=slot,count=count,count_slot=count_slot,shown=false}
+    end
+    -- The box placed over the shown row that has one (specs: Page.specs's), or collapsed when none shows.
+    local function place_box(specs)
+        local at=nil
+        for _,sp in ipairs(specs.rows) do if sp and sp.row and sp.row.box then at=sp end end
+        if not at then
+            if box and box.shown then
+                box.shown=false
+                box.o:SetVisibility(COLLAPSED)
+                box.count:SetVisibility(COLLAPSED)
+            end
+            return nil
+        end
+        box=box or make_box()
+        local R,V=AT.rows,AT.value or Page.AT.value
+        local x=R.x+R.shift+V.x
+        if box.y~=at.y then
+            box.y=at.y
+            box.slot:SetPosition({X=x,Y=at.y+BOX.dy})
+            box.slot:SetSize({X=V.w,Y=BOX.h})
+            box.count_slot:SetPosition({X=x+V.w-BOX.count_w,Y=at.y+BOX.count_dy})
+        end
+        local b=at.row.box
+        if not typing and box.text~=b.text then box.text=b.text; box.o:SetText(FText(b.text)) end
+        if box.hint~=b.hint then
+            box.hint=b.hint
+            call('text box hint',function() box.o:SetHintText(FText(b.hint)) end)
+        end
+        if box.counted~=b.count then box.counted=b.count; box.count:SetText(FText(b.count)) end
+        if not box.shown then
+            box.shown=true
+            box.o:SetVisibility(typing and VISIBLE or HIT_TEST_INVISIBLE)
+            box.count:SetVisibility(HIT_TEST_INVISIBLE)
+        end
+        return at
+    end
+    -- Whether x, y (the pointer) is on the box while it shows.
+    local function on_box(x,y)
+        if not (box and box.shown and x) then return false end
+        local R,V=AT.rows,AT.value or Page.AT.value
+        local left,top=R.x+R.shift+V.x,box.y+BOX.dy
+        return x>=left and x<left+V.w and y>=top and y<top+BOX.h
+    end
+    -- The pad keyboard under the box's row while the form shows it (keys: the form's keys()): one cell a key, a dark
+    -- back with its label, the focused one white with dark words, as SB's focused plate; made at its first show (again
+    -- when its row moved), collapsed while it does not show.
+    local KEY_H=80 -- Units a keyboard row.
+    local grid=nil -- {y, rows={{back, label, said, lit}, ...}, shown}
+    local function place_grid(keys,row)
+        if not (keys and row) then
+            if grid and grid.shown then
+                grid.shown=false
+                for _,cells in ipairs(grid.rows) do
+                    for _,c in ipairs(cells) do c.back:SetVisibility(COLLAPSED); c.label:SetVisibility(COLLAPSED) end
+                end
+            end
+            return
+        end
+        local R=AT.rows
+        local top=row.y+R.h
+        if grid and grid.y~=top then
+            for _,cells in ipairs(grid.rows) do
+                for _,c in ipairs(cells) do
+                    pcall(function() c.back:RemoveFromParent(); c.label:RemoveFromParent() end)
+                end
+            end
+            grid=nil
+        end
+        if not grid then
+            grid={y=top,rows={}}
+            for r,list in ipairs(keys.rows) do
+                grid.rows[r]={}
+                local w=R.w//#list
+                for c in ipairs(list) do
+                    local x,y=R.x+R.shift+(c-1)*w,top+(r-1)*KEY_H
+                    local back,bs=border(theme.panel,x,y,w-8,KEY_H-8)
+                    local label,ls=text('',theme.text,34,x+24,y+16)
+                    bs:SetZOrder(6)
+                    ls:SetZOrder(7)
+                    grid.rows[r][c]={back=back,label=label,said='',lit=false}
+                end
+            end
+        end
+        for r,cells in ipairs(grid.rows) do
+            for c,cell in ipairs(cells) do
+                local said=keys.rows[r] and keys.rows[r][c] or ''
+                local lit=r==keys.row and c==keys.col
+                if cell.said~=said then cell.said=said; cell.label:SetText(FText(said)) end
+                if cell.lit~=lit or not grid.shown then
+                    cell.lit=lit
+                    cell.back:SetBrushColor(lit and theme.white or theme.panel)
+                    cell.label:SetColorAndOpacity({SpecifiedColor=lit and DARK or theme.text,ColorUseRule=0})
+                end
+                if not grid.shown then
+                    cell.back:SetVisibility(HIT_TEST_INVISIBLE)
+                    cell.label:SetVisibility(HIT_TEST_INVISIBLE)
+                end
+            end
+        end
+        grid.shown=true
+    end
+    -- The typing ends: the form told, the box read-only and passed through, the keyboard focus back to the pause menu
+    -- when the box had it.
+    local function stop_typing()
+        if not typing then return end
+        local had=typing.focused
+        typing=nil
+        local f=report_form()
+        if f then f.stop() end
+        if box then
+            call('text box',function()
+                box.o:SetIsReadOnly(true)
+                if box.shown then box.o:SetVisibility(HIT_TEST_INVISIBLE) end
+            end)
+        end
+        if had then call('pause menu focus',function() assert(U.valid(master),'no pause menu'):SetKeyboardFocus() end) end
+    end
     -- The sub-pages: a row of the page (Guide, Find a session, Join with a code) shows its own rows in place of its
     -- category's while the cursor is in them (cur.sub: {id=, row= the row that opened it, rows= its rows by id}); back
     -- returns to that row. A sub-page's row is made once (sub_row) and keeps its table at each draw, so keep, where and
@@ -731,6 +898,43 @@ function Page.new(o)
         if picking then picking.close() end
         picking=nil
     end}
+    -- Report a problem through the bug report form (o.report): its sections as the sub-page's, each row's press its
+    -- own (the form's press: ok, the note, 'type' when the description's typing starts). A refusal plays SB's refusal
+    -- sound with its word in the pane. close: the form closes, the typing ends (no engine call: every way out).
+    subs.bug_form={open=function() -- Its id is the row's: model.lua's report is Write a bug report.
+        local f=report_form()
+        return f~=nil and f.open()==true
+    end,sections=function(sub,w)
+        local f=report_form()
+        if not f then return nil end
+        local out={}
+        for _,sec in ipairs(f.sections(w)) do
+            local rows={}
+            for i,r in ipairs(sec.rows) do
+                rows[i]=sub_row(sub,r.id,{kind=r.kind,text=r.text,shown=r.shown,desc=r.desc,pane=r.pane or false,
+                    info=r.info or false,box=r.box or false})
+            end
+            out[#out+1]={id=sec.id,label=sec.label,rows=rows}
+        end
+        return out
+    end,press=function(_,row,dir)
+        local f=report_form()
+        if not f then refuse(); return nil end
+        local ok,n,how=f.press(row.id,dir)
+        if how=='type' then -- The box takes the focus at the draw that follows (it may not be made yet).
+            typing,seen={row=row,focus=f.keys()==nil},f.revision()
+            sound('confirm')
+            return nil
+        end
+        if not ok then refuse(n); return nil end
+        cur.note=n
+        sound(row.kind=='rolling' and 'change' or 'confirm')
+        return nil
+    end,close=function()
+        local f=report_form()
+        if f then f.close() end
+        typing=nil
+    end}
     -- The sub-page sub (the cursor's by default) left: its close, when it has one.
     local function leave_sub(sub)
         sub=sub or cur.sub
@@ -775,6 +979,15 @@ function Page.new(o)
             for i=1,LIST do sync(slots.list,i,s.list[i],A.list.x,A.list.y+(i-1)*A.list.pitch) end
         end
         for i=1,Page.ROWS do sync(slots.rows,i,s.rows[i],A.rows.x,s.rows[i] and s.rows[i].y) end
+        local at=(box or (cur.sub and cur.sub.id=='bug_form')) and place_box(s) or nil
+        if typing and typing.focus and box and box.shown then -- The press that started the typing: the keys now.
+            typing.focus,typing.focused=nil,true
+            box.o:SetIsReadOnly(false)
+            box.o:SetVisibility(VISIBLE)
+            box.o:SetKeyboardFocus()
+        end
+        local f=(grid or typing) and report_form()
+        if grid or typing then place_grid(typing and f and f.keys(),at) end
         local d=slots.detail
         if not A.detail then -- No pane in this layout.
         elseif not d then
@@ -834,6 +1047,7 @@ function Page.new(o)
     end
     -- Shown (its parts drawn for the state now, the cursor on the first category, no confirm pending) or collapsed.
     function self.show(on)
+        if typing and canvas then pcall(stop_typing) end
         leave_sub() -- Shown again or collapsed: the cursor starts over.
         cur.sub=nil
         if off or not canvas then shown=false; return end
@@ -892,6 +1106,15 @@ function Page.new(o)
         -- The page's own rows (online_model's): no model.lua owner.
         if row.id=='lobby_menu' then sound('confirm'); return 'away','lobby_menu' end
         if row.id=='version' then refuse(); return nil end
+        if row.id=='bug_form' then -- Report a problem: the form as a sub-page.
+            if not subs.bug_form.open() then
+                log('online page: Report a problem not shown: the bug report form is off')
+                refuse()
+                return nil
+            end
+            cur.sub={id='bug_form',row=row,rows={}}
+            return nil
+        end
         ctx=o.ctx()
         local action,key,text=Page.ask(model,ctx,row,how,dir,now)
         if not action then refuse(); return nil end -- Not shown now, a range at its end, a confirm whose row went.
@@ -970,6 +1193,14 @@ function Page.new(o)
                 draw()
                 return nil
             end
+            if typing then -- The text box has the keys: back (Esc) alone ends the typing.
+                if word=='back' then
+                    stop_typing()
+                    sound('back')
+                    draw()
+                end
+                return nil
+            end
             local was=where()
             cur.over=nil -- The keys take the cursor back from the mouse's list item.
             local line=not cur.list and cats[cur.cat] and lines(cats[cur.cat])[cur.row]
@@ -1027,6 +1258,10 @@ function Page.new(o)
     function self.click(now)
         if off or not shown or cur.capturing then return nil end
         local ok,a,b=pcall(function()
+            if typing then -- On the box: Slate places the caret. Off it: the typing ends, the click acts.
+                if on_box(o.pointer()) then return nil end
+                stop_typing()
+            end
             local kind,i,x=under()
             local shown_cat=cur.cat
             if not point(kind,i) then return nil end
@@ -1052,7 +1287,7 @@ function Page.new(o)
     -- Each frame while shown, the left mouse button held (down): the slider row a press began on (Page.jump) follows
     -- the mouse's x, its nearest end off the value part. Up, or a press on anything else: nothing.
     function self.drag(down,now)
-        if off or not shown or cur.capturing or not down then dragging=nil; return end
+        if off or not shown or cur.capturing or typing or not down then dragging=nil; return end
         local ok,why=pcall(function()
             local x,y=o.pointer()
             if not x then return end
@@ -1075,7 +1310,7 @@ function Page.new(o)
     -- on a slider row under the cursor it repeats (Page.repeats). A direction already held when the page showed waits
     -- for its release (the press that opened the page).
     function self.hold(word,now)
-        if off or not shown or cur.capturing or (word~='left' and word~='right') then
+        if off or not shown or cur.capturing or typing or (word~='left' and word~='right') then
             holding=nil
             if not word then released=true end
             return
@@ -1104,9 +1339,36 @@ function Page.new(o)
             local ok,why=pcall(refresh)
             if not ok then return fail(why) end
         end
+        -- While the description is typed: the box's text to the form (cut at its length, written back when cut), the
+        -- form's own edits (its pad keyboard) to the box, drawn again; the typing ended by the form (Done, B on nothing
+        -- typed) ends here too.
+        if typing then
+            local ok,why=pcall(function()
+                local f=report_form()
+                if not (f and f.typing()) then
+                    stop_typing()
+                    return draw()
+                end
+                if not (box and box.shown) or typing.focus then return end -- Not drawn yet, or the focus still due.
+                local raw=box.o:GetText()
+                local now_text=raw~=nil and U.text(raw) or ''
+                local changed=false
+                if now_text~=box.text then
+                    local kept=f.text(now_text)
+                    if kept~=now_text then box.o:SetText(FText(kept)) end
+                    box.text,changed=kept,true
+                elseif f.value()~=box.text then
+                    box.text,changed=f.value(),true
+                    box.o:SetText(FText(box.text))
+                end
+                if f.revision()~=seen then seen,changed=f.revision(),true end
+                if changed then draw() end
+            end)
+            if not ok then return fail(why) end
+        end
         -- The mouse wheel: read each frame (turns made while a key row waits are dropped), the cursor walks the rows.
         local turns=o.mouse_wheel and o.mouse_wheel() or 0
-        if turns~=0 and not cur.capturing then
+        if turns~=0 and not cur.capturing and not typing then
             local ok,why=pcall(function()
                 local was=where()
                 cur.over=nil
@@ -1116,7 +1378,7 @@ function Page.new(o)
             end)
             if not ok then return fail(why) end
         end
-        if now<hover_at or cur.capturing then return end
+        if now<hover_at or cur.capturing or typing then return end
         hover_at=now+Page.HOVER
         local ok,why=pcall(function()
             -- A resting pointer looks at nothing: the keys change the rows under it (a category, a scroll), so the
@@ -1159,9 +1421,10 @@ function Page.new(o)
     -- The master went (a map change, the menu destroyed): every reference dropped, no engine call.
     function self.forget()
         leave_sub()
-        cur.sub=nil
+        cur.sub,typing=nil,nil
         master,tree,canvas,shown=nil,nil,nil,false
         slots={list={},rows={}}
+        box,grid=nil,nil
     end
     function self.off() return off~=nil end
     return self

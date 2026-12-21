@@ -29,6 +29,9 @@ M.MUTES={mutes=true}
 M.LOBBY={id='lobby_menu',show=function(c) return c.lobby==true end}
 -- The page's own rows: no model.lua row (online_page.lua runs them).
 M.VERSION={id='version',show=function(c) return c.version~=nil end}
+-- Report a problem: the bug report form (online.bugreport's, through main/input.lua's report) opens as its sub-page;
+-- shown while the form is there (ctx.bug_form).
+M.REPORT={id='bug_form',show=function(c) return c.bug_form==true end}
 local function section(id,...) return {id=id,rows={...}} end
 local function category(id,states,...) return {id=id,states=states,sections={...}} end
 -- In order. A row with a show function is listed while it shows (model.lua's: the session rows by state, Friends join
@@ -76,7 +79,7 @@ M.CATEGORIES={
         section('photo',opt('photo_sync'),opt('photo_freeze_max'),opt('photo_ghost'),opt('photo_name_tag'),
             opt('photo_pause'))),
     category('saves',BOTH,section('saves',opt('auto_coop_save'))),
-    category('help',BOTH,section('help',main('guide'),main('report'),M.VERSION)),
+    category('help',BOTH,section('help',main('guide'),main('report'),M.REPORT,M.VERSION)),
 }
 -- In Online (ctx.online, her decision of 2026-12-05) the page shows only what serves play: the session's rows to play
 -- in a group with friends (host, find, join, invite, chat, leave), its players and the modules' blocks (the character,
@@ -93,7 +96,8 @@ M.LEFT_OUT={
 }
 -- The page's categories now: {{id=, sections={{id=, rows={row, ...}}, ...}}, ...}. A section with no row shown and a
 -- category with no section left are dropped. ctx: model.lua's (mode, chat, code, stranger, values, members), lobby
--- (true in the SBO lobby's world), version (our version, or nil) and online (true in Online: M.ONLINE above).
+-- (true in the SBO lobby's world), version (our version, or nil), bug_form (true while the bug report form is there)
+-- and online (true in Online: M.ONLINE above).
 function M.new()
     -- model.lua's Options page makes the mute rows, the same table for each at every call. The page asks twice for
     -- Host a session, as for Leave (the user's decision of stage 3). The SBO menu's model hosts at once.

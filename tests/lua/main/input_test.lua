@@ -517,7 +517,8 @@ end)()
 
 -- The pause menu's Online page: while it shows (ui/kit/pause_tab.lua's page_shown), the pad's words, the navigation
 -- keys, Enter and Esc go to the tab's nav and to no screen of ours (E and F do nothing); pause_tab still goes to its
--- event. While it does not show, nothing changes. main/input.lua builds the page behind its own guard: the tab gets it
+-- event; while the bug report form's description is typed, its pad keyboard takes the pad's words first. While it
+-- does not show, nothing changes. main/input.lua builds the page behind its own guard: the tab gets it
 -- with the native entry and tab read, its ctx gives online_model.lua's fields, its pointer the kit's; a page that does
 -- not build logs one line, the tab gets none and the keys work on.
 ;(function()
@@ -577,6 +578,13 @@ end)()
     pt.navs={}
     for _,word in ipairs({'up','down','left','right','select','back'}) do M.pad_event(word) end
     assert(table.concat(pt.navs,' ')=='up down left right select back',table.concat(pt.navs,' '))
+    -- The bug report form's description typed: its pad keyboard takes the pad's words before the page's nav.
+    pt.navs={}
+    M.bugreport.form.press('description',1)
+    for _,word in ipairs({'down','select','refresh','back'}) do M.pad_event(word) end
+    assert(#pt.navs==0 and M.bugreport.form.keys()~=nil,'The form\'s pad keyboard took them')
+    M.bugreport.form.stop()
+    M.pad_event('down'); assert(table.concat(pt.navs,' ')=='down','Nothing typed: the page\'s nav again')
     pt.page,pt.navs=false,{}
     key('DOWN_ARROW'); assert(focus()=='Find a session' and #pt.navs==0,'Not shown: the menu has its keys')
     key('ESCAPE'); assert(not kit_shown.sbo_menu and #pt.navs==0)
@@ -595,6 +603,7 @@ end)()
     load_main(true)
     Loader.run=run
     local ctx=captured.ctx()
+    assert(ctx.bug_form==true and captured.report()==M.bugreport.form,'Report a problem: the bug report form')
     assert(ctx.mode=='host' and ctx.code=='0CS-CBMH' and ctx.stranger.name=='S' and ctx.values.who_can_join=='friends'
         and ctx.pages==nil and type(ctx.members)=='table' and ctx.words==captured.words(),'The page\'s ctx')
     assert(captured.theme==require('ui.kit.kit').THEME and captured.guide_words().row=='Guide')

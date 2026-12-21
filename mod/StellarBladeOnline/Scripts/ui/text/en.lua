@@ -8,7 +8,7 @@ return {
         modes='MODES',
         session='SESSION',settings='SETTINGS',help='HELP',controls='CONTROLS',photo='PHOTO MODE',partner='PARTNER',
         ghost='GHOST',saves='SAVES',combat='COMBAT',display='DISPLAY',chat='CHAT',line='COOP LINE'},
-    row={closet_key='Function wheel',
+    row={bug_form='Report a problem',closet_key='Function wheel',
         emote_key='Emote wheel key',emote_pad='Emote wheel on a controller',
         scoreattack='Score attack',fishing='Fishing tournament',race_match='Doro race',
         photohunt='Photo hunt',sp='Survival Protocol',
@@ -924,7 +924,8 @@ return {
         row='Name',
         unknown='Not read yet',
         none='None',
-        about='The name other players see in the shared world and in Public sessions. Select to read it again. To choose one, type sbo name followed by the name in the console.',
+        about='The name other players see in the shared world and in Public sessions. Select to read it again. To '
+            ..'choose one, type sbo name followed by the name in the console.',
         shown='Your SBO name: %s.',
         empty='You have no SBO name yet. Type sbo name followed by the name you want.',
         reset='Staff reset your SBO name. Type sbo name followed by a new name.',
@@ -950,7 +951,8 @@ return {
         role='Role',
         admin='Admin',
         moderator='Moderator',senior='Senior moderator',junior='Junior moderator',
-        about='Your staff role on SBO. Type sbo gm in the console for the staff commands. Each action needs a reason and goes into the moderation log.',
+        about='Your staff role on SBO. Type sbo gm in the console for the staff commands. Each action needs a reason '
+            ..'and goes into the moderation log.',
         watch='Hidden watch',
         on='On',
         off='Off',
@@ -1050,5 +1052,24 @@ return {
         server_error='Bug report not sent: the SBO server failed. Try again later.',
         no_answer='Bug report not sent: the SBO server did not answer. Try again later.',
         refused='Bug report not sent: the SBO server answered %d.',
-        failed='Bug report not sent: SBO could not hand it to its native part. UE4SS.log says why.'},
+        failed='Bug report not sent: SBO could not hand it to its native part. UE4SS.log says why.',
+        not_ready='Bug report not sent: SBO is not ready to reach its server. Try again in a moment.',
+        crash='Stellar Blade did not close normally last time. To send a bug report: pause menu, Online, Help, Report '
+            ..'a problem.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Report a problem',
+            reason='Reason',
+            description='Description',
+            hint='What happened and what you did just before it',
+            sent='What will be sent',
+            kb='%d KB',
+            kb_end='%d KB, the end of the file',
+            versions='SBO and game versions',
+            send='Send to staff',
+            confirm='Confirm',
+            about='Your report goes to the SBO server. Only staff read it. Your Windows user name is taken out of the '
+                ..'paths before it goes. Chat is never in the logs. The report is kept 90 days. 3 reports a day at most.',
+            empty='Write first what happened.',
+            done='Done'}},
 }

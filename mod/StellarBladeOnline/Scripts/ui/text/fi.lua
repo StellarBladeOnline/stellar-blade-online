@@ -8,7 +8,7 @@ return {
         modes='PELITILAT',
         session='ISTUNTO',settings='ASETUKSET',help='OHJE',controls='NÄPPÄIMET',photo='KUVAUSTILA',partner='KUMPPANI',
         ghost='HAAMU',saves='TALLENNUKSET',combat='TAISTELU',display='NÄYTTÖ',chat='KESKUSTELU',line='COOP-LINJA'},
-    row={closet_key='Toimintoympyrä',
+    row={bug_form='Ilmoita ongelmasta',closet_key='Toimintoympyrä',
         emote_key='Eleympyrän näppäin',emote_pad='Eleympyrä ohjaimella',
         scoreattack='Pistejahti',fishing='Kalastuskilpailu',race_match='Doro-kilpa',
         photohunt='Valokuvajahti',sp='Survival Protocol',
@@ -774,7 +774,8 @@ return {
         row='Nimi',
         unknown='Ei vielä luettu',
         none='Ei mitään',
-        about='Nimi, jonka muut pelaajat näkevät jaetussa maailmassa ja julkisissa istunnoissa. Valitse lukeaksesi sen uudelleen. Valitaksesi nimen kirjoita konsoliin sbo name ja nimi.',
+        about='Nimi, jonka muut pelaajat näkevät jaetussa maailmassa ja julkisissa istunnoissa. Valitse lukeaksesi '
+            ..'sen uudelleen. Valitaksesi nimen kirjoita konsoliin sbo name ja nimi.',
         shown='SBO-nimesi: %s.',
         empty='Sinulla ei ole vielä SBO-nimeä. Kirjoita sbo name ja haluamasi nimi.',
         reset='Ylläpito nollasi SBO-nimesi. Kirjoita sbo name ja uusi nimi.',
@@ -800,7 +801,8 @@ return {
         role='Rooli',
         admin='Ylläpitäjä',
         moderator='Valvoja',senior='Päävalvoja',junior='Apuvalvoja',
-        about='Roolisi SBO:n ylläpidossa. Kirjoita konsoliin sbo gm nähdäksesi ylläpidon komennot. Jokainen toimi tarvitsee syyn ja menee valvontalokiin.',
+        about='Roolisi SBO:n ylläpidossa. Kirjoita konsoliin sbo gm nähdäksesi ylläpidon komennot. Jokainen toimi '
+            ..'tarvitsee syyn ja menee valvontalokiin.',
         watch='Piilotarkkailu',
         on='Päällä',
         off='Pois',
@@ -899,5 +901,26 @@ return {
         server_error='Virheraporttia ei lähetetty: SBO-palvelimessa tapahtui virhe. Yritä myöhemmin uudelleen.',
         no_answer='Virheraporttia ei lähetetty: SBO-palvelin ei vastannut. Yritä myöhemmin uudelleen.',
         refused='Virheraporttia ei lähetetty: SBO-palvelin vastasi %d.',
-        failed='Virheraporttia ei lähetetty: SBO ei voinut antaa sitä natiiviosalleen. UE4SS.log kertoo syyn.'},
+        failed='Virheraporttia ei lähetetty: SBO ei voinut antaa sitä natiiviosalleen. UE4SS.log kertoo syyn.',
+        not_ready='Virheraporttia ei lähetetty: SBO ei ole vielä valmis ottamaan yhteyttä palvelimeensa. Yritä hetken '
+            ..'päästä uudelleen.',
+        crash='Stellar Blade ei sulkeutunut viime kerralla normaalisti. Lähetä virheraportti: taukovalikko, Online, '
+            ..'Ohje, Ilmoita ongelmasta.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Ilmoita ongelmasta',
+            reason='Syy',
+            description='Kuvaus',
+            hint='Mitä tapahtui ja mitä teit juuri ennen sitä',
+            sent='Tämä lähetetään',
+            kb='%d kt',
+            kb_end='%d kt, tiedoston loppu',
+            versions='SBO:n ja pelin versio',
+            send='Lähetä ylläpidolle',
+            confirm='Vahvista',
+            about='Raporttisi menee SBO-palvelimelle. Vain ylläpito lukee sen. Windows-käyttäjänimesi poistetaan '
+                ..'poluista ennen lähetystä. Chat ei ole koskaan lokeissa. Raporttia säilytetään 90 päivää. Enintään 3 '
+                ..'raporttia päivässä.',
+            empty='Kirjoita ensin, mitä tapahtui.',
+            done='Valmis'}},
 }

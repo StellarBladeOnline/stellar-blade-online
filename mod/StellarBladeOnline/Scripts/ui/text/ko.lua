@@ -8,7 +8,7 @@ return {
         modes='모드',
         session='세션',settings='설정',help='도움말',controls='조작',photo='포토 모드',partner='파트너',
         ghost='고스트',saves='세이브',combat='전투',display='화면',chat='채팅',line='코옵 회선'},
-    row={closet_key='기능 휠',
+    row={bug_form='문제 신고',closet_key='기능 휠',
         emote_key='감정 표현 휠 키',emote_pad='컨트롤러 감정 표현 휠',
         scoreattack='스코어 어택',fishing='낚시 대회',race_match='도로 레이스',
         photohunt='포토 헌트',sp='Survival Protocol',
@@ -789,5 +789,23 @@ return {
         server_error='버그 보고를 보내지 못했습니다: SBO 서버에 오류가 났습니다. 나중에 다시 시도하세요.',
         no_answer='버그 보고를 보내지 못했습니다: SBO 서버가 응답하지 않았습니다. 나중에 다시 시도하세요.',
         refused='버그 보고를 보내지 못했습니다: SBO 서버의 응답은 %d였습니다.',
-        failed='버그 보고를 보내지 못했습니다: SBO가 네이티브 부분에 넘기지 못했습니다. 이유는 UE4SS.log에 있습니다.'},
+        failed='버그 보고를 보내지 못했습니다: SBO가 네이티브 부분에 넘기지 못했습니다. 이유는 UE4SS.log에 있습니다.',
+        not_ready='버그 보고를 보내지 못했습니다: SBO가 아직 서버에 연결할 준비가 되지 않았습니다. 잠시 후 다시 시도하세요.',
+        crash='지난번 Stellar Blade가 정상적으로 종료되지 않았습니다. 버그 보고 보내기: 일시정지 메뉴, 온라인, 도움말, 문제 신고.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='문제 신고',
+            reason='사유',
+            description='설명',
+            hint='무슨 일이 있었는지, 바로 전에 무엇을 하고 있었는지',
+            sent='보낼 내용',
+            kb='%d KB',
+            kb_end='%d KB, 파일의 끝',
+            versions='SBO 및 게임 버전',
+            send='스태프에게 보내기',
+            confirm='확인',
+            about='보고서는 SBO 서버로 가며 스태프만 읽습니다. Windows 사용자 이름은 보내기 전에 경로에서 지워집니다. 채팅은 로그에 절대 들어가지 않습니다. 보고서는 90일 동안 '
+                ..'보관됩니다. 하루에 최대 3건입니다.',
+            empty='먼저 무슨 일이 있었는지 적어 주세요.',
+            done='완료'}},
 }

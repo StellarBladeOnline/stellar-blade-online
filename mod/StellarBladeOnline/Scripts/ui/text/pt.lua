@@ -9,7 +9,7 @@ return {
         session='SESSÃO',settings='DEFINIÇÕES',help='AJUDA',controls='TECLAS',photo='MODO FOTOGRAFIA',
         partner='PARCEIRO',ghost='FANTASMA',saves='DADOS GUARDADOS',combat='COMBATE',display='ECRÃ',chat='CHAT',
         line='LINHA COOP'},
-    row={closet_key='Roda de funções',
+    row={bug_form='Comunicar um problema',closet_key='Roda de funções',
         emote_key='Tecla da roda de gestos',emote_pad='Roda de gestos no comando',
         scoreattack='Corrida aos pontos',fishing='Torneio de pesca',race_match='Corrida de Doro',
         photohunt='Caça fotográfica',sp='Survival Protocol',
@@ -782,7 +782,8 @@ return {
         row='Nome',
         unknown='Ainda não lido',
         none='Nenhum',
-        about='O nome que os outros jogadores veem no mundo partilhado e nas sessões públicas. Seleciona para o ler de novo. Para escolher um, escreve sbo name seguido do nome na consola.',
+        about='O nome que os outros jogadores veem no mundo partilhado e nas sessões públicas. Seleciona para o ler '
+            ..'de novo. Para escolher um, escreve sbo name seguido do nome na consola.',
         shown='O teu nome SBO: %s.',
         empty='Ainda não tens nome SBO. Escreve sbo name seguido do nome que queres.',
         reset='A equipa repôs o teu nome SBO. Escreve sbo name seguido de um nome novo.',
@@ -808,7 +809,8 @@ return {
         role='Função',
         admin='Admin',
         moderator='Moderador',senior='Moderador sénior',junior='Moderador júnior',
-        about='A tua função na equipa do SBO. Escreve sbo gm na consola para os comandos da equipa. Cada ação precisa de um motivo e fica no registo de moderação.',
+        about='A tua função na equipa do SBO. Escreve sbo gm na consola para os comandos da equipa. Cada ação precisa '
+            ..'de um motivo e fica no registo de moderação.',
         watch='Observação oculta',
         on='Sim',
         off='Não',
@@ -906,5 +908,26 @@ return {
         server_error='Relatório não enviado: o servidor do SBO falhou. Tenta mais tarde.',
         no_answer='Relatório não enviado: o servidor do SBO não respondeu. Tenta mais tarde.',
         refused='Relatório não enviado: o servidor do SBO respondeu %d.',
-        failed='Relatório não enviado: o SBO não o conseguiu passar à sua parte nativa. O UE4SS.log diz porquê.'},
+        failed='Relatório não enviado: o SBO não o conseguiu passar à sua parte nativa. O UE4SS.log diz porquê.',
+        not_ready='Relatório não enviado: o SBO ainda não está pronto para contactar o seu servidor. Tenta de novo '
+            ..'daqui a pouco.',
+        crash='O Stellar Blade não fechou normalmente da última vez. Para enviar um relatório de erro: menu de pausa, '
+            ..'Online, Ajuda, Comunicar um problema.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Comunicar um problema',
+            reason='Motivo',
+            description='Descrição',
+            hint='O que aconteceu e o que estavas a fazer logo antes',
+            sent='O que vai ser enviado',
+            kb='%d KB',
+            kb_end='%d KB, o fim do ficheiro',
+            versions='Versões do SBO e do jogo',
+            send='Enviar à equipa',
+            confirm='Confirmar',
+            about='O teu relatório vai para o servidor do SBO. Só a equipa o lê. O teu nome de utilizador do Windows '
+                ..'é retirado dos caminhos antes do envio. O chat nunca está nos registos. O relatório é guardado 90 '
+                ..'dias. No máximo 3 relatórios por dia.',
+            empty='Escreve primeiro o que aconteceu.',
+            done='Concluído'}},
 }

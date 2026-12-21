@@ -40,7 +40,14 @@
 -- sessions with their details, a join answering 'close', the refusals, the list read again, the sub-page gone when an
 -- Coop session begins or the sessions go off, Select refused with one line while they are off). Join with a code
 -- through a fake of the code box's chars and join (seven places, Join with the code they make, the box's refusal in the
--- pane, a join answering 'close', the places empty at each open).
+-- pane, a join answering 'close', the places empty at each open). Report a problem through a fake of the bug report
+-- form (its rows under their headers, the form's title in the pane, a rolling Reason, a refusal's word in the pane, the
+-- text box over the description row's value part with its counter, read-only and passed through until select starts
+-- the typing, which gives it the keyboard focus; while typed: the other words, the wheel and the mouse look do
+-- nothing, the box's text goes to the form each frame and is written back cut, the form's own edits and its pad
+-- keyboard are drawn, back, a click off the box or the form's own end stop it with the focus back to the pause menu, a
+-- click on the box does nothing; back again leaves the sub-page with the form closed; the row refused with one line
+-- while the form is off, the sub-page gone when the form goes, the typing ended by a hide).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local T=require('ui.text')
@@ -275,7 +282,9 @@ local SUB={tab={'Text_side_name'},rolling={'Text_Title','Text_Btn_name'},slider=
     detail={'Text_ItemName','Text_Desc','Thumbnail'}}
 local PC=fake('pc')
 U.controller=function() return PC end
-for _,umg in ipairs({'CanvasPanel','Border','TextBlock'}) do objects['/Script/UMG.'..umg]=fake(umg,{umg=umg}) end
+for _,umg in ipairs({'CanvasPanel','Border','TextBlock','EditableTextBox'}) do
+    objects['/Script/UMG.'..umg]=fake(umg,{umg=umg})
+end
 local made={}
 objects['/Script/UMG.Default__WidgetBlueprintLibrary']=fake('library',{Create=function(_,pc,class,owner)
     assert(pc==PC and owner==PC,'Create as kit.part makes parts')
@@ -295,7 +304,7 @@ local function master()
     for i,name in ipairs(Page.SB_PAGES) do m.props[name]=fake(name,{visibility=i==8 and 1 or 2}) end
     return m,root
 end
-local THEME={text='text',grey='grey',beta='beta',focus='focus',clear='clear'}
+local THEME={text='text',grey='grey',beta='beta',focus='focus',clear='clear',white='white',panel='panel'}
 local ctx={mode='none',values=Model.read(''),pages={PAGE}} -- Solo, its own values: the presses write them.
 local mouse=nil -- The kit's pointer: {x, y} or nil.
 local turns=0 -- The mouse wheel's notches not read yet (up positive): main/boot.lua's mouse_wheel.
@@ -1791,5 +1800,154 @@ do
     a_click_on_a_slider_sets_its_place()
     a_drag_moves_the_slider()
     a_held_direction_repeats()
+end
+-- Report a problem: the bug report form (o.report) as Help's sub-page, over a fake form.
+do
+    ctx={mode='none',values=Model.read(''),pages={PAGE},bug_form=true}
+    local ff={opens=0,presses={},texts={},typing=false,value='',rev=0,keys=nil,stops=0,closes=0,reason='Crash'}
+    local present=true
+    local function row(id,kind,label,value,more)
+        local r={id=id,kind=kind,text=label,shown=value,desc='About',pane='Report a problem'}
+        for k,v in pairs(more or {}) do r[k]=v end
+        return r
+    end
+    local form={open=function() ff.opens=ff.opens+1; return true end,
+        sections=function(words)
+            assert(words==w)
+            return {{id='report',label='Report a problem',rows={row('reason','rolling','Reason',ff.reason),
+                    row('description','option','Description','',{info=true,
+                        box={text=ff.value,hint='Hint',count=#ff.value..'/2000'}})}},
+                {id='sent',label='What will be sent',rows={row('log UE4SS.log','option','UE4SS.log','412 KB',{info=true}),
+                    row('send','option','Send to staff','Confirm')}}}
+        end,
+        press=function(id,dir)
+            ff.presses[#ff.presses+1]=id..' '..tostring(dir)
+            if id=='description' then ff.typing,ff.keys=true,ff.pad; return true,nil,'type' end
+            if id=='send' then return false,'Write first what happened.' end
+            if id=='reason' then ff.reason=dir>0 and 'Visual bug' or 'Other'; return true end
+            return false
+        end,
+        close=function() ff.closes=ff.closes+1; ff.typing,ff.keys=false,nil end,
+        text=function(s) ff.texts[#ff.texts+1]=s; ff.value=s:sub(1,5); return ff.value end,
+        value=function() return ff.value end,typing=function() return ff.typing end,
+        stop=function() ff.stops=ff.stops+1; ff.typing,ff.keys=false,nil end,revision=function() return ff.rev end,
+        keys=function() return ff.keys end}
+    page=new({report=function() return present and form or nil end})
+    local m3,root3=master()
+    page.build(m3)
+    page.show(true)
+    local canvas3=root3.props.children[1]
+    local d=first_made('detail')
+    local function pane() return d.props.Text_ItemName.props.text end
+    local function desc() return d.props.Text_Desc.props.text end
+    local function heard() return sounds[#sounds] end
+    page.nav('up',0) -- The list wraps: Help, the last category.
+    page.nav('right',0)
+    for _=1,4 do if pane()~='Report a problem' then page.nav('down',0) end end
+    assert(pane()=='Report a problem' and rows_shown()=='H:Help|Guide=nil|Write a bug report=nil|Report a problem=nil',
+        rows_shown())
+    -- Select: the form's sub-page, its rows under their headers, the form's title and words in the pane.
+    assert(page.nav('select',1)==nil and ff.opens==1 and heard()=='tab',tostring(heard()))
+    assert(rows_shown()=='H:Report a problem|Reason=Crash|Description=|H:What will be sent|UE4SS.log=412 KB'
+        ..'|Send to staff=Confirm',rows_shown())
+    assert(pane()=='Report a problem' and desc()=='About' and tabs_shown()==10,'The list stays: '..pane())
+    -- The text box over the description row's value part (the row's third line at 682), its counter under it.
+    local function placed(x) -- Its last place: the box moves with its row.
+        local px,py
+        for _,c in ipairs(x.props.canvas_slot.calls) do if c[1]=='SetPosition' then px,py=c[2].X,c[2].Y end end
+        return px,py
+    end
+    local box,count
+    for _,c in ipairs(canvas3.props.children) do
+        if c.name:find('^EditableTextBox') then box=c end
+        if c.name:find('^TextBlock') and c.props.text=='0/2000' then count=c end
+    end
+    assert(box and count and placed(box)==1406 and select(2,placed(box))==692 and box.props.visibility==3,'The box')
+    assert(called(box,'SetIsReadOnly')==1 and box.calls[1][1]~='SetKeyboardFocus' and box.props.text=='',
+        'Read-only, not focused')
+    assert(select(2,placed(count))==682+92 and count.props.visibility==3,'Its counter')
+    -- Reason: right rolls it through the form, SB's change cue.
+    assert(page.nav('right',2)==nil and ff.presses[1]=='reason 1' and heard()=='change'
+        and rows_shown():find('Reason=Visual bug',1,true),rows_shown())
+    -- Send to staff refused: the form's word in the pane, SB's refusal sound.
+    for _=1,3 do page.nav('down',2) end
+    assert(page.nav('select',2)==nil and ff.presses[2]=='send 1' and heard()=='refuse'
+        and desc()=='Write first what happened.',desc())
+    -- Description: select starts the typing, the box takes the keyboard focus.
+    page.nav('up',3); page.nav('up',3)
+    assert(page.nav('select',3)==nil and ff.presses[3]=='description 1' and heard()=='confirm' and ff.typing)
+    assert(called(box,'SetKeyboardFocus')==1 and box.props.visibility==0,'Focused and visible')
+    box.props.GetText=function() return box.props.text end -- UMG's: the text it holds.
+    -- While typed: the other words do nothing.
+    local n,s=#ff.presses,#sounds
+    for _,word in ipairs({'down','up','select','left','right'}) do assert(page.nav(word,4)==nil) end
+    assert(#ff.presses==n and #sounds==s,'Nothing pressed, nothing heard')
+    turns=-2; page.tick(4.1); assert(#sounds==s,'The wheel does nothing')
+    -- Each frame: the box's text to the form, written back cut; the form's own edits to the box.
+    box.props.GetText=function() return 'Hello world' end
+    page.tick(4.2)
+    assert(ff.texts[#ff.texts]=='Hello world' and box.props.text=='Hello' and count.props.text=='5/2000',
+        tostring(box.props.text)..' '..tostring(count.props.text))
+    box.props.GetText=function() return box.props.text end
+    ff.value,ff.rev='Hel',1
+    page.tick(4.3)
+    assert(box.props.text=='Hel' and #ff.texts==1,'A pad edit: in the box')
+    -- The pad keyboard: drawn under the row, its focused key white.
+    local before=#constructed
+    ff.keys,ff.rev={rows={{'a','b'},{'Done'}},row=1,col=2},2
+    page.tick(4.4)
+    local borders,labels=0,{}
+    for i=before+1,#constructed do if constructed[i].umg=='Border' then borders=borders+1 end end
+    for _,c in ipairs(canvas3.props.children) do
+        if c.name:find('^TextBlock') and (c.props.text=='a' or c.props.text=='b' or c.props.text=='Done') then
+            labels[c.props.text]=c
+        end
+    end
+    assert(borders==3 and labels.a and labels.b and labels.Done,'Three keys: '..borders)
+    assert(select(2,placed(labels.a))==682+130+16 and select(1,placed(labels.Done))==796+24,'Under the row')
+    -- Back: the typing ends, the box read-only again, the focus back to the pause menu, the keyboard hidden.
+    assert(page.nav('back',5)==nil and ff.stops==1 and heard()=='back' and box.props.visibility==3)
+    assert(called(box,'SetIsReadOnly')==3 and called(m3,'SetKeyboardFocus')==1 and labels.a.props.visibility==1)
+    assert(rows_shown():find('^H:Report a problem'),'Still in the form')
+    -- The form ends the typing itself (Done, B on nothing): the page follows.
+    page.nav('select',6); assert(ff.typing)
+    ff.typing=false; page.tick(6.1)
+    assert(ff.stops==2 and called(m3,'SetKeyboardFocus')==2)
+    -- Started by the pad (its keyboard at once): the focus stays where it was, the pad types through the form alone.
+    ff.pad={rows={{'a'}},row=1,col=1}
+    local focused=called(box,'SetKeyboardFocus')
+    page.nav('select',6.5); assert(ff.typing and called(box,'SetKeyboardFocus')==focused and box.props.visibility==3)
+    ff.value,ff.rev='Hi',ff.rev+1; page.tick(6.6); assert(box.props.text=='Hi','The pad\'s text in the box')
+    page.nav('back',6.7); assert(not ff.typing and called(m3,'SetKeyboardFocus')==2,'No focus to give back')
+    ff.pad=nil
+    -- A click on the box while typed does nothing; a click off it ends the typing and acts (Send to staff).
+    page.nav('select',7); assert(ff.typing)
+    n=#ff.presses
+    mouse={1500,700}; page.click(7.1)
+    assert(ff.typing and #ff.presses==n,'On the box: nothing')
+    mouse={row_at(6,{1,4})}; page.click(7.2)
+    assert(not ff.typing and ff.stops==4 and ff.presses[#ff.presses]=='send 1' and heard()=='refuse')
+    mouse=nil
+    -- Back from the rows: the sub-page left on its row, the form closed.
+    page.nav('back',8)
+    assert(ff.closes>=1 and pane()=='Report a problem' and rows_shown()
+        =='H:Help|Guide=nil|Write a bug report=nil|Report a problem=nil',rows_shown())
+    -- Hidden while typed: the typing ends, the form closes.
+    page.nav('select',9); page.nav('down',9); page.nav('select',9); assert(ff.typing)
+    local closes=ff.closes
+    page.show(false)
+    assert(not ff.typing and ff.closes==closes+1)
+    -- The form gone: the sub-page drops at the next read; the row refused with one line while the form is off.
+    page.show(true); page.nav('up',10); page.nav('right',10)
+    for _=1,4 do if pane()~='Report a problem' then page.nav('down',10) end end
+    page.nav('select',10)
+    present=false
+    page.tick(20)
+    assert(rows_shown()=='H:Help|Guide=nil|Write a bug report=nil|Report a problem=nil',rows_shown())
+    for _=1,4 do if pane()~='Report a problem' then page.nav('down',21) end end
+    assert(page.nav('select',21)==nil and heard()=='refuse'
+        and logged('online page: Report a problem not shown: the bug report form is off'))
+    ctx.bug_form=false; page.tick(30)
+    assert(rows_shown()=='H:Help|Guide=nil|Write a bug report=nil','No form: no row')
 end
 print('online_page_test ok')

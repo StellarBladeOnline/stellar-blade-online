@@ -9,7 +9,7 @@ return {
         session='SESSION',settings='INDSTILLINGER',help='HJÆLP',controls='TASTER',photo='FOTOTILSTAND',
         partner='PARTNER',ghost='SPØGELSE',saves='GEMTE SPIL',combat='KAMP',display='VISNING',chat='CHAT',
         line='COOP-LINJE'},
-    row={closet_key='Funktionshjul',
+    row={bug_form='Rapportér et problem',closet_key='Funktionshjul',
         emote_key='Tast til emote-hjulet',emote_pad='Emote-hjul på controller',
         scoreattack='Pointjagt',fishing='Fiskekonkurrence',race_match='Doro-løb',
         photohunt='Fotojagt',sp='Survival Protocol',
@@ -761,7 +761,8 @@ return {
         row='Navn',
         unknown='Ikke læst endnu',
         none='Intet',
-        about='Navnet, som andre spillere ser i den delte verden og i offentlige sessioner. Vælg for at læse det igen. For at vælge et, skriv sbo name efterfulgt af navnet i konsollen.',
+        about='Navnet, som andre spillere ser i den delte verden og i offentlige sessioner. Vælg for at læse det '
+            ..'igen. For at vælge et, skriv sbo name efterfulgt af navnet i konsollen.',
         shown='Dit SBO-navn: %s.',
         empty='Du har intet SBO-navn endnu. Skriv sbo name efterfulgt af det navn, du vil have.',
         reset='Holdet har nulstillet dit SBO-navn. Skriv sbo name efterfulgt af et nyt navn.',
@@ -787,7 +788,8 @@ return {
         role='Rolle',
         admin='Admin',
         moderator='Moderator',senior='Seniormoderator',junior='Juniormoderator',
-        about='Din rolle på SBO-holdet. Skriv sbo gm i konsollen for holdets kommandoer. Hver handling kræver en grund og kommer i moderationsloggen.',
+        about='Din rolle på SBO-holdet. Skriv sbo gm i konsollen for holdets kommandoer. Hver handling kræver en '
+            ..'grund og kommer i moderationsloggen.',
         watch='Skjult observation',
         on='Til',
         off='Fra',
@@ -885,5 +887,26 @@ return {
         server_error='Fejlrapporten blev ikke sendt: SBO-serveren fejlede. Prøv igen senere.',
         no_answer='Fejlrapporten blev ikke sendt: SBO-serveren svarede ikke. Prøv igen senere.',
         refused='Fejlrapporten blev ikke sendt: SBO-serveren svarede %d.',
-        failed='Fejlrapporten blev ikke sendt: SBO kunne ikke give den til sin native del. UE4SS.log siger hvorfor.'},
+        failed='Fejlrapporten blev ikke sendt: SBO kunne ikke give den til sin native del. UE4SS.log siger hvorfor.',
+        not_ready='Fejlrapporten blev ikke sendt: SBO er ikke klar til at kontakte sin server. Prøv igen om et '
+            ..'øjeblik.',
+        crash='Stellar Blade lukkede ikke normalt sidste gang. Send en fejlrapport: pausemenu, Online, Hjælp, '
+            ..'Rapportér et problem.',
+        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        form={
+            title='Rapportér et problem',
+            reason='Årsag',
+            description='Beskrivelse',
+            hint='Hvad der skete og hvad du gjorde lige før',
+            sent='Det her sendes',
+            kb='%d KB',
+            kb_end='%d KB, slutningen af filen',
+            versions='SBO- og spilversion',
+            send='Send til staff',
+            confirm='Bekræft',
+            about='Din rapport sendes til SBO-serveren. Kun staff læser den. Dit Windows-brugernavn fjernes fra '
+                ..'stierne før afsendelse. Chat er aldrig med i logfilerne. Rapporten gemmes i 90 dage. Højst 3 '
+                ..'rapporter om dagen.',
+            empty='Skriv først, hvad der skete.',
+            done='Færdig'}},
 }
