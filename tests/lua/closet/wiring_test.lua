@@ -1944,7 +1944,7 @@ local tests = {
                 eq(said(), 0, case .. ': nothing at the title')
                 M.hud_shown = true
                 run_for(4)
-                eq(said(), case == 'slotless' and 1 or 0, case .. ': a file never read waits for 5 s of a world')
+                eq(said(), 0, case .. ': not before 5 s of a world')
                 run_for(20)
                 eq(said(), want and 1 or 0, case .. ': once')
             end)

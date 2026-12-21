@@ -79,8 +79,8 @@ end
 -- for a while, or gone) keeps the last answer: no flip.
 -- A status with no slot line at all (glue/steam.cpp's "missing=" and "stopped=fault" texts: the native part is off for
 -- good) counts as offline only when this Lua load has read no slot line: a known Online answer stays. The file is
--- replaced whole (steam.cpp's write_text), so half a status is never read. link.chatting() is nil until a status was
--- read, never after: no file is opened for it.
+-- replaced whole (steam.cpp's write_text), so half a status is never read. link.chatting() is nil while the last
+-- pass had no status text: no file is opened for it.
 local slot_online=nil -- The slot line's answer; nil until a pass of this Lua load has read it.
 local slotless=false -- A status was read before any slot line, with none in it.
 local function online()
@@ -117,8 +117,8 @@ local function in_world() return M.hud_shown==true end
 local function dress_world()
     return in_world() and (online() or slot_online~=nil or slotless or not (M.link and M.link.saves))
 end
--- Said once a Lua load: a world up with a status that has no slot line (the answer is known at once), or up for
--- SLOT_WAIT s with no status read. Without it a kept look that waits says nothing.
+-- Said once a Lua load: a world up for SLOT_WAIT s with no slot line read. Without it a kept look that waits says
+-- nothing. With the restore, the first of the frame's parts.
 local SLOT_WAIT=5
 local slot_since,slot_said=nil,false
 local function slot_tick()
@@ -128,7 +128,7 @@ local function slot_tick()
     if slot_online~=nil then return end
     local now=os.clock()
     slot_since=slot_since or now
-    if not slotless and now-slot_since<SLOT_WAIT then return end
+    if now-slot_since<SLOT_WAIT then return end
     slot_said=true
     log(slotless and 'sbo-status.txt has no slot line: the closet takes the game as offline'
         or ('sbo-status.txt not read yet %d s after the world came: the kept look waits'):format(SLOT_WAIT))

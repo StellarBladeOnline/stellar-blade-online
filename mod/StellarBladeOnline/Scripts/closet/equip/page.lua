@@ -202,9 +202,9 @@
 --     hold(n) asked (1 all: a closet page or the camera mode, where Lua takes Back), else 3 (pick: Confirm and the
 --     triggers, SB's Back still works) while our row is selected in SB's list (list.selected()), SB's own equipped row
 --     with ours worn over it (pace.on_own) or our tile in the Hair Salon (salon.shown() and salon.selected()), else 0.
---     Read every frame (a Confirm right after a move is held), sent only on a change. 0 on forget, stop, the menu closing, a tab change, the salon going down and an error in the
---     page's reads (one log line; 0 and the top hold off on every frame until a list read runs clean). The first
---     tick sends 0, so a Lua reload leaves no hold.
+--     Read every frame (a Confirm right after a move is held), sent only on a change. 0 on forget, stop, the menu
+--     closing, a tab change, the salon going down and an error in the page's reads (one log line; 0 and the top hold
+--     off on every frame until a list read runs clean). The first tick sends 0, so a Lua reload leaves no hold.
 local Fits=require('closet.fits')
 local Slots=require('closet.slots')
 local List=require('closet.equip.list')
