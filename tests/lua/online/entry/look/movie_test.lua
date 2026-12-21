@@ -48,4 +48,4 @@ E.movie_stock(menu) assert(called==1)
 -- A menu that is not in SB's title widget is not touched.
 lobby.BinkMedia=nil
 assert(not pcall(E.movie_fit,menu,true))
-print('engine_test ok')
+print('movie_test ok')
