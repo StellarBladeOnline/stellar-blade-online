@@ -108,7 +108,10 @@ HEAD_ROWS_M = 0.03  # the head's rows over the ring: held at the head's weights 
 # the body to JOINT_BAND_M and on the head to HEAD_BAND_M (joint_fill). The head past HEAD_BAND_M is never changed.
 # 60 mm (ruling R76): with 30 mm the slope change lands at the band's top and leaves a crease in a turn, tilt or nod
 HEAD_BAND_M = 0.06
-JOINT_BAND_M = 0.12  # 60 and 90 mm fold the body band more in a 45 degree turn (R2e: 9.4 and 6.8 deg against 4.75)
+# 100 mm is Schizo's pick (R4b) out of 120, 100, 90 and 75 mm. In a 45 degree turn the tendon band 3 to 6 mm under the
+# ring is weaker than at 120 mm (side near 6.37 against 7.35). At 90 mm and under soft patches show on the neck and at
+# 60 mm the body folds past its gate 30 to 60 mm under the ring
+JOINT_BAND_M = 0.10
 JOINT_BONES = ("Bip001-Neck",)
 # Bip001-Head (R2f): solved on the head's rows only, its share rose from 0 at the ring with no slope under it, so a
 # head-only nod of 30 degrees left a 3.8 degree crease on the ring. Solved across the ring to JOINT_BAND_M, a head-only

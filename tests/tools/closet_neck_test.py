@@ -739,6 +739,9 @@ def jrise(P, T, Wt, keep, deg=45.0):
 
 
 assert neck.HEAD_BAND_M == 0.06, neck.HEAD_BAND_M
+# 100 mm of body band is Schizo's pick (R4b): at 120 mm the tendon band 3 to 6 mm under the ring is stronger in a 45
+# degree turn (side near 7.35 against 6.37), at 90 mm and under soft patches show on the neck
+assert neck.JOINT_BAND_M == 0.10, neck.JOINT_BAND_M
 jbP, jbT = jtube(-0.2, 0.0, 81)
 jhP, jhT = jtube(0.0, 0.09, 37)
 jbW, jhW = jweights(jbP[:, 2], False), jweights(jhP[:, 2], True)
@@ -754,6 +757,9 @@ assert body_after < 2 * body_before, (body_after, body_before)
 # nothing past HEAD_BAND_M on the head or JOINT_BAND_M on the body changes (exact), the rings agree, rows sum to 1
 assert np.array_equal(jhw[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9], jhW[jhP[:, 2] >= neck.HEAD_BAND_M - 1e-9])
 assert np.array_equal(jbw[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9], jbW[jbP[:, 2] <= -neck.JOINT_BAND_M + 1e-9])
+# the same in millimetres: the row 100 mm under the ring keeps its own weights, the row 97.5 mm under it takes the field
+assert np.array_equal(jbw[jbP[:, 2] < -0.0999], jbW[jbP[:, 2] < -0.0999])
+assert np.abs(jbw - jbW)[np.abs(jbP[:, 2] + 0.0975) < 1e-9].max() > 0
 assert np.array_equal(jhw[np.abs(jhP[:, 2]) < 1e-9], jbw[np.abs(jbP[:, 2]) < 1e-9])
 assert np.allclose(jhw.sum(1), 1) and np.allclose(jbw.sum(1), 1) and jhw.min() >= 0 and jbw.min() >= 0
 assert jbw[:, 2].max() == 0.0  # the head-only bone stays off the body
