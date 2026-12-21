@@ -40,8 +40,9 @@
 --     choices without the list's Rows.SLOTS[kind] (SB's piece under the kept head and colours); SB's worn row -> the
 --     worn look. The grid (no list kind, no salon) -> the worn look. The Hair Salon: the worn choices with the tile
 --     under the cursor (salon.selected(), kind hair), as before.
---   Select (pad A, Enter, Space, a double click on the row: pace.double) on our row wears it. In the Hair Salon a
---     click on the tile under the cursor before and after it wears it.
+--   Select (pad A, Enter, Space, a double click on the row: pace.second_press on a region page, pace.double
+--     elsewhere) on our row wears it. In the Hair Salon a click on the tile under the cursor before and after it
+--     wears it.
 --   An SB equip: worn_alias() changed between two reads of the same kind (or of the salon while it stays up). Only
 --     that kind's closet choice comes off. A rebuild, a sort or an LB/RB list switch keeps the alias: nothing.
 --   R3 (a press edge of pad_bits' 4) and G (SB's own Favorite keys; F is SB's sort key) mark a custom outfit as a
@@ -240,6 +241,9 @@ EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted p
 -- s after a left click counted on a page in which the bind's left click is dropped. Also the double click of the bind's
 -- clicks (pace.double: the Custom list, an older DLL without the native double click).
 EquipPage.CLICK_SAME=0.5
+-- s after a counted press in which a double click read together with a later press may still be the earlier press's
+-- (pace.press_sure). Past Windows' own double-click time (0.5 s by default, a user setting).
+EquipPage.PAIR_MAX=1
 -- s SB's list showed on the grid before a click for a click on our tile to open its page over it (Schizo 7 Dec 2026:
 -- "can't select any of our icons with the mouse while nanosuit is open"); a list that showed later was the click's.
 EquipPage.SB_BEFORE=0.25
@@ -1632,13 +1636,13 @@ function EquipPage.new(o)
     -- One level back: the entry's own hidden widgets back; the page under it again, or the page closed (hold 0, our
     -- rows filled again, the selection back on the row that opened it).
     local function back()
+        pace.dbl=nil -- A click before Back never pairs with one after it (pace.double, pace.second_press).
         local top=stack[#stack]
         -- Schizo 7 Dec 2026 (region grid): back from a Mix and Match region list is the grid.
         if top and top.tile=='mix' and top.region then return pace.grid_back(top) end
         local e=table.remove(stack)
         if not e then return false end
         popped(e,'back')
-        pace.dbl=nil -- A click before Back never pairs with one after it (pace.double).
         if e.region then region.close() end
         put_back(e)
         if #stack==0 then
@@ -2644,11 +2648,68 @@ function EquipPage.new(o)
     end
     -- Task OL8: a click on a region row (a click held until its view was known too) selects it (region.pick: the
     -- detail panel, the hints and SB's selected style follow), never wears. A double click on it wears (Select's).
-    -- how: pace.double's.
+    -- how: pace.double's. A counted press leaves its row in pace.dbl for its double click.
     function pace.region_click(row,how)
-        if region.pick then pcall(region.pick,row) end
-        if pace.double(on_region(),row.id,how) then return region_select(row) end
+        local fine,picked=true,true
+        if region.pick then fine,picked=pcall(region.pick,row) end
+        if how then
+            pace.dbl=fine and picked and {row=row} or nil
+            if pace.pressed then pace.pressed.id=row.id end
+            return true
+        end
+        if pace.double(on_region(),row.id) then return region_select(row) end
         return true
+    end
+    -- Task OL8c (game test of 96b1a9e22: a fast double click on an unselected Head row only selected it, 3 of 3): the
+    -- pick of the first press moves the selection and the list has no known offset until its next ticks, so a read of
+    -- the row under the pointer at the double click found none. Windows judged the pair by time and place already: a
+    -- double click on a region page acts on the row its first press picked (pace.dbl.row), with no second read.
+    -- pace.dbl is nil when that press acted on nothing and after a page change, Back, a key or pad move or a wheel
+    -- notch (pace.unpair): it wears nothing then. A first press the list still holds (RegionList.HOLD): marked, worn
+    -- once the list gives its row (pace.take_held). A selection moved by SB's own input since: nothing.
+    function pace.second_press()
+        local d=pace.dbl
+        if d and d.held then d.wear=true; return true end
+        pace.dbl,pace.pressed=nil,nil
+        local cause=nil
+        if not (d and d.row) then cause='its first press picked no row, or other input came between'
+        elseif pace.came_front() then cause="it brought SB's window to the front"
+        else
+            local sel=region.selected()
+            if sel and sel.id~=d.row.id then cause='the selection moved' end
+        end
+        if cause then
+            log(('equip: a double click on the %s page wears nothing: %s'):format(tostring(on_region()),cause))
+            return true
+        end
+        if not pace.second_said then
+            pace.second_said=true
+            log('equip: a double click wears the row its first press picked')
+        end
+        return region_select(d.row)
+    end
+    -- Input between a press and its double click: they are no pair. A held press whose double click came already is one.
+    function pace.unpair() if not (pace.dbl and pace.dbl.wear) then pace.dbl=nil end end
+    -- At each region tick: the row of a held press (region_list.lua settle) acts as its click, then its double click
+    -- when that came meanwhile. A held press the list dropped leaves nothing to wear.
+    function pace.take_held()
+        if not region.take_held then return end
+        local row,waits=region.take_held()
+        local d=pace.dbl
+        if row then
+            pace.region_click(row,'counted')
+            if not (d and d.held) then pace.dbl=nil elseif d.wear then pace.second_press() end
+        elseif d and d.held and not waits then
+            pace.dbl=nil
+            if d.wear then log('equip: a double click wears nothing: the list dropped its first press') end
+        end
+    end
+    -- The native count gives a read's presses and double clicks with no order. was: the last press before this press.
+    -- true when a double click of the same read can only be on this press's row: no press of the last
+    -- EquipPage.PAIR_MAX s was on another row, or on none.
+    function pace.press_sure(was)
+        local now=pace.pressed
+        return not (was and now) or now.at-was.at>=EquipPage.PAIR_MAX or was.id==now.id
     end
     -- Every page closed with no refill (forget, stop): what each entry hid back, top first.
     local function drop(cause)
@@ -3144,6 +3205,7 @@ function EquipPage.new(o)
         local e=pace.mix_view()
         if not e then return false end
         if cam_on then return true end -- The camera mode: LT pans, the D-pad steps the light; the list stays.
+        pace.unpair()
         local dir=word=='cat_left' and -1 or 1
         local list=e.subs or {}
         if #list==0 then -- No category to step: D-pad Right and the Right arrow open Base Body's Shape page.
@@ -3242,6 +3304,7 @@ function EquipPage.new(o)
     function self.pad(word)
         if not up then return false end
         if region.unhold then region.unhold('a pad button came') end -- Task OL7h: a pad button drops a held click.
+        pace.unpair()
         if pace.search and pace.search.typing() then return pace.search_word(word=='select' and 'enter' or word) end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then return frame_word(word) end
@@ -3265,6 +3328,7 @@ function EquipPage.new(o)
     function self.key(word)
         if not up then return false end
         if region.unhold then region.unhold('a key came') end -- Task OL7h: a key drops a held region click.
+        pace.unpair()
         if pace.search and pace.search.typing() then return pace.search_word(word) end
         if word=='search' then return pace.search_open() end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
@@ -3454,6 +3518,10 @@ function EquipPage.new(o)
             and clicks_counted and clicks_read then
             return true
         end
+        -- Task OL8c: on a region page a double click is its first press's (no read of the pointer, a hint or a held
+        -- click here).
+        if double and on_region() and not custom_only() then return pace.second_press() end
+        if button=='left' and counted and not double then pace.dbl,pace.pressed=nil,{at=clock(),id=false} end
         -- Task OL7h: another click drops a held region click (region_list.lua HOLD); the bind's copy of a counted one
         -- (EquipPage.CLICK_SAME) is the same click.
         if region.unhold and not (button=='left' and not counted and clock()-clicks_at<EquipPage.CLICK_SAME) then
@@ -3503,7 +3571,11 @@ function EquipPage.new(o)
             if not front and region.under then row,held=region.under(px,py) end
             -- Task OL7h: the list's view not known yet: region_list.lua holds the click (its line) and the tick acts
             -- on it (region.take_held).
-            if held then return true end
+            if held then
+                pace.dbl={held=true}
+                if pace.pressed then pace.pressed.id={} end -- Its row is not known: the same as no other press's.
+                return true
+            end
             if not row then
                 local line=('a click on the %s page acts on nothing: %s'):format(tostring(on_region()),
                     front and "it brought SB's window to the front" or 'no row under the pointer')
@@ -3665,8 +3737,7 @@ function EquipPage.new(o)
                 -- entries, none on a still tick), not a read of its own.
                 region.tick(still)
                 -- Task OL7h: a click held until the list's view was known acts now, as a click on its row does.
-                local held=region.take_held and region.take_held()
-                if held then pace.region_click(held,'counted') end -- Never the second press of a pair.
+                pace.take_held()
                 local row=region.seen()
                 -- Game check of ffff77e3: SB's leftover 'E Equipped' on Custom rows EVE does not wear: the row's
                 -- layout as SB draws its own rows (closet/equip/layout.lua): 'EquipedDetail' on a worn row, else
@@ -4002,6 +4073,7 @@ function EquipPage.new(o)
                 local notches=cam.wheel and cam.wheel() or 0
                 if notches~=0 then
                     sense.at=t
+                    pace.unpair()
                     if (view or custom_only()) and not cam_on and region.wheel and not off_list() then
                         region.wheel(notches)
                     end
@@ -4327,18 +4399,26 @@ function EquipPage.new(o)
                             log(('equip: %d left click(s) dropped on the %s page: counted before a pass that read the '
                                 ..'count'):format(c,tostring(on_region())))
                         end
+                        if c>0 then pace.dbl=nil end -- A dropped press may be the double click's first.
                         c,d=0,0
                     end
                     reading=c~=nil
                     local top0=stack[#stack]
+                    local sure=true
                     for _=1,c or 0 do
                         if stack[#stack]~=top0 or custom_only() then break end
+                        local was=pace.pressed
                         self.click('left',true)
+                        sure=sure and pace.press_sure(was)
                     end
                     -- Task OL8: each double click (WM_LBUTTONDBLCLK) after the presses, as the second press of a pair.
-                    -- shortcut: the order of presses and doubles in one read is not counted; a third click in the same
-                    -- read as a double click pairs it with that click's row. Count them in order if a game check
-                    -- shows it.
+                    -- shortcut: the order of presses and doubles in one read is not counted. A double click that may
+                    -- belong to a press on another row (pace.press_sure) wears nothing. Count them in order in the
+                    -- DLL if a game check shows one lost.
+                    if (d or 0)>0 and not sure then
+                        pace.dbl=nil
+                        log('equip: a double click read with presses on more than one row')
+                    end
                     for _=1,d or 0 do
                         if stack[#stack]~=top0 or custom_only() then break end
                         self.click('left',true,true)

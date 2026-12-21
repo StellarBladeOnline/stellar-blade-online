@@ -923,11 +923,12 @@ function RegionList.new(o)
         cur.held,cur.take=nil,row
         log('region list: the held click acts on '..how)
     end
-    -- The row a held click acts on, once (the page selects and wears it as a click's), else nil.
+    -- The row a held click acts on, once (the page selects it as a click's), else nil, then true while a click is
+    -- still held.
     function self.take_held()
         local row=cur and cur.take
         if cur then cur.take=nil end
-        return row
+        return row,cur~=nil and cur.held~=nil
     end
     -- Another click or a key came (closet/equip/page.lua): a held click is dropped.
     function self.unhold(why) drop(why) end
