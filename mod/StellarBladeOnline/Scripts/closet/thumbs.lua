@@ -82,6 +82,7 @@ Thumbs.INSET=0.8
 Thumbs.UP=5000 -- cm above EVE.
 Thumbs.WAIT=1 -- s after an outfit's mesh goes on, for its textures to stream in.
 Thumbs.CHECK=1 -- s between two looks at the waits during a run.
+Thumbs.SLOW_READ=16 -- ms: the status file's read for the waits is logged from here on (one frame at 60 fps).
 Thumbs.NEAR=3000 -- cm: the closet menu's combat distance.
 Thumbs.FOV=30 -- degrees.
 Thumbs.VIEW={25,5} -- degrees: the capture turned right of her front, then raised above it.
@@ -746,7 +747,11 @@ function Thumbs.new(o)
         if o.world and not o.world() then return 'loading' end
         local eve=her()
         if not eve then return 'loading' end
-        local theater=(o.status and o.status() or ''):match('theater=(%S+)') -- The link's cutscene state.
+        local t0=clock()
+        local status=o.status and o.status() or ''
+        local ms=(clock()-t0)*1000
+        if ms>=Thumbs.SLOW_READ then log(('closet thumbs: slow read: sbo-status.txt %.0f ms'):format(ms)) end
+        local theater=status:match('theater=(%S+)') -- The link's cutscene state.
         if theater and theater~='none' and theater~='fault' or eve:IsAttachedToLevelSequenceWithoutPlayable()==true then
             return 'cutscene'
         end
