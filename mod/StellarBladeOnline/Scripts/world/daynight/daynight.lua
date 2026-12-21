@@ -447,12 +447,13 @@ function Daynight.new(o)
         return m
     end
     -- A new star layer on the first dome's actor: the dome's mesh with the star material, no collision, no shadow,
-    -- tagged so a Lua reload finds it. Raises, with nothing left, when it cannot be made.
+    -- scaled by the row's star_scale on the dome's root, tagged so a Lua reload finds it. Raises, with nothing left,
+    -- when it cannot be made.
     local function make_layer()
-        local d=w.domes[1]
-        local identity=assert(U.valid(o.find(MATH)),MATH..' is missing'):MakeTransform({X=0,Y=0,Z=0},
-            {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
-        local c=assert(U.valid(d.actor:AddComponentByClass(class(),false,identity,false)),'no component added')
+        local d,k=w.domes[1],w.row.star_scale or 1
+        local scaled=assert(U.valid(o.find(MATH)),MATH..' is missing'):MakeTransform({X=0,Y=0,Z=0},
+            {Pitch=0,Yaw=0,Roll=0},{X=k,Y=k,Z=k})
+        local c=assert(U.valid(d.actor:AddComponentByClass(class(),false,scaled,false)),'no component added')
         local ok,e=pcall(function()
             c:SetStaticMesh(d.c.StaticMesh)
             c:SetMaterial(0,w.material)
