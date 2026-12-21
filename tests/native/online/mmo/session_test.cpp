@@ -817,5 +817,25 @@ int main() {
     r.take(parse(ack_of(1) + rel(1, notice(kSlowmode, 5)) + rel(2, notice(kSlowed, 5))), 300, 0);
     assert(r.take_chat() == (std::vector<std::string>{"slowmode 5", "slowed 5 7"}));
   }
+  // Staff (SBO-Server relay.md "join" s=1): the relay gives a staff session 0 in the welcome and in each live change,
+  // whatever N the others get. 0 holds nothing: her global lines go one a second, the last one still in flight.
+  {
+    Session st;
+    st.open(0, 0, kNoOutfit, "");
+    st.due(0, nullptr);
+    st.take(parse(welcome(1, 1795564800000ull, 0)), 0, 0);
+    assert(st.take_chat() == std::vector<std::string>{"slowmode 0"});
+    const auto went = [&st](uint64_t ms, uint16_t n, const std::string &chat) {
+      const std::vector<std::string> out = st.due(ms, nullptr);
+      return out.size() == 1 && out[0].find(rel_msg(n, chat)) != std::string::npos &&
+             st.take_chat_count() == "chat: 0 in, 1 out";
+    };
+    assert(st.say(2, "a", 1) && st.say(2, "b", 2));
+    assert(went(100, 0, chat_msg(2, "a")) && went(1100, 1, chat_msg(2, "b"))); // a not acked: b goes all the same.
+    st.take(parse(rel(0, notice(kSlowmode, 0))), 1200, 0); // Staff set 30 for the others: 0 for her.
+    assert(st.take_chat() == std::vector<std::string>{"slowmode 0"});
+    assert(st.say(2, "c", 3) && st.say(2, "d", 4));
+    assert(went(2100, 2, chat_msg(2, "c")) && went(3100, 3, chat_msg(2, "d")));
+  }
   std::puts("mmo_session_test ok");
 }

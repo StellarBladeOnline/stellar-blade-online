@@ -237,7 +237,8 @@ it at Confirm.
   `notice` `slowed` (code 10) with the seconds she waits. The relay sends it in the datagram that acks the refused
   line. The next global line leaves a second later at the soonest. So the native part hands it to Lua as
   `slowed <s> <id>` with the id of the global line it sent last, never one still in its queue. Lua marks the line with
-  that id not sent with those seconds and starts the countdown from them. Both lines carry numbers only. The relay's
+  that id not sent with those seconds and starts the countdown from them. Both lines carry numbers only. A staff
+  session gets 0 in the `welcome` and in each live change, so its global lines never wait. The relay's
   `chat`
   (0x55, wire 9) holds the scope, the sender's SteamID, her name (`name_len` 0 to 48, then the bytes) and the line.
   Its lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`. The name is the one the relay's
