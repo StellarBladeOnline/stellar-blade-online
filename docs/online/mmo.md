@@ -5,8 +5,14 @@ which every build has (see [SBO sign-in](auth.md)). A release talks to `auth.ste
 test build (`tools/install.py --auth-local`) talks to her own `sbo-api` on 127.0.0.1:8787. Other players of her channel
 fill the realm's body slots (see Realm bodies).
 
-The server side is SBO-Server's `docs/relay.md` (realm wire revision 5) with `docs/api.md` for SBO names. The mod's
+The server side is SBO-Server's `docs/relay.md` (realm wire revision 9) with `docs/api.md` for SBO names. The mod's
 code is written from those pages.
+
+The realm wire number (`kRealmWire` in `native/src/online/mmo/wire.h`) is separate from the link protocol. Wire 9 adds
+the chat scope 2, `global`, to both `chat` kinds (see Chat below). The SBO server answers a join of another wire with
+426 `old_wire`, which shows the update notice. A wire 9 game and a wire 8 server refuse each other in the same way.
+This line holds wire 5's layout under wire 9. The layouts of wires 6 to 8 (the realm action history, the
+announcements, the sanction card) come from their own branches.
 
 ## Commands
 
@@ -206,13 +212,16 @@ it at Confirm.
   by sbo-api. A `load` names no target. The relay records it. How the SBO server judges a move is its own rule,
   kept in the server's private docs. Most of the Online flow's loads come before the realm turns on in SBO Xion, so
   they are logged as not declared.
-- Chat: a line typed in Online goes as `chat` (0x41, inside `rel`): the scope (0 say, 1 channel), then the text as a
-  length byte and 1 to 200 bytes. Lua writes it to `sbo-say.txt` after a tab and its scope (`\tsay <text>` or
-  `\tchannel <text>`), so the native part sends it to the realm only, never on the Steam link. It goes after the
+- Chat: a line typed in Online goes as `chat` (0x41, inside `rel`): the scope (0 say, 2 global), then the text as a
+  length byte and 1 to 200 bytes. A say line reaches the players of her region and channel within 60 m. A global line
+  reaches every player the server welcomed, in every region and channel. The mod sends no channel line (scope 1). Lua
+  writes the line to `sbo-say.txt` after a tab and its scope (`\tsay <text>` or `\tglobal <text>`), so the native part
+  sends it to the realm only, never on the Steam link. It goes after the
   `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). A line typed
   before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. The relay's `chat`
-  (0x55) lines go to `sbo-chat.txt` as `realm <say|channel> <name>\t<text>`, with the sender's roster name, or `#` and
-  the last 4 digits of her SteamID. The relay never sends a player her own line back.
+  (0x55) lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`, with the sender's roster name, or
+  `#` and the last 4 digits of her SteamID. A channel line can still come from the server's test bots. The feed shows
+  it without a mark. The relay never sends a player her own line back.
 
 EVE's place also comes from Lua every 250 ms (`K2_GetActorLocation` and `K2_GetActorRotation`): `presence` uses it while
 the realm sender's latest state is missing or stale.
@@ -297,7 +306,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
 | `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `mod/StellarBladeOnline/Scripts/online/mmo/took.lua` | The tick's time by part: one `realm tick, last 60 s` line a minute in `UE4SS.log` while the realm is on, with the longest tick's parts, each part's sum and longest, the bodies' frame work's longest frame and the slowest asset load with its path |
-| `native/src/online/mmo/wire.h` | Realm wire 5: header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
+| `native/src/online/mmo/wire.h` | Realm wire 9 (wire 5's layout with the global chat scope): header, nonce, the game's messages (`profile`, `travel` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/travel/declare.h` | Her declared moves: the kinds, the outbox from the game thread to the worker, the respawn edge, a warp record's target |
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |

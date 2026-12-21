@@ -617,9 +617,10 @@ which keeps working. Other scripts than the Latin one need the keyboard and the 
   your screen, with the same grey notice once. The pad chat (LB and D-pad Left, the function wheel's Chat, the
   quick-reply strip, the on-screen keyboard) works then.
 - In Online the chat goes through the SBO server. It opens once the server took you in on the map, after the notice
-  `Joined the shared world, channel <n>.` A line reaches the players within 60 m. A line that starts with `/c` and a
-  space reaches every player of your channel on the map, for example `/c group at the lift`. The `/c` is not sent. Lines
-  to the whole map show `[Map]` in front, yours and theirs. The box's hint says `Message nearby · /c: whole map · Tab:
+  `Joined the shared world, channel <n>.` A line reaches the players of your channel within 60 m. A line that starts
+  with `/c` or `/g` and a space reaches every player on the whole server, on every map and in every channel, for
+  example `/g group at the lift`. Upper case works too (`/C`, `/G`). The prefix is not sent. Lines to the whole server
+  show `[Global]` in front, yours and theirs. The box's hint says `Message nearby · /c or /g: whole server · Tab:
   replies`. On a controller, `/` is on the Shift page of the keyboard, in place of `$`. The server takes one line a
   second. Lines typed faster wait their turn. A line that finds four waiting turns red and ends with `(not sent)`. The
   server never sends you your own line back. After a map change the box and the history stay while the game joins the
