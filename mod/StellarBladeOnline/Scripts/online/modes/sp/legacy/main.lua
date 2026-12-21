@@ -4730,14 +4730,19 @@ function rlBgmBus(on)
         return true
     end
     if not RL_BGM_MIX or not valid(RL_BGM_MIX.object) then
-        local cls=StaticFindObject("/Script/Engine.SoundMix")
-        local outer=FindFirstOf("GameInstance")
-        if not (valid(cls) and valid(outer)) then return false end
-        RL_BGM_SERIAL=(RL_BGM_SERIAL or 0)+1
-        local mix=StaticConstructObject(cls,outer,FName("SP_MusicOnly_" .. tostring(os.time()) .. "_" .. tostring(RL_BGM_SERIAL)))
-        if not valid(mix) then return false end
-        mix.Duration=-1;mix.FadeInTime=0;mix.FadeOutTime=0;mix.InitialDelay=0
-        RL_BGM_MIX={object=mix,classes={}}
+        -- One mix for the whole session, in the root set (0x1 RF_Public, 0x40000000 EInternalObjectFlags::RootSet, as
+        -- fight/bosses/tendril.lua). The audio thread reads it after the push. One collected at a world change crashes there.
+        if not valid(RL_BGM_KEPT) then
+            local cls=StaticFindObject("/Script/Engine.SoundMix")
+            local outer=FindFirstOf("GameInstance")
+            if not (valid(cls) and valid(outer)) then return false end
+            RL_BGM_SERIAL=(RL_BGM_SERIAL or 0)+1
+            local mix=StaticConstructObject(cls,outer,FName("SP_MusicOnly_" .. tostring(os.time()) .. "_" .. tostring(RL_BGM_SERIAL)),0x1,0x40000000)
+            if not valid(mix) then return false end
+            mix.Duration=-1;mix.FadeInTime=0;mix.FadeOutTime=0;mix.InitialDelay=0
+            RL_BGM_KEPT=mix
+        end
+        RL_BGM_MIX={object=RL_BGM_KEPT,classes={}}
     end
     local state=RL_BGM_MIX
     if state.load ~= rlLoadCount then
