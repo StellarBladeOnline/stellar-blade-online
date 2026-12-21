@@ -389,12 +389,12 @@ function EquipPage.new(o)
     local clicks_read=false
     local sb_click=nil -- {at, n}: a left click on SB's own grid tile: SB's list it opens takes the keys' focus.
     local said_why={} -- The causes of a closed page entry or a sort step logged (one line a cause a Lua load).
-    -- SB's sort label: no name of it is read, so it is the one TextBlock of WB_Equip_Inven whose text SB's own sort
+    -- SB's sort label: learned with no name read, it is the one TextBlock of WB_Equip_Inven whose text SB's own sort
     -- step changed (texts_at: the texts at the last SortIndex read), or of several the one back at its text for that
     -- SortIndex (texts_by), or all of several that changed from one same text to one same text (game log after
     -- 5f09eac1: SB's Text_Sort and Text_Sort_ar both went 'Default' to 'By Name'). Under a closet sort each shows the
-    -- closet sort's name (SB's text kept to give back).
-    local label=nil -- {{w, full, sb (SB's FText while ours shows), ours}, ...}: the label set.
+    -- closet sort's name (SB's text kept to give back). A menu opened again is searched by name (pace.label_find).
+    local label=nil -- {{w, full, sb (SB's FText while ours shows), ours}, ..., key, menu (its address)}: the label set.
     local texts_at=nil -- {[full]={w, text}}: WB_Equip_Inven's TextBlocks at the last SortIndex read.
     local said_label=false -- A sort step that changed no single text logged.
     local texts_by={} -- {[full]={[SortIndex]=text}}: each TextBlock's first text at each SortIndex in this cycle.
@@ -2202,6 +2202,10 @@ function EquipPage.new(o)
             if texts_by[k][v]==nil then texts_by[k][v]=x.text end
         end
     end
+    function pace.menu_at()
+        local got,at=pcall(U.address,menu())
+        return got and at or nil
+    end
     -- After SB's own sort step to SortIndex v: the one text that changed since the last read is SB's sort label
     -- (logged once). With more than one: the label learned on an earlier step, else the one text back at the value
     -- it had when SortIndex was v before (a sort label returns to its text when SB's cycle wraps).
@@ -2239,7 +2243,7 @@ function EquipPage.new(o)
                 local fulls={}
                 for i,x in ipairs(c) do fulls[i]=x.full end
                 if not (label and table.concat(fulls,'|')==label.key) then
-                    label={key=table.concat(fulls,'|')}
+                    label={key=table.concat(fulls,'|'),menu=pace.menu_at()}
                     for i,x in ipairs(c) do label[i]={w=x.w,full=x.full} end
                 end
                 why('label found',("SB's sort label: %s ('%s' to '%s')"):format(table.concat(fulls,', '),
@@ -2269,6 +2273,26 @@ function EquipPage.new(o)
         l.at,l.named_till=good and at or nil,now+EquipPage.LABEL_NAMED
         return good
     end
+    -- Game test of 5f30b9edc: the menu closed on Custom and opened again said 'Default' on Custom and Stock. The labels
+    -- kept were the old menu's blocks. SB's own step alone teaches new ones, never under a closet sort. So with no label
+    -- of the menu shown now, its blocks are taken by name (RegionList.SORTS), one walk an EquipPage.LABEL_NAMED s.
+    function pace.label_find(now)
+        local at=pace.menu_at()
+        if at==nil then return end
+        local live=label~=nil and label.menu==at
+        for _,l in ipairs(live and label or EMPTY) do live=live and U.valid(l.w)~=nil end
+        if live or now<(pace.lb_walk or -math.huge) then return end
+        pace.lb_walk=now+EquipPage.LABEL_NAMED
+        local found,fulls={menu=at},{}
+        for k,x in pairs(inven_texts() or EMPTY) do
+            if RegionList.SORTS[U.text(x.w:GetFName())] then found[#found+1],fulls[#fulls+1]={w=x.w,full=k},k end
+        end
+        if #found==0 then return end
+        table.sort(fulls)
+        found.key=table.concat(fulls,'|')
+        label=found
+        why('label again',"SB's sort label found by name in this menu: "..table.concat(fulls,', '))
+    end
     local function label_show(text)
         -- Measured in game (f_label 1.0 KB a pass idle under a closet sort, two label texts read a frame): the same
         -- text on the same labels with no input for EquipPage.SENSE s (SB writes its label after its sort key) is
@@ -2282,6 +2306,7 @@ function EquipPage.new(o)
             end
             return
         end
+        if text~=nil then pace.label_find(now) end
         pace.lb_text,pace.lb_set,pace.lb_due=text,label,now+List.QUIET
         for _,l in ipairs(label or EMPTY) do
             local w=l.w
@@ -4657,6 +4682,7 @@ function EquipPage.new(o)
         cam_on,l3,cam_said,cam_at=false,nil,nil,nil
         sort,sort_last,sort_seen,sort_kind,pace.suit_sorted=nil,nil,{},nil,nil
         pcall(label_show,nil) -- SB's sort label back while it lives.
+        pace.lb_walk=nil -- The next opening searches at once (pace.label_find).
         if pace.search then pcall(pace.search.clear) end
         texts_at,hint_wait,sb_click,clicks_read,clicked,click_at=nil,nil,nil,false,nil,nil
         pcall(put_back,{hid=cam_bars}) -- SB's hint bar back from the camera mode.
