@@ -106,12 +106,41 @@ for id,group in pairs(GROUP) do
     end
 end
 assert(Roster.get('eve')==nil,'EVE has no row')
--- The tries have rows and stay out of the list. Realm players see Raven.
-assert(table.concat(Roster.tries,' ')=='raven_27 raven_62 raven_63 raven_sbo',table.concat(Roster.tries,' '))
+-- The tries have rows and stay out of the list. Realm players see Raven. raven_sbo wears a body of the first test pak.
+-- The others wear EVE's suits from the game's own files, with her fitted head and her skin from the second pak.
+local OUTFITS='/Game/Art/Character/SBO/RavenOutfits/'
+assert(#Roster.tries==134 and #Roster.all==#Roster.list+#Roster.tries,#Roster.tries..' tries')
+local bodies,names,bare={},{},{}
 for _,id in ipairs(Roster.tries) do
     local row=Roster.get(id)
     assert(not ids[id] and row.id==id and row.look==2 and row.hide_hair and not row.resize,id)
-    assert(row.body:match('^/Game/Art/Character/SBO/RavenTest/(SBO_RavenTest_%w+)%.%1$'),row.body)
-    assert(row.face=='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head.SBO_RavenTest_Head',row.face)
+    ids[id]=true
+    assert(not bodies[row.body] and not names[row.name],id..': a body and a name of its own')
+    bodies[row.body],names[row.name]=true,true
+    if id=='raven_sbo' then
+        assert(not row.suit and row.body=='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_sbo.SBO_RavenTest_sbo',
+            row.body)
+        assert(row.face=='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head.SBO_RavenTest_Head',row.face)
+    else
+        assert(row.suit and row.skin and row.body:match('^/Game/[%w_/]+/([%w_]+)%.%1$'),row.body)
+        assert(row.physics:match('^/Game/[%w_/]+/([%w_]+)%.%1$'),row.physics)
+        local head=row.face:match('^'..OUTFITS..'(SBO_Raven_Head%a*)%.%1$')
+        assert(head=='SBO_Raven_Head' or head=='SBO_Raven_HeadBare',row.face)
+        if head=='SBO_Raven_HeadBare' then bare[#bare+1]=id end
+        local last=-1
+        for _,m in ipairs(row.materials) do
+            assert(m.slot>last and m.path:match('^'..OUTFITS..'Mat/(MI_RV_[%w_]+)%.%1$'),id..' slot '..m.slot)
+            last=m.slot
+        end
+    end
 end
+-- The suits with hair of their own (Bayonetta's four) and the two closed bear heads: her head without hair.
+assert(table.concat(bare,' ')=='raven_bayonetta_01 raven_bayonetta_02 raven_bayonetta_03 raven_bayonetta_04 raven_45 '
+    ..'raven_45_typeb',table.concat(bare,' '))
+-- A suit slot wears the same material as her skin map gives for it.
+local bunny=Roster.get('raven_47')
+assert(bunny.name=='Raven (Cyber Bunny)' and #bunny.materials==1 and bunny.materials[1].slot==0,bunny.name)
+local known={}
+for _,to in pairs(bunny.skin) do known[to]=true end
+assert(known[bunny.materials[1].path],bunny.materials[1].path)
 print('characters_roster_test ok')

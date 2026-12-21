@@ -1680,4 +1680,28 @@ assert(#w.log==count,'Nothing after its window')
 w.Stage.PROBE=60
 Skel.BONES=bones_table
 LILY.skin=LILY_SKIN
+-- A suit row (Raven in EVE's suits): her body is a suit SB can put on too. After another suit's preview SB's dress of
+-- that one gives her own outfit back: the mesh on MeshBody does not change, only the dress hook tells. Her skin goes on
+-- the other suit's skin slots. Another row in her place takes it off a kept suit.
+w,f,s=fit_world()
+local BUNNY=Roster.get('raven_47')
+w.worn='raven_47'
+w.cb(s)
+c=s.added[1]
+assert(path(c)==BUNNY.body and c.OverrideMaterials[1].path==BUNNY.materials[1].path,'Her outfit with her skin')
+local EVE_SKIN
+for from in pairs(BUNNY.skin) do EVE_SKIN=EVE_SKIN or from end
+sb_dress(s,NEW_BODY,{LoadAsset(EVE_SKIN)})
+w.dress(s,'EVE',s.MeshBody,0)
+f.frame()
+assert(path(c)==NEW_BODY and path(s.MeshBody)==BUNNY.body,'Another suit on her')
+assert(c.OverrideMaterials[1].path==BUNNY.skin[EVE_SKIN],'Her skin on it')
+sb_dress(s,BUNNY.body,{LoadAsset(EVE_SKIN)})
+f.frame()
+assert(path(c)==NEW_BODY,"No dress seen: the mesh is the row's own, nothing to move")
+w.dress(s,'EVE',s.MeshBody,0)
+f.frame()
+assert(path(c)==BUNNY.body and c.OverrideMaterials[1].path==BUNNY.materials[1].path
+    and s.MeshBody.bHiddenInGame==true,'That suit again: her outfit with her skin')
+assert(w.log[#w.log]=='stage: raven_47 in her own outfit (CH_P_EVE_47 is her own suit)',w.log[#w.log])
 print('characters_stage_test ok')

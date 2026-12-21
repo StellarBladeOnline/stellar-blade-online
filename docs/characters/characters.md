@@ -98,6 +98,14 @@ rows whose neck bands meet a suit alike (Shower shares Rainy's, DayOff OffDuty's
 bakes the maps and writes that file. Five of EVE's skin materials keep EVE's skin: their masters lack parameters her
 values use.
 
+Raven in EVE's outfits is a set of tries for tests. `sbo character raven_47` puts her in the Cyber Bunny. The ids and
+the game's names are in `characters/raven.lua` (133 rows). The list, the creator and the title do not show them. A row
+wears the game's own suit mesh with that suit's physics asset. The pak `zSBO_RavenTest_P2_P` holds her head fitted to
+EVE's neck ring, a second one without hair for the suits that bring their own hair or a closed head, and her skin
+for each of EVE's skin materials. Her neck has EVE's width in these rows. Her hair does not move. The suit's mesh is
+one EVE can wear herself, so her face or her skin on the suit tells that the row is on. When the game puts that same
+suit on, her skin goes on again.
+
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
 her own outfit while the list previews a suit or a Stellar Closet row. A colour picked then is taken off her.
@@ -247,6 +255,7 @@ The pick reaches other players in two ways:
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
 | `mod/StellarBladeOnline/Scripts/characters/skins.lua` | Lily's skin maps: per group of her rows, each EVE skin material with its MIC (written by `tools/characters/skinbake.py`) |
+| `mod/StellarBladeOnline/Scripts/characters/raven.lua` | Raven in EVE's outfits: per suit its mesh, physics asset and skin slots, then EVE's skin materials with Raven's MICs |
 | `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
 | `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |

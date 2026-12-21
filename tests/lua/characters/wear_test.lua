@@ -452,9 +452,9 @@ wears(w,RAVEN,eve)
 w.c.off()
 own_look(w)
 -- The same for a try (Roster.tries), which is not in Roster.list: its body counts as ours after a reload.
-local TRY=Roster.get('raven_62')
+local TRY=Roster.get('raven_sbo')
 w.assets[TRY.body],w.assets[TRY.face]=obj(TRY.body),obj(TRY.face)
-ok,line=w.c.put('raven_62')
+ok,line=w.c.put('raven_sbo')
 assert(ok,line)
 wears(w,TRY)
 file=w.file
@@ -961,6 +961,87 @@ assert(path(w.eve.Mesh)==OWN and not w.eve.Mesh.OverrideMaterials[2],'Cutscene: 
 w.status='theater=none'
 tick(w)
 assert(path(w.eve.Mesh)==SCARLET.body and skin(w),'Her skin again after the cutscene')
+-- A suit row (Raven in EVE's suits): the body is EVE's own suit, so the mesh alone never says that the row is on.
+local BUNNY=Roster.get('raven_47')
+local RSKIN=BUNNY.materials[1]
+local function bunny_world(own)
+    local w=world()
+    for _,x in ipairs({BUNNY.body,BUNNY.face,BUNNY.physics,RSKIN.path}) do w.assets[x]=obj(x) end
+    w.memory['/Script/Engine.MaterialInstanceDynamic']=MID_CLASS
+    if own then w.eve.Mesh.SkeletalMesh=w.assets[BUNNY.body] end
+    return w
+end
+local function rskin(w) return w.eve.Mesh.OverrideMaterials[RSKIN.slot+1]==w.assets[RSKIN.path] end
+local function eve_in_suit(w,why)
+    assert(path(w.eve.Mesh)==BUNNY.body and path(w.eve.Mesh_Face)==FACE
+        and not w.eve.Mesh.OverrideMaterials[RSKIN.slot+1] and w.eve.SBHair.bHiddenInGame==false,why)
+end
+w=bunny_world()
+ok,line=w.c.put('raven_47')
+assert(ok,line)
+wears(w,BUNNY)
+assert(rskin(w),'Her skin on the suit')
+w.c.off()
+own_look(w)
+assert(not w.eve.Mesh.OverrideMaterials[RSKIN.slot+1],'Her skin off with her')
+-- EVE wears that suit herself: on, off, and nothing left of Raven.
+w=bunny_world(true)
+w.c.put('raven_47')
+wears(w,BUNNY)
+w.c.off()
+eve_in_suit(w,'EVE back in her own suit')
+-- A new game start with the row in the file: EVE in that suit is EVE. Her face now is kept, not the file's.
+w.c.put('raven_47')
+local kept_file=w.file
+w.c.off()
+w.file=kept_file:gsub(FACE:gsub('%p','%%%0'),SUIT)
+w.c=w.new()
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w))
+w.c.off()
+eve_in_suit(w,'Her own face back, not the one of the file')
+-- A Lua reload with the row on: the file's look stays the kept one.
+w=bunny_world()
+w.c.put('raven_47')
+w.c=w.new()
+tick(w)
+wears(w,BUNNY)
+w.c.off()
+own_look(w)
+-- A cutscene over EVE's own suit: given back once, not at each tick. Her skin again after it.
+w=bunny_world(true)
+w.c.put('raven_47')
+w.status='theater=seq'
+tick(w)
+eve_in_suit(w,'Cutscene: EVE in her suit')
+local sets=w.eve.Mesh_Face.sets
+tick(w)
+assert(w.eve.Mesh_Face.sets==sets,'Given back once')
+w.status='theater=none'
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w),'After the cutscene')
+-- The game puts the same suit on (picked in SB's menu): her skin goes on again. off gives EVE that suit.
+w=bunny_world()
+w.c.put('raven_47')
+w.eve.Mesh.OverrideMaterials={}
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w) and count(w,'raven_47 on again (the game put on CH_P_EVE_47 itself)')==1,'Her skin again')
+tick(w)
+assert(count(w,'raven_47 on again')==1,'Once')
+w.c.off()
+eve_in_suit(w,'off: the suit the game put on')
+-- A dynamic instance the game makes of her skin is still her skin: nothing put again, and off clears it.
+w=bunny_world()
+w.c.put('raven_47')
+w.eve.Mesh:CreateDynamicMaterialInstance(RSKIN.slot,w.assets[RSKIN.path])
+tick(w)
+assert(count(w,'raven_47 on again')==0,'A dynamic instance of her skin counts as hers')
+w.c.off()
+own_look(w)
+assert(not w.eve.Mesh.OverrideMaterials[RSKIN.slot+1],'The dynamic instance off too')
 -- Her skin missing on this PC: refused, EVE untouched.
 w=scarlet_world()
 w.assets[SKIN]=nil

@@ -353,19 +353,36 @@ for id,group in pairs(Skins.rows) do
     assert(BY_ID[id] and Skins.groups[group],'characters/skins.lua: row '..id..', group '..group)
     BY_ID[id].skin=Skins.groups[group]
 end
--- Tries: Raven in EVE's outfits 27, 62 and 63 and in the SBO underwear. Their meshes are in the test pak
--- zSBO_RavenTest_P, not in zSBO_Characters_P. sbo character <id> wears them. They are not in Roster.list, so the
--- creator, the list command and the title do not show them. Realm players see Raven (look 2). Her hair is in the body
--- mesh, as in CH_P_EVE_11_1. The body's own physics asset is the outfit's.
-Roster.tries={'raven_27','raven_62','raven_63','raven_sbo'}
-for i,name in ipairs({'Raven (Outfit 27)','Raven (Outfit 62)','Raven (Outfit 63)','Raven (SBO underwear)'}) do
-    local id=Roster.tries[i]
-    local mesh='SBO_RavenTest_'..id:match('_(%w+)$')
-    BY_ID[id]={id=id,name=name,look=2,
-        body='/Game/Art/Character/SBO/RavenTest/'..mesh..'.'..mesh,
-        -- CH_M_NA_53_Facial with its neck weights fitted to these bodies. Same pak.
-        face='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head.SBO_RavenTest_Head',
+-- Tries: Raven in the SBO underwear (mesh and head in the test pak zSBO_RavenTest_P) and in EVE's outfits
+-- (characters/raven.lua; heads and skin in the test pak zSBO_RavenTest_P2_P). sbo character <id> wears them. They are
+-- not in Roster.list, so the creator, the list command and the title do not show them. Realm players see Raven (look
+-- 2). Her hair is in the body mesh of raven_sbo and in the head of the outfit rows.
+local Raven=require('characters.raven')
+local function object(package) return package..'.'..package:match('[^/]+$') end
+local OUTFITS='/Game/Art/Character/SBO/RavenOutfits/'
+Roster.tries={'raven_sbo'}
+BY_ID.raven_sbo={id='raven_sbo',name='Raven (SBO underwear)',look=2,
+    body=object('/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_sbo'),
+    -- CH_M_NA_53_Facial with its neck weights fitted to this body. Same pak.
+    face=object('/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head'),
+    height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true}
+local raven_skin={}
+for from,to in pairs(Raven.SKIN) do raven_skin[object('/Game/'..from)]=object(OUTFITS..'Mat/'..to) end
+for _,r in ipairs(Raven.ROWS) do
+    local id,mats='raven_'..r[1],{}
+    for slot,from in pairs(r[5]) do mats[#mats+1]={slot=slot,path=raven_skin[object('/Game/'..from)]} end
+    table.sort(mats,function(a,b) return a.slot<b.slot end)
+    Roster.tries[#Roster.tries+1]=id
+    -- suit: the body is a suit of EVE's own, so its mesh alone does not say that the row is on (characters/wear.lua).
+    BY_ID[id]={id=id,name='Raven ('..r[2]..')',look=2,suit=true,
+        body=object('/Game/'..r[3]),physics=object('/Game/'..r[4]),materials=mats,skin=raven_skin,
+        face=object(OUTFITS..(r.bare and 'SBO_Raven_HeadBare' or 'SBO_Raven_Head')),
         height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true}
+end
+-- Every row's id: the list, then the tries.
+Roster.all={}
+for _,ids in ipairs({Roster.list,Roster.tries}) do
+    for _,id in ipairs(ids) do Roster.all[#Roster.all+1]=id end
 end
 -- The row of id, or nil.
 function Roster.get(id) return BY_ID[id] end

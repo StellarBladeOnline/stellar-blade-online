@@ -228,20 +228,41 @@ local function hair_back(c,h)
 end
 -- The same loads, reads and material writes for SB's menu stage (characters/stage.lua).
 Wear.load,Wear.class_of,Wear.read_hair,Wear.snapshot,Wear.put_back=load,class_of,read_hair,snapshot,put_back
+-- The slots of c that hold a material of own ({['<slot>=<path>']=true}), as itself or as the first asset parent of a
+-- dynamic instance: {[slot]=true}.
+local function slots_with(c,own)
+    local hits={}
+    pcall(function()
+        local mid=StaticFindObject('/Script/Engine.MaterialInstanceDynamic')
+        each(c.OverrideMaterials,function(index,m)
+            m=valid(m)
+            while m and mid and m:IsA(mid) do m=valid(m.Parent) end
+            if m and own[(index-1)..'='..path_of(m)] then hits[index-1]=true end
+        end)
+    end)
+    return hits
+end
 -- The roster rows' own materials (a row's materials field) taken off the body's slots that still hold them: a
 -- material the game put on a slot since stays. Returns the slots cleared ({[slot]=true}).
 local function roster_mats_off(c)
-    local own,hits={},{}
-    for _,id in ipairs(Roster.list) do
+    local own={}
+    for _,id in ipairs(Roster.all) do
         for _,m in ipairs(Roster.get(id).materials or {}) do own[m.slot..'='..m.path]=true end
     end
-    if not next(own) then return hits end
-    pcall(function() each(c.OverrideMaterials,function(index,m)
-        m=valid(m)
-        if m and own[(index-1)..'='..path_of(m)] then hits[index-1]=true end
-    end) end)
+    local hits=slots_with(c,own)
     for slot in pairs(hits) do c:SetMaterial(slot,nil) end
     return hits
+end
+-- Whether c still holds the first of row's own materials. nil for a row without one.
+local function holds(c,row)
+    local m=row.materials and row.materials[1]
+    if not m then return nil end
+    return slots_with(c,{[m.slot..'='..m.path]=true})[m.slot]==true
+end
+-- Whether p shows row. The body of a suit row is EVE's own suit too: there the row's face or its material tells.
+local function shows(p,row)
+    if mesh_path(p.body)~=row.body then return false end
+    return not row.suit or mesh_path(p.face)==row.face or holds(p.body,row)==true
 end
 -- The kept overrides on the slots in slots.
 local function on_slots(mats,slots)
@@ -458,10 +479,8 @@ function Wear.new(o)
         local f=(status() or ''):match('theater=(%S+)')
         return f and f~='none' and f~='fault' and f or nil
     end
-    local function is_roster_body(path)
-        for _,ids in ipairs({Roster.list,Roster.tries}) do
-            for _,id in ipairs(ids) do if Roster.get(id).body==path then return true end end
-        end
+    local function shows_a_row(p)
+        for _,id in ipairs(Roster.all) do if shows(p,Roster.get(id)) then return true end end
         return false
     end
     -- row on p. EVE's look is read first, unless the character is on these components already or their body still
@@ -488,7 +507,7 @@ function Wear.new(o)
         if row.resize then log(row.id..': '..said) end
         local addr=U.address(p.body)
         local k=kept
-        if at~=addr and not (kept and is_roster_body(mesh_path(p.body))) then
+        if at~=addr and not (kept and shows_a_row(p)) then
             k=read(p)
             -- SBHair still wears a row's hair (the game put a body on, then a Lua reload): EVE's is the file's.
             if k.hair and is_roster_hair(k.hair.mesh) then k.hair=kept and kept.hair end
@@ -586,7 +605,7 @@ function Wear.new(o)
         local row=Roster.get(choice)
         local p=parts(log)
         local said,ok,why='nothing to give back',true,nil
-        if p and kept and mesh_path(p.body)==row.body then
+        if p and kept and shows(p,row) then
             ok,why=pcall(give_back,p,kept)
             said=ok and "EVE's own look back" or 'not given back: '..tostring(why)
         end
@@ -607,7 +626,7 @@ function Wear.new(o)
         local addr,body=U.address(p.body),mesh_path(p.body)
         local scene=theater()
         if scene then
-            if body==row.body then give_back(p,kept)
+            if shows(p,row) then give_back(p,kept)
             elseif at==addr then give_back(p,kept,false) end -- The game put a body on in the same tick: hers stays.
             at=nil
             if aside~='cutscene' then aside='cutscene'; log('aside for a cutscene ('..scene..')') end
@@ -615,7 +634,9 @@ function Wear.new(o)
         end
         local why
         if at==addr then
-            if body==row.body then
+            -- The game put on the suit that is a suit row's body: same mesh, the row's material gone.
+            local again=row.suit and body==row.body and holds(p.body,row)==false
+            if body==row.body and not again then
                 -- The game's own show writes bVisible only. Other code that clears bHiddenInGame: hidden again.
                 if p.pin and p.pin.bHiddenInGame~=true then p.pin:SetHiddenInGame(true,false) end
                 sword_find(p)
@@ -623,7 +644,8 @@ function Wear.new(o)
             end
             at=nil
             give_back(p,kept,false) -- The game put a body on: hers stays.
-            if body~=kept.body and clock()<grace then
+            if again then why='the game put on '..name_of(body)..' itself'
+            elseif body~=kept.body and clock()<grace then
                 why='the game dressed EVE after the load' -- Her own look now: the re-put below reads it.
             elseif body~=kept.body then
                 foreign=body

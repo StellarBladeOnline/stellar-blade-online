@@ -521,8 +521,13 @@ function Stage.new(o)
     -- that slot shows the suit's own material again, for row's own skin step. No read while no row has skin.
     local function others_skin_off(c,row)
         local theirs={}
-        for _,id in ipairs(Roster.list) do
-            for _,to in pairs(Roster.get(id).skin or {}) do theirs[to]=true end
+        local read={} -- Rows of one group share their skin.
+        for _,id in ipairs(Roster.all) do
+            local skins=Roster.get(id).skin
+            if skins and not read[skins] then
+                read[skins]=true
+                for _,to in pairs(skins) do theirs[to]=true end
+            end
         end
         for _,to in pairs(row.skin or {}) do theirs[to]=nil end
         local out={}
@@ -632,7 +637,7 @@ function Stage.new(o)
         local ok,why=pcall(function()
             local v=Wear.read_hair(b)
             kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
-            if c and now==own then wear_own(f,c,b,row)
+            if c and (now==own or now==row.body) then wear_own(f,c,b,row)
             elseif c then
                 Fit.wear(c,m,Fit.overrides(b),b)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',now,at,at
@@ -654,7 +659,8 @@ function Stage.new(o)
             f.failed_at=at
             log('stage: '..tostring(name_of(now))..' not moved off '..f.id..': '..tostring(why))
         elseif not c then log("stage: SB's "..name_of(now)..' taken off '..f.id..': she keeps her own outfit')
-        elseif now==own then log('stage: '..f.id..' in her own outfit ('..name_of(now)..' is her own suit)')
+        elseif now==own or now==row.body then
+            log('stage: '..f.id..' in her own outfit ('..name_of(now)..' is her own suit)')
         else
             local n=d and frames-d[1]
             log(string.format('stage: %s fitted on %s (move %.0f ms; %s)',name_of(now),f.id,(os.clock()-began)*1000,
@@ -676,7 +682,9 @@ function Stage.new(o)
         end
         local m=valid(b.SkeletalMesh)
         local at=m and U.address(m)
-        if at and at~=f.row_at and at~=f.failed_at then move(f,b,c,m,at,d) end
+        -- A suit row's body is an EVE suit SB can put on too (row.suit): then only the dress hook tells.
+        local same=c and d and at==f.row_at and f.c_at~=at
+        if at and (at~=f.row_at or same) and at~=f.failed_at then move(f,b,c,m,at,d) end
         if not c then return end
         local cm=valid(c.SkeletalMesh)
         local cat=cm and U.address(cm)
