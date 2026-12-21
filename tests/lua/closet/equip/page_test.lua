@@ -4864,6 +4864,52 @@ return run('page', {
         s.now = s.now + 0.6; s.top_n = 1; p.tick()
         eq(p.sort(), 'stock', 'a press after the settle steps')
     end,
+    -- Task OL8h (pictures 06a-06c): F 1.2 to 1.5 s after Custom opened did nothing. The user's press is SB's counted
+    -- one and F's bind (main/keys.lua sends refresh while sorting()) or the pad's Y: it steps, once, with rows and
+    -- without.
+    a_users_sort_press_in_the_settle_time_steps = function()
+        for _, rows in ipairs({{}, {{id = 'custom:y', fit = 'y', text = 'Y'}}}) do
+            for _, dev in ipairs({'key', 'pad'}) do
+                for _, first in ipairs({'count', 'word', 'both'}) do
+                    local at = #rows .. ' rows, ' .. dev .. ', first ' .. first .. ': '
+                    local p, s, L = make({custom_rows = function() return rows end})
+                    local function word()
+                        if dev == 'key' and not p.sorting() then return end -- main/keys.lua's F.
+                        p[dev]('refresh')
+                    end
+                    local function press()
+                        if first ~= 'word' then s.top_n = 1 else word() end
+                        if first == 'both' then word() end
+                        p.tick(); s.now = s.now + 0.03
+                        if first == 'count' then word() elseif first == 'word' then s.top_n = 1 end
+                        p.tick(); p.tick()
+                    end
+                    L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+                    eq(p.sort(), 'custom')
+                    s.now = s.now + 0.03; word(); p.tick() -- The word of the press that opened Custom.
+                    s.top_n = 1; p.tick(); p.tick()
+                    eq(p.sort(), 'custom', at .. 'the opening press steps nothing')
+                    s.now = s.now + 1.2; press()
+                    eq(p.sort(), 'stock', at .. '1.2 s after Custom opened')
+                    s.now = s.now + 0.3; press()
+                    eq(p.sort(), nil, at .. "SB's sort at the next one")
+                end
+            end
+        end
+        -- The word of one press, then SB's late press past DROP s: no pair.
+        local p, s, L = make({})
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        s.now = s.now + 1; p.key('refresh'); p.tick()
+        s.now = s.now + 0.5; s.top_n = 1; p.tick()
+        eq(p.sort(), 'custom', 'a late press with an old word dropped')
+        -- About the end of the settle time a press is one step: the count dropped before it, its word after.
+        s.now = s.now + 0.49; s.top_n = 1; p.tick()
+        s.now = s.now + 0.03; eq(p.sorting(), true); p.key('refresh'); p.tick(); p.tick()
+        eq(p.sort(), 'stock', 'one step')
+        s.now = s.now + 0.05; s.top_n = 1; p.tick(); p.key('refresh'); p.tick(); p.tick()
+        eq(p.sort(), nil, "a count past the settle time steps once: SB's sort, not Custom again")
+        eq(p.sorting(), false, "F is SB's again")
+    end,
     -- In game SB's own sort key (F on the keyboard) rebuilt SB's Nano Suit list and a row's read then raised in our
     -- list read on every tick ('unreal.lua:48: attempt to call a TrivialObject value (method 'ToString')'): the sort
     -- read after it never ran (no Custom), the preview kept the last look. The real list over SB's rebuilt rows: the

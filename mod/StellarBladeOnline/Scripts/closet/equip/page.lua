@@ -237,7 +237,9 @@ EquipPage.PREVIEW=false
 -- near x 166-314 [P4 log mouse]): SB's Settings rows (1640 wide, drawn 60 right) from y 300 down to y 1900.
 -- shortcut: placed by eye from the probe's mouse points, tune them at the game check.
 EquipPage.AT={rows={x=100,y=300,w=1640,h=130,head=100,band=40,bottom=1900,shift=60}}
-EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted presses are dropped (game log 06:11: SB sends one more press 1.5 s after its sort step).
+-- s after the top hold turns on in which a counted press alone is dropped (game log 06:11: one more press counted 1.5 s
+-- after SB's sort step with no key pressed). The F bind or the pad's Y within DROP s of it makes it the user's.
+EquipPage.TOP_SETTLE=2.0
 -- s after a left click counted on a page in which the bind's left click is dropped. Also the double click of the bind's
 -- clicks (pace.double: an older DLL without the native count).
 EquipPage.CLICK_SAME=0.5
@@ -330,7 +332,7 @@ function EquipPage.new(o)
     local kept=nil -- {kind, sort, away}: the closet sort its list closed with; away once SB's grid showed after it.
     local top_on=nil -- The top hold as last handed to pause_top (nil: none yet; the first tick sends false).
     local top_ok=false -- The top hold is set: SB's sort presses reach only Lua (else read from SortIndex).
-    local top_at=-math.huge -- clock() when the top hold turned on: presses read in the TOP_SETTLE s after are dropped.
+    local top_at=-math.huge -- clock() when the top hold turned on: TOP_SETTLE.
     local said_top=false -- The top hold's refusal logged.
     local said_sort=false -- SortIndex not read on an open Nano Suit list logged.
     local scanned={} -- [kind]: one preview-mesh walk on a comrade's Clothes list (notes 22 and 23).
@@ -2103,6 +2105,30 @@ function EquipPage.new(o)
             top(true)
         else sort_off() end
     end
+    -- The top hold's settle time on the Custom list or the Stock sort. Task OL8h (pictures 06a-06c: F 1.2 to 1.5 s
+    -- after Custom opened did nothing): every press counted in it was dropped, the user's too. There a count and its
+    -- word (F's bind, the pad's Y) make one press, read within DROP s of each other in any order; a count alone is
+    -- still dropped. The word alone steps nothing: SB may not have had the press yet. The first DROP s are of the press
+    -- that opened the sort. shortcut: a tap shorter than the bind's poll has no word and is lost, count F natively if a
+    -- game check shows one.
+    function pace.settling()
+        local t=clock()-top_at
+        return sort~=nil and top_ok and (#stack==0 or custom_only()) and t>=EquipPage.DROP
+            and t<EquipPage.TOP_SETTLE+EquipPage.DROP
+    end
+    -- n: the presses counted since the last tick. The presses to step by.
+    function pace.settled(n)
+        local t=clock()
+        local settle=t-top_at<EquipPage.TOP_SETTLE
+        if n>0 then
+            if not settle then pace.top_count,pace.top_word=nil,nil; return n end
+            pace.top_count=t
+        end
+        local c,w=pace.top_count,pace.top_word
+        if not (c and w and t-c<EquipPage.DROP and t-w<EquipPage.DROP) then return 0 end
+        pace.top_count,pace.top_word=nil,nil
+        return 1
+    end
     -- The closet sort its list closed with, again at that list's next open (kept): Custom opens the Custom list,
     -- Stock filters SB's rows; the top hold on as at a sort step.
     local function sort_again()
@@ -3357,8 +3383,10 @@ function EquipPage.new(o)
     function self.shown() return up end
     function self.in_salon() return salon.shown() end
     -- F is the page's (main/keys.lua's F then sends refresh): a region page with a sort shown alone (its sort step) or
-    -- a page with an Apply on top (pace.apply). No engine call.
+    -- a page with an Apply on top (pace.apply), or the closet's sort while its top hold settles (pace.settled). No
+    -- engine call.
     function self.sorting()
+        if pace.settling() then return true end
         local e=region_view() and stack[1]
         return e and sortable(e.region) or stack[#stack]~=nil and stack[#stack].apply~=nil
     end
@@ -3390,6 +3418,7 @@ function EquipPage.new(o)
         if pace.search and pace.search.typing() then return pace.search_word(word=='select' and 'enter' or word) end
         pace.sense.at,pace.sense.settle=clock(),nil -- An input ends the grid's settle.
         if framing then return frame_word(word) end
+        if word=='refresh' and pace.settling() then pace.top_word=clock(); return true end
         if cam_on and word=='back' then return leave(true) end
         if self.showing_grid() then return pace.grid_word(word) end
         if on_region() then return region_word(word,true) end
@@ -3418,6 +3447,7 @@ function EquipPage.new(o)
             if CAM_WORDS[word] and word~='cam_mode' then cam.word(word); return true end
             return frame_word(word)
         end
+        if word=='refresh' and pace.settling() then pace.top_word=clock(); return true end
         if word=='picture' and frame_start() then return true end -- P: Make preview.
         -- Game test of 6966730ec: Backspace on the Head page did nothing a player saw (it reset the view). On a closet
         -- page outside the camera mode it is Back, as Esc, B and a right click; in the camera mode it stays Reset (its
@@ -4344,8 +4374,7 @@ function EquipPage.new(o)
             end
             lap('f_tile')
             if sort and top_ok and o.top_presses then
-                local n=o.top_presses() or 0
-                if clock()-top_at<EquipPage.TOP_SETTLE then n=0 end -- Read and dropped: no press of the user yet.
+                local n=pace.settled(o.top_presses() or 0)
                 if #stack>0 and not custom_only() then n=0 end -- A closet page over the Custom list: not a step.
                 if clock()<(pace.top_drop or -math.huge) then n=0 end -- The Y press of an Apply: not a step.
                 for _=1,math.min(n,2) do if sort then sort_step('top hold presses '..n) end end

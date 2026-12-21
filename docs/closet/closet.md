@@ -192,6 +192,10 @@ row draws the game's item layout (`InfoDetail`), so the game's Equipped badge of
 The next sort press returns to the game's own sort. A line above the game's hint bar names the closet's sort. Without
 the native hold of the sort key (an older DLL) each sort of the game's steps the closet's sort.
 
+In the first 2 s after Custom opens (`EquipPage.TOP_SETTLE`) the closet does not trust a counted sort press alone: a
+press once came there with no key pressed. A press steps the sort then when the F key or the pad's Triangle (Y) came with
+it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without.
+
 The sort key on the game's own sort is no input the closet counts. When the game's sort index moves, the closet reads
 the list in full for half a second. The detail panel, the stars and the selection then follow the row the game selects.
 The first time the log says `SB's sort (SortIndex 0 to 1) with no input`. The game's sort label belongs to its pause
