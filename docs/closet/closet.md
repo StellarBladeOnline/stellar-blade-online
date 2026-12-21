@@ -264,10 +264,14 @@ the worn Glasses row, else on the first one ("Glasses: None"), selected and scro
 (`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
 "Earring L: None" with no earring worn).
 The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
-message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of
-logic type 0x78 (`SBUIDefinitionData`, one walk over the objects a Lua load, at the first such open). The widget gets
-opacity 0 and stays in place, so the game still closes it by itself. The log says how many it found
-("equip: SB's short message made invisible on 1 widget(s)"). A count of 0 means the message was not found.
+message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of logic
+type 0x78 (`SBUIDefinitionData`), found by a walk over the objects that takes 25 to 80 ms. The walk runs in a pass of
+its own in the second half of the wait, so a tile that opens the game's list costs none. The definition found is kept
+for the Lua load. A walk that found none, or a definition the game freed, is walked for again at a later press, 3 times
+in a row at most (`Toast.TRIES`). Our Head icon opened within that second after a press on either tile takes the message
+off too. With the class not known yet it goes three passes after the page opens. The widget gets opacity 0 and stays in
+place, so the game still closes it by itself. The log says how many it found ("equip: SB's short message made invisible
+on 1 widget(s)"). A count of 0 means the message was not found.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
@@ -329,6 +333,7 @@ game's lists:
   Windows reports: it wears the row its first press selected (see below). A double click on a hint acts once, as one
   click. A third click starts a new pair.
 - Up and Down move the selection and wear nothing. On a pad the D-pad and the stick move it, Confirm wears it.
+- The game's page keys, 1 and 3 or L2 and R2 (LT and RT), page every list (see "The page keys" below).
 - A wear still sends the Online look as before. Select on the worn row takes it off, as before.
 - With an outfit of the closet worn, a double click, Enter, Space or the pad's Confirm on the row the game itself has
   equipped takes the closet's outfit off, each time. One click does not. With nothing of the closet's worn over that
@@ -366,7 +371,7 @@ So the closet takes its own outfit off itself on such a press (`pace.take_own` i
 game has not equipped stays with the game's equip and the badge rule: it acts once.
 
 - Enter, Space and the pad's Confirm: while an outfit of the closet is worn over the selected equipped row, the native
-  hold keeps Confirm and the triggers from the game (level 3, as on our own rows). The game's piece stays on. This holds
+  hold keeps Confirm from the game (level 3, as on our own rows). The game's piece stays on. This holds
   on the Nano Suit, Glasses, Earrings and comrades' lists. The hold stays at level 1 for 0.25 s (`EquipPage.DROP`) after
   that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
@@ -390,8 +395,9 @@ One click of the mouse can make the game equip. `FUN_141dc89d0` binds two listen
 changes gave the same row: `+0x3c8` and `+0x3cc` of `WB_Equip_Inven`, compared at `0x141df12c8` and written by
 `FUN_141dc9560` at `ListFocusChanged`. That is the first list after a start: its selected suit has no E yet, the closet
 gives that list its focus twice, so one click equips it (in a game test 2 of 2 starts). That the second focus is what
-makes the two rows equal is inferred. The closet reads the new badge about 0.1 s after the click and judges it once the
-clicks of that pass are read (`pace.settle_new`):
+makes the two rows equal is inferred. A second possible cause is the list's start state, also inferred: `FUN_141dc89d0`
+writes -1 to `+0x3c8` and `+0x3cc`, so the two are equal before any focus change. No test told the two apart. The closet
+reads the new badge about 0.1 s after the click and judges it once the clicks of that pass are read (`pace.settle_new`):
 
 - After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
   is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
@@ -574,8 +580,38 @@ closet collapses the hint's content and takes the hint's padding in the bar off.
 closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
 and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
 
-The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it.
-It stays because the page keys page our lists once the branches are merged.
+The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it:
+the keys page our lists too.
+
+### The page keys
+
+1 or L2 goes a page up, 3 or R2 a page down:
+
+| List | What a press does |
+| --- | --- |
+| The game's own lists, on its rows and on ours | The game pages its list. It moves the selection by the rows that fit the view, stops at the first and the last row and scrolls that row into view |
+| The Custom list and the region pages (Head, Weapons, Presets) | The closet scrolls its list's view by 8 rows (`RegionList.ROWS.full`), at most to the first or the last page. The selection stays, as with the wheel |
+| Mix and Match | The region before or the next one, wrapping |
+
+A list that fits its page does not move and makes no sound. In Camera/Lighting, Make preview, a closet page over the
+list (a Yes/No question, Colour and options), the search box and the game's stats page the closet does nothing with
+these keys. A held key pages once. On a region page the triggers no longer zoom: the right stick does (up zooms in).
+
+How a press arrives (Ghidra, build 26123051):
+
+- On a row of ours in the game's list the native hold (level 3) used to keep the triggers from the game, so nothing
+  paged. The hold now lets them through in the Equipment logic. The Hair Salon still keeps them, as they are its dyes.
+  The game's page jump is `FUN_1424dfbf0` (UI messages 0x14 and 0x15): the step comes from `FUN_142531160`, the move from
+  `FUN_142531880`. It works on the ListView's items, so our rows count as any other.
+- The Custom list lies over the game's open list (state 2 of the Equipment logic). The native hold keeps the triggers
+  from the game there and counts them for the closet.
+- A region page lies over the game's grid (state 1). The game registers its two trigger actions only as a list opens
+  (`FUN_141db6090`, taken off by `FUN_141db6680`), so on the grid they reach nothing. The closet counts the keys 1 and 3
+  from the messages of the game's window (`page_key` in `native/src/closet/equip_hold.h`) and takes the triggers from its
+  own pad read. A page key moved to another key in the game's settings is not read on a region page.
+- On the game's own list that count pages nothing. It tells the closet that there was input, so the closet reads the
+  moved selection and its hold follows it.
+- A press that comes both ways counts once (`PagePresses` for the keys, `pace.page_press` for the pad).
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:

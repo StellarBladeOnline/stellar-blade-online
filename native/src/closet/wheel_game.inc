@@ -9,10 +9,11 @@
 // with the class name L"UnrealWindow" at 0x145fcb070, loaded at 0x142bfb32a. Its failure path loads "Window Creation
 // Failed!" at 0x145fca960. The new window procedure adds each WM_MOUSEWHEEL's delta to wheel_delta, counts each
 // WM_KEYDOWN of VK_UP and VK_DOWN, each WM_LBUTTONDOWN and each WM_LBUTTONDBLCLK in nav_presses (closet/keys.h's
-// NavPresses: sbo_navpress and sbo_clicks read them, sbo_navdrop drops them), then hands every message on to the one
-// it replaced. The DLL is pinned (DllMain), so the procedure stays loaded while the window lives. A window gone
-// (IsWindow false) is replaced by the next one in front. sbo off subclasses nothing more and gives the old procedure
-// back (wheel_give_back, from sbo_tick). Pure Win32: no game memory is read or written.
+// NavPresses: sbo_navpress and sbo_clicks read them, sbo_navdrop drops them) and gives each WM_KEYDOWN to
+// equip_page_key (closet/equip_hold_game.inc, included before: the keys 1 and 3 for sbo_equip_page_read), then hands
+// every message on to the one it replaced. The DLL is pinned (DllMain), so the procedure stays loaded while the window
+// lives. A window gone (IsWindow false) is replaced by the next one in front. sbo off subclasses nothing more and gives
+// the old procedure back (wheel_give_back, from sbo_tick). Pure Win32: no game memory is read or written.
 
 namespace sbo::pose {
 namespace {
@@ -22,9 +23,10 @@ sbo::closet::WheelHook<HWND, WNDPROC> wheel_hook; // The game thread's (wheel_re
 LRESULT CALLBACK wheel_proc(HWND window, UINT message, WPARAM w, LPARAM l) {
   if (message == WM_MOUSEWHEEL)
     wheel_delta.fetch_add(GET_WHEEL_DELTA_WPARAM(w), std::memory_order_relaxed);
-  else if (message == WM_KEYDOWN)
+  else if (message == WM_KEYDOWN) {
     nav_presses.add(static_cast<int>(w));
-  else if (message == WM_LBUTTONDOWN) // The logical left button: swapped buttons already applied by Windows.
+    equip_page_key(static_cast<int>(w), static_cast<int64_t>(l)); // SB's page keys 1 and 3 over SB's grid.
+  } else if (message == WM_LBUTTONDOWN) // The logical left button: swapped buttons already applied by Windows.
     nav_presses.add_click();
   else if (message == WM_LBUTTONDBLCLK) // A double click's second press (closet/keys.h's NavPresses: CS_DBLCLKS).
     nav_presses.add_double();

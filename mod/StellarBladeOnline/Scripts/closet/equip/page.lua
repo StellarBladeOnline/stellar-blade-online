@@ -23,14 +23,16 @@
 --     nil, cam=closet/equip/camera.lua's or nil,
 --     tell=fn(picker) (M.tell: a notice in the player's language) or nil, made=fn(fit) (Make preview's new square
 --     icon of fit: imported again, our rows filled again) or nil, hints=closet/equip/hints.lua's or nil,
---     sb_toast=fn(ctx) (default: closet/equip/toast.lua's, SB's short message made invisible),
+--     sb_toast=fn(ctx) -> nil when sb_look is due first, sb_look=fn (default: closet/equip/toast.lua's off and look,
+--     SB's short message made invisible),
 --     frame_guide=closet/equip/frame_guide.lua's (default: a new one), sb_equip=fn(kind) (SB equipped a comrade's
 --     costume on its list: closet/comrade_world.lua seeks Lily again) or nil,
 --     pad_device=fn -> true while SB reads a pad, or nil,
 --     custom_rows=fn -> Rows.list rows of the Custom sort (the custom outfits) or nil, pause_top=fn(on) ->
 --     'set'|'off'|nil (closet/native.lua's M.pause_top), top_presses=fn -> SB's kept sort presses since the last call
---     or nil, page_presses=fn -> up, down (SB's kept L2 and R2 since the last call, closet/native.lua's
---     M.page_presses) or nil, pause_sticks=fn(on) -> 'set'|'off'|nil (closet/native.lua's M.pause_sticks),
+--     or nil, page_presses=fn -> up, down (L2 and R2 kept from SB, the keys 1 and 3 since the last call,
+--     closet/native.lua's M.page_presses) or nil,
+--     pause_sticks=fn(on) -> 'set'|'off'|nil (closet/native.lua's M.pause_sticks),
 --     list_close=fn -> 'asked'|'off'|nil, why (closet/wiring.lua's sbo_equip_list_close: SB's own list close) or nil,
 --     room=fn -> true while the closet pass so far leaves room for the rested row's studio wear (none: always)}
 -- EquipPage.new(o) -> {shown, showing, sorting, pad, key, click, tick, forget, stop, filter, sort, hold}
@@ -78,9 +80,11 @@
 --     options page, which hides SB's list frame, tab strip and hint bar as a first entry; its back opens the Custom
 --     list again. R3, G and a click on SB's Favorite hint mark the custom outfit under the cursor a favourite there
 --     (region_fav: its star marked in place, no new open).
---     L2 and R2 (SB's page jumps, pad or SB's keys) on the Custom list and a region page (not Mix and Match's, where
---     they step the region; not in the camera mode): kept from SB by hold 1 and counted natively (o.page_presses),
---     they move our list RegionList.ROWS.full rows up (L2) or down (R2). Without the count the pad's LT and RT do.
+--     L2 and R2 (SB's page jumps, its keys 1 and 3) on the Custom list and a region page (not Mix and Match's, where
+--     they step the region; not in the camera mode, Make preview or the search box): they move our list's view
+--     RegionList.ROWS.full rows up (L2) or down (R2), the selection kept. The native part counts the keys and what hold
+--     1 keeps from SB (o.page_presses), the pad's words sub_left and sub_right come beside it, a press once
+--     (pace.page_press). On SB's own lists they are SB's, on our rows too (the hold's level 3 lets them through).
 --     Back on the Custom list alone (Esc, B, a right click; Schizo 1 Dec 2026: one press) asks SB's own list close
 --     (o.list_close, SB's Cancel of its list state natively): SB's grid comes with the Nano Suit tile focused. Without
 --     the native close (an older DLL, sbo off) back shows SB's list as before.
@@ -173,9 +177,9 @@
 --   The studio camera (closet/equip/camera.lua) works on SB's Equipment page with no closet page and no Hair Salon up:
 --     SB's Exterior grid and its lists (SB's studio damps zoom and yaw only on a list [research]; pan and lights work
 --     on both), and on a region page alone (Schizo 1 Dec 2026): there the mouse off our list moves it as on the top
---     screen (a right press over EVE turns, not back), the right stick turns and LT and RT zoom (cam.tick's view, SB's
---     right stick paused), its hints show. The Head page zooms in on her head at its open (cam.frame), the
---     framing off at its close, her whole body held (pace.unframe). There it ticks each frame and takes the camera
+--     screen (a right press over EVE turns, not back), the right stick turns and zooms (cam.tick's view 'turn', SB's
+--     right stick paused; LT and RT page the list), its hints show. The Head page zooms in on her head at its open
+--     (cam.frame), the framing off at its close, her whole body held (pace.unframe). There it ticks each frame and takes the camera
 --     words of the keys (cam_*, light_*). Elsewhere those words and L3 do nothing and log once ('camera: not on a
 --     closet page' on a page over a region page, once a page open). On a region page a pack piece (a slot and a fit) opens its Colour and options
 --     page by D-pad Right, the Right arrow and a click on its hint, as on SB's list. A region page of pieces sorts
@@ -204,9 +208,10 @@
 --     thumbs.run(false, nil, true), its answer logged; when a run it started ends, list.refresh() once.
 --   The pause menu off tab 1 with no Hair Salon up: forget (the studio drops its look, no engine call).
 --   The native hold (native/src/closet/equip_hold.h) keeps SB's Equipment and Hair Salon actions from SB: the level
---     hold(n) asked (1 all: a closet page or the camera mode, where Lua takes Back), else 3 (pick: Confirm and the
---     triggers, SB's Back still works) while our row is selected in SB's list (list.selected()), SB's own equipped row
---     with ours worn over it (pace.on_own) or our tile in the Hair Salon (salon.shown() and salon.selected()), else 0.
+--     hold(n) asked (1 all: a closet page or the camera mode, where Lua takes Back), else 3 (pick: Confirm, in the
+--     Hair Salon the triggers too; SB's Back still works, SB's L2 and R2 page SB's own list with our rows in it) while
+--     our row is selected in SB's list (list.selected()), SB's own equipped row with ours worn over it (pace.on_own)
+--     or our tile in the Hair Salon (salon.shown() and salon.selected()), else 0.
 --     Read every frame (a Confirm right after a move is held), sent only on a change. 0 on forget, stop, the menu
 --     closing, a tab change, the salon going down and an error in the page's reads (one log line; 0 and the top hold
 --     off on every frame until a list read runs clean). The first tick sends 0, so a Lua reload leaves no hold.
@@ -287,6 +292,8 @@ EquipPage.CLICK_HINT=0.3
 -- reads after it finds (a hitch: the clock ran on), is that click's (pace.settle_new).
 EquipPage.ONE=1
 EquipPage.ONE_READS=3
+-- s after a press of L2 or R2 from one source in which the other's same press is that one (pace.page_press).
+EquipPage.PAGE_PAIR=0.25
 EquipPage.DROP=0.25 -- s after a D-pad Right open in which the same press's pad word right is dropped.
 EquipPage.SAVED=2 -- s the Save preset hint reads '<preset> saved' after a save.
 -- s before a look the studio did not show is asked again (a failed wear was tried again at each pass).
@@ -463,7 +470,8 @@ function EquipPage.new(o)
     -- Measured in game (one local: the page's function is at Lua's 200 locals): n page ticks since the page went up
     -- (EquipPage.WARM), refused[look sig] = when a look the studio refused is asked again.
     local pace={n=0,refused={},hints={},fmts={}}
-    pace.sb_toast=o.sb_toast or require('closet.equip.toast').new({log=log}) -- SB's short message made invisible.
+    pace.sb_toast,pace.sb_look=o.sb_toast,o.sb_look -- SB's short message made invisible.
+    if not pace.sb_toast then pace.sb_toast,pace.sb_look=require('closet.equip.toast').new({log=log}) end
     -- SB's own suit of ItemAlias alias as its stock fit id ('SB.<row>', or the stock suit whose Alias it is), or nil.
     function pace.stock_suit(alias)
         if not alias then return nil end
@@ -2253,6 +2261,8 @@ function EquipPage.new(o)
             cam.top_view()
             if cam.probe then pcall(cam.probe,id..' open') end
         elseif cam.top_view then cam.top_view(false) end
+        -- Our Head tile within the second after a press on SB's empty tile: that press's message lies over the page.
+        if tile and pace.toast and clock()-pace.toast.at<EquipPage.SB_NONE then pace.toast_off() end
         return true
     end
     local function on_region() local top=stack[#stack]; return top and top.region or nil end
@@ -3202,8 +3212,21 @@ function EquipPage.new(o)
         if top_screen() and buttons.sb_tile then id,hov=buttons.sb_tile(hover) end
         if hover then id=hov end
         local kind=id and SbTile.KIND[id]
-        if EquipPage.SB_NONE_KINDS[kind] then pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind} end
+        if EquipPage.SB_NONE_KINDS[kind] then
+            pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind}
+            pace.toast={at=clock()} -- SB may answer this press with its message.
+        end
         return false
+    end
+    -- SB's message off as the Head page opens. Its class not looked up yet: toast_tick looks in a later pass of its own
+    -- (a walk of 25 to 80 ms), never in the pass or the frame that opens the page, and takes it off in the next one.
+    function pace.toast_off()
+        if pace.sb_toast(menu())==nil and pace.sb_look then pace.toast_due=3 end
+    end
+    function pace.toast_tick()
+        local n=pace.toast_due and pace.toast_due-1
+        pace.toast_due=n and n>0 and n or nil
+        if n==1 then pace.sb_look() elseif n==0 then pace.sb_toast(menu()) end
     end
     -- Game test of 6966730ec (Tester, no earrings): the Head page opened over SB's Earring tile drew no row (our rows
     -- put in again 28 times, 0 drawn) and Back did not leave it. SB's state there [V Ghidra 26123051]: its tile press
@@ -3222,14 +3245,25 @@ function EquipPage.new(o)
             pace.sb_none=nil
             if up and #stack==0 and o.pause_page()==1 and not salon.shown() and not cam_on then
                 -- SB's "No items available to equip." of that press would lie over our rows.
-                pace.sb_toast(menu())
+                pace.toast_off()
                 open_region('head',nil,d.sub,d.slot)
             end
             return
         end
         local id=buttons.sb_tile and buttons.sb_tile()
-        if not top_screen() or SbTile.KIND[id or '']~=d.kind then pace.sb_none=nil; return end
-        if clock()<d.at then return end
+        if not top_screen() or SbTile.KIND[id or '']~=d.kind then
+            pace.sb_none=nil
+            if sb_list_shown() then pace.toast=nil end -- SB opened its list: it shows no message.
+            return
+        end
+        if clock()<d.at then
+            -- In the second half only: SB's own list opens well before it (EquipPage.SB_NONE) and needs no look.
+            if pace.sb_look and pace.toast and not pace.toast.looked and clock()>=d.at-EquipPage.SB_NONE/2 then
+                pace.toast.looked=true
+                pace.sb_look()
+            end
+            return
+        end
         pace.sb_none=nil
         local sub=EquipPage.SB_NONE_SUB
         local has=false
@@ -3625,15 +3659,40 @@ function EquipPage.new(o)
         if region_view() and on_region()=='base' then return true end -- A base body with nothing to shape: no page.
         return colour()
     end
-    -- Our list where SB's own would page with L2 and R2 (the Custom sort, a region page) outside the camera mode;
-    -- Mix and Match's lists step their region with them instead (pace.mix_region).
+    -- Our list where SB's own would page with L2 and R2 (the Custom sort, a region page) outside the camera mode, Make
+    -- preview and the search box's typing; Mix and Match's lists step their region with them instead (pace.mix_region).
     -- (pace's: page.lua's function is at Lua's 200 locals.)
     function pace.pages_list()
         local e=pace.mix_view()
-        return on_region()~=nil and not cam_on and not (e and e.tile=='mix')
+        return on_region()~=nil and not cam_on and not framing and not (pace.search and pace.search.typing())
+            and not (e and e.tile=='mix')
     end
     -- n pages up (down negative) by the list's whole rows, as SB's own L2 and R2.
-    function pace.page_by(n) if region.wheel then region.wheel(n*RegionList.ROWS.full) end end
+    function pace.page_by(n)
+        pace.unpair() -- As a wheel notch: the rows under the pointer changed.
+        if region.wheel then region.wheel(n*RegionList.ROWS.full) end
+    end
+    -- Up L2 and down R2 presses from a source: 'count' (o.page_presses: the keys 1 and 3, the pad's too over SB's open
+    -- list) or 'pad' (the words sub_left and sub_right). Task OL8m: the Custom list lies over SB's open list (the
+    -- Equipment logic's state 2, +0x1e8), where SB binds its triggers and the native part counts them, so the words are
+    -- dropped there while it counts. A region page lies over SB's grid (state 1), where no trigger reaches SB's logic:
+    -- only state 2's enter FUN_141db6090 registers them (0x141db613b, 0x141db6185), its exit FUN_141db6680 takes them
+    -- off [V Ghidra 26123051]. So the pad's words page there. A region page can lie over an open list too (SB's own open
+    -- for the same click): a press then comes both ways, so a press of one source within PAGE_PAIR s of the other's
+    -- same press is that press. Mix and Match's lists step their region with them.
+    pace.paged={count={up=0,down=0,at=-math.huge},pad={up=0,down=0,at=-math.huge}}
+    function pace.page_press(from,up,down)
+        local mine,other,t=pace.paged[from],pace.paged[from=='pad' and 'count' or 'pad'],clock()
+        if t-other.at<EquipPage.PAGE_PAIR then
+            local u,d=math.min(up,other.up),math.min(down,other.down)
+            other.up,other.down,up,down=other.up-u,other.down-d,up-u,down-d
+        end
+        if t-mine.at>=EquipPage.PAGE_PAIR then mine.up,mine.down=0,0 end
+        mine.up,mine.down,mine.at=mine.up+up,mine.down+down,t
+        if up==down then return end
+        if pace.pages_list() then pace.page_by(up-down)
+        elseif not framing then pace.mix_region(up>down and -1 or 1) end
+    end
     -- A word on a region page: back closes it, select wears; Body's Colour key (the Right arrow; the pad's D-pad Right
     -- is read in the tick) opens the Shape page off a pack piece (on_shape); the moves are the list's own.
     local function region_word(word,pad)
@@ -3644,9 +3703,11 @@ function EquipPage.new(o)
         if word=='select' then return region_select() end
         if word=='tab_left' or word=='tab_right' then return false end -- LB, RB: SB's top tabs, not read here.
         if word=='sub_left' or word=='sub_right' then
-            if not pace.pages_list() then return pace.mix_region(word=='sub_left' and -1 or 1) end
-            -- The native count pages (the tick: pad and SB's keys); without it (an older DLL) the pad's LT and RT do.
-            if pad and not pace.page_live then pace.page_by(word=='sub_left' and 1 or -1) end
+            local up=word=='sub_left' and 1 or 0
+            if not pad then -- The key Z: Mix and Match's alone.
+                if not pace.pages_list() then pace.mix_region(1-2*up) end
+            -- The Custom list pages by the native count (the tick), by the words with none (an older DLL).
+            elseif not (on_region()=='custom' and pace.page_live) then pace.page_press('pad',up,1-up) end
             return true
         end
         if pace.mix_view() then -- The arrows the category, X the Colour key (the pad's are read in the tick).
@@ -3687,8 +3748,8 @@ function EquipPage.new(o)
     -- rows are in the closet's own list).
     function self.filter() return sort=='stock' and 'stock' or 'all' end
     function self.sort() return sort end
-    -- 0 off, 1 every SB action but the pause key, 2 the triggers and Cancel, 3 Confirm and the triggers
-    -- (closet/equip_hold.h's Hold).
+    -- 0 off, 1 every SB action but the pause key, 2 the triggers and Cancel, 3 Confirm and in the Hair Salon
+    -- the triggers (closet/equip_hold.h's Hold).
     function self.hold(n)
         pace.sense.at=clock()
         asked=n
@@ -4190,6 +4251,7 @@ function EquipPage.new(o)
                 if not fine and not said_buttons then said_buttons=true; log('equip: buttons: '..tostring(e)) end
                 lap('buttons')
                 pace.bt=t
+                pace.toast_tick() -- Before the open below: a look is never made in its pass.
                 pace.sb_none_tick()
             end
             if not up then
@@ -4476,9 +4538,10 @@ function EquipPage.new(o)
             if o.page_presses then
                 local pu,pd=o.page_presses()
                 pace.page_live=pu~=nil
+                if not pu then pace.paged.count.at=-math.huge end -- No count: nothing for the words to pair with.
                 if pu and pu+pd>0 then
-                    sense.at=t
-                    if pace.pages_list() and not stats then pace.page_by(pu-pd) end
+                    sense.at=t -- On SB's own list too: SB's page jump moved its selection (the hold's level).
+                    if on_region() and not stats then pace.page_press('count',pu,pd) end
                 end
             end
             lap('f_rd_in') -- The native reads apart from SB's list read (f_reads) for the game check.
@@ -4553,8 +4616,8 @@ function EquipPage.new(o)
                 -- SB's top Equipment screen (no list, no page): a left drag pans and the wheel zooms there; on a region
                 -- page too with the mouse off our list (over it the wheel scrolls and a click picks), and the pad turns.
                 local view=region_view() or framing~=nil
-                -- LT and RT step the region there (nothing on the Head page): no trigger zoom.
-                if view and not cam_on and pace.mix_view() then view='turn' end
+                -- LT and RT page the list there, on Mix and Match they step the region: no trigger zoom too.
+                if view and not cam_on and (pace.mix_view() or pace.pages_list()) then view='turn' end
                 -- Measured in game (f_cam 0.5-0.6 KB a pass idle on a region page): off_list is handed, not read: the
                 -- camera reads the pointer only for a left press or a wheel notch (closet/equip/camera.lua's tick).
                 -- SB's list shown: its camera is SB's (no hold of ours puts the view back, camera.lua's listing).
@@ -5093,6 +5156,7 @@ function EquipPage.new(o)
     end
     -- The pause menu closed, rebuilt or on another tab: the studio drops its look with no engine call.
     function self.forget(cause)
+        pace.toast,pace.toast_due=nil,nil
         reset('forget'..(cause and ' ('..cause..')' or ''))
         pcall(tile_back) -- SB's panel back while it lives (give_back checks the widget and its name).
         tile_detail.forget()

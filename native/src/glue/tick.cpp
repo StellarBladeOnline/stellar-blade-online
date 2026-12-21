@@ -824,9 +824,9 @@ extern "C" __declspec(dllexport) int sbo_equip_hold_pick(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_equip_top_on(void *) noexcept { return sbo::pose::equip_top_set(true); }
 extern "C" __declspec(dllexport) int sbo_equip_top_off(void *) noexcept { return sbo::pose::equip_top_set(false); }
 extern "C" __declspec(dllexport) int sbo_equip_top_read(void *) noexcept { return sbo::pose::equip_top_read(); }
-// The page presses (closet/equip_hold.h's PagePresses: SB's L2 and R2 kept by a hold level), read by Lua like
-// sbo_equip_top_read: Lua passes 290, back 2 + up + 17 * down (0 to 16 each, the rest kept); 1 off. Never throws,
-// never waits.
+// The page presses (closet/equip_hold.h's PagePresses: SB's L2 and R2 kept by a hold level, the keys 1 and 3 from the
+// game window's messages too, a press once), read by Lua like sbo_equip_top_read: Lua passes 290, back
+// 2 + up + 17 * down (0 to 16 each, the rest kept); 1 off. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_equip_page_read(void *) noexcept { return sbo::pose::equip_page_read(); }
 // The stick hold (closet/equip_hold.h's pauses_sticks: SB's right stick rotate and zoom paused in the closet camera
 // mode), called by Lua on the game thread like the levels: sbo_equip_sticks_on and _off (Lua passes 2: 1 set, 2 off).

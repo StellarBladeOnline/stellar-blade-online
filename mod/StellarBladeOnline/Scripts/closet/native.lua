@@ -77,8 +77,8 @@ if loaded then
 end
 -- The closet's hold on SB's Equipment and Hair Salon input (closet/equip/page.lua, native/src/closet/equip_hold.h), run
 -- by the native part on the game thread: one export a level, n 0 (sbo_equip_hold_off: SB gets every action), 1
--- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: none of Confirm and the
--- triggers). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
+-- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: no Confirm, in the Hair
+-- Salon neither trigger). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
 -- slot that would not swap, or after its fault). Another mod's hook in a slot stays: ours calls it. An older DLL
 -- without the export: nil and why.
 local HOLDS={[0]='sbo_equip_hold_off','sbo_equip_hold_all','sbo_equip_hold_camera','sbo_equip_hold_pick'}
@@ -125,8 +125,9 @@ function M.top_presses()
     return nil,'sbo_equip_top_read answered '..got
 end
 -- The page presses (closet/equip/page.lua pages its own lists, native/src/closet/equip_hold.h PagePresses): SB's L2
--- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level. M.page_presses() the kept
--- presses since the last call as up (L2) and down (R2), 0 to 16 each, the rest at the next call
+-- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level, and at any level the keys 1 and 3
+-- from the game window's messages, a press once. M.page_presses() the presses since the last call as
+-- up (L2) and down (R2), 0 to 16 each, the rest at the next call
 -- (sbo_equip_page_read, 290 arguments: 2 + up + 17 * down, 1 off then nil). An older DLL without it: nil and why.
 local PAGE_ZEROS={}
 for i=1,290 do PAGE_ZEROS[i]=0 end

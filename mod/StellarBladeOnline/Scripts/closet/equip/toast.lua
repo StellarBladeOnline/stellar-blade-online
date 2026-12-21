@@ -11,25 +11,34 @@
 -- type: FUN_1424effc0 collects them at the start and FUN_1424f1530 reads them. Property names: 0x145e8b3a0 WidgetPath,
 -- 0x145f19c40 LogicType, in the class parameters at 0x145f2eba0.
 local U=require('core.unreal')
-local Toast={DEFINITION='SBUIDefinitionData',TYPE=0x78}
+-- TRIES: walks in a row that found nothing before no more is made (a build with another type would walk at each press).
+local Toast={DEFINITION='SBUIDefinitionData',TYPE=0x78,TRIES=3}
 local KISMET='/Script/Engine.Default__KismetSystemLibrary'
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary'
--- o.log(text). Returns off(ctx): ctx a live widget of EVE's world; the number of messages made invisible.
+-- o.log(text). Returns off, look.
+-- off(ctx): ctx a live widget of EVE's world; the number of messages made invisible (0 after a look that found no
+-- definition), nil when a look is due first. It never walks.
+-- look(): the definition found, by one FindAllOf walk (25 to 80 ms: in a pass of its own) while none is kept. SB's UI
+-- manager keeps its definitions, so the one found serves the Lua load while its object is valid. true when there is one.
 function Toast.new(o)
-    local def,said=nil,nil
-    -- One FindAllOf walk (25 to 80 ms) a Lua load: SB's UI manager keeps its definitions.
-    local function definition()
-        if def==nil then
-            def=false
+    local def,said,tries,missed=nil,nil,0,false -- missed: the last look found none.
+    local function look()
+        if def and U.valid(def) then return true end
+        def=nil
+        if tries>=Toast.TRIES then missed=true; return false end
+        tries=tries+1
+        pcall(function()
             U.each(FindAllOf and FindAllOf(Toast.DEFINITION) or {},function(_,d)
                 d=U.valid(d)
                 if d and U.value_of(d.LogicType)==Toast.TYPE then def=d end
             end)
-        end
-        return def and U.valid(def)
+        end)
+        missed=def==nil
+        if def then tries=0 end
+        return def~=nil
     end
-    local function off(ctx)
-        local d=assert(definition(),'no '..Toast.DEFINITION..' of type '..Toast.TYPE)
+    local function off(ctx,d)
+        assert(d,'no '..Toast.DEFINITION..' of type '..Toast.TYPE)
         local class=U.valid(U.find(KISMET):Conv_SoftClassReferenceToClass(d.WidgetPath))
         if not class then return 0 end -- Not in memory: no message was shown.
         local out,n={},0
@@ -43,7 +52,9 @@ function Toast.new(o)
         return n
     end
     return function(ctx)
-        local ok,n=pcall(off,ctx)
+        local d=def and U.valid(def)
+        if not (d or missed) then return nil end
+        local ok,n=pcall(off,ctx,d)
         if ok then
             o.log(("equip: SB's short message made invisible on %d widget(s)"):format(n))
             return n
@@ -51,6 +62,6 @@ function Toast.new(o)
         n=U.why(n)
         if n~=said then said=n; o.log("equip: SB's message left over our page: "..n) end
         return 0
-    end
+    end,look
 end
 return Toast

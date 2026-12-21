@@ -34,7 +34,7 @@ Filter equip_hold_state = Filter::untried; // The game thread's.
 // and the Cancel and Confirm names (0 when the level does not need one). A kept top press is counted, as is a kept L2
 // or R2 press (page_dir).
 __declspec(noinline) sbo::equip_hold::Verdict equip_hold_decide(uintptr_t event, sbo::equip_hold::Hold h,
-                                                                 uint64_t cancel, uint64_t confirm) {
+                                                                 uint64_t cancel, uint64_t confirm, bool sb_pages) {
   using namespace sbo::equip_hold;
   const auto global = [](uint64_t g) { return at<uint64_t>(base + (g - game::kImageBase)); };
   const Names names{global(kGameMenu), global(kLeftTrigger), global(kRightTrigger), cancel, confirm, global(kFaceTop)};
@@ -44,13 +44,15 @@ __declspec(noinline) sbo::equip_hold::Verdict equip_hold_decide(uintptr_t event,
       equip_top_presses.add();
     return Verdict::held;
   }
-  const Verdict v = decide(h, true, a);
-  equip_page_presses.add(page_dir(v, a, at<int32_t>(event + kEventPhase)));
+  const Verdict v = decide(h, true, a, sb_pages);
+  if (const int dir = page_dir(v, a, at<int32_t>(event + kEventPhase)))
+    equip_page_presses.event(dir, clock_us());
   return v;
 }
 // True when the action is kept from SB. Cancel's and Confirm's names are SB's own calls, outside the guard as SB makes
 // them, each only at the level that needs it (Cancel: camera, Confirm: pick); all keeps every name but the pause key's.
-bool equip_hold_keeps(void *event) {
+// sb_pages: decide's, the Equipment logic's call.
+bool equip_hold_keeps(void *event, bool sb_pages) {
   using namespace sbo::equip_hold;
   const Hold h = static_cast<Hold>(equip_hold_level.load());
   if ((h == Hold::off && !equip_hold_top) || !equip_hold_live || equip_hold_faulted || blocked)
@@ -62,7 +64,7 @@ bool equip_hold_keeps(void *event) {
     game_function<EquipHoldName>(kConfirmName)(confirm);
   Verdict verdict = Verdict::pass;
   __try {
-    verdict = equip_hold_decide(reinterpret_cast<uintptr_t>(event), h, cancel[0], confirm[0]);
+    verdict = equip_hold_decide(reinterpret_cast<uintptr_t>(event), h, cancel[0], confirm[0], sb_pages);
   } __except (fault_filter(GetExceptionInformation(), equip_hold_fault_code, equip_hold_fault_rva,
                            equip_hold_fault_address)) {
     equip_hold_faulted = true;
@@ -74,11 +76,11 @@ bool equip_hold_keeps(void *event) {
 // it for every action it does not keep.
 std::array<std::atomic<uint64_t>, 2> equip_hold_next{};
 void equip_hold_equip(void *logic, void *event) { // In 0x145c285e0, the Equipment logic's slot 14.
-  if (!equip_hold_keeps(event))
+  if (!equip_hold_keeps(event, true))
     reinterpret_cast<LogicInput>(equip_hold_next[0].load())(logic, event);
 }
 void equip_hold_salon(void *logic, void *event) { // In 0x145c31ee8, the Hair Salon logic's slot 14.
-  if (!equip_hold_keeps(event))
+  if (!equip_hold_keeps(event, false))
     reinterpret_cast<LogicInput>(equip_hold_next[1].load())(logic, event);
 }
 uint64_t equip_hold_hook(size_t i) {
@@ -270,8 +272,14 @@ int equip_top_read() {
     return 1;
   return 2 + equip_top_presses.read();
 }
-// sbo_equip_page_read's answer: 2 + the kept L2 and R2 presses since the last read as up + 17 * down (0 to kTopRead
-// each, the rest kept), 1 off.
+// A WM_KEYDOWN of SB's game window (closet/wheel_game.inc's window procedure, which SB's message pump runs on the game
+// thread, as Slate needs it): the keys 1 and 3 counted with the kept L2 and R2 (closet/equip_hold.h's page_key).
+void equip_page_key(int vk, int64_t lparam) {
+  if (equip_hold_live && !equip_hold_faulted && !blocked)
+    equip_page_presses.key(sbo::equip_hold::page_key(vk, lparam), clock_us());
+}
+// sbo_equip_page_read's answer: 2 + the L2 and R2 presses (kept from SB, or the keys 1 and 3) since the last read as up
+// + 17 * down (0 to kTopRead each, the rest kept), 1 off.
 int equip_page_read() {
   if (!game_pinned || blocked || equip_hold_faulted || equip_hold_state != Filter::on)
     return 1;
