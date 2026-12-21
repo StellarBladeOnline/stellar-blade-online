@@ -849,17 +849,17 @@ end)()
     assert(asked[#asked]=='host invitation 4' and not cr.open and #cr.calls==0,asked[#asked])
     in_world,kit_ready,settings_text=false,false,''
 end)()
--- TEST TOOLS on the Help tab: EVE's cut moves (eve/ui/tools.lua) after Guide and Write a bug report; Select opens its
--- page, Debug flight asks sbo fly on through the console's path (a coop save) and shows On once taken; off a coop
--- save the refusal shows under the rows; Back comes back to its row.
+-- TEST TOOLS on the Help tab: EVE's cut moves (eve/ui/tools.lua) after Guide, Write a bug report and Report a problem
+-- (online.bugreport's form); Select opens its page, Debug flight asks sbo fly on through the console's path (a coop
+-- save) and shows On once taken; off a coop save the refusal shows under the rows; Back comes back to its row.
 ;(function()
     settings_text,status_text,link_mode,in_world='',with_slot('slot=coop index=4 marker=4\n'),'none',true
     load_main(true)
     kit_ready=true; quarter()
     key('F5'); tab('Help')
     assert(menu_view.status.s=='v9-test',"The mod's version on the status line (main.lua's VERSION)")
-    assert(screen()=='Guide||focus\nWrite a bug report||normal\nEVE\'s cut moves||normal\nDeveloper menu||normal\n'
-        ..'Cut models||normal',screen())
+    assert(screen()=='Guide||focus\nWrite a bug report||normal\nReport a problem||normal\nEVE\'s cut moves||normal\n'
+        ..'Developer menu||normal\nCut models||normal',screen())
     to("EVE's cut moves"); key('RETURN')
     assert(screen()=='Debug flight|Off|focus\nSlow motion|Off|normal\nGlide|Off|normal',screen())
     key('RETURN')

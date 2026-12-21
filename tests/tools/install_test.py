@@ -390,7 +390,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',
                               'online/bugreport/clean', 'online/bugreport/commands', 'online/bugreport/report',
-                              'online/bugreport/ui/form', 'online/bugreport/ui/keys',
+                              'online/bugreport/ui/form', 'online/bugreport/ui/hub_box', 'online/bugreport/ui/keys',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',

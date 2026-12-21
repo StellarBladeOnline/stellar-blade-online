@@ -83,8 +83,13 @@ if M.settings then
         close=close,sound=sound,log=log,mouse_wheel=function() return M.mouse_wheel and M.mouse_wheel() end})
     local settings=require('ui.kit.hub_settings').new({rows=side,list=list,words=M.words,guide_words=guide_words,
         ctx=M.online_ctx,actions=actions,sound=sound,log=log})
+    -- Help's Report a problem: online.bugreport's form and its text box (made by its build step box below), each nil
+    -- while that module is off.
+    local bugreport=require('main.loader').get(M,'online.bugreport','bugreport')
     local help=require('ui.kit.hub_help').new({rows=main,words=M.words,guide_words=guide_words,actions=actions,
-        pages=M.menu_pages,close=close,sound=sound,version=M.VERSION,log=log})
+        pages=M.menu_pages,close=close,sound=sound,version=M.VERSION,log=log,
+        form=function() local b=bugreport(); return type(b)=='table' and b.form or nil end,
+        box=function() local b=bugreport(); return type(b)=='table' and b.box or nil end})
     -- The Modes tab (ui/kit/hub_help.lua, plain): the modules' MODES pages, read at each draw. An off module's stub
     -- gives no title, so no row; with no titled page no tab. Survival Protocol's, the world tiers' and the raid bosses'
     -- have no title without SP's SBO mode.
@@ -180,6 +185,7 @@ if M.settings then
     M.menu=require('ui.kit.hub').new({kit=M.kit,words=M.words,settings=M.settings,theme=Ui.THEME,actions=actions,
         tabs=M.hub_tabs,combat=combat,cutscene=cutscene,photo=function() return M.photo_state()~='0' end,
         loading=function() return not M.hud_shown end,booth=booth,log=log})
+    require('main.loader').build(M,'online.bugreport','box',Ui) -- The bug report's text box, over the menu.
     -- The SBO menu's HUD entry (ui/kit/menu_hud.lua), next to the D-pad marker: main/frame.lua ticks it. The shared entry
     -- and the shared kit are never off, so its Construct hook's guard is sbo off.
     local MenuHud=require('ui.kit.menu_hud')

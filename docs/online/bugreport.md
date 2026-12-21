@@ -2,12 +2,13 @@
 
 A bug report goes from the game to the SBO server: a reason, the player's description and the end of her SBO logs.
 Staff read it on the SBO server (SBO-Server `docs/moderation.md`, "Bug reports"). Nothing goes to GitHub or Discord.
-The module is `online.bugreport`. Players use its form on the pause menu's Online tab: Help, Report a problem.
-`sbo bugreport` in the console makes and sends a report too.
+The module is `online.bugreport`. Players use its form on the pause menu's Online tab (Help, Report a problem), in
+Online too, or on the SBO menu's Help tab (F5) outside Online. `sbo bugreport` in the console makes and sends a report
+too.
 
 ## The form
 
-The form follows her approved mock of 2026-12-21. It is a sub-page of the pause menu's Online page
+The form follows the approved mock of 2026-12-21. It is a sub-page of the pause menu's Online page
 (`ui/kit/online_page.lua`), opened by Help's Report a problem, in the layout of the game's Settings page with Help
 selected in the left list:
 
@@ -15,34 +16,46 @@ selected in the left list:
 | --- | --- | --- | --- |
 | Header: Report a problem | | | |
 | Reason | Crash, Visual bug, Connection, Coop, Online or Other | The previous or next one | The next one |
-| Description | A text box and its count, `0/2000` | Nothing | The box gets the keys |
+| Description | A text box of several lines (two rows high) with its count `0/2000` right-aligned under it | Nothing | The box gets the keys |
 | Header: What will be sent | | | |
-| One row a log that goes | Its size in KB, `, the end of the file` when only its end goes | Nothing | The refusal beep |
-| SBO and game versions | `<SBO version> · 1.5.0` | Nothing | The refusal beep |
+| One compact line a log that goes | Its size in KB, `, the end of the file` when only its end goes | Nothing | The refusal beep |
+| SBO and game versions, a compact line | `<SBO version> · 1.5.0` | Nothing | The refusal beep |
 | Send to staff | Confirm | Nothing | Sends |
 
-The pane shows Report a problem and the mock's words (where the report goes, who reads it, the user name out of the
-paths, no chat, 90 days, 3 a day). Once a send was asked it shows the last answer above them: the sending words, then
-`Bug report 12 sent. Thank you.` or the server's answer. A sent report empties the description.
+The log lines are 64 units high, drawn by the mod. With all six logs, the versions line and the answer line, Send to
+staff stays inside the rows window. Under Send to staff an answer line shows what came of the last Confirm: a refusal
+in red, the sending words, then `Bug report 12 sent. Thank you.` in teal or the server's answer in red. New words in
+the box empty it. A sent report empties the description. Under the rows, right-aligned, the key hints read
+`◀ ▶ Change    Enter Select    Esc Back`. The pane shows Report a problem and the mock's words (where the report goes,
+who reads it, the user name out of the paths, no chat, 90 days, 3 a day).
 
-Confirm with an empty or blank description plays the refusal beep and says `Write first what happened.` Otherwise it
-makes the report again from the logs, the reason and the words now, then sends it. A refusal of the send (below) shows
-its words in the pane.
+Confirm with an empty or blank description plays the refusal beep and the answer line says
+`Write first what happened.` Otherwise it makes the report again from the logs, the reason and the words now, then
+sends it. A refusal of the send (below) shows its words on the answer line. The server's daily limit is an answer to a
+send that went: it shows there too, after the sending words.
 
-While the box has the keys, Esc alone ends the typing on the keyboard. A click off the box ends it too and acts as a
-click. The other keys, the mouse wheel, the mouse moving and a held direction do nothing on the page. The box keeps
-2000 characters. The pad's words go to the form's pad keyboard (`online/bugreport/ui/keys.lua`, its copy of the
-chat's): the first word shows it under the row, at once when A started the typing. The D-pad moves, A types the key,
-B deletes one character (with nothing typed it ends the typing), Y types a space, Done ends it.
+The box is UMG's `MultiLineEditableTextBox` (read in the build's code: its class and its `GetText`, `SetText`,
+`SetHintText` and `SetIsReadOnly`). Enter types a new line in it. While the box has the keys, Esc alone ends the
+typing on the keyboard. A click off the box ends it too and acts as a click. The other keys, the mouse wheel, the
+mouse moving, a held direction and a drag do nothing on the page. The box keeps 2000 characters. The pad's words go
+to the form's pad keyboard (`online/bugreport/ui/keys.lua`, its copy of the chat's): the first word shows it under
+the row, at once when A started the typing. The D-pad moves, A types the key, B deletes one character (with nothing
+typed it ends the typing), Y types a space, Done ends it. A typing the pad started gives the box no focus.
 
-Q and E are the game's tab keys on the keyboard. On the Online tab the native part passes them on to the game
-(`native/src/ui/pause_tab.h`), so while the box types they may switch the pause menu's tab. That was not tried in
-game. A typing the pad started gives the box no focus.
+Q and E are the game's tab keys on the keyboard (`UI_LeftShoulder` and `UI_RightShoulder`, LB and RB on a pad). While
+the box types, the form calls the native part's `sbo_pause_typing` each frame. The pause menu's hook
+(`native/src/ui/pause_tab.h`) then drops both on the Online and Shop tabs for 500 ms after the last call, so they type
+in the box and never switch the tab. An older `StellarBladeOnline.dll` without that export leaves them to the game.
 
-The form is not on the SBO menu's Help tab (F5) and not in Online, whose Online page has no Help.
+In Online the Online page shows Help with Report a problem as its only row. Outside Online the SBO menu's Help tab
+(F5) has Report a problem too (`ui/kit/hub_help.lua`): the form's rows as a page, its answer line in the menu's detail
+line. Enter on Description puts the kit's text box (`online/bugreport/ui/hub_box.lua`, one line) over the row's value
+and gives it the keys: W, A, S, D, Z, Q, E, F and Space type there (`main/keys.lua`), Esc ends the typing. The SBO
+menu has no pad keyboard.
 
 At the launch after a run that ended as `cut` (below), a notice says once, as soon as a world shows, that the game did
-not close normally and where Report a problem is.
+not close normally and where Report a problem is: pause menu, Online, Help, Report a problem. That way exists in
+Online and outside it.
 
 ## The console
 
@@ -171,9 +184,15 @@ Log lines start with `[SBO][BR]`. They give the state, the body's size and the n
   `last_run()` and the length of every word in every language.
 - `tests/lua/online/bugreport/bugreport_test.lua`: `sbo bugreport` and the console handler that gives it its whole text.
 - `tests/lua/online/bugreport/ui/form_test.lua`: the form's rows in the mock's order, the reason's roll, the empty
-  description refused, the send and its answer, the typing and the pad keyboard, the crash notice said once.
+  description refused on the answer line, the send and its answer, the typing with its hold and the pad keyboard, the
+  crash notice said once.
+- `tests/lua/online/bugreport/ui/hub_box_test.lua`: the SBO menu's text box over a fake kit (its place, the input, the
+  text to the form, the input given back).
+- `tests/lua/ui/kit/hub_help_test.lua`: Report a problem on the SBO menu's Help tab over a fake form and box.
 - `tests/lua/online/bugreport/ui/keys_test.lua`: the pad keyboard model, its copy of the chat's test.
-- `tests/lua/ui/kit/online_page_test.lua`: Report a problem's sub-page over a fake form (the box, the typing, the pad
-  keyboard drawn, the ways out).
+- `tests/lua/ui/kit/online_page_test.lua`: Report a problem's sub-page over a fake form (the box, the compact lines,
+  the answer line, the hints, six logs that fit, the typing and the guards that hold while it types, the pad keyboard
+  drawn, the ways out).
+- `tests/native/ui/pause_tab_test.cpp`: the shoulders dropped on tabs 9 and 10 while a box types, for 500 ms.
 - `tests/lua/online/bugreport/off_test.lua`: a failure of this module at load turns this module off alone.
 - `tests/native/online/entry/api_test.cpp`: the route and its body from the file, from 1 byte to 2 MiB, never as hex.

@@ -2,7 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_help.lua over fakes: the guide, the bug report, the titled pages and their rows (select and step), back,
--- the mouse (a click, a hover that takes the focus only when the mouse moved), leave and drop; the Modes tab (plain).
+-- the mouse (a click, a hover that takes the focus only when the mouse moved), leave and drop; the Modes tab (plain);
+-- Report a problem (the bug report form as a page, its text box typing over its row: back alone ends it, its text to
+-- the box's tick each frame, the form's own end, a drop and leaving the page end it, the form closed on leaving).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local G=require('ui.text.guide')
@@ -104,4 +106,58 @@ modes.enter(page2,function() return true end); modes.draw(); assert(got.f==2,'pi
 modes.enter(page2); modes.draw(); assert(labels(got.s)=='H|B|C' and got.f==2,'no pick: the first row past headings')
 modes.enter(hid,function() return true end); modes.draw(); assert(labels(got.s)=='Dev|SP','not listed: the list')
 list={hid}; assert(modes.title(T.en)==nil,'no titled page: no tab')
+
+-- Report a problem: listed while the form and its box are there; a page of the form's rows under their headers.
+local ff={typing=false,opens=0,closes=0,stops=0,presses={},said=nil}
+local fform={open=function() ff.opens=ff.opens+1; return true end,close=function() ff.closes=ff.closes+1 end,
+  stop=function() ff.stops=ff.stops+1; ff.typing=false end,typing=function() return ff.typing end,
+  press=function(id,dir)
+    ff.presses[#ff.presses+1]=id..' '..dir
+    if id=='description' then ff.typing=true; return true,nil,'type' end
+    return id=='reason'
+  end,
+  sections=function()
+    return {{id='report',label='Report a problem',rows={{id='reason',kind='rolling',text='Reason',shown='Crash'},
+        {id='description',kind='option',text='Description',shown='',box={text=ff.text or '',hint='Hint'}}}},
+      {id='sent',label='What will be sent',rows={{id='send',kind='option',text='Send to staff',shown='Confirm',
+        said=ff.said}}}}
+  end}
+local fb={typed=nil,stops=0,ticks=0,changed=false}
+local fbox={type=function(slot) fb.typed=slot; return true end,stop=function() fb.stops=fb.stops+1 end,
+  tick=function() fb.ticks=fb.ticks+1; return fb.changed end}
+local present=true
+local help5=H.new{rows=rows,words=function() return T.en end,guide_words=function() return G.en end,actions=actions,
+  pages=function() return {} end,close=function() end,log=function() end,
+  form=function() return present and fform or nil end,box=function() return present and fbox or nil end}
+help5.enter(); help5.draw(); assert(labels(got.s)=='Guide|Write a bug report|Report a problem',labels(got.s))
+present=false; help5.draw(); assert(labels(got.s)=='Guide|Write a bug report','No form: no row')
+present=true
+help5.nav('down'); help5.nav('down'); help5.nav('select'); help5.draw()
+assert(ff.opens==1 and labels(got.s)=='Report a problem|Reason|Description|What will be sent|Send to staff'
+  and got.s[1].kind=='header' and got.f==2,labels(got.s))
+assert(got.s[3].value=='Hint','Nothing typed: the hint as its value')
+help5.nav('right'); assert(ff.presses[1]=='reason 1','Reason steps')
+-- The answer line in the detail line.
+ff.said={text='Write first what happened.',tone='bad'}; help5.draw(); assert(got.d=='Write first what happened.')
+ff.said=nil
+-- Description: its box types over its slot (3); every word but back does nothing meanwhile.
+help5.nav('down'); help5.nav('select')
+assert(fb.typed==3 and ff.typing,'The box over slot 3')
+local n=#ff.presses
+for _,word in ipairs({'up','down','select','left','right','click'}) do assert(help5.nav(word)==nil) end
+assert(#ff.presses==n,'Nothing pressed while it types')
+-- Each frame its text to the form (the box's tick), a draw only when it changed; the mouse look does nothing.
+hover=1; help5.tick(H.HOVER); hover=2; help5.tick(H.HOVER); help5.draw()
+assert(fb.ticks==2 and got.f==3,'Ticked, the focus kept')
+ff.text=('x'):rep(50); help5.draw(); assert(got.s[3].value==('x'):rep(40)..'...','Its words cut on the row')
+-- Back: the typing ends, the box hides, still on the form.
+assert(help5.nav('back')==nil and fb.stops==1 and ff.stops>=1 and not ff.typing and ff.closes==0)
+-- The form's own end (the pad's B or Done) ends it at the next frame.
+help5.nav('select'); assert(ff.typing); ff.typing=false; help5.tick(0); assert(fb.stops==2)
+-- A drop while it types ends it; back leaves the page with the form closed.
+help5.nav('select'); help5.drop(); assert(fb.stops==3 and not ff.typing)
+help5.enter(); assert(ff.closes==1,'A new enter closes the open form')
+help5.nav('down'); help5.nav('down'); help5.nav('select'); assert(ff.opens==2)
+help5.nav('back'); assert(ff.closes==2 and help5.nav('back')=='close')
+hover=nil
 print('ok')

@@ -951,6 +951,42 @@ end)()
     assert(not logged('error'),'the stub raises nothing')
 end)()
 
+-- The bug report form's text box on the SBO menu's Help tab (online.bugreport's build step box, made with the menu)
+-- has the letters while it types: E, Q, F, Space, W, A, S, D and Z never reach the menu's nav then; the arrows, Enter
+-- and Esc do. Not typing, E and Q are its tabs.
+;(function()
+    local Loader=require('main.loader')
+    local M
+    local run=Loader.run
+    Loader.run=function(state,list) M=state; return run(state,list) end
+    settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
+    load_main(true)
+    Loader.run=run
+    kit_ready=true; quarter()
+    assert(type(M.bugreport.box)=='table' and type(M.bugreport.box.type)=='function','The build step made the box')
+    -- The Help tab's third row, Report a problem, opens the module's form.
+    local help,opened,real_open=nil,0,M.bugreport.form.open
+    for _,t in ipairs(M.hub_tabs()) do if t.id=='help' then help=t end end
+    M.bugreport.form.open=function() opened=opened+1; return true end
+    help.enter(); help.nav('down'); help.nav('down'); help.nav('select')
+    assert(opened==1,'Report a problem opens the form')
+    help.enter(); M.bugreport.form.open=real_open
+    local menu,real={words={}},M.menu
+    menu.is_open=function() return true end
+    menu.nav=function(word) menu.words[#menu.words+1]=word end
+    M.menu=menu
+    local typing,real_typing=false,M.bugreport.typing
+    M.bugreport.typing=function() return typing end
+    assert(M.open_screen()==menu)
+    for _,k in ipairs({'E','Q','SPACE','D'}) do key(k) end
+    assert(table.concat(menu.words,' ')=='tab_right tab_left select right',table.concat(menu.words,' '))
+    menu.words,typing={},true
+    for _,k in ipairs({'E','Q','F','SPACE','W','A','S','D','Z','LEFT_ARROW','RETURN','ESCAPE'}) do key(k) end
+    assert(table.concat(menu.words,' ')=='left select back',table.concat(menu.words,' '))
+    M.menu,M.bugreport.typing=real,real_typing
+    assert(not logged('error'))
+end)()
+
 -- Survival Protocol's menu (online/modes/sp/ui/menu.lua) is one of the screens open_screen hands the keys to: E and Q
 -- reach its nav as tab_right and tab_left, so a keyboard changes its tab without the mouse. F does nothing there.
 ;(function()

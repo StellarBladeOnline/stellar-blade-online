@@ -99,8 +99,9 @@ refuses (the game is paused or shows one of its screens, for example), a notice 
 ### Help tab
 
 The Help tab shows Guide (the menu closes, then the [guide](#guide) opens on its first page), Write a bug report (runs
-`sbo report`, its message in the detail line) and one row for each page of [test tools](#test-tools) whose module is
-on. Its status line shows the mod's version.
+`sbo report`, its message in the detail line), Report a problem (the bug report form as a page, see
+[Report a problem](#report-a-problem)) while the bug report module is on and one row for each page of
+[test tools](#test-tools) whose module is on. Its status line shows the mod's version.
 
 ### Test tools
 
@@ -745,7 +746,8 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 ### What the page shows
 
 In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
-your SBO name, your [notices](../online/notices.md#notices-on-the-online-page)). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
+your SBO name, your [notices](../online/notices.md#notices-on-the-online-page)), then Help with Report a problem
+alone. See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
 depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
 Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
 Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in
@@ -903,23 +905,28 @@ Steam's invite overlay, as `sbo invite`. The pause menu stays open.
 
 Help's Report a problem shows the bug report form ([Bug reports](../online/bugreport.md)) in place of Help's rows,
 the left list staying on Help. A header Report a problem stands over two rows. Reason rolls through Crash, Visual bug,
-Connection, Coop, Online and Other with left and right, Enter or a click. Description holds a text box with its count
-of the 2000 characters it keeps. A header What will be sent stands over one row for each log that goes, with its size
-and `the end of the file` when only its end goes. A row under them gives SBO's version and the game version SBO is
-made for.
-Send to staff reads Confirm. The pane shows Report a problem: where the report goes, who reads it, that the Windows
-user name leaves the paths, that the chat is never in the logs, the 90 days and the 3 reports a day.
+Connection, Coop, Online and Other with left and right, Enter or a click. Description, two rows high, holds a text box
+of several lines with its count of the 2000 characters it keeps, right-aligned under it. A header What will be sent
+stands over one compact line for each log that goes, with its size and `the end of the file` when only its end goes.
+A line under them gives SBO's version and the game version SBO is made for. Send to staff reads Confirm, with the
+answer line under it. The pane shows Report a problem: where the report goes, who reads it, that the Windows user name
+leaves the paths, that the chat is never in the logs, the 90 days and the 3 reports a day. Under the rows the key
+hints read Change, Select and Back.
 
-Enter, A or a click on Description gives its box the keys. Type with the keyboard: Esc or a click off the box ends
-the typing. On a pad, the first press shows a keyboard under the row (at once when A started the typing): the D-pad
-moves, A types the key, B deletes one character (with nothing typed it ends the typing), Y types a space, Done ends
-it. While the box has the keys, the other keys, the wheel and the mouse moving do nothing on the page.
+Enter, A or a click on Description gives its box the keys. Type with the keyboard (Enter starts a new line): Esc or a
+click off the box ends the typing. Q and E type in the box and do not switch the pause menu's tab. On a pad, the
+first press shows a keyboard under the row (at once when A started the typing): the D-pad moves, A types the key, B
+deletes one character (with nothing typed it ends the typing), Y types a space, Done ends it. While the box has the
+keys, the other keys, the wheel and the mouse moving do nothing on the page.
 
-Confirm with no description plays the refusal beep and the pane says `Write first what happened.` Otherwise the report
-is read again from the logs and sent. A refusal shows its words in the pane (for example the daily limit). The pane
-then shows `Sending your bug report to the SBO server.`, then the report number or the server's answer above its
-words. A sent report empties the description. Esc or B goes back to Report a problem. The row shows only while the
-bug report module is on. It is not in Online, whose page has no Help.
+Confirm with no description plays the refusal beep and the answer line says `Write first what happened.` Otherwise the
+report is read again from the logs and sent. A refusal of the send shows its words on the answer line. The answer
+line then shows `Sending your bug report to the SBO server.`, then the report number or the server's answer (for
+example the daily limit). A sent report empties the description. Esc or B goes back to Report a problem. The row shows
+only while the bug report module is on. In Online, Help holds Report a problem alone.
+
+The SBO menu's Help tab (F5) has Report a problem too, outside Online: the same rows, the answer in the line under the
+rows. Enter on Description gives a one-line box the keys. Esc ends the typing.
 
 After a run that ended without the native part's exit line (a crash, a kill or a power cut), a notice says it once as
 soon as a world shows, with the way to Report a problem.
@@ -966,10 +973,11 @@ build when the game is closed. After each step keep `UE4SS.log` (the `[PT]`, `me
 6. Controls: Reset all keys. Enter once. Expect: the pane asks. Wait 4 s, Enter: it asks again. Enter twice fast: the
    keys go back to their defaults.
 7. Help: Write a bug report. Expect: the pause menu stays open, the pane names `sbo-report.txt`. After the test,
-   check the time of that file in the mod folder. Then Report a problem. Expect: the form's rows as in her mock, the
-   box over Description's value. Enter on Description, type a line with an E and a Q in it, then Esc. Note whether the
-   game's own keys (E, Q, Esc) acted on the pause menu while the box had the keys. Confirm with an empty box: the
-   beep and `Write first what happened.`
+   check the time of that file in the mod folder. Then Report a problem. Expect: the form's rows as the section
+   [Report a problem](#report-a-problem) lists them, the box over Description's value, Send to staff on screen. Enter
+   on Description, type two lines with an E and a Q in them, then Esc. Expect: E and Q typed, the tab unchanged. Note
+   whether Esc acted on the pause menu while the box had the keys. Confirm with an empty box: the beep and
+   `Write first what happened.` under Send to staff.
 8. Session: Join with a code. Expect: seven rows reading `_`, then Join reading `___-____`. Left and right change a
    place. Join with a place left `_`: the refusal beep, the pane says what a code looks like. Esc: back on Join with a
    code. Note whether `_` shows in the value's font.
