@@ -192,11 +192,18 @@ row draws the game's item layout (`InfoDetail`), so the game's Equipped badge of
 The next sort press returns to the game's own sort. A line above the game's hint bar names the closet's sort. Without
 the native hold of the sort key (an older DLL) each sort of the game's steps the closet's sort.
 
+The sort key on the game's own sort is no input the closet counts. When the game's sort index moves, the closet reads
+the list in full for half a second. The detail panel, the stars and the selection then follow the row the game selects.
+The first time the log says `SB's sort (SortIndex 0 to 1) with no input`. The game's sort label belongs to its pause
+menu. In a menu opened again the closet finds the label by its name (`Text_Sort`, `Text_Sort_ar`), so a list that opens
+on Custom says Custom.
+
 The Earring list gets the pack earrings after the game's earrings. A row of ours shows its preview picture, else the
 outfit's own picture from its pack, else the slot's glyph. The game's detail panel shows our row's name.
 
 The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the
-closet's piece of that list (the game's piece under the kept head pieces and colours). While a `sbo character` row is
+closet's piece of that list (the game's piece under the kept head pieces and colours). A suit of the game's that the
+closet put on the studio is never taken for the game's own worn suit, also after the menu closed on it. While a `sbo character` row is
 worn, the studio shows that character in her own outfit. Our rows then go on her at her own height, on the body the
 characters module draws over her. Under a character whose head is part of her body (Hazel) our rows do not go on the
 studio. The game's suits are the characters module's to show there (see
@@ -274,10 +281,9 @@ drawn at the click with the same selection and the same number of rows drawn. A 
 the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
 key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
 They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
-entry holds, on each read after input. A refill that puts other rows into the same entries in the same order would
-leave the stars of the rows before. That is the likely cause of the game's stars on Test outfit C in the game test of
-`6cd99afb8`. No log has shown it yet. The first time it happens between a row of the game and one of ours the log names
-the entry and both rows: `SB's list drew other rows in the same entries, in the same order`. A counted click that lands
+entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The game then draws
+its entries again with other rows, so the next read that finds entries drawn checks all of them, with input or not. The
+log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that lands
 off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read
 the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the
 game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an
