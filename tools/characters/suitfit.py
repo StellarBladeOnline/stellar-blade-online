@@ -535,7 +535,9 @@ def check(dest, suit_path, row_path, newp, landed):
         ftz = np.einsum('vij,vj->vi', m[:, :3, :3], stz)
         if fit.any():
             pos_cm = max(pos_cm, float(np.max(np.linalg.norm(p[fit] - follower[fit], axis=1))))
-            deg = max(deg, float(np.max(angle(tz[fit], ftz[fit]))))
+            # SB stores a zero normal on some suit vertices (CH_P_EVE_22, _28, _29): zero on both sides is equal
+            both0 = ~np.any(tz, axis=1) & ~np.any(stz, axis=1)
+            if (fit & ~both0).any(): deg = max(deg, float(np.max(angle(tz[fit & ~both0], ftz[fit & ~both0]))))
     return {'position_cm': pos_cm, 'frame_deg': deg}
 
 def cloth_positions(sim, normals, mapping):
