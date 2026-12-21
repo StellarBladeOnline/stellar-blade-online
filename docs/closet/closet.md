@@ -170,7 +170,7 @@ the game equips. A native hold keeps the game's Confirm (and on a closet page it
 
 The Nano Suit list (the suit's Exterior button) gets these rows after the game's suits:
 
-- Colour and options: opens the Colour and options page of the suit row hovered last, else of the worn suit.
+- Colour and options: opens the Colour and options page of the suit row selected last, else of the worn suit.
 - Sort: Custom (in the game's own sort modes) or Sort: Default (in the Stock sort): steps the closet's sort, the way
   in and out for the mouse.
 - The custom outfits of the installed packs, then the game's own suits the player does not own, marked "(preview
@@ -254,8 +254,9 @@ row with no load and no search. A class still loading (the AsyncLoading or NeedL
 of the earlier fix is the game's row data struct, not a class: a row made from it crashed the game. A row class must
 be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
 once and the page shows no rows.
-The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
-a piece or None wears it. A left click acts on the row under the pointer. The page counts each press of the left mouse
+The selected row shows in the detail panel (the game's stat and skill lines hide). Select on a piece or None wears it.
+A left click selects the row under the pointer (see [How the lists take input](#how-the-lists-take-input)).
+The page counts each press of the left mouse
 button itself (one a click), so a short click right after the page opens selects its row too. UE4SS's mouse bind can
 miss a press shorter than its poll. Until the page sets the list's scroll offset itself, a click reads the rows from the
 offset the open left: the top of the list while its first drawn row is the first row, the open's row is one of the
@@ -281,6 +282,33 @@ the cursor as a favourite or takes the mark off. The game's own favourite mark s
 On the Body page the Colour key (D-pad Right, the Right arrow), the Shape row or a click on the Shape hint opens the
 Shape page: one slider per body shape value (see [Body shape](#body-shape)). On a pack piece the Colour key opens the
 piece's Colour and options page instead. Back on the Shape page returns to the Body page.
+
+### How the lists take input
+
+The closet's lists take input the way the game's own lists do (Test-all, 2026-12-20, the game's Exospine list). This
+holds on every region page (the Head page too), the Custom list, the Presets list, Mix and Match and our rows in the
+game's lists:
+
+- The mouse wheel over the list scrolls its view only, one whole row a notch (the game's list scrolls about half a
+  row). The selection, the detail panel and the look stay. Nothing is worn. The view stays where the wheel left it
+  until the selection moves. Off the list the wheel zooms the camera as before.
+- Hover is not the selection. The game's own lists draw a thin outline. Our region lists take no hover at all.
+- One left click selects the row: the detail panel, the hints and the row's selected style follow. Nothing is worn.
+  A click held until the list's view is known selects in the same way.
+- A double click on a row wears it at once. Enter or Space on the selected row wears it. A double click is two left
+  clicks on the same row within `EquipPage.CLICK_SAME` (0.5 s), as the game reads no system double-click time. A third
+  click starts a new pair.
+- Up and Down move the selection and wear nothing. On a pad the D-pad and the stick move it, Confirm wears it.
+- A wear still sends the Online look as before. Select on the worn row takes it off, as before.
+
+EVE shows the worn look only: a selected row puts no preview of its look on her, a comrade shows its closet choice
+(controller's ruling, `EquipPage.PREVIEW = false`). Setting `EquipPage.PREVIEW` to true in `equip/page.lua` turns the
+preview of the selected row back on. The Hair Salon's tiles stay as they were: the tile under the cursor shows on EVE
+and a click on it wears it. The game's own rows in its lists stay the game's.
+
+The game's window asks Windows for double-click messages (`CS_DBLCLKS`), so the second press of a quick double click
+comes as a double-click message. The native click count reads presses only. Until it counts that message too, a quick
+double click on a region page or in the game's lists reads as one click there (it selects). Enter and Confirm wear.
 
 ### The closet's pages
 
