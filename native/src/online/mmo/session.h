@@ -437,8 +437,10 @@ private:
         forget(m.slot);
       bad_ += m.bad;
       roster_[m.slot] = Member{m.id, clean(m.text, kMaxName), m.flags == 1, m.look, m.outfit};
-      lines_.push_back((rename ? "roster rename: slot " : "roster add: slot ") + std::to_string(m.slot) + ", " +
-                       roster_[m.slot].name + (m.flags == 1 && !rename ? " (group)" : ""));
+      // The slot only: a name never reaches a log line (online/session/chat.lua's rule, the chat sender's name since
+      // wire 9).
+      lines_.push_back((rename ? "roster rename: slot " : "roster add: slot ") + std::to_string(m.slot) +
+                       (m.flags == 1 && !rename ? " (group)" : ""));
       break;
     }
     case kRosterRemove:

@@ -1482,19 +1482,19 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   line, a revision 8 `chat`); revision 9's `welcome` of 19 bytes with `slowmode_s`, the notice codes `slowed` and
   `slowmode`, relay.md's three slowmode vectors, each range that drops them (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
-  ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
-  lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
-  newest aseq per slot with its wrap, its resets (another SteamID, `roster_remove`, a mid re-entry) and none for the
-  same SteamID, the elapsed math, entries the range rules drop, a malformed outfit kept as version 1 and zeros, look
-  and outfit per slot, the aseq gap count, one profile a second counted from the last one's ack, her presence from the
-  latest state with Lua's bits, the stance and gun shots under one aseq (`Mine`), every Watch record since the last
-  read with its own ago and those younger than 500 ms in the presence, the records lost before an aseq, her lean and
-  roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to far to mid flip that
-  keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text; the card
-  of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log lines that name
-  the end only; the chat lines both ways: the scope of a typed line, one chat rel a second with four waiting, each
-  refusal as a `fail` line, the slowmode of the `welcome` and of `notice` `slowmode` handed on once each as
-  `slowmode <n>`, `notice` `slowed` as `slowed <s>`, both past the 64-line cap, a global line held while the last one
+  ping every 2 s, the ack of a rel, rel numbers in order only, the roster with log lines that name the slot only, mid
+  and far sets by tick, chat and notice lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence,
+  the relay's bye and our leave; the newest aseq per slot with its wrap, its resets (another SteamID, `roster_remove`, a
+  mid re-entry) and none for the same SteamID, the elapsed math, entries the range rules drop, a malformed outfit kept
+  as version 1 and zeros, look and outfit per slot, the aseq gap count, one profile a second counted from the last one's
+  ack, her presence from the latest state with Lua's bits, the stance and gun shots under one aseq (`Mine`), every Watch
+  record since the last read with its own ago and those younger than 500 ms in the presence, the records lost before an
+  aseq, her lean and roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to
+  far to mid flip that keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without
+  its text; the card of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log
+  lines that name the end only; the chat lines both ways: the scope of a typed line, one chat rel a second with four
+  waiting, each refusal as a `fail` line, the slowmode of the `welcome` and of `notice` `slowmode` handed on once each
+  as `slowmode <n>`, `notice` `slowed` as `slowed <s>`, both past the 64-line cap, a global line held while the last one
   flies and until N s minus 1 s after its ack, none held with N = 0, a received line named by the relay's name
   (cleaned), else the roster name, else `#` and 4 digits, the 64-line cap, a count line with no text and no name
   (`session.h`);

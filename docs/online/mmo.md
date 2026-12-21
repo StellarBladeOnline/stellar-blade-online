@@ -108,7 +108,8 @@ While realm is on, a map change leaves the session and joins the new map's regio
 
 Other players in the shared world see her SBO name, never her Steam name. The game sends an empty name in `hello`.
 sbo-api gives the relay her name at each join (`n=`). After a change, a staff reset or a grant the relay sends a new
-`roster_add` for her slot: `sbo-link.log` writes `realm roster rename: slot n, <name>`.
+`roster_add` for her slot: `sbo-link.log` writes `realm roster rename: slot n`. The log names the slot only, never
+the player.
 
 The rules of a name are the server's (api.md "SBO names"). Every refusal has its own words: the length, a character
 SBO names do not take, two alphabets mixed, the digits, the separators, reserved, not allowed, a name sanction, taken,

@@ -182,6 +182,8 @@ int main() {
   s.take(parse(rel(2, chat) + rel(3, note) + rel(4, gone)), 2300, 0);
   lines = s.take_lines();
   assert(s.roster() == 1 && lines.size() == 4);
+  // A roster line names the slot only, never the player (CHECK-SLOWMODE finding 3).
+  assert(lines[0] == "roster add: slot 4 (group)" && lines[1] == "roster add: slot 5");
   assert(lines[2] == "notice: busy" && lines[3] == "roster remove: slot 5"); // Chat never in the log lines.
   const std::vector<std::string> heard = s.take_chat();
   // The welcome's slowmode first (wire 9: 0, off), then her line.
@@ -234,7 +236,7 @@ int main() {
   s.take(parse(rel(7, add(4, 76561198100000001ull, "Lyra", 1)) + rel(8, add(4, 76561198100000003ull, "Ana"))), 2320,
          0);
   lines = s.take_lines();
-  assert(lines.size() == 2 && lines[0] == "roster rename: slot 4, Lyra" && lines[1] == "roster add: slot 4, Ana" &&
+  assert(lines.size() == 2 && lines[0] == "roster rename: slot 4" && lines[1] == "roster add: slot 4" &&
          s.members().at(4).name == "Ana" && s.roster() == 1);
 
   // mid and far: a newer tick starts a set, the same tick adds to it, an older tick is dropped.
