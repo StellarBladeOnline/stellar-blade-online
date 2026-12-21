@@ -36,7 +36,9 @@
 -- word the respawn is never asked; an arrival, a stop and the mode off drop a death being handled; a respawn that
 -- leaves her walking sets the failures to 0; a death that starts while a put-back is checked drops the check.
 -- busy, for the Tetrapod's door (tetrapod.lua): whether a guard waits or a put-back or a death is handled, with the
--- pass's read of EVE.
+-- pass's read of EVE. The hold (o.hold): a put-back to the arrival point starts it there, after the move; while it
+-- runs the check counts no time, so 6 s held in the air are no failure; once it ends a walking read is the success.
+-- One after a death's respawn starts it the same. A put-back to the ground point starts none.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Recover=require('world.maps.outlands.recover')
 local D=require('world.maps.outlands.data')
@@ -103,6 +105,7 @@ world.revived=function()
     if told_error then error(told_error,0) end
     return there or nil
 end
+local hold=nil -- The arrival hold (o.hold), when a test sets one.
 local function fresh(at)
     logs,puts={},{}
     blacks,order,black_up,black_error={},{},true,nil
@@ -112,7 +115,7 @@ local function fresh(at)
     tolds,told_error,hide_error=0,nil,nil
     local r=Recover.new({log=function(m) logs[#logs+1]=m end,
         status=function() return 'mod=v\n'..engine..'\n'..warp_line..'\nlast=x\n' end,
-        photo=function() return photo end,world=world,together=function() return together end})
+        photo=function() return photo end,world=world,together=function() return together end,hold=hold})
     r.arrive('camp')
     return r
 end
@@ -1029,4 +1032,40 @@ pass(r,3)
 assert(#puts==1 and puts[1].at.X==1000 and puts[1].at.Y==2000 and puts[1].at.Z==310 and puts[1].yaw==45,
     logs[#logs])
 assert(logged('to the arrival point host (1000, 2000, 300), no ground point'),last())
+
+-- The hold: a fall with no ground point puts her on the arrival point, then the hold starts there. While it holds her
+-- in the air (mode 0) the check counts nothing: 6 s and no failure. Once it lets her go, a walking read is the success.
+local started,holding={},false
+hold={start=function(name,p) started[#started+1]={name=name,at=p,puts=#puts}; holding=true end,
+    busy=function() return holding end}
+r=fresh()
+lands=0
+fall()
+pass(r,3)
+assert(#puts==1 and #started==1 and started[1].name=='camp' and started[1].at==D.POINTS.camp and started[1].puts==1,
+    'The hold after the move, at the arrival point')
+pass(r,24)
+assert(not logged('failure') and not logged('put back') and #puts==1,last())
+holding,eve.mode=false,1
+pass(r)
+assert(last()=='put back: EVE walks at (13150, 12276, 113), 0.2 s after the move',last())
+-- A respawn that leaves her off the ground with no ground point: the same put-back, the same hold.
+r=fresh()
+started,holding,lands=({}),false,0
+playing,revive=true,1
+warp_line='outlandswarp=entered asks=1 life=3'
+pass(r)
+fall()
+pass(r,11)
+assert(#respawns==1 and #puts==1 and #started==1 and started[1].name=='camp' and logged('not on the ground'),last())
+pass(r,24)
+assert(not logged('failure'),last())
+-- A fall with a ground point: the put-back goes there with no hold.
+r=fresh()
+started,holding,lands=({}),false,3
+walk(r,6)
+fall()
+pass(r,3)
+assert(#puts==1 and #started==0 and logged('to the ground point'),last())
+hold=nil
 print('outlands_recover_test ok')

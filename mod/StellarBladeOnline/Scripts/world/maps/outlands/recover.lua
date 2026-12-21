@@ -23,12 +23,15 @@
 -- (K2_TeleportTo, then StopMovementImmediately) to the ground point plus LIFT cm, facing the point's yaw, so the move
 -- is made under the black. The move never waits for the black: it is made at that pass whatever the black's call did. A
 -- call that raised, no loading screen and a handle that did not read each give one log line. With no ground point, or
--- after a failure, the target is the arrival point of the stay. After a failure the move is made in the pass that reads
--- her under the floor. A black that is up at once is asked after it, only when the game took the teleport. SB ends each
--- black by itself, so the part keeps nothing of it and has nothing to lift. The first walking read within CHECK s of
--- the world's time is the success. A refused teleport or CHECK s without that read is a failure. A success and a full
--- streak set the failures to 0. Two failures with neither between them stop the recovery until the next arrival or sbo
--- outlands recover on. An error in a pass counts as a failure, so an error on every pass is logged twice.
+-- after a failure, the target is the arrival point of the stay. A put-back there starts the arrival hold there (o.hold,
+-- world/maps/outlands/arrival.lua): its tiles may not be in, so the hold keeps her in the air until the ground under
+-- the point is found. The check counts no time while that hold runs. After a failure the move is made in the pass that
+-- reads her under the floor. A black that is up at once is asked after it, only when the game took the teleport. SB
+-- ends each black by itself, so the part keeps nothing of it and has nothing to lift. The first walking read within
+-- CHECK s of the world's time is the success. A refused teleport or CHECK s without that read is a failure. A success
+-- and a full streak set the failures to 0. Two failures with neither between them stop the recovery until the next
+-- arrival or sbo outlands recover on. An error in a pass counts as a failure, so an error on every pass is logged
+-- twice.
 -- The guards: no EVE, photo mode and a theater= word of the status text's engine line other than none. When that line
 -- has a warp= word: a warp under way, another zone than Outlands' two or another zone type than theirs. Two words are
 -- no guard, since each can stay for the whole game run. theater=fault: the native theater read faulted and is off
@@ -78,8 +81,8 @@ local function floor_at() return D.FLOOR end
 
 -- o: log(m), status() the native status text, photo() main/base.lua's photo_state ('0' out of photo mode; optional)
 -- world, the engine calls (world/maps/outlands/engine.lua's move, put, black, controller, standalone, respawn,
--- screen, hide and revived; a fake in the tests) and together() (optional): true while another member stands in
--- Outlands.
+-- screen, hide and revived; a fake in the tests), together() (optional): true while another member stands in
+-- Outlands. hold (optional; world/maps/outlands/outlands.lua passes its arrival hold): start(name, point), busy().
 function Recover.new(o)
     local log,world=o.log,o.world
     local function together() return o.together~=nil and o.together()==true end
@@ -113,12 +116,12 @@ function Recover.new(o)
     end
     -- EVE to the ground point, or to the stay's arrival point with none or after a failure. said: the line's start.
     local function put(m,said)
-        local to,why=point,nil
+        local to,why,held=point,nil,false
         if point and fails==0 then
             why=string.format('the ground point %s read %.1f s ago',place(point.at),m.time-point.time)
         else
             local a=spot
-            to={at=a,yaw=a.Yaw}
+            to,held={at=a,yaw=a.Yaw},o.hold~=nil
             why=string.format('the arrival point %s %s, %s',arrival,place(a),
                 fails>0 and 'after a failure' or 'no ground point')
         end
@@ -126,7 +129,10 @@ function Recover.new(o)
         ring,prev={},nil
         if world.put({X=to.at.X,Y=to.at.Y,Z=to.at.Z+D.LIFT},to.yaw)==false then
             fail('put back refused by K2_TeleportTo')
-        else check={spent=0} end
+        else
+            check={spent=0,held=held}
+            if held then o.hold.start(arrival,spot) end
+        end
     end
     -- SB's black for a put-back (world.black), asked once and never waited for: SB ends it by itself. fade: the s it
     -- fades in over, 0 for a black that is up at once. tail: the end of its line.
@@ -292,6 +298,7 @@ function Recover.new(o)
             end
         end
         if check then
+            if check.held and o.hold.busy() then return end -- Held in the air until her ground is in: no time counts.
             check.spent=check.spent+dt
             if walks then
                 log(string.format('put back: EVE walks at %s, %.1f s after the move',place(m.at),check.spent))

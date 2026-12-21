@@ -22,8 +22,9 @@
 -- holds her in the air until the tiles around her are in (8 s at most) and the ground under the point is found, then
 -- puts her on the ground; the recovery restarts with the point as its arrival point.
 -- Each pass of the stay: falls and deaths (world/maps/outlands/recover.lua, its copy of SBO Xion's): EVE under
--- data.lua's FLOOR is put back on the last place she walked on, or on the stay's arrival point; a dead EVE gets SB's
--- in-place respawn. The switch-off (world/maps/outlands/switchoff.lua) hides SB's logic actors of the kept tiles.
+-- data.lua's FLOOR is put back on the last place she walked on, or on the stay's arrival point through the arrival
+-- hold; a dead EVE gets SB's in-place respawn. The switch-off (world/maps/outlands/switchoff.lua) hides SB's logic
+-- actors of the kept tiles.
 -- Nothing is read in any other map.
 -- sbo outlands status: the pak, the rows, the native part's last answer, EVE's place, the nearest point, the recovery,
 -- the hold and the switch-off. sbo outlands recover [on|death|off], inside Outlands: the recovery's mode until the next
@@ -50,8 +51,8 @@ local function round(v) return math.floor(v+0.5) end
 function Outlands.new(o)
     local log,world=o.log,o.world
     local function say(m) log('outlands: '..m) end
-    local recover=Recover.new({log=say,status=o.status,photo=o.photo,world=world})
     local arrival=Arrival.new({log=say,world=world})
+    local recover=Recover.new({log=say,status=o.status,photo=o.photo,world=world,hold=arrival})
     local switchoff=SwitchOff.new({log=say,world=world})
     local e=Enemy.new({log=function(m) log('outlands '..m) end,ask=o.ask,status=o.status},
         {word='outlands',name='Outlands',command='sbo outlands',tag='[OL]',rows=Outlands.ROWS,ids={}})

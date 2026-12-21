@@ -1,19 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Outlands' arrival hold (world/maps/outlands/outlands.lua starts it at each arrival and each staff move, then ticks it
--- each 250 ms pass while EVE's map is Outlands). World Composition streams the tiles around EVE after the load or the
--- put, so she may arrive before her ground. From the start her move input is held (world.hold,
--- AController::SetIgnoreMoveInput) and she is held in the air where she stands (world.freeze). The hold ends once D.MIN
--- s passed and, on D.SETTLED passes in a row, no streaming level of her world reads pending (world.pending), or D.HOLD
--- s after the start. Then she walks on the ground, or she is put on it: the first hit of a line traced down from
--- D.ABOVE cm over the point to D.FLOOR (world.ground), plus her capsule's half height and D.LIFT, facing the point's
--- yaw. Then she is let go and her input is given back. While she is held in the air a trace with no hit lets nothing
--- go: one line says so and the trace runs again each pass. After D.CAP s one more line names the way back. A hold that
--- could not hold her in the air ends at D.HOLD s as before: a trace with no hit leaves her where she is, with one line.
--- She is let go and her input is given back at a map change and at sbo off too. Each step logs one line. Time counts
--- passes, so it runs in real time whatever the world's time does. tests/lua/world/maps/outlands/arrival_test.lua covers
--- it.
+-- Outlands' arrival hold (world/maps/outlands/outlands.lua starts it at each arrival and each staff move, the recovery
+-- at each put-back to the stay's arrival point; outlands.lua ticks it each 250 ms pass while EVE's map is Outlands).
+-- World Composition streams the tiles around EVE after the load or the put, so she may arrive before her ground. From
+-- the start her move input is held (world.hold, AController::SetIgnoreMoveInput) and she is held in the air where she
+-- stands (world.freeze). The hold ends once D.MIN s passed and, on D.SETTLED passes in a row, no streaming level of her
+-- world reads pending (world.pending), or D.HOLD s after the start. Then she walks on the ground, or she is put on it:
+-- the first hit of a line traced down from D.ABOVE cm over the point to D.FLOOR (world.ground), plus her capsule's half
+-- height and D.LIFT, facing the point's yaw. Then she is let go and her input is given back. While she is held in the
+-- air a trace with no hit lets nothing go: one line says so and the trace runs again each pass. After D.CAP s one more
+-- line names the way back. A hold that could not hold her in the air ends at D.HOLD s as before: a trace with no hit
+-- leaves her where she is, with one line. She is let go and her input is given back at a map change and at sbo off too.
+-- Each step logs one line. Time counts passes, so it runs in real time whatever the world's time does.
+-- tests/lua/world/maps/outlands/arrival_test.lua covers it.
 local U=require('core.unreal')
 local D=require('world.maps.outlands.data')
 local Arrival={}
@@ -44,7 +44,7 @@ function Arrival.new(o)
         end
         if why and #done>0 then log('arrival: '..table.concat(done,', ')..' ('..why..')') end
     end
-    -- Each arrival or staff move to point ({X=, Y=, Z=, Yaw=}) named name: the hold starts again.
+    -- Each arrival, staff move or put-back to point ({X=, Y=, Z=, Yaw=}) named name: the hold starts again.
     function self.start(name,point)
         release()
         job={name=name,point=point,passes=0,quiet=0}

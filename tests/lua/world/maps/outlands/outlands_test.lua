@@ -10,14 +10,14 @@
 -- zone index, place in whole centimetres and yaw, the Wasteland points in the WL zone and the Desert points in the GD
 -- zone; the native answer relayed once, no answer said after 10 s; the point xion asked with SBO Xion's zone and no
 -- pak; nothing read outside Outlands; at the arrival the hold at the asked point, the recovery at that point and the
--- switch-off's first sweep; an arrival with nothing asked holds at EVE's own place; inside Outlands a point is a put
--- 10 cm over it, then the hold and the recovery restart there; a refused put says so; the hold holds her in the air
--- and lets her go at its end; a map change lets her go, gives her input back and ends the recovery; sbo off lets her
--- go, gives her input back and puts SB's actors back. sbo outlands water: SB's water
--- height at EVE's place said and logged, with "(no water)" at -1048576; refused outside Outlands and when the call
--- fails. sbo outlands clouds on|off: r.VolumetricCloud 1 or 0 asked, said and logged with the value read back; refused
--- outside Outlands, with no player controller and when the call fails; a 0 of ours set back to 1 when she leaves and
--- at sbo off, never twice.
+-- switch-off's first sweep; an arrival with nothing asked holds at EVE's own place; inside Outlands a point is a put 10
+-- cm over it, then the hold and the recovery restart there; a refused put says so; a put-back to the arrival point
+-- starts the hold there again; the hold holds her in the air and lets her go at its end; a map change lets her go,
+-- gives her input back and ends the recovery; sbo off lets her go, gives her input back and puts SB's actors back. sbo
+-- outlands water: SB's water height at EVE's place said and logged, with "(no water)" at -1048576; refused outside
+-- Outlands and when the call fails. sbo outlands clouds on|off: r.VolumetricCloud 1 or 0 asked, said and logged with
+-- the value read back; refused outside Outlands, with no player controller and when the call fails; a 0 of ours set
+-- back to 1 when she leaves and at sbo off, never twice.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
@@ -342,6 +342,16 @@ me={at={X=100000,Y=-8000,Z=-2900},map=D.MAP}
 pass(x,0.25)
 assert(logged('outlands: recovery on: floor Z -26000, arrival point here (100000, -8000, -2900)')
     and logged('outlands: arrival: here (100000, -8000, -2900), move input held'),logs[#logs])
+-- A fall with no ground point: the recovery's put-back to the arrival point starts the arrival hold there again.
+local y=new()
+me={at={X=100000,Y=-8000,Z=D.FLOOR-1},map=D.MAP}
+pass(y,0.75)
+assert(times('outlands: arrival: here (100000, -8000, -26001), move input held')==2
+    and logged('to the arrival point here (100000, -8000, -26001), no ground point'),logs[#logs])
+y.stop()
+me={at={X=100000,Y=-8000,Z=-2900},map=D.MAP}
+x=new()
+pass(x,0.25)
 -- sbo off: her input back, the clouds back, nothing ticked after it.
 ok=x.clouds('off')
 assert(ok and cloud_value==0)
