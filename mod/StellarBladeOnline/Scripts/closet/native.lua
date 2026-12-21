@@ -125,7 +125,7 @@ function M.top_presses()
     return nil,'sbo_equip_top_read answered '..got
 end
 -- The page presses (closet/equip/page.lua pages its own lists, native/src/closet/equip_hold.h PagePresses): SB's L2
--- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level, and at level 1 the keys 1 and 3
+-- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level, and at any level the keys 1 and 3
 -- from the game window's messages, a press once. M.page_presses() the presses since the last call as
 -- up (L2) and down (R2), 0 to 16 each, the rest at the next call
 -- (sbo_equip_page_read, 290 arguments: 2 + up + 17 * down, 1 off then nil). An older DLL without it: nil and why.

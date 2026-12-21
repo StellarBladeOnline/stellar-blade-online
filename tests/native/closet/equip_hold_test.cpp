@@ -124,13 +124,11 @@ int main() {
   pg.add(0);
   assert(pg.read() == 2 + 17 * 1 && pg.read() == 0);
   // The keys 1 (L2) and 3 (R2) from the game window's messages: a first WM_KEYDOWN counts, a held key's repeats (lParam
-  // bit 30) and other keys do not. Counted only at level all, where one of our lists or pages may be up.
+  // bit 30) and other keys do not.
   constexpr int64_t kRepeat = int64_t{1} << 30;
-  assert(page_key(Hold::all, '1', 0) == -1 && page_key(Hold::all, '3', 0) == 1);
-  assert(page_key(Hold::all, '1', kRepeat) == 0 && page_key(Hold::all, '3', kRepeat | 1) == 0);
-  assert(page_key(Hold::all, '2', 0) == 0 && page_key(Hold::all, 0x26, 0) == 0);
-  for (Hold h : {Hold::off, Hold::camera, Hold::pick})
-    assert(page_key(h, '1', 0) == 0 && page_key(h, '3', 0) == 0);
+  assert(page_key('1', 0) == -1 && page_key('3', 0) == 1);
+  assert(page_key('1', kRepeat) == 0 && page_key('3', kRepeat | 1) == 0);
+  assert(page_key('2', 0) == 0 && page_key(0x26, 0) == 0);
   // Over SB's grid (state 1) no trigger event follows the key: it counts by itself. Over SB's open list (state 2) SB's
   // own event of the same press follows: one press. The pad's event has no key before it: it counts.
   constexpr uint64_t kSecond = 1000000;

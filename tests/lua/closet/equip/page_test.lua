@@ -5621,6 +5621,18 @@ return run('page', {
             eq(R.wheels, nil, at .. ': nothing of ours') eq(#s.wears, 0)
         end
     end,
+    -- SB pages its own list by the keys 1 and 3 with no word of ours. A still list keeps its selection read, so the count
+    -- is what makes the page read it again: the hold follows from our row to SB's and back.
+    a_page_key_on_sbs_list_moves_the_hold_with_the_selection = function()
+        local p, s, L = make({})
+        local sel, kept
+        function L.selected(still) if not still then kept = sel end return kept end
+        local function idle() for _ = 1, 10 do s.now = s.now + 0.1; p.tick() end end
+        L.on('custom:x'); sel = row('custom:x'); p.key('down') p.tick() idle() eq(held(s), 3, 'our row')
+        sel = nil; s.pg_down = 1; p.tick() eq(held(s), 0, "3 to SB's row: its Confirm is SB's")
+        idle()
+        sel = row('custom:x'); s.pg_up = 1; p.tick() eq(held(s), 3, '1 back to ours: Confirm kept')
+    end,
     -- Keys 1 and 3 are SB's L2 and R2: on Mix and Match they step the region as LT and RT do, a press once.
     keys_1_and_3_step_mix_and_matchs_region = function() with_more(function()
         local p, s, _, _, _, B, R = on_button({}, 'mix')

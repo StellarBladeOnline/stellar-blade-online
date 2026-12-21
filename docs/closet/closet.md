@@ -609,6 +609,8 @@ How a press arrives (Ghidra, build 26123051):
   (`FUN_141db6090`, taken off by `FUN_141db6680`), so on the grid they reach nothing. The closet counts the keys 1 and 3
   from the messages of the game's window (`page_key` in `native/src/closet/equip_hold.h`) and takes the triggers from its
   own pad read. A page key moved to another key in the game's settings is not read on a region page.
+- On the game's own list that count pages nothing. It tells the closet that there was input, so the closet reads the
+  moved selection and its hold follows it.
 - A press that comes both ways counts once (`PagePresses` for the keys, `pace.page_press` for the pad).
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so

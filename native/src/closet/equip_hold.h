@@ -103,12 +103,12 @@ constexpr int page_dir(Verdict v, Action a, int32_t phase) {
 // page lies over SB's grid, where no trigger event reaches the logic: only state 2's enter FUN_141db6090 registers
 // UI_LeftTrigger (0x141db613b) and UI_RightTrigger (0x141db6185) and its exit FUN_141db6680 takes them off. The page's
 // open FUN_141db48e0 registers Confirm, Cancel and two face buttons only (0x141db4af6 to 0x141db4bdf). vk: a
-// WM_KEYDOWN's virtual-key code, lparam its LPARAM (bit 30: a held key's repeat, no press). Only at level all, as a list
-// of ours holds it.
-// shortcut: SB's default keys, a page key the player moved is not counted over the grid. Read SB's bindings when that
-// is asked for.
-constexpr int page_key(Hold h, int vk, int64_t lparam) {
-  if (h != Hold::all || ((lparam >> 30) & 1))
+// WM_KEYDOWN's virtual-key code, lparam its LPARAM (bit 30: a held key's repeat, no press). At every level: on SB's own
+// list SB pages and moves its selection, which Lua reads again only after input (closet/equip/list.lua's selected), so
+// the count tells it there was some. Else the level would stay the one of the row before.
+// shortcut: SB's default keys, a page key the player moved is not counted. Read SB's bindings when that is asked for.
+constexpr int page_key(int vk, int64_t lparam) {
+  if ((lparam >> 30) & 1)
     return 0;
   return vk == '1' ? -1 : vk == '3' ? 1 : 0;
 }

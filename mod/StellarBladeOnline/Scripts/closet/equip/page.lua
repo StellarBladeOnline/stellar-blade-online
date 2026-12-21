@@ -4532,7 +4532,7 @@ function EquipPage.new(o)
                 pace.page_live=pu~=nil
                 if not pu then pace.paged.count.at=-math.huge end -- No count: nothing for the words to pair with.
                 if pu and pu+pd>0 then
-                    sense.at=t
+                    sense.at=t -- On SB's own list too: SB's page jump moved its selection (the hold's level).
                     if on_region() and not stats then pace.page_press('count',pu,pd) end
                 end
             end

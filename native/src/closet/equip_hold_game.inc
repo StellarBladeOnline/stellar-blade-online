@@ -276,9 +276,7 @@ int equip_top_read() {
 // thread, as Slate needs it): the keys 1 and 3 counted with the kept L2 and R2 (closet/equip_hold.h's page_key).
 void equip_page_key(int vk, int64_t lparam) {
   if (equip_hold_live && !equip_hold_faulted && !blocked)
-    equip_page_presses.key(sbo::equip_hold::page_key(static_cast<sbo::equip_hold::Hold>(equip_hold_level.load()), vk,
-                                                     lparam),
-                           clock_us());
+    equip_page_presses.key(sbo::equip_hold::page_key(vk, lparam), clock_us());
 }
 // sbo_equip_page_read's answer: 2 + the L2 and R2 presses (kept from SB, or the keys 1 and 3) since the last read as up
 // + 17 * down (0 to kTopRead each, the rest kept), 1 off.
