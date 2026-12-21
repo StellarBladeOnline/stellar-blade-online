@@ -37,6 +37,17 @@ int main() {
   assert(decide(Hold::pick, true, Action::other) == Verdict::pass);
   assert(decide(Hold::pick, true, Action::game_menu) == Verdict::pass);
   static_assert(static_cast<int>(Hold::pick) == 3);
+  // pick on SB's own list (the Equipment logic, sb_pages): the triggers reach SB, which pages its list with our rows in
+  // it. None is counted, so no press acts twice. Confirm stays kept. The other levels are the same on both logics.
+  assert(decide(Hold::pick, true, Action::left_trigger, true) == Verdict::pass);
+  assert(decide(Hold::pick, true, Action::right_trigger, true) == Verdict::pass);
+  assert(decide(Hold::pick, true, Action::confirm, true) == Verdict::held);
+  assert(decide(Hold::pick, true, Action::cancel, true) == Verdict::pass);
+  assert(page_dir(decide(Hold::pick, true, Action::left_trigger, true), Action::left_trigger, 0) == 0);
+  assert(page_dir(decide(Hold::pick, true, Action::right_trigger, true), Action::right_trigger, 0) == 0);
+  for (Hold h : {Hold::off, Hold::all, Hold::camera})
+    for (Action a : actions)
+      assert(decide(h, true, a, true) == decide(h, true, a));
   // off: everything reaches SB.
   for (Action a : actions)
     assert(decide(Hold::off, true, a) == Verdict::pass);

@@ -204,9 +204,10 @@
 --     thumbs.run(false, nil, true), its answer logged; when a run it started ends, list.refresh() once.
 --   The pause menu off tab 1 with no Hair Salon up: forget (the studio drops its look, no engine call).
 --   The native hold (native/src/closet/equip_hold.h) keeps SB's Equipment and Hair Salon actions from SB: the level
---     hold(n) asked (1 all: a closet page or the camera mode, where Lua takes Back), else 3 (pick: Confirm and the
---     triggers, SB's Back still works) while our row is selected in SB's list (list.selected()), SB's own equipped row
---     with ours worn over it (pace.on_own) or our tile in the Hair Salon (salon.shown() and salon.selected()), else 0.
+--     hold(n) asked (1 all: a closet page or the camera mode, where Lua takes Back), else 3 (pick: Confirm, in the
+--     Hair Salon the triggers too; SB's Back still works, SB's L2 and R2 page SB's own list with our rows in it) while
+--     our row is selected in SB's list (list.selected()), SB's own equipped row with ours worn over it (pace.on_own)
+--     or our tile in the Hair Salon (salon.shown() and salon.selected()), else 0.
 --     Read every frame (a Confirm right after a move is held), sent only on a change. 0 on forget, stop, the menu
 --     closing, a tab change, the salon going down and an error in the page's reads (one log line; 0 and the top hold
 --     off on every frame until a list read runs clean). The first tick sends 0, so a Lua reload leaves no hold.
@@ -3687,8 +3688,8 @@ function EquipPage.new(o)
     -- rows are in the closet's own list).
     function self.filter() return sort=='stock' and 'stock' or 'all' end
     function self.sort() return sort end
-    -- 0 off, 1 every SB action but the pause key, 2 the triggers and Cancel, 3 Confirm and the triggers
-    -- (closet/equip_hold.h's Hold).
+    -- 0 off, 1 every SB action but the pause key, 2 the triggers and Cancel, 3 Confirm and in the Hair Salon
+    -- the triggers (closet/equip_hold.h's Hold).
     function self.hold(n)
         pace.sense.at=clock()
         asked=n

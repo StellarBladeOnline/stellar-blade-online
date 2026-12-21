@@ -77,8 +77,8 @@ if loaded then
 end
 -- The closet's hold on SB's Equipment and Hair Salon input (closet/equip/page.lua, native/src/closet/equip_hold.h), run
 -- by the native part on the game thread: one export a level, n 0 (sbo_equip_hold_off: SB gets every action), 1
--- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: none of Confirm and the
--- triggers). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
+-- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: no Confirm, in the Hair
+-- Salon neither trigger). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
 -- slot that would not swap, or after its fault). Another mod's hook in a slot stays: ours calls it. An older DLL
 -- without the export: nil and why.
 local HOLDS={[0]='sbo_equip_hold_off','sbo_equip_hold_all','sbo_equip_hold_camera','sbo_equip_hold_pick'}

@@ -366,7 +366,7 @@ So the closet takes its own outfit off itself on such a press (`pace.take_own` i
 game has not equipped stays with the game's equip and the badge rule: it acts once.
 
 - Enter, Space and the pad's Confirm: while an outfit of the closet is worn over the selected equipped row, the native
-  hold keeps Confirm and the triggers from the game (level 3, as on our own rows). The game's piece stays on. This holds
+  hold keeps Confirm from the game (level 3, as on our own rows). The game's piece stays on. This holds
   on the Nano Suit, Glasses, Earrings and comrades' lists. The hold stays at level 1 for 0.25 s (`EquipPage.DROP`) after
   that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the

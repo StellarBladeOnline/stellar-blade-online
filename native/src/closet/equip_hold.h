@@ -38,14 +38,19 @@
 namespace sbo::equip_hold {
 
 // Lua's level: SB gets every action, none but the pause key (a closet page where Lua takes Back), none of the two
-// triggers and Cancel (the closet camera: SB's page keys and Back), or none of Confirm and the two triggers (our row
-// or tile under the cursor: SB's Back still leaves its list or the salon).
+// triggers and Cancel (the closet camera: SB's page keys and Back), or no Confirm (our row or tile under the cursor:
+// SB's Back still leaves its list or the salon) and in the Hair Salon neither trigger (its dyes).
 enum class Hold : uint8_t { off = 0, all = 1, camera = 2, pick = 3 };
 enum class Action : uint8_t { game_menu, left_trigger, right_trigger, cancel, confirm, face_top, other };
 enum class Verdict : uint8_t { pass, held };
 
-// on: false after sbo off, when everything reaches SB.
-constexpr Verdict decide(Hold h, bool on, Action a) {
+// on: false after sbo off, when everything reaches SB. sb_pages: the call is the Equipment logic's, where the triggers
+// page SB's own list (in the Hair Salon they are the dyes). There pick leaves them to SB: our rows are items of SB's
+// ListView and SB's page jump reads that view only. FUN_1424dfbf0 (UI message 0x14 at 0x1424dfe13, 0x15 at 0x1424dfe4d)
+// moves the selection by the step of FUN_142531160, the rows that fit the view, clamps it to the list's first or last
+// row that is no blank (FUN_142530510) and scrolls it into view (FUN_142531880). So SB's step and selection rule hold
+// on our rows too. A press acts once: nothing is counted for Lua.
+constexpr Verdict decide(Hold h, bool on, Action a, bool sb_pages = false) {
   if (!on || a == Action::game_menu)
     return Verdict::pass;
   if (h == Hold::all)
@@ -53,7 +58,7 @@ constexpr Verdict decide(Hold h, bool on, Action a) {
   const bool trigger = a == Action::left_trigger || a == Action::right_trigger;
   if (h == Hold::camera && (trigger || a == Action::cancel))
     return Verdict::held;
-  if (h == Hold::pick && (trigger || a == Action::confirm))
+  if (h == Hold::pick && ((trigger && !sb_pages) || a == Action::confirm))
     return Verdict::held;
   return Verdict::pass;
 }
