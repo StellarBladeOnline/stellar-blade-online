@@ -593,6 +593,48 @@ run('studio_test', {
         loading['/Game/W/X.X'] = nil
         eq(w.studio.warm('weapon:x:1', {Mesh = '/Game/W/X.X'}), true) eq(w.studio.warmed('weapon:x:1'), true)
     end),
+    -- Game test of 8d4f40acc (19:50:46-48, SB.Earring_010): the rested row's warm found every path in memory (nothing
+    -- asked), the collector freed them before Enter and the head wear loaded them on the game thread. warmed(fit)
+    -- stays the rest's cheap check; warmed(fit, true) reads each path again: one freed drops the warm (one line), so
+    -- the next warm asks it async. A path in Dress.LATE is not asked for.
+    warmed_now_asks_again_for_an_asset_freed_since_its_warm = done(function()
+        local w = world()
+        local Studio = require('closet.equip.studio')
+        local MAT = '/Game/P/Hair_M0.Hair_M0'
+        require('closet.fits').get('h.hair').Materials = {MAT}
+        w.assets[MAT] = mesh(MAT, 1)
+        local sync, asked = {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        Studio.done_loading = function() return true end
+        w.studio.actor()
+        eq(w.studio.warm('h.hair'), true, 'all in memory: nothing asked') eq(#asked, 0)
+        eq(w.studio.warmed('h.hair', true), true, 'still in')
+        local kept = w.assets[HAIR]
+        w.assets[HAIR] = nil -- The collector freed the mesh.
+        eq(w.studio.warmed('h.hair'), true, "the rest's check reads no path")
+        eq(w.studio.warmed('h.hair', true), false, "the wear's check: freed")
+        eq(count(w, 'studio: ' .. HAIR .. ' of h.hair was freed since its warm: asked again before the wear'), 1)
+        eq(w.studio.warmed('h.hair'), false, 'the warm dropped')
+        eq(w.studio.warm('h.hair'), false) same(asked, {HAIR}, 'asked async again, alone')
+        w.assets[HAIR] = kept
+        eq(w.studio.warm('h.hair'), true) eq(w.studio.warmed('h.hair', true), true)
+        w.assets[MAT] = nil
+        require('closet.dress').LATE[MAT] = true -- Not in after its async wait.
+        eq(w.studio.warmed('h.hair', true), true, 'a path in Dress.LATE: not asked for')
+        eq(#sync, 0, 'never a synchronous load')
+        -- A named physics asset whose mesh has its own: the wear never resolves it, so it is not asked for.
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        w.rigged = true
+        w.assets[EAR].PhysicsAsset = obj('/Game/E/Own_Phys.Own_Phys')
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        eq(w.studio.warm('e.ear'), true, 'the mesh in with its own: not waited for')
+        eq(asked[#asked], NAMED, 'the named one asked')
+        eq(w.studio.warmed('e.ear', true), true, 'its mesh has its own: the named one not asked for')
+        w.assets[EAR].PhysicsAsset = nil
+        eq(w.studio.warmed('e.ear', true), false, 'its mesh has none: the named one asked again')
+        eq(#sync, 0)
+    end),
     -- Game test of 86a9b4bcb (wear 100 ms with 'Asset loaded' twice after 'studio: warm async done' for a stock
     -- earring): the head wear resolves a rigged slot's physics asset by the game's name when its mesh has none. The
     -- warm asks it too. It waits for it only until the mesh is in with a physics asset of its own.

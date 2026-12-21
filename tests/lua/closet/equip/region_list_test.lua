@@ -104,8 +104,23 @@ return run('region_list', {
         local w = require('ui.text.en').closet
         local r = make(p, {title = function(id, sub) return RegionList.title(w, id, sub) end})
         local fine, e = pcall(r.open, 'custom', {}, nil, p.lv)
-        ok(fine, e) eq(e, true, 'opened') eq(r.shown(), true)
-        r.close() eq(r.shown(), false)
+        ok(fine, e) eq(e, true, 'opened') eq(r.shown(), true) eq(r.empty(), true, 'no row')
+        r.close() eq(r.shown(), false) eq(r.empty(), false, 'closed: no page')
+        eq(r.open('head', rows()), true) eq(r.empty(), false, 'rows')
+    end,
+    -- Game test of 8d4f40acc (screenshot 10): the empty Custom sort said 'No favourites yet.'. It says its own line
+    -- (no custom outfit, a search with no match) in every language; an empty Favorites page keeps its own.
+    an_empty_custom_sort_says_its_own_line = function()
+        local en = require('ui.text.en').closet
+        eq(RegionList.empty_line(en, 'custom'), 'No custom outfits to show.')
+        eq(RegionList.empty_line(en, 'head'), 'No favourites yet.')
+        eq(RegionList.empty_line({}, 'custom'), nil) eq(RegionList.empty_line(nil, 'custom'), nil)
+        for _, lang in ipairs({'ar', 'da', 'de', 'es-MX', 'es', 'fi', 'fr', 'it', 'ja', 'ko', 'nl', 'no', 'pl',
+            'pt-BR', 'pt', 'ru', 'sv', 'th', 'tr', 'zh-Hans', 'zh-Hant'}) do
+            local w = require('ui.text.' .. lang).closet
+            local line = RegionList.empty_line(w, 'custom')
+            ok(type(line) == 'string' and line ~= '' and line ~= w.equip.no_favs, lang .. ': its own line')
+        end
     end,
     open_adds_header_and_tile_rows = function()
         F.reset()

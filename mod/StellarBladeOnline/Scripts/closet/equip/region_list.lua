@@ -59,7 +59,7 @@
 --     SB's refill writes them back (game log after 470769e0: 'Exospine', 'Default'): each tick writes ours again on
 --     each one whose text differs from ours; close gives back SB's text from the open.
 --
--- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool,
+-- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool, empty() -> bool,
 --     selected() -> row|nil, under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
 --     mark(slot, fit), fav_marks(), reicon(fit) -> rows changed, tick(), filling() -> bool, fill_step(), icon_step() -> bool,
 --     info() -> text (our list's visibility, canvas slot, focus), forget(), stop()}
@@ -83,6 +83,12 @@ function RegionList.title(w,id,sub)
     if t==nil then return nil end
     if (utf8.len(t) or 0)<=RegionList.TITLE_CHARS then return t end
     return t:sub(1,utf8.offset(t,RegionList.TITLE_CHARS-2)-1)..'...'
+end
+-- The line of a page with no row from the closet's words w: the empty Custom sort's own (no custom outfit, a search
+-- with no match; game test of 8d4f40acc said 'No favourites yet.' there), else an empty Favorites page's. nil: none.
+function RegionList.empty_line(w,id)
+    local e=w and w.equip
+    return e and (id=='custom' and e.no_custom or e.no_favs) or nil
 end
 
 -- In the pause menu's root canvas units (3840 by 2160): left of the studio EVE, where SB's list draws, from below the
@@ -629,6 +635,8 @@ function RegionList.new(o)
         return true
     end
     function self.shown() return cur~=nil end
+    -- True while the page shows with no row (the empty Custom sort, an empty Favorites page).
+    function self.empty() return cur~=nil and #cur.rows==0 end
     -- True while the open's rows are still being put in (fill_step, a chunk a frame).
     function self.filling() return cur~=nil and cur.lv~=nil and cur.next~=nil and cur.next<=#cur.rows end
     -- true when it put rows in.
