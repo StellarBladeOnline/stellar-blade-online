@@ -5633,39 +5633,6 @@ return run('page', {
             p.stop(); same(bar.drawn(), ALL_HINTS, how .. ': stopped')
         end
     end,
-    -- SB's page key hint (closet/equip/region_list.lua page_keys) is off exactly while a page in SB's list frame, Make
-    -- preview or the camera mode keeps SB's actions.
-    sbs_page_key_hint_is_off_while_the_closet_holds_sbs_actions = function()
-        for _, how in ipairs({'back', 'close', 'error', 'stop'}) do
-            local p, s, L, _, _, _, R = make({})
-            local on = nil
-            function R.page_keys(v) on = v end
-            local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; p.tick() end end
-            L.sort = 0; L.sb(); pass() eq(on, false, "SB's list")
-            L.sort = 1; pass() L.sort = 0; pass() eq(p.sort(), 'custom')
-            R.sel = R.rows[1]; pass() eq(on, true, how .. ': the Custom list')
-            if how == 'back' then p.key('back'); pass()
-            elseif how == 'close' then p.forget('menu')
-            elseif how == 'error' then L.tick = error; pass()
-            else p.stop() end
-            eq(on, false, how)
-        end
-        local c, on = fake_cam(), nil
-        function c.shot() return {} end
-        local p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head')
-        function R.page_keys(v) on = v end
-        p.tick() eq(on, false, "SB's grid")
-        eq(p.pad('select'), true); p.tick() eq(on, true, 'a region page')
-        p.key('back'); p.tick() eq(on, false, 'back on the grid')
-        local L
-        p, s, L, _, _, _, R = make({FullOutfit = 'y'}, nil, {cam = c})
-        function R.page_keys(v) on = v end
-        L.on('custom:x'); p.tick() eq(on, false, "our row of SB's list")
-        eq(p.key('picture'), true); p.tick() eq(on, true, 'Make preview')
-        p.key('back'); p.tick() eq(on, false, 'back from it')
-        eq(p.key('cam_mode'), true); p.tick() eq(on, true, 'the camera mode')
-        p.key('cam_mode'); s.now = s.now + 1; p.tick() eq(on, false, 'left')
-    end,
     -- The menu closed on the Custom list and opened again: SB's grid and list draw every hint, the next Custom list
     -- hides View Stats again. A menu SB freed is never touched.
     sbs_view_stats_hint_after_a_menu_close_and_reopen = function()

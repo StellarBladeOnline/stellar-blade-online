@@ -534,13 +534,7 @@ closet collapses the hint's content and takes the hint's padding in the bar off.
 closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
 and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
 
-The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. It does nothing on the closet's
-lists, as the hold keeps both triggers. So it is not drawn on the Custom list, on a page in the game's list frame, in Make
-preview or in the camera mode (`page_keys` in `equip/region_list.lua`). It is no part of the hint bar and its widget's name
-is not known. The closet finds it by its action's pad key (the triggers) in the list frame's widgets, then in all of
-`WB_Equip_Set`. It hides the content of both hints and what stands between them (the arrows). They come back when the
-game's own list or grid has the input again. One log line names what it hid. With no such hint found the hint stays and a
-line names the widgets there with their actions.
+The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it. It stays because the page keys page our lists once the branches are merged.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:

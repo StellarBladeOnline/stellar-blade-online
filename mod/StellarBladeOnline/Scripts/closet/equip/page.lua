@@ -4703,12 +4703,6 @@ function EquipPage.new(o)
             local fine_fav,e_fav=pcall(pace.sb_fav,fav_id,cur and cur.target==list and cur.row==nil)
             if not fine_fav then why('fav',"SB's Favorite hint: "..tostring(e_fav)) end
             if dead then pace.dead_pass(dead) end
-            -- SB's page key hint beside its list: the same on every page in SB's list frame and in the camera mode.
-            if region.page_keys then
-                local fine_keys,e_keys=pcall(region.page_keys,
-                    pace.held and (framing or cam_on or stack[1] and stack[1].region) and true or false)
-                if not fine_keys then why('page_keys',"SB's page key hint: "..tostring(e_keys)) end
-            end
             if fav_id and not pace.sb_fav_shown() then -- Favorite once (SB's own while it shows).
                 local eq=((o.words and o.words() or {}).closet or {}).equip
                 if eq and eq.hints then
@@ -4917,7 +4911,6 @@ function EquipPage.new(o)
             if not failed then failed=true; log('equip: tick: '..tostring(e)) end
             send(0)
             pcall(pace.sb_dead,nil) -- SB has its actions again: each of its hints too.
-            pcall(region.page_keys,false)
             top(false)
             counted=false
             clicks_counted,clicks_read=false,false
@@ -4952,7 +4945,6 @@ function EquipPage.new(o)
         cam_bars={}
         pcall(pace.sb_dead,nil) -- SB's hints that did nothing on the Custom list back.
         pace.dead=nil
-        pcall(region.page_keys,false)
         pcall(pace.sb_fav,nil) -- SB's Favorite hint back while its bar still reads ours.
         pace.fav_bar=nil
         pcall(pace.sb_equip,nil) -- SB's Equip or UnEquip type back while its bar still reads ours.
