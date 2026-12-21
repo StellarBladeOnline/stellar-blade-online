@@ -363,17 +363,24 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   on the Nano Suit, Glasses, Earrings and comrades' lists. The hold stays at level 1 for 0.25 s (`EquipPage.DROP`) after
   that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
-  mouse: a list click reaches the game through the list's own listener (`FUN_141df1220`, which calls `FUN_141dc0f20`). A
-  player who owns the default suit and has another one equipped gets the default suit from the game on that double click,
-  as with no closet. Only a native change can keep it.
+  mouse: a list click reaches the game through the list's own listeners. `FUN_141dc0f20` is the mouse's shared way to the
+  game's equip. It has four callers, each in a listener: `0x141df123b` (in `FUN_141df1220`), `0x141df1267`,
+  `0x141df12e9` (in `FUN_141df12c0`) and `0x141df1325`. The equip's one other caller is the Confirm handler
+  (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
+  suit from the game on that double click, as with no closet. Only a native change can keep it.
+- Mix and Match pieces on EVE's body count as the closet's outfit on the Nano Suit list: such a press takes them off, as
+  the first pick of a game suit does. Head pieces and hair stay.
 - A double click on the equipped Glasses or Earrings row: the game takes its piece off, the closet's stays on. The next
-  double click equips the game's piece again and takes the closet's off. Never both off in one press.
+  double click equips the game's piece again and takes the closet's off. Never both off in one press. The closet may read
+  a double click before or after the game acts on it. Both orders give the same result.
 - The Hair Salon has other code (`FUN_141e28e30` equips the tile's hair) and stays as it was: the game's Apply takes the
   closet's hair off once the game's badge shows on a tile.
 
 The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
 own type comes back when that outfit comes off and when the menu closes. When the selected row is no longer the equipped
-one (the game took its piece off, the player switched the list), the bar is left as the game wrote it. On a comrade's
+one (the game took its piece off, the player switched the list), the bar is left as the game wrote it. On Glasses and
+Earrings the bar's Equip holds for Enter, Space and the pad's Confirm only: a double click takes the game's piece off
+there. On a comrade's
 list the game's badge is off while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge
 is the flag `Equiped` of the game's list item. The closet writes it on the comrades' lists and in the salon only.
 
@@ -506,7 +513,30 @@ On the game's stats page (View Stats) none of our hints shows. Our keys, pad but
 one is the game's. The closet knows the page by the type of the game's hint bar (`EquipStatViewer`). The hints come back
 when Back returns to the list or the grid. The page cannot open over a closet page or the Custom list. Its two ways in
 (`FUN_141db73a0`, `0x141db6070`) are handlers of the game's input dispatcher. The native hold keeps every action from it
-there. A click on the game's View Stats hint should come as such an action. That was not checked in game.
+there. In a game test 3 of 3 clicks on the View Stats hint and 2 of 2 presses of R did nothing on the Custom list.
+
+A hint of the game's bar that does nothing is not drawn (`pace.sb_dead` in `equip/page.lua`). The bar shows on the Custom
+list and in Make preview over a game list. The other closet pages and the camera mode hide the whole bar. The bar's hints
+on the Custom list:
+
+| The game's hint | On the Custom list | Drawn |
+| --- | --- | --- |
+| Favorite | G, R3 or a click on it marks the row | With a row |
+| Zoom, Rotate | Read in the game's tick (`FUN_141dbe790`), which the hold does not reach | Always |
+| View Stats | Nothing: the hold keeps the action from the game | Never |
+| Equip, Unequip | Space, Enter or Confirm wears the row or takes it off | With a row |
+| Back | Esc or B leaves the list | Always |
+
+With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they
+are not drawn either. The hints come back when the game's own list has the input again: Back, a sort step, a closed
+menu, `sbo off`. The game sets each hint's own visibility every frame (`FUN_141dbe210` queues a Refresh, `FUN_1425157f0` runs it). So the
+closet collapses the hint's content and takes the hint's padding in the bar off. The hints right of it close the gap. The
+closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
+and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
+
+The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. It does nothing on the closet's
+lists, as the hold keeps both triggers. It still shows: it is no part of the hint bar and its widget's name is not known.
+A log line names the widgets of the game's list frame at the first region page.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
