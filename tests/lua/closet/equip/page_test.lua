@@ -8777,7 +8777,8 @@ return run('page', {
     -- TextBlocks: the old ones are freed, or still live but no longer drawn. A worn custom outfit opens Custom with no
     -- label learned at all.
     sbs_sort_label_is_found_again_in_a_menu_opened_again = function()
-        for _, how in ipairs({'freed', 'live', 'never learned'}) do
+        -- reused: the new menu and other widgets live at the old menu's and the old blocks' addresses.
+        for _, how in ipairs({'freed', 'live', 'never learned', 'reused'}) do
             local p, s = make({}, nil, {real_list = function() return {{id = 'custom:y', fit = 'y', text = 'Y'}} end})
             local W = s.W
             local function labels()
@@ -8801,9 +8802,12 @@ return run('page', {
             eq(p.key('back'), true, how)
             W.inven.vis = 1; s.now = s.now + 0.1; p.tick()
             s.page = nil; s.now = s.now + 0.1; p.tick()
-            local old = a
+            local old, old_b = a, b
             a, b = labels()
             if how == 'freed' then F.free(old)
+            elseif how == 'reused' then
+                old.t = 'untouched'
+                for i, x in ipairs({old, old_b}) do x.GetFullName = function() return 'TextBlock /other' .. i end end
             else
                 old.t = 'untouched'
                 local at = F.obj('x').GetAddress()

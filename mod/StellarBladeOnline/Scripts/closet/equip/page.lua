@@ -2322,7 +2322,8 @@ function EquipPage.new(o)
         local at=pace.menu_at()
         if at==nil then return end
         local live=label~=nil and label.menu==at
-        for _,l in ipairs(live and label or EMPTY) do live=live and U.valid(l.w)~=nil end
+        -- By its full name too: the menu's and the blocks' addresses may be reused.
+        for _,l in ipairs(live and label or EMPTY) do live=live and U.valid(l.w)~=nil and pace.label_ok(l,l.w) end
         if live or now<(pace.lb_walk or -math.huge) then return end
         pace.lb_walk=now+EquipPage.LABEL_NAMED
         local found,fulls={menu=at},{}
@@ -4745,6 +4746,7 @@ function EquipPage.new(o)
         sort,sort_last,sort_seen,sort_kind,pace.suit_sorted=nil,nil,{},nil,nil
         pcall(label_show,nil) -- SB's sort label back while it lives.
         pace.lb_walk=nil -- The next opening searches at once (pace.label_find).
+        for _,l in ipairs(label or EMPTY) do l.at=nil end -- And reads each kept label's full name (pace.label_ok).
         if pace.search then pcall(pace.search.clear) end
         texts_at,hint_wait,sb_click,clicks_read,clicked,click_at=nil,nil,nil,false,nil,nil
         pcall(put_back,{hid=cam_bars}) -- SB's hint bar back from the camera mode.
