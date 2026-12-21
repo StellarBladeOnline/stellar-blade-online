@@ -486,6 +486,18 @@ function RegionList.new(o)
         -- Measured in game (a sort step's open 64 ms, its icons about 15 ms): the open draws the glyphs only; the
         -- icons around the first drawn row are read at the next tick (its first draw: cur.top nil).
         cur.top=nil
+        -- Review of OL7h: the open's scroll into view lands at once, never by a part offset in transit. With the
+        -- animation on (+0x410, tested at 0x142e250e8) the view's tick moves the offset by FInterpTo 0x1428c0d10 at
+        -- speed 12.0 (0x146750148, called at 0x142e25112) and snaps only within 0.01 (0x14674f9e8, at 0x142e25131);
+        -- off, the target goes in at once (0x142e2513b). SetScrollAnimationEnabled's exec 0x143d4c660 writes the
+        -- table view's (+0x208) +0x410 [V Ghidra 26123051]. A click held on a part offset in transit of the same first
+        -- drawn row as our whole set resolved at the whole row (it wore the row above the one clicked).
+        -- shortcut: the open's target is the item index - lines/2 while SB's asset leaves +0x79a off, else
+        -- index - nav or index - (lines - 1 - nav), nav +0x7a0 (0x143cce280) [V Ghidra 26123051]. A centred line
+        -- count of 13 (index - 6.5) or a nav offset of SB's asset can land a part offset in the first drawn row of our
+        -- first set (index - 7 with 8 whole rows). Read the click line at the game test (first drawn row, drawn count)
+        -- if a held click wears the row next to it.
+        pcall(function() lv:SetScrollAnimationEnabled(false) end)
         if first then lv:BP_SetSelectedItem(first) end
         if picked then pcall(function() lv:BP_ScrollItemIntoView(picked) end) end
         -- The open's selection (by_layout: the open's offset while it stays). Only the open's own fill sets it (review
@@ -926,7 +938,9 @@ function RegionList.new(o)
             end
             return row
         end
-        if drawn then
+        -- Review of OL7h: held only before any offset of ours (the open's view). A click in the frame before a set of
+        -- ours lands may be on a part offset of the same first drawn row (after a part-row landing at the list's end).
+        if drawn and not cur.fol then
             cur.held={x=x,y=y,t=drawn,n=#shown,s=index_of(lv),at=clock()}
             log(('region list: a click held until its view is known (pointer %s,%s; %d drawn; %s; up to %.1f s)')
                 :format(tostring(x),tostring(y),#shown,how,RegionList.HOLD))
