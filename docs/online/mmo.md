@@ -13,8 +13,9 @@ her lean, her turn roll and up to four older action records to `presence` and to
 layout as it is and adds the relay's `announce` message (see Announcements from the server). Wire 8 keeps wire 7's
 layout as it is. The `bye` the relay sends with the reason `kicked` carries the sanction card (see The sanction card).
 The relay's `mute` and `mute_end` bring her chat mute at once (see The chat mute). Wire 9 keeps wire 8's layout as it
-is. Both `chat` kinds take the scope 2, `global` (see Chat below). The SBO server answers a join of another wire with
-426 `old_wire`, which shows the update notice. A wire 9 game and a wire 8 server refuse each other in the same way.
+is except the relay's `chat`. Both `chat` kinds take the scope 2, `global`. The relay's `chat` carries the sender's
+name after her SteamID (see Chat below). The SBO server answers a join of another wire with 426 `old_wire`, which
+shows the update notice. A wire 9 game and a wire 8 server refuse each other in the same way.
 
 ## Commands
 
@@ -224,9 +225,12 @@ it at Confirm.
   sends it to the realm only, never on the Steam link. It goes after the
   `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). A line typed
   before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. The relay's `chat`
-  (0x55) lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`, with the sender's roster name, or
-  `#` and the last 4 digits of her SteamID. A channel line can still come from the server's test bots. The feed shows
-  it without a mark. The relay never sends a player her own line back.
+  (0x55, wire 9) holds the scope, the sender's SteamID, her name (`name_len` 0 to 48, then the bytes) and the line.
+  Its lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`. The name is the one the relay's
+  `chat` carries, the same as her `roster_add` name, so a global line from another channel or map names its sender
+  too. An empty name falls back to her roster name, else `#` and the last 4 digits of her SteamID. A channel line can
+  still come from the server's test bots. The feed shows it without a mark. The relay never sends a player her own
+  line back.
 
 EVE's place also comes from Lua every 250 ms (`K2_GetActorLocation` and `K2_GetActorRotation`): `presence` uses it while
 the realm sender's latest state is missing or stale.

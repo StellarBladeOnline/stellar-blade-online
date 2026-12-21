@@ -1464,7 +1464,7 @@ stays in memory, never the server's. Run it again only to change a vector.
 ### SBO shared world
 
 The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), written from SBO-Server's
-`docs/relay.md`, realm wire revision 8.
+`docs/relay.md`, realm wire revision 9.
 
 - `online_mmo_wire_test`: the header and nonce of `docs/relay.md`'s two test vectors, the size of each message the
   game sends, every relay message read back, each rule that drops a whole datagram, the replay window and the wrap of
@@ -1476,7 +1476,10 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   field by field and encoded again byte for byte; a message after it read as the next one; each rule that drops it:
   revision 7's 2-byte `bye kicked`, a short read, each range, a mute's card, a rule byte outside the set, a reason
   `chat_clean()` would change and each rule between the fields; relay.md's `mute` and `mute_end` vectors read, a
-  message after each, each rule that drops a `mute` (`wire.h`);
+  message after each, each rule that drops a `mute`; the game's `chat` with scope 0, 1 and 2 and its 200-byte cut;
+  revision 9's relay `chat` with the sender's name: relay.md's vector, SBO-Server's `wire9()` vectors, each scope with
+  a 48-byte name and a 200-byte line, each rule that drops it (a 49-byte name, a name past the bytes, a name with no
+  line, a revision 8 `chat`) (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
   lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
@@ -1488,7 +1491,9 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   roll, a mid entry's older records, lean and roll into the slot with the gap they cover, a mid to far to mid flip that
   keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text; the card
   of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log lines that name
-  the end only (`session.h`);
+  the end only; the chat lines both ways: the scope of a typed line, one chat rel a second with four waiting, each
+  refusal as a `fail` line, a received line named by the relay's name (cleaned), else the roster name, else `#` and 4
+  digits, the 64-line cap, a count line with no text and no name (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);

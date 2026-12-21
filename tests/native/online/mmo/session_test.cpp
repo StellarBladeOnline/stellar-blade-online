@@ -168,7 +168,7 @@ int main() {
   s.take(parse(rel(3, add(6, 3, "Ahead")) + rel(0, add(7, 4, "Old"))), 2200, 0);
   assert(s.roster() == 2 && s.due(2210, nullptr)[0] == ack_msg(2));
   std::string chat(1, char(kChatIn));
-  chat += char(0), le(chat, 76561198100009999ull, 8), chat += char(5), chat += "he\x01ll";
+  chat += char(0), le(chat, 76561198100009999ull, 8), chat += char(0), chat += char(5), chat += "he\x01ll"; // No name.
   std::string note(1, char(kNotice));
   le(note, 5, 2), le(note, 0, 4);
   std::string gone(1, char(kRosterRemove));
@@ -698,31 +698,34 @@ int main() {
     assert(out.size() == 1 && out[0].compare(0, third.size(), third) == 0 && out[0].size() == third.size() + 5);
     assert(c.take_chat_count() == "chat: 0 in, 3 out" && c.take_chat_count().empty());
 
-    // Hers: the roster's name, else #0042 (zero padded), say, channel or global; the text cleaned; in order.
-    std::string from_lily(1, char(kChatIn)), from_stranger(1, char(kChatIn)), only_controls(1, char(kChatIn));
-    std::string from_map(1, char(kChatIn));
-    from_lily += char(2), le(from_lily, 76561198100000011ull, 8), from_lily += char(9), from_lily += "  salut\x01 ";
-    from_map += char(1), le(from_map, 76561198100000011ull, 8), from_map += char(3), from_map += "map";
-    from_stranger += char(0), le(from_stranger, 76561198100000042ull, 8), from_stranger += char(4);
-    from_stranger += "near";
-    only_controls += char(0), le(only_controls, 5, 8), only_controls += char(2), only_controls += "\x01\x02";
-    c.take(parse(rel(1, from_lily) + rel(2, from_stranger) + rel(3, only_controls) + rel(4, from_map)), 2200, 0);
+    // Hers (wire 9): the name the relay's chat carries, cleaned; for an empty one the roster's name, else #0042 (zero
+    // padded); say, channel or global; the text cleaned; in order.
+    const auto chat_in = [](uint8_t scope, uint64_t from, const std::string &name, const std::string &line) {
+      std::string m(1, char(kChatIn));
+      m += char(scope), le(m, from, 8), m += char(name.size()), m += name, m += char(line.size()), m += line;
+      return m;
+    };
+    c.take(parse(rel(1, chat_in(2, 76561198100000011ull, "", "  salut\x01 ")) +
+                 rel(2, chat_in(0, 76561198100000042ull, "", "near")) + rel(3, chat_in(0, 5, "", "\x01\x02")) +
+                 rel(4, chat_in(1, 76561198100000011ull, "", "map")) +
+                 rel(5, chat_in(2, 76561198100000011ull, "Lily", "named")) + // Her roster slot, the relay's name.
+                 rel(6, chat_in(2, 76561198100000077ull, "Kaya\x01", "far"))), // No roster slot: another channel.
+           2200, 0);
     const std::vector<std::string> got = c.take_chat();
-    assert(got.size() == 3 && got[0] == "realm global Lily Rose\tsalut" && got[1] == "realm say #0042\tnear" &&
-           got[2] == "realm channel Lily Rose\tmap");
+    assert(got.size() == 5 && got[0] == "realm global Lily Rose\tsalut" && got[1] == "realm say #0042\tnear" &&
+           got[2] == "realm channel Lily Rose\tmap" && got[3] == "realm global Lily\tnamed" &&
+           got[4] == "realm global Kaya?\tfar");
     const std::vector<std::string> logged = c.take_lines();
     const std::string counted = c.take_chat_count();
-    assert(logged.empty() && counted == "chat: 3 in, 0 out");
-    for (const char *secret : {"salut", "near", "Hello", "three", "Lily", "#0042", "76561198100000042"})
+    assert(logged.empty() && counted == "chat: 5 in, 0 out");
+    for (const char *secret :
+         {"salut", "near", "Hello", "three", "Lily", "Kaya", "named", "far", "#0042", "76561198100000042"})
       assert(counted.find(secret) == std::string::npos);
 
     // More than 64 lines waiting for Lua: the rest dropped and counted.
     std::string many;
-    for (int i = 0; i < 70; ++i) {
-      std::string m(1, char(kChatIn));
-      m += char(0), le(m, 7, 8), m += char(1), m += "x";
-      many += rel(uint16_t(5 + i), m);
-    }
+    for (int i = 0; i < 70; ++i)
+      many += rel(uint16_t(7 + i), chat_in(0, 7, "", "x"));
     c.take(parse(many), 2300, 0);
     assert(c.take_chat().size() == 64 && c.take_chat_count() == "chat: 64 in, 0 out, 6 dropped");
 

@@ -30,7 +30,8 @@ namespace sbo::mmo {
 // relay, inside a rel) and the close reason removed. 6: the lean and roll bytes and up to four older action records
 // (kPrevActs) in presence and mid entries. 7: revision 6's layout unchanged plus announce (relay to game, inside a
 // rel). 8: revision 7's layout unchanged plus the sanction card in bye kicked, mute and mute_end (relay to game, the
-// last two inside a rel). 9: revision 8's layout unchanged plus the chat scope 2 (global) in chat, both ways.
+// last two inside a rel). 9: revision 8's layout unchanged plus the chat scope 2 (global) in chat, both ways, and the
+// sender's name_len and name in the relay's chat.
 constexpr uint16_t kRealmWire = 9;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
@@ -236,6 +237,7 @@ struct In {
   Outfit outfit = kNoOutfit; // roster_add.
   std::vector<Entry> entries; // mid, far: the entries that passed the range rules.
   std::string text;        // roster_add: the name. chat: the line. world: the world line. announce: its text.
+  std::string name;        // chat (wire 9): the sender's name as the relay holds it, 0 to kMaxName bytes.
 };
 
 // The card of bye kicked from its offset 2 and of mute from its offset 1 (wire 8): card_kind u8, appeal u8, until i64,
@@ -380,12 +382,17 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
           return false;
         size = 7, m.region = uint32_t(get(q + 1, 4)), m.channel = uint16_t(get(q + 5, 2));
         break;
-      case kChatIn:
-        if (!has(11) || q[1] > 2 || q[10] < 1 || q[10] > kMaxChat || !has(size_t(11) + q[10]))
+      case kChatIn: { // Wire 9: scope, from u64, name_len (0 to 48) and name, len (1 to 200) and the line.
+        if (!has(12) || q[1] > 2 || q[10] > kMaxName || !has(size_t(12) + q[10]))
           return false;
-        size = 11 + q[10], m.scope = q[1], m.id = get(q + 2, 8);
-        m.text.assign(reinterpret_cast<const char *>(q + 11), q[10]);
+        const size_t name = q[10], len = q[11 + name];
+        if (len < 1 || len > kMaxChat || !has(12 + name + len))
+          return false;
+        size = 12 + name + len, m.scope = q[1], m.id = get(q + 2, 8);
+        m.name.assign(reinterpret_cast<const char *>(q + 11), name);
+        m.text.assign(reinterpret_cast<const char *>(q + 12 + name), len);
         break;
+      }
       case kNotice:
         if (!has(7))
           return false;

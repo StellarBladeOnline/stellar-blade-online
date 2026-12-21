@@ -10,7 +10,7 @@ to run. The rates and caps on this page come from the code, not from a measure i
 
 The code is the `online.mmo` module: `mod/StellarBladeOnline/Scripts/online/mmo/` and `native/src/online/mmo/`. The
 session, the join and the commands are on [SBO shared world](mmo.md). The relay's side is SBO-Server's `docs/relay.md`
-(realm wire revision 8) and `world/README.md` (the bots and the load test).
+(realm wire revision 9) and `world/README.md` (the bots and the load test).
 
 ## The parts
 

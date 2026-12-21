@@ -1,14 +1,15 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 8: the header and nonce of its two test vectors, the
+// online/mmo/wire.h against SBO-Server's docs/relay.md, revision 9: the header and nonce of its two test vectors, the
 // size of each message the game sends, every relay message read back, each rule that drops a whole datagram, the
 // replay window and the wrap of u16 numbers; the byte vectors of SBO-Server's world/tests/wire_test.cpp (revision 6),
 // the viewer's range rules on mid and far entries and on the outfit record, the batch caps 35 and 119; revision 5's
 // travel and the close reason removed; revision 6's lean and roll bytes and up to four older action records in
 // presence and mid entries; revision 7's announce; revision 8's sanction card in bye kicked: the four bye vectors of
 // SBO-Server's docs/relay.md read and encoded again, each rule that drops it; its mute and mute_end vectors read, each
-// rule that drops a mute.
+// rule that drops a mute; revision 9's global scope both ways and the sender's name in the relay's chat, relay.md's
+// vector and the vectors of SBO-Server's wire9(), each rule that drops it.
 #include "online/mmo/wire.h"
 
 #include <cassert>
@@ -136,14 +137,33 @@ int main() {
     const std::string e = chat_msg(0, std::string(199, 'a') + "\xc3\xa9"); // An e acute on bytes 200 and 201.
     assert(e.size() == 3 + 199 && uint8_t(e[2]) == 199);
     // Wire 9's global scope, SBO-Server relay-global-chat world/tests/wire_test.cpp wire9(): rel 0x0102, global "hi"
-    // both ways (the relay's from 76561198000000001).
+    // both ways. The relay's chat from 76561198000000001 named Lily is also docs/relay.md's test vector (21 bytes).
     assert(rel_msg(0x0102, chat_msg(2, "hi")) == bytes({0x22, 0x02, 0x01, 0x41, 0x02, 0x02, 'h', 'i'}));
     std::vector<In> in;
-    assert(read_text(bytes({0x22, 0x02, 0x01, 0x55, 0x02, 0x01, 0x4c, 0x5e, 0x02, 0x01, 0x00, 0x10, 0x01, 0x02, 'h',
-                            'i'}),
-                     in));
+    assert(read_text(unhex("2202015502014c5e0201001001044c696c79026869"), in));
     assert(in.size() == 1 && in[0].kind == kChatIn && in[0].reliable && in[0].rel == 0x0102 && in[0].scope == 2 &&
-           in[0].id == 76561198000000001ull && in[0].text == "hi");
+           in[0].id == 76561198000000001ull && in[0].name == "Lily" && in[0].text == "hi");
+    // relay chat (0x55), 12 + name_len + len bytes: every scope carries the name, an empty one is name_len 0.
+    in.clear();
+    assert(read_text(rel(0, unhex("5500" "0700000000000000" "00" "0161")), in));
+    assert(in.size() == 1 && in[0].scope == 0 && in[0].id == 7 && in[0].name.empty() && in[0].text == "a");
+    for (uint8_t scope = 0; scope <= 2; ++scope) {
+      std::string m = bytes({kChatIn, scope}) + std::string(8, '\0') + char(48) + std::string(48, 'n');
+      m += char(200), m += std::string(200, 't');
+      in.clear();
+      assert(read_text(rel(1, m), in) && in.size() == 1 && in[0].scope == scope && in[0].name == std::string(48, 'n') &&
+             in[0].text == std::string(200, 't'));
+    }
+    // Refused whole: a name of 49 bytes, a name_len past the bytes, a name with no line after it, a line of 0 bytes,
+    // and a revision 8 chat (no name_len: its len reads as name_len, then no line follows).
+    const std::string name49 = bytes({kChatIn, 2}) + std::string(8, '\0') + char(49) + std::string(49, 'a') + "\x01" "a";
+    for (const std::string &bad : {rel(0, name49), unhex("220000" "55" "02" "0700000000000000" "05" "4c696c79"),
+                                   unhex("220000" "55" "02" "0700000000000000" "04" "4c696c79"),
+                                   unhex("220000" "55" "02" "0700000000000000" "04" "4c696c79" "00"),
+                                   unhex("220201" "55" "02" "014c5e0201001001" "02" "6869")}) {
+      in.clear();
+      assert(!read_text(bad, in) && in.empty());
+    }
   }
 
   // Everything the relay sends, in one plaintext: welcome, pong, mid (1 entry), far (0), ack, bye, then each inner kind.
@@ -166,7 +186,7 @@ int main() {
     le(ch, 0x77c240fe, 4), le(ch, 2, 2);
     all += rel(3, ch);
     std::string chat(1, char(kChatIn));
-    chat += char(1), le(chat, 76561198100000002ull, 8), chat += char(2), chat += "hi";
+    chat += char(1), le(chat, 76561198100000002ull, 8), chat += char(2), chat += "Bo", chat += char(2), chat += "hi";
     all += rel(4, chat);
     std::string note(1, char(kNotice));
     le(note, 8, 2), le(note, 0, 4);
@@ -191,7 +211,8 @@ int main() {
          in[5].outfit == outfit_of(kOutfitHex) && in[5].bad == 0);
   assert(in[2].entries.size() == 1 && in[2].entries[0].slot == 0 && in[3].entries.empty());
   assert(in[6].kind == kRosterRemove && in[6].slot == 5 && in[6].rel == 1 && in[7].kind == kNear);
-  assert(in[8].kind == kChannel && in[8].channel == 2 && in[9].kind == kChatIn && in[9].scope == 1 && in[9].text == "hi");
+  assert(in[8].kind == kChannel && in[8].channel == 2 && in[9].kind == kChatIn && in[9].scope == 1 && in[9].text == "hi" &&
+         in[9].name == "Bo" && in[9].id == 76561198100000002ull);
   assert(in[10].kind == kNotice && in[10].code == 8 && std::strcmp(notice_word(8), "expired") == 0);
   assert(in[11].kind == kPullAsk && in[11].id == 76561198100000003ull);
   assert(in[12].kind == kWorld && in[12].reliable && in[12].rel == 7 && in[12].text == "wx a");
@@ -366,9 +387,9 @@ int main() {
   }
   {
     std::string chat0(1, char(kChatIn));
-    chat0 += char(0), le(chat0, 1, 8), chat0 += char(0); // A chat of 0 bytes.
+    chat0 += char(0), le(chat0, 1, 8), chat0 += char(0), chat0 += char(0); // A chat of 0 bytes.
     std::string scope3(1, char(kChatIn)); // Wire 9 knows scopes 0 to 2.
-    scope3 += char(3), le(scope3, 1, 8), scope3 += char(1), scope3 += "x";
+    scope3 += char(3), le(scope3, 1, 8), scope3 += char(0), scope3 += char(1), scope3 += "x";
     std::string flag2(1, char(kRosterAdd));
     flag2 += char(0), le(flag2, 1, 8), le(flag2, 0, 4), flag2 += char(2), flag2 += text(kNoOutfit), flag2 += char(0);
     std::string name49(1, char(kRosterAdd));

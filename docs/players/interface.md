@@ -620,7 +620,8 @@ which keeps working. Other scripts than the Latin one need the keyboard and the 
   `Joined the shared world, channel <n>.` A line reaches the players of your channel within 60 m. A line that starts
   with `/c` or `/g` and a space reaches every player on the whole server, on every map and in every channel, for
   example `/g group at the lift`. Upper case works too (`/C`, `/G`). The prefix is not sent. Lines to the whole server
-  show `[Global]` in front, yours and theirs. The box's hint says `Message nearby · /c or /g: whole server · Tab:
+  show `[Global]` in front, yours and theirs. Each line from another player shows her SBO name, from any map or
+  channel. The box's hint says `Message nearby · /c or /g: whole server · Tab:
   replies`. On a controller, `/` is on the Shift page of the keyboard, in place of `$`. The server takes one line a
   second. Lines typed faster wait their turn. A line that finds four waiting turns red and ends with `(not sent)`. The
   server never sends you your own line back. After a map change the box and the history stay while the game joins the

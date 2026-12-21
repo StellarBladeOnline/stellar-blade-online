@@ -330,8 +330,9 @@ public:
   // Her chat mute's messages (wire 8) since the last call, in order: the card of a mute, nullopt for its end.
   std::vector<std::optional<Card>> take_mutes() { return std::move(mutes_); }
   // The lines for Lua's chat feed since the last call, oldest first, for sbo-chat.txt (glue/steam.cpp): "realm <say|
-  // channel|global> <name>\t<text>" for each line the relay passed on (the sender's roster name, else '#' and the last
-  // 4 digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say() refused.
+  // channel|global> <name>\t<text>" for each line the relay passed on (the name the relay's chat carries, else her
+  // roster name, else '#' and the last 4 digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say()
+  // refused.
   std::vector<std::string> take_chat() { return std::move(chat_); }
   bool chat_waiting() const { return !chat_.empty(); }
   // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
@@ -431,10 +432,10 @@ private:
       lines_.push_back("channel: " + std::to_string(m.channel));
       break;
     case kChatIn: { // For Lua's chat feed only: never a log line.
-      std::string who;
+      std::string who = clean(m.name, kMaxName); // Wire 9: the relay's name; clean()ed: no tab and no line end.
       for (auto &e : roster_)
-        if (e.second.id == m.id)
-          who = e.second.name; // clean()ed: no control, so no tab and no line end.
+        if (who.empty() && e.second.id == m.id)
+          who = e.second.name; // An empty name: her roster name.
       if (who.empty()) {     // Never a full SteamID: '#' and its last 4 digits, as the relay's log writes it.
         char mark[8];
         std::snprintf(mark, sizeof mark, "#%04u", unsigned(m.id % 10000));
