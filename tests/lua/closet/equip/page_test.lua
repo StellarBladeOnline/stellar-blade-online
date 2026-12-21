@@ -3360,6 +3360,31 @@ return run('page', {
             same(wheels, {-1}, where .. ': off the list: the camera')
         end
     end,
+    -- Task OL8e (game test of 6cd99afb8: the wheel over the Custom list scrolled it and SB zoomed the view): each pass
+    -- tells the camera whether the wheel moves our list. Off the list, in the camera mode, on a pad and with the list
+    -- closed SB zooms as before. The Head page from the grid needs none: SB's list is closed there.
+    sbs_wheel_zoom_is_off_only_over_our_list = function()
+        local on, mode = nil, false
+        local cam = {wheel = function() return 0 end, mode = function() return mode end, tick = function() end,
+            keep = function() end, stop = function() end, list_wheel = function(v) on = v and true or false end}
+        local p, s, L, _, _, _, R = make({FullOutfit = 'x'}, nil, {cam = cam})
+        function R.wheel() return true end
+        local function pass(x) if x then s.mouse = {x, 900} end; s.now = s.now + 0.05; p.tick(); return on end
+        L.sort = 0; L.sb()
+        eq(pass(700), false, "SB's own list: SB's ListView keeps the notch")
+        L.sort = 1; pass(); L.sort = 0; pass()
+        eq(p.sort(), 'custom')
+        eq(pass(700), true, 'over the Custom list') eq(pass(2500), false, 'over EVE') eq(pass(700), true)
+        s.pad_dev = true; eq(pass(), false, "a pad: SB's stick zooms through the same value")
+        s.pad_dev = false; eq(pass(), true)
+        mode = true; pass(); eq(pass(), false, 'the camera mode')
+        mode = false; pass(); eq(pass(), true)
+        p.key('back'); eq(pass(), false, 'the list closed')
+        p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head', {cam = cam})
+        function R.wheel() return true end
+        p.pad('select') eq(R.up, true)
+        eq(pass(700), false, 'the Head page from the grid')
+    end,
     -- Task OL8: Up and Down move the selection (the list's own keys, the pad's D-pad) and wear nothing; the studio
     -- keeps the worn look (no preview on selection). Enter and the pad's Confirm wear the selected row.
     up_and_down_move_the_selection_and_wear_nothing = function()
@@ -3552,7 +3577,12 @@ return run('page', {
                 {get = function() return {ToString = function() return name end} end})
         end
         for _, ev in ipairs({'none', 'InvenOpen', 'InvenClose'}) do
-            local p, s, _, _, _, B, R = on_button({}, nil)
+            local zoom_off = nil
+            local p, s, _, _, _, B, R = on_button({}, nil, {cam = {wheel = function() return 0 end,
+                mode = function() return false end, tick = function() end, keep = function() end, stop = function() end,
+                list_wheel = function(v) zoom_off = v and true or false end}})
+            function R.wheel() return true end
+            s.mouse = {700, 900} -- Over our list.
             hooked(s)
             local sent = {}
             s.W.set.EventNotification = function(_, n)
@@ -3569,6 +3599,7 @@ return run('page', {
                 s.W.lv.vis = 0 -- SB's refill shows its ListView.
             end
             p.tick()
+            eq(zoom_off, ev ~= 'none', ev .. ": SB's wheel zoom (Task OL8e) runs only with SB's list open")
             eq(p.pad('back'), true)
             if ev == 'none' then
                 same(sent, {'InvenOpen', 'DimOff', 'DimOn', 'InvenClose'}, 'ours last: close sent')

@@ -2385,6 +2385,15 @@ function EquipPage.new(o)
         local A=RegionList.AT
         return x~=nil and y~=nil and not (x>=A.x and x<A.x+A.w and y>=A.y and y<A.y+A.h)
     end
+    -- Task OL8e: SB's own wheel zoom would run with the notch that moves our list (closet/equip/camera.lua's
+    -- list_wheel). True on the Custom list, and on a region page opened over SB's open list (no e.frame: the grid's tiles
+    -- open theirs with SB's list closed, where SB zooms nothing), with the pointer on the list. Not in the camera mode,
+    -- nor while SB reads a pad: its stick zooms through the same value.
+    function pace.list_wheel()
+        local e=#stack==1 and stack[1]
+        return e and (e.region=='custom' or e.region and not e.frame) and not (cam_on or framing)
+            and region.wheel~=nil and not (o.pad_device and o.pad_device()) and not off_list()
+    end
     -- The Colour & options or Shape page is on top: the view turns there too (cam.look; Schizo 12 Dec 2026: a right
     -- drag over her went back a menu).
     function pace.look_page()
@@ -4152,6 +4161,7 @@ function EquipPage.new(o)
                 end
                 if l==1 and l3==0 then refused() end
             end
+            if cam.list_wheel then cam.list_wheel(pace.list_wheel()) end
             l3=l
             lap('f_cam')
             local f=sense.f
