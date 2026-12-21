@@ -2379,6 +2379,17 @@ run('studio_test', {
             -- SB's own preview of a suit we wore before is SB's.
             w.s1.MeshBody.SkeletalMesh = w.assets[KUNOICHI]
             w.studio.tick() eq(path(w.s1.MeshBody), KUNOICHI, tag .. "SB's own move stays")
+            -- Task OL8h: the closet left Black Pearl on the studio, the next menu's studio is a new one and SB put
+            -- Black Pearl on it itself: SB's own suit, never swapped for the one SB wore before. We wear our
+            -- hair over it.
+            wear(w, 'SB.BS_19') w.studio.forget()
+            local s2 = actor(w, 'BP_Studio_GameMenu_9')
+            s2.MeshBody.SkeletalMesh = w.assets[PEARL]
+            w.found = s2
+            wear(w, 'h.hair')
+            eq(path(s2.MeshBody), PEARL, tag .. "SB's own Black Pearl on a new studio stays")
+            w.found = w.s1
+            w.studio.forget() w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] wear(w)
             -- A pack outfit on SB's mesh taken off: SB's suit, no write a tick.
             if on_sbs_mesh then
                 w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] w.studio.tick()

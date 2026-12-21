@@ -214,7 +214,7 @@ function Studio.new(o)
     local look_sig=nil -- Mesh_Body's and the comrades' bodies' meshes at the last component dump.
     local stock_painted=nil -- What EVE's stock paint last covered (parts_key).
     local sb_suit=nil -- The last mesh path SB put on Mesh_Body that is no fit's mesh (S4).
-    local put=nil -- The last body mesh our dress wore on Mesh_Body, kept over forget (sb_body).
+    local put,put_at=nil,nil -- The last body mesh our dress wore on Mesh_Body and its studio's address (sb_body).
     local colour_reach=nil -- self.colour_roles's set.
     local sb_said={} -- 'SB's own suit back' said once a mesh.
     -- The stock tint reader: stock_n[side] keeps the slots with a tint parameter in the last stock read ('eve' or a
@@ -553,6 +553,13 @@ function Studio.new(o)
         end
         return meshes[path]==true
     end
+    -- x's address (false: no x; x itself with none), to compare objects with no GetFullName.
+    local function addr(x)
+        if x==nil then return false end
+        local ok,at=pcall(U.address,x)
+        if ok then return at end
+        return x
+    end
     -- S4 (sweep of c972e17c): after a custom outfit came off (closet body none) Mesh_Body kept drawing it while SB's
     -- rows were hovered. A dress made again over a studio that still wore our mesh reads that mesh as SB's own, and SB
     -- dresses the studio again only on its own moves. SB's suit is kept as SB puts it (a mesh that is no fit's); with
@@ -560,7 +567,9 @@ function Studio.new(o)
     -- body (nil: none).
     -- Game test of 5f30b9edc: a stock suit our dress wore (Black Kunoichi, no pack fit's mesh) was read as SB's own
     -- while it was on her and put back on SB's row later. The mesh our plan wears is never SB's (put). It stays ours
-    -- after a menu close, whose forget leaves it on the studio, until SB or this step dresses Mesh_Body again.
+    -- after a menu close, whose forget leaves it on the studio, until SB or this step dresses Mesh_Body again. Only on
+    -- that studio (put_at): on a new one SB put it on itself, so it is SB's own.
+    -- shortcut: SB putting on that very suit over ours on the same studio reads as ours, tell them apart if seen.
     local sb_wait=false -- SB's suit asked async: the full tick runs again until it is on.
     local function sb_body(a,ours)
         sb_wait=false
@@ -571,8 +580,9 @@ function Studio.new(o)
         local m=body and mesh_of(body)
         if not m then return end
         local plan=dress.plan()
-        if plan and plan.body and plan.body.mesh==m then put=m; return end
-        if m~=put and not fit_mesh(m) then sb_suit,put=m,nil; return end
+        local at=addr(a)
+        if plan and plan.body and plan.body.mesh==m then put,put_at=m,at; return end
+        if (m~=put or at~=put_at) and not fit_mesh(m) then sb_suit,put=m,nil; return end
         if ours or not sb_suit then return end
         if m==sb_suit then put=nil; return end
         -- Measured in game (the full tick 92 and 142 ms on the new studio after the Hair Salon, one synchronous
@@ -592,12 +602,6 @@ function Studio.new(o)
     -- generations, the catalogue and the layers' values (options changes, each palette's and the shape's words).
     -- (per-frame garbage: about 25 strings and 20 closures a pass): the values go into a kept array, each
     -- object by its address, compared value by value with the one kept after the last quiet full tick.
-    local function addr(x)
-        if x==nil then return false end
-        local ok,at=pcall(U.address,x)
-        if ok then return at end
-        return x
-    end
     -- The studio's components by field, kept for the studio object they were read on (each read of a
     -- component field was a new UE4SS object a frame, nine a tick); its meshes are read each tick.
     local comps,comps_of={},nil
@@ -1456,7 +1460,7 @@ function Studio.new(o)
         if a then pcall(mirror.give_back,a) end
         mirror_on,mirror_slots,mirror_due=false,nil,false
         local plan=dress.plan()
-        if plan and plan.body then put=plan.body.mesh end -- Left on the studio (sb_body).
+        if a and plan and plan.body then put,put_at=plan.body.mesh,addr(a) end -- Left on the studio (sb_body).
         actor,named,choices,live_at,worn_look=nil,nil,nil,nil,nil
         full_n=0
         make()
