@@ -277,6 +277,10 @@ EquipPage.REMOUNT=3
 -- SB's hint took its hover a frame after the click). shortcut: a mouse moved onto a hint this soon after a stray click
 -- also acts; narrow it if the game check shows such clicks.
 EquipPage.CLICK_HINT=0.3
+-- Task OL8l: an equip of SB's that follows one click on its list within ONE s, or that one of the first ONE_READS list
+-- reads after it finds (a hitch: the clock ran on), is that click's (pace.settle_new).
+EquipPage.ONE=1
+EquipPage.ONE_READS=3
 EquipPage.DROP=0.25 -- s after a D-pad Right open in which the same press's pad word right is dropped.
 EquipPage.SAVED=2 -- s the Save preset hint reads '<preset> saved' after a save.
 -- s before a look the studio did not show is asked again (a failed wear was tried again at each pass).
@@ -745,6 +749,43 @@ function EquipPage.new(o)
         -- Game check of aae42b6a: Keyhole Suit showed Equiped while the closet body (LKE_SF6MaiBiker) stayed on.
         show((without(w,now.kind)))
     end
+    -- Task OL8l (game test of 79a9a5722: one click on SB's selected suit took ours off, 2 of 2 starts). SB binds two
+    -- listeners to its list (FUN_141dc89d0): the double click (event 0xf, FUN_141df1220) always equips, the mouse press
+    -- (event 0x11, FUN_141df12c0) equips too when the row was the selection already (inven +0x3c8 == +0x3cc at
+    -- 0x141df12c8) [V Ghidra 26123051]. Such an equip after one click is not the player's choice of SB's piece: ours stays.
+    -- pace.one: that click ({at, n: list reads since}). pace.chose: the last double click, Enter or Confirm on SB's row.
+    -- The third press of a triple click comes before SB's badge of the double click: it is no one click.
+    function pace.clicked(c,d)
+        if (d or 0)>0 then pace.chose,pace.one={at=clock(),double=true},nil
+        elseif (c or 0)>0 and not (pace.chose and clock()-pace.chose.at<EquipPage.ONE) then
+            pace.one={at=clock(),n=0}
+        end
+    end
+    -- A new badge of SB's (equip_rules), judged after the pass read the clicks: the badge is read before them.
+    -- shortcut: a DLL that counts no clicks gives the click up to 28 ms late, so there ours may still come off.
+    function pace.settle_new()
+        local new,one=pace.sb_new,pace.one
+        if not new then return end
+        -- A double click on glasses or earrings: SB's first press may put them on and its second take them off again.
+        -- The badge must stay for EquipPage.ONE_READS reads, else both would be off.
+        if (new.kind=='face' or new.kind=='earring') and pace.chose and pace.chose.double
+            and new.n<EquipPage.ONE_READS then return end
+        pace.sb_new,pace.ov=nil,nil
+        if one and (clock()-one.at<EquipPage.ONE or one.n<EquipPage.ONE_READS) and pace.over(new.kind) then
+            log(("equip: SB equipped its %s row after one click: the closet outfit kept"):format(new.kind))
+            base_alias=new.alias
+            if Comrades.is(new.kind) then
+                if o.sb_equip then o.sb_equip(new.kind) end -- Its world comrade is sought again, as in drop.
+                -- SB's new badge off as the old one was (list.mark forgets the old one first).
+                list.mark('Equiped',function() return false end)
+                mark_worn(list,new.kind)
+            end
+            return
+        end
+        drop(new.kind,list)
+        base_alias,pace.chose=new.alias,nil
+        at=-math.huge -- The studio's look at the next frame's read.
+    end
     -- An SB equip: after the baseline (nil allowed: nothing worn) a nil read is a rebuild in progress and is
     -- ignored; any other alias than the baseline is SB's equip.
     local function equip_rules(kind)
@@ -756,7 +797,7 @@ function EquipPage.new(o)
                 if kind~=base_kind then pace.off_reads=nil
                 elseif alias==nil then base_alias,pace.off_reads=nil,nil end
             end
-            if kind~=base_kind then base_kind,base_alias=kind,alias
+            if kind~=base_kind then base_kind,base_alias,pace.sb_new=kind,alias,nil
             -- Review of 8e457337: a refill of a comrade's list brings SB's badge back before aim takes it off again
             -- (list.settling): not SB's equip, as the salon's filling below. The baseline follows it (aim's take-off
             -- after the fill sets it again).
@@ -766,11 +807,14 @@ function EquipPage.new(o)
                         alias))
                     base_alias=alias
                 end
-            elseif alias~=nil and alias~=base_alias then
-                drop(kind,list)
-                base_alias=alias
-            end
-        else base_kind,base_alias=nil,nil end
+                pace.sb_new=nil
+            elseif alias~=nil and alias~=base_alias then -- SB's equip: pace.settle_new, once the clicks are read.
+                local new=pace.sb_new
+                if not (new and new.alias==alias) then new={kind=kind,alias=alias,n=0}; pace.sb_new=new end
+                new.n=new.n+1
+            else pace.sb_new=nil end
+            if pace.one then pace.one.n=pace.one.n+1 end
+        else base_kind,base_alias,pace.sb_new=nil,nil,nil end
         -- A running fill: aim has not taken a rebuild's old SB badge off yet, so wait for it.
         if salon.shown() and salon.filling and salon.filling() then return end
         if salon.shown() then
@@ -3027,7 +3071,11 @@ function EquipPage.new(o)
     local function select(now,warm)
         now=now or read(cur and cur.kind)
         local row=now.row
-        if not row then return now.target==list and pace.take_own(now.kind,now.i,sent==3 and pace.held) end
+        if not row then
+            if now.target~=list then return false end
+            pace.chose,pace.one={at=clock()},nil
+            return pace.take_own(now.kind,now.i,sent==3 and pace.held)
+        end
         pace.due=nil -- The last Select wins.
         if row.action=='make_thumbs' then
             local good,line=o.thumbs.run(false,nil,true) -- menu: the run skips the SBO menu's wait.
@@ -3057,6 +3105,7 @@ function EquipPage.new(o)
                 if #c==0 then o.closet.off() else o.closet.wear(c) end
                 log('equip: took '..tostring(row.fit)..' off on the '..tostring(now.kind)..' list')
             else o.closet.wear(with(worn(),row,now.kind)) end
+            pace.chose=nil -- Ours again: an earlier choice of SB's row says nothing about the next click.
             mark_worn(now.target,now.kind)
             pace.rested(now.kind,row.id,now.i)
         else return false end
@@ -3986,6 +4035,7 @@ function EquipPage.new(o)
             local id=pace.row_id(now.row,now.i)
             if not id then pace.dbl=nil
             elseif pace.double(now.kind,id,how) then
+                if not counted then pace.clicked(0,1) end
                 if now.row then return select(now) end
                 if now.target==list and pace.take_own(now.kind,now.i) then hover(now); return true end
             end
@@ -4863,6 +4913,7 @@ function EquipPage.new(o)
                     local c,d=o.left_clicks()
                     clicks_counted=c~=nil
                     pace.front(c) -- .
+                    pace.clicked(c,d) -- Before a backlog is dropped: SB took each of its clicks.
                     if c and not clicks_read then
                         if c>0 then pace.dbl=nil end -- A dropped press may be the double click's first.
                         pace.pressed={at=t,id={}}
@@ -4903,6 +4954,7 @@ function EquipPage.new(o)
                     pace.sel_kind,pace.sel_was=cur and cur.kind,cur and cur.target==list and cur.sel or nil
                 end
             end
+            pace.settle_new()
             lap('f_input')
             clicks_read=reading
             r3,dpad=r,h
@@ -4947,6 +4999,7 @@ function EquipPage.new(o)
         todo=nil
         up,cur,base_kind,base_alias,salon_base,salon_alias,r3,dpad,shown_sig=false,nil,nil,nil,false,nil,nil,nil,nil
         reselect,asked,release_at=nil,0,-math.huge
+        pace.sb_new,pace.one,pace.chose=nil,nil,nil
         pace.pend,pace.warm,pace.hv,pace.due,pace.mslots=nil,nil,nil,nil,nil
         cam_on,l3,cam_said,cam_at=false,nil,nil,nil
         sort,sort_last,sort_seen,sort_kind,pace.suit_sorted=nil,nil,{},nil,nil

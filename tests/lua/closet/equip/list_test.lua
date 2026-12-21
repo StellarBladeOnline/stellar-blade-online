@@ -2687,6 +2687,24 @@ return run('list', {
         eq(l.tick(), 'adam')
         eq(l.aim('b'), false, 'no SB badge on his list') eq(p.lv.sel, p.lv.items[5], 'his list opens on his worn row')
     end,
+    -- Task OL8l: SB equips another row while ours stays worn (one click, page.lua pace.settle_new): with our marks taken
+    -- off and set again its new badge goes off too, and that row is SB's own from then on.
+    sbs_new_badge_under_our_worn_row_goes_off_as_the_first_one_did = function()
+        F.reset()
+        local items = sb(3, 9)
+        items[2].Equiped = true
+        local p = F.page({items = items, focused = 5})
+        local l = make(p, {rows = function() return {{id = 'custom:a', text = 'A', fit = 'a', worn = true}} end})
+        eq(l.tick(), 'lily') eq(l.aim('a'), true)
+        items[1].Equiped, p.lv.sel = true, items[1]; l.tick()
+        eq(l.worn_alias(), 'BS_0', "SB's new badge")
+        l.mark('Equiped', function() return false end)
+        eq(l.mark('Equiped', function(r) return r.fit == 'a' end), true)
+        eq(items[1].Equiped, false) eq(items[2].Equiped, false) eq(p.lv.items[4].Equiped, true)
+        eq(l.own_at(0), true, "SB's row now") eq(l.own_at(1), false)
+        eq(l.mark('Equiped', function() return false end), true, 'ours off')
+        eq(l.worn_alias(), 'BS_0') eq(items[2].Equiped, false)
+    end,
     -- Game check of d2520ba1c: Lily's worn row, the 9th, opened half under the list's bottom edge
     -- (ScrollItemIntoView). The offset puts it on the last whole row.
     a_worn_row_past_the_whole_rows_opens_on_the_last_whole_row = function()

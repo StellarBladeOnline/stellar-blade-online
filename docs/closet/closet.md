@@ -364,10 +364,11 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
   mouse: a list click reaches the game through the list's own listeners. `FUN_141dc0f20` is the mouse's shared way to the
-  game's equip. It has four callers, each in a listener: `0x141df123b` (in `FUN_141df1220`), `0x141df1267`,
-  `0x141df12e9` (in `FUN_141df12c0`) and `0x141df1325`. The equip's one other caller is the Confirm handler
-  (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
+  game's equip. Its callers are the list's two listeners (`0x141df123b` in `FUN_141df1220`, `0x141df12e9` in
+  `FUN_141df12c0`) and a second entry of each (`0x141df1267`, `0x141df1325`). The equip's one other caller is the Confirm
+  handler (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
   suit from the game on that double click, as with no closet. Only a native change can keep it.
+- One click never takes the closet's outfit off, also when it makes the game equip its row (below).
 - Mix and Match pieces on EVE's body count as the closet's outfit on the Nano Suit list: such a press takes them off, as
   the first pick of a game suit does. Head pieces and hair stay.
 - A double click on the equipped Glasses or Earrings row: the game takes its piece off, the closet's stays on. The next
@@ -375,6 +376,23 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   a double click before or after the game acts on it. Both orders give the same result.
 - The Hair Salon has other code (`FUN_141e28e30` equips the tile's hair) and stays as it was: the game's Apply takes the
   closet's hair off once the game's badge shows on a tile.
+
+One click of the mouse can make the game equip. `FUN_141dc89d0` binds two listeners to the list. The double click
+(`ESBUMGWidgetListView_OnDoubleClicked`, value `0xf`) runs `FUN_141df1220`, which always equips. The mouse press
+(`ESBUMGWidgetListView_OnPressed`, value `0x11`) runs `FUN_141df12c0`. It equips only when the list's last two focus
+changes gave the same row: `+0x3c8` and `+0x3cc` of `WB_Equip_Inven`, compared at `0x141df12c8` and written by
+`FUN_141dc9560` at `ListFocusChanged`. That is the first list after a start: its selected suit has no E yet, the closet
+gives that list its focus twice, so one click equips it (in a game test 2 of 2 starts). That the second focus is what
+makes the two rows equal is inferred. The closet reads the new badge about 0.1 s after the click and judges it once the
+clicks of that pass are read (`pace.settle_new`):
+
+- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
+  is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
+- After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
+  double click made the game equip already.
+- With no click of the player's (a preset of the game, another menu) it comes off as before.
+- Glasses and Earrings: the first press of a double click can put the game's piece on and the second one takes it off
+  again. The closet waits for three list reads after a double click there. Its own piece stays on when the game's went.
 
 The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
 own type comes back when that outfit comes off and when the menu closes. When the selected row is no longer the equipped
@@ -387,7 +405,8 @@ is the flag `Equiped` of the game's list item. The closet writes it on the comra
 After a start the game's own equipped row can show no E until the game equips it once. The game compares two things. The
 list's flag looks for the item's own instance id among the equipped items (`FUN_141dc9810`, the flag set at
 `0x141dca0a7`). The detail panel compares the item's table id (`0x141dc6f61`). So the panel can read Equipped while the
-row has no E. Why the two ids differ after a start is not known.
+row has no E. That the two ids differ after a start is inferred from the missing E. No test has read them. Why they
+would differ is not known.
 
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
