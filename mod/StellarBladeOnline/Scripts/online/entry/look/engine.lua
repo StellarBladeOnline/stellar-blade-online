@@ -10,7 +10,12 @@
 -- - Every object found is cached while it is valid (idle_test counts the lookups).
 -- - The wave plays as a 2D sound (UGameplayStatics::CreateSound2D, then UAudioComponent::FadeIn), as
 --   online/modes/sp/audio/player.lua's engine does.
+-- - SB's title movie: WB_Lobby_C's BinkPlayer is the asset E.PLAYER (a BinkMediaPlayer), loaded with the widget. Its
+--   RefreshTitleMovie calls OpenUrl, Rewind and Play on it; its Destruct calls CloseUrl (SB's paks, 2026-12-21). GetUrl
+--   (0x141521b60) gives the movie that is open, empty when none is. OpenUrl (0x1415218f0) closes it, opens the new one
+--   under SB/Content and says whether that worked. Rewind is 0x1415217d0, Play 0x141521810.
 local E={}
+E.PLAYER='/Game/Art/UI/Widget/Lobby/TitleMediaPlayer.TitleMediaPlayer'
 local STATICS='/Script/Engine.Default__GameplayStatics'
 -- online.entry's copy of online/modes/sp/legacy/main.lua's rlIsMusicClass.
 function E.music_class(name)
@@ -37,6 +42,20 @@ local function statics()
 end
 
 function E.alive(x) return valid(x)~=nil end
+
+local function player() return kept('player',function() return StaticFindObject(E.PLAYER) end) end
+function E.movie_url()
+    local p=player()
+    return p and p:GetUrl():ToString()
+end
+-- As SB's RefreshTitleMovie does it.
+function E.movie_open(url)
+    local p=player()
+    if not p or not p:OpenUrl(url) then return false end
+    p:Rewind()
+    p:Play()
+    return true
+end
 
 -- In memory, else the asset registry helpers' GetAsset (a mod pak's assets are not in the cooked registry).
 function E.asset(path)

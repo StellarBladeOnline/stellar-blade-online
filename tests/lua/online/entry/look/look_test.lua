@@ -5,11 +5,13 @@
 -- music is muted and ours plays; a dead music component plays again; the volume follows every SCAN ticks; leaving the
 -- title fades ours and lifts the mute; stop does the same at once. A missing pak or wave leaves SB's music with one
 -- log line. A raising engine call costs one log line and never raises out. The lookups stay few: no pak, no wave
--- look; the wave every RETRY ticks until found. The title movie is the native part's (tests/native/online/entry/).
+-- look; the wave every RETRY ticks until found. SB's title movie is opened as ours whenever SB's player holds it, in
+-- each visit however late the player loads; stop gives SB's back; a movie that will not open leaves SB's.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Look=require('online.entry.look.look')
 
 local PAK='C:\\SB\\Content\\Paks\\~mods\\zSBO_Title_P.utoc'
+local MOVIE='C:\\SB\\Content\\Movies\\SBO_Title.bk2'
 local function setup(o)
     o=o or {}
     local env={title=false,lines={},muted=false,plays=0,fades=0,vol=0.6,wave=o.wave~=false,raise=nil,assets=0}
@@ -25,8 +27,17 @@ local function setup(o)
     function g.fade(c) env.fades=env.fades+1 c.alive=false end
     function g.set_volume(c,v) c.vol=v end
     function g.volume() return env.vol end
+    env.opens={}
+    function g.movie_url() if env.raise=='movie' then error('boom') end return env.url end
+    function g.movie_open(url)
+        env.opens[#env.opens+1]=url
+        if url==Look.MOVIE and env.broken then env.url='' return false end
+        env.url=url
+        return true
+    end
     local look=Look.new({game=g,log=function(l) env.lines[#env.lines+1]=l end,title=function() return env.title end,
-        pak=PAK,exists=function(path) return o.pak~=false and path==PAK end})
+        pak=PAK,movie=MOVIE,
+        exists=function(path) return o.pak~=false and path==PAK or o.movie~=false and path==MOVIE end})
     return look,env
 end
 local function has(env,pattern)
@@ -81,4 +92,40 @@ look,env=setup()
 env.title=true env.raise='asset'
 for _=1,10 do look.tick() end
 assert(has(env,'look: asset failed') and env.plays==0 and env.assets==1)
+-- The movie: SB's player loads long after the title shows (the 2026-12-15 probe looked too early), then SB's movie is
+-- opened as ours once.
+look,env=setup()
+env.title=true
+for _=1,200 do look.tick() end
+assert(#env.opens==0)
+env.url='Movies/EVE_Title.bk2'
+look.tick() look.tick()
+assert(#env.opens==1 and env.url==Look.MOVIE and has(env,'look: movie Movies/EVE_Title.bk2 -> Movies/SBO_Title.bk2'))
+-- SB opens its own again (WB_Lobby's RefreshTitleMovie, the other ending's movie): ours again.
+env.url='Movies/EVE_Title_Fusion.bk2'
+look.tick()
+assert(#env.opens==2 and env.url==Look.MOVIE)
+-- stop: SB's last one back. Away from the title or closed by SB: nothing is opened.
+look.stop()
+assert(#env.opens==3 and env.url=='Movies/EVE_Title_Fusion.bk2')
+env.title=false
+look.tick() look.stop()
+assert(#env.opens==3)
+env.title,env.url=true,''
+look.tick()
+assert(#env.opens==3)
+-- Another movie in SB's player is left alone.
+env.url='Movies/Other.bk2'
+look.tick()
+assert(#env.opens==3)
+-- Ours does not open: SB's is opened again, one log line, no second try.
+look,env=setup()
+env.title,env.url,env.broken=true,'Movies/EVE_Title.bk2',true
+look.tick() look.tick()
+assert(#env.opens==2 and env.url=='Movies/EVE_Title.bk2' and has(env,'look: SBO_Title.bk2 did not open'))
+-- No movie file: SB's player is never read.
+look,env=setup({movie=false})
+env.title,env.url,env.raise=true,'Movies/EVE_Title.bk2','movie'
+look.tick()
+assert(#env.opens==0 and not has(env,'movie_url failed') and has(env,'look: no SBO_Title.bk2'))
 print('look_test ok')
