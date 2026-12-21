@@ -976,6 +976,30 @@ end)()
     assert(not logged('error'),'the stub raises nothing')
 end)()
 
+-- Lily's intro (online/tour/ui/intro_box.lua): sbo ui reset stops it. Its close() waits for a camera pan, so the box
+-- would stay on screen with the game's input given back. Off, its loader stub raises nothing.
+;(function()
+    local Loader=require('main.loader')
+    local M
+    local run=Loader.run
+    Loader.run=function(state,list) M=state; return run(state,list) end
+    settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
+    load_main(true)
+    Loader.run=run
+    kit_ready=true; quarter()
+    local c={up=true}
+    c.is_open=function() return c.up end
+    c.close=function() end -- A pan runs.
+    c.stop=function() c.up=false end
+    M.tour_intro=c
+    assert(M.open_screen()==c)
+    M.ui_reset()
+    assert(not c.up and M.open_screen()==nil,'sbo ui reset stops the intro, in a pan too')
+    M.tour_intro=Loader.STUB
+    M.ui_reset()
+    assert(not logged('error'),'the stub raises nothing')
+end)()
+
 -- Survival Protocol's menu (online/modes/sp/ui/menu.lua) is one of the screens open_screen hands the keys to: E and Q
 -- reach its nav as tab_right and tab_left, so a keyboard changes its tab without the mouse. F does nothing there.
 ;(function()
