@@ -128,6 +128,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on th
 | `equip/buttons.lua` | Our Exterior icons Head, Torso, Arms, Hips, Legs and Body under SB's seven, each shown only when its region has pieces |
 | `equip/region_list.lua` | A region's page or the Custom sort: our own instance of SB's list widget in SB's list box, each slot's None row then its pieces. Icons are read from the first drawn row to two pages on, again at each scroll |
 | `equip/hints.lua` | A line of the game's key hints above its hint bar: the studio camera's keys and the closet's sort |
+| `equip/toast.lua` | The game's short message made invisible while a page of ours opens over it |
 | `equip/detail.lua` | Our row's or tile's name in SB's detail panel. SB's text goes back when the cursor leaves |
 | `equip/widget.lua` | The widget reads the Equipment page's files share: a named widget by its property, the Images of a widget's tree |
 | `equip/icons.lua` | The icons of our rows and tiles: a preview picture or a glyph imported once as a texture |
@@ -259,8 +260,14 @@ The game opens no Earring or Face Decorations list for such a character. Select 
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
 Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. When
 the game's list opens in that time, the game's list keeps the keys. From the Face Decorations icon the page opens on
-its first Glasses row ("Glasses: None"), selected and scrolled into view (`EquipPage.SB_NONE_ROW`). From the Earring
-icon it opens on the row the Head icon opens on (the first worn row: "Earring L: None" with no earring worn).
+the worn Glasses row, else on the first one ("Glasses: None"), selected and scrolled into view
+(`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
+"Earring L: None" with no earring worn).
+The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
+message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of
+logic type 0x78 (`SBUIDefinitionData`, one walk over the objects a Lua load, at the first such open). The widget gets
+opacity 0 and stays in place, so the game still closes it by itself. The log says how many it found
+("equip: SB's short message made invisible on 1 widget(s)"). A count of 0 means the message was not found.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
@@ -364,10 +371,11 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
   mouse: a list click reaches the game through the list's own listeners. `FUN_141dc0f20` is the mouse's shared way to the
-  game's equip. It has four callers, each in a listener: `0x141df123b` (in `FUN_141df1220`), `0x141df1267`,
-  `0x141df12e9` (in `FUN_141df12c0`) and `0x141df1325`. The equip's one other caller is the Confirm handler
-  (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
+  game's equip. Its callers are the list's two listeners (`0x141df123b` in `FUN_141df1220`, `0x141df12e9` in
+  `FUN_141df12c0`) and a second entry of each (`0x141df1267`, `0x141df1325`). The equip's one other caller is the Confirm
+  handler (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
   suit from the game on that double click, as with no closet. Only a native change can keep it.
+- One click never takes the closet's outfit off, also when it makes the game equip its row (below).
 - Mix and Match pieces on EVE's body count as the closet's outfit on the Nano Suit list: such a press takes them off, as
   the first pick of a game suit does. Head pieces and hair stay.
 - A double click on the equipped Glasses or Earrings row: the game takes its piece off, the closet's stays on. The next
@@ -375,6 +383,27 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   a double click before or after the game acts on it. Both orders give the same result.
 - The Hair Salon has other code (`FUN_141e28e30` equips the tile's hair) and stays as it was: the game's Apply takes the
   closet's hair off once the game's badge shows on a tile.
+
+One click of the mouse can make the game equip. `FUN_141dc89d0` binds two listeners to the list. The double click
+(`ESBUMGWidgetListView_OnDoubleClicked`, value `0xf`) runs `FUN_141df1220`, which always equips. The mouse press
+(`ESBUMGWidgetListView_OnPressed`, value `0x11`) runs `FUN_141df12c0`. It equips only when the list's last two focus
+changes gave the same row: `+0x3c8` and `+0x3cc` of `WB_Equip_Inven`, compared at `0x141df12c8` and written by
+`FUN_141dc9560` at `ListFocusChanged`. That is the first list after a start: its selected suit has no E yet, the closet
+gives that list its focus twice, so one click equips it (in a game test 2 of 2 starts). That the second focus is what
+makes the two rows equal is inferred. The closet reads the new badge about 0.1 s after the click and judges it once the
+clicks of that pass are read (`pace.settle_new`):
+
+- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
+  is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
+- After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
+  double click made the game equip already. A click on the bar's Equip hint counts as Enter.
+- A double click counts only when its first press was on a row of the game's in that list. One on the Nano Suit tile, on
+  a hint, on a row of ours or off the rows leaves the next click one click. So does the change to another list.
+- The game's equip on a comrade's list can be read while the closet fills that list again. The same rules hold then. A
+  badge that comes back with the fill, or a new one with no press of the player's before it, is no equip there.
+- With no click of the player's (a preset of the game, another menu) it comes off as before.
+- Glasses and Earrings: the first press of a double click can put the game's piece on and the second one takes it off
+  again. The closet waits for three list reads after a double click there. Its own piece stays on when the game's went.
 
 The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
 own type comes back when that outfit comes off and when the menu closes. When the selected row is no longer the equipped
@@ -387,7 +416,8 @@ is the flag `Equiped` of the game's list item. The closet writes it on the comra
 After a start the game's own equipped row can show no E until the game equips it once. The game compares two things. The
 list's flag looks for the item's own instance id among the equipped items (`FUN_141dc9810`, the flag set at
 `0x141dca0a7`). The detail panel compares the item's table id (`0x141dc6f61`). So the panel can read Equipped while the
-row has no E. Why the two ids differ after a start is not known.
+row has no E. That the two ids differ after a start is inferred from the missing E. No test has read them. Why they
+would differ is not known.
 
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
@@ -533,7 +563,12 @@ on the Custom list:
 | Back | Esc or B leaves the list | Always |
 
 With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they
-are not drawn either. The hints come back when the game's own list has the input again: Back, a sort step, a closed
+are not drawn either. In Make preview the game's Back is not drawn too: a click on it did nothing. Our Cancel beside it
+does what Esc and B do there. On the game's own lists Favorite is not drawn on a row of ours that is no custom outfit: G
+marks custom outfits only. A click on the Equip hint there wears our selected row or takes it off, as Enter. A click on
+Favorite marks our custom outfit, as G. On the game's row both hints are the game's.
+
+The hints come back when the game's own list has the input again: Back, a sort step, a closed
 menu, `sbo off`. The game sets each hint's own visibility every frame (`FUN_141dbe210` queues a Refresh, `FUN_1425157f0` runs it). So the
 closet collapses the hint's content and takes the hint's padding in the bar off. The hints right of it close the gap. The
 closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
@@ -579,14 +614,31 @@ pixels in the call. In one game test an import took 72 ms. Which part took the t
 (`Icons.SLOW_IMPORT`) logs one line with its file and its parts: the engine's call, the hidden image that holds the
 texture, the rest. The mod cannot split the engine's call. So the pictures are imported before a page needs them. On
 the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue with the game's own
-pieces: the glyphs of the region pages' slots, the hairs, the other head pieces, then the rest by id.
-It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). A picture of 256 x 256 holds 256 KB of
-graphics memory, so the squares and the glyphs hold 34 MB at most.
+pieces: the glyphs of the region pages' slots, the game's own earrings and glasses, the hairs, the packs' head pieces,
+then the rest by id. It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). The game's own
+earrings and glasses come first, so a player with many framed hair packs keeps them.
+
+A picture of 256 x 256 holds 256 KB of graphics memory. The preload's squares and glyphs hold 34 MB at most. That is the
+preload's share only. The pictures a page loads later come on top, 256 KB each, with no limit. A Lua reload keeps the old
+set in memory until the game closes and imports its own again.
+
+At a first launch the game's own pieces are not known at the title screen: `closet-stock.txt` is not there yet. The
+closet reads them in the first world. So the first title screen preloads the glyphs and the packs' pictures only. The
+log says so once. The preload stays open until it ran over a catalogue that holds the game's own pieces: at the next
+title screen of the same launch, or at the title screen of the next launch. Until then the Head page loads its pictures
+through the queue below. The closet never preloads in a world: an import is a slow frame while the player is in control.
 
 A region page's row (the Head page, the Body page, the Custom list) never imports its picture itself. When the picture
-is not in memory (over the limit, a short title screen, a Lua reload in a world, a new picture) the row shows its glyph
-and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose other parts took
-under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled again for it.
+is not in memory (over the limit, a short title screen, a first launch, a Lua reload in a world, a new picture) the row
+shows its glyph and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose
+other parts took under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled
+again for it. A page that opens puts its pictures in front of the queue. The pictures of a page the player left come
+after them.
+
+A glyph that is not in memory waits in the same way, before every picture. Its rows show the game's Nano Suit icon until
+then. Once the waiting glyphs are in, every row reads its icon again. The game's own lists and the Hair Salon still
+import a missing glyph as they fill their rows. Only a region page reads its rows again once the glyphs are in. On those
+lists a glyph that waits would leave the Nano Suit icon on its rows until the whole list is filled again.
 
 ### Preview pictures
 

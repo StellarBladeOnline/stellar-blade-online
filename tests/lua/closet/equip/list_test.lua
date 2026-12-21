@@ -2691,6 +2691,24 @@ return run('list', {
         eq(l.tick(), 'adam')
         eq(l.aim('b'), false, 'no SB badge on his list') eq(p.lv.sel, p.lv.items[5], 'his list opens on his worn row')
     end,
+    -- Task OL8l: SB equips another row while ours stays worn (one click, page.lua pace.settle_new): with our marks taken
+    -- off and set again its new badge goes off too, and that row is SB's own from then on.
+    sbs_new_badge_under_our_worn_row_goes_off_as_the_first_one_did = function()
+        F.reset()
+        local items = sb(3, 9)
+        items[2].Equiped = true
+        local p = F.page({items = items, focused = 5})
+        local l = make(p, {rows = function() return {{id = 'custom:a', text = 'A', fit = 'a', worn = true}} end})
+        eq(l.tick(), 'lily') eq(l.aim('a'), true)
+        items[1].Equiped, p.lv.sel = true, items[1]; l.tick()
+        eq(l.worn_alias(), 'BS_0', "SB's new badge")
+        l.mark('Equiped', function() return false end)
+        eq(l.mark('Equiped', function(r) return r.fit == 'a' end), true)
+        eq(items[1].Equiped, false) eq(items[2].Equiped, false) eq(p.lv.items[4].Equiped, true)
+        eq(l.own_at(0), true, "SB's row now") eq(l.own_at(1), false)
+        eq(l.mark('Equiped', function() return false end), true, 'ours off')
+        eq(l.worn_alias(), 'BS_0') eq(items[2].Equiped, false)
+    end,
     -- Game check of d2520ba1c: Lily's worn row, the 9th, opened half under the list's bottom edge
     -- (ScrollItemIntoView). The offset puts it on the last whole row.
     a_worn_row_past_the_whole_rows_opens_on_the_last_whole_row = function()
@@ -2746,11 +2764,22 @@ return run('list', {
             fresh[2].Equiped = true
             p.lv.items = fresh -- SB's refill: its badge back, our rows gone.
             eq(l.tick(), 'lily') eq(l.filling(), true)
-            eq(l.worn_alias(), 'BS_1', "SB's badge back meanwhile") eq(l.settling(), true, 'settles while it fills')
+            eq(l.worn_alias(), 'BS_1', "SB's badge back meanwhile") eq(l.settling(), 'BS_1', 'settles while it fills')
             eq(l.aim('b'), false, 'no aim before the fill ends')
             while l.filling() do l.fill_step() end
             eq(l.aim('b'), true, 'the filled list: badge off again') eq(fresh[2].Equiped, false)
             eq(l.settling(), false)
+            -- SB equipped another item after one click, read in the fill: the page's marks then (pace.settle_new) take
+            -- the new badge off as the first one, at the latest once the list is filled.
+            fresh = sb(3, 9)
+            fresh[3].Equiped = true
+            p.lv.items = fresh
+            eq(l.tick(), 'lily') eq(l.settling(), 'BS_1') eq(l.worn_alias(), 'BS_2')
+            l.mark('Equiped', function() return false end)
+            l.mark('Equiped', function(r) return r.fit == 'b' end)
+            while l.filling() do l.fill_step() end
+            l.aim('b')
+            eq(l.worn_alias(), nil, "SB's new badge off") eq(fresh[3].Equiped, false) eq(l.own_at(2), true)
             p.lv.items = sb(3, 10)
             eq(l.tick(), 'adam') eq(l.settling(), false, "Lily's badge is not Adam's list's")
         end)

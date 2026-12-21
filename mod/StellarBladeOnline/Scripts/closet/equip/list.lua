@@ -759,7 +759,8 @@ end
 -- on 16:9 screenshots, so SB may draw its list elsewhere on another screen.
 -- r: x, y the pointer (nil: not known), first, last the drawn entries' indexes, total the items, filled those that are
 -- no blank of SB's, sel the selection (-1: none), hovers the entries that read hovered, was (self.pressed). R:
--- RegionList.ROWS. Answers the row's index, or nil and why. Then what was read.
+-- RegionList.ROWS. Answers the row's index, or nil and why. Then what was read. Last true when the press was on no row
+-- for sure: the pointer known off the rows, no hover, no move of the selection.
 -- The list may rest on a part of a row (a wheel notch moves it by a part [V Ghidra 26123051: 0x142e26300]) that no read
 -- gives, so the place names one row or two neighbours (lo to hi).
 -- shortcut: in every list that can scroll (more items than the 8.3 to 8.65 rows of its view), at its top too, the 10
@@ -798,7 +799,7 @@ function List.pressed(r,R)
     elseif not shown and (gap or y>=R.bottom[1] or hi>=r.filled and hi<r.total) then
         cause='the pointer may be on no row'
     end
-    if cause then return nil,cause,line end
+    if cause then return nil,cause,line,known and not (h or moved) and cause=='no row under the pointer' end
     return s,nil,line
 end
 
@@ -1590,6 +1591,7 @@ function List.new(o)
     -- row a press at x, y was on, read at the press (List.pressed decides). Ours (nil for SB's) and its engine index.
     -- nil, -1 and the cause when no row is shown pressed. Last what was read, for the log. rows: RegionList.ROWS. was:
     -- the selection's index before the press (nil: not known), true when the press is already shown to be on a row.
+    -- Fifth: List.pressed's last.
     function self.pressed(x,y,rows,was)
         local lv=live_list()
         local found,lib=pcall(U.find,ENTRY_LIB)
@@ -1607,10 +1609,10 @@ function List.new(o)
         end
         local sel=U.valid(lv:BP_GetSelectedItem())
         r.sel=sel and tonumber(lv:GetIndexForItem(sel)) or -1
-        local i,cause,line=List.pressed(r,rows)
+        local i,cause,line,none=List.pressed(r,rows)
         local k=i and i>=n and kept[i-n+1]
         if i and i>=n and not k then i,cause=nil,'no row under the pointer' end
-        return k and k.row or nil,i or -1,cause,line
+        return k and k.row or nil,i or -1,cause,line,none
     end
     -- SB's own row count (items without our mark), 0 off a list.
     function self.native()
@@ -1948,8 +1950,9 @@ function List.new(o)
     -- A fill runs (closet/equip/page.lua steps it each frame); fill_step adds its next chunk to the live list.
     function self.filling() return pend~=nil end
     -- Review of 8e457337: aim took SB's badge off on a comrade's list and a refill runs (SB's fresh rows carry SB's
-    -- badge again until aim marks the filled list). The page reads no SB equip meanwhile, as the salon's filling.
-    function self.settling() return gone~=nil and not filled end
+    -- badge again until aim marks the filled list). Answers the alias of that badge, else false: the page takes another
+    -- alias for SB's equip after a press of the player's only (pace.settle_new).
+    function self.settling() return gone~=nil and not filled and gone end
     function self.fill_step()
         local lv=pend and live_list()
         if lv then step_fill(lv) end

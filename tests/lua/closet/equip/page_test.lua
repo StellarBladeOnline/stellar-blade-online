@@ -127,9 +127,9 @@ local function make(w, real, opts)
     -- L.pointer the hovered index (false: none, nil: the cursor), L.first the first one drawn, L.total the items with SB's blanks.
     function L.pressed(x, y, rows, was)
         local hovers, filled = {L.pointer == nil and L.at or L.pointer or nil}, L.n + #L.rows
-        local i, cause, line = List.pressed({x = x, y = y, was = was, sel = L.sel or L.at, hovers = hovers,
+        local i, cause, line, none = List.pressed({x = x, y = y, was = was, sel = L.sel or L.at, hovers = hovers,
             first = L.first or 0, last = (L.first or 0) + 8, total = L.total or filled, filled = filled}, rows)
-        return i and i >= L.n and L.rows[i - L.n + 1] or nil, i or -1, cause, line
+        return i and i >= L.n and L.rows[i - L.n + 1] or nil, i or -1, cause, line, none
     end
     function L.worn_alias() return L.alias, L.wi end
     -- SB's own equipped row (list.lua sb_own): its badge, or L.gone, the row whose badge a comrade's outfit took off.
@@ -421,7 +421,7 @@ local function make(w, real, opts)
         room = function() return s.room ~= false end, -- The closet pass so far left room (s.room false: none).
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
-        lap = opts and opts.lap,
+        lap = opts and opts.lap, sb_toast = opts and opts.sb_toast,
         mods_txt = opts and opts.mods_txt, -- UE4SS's Mods\mods.txt as text (nil: none read).
         search = opts and opts.search,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
@@ -854,6 +854,8 @@ end
 -- reads the double click, late: after it), h.enter(i, how, late) Enter ('key') or A ('pad') on it: SB reads it before the
 -- page's word (late: a pass after it) and gets it only while the native hold lets its Confirm pass then. h.sb_did what SB
 -- did. h.bar: SB's bar, which its refill after an equip writes for the selected row.
+-- Task OL8l: h.twice, SB's list focused twice on its row as in its first list after a start: a press on the row selected
+-- already equips too (FUN_141df12c0). h.lag: passes from SB's equip to its badge in the list. h.equip(i) SB's own equip.
 local function sb_equips(kind, default, old)
     local h = sb_list(old)
     local p, s, L = h.p, h.s, h.L
@@ -866,15 +868,25 @@ local function sb_equips(kind, default, old)
         else return end
         if h.bar then h.bar.IndicatorType = L.at == L.wi and 'UnEquip' or 'Equip' end
     end
+    h.equip = equip
     local function to(i) L.selected = function() return L.rows[i - L.n + 1] end; L.at = i; h.over(i); L.pointer = i end
+    -- A press on row i: SB acts on it at once, its list reads the new badge h.lag passes later.
+    h.to = to
+    local function press(i)
+        local again = h.twice and L.at == i
+        to(i); s.clicks = 1
+        if again and not h.lag then equip(i) end
+        h.pass()
+        if again and h.lag then h.pass(h.lag); equip(i) end
+    end
     function h.mouse(i, late)
-        to(i); s.clicks = 1; h.pass()
+        press(i)
         if not late then equip(i) end
         s.dbls = 1; h.pass()
         if late then equip(i) end
         h.pass(20)
     end
-    function h.one(i) to(i); s.clicks = 1; h.pass(20) end
+    function h.one(i) press(i); h.pass(20) end
     function h.enter(i, how, late)
         to(i); h.pass(30)
         local function sb_reads()
@@ -899,6 +911,36 @@ local function sb_equips(kind, default, old)
     s.worn = list_of({FullOutfit = 'b', Hair = 'h'})
     h.pass(20)
     return h
+end
+-- A comrade's list (sb_equips' L): list.lua's sb_badge. A badge SB set after ours took the first one off stays.
+local function with_badge(L)
+    local mark = L.mark
+    function L.mark(prop, fn)
+        mark(prop, fn)
+        if prop ~= 'Equiped' then return end
+        local on = false
+        for _, r in ipairs(L.rows) do on = on or r.Equiped end
+        if on and L.alias and (L.gone == nil or L.alias == L.was) then
+            L.gone, L.was, L.alias = L.wi, L.alias, nil
+            return true
+        end
+        if not on and L.gone then
+            local back = L.alias == nil
+            L.alias, L.gone = L.alias or L.was, nil
+            return back
+        end
+    end
+end
+-- with_badge's list as list.lua fills it again after SB's equip: it settles for n reads from a new badge on.
+local function with_refill(L, n)
+    with_badge(L)
+    local tick, seen, left = L.tick, L.alias, 0
+    function L.tick()
+        if L.alias and L.alias ~= seen then left = n + 1 end
+        seen, left = L.alias, math.max(0, left - 1)
+        return tick()
+    end
+    function L.settling() return left > 0 and L.gone ~= nil and L.was end
 end
 -- f (head_list's and custom_list's tests) with the fits g0 to g11 (Glasses) and c0 to c11 (suits).
 local function with_glasses(f)
@@ -4018,6 +4060,28 @@ return run('page', {
         p.key('cam_mode') p.key('back') closed('Esc after the camera mode')
         eq(p.key('cam_reset'), true) eq(c.words[#c.words], 'cam_reset', 'the top screen: the view reset')
     end,
+    -- Game check of 21 Dec 2026: SB's "No items available to equip." lay over the Head page for about a second, and
+    -- from the Face Decorations tile the cursor sat on "Glasses: None" with glasses worn. SB's message goes as the
+    -- page opens, not before (it answers the press on SB's own grid). The cursor sits on the worn Glasses row.
+    sbs_face_tile_opens_on_the_worn_glasses_with_sbs_message_off = function()
+        local offs = {}
+        local p, s, _, _, _, B, R = on_button({Glasses = 'g'}, nil,
+            {sb_toast = function(ctx) offs[#offs + 1] = ctx end})
+        s.worn_marks = true
+        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
+        B.sb_id = 'WB_Equip_LookButton2'; s.now = 1; p.tick()
+        p.key('select')
+        s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#offs, 0, 'the message stays on the grid')
+        s.now = 1 + EquipPage.SB_NONE + 0.2; p.tick()
+        same(R.opens, {'head'}) eq(R.at, 'Glasses:g', 'the worn glasses')
+        eq(#offs, 1, "SB's message off with the page") eq(offs[1], s.W.master, 'asked with the pause menu')
+        p.key('back')
+        -- Our Head tile: SB showed no message.
+        B.sb_id = nil; B.focus_id = 'head'; s.now = 4; p.tick()
+        p.key('select')
+        eq(#R.opens, 2) eq(#offs, 1)
+    end,
     -- Review of 7ba59c6fc: a left click on empty space or on EVE while the keys' focus rests on SB's Earring tile (after
     -- Back from SB's Earring list) is no Select on it. Only SB's tile under the mouse arms the wait on a click.
     a_click_off_sbs_tiles_with_the_focus_on_the_earring_tile_opens_nothing = function()
@@ -5753,8 +5817,13 @@ return run('page', {
         L.on('custom:x'); pass(2)
         ok(#bar.drawn() >= 5, "our row of SB's list")
         eq(p.key('picture'), true); pass(2)
-        same(bar.drawn(), {'Zoom', 'Rotate', 'Back'}, 'Make preview')
-        p.key('back'); pass(60)
+        -- Task OL8l: a click on SB's Back did nothing there. Our Cancel beside it does what Esc does: Back is not drawn.
+        same(bar.drawn(), {'Zoom', 'Rotate'}, 'Make preview')
+        local cancel = nil
+        for _, x in ipairs(s.hint_line) do if x.id == 'cancel' then cancel = x end end
+        ok(cancel, 'Cancel shown')
+        s.hint_hover = 'cancel'; p.click('left'); s.hint_hover = nil
+        eq(count(s.logs, 'equip: Make preview of x cancelled'), 1); pass(60)
         local drawn = {}
         for _, l in ipairs(bar.drawn()) do drawn[l] = true end
         ok(drawn['View Stats'] and drawn.Equip and drawn.Back, 'back from Make preview')
@@ -5825,6 +5894,53 @@ return run('page', {
             p.click('left', true); p.click('left', true, true); pass()
             eq(#s.wears, 2, 'a double click: its first press') eq(s.offs, 1)
         end
+    end,
+    -- Task OL8l: the same on SB's own list (Default, By Name, Stock) with a row of ours selected. On SB's row the click is
+    -- SB's Confirm: its equip is the player's choice, ours comes off. On SB's equipped row the hold keeps it from SB, so
+    -- only ours comes off. SB's Favorite hint marks our custom row as G does. In the camera mode SB's bar is hidden.
+    a_click_on_sbs_equip_hint_is_enter_on_sbs_list = function()
+        for _, late in ipairs({false, true}) do
+            local h = sb_equips()
+            local s = h.s
+            local bar = sb_bar(s)
+            local hints = bar.ButtonHorizontalBox.children
+            local name = late and 'late hover' or 'hover'
+            local function click(i, row)
+                h.to(row); h.pass(100)
+                h.L.pointer, s.mouse = false, {1500, 2100} -- On the bar.
+                if not late then hints[i].hover = true end
+                s.clicks = 1; h.pass()
+                if i == 5 and held(s) == 0 then h.equip(row) end -- SB's dispatcher.
+                hints[i].hover = true; h.pass(); hints[i].hover = false; h.pass(30)
+            end
+            click(5, 3); eq(h.map().FullOutfit, 'a', name .. ': our row worn')
+            click(5, 3); eq(h.map().FullOutfit, nil, name .. ': taken off')
+            click(5, 4); eq(h.map().FullOutfit, 'b', name)
+            click(6, 3); eq(h.map().FullOutfit, 'b', name .. ": Back's hint wears nothing")
+            click(5, 0); same(h.sb_did, {}, name .. ": SB's equipped row stays") eq(h.map().FullOutfit, nil, name .. ': ours off')
+            click(5, 4); eq(h.map().FullOutfit, 'b', name)
+            click(5, 1); same(h.sb_did, {'on 1'}, name) eq(h.map().FullOutfit, nil, name .. ": SB's choice: ours off")
+            local favs = #s.fav_calls
+            click(1, 1); eq(#s.fav_calls, favs, name .. ": SB's row: SB's favourite")
+            eq(#s.wears, 6, name .. ': each click once')
+        end
+    end,
+    -- G marks a custom outfit only: on a stock row of ours SB's Favorite hint is not drawn. SB's own row keeps it.
+    sbs_favorite_hint_is_not_drawn_on_a_stock_row_of_ours = function()
+        local p, s, L = make({FullOutfit = 'y'})
+        local bar = sb_bar(s)
+        local full = bar.width()
+        local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+        local function has(l) for _, x in ipairs(bar.drawn()) do if x == l then return true end end return false end
+        local function ours() for _, x in ipairs(s.hint_line or {}) do if x.id == 'fav' then return true end end return false end
+        L.sb(); pass(3); same(bar.drawn(), ALL_HINTS, "SB's row")
+        L.on('stock:x'); pass(3)
+        same(bar.drawn(), {'Zoom', 'Rotate', 'View Stats', 'Equip', 'Back'}, 'a stock row') eq(ours(), false)
+        ok(bar.width() < full, 'no gap left')
+        p.key('fav'); eq(#s.fav_calls, 0, 'G marks nothing')
+        L.on('custom:x'); pass(3); ok(has('Favorite') or ours(), 'a custom outfit')
+        L.on('stock:x'); pass(3); eq(has('Favorite') or ours(), false, 'a stock row again')
+        L.sb(); pass(3); same(bar.drawn(), ALL_HINTS, "SB's row again") eq(bar.width(), full)
     end,
     -- Review of af7092d5: SB's type comes back when our Custom row not worn leaves, whatever ours was. SB's hidden
     -- row is worn (UnEquip); the cursor on a Custom row not worn set Equip. Off the row, Back and a menu forget each
@@ -6399,6 +6515,214 @@ return run('page', {
         same(h.map(), {Hair = 'h'}) eq(#h.s.wears, 0) eq(h.s.offs, 0) eq(held(h.s), 0)
         eq(count(h.s.logs, "equip: a press on SB's own equipped suit row takes ours off"), 0)
     end,
+    -- Task OL8l (game test of 79a9a5722, 2 of 2 starts): SB's first list has its equipped suit selected with no E badge. One
+    -- click there makes SB equip it and its badge comes about 0.1 s later. Ours stays worn. A double click, Enter or A
+    -- after it, and an equip of SB's with no click, take ours off. The same on every list, for a row SB had not equipped,
+    -- with the default suit put on by that click, and over a frame of 3 s.
+    one_click_that_makes_sb_equip_keeps_ours = function()
+        local SLOT = {face = {'Glasses', 'g'}, earring = {'EarringL', 'e'}}
+        for _, kind in ipairs({'suit', 'default', 'face', 'earring', 'lily', 'adam', 'drone'}) do
+            for _, lag in ipairs({0, 3, 15, 'a long frame'}) do
+                for _, next_input in ipairs({'nothing', 'mouse', 'late mouse', 'key', 'pad', 'no click'}) do
+                    local name = ('%s, badge after %s, then %s'):format(kind, lag, next_input)
+                    local list = kind == 'default' and 'suit' or kind
+                    local h = sb_equips(list, kind == 'default' and 2 or nil)
+                    local s, L, ST = h.s, h.L, h.ST
+                    local comrade, slot = ST.worn ~= nil and (kind == 'lily' or kind == 'adam' or kind == 'drone'), SLOT[kind]
+                    if comrade then with_badge(L) end
+                    local function ours()
+                        if comrade then return ST.comrade_worn(kind) end
+                        return h.map()[slot and slot[1] or 'FullOutfit']
+                    end
+                    if comrade then ST.comrade_wear(kind, 'b') elseif slot then s.worn = list_of({[slot[1]] = slot[2]}) end
+                    if kind ~= 'default' then L.wi, L.alias = nil, nil end -- No E badge yet.
+                    h.twice, h.lag = true, lag ~= 0 and lag or nil
+                    h.p.forget('test'); h.to(0); h.pass(200) -- The list opens.
+                    local fit, wears = ours(), #s.wears
+                    if lag == 'a long frame' then
+                        h.lag = nil; s.clicks = 1; h.pass(); h.k = h.k + 300; h.equip(0); h.pass(20)
+                    else h.one(0) end
+                    eq(#h.sb_did, 1, name .. ': SB equipped') eq(ours(), fit, name .. ': one click keeps ours')
+                    eq(#s.wears, wears, name) eq(s.offs, 0, name)
+                    eq(count(s.logs, ('equip: SB equipped its %s row after one click: the closet outfit kept')
+                        :format(list)), 1, name)
+                    if comrade then eq(L.alias, nil, name .. ": SB's new badge off under ours") end
+                    h.twice, h.lag = false, nil
+                    h.pass(200)
+                    eq(ours(), fit, name .. ': 2 s later')
+                    if next_input == 'nothing' then h.one(0); eq(ours(), fit, name .. ': another click')
+                    elseif next_input == 'no click' then
+                        h.equip(1); h.pass(20); eq(ours(), nil, name .. ': ours off')
+                    elseif not slot then -- Glasses and earrings: the tests below.
+                        if next_input == 'key' or next_input == 'pad' then h.enter(0, next_input)
+                        else h.mouse(0, next_input == 'late mouse') end
+                        eq(ours(), nil, name .. ': ours off')
+                    end
+                end
+            end
+        end
+    end,
+    -- Review of Task OL8l: a double click that was on no row of SB's list (the tile that opens the list, a bar hint,
+    -- off the rows, a row of ours) says nothing about the next click: that one click keeps ours too.
+    one_click_soon_after_a_double_click_off_sbs_rows_keeps_ours = function()
+        for _, place in ipairs({'tile', 'tile, the double read over the list', "SB's Favorite hint", "SB's Back hint",
+            'off the rows', 'our row', 'our row, the double refused', 'a hint, dropped'}) do
+            for _, wait in ipairs({5, 40, 90, 150}) do
+                for _, lag in ipairs({0, 10}) do
+                    local name = ('%s, one click %d ms later, badge after %d'):format(place, wait * 10, lag)
+                    local h = sb_equips()
+                    local s, L = h.s, h.L
+                    local hint = sb_bar(s).ButtonHorizontalBox.children[place:find('Favorite') and 1 or 6]
+                    L.wi, L.alias = nil, nil -- No E badge yet.
+                    h.p.forget('test')
+                    if place:find('tile') then
+                        L.kind = nil; h.pass(200)
+                        s.clicks = 1; h.pass()
+                        if place ~= 'tile' then L.kind = 'suit'; h.to(0); h.pass(5) end
+                        s.dbls = 1; h.pass(5)
+                        L.kind = 'suit'; h.to(0)
+                    else
+                        h.to(0); h.pass(200)
+                        if place:find('our row') then h.to(3); h.pass(200)
+                        else L.pointer, s.mouse = false, {1500, 2100} end
+                        hint.hover = place:find('hint') ~= nil
+                        if place:find('dropped') then s.page = 0; h.pass(); s.page = 1 -- Another tab, then ours.
+                        else s.clicks = 1; h.pass() end
+                        if place:find('refused') then h.over(5) end -- The pointer moved between the two presses.
+                        s.dbls = 1; h.pass()
+                        hint.hover = false; h.to(0)
+                    end
+                    h.pass(wait)
+                    local fit = h.map().FullOutfit
+                    ok(fit, name)
+                    h.twice, h.lag = true, lag > 0 and lag or nil
+                    h.one(0); h.pass(200)
+                    same(h.sb_did, {'on 0'}, name) eq(h.map().FullOutfit, fit, name .. ': ours stays')
+                end
+            end
+        end
+    end,
+    -- A double click on a comrade's list says nothing about a click on the next list.
+    one_click_soon_after_a_double_click_on_another_list_keeps_ours = function()
+        local h = sb_equips('lily')
+        h.mouse(0) -- Nothing of ours on Lily: SB's own.
+        h.L.kind, h.L.wi, h.L.alias = 'suit', nil, nil; h.to(0); h.pass(20)
+        h.twice = true; h.one(0)
+        same(h.map(), {FullOutfit = 'b', Hair = 'h'})
+    end,
+    -- A click (SB's sort) and a refill that brings the badge back aim took off: no equip of SB's.
+    a_click_and_a_refill_with_the_old_badge_is_no_sb_equip = function()
+        local h = sb_equips('lily')
+        local L, s = h.L, h.s
+        with_refill(L, 2)
+        h.wear('b'); h.to(1); h.pass(200); s.sb_equips = nil
+        s.clicks = 1; h.pass(); L.alias = L.was; h.pass(20)
+        eq(h.ST.comrade_worn('lily'), 'b') eq(s.sb_equips, nil)
+        eq(count(s.logs, "equip: lily list refill: SB's BS_01 badge is not an SB equip, the closet outfit kept"), 1)
+    end,
+    -- A double click on SB's equipped glasses leaves ours on. One click seconds later, SB's badge read after a long
+    -- frame: ours stays.
+    one_click_long_after_a_double_click_on_sbs_glasses_keeps_ours = function()
+        local h = sb_equips('face')
+        h.s.worn = list_of({Glasses = 'g'}); h.pass(20)
+        h.mouse(0); same(h.sb_did, {'off 0'}) h.pass(300)
+        h.s.clicks = 1; h.pass(); h.k = h.k + 300; h.equip(0); h.pass(20)
+        same(h.sb_did, {'off 0', 'on 0'}) same(h.map(), {Glasses = 'g'})
+    end,
+    -- An older DLL that counts no clicks: the bind's one click keeps ours, its two clicks take ours off.
+    one_bind_click_that_makes_sb_equip_keeps_ours = function()
+        for _, two in ipairs({false, true}) do
+            local h = sb_equips(nil, nil, true)
+            h.L.wi, h.L.alias = nil, nil
+            h.p.forget('test'); h.to(0); h.pass(200)
+            h.p.click('left'); h.pass(3)
+            if two then h.p.click('left') end
+            h.pass(5); h.equip(0); h.pass(20)
+            same(h.map(), {FullOutfit = not two and 'b' or nil, Hair = 'h'}, tostring(two))
+        end
+    end,
+    -- Review of Task OL8l: SB's equip on a comrade's list read while the list fills again (list.settling). A double
+    -- click, Enter or Confirm takes ours off, one click keeps it with SB's new badge off, as with no fill.
+    a_comrades_sb_equip_read_during_the_refill_follows_the_players_press = function()
+        for _, kind in ipairs({'lily', 'adam', 'drone'}) do
+            for _, reads in ipairs({1, 2, 8}) do
+                for _, how in ipairs({'mouse', 'late mouse', 'key', 'late key', 'pad', 'one click', 'no click'}) do
+                    local name = ('%s, %d settling reads, %s'):format(kind, reads, how)
+                    local h = sb_equips(kind)
+                    local ST, L, s = h.ST, h.L, h.s
+                    with_refill(L, reads)
+                    h.wear('b'); eq(ST.comrade_worn(kind), 'b', name) eq(L.alias, nil, name) h.pass(200)
+                    s.sb_equips = nil
+                    if how == 'one click' then
+                        h.to(1); h.pass(200); h.twice = true; h.one(1)
+                    elseif how == 'no click' then h.equip(1); h.pass(20)
+                    elseif how:find('mouse') then h.mouse(1, how == 'late mouse')
+                    else h.enter(1, how:match('%a+$'), how == 'late key') end
+                    same(h.sb_did, {'on 1'}, name)
+                    if how == 'one click' or how == 'no click' then
+                        eq(ST.comrade_worn(kind), 'b', name .. ': ours stays')
+                        if how == 'one click' then eq(L.alias, nil, name .. ": SB's new badge off under ours") end
+                    else
+                        eq(ST.comrade_worn(kind), nil, name .. ': ours off') eq(L.alias, 'BS_02', name)
+                        same(s.sb_equips, {kind}, name .. ': SB\'s equip told once')
+                    end
+                    same(h.map(), {FullOutfit = 'b', Hair = 'h'}, "EVE's look untouched")
+                end
+            end
+        end
+    end,
+    -- A click counted before a pass that read the count is dropped, but SB took it: one click still. A double click among
+    -- the dropped ones is the player's choice.
+    a_dropped_click_that_made_sb_equip_keeps_ours_too = function()
+        for _, double in ipairs({false, true}) do
+            local h = sb_equips()
+            h.s.page = 0; h.pass(); h.s.page = 1 -- Another tab, then Equipment again.
+            h.s.clicks, h.s.dbls = 1, double and 1 or 0
+            h.pass(); h.equip(1); h.pass(20)
+            same(h.map(), {FullOutfit = not double and 'b' or nil, Hair = 'h'}, tostring(double))
+        end
+    end,
+    -- The first press of a double click made SB equip already: the double click takes ours off, before SB's badge is read
+    -- or after it. The third press of a triple click changes nothing of that. Enter soon after one click too.
+    a_double_click_whose_first_press_made_sb_equip_takes_ours_off = function()
+        for _, lag in ipairs({0, 3, 15}) do
+            for _, how in ipairs({'mouse', 'late mouse', 'triple', 'key', 'late key', 'pad'}) do
+                for _, badge in ipairs({true, false}) do
+                    local name = ('badge after %d, %s, %s'):format(lag, how, badge and 'badge' or 'no badge')
+                    local h = sb_equips('suit', badge and 2 or nil)
+                    if not badge then h.L.wi, h.L.alias = nil, nil end
+                    h.twice, h.lag = true, lag > 0 and lag or nil
+                    h.p.forget('test'); h.to(0); h.pass(200) -- The list opens.
+                    if how == 'triple' then
+                        h.s.clicks = 1; h.pass(); h.s.dbls = 1; h.pass(); h.s.clicks = 1; h.pass(lag); h.equip(0); h.pass(20)
+                    elseif how:find('mouse') then h.mouse(0, how == 'late mouse')
+                    else h.one(0); h.enter(0, how:match('%a+$'), how == 'late key') end
+                    same(h.map(), {Hair = 'h'}, name .. ': ours off')
+                end
+            end
+        end
+    end,
+    -- SB's glasses or earrings: its first press puts them on and its double click takes them off again. Never both off.
+    a_double_click_that_puts_sbs_glasses_on_and_off_keeps_ours = function()
+        for _, kind in ipairs({'face', 'earring'}) do
+            for _, lag in ipairs({0, 3, 15}) do
+                for _, late in ipairs({false, true}) do
+                    for _, on in ipairs({false, true}) do
+                        local name = ('%s, badge after %d, %s, %s'):format(kind, lag, late and 'late' or 'early', on and 'on' or 'off')
+                        local slot, fit = kind == 'face' and 'Glasses' or 'EarringL', kind == 'face' and 'g' or 'e'
+                        local h = sb_equips(kind)
+                        if not on then h.L.wi, h.L.alias = nil, nil end
+                        h.s.worn = list_of({[slot] = fit, Hair = 'h'})
+                        h.twice, h.lag = true, lag > 0 and lag or nil
+                        h.p.forget('test'); h.to(0); h.pass(200) -- The list opens.
+                        h.mouse(0, late); h.pass(200)
+                        same(h.sb_did, on and {'off 0', 'on 0'} or {'on 0', 'off 0'}, name)
+                        if not on then same(h.map(), {[slot] = fit, Hair = 'h'}, name .. ': ours kept') end
+                    end
+                end
+            end
+        end
+    end,
     -- The cancels of a double click hold on SB's row too. A press on SB's row 0 and a double click on its row 1 are no
     -- pair.
     input_between_the_clicks_on_sbs_equipped_suit_keeps_ours = function()
@@ -6565,15 +6889,7 @@ return run('page', {
             for _, how in ipairs({'mouse', 'key', 'pad'}) do
                 local h = sb_equips(kind)
                 local ST, L = h.ST, h.L
-                local mark = L.mark
-                function L.mark(prop, fn) -- list.lua's sb_badge.
-                    mark(prop, fn)
-                    if prop ~= 'Equiped' then return end
-                    local on = false
-                    for _, r in ipairs(L.rows) do on = on or r.Equiped end
-                    if on and L.alias then L.gone, L.was, L.alias = L.wi, L.alias, nil; return true end
-                    if not on and L.gone then L.alias, L.gone = L.alias or L.was, nil; return true end
-                end
+                with_badge(L)
                 for i = 1, 3 do
                     h.wear('b'); eq(ST.comrade_worn(kind), 'b', kind .. ' worn ' .. i) eq(L.alias, nil)
                     if how == 'mouse' then h.mouse(0) else h.enter(0, how) end

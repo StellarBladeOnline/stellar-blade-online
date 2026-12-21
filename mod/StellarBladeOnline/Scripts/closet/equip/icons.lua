@@ -12,8 +12,9 @@
 --     ImportFileAsTexture2D, kept as above), log, folder=the mod folder (the preview pictures),
 --     exists=fn(file) -> bool (default io.open)}
 -- Icons.new(o) -> {path(file) -> 'Texture2D\'<path>\'' and its texture, or nil, glyph(name) -> the path of
---     closet/ui/icons/<name>.png, row(row, later) -> IconAssetPath|nil, placeholder(row) -> the row's glyph,
---     frame_next() -> fit, path, texture | nil,
+--     closet/ui/icons/<name>.png, row(row, later) -> IconAssetPath|nil, placeholder(row, later) -> the row's glyph,
+--     page() -> the rows asked from now on wait before those asked until now (a page opened),
+--     frame_next() -> fit, path, texture | nil, nil, nil, true once the last waiting glyph is in,
 --     waiting() -> how many icons wait for a frame, pass() -> ends an engine frame's work, drop(file), forget()}
 -- A pack image is never framed while a row is built (game check of 77d1e14c: 4520 ms on the salon's open frame). The
 -- row takes the pack image and its fit waits; frame_next frames one waiting icon a call (closet/wiring.lua: one a
@@ -92,6 +93,19 @@ function Icons.new(o)
     local files={} -- Fits whose framed or preview file waits for its import.
     local cache,said={},{}
     local waiting,wanted,framed,total={},{},0,0 -- Fits in frame order, fit -> pack image, framed and asked this load.
+    local mine=0 -- The first fits of waiting that the page now open asked for (page below).
+    -- A fit waits: after the others of the page now open, before those of a page left. One of this page keeps its
+    -- place. old: only when it waits already.
+    local function wait_for(fit,old)
+        local at=nil
+        for i,f in ipairs(waiting) do if f==fit then at=i; break end end
+        if at and at<=mine or old and not at then return end
+        if at then table.remove(waiting,at) end
+        mine=mine+1
+        table.insert(waiting,mine,fit)
+    end
+    local function next_done() table.remove(waiting,1); mine=math.max(0,mine-1) end
+    local glyphs={} -- Glyph files that wait for their import (glyph with later).
     local failed={} -- Fits whose pack image did not load: their rows take their slot's glyph.
     local stages={} -- Fit -> its lookup's stage over calls (closet/thumbs.lua's ensure_framed), with its time.
     -- Game check of 0e3cff2c: most CNS Head rows drew a generic suit outline: each fit's icon decision, said
@@ -132,7 +146,17 @@ function Icons.new(o)
         cache[file]=c
         return c.path,x
     end
-    function self.glyph(name) return self.path(GLYPHS..name..'.png') end
+    -- later: a glyph not imported yet waits for frame_next, before every picture (each row of its slot stands on it).
+    -- The row shows SB's own Nano Suit icon until then.
+    function self.glyph(name,later)
+        local file=GLYPHS..name..'.png'
+        if not later or cache[file] then return self.path(file) end
+        if said[file] then return nil end
+        for _,f in ipairs(glyphs) do if f==file then return Icons.DEFAULT end end
+        glyphs[#glyphs+1]=file
+        return Icons.DEFAULT
+    end
+    function self.page() mine=0 end
     local function timed(what,fn,...)
         local t=clock()
         local a,b,c,d=fn(...)
@@ -145,12 +169,8 @@ function Icons.new(o)
     local function load(fit,file,later)
         if cache[file] or not later and spent<Icons.BUDGET then return timed('import',self.path,file) end
         if later and said[file] then return nil end
-        if not files[fit] then
-            files[fit]=file
-            -- A fit that waits for its framing keeps its place (wanted stays set once it was framed).
-            for _,f in ipairs(waiting) do if f==fit then return nil end end
-            waiting[#waiting+1]=fit
-        end
+        files[fit]=files[fit] or file
+        wait_for(fit)
     end
     -- A row's icon: a stock row's table icon (ItemTable row+0xd0, FSBItemTableProperty.Asset2D FString [V Ghidra
     -- 2026-11-29: property record 0x145e0edf0, name 0x145dd4bb0, gen 0x15 Str, offset 0xd0; struct params
@@ -167,7 +187,7 @@ function Icons.new(o)
     -- queued to the render thread (FUN_1445fd980) [V Ghidra 26123051].
     function self.row(row,later)
         if row.glyph then
-            local g=self.glyph(row.glyph)
+            local g=self.glyph(row.glyph,later)
             if g then return g end
         end
         if row.display and row.icon then return "Texture2D'"..row.icon.."'" end
@@ -192,7 +212,10 @@ function Icons.new(o)
                 p=file and exists(file) and load(row.fit,file,later)
                 if p then decided(row,'preview '..file); return p end
                 -- Its file waits for a later frame: the glyph until then.
-                if files[row.fit] then return self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit') end
+                if files[row.fit] then
+                    wait_for(row.fit)
+                    return self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit',later)
+                end
                 if stock then
                     decided(row,"glyph: its OutfitImage is SB's stock UI texture")
                 elseif failed[row.fit] then
@@ -201,8 +224,9 @@ function Icons.new(o)
                     decided(row,'pack image, framed at a later frame')
                     if wanted[row.fit]==nil and not Thumbs.framing_off() then
                         wanted[row.fit],total=row.icon,total+1
-                        waiting[#waiting+1]=row.fit
+                        wait_for(row.fit)
                     end
+                    wait_for(row.fit,true)
                     return row.icon:find("'",1,true) and row.icon or "Texture2D'"..row.icon.."'"
                 end
                 if not (failed[row.fit] or stock) then decided(row,'glyph: no OutfitImage') end
@@ -215,30 +239,34 @@ function Icons.new(o)
                 return row.icon:find("'",1,true) and row.icon or "Texture2D'"..row.icon.."'"
             end
         end
-        local g=self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit')
+        local g=self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit',later)
         if g then return g end
         if not HAIR[slot] then return Icons.DEFAULT end
     end
     -- A row's icon until its turn comes (closet/equip/list.lua's lazy icons): its glyph name's, else its slot's glyph.
-    -- No file check, no pack image: one cached import a glyph.
-    function self.placeholder(row)
+    -- No file check, no pack image: one cached import a glyph, made in this call unless later.
+    function self.placeholder(row,later)
         if row.glyph then
-            local g=self.glyph(row.glyph)
+            local g=self.glyph(row.glyph,later)
             if g then return g end
         end
         local slot=row.slot and Fits.base(row.slot) or row.fit and (Fits.get(row.fit) or {}).Slot
-        return self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit')
+        return self.glyph(Icons.GLYPH[slot] or Slots.glyph(slot) or 'full_outfit',later)
     end
     -- The next waiting icon framed (one engine frame at most): its fit, its IconAssetPath and its texture, else nil.
     -- An image that does not load is said once and dropped (its rows take their slot's glyph from then on); with no
     -- world it waits for a later call.
     function self.frame_next()
         if spent>=Icons.BUDGET then return nil end -- This frame's imports took the budget: the next frame goes on.
+        if #glyphs>0 then
+            timed('import',self.path,table.remove(glyphs,1))
+            return nil,nil,nil,#glyphs==0
+        end
         if #waiting>0 then
             local fit=waiting[1]
             local file=files[fit]
             if file then
-                table.remove(waiting,1)
+                next_done()
                 files[fit]=nil
                 local p,t=timed('import',self.path,file)
                 if p then return fit,p,t end
@@ -251,7 +279,8 @@ function Icons.new(o)
                 st)
             st.ms=st.ms+(clock()-t0)*1000
             if why=='later' or why=='no world' then return nil end
-            table.remove(waiting,1)
+            local first=mine>0
+            next_done()
             stages[fit]=nil
             if made then
                 framed=framed+1
@@ -259,13 +288,19 @@ function Icons.new(o)
                 log(('closet thumbs: framed %d of %d (%s%s)'):format(framed,total,fit,
                     took and (', %.0f ms: %s'):format(took*1000,parts) or ''))
                 -- Its import is one more block of time: the next call's.
-                if exists(made) then files[fit]=made; table.insert(waiting,1,fit) end
+                if exists(made) then
+                    files[fit]=made
+                    table.insert(waiting,1,fit)
+                    if first then mine=mine+1 end
+                end
                 return nil
             end
             if why~='no texture' then -- Framing is off (said by closet/thumbs.lua): only the file imports stay.
-                local keep={}
-                for _,f in ipairs(waiting) do if files[f] then keep[#keep+1]=f end end
-                waiting=keep
+                local keep,front={},0
+                for n,f in ipairs(waiting) do
+                    if files[f] then keep[#keep+1]=f; if n<=mine then front=front+1 end end
+                end
+                waiting,mine=keep,front
                 return nil
             end
             failed[fit]=true
@@ -277,17 +312,23 @@ function Icons.new(o)
     -- before a menu shows, one a call (closet/wiring.lua: one a frame on the title screen, after the hints' key
     -- icons). catalogue: the catalogue {[fit id]=item}, SB's own pieces too (task OL8k: they were left out, so the Head
     -- page imported all its pictures as it opened). First the glyphs of the region pages' slots: a row's stand-in is
-    -- imported as the page opens else. Then the hair fits (the Hair Salon shows all its tiles at once), the other head
+    -- imported as the page opens else. Then SB's own earrings and glasses (the Head page: with many framed hair packs
+    -- the limit was spent before them), the hair fits (the Hair Salon shows all its tiles at once), the packs' head
     -- pieces, the rest by id: at most Icons.PRELOAD squares (each texture is GPU memory) and PRELOAD_CHECKS file checks
-    -- a call. True while more are left. An import that fails stops the preload (a menu imports as before).
+    -- a call. True while more are left. An import that fails stops the preload (a menu imports as before). Another
+    -- catalogue (SB's own pieces merged later) starts the list again: what is in memory is passed over, the limit is
+    -- one for all.
     local pre,pre_i,pre_n,pre_g,pre_ms=nil,1,0,0,0
+    local pre_of,pre_said,pre_off=nil,0,false -- The list's catalogue, the count last said, a failed import.
     function self.preload_next(catalogue)
-        if not o.folder then return false end
-        if pre==nil then
-            pre={}
+        if not o.folder or pre_off then return false end
+        if pre==nil or pre_of~=catalogue then
+            pre,pre_i,pre_of={},1,catalogue
             for id,item in pairs(catalogue or {}) do
                 local slot=type(item)=='table' and item.Slot or nil
-                pre[#pre+1]={id=tostring(id),rank=HAIR[slot] and 1 or slot and Slots.group(slot)=='head' and 2 or 3}
+                local head=slot and Slots.group(slot)=='head'
+                pre[#pre+1]={id=tostring(id),rank=HAIR[slot] and 2 or head and (tostring(id):find('^SB%.') and 1 or 3)
+                    or 4}
             end
             local seen={}
             for _,s in pairs(Slots.BY_ID) do
@@ -308,7 +349,7 @@ function Icons.new(o)
                 if not p then
                     said[file]=nil -- A menu's import says it again.
                     log('closet icons: preload stopped: '..file..' did not import')
-                    pre_i=#pre+1
+                    pre_off=true
                     return false
                 end
                 if k.rank==0 then pre_g=pre_g+1 else pre_n=pre_n+1 end
@@ -316,12 +357,13 @@ function Icons.new(o)
             end
         end
         if pre_i<=#pre and pre_n<Icons.PRELOAD then return true end
-        if pre_n+pre_g>0 then
+        if pre_n+pre_g>pre_said then
+            pre_said=pre_n+pre_g
             log(('closet icons: %d framed icons preloaded (%.0f ms, one a frame, with %d glyphs)'):format(pre_n,pre_ms,pre_g))
         end
         return false
     end
-    function self.waiting() return #waiting end
+    function self.waiting() return #waiting+#glyphs end
     -- The end of an engine frame's icon work: said when it took over SLOW.
     function self.pass()
         if spent>Icons.SLOW then

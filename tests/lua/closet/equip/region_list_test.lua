@@ -34,7 +34,7 @@ local function make(p, o)
         make_row = function(cls, lv, src) spy.made = spy.made + 1; return List.make_row(cls, lv, src) end,
         row_class = function() return F.CLASS end, controller = function() return PC end,
         icon = o.icon or function(row) spy.icons[#spy.icons + 1] = row.id; return "Texture2D'/G/" .. row.id .. "'" end,
-        title = o.title, message = o.message, clock = o.clock or still, room = o.room,
+        title = o.title, message = o.message, clock = o.clock or still, room = o.room, page = o.page,
         typing = o.typing,
         log = function(m) spy.logs[#spy.logs + 1] = m end})
     return r, spy
@@ -1257,6 +1257,25 @@ return run('region_list', {
         framed.f1 = "Texture2D'/M/f1'"
         eq(r.reicon(nil), 2, 'every row read again') eq(r.reicon(nil), 0)
         r.close() eq(r.reicon(nil), 0, 'no page: nothing')
+    end,
+    -- Task OL8l: the page's open says so once (closet/equip/icons.lua's page), before a row asks for its icon. With no
+    -- fit named every row reads its icon again, a None row too: its glyph waited for its import.
+    an_open_says_so_and_a_none_row_takes_its_glyph_late = function()
+        F.reset()
+        local p = F.page({})
+        local said, glyph = {}, "Texture2D'/G/late'"
+        local r = make(p, {page = function() said[#said + 1] = 'page' end, icon = function(row)
+            said[#said + 1] = row.id
+            return row.fit and "Texture2D'/G/pic'" or glyph
+        end})
+        r.open('head', {{id = 'none:Glasses', none = true, slot = 'Glasses', text = 'None'},
+            {id = 'Glasses:g', slot = 'Glasses', fit = 'g', text = 'G'}}, nil, p.lv)
+        r.tick() r.tick()
+        eq(said[1], 'page') eq(said[2], 'none:Glasses')
+        local lv = p.overlay.children[2]
+        glyph = "Texture2D'/G/in'"
+        eq(r.reicon(nil), 1) eq(lv.items[1].IconAssetPath, "Texture2D'/G/in'")
+        for i = 2, #said do ok(said[i] ~= 'page', 'one page') end
     end,
     -- INTO (the Custom sort, game check of 70c7d235: our whole copy drawn in the root canvas showed a second list
     -- over SB's place): open with SB's ListView puts only our ListView in its parent panel with its slot's alignment
