@@ -2203,8 +2203,15 @@ return run('list', {
             shown = {e3, e1}
             read(1)
             eq(g3.vis, 0, "SB's row in our old entry: its stars back")
+            -- Task OL8e (game test of 6cd99afb8: SB's stars on a row of ours and none on SB's row): the same entries in the
+            -- same order draw each other's rows.
+            e1.item = p.lv.items[3]
+            read(1)
+            eq(g1.vis, 2, "our row in SB's row's entry: the stars Hidden") eq(g3.vis, 0, "SB's row keeps its stars")
+            e1.item, e3.item = p.lv.items[1], p.lv.items[3]
+            read(1)
+            eq(g1.vis, 0, "swapped: SB's row has its stars") eq(g3.vis, 2, 'our row has none')
             -- Our row back in that entry and selected: white again; stop writes nothing on the entries it frees.
-            e3.item = p.lv.items[3]
             p.lv.select(2)
             i3.ColorAndOpacity = {R = 0.1, G = 0.1, B = 0.1, A = 1}
             read(1)

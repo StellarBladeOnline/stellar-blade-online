@@ -785,7 +785,7 @@ function List.new(o)
     local gone=nil -- The ItemAlias of SB's row whose Equiped badge a comrade's closet outfit took off.
     -- Raw name keys -> words (closet/equip/names.lua; o.text: the string table, for tests).
     local names=Names.new({log=log,text=o.text})
-    local entries_at={} -- The drawn entries' addresses at the last words pass (no string built).
+    local entries_at,items_at={},{} -- The drawn entries' and their items' addresses at the last words pass (no string).
     -- Measured in game (list 12.8-17.5 KB a pass with SB's Earring list open): the drawn entries read once a
     -- pass (p, at: the pass and the list's address; e: the valid entries), shared by name_rows and hovered.
     local de={e={}}
@@ -937,11 +937,17 @@ function List.new(o)
         nm_memo=memo
         local shown=displayed(lv)
         local same=#shown==#entries_at
+        -- Task OL8e (game test of 6cd99afb8, 21:59:50: SB's three stars on 'Test outfit C' and none on SB's Planet Diving
+        -- Suit, until the next refill): SB's list drew other rows in the same entries, in the same order. By the
+        -- entries' addresses alone that was no new set, so the stars stayed as the rows before had them.
+        local found,lib=pcall(U.find,ENTRY_LIB)
         for i=1,#shown do
             local at=id_of(shown[i])
-            if entries_at[i]~=at then same=false; entries_at[i]=at end
+            local ok,it=pcall(item_of,found and lib,shown[i])
+            local io=ok and it and id_of(it) or nil
+            if entries_at[i]~=at or items_at[i]~=io then same=false; entries_at[i],items_at[i]=at,io end
         end
-        for i=#shown+1,#entries_at do entries_at[i]=nil end
+        for i=#shown+1,#entries_at do entries_at[i],items_at[i]=nil,nil end
         if same and not changed then
             if walk_i<=#walk_q then walk_step() end -- The walks a budget stopped go on.
             if filled and icons_left then icons_ahead(lv,shown) end -- The reads a budget stopped go on.
@@ -1842,7 +1848,7 @@ function List.new(o)
     -- Every kept object dropped with no engine call (the master may be freed); the row class stays.
     function self.forget()
         kept,kind,filled,dirty,lname,hid,up,rows_n,l_at,memo,pend=({}),nil,false,false,nil,nil,false,nil,nil,{},nil
-        de,entries_at,slice_at,walk_q,walk_i={e={}},{},-math.huge,{},1
+        de,entries_at,items_at,slice_at,walk_q,walk_i={e={}},{},{},-math.huge,{},1
         wk,bk,named_at,listed,marks_since,keyed={},{},{},nil,{},{}
         tk={next=-math.huge,hot=-math.huge}
         dk={next=-math.huge,hot=-math.huge}

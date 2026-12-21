@@ -2386,7 +2386,7 @@ function EquipPage.new(o)
         return x~=nil and y~=nil and not (x>=A.x and x<A.x+A.w and y>=A.y and y<A.y+A.h)
     end
     -- Task OL8e: SB's own wheel zoom would run with the notch that moves our list (closet/equip/camera.lua's
-    -- list_wheel). True with the pointer on the Custom list, or on a region page's opened over SB's open list (no
+    -- list_wheel). True with the pointer on the Custom list, or on a region page's list opened over SB's (no
     -- e.frame: the grid's tiles open theirs with SB's list closed, where SB zooms nothing). Not in the camera mode, nor
     -- while SB reads a pad: its stick zooms through the same value.
     function pace.list_wheel()
