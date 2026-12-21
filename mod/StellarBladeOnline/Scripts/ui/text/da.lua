@@ -82,7 +82,7 @@ return {
     chat={you='Dig',partner='Partner',said='%s: ',hint='Besked · Enter for at sende · Tab: svar · Esc for at lukke',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='I nærheden · /c eller /g: hele serveren · Tab: svar',global='[Global] ',
-        global_wait='Vent %d s før din næste besked til hele serveren.',
+        slow='%d s',not_sent_slow=' (ikke sendt: vent %d s)',
         no_session='Chat kræver en session eller PvP-lobbyen.',
         alone='Ingen anden spiller er forbundet endnu: dine beskeder vises kun på din skærm.',
         off='Chat er slået fra (SBO-menuen, Indstillinger, Chat).',

@@ -79,7 +79,7 @@ return {
     chat={you='أنت',partner='الشريك',said='%s: ',hint='رسالة · Enter للإرسال · Tab للردود · Esc للإغلاق',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='رسالة للقريبين · /c أو /g للخادم كله · Tab للردود',global='[عام] ',
-        global_wait='انتظر %d ث قبل رسالتك التالية إلى الخادم كله.',
+        slow='%d ث',not_sent_slow=' (لم تُرسل: انتظر %d ث)',
         no_session='تحتاج الدردشة إلى جلسة أو ردهة PvP.',
         alone='لا يوجد لاعب آخر متصل بعد: تبقى رسائلك على شاشتك فقط.',
         off='الدردشة متوقفة (قائمة SBO، الإعدادات، الدردشة).',not_sent=' (لم تُرسل)',

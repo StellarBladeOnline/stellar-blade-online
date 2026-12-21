@@ -81,7 +81,7 @@ return {
     chat={you='Jij',partner='Partner',said='%s: ',hint='Bericht · Enter: verzenden · Tab: antwoorden · Esc: sluiten',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='In de buurt · /c of /g: hele server · Tab: antwoorden',global='[Globaal] ',
-        global_wait='Wacht %d s voor je volgende bericht aan de hele server.',
+        slow='%d s',not_sent_slow=' (niet verzonden: wacht %d s)',
         no_session='Chatten kan alleen in een sessie of in de PvP-lobby.',
         alone='Er is nog geen andere speler verbonden: je berichten blijven op je eigen scherm.',
         off='Chat staat uit (SBO-menu, Instellingen, Chat).',

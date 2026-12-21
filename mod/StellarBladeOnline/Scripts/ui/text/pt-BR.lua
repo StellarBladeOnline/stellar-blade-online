@@ -82,7 +82,7 @@ return {
     chat={you='Você',partner='Parceiro',said='%s: ',hint='Mensagem · Enter: enviar · Tab: respostas · Esc: fechar',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='Por perto · /c ou /g: servidor inteiro · Tab: respostas',global='[Global] ',
-        global_wait='Espere %d s antes da sua próxima mensagem para o servidor inteiro.',
+        slow='%d s',not_sent_slow=' (não enviada: espere %d s)',
         no_session='O chat precisa de uma sessão ou do lobby PvP.',
         alone='Ainda não há outro jogador conectado: suas mensagens aparecem só na sua tela.',
         off='O chat está desativado (menu SBO, Configurações, Chat).',

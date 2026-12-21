@@ -5,14 +5,12 @@
 -- they go. Lua tables only: a reload starts a new model, and nothing here writes a file, a log or the console. Chat
 -- text must never reach event(), notice(), status, a log, a report, the console or the settings; counts may.
 -- A line is {who='you'|'partner'|'system', name=the partner's (partner only), text, at=the caller's clock in seconds,
--- time='HH:MM', unsent=true once the native part could not send it, scope='say'|'global' for a line of the SBO realm
+-- time='HH:MM', unsent=true once the native part could not send it (slowed=the seconds to wait when the relay's
+-- slowmode refused it), scope='say'|'global' for a line of the SBO realm
 -- (Online's chat: say reaches the players within 60 m, global every player of the server; 'channel' only on a
 -- received line, from a sender that still uses that scope)}.
 local Chat={}
 local MAX,WAIT,GAP=200,4,0.5 -- Bytes a line, lines waiting to leave, seconds between two (two a second).
--- SBO-Server's relay.md "Limits": the global_chat bucket at its defaults, one line every 5 s with a burst of 2. The relay
--- drops a line over it without a word, so the mod keeps its own lines to the whole server under it.
-local EVERY,BURST=5,2
 local PASTE=4096 -- Bytes of a typed line cleaned at most: a pasted megabyte would hold the game thread 100 ms.
 local Line=require('core.line')
 local Quick=require('online.session.chat.quick')
@@ -22,14 +20,17 @@ Chat.clean,Chat.wrap,Chat.columns=Line.clean,Line.wrap,Line.columns
 function Chat.new(lines,on)
     lines,on=tonumber(lines) or 50,on~=false and on~='off'
     local self,feed,outbox,session,last,taken,realm={},{},{},false,nil,nil,false
-    local full=nil -- When the global pace's bucket is full again (nil: full now); a cleared feed keeps it.
+    -- The relay's global chat slowmode (SBO-Server's relay.md "Limits", wire 9): slow seconds between two lines to the
+    -- whole server, 0 off, from slowmode(); sent: when her last one was typed; ready: when the next may go (nil: now);
+    -- global: the global line taken last. A cleared feed or a new session keeps the first three.
+    local slow,sent,ready,global=0,nil,nil,nil
     local function add(line)
         line.time=os.date('%H:%M')
         feed[#feed+1]=line
         if #feed>lines then table.remove(feed,1) end
         return line
     end
-    function self.clear() feed,outbox,taken={},{},nil end
+    function self.clear() feed,outbox,taken,global={},{},nil,nil end
     -- Each check of the link: true while a session holds (a friend linked, a rejoin pending, the loopback, a lobby
     -- member linked, EVE in the SBO lobby, or the SBO realm in Online: main/pass.lua); realm_on: true while the lines
     -- go to the SBO realm (Online's chat) instead of the Steam link. Its end clears everything, notices too: call it
@@ -44,8 +45,8 @@ function Chat.new(lines,on)
     -- Chat turned on or off while the mod runs (the menu's Options): as new's on.
     function self.enable(v) on=v~=false and v~='off' end
     -- A line typed: shown at once and queued, or false and why: 'empty' (the box closes), 'no_session', 'off',
-    -- 'too_fast' (four already wait), 'wait' and the whole seconds left (a global line sooner than EVERY and BURST
-    -- allow). To the SBO realm, a line that starts with /c or /g (either case) and a space goes to every player of the
+    -- 'too_fast' (four already wait), 'wait' and the whole seconds left (a global line sooner than the slowmode
+    -- allows). To the SBO realm, a line that starts with /c or /g (either case) and a space goes to every player of the
     -- server (scope global, the prefix dropped); any other goes to the players near (scope say).
     function self.send(text,now)
         text=Chat.clean(#text>PASTE and text:sub(1,PASTE) or text)
@@ -59,9 +60,9 @@ function Chat.new(lines,on)
         if not on then return false,'off' end
         if #outbox>=WAIT then return false,'too_fast' end
         if scope=='global' then
-            local left=(full or now)-(BURST-1)*EVERY-now -- Seconds until the bucket holds one line again.
-            if left>0 then return false,'wait',math.ceil(left) end
-            full=math.max(full or now,now)+EVERY
+            local left=self.wait(now)
+            if left then return false,'wait',left end
+            sent,ready=now,now+slow
         end
         local line=add({who='you',text=text,at=now,scope=scope})
         outbox[#outbox+1]=line
@@ -72,10 +73,29 @@ function Chat.new(lines,on)
     function self.take(now)
         if not outbox[1] or (last and now-last<GAP) then return nil end
         last,taken=now,table.remove(outbox,1)
+        if taken.scope=='global' then global=taken end
         return taken.text,taken.scope
     end
     -- The native part could not send the line taken last.
     function self.fail() if taken then taken.unsent=true end end
+    -- The whole seconds before a line to the whole server may go, or nil when one may go now.
+    function self.wait(now)
+        local left=ready and ready-now
+        return left and left>0 and math.ceil(left) or nil
+    end
+    -- The relay's slowmode in seconds (sbo-chat.txt's "slowmode <n>": its welcome, a staff change): counted from her
+    -- last global line at once, as the relay counts it.
+    function self.slowmode(n)
+        slow=math.tointeger(tonumber(n)) or 0
+        ready=sent and sent+slow
+    end
+    -- The relay refused her newest global line (sbo-chat.txt's "slowed <s>"): that line not sent with the seconds she
+    -- waits, the countdown from them.
+    function self.slowed(s,now)
+        s=math.tointeger(tonumber(s)) or 0
+        if global then global.unsent,global.slowed=true,s end
+        ready=now+s
+    end
     -- The partner's line, cleaned, or nil when there is no session, chat is off or nothing is left of it. scope: a
     -- line of the SBO realm, 'say', 'channel' or 'global' (global marked in the feed).
     function self.receive(name,text,now,scope)
@@ -99,13 +119,15 @@ end
 -- partner card and holds chat lines and notices, newest at the bottom: while the box is closed, the last 6 rows of the
 -- lines under 8 s old; while open, the last 12 on the panel's glass, the box under them. Her lines are teal (the
 -- partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row; a line to
--- the whole server starts with the global mark (words.global). Enter (main.lua's bind) opens the box in a world during
--- a session (or sbo loopback, or in the SBO lobby, or in Online once the SBO realm welcomed her) with chat on, never
--- while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
--- game ignores its keys and the box has the keyboard (kit.input with the chat's field, focused again 50 ms later):
--- Slate types the characters, so any layout, accents and dead keys work. Enter sends the line (shown at once; an empty
--- one closes the box; one too fast stays in it; a global one too soon stays in it, the feed says the seconds left), Esc
--- cancels; the game's input comes back 150 ms after a close, so that key never reaches the game.
+-- the whole server starts with the global mark (words.global); one the relay refused ends with the seconds to wait.
+-- Enter (main.lua's bind) opens the box in a world during a session (or sbo loopback, or in the SBO lobby, or in Online
+-- once the SBO realm welcomed her) with chat on, never while the game is paused or shows the mouse cursor; outside a
+-- session it says so, once per 10 s. While open the game ignores its keys and the box has the keyboard (kit.input with
+-- the chat's field, focused again 50 ms later): Slate types the characters, so any layout, accents and dead keys work.
+-- Enter sends the line (shown at once; an empty one closes the box; one too fast stays in it; a global one too soon
+-- stays in it). While the slowmode runs in Online, the box shows its seconds left at its right after the global mark,
+-- in place of the byte counter. Esc cancels; the game's input comes back 150 ms after a close, so that key never
+-- reaches the game.
 -- The box closes and empties by itself when the session ends (the history goes with it), chat turns off (her lines
 -- hide too), the game pauses or shows the mouse cursor (UI-DESIGN 7.4: a game screen keeps its keys; the friend's
 -- photo pause too), our HUD hides or the kit turns off. While the SBO menu covers the feed, the menu shows the newest
@@ -132,11 +154,13 @@ function Chat.view(o)
     local kit,model,settings,theme=o.kit,o.model,o.settings,o.theme
     local self,open,now,back_at,refocus_at,said,covered,heard={},false,0,nil,nil,nil,false,nil
     local words=T.en.chat
-    -- Under the feed: the glass and the box, shown while open, with its byte counter at its right; the box takes the
-    -- mouse (a click focuses it).
+    -- Under the feed: the glass and the box, shown while open, with its byte counter at its right, or there the
+    -- slowmode's countdown (right-aligned: a language's words may be longer); the box takes the mouse (a click focuses
+    -- it).
     kit.add('chat',{x=96,y=330,w=1300,h=660,hit=true},function(b)
         b.panel(0,0,1300,660)
-        return {box=b.field(24,572,1132,56,words.hint),count=b.text(1172,580,'','num',theme.grey)}
+        return {box=b.field(24,572,1132,56,words.hint),count=b.text(1172,580,'','num',theme.grey),
+            slow=b.text(1284,600,'','status',theme.grey,{X=1,Y=0.5})}
     end)
     kit.add('feed',{x=96,y=330,w=1300,h=40+ROWS*HIGH,shown=true},function(b)
         local rows={}
@@ -153,7 +177,7 @@ function Chat.view(o)
             or line.who=='partner' and (line.name~='' and line.name or words.partner)
         line.rows=wrap('['..line.time..'] '..(line.scope=='global' and words.global or '')
             ..(who and words.said:format(who) or '')..Quick.show(line.text,words.quick)
-            ..(line.unsent and words.not_sent or ''))
+            ..(line.unsent and (line.slowed and words.not_sent_slow:format(line.slowed) or words.not_sent) or ''))
         line.drawn,line.drawn_unsent=words,line.unsent
     end
     local function colour(line)
@@ -213,6 +237,14 @@ function Chat.view(o)
         end
         pad_view.draw({mode=mode,chips=chips,chip=chip,keys=keys,buttons=buttons,row=row,col=col})
     end
+    -- The box's right end, while open: the slowmode's seconds left in Online, else the byte counter from COUNT bytes.
+    local function counter(v)
+        local left=model.realm() and model.wait(now)
+        local n=#v.box.text()
+        v.slow.set(left and words.global..words.slow:format(left) or '')
+        v.count.set(not left and n>=COUNT and string.format('%d/%d',n,MAX) or '')
+        v.count.color(n>MAX and theme.error or theme.grey)
+    end
     function self.is_open() return open end
     -- The newest notice under 8 s old, or nil: the menu shows it while it covers the feed (UI-DESIGN 4.4).
     function self.notice()
@@ -244,7 +276,7 @@ function Chat.view(o)
         if not v then return false end -- The kit turned off as it took the input: given back.
         open,back_at,refocus_at,pointing=true,nil,os.clock()+REFOCUS,mouse==true
         v.box.set('')
-        v.count.set('')
+        counter(v)
         v.box.hint(model.realm() and words.hint_global or words.hint) -- In Online it names /c and /g (whole server).
         draw()
         return true
@@ -289,11 +321,11 @@ function Chat.view(o)
         if not open then return end
         local v=kit.view('chat')
         if not v then return self.close() end
-        local ok,why,left=model.send(quick or v.box.text(),now)
+        local ok,why=model.send(quick or v.box.text(),now)
         if ok then
-            if not quick then v.box.set(''); v.count.set('') end
-        elseif why=='wait' then model.system(words.global_wait:format(left),now) -- The line stays in the box.
-        elseif why~='too_fast' then return self.close() end
+            if not quick then v.box.set('') end
+        elseif why~='too_fast' and why~='wait' then return self.close() end -- Too fast or too soon: kept in the box.
+        counter(v)
         refocus_at=os.clock()+REFOCUS
         draw()
     end
@@ -356,11 +388,7 @@ function Chat.view(o)
         if not (open or back_at) then kit.input(false,'chat') end
         if kit.ready() then draw() end
         local v=open and kit.view('chat')
-        if v then -- The counter: one read of the box a 250 ms while open, a count only.
-            local n=#v.box.text()
-            v.count.set(n>=COUNT and string.format('%d/%d',n,MAX) or '')
-            v.count.color(n>MAX and theme.error or theme.grey)
-        end
+        if v then counter(v) end -- One read of the box a 250 ms while open, a count only.
     end
     -- Each frame: the game's input back, the box focused again, once due.
     function self.tick(t)

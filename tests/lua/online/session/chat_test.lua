@@ -181,7 +181,7 @@ do
     sent,said=chat.send('near',1)
     text,scope=chat.take(1)
     assert(sent and said.scope=='say' and text=='near' and scope=='say')
-    for i,typed in ipairs({'/C up','/g up','/G up'}) do -- 10 s apart: under the global pace.
+    for i,typed in ipairs({'/C up','/g up','/G up'}) do
         sent,said=chat.send(typed,10*i)
         text,scope=chat.take(10*i)
         assert(sent and said.text=='up' and text=='up' and scope=='global',typed)
@@ -207,31 +207,41 @@ do
     assert(chat.realm()==false and chat.active()==false,'No session: no realm')
 end
 
--- The global pace (SBO-Server's relay.md "Limits": 1 line every 5 s with a burst of 2, the relay's defaults): a global
--- line sooner is not shown or queued, the answer gives the whole seconds left. Say lines are not paced. The pace
--- outlives a session's end. 10 s without a global line give the burst of 2 back.
+-- The slowmode (SBO-Server's relay.md "Limits", wire 9): slowmode(n) sets N from the native part's lines; 0, the start,
+-- never waits. A global line sooner than N s after the last one typed is not shown or queued: 'wait' and the whole
+-- seconds left, as wait() gives them. Say lines and the Steam link are not slowed. A new N counts from the last global
+-- line at once. A new session keeps the countdown. slowed(s) marks the global line taken last not sent with s, never a
+-- say line taken after it. The countdown then starts from s.
 do
     chat=Chat.new()
     chat.session(true,true)
-    assert(chat.send('/g one',100) and chat.send('/g two',100),'Two at once: the burst')
-    local ok,why,left=chat.send('/g three',100)
-    assert(not ok and why=='wait' and left==5 and #chat.lines()==2,'The third waits 5 s, not shown')
-    assert(chat.send('near',100) and chat.send('/x near',100) and #chat.lines()==4,'say is not paced')
+    assert(chat.send('/g a',100) and chat.send('/g b',100) and chat.wait(100)==nil,'N = 0: no wait')
+    chat.slowmode(5)
+    local ok,why,left=chat.send('/g c',100)
+    assert(not ok and why=='wait' and left==5 and #chat.lines()==2 and chat.wait(100)==5,'5 s from b')
+    assert(chat.send('near',100) and chat.send('/x near',100) and #chat.lines()==4,'say is not slowed')
     for t=100,101.5,0.5 do assert(chat.take(t)) end
-    ok,why,left=chat.send('/g three',102.5)
-    assert(not ok and why=='wait' and left==3,'2.5 s left: 3')
-    assert(chat.send('/G three',105),'5 s after the burst: one more')
-    ok,why,left=chat.send('/c four',105)
-    assert(not ok and why=='wait' and left==5)
+    ok,why,left=chat.send('/g c',102.25)
+    assert(not ok and why=='wait' and left==3 and chat.wait(102.25)==3,'2.75 s left: 3')
+    assert(chat.send('/G c',105) and chat.wait(105)==5,'At 0 it goes: the next 5 s from it')
+    chat.slowmode(2); assert(chat.wait(105.5)==2,'A new N counts from the last line at once')
+    chat.slowmode(0); assert(chat.wait(105.5)==nil and chat.send('/g d',105.5),'0: off')
+    chat.slowmode(10)
     chat.session(false); chat.session(true,true)
-    ok,why,left=chat.send('/g four',106)
-    assert(not ok and why=='wait' and left==4,'A new session keeps the pace')
-    assert(chat.send('/g four',110))
-    assert(select(2,chat.send('/g five',110))=='wait')
-    assert(chat.send('/g a',120) and chat.send('/g b',120),'10 s later: the burst again')
-    assert(select(2,chat.send('/g c',120))=='wait')
-    chat.session(true) -- The Steam link: no scope, no pace.
-    assert(chat.send('/g d',120))
+    ok,why,left=chat.send('/g e',106)
+    assert(not ok and why=='wait' and left==10 and chat.wait(115)==1,'A new session keeps it')
+    assert(chat.send('/g e',115.5) and chat.send('later',115.5))
+    local text,scope=chat.take(116)
+    assert(text=='e' and scope=='global' and chat.take(116.5)=='later')
+    chat.slowed(7,117)
+    local lines=chat.lines()
+    assert(lines[#lines-1].text=='e' and lines[#lines-1].unsent and lines[#lines-1].slowed==7
+        and not lines[#lines].unsent,'The global line taken last, not the say line after it')
+    assert(chat.wait(117)==7 and select(2,chat.send('/g f',123.5))=='wait' and chat.send('/g f',124),
+        'The countdown from the relay\'s seconds')
+    chat.clear(); chat.slowed(3,200); assert(chat.wait(200)==3,'A cleared feed: the countdown only')
+    chat.session(true) -- The Steam link: no scope, no wait.
+    assert(chat.send('/g g',200))
 end
 
 -- The view (Chat.view): the feed and the box on a fake kit (ui_kit_test tests the kit itself: the field, its focus and
@@ -621,11 +631,18 @@ box.text='/c  à tous'; view.send()
 assert(rows[12].s=='[21:04] [Global] Vous : à tous',rows[12].s)
 box.text='/G  salut'; view.send()
 assert(rows[12].s=='[21:04] [Global] Vous : salut',rows[12].s)
--- A third to the whole server at once: it stays in the box, the feed says the seconds left (a notice, no chat text).
+-- The slowmode at 5 s (wire 9): a third to the whole server at once stays in the box. The feed gets nothing. The box's
+-- right end shows the global mark and the seconds left in place of the byte counter, down to nothing at 0. Then
+-- Enter sends it.
+local slow=built.chat.view.slow
+model.slowmode(5)
 box.text='/g encore'; view.send()
-assert(view.is_open() and box.text=='/g encore' and rows[11].s=='[21:04] [Global] Vous : salut',box.text)
-assert(rows[12].s=='[21:04] Attendez 5 s avant votre prochain message à tout le serveur.' and rows[12].c=='grey',
-    rows[12].s)
+assert(view.is_open() and box.text=='/g encore' and rows[12].s=='[21:04] [Global] Vous : salut',box.text)
+assert(slow.s=='[Global] 5 s' and slow.c=='grey' and count.s=='',slow.s)
+box.text=('a'):rep(205); view.slow(73.25); assert(slow.s=='[Global] 3 s' and count.s=='','The countdown wins the slot')
+view.slow(76); assert(slow.s=='' and count.s=='205/200','At 0: the counter back')
+box.text='/g encore'; view.send()
+assert(box.text=='' and rows[12].s=='[21:04] [Global] Vous : encore' and slow.s=='[Global] 5 s',rows[12].s)
 box.text='près'; view.send()
 assert(rows[12].s=='[21:04] Vous : près',rows[12].s)
 model.receive('Kaanta','loin',80,'global'); view.slow(80)
@@ -636,8 +653,15 @@ do
     local t1,s1=model.take(3e9)
     local t2,s2=model.take(4e9)
     local t3,s3=model.take(5e9)
-    assert(t1=='à tous' and s1=='global' and t2=='salut' and s2=='global' and t3=='près' and s3=='say')
+    local t4,s4=model.take(6e9)
+    assert(t1=='à tous' and s1=='global' and t2=='salut' and s2=='global' and t3=='encore' and s3=='global'
+        and t4=='près' and s4=='say')
 end
+-- The relay refused "encore" (its slowed): red with the seconds it gave, the countdown from them. "près" came after.
+model.slowed(9,80); view.slow(80)
+assert(rows[9].s=='[21:04] [Global] Vous : encore (non envoyé : attendez 9 s)' and rows[9].c=='red',rows[9].s)
+assert(rows[10].s=='[21:04] Vous : près' and rows[10].c=='white' and slow.s=='[Global] 9 s',rows[10].s)
+model.slowmode(0); view.slow(80.25); assert(slow.s=='','Off: no countdown')
 view.close(); model.session(true)
 view.open(); assert(box.hint=='Message · Entrée : envoyer · Tab : réponses · Échap : fermer','A Coop session: its hint')
 view.close()

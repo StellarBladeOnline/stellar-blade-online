@@ -60,11 +60,13 @@ function M.gap_line(began)
 end
 -- sbo-chat.txt, taken and deleted at once: her chat lines (a member's, or a player's of the SBO realm in Online) to
 -- the chat (on the line above EVE while the feed cannot show them: the UI off or failed, or still warming), her race
--- lines to the race, her camp rests to the group module, a line of ours that could not go to the chat's fail. Every
--- 250 ms, and each frame while a race is armed.
+-- lines to the race, her camp rests to the group module, a line of ours that could not go to the chat's fail, the SBO
+-- realm's slowmode and its refusals to the chat's countdown. Every 250 ms, and each frame while a race is armed.
 function M.inbox()
     for _,line in ipairs(M.link.take_chat()) do
         if line.fail then M.chat.fail()
+        elseif line.slowmode then M.chat.slowmode(line.slowmode)
+        elseif line.slowed then M.chat.slowed(line.slowed,M.chat_clock)
         elseif line.race then M.race.receive(line.race)
         elseif line.gift then
             local ok,e=true,nil

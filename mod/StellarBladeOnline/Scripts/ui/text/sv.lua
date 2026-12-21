@@ -81,7 +81,7 @@ return {
     chat={you='Du',partner='Medspelare',said='%s: ',hint='Meddelande · Enter: skicka · Tab: svar · Esc: stäng',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='I närheten · /c eller /g: hela servern · Tab: svar',global='[Global] ',
-        global_wait='Vänta %d s före ditt nästa meddelande till hela servern.',
+        slow='%d s',not_sent_slow=' (inte skickat: vänta %d s)',
         no_session='Chatten kräver en session eller PvP-lobbyn.',
         alone='Ingen annan spelare är ansluten än: dina meddelanden syns bara på din skärm.',
         off='Chatten är av (SBO-menyn, Inställningar, Chatt).',not_sent=' (inte skickat)',

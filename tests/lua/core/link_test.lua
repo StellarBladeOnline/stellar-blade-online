@@ -1654,6 +1654,10 @@ assert(#chat==5 and chat[1].text=='salut à tous' and chat[1].name=='Lily Rose' 
     and chat[1].from==nil and chat[2].fail and chat[3].name=='#0042' and chat[3].scope=='global'
     and chat[3].text=='tout le monde' and chat[4].scope=='channel' and chat[4].text=='la carte'
     and chat[5].from=='2002' and chat[5].scope==nil)
+-- The SBO realm's slowmode (wire 9): its seconds and a refusal's, numbers only; any other shape is ignored.
+files[CHAT]='slowmode 5\nslowed 3\nslowmode\nslowed -1\nslowmode 10 s\nslowmode 0\n'
+chat=link.take_chat()
+assert(#chat==3 and chat[1].slowmode==5 and chat[2].slowed==3 and chat[3].slowmode==0 and chat[1].text==nil)
 
 -- A race track: read whole, written whole through a temporary file.
 local TRACK='C:\\Mod\\sbo-track-quest.txt'

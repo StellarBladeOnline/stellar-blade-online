@@ -622,9 +622,12 @@ which keeps working. Other scripts than the Latin one need the keyboard and the 
   `/g group at the lift`. Upper case works too (`/C`, `/G`). The prefix is not sent. Lines to the whole server show
   `[Global]` in front, yours and theirs. Each line from another player shows her SBO name, from any map or channel. The
   box's hint says `Message nearby · /c or /g: whole server · Tab: replies`. On a controller, `/` is on the Shift page of
-  the keyboard, in place of `$`. The server takes one line a second. Lines typed faster wait their turn. Lines to the
-  whole server can go two in a row, then one every 5 s. One typed sooner stays in the box. The chat says how many
-  seconds to wait. A line that finds four waiting turns red and ends with `(not sent)`. The server never sends you your
+  the keyboard, in place of `$`. The server takes one line a second. Lines typed faster wait their turn. Each player
+  sends one line to the whole server every 5 s, or the wait the server's staff set (0 turns it off). While that wait
+  runs, the right end of the box shows `[Global]` and the seconds left, for example `[Global] 3 s`. A line to the whole
+  server typed sooner stays in the box. Enter sends it once the count is gone. If the server still refuses one, it
+  turns red with `(not sent: wait <n> s)` at its end. The count then starts from those seconds. A line that finds four
+  waiting turns red and ends with `(not sent)`. The server never sends you your
   own line back. After a map change the box and the history stay while the game joins the new map. A line typed during
   that join turns red too. 30 s with no welcome from the server ends the chat as the end of a session does. A group in
   Online chats the same way: its lines go through the server too.

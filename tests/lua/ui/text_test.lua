@@ -157,7 +157,7 @@ local function notices(w)
     end
     for _,text in ipairs({w.saves.on,fill(w.saves.off),w.saves.off:format(w.saves.see_log),w.saves.build,
         w.saves.manual:format('4','4'),w.chat.no_session,w.chat.alone,
-        w.chat.off,w.chat.ui_off,fill(w.chat.global_wait),w.join.bad}) do lines[#lines+1]=text end
+        w.chat.off,w.chat.ui_off,w.join.bad}) do lines[#lines+1]=text end
     -- Night Operation's notices (online/modes/nightop/run.lua, with the UI off): the start, a wave, a clear, the end
     -- and why; for two players, her notice of his start (with each level's word) and his of each refusal, and whose
     -- EVE died; the points a run
@@ -302,9 +302,16 @@ for name in pairs(CULTURES) do
         and w.chat.hint_global:find('Tab',1,true),name..'.chat.hint_global: no /c, /g or Tab')
     assert(w.chat.global:find('^%[.+%] $') and columns(w.chat.global)<=18,name..'.chat.global: '..w.chat.global)
     assert(w.chat.map==nil and w.chat.hint_map==nil,name..': the map words are gone with the channel scope')
-    -- The feed's notice of a global line typed too soon (online/session/chat.lua) takes the seconds left as one %d.
-    assert(select(2,w.chat.global_wait:gsub('%%d',''))==1 and not w.chat.global_wait:find('%%s'),
-        name..'.chat.global_wait: one %d')
+    -- The slowmode (online/session/chat.lua): the countdown after the global mark at the box's right end. The end of
+    -- a global line the relay refused. Each takes the seconds as one %d. The longest countdown (3600 s) keeps to 20
+    -- columns.
+    for _,k in ipairs({'slow','not_sent_slow'}) do
+        local text=w.chat[k]
+        assert(type(text)=='string' and select(2,text:gsub('%%d',''))==1 and not text:find('%%s'),
+            name..'.chat.'..k..': one %d')
+    end
+    fits(name..'.chat.slow',w.chat.global..w.chat.slow:format(3600),20)
+    assert(w.chat.global_wait==nil,name..': global_wait is gone: the box shows the countdown')
     -- The pad keyboard's row 5 (online/session/ui/chat_pad.lua): keys of 300 units, (300-60)//23 = 10 columns; Shift,
     -- Space and Delete start after their pad glyph's 56 units, (244-60)//23 = 8; Keyboard is a chip.
     local k=w.chat.keys

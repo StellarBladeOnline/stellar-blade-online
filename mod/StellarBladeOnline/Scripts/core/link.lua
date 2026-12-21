@@ -1038,7 +1038,9 @@ function Link.new(folder,fs)
     -- The native part's sbo-chat.txt, taken and deleted at once: {text=,from=} for each member's line (from: her
     -- SteamID as digits; ours in the loopback), {text=,name=,scope=} for each line of the SBO realm (name: her SBO
     -- name, or '#' and the last 4 digits of her SteamID; scope: 'say', 'channel' or 'global'), {fail=true} when one
-    -- of ours could not go, {race=} for each of her race lines, {gift=} for each of her gift lines (or a gift of ours
+    -- of ours could not go, {slowmode=} for the SBO realm's global chat slowmode in seconds (its welcome, a staff
+    -- change), {slowed=} when the realm refused her newest global line (the seconds she waits), {race=} for each of her
+    -- race lines, {gift=} for each of her gift lines (or a gift of ours
     -- that could not go, as her refusal), {rest=,from=} for each member's camp rest (the zone's alias, her SteamID as
     -- digits), oldest first; a score line goes to take_score(), a dr line to take_dr(), a mode line to take_mode();
     -- anything else is ignored.
@@ -1054,6 +1056,7 @@ function Link.new(folder,fs)
             local dr_from,dr_text=line:match('^dr (%d+) (.+)$')
             local moder,word,moded=line:match('^mode (%d+) (%l+) (.+)$')
             local scope,named,heard=line:match('^realm (%l+) ([^\t]+)\t(.+)$')
+            local slowmode,slowed=line:match('^slowmode (%d+)$'),line:match('^slowed (%d+)$')
             if scope=='say' or scope=='channel' or scope=='global' then
                 lines[#lines+1]={text=heard,name=named,scope=scope}
             elseif scorer then
@@ -1071,7 +1074,9 @@ function Link.new(folder,fs)
             elseif rested then lines[#lines+1]={rest=rested,from=by}
             elseif raced then lines[#lines+1]={race=raced}
             elseif gifted then lines[#lines+1]={gift=gifted}
-            elseif line=='fail' then lines[#lines+1]={fail=true} end
+            elseif line=='fail' then lines[#lines+1]={fail=true}
+            elseif slowmode then lines[#lines+1]={slowmode=tonumber(slowmode)}
+            elseif slowed then lines[#lines+1]={slowed=tonumber(slowed)} end
         end
         return lines
     end

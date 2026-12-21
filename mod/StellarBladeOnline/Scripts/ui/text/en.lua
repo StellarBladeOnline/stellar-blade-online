@@ -78,9 +78,9 @@ return {
     chat={you='You',partner='Partner',said='%s: ',hint='Message · Enter to send · Tab: replies · Esc to close',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='Message nearby · /c or /g: whole server · Tab: replies',global='[Global] ',
-        -- A line to the whole server typed sooner than the mod's pace allows (online/session/chat.lua): the
-        -- seconds to wait, in the feed.
-        global_wait='Wait %d s before your next message to the whole server.',
+        -- The slowmode's seconds left, after the global mark at the box's right end (online/session/chat.lua), then
+        -- the end of a line to the whole server the relay refused, with the seconds to wait.
+        slow='%d s',not_sent_slow=' (not sent: wait %d s)',
         no_session='Chat needs a session or the PvP lobby.',
         alone='No other player is connected yet: your messages stay on your screen.',
         off='Chat is off (SBO menu, Settings, Chat).',not_sent=' (not sent)',

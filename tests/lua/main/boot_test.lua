@@ -513,6 +513,11 @@ assert(on_line:find('|Kaanta: secret one|Kaanta joined.|',1,true) and on_line:fi
 local made=table.concat(chat_calls,'|',calls+1)
 assert(made:find('^session false false|receive Kaanta secret one [%d.]+ nil|fail|session true false|receive Kaanta '
     ..'secret two [%d.]+ nil$'),made) -- No realm (online.mmo's realm): the Steam link's lines, with no scope.
+-- The SBO realm's slowmode (wire 9) and its refusal go to the chat's countdown, the refusal with the chat's clock.
+calls=#chat_calls
+chat_lines={{slowmode=5},{slowed=3}}; loops[2].f()
+made=table.concat(chat_calls,'|',calls+1)
+assert(made:find('slowmode 5|slowed 3 [%d.]+$'),made)
 chat_lines={{text='\u{E000}4 Thanks!'},{text='\u{E000}9 x'}}; loops[2].f(); local tail=table.concat(said,'|')
 assert(tail:find('Kaanta: Thanks!',1,true) and tail:find('Kaanta: x',1,true) and not tail:find('\u{E000}',1,true),
     'U10: a quick reply on the line above EVE, never the marker')

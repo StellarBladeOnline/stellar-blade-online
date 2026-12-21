@@ -82,7 +82,7 @@ return {
     chat={you='Вы',partner='Партнер',said='%s: ',hint='Сообщение · Enter: отправить · Tab: ответы · Esc: закрыть',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='Рядом · /c или /g: весь сервер · Tab: ответы',global='[Общий] ',
-        global_wait='Подождите %d с до следующего сообщения всему серверу.',
+        slow='%d с',not_sent_slow=' (не отправлено: подождите %d с)',
         no_session='Для чата нужна сессия или PvP-лобби.',
         alone='Пока не подключен ни один другой игрок: ваши сообщения видны только вам.',
         off='Чат выключен (меню SBO, Настройки, Чат).',not_sent=' (не отправлено)',
