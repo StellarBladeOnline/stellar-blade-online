@@ -61,7 +61,7 @@ def capsules():
     pos.append((2, 0, 13)); bone.append(4)  # on the suit-only bone
     return np.array(pos), np.array(bone)
 
-def mesh_uexp(names, bones, n_imp, with_morph, with_cloth, zero_normal=None):
+def mesh_uexp(names, bones, n_imp, with_morph, with_cloth, zero_normal=None, sim_scale=1.0):
     """The exports' data: [morph target], [clothing asset], skeletal mesh; then the package tag."""
     pos, bone = capsules(); nv = len(pos)
     nrm = np.zeros_like(pos); nrm[:, :2] = pos[:, :2]; nrm[-2:] = (1, 0, 0)
@@ -77,7 +77,7 @@ def mesh_uexp(names, bones, n_imp, with_morph, with_cloth, zero_normal=None):
     if with_cloth:
         start = len(out); out += b'\x09' * 10
         sim = pos[[10, 50, 90]] + (0.01, 0, 0)
-        out += struct.pack('<i', 3) + sim.astype('<f4').tobytes() + struct.pack('<i', 3) + nrm[[10, 50, 90]].astype('<f4').tobytes()
+        out += struct.pack('<i', 3) + sim.astype('<f4').tobytes() + struct.pack('<i', 3) + (nrm[[10, 50, 90]] * sim_scale).astype('<f4').tobytes()
         out += b'\x09' * 12
         spans.append((start, len(out) - start))
     start = len(out); m = bytearray(b'\x05' * 8)  # unversioned properties stand-in
@@ -117,7 +117,7 @@ def mesh_uexp(names, bones, n_imp, with_morph, with_cloth, zero_normal=None):
     out += m; spans.append((start, len(m)))
     return bytes(out) + b'\xc1\x83\x2a\x9e', spans, pos, bone, nrm
 
-def write_suit(folder, with_physics=True, with_morph=True, with_cloth=True, cloth_key=False, zero_normal=None):
+def write_suit(folder, with_physics=True, with_morph=True, with_cloth=True, cloth_key=False, zero_normal=None, sim_scale=1.0):
     """A cooked legacy package as retoc to-legacy writes it."""
     names = ['/Script/CoreUObject', 'Package', 'Class', '/Script/Engine', 'SkeletalMesh', 'MorphTarget',
              'ClothingAssetCommon', 'MaterialInstanceConstant', 'PhysicsAsset', SKIN_MI, 'MI_Skin', CLOTH_MI, 'MI_Cloth',
@@ -132,7 +132,7 @@ def write_suit(folder, with_physics=True, with_morph=True, with_cloth=True, clot
         if key == 'phys' and not with_physics: continue
         imps.append((n('/Script/CoreUObject'), n('Package'), 0, n(p))); outer = -len(imps)
         imps.append((n('/Script/Engine'), n(c), outer, n(o))); at[key] = len(imps) - 1
-    uexp, spans, pos, bone, nrm = mesh_uexp(names, SUIT_BONES, at, with_morph, with_cloth, zero_normal)
+    uexp, spans, pos, bone, nrm = mesh_uexp(names, SUIT_BONES, at, with_morph, with_cloth, zero_normal, sim_scale)
     exps = []
     if with_morph: exps.append((-3, n('Jaw_open'), spans.pop(0)))
     if with_cloth: exps.append((-4, n('Cloth_0'), spans.pop(0)))
@@ -242,6 +242,14 @@ try:
     check(not np.any(ztz[5]) and ze['frame_deg'] < 1, 'a zero stored normal stays zero and passes: %s, %.3f degrees' % (ztz[5], ze['frame_deg']))
 except SystemExit as e:
     check(False, 'a zero stored normal stays zero and passes (%s)' % e)
+# SB's simulation normals are unit within 0.61 % on CH_P_EVE_02 (LongHair_0) and CH_P_EVE_07 (lengths 0.9939 to 1.0060):
+# the simulation mesh is found there too
+osuit = write_suit(str(WORK / 'offunit'), sim_scale=1.006)[0]
+try:
+    found = sf.cloth_meshes(sf.Package(osuit))
+    check(len(found) == 1 and [n for _, n in found[0][1]] == [3], 'simulation normals 0.6 percent off unit are read: %s' % found)
+except SystemExit as e:
+    check(False, 'simulation normals 0.6 percent off unit are read (%s)' % e)
 nophys = write_suit(str(WORK / 'nophys'), with_physics=False)[0]
 refused(lambda: sf.cut(nophys, row, groups, 'lily', str(WORK / 'out3')), 'a suit without a PhysicsAsset reference is refused')
 sf.LIMIT_DEG = 1e-9

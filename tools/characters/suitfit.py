@@ -385,7 +385,8 @@ def cloth_meshes(pkg):
             if struct.unpack_from('<i', x, at + 4 + 12 * n)[0] != n: continue
             with np.errstate(all='ignore'):
                 nrm = np.frombuffer(x, '<f4', 3 * n, at + 8 + 12 * n).reshape(n, 3).astype(float)
-                unit = np.all(np.abs(np.linalg.norm(nrm, axis=1) - 1) < 1e-3)
+                # SB's own are unit within 0.61 % (CH_P_EVE_02's LongHair_0, CH_P_EVE_07: 0.9939 to 1.0060)
+                unit = np.all(np.abs(np.linalg.norm(nrm, axis=1) - 1) < 1e-2)
             if unit: found.append((at + 4, n))
         if not found: sys.exit('%s: no simulation mesh in %s' % (pkg.path, pkg.export_name(i)))
         out.append((pkg.export_name(i), found))
