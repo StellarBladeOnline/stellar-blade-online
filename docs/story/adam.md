@@ -14,9 +14,11 @@ end of SB's story.
 - `body/stand.lua` puts his body at the spot while EVE is near it in Xion on the Online save. It takes the body away
   otherwise and on `sbo off`.
 - `body/holo.lua` gives his body SB's own hologram materials, the ones SB draws Raven's hologram with. Each slot keeps
-  his own textures. When one of the materials does not load, he stands in his normal look and one log line names it.
-- The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. When it does not load,
-  he stands without it and one log line says so. Nothing starts at the pod itself: his talk opens the missions page.
+  his own textures. He stands in his normal look until all of them are loaded.
+- The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. Its open side faces the
+  place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions page.
+- He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
+  log line names a part that is late. It is asked for again after 30 s.
 - `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
   the numbers to write into `stand.lua`.
 

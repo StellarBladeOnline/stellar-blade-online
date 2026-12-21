@@ -44,8 +44,9 @@ Holo.SLOTS={ -- By the name of the material SB has on the slot.
     MI_Oral=set('teeth',ORAL,'A',nil,'N'),
     MI_CH_NPC_Adam_01_Beard=set('strands',OLD,'Eyebrow_Alpha'),
     MI_CH_NPC_Adam_01_Eyebrow=set('strands',OLD,'Eyebrow_Alpha'),
+    -- Hair_1's own AORM is laid out for Raven's hair.
     MI_CH_NPC_Adam_HR={look='holo_hair',tex={Alpha=named(OLD..'Hair_Alpha'),
-        AORM='/Game/Art/FX/Tex/Default/T_A_DefaultBlack.T_A_DefaultBlack'}}, -- Hair_1's own is laid out for Raven's hair.
+        AORM='/Game/Art/FX/Tex/Default/T_A_DefaultBlack.T_A_DefaultBlack'}},
     MI_CH_NPC_Adam_01_Tearline=none,MI_CH_NPC_Zion_Female_01_Eyelashes_4=none,MI_CH_NPC_Adam_01_Eyeshadow=none,
     MA_TeethOcculusion_Adam=none,
 }

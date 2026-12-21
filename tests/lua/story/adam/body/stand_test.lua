@@ -4,9 +4,10 @@
 -- story/adam/body/stand.lua with a fake game: SB's own Adam parts; the body at his spot near it only, turned to EVE,
 -- gone on leaving, off the Online save, at sbo off and when the map loads again; a missing part said once and tried
 -- again after RETRY ticks; the body the last Lua load left swept once. The hologram look and the memory pod behind him:
--- each one that is missing or fails is said once and he stands without it.
+-- he does not wait for them, one that is late comes when it is in, and one that fails is said once.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Stand=require('story.adam.body.stand')
+local Holo=require('story.adam.body.holo')
 local Spot=require('story.adam.spot')
 local A=Spot.AT
 local P={}
@@ -22,6 +23,7 @@ local function fake()
     f.s=Stand.new({me=function() return f.me end,
         game={load=function(p)
                 if p.key==f.missing then return nil end
+                f.asked=(f.asked or 0)+1
                 if f.mem[p.key] then return {p.key} end
                 f.mem[p.key]=true
                 return false
@@ -54,7 +56,7 @@ local function fake()
         log=function(m) f.logs[#f.logs+1]=m end,off=function() return f.off end})
 end
 local function passes(n) for _=1,n do f.s.tick() end end
-local N=#Stand.PARTS+#Stand.MORE
+local N=#Stand.PARTS
 fake()
 passes(N)
 assert(f.swept=='Actor 0' and f.swept_pod=='Pod 0','the body and the pod the last Lua load left are swept')
@@ -62,19 +64,24 @@ assert(f.made==0 and f.s.status()=='body: away','still loading')
 passes(1)
 assert(f.made==1 and f.alive==1 and f.kept=='Actor 1' and f.s.status()=='body: here' and f.at==A,'he stands')
 assert(math.abs(f.yaw)<1e-9,'turned to EVE, who stands on his +X')
+assert(f.holo==nil and f.pods==0,'he does not wait for the hologram and the pod')
+f.asked=0; passes(1); assert(f.asked==#Holo.PARTS+1,'they are asked for at once')
+passes(1)
 assert(f.holo=='Actor 1','he is a hologram')
-assert(f.pods==1 and f.pod_at.X==Stand.POD.X and f.pod_yaw==Stand.POD.yaw and f.kept_pod=='Pod 1','the memory pod stands')
+assert(f.pods==1 and f.pod_at.X==Stand.POD.X and f.pod_yaw==Stand.POD.yaw-90 and f.kept_pod=='Pod 1','the memory pod stands')
 do
     local dx,dy=Stand.POD.X-A.X,Stand.POD.Y-A.Y
     local d=math.sqrt(dx*dx+dy*dy)
     assert(d>=200 and d<=300,'2 to 3 m from him')
 end
+f.asked=0; passes(20); assert(f.asked==0 and f.pods==1,'nothing more to load')
 assert(f.s.yaw()==0,'the way he faces, for the intro\'s camera')
 f.swept=nil; passes(5); assert(f.made==1 and f.swept==nil,'one body, one sweep')
 f.me.at.X=A.X+Stand.FAR+1; passes(1); assert(f.alive==0 and f.kept=='' and f.s.yaw()==nil,'gone beyond FAR')
 assert(f.pods==0 and f.kept_pod=='','the pod goes with him')
 f.me.at.X=A.X+Stand.NEAR+1; passes(3); assert(f.made==1,'not made again between NEAR and FAR')
 f.me.at.X=A.X+500; passes(1); assert(f.made==2 and f.alive==1,'made again near him')
+passes(1); assert(f.holo=='Actor 2' and f.pods==1,'with his look and his pod')
 f.shown=false; passes(1); assert(f.alive==0,'gone off the Online save')
 f.shown=true; passes(1); assert(f.alive==1)
 f.off=true; passes(1); assert(f.alive==0,'gone at sbo off'); f.off=nil
@@ -91,25 +98,28 @@ assert(f.made==0 and #f.logs==1 and f.logs[1]:find('CH_NPC_Adam_01_Face_Jali is 
     'a missing part said once')
 assert(f.s.status()=='body: none')
 f.missing=nil; passes(Stand.RETRY); assert(f.made==1 and #f.logs==2,'tried again after RETRY ticks')
--- no hologram look or no pod on this PC: said once, he stands without it, made again without a second line
+-- a hologram part or the pod that comes late (the map's load holds the queue): said once, he stands without it and has
+-- it when it is in, also after he was made again
 for _,key in ipairs({'holo_head','pod'}) do
     fake(); f.missing=key
     passes(N+3)
     assert(f.made==1 and f.alive==1,'he stands without '..key)
     assert((f.holo==nil)==(key=='holo_head') and f.pods==(key=='pod' and 0 or 1))
-    assert(#f.logs==2 and f.logs[1]:find('is missing on this PC',1,true),table.concat(f.logs,' | '))
-    f.me.at.X=A.X+Stand.FAR+1; passes(1); f.me.at.X=A.X+500; passes(1)
-    assert(f.made==2 and #f.logs==3,'the missing part is said once a Lua load')
+    assert(#f.logs==2 and f.logs[2]:find('he stands without it',1,true),table.concat(f.logs,' | '))
+    f.me.at.X=A.X+Stand.FAR+1; passes(1); f.me.at.X=A.X+500; passes(Stand.RETRY*2)
+    assert(f.made==2 and #f.logs==3,'it is said once a Lua load')
+    f.missing=nil; passes(Stand.RETRY+3)
+    assert(f.holo=='Actor 2' and f.pods==1 and f.made==2,key..' came late')
 end
-fake(); f.holo_fails=true; passes(N+1)
-assert(f.alive==1 and f.pods==1 and f.logs[1]:find('no hologram: ',1,true) and f.logs[1]:find('material X',1,true))
-fake(); f.pod_fails=true; passes(N+1)
-assert(f.alive==1 and f.holo and f.pods==0 and f.logs[1]:find('no pod: ',1,true))
+fake(); f.holo_fails=true; passes(N+9)
+assert(f.alive==1 and f.pods==1 and #f.logs==2 and f.logs[2]:find('no hologram: ',1,true) and f.logs[2]:find('material X',1,true))
+fake(); f.pod_fails=true; passes(N+9)
+assert(f.alive==1 and f.holo and f.pods==0 and #f.logs==2 and f.logs[2]:find('no pod: ',1,true))
 -- sbo adam pod: the pod stands at EVE's place, turned as she is; the line for Stand.POD
-fake(); passes(N+1)
+fake(); passes(N+3)
 local pod=f.s.pod_here({X=A.X+100,Y=A.Y+200,Z=A.Z},45)
 assert(pod==string.format('Stand.POD.X,Y,Z,yaw=%.0f,%.0f,%.0f,45',A.X+100,A.Y+200,A.Z) and f.pods==0,pod)
-passes(1); assert(f.pods==1 and f.pod_at.X==A.X+100 and f.pod_yaw==45 and f.made==2)
+passes(2); assert(f.pods==1 and f.pod_at.X==A.X+100 and f.pod_yaw==45-90 and f.made==2)
 -- sbo adam here: the body stands at EVE's place, made again there; the line for Spot.AT
 fake(); passes(N+1); assert(f.made==1)
 f.me.at={X=A.X+20000,Y=A.Y,Z=A.Z}

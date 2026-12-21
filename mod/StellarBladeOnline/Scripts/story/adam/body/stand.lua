@@ -7,8 +7,10 @@
 -- nothing of him can fight, die or reach a save and SB shows no Talk prompt on him. His parts are SB's own: the body
 -- and face of SB's CH_NPC_Adam_01_Blueprint (its CharacterMesh0 and Mesh_Face) and his own standing blend space.
 -- When a part fails, one log line says so and his spot works without a body. He turns to EVE when his body is made.
--- He is a hologram (holo.lua) and SB's open drop pod stands behind him: the memory pod (Schizo, 21 Dec 2026). Each of
--- the two that is missing or fails is said once and he stands without it.
+-- He is a hologram (holo.lua) and SB's open drop pod stands behind him: the memory pod (Schizo, 21 Dec 2026). He does
+-- not wait for their parts, which load all at once: the map's load can hold them back over load.lua's WAIT at EVE's
+-- arrival (game log of 21 December 2026). One that is late is said once and asked for again after RETRY ticks. A look
+-- or a pod that fails is said once and he stands without it.
 -- His parts load off the game thread, one after the other. The pass that makes him looks them all up again. The
 -- actor's path stays in the store, so the next Lua load removes the body this one left.
 -- NEAR: cm within which his parts load and his body is made. EVE arrives 129 m from him (world/maps/sboxion/data.lua's
@@ -29,12 +31,13 @@ Stand.PARTS={
         path='/Game/Art/Character/NPC/CH_NPC_Adam_01/Animation/BlendSpace/IdleRun_BS_Peaceful.IdleRun_BS_Peaceful'},
 }
 -- The memory pod: SB's drop pod with its doors open, a static mesh, 5.3 m high and 1.3 m wide (its cooked bounds:
--- origin 0 -1 288, extent 67 57 264, so its foot is LOW cm above its origin). X, Y, Z: as Spot.AT, EVE's capsule centre.
--- Behind him as he faces the place EVE arrives at (world/maps/sboxion/data.lua's city).
+-- origin 0 -1 288, extent 67 57 264, so its foot is LOW cm above its origin). X, Y, Z: as Spot.AT, EVE's capsule
+-- centre.
+-- Behind him, to the left of one who faces him from the place EVE arrives at (world/maps/sboxion/data.lua's city).
+-- yaw: the way its open side faces, FRONT degrees from its actor's forward (the mesh's +Y: its cooked triangles, and
+-- seen in game on 21 December 2026).
 Stand.POD={key='pod',asset=true,path='/Game/Art/Character/ETC/Droppod/DropPod_Open_Static.DropPod_Open_Static',
-    X=-13036,Y=19476,Z=86,yaw=-69,LOW=24}
-Stand.MORE={Stand.POD} -- The parts he can stand without.
-for _,p in ipairs(Holo.PARTS) do Stand.MORE[#Stand.MORE+1]=p end
+    X=-12900,Y=19486,Z=86,yaw=-69,LOW=24,FRONT=90}
 
 -- o: me() (core/where.lua's), game (game.lua's, or a fake: load(part) an object, false while it loads or nil,
 -- spawn(got, at, yaw) a body, holo(body, got) makes it a hologram, pod(got, at, yaw) the pod, same(body),
@@ -45,7 +48,8 @@ function Stand.new(o)
     local at=Spot.AT
     local spot={X=Stand.POD.X,Y=Stand.POD.Y,Z=Stand.POD.Z,yaw=Stand.POD.yaw} -- The pod's place.
     local body,pod,failed,yaw=nil,nil,nil,nil
-    local absent,said={},{}
+    local said,late={},{} -- late: ticks until a part of the look or the pod is asked for again, by key.
+    local dressed,placed=false,false -- The look and the pod of this body, tried once each.
     local swept=false
     local function once(m)
         if not said[m] then o.log(m) end
@@ -66,7 +70,7 @@ function Stand.new(o)
             pcall(o.game.remove,pod)
             pcall(o.pod_store.save,'')
         end
-        body,pod,yaw=nil,nil,nil
+        body,pod,yaw,dressed,placed=nil,nil,nil,false,false
     end
     local function stop(why)
         gone()
@@ -81,33 +85,50 @@ function Stand.new(o)
             if not a then return end
             got[p.key]=a
         end
-        local holo=true
-        for _,p in ipairs(Stand.MORE) do
-            local a=not absent[p.key] and o.game.load(p)
-            if a==nil then
-                absent[p.key]=true
-                once('body: '..p.path:match('[^.]+$')..' is missing on this PC, he stands without it')
-            elseif not a and not absent[p.key] then return end
-            got[p.key]=a or nil
-            if p~=Stand.POD and not a then holo=false end
-        end
         local m=o.me()
         yaw=math.deg(math.atan(m.at.Y-at.Y,m.at.X-at.X)) -- Toward EVE.
         body=o.game.spawn(got,at,yaw) -- His mesh faces its actor's forward (seen in game on 21 December 2026).
         failed=nil
         pcall(o.store.save,body.path)
-        if holo then
-            local ok,why=pcall(o.game.holo,body,got)
-            if not ok then once('body: no hologram: '..tostring(why)) end
+        o.log(string.format('body: stands at %.0f %.0f %.0f, yaw %.0f',at.X,at.Y,at.Z,yaw))
+    end
+    -- A part of the look or the pod: the object, or nil while it loads or is late.
+    local function part(p)
+        local wait=late[p.key]
+        if wait then
+            late[p.key]=wait>1 and wait-1 or nil
+            return nil
         end
-        if got.pod then
-            local ok,made=pcall(o.game.pod,got,spot,spot.yaw)
+        local a=o.game.load(p)
+        if a==nil then
+            late[p.key]=Stand.RETRY
+            once('body: '..p.path:match('[^.]+$')..' is not loaded yet or missing on this PC, he stands without it')
+        end
+        return a or nil
+    end
+    -- The look and the pod of the body that stands, each when its parts are in.
+    local function finish()
+        if not dressed then
+            local got,all={},true
+            for _,p in ipairs(Holo.PARTS) do
+                got[p.key]=part(p)
+                all=all and got[p.key]~=nil
+            end
+            if all then
+                dressed=true
+                local ok,why=pcall(o.game.holo,body,got)
+                if not ok then once('body: no hologram: '..tostring(why)) end
+            end
+        end
+        local mesh=not placed and part(Stand.POD)
+        if mesh then
+            placed=true
+            local ok,made=pcall(o.game.pod,{pod=mesh},spot,spot.yaw-Stand.POD.FRONT)
             if ok then
                 pod=made
                 pcall(o.pod_store.save,pod.path)
             else once('body: no pod: '..tostring(made)) end
         end
-        o.log(string.format('body: stands at %.0f %.0f %.0f, yaw %.0f',at.X,at.Y,at.Z,yaw))
     end
     -- Every 250 ms, after sbo off too.
     function self.tick()
@@ -125,7 +146,7 @@ function Stand.new(o)
         end
         if body and not o.game.same(body) then gone() end -- The map was loaded again.
         if body then
-            if not near(Stand.FAR) then gone() end
+            if not near(Stand.FAR) then gone() else finish() end
         elseif failed and failed>0 then failed=failed-1
         elseif near(Stand.NEAR) then
             local ok,why=pcall(build)
@@ -143,7 +164,8 @@ function Stand.new(o)
         failed=nil
         return string.format('Spot.AT={X=%.0f,Y=%.0f,Z=%.0f}',at.X,at.Y,at.Z)
     end
-    -- sbo adam pod: as here(), for the pod: at EVE's place, turned as she is. Gives the numbers for Stand.POD.
+    -- sbo adam pod: as here(), for the pod: at EVE's place, its open side the way she faces. Gives the numbers for
+    -- Stand.POD.
     function self.pod_here(place,turn)
         spot={X=place.X,Y=place.Y,Z=place.Z,yaw=turn}
         gone()
