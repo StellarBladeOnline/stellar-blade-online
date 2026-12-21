@@ -225,11 +225,16 @@ it at Confirm.
   sends it to the realm only, never on the Steam link. It goes after the
   `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). A line typed
   before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. A global line also
-  stays under the relay's `global_chat` bucket at its defaults: one every 5 s with a burst of 2. Lua refuses a global
-  line typed sooner. It stays in the box. The feed says how many seconds are left. The native part holds a global
-  line at the front of its queue until it fits as sent, since the lines ahead of it can delay it. The relay drops a
-  global line over its bucket without a word. A `world.conf` pace stricter than the defaults drops lines the mod lets
-  through. The relay's `chat`
+  meets the relay's slowmode (wire 9): one per player every N seconds, with no burst. N comes in the `welcome`
+  (`slowmode_s`, 0 to 3600, 0 is off). Staff change it live with `notice` `slowmode` (code 11). The native part hands
+  each value to Lua as `slowmode <n>` in `sbo-chat.txt`. Lua counts N from the global line she typed. The chat box
+  shows the seconds left and keeps a global line typed sooner. The native part holds a global line at the front of
+  its queue while the last one waits for its ack, then until N s minus the relay's grace of 1 s after that ack. The
+  relay took the last line before its ack left. So jitter, resends and the lines ahead in the queue never bring two
+  global lines closer than the relay allows. A line the relay still refuses (a staff change not heard yet) gets
+  `notice` `slowed` (code 10) with the seconds she waits. It reaches Lua as `slowed <s>`. Lua marks her newest global
+  line not sent with those seconds and starts the countdown from them. Both lines carry numbers only. The relay's
+  `chat`
   (0x55, wire 9) holds the scope, the sender's SteamID, her name (`name_len` 0 to 48, then the bytes) and the line.
   Its lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`. The name is the one the relay's
   `chat` carries, the same as her `roster_add` name, so a global line from another channel or map names its sender

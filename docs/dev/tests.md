@@ -1479,7 +1479,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   message after each, each rule that drops a `mute`; the game's `chat` with scope 0, 1 and 2 and its 200-byte cut;
   revision 9's relay `chat` with the sender's name: relay.md's vector, SBO-Server's `wire9()` vectors, each scope with
   a 48-byte name and a 200-byte line, each rule that drops it (a 49-byte name, a name past the bytes, a name with no
-  line, a revision 8 `chat`) (`wire.h`);
+  line, a revision 8 `chat`); revision 9's `welcome` of 19 bytes with `slowmode_s`, the notice codes `slowed` and
+  `slowmode`, relay.md's three slowmode vectors, each range that drops them (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster, mid and far sets by tick, chat and notice
   lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence, the relay's bye and our leave; the
@@ -1492,9 +1493,11 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text; the card
   of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log lines that name
   the end only; the chat lines both ways: the scope of a typed line, one chat rel a second with four waiting, each
-  refusal as a `fail` line, a global line held at the front of the queue until the 5 s pace with its burst of 2
-  fits, a received line named by the relay's name (cleaned), else the roster name, else `#` and 4
-  digits, the 64-line cap, a count line with no text and no name (`session.h`);
+  refusal as a `fail` line, the slowmode of the `welcome` and of `notice` `slowmode` handed on once each as
+  `slowmode <n>`, `notice` `slowed` as `slowed <s>`, both past the 64-line cap, a global line held while the last one
+  flies and until N s minus 1 s after its ack, none held with N = 0, a received line named by the relay's name
+  (cleaned), else the roster name, else `#` and 4 digits, the 64-line cap, a count line with no text and no name
+  (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
   the cap of 8 that drops the one that ends first (the lowest id on a tie), the level words (`announce.h`);

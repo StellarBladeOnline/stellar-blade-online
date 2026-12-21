@@ -30,13 +30,15 @@ namespace sbo::mmo {
 // relay, inside a rel) and the close reason removed. 6: the lean and roll bytes and up to four older action records
 // (kPrevActs) in presence and mid entries. 7: revision 6's layout unchanged plus announce (relay to game, inside a
 // rel). 8: revision 7's layout unchanged plus the sanction card in bye kicked, mute and mute_end (relay to game, the
-// last two inside a rel). 9: revision 8's layout unchanged plus the chat scope 2 (global) in chat, both ways, and the
-// sender's name_len and name in the relay's chat.
+// last two inside a rel). 9: revision 8's layout unchanged plus the chat scope 2 (global) in chat, both ways, the
+// sender's name_len and name in the relay's chat, slowmode_s at the end of welcome and the notice codes 10 (slowed)
+// and 11 (slowmode).
 constexpr uint16_t kRealmWire = 9;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
 constexpr size_t kMaxName = 48, kMaxChat = 200;
 constexpr size_t kMaxAnnounce = 200; // An announcement's text, in UTF-8 bytes.
+constexpr uint32_t kMaxSlow = 3600;  // relay.md (wire 9): the global chat slowmode and its waits, in seconds.
 constexpr uint8_t kGameDir = 0, kRelayDir = 1; // The nonce's dir: game to relay, relay to game.
 // Entry sizes and batch caps. A mid entry is kMidEntry bytes plus kPrevAct for each older record; the relay cuts a mid
 // batch at kMaxMid entries or 1200 bytes.
@@ -61,11 +63,13 @@ inline const char *word(Bye b) {
                                        "wire",  "caps",        "flood",    "kicked",  "removed"};
   return static_cast<uint8_t>(b) < 10 ? kWords[static_cast<uint8_t>(b)] : "?";
 }
-// notice's code, 1 to 9 (0: none).
+// notice's code, 1 to 11 (0: none). Wire 9: 10 slowed (the slowmode refused her global line, arg the seconds she
+// waits), 11 slowmode (staff changed it, arg the new seconds).
+constexpr uint16_t kSlowed = 10, kSlowmode = 11;
 inline const char *notice_word(uint16_t code) {
-  static const char *const kWords[] = {"?",    "unsupported", "no_channel", "full",   "cooldown",
-                                       "busy", "not_host",    "declined",   "expired", "offline"};
-  return code <= 9 ? kWords[code] : "?";
+  static const char *const kWords[] = {"?",        "unsupported", "no_channel", "full",    "cooldown", "busy",
+                                       "not_host", "declined",    "expired",    "offline", "slowed",   "slowmode"};
+  return code <= kSlowmode ? kWords[code] : "?";
 }
 
 namespace wire_detail {
@@ -223,7 +227,7 @@ struct In {
   bool reliable = false;
   uint16_t rel = 0;        // rel: its number. ack: the next number expected. mid, far: the tick.
   uint16_t wire = 0, channel = 0, code = 0;
-  uint32_t region = 0, echo = 0, arg = 0, look = 0;
+  uint32_t region = 0, echo = 0, arg = 0, look = 0; // arg: notice's; welcome's slowmode_s (wire 9).
   uint64_t server_ms = 0, id = 0; // welcome, pong: the relay's clock. roster_add, chat, pull_ask: a SteamID.
   uint8_t slot = 0, flags = 0, scope = 0, count = 0; // count: mid and far entries, near ids.
   uint8_t level = 0;                  // announce: 0 info, 1 warn, 2 urgent.
@@ -280,11 +284,11 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
     size_t size = 0;
     if (!reliable) {
       switch (m.kind) {
-      case kWelcome:
-        if (!has(17))
+      case kWelcome: // Wire 9: 19 bytes, slowmode_s u16 at 17, 0 (off) to kMaxSlow.
+        if (!has(19) || get(q + 17, 2) > kMaxSlow)
           return false;
-        size = 17, m.wire = uint16_t(get(q + 1, 2)), m.region = uint32_t(get(q + 3, 4));
-        m.channel = uint16_t(get(q + 7, 2)), m.server_ms = get(q + 9, 8);
+        size = 19, m.wire = uint16_t(get(q + 1, 2)), m.region = uint32_t(get(q + 3, 4));
+        m.channel = uint16_t(get(q + 7, 2)), m.server_ms = get(q + 9, 8), m.arg = uint32_t(get(q + 17, 2));
         break;
       case kPong:
         if (!has(13))
@@ -397,7 +401,9 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
         if (!has(7))
           return false;
         size = 7, m.code = uint16_t(get(q + 1, 2)), m.arg = uint32_t(get(q + 3, 4));
-        if (m.code < 1 || m.code > 9)
+        // relay.md (wire 9): slowed's wait is 2 to 3600 s, slowmode's 0 to 3600.
+        if (m.code < 1 || m.code > kSlowmode || (m.code >= kSlowed && m.arg > kMaxSlow) ||
+            (m.code == kSlowed && m.arg < 2))
           return false;
         break;
       case kPullAsk:

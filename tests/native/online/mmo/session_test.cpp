@@ -11,7 +11,8 @@
 // reliable queue, travel load first after a welcome that followed a map change, bye removed. Wire 7: an announce
 // handed on once with its text cleaned, its log line without the text. Wire 8: a mute and its end handed on once each,
 // their log lines with the end only. Chat both ways for Lua's feed only (sbo-chat.txt's realm lines), paced to the
-// relay's chat bucket, counts only in the log.
+// relay's chat bucket, counts only in the log. Wire 9's slowmode: its value and refusals handed on to Lua, a global
+// line held until N s after the ack of the last one.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
 
@@ -30,9 +31,14 @@ std::vector<In> parse(const std::string &s) {
   assert(read(reinterpret_cast<const uint8_t *>(s.data()), s.size(), out));
   return out;
 }
-std::string welcome(uint16_t channel, uint64_t server_ms = 1795564800000ull) {
+std::string welcome(uint16_t channel, uint64_t server_ms = 1795564800000ull, uint16_t slowmode = 0) {
   std::string s(1, char(kWelcome));
-  le(s, 1, 2), le(s, 0x77c240fe, 4), le(s, channel, 2), le(s, server_ms, 8);
+  le(s, 1, 2), le(s, 0x77c240fe, 4), le(s, channel, 2), le(s, server_ms, 8), le(s, slowmode, 2);
+  return s;
+}
+std::string notice(uint16_t code, uint32_t arg) {
+  std::string s(1, char(kNotice));
+  le(s, code, 2), le(s, arg, 4);
   return s;
 }
 std::string pong(uint32_t echo, uint64_t server_ms) {
@@ -178,7 +184,8 @@ int main() {
   assert(s.roster() == 1 && lines.size() == 4);
   assert(lines[2] == "notice: busy" && lines[3] == "roster remove: slot 5"); // Chat never in the log lines.
   const std::vector<std::string> heard = s.take_chat();
-  assert(heard.size() == 1 && heard[0] == "realm say #9999\thell" && s.take_chat().empty());
+  // The welcome's slowmode first (wire 9: 0, off), then her line.
+  assert(heard.size() == 2 && heard[0] == "slowmode 0" && heard[1] == "realm say #9999\thell" && s.take_chat().empty());
   // World lines (wire 2) go to take_world() in order, once each, not to the log lines.
   std::string world_a(1, char(kWorld)), world_b(1, char(kWorld));
   world_a += char(4), world_a += "wx a", world_b += char(4), world_b += "wx b";
@@ -684,7 +691,7 @@ int main() {
     assert(c.due(1, nullptr).size() == 1); // The roster's ack.
     assert(c.say(2, " Hello\x01\xe2\x80\xae all \n") && c.say(0, "two") && c.say(0, "three") && c.say(0, "four"));
     assert(!c.say(0, "five") && !c.say(0, " \x01 ") && !c.say(kNoScope, "x"));
-    assert(c.take_chat() == (std::vector<std::string>{"fail", "fail", "fail"}));
+    assert(c.take_chat() == (std::vector<std::string>{"slowmode 0", "fail", "fail", "fail"}));
     auto out = c.due(100, nullptr);
     assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(2, "Hello all")));
     assert(out[0] == bytes_of({0x22, 0, 0, 0x41, 2, 9}) + "Hello all");
@@ -733,30 +740,54 @@ int main() {
     c.leave();
     assert(!c.say(0, "late") && c.take_chat() == std::vector<std::string>{"fail"});
   }
-  // The global pace (wire 9, relay.md "Limits"): one global line every 5 s with a burst of 2, counted as they become
-  // rels. The third waits at the front of the queue until the bucket holds a line again, the say line behind it too.
+  // The slowmode (wire 9, relay.md "Limits"): N from the welcome, then from notice slowmode, each handed on to Lua once
+  // as "slowmode <n>"; notice slowed as "slowed <s>". A global line waits at the front of the queue while the last one
+  // is in flight and until N s minus the relay's grace of 1 s after its ack, the say line behind it too. N = 0 holds
+  // nothing.
   {
     Session g;
     g.open(0, 0, kNoOutfit, "");
     g.due(0, nullptr);
-    g.take(parse(welcome(1)), 0, 0);
-    assert(g.say(2, "a") && g.say(2, "b") && g.say(2, "c") && g.say(0, "d"));
+    g.take(parse(welcome(1, 1795564800000ull, 5)), 0, 0);
+    assert(g.take_chat() == std::vector<std::string>{"slowmode 5"});
+    g.take(parse(welcome(1, 1795564800000ull, 5)), 10, 0); // A repeated welcome with the same N: nothing new.
+    assert(g.take_chat().empty());
+    assert(g.say(2, "a") && g.say(2, "b") && g.say(0, "c"));
     const auto sent = [&g](uint64_t ms, uint16_t rel, const std::string &chat) {
       const std::vector<std::string> out = g.due(ms, nullptr);
-      g.take(parse(ack_of(uint16_t(rel + 1))), ms, 0); // Acked at once: no resend in the next passes.
       return out.size() == 1 && out[0].find(rel_msg(rel, chat)) != std::string::npos &&
              g.take_chat_count() == "chat: 0 in, 1 out";
     };
-    assert(sent(100, 0, chat_msg(2, "a")) && sent(1100, 1, chat_msg(2, "b")));
-    for (uint64_t ms : {2100, 3100, 4100, 5099}) {
+    const auto held = [&g](uint64_t ms) {
       g.due(ms, nullptr);
-      assert(g.take_chat_count().empty()); // a and b took the burst at 100 and 1100: c waits until 5100.
-    }
-    assert(sent(5100, 2, chat_msg(2, "c")) && sent(6100, 3, chat_msg(0, "d")));
-    assert(g.say(2, "e") && g.say(0, "f"));
-    g.due(7100, nullptr);
-    assert(g.take_chat_count().empty()); // c at 5100: e fits from 10100.
-    assert(sent(10100, 4, chat_msg(2, "e")) && sent(11100, 5, chat_msg(0, "f")));
+      return g.take_chat_count().empty();
+    };
+    assert(sent(100, 0, chat_msg(2, "a")));
+    assert(held(1100) && held(5100) && held(8000)); // a not acked yet: b waits, even past 5 s.
+    g.take(parse(ack_of(1)), 8200, 0);               // The relay took a by 8200: b from 8200 + 5000 - 1000.
+    assert(held(12199) && sent(12200, 1, chat_msg(2, "b")) && sent(13200, 2, chat_msg(0, "c")));
+    // A live change: 2 s minus the grace from the ack of b.
+    g.take(parse(rel(0, notice(kSlowmode, 2))), 14300, 0);
+    assert(g.take_chat() == std::vector<std::string>{"slowmode 2"} && g.take_lines().back() == "notice: slowmode");
+    g.take(parse(ack_of(3)), 14400, 0);
+    assert(g.say(2, "d") && held(15399) && sent(15400, 3, chat_msg(2, "d")));
+    // The relay refused d: Lua gets the seconds; the log line names the code only.
+    g.take(parse(rel(1, notice(kSlowed, 4))), 16500, 0);
+    assert(g.take_chat() == std::vector<std::string>{"slowed 4"} && g.take_lines().back() == "notice: slowed");
+    // A welcome with another N (a repeated hello after a change): handed on.
+    g.take(parse(welcome(1, 1795564800000ull, 0)), 16600, 0);
+    assert(g.take_chat() == std::vector<std::string>{"slowmode 0"});
+    // N = 0: no hold, not even while the last one flies: one chat rel a second only.
+    assert(g.say(2, "e") && g.say(2, "f") && sent(16400, 4, chat_msg(2, "e")) && sent(17400, 5, chat_msg(2, "f")));
+    // The slowmode lines pass the 64-line cap of the chat lines.
+    std::string one(1, char(kChatIn)), many;
+    one += char(0), le(one, 7, 8), one += char(0), one += char(1), one += "x"; // say "x", no name.
+    for (int i = 0; i < 64; ++i)
+      many += rel(uint16_t(2 + i), one);
+    many += rel(66, notice(kSlowed, 3)) + rel(67, notice(kSlowmode, 9));
+    g.take(parse(many), 18500, 0);
+    const std::vector<std::string> got = g.take_chat();
+    assert(got.size() == 66 && got[64] == "slowed 3" && got[65] == "slowmode 9");
   }
   std::puts("mmo_session_test ok");
 }

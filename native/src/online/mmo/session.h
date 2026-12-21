@@ -6,7 +6,8 @@
 // reliable layer's receiving half, delivering numbers in order only; the roster of the channel; the mid and far sets
 // by tick and, per slot (wire 4), the tier, the newest sample and the action record under DESIGN 8.2's aseq rule, for
 // the bodies' table (fill); notices as log lines; her chat lines both ways, for Lua's chat feed only (sbo-chat.txt,
-// never a log line: online/session/chat.lua's rule), paced to the relay's chat bucket; the world lines of wire 2 for
+// never a log line: online/session/chat.lua's rule), paced to the relay's chat bucket and its global chat slowmode
+// (wire 9, handed on to Lua with each refusal); the world lines of wire 2 for
 // the weather; the clock sample of the lowest rtt of the last 8 pongs; bye three times on leave; its end on 10 hellos
 // with no welcome, 15 s of silence or a bye from the relay. The look (DESIGN 6.2 of the character creator) and the outfit
 // record (wire 4): hello and presence carry the kept ones; a change after the first hello queues a profile, at most one
@@ -52,10 +53,13 @@ constexpr uint16_t kMidKeepTicks = 2, kFarKeepTicks = 5;
 // session that floods it for 5 s (bye flood). Ours go one a kChatMs, kChatWait waiting at most: more are refused.
 constexpr uint64_t kChatMs = 1000;
 constexpr size_t kChatWait = 4;
-// relay.md "Limits" (wire 9): the global_chat bucket at its defaults, one line every 5 s with a burst of 2, counted as
-// lines arrive. Lua paces global lines as typed (online/session/chat.lua). Lines ahead in the queue can delay one, so a
-// global line at the front also waits here until it fits as sent.
-constexpr uint64_t kGlobalMs = 5000, kGlobalBurst = 2;
+// relay.md "Limits" (wire 9): the slowmode refuses a global line that arrives less than N s minus kSlowGraceMs after
+// her last one it took. N comes in the welcome, then in notice slowmode. Lua counts N from the typing
+// (online/session/chat.lua). Lines ahead in the queue, jitter and resends can bring two closer at the relay. So a
+// global line at the front also waits here until N s minus kSlowGraceMs after the relay's ack of the last one: the
+// relay took that one before its ack left, so the gap it measures is longer by the ack's way back and this line's way
+// there.
+constexpr uint64_t kSlowGraceMs = 1000;
 constexpr size_t kChatInbox = 64; // Lines for Lua not taken yet; more are dropped and counted.
 constexpr uint8_t kNoScope = 0xff; // say_scope(): not a realm line.
 // relay.md's chat scopes 0 to 2 by number (wire.h's read() refuses a higher one): the received line's word for Lua.
@@ -101,8 +105,9 @@ public:
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), travel_msg(what, has_target, x, y, z)));
   }
   // A line she typed (say_scope's scope and text): chat_clean()ed and queued after the welcome, it goes as a chat rel,
-  // one a kChatMs at most, a global one also under kGlobalMs and kGlobalBurst. False, with a fail line for Lua, when it cannot go: before the welcome, after the end or
-  // the leave, kChatWait lines waiting, kNoScope, or nothing left of it. A line still waiting at the end never goes.
+  // one a kChatMs at most, a global one also under the slowmode's hold. False, with a fail line for Lua, when it
+  // cannot go: before the welcome, after the end or the leave, kChatWait lines waiting, kNoScope, or nothing left of
+  // it. A line still waiting at the end never goes.
   bool say(uint8_t scope, const std::string &text) {
     const std::string line = chat_clean(text);
     if (!welcomed_ || end_ != End::none || leaving_ || scope > 2 || line.empty() || says_.size() >= kChatWait) {
@@ -185,11 +190,12 @@ public:
     }
     const bool global = !says_.empty() && says_.front()[1] == 2; // chat_msg's scope byte.
     if (!says_.empty() && (!chat_sent_ || now_ms >= chat_ms_ + kChatMs) &&
-        (!global || now_ms + (kGlobalBurst - 1) * kGlobalMs >= global_full_ms_)) {
+        (!global || !slow_s_ ||
+         (!global_flying_ && (!global_sent_ || now_ms + kSlowGraceMs >= global_ms_ + slow_s_ * 1000ull)))) {
+      if (global)
+        global_rel_ = uint16_t(rel_base_ + rels_.size()), global_sent_ = global_flying_ = true;
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front()));
       says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++chat_out_;
-      if (global)
-        global_full_ms_ = std::max(global_full_ms_, now_ms) + kGlobalMs;
     }
     for (; flying_ < rels_.size() && flying_ < kRelInFlight; ++flying_) {
       if (!flying_)
@@ -228,6 +234,8 @@ public:
       }
       switch (m.kind) {
       case kWelcome:
+        if (!welcomed_ || m.arg != slow_s_)
+          slowmode(m.arg); // Wire 9: the slowmode in force, for Lua at the first welcome and at a change.
         if (!welcomed_) {
           welcomed_ = true, presence_ms_ = 0, ping_ms_ = now_ms; // The first ping 2 s after it.
           lines_.push_back("welcome: channel " + std::to_string(m.channel));
@@ -263,6 +271,8 @@ public:
           break; // Covers no message in flight: ignored.
         if (profile_flying_ && uint16_t(profile_rel_ - rel_base_) < freed)
           profile_flying_ = false, profile_ms_ = now_ms; // The relay took it by now.
+        if (global_flying_ && uint16_t(global_rel_ - rel_base_) < freed)
+          global_flying_ = false, global_ms_ = now_ms; // Likewise: the slowmode counts from her line's arrival.
         rels_.erase(rels_.begin(), rels_.begin() + freed);
         flying_ -= freed, rel_base_ = m.rel;
         rel_ms_ = now_ms, rel_wait_ms_ = kRelWaitMs, resends_ = 0;
@@ -340,7 +350,8 @@ public:
   // The lines for Lua's chat feed since the last call, oldest first, for sbo-chat.txt (glue/steam.cpp): "realm <say|
   // channel|global> <name>\t<text>" for each line the relay passed on (the name the relay's chat carries, else her
   // roster name, else '#' and the last 4 digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say()
-  // refused.
+  // refused, "slowmode <n>" for the global chat slowmode of the welcome and of each change (wire 9), "slowed <s>" when
+  // the relay refused her newest global line (the seconds she waits). The last two carry numbers only.
   std::vector<std::string> take_chat() { return std::move(chat_); }
   bool chat_waiting() const { return !chat_.empty(); }
   // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
@@ -456,6 +467,10 @@ private:
     }
     case kNotice:
       lines_.push_back(std::string("notice: ") + notice_word(m.code));
+      if (m.code == kSlowmode)
+        slowmode(m.arg);
+      else if (m.code == kSlowed) // Her newest global line was refused: Lua marks it not sent, with the wait.
+        chat_.push_back("slowed " + std::to_string(m.arg));
       break;
     case kPullAsk:
       lines_.push_back("pull ask: not answered in milestone 1"); // The asker gets expired after 10 s.
@@ -481,6 +496,12 @@ private:
     }
   }
 
+  // The slowmode in force (wire 9): kept for the hold, handed on to Lua. Its lines and slowed's pass the kChatInbox
+  // cap: a lost one would leave Lua's countdown wrong. Both are rare: a welcome, a staff change, a refusal of ours.
+  void slowmode(uint32_t s) {
+    slow_s_ = s;
+    chat_.push_back("slowmode " + std::to_string(s));
+  }
   // A line for Lua while fewer than kChatInbox wait; false when it is dropped.
   bool for_lua(std::string line) {
     if (chat_.size() >= kChatInbox)
@@ -535,7 +556,10 @@ private:
   std::deque<std::string> says_; // Our chat messages not queued as rels yet (chat_msg), oldest first.
   bool chat_sent_ = false;
   uint64_t chat_ms_ = 0; // When the last one became a rel.
-  uint64_t global_full_ms_ = 0; // When the global pace's bucket is full again (kGlobalMs, kGlobalBurst).
+  uint32_t slow_s_ = 0;         // The relay's slowmode in seconds, 0: off (wire 9).
+  bool global_sent_ = false, global_flying_ = false;
+  uint16_t global_rel_ = 0;     // The last global line's rel number while global_flying_.
+  uint64_t global_ms_ = 0;      // When its ack came.
   std::vector<std::string> chat_; // For Lua (take_chat).
   uint32_t chat_in_ = 0, chat_out_ = 0, chat_dropped_ = 0; // Since the last take_chat_count().
 };
