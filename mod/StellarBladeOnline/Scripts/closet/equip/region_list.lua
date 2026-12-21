@@ -337,7 +337,10 @@ function RegionList.new(o)
         local inven=child(child(m,'WB_Equip_Set'),'WB_Equip_Inven')
         if not (inven and o.title) then return end
         local cls=U.find(TEXT)
-        local list,seen={},0
+        -- Task OL8j: SB draws the triggers' page hint ("1 3" on the keyboard) beside its list. It does nothing on our
+        -- lists (holds 1 and 3 keep both triggers from SB). Its widget is not known: the widgets with a tree of their
+        -- own are named once, with the action a hint has.
+        local list,seen,own={},0,{}
         local function go(v)
             v=U.valid(v)
             if not v or seen>=WALK_CAP then return end
@@ -350,9 +353,14 @@ function RegionList.new(o)
             for i=0,n-1 do go(v:GetChildAt(i)) end
             local tree=nil
             pcall(function() tree=U.valid(U.valid(v.WidgetTree).RootWidget) end)
-            if tree then go(tree) end
+            if tree then
+                local ok,a=pcall(function() return U.text(v.InputAction1) end)
+                own[#own+1]=tostring(name)..(ok and a and ' ('..tostring(a)..')' or '')
+                go(tree)
+            end
         end
         go(U.valid(inven.WidgetTree) and inven.WidgetTree.RootWidget)
+        if #own>0 then once("region list: the widgets in SB's list frame: "..table.concat(own,', ')) end
         local function put(t,text)
             texts[#texts+1]={w=t.w,full=full(t.w),was=t.w:GetText(),ours=text}
             t.w:SetText(FText(text))

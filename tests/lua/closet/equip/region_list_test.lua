@@ -1328,6 +1328,24 @@ return run('region_list', {
         r.open('head', rows(), nil, p.lv) eq(p.header.t, 'head') r.forget()
         eq(p.header.t, 'Nano Suit', 'forget gives it back too') eq(name_ar.t, 'Nano Suit')
     end,
+    -- Task OL8j: the game's page hint beside its list has no known name. The widgets of its list frame that have a tree
+    -- of their own are named once, a hint with its action.
+    the_widgets_of_sbs_list_frame_are_named_once = function()
+        F.reset()
+        local p = F.page({})
+        for i, a in ipairs({'UI_LeftTrigger', false}) do
+            local w = F.panel('Widget' .. i)
+            w.InputAction1, w.WidgetTree = a or nil, F.obj('WidgetTree', {RootWidget = F.panel('Overlay_9')})
+            table.insert(p.list_root.children, w)
+        end
+        local r, spy = make(p, {title = function(id) return id end})
+        for _ = 1, 2 do r.open('head', rows(), nil, p.lv); r.close() end
+        local said = 0
+        for _, l in ipairs(spy.logs) do
+            if l:find("the widgets in SB's list frame: Widget1 (UI_LeftTrigger), Widget2", 1, true) then said = said + 1 end
+        end
+        eq(said, 1)
+    end,
     -- Game check of 30fbada4: the Presets list header showed SB's sort key (up-arrow F) though presets never
     -- sort. On a page with no sort label the box holding Text_Sort is Hidden while it holds no other text of SB's list
     -- and not SB's ListView; SB showing it again hides it again; close gives SB's visibility back. A page with a sort
