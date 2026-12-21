@@ -23,6 +23,9 @@ HEADER = ROOT / 'native/src/characters/cuts_table.h'
 LIST = ROOT / 'mod/StellarBladeOnline/Scripts/characters/cuts.lua'
 SKINS = ROOT / 'mod/StellarBladeOnline/Scripts/characters/skins.lua'
 FAILS = []
+SUITS, CUTS = 140, 672
+SHARED = ['CH_P_EVE_02_TypeB', 'CH_P_EVE_10', 'CH_P_EVE_30', 'CH_P_EVE_30_TypeB', 'CH_P_EVE_45', 'CH_P_EVE_45_TypeB',
+          'CH_P_EVE_Nikke_06']
 
 
 def check(ok, what):
@@ -43,7 +46,8 @@ groups = re.findall(r'^    ([a-z_]+)=\{\s*$', SKINS.read_text()[SKINS.read_text(
 header = HEADER.read_text()
 assets = re.findall(r'^    "([^"]+)",$', header.split('kCutSuitCount')[0], re.M)
 shared = re.findall(r'^    "([^"]+)",$', header.split('kCutSuitCount')[1], re.M)
-check(len(suits) == 7 and len(cuts) == 31, '7 suits and 31 cuts: %d, %d' % (len(suits), len(cuts)))
+# run 2 of plan C: every census suit with a game file (148) but those the build's checks left out
+check(len(suits) == SUITS and len(cuts) == CUTS, '%d suits and %d cuts: %d, %d' % (SUITS, CUTS, len(suits), len(cuts)))
 for suit, by in suits.items():
     a = suit.rsplit('.', 1)[1]
     check(set(by) == set(groups), '%s has a cut for every skin group' % a)
@@ -55,7 +59,7 @@ for suit, by in suits.items():
     # (cut_test.cpp checks both forms); the table holds the asset
     check('/Art/Character/PC/CH_P_EVE_' in suit and suit.endswith('.' + a) and a in assets,
           '%s: both text forms of its path give an asset of the table' % a)
-check(shared == ['CH_P_EVE_10'], 'the cloth-only suit CH_P_EVE_10 is the shared one: %s' % shared)
+check(shared == SHARED, 'the cloth-only suits are the shared ones: %s' % shared)
 
 # a manifest whose cut is not in its folder is refused
 with tempfile.TemporaryDirectory() as t:

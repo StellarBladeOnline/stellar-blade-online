@@ -22,7 +22,9 @@ for _,id in ipairs(Roster.list) do
         assert(Cuts.of(S20,id)==nil,id)
     end
 end
-assert(Cuts.of('/Game/Art/Character/PC/CH_P_EVE_37/CH_P_EVE_37.CH_P_EVE_37','lily')==nil)
+-- CH_P_EVE_12 has no game file (P-3), so no cut; CH_P_EVE_37 has one since run 2 of plan C
+assert(Cuts.of('/Game/Art/Character/PC/CH_P_EVE_12/CH_P_EVE_12.CH_P_EVE_12','lily')==nil)
+assert(Cuts.of('/Game/Art/Character/PC/CH_P_EVE_37/CH_P_EVE_37.CH_P_EVE_37','lily')=='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_37.CH_P_EVE_37')
 assert(Cuts.of(nil,'lily')==nil and Cuts.of(S20,nil)==nil)
 assert(Cuts.is('/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_49.CH_P_EVE_49'))
 assert(Cuts.is('/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10'))

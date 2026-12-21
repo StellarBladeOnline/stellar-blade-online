@@ -133,7 +133,7 @@ end
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do fit
 -- mode's hook on the stage's ApplyMeshInfo and the fit probe's hooks (sbo character probe fit), which get the event's
 -- arguments too.
--- The Lily cuts (characters/cuts.lua, in the container zSBO_LilyCuts_P), read only with the switch on.
+-- The Lily cuts (characters/cuts.lua, in the containers zSBO_LilyCuts_<folder>_P), read only with the switch on.
 local Cuts=require('characters.cuts')
 local equipped -- Plan C in Coop: the row SB's equipment shows (set below, once SB's item reader is made).
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,

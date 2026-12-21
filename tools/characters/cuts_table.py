@@ -61,10 +61,10 @@ def header(cuts, asset):
     one = [asset[s] for s, by in cuts.items() if shared(by)]
     lines = ['// ' + l for l in LICENSE] + [
         '// Written by tools/characters/cuts_table.py from tools/characters/data/cuts.json: do not edit. kCutSuits: the',
-        "// suits of EVE that have Lily cuts in the container zSBO_LilyCuts_P, by asset name. kSharedCuts: those whose one",
-        '// cut serves every Lily row (no skin material: the folder all). characters/cut.h finds a suit in either text',
-        "// form of its mesh path. The cut's path: /Game/Art/Character/SBO/LilyCuts/<the row's skin group or all>/",
-        '// <asset>.<asset>.', '#pragma once', '', '#include <cstddef>', '', 'namespace sbo::charcut {', '',
+        '// suits of EVE that have Lily cuts, by asset name, in the containers zSBO_LilyCuts_<folder>_P (one per folder).',
+        '// kSharedCuts: those whose one cut serves every Lily row (no skin material: the folder all). characters/cut.h',
+        "// finds a suit in either text form of its mesh path. The cut's path: /Game/Art/Character/SBO/LilyCuts/<the",
+        "// row's skin group or all>/<asset>.<asset>.", '#pragma once', '', '#include <cstddef>', '', 'namespace sbo::charcut {', '',
         'constexpr const char *kCutSuits[] = {'] + ['    "%s",' % n for n in names] + ['};',
         'constexpr size_t kCutSuitCount = %d;' % len(names),
         'constexpr const char *kSharedCuts[] = {'] + (['    "%s",' % n for n in one] or ['    nullptr,']) + ['};',
@@ -75,9 +75,9 @@ def header(cuts, asset):
 def lua(cuts, names):
     lines = ['-- ' + l for l in LICENSE] + [
         '-- Written by tools/characters/cuts_table.py from tools/characters/data/cuts.json: do not edit. The Lily cuts of',
-        "-- EVE's suits in the container zSBO_LilyCuts_P (native/src/characters/cut.h swaps SB's suit for them in SB's",
-        "-- dress): suits gives each suit's object path its cut per skin group of characters/skins.lua. A suit with no",
-        '-- skin material has one cut for every group, in the folder all.',
+        "-- EVE's suits in the containers zSBO_LilyCuts_<folder>_P, one per folder (native/src/characters/cut.h swaps SB's",
+        "-- suit for them in SB's dress): suits gives each suit's object path its cut per skin group of characters/skins.lua.",
+        '-- A suit with no skin material has one cut for every group, in the folder all.',
         "local Skins=require('characters.skins')", 'local Cuts={}', 'Cuts.suits={']
     for suit, by in cuts.items():
         lines.append("    ['%s']={" % suit)

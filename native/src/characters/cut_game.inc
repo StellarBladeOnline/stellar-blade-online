@@ -125,7 +125,7 @@ uint64_t cut_detour(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t
   cut_state.explain = true;    // Why a slot 0 dress is left to SB, at each change of reason.
   // No raw call probe: its player() read before the coop check faulted at the first load dress of her test.
   cut_state.probe_limit = 0;
-  cut_state.cuts = sbo::charcut::kCutSuits; // The suits with a cut in zSBO_LilyCuts_P (characters/cuts_table.h).
+  cut_state.cuts = sbo::charcut::kCutSuits; // The suits with a cut in zSBO_LilyCuts_<folder>_P (characters/cuts_table.h).
   cut_state.cut_count = sbo::charcut::kCutSuitCount;
   cut_state.shared = sbo::charcut::kSharedCuts;
   cut_state.shared_count = sbo::charcut::kSharedCutCount;
