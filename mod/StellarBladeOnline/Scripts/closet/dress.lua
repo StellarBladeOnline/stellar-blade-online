@@ -928,6 +928,21 @@ function Dress.new(o)
         local planned=state.plan and state.plan.body and state.plan.body.mesh
         return give_back(eve,state.own,state.materials,paths,state.dynamic,planned)
     end
+    -- Before a wear or an off: the mesh SB put over the look since is her own look from now on (SB's equip in the open
+    -- pause menu, which the watchdog does not read). Else off gave the suit from before the look back over SB's new
+    -- one. Tachy Mode's suit is no equip. The studio and the comrades (watch=false) have their own rule.
+    local function adopt()
+        local planned=state and state.plan and state.plan.body and state.plan.body.mesh
+        if o.watch==false or not planned then return end
+        local found,eve=pcall(her)
+        local body=found and eve and valid(body_of(eve))
+        local mesh=body and valid(body.SkeletalMesh)
+        local path=mesh and path_of(mesh)
+        if not path or path==planned or path==state.own or Dress.GAME_LOOKS[path] then return end
+        state.own,state.dynamic=path,{}
+        state.materials=current_materials(body,state.dynamic)
+        log('SB put '..path..' on EVE over the look: it is her own look now')
+    end
     -- What the body rule did, for the log lines: the switch and the regions whose skin shows under a piece.
     local function body_notes(plan)
         local heads={}
@@ -967,6 +982,7 @@ function Dress.new(o)
         fights={}
         local plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         if not plan then return false,why end
+        adopt()
         local ok,e=apply(plan,choices,nil)
         if not ok then return false,e end
         local names={}
@@ -1100,6 +1116,7 @@ function Dress.new(o)
             end
         end
         if not state then return true,'closet: nothing worn' end
+        adopt()
         local eve=her()
         local paths={}
         for _,a in ipairs(state.added) do paths[#paths+1]=a.mesh end

@@ -198,13 +198,15 @@ local function headed(w, h)
     return w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
         clock = function() return w.now end, head = h})
 end
-local function with_head(f)
+local function with_head(f, more)
     with_packs(function(w)
         local Fits = require('closet.fits')
         w.assets[HAIR] = mesh(HAIR, 2)
         local hair = {UniqueFitID = 'h.hair', DisplayName = 'Hair', Slot = 'Hair', File = '~mods\\H\\h.dekcns.json',
             Variants = {{Mesh = HAIR, HiddenMats = {}}}, UserConfigs = {MaterialToggles = {}}}
-        Fits.use({['p.suit'] = pack_item('p.suit'), ['h.hair'] = hair})
+        local all = {['p.suit'] = pack_item('p.suit'), ['h.hair'] = hair}
+        for id, item in pairs(more or {}) do all[id] = item end
+        Fits.use(all)
         local h = fake_head()
         f(w, h, headed(w, h))
     end)
@@ -343,6 +345,41 @@ local tests = {
             studio.MeshBody:SetSkeletalMesh(w.assets[OM]) -- Another writer.
             assert(d.wear(HAIR_ONLY))
             eq(studio.MeshBody.SkeletalMesh.path, OM, "another writer's mesh stays")
+        end)
+    end,
+    -- In game on 21 Dec 2026: BS_37 worn from the closet over CH_P_EVE_46_TypeB, then SB's own CH_P_EVE_36_TypeB
+    -- equipped in the same open menu. The off that follows put CH_P_EVE_46_TypeB back over SB's new suit. The game is
+    -- paused in the menu, so the watchdog never read the change. SUIT is no closet mesh (a Lily cut), then one the
+    -- catalogue holds (EVE's own suit).
+    a_suit_sb_equips_over_a_look_stays = function()
+        local SUIT = '/Game/Art/Character/PC/CH_P_EVE_36/CH_P_EVE_36_TypeB.CH_P_EVE_36_TypeB'
+        local PACK = {{fit = 'p.suit'}}
+        for _, listed in ipairs({false, true}) do
+            for _, after in ipairs({'off', 'head', 'body'}) do
+                with_head(function(w, _, d)
+                    local case = after .. (listed and ', in the catalogue' or '')
+                    w.assets[SUIT] = mesh(SUIT, 5)
+                    assert(d.wear(PACK))
+                    eq(w.eve.Mesh.SkeletalMesh.path, PV1, case .. ': the look is on')
+                    w.eve.Mesh:SetSkeletalMesh(w.assets[SUIT]) -- SB's equip; no tick reads it (paused).
+                    if after ~= 'off' then
+                        assert(d.wear(after == 'head' and HAIR_ONLY or PACK))
+                        eq(d.own(), SUIT, case .. ': her own look is the new suit')
+                    end
+                    if after ~= 'head' then assert(d.off()) end
+                    eq(w.eve.Mesh.SkeletalMesh.path, SUIT, case .. ": SB's new suit stays")
+                    eq(next(w.eve.Mesh.hidden), nil, case .. ': every section shown')
+                end, listed and {['s.suit'] = pack_item('s.suit', SUIT)} or nil)
+            end
+        end
+    end,
+    -- Tachy Mode's suit is no equip: a look taken off under it still gives her own suit back.
+    tachy_mode_never_becomes_her_own_look = function()
+        with_packs(function(w)
+            assert(w.d.wear({{fit = 'p.suit'}}))
+            w.eve.Mesh:SetSkeletalMesh(w.assets[TACHY])
+            assert(w.d.off())
+            eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'her own suit is back')
         end)
     end,
     -- Review of 3316d707: a wear over Dress.SLOW logs its phases in order; a fast one logs nothing.
