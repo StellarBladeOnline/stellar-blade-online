@@ -332,6 +332,27 @@ local tests = {
             end
         end)
     end,
+    -- characters empties the follower while Lily's cut of SB's suit shows (seen in game on 2026-12-21: her head alone
+    -- after a preview). A look put on that empty body and taken off leaves it empty again, with no override: the mesh
+    -- gone is how characters sees the look go. On a body of its own (leave_others false) nothing changes.
+    off_empties_a_body_that_was_empty_with_leave_others = function()
+        with_packs(function(w)
+            for _, leave in ipairs({true, false}) do
+                local studio = studio_of(w)
+                studio.MeshBody:SetSkeletalMesh(nil)
+                local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, clock = function() return w.now end,
+                    her = function() return studio end, body = function(a) return a.MeshBody end, watch = false,
+                    packs = function() end, leave_others = function() return leave end})
+                assert(d.wear({{fit = 'p.suit'}}))
+                eq(studio.MeshBody.SkeletalMesh.path, PV1, 'the look on it')
+                studio.MeshBody:SetMaterial(0, obj('/Game/M.M'))
+                assert(d.off())
+                local m = studio.MeshBody.SkeletalMesh
+                eq(m and m.path, not leave and PV1 or nil, 'leave_others=' .. tostring(leave))
+                if leave then same(held(studio.MeshBody), {}, 'no override left') end
+            end
+        end)
+    end,
     -- The same rule when a head-only look follows a body look.
     a_head_only_look_leaves_another_writers_mesh_with_leave_others = function()
         with_head(function(w, h)
