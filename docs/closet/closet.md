@@ -875,7 +875,10 @@ The closet's Online check (`online` in `closet/wiring.lua`) opens no file. It fo
 line the 250 ms pass read last (`core/link.lua`'s `saves()`), the title's Online flow and the realm. The slot line
 moves between closet passes only, so each part of a pass has the same answer. A flip reaches the closet within one
 250 ms pass. A pass that could not read `sbo-status.txt` keeps the last answer. After a Lua load the kept look is worn
-again only once that line was read, so an Online reload never puts the offline look back by mistake.
+again only once that line was read, so an Online reload never puts the offline look back by mistake. A status text with
+no slot line (`missing=<export>` or `stopped=fault <code>`: the native part is off) counts as offline when this Lua load
+has read no slot line yet. After one was read, its answer stays. With no slot line 5 s after a world came the log says it
+once: `sbo-status.txt: no slot line read 5 s after the world came: ...` with what the closet does then.
 
 Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:

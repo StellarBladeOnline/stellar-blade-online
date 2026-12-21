@@ -1857,6 +1857,102 @@ local tests = {
         joined = true; eq(frames(), true, 'the realm joined')
         same(logged, {}, 'no part raised')
     end,
+    -- Task OL8i (review of OL8h): steam.cpp writes "missing=<export>" or "stopped=fault <code>" alone when its worker
+    -- ends. The kept look's restore and the watchdog go on then, as offline. A slot line read before keeps its answer.
+    a_status_with_no_slot_line_is_offline_unless_one_was_read = function()
+        local SELF = 'e\to\tm\t\t'
+        for _, text in ipairs({'missing=SteamAPI_X\n', 'stopped=fault 0xc0000005\n'}) do
+            for _, first in ipairs({'none', 'refused', 'online'}) do
+                local at = text:sub(1, 8) .. ' after ' .. first .. ': '
+                local status, code = nil, nil
+                local files = {['sbo-closet.txt'] = SELF .. 'ON:BaseBody',
+                    ['sbo-closet-offline.txt'] = SELF .. 'OFF:BaseBody'}
+                local function aside() return (files['sbo-closet-offline.txt'] or ''):match('OFF:BaseBody') ~= nil end
+                local function name(p) return p:match('[^/\\]+$') end
+                local link = Link.new('X', {read = function(p)
+                    if name(p) == 'sbo-status.txt' then
+                        if code then return nil, 'refused', code end
+                        return status
+                    end
+                    if files[name(p)] then return files[name(p)] end
+                    return nil, 'none', 2
+                end, write = function(p, s) files[name(p)] = s; return true end, append = function() return true end,
+                    remove = function(p) files[name(p)] = nil; return true end, rename = function(a, b)
+                        files[name(b)], files[name(a)] = files[name(a)], nil; return true
+                    end})
+                local M, _, logged, given = wire({}, nil, {link = link, real_link = link})
+                local kept = M.link.store('sbo-closet.txt').load()
+                eq(kept, SELF .. 'ON:BaseBody', at .. 'the fake files read')
+                M.closet.wear = function() return true, 'worn' end
+                M.hud_shown = true
+                local function pass() link.changes(); link.settle(); M.closet.tick() end
+                if first == 'refused' then
+                    code = 13; pass()
+                    eq(given.dress.world(), false, at .. 'nothing read: it waits')
+                elseif first == 'online' then
+                    status = 'slot=online index=0 marker=none saves=main\n'; pass()
+                    eq(given.dress.world(), true, at .. 'Online')
+                end
+                code, status = nil, text; pass(); pass()
+                eq(given.dress.world(), true, at .. 'a world: the restore goes on')
+                if first == 'online' then
+                    given.dress.store.save(SELF .. 'ON2:BaseBody')
+                    eq(aside(), true, at .. 'the offline look stays aside')
+                    eq(files['sbo-closet.txt']:match('ON2:BaseBody') ~= nil, true, at .. 'the Online line')
+                else
+                    local line = given.dress.store.load() or ''
+                    eq(line:match('OFF:BaseBody') ~= nil, true, at .. 'the offline look back')
+                    eq(files['sbo-closet-offline.txt'], nil, at .. 'its aside file gone')
+                    code = 13; pass(); code = 2; pass()
+                    eq(given.dress.world(), true, at .. 'a refused read later is no new world')
+                    -- The slot line after all: Online, the offline look set aside before the first Online write.
+                    code, status = nil, 'slot=online index=0 marker=none saves=main\n'; pass()
+                    given.dress.store.save(SELF .. 'ON2:BaseBody')
+                    eq(aside(), true, at .. 'set aside again')
+                end
+                same(logged, {}, at .. 'no part raised')
+            end
+        end
+    end,
+    the_unread_slot_line_is_said_once_in_a_world = function()
+        for case, want in pairs({never = 'the file was never read, so the kept look waits',
+            slotless = 'its text has none, so the closet takes the game as offline', read = false}) do
+            local status = ({slotless = 'missing=X\n', read = 'slot=main index=0 marker=none saves=main\n'})[case]
+            local link = Link.new('X', {read = function(p)
+                if p:find('sbo-status.txt', 1, true) and status then return status end
+                return nil, 'refused', 13
+            end, write = function() return true end, append = function() return true end,
+                remove = function() return true end, rename = function() return true end})
+            local M, _, logged, given = wire({}, nil, {real_link = link})
+            local real, now = os.clock, 100
+            local good, why = pcall(function()
+                os.clock = function() return now end
+                local function said()
+                    local n = 0
+                    for _, l in ipairs(given.printed or {}) do
+                        if l:find('no slot line read', 1, true) then
+                            n = n + 1
+                            eq(want and l:find(want, 1, true) ~= nil, true, case .. ': ' .. l)
+                        end
+                    end
+                    return n
+                end
+                local function run_for(s)
+                    for _ = 1, s * 4 do now = now + 0.25; link.changes(); link.settle(); M.closet.tick() end
+                end
+                run_for(20)
+                eq(said(), 0, case .. ': nothing at the title')
+                M.hud_shown = true
+                run_for(4)
+                eq(said(), 0, case .. ': not before 5 s of a world')
+                run_for(20)
+                eq(said(), want and 1 or 0, case .. ': once')
+            end)
+            os.clock = real
+            if not good then error(why, 0) end
+            same(logged, {}, case .. ': no part raised')
+        end
+    end,
     -- Review of 7f402f0f7: at the title the closet sits in phase 'stock' (ready false) until a world. An Online flip
     -- there merges again at once (not at the world's stock merge) and a waiting restore gets false until it has.
     online_at_the_title_filters_before_the_world = function()

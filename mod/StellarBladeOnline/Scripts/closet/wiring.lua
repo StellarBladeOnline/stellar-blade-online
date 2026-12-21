@@ -77,10 +77,16 @@ end
 -- and reads the whole file at each call. Game test of 4c8932d82: one such read held a frame for 49 ms. Only that pass
 -- moves the slot line, so every part of a closet pass has the same answer. A pass that could not read the file (refused
 -- for a while, or gone) keeps the last answer: no flip.
+-- A status with no slot line at all (glue/steam.cpp's "missing=" and "stopped=fault" texts: the native part is off for
+-- good) counts as offline only when this Lua load has read no slot line: a known Online answer stays. The file is
+-- replaced whole (steam.cpp's write_text), so half a status is never read. link.chatting() is nil until a status was
+-- read, never after: no file is opened for it.
 local slot_online=nil -- The slot line's answer; nil until a pass of this Lua load has read it.
+local slotless=false -- A status was read before any slot line, with none in it.
 local function online()
     local s=M.link and M.link.saves and M.link.saves() or {}
-    if s.slot then slot_online=s.slot=='online' or s.saves=='online' end
+    if s.slot then slot_online=s.slot=='online' or s.saves=='online'
+    elseif slot_online==nil and not slotless and M.link and M.link.chatting then slotless=M.link.chatting()~=nil end
     if slot_online then return true end
     if M.entry_flow and M.entry_flow.is_open()==true then return true end
     return M.realm~=nil and (M.realm.state() or {}).joined==true
@@ -106,9 +112,27 @@ local frames=0
 -- walks wait for one.
 local function in_world() return M.hud_shown==true end
 -- The dress's world: its restore puts the offline look back when not Online (closet/look.lua's Look.offline), so it
--- waits until the slot line says which (a Lua reload while Online whose first read of the file is refused).
+-- waits until the slot line says which (a Lua reload while Online whose first read of the file is refused), or a status
+-- with none was read.
 local function dress_world()
-    return in_world() and (online() or slot_online~=nil or not (M.link and M.link.saves))
+    return in_world() and (online() or slot_online~=nil or slotless or not (M.link and M.link.saves))
+end
+-- Said once a Lua load: a world up for SLOT_WAIT s with no slot line read. Without it a kept look that waits says
+-- nothing.
+local SLOT_WAIT=5
+local slot_since,slot_said=nil,false
+local function slot_tick()
+    if slot_said or slot_online~=nil or not (M.link and M.link.saves) then return end
+    if not in_world() then slot_since=nil; return end
+    online()
+    if slot_online~=nil then return end
+    local now=os.clock()
+    slot_since=slot_since or now
+    if now-slot_since<SLOT_WAIT then return end
+    slot_said=true
+    log(('sbo-status.txt: no slot line read %d s after the world came: %s'):format(SLOT_WAIT,slotless
+        and 'its text has none, so the closet takes the game as offline'
+        or 'the file was never read, so the kept look waits'))
 end
 local head=require('closet.head.wear').new({log=log,
     own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
@@ -514,6 +538,8 @@ local thumbs=Thumbs.new({log=log,folder=M.folder,
     menu_open=function() return M.menu~=nil and M.menu.is_open() end,
     -- Thumbs ticks last; its canvas warm-up waits for a pass whose parts before it took under ICON_ROOM s.
     room=function() return timer.spent()<ICON_ROOM end,
+    -- The one status file read of the closet's passes, once a Thumbs.CHECK s in a picture run: online()'s answer does
+    -- not hold the cutscene state.
     status=function() return M.link and M.link.status() end})
 M.closet_thumbs=thumbs -- The Equipment page's Make preview pictures row starts it.
 -- The pack catalogue (closet/packs.lua): every installed *.dekcns.json pack from the DLL's list sbo-cns-packs.txt.
@@ -1204,6 +1230,7 @@ M.closet.tick=function()
     in_pass,pass_n=true,pass_n+1
     if open_asked then run('open','closet open',open_equip) end
     run('packs','closet packs',packs_tick)
+    slot_tick()
     run('dress','closet',dress_tick)
     -- Off Online the variants Online looks held go (the offline look wears its own), then the look ticks.
     if not online() then run('online variants','closet online variants',options.release) end
