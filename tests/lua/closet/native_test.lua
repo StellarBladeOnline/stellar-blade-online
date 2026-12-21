@@ -10,7 +10,7 @@ local run=dofile('tests/lua/closet/run.lua')
 -- (a function of the call is asked each time). most[name]: how many arguments it must be given. calls: the names
 -- called, in order.
 local MOST={sbo_padbits=16,sbo_levels=390,sbo_keys=1024,sbo_nav=16,sbo_navpress=290,sbo_navdrop=1,
-    sbo_clicks=18,sbo_equip_top_read=18,sbo_pause_open_equip=4,sbo_closet_sb=129}
+    sbo_clicks=290,sbo_equip_top_read=18,sbo_pause_open_equip=4,sbo_closet_sb=129}
 local function dll()
     local f={missing={},answer={},calls={},said={}}
     package.loadlib=function(path,name)
@@ -209,14 +209,19 @@ run('native_test',{
         ok(f.logged('Native arrow presses unavailable: sbo_navpress: not exported'),table.concat(f.said,'|'))
         ok(f.logged('Native arrow presses unavailable: sbo_navdrop: not exported'),table.concat(f.said,'|'))
     end,
-    -- M.left_clicks() gives the presses from sbo_clicks's 18 arguments (2 + the presses), nil while it answers 1 (not
-    -- in front, no subclass). An older DLL without it: one log line, nil.
+    -- M.left_clicks() gives the presses and the double clicks from sbo_clicks's 290 arguments (2 + the presses + 17 *
+    -- the doubles), nil while it answers 1 (not in front, no subclass). An older DLL without it: one log line, nil.
     left_clicks=function()
         local f=dll()
         f.answer.sbo_clicks=2
         local M=f.load()
-        eq(M.left_clicks(),0,'no press')
+        local c,d=M.left_clicks()
+        eq(c,0,'no press'); eq(d,0,'no double')
         f.answer.sbo_clicks=2+16; eq(M.left_clicks(),16,'16 presses')
+        f.answer.sbo_clicks=2+1+17; c,d=M.left_clicks()
+        eq(c,1,'a press'); eq(d,1,'and a double click')
+        f.answer.sbo_clicks=2+16+17*16; c,d=M.left_clicks()
+        eq(c,16,'16 presses'); eq(d,16,'16 double clicks')
         f.answer.sbo_clicks=1; eq(M.left_clicks(),nil,'not in front: nil')
         f=dll()
         f.missing.sbo_clicks=true

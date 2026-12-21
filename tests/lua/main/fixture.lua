@@ -1227,8 +1227,8 @@ nk={bits=0,missing=false}
 -- The native part's Up and Down arrow presses: sbo_navpress hands back answer of its 290 arguments (2 + up + 17 *
 -- down; 1 not in front or no subclass); missing: an older DLL without it.
 np={answer=2,missing=false}
--- The native part's left mouse button presses: sbo_clicks hands back answer of its 18 arguments (2 + the presses; 1
--- not in front or no subclass); missing: an older DLL without it.
+-- The native part's left mouse button presses: sbo_clicks hands back answer of its 290 arguments (2 + the presses + 17
+-- * the double clicks; 1 not in front or no subclass); missing: an older DLL without it.
 lc={answer=2,missing=false}
 -- sbo_navdrop (1 argument, answers 1): drops counts its calls; missing: an older DLL without it.
 nd={drops=0,missing=false}
@@ -1344,7 +1344,7 @@ function load_main(with_native,no_folder,source)
         if name=='sbo_clicks' then
             if lc.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==18,'sbo_clicks: 18 arguments, the most it hands back')
+                assert(select('#',...)==290,'sbo_clicks: 290 arguments, the most it hands back')
                 return table.unpack({...},1,lc.answer)
             end
         end

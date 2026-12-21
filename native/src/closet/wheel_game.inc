@@ -8,11 +8,11 @@
 // WheelHook. Ghidra, build 26123051: the window creation function FUN_142bfb0c0 calls CreateWindowExW at 0x142bfb34b
 // with the class name L"UnrealWindow" at 0x145fcb070, loaded at 0x142bfb32a. Its failure path loads "Window Creation
 // Failed!" at 0x145fca960. The new window procedure adds each WM_MOUSEWHEEL's delta to wheel_delta, counts each
-// WM_KEYDOWN of VK_UP and VK_DOWN and each WM_LBUTTONDOWN in nav_presses (closet/keys.h's NavPresses: sbo_navpress and
-// sbo_clicks read them, sbo_navdrop drops them), then hands every message on to the one it replaced. The DLL is
-// pinned (DllMain), so the procedure stays loaded while the window lives. A window gone (IsWindow false) is replaced by
-// the next one in front. sbo off subclasses nothing more and gives the old procedure back (wheel_give_back, from
-// sbo_tick). Pure Win32: no game memory is read or written.
+// WM_KEYDOWN of VK_UP and VK_DOWN, each WM_LBUTTONDOWN and each WM_LBUTTONDBLCLK in nav_presses (closet/keys.h's
+// NavPresses: sbo_navpress and sbo_clicks read them, sbo_navdrop drops them), then hands every message on to the one
+// it replaced. The DLL is pinned (DllMain), so the procedure stays loaded while the window lives. A window gone
+// (IsWindow false) is replaced by the next one in front. sbo off subclasses nothing more and gives the old procedure
+// back (wheel_give_back, from sbo_tick). Pure Win32: no game memory is read or written.
 
 namespace sbo::pose {
 namespace {
@@ -26,6 +26,8 @@ LRESULT CALLBACK wheel_proc(HWND window, UINT message, WPARAM w, LPARAM l) {
     nav_presses.add(static_cast<int>(w));
   else if (message == WM_LBUTTONDOWN) // The logical left button: swapped buttons already applied by Windows.
     nav_presses.add_click();
+  else if (message == WM_LBUTTONDBLCLK) // A double click's second press (closet/keys.h's NavPresses: CS_DBLCLKS).
+    nav_presses.add_double();
   return CallWindowProcW(wheel_hook.next.load(std::memory_order_acquire), window, message, w, l);
 }
 // WheelHook's Win on Win32. game: the class name read into 16 characters, so a longer name never matches.
@@ -64,9 +66,9 @@ int nav_press_read(bool in_front) {
     nav_presses.drop();
   return nav_presses.read(front);
 }
-// sbo_clicks' answer: closet/keys.h's read_clicks of the left mouse button's presses since the last read, the rest
-// kept; 1 while no window of SB's is in front, after sbo off or while its game window could not be subclassed. A
-// window newly subclassed starts with no press. Called on the game thread only.
+// sbo_clicks' answer: closet/keys.h's read_clicks of the left mouse button's presses and double clicks since the last
+// read, the rest kept; 1 while no window of SB's is in front, after sbo off or while its game window could not be
+// subclassed. A window newly subclassed starts with no press. Called on the game thread only.
 int click_read(bool in_front) {
   WheelWin win;
   const HWND was = wheel_hook.window();

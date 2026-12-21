@@ -460,15 +460,16 @@ local function make(w, real, opts)
             s.up, s.down = (s.up or 0) - u, (s.down or 0) - d
             return u, d
         end,
-        -- The native left clicks since the last read (s.clicks) while s.clicking, else nil; 16 a read, the rest kept.
-        -- nav_drop forgets them too (sbo_navdrop).
+        -- The native left clicks since the last read (s.clicks) while s.clicking, else nil, then the double clicks
+        -- (s.dbls: WM_LBUTTONDBLCLK, an OS double click's second press, never a press); 16 of each a read, the rest
+        -- kept. nav_drop forgets them too (sbo_navdrop).
         left_clicks = function()
             if not s.clicking then return nil end
-            local n = math.min(s.clicks or 0, 16)
-            s.clicks = (s.clicks or 0) - n
-            return n
+            local n, d = math.min(s.clicks or 0, 16), math.min(s.dbls or 0, 16)
+            s.clicks, s.dbls = (s.clicks or 0) - n, (s.dbls or 0) - d
+            return n, d
         end,
-        nav_drop = function() s.drops = (s.drops or 0) + 1; s.up, s.down, s.clicks = 0, 0, 0 end})
+        nav_drop = function() s.drops = (s.drops or 0) + 1; s.up, s.down, s.clicks, s.dbls = 0, 0, 0, 0 end})
     s.W, s.K, s.pm, s.R, s.L, s.S, s.D, s.B = W, K, pm, R, L, S, D, B
     return p, s, L, S, ST, B, R
 end
@@ -744,6 +745,12 @@ return run('page', {
         R.pointer = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
         eq(p.click('left'), true) eq(#s.wears, 3, 'one click on a tile wears nothing') eq(R.sel, R.pointer, 'selected')
         eq(p.click('left'), true) eq(#s.wears, 4, 'a double click on a tile wears it')
+        -- Task OL8 review: a click before Back never pairs with a click after the page opened again.
+        eq(p.click('left'), true) eq(#s.wears, 4, 'one click: nothing worn')
+        eq(p.key('back'), true) eq(R.up, false)
+        eq(p.click('left'), true) same(R.opens, {'head', 'head', 'torso', 'torso'}, 'the page again')
+        eq(p.click('left'), true) eq(#s.wears, 4, 'the first click on the page again: nothing worn')
+        eq(p.click('left'), true) eq(#s.wears, 5, 'its double click wears')
     end,
     -- OL7e review (game check of 5f501292a: the first click on Crystal Drop right after the earring page opened ran no
     -- bind line and selected nothing): on a region page each left click left_clicks counts presses the row under the
@@ -768,11 +775,41 @@ return run('page', {
         s.clicks = 1; s.now = 2; p.tick()
         eq(R.picks, 1, 'no row under the pointer: no pick') eq(#s.wears, wears)
         eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 1)
-        -- Task OL8: two counted presses on the row (a double click) wear it.
+        -- Task OL8 review: two counted presses are two clicks Windows judged no double click (each WM_LBUTTONDOWN):
+        -- they select, never wear, in one read or in two.
         s.mouse = {900, 560}
         s.clicks = 2; s.now = 3; p.tick()
-        eq(R.picks, 3, 'each press selects')
-        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        eq(R.picks, 3, 'each press selects') eq(#s.wears, wears, 'two counted presses in one read: nothing worn')
+        s.clicks = 1; s.now = 3.1; p.tick()
+        eq(R.picks, 4) eq(#s.wears, wears, 'a counted press 0.1 s after one: nothing worn')
+        -- An OS double click: one counted press, then its second press as the double click (WM_LBUTTONDBLCLK).
+        s.clicks, s.dbls = 1, 1; s.now = 4; p.tick()
+        eq(s.dbls, 0, 'the double read')
+        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'a press and its double click: worn')
+        eq(#s.wears, wears + 1, 'once')
+        -- The press, then its double click at the next read.
+        s.clicks = 1; s.now = 5; p.tick()
+        eq(#s.wears, wears + 1, 'the press alone: nothing worn')
+        s.dbls = 1; s.now = 5.1; p.tick()
+        eq(#s.wears, wears + 2, 'its double click at the next read: worn')
+        -- A double click whose press was on another row selects the row under it, wears nothing.
+        local other = {id = 'Earring L:e', slot = 'Earring L', fit = 'e'}
+        R.spots[2] = {row = other, x = 300, y = 700, w = 1400, h = 120}
+        s.clicks = 1; s.now = 6; p.tick()
+        s.mouse = {900, 760}
+        s.dbls = 1; s.now = 6.1; p.tick()
+        eq(R.sel, other, 'the row under the double click selected') eq(#s.wears, wears + 2, 'not worn')
+        -- A double click read after a pass that read no count is a backlog: dropped with the presses.
+        s.clicking = nil; s.now = 7; p.tick()
+        s.clicking, s.clicks, s.dbls = true, 1, 1; s.now = 8; p.tick()
+        eq(s.dbls, 0) eq(#s.wears, wears + 2, 'a backlog double click: nothing worn')
+        -- A double click on a hint: its press acts on the hint, its double click on nothing (a hint takes no double
+        -- click: before the fix the sort stepped twice).
+        local opens = #R.opens
+        s.hint_hover, s.clicks = 'region_sort', 1; s.now = 9; p.tick()
+        eq(#R.opens, opens + 1, "the press steps the sort")
+        s.dbls = 1; s.now = 9.1; p.tick(); s.hint_hover = nil
+        eq(s.dbls, 0) eq(#R.opens, opens + 1, 'its double click: no second step') eq(#s.wears, wears + 2, 'not worn')
     end,
     -- Task OL7h (game test of bd0b7daf6: clicks right after the Face Decorations open acted on nothing, the list's
     -- view not known yet): a click the region list holds gets no line of the page (the list says it) and acts on
@@ -801,9 +838,12 @@ return run('page', {
         eq(R.held_row, nil, 'taken once')
         p.tick()
         eq(R.picks, 1, 'once')
-        -- A counted press on the same row right after it: a double click, worn.
+        -- A counted press on the same row right after it: no double click (Windows sent no WM_LBUTTONDBLCLK).
         s.clicks = 1; s.now = 1.7; p.tick()
-        eq(R.picks, 2) same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        eq(R.picks, 2) eq(#s.wears, wears, 'a counted press after a held click: nothing worn')
+        -- Its double click (the second press of an OS double click): worn.
+        s.dbls = 1; s.now = 1.8; p.tick()
+        eq(R.picks, 3) same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
         p.key('up')
         eq(R.unholds[#R.unholds], 'a key came')
         p.pad('down')
@@ -1071,6 +1111,11 @@ return run('page', {
         p.tick()
         same(opened(s), {'open_confirm', {delete = 1}}) eq(s.deletes, nil, 'no preset deleted')
         eq(p.showing(), true, 'the question stays') eq(s.K.clicks, 1, 'the second click dropped')
+        -- Task OL8 review: a double click's second press (WM_LBUTTONDBLCLK) at the next read is no press on these
+        -- pages: Delete's double click never answers Yes.
+        s.dbls = 1; s.now = s.now + 0.1; p.tick()
+        eq(s.dbls, 0, 'the double read') eq(s.K.clicks, 1, 'no press') eq(s.deletes, nil, 'no preset deleted')
+        eq(p.showing(), true, 'the question stays')
     end,
     -- A click that finds no row on a Yes/No page runs nothing: the cursor starts on Yes (Delete cannot be undone).
     a_missed_click_on_a_confirm_page_runs_no_yes = function()
@@ -3955,6 +4000,12 @@ return run('page', {
         S.sel = row('pack:h2'); p.tick()
         same(map(ST.showing()), {FullOutfit = 'x', Hair = 'h2'}, 'the mouse on our tile')
         eq(p.click('left'), true) eq(#s.wears, 1) same(map(s.wears[1]), {FullOutfit = 'x', Hair = 'h2'})
+        -- Task OL8 review: the salon keeps its rule. A counted press wears the tile; its double click is no click.
+        s.clicking = true; s.now = 1; p.tick()
+        s.clicks = 1; s.now = 1.1; p.tick()
+        eq(#s.wears, 2, 'a counted press wears the tile')
+        s.dbls = 1; s.now = 1.2; p.tick()
+        eq(s.dbls, 0, 'the double read') eq(#s.wears, 2, 'its double click wears nothing more')
     end,
     salon_select_wears_by_pad_key_and_click = function()
         local p, s, L, S = make({FullOutfit = 'x'})
@@ -5113,7 +5164,10 @@ return run('page', {
         eq(s.clicks, 0, 'the count read')
         eq(#s.wears, wears + 1, 'the click that brought the window to the front: nothing') eq(s.offs, 0)
         s.clicks = 2; s.now = 3 + EquipPage.FRONT + 0.1; p.tick()
-        eq(s.offs, 1, 'a double click after it: our worn row under the pointer taken off')
+        eq(s.offs, 0, 'Task OL8 review: two counted presses are no double click: nothing taken off')
+        s.dbls = 1; s.now = 3 + EquipPage.FRONT + 0.2; p.tick()
+        eq(s.dbls, 0, 'the double read')
+        eq(s.offs, 1, 'a press and its double click after it: our worn row under the pointer taken off')
     end,
     -- (on Lily's list our row 'Lily - FFXV Cindy' was worn and drew SB's E marker, yet the panel showed no
     -- Equipped badge and SB's bar said Equip): SB draws a row past its own as one not worn [V Ghidra 26123051:

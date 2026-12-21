@@ -295,9 +295,9 @@ game's lists:
 - Hover is not the selection. The game's own lists draw a thin outline. Our region lists take no hover at all.
 - One left click selects the row: the detail panel, the hints and the row's selected style follow. Nothing is worn.
   A click held until the list's view is known selects in the same way.
-- A double click on a row wears it at once. Enter or Space on the selected row wears it. A double click is two left
-  clicks on the same row within `EquipPage.CLICK_SAME` (0.5 s), as the game reads no system double-click time. A third
-  click starts a new pair.
+- A double click on a row wears it at once. Enter or Space on the selected row wears it. A double click is the one
+  Windows reports: its second press on the row the first press selected (see below). A double click on a hint acts
+  once, as one click. A third click starts a new pair.
 - Up and Down move the selection and wear nothing. On a pad the D-pad and the stick move it, Confirm wears it.
 - A wear still sends the Online look as before. Select on the worn row takes it off, as before.
 
@@ -306,9 +306,20 @@ EVE shows the worn look only: a selected row puts no preview of its look on her,
 preview of the selected row back on. The Hair Salon's tiles stay as they were: the tile under the cursor shows on EVE
 and a click on it wears it. The game's own rows in its lists stay the game's.
 
-The game's window asks Windows for double-click messages (`CS_DBLCLKS`), so the second press of a quick double click
-comes as a double-click message. The native click count reads presses only. Until it counts that message too, a quick
-double click on a region page or in the game's lists reads as one click there (it selects). Enter and Confirm wear.
+The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
+style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
+`RegisterClassW` at `0x142bea0de`. The class's window procedure `0x142bed180` runs `FUN_142bed1e0`, which hands the
+message `0x203` (`WM_LBUTTONDBLCLK`) on to Slate's `FUN_142bf2870` with the button's down and up. So Windows applies
+its own double-click time and place. The second press of a double click comes as `WM_LBUTTONDBLCLK`, not as a
+press. The closet's window procedure (`native/src/closet/wheel_game.inc`) counts that message apart from the presses.
+`sbo_clicks` hands both counts to Lua (`M.left_clicks()`: the presses, then the double clicks). On a region page and
+in the game's lists each double click comes after the presses of its read, as the second press on the row under the
+pointer: on the row the press before it selected it wears that row. Two presses Windows did not join (each
+`WM_LBUTTONDOWN`) are two single clicks and wear nothing. On the closet's other pages a double click is no press, so
+two quick clicks never press Delete and then Yes at one place. The Hair Salon ignores it. The Custom list's clicks
+come from UE4SS's left mouse bind, which sees no message: there two clicks on the same row within
+`EquipPage.CLICK_SAME` (0.5 s) are a double click, as with an older DLL that counts no double click. A click before
+Back never pairs with one after it.
 
 ### The closet's pages
 

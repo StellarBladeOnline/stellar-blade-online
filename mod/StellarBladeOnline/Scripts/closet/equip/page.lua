@@ -14,7 +14,8 @@
 --     words, guide_words, theme, pointer, sound (ui/kit/online_page.lua's inputs), online_page=nil (the kit's),
 --     nav_presses=fn -> the Up and Down arrow presses since the last call (closet/native.lua's M.nav_presses) or nil,
 --     nav_drop=fn (M.nav_presses_drop: every press counted so far forgotten, the left clicks too) or nil,
---     left_clicks=fn -> the left mouse button presses since the last call (closet/native.lua's M.left_clicks) or nil,
+--     left_clicks=fn -> the left mouse button presses and double clicks since the last call (closet/native.lua's
+--     M.left_clicks) or nil,
 --     held_keys=fn -> closet/native.lua's M.held_keys bits (512 left mouse) or nil, nav_held=fn -> M.nav_held bits
 --     (4 left, 8 right) or nil, pad_levels=fn -> M.pad_levels or nil (a closet page's slider drag and held repeat),
 --     read_parts=fn(fit) (closet/head/parts.lua's read: a hair's parts before its options page) or nil,
@@ -236,7 +237,9 @@ EquipPage.PREVIEW=false
 -- shortcut: placed by eye from the probe's mouse points, tune them at the game check.
 EquipPage.AT={rows={x=100,y=300,w=1640,h=130,head=100,band=40,bottom=1900,shift=60}}
 EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted presses are dropped (game log 06:11: SB sends one more press 1.5 s after its sort step).
-EquipPage.CLICK_SAME=0.5 -- s after a left click counted on a page in which the bind's left click is dropped.
+-- s after a left click counted on a page in which the bind's left click is dropped. Also the double click of the bind's
+-- clicks (pace.double: the Custom list, an older DLL without the native double click).
+EquipPage.CLICK_SAME=0.5
 -- s SB's list showed on the grid before a click for a click on our tile to open its page over it (Schizo 7 Dec 2026:
 -- "can't select any of our icons with the mouse while nanosuit is open"); a list that showed later was the click's.
 EquipPage.SB_BEFORE=0.25
@@ -1635,6 +1638,7 @@ function EquipPage.new(o)
         local e=table.remove(stack)
         if not e then return false end
         popped(e,'back')
+        pace.dbl=nil -- A click before Back never pairs with one after it (pace.double).
         if e.region then region.close() end
         put_back(e)
         if #stack==0 then
@@ -2611,23 +2615,22 @@ function EquipPage.new(o)
         if custom_only() and row.fit then log('equip: wore custom '..tostring(row.fit)) end
         return true
     end
-    -- Task OL8 (Test-all 2026-12-20, SB's Exospine list: one click selects, a double click equips at once): a left
-    -- click on the row the click before it was on (kind, the row's id), within EquipPage.CLICK_SAME s of it, is a
-    -- double click. The game reads no OS double-click time (no GetDoubleClickTime import [V Ghidra 26123051]), so the
-    -- closet's own click time pairs them. A third click starts a new pair. One line a Lua load.
-    -- shortcut: SB's game window class has CS_DBLCLKS (style 8 written at 0x142bea0c9 before RegisterClassW at
-    -- 0x142bea0de, class name L"UnrealWindow" 0x145fcb070 [V Ghidra 26123051]), so Windows sends the second press of
-    -- an OS double click as WM_LBUTTONDBLCLK, which the native click count (native/src/closet/wheel_game.inc, its
-    -- WM_LBUTTONDOWN alone) does not count. Until it counts that message too, a fast double click on a page with
-    -- counted clicks (a region page, SB's list) reads one click there.
-    function pace.double(kind,id)
+    -- Task OL8 (Test-all 2026-12-20, SB's Exospine list: one click selects, a double click equips at once): true when
+    -- this click on the row (kind, the row's id) is the second press of a double click on the row the click before it
+    -- was on. The game reports a double click: SB's window class has CS_DBLCLKS (style 8 written at 0x142bea0c9
+    -- before RegisterClassW at 0x142bea0de, class name L"UnrealWindow" 0x145fcb070). Its window procedure
+    -- FUN_142bed1e0 hands 0x203 (WM_LBUTTONDBLCLK) on to Slate's FUN_142bf2870 [V Ghidra 26123051]. Windows sends
+    -- that message for the second press within the OS double-click time and place. how 'double': the native count's
+    -- double click (left_clicks' second answer, that message); 'counted': a counted press (WM_LBUTTONDOWN: Windows
+    -- judged it no double click, so it never pairs); nil: the bind's click (the Custom list, an older DLL), paired
+    -- within EquipPage.CLICK_SAME s. A third click starts a new pair. One line a Lua load.
+    function pace.double(kind,id,how)
         local d,t=pace.dbl,clock()
-        if d and d.kind==kind and d.id==id and t-d.at<EquipPage.CLICK_SAME then
+        if d and d.kind==kind and d.id==id and (how=='double' or how==nil and t-d.at<EquipPage.CLICK_SAME) then
             pace.dbl=nil
             if not pace.dbl_said then
                 pace.dbl_said=true
-                log(('equip: a second click on the same row within %.1f s is a double click: it wears the row')
-                    :format(EquipPage.CLICK_SAME))
+                log('equip: a double click on the row the click before was on wears the row')
             end
             return true
         end
@@ -2636,14 +2639,15 @@ function EquipPage.new(o)
     end
     -- Task OL8: a click on a region row (a click held until its view was known too) selects it (region.pick: the
     -- detail panel, the hints and SB's selected style follow), never wears. A double click on it wears (Select's).
-    function pace.region_click(row)
+    -- how: pace.double's.
+    function pace.region_click(row,how)
         if region.pick then pcall(region.pick,row) end
-        if pace.double(on_region(),row.id) then return region_select(row) end
+        if pace.double(on_region(),row.id,how) then return region_select(row) end
         return true
     end
     -- Every page closed with no refill (forget, stop): what each entry hid back, top first.
     local function drop(cause)
-        pinned=nil
+        pinned,pace.dbl=nil,nil -- A click before the close never pairs with one after it.
         if #stack==0 then return end
         if kit then pcall(kit.show,false) end
         while #stack>0 do
@@ -3436,7 +3440,8 @@ function EquipPage.new(o)
     end
     -- A left click on the row the cursor was on at the last read wears it; on another row it only hovers.
     -- counted: the click came from left_clicks (the pass); the bind's left click on SB's grid is then left to it.
-    function self.click(button,counted)
+    -- double: left_clicks' double click (pace.double 'double'), the second press of an OS double click.
+    function self.click(button,counted,double)
         if not up then return false end
         pace.sense.at,pace.sense.settle,pace.close_due=clock(),nil,nil -- An input ends the grid's settle.
         -- On SB's grid and a region page (not the Custom list) left_clicks presses each left click (the pass).
@@ -3450,6 +3455,8 @@ function EquipPage.new(o)
             region.unhold('another click came')
         end
         local h=pace.hovered()
+        if double and h then return true end -- On a hint the first press acted (a hint takes no double click).
+        local how=double and 'double' or counted and 'counted' or nil -- pace.double's.
         -- SB's hint takes its hover a frame after the click; a hover starting within CLICK_HINT s acts (pass).
         local px,py=pace.pointer()
         hint_wait=not h and {button=button,at=clock(),x=px,y=py} or nil
@@ -3500,7 +3507,7 @@ function EquipPage.new(o)
                 pace.dbl=nil
                 return true
             end
-            return pace.region_click(row)
+            return pace.region_click(row,how)
         end
         -- The button under the mouse, else the one the click itself just focused (UMG focuses a button on its press;
         -- a hover read that misses the click must not leave it focused only).
@@ -3577,7 +3584,7 @@ function EquipPage.new(o)
         -- on the tile under the cursor wears it.
         if now.target==salon then
             if now.row and before and now.row.id==before.id then return select(now) end
-        elseif now.row and pace.double(now.kind,now.row.id) then return select(now)
+        elseif now.row and pace.double(now.kind,now.row.id,how) then return select(now)
         elseif not now.row then pace.dbl=nil end
         hover(now)
         return now.row~=nil
@@ -3654,7 +3661,7 @@ function EquipPage.new(o)
                 region.tick(still)
                 -- Task OL7h: a click held until the list's view was known acts now, as a click on its row does.
                 local held=region.take_held and region.take_held()
-                if held then pace.region_click(held) end
+                if held then pace.region_click(held,'counted') end -- Never the second press of a pair.
                 local row=region.seen()
                 -- Game check of ffff77e3: SB's leftover 'E Equipped' on Custom rows EVE does not wear: the row's
                 -- layout as SB draws its own rows (closet/equip/layout.lua): 'EquipedDetail' on a worn row, else
@@ -4304,7 +4311,7 @@ function EquipPage.new(o)
                 -- here as the bind's (self.click: the row under the pointer, a hint); a count after a pass with no
                 -- read is a backlog (another tab, a framing): dropped. A click that left this page ends the clicks.
                 if o.left_clicks then
-                    local c=o.left_clicks()
+                    local c,d=o.left_clicks()
                     clicks_counted=c~=nil
                     pace.front(c) -- SB's window in front.
                     if c and not clicks_read then
@@ -4313,13 +4320,21 @@ function EquipPage.new(o)
                             log(('equip: %d left click(s) dropped on the %s page: counted before a pass that read the '
                                 ..'count'):format(c,tostring(on_region())))
                         end
-                        c=0
+                        c,d=0,0
                     end
                     reading=c~=nil
                     local top0=stack[#stack]
                     for _=1,c or 0 do
                         if stack[#stack]~=top0 or custom_only() then break end
                         self.click('left',true)
+                    end
+                    -- Task OL8: each double click (WM_LBUTTONDBLCLK) after the presses, as the second press of a pair.
+                    -- shortcut: the order of presses and doubles in one read is not counted; a third click in the same
+                    -- read as a double click pairs it with that click's row. Count them in order if a game check
+                    -- shows it.
+                    for _=1,d or 0 do
+                        if stack[#stack]~=top0 or custom_only() then break end
+                        self.click('left',true,true)
                     end
                 end
                 -- 3 D-pad Right alone [R main/boot.lua sbo_held]: in the camera mode the light preset, on Body the
@@ -4354,7 +4369,7 @@ function EquipPage.new(o)
                 counted=u~=nil
                 for _=1,u or 0 do if #stack>0 then nav('up') end end
                 for _=1,d or 0 do if #stack>0 then nav('down') end end
-                local c=o.left_clicks and o.left_clicks()
+                local c=o.left_clicks and o.left_clicks() -- Presses only: a double click is no press here (keys.h).
                 clicks_counted=c~=nil
                 if o.left_clicks then pace.front(c) end -- .
                 reading=true
@@ -4398,10 +4413,10 @@ function EquipPage.new(o)
                 -- S5: SB's grid's left clicks from the native count (each WM_LBUTTONDOWN), pressed as the bind's
                 -- (self.click); a count after a pass with no read is a backlog (another tab, a region page): dropped.
                 if #stack==0 and o.left_clicks then
-                    local c=o.left_clicks()
+                    local c,d=o.left_clicks()
                     clicks_counted=c~=nil
                     pace.front(c) -- .
-                    if c and not clicks_read then c=0 end
+                    if c and not clicks_read then c,d=0,0 end
                     reading=c~=nil
                     for i=1,c or 0 do
                         if #stack>0 or not up then break end -- A click that opened a page ends the clicks.
@@ -4411,6 +4426,12 @@ function EquipPage.new(o)
                         -- arms no guard: the late hint hover (hint_wait) and the next hint click act.
                         if #stack>0 then clicks_at=clock()
                         else log('equip: grid click opened no page: no CLICK_SAME guard') end
+                    end
+                    -- Task OL8: each double click after the presses (the region page's loop says why), on SB's list.
+                    -- The Hair Salon keeps its own rule (a click on the tile under the cursor wears it).
+                    for _=1,d or 0 do
+                        if #stack>0 or not up or self.showing_grid() or salon.shown() then break end
+                        self.click('left',true,true)
                     end
                 end
             end
