@@ -120,15 +120,18 @@ JOINT_BONES = ("Bip001-Neck",)
 RING_BONES = ("Bip001-Head",)
 RING_BAND_M = 0.03
 HEAD_ONLY_BONES = ("Ab-NeckSub",)  # a bone the body does not use (Spine2's child, not moved by the rig): head rows only
-# R4: round the sides the head rows go back to the head's own weights from 30 to 45 mm over the ring (along the head):
+# R4: round the sides the head rows go back to the head's own weights from 27 to 48 mm over the ring (along the head):
 # the solved Neck share held lower there than the game's (0.29 against 0.41 at 45 to 55 mm), so a chin-down with the
 # jaw open pressed a darker pocket under the chin than R2d (clay, 687 pixels 40 levels under the median against 117;
 # now 118). HEAD_OWN_ARC_DEG: none within the 1st angle of the front, full from the 2nd to the 3rd, none past the 4th.
 # 9 and 28, not 10 and 30 (R4b): with the 100 mm body band the pocket's darkest pixel was 89 there (R2d 92, now 93).
 # From 7 and 25 the pocket is the same (117) and the throat outline moves more in a turn (2.5 pixels against 2.0).
+# 27 to 48 mm, not 30 to 45 (R4b): the blend leaves a soft fold beside the pocket. It was 4.4 grey levels deep at
+# 120 mm, is 6.0 from 30 to 45 with these angles and 2.9 from 27 to 48. From 15 or 20 mm it is as soft (2.4, 2.8)
+# and the head's lowest 30 mm fold twice as much in a turn (10.9 and 8.4 degrees against 5.5).
 # From 15 mm and at the front midline the throat profile turned a corner in a chin-down (the game rows' fold under
 # solved rows). Round the back the game head's nape lines came back in a chin-up
-HEAD_OWN_M = (0.03, 0.045)
+HEAD_OWN_M = (0.027, 0.048)
 NONNEG_TOL = 1e-12  # nonneg_fill: a value or a pull this far under 0 is rounding
 HEAD_OWN_ARC_DEG = (9.0, 28.0, 100.0, 130.0)
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending

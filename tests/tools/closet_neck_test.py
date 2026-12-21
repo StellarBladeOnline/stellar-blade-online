@@ -820,7 +820,7 @@ jzp = np.r_[[jbz[np.abs(jbP[:, 2] - a) < 1e-9, 2].mean() for a in np.unique(jbP[
 jzm = (jzs > -0.035) & (jzs < 0.0501)
 assert np.abs(np.diff(jzp[jzm], 2)).max() < 0.002, np.abs(np.diff(jzp[jzm], 2)).max()
 # main's joint step (head_joint): the bone sets by name, the head bone across the ring to RING_BAND_M, Ab-NeckSub on
-# the head only. Round the sides the head rows go back to the head's own weights from 30 to 45 mm up the head (R4: a
+# the head only. Round the sides the head rows go back to the head's own weights from 27 to 48 mm up the head (R4: a
 # darker pocket under the chin than R2d). The front midline keeps the solved rows (R4 fix: the throat profile turned
 # a corner where they went back) and so does the back (the nape lines of the game head)
 jcol = {"Bip001-Spine2": 0, "Bip001-Neck": 1, "Ab-NeckSub": 2, "Bip001-Head": 3}
@@ -837,14 +837,18 @@ jth = np.degrees(np.abs(np.arctan2(jhP[:, 1], jhP[:, 0])))  # 0 at the front (+x
 ja = neck.HEAD_OWN_ARC_DEG
 # R4b: from 10 to 30 degrees the 100 mm body band left the pocket under the chin a level darker than at 120 mm (89, 90)
 assert ja == (9.0, 28.0, 100.0, 130.0), ja
+# From 27 to 48 mm, not 30 to 45: the soft fold beside the pocket is then no deeper than it was at 120 mm
+assert neck.HEAD_OWN_M == (0.027, 0.048), neck.HEAD_OWN_M
 jfront, jside, jback = jth < ja[0] - 1, (jth > ja[1] + 1) & (jth < ja[2] - 1), jth > ja[3] + 1
 jup = (jhd4 >= neck.HEAD_OWN_M[1]) & (jhd4 < neck.HEAD_BAND_M)
 _, jhs4, _, _, _ = neck.joint_fill(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), [1], 0, [2],
                                    ring_cols=[3])
 assert (jside & jup).sum() > 20 and np.array_equal(jhw4[jside & jup], jhW4[jside & jup])
+# the front and the back keep the solved rows from half way up the blend, not only past its end
+jhalf = (jhd4 >= sum(neck.HEAD_OWN_M) / 2) & (jhd4 < neck.HEAD_BAND_M)
 for jm in (jfront, jback):
-    assert (jm & jup).sum() > 5 and np.abs(jhs4 - jhW4)[jm & jup].max() > 0.01
-    assert np.abs(jhw4[jm & jup] - jhs4[jm & jup]).max() < 1e-3
+    assert (jm & jhalf).sum() > 5 and np.abs(jhs4 - jhW4)[jm & jhalf].max() > 0.01
+    assert np.abs(jhw4[jm & jhalf] - jhs4[jm & jhalf]).max() < 1e-3
 # in the fades round the head (HEAD_OWN_ARC_DEG 1st to 2nd and 3rd to 4th angle) the rows lie part way between
 for jlo, jhi in ((ja[0] + 2, ja[1] - 2), (ja[2] + 2, ja[3] - 2)):
     jm = (jth > jlo) & (jth < jhi) & jup & (np.abs(jhs4 - jhW4).max(1) > 0.01)
