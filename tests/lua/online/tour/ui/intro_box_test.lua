@@ -57,6 +57,8 @@ local held=Box.new({kit=kit,intro=intro,words=function() return W end,now=functi
 intro.start(); held.tick(); n=#kit.sounds
 held.nav('select'); held.nav('click')
 assert(view.line.get()==I.lines[1] and #kit.sounds==n,'the pan plays in full')
+held.close(); assert(held.is_open(),'nor does the menu key or View held close it')
 busy=false; held.nav('select'); assert(view.line.get()==I.lines[2],'then the line advances')
-held.stop()
+held.close(); assert(not held.is_open(),'after the pan the menu key closes it')
+busy=true; intro.start(); held.tick(); held.stop(); assert(not held.is_open(),'sbo off closes it during a pan too')
 print('tour_intro_box_test ok')

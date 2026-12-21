@@ -4,12 +4,14 @@
 -- Its camera calls (take and give back the view, the sweep) are a copy of fight/enemies/spectate.lua's.
 -- online/tour/intro/pan.lua: the camera of Lily's intro (LILY-03). look('adam') or look('aria') blends this player's
 -- view to a fixed shot before that NPC (Schizo, 17 December: a blend to a fixed shot near each, the pans always play in
--- full). look(nil) blends it back to EVE. busy() is true while a pan plays: its BLEND, then HOLD. Only this player's
--- camera moves and nothing is paused. The view is taken only from EVE's pawn or from a camera of ours, so a cutscene
--- keeps its own. An NPC past REACH of EVE has no body (story/adam/body/stand.lua's and
--- fight/classes/trainer/aria.lua's NEAR), so there is no pan. A pan that fails is logged and the intro goes on.
+-- full). look(nil) blends it back to EVE. busy() is true while a pan plays (its BLEND, then HOLD) and for the BLEND
+-- back to EVE, so her input never comes back before her view. Only this player's camera moves and nothing is paused.
+-- The view is taken only from EVE's pawn or from a camera of ours, so a cutscene keeps its own. An NPC past REACH of
+-- EVE has no body (story/adam/body/stand.lua's and fight/classes/trainer/aria.lua's NEAR), so there is no pan. A pan
+-- that fails is logged and the intro goes on.
 -- One camera an NPC (core/actors.lua), so the engine blends from one to the other. They go GONE s after the view is
--- back. Their paths stay in the stores, so the next Lua load removes the cameras this one left.
+-- back, never while it is not EVE's: a cutscene that held it may give it back to the camera it took it from. Their
+-- paths stay in the stores, so the next Lua load removes the cameras this one left.
 local Pan={BLEND=1.2,HOLD=3,GONE=1, -- s
     BACK=260,UP=150,AIM=120,REACH=15000} -- cm: before the NPC, over their floor, the height it looks at.
 local IDS={'adam','aria'}
@@ -28,7 +30,7 @@ function Pan.new(o)
     local self={}
     local U,actors,player=o.unreal,o.actors,o.player
     local cams={} -- By id: core/actors.lua's spawn.
-    local shown,till,gone_at=nil,0,nil -- The NPC in view, the end of its pan, when the cameras go.
+    local shown,till,gone_at=nil,0,nil -- The NPC in view, the end of its pan or of the blend back, when the cameras go.
     local swept,failed=false,nil
     local function alive(id)
         local c=cams[id]
@@ -62,25 +64,47 @@ function Pan.new(o)
         o.log('intro: camera on '..id)
         return true
     end
-    local function give()
-        if next(cams) then gone_at=o.now()+Pan.BLEND+Pan.GONE end
-        if not shown then return end
-        shown,till=nil,0
-        local pc,eve=player.controller(),player.her()
-        local view=pc and U.valid(pc:GetViewTarget())
-        if eve and view and ours(view) then pc:SetViewTargetWithBlend(eve,Pan.BLEND,0,0,false) end
-    end
     local function guard(f)
         local ok,why=pcall(f)
         if not ok and why~=failed then failed=why o.log('intro: camera: '..tostring(why)) end
         return ok and why
+    end
+    -- The view back to EVE when a camera of ours has it. True once it is hers.
+    local function back()
+        local pc,eve=player.controller(),player.her()
+        local view=pc and U.valid(pc:GetViewTarget())
+        if not (eve and view) then return false end
+        if ours(view) then
+            pc:SetViewTargetWithBlend(eve,Pan.BLEND,0,0,false)
+            till=o.now()+Pan.BLEND
+            return false
+        end
+        return U.address(view)==U.address(eve)
+    end
+    local function give()
+        if next(cams) then gone_at=o.now()+Pan.BLEND+Pan.GONE end
+        if not shown then return end
+        shown,till=nil,0
+        back()
+    end
+    local function leave()
+        gone_at=o.now()+Pan.BLEND+Pan.GONE
+        if not back() then return end
+        gone_at=nil
+        for _,id in ipairs(IDS) do
+            local c=cams[id]
+            if c then
+                cams[id]=nil
+                guard(function() actors.remove(c) o.store(id).clear() end)
+            end
+        end
     end
     -- id: 'adam', 'aria' or nil (EVE). One that cannot be shown gives the view back.
     function self.look(id)
         if id and id==shown then return end
         if not (id and guard(function() return take(id) end)) then guard(give) end
     end
-    function self.busy() return shown~=nil and o.now()<till end
+    function self.busy() return o.now()<till end
     -- The cameras an earlier Lua load left: the view back on EVE if one had it, then swept.
     local function sweep()
         for _,id in ipairs(IDS) do
@@ -97,16 +121,7 @@ function Pan.new(o)
     -- Every 250 ms, after sbo off too.
     function self.tick()
         if not swept then swept=true guard(sweep) end
-        if gone_at and o.now()>=gone_at then
-            gone_at=nil
-            for _,id in ipairs(IDS) do
-                local c=cams[id]
-                if c then
-                    cams[id]=nil
-                    guard(function() actors.remove(c) o.store(id).clear() end)
-                end
-            end
-        end
+        if gone_at and o.now()>=gone_at then guard(leave) end
     end
     return self
 end

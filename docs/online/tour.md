@@ -66,12 +66,13 @@ Lily's answer and starts the guide. Later plays hers and leaves the guide on her
 it seen. An intro closed before its end (its view gone, `sbo off`) is not marked and plays at the next arrival.
 
 The camera (`online/tour/intro/pan.lua`) shows Adam with line 3 and Aria with lines 4 and 5, then EVE again with line 6.
-Each pan is a 1.2 s blend to a shot 2.6 m before the NPC, held 3 s. A press does nothing until the hold is over, so each
-pan plays in full. Only this player's camera moves and nothing is paused. The view is taken only from EVE or from a
-camera of the intro, so a cutscene keeps its own. EVE arrives 129 m from Adam and 120 m from Aria, so their bodies are
-made within 150 m of her. Farther away (the intro played again from Lily's page) there is no pan and the text goes on.
-The cameras are removed 1 s after the view is back on EVE. A Lua reload in between sweeps them through
-`sbo-tour-pan-adam.txt` and `sbo-tour-pan-aria.txt`.
+Each pan is a 1.2 s blend to a shot 2.6 m before the NPC, held 3 s. A press, the menu key and View held do nothing until
+the hold is over, nor during the 1.2 s blend back to EVE, so each pan plays in full. Only this player's camera moves and
+nothing is paused. The view is taken only from EVE or from a camera of the intro, so a cutscene keeps its own. EVE
+arrives 129 m from Adam and 120 m from Aria, so their bodies are made within 150 m of her. Farther away (the intro
+played again from Lily's page) there is no pan and the text goes on. The cameras are removed 1 s after the view is back
+on EVE, never while a cutscene holds it. A Lua reload in between sweeps them through `sbo-tour-pan-adam.txt` and
+`sbo-tour-pan-aria.txt`.
 
 ## The tour's stops
 

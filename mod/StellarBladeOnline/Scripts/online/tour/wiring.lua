@@ -123,11 +123,17 @@ local lily=Lily.new({
     log=log,off=function() return M.off end,
 })
 M.tour_spot=lily
+-- Lily, Aria and Adam stand on SBO Xion's map: on another map their places mean nothing.
+local function in_xion()
+    local m=me()
+    return m~=nil and m.map==Lily.MAP
+end
 -- Lily's intro: the logic. Its box is made at the first tick with the kit (main/ui.lua makes it after every new).
 -- Its camera shows Adam and Aria at the places their modules export (M.adam.at(), M.classes.at()).
 local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actors=require('core.actors'),
     player=require('core.player'),unreal=require('core.unreal'),
     place=function(id)
+        if not in_xion() then return nil end
         local e=id=='adam' and M.adam or id=='aria' and M.classes
         return type(e)=='table' and type(e.at)=='function' and e.at() or nil
     end,
@@ -163,8 +169,7 @@ local function intro_tick()
     end
     pan.tick()
     if M.off then voice.stop() return M.tour_intro.stop() end
-    local m=me()
-    here=m and m.map==Lily.MAP and here+1 or 0
+    here=in_xion() and here+1 or 0
     if here==ARRIVE then
         local seen=intro.seen()
         if seen==false and box and talk.start() then log('intro: plays')
@@ -204,6 +209,7 @@ local function marks()
     local v,out=state(),{}
     if not v then return out end
     if v.at=='tour' then out.stop=stops.mark() end
+    if not in_xion() then return out end
     local from={aria=v.class==false and M.classes,adam=v.adam==true and M.adam}
     for _,id in ipairs(require('online.tour.objective.objective').marks(v)) do
         local e=from[id]

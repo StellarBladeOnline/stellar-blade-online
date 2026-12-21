@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/intro/pan.lua with a fake engine: the shot stands before the NPC and looks at them; the view goes from
 -- EVE to Adam to Aria and back; a pan is busy for its blend and HOLD; another screen's view is never taken; a far NPC
--- gets no pan; the cameras go once the view is back; a camera left by the last Lua load is swept, its view given back.
+-- gets no pan; the cameras go once the view is EVE's, never under a view they hold; a camera left by the last Lua load
+-- is swept, its view given back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Pan=require('online.tour.intro.pan')
 local function near(a,b) return math.abs(a-b)<1e-6 end
@@ -47,6 +48,7 @@ local function fake()
             clear=function() f.stores[id]=nil end} end})
 end
 fake()
+f.pan.tick() -- The sweep, as in the game before any intro.
 f.pan.look(nil); assert(#f.made==0 and #f.blends==0 and not f.pan.busy(),'nothing to give back')
 f.pan.look('adam')
 assert(f.view==f.made[1].actor and f.blends[1]==Pan.BLEND and f.made[1].fov==70 and f.stores.adam=='Cam 1','on Adam')
@@ -54,17 +56,29 @@ assert(f.pan.busy()); f.t=f.t+Pan.BLEND+Pan.HOLD-0.1; assert(f.pan.busy(),'held 
 f.t=f.t+0.2; assert(not f.pan.busy())
 f.pan.look('aria'); assert(f.view==f.made[2].actor and f.pan.busy(),'on to Aria')
 f.t=f.t+10; f.pan.look('aria'); assert(#f.made==2 and #f.blends==2 and not f.pan.busy(),'her second line: no new pan')
-f.pan.look(nil); assert(f.view=='eve' and f.blends[3]==Pan.BLEND and not f.pan.busy(),'back on EVE')
-f.pan.tick(); assert(#f.removed==0,'the cameras stay while the view blends back')
-f.t=f.t+Pan.BLEND+Pan.GONE; f.pan.tick(); f.pan.tick()
+f.pan.look(nil); assert(f.view=='eve' and f.blends[3]==Pan.BLEND and f.pan.busy(),'back on EVE, busy while it flies')
+f.t=f.t+Pan.BLEND; assert(not f.pan.busy()); f.pan.tick()
+assert(#f.removed==0 and f.stores.adam=='Cam 1','the cameras stay GONE s more, their paths kept')
+f.t=f.t+Pan.GONE; f.pan.tick(); f.pan.tick()
 assert(#f.removed==2 and f.stores.adam==nil and f.stores.aria==nil,'then they go, once')
 f.pan.look('adam'); assert(#f.made==3 and f.view==f.made[3].actor,'made anew at the next intro')
 -- played again before the cameras went: they stay
 f.pan.look(nil); f.pan.look('adam'); f.t=f.t+20; f.pan.tick()
 assert(#f.removed==2 and f.view==f.made[3].actor,'a shown camera is never removed')
+-- a cutscene holds the view when the intro ends, then gives it back to our camera: the cameras stay and EVE gets it
+fake(); f.pan.look('adam'); local cam=f.view
+f.view={}; f.pan.look(nil); assert(#f.blends==1 and not f.pan.busy(),'theirs is not touched')
+f.t=f.t+20; f.pan.tick(); assert(#f.removed==0,'no camera goes while the view is not on EVE')
+f.view=cam; f.t=f.t+20; f.pan.tick(); assert(f.view=='eve' and #f.blends==2 and #f.removed==0,'given back, not cut')
+f.t=f.t+20; f.pan.tick(); assert(#f.removed==1 and not f.stores.adam,'then it goes')
+-- EVE unread when the intro ends: the same
+fake(); f.pan.look('adam'); f.gone=true; f.pan.look(nil); f.t=f.t+20; f.pan.tick()
+assert(f.view==f.made[1].actor and #f.removed==0); f.gone=nil; f.t=f.t+20; f.pan.tick(); assert(f.view=='eve')
 -- the map went with its actors: no call on them, no hold
-f.made[3].dead=true; f.view='eve'; local n=#f.blends
-f.pan.look(nil); assert(#f.blends==n,'the view is no longer ours to give')
+fake(); f.pan.look('adam')
+f.made[1].dead=true; f.view='eve'
+f.pan.look(nil); assert(#f.blends==1,'the view is no longer ours to give')
+f.pan.look('adam'); assert(#f.made==2 and f.view==f.made[2].actor,'the new map gets a camera of its own')
 -- a cutscene has the view: not taken, no hold
 fake(); f.view={}; local theirs=f.view
 f.pan.look('adam'); assert(f.view==theirs and #f.blends==0 and not f.pan.busy(),'never another camera\'s view')
@@ -73,7 +87,7 @@ fake(); f.me.at.X=1000+Pan.REACH+1; f.pan.look('adam'); assert(#f.made==0 and no
 fake(); f.places.adam=nil; f.pan.look('adam'); assert(#f.made==0 and not f.pan.busy(),'no place')
 fake(); f.gone=true; f.pan.look('adam'); assert(#f.made==0 and not f.pan.busy(),'no EVE')
 -- Adam seen, Aria has no place: the view goes back rather than stay on him
-fake(); f.places.aria=nil; f.pan.look('adam'); f.pan.look('aria'); assert(f.view=='eve' and not f.pan.busy())
+fake(); f.places.aria=nil; f.pan.look('adam'); f.pan.look('aria'); assert(f.view=='eve')
 -- a failure: said once, the intro goes on
 fake(); f.fails=true; f.pan.look('adam'); f.pan.look(nil); f.pan.look('adam')
 assert(#f.logs==1 and f.logs[1]=='intro: camera: no camera' and f.view=='eve' and not f.pan.busy(),f.logs[1])

@@ -68,6 +68,9 @@ M.tour.hud=nil
 -- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end
 local spot=M.adam_spot.at().feet
+bt.me={map='/game/x',at={X=0,Y=0,Z=0}}
+assert(next(M.tour.marks())==nil and pan.place('adam')==nil,'on another map: no marker and no pan')
+bt.me.map='/game/sbo_world/xion_p'
 local mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.feet.X==spot.X and mk.adam.feet.Y==spot.Y,'Adam\'s marker at his spot')
 assert(pan.place('adam').feet.X==spot.X and pan.place('adam').yaw==nil,'the intro\'s camera: Adam\'s spot, no body yet')
@@ -83,7 +86,7 @@ mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.at.X==4,'Aria talked to: Adam only')
 M.adam.at=function() error('no body') end
 assert(next(M.tour.marks())==nil,'a raising export: no marker')
-M.classes.at,M.adam.at=aria_at,adam_at
+M.classes.at,M.adam.at,bt.me=aria_at,adam_at,nil
 -- the Online list today: no stops and no social steps yet, Adam's talk while story.adam is on, the optional stops
 -- after the first mission (the server's record: not yet)
 local listed={}

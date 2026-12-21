@@ -6,8 +6,8 @@
 -- the line low in the middle, the two choice rows lower right of the middle. Kit group GROUP. Open, the box holds the
 -- game's input with the mouse cursor (kit.input: UI-only input mode), so EVE does not move and the camera does not
 -- turn; pad and keyboard move and pick, the mouse clicks. The game is not paused: Coop and Online never wait on it.
--- A press does nothing while a camera pan plays (o.busy, intro/pan.lua's). The input comes back BACK s after the
--- intro closed. It closes when its view goes and on stop() (sbo off).
+-- A press, the menu key and View held do nothing while a camera pan plays (o.busy, intro/pan.lua's). The input comes
+-- back BACK s after the intro closed. It closes when its view goes and on stop() (sbo off).
 local THEME=require('ui.kit.kit').THEME
 local Box={GROUP='tour_intro',BACK=0.15,ROWS=2,
     LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80}
@@ -52,7 +52,10 @@ function Box.new(o)
         if shown then draw() end
     end
     function self.is_open() return shown end
-    function self.close() intro.stop(); sync() end
+    function self.close()
+        if busy() then return end
+        intro.stop(); sync()
+    end
     -- sbo off: closed, the input back at once.
     function self.stop()
         intro.stop(); sync()
