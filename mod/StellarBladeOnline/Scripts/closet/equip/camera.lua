@@ -946,9 +946,9 @@ function Cam.new(o)
     -- camera mode too (on a list they are SB's: a click, its scroll). Measured in game (f_cam 0.5-0.6 KB a pass
     -- idle on a region page, its pointer read each frame): top may be a function answering it, asked only when the
     -- left mouse button is held or the wheel turned.
-    -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
-    -- (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns (X) and zooms (Y, up in) as
-    -- in the camera mode (Schizo 5 Dec 2026: the camera could not be moved there), the triggers zoom nothing.
+    -- view: Make preview: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
+    -- (a region page, where LT and RT page the list or step Mix and Match's region): the stick turns (X) and zooms
+    -- (Y, up in) as in the camera mode (Schizo 5 Dec 2026: the camera could not be moved there), the triggers nothing.
     local function truth(v) if type(v)=='function' then return v()==true end return v and true or false end
     function self.tick(dt,top,view,list)
         listing=list==true

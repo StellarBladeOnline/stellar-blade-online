@@ -264,10 +264,14 @@ the worn Glasses row, else on the first one ("Glasses: None"), selected and scro
 (`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
 "Earring L: None" with no earring worn).
 The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
-message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of
-logic type 0x78 (`SBUIDefinitionData`, one walk over the objects a Lua load, at the first such open). The widget gets
-opacity 0 and stays in place, so the game still closes it by itself. The log says how many it found
-("equip: SB's short message made invisible on 1 widget(s)"). A count of 0 means the message was not found.
+message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of logic
+type 0x78 (`SBUIDefinitionData`), found by a walk over the objects that takes 25 to 80 ms. The walk runs in a pass of
+its own in the second half of the wait, so a tile that opens the game's list costs none. The definition found is kept
+for the Lua load. A walk that found none, or a definition the game freed, is walked for again at a later press, 3 times
+in a row at most (`Toast.TRIES`). Our Head icon opened within that second after a press on either tile takes the message
+off too. With the class not known yet it goes three passes after the page opens. The widget gets opacity 0 and stays in
+place, so the game still closes it by itself. The log says how many it found ("equip: SB's short message made invisible
+on 1 widget(s)"). A count of 0 means the message was not found.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
@@ -391,8 +395,9 @@ One click of the mouse can make the game equip. `FUN_141dc89d0` binds two listen
 changes gave the same row: `+0x3c8` and `+0x3cc` of `WB_Equip_Inven`, compared at `0x141df12c8` and written by
 `FUN_141dc9560` at `ListFocusChanged`. That is the first list after a start: its selected suit has no E yet, the closet
 gives that list its focus twice, so one click equips it (in a game test 2 of 2 starts). That the second focus is what
-makes the two rows equal is inferred. The closet reads the new badge about 0.1 s after the click and judges it once the
-clicks of that pass are read (`pace.settle_new`):
+makes the two rows equal is inferred. A second possible cause is the list's start state, also inferred: `FUN_141dc89d0`
+writes -1 to `+0x3c8` and `+0x3cc`, so the two are equal before any focus change. No test told the two apart. The closet
+reads the new badge about 0.1 s after the click and judges it once the clicks of that pass are read (`pace.settle_new`):
 
 - After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
   is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.

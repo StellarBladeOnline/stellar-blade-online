@@ -23,7 +23,8 @@
 --     nil, cam=closet/equip/camera.lua's or nil,
 --     tell=fn(picker) (M.tell: a notice in the player's language) or nil, made=fn(fit) (Make preview's new square
 --     icon of fit: imported again, our rows filled again) or nil, hints=closet/equip/hints.lua's or nil,
---     sb_toast=fn(ctx) (default: closet/equip/toast.lua's, SB's short message made invisible),
+--     sb_toast=fn(ctx) -> nil when sb_look is due first, sb_look=fn (default: closet/equip/toast.lua's off and look,
+--     SB's short message made invisible),
 --     frame_guide=closet/equip/frame_guide.lua's (default: a new one), sb_equip=fn(kind) (SB equipped a comrade's
 --     costume on its list: closet/comrade_world.lua seeks Lily again) or nil,
 --     pad_device=fn -> true while SB reads a pad, or nil,
@@ -469,7 +470,8 @@ function EquipPage.new(o)
     -- Measured in game (one local: the page's function is at Lua's 200 locals): n page ticks since the page went up
     -- (EquipPage.WARM), refused[look sig] = when a look the studio refused is asked again.
     local pace={n=0,refused={},hints={},fmts={}}
-    pace.sb_toast=o.sb_toast or require('closet.equip.toast').new({log=log}) -- SB's short message made invisible.
+    pace.sb_toast,pace.sb_look=o.sb_toast,o.sb_look -- SB's short message made invisible.
+    if not pace.sb_toast then pace.sb_toast,pace.sb_look=require('closet.equip.toast').new({log=log}) end
     -- SB's own suit of ItemAlias alias as its stock fit id ('SB.<row>', or the stock suit whose Alias it is), or nil.
     function pace.stock_suit(alias)
         if not alias then return nil end
@@ -2259,6 +2261,8 @@ function EquipPage.new(o)
             cam.top_view()
             if cam.probe then pcall(cam.probe,id..' open') end
         elseif cam.top_view then cam.top_view(false) end
+        -- Our Head tile within the second after a press on SB's empty tile: that press's message lies over the page.
+        if tile and pace.toast and clock()-pace.toast.at<EquipPage.SB_NONE then pace.toast_off() end
         return true
     end
     local function on_region() local top=stack[#stack]; return top and top.region or nil end
@@ -3208,8 +3212,21 @@ function EquipPage.new(o)
         if top_screen() and buttons.sb_tile then id,hov=buttons.sb_tile(hover) end
         if hover then id=hov end
         local kind=id and SbTile.KIND[id]
-        if EquipPage.SB_NONE_KINDS[kind] then pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind} end
+        if EquipPage.SB_NONE_KINDS[kind] then
+            pace.sb_none={at=clock()+EquipPage.SB_NONE,kind=kind}
+            pace.toast={at=clock()} -- SB may answer this press with its message.
+        end
         return false
+    end
+    -- SB's message off as the Head page opens. Its class not looked up yet: toast_tick looks in a later pass of its own
+    -- (a walk of 25 to 80 ms), never in the pass or the frame that opens the page, and takes it off in the next one.
+    function pace.toast_off()
+        if pace.sb_toast(menu())==nil and pace.sb_look then pace.toast_due=3 end
+    end
+    function pace.toast_tick()
+        local n=pace.toast_due and pace.toast_due-1
+        pace.toast_due=n and n>0 and n or nil
+        if n==1 then pace.sb_look() elseif n==0 then pace.sb_toast(menu()) end
     end
     -- Game test of 6966730ec (Tester, no earrings): the Head page opened over SB's Earring tile drew no row (our rows
     -- put in again 28 times, 0 drawn) and Back did not leave it. SB's state there [V Ghidra 26123051]: its tile press
@@ -3228,14 +3245,25 @@ function EquipPage.new(o)
             pace.sb_none=nil
             if up and #stack==0 and o.pause_page()==1 and not salon.shown() and not cam_on then
                 -- SB's "No items available to equip." of that press would lie over our rows.
-                pace.sb_toast(menu())
+                pace.toast_off()
                 open_region('head',nil,d.sub,d.slot)
             end
             return
         end
         local id=buttons.sb_tile and buttons.sb_tile()
-        if not top_screen() or SbTile.KIND[id or '']~=d.kind then pace.sb_none=nil; return end
-        if clock()<d.at then return end
+        if not top_screen() or SbTile.KIND[id or '']~=d.kind then
+            pace.sb_none=nil
+            if sb_list_shown() then pace.toast=nil end -- SB opened its list: it shows no message.
+            return
+        end
+        if clock()<d.at then
+            -- In the second half only: SB's own list opens well before it (EquipPage.SB_NONE) and needs no look.
+            if pace.sb_look and pace.toast and not pace.toast.looked and clock()>=d.at-EquipPage.SB_NONE/2 then
+                pace.toast.looked=true
+                pace.sb_look()
+            end
+            return
+        end
         pace.sb_none=nil
         local sub=EquipPage.SB_NONE_SUB
         local has=false
@@ -4215,6 +4243,7 @@ function EquipPage.new(o)
                 if not fine and not said_buttons then said_buttons=true; log('equip: buttons: '..tostring(e)) end
                 lap('buttons')
                 pace.bt=t
+                pace.toast_tick() -- Before the open below: a look is never made in its pass.
                 pace.sb_none_tick()
             end
             if not up then
@@ -5119,6 +5148,7 @@ function EquipPage.new(o)
     end
     -- The pause menu closed, rebuilt or on another tab: the studio drops its look with no engine call.
     function self.forget(cause)
+        pace.toast,pace.toast_due=nil,nil
         reset('forget'..(cause and ' ('..cause..')' or ''))
         pcall(tile_back) -- SB's panel back while it lives (give_back checks the widget and its name).
         tile_detail.forget()
