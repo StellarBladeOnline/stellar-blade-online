@@ -32,8 +32,8 @@ edge, so a skin side that goes all the way to it turns over 4 mm and still draws
 half way (pair_blend): the detail map's edge takes half the skin's shape normals and the skin half the detail's, each
 over SEAM_FEATHER_M, so the step turns over 8 mm. The detail normal map is written as the character's own copy into
 <out folder>/tex/ (Eve's stays as it is). The colour and ORSS steps there are under 4/255 (p90; Raven's colour 1.16,
-a two-sided blend leaves 0.77 of texel noise): left as they are. The run fails if the normal step's p90 is left over
-SEAM_LEFT of the step before.
+a two-sided blend leaves 0.77 of texel noise). The ORSS step (3.9) is left: carried over in a test it changed no low
+light still of the cleft. The run fails if the normal step's p90 is left over SEAM_LEFT of the step before.
 Detail shape (--detail-shape, with --detail). The skin map is kept. The detail map takes the skin's shape normals at
 the shared edge (detail_shape): Eve's detail map turns up to 17 degrees off in the first 8 to 10 texels of its island
 (a thin outline at the top of the gluteal cleft), and a half way blend spreads that into a soft band. The rim texels
@@ -43,7 +43,8 @@ repair) is solved smooth (harmonic) over those faces cut into triangles SHAPE_ST
 SHAPE_REACH_M (shape_field). On edges whose faces meet sharper than SHAPE_CREASE_DEG (the cleft's floor, 65 to 100
 degrees) the difference is that of the maps' own turns off the corner normals, the skin's turned with the fold. With
 --detail-colour <detail slot base colour .png> the detail slot's base colour map takes the skin's colour the same way
-(no rim repair) and is written as the character's own copy too. The step gate above applies to both maps.
+(no rim repair) and is written as the character's own copy too: the colour step along the cleft's floor drew a line in
+a low light still (59 to 74 grey). The step gate above applies to both maps.
 The helpers above main() need numpy only (tests/tools/closet_skinseam_test.py runs them without Blender).
 """
 import json
