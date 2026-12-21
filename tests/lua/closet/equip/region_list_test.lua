@@ -60,6 +60,42 @@ local function held_page(n, at, first, shown)
     local R = RegionList.ROWS
     return r, spy, lv, now, R.x + R.w / 2, function(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
 end
+-- A Custom page of n rows, its open row at, over entries with a grade star whose walk costs 3 ms on w.now. w.draw(from,
+-- count) draws the rows from..from+count-1, each a new entry; w.hidden() counts the stars Hidden, w.reads the reads of
+-- the drawn entries.
+local function star_page(n, at)
+    F.reset()
+    require('closet.debug').on = false
+    local p = F.page({})
+    local w = {now = 0, reads = 0, rows = {}}
+    local r, spy = make(p, {clock = function() return w.now end})
+    for i = 1, n do w.rows[i] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+    r.open('custom', w.rows, nil, p.lv, at)
+    local lv = p.overlay.children[2]
+    local shown, grades = {}, {}
+    w.lv = lv
+    function lv:GetDisplayedEntryWidgets() w.reads = w.reads + 1; return shown end
+    function w.draw(from, count)
+        shown, grades = {}, {}
+        for i = 1, count do
+            local grade = F.panel('Image_Grade')
+            grade.Brush = {ResourceObject = F.obj('grade_3')}
+            local root = F.panel('Overlay')
+            root:AddChild(grade)
+            local children = root.GetChildrenCount
+            function root:GetChildrenCount() w.now = w.now + 0.003; return children(self) end
+            grades[i] = grade
+            shown[i] = F.obj('Entry', {item = lv.items[from + i - 1], IsHovered = function() return false end,
+                WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+        end
+    end
+    function w.hidden()
+        local c = 0
+        for _, g in ipairs(grades) do if g.vis == HIDDEN_V then c = c + 1 end end
+        return c
+    end
+    return r, spy, w
+end
 local function said(spy, text)
     for _, m in ipairs(spy.logs) do if m:find(text, 1, true) then return true end end
     return false
@@ -1002,6 +1038,36 @@ return run('region_list', {
         r.open('head', rows())
         eq(r.wheel(-1), false, "not in SB's list: no offset of ours, nothing")
     end,
+    -- Game test of a17090085 (Weapons 1 row, Eyes 2, Presets 8: the key 3 cut the top row by 0.6 of a row): SB pads our
+    -- list with blanks to ceil(view) = 9 items [V Ghidra 26123051: FUN_142530c30, lines at the table view's +0x450],
+    -- so the view (8.3 to 8.65 rows) can scroll by a part of a row. No blank counts as a row to scroll to.
+    a_list_that_fits_stays_with_sbs_blanks = function()
+        local blank = F.obj('SBListViewEmptyItem')
+        for _, view in ipairs({8.31, 8.4, 8.64}) do
+            for _, n in ipairs({1, 2, 8, 9, 20}) do
+                F.reset()
+                local p = F.page({})
+                local r = make(p)
+                local list = {}
+                for i = 0, n - 1 do list[i + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+                r.open('weapons', list, nil, p.lv, 'custom:0')
+                local lv = p.overlay.children[2]
+                lv.rows = view
+                while r.filling() do r.fill_step() end
+                while #lv.items < 9 do lv.items[#lv.items + 1] = F.item({}, blank) end
+                r.tick() r.tick()
+                local what = n .. ' rows in ' .. view
+                local last = n > RegionList.ROWS.full and n - view or 0
+                for _, by in ipairs({-1, -RegionList.ROWS.full}) do -- A wheel notch; a page (keys, pad).
+                    eq(r.wheel(by), last > 0, what .. ': down ' .. by)
+                    for _ = 1, 30 do r.wheel(by) end
+                    eq(lv.offset, last, what .. ': the end') r.tick() eq(lv.offset, last, what .. ': the end stays')
+                    r.wheel(99) eq(lv.offset, 0, what .. ': the top')
+                end
+                r.close()
+            end
+        end
+    end,
     mark_sets_equiped_on_the_slot_rows = function()
         F.reset()
         local p = F.page({})
@@ -1899,6 +1965,84 @@ return run('region_list', {
         end
         eq(hidden(), 5, 'every entry in the end (' .. ticks .. ' ticks)')
         ok(most <= 1, most .. ' entries walked in one tick')
+    end,
+    -- Game test of ae81f67d8 (SB's stars on our rows for 0.3 to 0.6 s after an open): a tick that reads icons hides no
+    -- stars. star_step does in the frames between two ticks, under a budget of its own.
+    stars_go_in_the_frames_between_two_ticks = function()
+        local r, spy, w = star_page(20)
+        eq(r.star_step(), false, 'no entry drawn yet') eq(w.hidden(), 0)
+        w.draw(1, 9)
+        w.now = 0.02; r.tick()
+        eq(w.hidden(), 0, 'the tick read icons: its stars stay') ok(#spy.icons < 20, 'icons left to read')
+        local frames = 0
+        repeat
+            local before, t0 = w.hidden(), w.now
+            local did = r.star_step()
+            ok(w.now - t0 <= RegionList.BUDGET + 1e-9, 'one budget a frame')
+            eq(did, w.hidden() > before, 'answers whether it walked')
+            frames = frames + 1
+            w.now = w.now + 0.01
+        until not did or frames > 20
+        eq(w.hidden(), 9) eq(frames, 10, 'a 3 ms walk a frame, then a frame with none')
+        ok(#spy.icons < 20, 'icons still left')
+        -- The line comes once the steps end.
+        eq(said(spy, 'entries in'), false)
+        w.now = 0.6; r.star_step()
+        ok(said(spy, "SB's stars hidden on 9 entries in 9 frames between ticks, the last "),
+            table.concat(spy.logs, ' | '))
+    end,
+    -- RegionList.STARS s after the last rows, offset or redraw the step reads no entry. Each of those arms it again.
+    the_star_steps_end_and_start_again = function()
+        local r, _, w = star_page(20)
+        w.draw(1, 9)
+        local function rests(why)
+            w.now = w.now + RegionList.STARS + 0.1; r.star_step()
+            local n = w.reads
+            w.now = w.now + 0.01; eq(r.star_step(), false) eq(w.reads, n, why .. ': no entry read')
+        end
+        local function goes(why)
+            local n = w.reads
+            r.star_step() ok(w.reads > n, why .. ': armed again')
+        end
+        goes('the open') rests('after the open')
+        r.fill_step() goes('rows put in') rests('after the fill')
+        -- Every icon read, the entries made again by the ticks.
+        for _ = 1, 40 do w.now = w.now + 0.1; r.tick() end
+        rests('still')
+        local regen = F.count('RegenerateAllEntries')
+        w.rows[1].fav = true; r.fav_marks()
+        eq(F.count('RegenerateAllEntries'), regen + 1) goes('the entries made again') rests('after it')
+        w.lv.sel = w.lv.items[1]; w.now = w.now + 0.1; r.tick() rests('selected')
+        eq(r.wheel(-1), true) goes('an offset set') rests('after the wheel')
+    end,
+    -- The open's row further down (cur.late) scrolls the list once it is put in: new entries come into view.
+    the_star_steps_go_on_for_a_late_row = function()
+        local r, _, w = star_page(40, 'custom:30')
+        w.draw(1, 9)
+        w.now = RegionList.STARS + 0.1
+        r.star_step()
+        local n = w.reads
+        r.star_step() eq(w.reads, n, 'at rest')
+        while w.lv.sel == nil do r.fill_step() end
+        w.draw(22, 9)
+        r.star_step() ok(w.reads > n, 'armed by the late row')
+    end,
+    the_star_step_reads_nothing_on_an_empty_page = function()
+        local r, _, w = star_page(0)
+        for _ = 1, 5 do w.now = w.now + 0.01; eq(r.star_step(), false) end
+        eq(w.reads, 0)
+        r.close() eq(r.star_step(), false, 'no page')
+    end,
+    -- An entry that raises is not walked again at each frame, the others still lose their stars.
+    a_raise_in_the_star_step_leaves_the_other_entries = function()
+        local r, _, w = star_page(20)
+        w.draw(1, 3)
+        local List_stars, n = List.stars, 0
+        List.stars = function(...) n = n + 1; if n == 1 then error('gone') end; return List_stars(...) end
+        eq(pcall(r.star_step), false, 'raised to the page, which logs it')
+        for _ = 1, 4 do w.now = w.now + 0.01; r.star_step() end
+        List.stars = List_stars
+        eq(w.hidden(), 2) eq(n, 3)
     end,
     -- (review: the selected entry's name walk, our picture's walk and the stars' walks each
     -- had their own budget in one tick): a tick's entry walks share one RegionList.BUDGET from the tick's start, so with

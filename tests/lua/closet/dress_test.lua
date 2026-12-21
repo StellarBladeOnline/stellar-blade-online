@@ -1749,6 +1749,62 @@ local tests = {
         second(w) second(w)
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in its frame')
     end,
+    -- One click on SB's suit that the closet keeps (soon): the look is back in the pass that finds SB's suit on her,
+    -- once.
+    a_kept_click_gets_the_look_back_at_once = function()
+        for _, lag in ipairs({0, 0.05, 1.5, 3}) do
+            local w = world()
+            local frame, sets = 0, 0
+            w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, paused = function() return false end,
+                frame = function() return frame end, preload = function() return function() return true end end})
+            assert(w.d.wear(A))
+            local set = w.eve.Mesh.SetSkeletalMesh
+            function w.eve.Mesh:SetSkeletalMesh(m, r)
+                if m.path == KS then sets = sets + 1 end
+                return set(self, m, r)
+            end
+            local function pass(n) for _ = 1, n do w.now = w.now + 0.01; frame = frame + 1; w.d.tick() end end
+            pass(150)
+            local function late() w.eve.Mesh:SetSkeletalMesh(w.assets[OWN]) end
+            if lag == 0 then late(); w.d.soon(0.2)
+            else w.d.soon(0.2); pass(math.floor(lag * 100)); eq(sets, 0, 'no wear before SB'); late() end
+            local n = 0
+            while w.eve.Mesh.SkeletalMesh.path ~= KS and n < 400 do pass(1); n = n + 1 end
+            ok(lag == 3 and n > 100 and n <= 203 or n <= 3, lag .. ': ' .. n .. ' passes')
+            pass(500)
+            eq(sets, 1, lag .. ': one wear')
+            local ms = math.floor(lag * 100 + 21) .. '0 ms'
+            ok(logged(w, 'a kept click: the mix again ' .. ms .. ' after it') or lag == 3, lag)
+            eq(logged(w, 'a kept click: no change of her body in 2 s'), lag == 3, lag)
+        end
+    end,
+    kept_clicks_are_no_outside_fight = function()
+        local w = world()
+        assert(w.d.wear(A))
+        for _ = 1, 12 do
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN]); w.d.soon(); w.now = w.now + 0.5; w.d.tick()
+            eq(w.eve.Mesh.SkeletalMesh.path, KS)
+        end
+        ok(not logged(w, 'stops'), table.concat(w.log, '\n'))
+        -- Six 2.5 s apart stopped the look before (Dress.FIGHT: 5 mixes in 15 s).
+        w = world()
+        assert(w.d.wear(A))
+        for _ = 1, 6 do
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN]); w.d.soon()
+            for _ = 1, 25 do w.now = w.now + 0.1; w.d.tick() end
+            eq(w.eve.Mesh.SkeletalMesh.path, KS)
+        end
+        ok(not logged(w, 'stops'), table.concat(w.log, '\n'))
+    end,
+    -- Nothing worn, or the look taken off since: a kept click asks for nothing.
+    a_kept_click_with_nothing_worn_is_no_error = function()
+        local w = world()
+        w.d.soon() w.d.tick()
+        assert(w.d.wear(A)) w.d.soon() w.d.off()
+        w.d.soon() w.now = w.now + 0.1; w.d.tick()
+        ok(not logged(w, 'mix again'), table.concat(w.log, '\n'))
+    end,
     -- Game check of 8 Dec 2026 (18:15:52): a body set from outside (closet/wiring.lua's SetSkeletalMesh hook) puts
     -- the look back whole at once when its meshes are in memory: no preload, no stages, no second wrong read.
     a_body_set_from_outside_gets_the_look_at_once = function()

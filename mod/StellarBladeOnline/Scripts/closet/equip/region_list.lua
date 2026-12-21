@@ -62,6 +62,7 @@
 -- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool, empty() -> bool,
 --     selected() -> row|nil, under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
 --     mark(slot, fit), fav_marks(), reicon(fit) -> rows changed, tick(), filling() -> bool, fill_step(), icon_step() -> bool,
+--     star_step() -> bool,
 --     info() -> text (our list's visibility, canvas slot, focus), forget(), stop()}
 local U=require('core.unreal')
 local Widget=require('closet.equip.widget')
@@ -115,6 +116,9 @@ RegionList.BUDGET=0.004
 -- Measured in game (a preview picture's import is about 12 ms and cannot be split): s of a tick, from its start,
 -- in which icon reads after the first go on (ahead below); the frames between two ticks read one each (icon_step).
 RegionList.ICONS=0.002
+-- S after the last rows put in, offset set or entries made again in which the frames between two ticks hide SB's stars
+-- too (star_step). Game test of ae81f67d8: the first tick that hid any came 262 ms after the open.
+RegionList.STARS=0.5
 local CLIP_TO_BOUNDS=1 -- EWidgetClipping.
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
@@ -203,13 +207,14 @@ function RegionList.new(o)
     -- calls +0x208's vtable slot +0x250. GetDisplayedEntryWidgets (exec 0x143d4cad0) copies the array +0x140. So the
     -- walk after a regen finds no old entry: it returns before done() until the new entries are drawn.
     local function regen(lv)
-        if cur then cur.gen,cur.regen_at,cur.de=(cur.gen or 0)+1,clock(),nil end
+        if cur then cur.gen,cur.regen_at,cur.de=(cur.gen or 0)+1,clock(),nil; cur.star_at=cur.regen_at end
         pcall(function() lv:RegenerateAllEntries() end)
     end
     -- (review: name_selected's walk, light's and unstar's each ran with their own budget in
     -- one tick): the entry walks of a tick share one RegionList.BUDGET from the tick's start (wb.t0). One walk a tick
     -- at least; the next waits once the time since the tick began and the last walk's reach the budget.
     local wb={t0=-math.huge,n=0,last=0}
+    local function budget() wb.t0,wb.n,wb.last=clock(),0,0 end
     local function room()
         if wb.n==0 or clock()-wb.t0+wb.last<RegionList.BUDGET then return true end
         once("region list: a tick's entry walks (name, our picture, stars) share one RegionList.BUDGET, the rest next "..
@@ -383,7 +388,7 @@ function RegionList.new(o)
     -- reads (its list made and mounted) against their budget (cur.t0, used once).
     local function add_rows(lv,cls,upto)
         local t0=cur.t0 or clock()
-        cur.t0=nil
+        cur.t0,cur.star_at=nil,clock()
         for i=cur.next,upto do
             local row=cur.rows[i]
             local x=o.make_row(cls,lv,nil)
@@ -628,7 +633,7 @@ function RegionList.new(o)
         end
         -- false: the hover not read since the open (the first entries drawn under a pointer at rest are no mouse move).
         last_hover=false
-        cur.t0=t_open
+        cur.t0,cur.opened=t_open,t_open
         fill()
         if cur and cur.next and cur.next<=#cur.rows then
             once("region list: the open's rows count its own reads")
@@ -832,6 +837,7 @@ function RegionList.new(o)
     local function put(lv,s,t,x,f)
         local R=RegionList.ROWS
         lv:SetScrollOffset(x)
+        cur.star_at=clock() -- The rows that come into view may get new entries.
         local n,fixed=tonumber(lv:GetNumItems()) or #cur.kept,cur.fixed
         local lo,hi=lands(x,n,(R.bottom[2]-R.y)/R.pitch,fixed),lands(x,n,(R.bottom[1]-R.y)/R.pitch,fixed)
         local e=math.floor(lo)==math.floor(hi) and math.floor(lo) or nil
@@ -1025,8 +1031,8 @@ function RegionList.new(o)
         if not lv then return false end
         local f,s=cur.fol,index_of(lv)
         if s<0 then return false end
-        local items=tonumber(lv:GetNumItems()) or #cur.kept
-        local x=math.max(0,math.min(f.x-n,items-RegionList.ROWS.full))
+        -- Our rows only: SB's blanks (EMPTY) fill a short list to 9 items, more than its view holds.
+        local x=math.max(0,math.min(f.x-n,#cur.kept-RegionList.ROWS.full))
         if x==f.x then return false end
         local t=top(lv)
         local moved=put(lv,s,t,x,f)
@@ -1411,6 +1417,30 @@ function RegionList.new(o)
         end
         return false
     end
+    -- The stars in the frames between two ticks (closet/equip/page.lua). Each open makes a new list with new entries,
+    -- drawn first in the view's own tick. The page's ticks that read icons hide none. A budget of its own a frame.
+    -- Armed by time (RegionList.STARS), so a still page and one with no row make no engine call. true when it walked an
+    -- entry. One line a Lua load, at the end of the first time that hid any (os.clock steps 1 ms: no time an entry).
+    function self.star_step()
+        if not (cur and cur.star_at and cur.kept[1]) then return false end
+        if clock()-cur.star_at>=RegionList.STARS then
+            cur.star_at=nil
+            if cur.star_n and not told.stars then
+                told.stars=true
+                log(("region list: SB's stars hidden on %d entries in %d frames between ticks, the last %.0f ms "..
+                    'after the open'):format(cur.star_n,cur.star_frames,cur.star_ms))
+            end
+            return false
+        end
+        local lv=list_live()
+        if not lv then return false end
+        budget()
+        unstar(lv)
+        if wb.n==0 then return false end
+        cur.star_n,cur.star_frames=(cur.star_n or 0)+wb.n,(cur.star_frames or 0)+1
+        cur.star_ms=(clock()-cur.opened)*1000
+        return true
+    end
     -- Rows put in once our ListView exists; the row under the cursor in SB's detail panel. After a scroll the entry
     -- widgets SB's list reuses drew the old row's text over the new one (game check of 1f93a90): a scroll makes them
     -- again (RegenerateAllEntries), once a scroll.
@@ -1551,7 +1581,7 @@ function RegionList.new(o)
         panel_write(row or #cur.kept==0 and cur.empty or nil)
     end
     function self.tick(still)
-        wb.t0,wb.n,wb.last=clock(),0,0 -- The tick's entry walks share one budget from here.
+        budget() -- The tick's entry walks share one budget from here.
         if cur then cur.in_tick,cur.de=true,nil end
         local fine,e=pcall(tick,still)
         if fine then fine,e=pcall(settle) end -- After follow: an offset read back in this tick counts.

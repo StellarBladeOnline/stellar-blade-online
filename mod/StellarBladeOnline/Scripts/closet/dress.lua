@@ -54,6 +54,7 @@ local installed_cache={} -- mesh path -> whether it loads; once per path per Lua
 -- Tries of restore's wear of the kept look while EVE spawns, a second apart, before it is dropped.
 Dress.RETRIES=5
 Dress.GUARD=20 -- Seconds a restored look must hold before its crash guard goes (o.guard).
+Dress.SOON=2 -- s after a kept click in which SB's own suit is looked for each pass (self.soon).
 Dress.RETRY=3 -- s before a mesh whose skeleton did not read is asked again (installed()).
 -- An outside fight: this many mixes again within this many seconds (something undoes every mix: CNS put Ocean Maid's
 -- mesh back on her body each second on 26 Nov 2026). A map load sets her body twice or three times, never five.
@@ -1735,7 +1736,12 @@ function Dress.new(o)
         end
         local now=clock()
         -- The second's due first, so paused() (kit.paused, garbage each call) is asked once a second.
-        if now<due and not fresh and not forced or paused() or again then return end
+        local clicked=state.soon~=nil and now<state.soon
+        if state.soon and not clicked then
+            state.soon=nil
+            log(('a kept click: no change of her body in %.0f s'):format(Dress.SOON))
+        end
+        if now<due and not fresh and not forced and not clicked or paused() or again then return end
         if now>=due then due=now+1; head.tick() end
         if o.watch==false then return end -- The studio: nothing outside changes its body.
         if not state.plan.body then return end -- A head-only look: no body to watch.
@@ -1774,8 +1780,10 @@ function Dress.new(o)
             end
             state.waiting=nil
             state.wrong=state.wrong+1
-            if state.wrong<((fresh or forced) and 1 or 2) and not was_paused then return end
+            if state.wrong<((fresh or forced or clicked) and 1 or 2) and not was_paused then return end
+            state.soon=nil -- One mix again for the click: a later change is the watchdog's, as before.
             log(string.format('the game changed EVE (body %s): mix again',tostring(path)))
+            if clicked then log(('a kept click: the mix again %.0f ms after it'):format((now-state.click)*1000)) end
             local plan,choices,kept=state.plan,state.choices,state.kept
             -- A look put on from outside is hers from now on; a closet mesh still on her body is the closet's own.
             if path and not closet_mesh(path) then
@@ -1863,6 +1871,14 @@ function Dress.new(o)
     function self.wanted(path)
         return state~=nil and state.plan~=nil and state.plan.body~=nil and not state.stopped and not state.paused
             and canonical(path)~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
+    end
+    -- SB equips its own suit after a click the closet kept (closet/equip/page.lua): for Dress.SOON s her body is read
+    -- each pass and the look goes on again at the first wrong read, once. The player's click is no outside fight.
+    -- ago: s since the click (default 0), for the log.
+    function self.soon(ago)
+        if not (state and state.plan and state.plan.body) or state.stopped then return end
+        local now=clock()
+        state.soon,state.click,fights=now+Dress.SOON,now-(ago or 0),{}
     end
     -- Her body set from outside: the look again now when its meshes are in memory (no load on the game thread),
     -- else the watchdog as each frame.

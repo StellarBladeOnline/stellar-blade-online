@@ -258,20 +258,33 @@ None"), then its pieces. Head has no hair: hairs live in the Hair Salon. Head li
 under Accessories, the stock ones too, so a character who owns no earring or face decoration still reaches them.
 The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
-Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. When
-the game's list opens in that time, the game's list keeps the keys. From the Face Decorations icon the page opens on
+Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read, 0.1 s
+(`EquipPage.TICK`) after the press at the soonest. A Select in between is spent. The game opens its list inside the
+press (Ghidra: `FUN_141dc0110` calls the state change `FUN_141db5360`). In a game log it showed 13 to 59 ms after a
+click. A click whose icon reads its hover only within the next 0.5 s starts the wait too, counted from the click. A
+second press keeps the first deadline. Another game icon, an icon of ours hovered or focused, or another page ends the
+wait. When the game's list opens in that time, the game's list keeps the keys.
+From the Face Decorations icon the page opens on
 the worn Glasses row, else on the first one ("Glasses: None"), selected and scrolled into view
 (`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
 "Earring L: None" with no earring worn).
-The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
-message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of logic
-type 0x78 (`SBUIDefinitionData`), found by a walk over the objects that takes 25 to 80 ms. The walk runs in a pass of
-its own in the second half of the wait, so a tile that opens the game's list costs none. The definition found is kept
-for the Lua load. A walk that found none, or a definition the game freed, is walked for again at a later press, 3 times
-in a row at most (`Toast.TRIES`). Our Head icon opened within that second after a press on either tile takes the message
-off too. With the class not known yet it goes three passes after the page opens. The widget gets opacity 0 and stays in
-place, so the game still closes it by itself. The log says how many it found ("equip: SB's short message made invisible
-on 1 widget(s)"). A count of 0 means the message was not found.
+The game answers such a press with its short message "No items available to equip.". A refused press shows it and opens
+no list (Ghidra: `FUN_141dbfbf0`, return 2), so a new message shortens the wait to 0.25 s
+after the press (`EquipPage.SB_REFUSED`).
+Not to nothing: the game shows the same message type for every icon it refuses, in combat and in Tachy or Fusion mode
+too, so the message may be an earlier press's. A list that opens shows before the 0.25 s are over and ends the wait.
+`equip/toast.lua` makes that message invisible. It looks for it in each pass from the press on, over our page too, until
+it hid one, the game's list shows or 1 s went by. With no press on those icons it does nothing. A message it hid for an
+earlier press proves nothing: the 1 s rule holds then.
+The message's class comes from the game's own UI definition of logic type 0x78 (`SBUIDefinitionData`), found by a walk
+over the objects in the first pass after the press, alone in it (about 2 ms in two game logs). Its `WidgetPath` is a
+soft object path, not a soft class path (Ghidra: record `0x145f2ec48`, kind 0x10). The game appends `_C` to its text
+when that is missing and loads the class (`FUN_1422b6ad0`), so the closet does the same without the load. That the
+stored text has no `_C` is inferred. The log says it. A walk that found nothing is made again at a later press, 3
+times in a row at most (`Toast.TRIES`). Only a message on top of the screen gets opacity 0. It stays in place, so the
+game still closes it by itself. The log tells the cases apart, once a press, each after "equip: SB's short message: ":
+`class not in memory: <path>`, `no widget on top (<n> nested)`, `<n> widget(s) hidden <ms> ms after the press`, then
+the opacity 0.3 s later.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
@@ -298,15 +311,20 @@ held for up to 0.6 s. It acts once the page reads its offset back, only if that 
 drawn at the click with the same selection and the same number of rows drawn. A click made while no row is drawn
 (the refill after the open's jump) and the page's offset is a whole row is held the same way, only once the page read
 the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
-key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
-They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
-entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The game then draws
-its entries again with other rows, so the next read that finds entries drawn checks all of them, with input or not. The
-log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that
-lands off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no
-pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the
-page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view.
-Back on an icon is the game's own Back.
+key, a closed page or the end of the hold drops it. The log says why.
+The page hides the game's grade stars on our rows, in its ticks and in the frames between them. Each open makes a new
+list with new entries. A tick that reads icons hides no stars. So the frames do, for up to 4 ms each
+(`RegionList.BUDGET`), until 0.5 s (`RegionList.STARS`) after the last rows put in, scroll or redraw. A frame that hid
+stars reads no icon. One that loads or wears a piece hides none. The entries are made and drawn in the same frame, so
+the stars can still show for one frame after an open. On the last rows it can be a few frames (inferred). The log
+gives the entries, the frames and the time from the open once. In the game's own lists the closet also checks which
+row each drawn entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The
+game then draws its entries again with other rows, so the next read that finds entries drawn checks all of them, with
+input or not. The log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A
+counted click that lands off the list pans the view. A counted click on the list under no row acts on nothing. A click
+counted while no pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the
+list) closes the page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE
+turns the view. Back on an icon is the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
@@ -399,8 +417,13 @@ makes the two rows equal is inferred. A second possible cause is the list's star
 writes -1 to `+0x3c8` and `+0x3cc`, so the two are equal before any focus change. No test told the two apart. The closet
 reads the new badge about 0.1 s after the click and judges it once the clicks of that pass are read (`pace.settle_new`):
 
-- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
-  is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
+- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new
+  badge is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did. On
+  the Nano Suit list EVE in the world wears the game's suit then. For 2 s after such a click (`Dress.SOON`) the closet
+  reads her body in each pass and puts its outfit on again at the first wrong read, once. After that the check is once
+  a second and needs two wrong reads, as before. Such clicks never count as something outside that fights the closet's
+  outfit. The log gives the time from the click ("a kept click: the mix again 40 ms after it") or says that nothing
+  changed.
 - After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
   double click made the game equip already. A click on the bar's Equip hint counts as Enter.
 - A double click counts only when its first press was on a row of the game's in that list. One on the Nano Suit tile, on
@@ -593,9 +616,10 @@ the keys page our lists too.
 | The Custom list and the region pages (Head, Weapons, Presets) | The closet scrolls its list's view by 8 rows (`RegionList.ROWS.full`), at most to the first or the last page. The selection stays, as with the wheel |
 | Mix and Match | The region before or the next one, wrapping |
 
-A list that fits its page does not move and makes no sound. In Camera/Lighting, Make preview, a closet page over the
-list (a Yes/No question, Colour and options), the search box and the game's stats page the closet does nothing with
-these keys. A held key pages once. On a region page the triggers no longer zoom: the right stick does (up zooms in).
+A list of the closet's that fits its page does not move and makes no sound. In Camera/Lighting, Make preview, a closet
+page over the list (a Yes/No question, Colour and options), the search box and the game's stats page the closet does
+nothing with these keys. A held key pages once. On a region page the triggers no longer zoom: the right stick does (up
+zooms in).
 
 How a press arrives (Ghidra, build 26123051):
 

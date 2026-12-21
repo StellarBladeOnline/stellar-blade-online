@@ -2087,9 +2087,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   no event 14, the tap from the next press once it is on; pad chat: D-pad Left pressed while LB was held at the last
   step making event 15 once a press after its left (closet on or off), that hold making no event 13 at 0.3 s and no
   event 14 at its release, the next D-pad Left alone the wheel's again, LB pressed after D-pad Left or in the same step
-  no event 15, from `PadKeys` too; LT and RT (Mix and Match's region): each pull at `kPadTriggerPress` or past it one
-  event 16 or 17, none while held, a new press only after a release under `kPadTriggerRelease`, a pull between the two
-  no change, no pad forgetting both;
+  no event 15, from `PadKeys` too; LT and RT (Mix and Match's region, a page of the closet's
+  lists): each pull at `kPadTriggerPress` or past it one event 16 or 17, none while held, a new press only after a
+  release under `kPadTriggerRelease`, a pull between the two no change, no pad forgetting both;
   X, L3 and R3 in the buttons from XInput's slots and `PadKeys`; the triggers from XInput's first pad and from
   `PadKeys` (0 to 1 as 0 to 255, clamped, the one pulled furthest, `clear()`);
 - `closet_keys_test`: the closet's reads as the DLL hands them to Lua (`closet/keys.h`): the camera's held keys as
@@ -2104,9 +2104,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   most);
 - `closet_equip_hold_test`: the closet's hold on the game's Equipment and Hair Salon input (`closet/equip_hold.h`):
   `all` keeps every action but the pause key from the game, `camera` keeps the two triggers and Cancel, `pick` keeps
-  Confirm and the two triggers and passes Cancel, `off` and a level never sent keep nothing, sbo off keeps nothing at
-  any level; the event's FName mapped against the pause key, the two triggers and the Cancel and Confirm names (any
-  other name and NAME_None are `other`); both pinned slots (each logic's
+  Confirm (in the Hair Salon the two triggers too) and passes Cancel, `off` and a level never sent keep nothing, sbo
+  off keeps nothing at any level; the event's FName mapped against the pause key, the two triggers and the Cancel and
+  Confirm names (any other name and NAME_None are `other`); both pinned slots (each logic's
   vtable slot 14), their functions and the FName globals (the hooks chain through `ui/pause_tab.h`'s `may_swap`, which
   `pause_tab_test` checks);
 - `closet_pause_open_test`: the open of the game's pause menu on its Equipment page for the SBO menu's Closet row
