@@ -339,8 +339,10 @@ wears nothing in these cases, with one log line:
   front.
 - A page change, Back, a key, a pad button or a wheel notch came between the two presses, or the game moved the
   selection itself.
-- One read holds a double click and presses on two rows within `EquipPage.PAIR_MAX` (1 s): the count gives no order, so
-  the double click may be either row's.
+- One read holds a double click and a press on another row than the press before it: the count gives no order, so the
+  double click may be either row's. It wears the later row only when the press before was already
+  `EquipPage.PAIR_MAX` (1 s) old at the read before the last one. The time of the read itself does not count: a hitch
+  holds clicks back for one read.
 
 A first press the list still holds (its view not known yet, `RegionList.HOLD`) keeps its double click: the row is worn
 once the list gives it. When the list drops the held press nothing is worn.

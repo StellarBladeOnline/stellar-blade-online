@@ -242,7 +242,7 @@ EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted p
 -- clicks (pace.double: the Custom list, an older DLL without the native double click).
 EquipPage.CLICK_SAME=0.5
 -- s after a counted press in which a double click read together with a later press may still be the earlier press's
--- (pace.press_sure). Past Windows' own double-click time (0.5 s by default, a user setting).
+-- (pace.press_sure, from the reads before that one). Past Windows' own double-click time (0.5 s by default, a user setting).
 EquipPage.PAIR_MAX=1
 -- s SB's list showed on the grid before a click for a click on our tile to open its page over it (Schizo 7 Dec 2026:
 -- "can't select any of our icons with the mouse while nanosuit is open"); a list that showed later was the click's.
@@ -2648,12 +2648,13 @@ function EquipPage.new(o)
     end
     -- Task OL8: a click on a region row (a click held until its view was known too) selects it (region.pick: the
     -- detail panel, the hints and SB's selected style follow), never wears. A double click on it wears (Select's).
-    -- how: pace.double's. A counted press leaves its row in pace.dbl for its double click.
+    -- how: pace.double's. A counted press leaves its row in pace.dbl for its double click, with what pace.double pairs
+    -- by: a held bind click (the Custom list, an older DLL) comes here as 'counted' too.
     function pace.region_click(row,how)
         local fine,picked=true,true
         if region.pick then fine,picked=pcall(region.pick,row) end
         if how then
-            pace.dbl=fine and picked and {row=row} or nil
+            pace.dbl=fine and picked and {row=row,kind=on_region(),id=row.id,at=clock()} or nil
             if pace.pressed then pace.pressed.id=row.id end
             return true
         end
@@ -2670,7 +2671,7 @@ function EquipPage.new(o)
     function pace.second_press()
         local d=pace.dbl
         if d and d.held then d.wear=true; return true end
-        pace.dbl,pace.pressed=nil,nil
+        pace.dbl=nil
         local cause=nil
         if not (d and d.row) then cause='its first press picked no row, or other input came between'
         elseif pace.came_front() then cause="it brought SB's window to the front"
@@ -2705,11 +2706,14 @@ function EquipPage.new(o)
         end
     end
     -- The native count gives a read's presses and double clicks with no order. was: the last press before this press.
-    -- true when a double click of the same read can only be on this press's row: no press of the last
-    -- EquipPage.PAIR_MAX s was on another row, or on none.
+    -- true when a double click of the same read can only be on this press's row: the last press was on the same row, or
+    -- was EquipPage.PAIR_MAX s old at the read before the last one (pace.read_was). A hitch holds clicks for one read,
+    -- so that read's own time says nothing about when they came. A click may also have waited in Windows' queue past
+    -- the last read. shortcut: assumes the queue is emptied between two reads, count in order in the DLL if it is not.
     function pace.press_sure(was)
         local now=pace.pressed
-        return not (was and now) or now.at-was.at>=EquipPage.PAIR_MAX or was.id==now.id
+        return not (was and now) or was.id==now.id
+            or (pace.read_was or -math.huge)-was.at>=EquipPage.PAIR_MAX
     end
     -- Every page closed with no refill (forget, stop): what each entry hid back, top first.
     local function drop(cause)
@@ -4390,6 +4394,7 @@ function EquipPage.new(o)
                 -- here as the bind's (self.click: the row under the pointer, a hint); a count after a pass with no
                 -- read is a backlog (another tab, a framing): dropped. A click that left this page ends the clicks.
                 if o.left_clicks then
+                    local at=clock()
                     local c,d=o.left_clicks()
                     clicks_counted=c~=nil
                     pace.front(c) -- SB's window in front.
@@ -4400,6 +4405,7 @@ function EquipPage.new(o)
                                 ..'count'):format(c,tostring(on_region())))
                         end
                         if c>0 then pace.dbl=nil end -- A dropped press may be the double click's first.
+                        pace.pressed={at=clock(),id={}} -- A press on a row not known may have come before this read.
                         c,d=0,0
                     end
                     reading=c~=nil
@@ -4416,13 +4422,16 @@ function EquipPage.new(o)
                     -- belong to a press on another row (pace.press_sure) wears nothing. Count them in order in the
                     -- DLL if a game check shows one lost.
                     if (d or 0)>0 and not sure then
-                        pace.dbl=nil
-                        log('equip: a double click read with presses on more than one row')
+                        pace.dbl,d=nil,0
+                        log('equip: a double click read with presses on more than one row: it wears nothing')
                     end
                     for _=1,d or 0 do
                         if stack[#stack]~=top0 or custom_only() then break end
                         self.click('left',true,true)
                     end
+                    -- A double click read alone ends its press's pair: the next one is of a later press.
+                    if c==0 and (d or 0)>0 then pace.pressed=nil end
+                    pace.read_was,pace.read_at=pace.read_at,at
                 end
                 -- 3 D-pad Right alone [R main/boot.lua sbo_held]: in the camera mode the light preset, on Body the
                 -- Shape page, on a pack piece its Colour and options page. R3 in the camera mode: its reset.

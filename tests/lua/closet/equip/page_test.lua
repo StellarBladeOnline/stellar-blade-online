@@ -711,7 +711,6 @@ local function with_glasses(f)
         if not good then error(why, 0) end
     end
 end
-EquipPage.PAIR_MAX = EquipPage.PAIR_MAX or 1 -- This file also runs over the code before Task OL8c.
 
 return run('page', {
     -- Task OL8c (game test of 96b1a9e22: a fast double click on an unselected Head row only selected it, 3 of 3). The
@@ -749,6 +748,7 @@ return run('page', {
         same(h.fits(), {'g3', 'g7'}, 'on one row: worn')
         -- Long after the press before, a double click read with its press is that press's.
         h.pass(5); h.at(1); h.press(); h.pass(5); h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.pass(2) -- Two reads with no click since: the double click is none of the press before.
         h.at(2); h.s.clicks, h.s.dbls = 1, 1; h.pass()
         same(h.fits(), {'g3', 'g7', 'g2'})
         -- SB moved the selection itself in between (the pad's stick on our list): nothing.
@@ -760,6 +760,50 @@ return run('page', {
         h.at(4); h.press(); h.s.now = h.s.now + EquipPage.FRONT * 2; h.double()
         same(h.fits(), {'g3', 'g7', 'g2'}, 'its press dropped: nothing worn')
     end),
+    -- Task OL8c review: a hitch holds the double click on row 3 and one click on row 6 for one read. The time of that
+    -- read says nothing about when they came: the double click may be row 3's, so nothing more is worn.
+    a_hitch_never_gives_a_double_click_to_the_next_row = with_glasses(function()
+        local long = EquipPage.PAIR_MAX * 1.5
+        local h = head_list()
+        local function both() h.at(6); h.s.clicks, h.s.dbls = 1, 1; h.pass() end
+        h.at(3); h.press(); h.pass(3); h.s.now = h.s.now + long; both()
+        eq(h.selected(), 6) same(h.fits(), {}, 'the hitch right before the read')
+        eq(count(h.s.logs, 'equip: a double click read with presses on more than one row: it wears nothing'), 1)
+        eq(h.said('its first press picked no row'), false, 'one line, its own cause')
+        h = head_list() -- The messages waited in the queue past one read.
+        h.at(3); h.press(); h.pass(3); h.s.now = h.s.now + long; h.pass(); both()
+        eq(h.selected(), 6) same(h.fits(), {}, 'the hitch before the read before')
+        h = head_list() -- The press on row 3 dropped as a backlog.
+        h.s.clicking = false; h.pass(); h.s.clicking = true
+        h.at(3); h.press(); h.s.now = h.s.now + EquipPage.FRONT * 1.1; both()
+        eq(h.selected(), 6) same(h.fits(), {}, 'the press before was dropped')
+        h = head_list() -- Row 3 clicked four times: its second double click comes with the click on row 6.
+        h.at(3); h.press(); h.pass(3); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        same(h.fits(), {'g3'}); h.pass(3); both()
+        eq(h.selected(), 6) same(h.fits(), {'g3'}, 'the double click before came with a press')
+        h.pass(5); h.at(3); h.press(); h.double(); h.pass(3); both()
+        same(h.fits(), {'g3', 'g3', 'g6'}, 'a whole pair read alone, then the next pair in one read: worn')
+    end),
+    -- Task OL8c review: the Custom list's clicks are the bind's. A first click held until the list's view is known pairs
+    -- with the second one.
+    a_held_first_click_on_the_custom_list_pairs_with_the_second = function()
+        local p, s = make({}, nil, {real_region = true, real_list = function()
+            return {{id = 'custom:y', fit = 'y', text = 'Y'}}
+        end})
+        local W = s.W
+        local function pass(n) for _ = 1, n do s.now = s.now + 0.01; p.tick() end end
+        s.now = 10
+        for _, i in ipairs({0, 1, 0}) do W.inven.SortIndex = i; p.tick() end
+        eq(p.sort(), 'custom')
+        local ROWS, lv = RegionList.ROWS, W.overlay.children[2]
+        s.mouse = {ROWS.x + ROWS.w / 2, ROWS.y + ROWS.pitch + 40}
+        pass(40)
+        lv.shown = 0; p.click('left')
+        lv.shown = nil; pass(25)
+        eq(lv.BP_GetSelectedItem(lv) ~= nil, true, 'taken') eq(#s.wears, 0, 'one click wears nothing')
+        p.click('left')
+        eq(#s.wears, 1, 'the second click: worn')
+    end,
     -- The press while no row is drawn (the entries made again) is held (RegionList.HOLD). Its double click wears its row
     -- once the list gives it, nothing when the list drops the press.
     a_double_click_waits_for_its_held_first_press = with_glasses(function()
