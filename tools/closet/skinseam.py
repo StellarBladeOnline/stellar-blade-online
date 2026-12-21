@@ -5,7 +5,8 @@
 """Blend a curated body's skin maps across its UV seams and soften its spine groove, so no seam line shows.
 
 Run: blender -b --factory-startup --python-exit-code 1 -P tools/closet/skinseam.py --
-  <body.fbx> <map folder> <out.fbx> [--groove] [--detail <detail slot N .png> [--detail-shape]]
+  <body.fbx> <map folder> <out.fbx> [--groove] [--detail <detail slot N .png> [--detail-shape]
+  [--detail-colour <detail slot A .png>]]
 The map folder holds the skin slot's maps (MAPS: base colour, ORSS, normal). Writes <out.fbx>, <out.fbx without
 extension>.json (the numbers below) and the changed maps in <out folder>/tex/. OG_SBFBX must point at the Stellar
 Blade FBX exporter fork (see bake.py). The body is Eve's curated body or a body built from it (Raven's after neck.py).
@@ -34,13 +35,15 @@ over SEAM_FEATHER_M, so the step turns over 8 mm. The detail normal map is writt
 a two-sided blend leaves 0.77 of texel noise): left as they are. The run fails if the normal step's p90 is left over
 SEAM_LEFT of the step before.
 Detail shape (--detail-shape, with --detail). The skin map is kept. The detail map takes the skin's shape normals at
-the shared edge (detail_shape): Eve's detail map turns up to 17 degrees off in the first 4 to 6 texels of its island
+the shared edge (detail_shape): Eve's detail map turns up to 17 degrees off in the first 8 to 10 texels of its island
 (a thin outline at the top of the gluteal cleft), and a half way blend spreads that into a soft band. The rim texels
 (SHAPE_RIM_PX) of the detail faces near the edge take the value of the texels inside them. The world normal
-difference of the two maps along the edge (read SHAPE_IN_PX texels into the detail faces) is solved smooth
-(harmonic) over those faces cut into triangles SHAPE_STEP_M wide, faded out over SHAPE_REACH_M (shape_field). Edges
-whose faces meet sharper than SHAPE_CREASE_DEG (the cleft's floor, 65 to 100 degrees) are a crease of the body: they
-and the reads within SHAPE_CREASE_SKIP_M of their ends give no value. The step gate above applies.
+difference of the two maps along the edge (read SEAM_IN_PX texels into both faces, the detail side after the rim
+repair) is solved smooth (harmonic) over those faces cut into triangles SHAPE_STEP_M wide, faded out over
+SHAPE_REACH_M (shape_field). On edges whose faces meet sharper than SHAPE_CREASE_DEG (the cleft's floor, 65 to 100
+degrees) the difference is that of the maps' own turns off the corner normals, the skin's turned with the fold. With
+--detail-colour <detail slot base colour .png> the detail slot's base colour map takes the skin's colour the same way
+(no rim repair) and is written as the character's own copy too. The step gate above applies to both maps.
 The helpers above main() need numpy only (tests/tools/closet_skinseam_test.py runs them without Blender).
 """
 import json
@@ -73,10 +76,12 @@ DILATE_PX = 4
 SHAPE_REACH_M = 0.012  # --detail-shape: the skin's shape normals carry this far into the detail piece
 SHAPE_STEP_M = 0.001  # the detail faces near the edge are cut into triangles this small for the solve
 SHAPE_READ_M = 0.001  # a boundary vertex takes the edge reads near it (Gaussian, this sigma)
-SHAPE_IN_PX = 8  # the detail map's island rim (its first 4 to 6 texels turn up to 17 degrees off): read past it
-SHAPE_RIM_PX = 6  # the rim texels of the solved faces take the value of the texels inside it
-SHAPE_CREASE_DEG = 30.0  # an edge whose two faces meet sharper is a crease of the body (the cleft's floor): kept
-SHAPE_CREASE_SKIP_M = 0.002  # reads this close to a crease edge's end give no value
+# the rim texels of the solved faces take the value of the texels inside it. Eve's detail normal map turns off in its
+# first 8 to 10 texels (17 degrees at the edge): with 6 the rim kept a 5 degree step at the top of the cleft
+SHAPE_RIM_PX = 10
+# an edge whose two faces meet sharper is a crease of the body (the cleft's floor): the maps' own turns off the corner
+# normals are matched there, not the world normals (they differ by the fold)
+SHAPE_CREASE_DEG = 30.0
 
 
 def soften_groove(P, T, z=GROOVE_Z_M, fade=GROOVE_FADE_M, half=GROOVE_HALF_M, read=GROOVE_READ_M):
@@ -325,32 +330,12 @@ def pair_blend(a, b, UV, X, cross, used_a, used_b, frames=None, pos_a=None, pos_
 
 def raster_bary(uv, W, H):
     """Texels whose centres fall inside each UV triangle (uv (k, 3, 2), v up, row 0 at v = 0): rows, columns, the
-    triangle and the barycentric weights there."""
-    ys, xs, fs, ls = [], [], [], []
-    for f, t in enumerate(uv):
-        p = t * [W, H] - 0.5
-        x0, y0 = np.ceil(p.min(0) - 1e-9).astype(int)
-        x1, y1 = np.floor(p.max(0) + 1e-9).astype(int)
-        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
-        if x1 < x0 or y1 < y0:
-            continue
-        gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
-        gx, gy = gx.ravel(), gy.ravel()
-        a, b, c = p
-        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
-        if abs(d) < 1e-12:
-            continue
-        l0 = ((b[1] - c[1]) * (gx - c[0]) + (c[0] - b[0]) * (gy - c[1])) / d
-        l1 = ((c[1] - a[1]) * (gx - c[0]) + (a[0] - c[0]) * (gy - c[1])) / d
-        L = np.c_[l0, l1, 1 - l0 - l1]
-        m = (L >= -1e-9).all(1)
-        ys.append(gy[m])
-        xs.append(gx[m])
-        fs.append(np.full(m.sum(), f))
-        ls.append(L[m])
-    if not ys:
-        return np.zeros(0, int), np.zeros(0, int), np.zeros(0, int), np.zeros((0, 3))
-    return np.concatenate(ys), np.concatenate(xs), np.concatenate(fs), np.concatenate(ls)
+    triangle and the barycentric weights there (neck.raster with the identity and the triangle's index as values)."""
+    k = len(uv)
+    vals = np.concatenate([np.broadcast_to(np.eye(3), (k, 3, 3)),
+                           np.broadcast_to(np.arange(k, dtype=float)[:, None, None], (k, 3, 1))], 2)
+    ys, xs, v = raster(uv, vals, W, H)
+    return ys, xs, np.rint(v[:, 3]).astype(int), v[:, :3]
 
 
 def sub_grid(n):
@@ -442,30 +427,30 @@ def harmonic(i, j, w, fixed, val, steps=5000, tol=1e-7):
     return out, it
 
 
-def shape_field(UV, X, cross, skin, det, frames, dsl, reach=SHAPE_REACH_M, step=SHAPE_STEP_M):
-    """The world normal offset that takes the detail map to the skin map at their shared edge, solved smooth over the
-    detail faces (dsl) and faded out over reach. Edges whose two faces meet sharper than SHAPE_CREASE_DEG are a crease
-    of the body (the cleft's floor): they and reads within SHAPE_CREASE_SKIP_M of their ends give no value.
-    Returns per detail texel rows, columns, the tangent x, y correction, and a report."""
+def turn_onto(a, b, v):
+    """v (n, 3) turned by the least rotation that takes the unit rows a onto the unit rows b."""
+    k = np.cross(a, b)
+    c = (a * b).sum(1, keepdims=True)
+    return v * c + np.cross(k, v) + k * (k * v).sum(1, keepdims=True) / np.maximum(1 + c, 1e-9)
+
+
+def shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px=SHAPE_RIM_PX, reach=SHAPE_REACH_M,
+                step=SHAPE_STEP_M):
+    """The offset that takes the detail map det to the skin map at their shared edge, solved smooth over the detail
+    faces (dsl) and faded out over reach. First the rim texels (rim_px) of the detail faces near the edge take the
+    value of the texels inside them (used_d: the texels a detail face covers). Both maps are read SEAM_IN_PX texels in.
+    frames (t, b, n): normal maps (the world normal offset, given back in each texel's tangent x, y); None: plain
+    values. On edges whose two faces meet sharper than SHAPE_CREASE_DEG (a crease of the body, the cleft's floor) the
+    offset matches the maps' own turns off the corner normals, the skin's turned onto the detail's corner normal.
+    Returns the rim-repaired map, per detail texel rows, columns and the correction, and a report."""
     rs = seam_reads(skin, UV, X, cross, frames)[0]
-    rd = seam_reads(det, UV, X, cross, frames, inset=SHAPE_IN_PX)[1]  # past the detail map's island rim
     e, t = rs[0], rs[1]
     f1, a1, b1, f2, a2, b2 = cross
-    diff = rs[3] - rd[3]
     fn = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0])
     fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-18)
     crease = np.degrees(np.arccos(np.clip((fn[f1] * fn[f2]).sum(1), -1, 1))) > SHAPE_CREASE_DEG
     rp = X[f2[e], a2[e]] * (1 - t)[:, None] + X[f2[e], b2[e]] * t[:, None]  # read points on the edge
-    rn = fn[f2[e]]
-    ok = ~crease[e]
-    if crease.any():
-        cv = np.r_[X[f2[crease], a2[crease]], X[f2[crease], b2[crease]]]
-        dc = np.min([np.linalg.norm(rp - c, axis=1) for c in cv], 0)
-        ok &= dc > SHAPE_CREASE_SKIP_M
-    rp, rn, rv = rp[ok], rn[ok], diff[ok]
-    rep = {"edges_crease": int(crease.sum()), "reads": int(ok.sum())}
-    if not len(rp):  # every shared edge is a crease: nothing to carry in
-        return np.zeros(0, int), np.zeros(0, int), np.zeros((0, 2)), rep
+    rep = {"edges_crease": int(crease.sum()), "reads": int(len(rp))}
     # the detail faces near a read, cut into small triangles
     D = np.nonzero(dsl)[0]
     cen = X[D].mean(1)
@@ -473,20 +458,39 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, reach=SHAPE_REACH_M, step=
     dd = np.full(len(D), np.inf)
     for k in range(0, len(rp), 256):
         dd = np.minimum(dd, np.linalg.norm(cen[:, None] - rp[None, k:k + 256], axis=2).min(1))
-    near = dd - rad < reach
-    F = D[near]
+    F = D[dd - rad < reach]
+    h, w_ = det.shape[:2]
+    ys, xs, ff, L = raster_bary(UV[F], w_, h)
+    # the rim: texels of these faces closer than rim_px to their island's edge take the inner texels' value
+    base = det.copy()
+    inner = used_d.copy()
+    for _ in range(rim_px):
+        inner &= _shift(inner, 1, 0) & _shift(inner, -1, 0) & _shift(inner, 0, 1) & _shift(inner, 0, -1)
+    reg = np.zeros(det.shape[:2], bool)
+    reg[ys, xs] = True
+    rim = reg & ~inner if rim_px else np.zeros_like(reg)
+    dilate(base, ~rim & used_d, ~rim, rim_px + 2)
+    rep["rim_texels"] = int(rim.sum())
+    rd = seam_reads(base, UV, X, cross, frames)[1]
+    rv = rs[3] - rd[3]
+    if frames is not None and crease.any():
+        c_ = crease[e]
+        cn = [frames[2][f[e], a[e]] * (1 - t)[:, None] + frames[2][f[e], b[e]] * t[:, None]
+              for f, a, b in ((f1, a1, b1), (f2, a2, b2))]
+        cs, cd = (x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12) for x in cn)
+        rv[c_] = turn_onto(cs[c_], cd[c_], rs[3][c_] - cs[c_]) - (rd[3][c_] - cd[c_])
     mx = np.max([np.linalg.norm(X[F][:, q] - X[F][:, (q + 1) % 3], axis=1) for q in range(3)], 0)
     N = int(np.ceil(mx.max() / step)) if (mx > 2 * step).any() else 1
     nf = np.where(mx > 2 * step, N, 1)
     grids = {n: sub_grid(n) for n in set(nf.tolist())}
-    P, tri, base = [], [], []
+    P, tri, base_i = [], [], []
     off = 0
     for f, n in zip(F, nf):
         ij, tr, _ = grids[n]
         bc = np.c_[ij / n, 1 - ij.sum(1) / n]
         P.append(bc @ X[f])
         tri.append(tr + off)
-        base.append(off)
+        base_i.append(off)
         off += len(ij)
     P = np.concatenate(P)
     tri = np.concatenate(tri)
@@ -497,16 +501,15 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, reach=SHAPE_REACH_M, step=
     Q[wv] = P
     tw = wv[tri]
     tw = tw[(tw[:, 0] != tw[:, 1]) & (tw[:, 1] != tw[:, 2]) & (tw[:, 2] != tw[:, 0])]
-    # boundary: small-grid vertices on a cross edge, given the reads near them (Gaussian, same facing)
+    # boundary: small-grid vertices on a cross edge, given the reads near them (Gaussian)
     on = np.zeros(len(Q), bool)
-    keep = ~crease
-    for (f, a, b) in zip(f2[keep], a2[keep], b2[keep]):
+    for (f, a, b) in zip(f2, a2, b2):
         p0, p1 = X[f, a], X[f, b]
         dq = p1 - p0
         s_ = np.clip(((Q - p0) @ dq) / max(dq @ dq, 1e-18), 0, 1)
         on |= np.linalg.norm(Q - p0 - s_[:, None] * dq, axis=1) < 1e-6
     bi = np.nonzero(on)[0]
-    val = np.zeros((len(Q), 3))
+    val = np.zeros((len(Q), rv.shape[1]))
     fixed = np.zeros(len(Q), bool)
     sig = SHAPE_READ_M
     for k in range(0, len(bi), 256):
@@ -535,44 +538,39 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, reach=SHAPE_REACH_M, step=
     E = np.c_[i, j]
     dist = edge_paths(Q, E, np.nonzero(on & fixed & has[lab])[0])
     o *= (1 - smoothstep(dist / reach))[:, None]
-    # per texel: the small triangle it falls in, the offset there, in the texel's tangent frame
-    h, w_ = det.shape[:2]
-    ys, xs, ff, L = raster_bary(UV[F], w_, h)
-    cx = np.zeros((len(ys), 2))
+    # per texel: the small triangle it falls in, the offset there (a normal map's in the texel's tangent frame)
+    cx = np.zeros((len(ys), 2 if frames is not None else rv.shape[1]))
     for n in grids:
         m = nf[ff] == n
         if not m.any():
             continue
         K, Wt = sub_weights(n, L[m])
         loc = K[..., 0] * (n + 1) - K[..., 0] * (K[..., 0] - 1) // 2 + K[..., 1]  # sub_grid's order
-        g = wv[np.array(base)[ff[m]][:, None] + loc]
+        g = wv[np.array(base_i)[ff[m]][:, None] + loc]
         ov = (o[g] * Wt[..., None]).sum(1)
+        if frames is None:
+            cx[m] = ov
+            continue
         fr = [(L[m][:, :, None] * x[F[ff[m]]]).sum(1) for x in frames]
         cx[m] = np.c_[(ov * fr[0]).sum(1), (ov * fr[1]).sum(1)]
+    on_max = float(np.linalg.norm(o, axis=1).max())
     rep.update({"faces": int(len(F)), "cut": N, "small_vertices": int(len(Q)), "boundary": int(fixed.sum()),
-                "cg_steps": int(its),
-                "offset_deg_max": round(float(np.degrees(2 * np.arcsin(min(np.linalg.norm(o, axis=1).max() / 2, 1)))),
-                                        2)})
-    return ys, xs, cx, rep
+                "cg_steps": int(its), "offset_max": round(on_max, 4)})
+    if frames is not None:
+        rep["offset_deg_max"] = round(float(np.degrees(2 * np.arcsin(min(on_max / 2, 1)))), 2)
+    return base, ys, xs, cx, rep
 
 
-def detail_shape(det, UV, X, cross, skin, frames, dsl, used_d):
-    """The detail map with the skin's shape normals carried in from the shared edge (shape_field). Returns the map,
-    the texels changed and a report."""
-    ys, xs, cv, rep = shape_field(UV, X, cross, skin, det, frames, dsl)
-    out = det.copy()
-    # the rim: texels of the solved faces closer than SHAPE_RIM_PX to their island's edge take the inner texels' value
-    inner = used_d.copy()
-    for _ in range(SHAPE_RIM_PX):
-        inner &= _shift(inner, 1, 0) & _shift(inner, -1, 0) & _shift(inner, 0, 1) & _shift(inner, 0, -1)
-    reg = np.zeros(det.shape[:2], bool)
-    reg[ys, xs] = True
-    rim = reg & ~inner
-    dilate(out, ~rim & used_d, ~rim, SHAPE_RIM_PX + 2)
-    rep["rim_texels"] = int(rim.sum())
+def detail_shape(det, UV, X, cross, skin, frames, dsl, used_d, rim_px=SHAPE_RIM_PX):
+    """The detail map with the skin's shape normals (frames given) or values (frames None) carried in from the shared
+    edge (shape_field). Returns the map, the texels changed and a report."""
+    out, ys, xs, cv, rep = shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px)
     m = np.abs(cv).max(1) > 1e-6
     ys, xs, cv = ys[m], xs[m], cv[m]
-    out[ys, xs, :3] = encode_normal(decode_normal(out[ys, xs, :3])[:, :2] + cv)
+    if frames is not None:
+        out[ys, xs, :3] = encode_normal(decode_normal(out[ys, xs, :3])[:, :2] + cv)
+    else:
+        out[ys, xs] = np.clip(out[ys, xs] + cv, 0, 1)
     done = np.zeros(det.shape[:2], bool)
     done[ys, xs] = True
     dilate(out, done, used_d, DILATE_PX)
@@ -690,10 +688,11 @@ def main():
         before = seam_step(seam_reads(a[..., :C], UV, X, seams, fr), layer == "normal")
         b, n = seam_blend(a[..., :C].astype(np.float64), UV, X, seams, used, fr, pos=pos)
         after = seam_step(seam_reads(b, UV, X, seams, fr), layer == "normal")
-        if layer == "normal" and "--detail" in args and DETAIL_SLOT in names:
+        dflag = {"normal": "--detail", "colour": "--detail-colour"}.get(layer)
+        if dflag in args and DETAIL_SLOT in names:
             # the skin's edge with the detail slot (its own maps): both sides meet half way, the detail map is
             # written as the character's own copy next to the skin maps
-            dsrc = args[args.index("--detail") + 1]
+            dsrc = args[args.index(dflag) + 1]
             ddst = os.path.join(out_dir, "tex", os.path.basename(dsrc))
             if os.path.normcase(os.path.abspath(dsrc)) == os.path.normcase(os.path.abspath(ddst)):
                 stop([f"the source map {dsrc} is the output map"], rep)
@@ -716,7 +715,8 @@ def main():
             dC = dn[..., :C].astype(np.float64)
             cb = seam_step(pair(b, dC), layer == "normal")
             if "--detail-shape" in args:  # the detail map takes the skin's shape normals, the skin is kept
-                dC, nb_, rep["detail_shape"] = detail_shape(dC, UVa, Xa, cross, b, fra, dsl, used_d)
+                dC, nb_, rep.setdefault("detail_shape", {})[layer] = detail_shape(
+                    dC, UVa, Xa, cross, b, fra, dsl, used_d, SHAPE_RIM_PX if layer == "normal" else 0)
                 na_ = 0
             else:
                 b, dC, na_, nb_ = pair_blend(b, dC, UVa, Xa, cross, used, used_d, fra, pos, pos_d)
