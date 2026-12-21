@@ -56,8 +56,11 @@ assert(f.lily.hint().say(require('ui.text').en)=='Lily' and f.lily.press() and f
 local npc=f.lily.hint().npc -- Her point, where the SBO menu draws the talk prompt.
 assert(npc.X==A.X and npc.Y==A.Y and npc.Z==A.Z,'the talk prompt at her')
 f.me.map='/game/x'; passes(1); f.me.map=Lily.MAP; f.missing=nil; passes(N+1); assert(f.made==1)
-fake(); f.missing='hair'; passes(N); f.missing=nil; passes(Lily.RETRY+N+1)
+fake(); f.missing='hair'; passes(N); f.missing=nil; passes(Lily.SOON+N+1)
 assert(f.made==1 and #f.logs==2 and f.logs[2]:find('lily: stands at',1,true),'a late part: she stands at the next try')
+-- not on this PC: one try soon, then one each RETRY
+fake(); f.raise=true; passes(N+1); f.raise=nil; f.missing='face'; passes(Lily.SOON+1); f.missing=nil; passes(Lily.RETRY)
+assert(f.made==0,'the second try failed: RETRY ticks before the next'); passes(1); assert(f.made==1)
 -- a spawn that raises and a refused size leave nothing held
 fake(); f.raise=true; passes(30); assert(#f.logs==1 and f.claims==0 and f.alive==0)
 fake(); f.refuse=true; passes(30); assert(#f.logs==1 and f.made==0 and f.claims==0)

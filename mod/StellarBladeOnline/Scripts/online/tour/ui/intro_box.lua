@@ -83,7 +83,7 @@ function Box.new(o)
     end
     -- Every 250 ms: the input back once due; the guard; the screen drawn.
     function self.tick()
-        if back_at and now()>=back_at then
+        if back_at and now()>=back_at and not busy() then
             back_at=nil
             if held and not intro.is_open() then kit.input(false,Box.GROUP) held=false end
         end

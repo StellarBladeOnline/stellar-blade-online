@@ -14,10 +14,10 @@
 -- holds a mesh between two passes, so the engine may collect one. Her size is a claim on core/skeleton_size.lua, as
 -- online/mmo/bodies/bodies.lua holds for a body with resize. The actor's path stays in the store, so the next Lua load
 -- (Ctrl+R) removes the body this one left.
--- RETRY: 250 ms ticks after a failed build before the next try. At an arrival a part's load can wait out load.lua's
--- WAIT behind the map's and the other bodies' (game log of 21 December 2026), so a failure is not for good. Short: her
--- intro plays right then.
-local Lily={TALK=250,RETRY=8,WHO='online.tour'}
+-- SOON, RETRY: 250 ms ticks after a failed build before the next try, the first time and from then on. At an arrival a
+-- part's load can wait out load.lua's WAIT behind the map's and the other bodies' (game log of 21 December 2026), so a
+-- failure is not for good. SOON is short: her intro plays right then.
+local Lily={TALK=250,SOON=8,RETRY=120,WHO='online.tour'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Lily.MAP='/game/sbo_world/xion_p'
 -- The open street 9 m from the city arrival (world/maps/sboxion/data.lua's D.ARRIVALS.city), turned to it: EVE's capsule
@@ -66,7 +66,7 @@ function Lily.new(o)
     local function stop(why)
         gone()
         if not failed then o.log('lily: no body: '..tostring(why)) end -- Once until she stands, not at each retry.
-        failed=Lily.RETRY
+        failed=failed and Lily.RETRY or Lily.SOON
     end
     local function build()
         local got={}
