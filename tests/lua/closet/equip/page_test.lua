@@ -5724,7 +5724,7 @@ return run('page', {
                 .. 'the selected one'), 1)
         end
     end,
-    -- The hover never answers: nothing is worn, also when it answers later, and one line says so.
+    -- The hover never answers: nothing is worn, also when it answers later. One line says so.
     a_double_click_on_sbs_list_with_no_hover_wears_nothing = function()
         local h = sb_list()
         h.hover(nil); h.press('b'); h.double(); h.pass(100)
@@ -5761,7 +5761,7 @@ return run('page', {
         h.hover(nil); h.press('b'); h.double(); h.s.mouse = {847, 1765}; h.hover('b'); h.pass()
         same(h.fits(), {'b'}, 'a move of a few units')
     end,
-    -- One press never wears, and a double click on SB's own row stays SB's.
+    -- One press never wears. A double click on SB's own row stays SB's.
     one_press_or_sbs_own_row_on_sbs_list_wears_nothing_of_ours = function()
         local h = sb_list()
         h.hover(nil); h.press('b'); h.pass(3); h.hover('b'); h.pass(100)

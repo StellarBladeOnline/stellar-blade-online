@@ -273,7 +273,9 @@ drawn at the click with the same selection and the same number of rows drawn. A 
 (the refill after the open's jump) and the page's offset is a whole row is held the same way, only once the page read
 the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
 key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
-They can show for about one frame after an open. A counted click that lands off the list
+They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
+entry holds: a refill can put other rows into the same entries in the same order (in the game test of `6cd99afb8` the
+stars of the game's row stayed on Test outfit C). A counted click that lands off the list
 pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read the count
 is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list
 and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the
@@ -295,7 +297,8 @@ game's lists:
 
 - The mouse wheel over the list scrolls its view only, one whole row a notch (the game's list scrolls about half a
   row). The selection, the detail panel and the look stay. Nothing is worn. The view stays where the wheel left it
-  until the selection moves. Off the list the wheel zooms the camera as before.
+  until the selection moves. Off the list the wheel zooms the camera as before. Over the list the game's own zoom is
+  kept off (see below).
 - Hover is not the selection. The game's own lists draw a thin outline. Our region lists take no hover at all.
 - One left click selects the row: the detail panel, the hints and the row's selected style follow. Nothing is worn.
   A click held until the list's view is known selects in the same way.
@@ -329,6 +332,25 @@ press. The closet's window procedure (`native/src/closet/wheel_game.inc`) counts
 `sbo_clicks` hands both counts to Lua (`M.left_clicks()`: the presses, then the double clicks). In the game's lists each
 double click comes after the presses of its read, as the second press on the row under the pointer: on the row the
 press before it selected it wears that row.
+
+The hover of the game's list can answer late. In the game test of `6cd99afb8` a scroll and a pointer jump came right
+before two presses 14 ms apart: no row read as hovered and the double click only selected. So each counted press there
+waits from the next pass on until the row that reads hovered is also the selected one, for up to 0.6 s
+(`RegionList.HOLD`, `pace.late_press` in `equip/page.lua`). The game's list selects the pressed row itself, so a hover
+that still reads the row from before the move never counts. A double click that comes meanwhile wears that row once it
+is known. A row of the game's stays the game's. A key, a pad button, a wheel notch, Back, a right click, another press,
+another list or page or a pointer 8 units off the place ends the wait and nothing is worn. A double click read together
+with a press on another place wears nothing, by the rule for one read below.
+
+Who zooms on the wheel, from Ghidra (build 26123051): the game's Equipment tick runs `FUN_141dbe790`. With one of the
+game's lists open (state `+0x1e8` is 2) and no pad read it hands the wheel axis (`+0x420` of the input singleton) to
+`FUN_1422aa6f0`. That adds the notch times the studio's `CameraSplineMoveFactor` (`+0x2f0`) to `TargetSplineProgress`
+(`+0x810`). The game's own list keeps the wheel from that axis. The closet's list takes no mouse hit, so a notch over
+the Custom list scrolled it and zoomed the view too. While the pointer is over the Custom list the closet sets
+`CameraSplineMoveFactor` to 0 and puts the game's value back when the pointer leaves the list, the list closes, the
+camera mode starts or the game reads a pad (`self.list_wheel` in `equip/camera.lua`). A region page opened from the
+Exterior grid (the Head page) needs none of this: the game's list is closed there and the state is not 2. Opened over
+one of the game's open lists it could zoom in the same way, so it is covered too.
 
 On a region page (the Custom list too) the left clicks come from that count. A double click acts on the row its first
 press picked (`pace.second_press` in `equip/page.lua`). The row under the pointer is not read again: the first press
@@ -394,7 +416,11 @@ bar take at most two rows, with the same gap between every two hints. Each hint 
 then the line is laid out again with the measured widths. When the full labels need a third row, Colour & options
 reads Customize. A result message (`<preset> saved`, `Preview picture saved for <name>.`) takes its hint's place for
 2 s: it hides the hints it covers and adds no row. On the keyboard a one-key hint shows the game's square key icon
-(`KeyIcon_KeyBoard_<key>`). A hint of several keys shows their names with no icon.
+(`KeyIcon_KeyBoard_<key>`). A hint of several keys shows their names with no icon. The icon of `/` is
+`KeyIcon_KeyBoard_Slash`, the texture of the row `Default_StandardKeyboard_Slash` in the game's
+`UIKeyImageAssetTable`. The icons and the pad glyphs come into memory through the async load after a world start. A
+hint never loads one itself: without its icon a key shows as text and a pad action keeps the game's glyph (the missing
+`/` icon had frozen the menu for 88 ms).
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
