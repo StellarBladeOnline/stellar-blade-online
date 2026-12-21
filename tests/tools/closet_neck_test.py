@@ -837,6 +837,11 @@ assert (jside & jup).sum() > 20 and np.array_equal(jhw4[jside & jup], jhW4[jside
 for jm in (jfront, jback):
     assert (jm & jup).sum() > 5 and np.abs(jhs4 - jhW4)[jm & jup].max() > 0.01
     assert np.abs(jhw4[jm & jup] - jhs4[jm & jup]).max() < 1e-3
+# in the fades round the head (HEAD_OWN_ARC_DEG 1st to 2nd and 3rd to 4th angle) the rows lie part way between
+for jlo, jhi in ((ja[0] + 2, ja[1] - 2), (ja[2] + 2, ja[3] - 2)):
+    jm = (jth > jlo) & (jth < jhi) & jup & (np.abs(jhs4 - jhW4).max(1) > 0.01)
+    jt = ((jhw4 - jhs4) * (jhW4 - jhs4)).sum(1)[jm] / ((jhW4 - jhs4) ** 2).sum(1)[jm]
+    assert jm.sum() > 3 and jt.min() > 0.01 and jt.max() < 0.99, (jm.sum(), jt.min(), jt.max())
 # under HEAD_OWN_M[0] the solved rows stay everywhere
 jlow = (jhd4 < neck.HEAD_OWN_M[0]) & (jhd4 > 0.005)
 assert np.abs(jhw4[jlow] - jhs4[jlow]).max() < 1e-3
