@@ -6,6 +6,7 @@
 -- modules' exports.
 local run = dofile('tests/lua/closet/run.lua')
 local Loader = require('main.loader')
+local Link = require('core.link') -- The real one: wire stubs it for the wiring.
 
 -- UE4SS v4.0.0 refuses each of its functions called on a coroutine thread (print in the coroutine of
 -- Raised '[process_lua_function] The lua state ... has no instance inside lua_instances unordered map').
@@ -191,7 +192,10 @@ local function wire(raising, real, fields)
     end
     local wiring = require('closet.wiring')
     wiring.new(M)
-    M.link, M.kit = {store = function() end}, {}
+    local on = fields and fields.slot_online -- The 250 ms pass's slot line: () -> true in Online.
+    M.link = fields and fields.real_link or {store = function() end,
+        saves = on and function() return on() and {slot = 'online', saves = 'online'} or {slot = 'main', saves = 'main'} end}
+    M.kit = {}
     wiring.build.equip(M, {})
     -- Every part runs at each tick of the page (tests/lua/closet/equip/page_test.lua checks the first show's spread).
     package.loaded['closet.equip.page'].WARM = 0
@@ -938,7 +942,10 @@ local tests = {
         end
         eq(type(given.world_pass), 'function', 'walked once a closet pass')
         eq(given.turn_pass, given.world_pass, 'one turn a closet pass')
-        eq(given.dress.world, given.worlds.lily.world, ": the dress's restore waits for a world too")
+        M.hud_shown = false
+        eq(given.dress.world(), false, "the dress's restore waits for a world too")
+        M.hud_shown = true
+        eq(given.dress.world(), true, 'the dress: a world')
         given.studio.sb_mesh('adam', '/Game/A/Adam.Adam') given.studio.sb_mesh('eve', '/Game/E/E.E')
         eq(given.learnt, 'adam=/Game/A/Adam.Adam ', "the studio's costume reaches the world Adam only")
         -- characters' follower on the menu stage (M.character_stage_body) is the studio's body while it answers.
@@ -1764,10 +1771,10 @@ local tests = {
         ok(good, why)
     end,
     -- In Online only the curated pack items and the stock suits are offered; a change of the online value between
-    -- ticks merges again. A runtime with no M.online lists everything.
+    -- ticks merges again. A runtime whose link has no saves() lists everything.
     online_offers_only_curated_content = function()
         local flag = false
-        local M, _, logged, given = wire({}, nil, {online = function() return flag end})
+        local M, _, logged, given = wire({}, nil, {slot_online = function() return flag end})
         given.stock = {['SB.S'] = {UniqueFitID = 'SB.S'}}
         given.found = {C = {UniqueFitID = 'C', Curated = true}, P = {UniqueFitID = 'P'}}
         local function ids()
@@ -1793,31 +1800,68 @@ local tests = {
         N.closet_packs.scan()
         N.closet.tick()
         eq(#(function() local t = {} for id in pairs(g2.used) do t[#t + 1] = id end return t end)(), 3,
-            'no M.online: three, no error')
+            'a link with no saves(): three, no error')
     end,
-    -- Task OL8c (game test of 96b1a9e22: 24 passes of 102 to 134 ms in 'packs', cause not known): a slow read of the
-    -- Online check says how long it took, a fast one says nothing.
-    a_slow_online_check_says_how_long_it_took = function()
-        local clock, now, slow = os.clock, 100, 0
-        local M, _, logged, given = wire({}, nil, {online = function() now = now + slow; return false end})
-        given.printed = {}
-        os.clock = function() return now end
-        local good, why = pcall(function()
-            M.closet_packs.scan()
-            M.closet.tick()
-            for _, l in ipairs(given.printed) do ok(not l:find('the Online check', 1, true), l) end
-            slow = 0.125; M.closet.tick()
-        end)
-        os.clock = clock
-        if not good then error(why, 0) end
-        eq(contains(given.printed, '[SBO][CL] closet: the Online check (sbo-status.txt) took 125.0 ms\n'), true)
+    -- Task OL8h (game test of 4c8932d82: one Online check held a frame for 49 ms): the closet's passes open no file for
+    -- it. The answer is the real link's, as of the 250 ms pass (changes()). A flip shows at the first closet pass after
+    -- it, one value for every part. A pass whose read is refused, or finds no file, is no flip.
+    the_online_check_opens_no_file = function()
+        local text, code, reads = 'slot=main index=0 marker=none saves=main\n', nil, 0
+        local link = Link.new('X', {read = function(path)
+            if not path:find('sbo-status.txt', 1, true) then return nil, 'none', 2 end
+            reads = reads + 1
+            if code then return nil, 'refused', code end
+            return text
+        end, write = function() return true end, append = function() return true end,
+            remove = function() return true end, rename = function() return true end})
+        local M, _, logged, given = wire({}, nil, {real_link = link})
+        -- main/base.lua's own M.online (a read a call): the closet's rule must stay the same as its.
+        local f = assert(io.open('mod/StellarBladeOnline/Scripts/main/base.lua', 'rb'))
+        local base = f:read('a'):gsub('\r', ''); f:close()
+        assert(load('local M=...\n' .. base:match('\n(function M%.slot_line%(%)[^\n]*\n)')
+            .. base:match('\n(function M%.online%(%).-\nend\n)')))(M)
+        given.found = {C = {UniqueFitID = 'C', Curated = true}, P = {UniqueFitID = 'P'}}
+        M.closet_packs.scan()
+        local function pass() link.changes(); link.settle(); reads = 0 end -- main/pass.lua's 250 ms pass.
+        local function frames()
+            for _ = 1, 16 do M.closet.restore(); M.closet.tick() end
+            eq(reads, 0, 'no read in 16 closet passes')
+            if not code then eq(M.online(), given.used.P == nil, "as main/base.lua's rule: " .. text); reads = 0 end
+            return given.used.P == nil
+        end
+        frames()
+        M.hud_shown = true
+        eq(given.dress.world(), false, 'nothing read yet: the restore waits, no offline look put back by mistake')
+        code = 13; pass()
+        eq(given.dress.world(), false, 'the first read refused: it still waits')
+        code = nil; pass()
+        eq(given.dress.world(), true, 'the slot line read: a world')
+        eq(frames(), false, 'offline: all')
+        text = 'slot=none index=? marker=none saves=online\n' -- The title, the Online save name in use.
+        M.closet.tick() eq(given.used.P ~= nil, true, 'not before the 250 ms pass')
+        pass() eq(frames(), true, 'Online after one pass')
+        code = 13
+        for _ = 1, 12 do pass() eq(frames(), true, 'refused: still Online') end
+        code = 2; pass() eq(frames(), true, 'no file: still Online')
+        code, text = nil, 'slot=main index=0 marker=none saves=main\n'
+        pass() eq(frames(), false, 'offline after one pass')
+        for _, line in ipairs({'slot=online index=0 marker=none saves=main', 'slot=coop index=0 marker=none saves=coop',
+            'slot=unknown index=? marker=? saves=?', 'slot=main index=0 marker=none saves=main'}) do
+            text = line .. '\n'; pass() frames()
+        end
+        local open, joined = true, false
+        M.entry_flow = {is_open = function() return open end}
+        M.realm = {state = function() return {joined = joined} end}
+        eq(frames(), true, "the title's Online flow open")
+        open = false; eq(frames(), false, 'closed')
+        joined = true; eq(frames(), true, 'the realm joined')
         same(logged, {}, 'no part raised')
     end,
     -- Review of 7f402f0f7: at the title the closet sits in phase 'stock' (ready false) until a world. An Online flip
     -- there merges again at once (not at the world's stock merge) and a waiting restore gets false until it has.
     online_at_the_title_filters_before_the_world = function()
         local flag = false
-        local M, _, _, given = wire({}, nil, {online = function() return flag end})
+        local M, _, _, given = wire({}, nil, {slot_online = function() return flag end})
         given.found = {C = {UniqueFitID = 'C', Curated = true}, P = {UniqueFitID = 'P'}}
         given.step_done = true
         given.dress.packs(true, true)
@@ -1844,7 +1888,7 @@ local tests = {
         package.loaded['closet.weapon'] = {new = function(o) made[#made + 1] = o; return {tick = function() end,
             restore = function() end} end}
         local good, why = pcall(function()
-            local M, _, _, given = wire({}, nil, {online = function() return flag end})
+            local M, _, _, given = wire({}, nil, {slot_online = function() return flag end})
             local raw = {W = {UniqueFitID = 'W', Slot = 'Weapon', Curated = true}, V = {UniqueFitID = 'V', Slot = 'Weapon'}}
             given.catalogue = raw
             eq(#made, 2, 'the sword and the studio sword')
@@ -1871,7 +1915,7 @@ local tests = {
     -- M.link, the studio dressed through its show. The store's own rules: tests/lua/closet/look_test.lua.
     the_look_exports_are_wired = function()
         local flag, files, shown = false, {}, {}
-        local M, _, logged, given = wire({}, nil, {online = function() return flag end})
+        local M, _, logged, given = wire({}, nil, {slot_online = function() return flag end})
         local Fits = require('closet.fits') -- The real one: the stub has no piece words.
         given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
         local helpers = package.loaded.UEHelpers
@@ -1927,7 +1971,7 @@ local tests = {
         local look = {body = 'SB.S_Var2', pieces = {Hair = 'SB.H'}}
         local loads_var2 = true
         local function wired()
-            local M, _, logged, given = wire({}, nil, {folder = dir, online = function() return true end})
+            local M, _, logged, given = wire({}, nil, {folder = dir, slot_online = function() return true end})
             local Fits = require('closet.fits')
             given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
             given.catalogue = {}
@@ -1982,7 +2026,7 @@ local tests = {
             end}
         local good, why = pcall(function()
             local flag, files, chose, worn = true, {}, {}, {}
-            local M, _, logged, given = wire({}, {['closet.head.stock'] = true}, {online = function() return flag end})
+            local M, _, logged, given = wire({}, {['closet.head.stock'] = true}, {slot_online = function() return flag end})
             local Fits = require('closet.fits')
             given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
             local helpers = package.loaded.UEHelpers
@@ -2045,7 +2089,7 @@ local tests = {
             end}
         local good, why = pcall(function()
             local M, _, logged, given = wire({}, {['closet.head.stock'] = true},
-                {folder = dir, online = function() return true end})
+                {folder = dir, slot_online = function() return true end})
             local Fits = require('closet.fits')
             given.fits_mod.word_of, given.fits_mod.defaults = Fits.word_of, Fits.defaults
             given.catalogue = {}
@@ -2079,7 +2123,7 @@ local tests = {
                 save = function(l) lines[name] = l; return true end,
                 clear = function() lines[name] = nil end}
         end}
-        local M, _, logged, given = wire({}, nil, {link = link, online = function() return flag end})
+        local M, _, logged, given = wire({}, nil, {link = link, slot_online = function() return flag end})
         local helpers = package.loaded.UEHelpers
         package.loaded.UEHelpers = helpers or {GetPlayer = function() return nil end} -- closet/dress.lua's require.
         local Dress = require('closet.dress') -- The real one's word form.

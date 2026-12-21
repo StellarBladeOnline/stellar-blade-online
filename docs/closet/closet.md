@@ -826,8 +826,11 @@ known yet async, then checks each with no load on the game thread (`closet/ui/mo
 icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
 again (`m.rev`).
 
-Each Online check of the closet (`online` in `closet/wiring.lua`) reads the whole `sbo-status.txt` from disk. A check of
-16 ms or more logs `closet: the Online check (sbo-status.txt) took <n> ms`.
+The closet's Online check (`online` in `closet/wiring.lua`) opens no file. It follows `M.online()`'s rule over the slot
+line the 250 ms pass read last (`core/link.lua`'s `saves()`), the title's Online flow and the realm. The slot line
+moves between closet passes only, so each part of a pass has the same answer. A flip reaches the closet within one
+250 ms pass. A pass that could not read `sbo-status.txt` keeps the last answer. After a Lua load the kept look is worn
+again only once that line was read, so an Online reload never puts the offline look back by mistake.
 
 Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
