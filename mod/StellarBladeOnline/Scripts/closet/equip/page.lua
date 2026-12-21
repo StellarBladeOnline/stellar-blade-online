@@ -138,9 +138,9 @@
 --     right click) closes it, SB's list and grid come back and the focus goes back to our button. On Body the Colour
 --     key (D-pad Right, Right arrow) and the Shape row open the Shape page (page_model.open_shape) over it: its entry
 --     hides only the region list; its back opens the region list again, SB's list still hidden.
---     Its left clicks (not the Custom list's) come from left_clicks while it counts, each pressed as the bind's
---     (self.click), the first one right after the open too (the bind's then dropped; a count made before a pass that
---     read none dropped).
+--     Its left clicks (the Custom list's too) come from left_clicks while it counts, each pressed as the bind's
+--     (self.click), the first one right after the open too (the bind's then dropped, also for CLICK_SAME s after a
+--     counted press in the framing it opened; a count made before a pass that read none dropped).
 --   The Mix and Match page (our Mix and Match button; Schizo 7 Dec 2026, region grid): its entry first shows the grid
 --     (showing_grid: wiring's buttons build page_model.grid's region tiles in SB's Exterior rows), SB's list frame
 --     Hidden, the whole body framed (cam.frame('base')), the focus on Base Body with no base body worn, else Torso; the
@@ -243,7 +243,7 @@ EquipPage.PREVIEW=false
 EquipPage.AT={rows={x=100,y=300,w=1640,h=130,head=100,band=40,bottom=1900,shift=60}}
 EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted presses are dropped (game log 06:11: SB sends one more press 1.5 s after its sort step).
 -- s after a left click counted on a page in which the bind's left click is dropped. Also the double click of the bind's
--- clicks (pace.double: the Custom list, an older DLL without the native double click).
+-- clicks (pace.double: an older DLL without the native count).
 EquipPage.CLICK_SAME=0.5
 -- s after a counted press in which a double click read together with a later press may still be the earlier press's
 -- (pace.press_sure, from the reads before that one). Past Windows' own double-click time (0.5 s by default, a user
@@ -2636,7 +2636,7 @@ function EquipPage.new(o)
     -- FUN_142bed1e0 hands 0x203 (WM_LBUTTONDBLCLK) on to Slate's FUN_142bf2870 [V Ghidra 26123051]. Windows sends
     -- that message for the second press within the OS double-click time and place. how 'double': the native count's
     -- double click (left_clicks' second answer, that message); 'counted': a counted press (WM_LBUTTONDOWN: Windows
-    -- judged it no double click, so it never pairs); nil: the bind's click (the Custom list, an older DLL), paired
+    -- judged it no double click, so it never pairs); nil: the bind's click (an older DLL), paired
     -- within EquipPage.CLICK_SAME s. A third click starts a new pair. One line a Lua load.
     function pace.double(kind,id,how)
         local d,t=pace.dbl,clock()
@@ -2654,7 +2654,7 @@ function EquipPage.new(o)
     -- Task OL8: a click on a region row (a click held until its view was known too) selects it (region.pick: the
     -- detail panel, the hints and SB's selected style follow), never wears. A double click on it wears (Select's).
     -- how: pace.double's. A counted press leaves its row in pace.dbl for its double click, with what pace.double pairs
-    -- by: a held bind click (the Custom list, an older DLL) comes here as 'counted' too.
+    -- by: a held bind click (an older DLL) comes here as 'counted' too.
     function pace.region_click(row,how)
         local fine,picked=true,true
         if region.pick then fine,picked=pcall(region.pick,row) end
@@ -3535,15 +3535,21 @@ function EquipPage.new(o)
     -- double: left_clicks' double click (pace.double 'double'), the second press of an OS double click.
     function self.click(button,counted,double)
         if not up then return false end
+        -- Task OL8d review: the bind comes up to 28 ms after the count of the same press (game log of OL8c). By then the
+        -- press may have opened the framing, or a failed tick forgot the count: dropped before anything reads it. The
+        -- binds come in order: after a right click's no late one is left.
+        if button~='left' then pace.count_at=nil
+        elseif counted then pace.count_at=clock()
+        elseif pace.count_at and clock()-pace.count_at<EquipPage.CLICK_SAME then return true end
         pace.sense.at,pace.sense.settle,pace.close_due=clock(),nil,nil -- An input ends the grid's settle.
-        -- On SB's grid and a region page (not the Custom list) left_clicks presses each left click (the pass).
-        if button=='left' and not counted and (#stack==0 or on_region() and not custom_only()) and not framing
+        -- On SB's grid and a region page (the Custom list too) left_clicks presses each left click (the pass).
+        if button=='left' and not counted and (#stack==0 or on_region()) and not framing
             and clicks_counted and clicks_read then
             return true
         end
         -- Task OL8c: on a region page a double click is its first press's (no read of the pointer, a hint or a held
         -- click here).
-        if double and on_region() and not custom_only() then return pace.second_press() end
+        if double and on_region() then return pace.second_press() end
         if button=='left' and counted and not double then pace.dbl,pace.pressed=nil,{at=clock(),id=false} end
         -- Task OL7h: another click drops a held region click (region_list.lua HOLD); the bind's copy of a counted one
         -- (EquipPage.CLICK_SAME) is the same click.
@@ -3688,6 +3694,53 @@ function EquipPage.new(o)
         elseif not now.row then pace.dbl=nil end
         hover(now)
         return now.row~=nil
+    end
+    -- A region page's left clicks from the native count, the Custom list's too (Task OL8d). true when it counted.
+    -- OL7e review (game check of 5f501292a: a first click on a Head page row ran no bind line and selected nothing):
+    -- the bind misses a press shorter than its poll, so the native count presses each left click here as the bind's
+    -- (self.click: the row under the pointer, a hint); a count after a pass with no read is a backlog (another tab, a
+    -- framing): dropped. A click that left this page ends the clicks.
+    function pace.region_clicks()
+        if not o.left_clicks then return false end
+        local at=clock()
+        local c,d=o.left_clicks()
+        clicks_counted=c~=nil
+        pace.front(c) -- SB's window in front.
+        if c and not clicks_read then
+            -- Game test of 77214534f (a click 1 s after a region open logged nothing): said, each read.
+            if c>0 then
+                log(('equip: %d left click(s) dropped on the %s page: counted before a pass that read the '
+                    ..'count'):format(c,tostring(on_region())))
+                pace.dbl=nil -- A dropped press may be the double click's first.
+            end
+            pace.pressed={at=clock(),id={}} -- A press on a row not known may have come before this read.
+            c,d=0,0
+        end
+        local top0,page=stack[#stack],tostring(on_region())
+        local sure=true
+        for _=1,c or 0 do
+            if stack[#stack]~=top0 then break end
+            local was=pace.pressed
+            self.click('left',true)
+            sure=sure and pace.press_sure(was)
+        end
+        -- Task OL8: each double click (WM_LBUTTONDBLCLK) after the presses, as the second press of a pair.
+        -- shortcut: the order of presses and doubles in one read is not counted. A double click that may belong to a
+        -- press on another row (pace.press_sure) wears nothing. Count them in order in the DLL if a game check shows
+        -- one lost.
+        if (d or 0)>0 and not sure then
+            pace.dbl,d=nil,0
+            log(('equip: a double click on the %s page wears nothing: read with a press, it may belong to the press '
+                ..'before that one'):format(page))
+        end
+        for _=1,d or 0 do
+            if stack[#stack]~=top0 then break end
+            self.click('left',true,true)
+        end
+        -- A double click read alone ends its press's pair: the next one is of a later press.
+        if c==0 and (d or 0)>0 then pace.pressed=nil end
+        pace.read_was,pace.read_at=pace.read_at,at
+        return c~=nil
     end
     local function pass()
         local sense=pace.sense
@@ -4426,50 +4479,7 @@ function EquipPage.new(o)
             local reading=false -- left_clicks read in this pass (clicks_read).
             if framing then -- Its words only (pad words and keys): no R3, D-pad or count here.
             elseif on_region() and not custom_only() then
-                -- OL7e review (game check of 5f501292a: a first click on a Head page row ran no bind line and selected
-                -- nothing): the bind misses a press shorter than its poll, so the native count presses each left click
-                -- here as the bind's (self.click: the row under the pointer, a hint); a count after a pass with no
-                -- read is a backlog (another tab, a framing): dropped. A click that left this page ends the clicks.
-                if o.left_clicks then
-                    local at=clock()
-                    local c,d=o.left_clicks()
-                    clicks_counted=c~=nil
-                    pace.front(c) -- SB's window in front.
-                    if c and not clicks_read then
-                        -- Game test of 77214534f (a click 1 s after a region open logged nothing): said, each read.
-                        if c>0 then
-                            log(('equip: %d left click(s) dropped on the %s page: counted before a pass that read the '
-                                ..'count'):format(c,tostring(on_region())))
-                        end
-                        if c>0 then pace.dbl=nil end -- A dropped press may be the double click's first.
-                        pace.pressed={at=clock(),id={}} -- A press on a row not known may have come before this read.
-                        c,d=0,0
-                    end
-                    reading=c~=nil
-                    local top0=stack[#stack]
-                    local sure=true
-                    for _=1,c or 0 do
-                        if stack[#stack]~=top0 or custom_only() then break end
-                        local was=pace.pressed
-                        self.click('left',true)
-                        sure=sure and pace.press_sure(was)
-                    end
-                    -- Task OL8: each double click (WM_LBUTTONDBLCLK) after the presses, as the second press of a pair.
-                    -- shortcut: the order of presses and doubles in one read is not counted. A double click that may
-                    -- belong to a press on another row (pace.press_sure) wears nothing. Count them in order in the
-                    -- DLL if a game check shows one lost.
-                    if (d or 0)>0 and not sure then
-                        pace.dbl,d=nil,0
-                        log('equip: a double click read with presses on more than one row: it wears nothing')
-                    end
-                    for _=1,d or 0 do
-                        if stack[#stack]~=top0 or custom_only() then break end
-                        self.click('left',true,true)
-                    end
-                    -- A double click read alone ends its press's pair: the next one is of a later press.
-                    if c==0 and (d or 0)>0 then pace.pressed=nil end
-                    pace.read_was,pace.read_at=pace.read_at,at
-                end
+                reading=pace.region_clicks()
                 -- 3 D-pad Right alone [R main/boot.lua sbo_held]: in the camera mode the light preset, on Body the
                 -- Shape page, on a pack piece its Colour and options page. R3 in the camera mode: its reset.
                 local edge=h==3 and dpad~=nil and dpad~=3
@@ -4533,8 +4543,8 @@ function EquipPage.new(o)
                 end
                 gone()
             else
-                -- SB's window in front on the Custom list too (the bind clicks there; the count is not pressed).
-                if custom_only() and o.left_clicks then pace.front(o.left_clicks()) end
+                local custom=custom_only()
+                if custom then reading=pace.region_clicks() end
                 -- The Custom list's favourite is region_fav's (its rows are not SB's list's rows under cur).
                 if r==1 and r3==0 then if cam_on then cam.reset() elseif not region_fav() then fav() end end
                 -- 3 D-pad Right alone, 1 D-pad Left alone [R main/boot.lua sbo_held]
@@ -4545,7 +4555,7 @@ function EquipPage.new(o)
                     dropped_at=clock()+EquipPage.DROP end
                 -- S5: SB's grid's left clicks from the native count (each WM_LBUTTONDOWN), pressed as the bind's
                 -- (self.click); a count after a pass with no read is a backlog (another tab, a region page): dropped.
-                if #stack==0 and o.left_clicks then
+                if not custom and #stack==0 and o.left_clicks then
                     local c,d=o.left_clicks()
                     clicks_counted=c~=nil
                     pace.front(c) -- .
