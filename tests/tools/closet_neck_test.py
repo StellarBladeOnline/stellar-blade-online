@@ -751,7 +751,7 @@ assert head_before > 12.0, head_before
 jbw, jhw, jgd, jhd, jrep = neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2])
 head_after, body_after = jrise(jhP, jhT, jhw, jhk), jrise(jbP, jbT, jbw, jbk)
 # the bound (R2e brief): the head's lowest 60 mm fold no more than the body band's 30 mm under the ring. The joint
-# field spreads the 0.5 climb over the 180 mm the bands span in place of 20 mm, so the head's fold falls by four or more
+# field spreads the 0.5 climb over the 160 mm the bands span in place of 20 mm, so the head's fold falls by four or more
 assert head_after <= body_after and head_after < 0.25 * head_before, (head_after, body_after, head_before)
 assert body_after < 2 * body_before, (body_after, body_before)
 # nothing past HEAD_BAND_M on the head or JOINT_BAND_M on the body changes (exact), the rings agree, rows sum to 1
@@ -862,6 +862,55 @@ jpast = jhd4 >= neck.HEAD_BAND_M - 1e-9  # past the head band no row changes, no
 # head_own_rows counts the rows the front blend changed, none of them past the band
 assert 0 < jrep4["head_own_rows"] <= (jhw4 != jhs4).any(1).sum(), jrep4["head_own_rows"]
 assert np.array_equal(jhw4[jpast], jhW4[jpast]), np.abs(jhw4[jpast] - jhW4[jpast]).max()
+# R4b: the body and the head are two meshes. An engine that rebuilds normals from the posed faces reads only one side's
+# faces at the ring, so a bend of the weights there turns the two sides' normals apart: a thin line on the ring. The
+# weights here climb faster over the ring than under it (the first head row holds 0.01 more Neck share). ring_match
+# moves the shares near the ring until both sides turn alike. Read here from the posed tubes themselves (weld_normals)
+rmb, rmh = jbw4.copy(), jhw4.copy()
+rk = np.abs(jhP[:, 2] - 0.0025) < 1e-9
+rmh[rk] += [-0.01, 0.01, 0, 0]
+rgroup, rpiv = [0, 1, 0, 2], [np.array([-0.02, 0, -0.03]), np.array([-0.01, 0, 0.08])]
+rring, rhring = np.abs(jbP[:, 2]) < 1e-9, np.abs(jhP[:, 2]) < 1e-9
+rnorm = np.c_[jbP[:, :2] / 0.05, np.zeros(len(jbP))]
+
+
+def rapart(bw, hw, pose):
+    """Largest angle (degrees) between the body's and the head's own normal over the posed ring."""
+    M = neck.pose_matrices(neck.RING_POSES[pose], rpiv)
+    n = []
+    for P_, T_, W_, k_ in ((jbP, jbT, bw, rring), (jhP, jhT, hw, rhring)):
+        Y = sum(W_[:, c:c + 1] * (P_ @ M[g_][:, :3].T + M[g_][:, 3]) for c, g_ in enumerate(rgroup))
+        n.append(neck.vertex_normals(Y, T_)[k_])
+    return np.degrees(np.arccos(np.clip((n[0] * n[1]).sum(1), -1, 1))).max()
+
+
+# pose_matrices: a head-only turn leaves the Neck's bones, the Head follows the Neck and each pivot is a fixed point
+rM = neck.pose_matrices(((0, 2, 90), (1, 1, 30)), rpiv)
+assert np.allclose(rM[0], np.eye(4)[:3]) and np.allclose(rM[1] @ np.r_[rpiv[0], 1], rpiv[0])
+assert np.allclose(rM[1][:, :3] @ [1, 0, 0], [0, 1, 0]) and np.allclose(rM[2] @ np.r_[rpiv[1], 1], rM[1] @ np.r_[rpiv[1], 1])
+assert np.allclose(neck.pose_matrices(((1, 2, 45),), rpiv)[1], np.eye(4)[:3])
+rmatch = lambda b_, h_, into=0: neck.ring_match(jbP, jbT, b_, rring, (jhP, jhT, h_), rnorm, rgroup, rpiv, [1, 3], into)  # noqa: E731
+rb, rh, rrep = rmatch(rmb, rmh)
+for pose in ("turn_l45", "chin_up30", "chin_down30", "tilt20", "turn_l45h"):
+    r0, r1 = rapart(rmb, rmh, pose), rapart(rb, rh, pose)
+    assert r1 < 0.1 and (r0 > 4.0 or pose == "turn_l45h" and r0 > 0.3), (pose, r0, r1)
+    assert abs(rrep["split_deg_before"][pose] - r0) < 0.05 and abs(rrep["split_deg"][pose] - r1) < 0.05, (pose, rrep)
+# exact past the bands, the ring rows agree, the Head share under RING_MATCH_ROOT_M and the other bones stay
+assert (neck.RING_MATCH_BODY_M, neck.RING_MATCH_HEAD_M, neck.RING_MATCH_ROOT_M) == (0.07, 0.012, 0.02)
+assert np.array_equal(rb[jbP[:, 2] < -0.0699], rmb[jbP[:, 2] < -0.0699]) and not np.array_equal(rb, rmb)
+assert np.array_equal(rh[jhP[:, 2] > 0.0124], rmh[jhP[:, 2] > 0.0124])
+assert np.array_equal(rb[jbP[:, 2] < -0.0199, 3], rmb[jbP[:, 2] < -0.0199, 3])
+assert np.array_equal(rb[:, 2], rmb[:, 2]) and np.abs(rh[:, 2] - rmh[:, 2]).max() < 1e-12
+assert np.array_equal(neck.prune_rows(rb[rring]), rh[rhring])
+assert np.allclose(rb.sum(1), 1) and np.allclose(rh.sum(1), 1) and rb.min() >= 0 and rh.min() >= 0
+# a bend it cannot take out within its limits raises (0.05 more on the first head row)
+rbad = rmh.copy()
+rbad[rk] += [-0.04, 0.04, 0, 0]
+try:
+    rmatch(rmb, rbad)
+    raise AssertionError("normals over RING_SPLIT_MAX_DEG apart passed")
+except ValueError as e:
+    assert "turn apart" in str(e), e
 # held rows too few to close the solve (a 1 mm margin, rows 2.5 mm apart) raise
 try:
     neck.joint_fill(jbP, jbT, jbW, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW), [1], 0, [2], margin=0.001)

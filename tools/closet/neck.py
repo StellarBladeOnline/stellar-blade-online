@@ -60,7 +60,9 @@ Head (--head-out, ruling R72): the game head folds its own lowest 20 mm in a hea
 0.69 there), so no body change removes the line at the ring. With --head-out the run also writes SBO's own copy of the
 head: the Neck share is solved across the ring on the body to JOINT_BAND_M and on the head to HEAD_BAND_M as one
 surface (joint_fill), the Head share across the ring on the body to RING_BAND_M only, the Ab-NeckSub share on the
-head's rows only. The head past HEAD_BAND_M (60 mm, ruling R76) keeps its weights, and no head vertex moves. The copy
+head's rows only. Then the Neck and Head shares within RING_MATCH_BODY_M under and RING_MATCH_HEAD_M over the ring move
+until both meshes' normals, rebuilt from their own posed faces, turn alike at the ring (ring_match): apart, they draw a
+thin line on it. The head past HEAD_BAND_M (60 mm, ruling R76) keeps its weights, and no head vertex moves. The copy
 is written with its glb's positions, normals, UVs, colours, materials and morph targets, skinned to a copy of the
 body's armature that also holds every glb joint the body lacks (the face joints and sockets, at their glb rest
 frames), by write_head, with <head.fbx without extension>.json. The game's own head asset is never written. The run
@@ -132,6 +134,27 @@ HEAD_ONLY_BONES = ("Ab-NeckSub",)  # a bone the body does not use (Spine2's chil
 # From 15 mm and at the front midline the throat profile turned a corner in a chin-down (the game rows' fold under
 # solved rows). Round the back the game head's nape lines came back in a chin-up
 HEAD_OWN_M = (0.027, 0.048)
+# ring_match (R4b): body and head are two meshes, so an engine that rebuilds normals from the posed faces (Blender does)
+# turns the two sides of the ring apart. With joint_fill's weights that was 2.3 degrees at the left nape in a 45 degree
+# turn: a thin line on the ring there, 3.5 grey levels in one pixel. ring_match moves the Neck share on the body to
+# RING_MATCH_BODY_M and on the head to RING_MATCH_HEAD_M (the Head share on the body to RING_MATCH_ROOT_M only, so a
+# head-only move does not bend the body 30 to 60 mm under the ring) until both sides turn alike in RING_POSES.
+# Over the full 100 mm of the body band the side near in that turn is 6.8, over R4b's 6.5 (6.2 at 70 mm). 20 mm of
+# head rows fold more in a head-only nod (5.4 degrees against 3.4 at 12 mm)
+RING_MATCH_BODY_M = 0.07
+RING_MATCH_HEAD_M = 0.012
+RING_MATCH_ROOT_M = 0.02
+# bending of the move against the match for the Neck and the Head share. A softer Head share matches a head-only move
+# better and folds the body more there (7.0 degrees at 5 against 5.2 at 8)
+RING_MATCH_BEND = (3.0, 8.0)
+RING_MATCH_KEEP = 1e-4  # pull of each share to its own value (radians against share)
+RING_MATCH_ROUNDS = 6
+RING_SPLIT_MAX_DEG = 1.0  # the two sides' normals may turn this far apart in a pose of RING_POSES
+RING_POSES = {  # turns about the world axes (z up, x front) through the bone, in order: (Neck or Head, axis, degrees)
+    "turn_l45": ((0, 2, 45),), "turn_r45": ((0, 2, -45),), "chin_up30": ((0, 1, -30),), "chin_down30": ((0, 1, 30),),
+    "tilt20": ((0, 0, 20),), "tilt20r": ((0, 0, -20),), "turn_l45h": ((1, 2, 45),), "turn_r45h": ((1, 2, -45),),
+    "chin_up30h": ((1, 1, -30),), "turn_l45s": ((0, 2, 22.5), (1, 2, 22.5)),
+    "chin_up30s": ((0, 1, -15), (1, 1, -15)), "tilt20s": ((0, 0, 10), (1, 0, 10))}
 NONNEG_TOL = 1e-12  # nonneg_fill: a value or a pull this far under 0 is rounding
 HEAD_OWN_ARC_DEG = (9.0, 28.0, 100.0, 130.0)
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
@@ -590,6 +613,11 @@ def weld_normals(P, T):
     """Unit normal per vertex of the welded surface P, T: the face normals summed with the corner angle as weight.
     Copies of one position (UV and normal splits) get the same normal."""
     wid, Q, t, E = welded_mesh(P, T)
+    return vertex_normals(Q, t)[wid]
+
+
+def vertex_normals(Q, t):
+    """Unit normal per vertex of the triangles t over Q: the face normals summed with the corner angle as weight."""
     fn = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]])
     fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-18)
     n = np.zeros_like(Q)
@@ -597,8 +625,7 @@ def weld_normals(P, T):
         u, v = Q[t[:, (i + 1) % 3]] - Q[t[:, i]], Q[t[:, (i + 2) % 3]] - Q[t[:, i]]
         cosa = (u * v).sum(1) / np.maximum(np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1), 1e-18)
         np.add.at(n, t[:, i], np.arccos(np.clip(cosa, -1, 1))[:, None] * fn)
-    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
-    return n[wid]
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-18)
 
 
 def shoulder_reshape(P, T, H, head, R=RESHAPE_M, margin=BAND_MARGIN_M, hold=RESHAPE_HOLD_M, head_rows=HEAD_ROWS_M,
@@ -1088,6 +1115,43 @@ def nonneg_fill(K, f, h, Vh):
     return Y, low, zero
 
 
+def joint_surface(P, T, ring, head, band, head_band, margin=WEIGHT_MARGIN_M):
+    """The body P, T round its ring and the head's lowest rows as one welded surface. head = (positions, triangles, ...)
+    with a vertex at each ring point. Returns the welded ids of the body and of the head, the ring's welded ids on both
+    (paired), the edge paths from the ring on both, the welded vertices joined (the body's closer than band + margin,
+    then the head's closer than head_band + margin, the ring counted with the body), their positions and triangles, a
+    mask of those under the bands and the bending energy (the squared cotangent Laplacian). Raises ValueError if the
+    rings do not share vertices or the joined rows do not close the energy of the masked ones."""
+    wid, Q, t, E = welded_mesh(P, T)
+    rw = np.unique(wid[ring])
+    g = edge_paths(Q, E, rw)
+    hid, HQ, ht, HE = welded_mesh(head[0], head[1])
+    hr = np.array([int(np.argmin(np.linalg.norm(HQ - x, axis=1))) for x in Q[rw]])
+    if np.linalg.norm(HQ[hr] - Q[rw], axis=1).max() > WELD_M:
+        raise ValueError("the head ring and the body ring do not share vertices")
+    hg = edge_paths(HQ, HE, hr)
+    breg = np.nonzero(g < band + margin)[0]
+    hreg = np.setdiff1d(np.nonzero(hg < head_band + margin)[0], hr)
+    bl = np.full(len(Q), -1)
+    bl[breg] = np.arange(len(breg))
+    hl = np.full(len(HQ), -1)
+    hl[hreg] = len(breg) + np.arange(len(hreg))
+    hl[hr] = bl[rw]
+    X = np.r_[Q[breg], HQ[hreg]]
+    tri = np.r_[bl[t[(bl[t] >= 0).all(1)]], hl[ht[(hl[ht] >= 0).all(1)]]]
+    free = np.r_[g[breg] < band, hg[hreg] < head_band]
+    # the energy reads the Laplacian rows of the free vertices and of their neighbours: each needs all its faces
+    for loc, Ex in ((bl, E), (hl, HE)):
+        a, b = loc[Ex[:, 0]], loc[Ex[:, 1]]
+        near = free.copy()
+        near[b[(a >= 0) & (b >= 0) & free[np.maximum(a, 0)]]] = True
+        near[a[(a >= 0) & (b >= 0) & free[np.maximum(b, 0)]]] = True
+        if ((a >= 0) & (b < 0) & near[np.maximum(a, 0)]).any() or ((b >= 0) & (a < 0) & near[np.maximum(b, 0)]).any():
+            raise ValueError("the joint weight band's neighbourhood reaches past its margin")
+    L, M = cotan_laplacian(X, tri)
+    return wid, hid, rw, hr, g, hg, breg, hreg, X, tri, free, L.T @ (L / np.maximum(M, 1e-18)[:, None])
+
+
 def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_M, head_band=HEAD_BAND_M,
                margin=WEIGHT_MARGIN_M, ring_cols=(), ring_band=RING_BAND_M):
     """Bone weights across the ring of the body P, T (own: its weights, one column per bone) and of the head's
@@ -1111,40 +1175,13 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
     sets = [set(cols), set(head_cols), set(ring_cols)]
     if sum(len(x) for x in sets) != len(set.union(*sets)) or into in set.union(*sets):
         raise ValueError("the joint column sets overlap")
-    wid, Q, t, E = welded_mesh(P, T)
-    rw = np.unique(wid[ring])
-    g = edge_paths(Q, E, rw)
-    hid, HQ, ht, HE = welded_mesh(head[0], head[1])
-    hr = np.array([int(np.argmin(np.linalg.norm(HQ - x, axis=1))) for x in Q[rw]])
-    if np.linalg.norm(HQ[hr] - Q[rw], axis=1).max() > WELD_M:
-        raise ValueError("the head ring and the body ring do not share vertices")
-    hg = edge_paths(HQ, HE, hr)
-    Wq = np.zeros((len(Q), own.shape[1]))
+    wid, hid, rw, hr, g, hg, breg, hreg, X, _, free, K = joint_surface(P, T, ring, head, band, head_band, margin)
+    Wq = np.zeros((len(g), own.shape[1]))
     Wq[wid] = own
-    HW = np.zeros((len(HQ), own.shape[1]))
+    HW = np.zeros((len(hg), own.shape[1]))
     HW[hid] = head[2]
-    breg = np.nonzero(g < band + margin)[0]
-    hreg = np.setdiff1d(np.nonzero(hg < head_band + margin)[0], hr)
-    bl = np.full(len(Q), -1)
-    bl[breg] = np.arange(len(breg))
-    hl = np.full(len(HQ), -1)
-    hl[hreg] = len(breg) + np.arange(len(hreg))
-    hl[hr] = bl[rw]
-    X = np.r_[Q[breg], HQ[hreg]]
     V = np.r_[Wq[breg], HW[hreg]]
-    tri = np.r_[bl[t[(bl[t] >= 0).all(1)]], hl[ht[(hl[ht] >= 0).all(1)]]]
-    free = np.r_[g[breg] < band, hg[hreg] < head_band]
-    # the energy reads the Laplacian rows of the free vertices and of their neighbours: each needs all its faces
-    for loc, Ex in ((bl, E), (hl, HE)):
-        a, b = loc[Ex[:, 0]], loc[Ex[:, 1]]
-        near = free.copy()
-        near[b[(a >= 0) & (b >= 0) & free[np.maximum(a, 0)]]] = True
-        near[a[(a >= 0) & (b >= 0) & free[np.maximum(b, 0)]]] = True
-        if ((a >= 0) & (b < 0) & near[np.maximum(a, 0)]).any() or ((b >= 0) & (a < 0) & near[np.maximum(b, 0)]).any():
-            raise ValueError("the joint weight band's neighbourhood reaches past its margin")
-    fr, fx = np.nonzero(free)[0], np.nonzero(~free)[0]
-    L, M = cotan_laplacian(X, tri)
-    K = L.T @ (L / np.maximum(M, 1e-18)[:, None])
+    fr = np.nonzero(free)[0]
     out = V.copy()
     rep = {"band_mm": band * 1000, "head_band_mm": head_band * 1000}
     for name, c_, f_ in (("cols", list(cols), fr),
@@ -1196,6 +1233,118 @@ def head_joint(P, T, sw, ring, head, col):
     changed = np.abs(hw - head[2]).max(1) > 0
     hw[changed] = prune_rows(hw[changed])
     return sw, hw, gd, hd, rep
+
+
+def pose_matrices(turns, pivots):
+    """3 x 4 matrices of the bones that stay, that go with the Neck and that go with the Head, for the turns
+    ((0 Neck or 1 Head, axis, degrees), in order) through the bones' rest positions pivots (the Head follows the Neck)."""
+    M = np.tile(np.eye(4), (3, 1, 1))
+    for bone, axis, deg in turns:
+        at = (M[bone + 1] @ np.r_[pivots[bone], 1.0])[:3]
+        i, j, c, s = (axis + 1) % 3, (axis + 2) % 3, np.cos(np.radians(deg)), np.sin(np.radians(deg))
+        X = np.eye(4)
+        X[i, i], X[j, j], X[i, j], X[j, i] = c, c, -s, s
+        X[:3, 3] = at - X[:3, :3] @ at
+        M[bone + 1:] = X @ M[bone + 1:]
+    return M[:, :3]
+
+
+def ring_split(X, faces, order, G, normals, poses):
+    """How far the ring's normals turn apart when each side rebuilds them from its own posed faces. X: joined surface
+    (joint_surface), faces: the ring's faces on the body and on the head, order: the ring round the neck, G: per vertex
+    the shares of pose_matrices' three bone groups, normals: the ring's rest normals. A side keeps the rest normal's
+    place in the frame of its own surface normal and the ring's direction. Returns (poses, ring, 3): the body's posed
+    normal minus the head's."""
+    def frames(Y, f):
+        n, e = vertex_normals(Y, f)[order], Y[np.roll(order, -1)] - Y[np.roll(order, 1)]
+        e = e - (e * n).sum(1)[:, None] * n
+        e /= np.linalg.norm(e, axis=1, keepdims=True)
+        return np.stack([n, e, np.cross(n, e)], 2)
+    local = [np.einsum("rij,ri->rj", frames(X, f), normals) for f in faces]
+    X1 = np.c_[X, np.ones(len(X))]
+    out = []
+    for M in poses:
+        Y = np.einsum("vb,bij,vj->vi", G, M, X1)
+        a, b = (np.einsum("rij,rj->ri", frames(Y, f), q) for f, q in zip(faces, local))
+        out.append(a - b)
+    return np.array(out)
+
+
+def ring_match(P, T, sw, ring, head, normals, group, pivots, cols, into):
+    """Moves the shares cols (the Neck's and the Head's column) near the ring, against the column into, until the body's
+    and the head's normals turn alike at the ring in RING_POSES (ring_split), with the least bending of the move
+    (RING_MATCH_BEND). head = (positions, triangles, weights), normals: per body vertex the ring's normal (read on the
+    ring), group: per column the bone group of pose_matrices, pivots: the Neck's and the Head's rest position. Nothing
+    past RING_MATCH_BODY_M on the body or RING_MATCH_HEAD_M on the head changes, no share goes under 0, a ring vertex
+    keeps one row on both meshes. Returns the body weights, the head weights (changed rows cut to MAX_INFLUENCES) and a
+    report. Raises ValueError if the column into runs out or a pose stays over RING_SPLIT_MAX_DEG."""
+    wid, hid, rw, hr, g, hg, breg, hreg, X, tri, free, K = joint_surface(P, T, ring, head, RING_MATCH_BODY_M,
+                                                                        RING_MATCH_HEAD_M)
+    nb, bw, hw = len(breg), np.zeros((len(g), sw.shape[1])), np.zeros((len(hg), sw.shape[1]))
+    bw[wid], hw[hid] = sw, head[2]
+    V = np.r_[bw[breg], hw[hreg]]
+    order = np.searchsorted(breg, rw)
+    order = order[np.argsort(angles(frame(X[order]), X[order]))]
+    n = np.zeros((len(g), 3))
+    n[wid] = normals
+    n = n[breg[order]] / np.linalg.norm(n[breg[order]], axis=1, keepdims=True)
+    at = np.isin(tri, order)
+    on_body = (tri < nb).all(1) & ~(at.all(1))  # a face of three ring vertices would belong to neither side
+    faces = [tri[at.any(1) & on_body], tri[at.any(1) & ~on_body & ~at.all(1)]]
+    near = np.unique(np.concatenate(faces))  # the only vertices the ring's normals read
+    G = np.stack([V[near][:, np.asarray(group) == k].sum(1) for k in range(3)], 1)
+    poses = [pose_matrices(x, pivots) for x in RING_POSES.values()]
+    # unknowns: the Neck share of the free rows, then the Head share (on the body to RING_MATCH_ROOT_M only)
+    path = np.r_[g[breg], hg[hreg]]
+    fv = [np.nonzero(free)[0], np.nonzero(free & ((np.arange(len(X)) >= nb) | (path < RING_MATCH_ROOT_M)))[0]]
+    row, part = np.concatenate(fv), np.repeat([0, 1], [len(x) for x in fv])
+    y0 = V[row, np.asarray(cols)[part]]
+    R = np.zeros((len(row), len(row)))
+    for c, w in enumerate(RING_MATCH_BEND):
+        k = part == c
+        R[np.ix_(k, k)] = w * K[np.ix_(row[k], row[k])] / np.median(np.diag(K)[fv[0]]) + RING_MATCH_KEEP * np.eye(k.sum())
+
+    read = np.nonzero(np.isin(row, near))[0]
+    nrow, norder = np.searchsorted(near, row[read]), np.searchsorted(near, order)
+    nfaces = [np.searchsorted(near, x) for x in faces]
+
+    def split(y):
+        g_, dy = G.copy(), (y - y0)[read]
+        np.add.at(g_, (nrow, part[read] + 1), dy)
+        np.add.at(g_, (nrow, 0), -dy)
+        return ring_split(X[near], nfaces, norder, g_, n, poses)
+    y, first = y0, split(y0)
+    for _ in range(RING_MATCH_ROUNDS):
+        r = split(y).ravel()
+        J = np.zeros((len(r), len(row)))
+        for j in read:
+            z = y.copy()
+            z[j] += 1e-4
+            J[:, j] = (split(z).ravel() - r) / 1e-4
+        c = J.T @ (r - J @ y) - R @ y0
+        A = np.block([[J.T @ J + R, c[:, None]], [c[None], np.zeros((1, 1))]])
+        y = nonneg_fill(A, np.arange(len(row)), [len(row)], np.ones((1, 1)))[0][:, 0]
+    last = split(y)
+    new = V.copy()
+    new[row, np.asarray(cols)[part]] = y
+    np.add.at(new, (row, np.full(len(row), into)), y0 - y)
+    if new.min() < 0:
+        raise ValueError(f"the ring match takes more than column {into} holds ({new.min():.4f})")
+    deg = lambda q: np.degrees(np.linalg.norm(q, axis=2).max(1))  # noqa: E731
+    rep = {"split_deg_before": dict(zip(RING_POSES, deg(first).round(3).tolist())),
+           "split_deg": dict(zip(RING_POSES, deg(last).round(3).tolist())),
+           "share_move_max": round(float(np.abs(y - y0).max()), 4)}
+    if deg(last).max() > RING_SPLIT_MAX_DEG:
+        raise ValueError(f"the ring's normals turn apart in a pose: {rep['split_deg']}")
+    bw[breg], hw[hreg] = new[:nb], new[nb:]
+    hw[hr] = bw[rw]
+    sw2, hw2 = bw[wid], hw[hid]
+    hw2[hg[hid] >= RING_MATCH_HEAD_M] = head[2][hg[hid] >= RING_MATCH_HEAD_M]
+    sw2[g[wid] >= RING_MATCH_BODY_M] = sw[g[wid] >= RING_MATCH_BODY_M]
+    changed = np.abs(hw2 - head[2]).max(1) > 0
+    hw2[changed] = prune_rows(hw2[changed])
+    rep.update({"body_changed": int((sw2 != sw).any(1).sum()), "head_changed": int(changed.sum())})
+    return sw2, hw2, rep
 
 
 def prune_rows(W, n=MAX_INFLUENCES, small=1e-4):
@@ -2093,6 +2242,14 @@ def main():
     if head_out:  # SBO's own head: the Neck share solved across the ring on the body and the head's lowest rows
         try:
             sw, new_hw, gd, head_d, jrep = head_joint(f["new"], T, sw, ring, (head["P"], hts, hw_all), col)
+            up = {b.name: {b.name} | {p.name for p in b.parent_recursive} for b in arm.data.bones}
+            group = [0 if up[b] & set(CLAVICLE_BONES) else 2 if "Bip001-Head" in up[b] else int("Bip001-Neck" in up[b])
+                     for b in bones]  # the clavicles hang on the Neck and are held when it turns
+            piv = [amw[:3, :3] @ np.array(arm.data.bones[b].head_local) + amw[:3, 3]
+                   for b in ("Bip001-Neck", "Bip001-Head")]
+            sw, new_hw, jrep["ring_match"] = ring_match(
+                f["new"], T, sw, ring, (head["P"], hts, new_hw), ring_values(f, H, Hn), group, piv,
+                [col["Bip001-Neck"], col["Bip001-Head"]], col["Bip001-Spine2"])
             head_changed = np.abs(new_hw - hw_all).max(1) > 0
         except ValueError as e:
             stop([str(e)], rep)
