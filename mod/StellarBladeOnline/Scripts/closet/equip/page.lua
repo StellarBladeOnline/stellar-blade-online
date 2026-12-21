@@ -1384,6 +1384,88 @@ function EquipPage.new(o)
         why('bar '..set,("SB's bar on our Custom row: %s -> %s, as the row is %s"):format(now,set,
             row.worn and 'worn' or 'not worn'))
     end
+    -- Task OL8j (game test of Task OL8h: 3 of 3 clicks and 2 of 2 presses of R did nothing on the Custom list): a hint of
+    -- SB's bar that does nothing is not drawn. Hold 1 keeps every action from SB on the Custom list and in Make preview.
+    -- View Stats is such an action: UI_FaceButton_Left (0x146f52ec8, compared at 0x141db2d7f), dispatched to SB's list
+    -- handler FUN_141db73a0 and its grid handler 0x141db6070. Favorite, Equip and Back are the page's own words there.
+    -- Zoom and Rotate are read in SB's tick (FUN_141dbe790), which no hold keeps. With no row under the cursor, and in Make
+    -- preview, Favorite and Equip do nothing either. SB's tick queues a Refresh each frame (FUN_141dbe210), which sets
+    -- each hint's own visibility again (FUN_1425157f0). So the hint's content is Collapsed, as for Favorite above. Its
+    -- padding in the bar is SB's 'SetLeftSpace', sent once as SB makes the hint (0x142516188): taken off with it, so no
+    -- gap is left [V Ghidra 26123051]. shortcut: a gap that SB's assets keep inside the hint goes with its content, one
+    -- they keep elsewhere stays, see the logged padding in game.
+    pace.FAV_KEY='Gamepad_RightThumbstick'
+    -- pace.dead: {how, at, hid={[content's full name]={r, full, vis, sl, pad}}}.
+    -- how: 'stats' View Stats alone, 'row' Favorite and Equip too, nil nothing (each one put back).
+    pace.DEAD={Gamepad_FaceButton_Left='stats',[pace.FAV_KEY]='row',Gamepad_FaceButton_Bottom='row'}
+    function pace.dead_back(k)
+        pcall(function()
+            local r=U.valid(k.r)
+            if not (r and full(r)==k.full) then return end
+            if r:GetVisibility()==1 then r:SetVisibility(k.vis) end
+            local sl=k.pad and U.valid(k.sl)
+            if sl then sl:SetPadding(k.pad) end
+        end)
+    end
+    -- The hint b's content r (its full name name) Collapsed and its padding off: its record, or nil when another part
+    -- of the page hides it.
+    function pace.dead_hide(b,r,name)
+        if not r:IsVisible() then return nil end
+        local k={r=r,full=name,vis=r:GetVisibility()}
+        r:SetVisibility(1)
+        pcall(function()
+            local sl=U.valid(b.Slot)
+            local v=U.value_of(sl.Padding)
+            local pad={Left=v.Left,Top=v.Top,Right=v.Right,Bottom=v.Bottom}
+            if pad.Left==0 and pad.Right==0 then return end
+            sl:SetPadding({Left=0,Top=pad.Top,Right=0,Bottom=pad.Bottom})
+            k.sl,k.pad=sl,pad
+        end)
+        return k
+    end
+    -- Each frame. SB's hints are read as how changes, then once a List.QUIET s.
+    function pace.sb_dead(how)
+        local d=pace.dead
+        if not d and not how or d and d.how==how and clock()<d.at then return end
+        if not how then
+            pace.dead=nil
+            for _,k in pairs(d.hid) do pace.dead_back(k) end
+            return
+        end
+        d=d or {hid={}}
+        pace.dead=d
+        d.how,d.at=how,clock()+List.QUIET
+        local m=menu()
+        local w=m and U.valid(m.WB_Common_Indicator)
+        local box=w and U.valid(w.ButtonHorizontalBox)
+        local n,now,acts,stats=box and tonumber(box:GetChildrenCount()) or 0,{},{},false
+        for i=0,n-1 do
+            local b=U.valid(box:GetChildAt(i))
+            local a=b and U.text(b.InputAction1)
+            local dead=pace.DEAD[a and (o.pad_key or Hints.pad_key)(a) or '']
+            acts[i+1]=tostring(a)
+            stats=stats or dead=='stats'
+            local r=dead and (dead=='stats' or how=='row') and pace.fav_root(b)
+            if r then
+                local name=full(r)
+                local k=d.hid[name]
+                if k and U.valid(k.r) then
+                    if r:IsVisible() then r:SetVisibility(1) end
+                else k=pace.dead_hide(b,r,name) end
+                d.hid[name],now[name]=k,true -- Kept at once: a raise below still puts it back.
+                if k and dead=='stats' and not pace.dead_said then
+                    pace.dead_said=true
+                    log(("equip hints: SB's View Stats hint not drawn where it does nothing (hint %d of %d, action %s, "
+                        ..'padding %.0f and %.0f)'):format(i+1,n,acts[i+1],k.pad and k.pad.Left or 0,k.pad and k.pad.Right or 0))
+                end
+            end
+        end
+        for name,k in pairs(d.hid) do if not now[name] then pace.dead_back(k); d.hid[name]=nil end end
+        if n>0 and not stats then
+            why('no stats hint',("no View Stats hint found in SB's bar %s (actions %s)"):format(
+                tostring(U.text(w.IndicatorType)),table.concat(acts,', ')))
+        end
+    end
     -- The root's child count of master m, or nil.
     local function children(m)
         local ok,n=pcall(function() return tonumber(U.valid(U.valid(m.WidgetTree).RootWidget):GetChildrenCount()) end)
@@ -3648,10 +3730,9 @@ function EquipPage.new(o)
     -- Game check of 28a20d00 (log 05:50:18): on the Custom list a click on SB's own Favorite hint in SB's bar acted on
     -- nothing (our list is not SB's). pace.sb_fav_hovered: 'sb_fav' while the pointer is on the hint of SB's bar
     -- (menu().WB_Common_Indicator's ButtonHorizontalBox, read by IsHovered) whose action (InputAction1, the
-    -- WB_Common_IndicatorBtnDefault field closet/equip/hints.lua reads) has Gamepad_RightThumbstick for its pad key in
+    -- WB_Common_IndicatorBtnDefault field closet/equip/hints.lua reads) has pace.FAV_KEY for its pad key in
     -- InputSettings (Hints.pad_key): R3, one of SB's Favorite keys. Read at a click and for CLICK_HINT s after it only.
     -- pace.hovered: our hint's id, else that one on the Custom list outside the camera mode.
-    pace.FAV_KEY='Gamepad_RightThumbstick'
     function pace.sb_fav_hovered()
         local m=menu()
         local w=m and U.valid(m.WB_Common_Indicator)
@@ -4597,6 +4678,11 @@ function EquipPage.new(o)
             local fav_id=fr and fr.fit and fr.id:find('^custom:') and fr.id or nil
             local fine_fav,e_fav=pcall(pace.sb_fav,fav_id,cur and cur.target==list and cur.row==nil)
             if not fine_fav then why('fav',"SB's Favorite hint: "..tostring(e_fav)) end
+            -- The Custom list (under a page over it too) and Make preview: no hint of SB's that does nothing there.
+            local kept_from=pace.held and (framing or stack[1] and stack[1].region=='custom')
+            local fine_dead,e_dead=pcall(pace.sb_dead,kept_from
+                and ((framing or region.empty and region.empty()) and 'row' or 'stats') or nil)
+            if not fine_dead then why('dead',"SB's hints that do nothing: "..tostring(e_dead)) end
             if fav_id and not pace.sb_fav_shown() then -- Favorite once (SB's own while it shows).
                 local eq=((o.words and o.words() or {}).closet or {}).equip
                 if eq and eq.hints then
@@ -4804,6 +4890,7 @@ function EquipPage.new(o)
         if not fine then
             if not failed then failed=true; log('equip: tick: '..tostring(e)) end
             send(0)
+            pcall(pace.sb_dead,nil) -- SB has its actions again: each of its hints too.
             top(false)
             counted=false
             clicks_counted,clicks_read=false,false
@@ -4836,6 +4923,8 @@ function EquipPage.new(o)
         texts_at,hint_wait,sb_click,clicks_read,clicked,click_at=nil,nil,nil,false,nil,nil
         pcall(put_back,{hid=cam_bars}) -- SB's hint bar back from the camera mode.
         cam_bars={}
+        pcall(pace.sb_dead,nil) -- SB's hints that did nothing on the Custom list back.
+        pace.dead=nil
         pcall(pace.sb_fav,nil) -- SB's Favorite hint back while its bar still reads ours.
         pace.fav_bar=nil
         pcall(pace.sb_equip,nil) -- SB's Equip or UnEquip type back while its bar still reads ours.

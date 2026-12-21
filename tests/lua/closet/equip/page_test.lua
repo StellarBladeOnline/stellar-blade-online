@@ -520,6 +520,55 @@ local function labelled_bar(t)
     return bar
 end
 
+-- Task OL8j: SB's bar of its list with its six hints and their actions (pictures 02 and 07 of the game test). SB's
+-- Equipment tick queues a Refresh each frame (FUN_141dbe210): bar.frame() shows each hint's own widget again, before
+-- each pass here. A hint's content (its root widget) and its box slot's padding are left alone: SB pads a hint once, as
+-- it makes it (FUN_142515aa0) [V Ghidra 26123051]. bar.width() the bar's desired width as UMG adds it up: a hint's
+-- padding stays while only its content is Collapsed. bar.drawn() the labels drawn.
+local SB_HINTS = {{'Favorite', 'UI_RightThumbstick', 'Gamepad_RightThumbstick'}, {'Zoom', 'UI_RightStick_Up', 'Gamepad_RightY'},
+    {'Rotate', 'UI_RightStick_Left', 'Gamepad_RightX'}, {'View Stats', 'UI_FaceButton_Left', 'Gamepad_FaceButton_Left'},
+    {'Equip', 'UI_FaceButton_Bottom', 'Gamepad_FaceButton_Bottom'}, {'Back', 'UI_FaceButton_Right', 'Gamepad_FaceButton_Right'}}
+local function sb_bar(s)
+    local bar, box, keys = F.widget('WB_Common_Indicator', 4), F.panel('ButtonHorizontalBox'), {}
+    bar.IndicatorType, bar.ButtonHorizontalBox, bar.reads = 'Equip', box, 0
+    function bar.make()
+        box.children = {}
+        for i, h in ipairs(SB_HINTS) do
+            local b, root = F.panel('Hint' .. i), F.panel('Overlay_1')
+            root:AddChild(F.text('text_ps', h[1]))
+            root.vis, b.vis, b.label, keys[h[2]] = 3, 4, h[1], h[3]
+            b.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            setmetatable(b, {__index = function(_, k) if k == 'InputAction1' then bar.reads = bar.reads + 1; return h[2] end end})
+            local sl = box:AddChild(b)
+            sl.Padding = {Left = i > 1 and 24 or 0, Top = 2, Right = 0, Bottom = 1}
+            function sl:SetPadding(v) self.Padding = v end
+        end
+    end
+    function bar.frame() for _, b in ipairs(box.children) do b.vis = 4 end end
+    function bar:EventNotification(name) if name == 'Refresh' then self.frame() end end
+    function bar.drawn()
+        local out = {}
+        for _, b in ipairs(box.children) do
+            if b.vis ~= 1 and b.WidgetTree.RootWidget.vis ~= 1 then out[#out + 1] = b.label end
+        end
+        return out
+    end
+    function bar.width()
+        local w = 0
+        for _, b in ipairs(box.children) do
+            if b.vis ~= 1 then
+                w = w + b.Slot.Padding.Left + b.Slot.Padding.Right + (b.WidgetTree.RootWidget.vis ~= 1 and 100 or 0)
+            end
+        end
+        return w
+    end
+    bar.make()
+    s.pad_keys, s.master.WB_Common_Indicator = keys, bar
+    return bar
+end
+local ALL_HINTS = {'Favorite', 'Zoom', 'Rotate', 'View Stats', 'Equip', 'Back'}
+local NO_STATS = {'Favorite', 'Zoom', 'Rotate', 'Equip', 'Back'}
+
 -- A camera (closet/equip/camera.lua's shape): c.on its mode, its words, ticks, toggles, resets and stops counted.
 local function fake_cam()
     local c = {on = false, words = {}, ticks = 0, toggles = 0, resets = 0, stops = 0}
@@ -5512,6 +5561,114 @@ return run('page', {
         s.now = s.now + 0.1; p.tick()
         eq(bar.IndicatorType, 'UnEquip_FavoritesOff', "SB's type back (it read this at the row's first read)")
     end,
+    -- Task OL8j (game test of Task OL8h: 3 of 3 clicks and 2 of 2 presses of R did nothing on the Custom list). SB's
+    -- View Stats hint is not drawn there and leaves no gap. Each other hint of SB's bar stays. It is back with the
+    -- first pass of SB's own list, by Back and by a sort step.
+    sbs_view_stats_hint_is_not_drawn_on_the_custom_list = function()
+        for _, how in ipairs({'back', 'sort', 'close', 'error', 'stop'}) do
+            local p, s, L, _, _, _, R = make({FullOutfit = 'x'})
+            local bar = sb_bar(s)
+            local full = bar.width()
+            local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+            L.sort = 0; L.sb(); pass()
+            same(bar.drawn(), ALL_HINTS, how .. ": SB's Default list")
+            L.sort = 1; pass() same(bar.drawn(), ALL_HINTS, how .. ': By Name')
+            L.sort = 0; pass() eq(p.sort(), 'custom', how)
+            R.sel = R.rows[1]; pass(3)
+            same(bar.drawn(), NO_STATS, how .. ': the Custom list') eq(bar.width(), full - 124, how .. ': no gap left')
+            bar.frame(); same(bar.drawn(), NO_STATS, how .. ": after SB's Refresh, before our pass")
+            R.rows[1].worn = nil; R.sel = R.rows[2]; pass(3)
+            same(bar.drawn(), NO_STATS, how .. ': another row')
+            -- SB makes its hints again: the new one goes within a List.QUIET s.
+            bar.make(); pass(60)
+            same(bar.drawn(), NO_STATS, how .. ': made again') eq(bar.width(), full - 124, how)
+            if how == 'back' then p.key('back'); pass()
+            elseif how == 'sort' then p.pad('sort'); s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE; pass(); eq(p.sort(), 'stock')
+            elseif how == 'close' then p.forget('menu')
+            elseif how == 'error' then L.tick = error; pass(); eq(held(s), 0, 'a pass that raised: the hold off')
+            else p.stop() end
+            same(bar.drawn(), ALL_HINTS, how .. ': back') eq(bar.width(), full, how .. ': its room back')
+            same(bar.ButtonHorizontalBox.children[4].Slot.Padding, {Left = 24, Top = 2, Right = 0, Bottom = 1}, how)
+            eq(bar.ButtonHorizontalBox.children[4].WidgetTree.RootWidget.vis, 3, how .. ': its own visibility')
+            eq(count(s.logs, "equip hints: SB's View Stats hint not drawn where it does nothing (hint 4 of 6, action "
+                .. 'UI_FaceButton_Left, padding 24 and 0)'), 1, how .. ': said once')
+        end
+    end,
+    -- The menu closed on the Custom list and opened again: SB's grid and list draw every hint, the next Custom list
+    -- hides View Stats again. A menu SB freed is never touched.
+    sbs_view_stats_hint_after_a_menu_close_and_reopen = function()
+        local p, s, L, _, _, _, R = make({})
+        local bar = sb_bar(s)
+        local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+        local function custom()
+            L.sort = 0; L.sb(); pass() L.sort = 1; pass() L.sort = 0; pass()
+            eq(p.sort(), 'custom') R.sel = R.rows[1]; pass(2)
+        end
+        custom() same(bar.drawn(), NO_STATS)
+        p.forget('menu')
+        local kind = L.kind
+        L.kind = nil; pass(3) same(bar.drawn(), ALL_HINTS, "SB's grid")
+        L.kind = kind; custom() same(bar.drawn(), NO_STATS, 'the Custom list again')
+        for _, b in ipairs(bar.ButtonHorizontalBox.children) do
+            F.free(b.WidgetTree.RootWidget); F.free(b.Slot); setmetatable(b, nil); F.free(b)
+        end
+        F.touched = 0
+        p.forget('menu')
+        eq(F.touched, 0, 'a freed hint is never read')
+    end,
+    -- With no row under the cursor (a search that matches nothing) Favorite and Equip do nothing either. Back always
+    -- stays. Make preview over SB's list holds every action of SB's too: Enter takes the picture there.
+    sbs_hints_that_need_a_row_are_not_drawn_with_none = function()
+        local p, s, L, _, _, _, R = make({})
+        local bar = sb_bar(s)
+        local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+        function R.empty() return #R.rows == 0 end
+        L.sort = 0; L.sb(); pass() L.sort = 1; pass() L.sort = 0; pass()
+        eq(p.sort(), 'custom')
+        local rows = R.rows
+        R.sel = nil; pass(2) same(bar.drawn(), NO_STATS, 'rows, none read yet')
+        R.rows = {}; pass(2) same(bar.drawn(), {'Zoom', 'Rotate', 'Back'}, 'no row')
+        R.rows, R.sel = rows, rows[1]; pass(2) same(bar.drawn(), NO_STATS, 'a row again')
+        p.key('back'); pass() same(bar.drawn(), ALL_HINTS)
+        local c = fake_cam()
+        function c.shot() return {} end
+        p, s, L = make({FullOutfit = 'y'}, nil, {cam = c})
+        bar = sb_bar(s)
+        L.on('custom:x'); pass(2)
+        ok(#bar.drawn() >= 5, "our row of SB's list")
+        eq(p.key('picture'), true); pass(2)
+        same(bar.drawn(), {'Zoom', 'Rotate', 'Back'}, 'Make preview')
+        p.key('back'); pass(60)
+        local drawn = {}
+        for _, l in ipairs(bar.drawn()) do drawn[l] = true end
+        ok(drawn['View Stats'] and drawn.Equip and drawn.Back, 'back from Make preview')
+    end,
+    -- No cost while nothing changes: SB's hints are read once a List.QUIET s, nothing is written.
+    an_idle_custom_list_reads_sbs_hints_once_a_quiet = function()
+        local p, s, L, _, _, _, R = make({})
+        local bar = sb_bar(s)
+        local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+        L.sort = 0; L.sb(); pass() L.sort = 1; pass() L.sort = 0; pass()
+        R.sel = R.rows[1]; pass(200)
+        local calls, reads = #F.calls, bar.reads
+        pass(200) -- 2 s.
+        same(bar.drawn(), NO_STATS)
+        eq(#F.calls, calls, 'nothing written')
+        ok(bar.reads - reads <= 5 * 6, (bar.reads - reads) .. ' actions read in 2 s')
+        ok(bar.reads > reads, 'looked at again')
+    end,
+    -- A bar with no such hint is said once with the actions it reads. An older DLL (no hold) opens no Custom list.
+    a_bar_with_no_view_stats_hint_is_said_once = function()
+        local p, s, L, _, _, _, R = make({})
+        local bar = sb_bar(s)
+        s.pad_keys = {}
+        for _, b in ipairs(bar.ButtonHorizontalBox.children) do setmetatable(b, nil); b.InputAction1 = 'Other' end
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        R.sel = R.rows[1]
+        for _ = 1, 200 do s.now = s.now + 0.01; p.tick() end
+        same(bar.drawn(), ALL_HINTS)
+        eq(count(s.logs, "equip: no View Stats hint found in SB's bar Equip (actions Other, Other, Other, Other, Other, Other)"), 1)
+    end,
     -- Review of af7092d5: SB's type comes back when our Custom row not worn leaves, whatever ours was. SB's hidden
     -- row is worn (UnEquip); the cursor on a Custom row not worn set Equip. Off the row, Back and a menu forget each
     -- give UnEquip back, so SB's own worn row never shows Equip.
@@ -8113,7 +8270,7 @@ return run('page', {
             local acts = {'Positive', 'UI_Favorite', 'UI_ViewStats'}
             for i, b in ipairs(bar.ButtonHorizontalBox.children) do b.InputAction1 = acts[i] end
             s.pad_keys = {Positive = 'Gamepad_FaceButton_Bottom', UI_Favorite = 'Gamepad_RightThumbstick',
-                UI_ViewStats = 'Gamepad_FaceButton_Top'}
+                UI_ViewStats = 'Gamepad_FaceButton_Left'}
             R.sel = R.rows[1]; s.bits = 0; p.tick()
             local opens = #R.opens
             -- SB's View Stats hint: left to SB.
