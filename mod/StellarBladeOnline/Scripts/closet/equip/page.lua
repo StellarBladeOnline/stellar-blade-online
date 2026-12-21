@@ -4332,7 +4332,7 @@ function EquipPage.new(o)
                     line=line or {}
                     table.insert(line,1,h)
                     if pace.search and eq.hints.search and on_region()=='custom' then
-                        table.insert(line,2,pace.hint('search',eq.hints.search,'None','search','/'))
+                        table.insert(line,2,pace.hint('search',eq.hints.search,'None','search','Slash','/'))
                     end
                 end
             end

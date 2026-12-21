@@ -833,7 +833,7 @@ local keys_left=true -- Key icons of the hints still to preload (closet/equip/hi
 -- LoadAsset on a miss): the key icons are asked async in a world as the look's paths (look_preload: EVE as world
 -- context and callback target, polled STOCK_BUDGET s a pass), then held one a pass, each found through object_at's
 -- soft path. No StaticFindObject, no LoadAsset on the game thread. No EVE yet: they wait. One the load did not bring
--- is left for the first show, which loads it as before.
+-- is left for the first show, which looks for it in memory and draws the key's text without it (Task OL8e: no load).
 -- Issue 161 (the pad glyphs' table and textures loaded at the first show): then SB's key image table, then the pad
 -- glyphs' PlayStation textures it names, each part asked and held the same way.
 local RowList=require('closet.equip.list') -- SB's row class (the last part below).

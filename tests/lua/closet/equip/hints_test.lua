@@ -289,8 +289,8 @@ return run('hints', {
         StaticFindObject = find
         if not good then error(why, 0) end
     end,
-    -- A table that is neither in memory nor loads is asked once a Lua load: no walk and no load at each later glyph.
-    a_table_that_does_not_load_is_asked_once = function()
+    -- Task OL8e: a table not in memory is asked once and never loaded on the game thread.
+    a_table_not_in_memory_is_asked_once_and_not_loaded = function()
         local find, load = StaticFindObject, LoadAsset
         package.loaded['closet.equip.hints'] = nil
         local H = require('closet.equip.hints')
@@ -299,7 +299,8 @@ return run('hints', {
         LoadAsset = function() loads = loads + 1 end
         local good, why = pcall(function()
             eq(H.ps_path('Gamepad_FaceButton_Bottom'), nil) eq(H.ps_path('Gamepad_FaceButton_Right'), nil)
-            eq(walks, 2, 'looked for before and after its one load') eq(loads, 1, 'one load')
+            eq(walks, 1, 'looked for once') eq(loads, 0, 'no load')
+            eq(H.ps_texture('/Game/Gone.Gone'), nil) eq(loads, 0, 'no load of a texture')
         end)
         StaticFindObject, LoadAsset = find, load
         package.loaded['closet.equip.hints'] = Hints
@@ -808,9 +809,41 @@ return run('hints', {
         h.show({{'Camera', 'None', key = 'C'}, {'Save', 'None', key = 'N'}})
         same(asked, {'N'}, 'the miss looked up at the first show, the others held')
     end,
+    -- Task OL8e (game test of 6cd99afb8: 88 ms in equip/hints at the first step to Custom): '/' had no icon under its
+    -- sign, so its hint loaded one on the game thread. A key icon not in memory draws the key's text, is asked once and
+    -- loads nothing. The async load that brings it later is held for the next line.
+    a_missing_key_icon_loads_nothing_and_is_asked_once = function()
+        F.reset()
+        local p = F.page({})
+        local find, load = StaticFindObject, LoadAsset
+        local slash, asks, loads, mem = Hints.key_path('Slash'), 0, {}, nil
+        eq(slash, '/Game/Art/UI/Texture/Interaction/PC/KeyIcon_KeyBoard_Slash.KeyIcon_KeyBoard_Slash')
+        StaticFindObject = function(path)
+            if path == slash then asks = asks + 1; return mem end
+            return find(path)
+        end
+        LoadAsset = function(path) loads[#loads + 1] = path end
+        local good, why = pcall(function()
+            local held = {}
+            local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
+                sb_hints = function() return {} end, sb_bar = function() return 0 end, log = function() end,
+                clock = function() return 0 end, hold = function(t) held[#held + 1] = t end})
+            for i = 1, 3 do h.show({{'Search ' .. i, 'None', key = 'Slash', text = '/'}}) end
+            same(loads, {}, 'nothing loaded') eq(asks, 1, 'asked once')
+            eq(p.root.children[1].text, '/  Search 3', "the key's text")
+            local listed = 0
+            for _, x in ipairs(h.key_paths()) do if x == slash then listed = listed + 1 end end
+            eq(listed, 1, 'in the async load')
+            mem = F.obj('KeyIcon_KeyBoard_Slash')
+            while h.preload_next(function(path) return path == slash and mem or nil end) do end
+            eq(#held, 1, 'the late icon held') ok(held[1] == mem) same(loads, {})
+        end)
+        StaticFindObject, LoadAsset = find, load
+        if not good then error(why, 0) end
+    end,
     -- Issue 161: the pad glyphs of our hints loaded on the game thread at the first show. pad_paths gives their texture
-    -- paths for an async load, preload_pad holds one a call: the first show then loads none. A texture the load did not
-    -- bring is loaded at the first show, as before. Without SB's table in memory pad_paths reads and loads nothing.
+    -- paths for an async load, preload_pad holds one a call: no show loads one. A texture the load did not bring keeps
+    -- SB's glyph (Task OL8e). Without SB's table in memory pad_paths reads and loads nothing.
     pad_glyphs_are_preloaded_so_the_first_show_loads_none = function()
         F.reset()
         local p = F.page({})
@@ -858,7 +891,7 @@ return run('hints', {
             ok(k[1].glyph.tex == held[1] and k[2].glyph.tex == held[2], 'both drawn')
             eq(#loads, 0, 'the first show loads none')
             h.show({{'Apply', 'UI_FaceButton_Top'}})
-            same(loads, {DS .. 'Gamepad_FaceButton_Top'}, 'the miss loaded at its first show')
+            same(loads, {}, 'the miss is not loaded') eq(p.root.children[1].glyph.tex, nil, "SB's glyph stays")
             eq(h.preload_pad(function() end), false, 'done')
         end)
         StaticFindObject, LoadAsset, F.paths[Parts.CLASS.hint].make = find, load, made
