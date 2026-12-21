@@ -66,10 +66,12 @@ for _,q in ipairs(require('online.tour.quests')) do
 end
 assert(W.tour.quests.adam.say==nil,'Adam\'s quest has no approved line of Lily\'s')
 for _,id in ipairs({'tour','social','closet','wheel','gun','clerk'}) do assert(W.tour.quests[id].say,id) end
--- no guide string names a character: the player may not be EVE (Q91)
+-- no guide string names a character: the player may not be EVE (Q91). Lily's intro line 3 speaks of the real EVE, whose
+-- missions the player lives in the pod (Schizo, 21 December 2026).
 local function noname(t,at)
     for k,v in pairs(t) do
         if type(v)=='table' then noname(v,at..k..'.')
+        elseif (at..k):match('%.tour%.intro%.lines%.3$') then assert(v:find('EVE',1,true),at..k)
         else assert(not tostring(v):upper():find('%f[%w]EVE%f[%W]'),at..k) end
     end
 end

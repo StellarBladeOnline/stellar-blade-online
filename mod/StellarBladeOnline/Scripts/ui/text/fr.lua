@@ -684,7 +684,8 @@ return {
         intro={lines={
             'Te voilà ! Bienvenue à SBO Xion. Moi, c\'est Lily. C\'est moi qui fais tourner la boutique ici.',
             'Beaucoup de nouvelles têtes ces temps-ci. T\'inquiète, je vais t\'installer.',
-            'Là, c\'est Adam. Quand tu seras prêt à partir, c\'est lui qui t\'envoie en mission.',
+            'Là, c\'est Adam. Enfin, un hologramme de lui. Quand tu seras prêt, il t\'installe dans le module '..
+                'et tu vis une des missions d\'EVE.',
             'Et la dame grincheuse à côté ? La lieutenante Aria. Elle entraîne tous ceux qui veulent se battre. Va '..
                 'la voir d\'abord.',
             'Elle est plus gentille qu\'elle n\'en a l\'air. Un peu.',
@@ -1104,7 +1105,10 @@ return {
     -- squad_off, Squad's refusal while the Online party is not there.
     adam={talk={who='Adam',
         none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
-        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        first={
+            'Je sais. On t\'a dit qu\'Adam n\'est plus là. C\'est vrai. Je suis ce dont EVE se souvient de lui.',
+            'Ce module contient tout ce qu\'elle a traversé au combat. Chaque mission te place dans l\'un de '..
+                'ses souvenirs. Revis-le. Puis fais mieux.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.

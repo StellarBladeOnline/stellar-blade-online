@@ -589,7 +589,7 @@ return {
         intro={lines={
             '왔구나! SBO Xion에 온 걸 환영해. 난 Lily야. 여기 모든 게 돌아가게 하는 게 내 일이야.',
             '요즘 새 얼굴이 많아. 걱정 마, 내가 챙겨줄게.',
-            '저기가 Adam이야. 나갈 준비가 되면 임무를 보내주는 사람이 바로 그야.',
+            '저기가 Adam이야. 뭐, 그의 홀로그램이지만. 준비되면 그가 너를 포드에 넣어주고, 넌 EVE의 임무 하나를 직접 겪게 돼.',
             '그 옆의 뚱한 분? Aria 중위야. 싸우고 싶은 사람은 다 그녀가 훈련시켜. 먼저 그녀와 이야기해.',
             '보기보다 착해. 조금은.',
             '가기 전에 잠깐 둘러볼래? 몇 분이면 돼.'},
@@ -970,7 +970,9 @@ return {
     -- squad_off, Squad's refusal while the Online party is not there.
     adam={talk={who='Adam',
         none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
-        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        first={
+            '알아. Adam은 이제 없다고 들었겠지. 맞아. 난 EVE가 기억하는 그의 모습이야.',
+            '저 포드에는 그녀가 싸워 온 모든 것이 담겨 있어. 임무마다 그녀의 기억 하나로 들어가게 돼. 다시 겪어 봐. 그리고 더 잘해 내.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.

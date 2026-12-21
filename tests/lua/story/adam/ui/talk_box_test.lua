@@ -41,6 +41,8 @@ assert(box.is_open() and kit.shown and kit.inputs[1]==true,'open: shown, the inp
 assert(view.who.get()==T.who and view.line.get()==T.first[1],'his name and the line')
 assert(view.rows[1].label=='','no rows while lines play')
 box.nav('click')
+assert(view.line.get()==T.first[2] and view.rows[1].label=='','a click goes on to his second line')
+box.nav('click')
 assert(view.who.get()=='' and view.rows[1].label==T.rows.missions and view.rows[1].state=='focus','the list, focus on the first')
 assert(view.rows[3].label==T.rows.close and view.rows[3].state=='normal')
 box.nav('down'); assert(view.rows[2].state=='focus' and view.rows[1].state=='normal','down moves the focus')

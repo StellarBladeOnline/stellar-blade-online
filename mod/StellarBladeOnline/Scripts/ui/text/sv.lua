@@ -658,7 +658,8 @@ return {
         intro={lines={
             'Där är du! Välkommen till SBO Xion. Jag heter Lily. Jag håller igång allt här.',
             'Många nya ansikten på sistone. Oroa dig inte, jag ska hjälpa dig på traven.',
-            'Det där är Adam. När du är redo att ge dig ut är det han som skickar dig på uppdrag.',
+            'Det där är Adam. Eller ja, ett hologram av honom. När du är redo sätter han dig i kapseln och '..
+                'du får uppleva ett av EVEs uppdrag.',
             'Och den sura damen bredvid honom? Löjtnant Aria. Hon tränar alla som vill slåss. Prata med henne först.',
             'Hon är snällare än hon ser ut. Lite.',
             'Vill du se dig omkring innan du går? Det tar bara några minuter.'},
@@ -1064,7 +1065,10 @@ return {
     -- squad_off, Squad's refusal while the Online party is not there.
     adam={talk={who='Adam',
         none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
-        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        first={
+            'Jag vet. Du har fått höra att Adam är borta. Det är han. Jag är det EVE minns av honom.',
+            'Den där kapseln rymmer allt hon kämpade sig igenom. Varje uppdrag sätter dig i ett av hennes '..
+                'minnen. Upplev det igen. Och gör det sedan bättre.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
