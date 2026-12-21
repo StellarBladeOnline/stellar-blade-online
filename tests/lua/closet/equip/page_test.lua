@@ -21,6 +21,7 @@ local Model = require('closet.ui.model')
 local Rows = require('closet.equip.rows')
 local EquipPage = require('closet.equip.page')
 local RegionList = require('closet.equip.region_list')
+local List = require('closet.equip.list')
 -- The turntable's weapon stands at the first tick here: its wait for a still view is turntable_test.lua's.
 require('closet.equip.turntable').WAIT = 0
 EquipPage.TICK = 0 -- Every test tick reads the list.
@@ -122,11 +123,13 @@ local function make(w, real, opts)
         return nil, L.at, L.sel or L.at
     end
     function L.selected() return (L.hovered()) end -- The pad's selection: the fake's cursor.
-    -- The row under the pointer at a click: L.pointer (false: none, an index: that engine index), else the cursor.
-    function L.under()
-        if L.pointer == false then return nil, -1 end
-        if L.pointer then return L.pointer >= L.n and L.rows[L.pointer - L.n + 1] or nil, L.pointer end
-        return L.hovered()
+    -- A press at x, y, judged by the real List.pressed over SB's selection, the hover and the drawn entries.
+    -- L.pointer the hovered index (false: none, nil: the cursor), L.first the first one drawn, L.total the items with SB's blanks.
+    function L.pressed(x, y, rows, was)
+        local hovers, filled = {L.pointer == nil and L.at or L.pointer or nil}, L.n + #L.rows
+        local i, cause, line = List.pressed({x = x, y = y, was = was, sel = L.sel or L.at, hovers = hovers,
+            first = L.first or 0, last = (L.first or 0) + 8, total = L.total or filled, filled = filled}, rows)
+        return i and i >= L.n and L.rows[i - L.n + 1] or nil, i or -1, cause, line
     end
     function L.worn_alias() return L.alias, L.wi end
     function L.refresh() L.refreshes = L.refreshes + 1 end
@@ -750,7 +753,9 @@ local function sb_list()
         keep = function() end, stop = function() end}
     local p, s, L, _, _, B = make({}, nil, {cam = cam})
     L.rows = {row('custom:a'), row('custom:b'), row('custom:c')}
+    L.total = 9 -- SB pads a short list with blanks to 9 items.
     h.p, h.s, h.L, h.B = p, s, L, B
+    local ROWS = RegionList.ROWS
     local function index(id)
         for i, r in ipairs(L.rows) do if r.id == 'custom:' .. id then return L.n + i - 1 end end
         return 0
@@ -759,11 +764,20 @@ local function sb_list()
     function L.selected() return L.rows[sel - L.n + 1] end
     function h.hover(id) L.pointer = id ~= nil and index(id) end
     function h.select(id) sel = index(id); L.at = sel end
+    -- The pointer on the row (an id, or an engine index), the list scrolled h.part of a row past L.first.
+    function h.over(id)
+        local i = type(id) == 'number' and id or index(id)
+        s.mouse = {845, ROWS.y + (i - (L.first or 0) - (h.part or 0)) * ROWS.pitch + 80}
+    end
     function h.pass(n) for _ = 1, n or 1 do h.k = h.k + 1; s.now = h.k / 100; p.tick() end end
-    function h.press(id, doubles) h.select(id); s.clicks, s.dbls = 1, doubles or 0; h.pass() end
+    -- A press on a row: SB's ListView selects it.
+    function h.press(id, doubles) h.over(id); h.select(id); s.clicks, s.dbls = 1, doubles or 0; h.pass() end
+    -- A press that hits no row, at x, y: SB's selection stays.
+    function h.miss(x, y, doubles) s.mouse = {x, y}; s.clicks, s.dbls = 1, doubles or 0; h.pass() end
     function h.double() s.dbls = 1; h.pass() end
     function h.fits() local out = {}; for i, c in ipairs(s.wears) do out[i] = c[#c].fit end return out end
-    s.mouse, s.clicking, s.clicks, s.dbls = {845, 1763}, true, 0, 0
+    s.clicking, s.clicks, s.dbls = true, 0, 0
+    h.over('a')
     h.hover('a'); h.select('a')
     h.pass(200)
     return h
@@ -5751,84 +5765,163 @@ return run('page', {
         eq(p.click('left'), true) eq(p.click('left'), true) -- A double click.
         eq(#s.wears, wears + 1, 'worn') same(map(s.wears[#s.wears]), {FullOutfit = 'y'})
     end,
-    -- Task OL8e (game test of 6cd99afb8: 1 of 5 fast double clicks on SB's suit list only selected the row): SB's list
-    -- gave no row under the pointer at the presses. The double click wears once the hover answers with the pressed row.
-    a_fast_double_click_on_sbs_list_wears_when_the_hover_answers_late = function()
-        for _, late in ipairs({1, 2, 5}) do -- Passes until the hover answers.
-            for _, one_read in ipairs({false, true}) do
-                local h = sb_list()
-                h.hover(nil)
-                if one_read then h.press('b', 1) else h.press('b'); h.double() end
-                h.pass(late - 1); same(h.fits(), {}, 'no hover yet')
-                h.hover('b'); h.pass()
-                same(h.fits(), {'b'}, 'the pressed row worn') eq(h.s.offs, 0)
-                h.pass(100); same(h.fits(), {'b'}, 'once')
-                eq(count(h.s.logs, "equip: a double click on SB's list wears its row once the list's hover reads it"), 1)
-                h.pass(200); h.hover('c'); h.press('c'); h.pass(5); h.double()
-                same(h.fits(), {'b', 'c'}, 'the next double click as before')
+    -- Task OL8f (game test of ec0cc68b4: 4 of 22 double clicks on SB's suit list wore nothing). No entry of SB's list
+    -- reads hovered, at the presses or later, while SB selected the clicked row: that row is worn, with no wait.
+    a_double_click_on_sbs_list_with_no_hover_wears_the_pressed_row = function()
+        for _, one_read in ipairs({false, true}) do
+            local function click(h, id) if one_read then h.press(id, 1) else h.press(id); h.double() end h.pass(3) end
+            local h = sb_list()
+            h.hover(nil); click(h, 'b')
+            same(h.fits(), {'b'}, 'the pressed row worn') eq(h.s.offs, 0)
+            h.pass(100); same(h.fits(), {'b'}, 'once')
+            click(h, 'b'); eq(h.s.offs, 1, 'the worn row: taken off') same(h.fits(), {'b'})
+            h.pass(200); click(h, 'c'); same(h.fits(), {'b', 'c'}, 'the last row before the blanks')
+            -- After a scroll that left the list on a part of a row.
+            h = sb_list()
+            for i = 1, 30 do h.L.rows[#h.L.rows + 1] = row('custom:s' .. i) end
+            h.L.total = nil
+            for _, part in ipairs({0, 0.4, 0.9}) do
+                h.L.first, h.part = 10, part
+                h.s.offs, h.s.worn = 0, {}
+                local n = #h.s.wears
+                h.hover(nil); h.s.offs = 0
+                h.press('s10') h.double() h.pass(3)
+                eq(#h.s.wears, n + 1, 'scrolled by 10 and ' .. part) eq(h.fits()[n + 1], 's10')
+                h.press('s10') h.double() h.pass(3)
+                eq(h.s.offs, 1, 'the worn row, already selected: taken off') eq(#h.s.wears, n + 1)
             end
         end
-        -- The hover answered the first press, then no row reads hovered (SB made its entries again).
-        local h = sb_list()
-        h.hover('b'); h.press('b'); h.pass(3)
-        h.hover(nil); h.double(); h.pass(3); same(h.fits(), {})
-        h.hover('b'); h.pass(); same(h.fits(), {'b'})
     end,
-    -- The hover still reads the row the pointer was on before: that row is never worn, the pressed one is.
-    a_fast_double_click_on_sbs_list_never_wears_the_row_hovered_before = function()
+    a_double_click_on_sbs_list_after_sort_steps_wears_the_pressed_row = function()
+        local h = sb_list()
+        h.hover(nil)
+        h.L.sort = 1; h.pass(5)
+        for i = 2, 5 do -- 4 steps: through Custom and Stock, back to SB's own sort.
+            table.insert(h.L.rows, 1, table.remove(h.L.rows)) -- SB refills the list in another order.
+            h.L.sort = i % 2; h.pass(5)
+        end
+        eq(h.p.sort(), nil, "SB's own sort")
+        h.press('b'); h.double()
+        same(h.fits(), {'b'})
+    end,
+    -- The press is on no row: the row selected before it is never worn, also when Slate left its entry hovered.
+    a_double_click_off_the_rows_of_sbs_list_never_wears_the_selected_row = function()
+        local ROWS = RegionList.ROWS
+        local under = ROWS.y + 6 * ROWS.pitch -- Under the last row (index 5) with the list at its top: SB's blanks.
+        for _, at in ipairs({{'empty space', 845, under + 80}, {'the next blank', 845, under + ROWS.pitch + 80},
+            {'the scrollbar', ROWS.x + ROWS.w + 20, under - 90}, {'left of the list', 300, under - 90},
+            {'above the list', 845, ROWS.y - 40}, {'under the list', 845, ROWS.bottom[2] + 20}}) do
+            for _, stale in ipairs({false, true}) do
+                for _, one_read in ipairs({false, true}) do
+                    local h = sb_list()
+                    h.press('c'); h.pass(200) -- The last row selected.
+                    h.hover(stale and 'c' or nil)
+                    if one_read then h.miss(at[2], at[3], 1) else h.miss(at[2], at[3]); h.double() end
+                    h.pass(100)
+                    same(h.fits(), {}, at[1]) eq(h.s.offs, 0, at[1])
+                    local said = 0
+                    for _, m in ipairs(h.s.logs) do
+                        if m:find('equip: a double click on the suit list wears nothing: ', 1, true) then said = said + 1 end
+                    end
+                    eq(said, 1, at[1] .. ': one line')
+                end
+            end
+        end
+        -- The space between two rows with the list at its top (a list that cannot scroll).
+        local h = sb_list()
+        h.L.total = nil
+        h.press('b'); h.pass(200); h.hover(nil)
+        h.miss(845, ROWS.y + 5 * ROWS.pitch - ROWS.gap / 2, 1); h.pass(5)
+        same(h.fits(), {})
+    end,
+    -- Two signs that name two rows: nothing is worn. One line names the pointer, the rows by place, the hover and SB's
+    -- selection.
+    disagreeing_signs_on_sbs_list_wear_nothing = function()
         for _, was in ipairs({'a', 'sb'}) do
             local h = sb_list()
             h.hover(was); h.press('b'); h.double(); h.pass(5)
             same(h.fits(), {}, was .. ' read hovered, b pressed')
-            h.hover('b'); h.pass(); same(h.fits(), {'b'})
-            h = sb_list()
-            h.hover(was); h.press('b', 1); h.pass(100); h.hover('b'); h.pass(100)
-            same(h.fits(), {}, 'b read hovered too late')
-            eq(count(h.s.logs, 'equip: a double click on the suit list wears nothing: the row under the pointer is not '
-                .. 'the selected one'), 1)
+            h.hover('b'); h.pass(100); same(h.fits(), {}, 'nor later')
+            eq(count(h.s.logs, ('equip: a double click on the suit list wears nothing: the hovered row is not the '
+                .. 'selected one (pointer 845,1225, entries 0 to 8 of 9 drawn, row by place 4 or 5, hovered %d, SB '
+                .. 'selected 4)'):format(was == 'a' and 3 or 0)), 1, table.concat(h.s.logs, ' | '))
         end
-    end,
-    -- The hover never answers: nothing is worn, also when it answers later. One line says so.
-    a_double_click_on_sbs_list_with_no_hover_wears_nothing = function()
+        -- SB selected a row the pointer cannot be on, no hover.
         local h = sb_list()
-        h.hover(nil); h.press('b'); h.double(); h.pass(100)
+        h.press('a'); h.pass(200); h.hover(nil)
+        h.over('c'); h.s.clicks, h.s.dbls = 1, 1; h.pass(5)
         same(h.fits(), {})
-        eq(count(h.s.logs, 'equip: a double click on the suit list wears nothing: no row under the pointer'), 1)
-        h.hover('b'); h.pass(50); h.double(); h.pass(50)
-        same(h.fits(), {}) eq(h.s.offs, 0)
+        eq(count(h.s.logs, 'equip: a double click on the suit list wears nothing: the row at the pointer is not the '
+            .. 'selected one (pointer 845,1397, entries 0 to 8 of 9 drawn, row by place 5 or 6, hovered none, SB '
+            .. 'selected 3)'), 1, table.concat(h.s.logs, ' | '))
     end,
-    -- Whatever comes before the hover ends the pair: nothing is worn.
-    input_while_a_double_click_on_sbs_list_waits_wears_nothing = function()
+    -- Whatever comes between the press and the double click ends the pair: nothing is worn.
+    input_between_the_clicks_on_sbs_list_wears_nothing = function()
         local ends = {
             {'the Down key', function(h) h.p.key('down') end}, {'the pad down', function(h) h.p.pad('down') end},
             {'a wheel notch', function(h) h.notch = -1; h.pass(); h.notch = 0 end},
             {'Back', function(h) h.p.key('back') end}, {'a right click', function(h) h.p.click('right') end},
-            {'the pointer moved off', function(h) h.s.mouse = {845, 1900}; h.pass() end},
+            {'the pointer on another row', function(h) h.over('c') end},
             {'another list', function(h) h.L.kind = 'earring'; h.pass(); h.L.kind = 'suit'; h.pass() end},
             {'a page over it and back', function(h) h.p.key('right'); h.pass(); h.p.key('back'); h.pass() end},
-            {'another press', function(h) h.press('c') end},
+            {'SB selected another row', function(h) h.select('a') end},
         }
         for _, x in ipairs(ends) do
-            for _, both in ipairs({true, false}) do -- Both presses made, or the double click after the input.
+            for _, hovered in ipairs({false, true}) do
                 local h = sb_list()
-                h.hover(nil); h.press('b')
-                if both then h.double() end
+                h.hover(hovered and 'b' or nil); h.press('b')
                 x[2](h)
-                h.select('b'); h.hover('b'); h.pass(3)
-                if not both and x[1] ~= 'another press' then h.double() end
-                h.pass(100)
+                h.double(); h.pass(100)
                 same(h.fits(), {}, x[1]) eq(h.s.offs, 0, x[1])
             end
         end
-        -- A hand that shakes stays on the place.
-        local h = sb_list()
-        h.hover(nil); h.press('b'); h.double(); h.s.mouse = {847, 1765}; h.hover('b'); h.pass()
-        same(h.fits(), {'b'}, 'a move of a few units')
     end,
-    -- One press never wears. A double click on SB's own row stays SB's.
+    -- Two places less than Cam.DRAG units apart are one, for the pair and for two presses of one read.
+    a_shaking_hand_on_sbs_list_stays_on_its_row = function()
+        local h = sb_list()
+        h.hover(nil); h.press('b'); h.s.mouse = {848, h.s.mouse[2] + 3}; h.double()
+        same(h.fits(), {'b'}, 'a move of 6 units')
+        h = sb_list()
+        h.hover(nil); h.press('b'); h.s.mouse = {845, h.s.mouse[2] + 12}; h.double()
+        same(h.fits(), {}, 'a move of 12 units')
+        h = sb_list()
+        h.hover(nil); h.press('b')
+        h.s.mouse = {848, h.s.mouse[2] + 3}; h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        same(h.fits(), {'b'}, 'a double click read with a press 6 units off')
+    end,
+    -- Two presses on two known rows are two places, however near: the double click may be the first one's.
+    two_rows_pressed_less_than_a_drag_apart_wear_nothing = function()
+        local h = sb_list()
+        local edge = RegionList.ROWS.y + 5 * RegionList.ROWS.pitch
+        h.hover('b'); h.select('b'); h.miss(845, edge - 3)
+        h.hover('c'); h.select('c'); h.miss(845, edge + 3, 1); h.pass(5)
+        same(h.fits(), {})
+    end,
+    -- A screen on which SB draws its list off RegionList.ROWS (another aspect ratio): a double click that selects the
+    -- row it hovers wears it. The place stays a must with no hover or no move of the selection (the scrollbar).
+    a_double_click_on_sbs_list_drawn_elsewhere_wears_the_hovered_row = function()
+        for _, one_read in ipairs({false, true}) do
+            local function click(h)
+                local y = RegionList.ROWS.y + 4 * RegionList.ROWS.pitch + 80
+                if one_read then h.miss(1799, y, 1) else h.miss(1799, y); h.double() end
+                h.pass(5)
+            end
+            local h = sb_list()
+            h.hover('b'); h.select('b'); click(h)
+            same(h.fits(), {'b'}, 'selected by its first press and hovered')
+            h = sb_list()
+            h.hover(nil); h.select('b'); click(h)
+            same(h.fits(), {}, 'no hover')
+            h = sb_list()
+            h.hover('b'); h.select('b'); h.pass(200); click(h)
+            same(h.fits(), {}, 'selected before the press')
+        end
+    end,
+    -- One press never wears, also with a hover that comes 5 s later after a gap with no pass. A double click on SB's
+    -- own row stays SB's.
     one_press_or_sbs_own_row_on_sbs_list_wears_nothing_of_ours = function()
         local h = sb_list()
-        h.hover(nil); h.press('b'); h.pass(3); h.hover('b'); h.pass(100)
+        h.hover(nil); h.press('b'); h.k = h.k + 500; h.hover('b'); h.pass(100)
         same(h.fits(), {}, 'one press')
         for _, first in ipairs({'sb', 'none'}) do
             h = sb_list()
@@ -5841,10 +5934,11 @@ return run('page', {
     a_double_click_read_with_a_press_elsewhere_on_sbs_list_wears_nothing = function()
         local h = sb_list()
         h.hover('b'); h.press('b')
-        h.s.mouse = {845, 1900}; h.hover('c'); h.press('c', 1); h.pass(100)
+        h.hover('c'); h.press('c', 1); h.pass(100)
         same(h.fits(), {})
         eq(count(h.s.logs, "equip: a double click on SB's list wears nothing: read with a press, it may belong to the "
-            .. 'press before that one'), 1)
+            .. 'press before that one (pointer 845,1397, entries 0 to 8 of 9 drawn, row by place 5 or 6, hovered 5, SB '
+            .. 'selected 5)'), 1, table.concat(h.s.logs, ' | '))
     end,
     -- On SB's list: a click on our selected row wears it only while the pointer is over it.
     a_click_on_sbs_list_acts_only_on_the_row_under_the_pointer = function()
@@ -9199,25 +9293,28 @@ return run('page', {
                     real_list = function() return {{id = 'custom:y', fit = 'y', text = 'Y'}} end})
                 local W = s.W
                 local function step(n) for _ = 1, n do s.pass = (s.pass or 0) + 1; s.now = s.now + 0.009; p.tick() end end
+                -- The pointer on a row and SB's selection there: SB's ListView selects the row a press is on.
+                local function on(i)
+                    W.lv.hover(i); W.lv.select(i)
+                    s.mouse = {845, RegionList.ROWS.y + i * RegionList.ROWS.pitch + 40}
+                end
                 s.mouse = {10, 10}
                 W.inven.SortIndex = 0
                 step(12)
                 eq(#W.lv.items, 9, how .. ": our row after SB's 8")
-                if how == 'mouse' then W.lv.hover(8); s.mouse = {20, 20} else W.lv.select(8); p[how]('down') end
+                if how == 'mouse' then on(8) else W.lv.select(8); p[how]('down') end
                 step(math.ceil(EquipPage.SENSE / 0.009) + 24) -- Still list ticks on our row.
                 s.pass = nil -- The binds run outside a closet pass (closet/wiring.lua's pass()).
                 local worn = #s.wears
                 if how == 'mouse' then
-                    W.lv.hover(7); s.mouse = {20, 10}
-                    p.click('left')
+                    on(7); p.click('left')
                 else
                     W.lv.select(7); p[how]('up')
                     p[how]('select')
                 end
                 eq(#s.wears, worn, how .. ": SB's row under the cursor: nothing of ours worn")
                 if how == 'mouse' then
-                    W.lv.hover(8); s.mouse = {20, 20}
-                    p.click('left'); p.click('left')
+                    on(8); p.click('left'); p.click('left')
                 else
                     W.lv.select(8); p[how]('down')
                     p[how]('select')
