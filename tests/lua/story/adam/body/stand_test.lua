@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/body/stand.lua with a fake game: SB's own Adam parts; the body at his spot near it only, turned to EVE,
 -- gone on leaving, off the Online save, at sbo off and when the map loads again; a missing part said once and tried
--- again after RETRY ticks; the body the last Lua load left swept once.
+-- again after RETRY ticks; the body the last Lua load left swept once. The hologram look and the memory pod behind him:
+-- each one that is missing or fails is said once and he stands without it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Stand=require('story.adam.body.stand')
 local Spot=require('story.adam.spot')
@@ -16,7 +17,7 @@ assert(P.stand=='/Game/Art/Character/NPC/CH_NPC_Adam_01/Animation/BlendSpace/Idl
     'his own standing blend space')
 local f
 local function fake()
-    f={logs={},mem={},made=0,alive=0,shown=true,same=true,kept='Actor 0',
+    f={logs={},mem={},made=0,alive=0,pods=0,shown=true,same=true,kept='Actor 0',kept_pod='Pod 0',
         me={map=Spot.MAP,at={X=A.X+500,Y=A.Y,Z=A.Z}}}
     f.s=Stand.new({me=function() return f.me end,
         game={load=function(p)
@@ -31,24 +32,47 @@ local function fake()
                 f.made,f.alive,f.yaw=f.made+1,f.alive+1,yaw
                 return {path='Actor '..f.made}
             end,
-            same=function() return f.same end,remove=function() f.alive=f.alive-1 end,
-            sweep=function(path,mesh) f.swept=path; assert(mesh==P.body) end},
+            holo=function(d,got)
+                assert(d.path=='Actor '..f.made and got.holo_cloth and got.holo_head)
+                if f.holo_fails then error('no look for his material X') end
+                f.holo=d.path
+            end,
+            pod=function(got,at,yaw)
+                assert(got.pod)
+                if f.pod_fails then error('no pod') end
+                f.pod_at,f.pod_yaw,f.pods=at,yaw,f.pods+1
+                return {path='Pod '..f.pods,pod=true}
+            end,
+            same=function() return f.same end,
+            remove=function(d) if d.pod then f.pods=f.pods-1 else f.alive=f.alive-1 end end,
+            sweep=function(path,mesh)
+                if mesh==Stand.POD.path then f.swept_pod=path else f.swept=path; assert(mesh==P.body) end
+            end},
         shown=function() return f.shown end,
         store={load=function() return f.kept end,save=function(p) f.kept=p end},
+        pod_store={load=function() return f.kept_pod end,save=function(p) f.kept_pod=p end},
         log=function(m) f.logs[#f.logs+1]=m end,off=function() return f.off end})
 end
 local function passes(n) for _=1,n do f.s.tick() end end
-local N=#Stand.PARTS
+local N=#Stand.PARTS+#Stand.MORE
 fake()
 passes(N)
-assert(f.swept=='Actor 0','the body the last Lua load left is swept')
+assert(f.swept=='Actor 0' and f.swept_pod=='Pod 0','the body and the pod the last Lua load left are swept')
 assert(f.made==0 and f.s.status()=='body: away','still loading')
 passes(1)
 assert(f.made==1 and f.alive==1 and f.kept=='Actor 1' and f.s.status()=='body: here' and f.at==A,'he stands')
 assert(math.abs(f.yaw)<1e-9,'turned to EVE, who stands on his +X')
+assert(f.holo=='Actor 1','he is a hologram')
+assert(f.pods==1 and f.pod_at.X==Stand.POD.X and f.pod_yaw==Stand.POD.yaw and f.kept_pod=='Pod 1','the memory pod stands')
+do
+    local dx,dy=Stand.POD.X-A.X,Stand.POD.Y-A.Y
+    local d=math.sqrt(dx*dx+dy*dy)
+    assert(d>=200 and d<=300,'2 to 3 m from him')
+end
 assert(f.s.yaw()==0,'the way he faces, for the intro\'s camera')
 f.swept=nil; passes(5); assert(f.made==1 and f.swept==nil,'one body, one sweep')
 f.me.at.X=A.X+Stand.FAR+1; passes(1); assert(f.alive==0 and f.kept=='' and f.s.yaw()==nil,'gone beyond FAR')
+assert(f.pods==0 and f.kept_pod=='','the pod goes with him')
 f.me.at.X=A.X+Stand.NEAR+1; passes(3); assert(f.made==1,'not made again between NEAR and FAR')
 f.me.at.X=A.X+500; passes(1); assert(f.made==2 and f.alive==1,'made again near him')
 f.shown=false; passes(1); assert(f.alive==0,'gone off the Online save')
@@ -67,6 +91,25 @@ assert(f.made==0 and #f.logs==1 and f.logs[1]:find('CH_NPC_Adam_01_Face_Jali is 
     'a missing part said once')
 assert(f.s.status()=='body: none')
 f.missing=nil; passes(Stand.RETRY); assert(f.made==1 and #f.logs==2,'tried again after RETRY ticks')
+-- no hologram look or no pod on this PC: said once, he stands without it, made again without a second line
+for _,key in ipairs({'holo_head','pod'}) do
+    fake(); f.missing=key
+    passes(N+3)
+    assert(f.made==1 and f.alive==1,'he stands without '..key)
+    assert((f.holo==nil)==(key=='holo_head') and f.pods==(key=='pod' and 0 or 1))
+    assert(#f.logs==2 and f.logs[1]:find('is missing on this PC',1,true),table.concat(f.logs,' | '))
+    f.me.at.X=A.X+Stand.FAR+1; passes(1); f.me.at.X=A.X+500; passes(1)
+    assert(f.made==2 and #f.logs==3,'the missing part is said once a Lua load')
+end
+fake(); f.holo_fails=true; passes(N+1)
+assert(f.alive==1 and f.pods==1 and f.logs[1]:find('no hologram: ',1,true) and f.logs[1]:find('material X',1,true))
+fake(); f.pod_fails=true; passes(N+1)
+assert(f.alive==1 and f.holo and f.pods==0 and f.logs[1]:find('no pod: ',1,true))
+-- sbo adam pod: the pod stands at EVE's place, turned as she is; the line for Stand.POD
+fake(); passes(N+1)
+local pod=f.s.pod_here({X=A.X+100,Y=A.Y+200,Z=A.Z},45)
+assert(pod==string.format('Stand.POD.X,Y,Z,yaw=%.0f,%.0f,%.0f,45',A.X+100,A.Y+200,A.Z) and f.pods==0,pod)
+passes(1); assert(f.pods==1 and f.pod_at.X==A.X+100 and f.pod_yaw==45 and f.made==2)
 -- sbo adam here: the body stands at EVE's place, made again there; the line for Spot.AT
 fake(); passes(N+1); assert(f.made==1)
 f.me.at={X=A.X+20000,Y=A.Y,Z=A.Z}
