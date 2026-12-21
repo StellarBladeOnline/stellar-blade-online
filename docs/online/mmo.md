@@ -206,6 +206,13 @@ it at Confirm.
   by sbo-api. A `load` names no target. The relay records it. How the SBO server judges a move is its own rule,
   kept in the server's private docs. Most of the Online flow's loads come before the realm turns on in SBO Xion, so
   they are logged as not declared.
+- Chat: a line typed in Online goes as `chat` (0x41, inside `rel`): the scope (0 say, 1 channel), then the text as a
+  length byte and 1 to 200 bytes. Lua writes it to `sbo-say.txt` after a tab and its scope (`\tsay <text>` or
+  `\tchannel <text>`), so the native part sends it to the realm only, never on the Steam link. It goes after the
+  `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). A line typed
+  before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. The relay's `chat`
+  (0x55) lines go to `sbo-chat.txt` as `realm <say|channel> <name>\t<text>`, with the sender's roster name, or `#` and
+  the last 4 digits of her SteamID. The relay never sends a player her own line back.
 
 EVE's place also comes from Lua every 250 ms (`K2_GetActorLocation` and `K2_GetActorRotation`): `presence` uses it while
 the realm sender's latest state is missing or stale.
@@ -295,7 +302,7 @@ the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost 
 | `native/src/online/mmo/travel/declare_game.inc` | The game thread's part: the detour on SB's warp start and the respawn edge (part of `glue/tick.cpp`) |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/character.h` | `GET` and `PUT /v1/me/character`: every answer as one word, one fresh sign-in after a 401 |
-| `native/src/online/mmo/session.h` | One session's timers, the look and outfit, the reliable send and receive, the roster, the mid and far sets per slot for the bodies' table, the clock sample; `Mine`, her presence from the latest state |
+| `native/src/online/mmo/session.h` | One session's timers, the look and outfit, the reliable send and receive, the roster, the mid and far sets per slot for the bodies' table, the chat lines both ways, the clock sample; `Mine`, her presence from the latest state |
 | `native/src/online/mmo/join.h` | The group, the join body, every answer, the backoff, the 60 s grace, the status line |
 | `native/src/online/mmo/world.h` | The `wx` lines into the weather's override table |
 | `native/src/online/mmo/json.h` | online.mmo's copy of `online/auth/json.h` |
@@ -316,8 +323,10 @@ The `chr=` line comes between `name=` and `gm=`. `-` as its state means not aske
 each answer, so Lua takes two equal answers in a row once each, as on the `name=` line.
 
 `sbo-link.log` gets a line for each join answer (`realm join: ok`, `realm join: region_closed`), each look Lua gives
-(`realm look <n>`), the session's start and end, each roster change, each world line, each chat line, each relay notice and each notice Lua shows. It never holds the
-key, the token or a full SteamID.
+(`realm look <n>`), the session's start and end, each roster change, each world line, each relay notice and each
+notice Lua shows. Chat gets counts only: `realm chat: 2 in, 1 out` once a pass when lines moved (with `, <n> dropped`
+past 64 lines waiting for Lua). A refused line gets `realm chat: a line refused (no welcomed session or 4 waiting)`.
+The log never holds the key, the token, a full SteamID, a chat text or a sender's name.
 
 `tools/wine_realm.py` checks the CNG sealing under wine against `docs/relay.md`'s two test vectors and a sealed wire 5
 `travel`. With `--live` it also plays one session against a running `sbo-world`.
