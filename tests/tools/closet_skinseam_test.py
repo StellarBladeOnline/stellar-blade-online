@@ -223,18 +223,16 @@ for k in range(9):
     deep &= ~ring_k
 gout, _, _ = skinseam.detail_shape(nb_deep, UV, X, cross, na_img, fr1, dsl, used_b)
 assert dpair(nb_deep).min() > 30 and dpair(gout).max() < 1.0, (dpair(nb_deep).min(), dpair(gout).max())
-# the same strip with B folded 90 degrees up at the seam: every shared edge is a crease (the cleft's floor). B's
-# frames turn with it (tangent x up, normal -x). The world normals differ by the fold: the maps' own turns are
-# matched instead. A turns 10 degrees off its normal towards B, so B's edge turns 10 degrees towards its tangent x
-# (away from A across the fold), 0 at 6 mm in, its own -10 past the reach
+# the same strip with B folded 90 degrees up at the seam: every shared edge is a crease (the cleft's floor). The normal
+# map's reads there give no value (R4 fix: matching them drew a dark wedge at Raven's floor), so no field: only the rim
+# along the edge is repaired (B's own 10 degrees to -x, as 6 texels in), the rest stays
 Xf = X.copy()
 Xf[right] = np.stack([np.full(Xf[right][..., 0].shape, 0.02), Xf[right][..., 1], Xf[right][..., 0] - 0.02], -1)
-frf = tuple(np.where(right[:, None, None], np.array(v_)[None, None], f_) for v_, f_ in
-            (([0.0, 0, 1], fr1[0]), ([0.0, 1, 0], fr1[1]), ([-1.0, 0, 0], fr1[2])))
-fout, _, frep = skinseam.detail_shape(nb_rim, UV, Xf, cross, na_img, frf, dsl, used_b)
+fout, _, frep = skinseam.detail_shape(nb_rim, UV, Xf, cross, na_img, fr1, dsl, used_b)
 ftx = lambda c: np.degrees(np.arcsin(neck.decode_normal(fout[30:40, c])[:, 0])).mean()
-assert frep["edges_crease"] == len(cross[0]) and frep["reads"] > 0, frep
-assert abs(ftx(301) - 10) < 2 and abs(ftx(318) - 0) < 3 and abs(ftx(340) + 10) < 0.5, (ftx(301), ftx(318), ftx(340))
+assert frep["edges_crease"] == len(cross[0]) and frep["reads"] == 0 and frep["reads_crease"] > 0, frep
+assert abs(ftx(300) + 10) < 0.5 and abs(ftx(306) + 10) < 0.5, (ftx(300), ftx(306))
+assert np.array_equal(fout[~rim_b], nb_rim[~rim_b])
 # colour (no frames, no rim repair): the detail map B at 0.6 takes the skin's 0.5 at the edge, its own value past
 # the reach
 cout, cn_, crep = skinseam.detail_shape(img_b, UV, X, cross, img_a, None, dsl, used_b, 0)

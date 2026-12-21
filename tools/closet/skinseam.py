@@ -40,8 +40,8 @@ the shared edge (detail_shape): Eve's detail map turns up to 17 degrees off in t
 (SHAPE_RIM_PX) of the detail faces along the edge take the value of the texels inside them. The world normal
 difference of the two maps along the edge (read SEAM_IN_PX texels into both faces, the detail side after the rim
 repair) is solved smooth (harmonic) over those faces cut into triangles SHAPE_STEP_M wide, faded out over
-SHAPE_REACH_M (shape_field). On edges whose faces meet sharper than SHAPE_CREASE_DEG (the cleft's floor, 65 to 100
-degrees) the difference is that of the maps' own turns off the corner normals, the skin's turned with the fold. With
+SHAPE_REACH_M (shape_field). The normal map's reads on edges whose faces meet sharper than SHAPE_CREASE_DEG (the
+cleft's floor, 65 to 100 degrees) give no value. The reads up to their ends do. With
 --detail-colour <detail slot base colour .png> the detail slot's base colour map takes the skin's colour the same way
 (no rim repair) and is written as the character's own copy too: the colour step along the cleft's floor drew a line in
 a low light still (59 to 74 grey). The step gate above applies to both maps.
@@ -80,8 +80,7 @@ SHAPE_READ_M = 0.001  # a boundary vertex takes the edge reads near it (Gaussian
 # the rim texels of the solved faces take the value of the texels inside it. Eve's detail normal map turns off in its
 # first 8 to 10 texels (17 degrees at the edge): with 6 the rim kept a 5 degree step at the top of the cleft
 SHAPE_RIM_PX = 10
-# an edge whose two faces meet sharper is a crease of the body (the cleft's floor): the maps' own turns off the corner
-# normals are matched there, not the world normals (they differ by the fold)
+# an edge whose two faces meet sharper is a crease of the body (the cleft's floor): its normal map reads give no value
 SHAPE_CREASE_DEG = 30.0
 
 
@@ -446,21 +445,15 @@ def components(n, i, j, rounds=200):
     raise ValueError(f"components: the labels did not settle in {rounds} rounds")
 
 
-def turn_onto(a, b, v):
-    """v (n, 3) turned by the least rotation that takes the unit rows a onto the unit rows b."""
-    k = np.cross(a, b)
-    c = (a * b).sum(1, keepdims=True)
-    return v * c + np.cross(k, v) + k * (k * v).sum(1, keepdims=True) / np.maximum(1 + c, 1e-9)
-
-
 def shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px=SHAPE_RIM_PX, reach=SHAPE_REACH_M,
                 step=SHAPE_STEP_M):
     """The offset that takes the detail map det to the skin map at their shared edge, solved smooth over the detail
     faces (dsl) and faded out over reach. First the rim texels (rim_px) of the detail faces near the edge take the
     value of the texels inside them (used_d: the texels a detail face covers; only the rim along the shared edge). Both maps are read SEAM_IN_PX texels in.
     frames (t, b, n): normal maps (the world normal offset, given back in each texel's tangent x, y); None: plain
-    values. On edges whose two faces meet sharper than SHAPE_CREASE_DEG (a crease of the body, the cleft's floor) the
-    offset matches the maps' own turns off the corner normals, the skin's turned onto the detail's corner normal.
+    values. For normal maps the reads on edges whose two faces meet sharper than SHAPE_CREASE_DEG (a crease of the
+    body, the cleft's floor) give no value: there the two maps' world normals differ by up to 64 degrees with the
+    same corner normals on both sides, and matching them drew a dark wedge at the floor.
     Returns the rim-repaired map, per detail texel rows, columns and the correction, and a report."""
     rs = seam_reads(skin, UV, X, cross, frames)[0]
     e, t = rs[0], rs[1]
@@ -500,12 +493,11 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px=SHAPE_RIM_P
     rep["rim_texels"] = int(rim.sum())
     rd = seam_reads(base, UV, X, cross, frames)[1]
     rv = rs[3] - rd[3]
-    if frames is not None and crease.any():
-        c_ = crease[e]
-        cn = [frames[2][f[e], a[e]] * (1 - t)[:, None] + frames[2][f[e], b[e]] * t[:, None]
-              for f, a, b in ((f1, a1, b1), (f2, a2, b2))]
-        cs, cd = (x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12) for x in cn)
-        rv[c_] = turn_onto(cs[c_], cd[c_], rs[3][c_] - cs[c_]) - (rd[3][c_] - cd[c_])
+    if frames is not None:  # normal maps: reads on a crease give no value, the reads up to its ends do
+        keep = ~crease[e]
+        rep["reads_crease"] = int((~keep).sum())
+        rep["reads"] = int(keep.sum())
+        rp, rv = rp[keep], rv[keep]
     mx = np.max([np.linalg.norm(X[F][:, q] - X[F][:, (q + 1) % 3], axis=1) for q in range(3)], 0)
     N = int(np.ceil(mx.max() / step)) if (mx > 2 * step).any() else 1
     nf = np.where(mx > 2 * step, N, 1)
