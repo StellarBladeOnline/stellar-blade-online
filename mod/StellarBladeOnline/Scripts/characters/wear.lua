@@ -86,19 +86,40 @@ Wear.SWORD={sheathed='SC_SwordingPoint',drawn='weapon',retry=2,always=1,game=3}
 -- An asset by its game path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers'
 -- GetAsset (an asset of SBO's own pak zSBO_Characters_P, which the cooked registry does not list: LoadAsset alone
 -- refused SBO_Kaya_Body in game on 2026-12-03). Copy of closet/dress.lua's resolve. nil when '' or not on this PC.
+-- Measured in game (2026-12-21, frames of 104 to 290 ms the first time a suit showed on Lily, about 80 ms an asset of
+-- that pak): StaticFindObject walks the object array for a path that is not in memory (25 to 35 ms), once before
+-- LoadAsset and once after it. find goes by the engine's name hash (core/unreal.lua's object_at) once that can tell.
+-- A load over Wear.SLOW s says what took the time (say: the log of the last Wear.new).
+Wear.SLOW=0.016
+local say=function() end
+local function find(path)
+    local ok,x,told=pcall(function() return U.object_at(path,U.controller()) end)
+    if ok and told then return valid(x) end
+    return valid(StaticFindObject(path))
+end
 local function load(path)
     if path==nil or path=='' then return nil end
-    local a=valid(StaticFindObject(path))
+    local a=find(path)
     if a then return a end
+    local t0=os.clock()
     local ok,loaded=pcall(LoadAsset,path)
-    a=ok and valid(loaded) or valid(StaticFindObject(path))
-    if a then return a end
-    local got
-    ok,got=pcall(function()
-        local helpers=StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers')
-        return helpers:GetAsset({ObjectPath=FName(path)})
-    end)
-    return ok and valid(got) or nil
+    local t1=os.clock()
+    a=ok and valid(loaded) or find(path)
+    local t2=os.clock()
+    if not a then
+        local got
+        ok,got=pcall(function()
+            local helpers=StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers')
+            return helpers:GetAsset({ObjectPath=FName(path)})
+        end)
+        a=ok and valid(got) or nil
+    end
+    local t3=os.clock()
+    if t3-t0>Wear.SLOW then
+        say(('%s loaded in %.1f ms: LoadAsset %.1f, find %.1f, registry %.1f'):format(name_of(path),(t3-t0)*1000,
+            (t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000))
+    end
+    return a
 end
 -- An AnimBP class by its path (..._C): in memory, else its Blueprint's package loaded, then the class looked up again
 -- (closet/head/wear.lua's class_of). A cooked game has no Blueprint object, so loading it gives nothing back while its
@@ -106,10 +127,10 @@ end
 -- is missing on this PC" in game on 2026-12-04 when this waited for an answer). nil when it is not on this PC.
 local function class_of(path)
     if path==nil or path=='' then return nil end
-    local c=valid(StaticFindObject(path))
+    local c=find(path)
     if c then return c end
     load(path:sub(1,-3))
-    return valid(StaticFindObject(path)) or load(path)
+    return find(path) or load(path)
 end
 -- EVE and her components ({eve=, body=, face=, hairs={<name>=<component>}, pin=<ACC_HairPin or nil>}), or nil with no
 -- EVE in the world.
@@ -339,6 +360,7 @@ end
 -- it) gives the hairpin back shown.
 function Wear.new(o)
     local log=o.log
+    say=log or say
     local store=o.store or {save=function() return true end,load=function() end,clear=function() end}
     local clock=o.clock or os.clock
     local status=o.status or function() end

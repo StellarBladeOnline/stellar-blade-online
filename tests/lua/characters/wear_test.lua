@@ -816,6 +816,42 @@ ok,line=w.c.put('tachy')
 assert(ok and helper_calls==1,'A mod pak asset loads through GetAsset: '..tostring(line))
 wears(w,TACHY)
 
+-- Measured in game (a frame of 104 to 290 ms the first time a suit showed on Lily, about 80 ms an asset of SBO's own
+-- pak): StaticFindObject walks the object array for a path that is not in memory, once before LoadAsset and once
+-- after it. Once core/unreal.lua's object_at can tell, no such path is walked for. A slow load names its parts.
+w=world()
+do
+    local U=require('core.unreal')
+    local walks,registry,find,clock=0,0,StaticFindObject,os.clock
+    U.controller=function() return 'pc' end
+    U.object_at=function(path,pc) assert(pc=='pc'); return w.memory[path],true end
+    LoadAsset=function() end -- The cooked registry does not list it.
+    StaticFindObject=function(path)
+        if path=='/Script/AssetRegistry.Default__AssetRegistryHelpers' then
+            return {GetAsset=function(_,data)
+                registry=registry+1; w.memory[data.ObjectPath]=w.assets[data.ObjectPath]
+                return w.assets[data.ObjectPath]
+            end}
+        end
+        if path:find('^/Game/') then walks=walks+1 end
+        return find(path)
+    end
+    local t=0
+    os.clock=function() t=t+0.03; return t end
+    local got=w.Wear.load(TACHY.body)
+    os.clock=clock
+    assert(got==w.assets[TACHY.body] and registry==1,'Loaded through GetAsset')
+    assert(walks==0,'No walk for a path not in memory: '..walks)
+    assert(table.concat(w.log,'\n'):find('loaded in 90%.0 ms: LoadAsset 30%.0, find 30%.0, registry 30%.0'),
+        'A slow load says its parts')
+    assert(w.Wear.load(TACHY.body)==got and registry==1 and walks==0,'In memory: found, not loaded again')
+    assert(w.Wear.class_of('/Game/None/BP.BP_C')==nil and walks==0,'A class path is not walked for either')
+    -- Before object_at can tell (no pawn yet): StaticFindObject, as before.
+    U.object_at=function() return nil,nil end
+    assert(w.Wear.load(TACHY.body)==got and walks==1)
+    StaticFindObject=find
+end
+
 -- A suit whose materials are overrides on the body (the TypeB variants): plain Tachy wears her own materials (the
 -- overrides off), off gives the suit's back; sbo character tachy mix keeps them on her body and in the file.
 w=world()
