@@ -832,6 +832,7 @@ function List.new(o)
     -- read is still (closet/equip/page.lua's: no input for its SENSE s, the pointer still); only a still read rests
     -- SB's items (rests below), a read after input reads them.
     local memo,still_read={},false
+    local sort_hot=-math.huge -- Until then no read is still: SB sorted its list (split).
     -- (game check of 43ebf5e7: the Drone's list with its pack row Bayonetta Weapons clicked was filled again each
     -- pass, the highlight went between SB's Pod 042 Pack and our row and our row could not be kept): the id of our row
     -- under the selection at the last read, put back on its row by a refill (SB's rebuild or ours took it off).
@@ -845,7 +846,7 @@ function List.new(o)
     -- Raw name keys -> words (closet/equip/names.lua; o.text: the string table, for tests).
     local names=Names.new({log=log,text=o.text})
     local entries_at,items_at={},{} -- The drawn entries' and their items' addresses at the last words pass (no string).
-    local held={} -- The rows the drawn entries held then ({id, mine}, nil: a blank), until List.swap_said (name_rows).
+    local redrawn=false -- Our redraw's new entries not read yet (redraw).
     -- Measured in game (list 12.8-17.5 KB a pass with SB's Earring list open): the drawn entries read once a
     -- pass (p, at: the pass and the list's address; e: the valid entries), shared by name_rows and hovered.
     local de={e={}}
@@ -863,6 +864,14 @@ function List.new(o)
         local got=pcall(U.each,lv:GetDisplayedEntryWidgets() or {},each_entry)
         if not got then de.p=nil end
         return de.e
+    end
+    -- The drawn entries made again (a mark, a picture, a name's words). SB pools them and draws them later with other
+    -- rows (closet/equip/region_list.lua's regen: the Ghidra read). Game test of 5f30b9edc: a still read read none of
+    -- them, so SB's stars stayed on rows of ours and off its own until the wheel or a key. The next read that finds
+    -- entries drawn reads them all, a still one too.
+    local function redraw(lv)
+        entries_at,items_at,redrawn={},{},true
+        pcall(function() lv:RegenerateAllEntries() end)
     end
     local refilled -- Below: a refill of a list found not intact counted and said.
     local icons_ahead -- Below: our rows' icons up to AHEAD past the last drawn entry.
@@ -923,6 +932,7 @@ function List.new(o)
     -- waits for the next read once the tick's walks reach List.BUDGET (walk_room, star_i). One line a Lua load says
     -- how many star Images our entry had.
     local star_q,star_i={},1
+    local stars_redrawn=false -- star_q is the entries of a redraw of ours (one line below).
     local function star_step()
         local found,lib=pcall(U.find,ENTRY_LIB)
         if not (found and lib) then star_i=#star_q+1; return end
@@ -934,7 +944,14 @@ function List.new(o)
             local ok,it=pcall(item_of,lib,e)
             if ok and it then
                 local mine=ours(it)
-                local _,g=List.stars(e,mine,nil,log)
+                local known=List.GRADES[id_of(e)]~=nil
+                local n,g=List.stars(e,mine,nil,log)
+                -- A star changed on an entry walked before our redraw: SB drew another row in it. Once a Lua load.
+                if stars_redrawn and known and n>0 and not List.redrawn_said then
+                    List.redrawn_said=true
+                    log(("equip: our redraw gave drawn entries other rows: SB's stars %s on entry %d of %d"):format(
+                        mine and 'hidden again' or 'given back',star_i-1,#star_q))
+                end
                 local said=g>0 and 'stars_said' or 'stars_none_said'
                 if mine and not List[said] then
                     List[said]=true
@@ -944,23 +961,13 @@ function List.new(o)
             end
             walked(t1)
         end
+        stars_redrawn=false
     end
     local function stars_go() -- A raise ends this set's step, said once a Lua load.
         local fine,e=pcall(star_step)
         if fine then return end
         star_i=#star_q+1
         if not List.stars_failed then List.stars_failed=true; log("equip: SB's stars: "..tostring(e)) end
-    end
-    -- The row of the item at address at, from the last split: {id, mine (one of ours)}, nil for SB's blank or none.
-    local function row_of(at)
-        for _,r in ipairs(memo.all or NONE) do
-            if r.at==at then
-                if r.blank then return nil end
-                local k=r.mine and kept[r.i-#memo.sb]
-                return {id=r.mine and (k and k.at==at and k.row and k.row.id or '?') or U.text(r.o.ItemAlias) or '?',
-                    mine=r.mine==true}
-            end
-        end
     end
     local function name_rows(lv,sb,k)
         local changed=false
@@ -993,12 +1000,12 @@ function List.new(o)
             rows_n,rows_first,rows_last,rows_at=#sb,first,last,to+1
             if to>=#sb then swept=true end
         end
-        if changed then keyed[k or false]=true; pcall(function() lv:RegenerateAllEntries() end) end
+        if changed then keyed[k or false]=true; redraw(lv) end
         -- Measured in game (l_names 0.5 KB a pass on the idle Drone list, its drawn entries read at each list
         -- read): a still read over the same rows (the split's memo kept) reads no drawn entry. A scroll is input; SB's
         -- rebuild or our fill makes a new memo. A walk or icon read a budget stopped still reads them.
-        if still_read and not changed and nm_memo==memo and walk_i>#walk_q and not (filled and icons_left)
-            and star_i>#star_q then
+        if still_read and not changed and not redrawn and nm_memo==memo and walk_i>#walk_q
+            and not (filled and icons_left) and star_i>#star_q then
             if not List.still_said then
                 List.still_said=true
                 log('equip: still list reads read no drawn entry and keep the hover over the same rows')
@@ -1008,36 +1015,19 @@ function List.new(o)
         nm_memo=memo
         local shown=displayed(lv)
         local same=#shown==#entries_at
-        -- Task OL8e (game test of 6cd99afb8, 21:59:50: SB's three stars on 'Test outfit C' and none on SB's Planet Diving
-        -- Suit, until the next refill): the likely cause, not shown by that log: SB's list drew other rows in the same
-        -- entries, in the same order. By the entries' addresses alone that is no new set, so the stars stay as the rows
-        -- before had them. The items are compared too. The first time an entry goes between SB's row and ours that way
-        -- one line a Lua load names both rows. A still read (above) compares nothing: the next read after input does.
+        if #shown>0 then stars_redrawn,redrawn=redrawn or stars_redrawn,false end
+        -- The items too: a scroll or SB's refill may draw other rows in the same entries, in the same order.
         local found,lib=pcall(U.find,ENTRY_LIB)
-        local placed,swap=same,nil
         for i=1,#shown do
             local at=id_of(shown[i])
             local ok,it=pcall(item_of,found and lib,shown[i])
             local io=ok and it and id_of(it) or nil
             if entries_at[i]~=at or items_at[i]~=io then
-                if entries_at[i]~=at then placed=false end
-                if not List.swap_said then
-                    local was,read,now_row=held[i],pcall(row_of,io)
-                    now_row=read and now_row or nil
-                    if was and now_row and was.mine~=now_row.mine then swap=swap or {i,was,now_row} end
-                    held[i]=now_row
-                end
                 same=false
                 entries_at[i],items_at[i]=at,io
             end
         end
-        if placed and swap then
-            List.swap_said=true
-            local function said_row(r) return (r.mine and 'our row ' or "SB's row ")..r.id end
-            log(("equip: SB's list drew other rows in the same entries, in the same order: entry %d of %d held %s, "
-                ..'now %s (the stars are read again)'):format(swap[1],#shown,said_row(swap[2]),said_row(swap[3])))
-        end
-        for i=#shown+1,#entries_at do entries_at[i],items_at[i],held[i]=nil,nil,nil end
+        for i=#shown+1,#entries_at do entries_at[i],items_at[i]=nil,nil end
         if same and not changed then
             if walk_i<=#walk_q then walk_step() end -- The walks a budget stopped go on.
             if filled and icons_left then icons_ahead(lv,shown) end -- The reads a budget stopped go on.
@@ -1203,6 +1193,19 @@ function List.new(o)
         local p,at=pass(),id_of(lv)
         if p~=nil and memo.p==p and memo.at==at then return memo.sb,memo.mine end
         if rests(lv,at) then memo.p,memo.worn=p,nil; return memo.sb,memo.mine end
+        -- Game test of 5f30b9edc: F on SB's own sort is no input of ours. SB's sort of one row of its own leaves the
+        -- items at their places (this memo stays), so the still reads kept our old row, its text in SB's panel and the
+        -- old stars. The reads for a List.QUIET s after a sort are read as after input: SB selects its row and draws
+        -- its entries again in them. One line a Lua load.
+        local si=sort_now()
+        if memo.at==at and memo.si~=nil and si~=memo.si then
+            if still_read and not List.sorted_said then
+                List.sorted_said=true
+                log(("equip: SB's sort (SortIndex %s to %s) with no input: the list read as after input for %.1f s")
+                    :format(tostring(memo.si),tostring(si),List.QUIET))
+            end
+            sort_hot,still_read=List.clock()+List.QUIET,false
+        end
         local xs=items_of(lv)
         local all=memo.at==at and memo.all or NONE
         -- Measured in game (l_split 3 to 7 ms with the collector at list opens; over engine-like fakes 20 KB a
@@ -1211,7 +1214,7 @@ function List.new(o)
         local keep,n=0,math.min(#all,#xs)
         while keep<n and all[keep+1].at==id_of(xs[keep+1]) do keep=keep+1 end
         if keep==#all and keep==#xs and memo.all then
-            memo.p,memo.worn,memo.si,memo.till=p,nil,sort_now(),List.clock()+List.AGAIN
+            memo.p,memo.worn,memo.si,memo.till=p,nil,si,List.clock()+List.AGAIN
             if not List.split_said then
                 List.split_said=true
                 log('equip: list rows unchanged since the last read: their tables kept')
@@ -1243,7 +1246,7 @@ function List.new(o)
             sb={}
             for _,r in ipairs(rows) do if not (r.mine or r.blank) then sb[#sb+1]=r end end
         end
-        memo={p=p,at=at,sb=sb,mine=mine,all=rows,blanks=blanks,si=sort_now(),till=List.clock()+List.AGAIN}
+        memo={p=p,at=at,sb=sb,mine=mine,all=rows,blanks=blanks,si=si,till=List.clock()+List.AGAIN}
         return sb,mine
     end
     -- SB's texts back. sb_row: SB's own row is hovered, SB set the panel's visibility for it: left alone. Else
@@ -1475,7 +1478,7 @@ function List.new(o)
         Pace.stop()
         if not fine then error(e,0) end
         if redraw_due and read then icons_left=true -- Drawn at the next read.
-        elseif redraw_due then redraw_due=false; pcall(function() lv:RegenerateAllEntries() end) end
+        elseif redraw_due then redraw_due=false; redraw(lv) end
     end
 
     -- A refill of a list found not intact counted and its cause said (the first one of a list open, then one line
@@ -1506,6 +1509,7 @@ function List.new(o)
         local lv=live_list()
         if not lv then return nil end
         local p=pass()
+        still=still and List.clock()>=sort_hot
         if sl.lv==l_at and sl.memo==memo and (p~=nil and sl.p==p or still) then sl.p=p; return sl.row end
         local sel=U.valid(lv:BP_GetSelectedItem())
         local row=nil
@@ -1533,7 +1537,8 @@ function List.new(o)
             end
         end
         local p=pass()
-        if hv.lv==l_at and hv.memo==memo and (p~=nil and hv.p==p or still==true) then
+        still=still==true and List.clock()>=sort_hot
+        if hv.lv==l_at and hv.memo==memo and (p~=nil and hv.p==p or still) then
             hv.p=p
             return hv.row,hv.at,hv.s
         end
@@ -1666,7 +1671,7 @@ function List.new(o)
         end
         local sb=prop=='Equiped' and Comrades.is(kind) and sb_badge(lv,any)
         if sb then changed=true end
-        if changed then pcall(function() lv:RegenerateAllEntries() end) end
+        if changed then redraw(lv) end
         return sb==true
     end
     -- The comrade's closet outfit fit (nil: none) on its Clothes list once our rows are in: our row of fit marked
@@ -1677,7 +1682,7 @@ function List.new(o)
         if not lv then return false end
         if not fit then
             local back=sb_badge(lv,false)
-            if back then pcall(function() lv:RegenerateAllEntries() end) end
+            if back then redraw(lv) end
             return back
         end
         -- Review of 8e457337 (perf): nothing to do once aimed and marked; no row walk on an idle pass. The walk compares
@@ -1758,7 +1763,7 @@ function List.new(o)
     function self.tick(still)
         local t_tick=List.clock() -- A fill step's budget counts the tick's reads before it.
         wb.t0,wb.n,wb.last=t_tick,0,0 -- The tick's entry walks share one budget from here.
-        still_read=still==true
+        still_read=still==true and t_tick>=sort_hot
         local m=o.master and U.valid(o.master())
         if m and named(m,m_named)~=mname then self.forget(); mname,missing=m_named.full,{} end
         local _,set,inven,lv=widgets(true)
@@ -1901,7 +1906,7 @@ function List.new(o)
             end
         end
         local regen=n>0 and (not tex or bare>0)
-        if regen then pcall(function() lv:RegenerateAllEntries() end)
+        if regen then redraw(lv)
         elseif lit then
             -- After a picture (the selected row pictured drew its new picture dark until the
             -- selection moved): the selected entry's Images that took the picture draw white now, then at the next
@@ -1943,7 +1948,7 @@ function List.new(o)
     -- Every kept object dropped with no engine call (the master may be freed); the row class stays.
     function self.forget()
         kept,kind,filled,dirty,lname,hid,up,rows_n,l_at,memo,pend=({}),nil,false,false,nil,nil,false,nil,nil,{},nil
-        de,entries_at,items_at,held,slice_at,walk_q,walk_i={e={}},{},{},{},-math.huge,{},1
+        de,entries_at,items_at,redrawn,slice_at,walk_q,walk_i={e={}},{},{},false,-math.huge,{},1
         wk,bk,named_at,listed,marks_since,keyed={},{},{},nil,{},{}
         tk={next=-math.huge,hot=-math.huge}
         dk={next=-math.huge,hot=-math.huge}
@@ -1951,7 +1956,7 @@ function List.new(o)
         last_hover,last_sel=nil,nil
         hv,sl,nm_memo={},{},nil
         aimed,marked,gone=false,false,nil
-        sel_id,rf=nil,{n=0,at=-math.huge}
+        sel_id,rf,sort_hot=nil,{n=0,at=-math.huge},-math.huge
         lk,lit_due={till=-math.huge},false -- No engine call: the master and its entries may be freed.
         star_q,star_i={},1
         -- Review of 3c50eee8: the entries' records and the stars Hidden (List.IMAGES, GRADES, STARS) end with the list:

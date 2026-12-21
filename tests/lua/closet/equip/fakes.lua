@@ -157,6 +157,37 @@ function F.view(items)
     function lv.hover(i) lv.hovered = i end
     return lv
 end
+-- lv's drawn entries as the engine pools them (build 26123051: RegenerateAllEntries exec 0x143d4cab0 to FUN_143caffe0
+-- appends the drawn entries, +0x140, to the free pool, +0x150, and sets their count, +0x148, to 0 at once). lv:paint()
+-- is the next Slate tick: a drawn entry whose item left the list goes to the pool, then each item without an entry
+-- takes one from the pool, a new one when it is empty. The order it takes them in (the last freed first) is the fake's:
+-- nothing may rest on it. An entry keeps its widgets: SB sets no visibility of its star Images with an item (game test
+-- of 5f30b9edc: SB's row stayed without stars in an entry of ours). entry(e) builds a new entry's tree.
+function F.pooled(lv, entry)
+    local drawn, free = {}, {}
+    function lv:GetDisplayedEntryWidgets() return {table.unpack(drawn)} end
+    function lv:RegenerateAllEntries()
+        call('RegenerateAllEntries')
+        for _, e in ipairs(drawn) do free[#free + 1] = e end
+        drawn = {}
+    end
+    function lv:paint()
+        local by, keep = {}, {}
+        for _, x in ipairs(self.items) do keep[x] = true end
+        for _, e in ipairs(drawn) do if keep[e.item] then by[e.item] = e else free[#free + 1] = e end end
+        drawn = {}
+        for i, x in ipairs(self.items) do
+            local e = by[x] or table.remove(free)
+            if not e then
+                e = F.obj('Entry', {IsHovered = function(w) return lv.hovered == w.at end})
+                entry(e)
+            end
+            e.item, e.at = x, i - 1
+            drawn[i] = e
+        end
+    end
+    return lv
+end
 -- UserObjectListEntryLibrary's default object: GetListItemObject(entry).
 local LIB = F.obj('UserObjectListEntryLibrary', {GetListItemObject = function(_, e) return e.item end})
 -- SB's blank list entry class (closet/equip/list.lua List.EMPTY); F.blank() one such entry.

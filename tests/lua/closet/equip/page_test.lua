@@ -8734,6 +8734,66 @@ return run('page', {
             'both logged once')
         for _, l in ipairs(s.logs) do ok(not l:find('the sort label not found', 1, true), 'no not-found line') end
     end,
+    -- Game test of 5f30b9edc (screenshots 09, 10): after the menu was closed on Custom and opened again its header said
+    -- 'Default' on Custom and Stock. The labels learned before were the old menu's. A menu opened again holds new
+    -- TextBlocks: the old ones are freed, or still live but no longer drawn. A worn custom outfit opens Custom with no
+    -- label learned at all.
+    sbs_sort_label_is_found_again_in_a_menu_opened_again = function()
+        for _, how in ipairs({'freed', 'live', 'never learned'}) do
+            local p, s = make({}, nil, {real_list = function() return {{id = 'custom:y', fit = 'y', text = 'Y'}} end})
+            local W = s.W
+            local function labels()
+                local a, b = F.text('Text_Sort', 'Default'), F.text('Text_Sort_ar', 'Default')
+                W.list_root.children = {W.header, a, b, W.overlay}
+                return a, b
+            end
+            local a, b = labels()
+            local function to_custom()
+                W.inven.SortIndex = 0; p.tick()
+                W.inven.SortIndex = 1
+                if how ~= 'never learned' then a.t, b.t = 'By Name', 'By Name' end
+                p.tick()
+                W.inven.SortIndex = 0; a.t, b.t = 'Default', 'Default'; p.tick(); p.tick()
+            end
+            to_custom()
+            eq(p.sort(), 'custom', how) eq(a.t, 'Custom', how .. ': first opening') eq(b.t, 'Custom', how)
+            -- Back twice as in the game test: SB's list closed (Custom kept), then the menu. A new menu with new blocks.
+            s.close_answer = 'asked'
+            W.main.HasFocusedDescendants = function() return false end
+            eq(p.key('back'), true, how)
+            W.inven.vis = 1; s.now = s.now + 0.1; p.tick()
+            s.page = nil; s.now = s.now + 0.1; p.tick()
+            local old = a
+            a, b = labels()
+            if how == 'freed' then F.free(old)
+            else
+                old.t = 'untouched'
+                local at = F.obj('x').GetAddress()
+                W.master.GetAddress = function() return at end
+                W.master.GetFullName = function() return 'WB_GameMenu_Master_C /new' .. at end
+            end
+            s.page = 1; s.now = s.now + 0.1; p.tick()
+            W.inven.vis = 4; s.now = s.now + 0.1; p.tick()
+            s.now = s.now + 0.1; p.tick()
+            eq(p.sort(), 'custom', how .. ': Custom again')
+            eq(a.t, 'Custom', how .. ': the new header') eq(b.t, 'Custom', how .. ': its second block')
+            eq(W.header.t, 'Nano Suit', how .. ': the list name is not the label')
+            if how ~= 'freed' then eq(old.t, 'untouched', how .. ": the old menu's block not written") end
+            s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
+            eq(p.sort(), 'stock', how) eq(a.t, 'Stock', how) eq(b.t, 'Stock', how)
+            s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
+            eq(p.sort(), nil, how) eq(a.t, 'Default', how .. ": SB's text back") eq(b.t, 'Default', how)
+        end
+        -- No such block: the tree is walked at most once an EquipPage.LABEL_NAMED s.
+        local p, s = make({}, nil, {real_list = function() return {} end})
+        local W, walks = s.W, 0
+        local count_of = W.list_root.GetChildrenCount
+        W.inven.SortIndex = 0; p.tick() W.inven.SortIndex = 1; p.tick() W.inven.SortIndex = 0; p.tick() p.tick()
+        eq(p.sort(), 'custom')
+        W.list_root.GetChildrenCount = function(x) walks = walks + 1; return count_of(x) end
+        for _ = 1, 20 do s.now = s.now + 0.01; s.bits = 1 - (s.bits or 0); p.tick() end
+        ok(walks <= 1, 'one walk at most in 0.2 s: ' .. walks)
+    end,
     -- Two texts change on a later step: the label learned on an earlier step is kept.
     sbs_sort_label_learned_earlier_wins_over_a_second_text = function()
         local p, s = make({}, nil, {real_list = function() return {} end})
