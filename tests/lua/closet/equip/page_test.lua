@@ -4962,6 +4962,42 @@ return run('page', {
         eq(p.sort(), nil, "a count past the settle time steps once: SB's sort, not Custom again")
         eq(p.sorting(), false, "F is SB's again")
     end,
+    -- Task OL8i (review of OL8h): a sort press dropped in the settle time says so once, with its time and its cause.
+    a_dropped_sort_press_is_said_once = function()
+        local function custom()
+            local p, s, L = make({})
+            L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+            eq(p.sort(), 'custom')
+            local function step(dt) s.now = s.now + dt; p.tick() end
+            local function press(dt) s.top_n = 1; step(dt) end
+            local function said()
+                local out = {}
+                for _, l in ipairs(s.logs) do if l:find('a sort press', 1, true) then out[#out + 1] = l end end
+                return out
+            end
+            return p, step, press, said, s
+        end
+        local OPENED = "equip: a sort press %s s after the closet's sort opened was dropped: "
+        local p, step, press, said = custom()
+        press(1.2); step(0.1)
+        same(said(), {}, 'its word may still come')
+        step(0.3)
+        same(said(), {OPENED:format('1.20') .. 'no key word came within 0.25 s'})
+        press(0.1); step(0.3)
+        eq(#said(), 1, 'once') eq(p.sort(), 'custom')
+        p, step, press, said = custom()
+        step(0.5); p.key('refresh'); press(0.6); step(0.3)
+        same(said(), {OPENED:format('1.10') .. 'the last key word came 0.60 s before it'})
+        -- The press that opened the sort says so and leaves the line of a press of the user's.
+        p, step, press, said = custom()
+        press(0.1); step(0.3); press(0.7); step(0.3)
+        same(said(), {OPENED:format('0.10') .. 'it is of the press that opened it',
+            OPENED:format('1.10') .. 'no key word came within 0.25 s'})
+        -- A press with its word steps the sort and says nothing, near the end of the settle time too.
+        p, step, press, said = custom()
+        press(1.95); p.key('refresh'); step(0.1); step(0.3)
+        eq(p.sort(), 'stock') same(said(), {}, 'a press that stepped')
+    end,
     -- In game SB's own sort key (F on the keyboard) rebuilt SB's Nano Suit list and a row's read then raised in our
     -- list read on every tick ('unreal.lua:48: attempt to call a TrivialObject value (method 'ToString')'): the sort
     -- read after it never ran (no Custom), the preview kept the last look. The real list over SB's rebuilt rows: the

@@ -1226,8 +1226,12 @@ function EquipPage.new(o)
     -- (0x141db6070). Its enter (FUN_141db82b0) writes 'EquipStatViewer' (0x145c2a3a8, read there alone) into
     -- WB_Common_Indicator.IndicatorType. Its Cancel (0x141db8c50) goes back to the state before (logic +0x1ec): its
     -- enter selects the list's row again (FUN_141db6090) or focuses the last tile (FUN_141db5590), and a selection or a
-    -- tile's focus writes its own type (0x141dce9a0, FUN_141dd1f40, FUN_141dbe210) [V Ghidra 26123051]. Hold 1 keeps
-    -- Square from SB, so a closet page has no stats page under it: not read there.
+    -- tile's focus writes its own type (0x141dce9a0, FUN_141dd1f40, FUN_141dbe210) [V Ghidra 26123051]. A closet page
+    -- or the Custom list has no stats page over it: not read there. The two ways in are handlers that FUN_141db0f80
+    -- alone binds (0x141db1179, 0x141db12d1) and the action dispatcher FUN_141db2c60 runs. Hold 1 keeps every action
+    -- but the pause key from it. State 3 is set at 0x141db6081 and 0x141db73bf only: the state change's other callers
+    -- set 0, 1, 2 or the state before (0x141db8c56) [V Ghidra 26123051, FUN_141db5360's calls]. Inferred, not read in
+    -- SB's hint widget: a click on its View Stats hint reaches it as that action.
     function pace.part(t)
         if t==nil then return nil end
         local n=#t-#FAV_PART
@@ -2187,6 +2191,14 @@ function EquipPage.new(o)
         return sort~=nil and top_ok and (#stack==0 or custom_only()) and t>=EquipPage.DROP
             and t<EquipPage.TOP_SETTLE+EquipPage.DROP
     end
+    -- A counted press (at c) dropped with no word within DROP s, said once a Lua load for each cause. w: the last word.
+    function pace.sort_dropped(c,w)
+        local cause,said='none',('no key word came within %.2f s'):format(EquipPage.DROP)
+        if c-top_at<EquipPage.DROP then cause,said='opening','it is of the press that opened it'
+        elseif w then cause,said='far',('the last key word came %.2f s before it'):format(c-w) end
+        why('sort drop '..cause,("a sort press %.2f s after the closet's sort opened was dropped: %s")
+            :format(c-top_at,said))
+    end
     -- n: the presses counted since the last tick. The presses to step by.
     function pace.settled(n)
         local t=clock()
@@ -2196,6 +2208,7 @@ function EquipPage.new(o)
             pace.top_count=t
         end
         local c,w=pace.top_count,pace.top_word
+        if c and t-c>=EquipPage.DROP then pace.sort_dropped(c,w); pace.top_count,c=nil,nil end
         if not (c and w and t-c<EquipPage.DROP and t-w<EquipPage.DROP) then return 0 end
         pace.top_count,pace.top_word=nil,nil
         return 1

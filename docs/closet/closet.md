@@ -194,7 +194,10 @@ the native hold of the sort key (an older DLL) each sort of the game's steps the
 
 In the first 2 s after Custom opens (`EquipPage.TOP_SETTLE`) the closet does not trust a counted sort press alone: a
 press once came there with no key pressed. A press steps the sort then when the F key or the pad's Triangle (Y) came
-with it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without.
+with it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without. A key tap shorter than the key bind's
+poll sends no word, so its press is dropped. A press and its word more than 0.25 s apart do nothing either. The log says
+the first dropped press of each cause with its time: `equip: a sort press 1.20 s after the closet's sort opened was
+dropped: no key word came within 0.25 s`.
 
 The sort key on the game's own sort is no input the closet counts. When the game's sort index moves, the closet reads
 the list in full for half a second. The detail panel, the stars and the selection then follow the row the game selects.
@@ -499,7 +502,9 @@ keeps the game's glyph (the missing `/` icon had frozen the menu for 88 ms).
 
 On the game's stats page (View Stats) none of our hints shows. Our keys, pad buttons and clicks do nothing there: each
 one is the game's. The closet knows the page by the type of the game's hint bar (`EquipStatViewer`). The hints come back
-when Back returns to the list or the grid.
+when Back returns to the list or the grid. The page cannot open over a closet page or the Custom list. Its two ways in
+(`FUN_141db73a0`, `0x141db6070`) are handlers of the game's input dispatcher. The native hold keeps every action from it
+there. A click on the game's View Stats hint should come as such an action. That was not checked in game.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
