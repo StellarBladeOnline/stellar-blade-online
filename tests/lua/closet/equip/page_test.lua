@@ -736,6 +736,30 @@ local function on_button(w, id, opts)
     p.tick()
     return p, s, L, S, ST, B, R
 end
+-- SB's grid with its Earring and Face Decorations tiles empty (B.sb_id the focused tile, B.sb_hov the hovered one) and
+-- closet/equip/toast.lua's answers faked: m.did the calls in order ('due': a look asked for, 'look', 'off', 'last': the
+-- press's last call), m.known the definition known, m.new the new messages the next call finds, m.old: found again.
+-- m.press(tile, how, at): a Select on SB's tile by 'key', 'pad' or 'click' at the clock at.
+local function empty_tile(w)
+    local m = {did = {}}
+    local p, s, _, _, _, B, R = on_button(w, nil, {
+        sb_toast = function(ctx, press)
+            assert(ctx and press.at, 'the menu and the press')
+            if not m.known then m.did[#m.did + 1] = 'due'; return nil end
+            m.did[#m.did + 1] = press.last and 'last' or 'off'
+            press.done = press.last or m.new ~= nil and not m.old
+            return m.new or 0, m.new ~= nil and not m.old
+        end,
+        sb_look = function() m.did[#m.did + 1] = 'look'; m.known = true end})
+    -- As buttons' sb_tile: SB's hovered tile else its focused one, then the hovered one alone.
+    function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
+    function m.press(tile, how, at)
+        B.sb_id, B.sb_hov = tile, how == 'click' and tile or nil
+        s.now = at; p.tick()
+        if how == 'click' then p.click('left') else p[how]('select') end
+    end
+    return p, s, B, R, m
+end
 -- The driver of head_list and custom_list over the real region_list.lua. slot: the rows' slot. at(i): the pointer on
 -- drawn row i; pass(): the next pass 10 ms on; press(), double(): one counted press or double click in one read; fits():
 -- the slot's fits worn so far, in order; settle(): our list drawn, its offset read back, row 0 selected.
@@ -4043,84 +4067,200 @@ return run('page', {
         p.key('cam_mode') p.key('back') closed('Esc after the camera mode')
         eq(p.key('cam_reset'), true) eq(c.words[#c.words], 'cam_reset', 'the top screen: the view reset')
     end,
-    -- Game check of 21 Dec 2026: SB's "No items available to equip." lay over the Head page for about a second, and
-    -- from the Face Decorations tile the cursor sat on "Glasses: None" with glasses worn. SB's message goes as the
-    -- page opens, not before (it answers the press on SB's own grid). The cursor sits on the worn Glasses row.
-    sbs_face_tile_opens_on_the_worn_glasses_with_sbs_message_off = function()
-        local offs = {}
-        local p, s, _, _, _, B, R = on_button({Glasses = 'g'}, nil,
-            {sb_toast = function(ctx) offs[#offs + 1] = ctx end})
+    -- Game check of 21 Dec 2026: from the Face Decorations tile the cursor sat on "Glasses: None" with glasses worn.
+    -- The cursor sits on the worn Glasses row. Our Head tile alone: SB showed no message, none is looked for.
+    sbs_face_tile_opens_on_the_worn_glasses = function()
+        local p, s, B, R, m = empty_tile({Glasses = 'g'})
         s.worn_marks = true
-        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
-        B.sb_id = 'WB_Equip_LookButton2'; s.now = 1; p.tick()
-        p.key('select')
+        m.press('WB_Equip_LookButton2', 'key', 1)
         s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick()
-        eq(#offs, 0, 'the message stays on the grid')
         s.now = 1 + EquipPage.SB_NONE + 0.2; p.tick()
         same(R.opens, {'head'}) eq(R.at, 'Glasses:g', 'the worn glasses')
-        eq(#offs, 1, "SB's message off with the page") eq(offs[1], s.W.master, 'asked with the pause menu')
         p.key('back')
-        -- Our Head tile: SB showed no message.
+        local looks = #m.did
         B.sb_id = nil; B.focus_id = 'head'; s.now = 4; p.tick()
-        p.key('select')
-        eq(#R.opens, 2) eq(#offs, 1)
+        p.key('select') p.tick()
+        eq(#R.opens, 2) eq(#m.did, looks, 'no press pending: no work')
     end,
-    -- Task OL8m: the message's class is looked up (a walk of 25 to 80 ms) in a pass of its own while the wait runs, never
-    -- in the pass that opens the Head page. SB's list that opens in the first half of the wait saves the walk.
-    sbs_message_is_looked_up_in_a_pass_of_its_own = function()
-        local did, known, R = {}, false, nil
-        local p, s, _, _, _, B, R_ = on_button({}, nil, {
-            sb_toast = function() did[#did + 1] = 'off ' .. #R.opens; if known then return 1 end end,
-            sb_look = function() did[#did + 1] = 'look ' .. #R.opens; known = true; return true end})
-        R = R_
-        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
-        B.sb_id = 'WB_Equip_LookButton2'; s.now = 1; p.tick()
-        p.key('select')
-        s.now = 1.1; p.tick() same(did, {}, "SB's list may still open: no walk")
-        s.now = 1.1 + EquipPage.SB_NONE / 2; p.tick() same(did, {'look 0'}, 'the look, nothing opened')
-        s.now = s.now + 0.05; p.tick() same(did, {'look 0'}, 'once a press')
-        s.now = 1.1 + EquipPage.SB_NONE; p.tick() s.now = s.now + 0.1; p.tick()
-        same(R.opens, {'head'}) same(did, {'look 0', 'off 0'}, 'the message off as the page opens')
-        for _ = 1, 5 do s.now = s.now + 0.1; p.tick() end
-        same(did, {'look 0', 'off 0'})
-        -- SB's own list opened: no message, no walk.
-        p.key('back')
-        did, known = {}, false
-        s.now = 5; p.tick() p.key('select')
-        s.W.inven.vis = 4; s.now = 5.2; p.tick()
+    -- Task OL8n: SB's message is looked for each pass from the press on. The first pass is the look's alone (its walk);
+    -- the definition known, none is due. It ends at the message made invisible.
+    sbs_message_is_looked_for_each_pass_from_the_press = function()
+        local p, s, _, R, m = empty_tile({})
+        p.tick() same(m.did, {}, 'no press: no work')
+        m.press('WB_Equip_LookButton2', 'key', 1) same(m.did, {}, 'not in the press')
+        EquipPage.TICK = 0.1 -- The passes between two reads look too.
+        s.now = 1.01; p.tick() same(m.did, {'due', 'look'}, 'the look alone')
+        s.now = 1.02; p.tick() s.now = 1.03; p.tick() same(m.did, {'due', 'look', 'off', 'off'}, 'each pass')
+        m.new = 1
+        s.now = 1.04; p.tick() eq(#m.did, 5)
+        s.now = 1.05; p.tick() s.now = 1.5; p.tick() eq(#m.did, 5, 'hidden: no more')
+        EquipPage.TICK = 0
+        eq(#R.opens, 0)
+    end,
+    -- SB's own list opened, or EquipPage.SB_NONE s with none: no more looks. The last one says so (last).
+    the_look_for_sbs_message_ends_with_sbs_list_or_the_wait = function()
+        local p, s, _, R, m = empty_tile({})
+        m.known = true
+        m.press('WB_Equip_LookButton3', 'pad', 1)
+        s.now = 1.1; p.tick() same(m.did, {'off'})
+        s.W.inven.vis = 4
         for _ = 1, 15 do s.now = s.now + 0.1; p.tick() end
-        same(did, {}, "SB's own list")
+        same(m.did, {'off'}, "SB's own list") eq(#R.opens, 0)
+        eq(count(s.logs, "equip: the wait on SB's earring tile dropped: SB's list opened"), 1)
+        s.W.inven.vis = 1; m.did = {}
+        m.press('WB_Equip_LookButton3', 'pad', 5)
+        for _ = 1, 30 do s.now = s.now + 0.1; p.tick() end
+        eq(m.did[#m.did], 'last') eq(count(m.did, 'last'), 1) same(R.opens, {'head'}, 'the 1 s rule')
+    end,
+    -- A Head page with no accessories: SB's message is left alone.
+    no_accessories_no_look_for_sbs_message = function()
+        local p, s, _, R, m = empty_tile({})
+        m.known = true
+        local subs = s.pm.subs
+        function s.pm.subs(id)
+            local out = {}
+            for _, x in ipairs(subs(id)) do if x ~= EquipPage.SB_NONE_SUB then out[#out + 1] = x end end
+            return out
+        end
+        m.press('WB_Equip_LookButton3', 'key', 1)
+        for _ = 1, 15 do s.now = s.now + 0.1; p.tick() end
+        same(m.did, {}) eq(#R.opens, 0)
+        eq(count(s.logs, "equip: SB's earring tile opened no list: the Head page has no accessories"), 1)
+    end,
+    -- A new message proves that no list comes: the page opens within two reads, by key, pad and click, its message
+    -- hidden once. One hidden for an earlier press (new false) proves nothing: the 1 s rule.
+    a_new_message_opens_the_head_page_at_once = function()
+        for _, how in ipairs({'key', 'pad', 'click'}) do
+            local p, s, B, R, m = empty_tile({})
+            m.known, m.new = true, 1
+            m.press('WB_Equip_LookButton3', how, 1)
+            s.now = 1.1; p.tick() eq(#R.opens, 0) eq(B.focuses[#B.focuses], 'head', how .. ': our Head tile first')
+            B.focus_id = 'head'
+            s.now = 1.2; p.tick() same(R.opens, {'head'}, how) eq(R.sub, 'accessories') eq(held(s), 1)
+            same(m.did, {'off'}, how)
+            if how == 'pad' then p.pad('back') else p.key('back') end
+            B.focus_id = nil
+            m.old, m.did = true, {}
+            m.press('WB_Equip_LookButton3', how, 5)
+            s.now = 5.1; p.tick() s.now = 5 + EquipPage.SB_NONE - 0.05; p.tick() p.tick()
+            eq(#R.opens, 1, how .. ': an old message, the wait goes on')
+            s.now = 5 + EquipPage.SB_NONE + 0.1; p.tick() p.tick()
+            eq(#R.opens, 2, how .. ': the 1 s rule')
+        end
+    end,
+    -- The page opens EquipPage.TICK s after the press at the soonest and never over SB's list: a message of another
+    -- cause may be on screen at the press on a tile whose list opens (13 to 59 ms after a click in a game log).
+    sbs_list_before_the_open_opens_nothing = function()
+        local p, s, B, R, m = empty_tile({})
+        m.known, m.new = true, 1
+        m.press('WB_Equip_LookButton3', 'click', 3)
+        s.now = 3.01; p.tick() eq(B.focuses[#B.focuses], 'head')
+        EquipPage.TICK = 0.1
+        s.now = 3.02; p.tick() eq(#R.opens, 0, 'too soon after the press')
+        s.W.inven.vis = 4; s.now = 3.2; p.tick() eq(#R.opens, 0, "SB's list shows")
+        s.W.inven.vis = 1; s.now = 3.4; p.tick() s.now = 3.6; p.tick() eq(#R.opens, 0, 'the wait is spent')
+        EquipPage.TICK = 0
+        -- By the 1 s rule too.
+        m.new = nil
+        m.press('WB_Equip_LookButton3', 'click', 5)
+        s.now = 5 + EquipPage.SB_NONE + 0.1; p.tick() eq(B.focuses[#B.focuses], 'head')
+        s.W.inven.vis = 4; p.tick() eq(#R.opens, 0)
+    end,
+    -- The first click of a visit opened nothing (4 of 4 in a game test): SB's tile read no hover at the click. Its
+    -- hover a pass later arms the wait, its 1 s from the click. Once a click.
+    sbs_tile_hovered_a_pass_after_the_click_arms_the_wait = function()
+        local p, s, B, R, m = empty_tile({})
+        s.mouse = {500, 500}
+        s.now = 1; p.tick() p.click('left')
+        eq(count(s.logs, 'equip: the grid click named no SB tile'), 1)
+        s.now = 1.1; p.tick()
+        B.sb_hov = 'WB_Equip_LookButton3'
+        s.now = 1.2; p.tick()
+        eq(count(s.logs, "equip: SB's earring tile pressed (hover 200 ms after the click): waiting for SB's list"), 1)
+        s.now = 1.95; p.tick() p.tick() eq(#R.opens, 0)
+        s.now = 1 + EquipPage.SB_NONE + 0.01; p.tick() p.tick()
+        same(R.opens, {'head'}, '1 s from the click')
+        p.key('back')
+        -- Too late, or the pointer moved on: no click on that tile.
+        B.sb_hov = nil; s.now = 5; p.tick() p.click('left')
+        s.now = 5 + EquipPage.CLICK_FOCUS + 0.1; p.tick() B.sb_hov = 'WB_Equip_LookButton3'
+        for _ = 1, 15 do s.now = s.now + 0.1; p.tick() end
+        eq(#R.opens, 1, 'half a second later')
+        B.sb_hov = nil; s.now = 9; p.tick() p.click('left')
+        s.mouse = {900, 500}; B.sb_hov = 'WB_Equip_LookButton3'
+        for _ = 1, 15 do s.now = s.now + 0.1; p.tick() end
+        eq(#R.opens, 1, 'the pointer moved onto it')
+        -- A wait dropped is not armed again by its click.
+        s.mouse = {500, 500}; B.sb_hov = 'WB_Equip_LookButton3'; s.now = 13; p.tick() p.click('left')
+        B.sb_hov = 'WB_Equip_LookButton1'; s.now = 13.1; p.tick()
+        eq(count(s.logs, "equip: the wait on SB's earring tile dropped: another SB tile"), 1)
+        B.sb_hov = 'WB_Equip_LookButton3'
+        for _ = 1, 15 do s.now = s.now + 0.1; p.tick() end
+        eq(#R.opens, 1)
+    end,
+    -- No SB tile named while the wait runs (the pointer left it, its focus not read yet) is no move away. A tile of
+    -- ours hovered or focused since is. Our Head tile's focus left from before the press (after Back) is none.
+    the_wait_ends_with_a_move_not_with_an_unread_tile = function()
+        local function go(how, before, during)
+            local p, s, B, R, m = empty_tile({})
+            B.focus_id = before
+            m.press('WB_Equip_LookButton3', how, 1)
+            during(B)
+            s.now = 1.1; p.tick() s.now = 1.2; p.tick()
+            B.hover_id = nil
+            s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick() p.tick()
+            return #R.opens, s
+        end
+        eq(go('click', nil, function(B) B.sb_id, B.sb_hov = nil, nil end), 1, 'nil goes on')
+        eq(go('click', 'head', function(B) B.sb_id, B.sb_hov = nil, nil end), 1, 'the focus from before the press')
+        local n, s = go('key', nil, function(B) B.sb_id, B.sb_hov, B.hover_id = nil, nil, 'presets' end)
+        eq(n, 0, 'ours hovered')
+        eq(count(s.logs, "equip: the wait on SB's earring tile dropped: a tile of ours"), 1)
+        eq(go('key', nil, function(B) B.sb_id, B.sb_hov, B.focus_id = nil, nil, 'presets' end), 0, 'ours focused')
+    end,
+    -- A second press keeps the first deadline: presses each 0.6 s put the page off for good before.
+    a_second_press_keeps_the_first_deadline = function()
+        local p, s, _, R, m = empty_tile({})
+        m.press('WB_Equip_LookButton3', 'pad', 1)
+        s.now = 1.6; p.tick() p.pad('select')
+        s.now = 1 + EquipPage.SB_NONE + 0.05; p.tick() p.tick()
+        same(R.opens, {'head'})
+    end,
+    -- Between our Head tile's focus and the open a Select is spent: on that tile it opened the page on its first
+    -- category.
+    a_select_before_the_open_is_spent = function()
+        for _, how in ipairs({'pad', 'key'}) do
+            local p, s, B, R, m = empty_tile({})
+            m.known, m.new = true, 1
+            m.press('WB_Equip_LookButton2', how, 1)
+            s.now = 1.1; p.tick() B.focus_id, B.sb_id = 'head', nil
+            eq(p[how]('select'), true, how) eq(#R.opens, 0, how)
+            s.now = 1.2; p.tick()
+            same(R.opens, {'head'}, how) eq(R.sub, 'accessories', how)
+        end
+    end,
+    -- The pause menu on another tab during the wait: nothing opens as the player comes back.
+    the_wait_ends_with_the_equipment_page = function()
+        local p, s, _, R, m = empty_tile({})
+        m.press('WB_Equip_LookButton3', 'key', 1)
+        s.page = 0; s.now = 1.1; p.tick()
+        s.page = 1; s.now = 3; p.tick() p.tick() p.tick()
+        eq(#R.opens, 0)
     end,
     -- Task OL8m: our Head tile opened within the second after a press on SB's empty Glasses or Earring tile lies under
-    -- SB's message too. Not looked up yet: the look comes in a later pass of its own, the message goes in the next.
+    -- SB's message too: it is looked for over our page. Later, or with no such press: nothing.
     our_head_tile_after_a_press_on_sbs_empty_tile_takes_the_message_off = function()
         for _, tile in ipairs({'WB_Equip_LookButton2', 'WB_Equip_LookButton3'}) do
-            local did, known = {}, false
-            local p, s, _, _, _, B, R = on_button({}, nil, {
-                sb_toast = function() did[#did + 1] = 'off'; if known then return 1 end end,
-                sb_look = function() did[#did + 1] = 'look'; known = true; return true end})
-            function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
-            local function press(at) -- SB's tile, then our Head tile 0.3 s later.
-                B.focus_id, B.sb_id = nil, tile; s.now = at; p.tick()
-                p.pad('select')
-                B.focus_id, B.sb_id = 'head', nil; s.now = at + 0.3; p.tick()
-                p.pad('select')
-            end
-            press(1)
-            same(R.opens, {'head'}, tile) same(did, {'off'}, tile .. ': not known, no look in the pass that opened')
-            p.tick() same(did, {'off'}, tile .. ': nor in the tick of that frame')
-            p.tick() same(did, {'off', 'look'}, tile .. ': the look alone')
-            p.tick() same(did, {'off', 'look', 'off'}, tile .. ': the message off')
+            local p, s, B, R, m = empty_tile({})
+            m.press(tile, 'pad', 1)
+            B.focus_id, B.sb_id = 'head', nil; s.now = 1.3; p.tick()
+            p.pad('select') same(R.opens, {'head'}, tile)
+            m.new = 1
             for _ = 1, 20 do s.now = s.now + 0.1; p.tick() end
-            same(did, {'off', 'look', 'off'}, tile .. ': no more')
-            p.pad('back') did = {}
-            press(5) same(did, {'off'}, tile .. ': known now, off at once')
-            for _ = 1, 20 do s.now = s.now + 0.1; p.tick() end
-            same(did, {'off'}, tile)
-            p.pad('back') did = {}
-            -- Later than the second, or with no press on SB's tile: no message of that press.
-            B.focus_id, B.sb_id = 'head', nil; s.now = 5 + EquipPage.SB_NONE + 2; p.tick()
-            p.pad('select') eq(R.up, true) p.tick() same(did, {}, tile .. ': no press before')
+            same(m.did, {'due', 'look', 'off'}, tile .. ': hidden over our page')
+            p.pad('back') m.did = {}
+            B.focus_id, B.sb_id = 'head', nil; s.now = 9; p.tick()
+            p.pad('select') eq(R.up, true) p.tick() same(m.did, {}, tile .. ': no press before')
         end
     end,
     -- Review of 7ba59c6fc: a left click on empty space or on EVE while the keys' focus rests on SB's Earring tile (after

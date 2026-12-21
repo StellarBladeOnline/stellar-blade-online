@@ -258,20 +258,30 @@ None"), then its pieces. Head has no hair: hairs live in the Hair Salon. Head li
 under Accessories, the stock ones too, so a character who owns no earring or face decoration still reaches them.
 The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
-Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. When
-the game's list opens in that time, the game's list keeps the keys. From the Face Decorations icon the page opens on
+Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read, 0.1 s
+(`EquipPage.TICK`) after the press at the soonest. A Select in between is spent. The game opens its list inside the
+press (Ghidra: `FUN_141dc0110` calls the state change `FUN_141db5360`). In a game log it showed 13 to 59 ms after a
+click. A click whose icon reads its hover only within the next 0.5 s starts the wait too, counted from the click. A
+second press keeps the first deadline. Another game icon, an icon of ours hovered or focused, or another page ends the
+wait. When the game's list opens in that time, the game's list keeps the keys.
+From the Face Decorations icon the page opens on
 the worn Glasses row, else on the first one ("Glasses: None"), selected and scrolled into view
 (`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
 "Earring L: None" with no earring worn).
-The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
-message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of logic
-type 0x78 (`SBUIDefinitionData`), found by a walk over the objects that takes 25 to 80 ms. The walk runs in a pass of
-its own in the second half of the wait, so a tile that opens the game's list costs none. The definition found is kept
-for the Lua load. A walk that found none, or a definition the game freed, is walked for again at a later press, 3 times
-in a row at most (`Toast.TRIES`). Our Head icon opened within that second after a press on either tile takes the message
-off too. With the class not known yet it goes three passes after the page opens. The widget gets opacity 0 and stays in
-place, so the game still closes it by itself. The log says how many it found ("equip: SB's short message made invisible
-on 1 widget(s)"). A count of 0 means the message was not found.
+The game answers such a press with its short message "No items available to equip.". A refused press shows it and opens
+no list (Ghidra: `FUN_141dbfbf0`, return 2), so a new message ends the wait at once and the page opens within two reads.
+`equip/toast.lua` makes that message invisible. It looks for it in each pass from the press on, over our page too, until
+it hid one, the game's list shows or 1 s went by. With no press on those icons it does nothing. A message it hid for an
+earlier press proves nothing: the 1 s rule holds then.
+The message's class comes from the game's own UI definition of logic type 0x78 (`SBUIDefinitionData`), found by a walk
+over the objects in the first pass after the press, alone in it (about 2 ms in two game logs). Its `WidgetPath` is a
+soft object path, not a soft class path (Ghidra: record `0x145f2ec48`, kind 0x10). The game appends `_C` to its text
+when that is missing and loads the class (`FUN_1422b6ad0`), so the closet does the same without the load. That the
+stored text has no `_C` is inferred. The log says it. A walk that found nothing is made again at a later press, 3
+times in a row at most (`Toast.TRIES`). Only a message on top of the screen gets opacity 0. It stays in place, so the
+game still closes it by itself. The log tells the cases apart, once a press, each after "equip: SB's short message: ":
+`class not in memory: <path>`, `no widget on top (<n> nested)`, `<n> widget(s) hidden <ms> ms after the press`, then
+the opacity 0.3 s later.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
