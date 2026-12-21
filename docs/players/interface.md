@@ -552,7 +552,7 @@ During a session, in the PvP lobby (Xion's training room or a hall lobby), in On
 with `sbo loopback`, Enter opens a text box at the top left of the screen, under the feed. It opens in a world only,
 and not while the game is paused or shows the mouse cursor for one of its own screens. In a hall lobby it does not
 open while EVE sits on one of the game's chairs: Enter there picks the game's Get up. While the box is open, the game
-ignores its own keys, so EVE stands still, and the mod's keys (F5, F6, F8) do nothing. If the game pauses or shows the
+ignores its own keys, so EVE stands still. The mod's keys (F5, F6, F8) do nothing. If the game pauses or shows the
 mouse cursor while the box is open (EVE dies, or your friend's photo mode pauses your game), the box closes and what
 you typed is lost. Alt+Enter never opens it.
 
@@ -624,7 +624,7 @@ which keeps working. Other scripts than the Latin one need the keyboard and the 
   second. Lines typed faster wait their turn. A line that finds four waiting turns red and ends with `(not sent)`. The
   server never sends you your own line back. After a map change the box and the history stay while the game joins the
   new map. A line typed during that join turns red too. 30 s with no welcome from the server ends the chat as the end of
-  a session does. A Coop group in Online chats the same way: its lines go through the server too.
+  a session does. A group in Online chats the same way: its lines go through the server too.
 - Outside a Coop session, the PvP lobby and Online, Enter shows `Chat needs a session or the PvP lobby.`, at most once
   every 10 s.
 - `chat=off` in [sbo-settings.txt](settings.md#sbo-settingstxt), or the Chat section of the Settings tab, hides your
