@@ -181,8 +181,8 @@ chat_active,in_world,kit_ready=false,false,false
 
 -- Online (the SBO realm, online.mmo's realm; SBO Xion is one of its maps): from its welcome (realm=on) the chat holds a
 -- session with no Coop session at all. Its lines go to the realm only (link.say with their scope), never stay on our
--- screen alone. A map change's new join (signing, joining, hello) keeps it for 30 s of passes, then it ends; off or
--- closed ends it at once.
+-- screen alone. A map change keeps it for 30 s of passes, then it ends: its loading screen (no pawn: realm map 0, so
+-- closed for "no map") and its new join (signing, joining, hello). Only off ends it at once.
 settings_text,status_text,link_mode='',plain,'none'
 load_main(true)
 in_world,kit_ready=true,true
@@ -213,6 +213,18 @@ held,to_realm=realm_session()
 assert(held=='true' and to_realm=='true','A new join after a map change: still held')
 for _=1,120 do quarter() end
 assert(realm_session()=='false','30 s of passes with no welcome: no session')
+status_text=plain..REALM:format('on'); quarter(); quarter()
+assert(realm_session()=='true')
+status_text=plain..REALM:format('closed'); quarter(); quarter()
+held,to_realm=realm_session()
+assert(held=='true' and to_realm=='true','A loading screen (closed, no map): still held')
+status_text=plain..REALM:format('signing'); quarter(); quarter()
+assert(realm_session()=='true','Its new join after the load: still held')
+status_text=plain..REALM:format('on'); quarter(); quarter()
+assert(realm_session()=='true')
+status_text=plain..REALM:format('closed'); quarter(); quarter()
+for _=1,120 do quarter() end
+assert(realm_session()=='false','Closed for 30 s of passes (a refusal or a ban): no session')
 status_text=plain..REALM:format('on'); quarter(); quarter()
 assert(realm_session()=='true')
 status_text=plain..REALM:format('off'); quarter(); quarter()

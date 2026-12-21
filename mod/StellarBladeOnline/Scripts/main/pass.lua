@@ -8,8 +8,9 @@ local T=require('ui.text')
 -- The chat alone in the SBO lobby said its notice (chat.alone) in this alone stretch.
 local alone_told=false
 -- Online's chat goes through the SBO realm (online.mmo's realm) from its welcome until REALM_GRACE s of passes past
--- its last pass welcomed. A map change's new join thus keeps the history and the box (a line typed meanwhile shows not
--- sent). realm_at: the chat clock at the last pass with a welcomed session; nil once the realm is off or closed.
+-- its last pass welcomed. A map change (its loading screen, then its new join) thus keeps the history and the box (a
+-- line typed meanwhile shows not sent). realm_at: the chat clock at the last pass with a welcomed session; nil once the
+-- realm is off.
 local REALM_GRACE=30
 local realm_at=nil
 -- A member of the Steam lobby past the handshake, in any ghost slot: link.chatting() reads the slot-0 member only,
@@ -89,8 +90,9 @@ if M.link then
         -- realm only, never on the Steam link too. The realm's stub answers nothing: no realm.
         local state=M.guarded('realm',M.realm.state)
         local phase=type(state)=='table' and state.phase or nil
-        if phase=='on' then realm_at=M.chat_clock elseif phase~='signing' and phase~='joining' and phase~='hello'
-            and phase~='lost' then realm_at=nil end
+        -- A map change's loading screen (no pawn: realm map 0, closed for "no map") and its new join keep realm_at;
+        -- only off ends it at once. A refusal or a ban stays closed: the grace ends it.
+        if phase=='on' then realm_at=M.chat_clock elseif phase=='off' or phase==nil then realm_at=nil end
         local realm=not M.off and realm_at~=nil and M.chat_clock-realm_at<REALM_GRACE
         if M.off or chatting~=nil or realm then
             M.guarded('chat',M.chat.session,not M.off and (heard or alone or realm),realm)
