@@ -205,10 +205,11 @@ on Custom says Custom.
 The Earring list gets the pack earrings after the game's earrings. A row of ours shows its preview picture, else the
 outfit's own picture from its pack, else the slot's glyph. The game's detail panel shows our row's name.
 
-The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the
-closet's piece of that list (the game's piece under the kept head pieces and colours). A suit of the game's that the
-closet put on the studio is never taken for the game's own worn suit, also after the menu closed on it. While a `sbo character` row is
-worn, the studio shows that character in her own outfit. Our rows then go on her at her own height, on the body the
+The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the closet's
+piece of that list (the game's piece under the kept head pieces and colours). A suit of the game's that the closet put
+on the studio is never taken for the game's own worn suit, also after the menu closed on that studio. On a new studio
+that same suit is the game's own. While a `sbo character` row is worn, the studio shows that character in her own
+outfit. Our rows then go on her at her own height, on the body the
 characters module draws over her. Under a character whose head is part of her body (Hazel) our rows do not go on the
 studio. The game's suits are the characters module's to show there (see
 [Suits on the worn character](../characters/characters.md#suits-on-the-worn-character)). Select (A on a pad, Enter or
@@ -287,11 +288,11 @@ key, a closed page or the end of the hold drops it. The log says why. The page h
 They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
 entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The game then draws
 its entries again with other rows, so the next read that finds entries drawn checks all of them, with input or not. The
-log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that lands
-off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read
-the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the
-game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an
-icon is the game's own Back.
+log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that
+lands off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no
+pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the
+page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view.
+Back on an icon is the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
