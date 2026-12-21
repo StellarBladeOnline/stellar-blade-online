@@ -2717,13 +2717,15 @@ function EquipPage.new(o)
     end
     -- The native count gives a read's presses and double clicks with no order. was: the last press before this press.
     -- true when a double click of the same read can only be on this press's row: the last press was on the same row (on
-    -- SB's list at the same place too, pace.near) or was EquipPage.PAIR_MAX s old at the read before the last one
-    -- (pace.read_was). A hitch holds clicks for one read, so that read's own time says nothing about when they came. A
-    -- click may also have waited in Windows' queue past the last read. shortcut: assumes the queue is emptied between
-    -- two reads, count in order in the DLL if it is not.
+    -- SB's list at the same place too, pace.near, unless both are known rows of ours, which then differ) or was
+    -- EquipPage.PAIR_MAX s old at the read before the last one (pace.read_was). A hitch holds clicks for one read, so
+    -- that read's own time says nothing about when they came. A click may also have waited in Windows' queue past the
+    -- last read. shortcut: assumes the queue is emptied between two reads, count in order in the DLL if it is not.
     function pace.press_sure(was)
         local now=pace.pressed
-        return not (was and now) or was.id==now.id or was.x~=nil and pace.near(was,now)
+        if not (was and now) or was.id==now.id then return true end
+        local two=type(was.id)=='string' and type(now.id)=='string'
+        return not two and was.x~=nil and pace.near(was,now)
             or (pace.read_was or -math.huge)-was.at>=EquipPage.PAIR_MAX
     end
     -- Every page closed with no refill (forget, stop): what each entry hid back, top first.
@@ -2835,6 +2837,7 @@ function EquipPage.new(o)
             pace.dbl=not front and {kind=now.kind,id=row and row.id,i=i>=0 and i or nil,x=x,y=y,at=clock()} or nil
             local at=pace.pressed
             at.id,at.x,at.y=row and row.id or {},x,y -- {}: not one of our rows, so its place names it.
+            at.line=line -- What was read, for the log of a double click refused with it (pace.press_sure).
         elseif how=='double' and not front then
             if not d then cause='its first press is not known, or other input came between'
             elseif d.kind~=now.kind or not pace.near(d,{x=x,y=y}) then cause='its first press was at another place'
@@ -4594,8 +4597,9 @@ function EquipPage.new(o)
                     -- The Hair Salon keeps its own rule (a click on the tile under the cursor wears it).
                     if (d or 0)>0 and not sure and #stack==0 and sb_list_shown() then
                         pace.dbl,d=nil,0
-                        log("equip: a double click on SB's list wears nothing: read with a press, it may belong to "..
-                            'the press before that one')
+                        log(("equip: a double click on SB's list wears nothing: read with a press, it may belong to "..
+                            'the press before that one (%s)'):format(
+                            pace.pressed and pace.pressed.line or 'nothing read'))
                     end
                     if c==0 and (d or 0)>0 then pace.pressed=nil end -- Read alone: it ends its press's pair.
                     pace.read_was,pace.read_at=pace.read_at,t

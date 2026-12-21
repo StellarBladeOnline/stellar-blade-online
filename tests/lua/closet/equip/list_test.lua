@@ -649,6 +649,54 @@ return run('list', {
         lv.hover(nil)
         for _, was in ipairs({false, true, 0}) do eq(at(4.5, was), 'no row under the pointer', 'a blank') end
     end,
+    -- The limit of List.pressed, pinned: no read gives the part of a row a long list rests on, also at its top. So the
+    -- space between two rows is not told from them: a press there with no hover counts on the selected row beside it.
+    -- Turn these checks round once the scroll offset is read.
+    a_press_between_two_rows_of_a_long_list_counts_on_the_selected_one = function()
+        local ROWS = require('closet.equip.region_list').ROWS
+        for _, first in ipairs({0, 10}) do
+            for _, total in ipairs({9, 40}) do
+                if first + 8 < total then
+                    local y = ROWS.y + 5 * ROWS.pitch - ROWS.gap / 2 -- Under the fifth drawn row, its list at rest.
+                    local function at(sel, was)
+                        return (List.pressed({x = 845, y = y, was = was, sel = sel, hovers = {}, first = first,
+                            last = first + 8, total = total, filled = total}, ROWS))
+                    end
+                    for _, was in ipairs({false, first + 4}) do
+                        eq(at(first + 4, was), first + 4, 'the row above the space')
+                    end
+                    eq(at(first + 5), first + 5, 'the row below it')
+                    eq(at(first + 3), nil) eq(at(first + 6), nil, 'no other row')
+                end
+            end
+        end
+        -- A list too short to scroll rests on whole rows: the space is no row.
+        eq((List.pressed({x = 845, y = ROWS.y + 5 * ROWS.pitch - ROWS.gap / 2, sel = 4, hovers = {}, first = 0, last = 7,
+            total = 8, filled = 8}, ROWS)), nil)
+    end,
+    -- RegionList.ROWS is measured on 16:9 screens. A press that moved the selection onto the row that reads hovered was
+    -- on it, wherever the list is drawn. In every other case the place must hold the row.
+    a_press_that_moved_the_selection_onto_the_hovered_row_needs_no_place = function()
+        local ROWS = require('closet.equip.region_list').ROWS
+        local function at(x, y, sel, was, hover, filled)
+            local i, cause = List.pressed({x = x, y = y, was = was, sel = sel, hovers = {hover}, first = 0, last = 8,
+                total = 40, filled = filled or 40}, ROWS)
+            return i or cause
+        end
+        local y = ROWS.y + 4 * ROWS.pitch + 80
+        for _, p in ipairs({{1799, y}, {845, 200}, {845, 2100}, {845, y + 3 * ROWS.pitch}}) do
+            eq(at(p[1], p[2], 4, 2, 4), 4, 'moved from row 2 onto the hovered row')
+            eq(at(p[1], p[2], 4, true, 4), 4, 'its double click')
+        end
+        for _, was in ipairs({4, -1, false}) do
+            eq(at(1799, y, 4, was, 4), 'no row under the pointer', 'not shown to have moved: ' .. tostring(was))
+        end
+        eq(at(1799, y, 4, nil, 4), 'no row under the pointer', 'the selection before not known')
+        eq(at(1799, y, 4, 2), 'no row under the pointer', 'no hover')
+        eq(at(1799, y, 4, 2, 5), 'no row under the pointer', 'another row hovered')
+        eq(at(845, y, 4, 2, 5), 'the hovered row is not the selected one')
+        eq(at(1799, y, 4, 2, 4, 4), 'no row under the pointer', "one of SB's blanks")
+    end,
     -- After a refill (the filter, a favourite) the page puts the selection back on the row with the same id.
     select_id_selects_our_row_after_a_refill = function()
         F.reset()

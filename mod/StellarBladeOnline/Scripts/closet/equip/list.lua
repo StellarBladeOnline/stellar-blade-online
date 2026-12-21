@@ -751,15 +751,23 @@ end
 -- itself while a button holds the capture skips the enter (0x142cdbc1f, 0x142cdbc24) yet stores the widgets under the
 -- pointer as seen (0x142cea240) [V Ghidra 26123051], so the row under the pointer can stay unhovered. Inferred: that is
 -- what happened in the 4 misses.
--- So the row is SB's selected one (its ListView selects the row pressed) when the pointer's place can be on it. A
--- hover must name the same row when one is read. Two signs that name different rows give none.
+-- So the row is SB's selected one when the pointer's place can be on it. A row not selected yet selects itself on the
+-- left button's down: 0x143cd2e80, the row's mouse down (vtable 0x1461d48b0 +0x58), asks its list whether it is
+-- selected (+0x10, 0x143cd2fdb) and selects it if not (+0x28, 0x143cd3005) [V Ghidra 26123051]. A hover must name the
+-- same row when one is read. Two signs that name different rows give none.
+-- One case needs no place: the press moved the selection onto the row that reads hovered. RegionList.ROWS is measured
+-- on 16:9 screenshots, so SB may draw its list elsewhere on another screen.
 -- r: x, y the pointer (nil: not known), first, last the drawn entries' indexes, total the items, filled those that are
 -- no blank of SB's, sel the selection (-1: none), hovers the entries that read hovered, was (self.pressed). R:
 -- RegionList.ROWS. Answers the row's index, or nil and why. Then what was read.
 -- The list may rest on a part of a row (a wheel notch moves it by a part [V Ghidra 26123051: 0x142e26300]) that no read
 -- gives, so the place names one row or two neighbours (lo to hi).
--- shortcut: with the list off its top the 10 units between two rows cannot be told from the rows. A double click there
--- wears the selected row when that row is one of the two beside it. Read the scroll offset in the DLL if it matters.
+-- shortcut: in every list that can scroll (more items than the 8.3 to 8.65 rows of its view), at its top too, the 10
+-- units between two rows cannot be told from the rows. A double click there wears the selected row beside it, or takes
+-- it off, with no hover and no move of the selection. To refuse it the DLL must read the part of a row scrolled away:
+-- the double +0x418 of the table view at UListViewBase +0x208 counts rows (written at 0x142e2513b, its fraction handed
+-- to the row panel at 0x142e251fb) [V Ghidra 26123051]. None of the ListView's functions gives it to Lua
+-- (closet/equip/region_list.lua, After a scroll).
 function List.pressed(r,R)
     local x,y,s=r.x,r.y,r.sel
     local h=r.hovers[1]
@@ -779,7 +787,9 @@ function List.pressed(r,R)
     local line=('pointer %s, entries %s to %s of %d drawn, row by place %s, hovered %s, SB selected %d'):format(
         known and ('%.0f,%.0f'):format(x,y) or 'not known',tostring(r.first),tostring(r.last),r.total,place,
         #r.hovers>0 and table.concat(r.hovers,' ') or 'none',s)
-    local shown=h==s or r.was==true or r.was and r.was~=s -- The press moved the selection: it was on a row.
+    local moved=r.was==true or r.was and r.was~=s -- The press moved the selection: it was on a row.
+    if moved and r.was~=-1 and h==s and s>=0 and s<r.filled then return s,nil,line end
+    local shown=h==s or moved
     local cause=nil
     if known and not lo or not (known or h) or lo and lo>=r.filled then cause='no row under the pointer'
     elseif s<0 then cause='SB selected no row'

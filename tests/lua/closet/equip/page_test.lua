@@ -5825,6 +5825,34 @@ return run('page', {
         h.s.mouse = {848, h.s.mouse[2] + 3}; h.s.clicks, h.s.dbls = 1, 1; h.pass()
         same(h.fits(), {'b'}, 'a double click read with a press 6 units off')
     end,
+    -- Two presses on two known rows are two places, however near: the double click may be the first one's.
+    two_rows_pressed_less_than_a_drag_apart_wear_nothing = function()
+        local h = sb_list()
+        local edge = RegionList.ROWS.y + 5 * RegionList.ROWS.pitch
+        h.hover('b'); h.select('b'); h.miss(845, edge - 3)
+        h.hover('c'); h.select('c'); h.miss(845, edge + 3, 1); h.pass(5)
+        same(h.fits(), {})
+    end,
+    -- A screen on which SB draws its list off RegionList.ROWS (another aspect ratio): a double click that selects the
+    -- row it hovers wears it. The place stays a must with no hover or no move of the selection (the scrollbar).
+    a_double_click_on_sbs_list_drawn_elsewhere_wears_the_hovered_row = function()
+        for _, one_read in ipairs({false, true}) do
+            local function click(h)
+                local y = RegionList.ROWS.y + 4 * RegionList.ROWS.pitch + 80
+                if one_read then h.miss(1799, y, 1) else h.miss(1799, y); h.double() end
+                h.pass(5)
+            end
+            local h = sb_list()
+            h.hover('b'); h.select('b'); click(h)
+            same(h.fits(), {'b'}, 'selected by its first press and hovered')
+            h = sb_list()
+            h.hover(nil); h.select('b'); click(h)
+            same(h.fits(), {}, 'no hover')
+            h = sb_list()
+            h.hover('b'); h.select('b'); h.pass(200); click(h)
+            same(h.fits(), {}, 'selected before the press')
+        end
+    end,
     -- One press never wears, also with a hover that comes 5 s later after a gap with no pass. A double click on SB's
     -- own row stays SB's.
     one_press_or_sbs_own_row_on_sbs_list_wears_nothing_of_ours = function()
@@ -5845,7 +5873,8 @@ return run('page', {
         h.hover('c'); h.press('c', 1); h.pass(100)
         same(h.fits(), {})
         eq(count(h.s.logs, "equip: a double click on SB's list wears nothing: read with a press, it may belong to the "
-            .. 'press before that one'), 1)
+            .. 'press before that one (pointer 845,1397, entries 0 to 8 of 9 drawn, row by place 5 or 6, hovered 5, SB '
+            .. 'selected 5)'), 1, table.concat(h.s.logs, ' | '))
     end,
     -- On SB's list: a click on our selected row wears it only while the pointer is over it.
     a_click_on_sbs_list_acts_only_on_the_row_under_the_pointer = function()
