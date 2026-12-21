@@ -156,6 +156,15 @@ inline std::string profile_msg(uint32_t look, const Outfit &outfit, const std::s
   return m + n;
 }
 
+// chat (0x41), inside a rel: scope (0 say, 1 channel), then the line as u8 len and 1 to kMaxChat bytes (relay.md
+// "chat", 3 + len bytes). The caller cleans the text and never sends an empty one: the relay drops it.
+inline std::string chat_msg(uint8_t scope, const std::string &text) {
+  const std::string t = wire_detail::cut(text, kMaxChat);
+  std::string m(1, char(kChatOut));
+  wire_detail::put(m, scope, 1), wire_detail::put(m, t.size(), 1);
+  return m + t;
+}
+
 // travel (0x46, wire 5), inside a rel: a move of EVE the game declares before the relay sees it. what: 1 warp, 2
 // respawn, 3 load, 4 put, 5 sp (online/mmo/travel/declare.h); then has_target (0 or 1) and the target's x, y and z in
 // cm as i32, all 0 with no target. 14 bytes after the kind (C3). The relay's strict read refuses an axis beyond

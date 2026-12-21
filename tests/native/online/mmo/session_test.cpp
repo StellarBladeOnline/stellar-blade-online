@@ -3,12 +3,13 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/session.h on a fake clock: hello every 500 ms and the end after 10, the welcome, presence at 10 a second
 // and never before a place, ping every 2 s, the ack of a rel at the next datagram, rel numbers delivered in order only,
-// the roster, mid and far sets by tick, chat and notice lines with no full SteamID, the clock sample of the lowest rtt,
+// the roster, mid and far sets by tick, notice lines with no full SteamID, the clock sample of the lowest rtt,
 // 15 s of silence, the relay's bye and our leave sent three times; the look in hello and presence, a profile on the
 // reliable queue at a change, its resends and the give-up with bye lost. Wire 4 (DESIGN 8.2, 16): the newest aseq per
 // slot with its wrap and resets, the elapsed math, the viewer's range rules, look and outfit per member, rb_gap, one
 // profile a second, her presence from the latest state (Mine) and a tier flip that keeps who. Wire 5: travel on the
-// reliable queue, travel load first after a welcome that followed a map change, bye removed.
+// reliable queue, travel load first after a welcome that followed a map change, bye removed. Chat both ways for Lua's
+// feed only (sbo-chat.txt's realm lines), paced to the relay's chat bucket, counts only in the log.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
 
@@ -89,6 +90,17 @@ const bodies::BodySlot &slot_of(Session &s, uint8_t n) {
   s.fill(slots, ids, names);
   return slots[n];
 }
+std::string bytes_of(std::initializer_list<int> b) {
+  std::string s;
+  for (int v : b)
+    s.push_back(char(v));
+  return s;
+}
+std::string ack_of(uint16_t next) {
+  std::string s(1, char(kAck));
+  le(s, next, 2);
+  return s;
+}
 bool has(const std::vector<std::string> &out, uint8_t kind) {
   for (auto &d : out)
     for (size_t i = 0; i < d.size();) {
@@ -149,8 +161,10 @@ int main() {
   gone += char(5);
   s.take(parse(rel(2, chat) + rel(3, note) + rel(4, gone)), 2300, 0);
   lines = s.take_lines();
-  assert(s.roster() == 1 && lines.size() == 5);
-  assert(lines[2] == "chat say #9999: he?ll" && lines[3] == "notice: busy" && lines[4] == "roster remove: slot 5");
+  assert(s.roster() == 1 && lines.size() == 4);
+  assert(lines[2] == "notice: busy" && lines[3] == "roster remove: slot 5"); // Chat never in the log lines.
+  const std::vector<std::string> heard = s.take_chat();
+  assert(heard.size() == 1 && heard[0] == "realm say #9999\thell" && s.take_chat().empty());
   // World lines (wire 2) go to take_world() in order, once each, not to the log lines.
   std::string world_a(1, char(kWorld)), world_b(1, char(kWorld));
   world_a += char(4), world_a += "wx a", world_b += char(4), world_b += "wx b";
@@ -520,6 +534,70 @@ int main() {
     assert(r.end() == End::bye && r.bye() == Bye::removed && std::string(word(r.bye())) == "removed");
     r.travel(3, false, 0, 0, 0); // Ended: nothing queued, nothing sent.
     assert(r.due(20, nullptr).empty());
+  }
+  // Chat (relay.md "chat"): our lines go as chat rels after the welcome, one a second (the relay's chat bucket), four
+  // waiting at most; a refused one gives Lua a fail line. Hers reach Lua's lines with her roster name (else '#' and the
+  // last 4 digits of her SteamID) and the scope, cleaned as the relay cleans. They are never a log line: the log's chat
+  // line holds counts only.
+  {
+    std::string text;
+    assert(say_scope("\tsay hi there\n", text) == 0 && text == "hi there\n");
+    assert(say_scope("\tchannel x", text) == 1 && text == "x");
+    assert(say_scope("hi", text) == kNoScope && say_scope("\tshout x", text) == kNoScope);
+    assert(say_scope("say hi", text) == kNoScope && say_scope("", text) == kNoScope);
+
+    Session c;
+    c.open(0, 0, kNoOutfit, "");
+    assert(!c.say(0, "too soon") && c.take_chat() == std::vector<std::string>{"fail"}); // Before the welcome.
+    c.due(0, nullptr);
+    c.take(parse(welcome(1)), 0, 0);
+    c.take(parse(rel(0, add(4, 76561198100000011ull, "Lily Rose"))), 0, 0);
+    c.take_lines();
+    assert(c.due(1, nullptr).size() == 1); // The roster's ack.
+    assert(c.say(1, " Hello\x01\xe2\x80\xae all \n") && c.say(0, "two") && c.say(0, "three") && c.say(0, "four"));
+    assert(!c.say(0, "five") && !c.say(0, " \x01 ") && !c.say(kNoScope, "x"));
+    assert(c.take_chat() == (std::vector<std::string>{"fail", "fail", "fail"}));
+    auto out = c.due(100, nullptr);
+    assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(1, "Hello all")));
+    assert(out[0] == bytes_of({0x22, 0, 0, 0x41, 1, 9}) + "Hello all");
+    assert(!has(c.due(599, nullptr), kRel)); // One a second; its resend not due yet either.
+    out = c.due(1100, nullptr);             // Resent with the next one: rels 0 and 1.
+    assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(1, "Hello all")) + rel_msg(1, chat_msg(0, "two")));
+    c.take(parse(ack_of(2)), 1150, 0);
+    assert(c.say(0, "five") && "room again");
+    out = c.due(2100, nullptr); // The ping goes after it.
+    const std::string third = rel_msg(2, chat_msg(0, "three"));
+    assert(out.size() == 1 && out[0].compare(0, third.size(), third) == 0 && out[0].size() == third.size() + 5);
+    assert(c.take_chat_count() == "chat: 0 in, 3 out" && c.take_chat_count().empty());
+
+    // Hers: the roster's name, else #0042 (zero padded), say or channel; the text cleaned; in order.
+    std::string from_lily(1, char(kChatIn)), from_stranger(1, char(kChatIn)), only_controls(1, char(kChatIn));
+    from_lily += char(1), le(from_lily, 76561198100000011ull, 8), from_lily += char(9), from_lily += "  salut\x01 ";
+    from_stranger += char(0), le(from_stranger, 76561198100000042ull, 8), from_stranger += char(4);
+    from_stranger += "near";
+    only_controls += char(0), le(only_controls, 5, 8), only_controls += char(2), only_controls += "\x01\x02";
+    c.take(parse(rel(1, from_lily) + rel(2, from_stranger) + rel(3, only_controls)), 2200, 0);
+    const std::vector<std::string> got = c.take_chat();
+    assert(got.size() == 2 && got[0] == "realm channel Lily Rose\tsalut" && got[1] == "realm say #0042\tnear");
+    const std::vector<std::string> logged = c.take_lines();
+    const std::string counted = c.take_chat_count();
+    assert(logged.empty() && counted == "chat: 2 in, 0 out");
+    for (const char *secret : {"salut", "near", "Hello", "three", "Lily", "#0042", "76561198100000042"})
+      assert(counted.find(secret) == std::string::npos);
+
+    // More than 64 lines waiting for Lua: the rest dropped and counted.
+    std::string many;
+    for (int i = 0; i < 70; ++i) {
+      std::string m(1, char(kChatIn));
+      m += char(0), le(m, 7, 8), m += char(1), m += "x";
+      many += rel(uint16_t(4 + i), m);
+    }
+    c.take(parse(many), 2300, 0);
+    assert(c.take_chat().size() == 64 && c.take_chat_count() == "chat: 64 in, 0 out, 6 dropped");
+
+    // The leave: nothing more goes; a line typed then is refused.
+    c.leave();
+    assert(!c.say(0, "late") && c.take_chat() == std::vector<std::string>{"fail"});
   }
   std::puts("mmo_session_test ok");
 }

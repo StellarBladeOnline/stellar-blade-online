@@ -411,6 +411,16 @@ public:
     return (realm_.wanted() && realm_.map() && realm_.phase() == sbo::mmo::Phase::signing) || namer_.due() ||
            chooser_.due() || desk_.due() || !gm_wait_.empty() || entry_.due();
   }
+  // A line Lua typed for the realm (sbo-say.txt's line that starts with a tab, online/mmo/session.h's say_scope): into
+  // the session, which sends it once welcomed; false when refused, with a fail line for Lua. Never logged.
+  bool say(const std::string &line) {
+    std::string text;
+    const uint8_t scope = sbo::mmo::say_scope(line, text);
+    return session_.say(scope, text);
+  }
+  // The realm's lines for sbo-chat.txt (online/mmo/session.h's take_chat), kept past the session's end until taken.
+  std::vector<std::string> take_chat() { return session_.take_chat(); }
+  bool chat_waiting() const { return session_.chat_waiting(); }
   // The title's Online flow: "entry api <words>" (online/entry/api.h); the log line.
   std::string entry(const std::string &words) {
     if (!sbo::kSignIn)
@@ -701,6 +711,8 @@ private:
       send(plain_out);
     for (const std::string &line : session_.take_lines())
       event("realm " + line);
+    if (const std::string counted = session_.take_chat_count(); !counted.empty()) // Counts only, never a text.
+      event("realm " + counted);
     for (std::string &line : session_.take_world()) // Kept past the session's end: steam.cpp takes them this pass.
       world_.push_back(std::move(line));
     if (session_.end() != sbo::mmo::End::none) {

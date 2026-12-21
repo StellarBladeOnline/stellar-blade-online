@@ -5,9 +5,10 @@
 // until the welcome, at most 10; then presence 10 a second, ping every 2 s and an ack within 100 ms of a rel; the
 // reliable layer's receiving half, delivering numbers in order only; the roster of the channel; the mid and far sets
 // by tick and, per slot (wire 4), the tier, the newest sample and the action record under DESIGN 8.2's aseq rule, for
-// the bodies' table (fill); chat and notices as log lines; the world lines of wire 2 for the weather; the
-// clock sample of the lowest rtt of the last 8 pongs; bye three times on leave; its end on 10 hellos with no
-// welcome, 15 s of silence or a bye from the relay. The look (DESIGN 6.2 of the character creator) and the outfit
+// the bodies' table (fill); notices as log lines; her chat lines both ways, for Lua's chat feed only (sbo-chat.txt,
+// never a log line: online/session/chat.lua's rule), paced to the relay's chat bucket; the world lines of wire 2 for
+// the weather; the clock sample of the lowest rtt of the last 8 pongs; bye three times on leave; its end on 10 hellos
+// with no welcome, 15 s of silence or a bye from the relay. The look (DESIGN 6.2 of the character creator) and the outfit
 // record (wire 4): hello and presence carry the kept ones; a change after the first hello queues a profile, at most one
 // a second with the newest values. The reliable layer's sending half (relay.md
 // "Reliable layer"): numbers from 0, at most 64 in flight, every one resent after 500 ms with the wait doubled, the
@@ -17,7 +18,7 @@
 // tests/native/online/mmo/session_test.cpp checks it.
 #pragma once
 
-#include "link/protocol.h" // clean
+#include "link/protocol.h" // clean, chat_clean
 #include "online/mmo/acts/acts.h"     // LatestValue, the anim modes
 #include "online/mmo/bodies/table.h"  // Slots
 #include "online/mmo/wire.h"
@@ -25,6 +26,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <deque>
 #include <map>
 #include <string>
@@ -43,10 +45,27 @@ constexpr uint64_t kProfileMs = 1000;    // relay.md: one profile a second, a fa
 // of the last 5 ticks (one far batch). A whole lost batch moves no tick; these keep a slot whose part of a batch split
 // over several datagrams was lost. A slot that left shows it 2 mid ticks or one far batch late.
 constexpr uint16_t kMidKeepTicks = 2, kFarKeepTicks = 5;
+// relay.md "Limits": the chat bucket takes 1 new chat rel a second with a burst of 5. It drops the rest and closes a
+// session that floods it for 5 s (bye flood). Ours go one a kChatMs, kChatWait waiting at most: more are refused.
+constexpr uint64_t kChatMs = 1000;
+constexpr size_t kChatWait = 4;
+constexpr size_t kChatInbox = 64; // Lines for Lua not taken yet; more are dropped and counted.
+constexpr uint8_t kNoScope = 2;   // say_scope(): not a realm line.
 
 // What ended a session: none yet, no welcome after kHellos hellos, kSilenceMs with no datagram, the relay's bye
 // (Session::bye() says why) or our own leave.
 enum class End : uint8_t { none, no_welcome, silent, bye, left };
+
+// A line Lua typed for the realm, as sbo-say.txt holds it (core/link.lua's say with a scope): a tab, say or channel, a
+// space, then the text. Its scope (0 say, 1 channel) with the text in text, else kNoScope: a line for the Steam link,
+// which never starts with a tab (Lua's clean drops every control).
+inline uint8_t say_scope(const std::string &line, std::string &text) {
+  const std::string say = "\tsay ", channel = "\tchannel ";
+  const uint8_t scope = line.rfind(say, 0) == 0 ? 0 : line.rfind(channel, 0) == 0 ? 1 : kNoScope;
+  if (scope != kNoScope)
+    text = line.substr(scope ? channel.size() : say.size());
+  return scope;
+}
 
 class Session {
 public:
@@ -71,6 +90,18 @@ public:
   void travel(uint8_t what, bool has_target, int32_t x, int32_t y, int32_t z) {
     if (end_ == End::none)
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), travel_msg(what, has_target, x, y, z)));
+  }
+  // A line she typed (say_scope's scope and text): chat_clean()ed and queued after the welcome, it goes as a chat rel,
+  // one a kChatMs at most. False, with a fail line for Lua, when it cannot go: before the welcome, after the end or
+  // the leave, kChatWait lines waiting, kNoScope, or nothing left of it. A line still waiting at the end never goes.
+  bool say(uint8_t scope, const std::string &text) {
+    const std::string line = chat_clean(text);
+    if (!welcomed_ || end_ != End::none || leaving_ || scope > 1 || line.empty() || says_.size() >= kChatWait) {
+      for_lua("fail");
+      return false;
+    }
+    says_.push_back(chat_msg(scope, line));
+    return true;
   }
   // The worn character's look and her outfit record: the next hellos and presences carry them. A change after the
   // first hello queues one profile with the session's name (empty since wire 3: sbo-api names her); it goes after the
@@ -140,6 +171,10 @@ public:
       profile_rel_ = uint16_t(rel_base_ + rels_.size());
       rels_.push_back(rel_msg(profile_rel_, profile_msg(look_, outfit_, name_)));
       profile_due_ = false, profile_sent_ = true, profile_flying_ = true;
+    }
+    if (!says_.empty() && (!chat_sent_ || now_ms >= chat_ms_ + kChatMs)) {
+      rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front()));
+      says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++chat_out_;
     }
     for (; flying_ < rels_.size() && flying_ < kRelInFlight; ++flying_) {
       if (!flying_)
@@ -277,10 +312,26 @@ public:
       ids[n] = member.id, names[n] = member.name;
     }
   }
-  // The log lines since the last call: welcome, roster changes, chat, notices, pull asks, channel moves.
+  // The log lines since the last call: welcome, roster changes, notices, pull asks, channel moves. Never chat.
   std::vector<std::string> take_lines() { return std::move(lines_); }
   // The world lines (wire 2, online/mmo/world.h) since the last call, in order.
   std::vector<std::string> take_world() { return std::move(world_); }
+  // The lines for Lua's chat feed since the last call, oldest first, for sbo-chat.txt (glue/steam.cpp): "realm <say|
+  // channel> <name>\t<text>" for each line the relay passed on (the sender's roster name, else '#' and the last 4
+  // digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say() refused.
+  std::vector<std::string> take_chat() { return std::move(chat_); }
+  bool chat_waiting() const { return !chat_.empty(); }
+  // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
+  // dropped" when more than kChatInbox lines waited for Lua); "" when none moved.
+  std::string take_chat_count() {
+    if (!chat_in_ && !chat_out_ && !chat_dropped_)
+      return std::string();
+    std::string line = "chat: " + std::to_string(chat_in_) + " in, " + std::to_string(chat_out_) + " out";
+    if (chat_dropped_)
+      line += ", " + std::to_string(chat_dropped_) + " dropped";
+    chat_in_ = chat_out_ = chat_dropped_ = 0;
+    return line;
+  }
 
 private:
   struct Set {
@@ -363,13 +414,20 @@ private:
       region_ = m.region, channel_ = m.channel;
       lines_.push_back("channel: " + std::to_string(m.channel));
       break;
-    case kChatIn: {
-      std::string who = "#" + std::to_string(m.id % 10000); // relay.md's log rule: never a full SteamID.
+    case kChatIn: { // For Lua's chat feed only: never a log line.
+      std::string who;
       for (auto &e : roster_)
         if (e.second.id == m.id)
-          who = e.second.name;
-      lines_.push_back(std::string("chat ") + (m.scope ? "channel" : "say") + " " + who + ": " +
-                       clean(m.text, kMaxChat));
+          who = e.second.name; // clean()ed: no control, so no tab and no line end.
+      if (who.empty()) {     // Never a full SteamID: '#' and its last 4 digits, as the relay's log writes it.
+        char mark[8];
+        std::snprintf(mark, sizeof mark, "#%04u", unsigned(m.id % 10000));
+        who = mark;
+      }
+      const std::string text = chat_clean(m.text);
+      if (!text.empty())
+        ++(for_lua(std::string("realm ") + (m.scope ? "channel " : "say ") + who + "\t" + text) ? chat_in_
+                                                                                               : chat_dropped_);
       break;
     }
     case kNotice:
@@ -384,6 +442,14 @@ private:
     default: // near: none in milestone 1.
       break;
     }
+  }
+
+  // A line for Lua while fewer than kChatInbox wait; false when it is dropped.
+  bool for_lua(std::string line) {
+    if (chat_.size() >= kChatInbox)
+      return false;
+    chat_.push_back(std::move(line));
+    return true;
   }
 
   void pong(const In &m, uint64_t now_ms, int64_t utc_ms) {
@@ -426,6 +492,11 @@ private:
   std::array<int64_t, kClockSamples> measures_{};
   size_t samples_ = 0, next_sample_ = 0;
   std::vector<std::string> lines_, world_;
+  std::deque<std::string> says_; // Our chat messages not queued as rels yet (chat_msg), oldest first.
+  bool chat_sent_ = false;
+  uint64_t chat_ms_ = 0; // When the last one became a rel.
+  std::vector<std::string> chat_; // For Lua (take_chat).
+  uint32_t chat_in_ = 0, chat_out_ = 0, chat_dropped_ = 0; // Since the last take_chat_count().
 };
 
 // realm at's words past the place (link/protocol.h): Lua's state bits (2, 3, 5, 6, 7), the gun stance and the newest

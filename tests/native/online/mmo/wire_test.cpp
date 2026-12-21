@@ -114,6 +114,19 @@ int main() {
     assert(travel_msg(1, true, -1048576, 1048576, 0) == bytes({0x46, 1, 1, 0, 0, 0xf0, 0xff, 0, 0, 0x10, 0, 0, 0, 0, 0}));
   }
 
+  // chat (0x41) as SBO-Server's put_msg(GameChat) writes and read_inner decodes it: kind, scope u8, then the text as u8
+  // len and bytes (relay.md: 3 + len bytes); inside rel n as rel's kind, n u16 LE, then the message. At most 200 bytes,
+  // never cut inside a character.
+  {
+    assert(kChatOut == 0x41 && kChatIn == 0x55);
+    assert(chat_msg(0, "hi") == bytes({0x41, 0, 2, 'h', 'i'}));
+    assert(chat_msg(1, "\xc3\xa9" "a") == bytes({0x41, 1, 3, 0xc3, 0xa9, 'a'}));
+    assert(rel_msg(0x0102, chat_msg(1, "ok")) == bytes({0x22, 0x02, 0x01, 0x41, 1, 2, 'o', 'k'}));
+    assert(chat_msg(0, std::string(250, 'a')) == bytes({0x41, 0, 200}) + std::string(200, 'a'));
+    const std::string e = chat_msg(0, std::string(199, 'a') + "\xc3\xa9"); // An e acute on bytes 200 and 201.
+    assert(e.size() == 3 + 199 && uint8_t(e[2]) == 199);
+  }
+
   // Everything the relay sends, in one plaintext: welcome, pong, mid (1 entry), far (0), ack, bye, then each inner kind.
   std::string all;
   all += char(kWelcome), le(all, 1, 2), le(all, 0x77c240fe, 4), le(all, 3, 2), le(all, 1795564800000ull, 8);
