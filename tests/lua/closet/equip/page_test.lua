@@ -711,7 +711,7 @@ local function head_list(opts)
     return h
 end
 -- Task OL8d: the Custom list as head_list's page: 12 outfits custom:c0 to custom:c11, none worn. opts.counting false:
--- left_clicks answers nil (an older DLL that counts nothing).
+-- left_clicks answers nil (an older DLL that counts nothing). opts.fresh: no pass yet since the list opened.
 local function custom_list(opts)
     opts = opts or {}
     opts.real_region = true
@@ -728,7 +728,7 @@ local function custom_list(opts)
     eq(p.sort(), 'custom')
     local h = real_list(p, s, 'FullOutfit')
     h.L = L
-    h.settle()
+    if opts.fresh then h.lv = s.W.overlay.children[2] else h.settle() end
     return h
 end
 -- f (head_list's and custom_list's tests) with the fits g0 to g11 (Glasses) and c0 to c11 (suits).
@@ -857,6 +857,72 @@ return run('page', {
             eq(h.p.sort(), 'stock', 'one step')
         end
     end),
+    -- Task OL8d review: the count's press on Make preview opens the framing. Its late bind (19 and 28 ms in the log of
+    -- the OL8c game test) comes when Cancel or Take picture is drawn under the still pointer: it acts on neither, at the
+    -- bind or a frame later (hint_wait). A click after EquipPage.CLICK_SAME acts.
+    a_late_bind_of_the_make_preview_press_leaves_the_framing_up = with_glasses(function()
+        for name, list in pairs({custom = custom_list, head = head_list}) do
+            for _, under in ipairs({'cancel', 'snap'}) do
+                for _, late in ipairs({false, true}) do
+                    local at = ('%s %s %s'):format(name, under, late and 'hovered a frame later' or 'hovered')
+                    local h = list()
+                    h.at(4); h.press(); h.pass(60)
+                    h.s.hint_hover = 'preview'; h.press()
+                    eq(h.s.guide, true, at .. ': the framing opens')
+                    h.s.hint_hover = not late and under or nil
+                    h.pass(2); eq(h.p.click('left'), true)
+                    h.s.hint_hover = under; h.pass(5)
+                    eq(h.s.guide, true, at .. ': it stays up') eq(#h.s.thumbs, 0, at .. ': no picture')
+                    h.s.now = h.s.now + EquipPage.CLICK_SAME * 2; h.pass()
+                    h.p.click('left')
+                    eq(h.s.guide, false, at .. ': the next click acts')
+                end
+            end
+        end
+        local p, s, L = make({FullOutfit = 'y'}) -- The suit list, its clicks counted too.
+        s.clicking, s.clicks = true, 0
+        L.on('custom:x'); s.now = 1; p.tick(); s.now = 1.01; p.tick()
+        s.hint_hover, s.clicks = 'preview', 1; s.now = 1.02; p.tick()
+        eq(s.guide, true, 'the suit list: the framing opens')
+        s.hint_hover = 'cancel'; s.now = 1.05; p.click('left')
+        eq(s.guide, true, 'the suit list: it stays up')
+    end),
+    -- The first press after the list opened from SB's, before its view is known: held, then its row selected.
+    a_press_right_after_the_custom_list_opened_selects_its_row = with_glasses(function()
+        local h = custom_list({fresh = true})
+        h.at(3); h.press(); h.pass(30)
+        eq(h.selected(), 3) same(h.fits(), {})
+    end),
+    -- The other hints of the Custom list, the press seen by the count, then by the bind: one act each.
+    a_hint_press_seen_by_the_count_and_the_bind_acts_once_on_the_custom_list = with_glasses(function()
+        local function pressed(id)
+            local c = fake_cam()
+            c.wheel = function() return 0 end
+            local h = custom_list({cam = c})
+            h.at(4); h.press(); h.pass(60)
+            h.s.hint_hover = id; h.press(); h.pass(2)
+            eq(h.p.click('left'), true, id); h.pass(2); h.s.hint_hover = nil
+            return h, c
+        end
+        local _, c = pressed('camera')
+        same(c.toggles, 1, 'the camera mode on, not off again')
+        local h = pressed('fav')
+        same(h.s.fav_calls, {'c4'}, 'the favourite set, not taken back')
+        h = pressed('colour')
+        eq(count(h.s.logs, 'equip: page entry custom closed: a page opened over it'), 1, 'its page opened once')
+        same(h.fits(), {}, 'nothing worn')
+    end),
+    -- A tick that fails after a counted press forgets the count (clicks_counted): the press's late bind is still no
+    -- second click on its row.
+    a_failed_tick_leaves_no_second_click_to_a_counted_press = with_glasses(function()
+        local h = custom_list()
+        h.at(4); h.press(); h.pass(100); h.press()
+        local tick = h.s.L.tick
+        h.s.L.tick = function() error('boom') end; h.pass(); h.s.L.tick = tick
+        eq(h.said('boom'), true, 'the tick failed')
+        h.p.click('left'); h.pass(5)
+        eq(h.selected(), 4) same(h.fits(), {}, 'one click never wears')
+    end),
     -- An older DLL counts nothing: the bind's clicks act, two on one row within EquipPage.CLICK_SAME a double click.
     the_custom_list_keeps_the_binds_clicks_without_the_native_count = with_glasses(function()
         local h = custom_list({counting = false})
@@ -867,7 +933,8 @@ return run('page', {
         h.pass(100); h.p.click('left'); h.pass(100); h.p.click('left')
         same(h.fits(), {'c3'}, 'two clicks 1 s apart: nothing more') eq(h.s.offs, 0)
     end),
-    -- Every case in which a double click on a region page wears nothing holds on the Custom list, each with one line.
+    -- Every case in which a double click on a region page wears nothing holds on the Custom list. While
+    -- the list stays up the double click logs one line with the cause.
     a_double_click_on_the_custom_list_wears_no_row_but_its_first_press = with_glasses(function()
         local notches = 0
         local cam = {wheel = function() return notches end, mode = function() return false end, tick = function() end,
@@ -884,6 +951,8 @@ return run('page', {
             eq(h.selected(), 3, name)
             between(h); h.double(); h.pass(5)
             same(h.fits(), {}, name .. ' between them: nothing worn') eq(h.s.offs, 0, name)
+            eq(count(h.s.logs, 'equip: a double click on the custom page wears nothing: its first press picked no '
+                .. 'row, or other input came between'), (name == 'back' or name == 'sort') and 0 or 1, name .. ': its line')
         end
         local h = custom_list()
         h.at(3); h.press(); h.pass(5)
@@ -901,6 +970,12 @@ return run('page', {
         end
         same(lines, {'equip: a double click on the custom page wears nothing: read with a press, it may belong to the '
             .. 'press before that one'})
+        -- The press of that read left the list (the Sort hint): the line still names the Custom list.
+        h = custom_list()
+        h.at(3); h.press(); h.pass(60)
+        h.s.hint_hover, h.s.clicks, h.s.dbls = 'sort', 1, 1; h.pass(); h.s.hint_hover = nil
+        eq(h.p.sort(), 'stock')
+        same(h.fits(), {}) eq(count(h.s.logs, lines[1]), 1, 'its page named')
         -- A press the list still holds (no row drawn): its double click wears the row once the list gives it.
         h = custom_list()
         h.lv.shown = 0; h.at(4); h.press(); h.double()

@@ -135,8 +135,8 @@
 --     key (D-pad Right, Right arrow) and the Shape row open the Shape page (page_model.open_shape) over it: its entry
 --     hides only the region list; its back opens the region list again, SB's list still hidden.
 --     Its left clicks (the Custom list's too) come from left_clicks while it counts, each pressed as the bind's
---     (self.click), the first one right after the open too (the bind's then dropped; a count made before a pass that
---     read none dropped).
+--     (self.click), the first one right after the open too (the bind's then dropped, also for CLICK_SAME s after a
+--     counted press in the framing it opened; a count made before a pass that read none dropped).
 --   The Mix and Match page (our Mix and Match button; Schizo 7 Dec 2026, region grid): its entry first shows the grid
 --     (showing_grid: wiring's buttons build page_model.grid's region tiles in SB's Exterior rows), SB's list frame
 --     Hidden, the whole body framed (cam.frame('base')), the focus on Base Body with no base body worn, else Torso; the
@@ -3517,6 +3517,12 @@ function EquipPage.new(o)
     -- double: left_clicks' double click (pace.double 'double'), the second press of an OS double click.
     function self.click(button,counted,double)
         if not up then return false end
+        -- Task OL8d review: the bind comes up to 28 ms after the count of the same press (game log of OL8c). By then the
+        -- press may have opened the framing, or a failed tick forgot the count: dropped before anything reads it. The
+        -- binds come in order: after a right click's no late one is left.
+        if button~='left' then pace.count_at=nil
+        elseif counted then pace.count_at=clock()
+        elseif pace.count_at and clock()-pace.count_at<EquipPage.CLICK_SAME then return true end
         pace.sense.at,pace.sense.settle,pace.close_due=clock(),nil,nil -- An input ends the grid's settle.
         -- On SB's grid and a region page (the Custom list too) left_clicks presses each left click (the pass).
         if button=='left' and not counted and (#stack==0 or on_region()) and not framing
@@ -3692,7 +3698,7 @@ function EquipPage.new(o)
             pace.pressed={at=clock(),id={}} -- A press on a row not known may have come before this read.
             c,d=0,0
         end
-        local top0=stack[#stack]
+        local top0,page=stack[#stack],tostring(on_region())
         local sure=true
         for _=1,c or 0 do
             if stack[#stack]~=top0 then break end
@@ -3707,7 +3713,7 @@ function EquipPage.new(o)
         if (d or 0)>0 and not sure then
             pace.dbl,d=nil,0
             log(('equip: a double click on the %s page wears nothing: read with a press, it may belong to the press '
-                ..'before that one'):format(tostring(on_region())))
+                ..'before that one'):format(page))
         end
         for _=1,d or 0 do
             if stack[#stack]~=top0 then break end

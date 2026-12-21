@@ -350,8 +350,11 @@ once the list gives it. When the list drops the held press nothing is worn.
 Two presses Windows did not join (each `WM_LBUTTONDOWN`) are two single clicks and wear nothing. On the closet's other
 pages a double click is no press, so two quick clicks never press Delete and then Yes at one place. The Hair Salon
 ignores it. While the count reads, a click of UE4SS's left mouse bind does nothing on these lists, so one press acts
-once. With an older DLL that counts nothing the bind's clicks act. The bind sees no message: there two clicks on the same
-row within `EquipPage.CLICK_SAME` (0.5 s) are a double click. A click before Back never pairs with one after it.
+once. The bind can come a few hundredths of a second after the count. It is dropped for `EquipPage.CLICK_SAME` (0.5 s)
+after a counted press in the framing of Make preview too, where the count is not read: Cancel or Take picture may then
+be under the pointer. With an older DLL that counts nothing the bind's clicks act. The bind sees no message: there two
+clicks on the same row within `EquipPage.CLICK_SAME` (0.5 s) are a double click. A click before Back never pairs with
+one after it.
 
 ### The closet's pages
 
