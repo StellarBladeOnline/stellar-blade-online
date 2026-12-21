@@ -27,7 +27,7 @@ local function busy_of(M)
     if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 return {
-uses={'characters','eve','fight.gunmode','online.modes.race'},
+uses={'characters','eve','fight.gunmode','online.entry','online.mmo','online.modes.race'},
 exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs','closet_options',
     'closet_presets','closet_open','closet_equip',
     -- Each Online character's own look (closet/look.lua): the worn one, one kept by id, the studio dressed in one, the
