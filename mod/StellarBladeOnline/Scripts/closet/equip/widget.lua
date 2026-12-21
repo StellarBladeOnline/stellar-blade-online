@@ -19,6 +19,23 @@ function Widget.child(w,name)
     return U.valid(w[name])
 end
 
+-- A place: the way down from user widget w to a widget of its tree, as data: child indices from 0, -1 into the root of
+-- a user widget's own tree (so a place starts with -1). Every widget of one Blueprint class has the same tree, so a
+-- place found in one is read in the next with no walk. The caller checks what it finds there.
+--   Widget.step(v, s)   -> the widget one step down from v, or nil
+--   Widget.at(w, place) -> the widget at that place, or nil
+local function kid_at(v,i) return v:GetChildAt(i) end
+local function root_in(v) return v.WidgetTree.RootWidget end
+function Widget.step(v,s)
+    local ok,x
+    if s<0 then ok,x=pcall(root_in,v) else ok,x=pcall(kid_at,v,s) end
+    return ok and U.valid(x) or nil
+end
+function Widget.at(w,place)
+    for _,s in ipairs(place) do w=w and Widget.step(w,s) end
+    return w
+end
+
 function Widget.images(w,skip_hidden)
     local out={}
     local function go(v)

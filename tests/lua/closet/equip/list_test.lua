@@ -2163,6 +2163,116 @@ return run('list', {
         List.clock, List.BUDGET = clock, math.huge
         if not good then error(why, 0) end
     end,
+    -- Measured in game (l_names 54 to 65 ms, once for each entry widget that first drew a row of ours; no pass of
+    -- the list may hold a frame that long): one entry of SB's entry class is walked, at most List.BUDGET s a step, a
+    -- step a frame. Each other entry of the class has its stars Hidden and its selected picture drawn white at the
+    -- places that walk found, with no walk of its own. shown: the entries drawn at first.
+    an_entry_class_is_walked_once_in_steps_of_the_budget = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock, List.BUDGET, List.PLACES = function() return t end, BUDGET, {}
+        local good, why = pcall(function()
+            F.reset()
+            local p = F.page({items = sb(1, 9), focused = 5})
+            local l = List.new({master = function() return p.master end, log = function() end,
+                pass = function() return pass end, rows = function() return F.rows(5) end,
+                icon = function(row) return "Texture2D'/G/" .. row.id .. "'" end,
+                placeholder = function() return "Texture2D'/G/glyph'" end})
+            local walked, longest, frames = 0, 0, 0 -- Widgets walked; the longest step; the frames run.
+            local function timed(f) local t0 = t; f(); longest = math.max(longest, t - t0) end
+            local function read() pass = pass + 1; t = t + 0.05; timed(l.tick) end
+            for _ = 1, 4 do read() end
+            eq(ours(p.lv), 5)
+            local class = F.obj('WB_Entry_C')
+            local grades, icons, shown = {}, {}, {}
+            for i = 2, 6 do
+                -- A tree of 178 panels at 0.3 ms each (as in game): the picture and the stars two levels down.
+                local root, box = F.panel('Overlay'), F.panel('Box')
+                local widgets = {root, box}
+                for k = 1, 88 do
+                    local a, b = F.panel('Pad' .. k), F.panel('In' .. k)
+                    a:AddChild(b); root:AddChild(a)
+                    widgets[#widgets + 1], widgets[#widgets + 2] = a, b
+                end
+                local img, grade = F.panel('Image_Icon'), F.panel('Image_Grade')
+                img.Brush = {ResourceObject = F.obj('Texture2D',
+                    {GetFullName = function() return 'Texture2D /G/' .. F.rows(5)[i - 1].id end})}
+                img.ColorAndOpacity = {R = 0.1, G = 0.1, B = 0.1, A = 1}
+                function img:SetColorAndOpacity(c) self.ColorAndOpacity = c end
+                grade.Brush = {ResourceObject = F.obj('grade_3')}
+                box:AddChild(img); box:AddChild(grade); root:AddChild(box)
+                for _, w in ipairs(widgets) do
+                    local count = w.GetChildrenCount
+                    function w:GetChildrenCount() walked, t = walked + 1, t + 0.0003; return count(self) end
+                end
+                icons[#icons + 1], grades[#grades + 1] = img, grade
+                shown[#shown + 1] = F.obj('Entry', {item = p.lv.items[i], IsHovered = function() return false end,
+                    GetClass = function() return class end, WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+            end
+            function p.lv:GetDisplayedEntryWidgets() return shown end
+            local function hidden() local n = 0 for _, g in ipairs(grades) do if g.vis == 2 then n = n + 1 end end return n end
+            read()
+            eq(hidden(), 0, 'the first walk is not over in one read')
+            while l.filling() and frames < 60 do frames = frames + 1; t = t + 0.016; timed(l.fill_step) end
+            ok(frames >= 10 and frames < 40, frames .. ' frames for the walk')
+            for _ = 1, 3 do read() end
+            eq(hidden(), 5, "every entry's stars Hidden")
+            eq(walked, 178, 'one entry walked')
+            ok(longest <= 0.0065, ('the longest step %.1f ms'):format(longest * 1000))
+            -- The mouse selects a row whose entry was never walked: white in that read.
+            p.lv.select(4)
+            read()
+            eq(icons[4].ColorAndOpacity.R, 1, 'the selected picture drawn white at once')
+            eq(walked, 178, 'by its place, no walk')
+        end)
+        List.clock, List.BUDGET = clock, math.huge
+        if not good then error(why, 0) end
+    end,
+    -- An entry of the same class whose tree does not read as the places say (another widget there, or no grade
+    -- texture) is walked itself: its own stars are Hidden, the widget at the place is left alone.
+    an_entry_that_does_not_match_the_places_is_walked = function()
+        List.PLACES = {}
+        local class = F.obj('WB_Entry_C')
+        local function entry(first)
+            local grade, other, root = F.panel('Image_Grade'), F.panel(first or 'Image_Other'), F.panel('Overlay')
+            grade.Brush, other.Brush = {ResourceObject = F.obj('grade_3')}, {ResourceObject = F.obj('frame')}
+            root:AddChild(first and other or grade) root:AddChild(first and grade or other)
+            return F.obj('Entry', {GetClass = function() return class end,
+                WidgetTree = F.obj('WidgetTree', {RootWidget = root})}), grade, other
+        end
+        local e1, g1 = entry()
+        local e2, g2, o2 = entry('Image_Other') -- Another name at the place.
+        local e3, g3, o3 = entry('Image_Grade') -- The same name, no grade texture.
+        for i, x in ipairs({{e1, g1}, {e2, g2, o2}, {e3, g3, o3}, {(entry())}}) do
+            local n, found = List.stars(x[1], true)
+            eq(n, 1, 'entry ' .. i) eq(found, 1, 'entry ' .. i)
+            if x[2] then eq(x[2].vis, 2, 'entry ' .. i .. ': its own stars Hidden') end
+            if x[3] then eq(x[3].vis, 0, 'entry ' .. i .. ': the other widget left alone') end
+        end
+    end,
+    -- A walk in steps goes on only while its entry lives: one freed between two steps is not read on.
+    a_walk_stops_when_its_entry_is_freed = function()
+        local clock, t = List.clock, 0
+        List.clock, List.BUDGET, List.PLACES = function() return t end, BUDGET, {}
+        local good, why = pcall(function()
+            local root = F.panel('Overlay')
+            local all = {root}
+            for k = 1, 30 do all[#all + 1] = F.panel('Pad' .. k); root:AddChild(all[#all]) end
+            for _, w in ipairs(all) do
+                local count = w.GetChildrenCount
+                function w:GetChildrenCount() t = t + 0.001; return count(self) end
+            end
+            local e = F.obj('Entry', {WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+            eq(List.stars(e, true, nil, nil, true), nil, 'the walk goes on at the next step')
+            ok(next(List.WALKS), 'kept')
+            F.touched = 0
+            for _, w in ipairs(all) do F.free(w) end
+            F.free(e)
+            List.walk_on()
+            eq(next(List.WALKS), nil, 'dropped') eq(F.touched, 0, 'no freed widget read')
+        end)
+        List.clock, List.BUDGET = clock, math.huge
+        if not good then error(why, 0) end
+    end,
     a_comrade_list_opens_on_its_worn_closet_outfit = function()
         F.reset()
         local items = sb(3, 9)

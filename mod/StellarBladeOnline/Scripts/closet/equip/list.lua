@@ -384,37 +384,57 @@ List.REBRUSH_CAP=200
 local IMAGE='/Script/UMG.Image'
 local HIDDEN=2 -- ESlateVisibility Hidden.
 -- Each widget of entry e's tree in tree order (nested user widgets too, at most List.REBRUSH_CAP widgets): fn(v, depth,
--- image), image true for a UImage (its children not walked). The reads go through named functions under pcall: no
--- closure a widget.
+-- image, at, s), image true for a UImage (its children not walked), at and s its place (place_of). The reads go
+-- through named functions under pcall: no closure a widget.
+-- Measured in game (l_names 54 to 65 ms, one entry's whole walk in one pass): a walk w={at, seen} goes on where it
+-- stopped. walk(e, w, fn, till) -> true at its end, false once List.clock() reached till (nil: no stop; at least one
+-- widget a call), nil when a widget on the way down is gone. at: the levels down to the widget under way {v, s (the
+-- step into it), k (its next step), n (its children)}. Between two calls the levels hold steps only, no widget: the
+-- next call reads its way down again.
 local function is_a(v,c) return v:IsA(c) end
 local function kids_n(v) return tonumber(v:GetChildrenCount()) or 0 end
-local function kid_at(v,i) return v:GetChildAt(i) end
-local function root_in(v) return v.WidgetTree.RootWidget end
-local function each_widget(e,fn)
+local function walk(e,w,fn,till)
     local found,cls=pcall(U.find,IMAGE)
     cls=found and cls or nil
-    local seen=0
-    local function go(v,depth)
-        v=U.valid(v)
-        if not v or seen>=List.REBRUSH_CAP then return end
-        seen=seen+1
-        local img=false
-        if cls then
-            local ok,yes=pcall(is_a,v,cls)
-            img=ok and yes==true
-        end
-        fn(v,depth,img)
-        if img then return end
-        local okc,n=pcall(kids_n,v)
-        for i=0,(okc and n or 0)-1 do
-            local okk,c=pcall(kid_at,v,i)
-            if okk then go(c,depth+1) end
-        end
-        local okr,r=pcall(root_in,v) -- A user widget inside the entry.
-        if okr then go(r,depth+1) end
+    local at,first=w.at,true
+    at[1].v=e
+    for d=2,#at do
+        at[d].v=Widget.step(at[d-1].v,at[d].s)
+        if not at[d].v then return nil end
     end
-    local okr,r=pcall(root_in,e)
-    if okr then go(r,0) end
+    while #at>0 and w.seen<List.REBRUSH_CAP do
+        local top=at[#at]
+        if top.k>top.n then at[#at]=nil
+        elseif till and not first and List.clock()>=till then
+            for _,l in ipairs(at) do l.v=nil end
+            return false
+        else
+            first=false
+            local s=top.k<top.n and top.k or -1 -- After its children: a user widget's own tree.
+            top.k=top.k+1
+            local v=Widget.step(top.v,s)
+            if v then
+                w.seen=w.seen+1
+                local ok,yes=false,false
+                if cls then ok,yes=pcall(is_a,v,cls) end
+                local img=ok and yes==true
+                fn(v,#at-1,img,at,s)
+                if not img then
+                    local okc,n=pcall(kids_n,v)
+                    at[#at+1]={v=v,s=s,k=0,n=okc and n or 0}
+                end
+            end
+        end
+    end
+    return true
+end
+local function walk_new() return {at={{k=0,n=0}},seen=0} end -- From the entry: its own tree is its one step.
+local function each_widget(e,fn) walk(e,walk_new(),fn) end
+local function place_of(at,s)
+    local out={}
+    for d=2,#at do out[#out+1]=at[d].s end
+    out[#out+1]=s
+    return out
 end
 -- (review: List.lit walked the selected entry again at each selection, up to
 -- List.REBRUSH_CAP widgets): an entry's Images, found by one each_widget walk, kept by the entry's address while they
@@ -424,7 +444,11 @@ end
 -- has that name (closet/thumbs.lua's same), so a widget the engine put at a freed entry's address never takes its
 -- Images. A lookup reads the names: one for a new selection or a new set of drawn entries, none on the reads after it.
 -- say(line): one line a Lua load when a record is dropped that way.
+-- places: each Image's place in the entry's tree (Widget.at).
 List.IMAGES={}
+-- The walks of entries' Images under way, by the entry's address: {e, w (walk's), r (the record so far)}. They go on a
+-- step a frame (List.walk_on: closet/equip/page.lua steps the list's filling) and at each read that asks for them.
+List.WALKS={}
 local NONE={} -- Never written: an empty list to walk with no table made.
 local function still(r,e,say)
     local live=U.valid(e) and full(e)==r.full
@@ -444,17 +468,82 @@ local function cached(e,say)
     if r and not still(r,e,say) then List.IMAGES[at],r=nil,nil end
     return r,at
 end
-local function images_of(e,say)
-    local r,at=cached(e,say)
-    if r then return r end
-    local g,names={},{}
-    each_widget(e,function(v,_,img) if img then g[#g+1]=v; names[#names+1]=full(v) end end)
-    r={full=full(e),imgs=g,names=names}
+-- One step of the walk x of the entry at address at, List.BUDGET s long (paced) or to its end: the record, kept; nil
+-- while it goes on, or when the entry or a widget on the way down is gone (the walk dropped, as when a read raises).
+local function walk_step(x,at,paced)
+    local r,ended=x.r,nil
+    if at~=nil then List.WALKS[at]=nil end
+    if U.valid(x.e) and full(x.e)==r.full then
+        ended=walk(x.e,x.w,function(v,_,img,levels,s)
+            if not img then return end
+            local i=#r.imgs+1
+            r.imgs[i],r.names[i],r.places[i]=v,full(v),place_of(levels,s)
+        end,paced and List.clock()+List.BUDGET or nil)
+    end
+    if ended==false and at~=nil then List.WALKS[at]=x end
+    if not ended then return nil end
     if at~=nil then List.IMAGES[at]=r end
     return r
 end
+-- Entry e's Images. paced: nil while their walk goes on (List.WALKS).
+local function images_of(e,say,paced)
+    local r,at=cached(e,say)
+    if r then return r end
+    local x=at~=nil and List.WALKS[at] or nil
+    if not (x and full(e)==x.r.full) then
+        x={e=e,w=walk_new(),r={full=full(e),imgs={},names={},places={}}}
+    end
+    return walk_step(x,at,paced and at~=nil)
+end
+-- A step of one walk under way.
+function List.walk_on()
+    local at,x=next(List.WALKS)
+    if x then walk_step(x,at,true) end
+end
 -- true when entry e's Images are known (no walk to read them).
 function List.known(e,say) return cached(e,say)~=nil end
+-- Measured in game (l_names 54 to 65 ms for each of 20 entry widgets): a list makes its entries from one Blueprint
+-- class, so they have one tree: the places where one entry's walk found what we look for serve the others. By the
+-- class's full name, then by what is looked for ('grade': SB's stars, 'icon': the row's picture): {{place, name}, ...}.
+-- Data only, no widget. An entry where a place reads another widget or not what is looked for drops them: it is walked.
+-- shortcut: an Image that drew no grade texture in the entry walked is not looked for in the next ones; walk each
+-- entry again if a game check shows a star left.
+List.PLACES={}
+local function fname(v) return U.text(v:GetFName()) end
+local function places_of(e)
+    local ok,c=pcall(function() return full(e:GetClass()) end)
+    if not (ok and c) then return {} end -- No class read: nothing kept.
+    List.PLACES[c]=List.PLACES[c] or {}
+    return List.PLACES[c]
+end
+-- Entry e's Images for which hit(v) holds: {full, imgs, names} as List.IMAGES's; nil while their walk goes on (paced).
+local function picked(e,what,hit,say,paced)
+    local out={full=full(e),imgs={},names={}}
+    local known=places_of(e)
+    local r=cached(e,say)
+    if not r and known[what] then
+        for i,p in ipairs(known[what]) do
+            local v=Widget.at(e,p.place)
+            local ok,name=pcall(fname,v)
+            if not (v and ok and name==p.name and hit(v)) then known[what]=nil; break end
+            out.imgs[i],out.names[i]=v,full(v)
+        end
+        if known[what] then return out end
+        out.imgs,out.names={},{}
+    end
+    r=r or images_of(e,say,paced)
+    if not r then return nil end
+    local places={}
+    for i,v in ipairs(r.imgs) do
+        if hit(v) then
+            out.imgs[#out.imgs+1],out.names[#out.names+1]=v,r.names[i]
+            local ok,name=pcall(fname,v)
+            places[#places+1]={place=r.places[i],name=ok and name or nil}
+        end
+    end
+    if #places>0 then known[what]=places end
+    return out
+end
 -- The object path of the texture Image v draws ('Texture2D /G/x' -> '/G/x'), or nil.
 local function res_full(v) return full(U.valid(v.Brush.ResourceObject)) end
 local function path_of(v)
@@ -537,13 +626,17 @@ local function color_of(v) return rgba(v.ColorAndOpacity) end
 local function tint_of(v) return rgba(v.Brush.TintColor.SpecifiedColor) end
 local function set_color(v,c) v:SetColorAndOpacity(c) end
 local function lit_now(r,g,b) return r~=nil and g~=nil and b~=nil and r>=0.99 and g>=0.99 and b>=0.99 end
-function List.lit(e,icon,st,say)
+-- paced: nil while the entry's walk goes on (nothing drawn yet: asked again at a later read).
+local function drawing(e,icon,say,paced)
+    local path=type(icon)=='string' and (icon:match("^%w+'(.*)'$") or icon) or nil
+    if not path then return NONE end
+    local r=picked(e,'icon',function(v) return path_of(v)==path end,say,paced)
+    return r and r.imgs
+end
+function List.lit(e,icon,st,say,paced)
     if not st.imgs then
-        local path=type(icon)=='string' and (icon:match("^%w+'(.*)'$") or icon) or nil
-        st.imgs={}
-        for _,v in ipairs(path and images_of(e,say).imgs or NONE) do
-            if path_of(v)==path then st.imgs[#st.imgs+1]=v end
-        end
+        st.imgs=drawing(e,icon,say,paced)
+        if not st.imgs then return nil end
     end
     local n=0
     for _,v in ipairs(st.imgs) do
@@ -574,23 +667,24 @@ List.STARS={} -- The Images Hidden by List.stars for every list: an entry moves 
 local function res_name(v) return U.text(U.valid(v.Brush.ResourceObject):GetFName()) end
 local function vis(v) return v:GetVisibility() end
 local function set_vis(v,x) v:SetVisibility(x) end
-function List.stars(e,hide,hid,say)
+local function is_grade(v)
+    local ok,name=pcall(res_name,v)
+    return ok and type(name)=='string' and name:find(List.GRADE)~=nil
+end
+-- paced: nil while the entry's walk goes on (its stars are Hidden by a later call). icon: the row's IconAssetPath, or
+-- nil: an entry just walked also gives the places of its picture for List.lit, so no later one is walked for it.
+function List.stars(e,hide,hid,say,paced,icon)
     hid=hid or List.STARS
     local at=id_of(e)
     local r=at~=nil and List.GRADES[at] or nil
     if r and not still(r,e,say) then List.GRADES[at],r=nil,nil end
     if not (r or hide) then return 0,0 end -- Never hidden here: nothing to give back.
     if not r then
-        local all=images_of(e,say)
-        r={full=all.full,imgs={},names={}}
-        for i,v in ipairs(all.imgs) do
-            local ok,name=pcall(res_name,v)
-            if ok and type(name)=='string' and name:find(List.GRADE) then
-                r.imgs[#r.imgs+1],r.names[#r.names+1]=v,all.names[i]
-                hid[id_of(v)]=nil
-            end
-        end
+        r=picked(e,'grade',is_grade,say,paced)
+        if not r then return nil end
+        for _,v in ipairs(r.imgs) do hid[id_of(v)]=nil end
         if at~=nil then List.GRADES[at]=r end
+        if icon and not places_of(e).icon and cached(e) then drawing(e,icon,say) end
     end
     local g=r.imgs
     local n=0
@@ -755,9 +849,10 @@ function List.new(o)
         end
     end
     -- Stars (List.stars): on a new set of drawn entries (star_q) each entry of our row hides SB's grade stars and each
-    -- entry of SB's row gets back what was Hidden there. An entry's first walk is about 2 to 4 ms: the next entry
-    -- waits for the next read once the tick's walks reach List.BUDGET (walk_room, star_i). One line a Lua load says
-    -- how many star Images our entry had.
+    -- entry of SB's row gets back what was Hidden there. Measured in game: the first walk of an entry takes 54 to 65
+    -- ms. It runs in steps of List.BUDGET (self.filling), once an entry class (List.PLACES); the entry waits for its
+    -- end. The next entry waits for the next read once the tick's walks reach List.BUDGET (walk_room, star_i). One line
+    -- a Lua load says how many star Images our entry had.
     local star_q,star_i={},1
     local function star_step()
         local found,lib=pcall(U.find,ENTRY_LIB)
@@ -766,11 +861,13 @@ function List.new(o)
             if not walk_room() then return end
             local t1=List.clock()
             local e=star_q[star_i]
-            star_i=star_i+1
             local ok,it=pcall(item_of,lib,e)
+            local mine=ok and it and ours(it)
+            local n,g=0,0
+            if ok and it then n,g=List.stars(e,mine,nil,log,true,mine and icon_of(it) or nil) end
+            if n==nil then walked(t1); return end -- Its walk goes on: the same entry at the next read.
+            star_i=star_i+1
             if ok and it then
-                local mine=ours(it)
-                local _,g=List.stars(e,mine,nil,log)
                 local said=g>0 and 'stars_said' or 'stars_none_said'
                 if mine and not List[said] then
                     List[said]=true
@@ -781,8 +878,10 @@ function List.new(o)
             walked(t1)
         end
     end
-    local function stars_go() -- A raise ends this set's step, said once a Lua load.
+    local function stars_go() -- A raise ends this set's step, said once a Lua load. A lap of its own.
+        lap('l_names')
         local fine,e=pcall(star_step)
+        lap('l_stars')
         if fine then return end
         star_i=#star_q+1
         if not List.stars_failed then List.stars_failed=true; log("equip: SB's stars: "..tostring(e)) end
@@ -1525,7 +1624,7 @@ function List.new(o)
         local walk=not lk.imgs and not List.known(entry,log)
         if walk and not walk_room() then lit_due=true; return end
         local t1=List.clock()
-        List.lit(entry,icon,lk,log)
+        if List.lit(entry,icon,lk,log,true)==nil then lit_due=true end
         if walk then walked(t1) end
     end
     -- On an open Nano Suit, comrade Clothes, Earring or Face Decorations list: our rows added when missing (none on
@@ -1698,11 +1797,13 @@ function List.new(o)
         return n
     end
     -- A fill runs (closet/equip/page.lua steps it each frame); fill_step adds its next chunk to the live list.
-    function self.filling() return pend~=nil end
+    -- A walk of an entry's Images goes on the same way (List.WALKS).
+    function self.filling() return pend~=nil or next(List.WALKS)~=nil end
     -- Review of 8e457337: aim took SB's badge off on a comrade's list and a refill runs (SB's fresh rows carry SB's
     -- badge again until aim marks the filled list). The page reads no SB equip meanwhile, as the salon's filling.
     function self.settling() return gone~=nil and not filled end
     function self.fill_step()
+        List.walk_on()
         local lv=pend and live_list()
         if lv then step_fill(lv) end
     end
@@ -1736,6 +1837,7 @@ function List.new(o)
         -- Review of 3c50eee8: the entries' records and the stars Hidden (List.IMAGES, GRADES, STARS) end with the list:
         -- a new pause menu (the tick's master change; the engine frees the old one's entries) or sbo off (stop). A
         -- region page's forget keeps them: SB's list and the stars it gives back may live on.
+        List.WALKS={}
         if next(List.IMAGES) or next(List.GRADES) or next(List.STARS) then
             List.IMAGES,List.GRADES,List.STARS={},{},{}
             if not List.dropped_said then
