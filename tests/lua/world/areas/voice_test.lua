@@ -9,9 +9,20 @@ local Voice=require('world.areas.voice')
 local function obj(t) t=t or {} t.IsValid=function() return true end return t end
 local wave=obj({})
 local found,spawned,stopped=true,true,0
+local played
 local comp=obj({Stop=function() stopped=stopped+1 end})
-local statics=obj({SpawnSound2D=function(_,pc,w) assert(pc and w==wave) return spawned and comp or nil end})
-local helpers=obj({GetAsset=function() return found and wave or nil end})
+function comp:Play(at) played={at=at,class=self.SoundClassOverride} end
+local classes=true
+local statics=obj({CreateSound2D=function(_,pc,w)
+    assert(pc and w==wave)
+    comp.SoundClassOverride=nil
+    return spawned and comp or nil
+end})
+local helpers=obj({GetAsset=function(_,data)
+    local class=data.ObjectPath:match('/SoundClass/.*%.([%w_]+)$')
+    if class then return classes and obj({class=class}) or nil end
+    return found and wave or nil
+end})
 local pc=obj({})
 function FName(s) return s end
 function LoadAsset() return nil end
@@ -34,6 +45,16 @@ assert(new({D=1}).play('D')==nil and logs[#logs]:find('at spawn$'),'spawn failed
 spawned=true; found=false
 assert(new({E=1}).play('E')==nil and logs[#logs]:find('at asset$'),'asset not found')
 found=true
+-- The radio effect is SB's own sound class, set on the clean wave before it plays.
+assert(new({SBO_Lily_area_other_VO=1}).play('SBO_Lily_area_other_VO')==1 and played.at==0)
+assert(played.class.class=='DroneVoice_Lily_EN','a radio line')
+-- No such class: the line still plays, plain, with one log line.
+classes=false
+local plain=new({G=1})
+assert(plain.play('G')==1 and played.class==nil and logs[#logs]:find('no sound class'))
+local told=#logs
+assert(plain.play('G')==1 and #logs==told)
+classes=true
 local n=#logs
 local w=new({})
 w.play('F'); w.play('F')
