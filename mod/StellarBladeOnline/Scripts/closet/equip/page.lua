@@ -242,7 +242,8 @@ EquipPage.TOP_SETTLE=2.0 -- s after the top hold turns on in which its counted p
 -- clicks (pace.double: the Custom list, an older DLL without the native double click).
 EquipPage.CLICK_SAME=0.5
 -- s after a counted press in which a double click read together with a later press may still be the earlier press's
--- (pace.press_sure, from the reads before that one). Past Windows' own double-click time (0.5 s by default, a user setting).
+-- (pace.press_sure, from the reads before that one). Past Windows' own double-click time (0.5 s by default, a user
+-- setting).
 EquipPage.PAIR_MAX=1
 -- s SB's list showed on the grid before a click for a click on our tile to open its page over it (Schizo 7 Dec 2026:
 -- "can't select any of our icons with the mouse while nanosuit is open"); a list that showed later was the click's.

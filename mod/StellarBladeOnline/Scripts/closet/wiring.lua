@@ -72,26 +72,16 @@ local function per_while(s,read)
         return v
     end
 end
--- In Online (main/base.lua's M.online, absent before the first pass), the one read of every closet part. Each M.online()
--- opens and reads the whole sbo-status.txt (core/link.lua's status()), which the native link writes again up to 20 times
--- a second. Game test of 96b1a9e22 (24 passes of 102 to 134 ms, 'packs' 100 of them, 1.36 s or a multiple apart: 25
--- passes of the native link): the closet read it about four times a frame. Inside passes the value is kept
--- ONLINE_FOR s, as long as main/pass.lua's own pass; outside a pass each call reads again and the passes see its answer.
--- A read refused while the native link replaces the file answers false: a changed value is read once more at once.
--- A read of ONLINE_SLOW s or more says so: the line that shows a wait on that file at the next game test.
-local ONLINE_FOR,ONLINE_SLOW=0.25,0.016
-local online_next,online_now=-math.huge,false
+-- In Online: M.online is main/base.lua's, absent before the first pass. Each call opens and reads the whole
+-- sbo-status.txt (core/link.lua's status()). Game test of 96b1a9e22: 24 passes of 102 to 134 ms, 'packs' 100 of them, a
+-- multiple of 1.36 s apart, cause not known. This read is the one thing outside Lua that part does then: a read of
+-- ONLINE_SLOW s or more says so. Stalls with no such line at the next game test: it is not this read.
+local ONLINE_SLOW=0.016
 local function online()
     local t=os.clock()
-    if in_pass and t<online_next then return online_now end
-    local function read() return M.online~=nil and M.online()==true end
-    local v=read()
-    if v~=online_now then v=read() end
-    local done=os.clock()
-    online_next,online_now=done+ONLINE_FOR,v
-    if done-t>=ONLINE_SLOW then
-        log(('closet: the Online check (sbo-status.txt) took %.1f ms'):format((done-t)*1000))
-    end
+    local v=M.online~=nil and M.online()
+    local took=os.clock()-t
+    if took>=ONLINE_SLOW then log(('closet: the Online check (sbo-status.txt) took %.1f ms'):format(took*1000)) end
     return v
 end
 local game_paused=per_pass(function() return M.kit~=nil and M.kit.paused(true) end)

@@ -199,17 +199,6 @@ local function wire(raising, real, fields)
     return M, stopped, logged, given
 end
 
--- One closet pass, 1 s after the last one of these: inside passes the Online value is kept 0.25 s
--- (the_online_check_reads_the_status_four_times_a_second checks that bound).
-local ahead = 0
-local function later(M)
-    ahead = ahead + 1
-    local clock, on = os.clock, ahead
-    os.clock = function() return clock() + on end
-    local good, why = pcall(M.closet.tick)
-    os.clock = clock
-    if not good then error(why, 0) end
-end
 local function contains(list, x)
     for _, v in ipairs(list) do if v == x then return true end end
     return false
@@ -1790,13 +1779,13 @@ local tests = {
         M.closet_packs.scan()
         eq(ids(), 'C P SB.S', 'offline: all three')
         flag = true
-        later(M)
+        M.closet.tick()
         eq(ids(), 'C SB.S', 'online: curated and stock only')
         local uses = given.uses
         M.closet.tick()
         eq(given.uses, uses, 'no change, no merge')
         flag = false
-        later(M)
+        M.closet.tick()
         eq(ids(), 'C P SB.S', 'offline again: all three')
         same(logged, {}, 'no part raised')
         local N, _, _, g2 = wire({})
@@ -1806,43 +1795,22 @@ local tests = {
         eq(#(function() local t = {} for id in pairs(g2.used) do t[#t + 1] = id end return t end)(), 3,
             'no M.online: three, no error')
     end,
-    -- Task OL8c (game test of 96b1a9e22: 24 passes of 102 to 134 ms, the Online check's read of sbo-status.txt about four
-    -- times a frame): every closet part shares one read, kept 0.25 s inside passes. A flip is seen by the first pass
-    -- past that, at once after a read outside a pass. One read refused while the native link replaces the file (it
-    -- answers false) is no flip. A slow read says how long it took.
-    the_online_check_reads_the_status_four_times_a_second = function()
-        local clock, now = os.clock, 100
-        local flag, reads, slow, refuse = false, 0, 0, false
-        local M, _, logged, given = wire({}, nil, {online = function()
-            reads = reads + 1
-            now = now + slow
-            if refuse then refuse = false; return false end
-            return flag
-        end})
-        given.found = {C = {UniqueFitID = 'C', Curated = true}, P = {UniqueFitID = 'P'}}
+    -- Task OL8c (game test of 96b1a9e22: 24 passes of 102 to 134 ms in 'packs', cause not known): a slow read of the
+    -- Online check says how long it took, a fast one says nothing.
+    a_slow_online_check_says_how_long_it_took = function()
+        local clock, now, slow = os.clock, 100, 0
+        local M, _, logged, given = wire({}, nil, {online = function() now = now + slow; return false end})
         given.printed = {}
-        local function pass(n) for _ = 1, n or 1 do now = now + 1 / 64; M.closet.tick() end end
         os.clock = function() return now end
         local good, why = pcall(function()
             M.closet_packs.scan()
-            pass() reads = 0
-            pass(64) -- 1 s of passes.
-            ok(reads >= 1 and reads <= 4, reads .. ' reads in 64 passes of one second')
-            local uses = given.uses
-            flag = true; pass(18) -- 0.28 s.
-            eq(given.uses, uses + 1, 'the flip merged once') eq(given.used.P, nil, 'curated only')
-            pass(18) refuse = true; pass(18)
-            eq(refuse, false, 'a read refused') eq(given.uses, uses + 1, 'one refused read is no flip')
-            flag = false
-            given.dress.packs(true, true) -- A read outside a pass.
-            pass() eq(given.uses, uses + 2, 'the next pass has the value read outside it')
+            M.closet.tick()
             for _, l in ipairs(given.printed) do ok(not l:find('the Online check', 1, true), l) end
-            slow = 0.125; pass(18)
-            slow = 0
-            eq(contains(given.printed, '[SBO][CL] closet: the Online check (sbo-status.txt) took 125.0 ms\n'), true)
+            slow = 0.125; M.closet.tick()
         end)
         os.clock = clock
         if not good then error(why, 0) end
+        eq(contains(given.printed, '[SBO][CL] closet: the Online check (sbo-status.txt) took 125.0 ms\n'), true)
         same(logged, {}, 'no part raised')
     end,
     -- Review of 7f402f0f7: at the title the closet sits in phase 'stock' (ready false) until a world. An Online flip
@@ -2049,7 +2017,7 @@ local tests = {
             eq(given.released, 1, 'a switch to c2: released')
             eq(worn[#worn], 'off', 'c2 has no line: her own look')
             flag = false
-            later(M)
+            M.closet.tick()
             eq(given.released, 2, 'off Online: released')
             M.closet.tick()
             eq(given.released, 3, 'each pass off Online (nothing held: no work)')
@@ -2122,7 +2090,7 @@ local tests = {
         local worn = {}
         M.closet.wear = function(c) worn[#worn + 1] = c; return true, 'worn' end
         M.hud_shown, M.closet_packs.once, flag = true, function() return true end, false
-        later(M)
+        M.closet.tick()
         same(worn, {{{fit = 'A', slots = {'BaseBody'}}}}, 'offline: worn again')
         eq(lines['sbo-closet.txt'], 'e\to\tm\t\tA:BaseBody', 'back in sbo-closet.txt')
         eq(lines['sbo-closet-offline.txt'], nil, 'the aside file gone')
