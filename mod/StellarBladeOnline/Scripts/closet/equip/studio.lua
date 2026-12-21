@@ -214,6 +214,7 @@ function Studio.new(o)
     local look_sig=nil -- Mesh_Body's and the comrades' bodies' meshes at the last component dump.
     local stock_painted=nil -- What EVE's stock paint last covered (parts_key).
     local sb_suit=nil -- The last mesh path SB put on Mesh_Body that is no fit's mesh (S4).
+    local put=nil -- The last body mesh our dress wore on Mesh_Body, kept over forget (sb_body).
     local colour_reach=nil -- self.colour_roles's set.
     local sb_said={} -- 'SB's own suit back' said once a mesh.
     -- The stock tint reader: stock_n[side] keeps the slots with a tint parameter in the last stock read ('eve' or a
@@ -535,7 +536,10 @@ function Studio.new(o)
             -- SB's own suits (Origin 'original') are left out: they are SB's, so sb_suit follows SB's preview. With
             -- them in, a mesh SB previews that no stock row names (Stargazer Suit's, Nexus report 8 Dec 2026) latched
             -- as sb_suit and was put back over every later stock row until a restart.
-            for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do if f.Origin~='original' then
+            local stock={}
+            for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do if f.Origin=='original' then
+                if f.Mesh then stock[f.Mesh]=true end
+            else
                 if f.Mesh then meshes[f.Mesh]=true end
                 -- Every variant's too: a base body is worn in its sidecar's pinned variant (Fits.pinned), not the
                 -- chosen one; in game on 7 Dec 2026 PsylockeSwimsuit_P's pinned mesh came back as SB's own suit.
@@ -543,6 +547,9 @@ function Studio.new(o)
                     if type(v)=='table' and v.Mesh then meshes[v.Mesh]=true end
                 end
             end end
+            -- A pack outfit made on one of SB's own meshes: the mesh stays SB's (game test of 5f30b9edc: Planet
+            -- Diving's counted as ours, so another suit was put over it on SB's row). put tells ours apart.
+            for m in pairs(stock) do meshes[m]=nil end
         end
         return meshes[path]==true
     end
@@ -551,6 +558,9 @@ function Studio.new(o)
     -- dresses the studio again only on its own moves. SB's suit is kept as SB puts it (a mesh that is no fit's); with
     -- no body of ours a fit's mesh on Mesh_Body gives way to it, its overrides off. A is the studio, ours our plan's
     -- body (nil: none).
+    -- Game test of 5f30b9edc: a stock suit our dress wore (Black Kunoichi, no pack fit's mesh) was read as SB's own
+    -- while it was on her and put back on SB's row later. The mesh our plan wears is never SB's (put). It stays ours
+    -- after a menu close, whose forget leaves it on the studio, until SB or this step dresses Mesh_Body again.
     local sb_wait=false -- SB's suit asked async: the full tick runs again until it is on.
     local function sb_body(a,ours)
         sb_wait=false
@@ -560,8 +570,11 @@ function Studio.new(o)
         local body=U.valid(body_of(a))
         local m=body and mesh_of(body)
         if not m then return end
-        if not fit_mesh(m) then sb_suit=m; return end
+        local plan=dress.plan()
+        if plan and plan.body and plan.body.mesh==m then put=m; return end
+        if m~=put and not fit_mesh(m) then sb_suit,put=m,nil; return end
         if ours or not sb_suit then return end
+        if m==sb_suit then put=nil; return end
         -- Measured in game (the full tick 92 and 142 ms on the new studio after the Hair Salon, one synchronous
         -- LoadAsset of SB's suit unloaded meanwhile): a suit not loaded through is asked async and our mesh stays on
         -- until it is in. review: past ASYNC_WAIT it is asked again (route.ask), never loaded here. With no
@@ -571,6 +584,7 @@ function Studio.new(o)
         if not mesh then return end
         body:SetSkeletalMesh(mesh,true)
         Dress.clear(body)
+        put=nil
         if not sb_said[sb_suit] then sb_said[sb_suit]=true; log("studio: SB's own suit back on Mesh_Body: "..sb_suit) end
     end
     -- What a tick reads, as one string with no GetFullName: the studio, each watched component's mesh object (Mesh_Body,
@@ -1441,6 +1455,8 @@ function Studio.new(o)
         local a=live()
         if a then pcall(mirror.give_back,a) end
         mirror_on,mirror_slots,mirror_due=false,nil,false
+        local plan=dress.plan()
+        if plan and plan.body then put=plan.body.mesh end -- Left on the studio (sb_body).
         actor,named,choices,live_at,worn_look=nil,nil,nil,nil,nil
         full_n=0
         make()

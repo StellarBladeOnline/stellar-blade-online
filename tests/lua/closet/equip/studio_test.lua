@@ -2343,6 +2343,52 @@ run('studio_test', {
         eq(path(w.s1.MeshBody), STOCK1)
         Fits.PACKS['SB.BS_01'] = nil; Fits.REV = Fits.REV + 1
     end),
+    -- Game test of 5f30b9edc (UE4SS-ol8e.log 22:50:55.080 and 22:55:32.856): Black Kunoichi (a stock suit SB does not
+    -- own, worn by the closet) was read as SB's own suit while our dress wore it. A pack's outfit made on Planet Diving's
+    -- mesh made SB's real suit count as ours. On SB's row EVE then showed Black Kunoichi, which nobody had picked.
+    a_stock_suit_we_wore_is_never_sbs_own = done(function()
+        local KUNOICHI = '/Game/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16'
+        local PEARL = '/Game/Art/Character/PC/CH_P_EVE_35/CH_P_EVE_35.CH_P_EVE_35'
+        local Fits
+        local function shop(on_sbs_mesh)
+            local w = world()
+            Fits = require('closet.fits')
+            local function stock(id, p)
+                w.assets[p] = mesh(p, 4)
+                local s = {} for k, v in pairs(Fits.PACKS['p.suit']) do s[k] = v end
+                s.Mesh, s.UniqueFitID, s.Origin = p, id, 'original'
+                Fits.PACKS[id] = s
+            end
+            stock('SB.BS_08', KUNOICHI) stock('SB.BS_19', PEARL) stock('SB.BS_03', SB_SUIT)
+            if on_sbs_mesh then Fits.PACKS['p.suit'].Mesh = SB_SUIT end -- A pack's outfit on Planet Diving's mesh.
+            Fits.REV = Fits.REV + 1
+            w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] -- SB's own suit.
+            return w
+        end
+        local function wear(w, fit) ok(w.studio.show(fit and {{fit = fit}} or nil)) w.studio.tick() w.studio.tick() end
+        for _, on_sbs_mesh in ipairs({false, true}) do
+            local tag = on_sbs_mesh and "a pack outfit on SB's mesh: " or 'no pack: '
+            local w = shop(on_sbs_mesh)
+            wear(w, 'SB.BS_08') eq(path(w.s1.MeshBody), KUNOICHI, tag .. 'Black Kunoichi worn')
+            wear(w) eq(path(w.s1.MeshBody), SB_SUIT, tag .. "off: SB's own suit")
+            wear(w, 'SB.BS_19') eq(path(w.s1.MeshBody), PEARL, tag .. 'Black Pearl worn')
+            -- The menu closed and opened: the dress made again over a studio that still wears Black Pearl.
+            w.studio.forget()
+            wear(w, 'SB.BS_19') wear(w)
+            eq(path(w.s1.MeshBody), SB_SUIT, tag .. "after a reopen SB's row shows SB's own suit")
+            -- SB's own preview of a suit we wore before is SB's.
+            w.s1.MeshBody.SkeletalMesh = w.assets[KUNOICHI]
+            w.studio.tick() eq(path(w.s1.MeshBody), KUNOICHI, tag .. "SB's own move stays")
+            -- A pack outfit on SB's mesh taken off: SB's suit, no write a tick.
+            if on_sbs_mesh then
+                w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] w.studio.tick()
+                wear(w, 'p.suit') wear(w)
+                eq(path(w.s1.MeshBody), SB_SUIT, tag .. 'its own look off')
+                local sets = #w.sets
+                w.studio.tick() eq(#w.sets, sets, tag .. 'no write a tick')
+            end
+        end
+    end),
     -- Task OL6: an Online look shown here with a suit's variant ({fit, variant}: closet_studio_look's) wears that
     -- variant on the studio alone. It is never chosen in Fits: world EVE's own variant stays (the options file too).
     a_previewed_variant_never_changes_eves_own = done(function()
