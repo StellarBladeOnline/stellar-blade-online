@@ -265,8 +265,8 @@ is on it and the selection is still the open's. At the list's end the offset can
 waits a tick or two for the page to read it back. A click made while the page does not know the list's view yet is
 held for up to 0.6 s. It acts once the page reads its offset back, only if that offset is a whole row on the first row
 drawn at the click with the same selection and the same number of rows drawn. A click made while no row is drawn
-(the refill after the open's jump) and the page's offset is a whole row is held the same way. It acts once that offset
-is read back with the first drawn row on it. A scroll, a part row, another click or
+(the refill after the open's jump) and the page's offset is a whole row is held the same way, only once the page read
+the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
 key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
 They can show for about one frame after an open. A counted click that lands off the list
 pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read the count
@@ -656,8 +656,10 @@ ponytail. The game's own pieces on these three components are read before the fi
 A wear finds the assets of the pieces it puts on only: a piece that stays on (the ponytail when the glasses change)
 finds none. The Equipment page's preview asks a piece's assets async before it wears it. For a ponytail fit and a
 stock hair that brings its ponytail that includes the collision the game names from the studio body's mesh. A
-physics asset named after a mesh with none of its own is not waited for once that mesh is in and the named asset has
-no package in memory. It is then found once it is in, never loaded on the game thread. An asset
+physics asset named after a mesh with none of its own waits up to 1 s. A switch (off) ends that wait once the mesh
+this preview asked is in and the named asset has no package in memory. It stays off because the game's loader does
+not prove such an asset missing at that moment. The named asset is then found once it is in, never loaded on the game
+thread. An asset
 step of 10 ms or more (a load on the game thread) is logged with its path, once more when it is slow again.
 
 Once a second, unless the game is paused or shows one of its screens, the head part checks its pieces. A component
