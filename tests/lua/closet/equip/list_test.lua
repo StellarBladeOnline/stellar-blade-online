@@ -2760,11 +2760,22 @@ return run('list', {
             fresh[2].Equiped = true
             p.lv.items = fresh -- SB's refill: its badge back, our rows gone.
             eq(l.tick(), 'lily') eq(l.filling(), true)
-            eq(l.worn_alias(), 'BS_1', "SB's badge back meanwhile") eq(l.settling(), true, 'settles while it fills')
+            eq(l.worn_alias(), 'BS_1', "SB's badge back meanwhile") eq(l.settling(), 'BS_1', 'settles while it fills')
             eq(l.aim('b'), false, 'no aim before the fill ends')
             while l.filling() do l.fill_step() end
             eq(l.aim('b'), true, 'the filled list: badge off again') eq(fresh[2].Equiped, false)
             eq(l.settling(), false)
+            -- SB equipped another item after one click, read in the fill: the page's marks then (pace.settle_new) take
+            -- the new badge off as the first one, at the latest once the list is filled.
+            fresh = sb(3, 9)
+            fresh[3].Equiped = true
+            p.lv.items = fresh
+            eq(l.tick(), 'lily') eq(l.settling(), 'BS_1') eq(l.worn_alias(), 'BS_2')
+            l.mark('Equiped', function() return false end)
+            l.mark('Equiped', function(r) return r.fit == 'b' end)
+            while l.filling() do l.fill_step() end
+            l.aim('b')
+            eq(l.worn_alias(), nil, "SB's new badge off") eq(fresh[3].Equiped, false) eq(l.own_at(2), true)
             p.lv.items = sb(3, 10)
             eq(l.tick(), 'adam') eq(l.settling(), false, "Lily's badge is not Adam's list's")
         end)

@@ -397,6 +397,10 @@ clicks of that pass are read (`pace.settle_new`):
   is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
 - After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
   double click made the game equip already. A click on the bar's Equip hint counts as Enter.
+- A double click counts only when its first press was on a row of the game's in that list. One on the Nano Suit tile, on
+  a hint, on a row of ours or off the rows leaves the next click one click. So does the change to another list.
+- The game's equip on a comrade's list can be read while the closet fills that list again. The same rules hold then. A
+  badge that comes back with the fill, or a new one with no press of the player's before it, is no equip there.
 - With no click of the player's (a preset of the game, another menu) it comes off as before.
 - Glasses and Earrings: the first press of a double click can put the game's piece on and the second one takes it off
   again. The closet waits for three list reads after a double click there. Its own piece stays on when the game's went.
@@ -633,7 +637,8 @@ after them.
 
 A glyph that is not in memory waits in the same way, before every picture. Its rows show the game's Nano Suit icon until
 then. Once the waiting glyphs are in, every row reads its icon again. The game's own lists and the Hair Salon still
-import a missing glyph as they fill their rows.
+import a missing glyph as they fill their rows. Only a region page reads its rows again once the glyphs are in. On those
+lists a glyph that waits would leave the Nano Suit icon on its rows until the whole list is filled again.
 
 ### Preview pictures
 
