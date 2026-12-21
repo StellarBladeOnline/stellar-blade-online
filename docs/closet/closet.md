@@ -409,8 +409,13 @@ makes the two rows equal is inferred. A second possible cause is the list's star
 writes -1 to `+0x3c8` and `+0x3cc`, so the two are equal before any focus change. No test told the two apart. The closet
 reads the new badge about 0.1 s after the click and judges it once the clicks of that pass are read (`pace.settle_new`):
 
-- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
-  is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
+- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new
+  badge is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did. On
+  the Nano Suit list EVE in the world wears the game's suit then. For 2 s after such a click (`Dress.SOON`) the closet
+  reads her body in each pass and puts its outfit on again at the first wrong read, once. After that the check is once
+  a second and needs two wrong reads, as before. Such clicks never count as something outside that fights the closet's
+  outfit. The log gives the time from the click ("a kept click: the mix again 40 ms after it") or says that nothing
+  changed.
 - After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
   double click made the game equip already. A click on the bar's Equip hint counts as Enter.
 - A double click counts only when its first press was on a row of the game's in that list. One on the Nano Suit tile, on

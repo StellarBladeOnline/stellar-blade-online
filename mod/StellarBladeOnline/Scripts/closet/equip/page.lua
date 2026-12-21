@@ -805,6 +805,8 @@ function EquipPage.new(o)
         if pace.recent(one) and pace.over(new.kind) then
             log(("equip: SB equipped its %s row after one click: the closet outfit kept"):format(new.kind))
             base_alias=new.alias
+            -- World EVE wears SB's suit now.
+            if new.kind=='suit' and o.closet.soon then o.closet.soon(clock()-one.at) end
             if Comrades.is(new.kind) then
                 if o.sb_equip then o.sb_equip(new.kind) end -- Its world comrade is sought again, as in drop.
                 -- SB's new badge off as the old one was (list.mark forgets the old one first).

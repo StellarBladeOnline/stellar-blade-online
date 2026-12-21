@@ -6875,6 +6875,8 @@ return run('page', {
                     h.twice, h.lag = true, lag ~= 0 and lag or nil
                     h.p.forget('test'); h.to(0); h.pass(200) -- The list opens.
                     local fit, wears = ours(), #s.wears
+                    local soons = 0
+                    s.D.soon = function() soons = soons + 1 end
                     if lag == 'a long frame' then
                         h.lag = nil; s.clicks = 1; h.pass(); h.k = h.k + 300; h.equip(0); h.pass(20)
                     else h.one(0) end
@@ -6883,6 +6885,7 @@ return run('page', {
                     eq(count(s.logs, ('equip: SB equipped its %s row after one click: the closet outfit kept')
                         :format(list)), 1, name)
                     if comrade then eq(L.alias, nil, name .. ": SB's new badge off under ours") end
+                    eq(soons, list == 'suit' and 1 or 0, name .. ': the world look asked back')
                     h.twice, h.lag = false, nil
                     h.pass(200)
                     eq(ours(), fit, name .. ': 2 s later')
