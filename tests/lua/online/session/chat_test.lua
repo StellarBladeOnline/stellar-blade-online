@@ -275,6 +275,18 @@ do
     assert(chat.send('x',404) and chat.send('y',404) and chat.take(404)=='x' and chat.take(404.5)=='y',
         'The Steam link: two a second')
 end
+-- Staff (SBO-Server relay.md "join" s=1): the relay gives a staff session 0 in the welcome and in each live change,
+-- whatever N the others get. 0 never waits: her global lines go back to back, before and after a change.
+do
+    chat=Chat.new()
+    chat.session(true,true)
+    chat.slowmode(0) -- The welcome's.
+    for i=1,4 do assert(chat.send('/g staff '..i,500) and chat.wait(500)==nil,'staff '..i) end
+    for i=1,4 do assert(select(2,chat.take(500+i))=='global '..i) end
+    chat.slowmode(0) -- Staff set 30 for the others: 0 for her.
+    for i=1,4 do assert(chat.send('/g again '..i,505) and chat.wait(505)==nil,'again '..i) end
+end
+
 -- The view (Chat.view): the feed and the box on a fake kit (ui_kit_test tests the kit itself: the field, its focus and
 -- who holds the game's input). Enter opens the box in a session only, with the game's input on the box and its
 -- keyboard focus again 50 ms later; Enter sends (shown at once, queued, the box emptied and focused again), an empty
