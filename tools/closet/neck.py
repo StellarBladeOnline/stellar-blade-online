@@ -117,12 +117,15 @@ JOINT_BONES = ("Bip001-Neck",)
 RING_BONES = ("Bip001-Head",)
 RING_BAND_M = 0.03
 HEAD_ONLY_BONES = ("Ab-NeckSub",)  # a bone the body does not use (Spine2's child, not moved by the rig): head rows only
-# R4: at the front the head rows go back to the head's own weights from 15 to 45 mm over the ring (along the head):
+# R4: round the sides the head rows go back to the head's own weights from 30 to 45 mm over the ring (along the head):
 # the solved Neck share held lower there than the game's (0.29 against 0.41 at 45 to 55 mm), so a chin-down with the
-# jaw open pressed a darker pocket under the chin than R2d. Full to 45 degrees either side of the front, none past 75
-HEAD_OWN_M = (0.015, 0.045)
+# jaw open pressed a darker pocket under the chin than R2d (clay, 687 pixels 40 levels under the median against 117;
+# now 140). HEAD_OWN_ARC_DEG: none within the 1st angle of the front, full from the 2nd to the 3rd, none past the 4th.
+# From 15 mm and at the front midline the throat profile turned a corner in a chin-down (the game rows' fold under
+# solved rows). Round the back the game head's nape lines came back in a chin-up
+HEAD_OWN_M = (0.03, 0.045)
 NONNEG_TOL = 1e-12  # nonneg_fill: a value or a pull this far under 0 is rounding
-HEAD_OWN_ARC_DEG = (45.0, 75.0)
+HEAD_OWN_ARC_DEG = (10.0, 30.0, 100.0, 130.0)
 TANGENT_WEIGHT = 3.0  # pull of the faces on the ring into the head faces' planes, against the bending
 # bending of the surface itself against the bending of the move (spreads the turn over the band). 1.25, not 1.0: with
 # Raven's NECK_CUTS it keeps the seam crease rise in a 45 degree head turn under R2b's plus 0.5 degrees
@@ -1167,16 +1170,17 @@ def joint_fill(P, T, own, ring, head, cols, into, head_cols=(), band=JOINT_BAND_
 
 def head_joint(P, T, sw, ring, head, col):
     """main's joint step for SBO's own head: joint_fill with JOINT_BONES, HEAD_ONLY_BONES and RING_BONES by name
-    (col: bone name to column, the rest of each row to Bip001-Spine2). At the front the head rows then go back to
-    the head's own weights over HEAD_OWN_M (smoothstep along the head, full inside HEAD_OWN_ARC_DEG[0] of the
-    front and none past HEAD_OWN_ARC_DEG[1]). The head rows that changed are cut to MAX_INFLUENCES. head =
+    (col: bone name to column, the rest of each row to Bip001-Spine2). Round the sides the head rows then go back
+    to the head's own weights over HEAD_OWN_M (smoothstep along the head and round it over HEAD_OWN_ARC_DEG, 0 at the
+    front). The head rows that changed are cut to MAX_INFLUENCES. head =
     (positions, triangles, weights). Returns what joint_fill returns."""
     pick = lambda names: [col[b] for b in names if b in col]  # noqa: E731
     sw, hw, gd, hd, rep = joint_fill(P, T, sw, ring, head, pick(JOINT_BONES), col["Bip001-Spine2"],
                                      pick(HEAD_ONLY_BONES), ring_cols=pick(RING_BONES))
     th = np.degrees(np.abs(angles(frame(P[ring]), head[0])))
-    a0, a1 = HEAD_OWN_ARC_DEG
-    s = smoothstep((hd - HEAD_OWN_M[0]) / (HEAD_OWN_M[1] - HEAD_OWN_M[0])) * (1 - smoothstep((th - a0) / (a1 - a0)))
+    a0, a1, a2, a3 = HEAD_OWN_ARC_DEG
+    s = (smoothstep((hd - HEAD_OWN_M[0]) / (HEAD_OWN_M[1] - HEAD_OWN_M[0])) * smoothstep((th - a0) / (a1 - a0))
+         * (1 - smoothstep((th - a2) / (a3 - a2))))
     # exact where the solve left a row (head - hw is 0 there) and at s 1 (the head's own row)
     own = np.where(s[:, None] == 1, head[2], hw + s[:, None] * (head[2] - hw))
     rep["head_own_rows"] = int((own != hw).any(1).sum())  # the rows the blend changed

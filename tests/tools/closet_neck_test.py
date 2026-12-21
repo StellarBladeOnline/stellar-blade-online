@@ -814,8 +814,9 @@ jzp = np.r_[[jbz[np.abs(jbP[:, 2] - a) < 1e-9, 2].mean() for a in np.unique(jbP[
 jzm = (jzs > -0.035) & (jzs < 0.0501)
 assert np.abs(np.diff(jzp[jzm], 2)).max() < 0.002, np.abs(np.diff(jzp[jzm], 2)).max()
 # main's joint step (head_joint): the bone sets by name, the head bone across the ring to RING_BAND_M, Ab-NeckSub on
-# the head only. At the front (+x) the head rows go back to the head's own weights from 15 to 45 mm up the head
-# (R4: a darker pocket under the chin than R2d). At the back they keep the solved weights
+# the head only. Round the sides the head rows go back to the head's own weights from 30 to 45 mm up the head (R4: a
+# darker pocket under the chin than R2d). The front midline keeps the solved rows (R4 fix: the throat profile turned
+# a corner where they went back) and so does the back (the nape lines of the game head)
 jcol = {"Bip001-Spine2": 0, "Bip001-Neck": 1, "Ab-NeckSub": 2, "Bip001-Head": 3}
 jhH = 0.1 * neck.smoothstep(jhP[:, 2] / 0.03) * (1 + 0.1 * np.sin(7 * np.arctan2(jhP[:, 1], jhP[:, 0])))
 jhW4 = np.c_[jhW[:, 0], jhW[:, 1] - jhH, jhW[:, 2], jhH]  # uneven round the head: a blend there rounds unless it is exact
@@ -826,12 +827,19 @@ assert jbw4[:, 2].max() == 0.0 and jbw4[np.abs(jbP[:, 2] + 0.01) < 1e-9, 3].min(
 assert jbw4[jbP[:, 2] <= -neck.RING_BAND_M + 1e-9, 3].max() == 0.0
 # the head's ring rows are cut to MAX_INFLUENCES here, the body's later in main by the same prune_rows
 assert np.array_equal(jhw4[np.abs(jhP[:, 2]) < 1e-9], neck.prune_rows(jbw4[np.abs(jbP[:, 2]) < 1e-9]))
-jfront, jback = jhP[:, 0] > 0.049, jhP[:, 0] < -0.049
+jth = np.degrees(np.abs(np.arctan2(jhP[:, 1], jhP[:, 0])))  # 0 at the front (+x)
+ja = neck.HEAD_OWN_ARC_DEG
+jfront, jside, jback = jth < ja[0] - 1, (jth > ja[1] + 1) & (jth < ja[2] - 1), jth > ja[3] + 1
 jup = (jhd4 >= neck.HEAD_OWN_M[1]) & (jhd4 < neck.HEAD_BAND_M)
 _, jhs4, _, _, _ = neck.joint_fill(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), [1], 0, [2],
                                    ring_cols=[3])
-assert np.array_equal(jhw4[jfront & jup], jhW4[jfront & jup])
-assert np.abs(jhw4[jback & jup] - jhs4[jback & jup]).max() < 1e-3 and np.abs(jhs4 - jhW4)[jback & jup].max() > 0.01
+assert (jside & jup).sum() > 20 and np.array_equal(jhw4[jside & jup], jhW4[jside & jup])
+for jm in (jfront, jback):
+    assert (jm & jup).sum() > 5 and np.abs(jhs4 - jhW4)[jm & jup].max() > 0.01
+    assert np.abs(jhw4[jm & jup] - jhs4[jm & jup]).max() < 1e-3
+# under HEAD_OWN_M[0] the solved rows stay everywhere
+jlow = (jhd4 < neck.HEAD_OWN_M[0]) & (jhd4 > 0.005)
+assert np.abs(jhw4[jlow] - jhs4[jlow]).max() < 1e-3
 assert np.allclose(jhw4.sum(1), 1) and (jhw4 > 0).sum(1).max() <= neck.MAX_INFLUENCES
 jpast = jhd4 >= neck.HEAD_BAND_M - 1e-9  # past the head band no row changes, not even by rounding
 # head_own_rows counts the rows the front blend changed, none of them past the band
