@@ -166,32 +166,42 @@ chat.enable('off'); assert(select(2,chat.send('hi',0))=='off')
 assert(chat.system('Ka\0anta\226\128\174 joined.',0).text=='Kaanta joined.' and chat.system(' \0 ',0)==nil)
 
 -- Online (the SBO realm): session(true, true) gives each line a scope for the realm, say (the players within 60 m)
--- unless it starts with /c and a space (channel, the whole map; the /c dropped). /c with nothing after is no line, and
--- /cool is a say line. Received lines keep a say or channel scope, never another word. Without the realm a /c line
--- goes as typed with no scope; no session, no realm.
+-- unless it starts with /c or /g (either case) and a space (global, every player of the server; the prefix dropped).
+-- /c or /g with nothing after is no line. /cool or /good is a say line. Received lines keep a say, channel or global
+-- scope, never another word. Without the realm a /c line goes as typed with no scope; no session, no realm.
 do
     chat=Chat.new()
     assert(chat.realm()==false)
     chat.session(true,true)
     assert(chat.realm()==true)
     local sent,said=chat.send('/c  Hello all ',0)
-    assert(sent and said.text=='Hello all' and said.scope=='channel' and chat.lines()[1]==said)
+    assert(sent and said.text=='Hello all' and said.scope=='global' and chat.lines()[1]==said)
     local text,scope=chat.take(0)
-    assert(text=='Hello all' and scope=='channel','Its scope for the native part')
+    assert(text=='Hello all' and scope=='global','Its scope for the native part')
     sent,said=chat.send('near',1)
     text,scope=chat.take(1)
     assert(sent and said.scope=='say' and text=='near' and scope=='say')
-    assert(select(2,chat.send('/c',2))=='empty' and select(2,chat.send(' /C   ',2))=='empty','/c alone: no line')
-    chat.send('/cool',2)
-    text,scope=chat.take(2)
-    assert(text=='/cool' and scope=='say')
-    assert(chat.receive('Lily','hi map',3,'channel').scope=='channel')
-    assert(chat.receive('Lily','hi',3,'say').scope=='say')
-    assert(chat.receive('Lily','odd',3,'whisper').scope==nil and chat.receive('Kaanta','coop',3).scope==nil)
+    for i,typed in ipairs({'/C up','/g up','/G up'}) do
+        sent,said=chat.send(typed,1+i)
+        text,scope=chat.take(1+i)
+        assert(sent and said.text=='up' and text=='up' and scope=='global',typed)
+    end
+    for _,typed in ipairs({'/c',' /C   ','/g','/G '}) do
+        assert(select(2,chat.send(typed,5))=='empty',typed..': no line')
+    end
+    for i,typed in ipairs({'/cool','/good','/x hi','/channel hi'}) do
+        chat.send(typed,5+i)
+        text,scope=chat.take(5+i)
+        assert(text==typed and scope=='say',typed)
+    end
+    assert(chat.receive('Lily','hi all',10,'global').scope=='global')
+    assert(chat.receive('Lily','hi map',10,'channel').scope=='channel')
+    assert(chat.receive('Lily','hi',10,'say').scope=='say')
+    assert(chat.receive('Lily','odd',10,'whisper').scope==nil and chat.receive('Kaanta','coop',10).scope==nil)
     chat.session(true) -- A Coop session holds alone: the Steam link's lines.
     assert(chat.realm()==false)
-    chat.send('/c hi',4)
-    text,scope=chat.take(4)
+    chat.send('/c hi',11)
+    text,scope=chat.take(11)
     assert(text=='/c hi' and scope==nil,'The Steam link: as typed, no scope')
     chat.session(false,true)
     assert(chat.realm()==false and chat.active()==false,'No session: no realm')
@@ -574,21 +584,27 @@ assert(got.quick==nil and got.plain=='x' and rows[12].s=='[21:04] Kaanta: x','un
 state.language='fr-FR'; view.open()
 assert(rows[11].s=='[21:04] Vous : Suis-moi' and rows[10].s=='[21:04] Kaanta : Merci !')
 view.close()
--- Online (the SBO realm): the box's hint names /c; a line typed with /c shows the map mark in front, as a player's line
--- to the whole map does; a line without it goes to the players near with no mark. Back in a Coop session, its hint.
+-- Online (the SBO realm): the box's hint names /c and /g; a line typed with /c or /g shows the global mark in front,
+-- as a player's line to the whole server does; a line without it goes to the players near with no mark, as does a
+-- player's channel line. Back in a Coop session, its hint.
 model.session(true,true)
 view.open()
-assert(box.hint=='Message à proximité · /c : toute la carte · Tab : réponses',box.hint)
+assert(box.hint=='À proximité · /c ou /g : tout le serveur · Tab : réponses',box.hint)
 box.text='/c  à tous'; view.send()
-assert(rows[12].s=='[21:04] [Carte] Vous : à tous',rows[12].s)
+assert(rows[12].s=='[21:04] [Global] Vous : à tous',rows[12].s)
+box.text='/G  salut'; view.send()
+assert(rows[12].s=='[21:04] [Global] Vous : salut',rows[12].s)
 box.text='près'; view.send()
 assert(rows[12].s=='[21:04] Vous : près',rows[12].s)
-model.receive('Kaanta','loin',80,'channel'); view.slow(80)
-assert(rows[12].s=='[21:04] [Carte] Kaanta : loin' and rows[12].c=='teal',rows[12].s)
+model.receive('Kaanta','loin',80,'global'); view.slow(80)
+assert(rows[12].s=='[21:04] [Global] Kaanta : loin' and rows[12].c=='teal',rows[12].s)
+model.receive('Kaanta','carte',80,'channel'); view.slow(80)
+assert(rows[12].s=='[21:04] Kaanta : carte',rows[12].s)
 do
     local t1,s1=model.take(3e9)
     local t2,s2=model.take(4e9)
-    assert(t1=='à tous' and s1=='channel' and t2=='près' and s2=='say')
+    local t3,s3=model.take(5e9)
+    assert(t1=='à tous' and s1=='global' and t2=='salut' and s2=='global' and t3=='près' and s3=='say')
 end
 view.close(); model.session(true)
 view.open(); assert(box.hint=='Message · Entrée : envoyer · Tab : réponses · Échap : fermer','A Coop session: its hint')

@@ -82,8 +82,8 @@ return {
     unreadable='Nicht gespeichert: sbo-settings.txt ist nicht lesbar.',not_saved='Nicht gespeichert: %s',
     report='Der Fehlerbericht wird in sbo-report.txt im Mod-Ordner gespeichert.',
     chat={you='Du',partner='Partner',said='%s: ',hint='Nachricht · Enter: senden · Tab: Antworten · Esc: schließen',
-        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
-        hint_map='Nachricht in der Nähe · /c: ganze Karte · Tab: Antworten',map='[Karte] ',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='In der Nähe · /c oder /g: ganzer Server · Tab: Antworten',global='[Global] ',
         no_session='Der Chat ist nur in einer Sitzung oder in der PvP-Lobby verfügbar.',
         alone='Noch ist kein anderer Spieler verbunden: Deine Nachrichten siehst nur du.',
         off='Der Chat ist aus (SBO-Menü, Einstellungen, Chat).',

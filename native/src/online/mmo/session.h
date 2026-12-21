@@ -50,20 +50,22 @@ constexpr uint16_t kMidKeepTicks = 2, kFarKeepTicks = 5;
 constexpr uint64_t kChatMs = 1000;
 constexpr size_t kChatWait = 4;
 constexpr size_t kChatInbox = 64; // Lines for Lua not taken yet; more are dropped and counted.
-constexpr uint8_t kNoScope = 2;   // say_scope(): not a realm line.
+constexpr uint8_t kNoScope = 0xff; // say_scope(): not a realm line.
+// relay.md's chat scopes 0 to 2 by number (wire.h's read() refuses a higher one): the received line's word for Lua.
+constexpr const char *kScopes[] = {"say", "channel", "global"};
 
 // What ended a session: none yet, no welcome after kHellos hellos, kSilenceMs with no datagram, the relay's bye
 // (Session::bye() says why) or our own leave.
 enum class End : uint8_t { none, no_welcome, silent, bye, left };
 
-// A line Lua typed for the realm, as sbo-say.txt holds it (core/link.lua's say with a scope): a tab, say or channel, a
-// space, then the text. Its scope (0 say, 1 channel) with the text in text, else kNoScope: a line for the Steam link,
-// which never starts with a tab (Lua's clean drops every control).
+// A line Lua typed for the realm, as sbo-say.txt holds it (core/link.lua's say with a scope): a tab, say or global, a
+// space, then the text. Its scope (0 say, 2 global) with the text in text, else kNoScope: a line for the Steam link,
+// which never starts with a tab (Lua's clean drops every control). The mod offers no channel line (scope 1).
 inline uint8_t say_scope(const std::string &line, std::string &text) {
-  const std::string say = "\tsay ", channel = "\tchannel ";
-  const uint8_t scope = line.rfind(say, 0) == 0 ? 0 : line.rfind(channel, 0) == 0 ? 1 : kNoScope;
+  const std::string say = "\tsay ", global = "\tglobal ";
+  const uint8_t scope = line.rfind(say, 0) == 0 ? 0 : line.rfind(global, 0) == 0 ? 2 : kNoScope;
   if (scope != kNoScope)
-    text = line.substr(scope ? channel.size() : say.size());
+    text = line.substr(scope ? global.size() : say.size());
   return scope;
 }
 
@@ -96,7 +98,7 @@ public:
   // the leave, kChatWait lines waiting, kNoScope, or nothing left of it. A line still waiting at the end never goes.
   bool say(uint8_t scope, const std::string &text) {
     const std::string line = chat_clean(text);
-    if (!welcomed_ || end_ != End::none || leaving_ || scope > 1 || line.empty() || says_.size() >= kChatWait) {
+    if (!welcomed_ || end_ != End::none || leaving_ || scope > 2 || line.empty() || says_.size() >= kChatWait) {
       for_lua("fail");
       return false;
     }
@@ -317,8 +319,8 @@ public:
   // The world lines (wire 2, online/mmo/world.h) since the last call, in order.
   std::vector<std::string> take_world() { return std::move(world_); }
   // The lines for Lua's chat feed since the last call, oldest first, for sbo-chat.txt (glue/steam.cpp): "realm <say|
-  // channel> <name>\t<text>" for each line the relay passed on (the sender's roster name, else '#' and the last 4
-  // digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say() refused.
+  // channel|global> <name>\t<text>" for each line the relay passed on (the sender's roster name, else '#' and the last
+  // 4 digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say() refused.
   std::vector<std::string> take_chat() { return std::move(chat_); }
   bool chat_waiting() const { return !chat_.empty(); }
   // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
@@ -426,8 +428,7 @@ private:
       }
       const std::string text = chat_clean(m.text);
       if (!text.empty())
-        ++(for_lua(std::string("realm ") + (m.scope ? "channel " : "say ") + who + "\t" + text) ? chat_in_
-                                                                                               : chat_dropped_);
+        ++(for_lua(std::string("realm ") + kScopes[m.scope] + " " + who + "\t" + text) ? chat_in_ : chat_dropped_);
       break;
     }
     case kNotice:

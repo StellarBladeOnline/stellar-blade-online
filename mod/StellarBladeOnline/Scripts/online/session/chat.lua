@@ -5,8 +5,9 @@
 -- they go. Lua tables only: a reload starts a new model, and nothing here writes a file, a log or the console. Chat
 -- text must never reach event(), notice(), status, a log, a report, the console or the settings; counts may.
 -- A line is {who='you'|'partner'|'system', name=the partner's (partner only), text, at=the caller's clock in seconds,
--- time='HH:MM', unsent=true once the native part could not send it, scope='say'|'channel' for a line of the SBO realm
--- (Online's chat: say reaches the players within 60 m, channel the whole map)}.
+-- time='HH:MM', unsent=true once the native part could not send it, scope='say'|'global' for a line of the SBO realm
+-- (Online's chat: say reaches the players within 60 m, global every player of the server; 'channel' only on a
+-- received line, from a sender that still uses that scope)}.
 local Chat={}
 local MAX,WAIT,GAP=200,4,0.5 -- Bytes a line, lines waiting to leave, seconds between two (two a second).
 local PASTE=4096 -- Bytes of a typed line cleaned at most: a pasted megabyte would hold the game thread 100 ms.
@@ -39,14 +40,14 @@ function Chat.new(lines,on)
     -- Chat turned on or off while the mod runs (the menu's Options): as new's on.
     function self.enable(v) on=v~=false and v~='off' end
     -- A line typed: shown at once and queued, or false and why: 'empty' (the box closes), 'no_session', 'off',
-    -- 'too_fast' (four already wait). To the SBO realm, a line that starts with /c and a space goes to the whole map
-    -- (scope channel, the /c dropped); any other goes to the players near (scope say).
+    -- 'too_fast' (four already wait). To the SBO realm, a line that starts with /c or /g (either case) and a space goes
+    -- to every player of the server (scope global, the prefix dropped); any other goes to the players near (scope say).
     function self.send(text,now)
         text=Chat.clean(#text>PASTE and text:sub(1,PASTE) or text)
         local scope=nil
         if realm then
-            local rest=(text=='/c' or text=='/C') and '' or text:match('^/[cC] (.*)$')
-            scope,text=rest and 'channel' or 'say',rest and Chat.clean(rest) or text
+            local rest=text:match('^/[cCgG]$') and '' or text:match('^/[cCgG] (.*)$')
+            scope,text=rest and 'global' or 'say',rest and Chat.clean(rest) or text
         end
         if text=='' then return false,'empty' end
         if not session then return false,'no_session' end
@@ -66,13 +67,13 @@ function Chat.new(lines,on)
     -- The native part could not send the line taken last.
     function self.fail() if taken then taken.unsent=true end end
     -- The partner's line, cleaned, or nil when there is no session, chat is off or nothing is left of it. scope: a
-    -- line of the SBO realm, 'say' or 'channel' (marked in the feed).
+    -- line of the SBO realm, 'say', 'channel' or 'global' (global marked in the feed).
     function self.receive(name,text,now,scope)
         text=Chat.clean(text)
         if not session or not on or text=='' then return nil end
         -- text stays raw (the marker too): the view shows it in the reader's language at each draw.
         return add({who='partner',name=Chat.clean(name),text=text,quick=Quick.decode(text),plain=Quick.plain(text),
-            at=now,scope=(scope=='say' or scope=='channel') and scope or nil})
+            at=now,scope=(scope=='say' or scope=='channel' or scope=='global') and scope or nil})
     end
     -- A notice, cleaned as a line (a Steam name may hold anything), or nil when nothing is left of it.
     function self.system(text,now)
@@ -88,8 +89,8 @@ end
 -- partner card and holds chat lines and notices, newest at the bottom: while the box is closed, the last 6 rows of the
 -- lines under 8 s old; while open, the last 12 on the panel's glass, the box under them. Her lines are teal (the
 -- partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row; a line to
--- the whole map starts with the map mark (words.map). Enter (main.lua's bind) opens the box in a world during a
--- session (or sbo loopback, or in the SBO lobby, or in Online once the SBO realm welcomed her) with chat on, never
+-- the whole server starts with the global mark (words.global). Enter (main.lua's bind) opens the box in a world during
+-- a session (or sbo loopback, or in the SBO lobby, or in Online once the SBO realm welcomed her) with chat on, never
 -- while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
 -- game ignores its keys and the box has the keyboard (kit.input with the chat's field, focused again 50 ms later):
 -- Slate types the characters, so any layout, accents and dead keys work. Enter sends the line (shown at once; an empty
@@ -140,7 +141,7 @@ function Chat.view(o)
     local function render(line)
         local who=line.who=='you' and words.you
             or line.who=='partner' and (line.name~='' and line.name or words.partner)
-        line.rows=wrap('['..line.time..'] '..(line.scope=='channel' and words.map or '')
+        line.rows=wrap('['..line.time..'] '..(line.scope=='global' and words.global or '')
             ..(who and words.said:format(who) or '')..Quick.show(line.text,words.quick)
             ..(line.unsent and words.not_sent or ''))
         line.drawn,line.drawn_unsent=words,line.unsent
@@ -234,7 +235,7 @@ function Chat.view(o)
         open,back_at,refocus_at,pointing=true,nil,os.clock()+REFOCUS,mouse==true
         v.box.set('')
         v.count.set('')
-        v.box.hint(model.realm() and words.hint_map or words.hint) -- In Online it says how to reach the whole map.
+        v.box.hint(model.realm() and words.hint_global or words.hint) -- In Online it names /c and /g (whole server).
         draw()
         return true
     end

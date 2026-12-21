@@ -76,8 +76,8 @@ return {
     unreadable='Not saved: sbo-settings.txt cannot be read.',not_saved='Not saved: %s',
     report='The bug report goes to sbo-report.txt in the mod folder.',
     chat={you='You',partner='Partner',said='%s: ',hint='Message · Enter to send · Tab: replies · Esc to close',
-        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
-        hint_map='Message nearby · /c: whole map · Tab: replies',map='[Map] ',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='Message nearby · /c or /g: whole server · Tab: replies',global='[Global] ',
         no_session='Chat needs a session or the PvP lobby.',
         alone='No other player is connected yet: your messages stay on your screen.',
         off='Chat is off (SBO menu, Settings, Chat).',not_sent=' (not sent)',

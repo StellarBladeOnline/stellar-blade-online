@@ -8,7 +8,7 @@ local TAIL={'shift','accents','space','delete','send','quick'}
 local function page(a,b,c,d) return {split(a),split(b),split(c),split(d),TAIL} end
 local Keys={PAGES={
     letters=page('1234567890','qwertyuiop',"asdfghjkl'",'zxcvbnm,.?'),
-    shift=page('!@#/%^&*()','QWERTYUIOP','ASDFGHJKL"','ZXCVBNM;:-'), -- / for Online's /c (online/session/chat.lua).
+    shift=page('!@#/%^&*()','QWERTYUIOP','ASDFGHJKL"','ZXCVBNM;:-'), -- / for Online's /c and /g (chat.lua).
     accents=page('àâäáãåæçéè','êëíìîïñóòô','öõøœßúùûüý','ÀÉÈÇÔÜÖÄ¡¿'),
 }}
 function Keys.type(text,ch) return #text+#ch>MAX and text or text..ch end

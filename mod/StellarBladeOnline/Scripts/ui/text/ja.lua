@@ -77,8 +77,8 @@ return {
     unreadable='保存できません：sbo-settings.txtを読み込めません。',not_saved='保存できません：%s',
     report='バグレポートはMODフォルダのsbo-report.txtに保存されます。',
     chat={you='自分',partner='パートナー',said='%s：',hint='メッセージ · Enterで送信 · Tabで定型文 · Escで閉じる',
-        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
-        hint_map='近くへメッセージ · /cでマップ全体 · Tabで定型文',map='[マップ] ',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
+        hint_global='近くへメッセージ · /cか/gでサーバー全体 · Tabで定型文',global='[全体] ',
         no_session='チャットにはセッションかPvPロビーが必要です。',
         alone='まだ他のプレイヤーが接続していません。メッセージは自分の画面にだけ表示されます。',
         off='チャットはオフです（SBOメニュー > 設定 > チャット）。',

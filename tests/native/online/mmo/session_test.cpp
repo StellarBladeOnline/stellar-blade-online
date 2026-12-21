@@ -542,7 +542,8 @@ int main() {
   {
     std::string text;
     assert(say_scope("\tsay hi there\n", text) == 0 && text == "hi there\n");
-    assert(say_scope("\tchannel x", text) == 1 && text == "x");
+    assert(say_scope("\tglobal x", text) == 2 && text == "x");
+    assert(say_scope("\tchannel x", text) == kNoScope); // The mod offers no channel line.
     assert(say_scope("hi", text) == kNoScope && say_scope("\tshout x", text) == kNoScope);
     assert(say_scope("say hi", text) == kNoScope && say_scope("", text) == kNoScope);
 
@@ -554,15 +555,15 @@ int main() {
     c.take(parse(rel(0, add(4, 76561198100000011ull, "Lily Rose"))), 0, 0);
     c.take_lines();
     assert(c.due(1, nullptr).size() == 1); // The roster's ack.
-    assert(c.say(1, " Hello\x01\xe2\x80\xae all \n") && c.say(0, "two") && c.say(0, "three") && c.say(0, "four"));
+    assert(c.say(2, " Hello\x01\xe2\x80\xae all \n") && c.say(0, "two") && c.say(0, "three") && c.say(0, "four"));
     assert(!c.say(0, "five") && !c.say(0, " \x01 ") && !c.say(kNoScope, "x"));
     assert(c.take_chat() == (std::vector<std::string>{"fail", "fail", "fail"}));
     auto out = c.due(100, nullptr);
-    assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(1, "Hello all")));
-    assert(out[0] == bytes_of({0x22, 0, 0, 0x41, 1, 9}) + "Hello all");
+    assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(2, "Hello all")));
+    assert(out[0] == bytes_of({0x22, 0, 0, 0x41, 2, 9}) + "Hello all");
     assert(!has(c.due(599, nullptr), kRel)); // One a second; its resend not due yet either.
     out = c.due(1100, nullptr);             // Resent with the next one: rels 0 and 1.
-    assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(1, "Hello all")) + rel_msg(1, chat_msg(0, "two")));
+    assert(out.size() == 1 && out[0] == rel_msg(0, chat_msg(2, "Hello all")) + rel_msg(1, chat_msg(0, "two")));
     c.take(parse(ack_of(2)), 1150, 0);
     assert(c.say(0, "five") && "room again");
     out = c.due(2100, nullptr); // The ping goes after it.
@@ -570,18 +571,21 @@ int main() {
     assert(out.size() == 1 && out[0].compare(0, third.size(), third) == 0 && out[0].size() == third.size() + 5);
     assert(c.take_chat_count() == "chat: 0 in, 3 out" && c.take_chat_count().empty());
 
-    // Hers: the roster's name, else #0042 (zero padded), say or channel; the text cleaned; in order.
+    // Hers: the roster's name, else #0042 (zero padded), say, channel or global; the text cleaned; in order.
     std::string from_lily(1, char(kChatIn)), from_stranger(1, char(kChatIn)), only_controls(1, char(kChatIn));
-    from_lily += char(1), le(from_lily, 76561198100000011ull, 8), from_lily += char(9), from_lily += "  salut\x01 ";
+    std::string from_map(1, char(kChatIn));
+    from_lily += char(2), le(from_lily, 76561198100000011ull, 8), from_lily += char(9), from_lily += "  salut\x01 ";
+    from_map += char(1), le(from_map, 76561198100000011ull, 8), from_map += char(3), from_map += "map";
     from_stranger += char(0), le(from_stranger, 76561198100000042ull, 8), from_stranger += char(4);
     from_stranger += "near";
     only_controls += char(0), le(only_controls, 5, 8), only_controls += char(2), only_controls += "\x01\x02";
-    c.take(parse(rel(1, from_lily) + rel(2, from_stranger) + rel(3, only_controls)), 2200, 0);
+    c.take(parse(rel(1, from_lily) + rel(2, from_stranger) + rel(3, only_controls) + rel(4, from_map)), 2200, 0);
     const std::vector<std::string> got = c.take_chat();
-    assert(got.size() == 2 && got[0] == "realm channel Lily Rose\tsalut" && got[1] == "realm say #0042\tnear");
+    assert(got.size() == 3 && got[0] == "realm global Lily Rose\tsalut" && got[1] == "realm say #0042\tnear" &&
+           got[2] == "realm channel Lily Rose\tmap");
     const std::vector<std::string> logged = c.take_lines();
     const std::string counted = c.take_chat_count();
-    assert(logged.empty() && counted == "chat: 2 in, 0 out");
+    assert(logged.empty() && counted == "chat: 3 in, 0 out");
     for (const char *secret : {"salut", "near", "Hello", "three", "Lily", "#0042", "76561198100000042"})
       assert(counted.find(secret) == std::string::npos);
 
@@ -590,7 +594,7 @@ int main() {
     for (int i = 0; i < 70; ++i) {
       std::string m(1, char(kChatIn));
       m += char(0), le(m, 7, 8), m += char(1), m += "x";
-      many += rel(uint16_t(4 + i), m);
+      many += rel(uint16_t(5 + i), m);
     }
     c.take(parse(many), 2300, 0);
     assert(c.take_chat().size() == 64 && c.take_chat_count() == "chat: 64 in, 0 out, 6 dropped");

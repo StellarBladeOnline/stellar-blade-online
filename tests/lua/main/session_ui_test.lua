@@ -196,8 +196,8 @@ status_text=plain..REALM:format('on'); quarter(); quarter() -- The realm's tick 
 local held,to_realm=realm_session()
 assert(held=='true' and to_realm=='true','Welcomed: a session, its lines to the realm')
 calls_at,said_at=#chat_calls,#said_lines
-chat_out={{'à tous','channel'}}; quarter()
-assert(said_lines[#said_lines]=='à tous' and said_scopes[#said_lines]=='channel' and alones(calls_at)==0
+chat_out={{'à tous','global'}}; quarter()
+assert(said_lines[#said_lines]=='à tous' and said_scopes[#said_lines]=='global' and alones(calls_at)==0
     and not fails(calls_at) and not logged('à tous'),'To the realm with its scope, never in the log')
 calls_at=#chat_calls
 say_refusal='busy'; chat_out={{'encore','say'}}; quarter()
@@ -205,8 +205,8 @@ assert(fails(calls_at) and #said_lines==said_at+1,'Refused: marked not sent')
 say_refusal=nil
 -- A player's line of the realm (sbo-chat.txt's realm line): to the feed with her name and its scope.
 calls_at=#chat_calls
-chat_lines={{text='salut',name='Lily Rose',scope='channel'}}; quarter()
-assert(('|'..table.concat(chat_calls,'|',calls_at+1)..'|'):find('|receive Lily Rose salut [%d.]+ channel|'),
+chat_lines={{text='salut',name='Lily Rose',scope='global'}}; quarter()
+assert(('|'..table.concat(chat_calls,'|',calls_at+1)..'|'):find('|receive Lily Rose salut [%d.]+ global|'),
     'Her name and the scope')
 status_text=plain..REALM:format('signing'); quarter(); quarter()
 held,to_realm=realm_session()
