@@ -360,7 +360,8 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
 
 - Enter, Space and the pad's Confirm: while an outfit of the closet is worn over the selected equipped row, the native
   hold keeps Confirm and the triggers from the game (level 3, as on our own rows). The game's piece stays on. This holds
-  on the Nano Suit, Glasses, Earrings and comrades' lists.
+  on the Nano Suit, Glasses, Earrings and comrades' lists. The hold stays at level 1 for 0.25 s (`EquipPage.DROP`) after
+  that press, as the game may read the same press after the closet.
 - A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
   mouse: a list click reaches the game through the list's own listener (`FUN_141df1220`, which calls `FUN_141dc0f20`). A
   player who owns the default suit and has another one equipped gets the default suit from the game on that double click,
@@ -371,9 +372,10 @@ game has not equipped stays with the game's equip and the badge rule: it acts on
   closet's hair off once the game's badge shows on a tile.
 
 The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
-own type comes back when that outfit comes off and when the menu closes. On a comrade's list the game's badge is off
-while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge is the flag `Equiped` of the
-game's list item. The closet writes it on the comrades' lists and in the salon only.
+own type comes back when that outfit comes off and when the menu closes. When the selected row is no longer the equipped
+one (the game took its piece off, the player switched the list), the bar is left as the game wrote it. On a comrade's
+list the game's badge is off while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge
+is the flag `Equiped` of the game's list item. The closet writes it on the comrades' lists and in the salon only.
 
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with

@@ -694,6 +694,8 @@ function EquipPage.new(o)
         -- SB's double click takes its glasses or earrings off itself (no hold keeps the mouse from it): never both.
         if not kept and (kind=='face' or kind=='earring') then return false end
         drop(kind,list)
+        -- As after a page's Back (ended): SB may read the same Confirm after ours, with nothing of ours left to hold it.
+        if kept then release_at=clock()+EquipPage.DROP end
         log(("equip: a press on SB's own equipped %s row takes ours off"):format(kind))
         return true
     end
@@ -1329,8 +1331,9 @@ function EquipPage.new(o)
     -- value) moved since the bar was set (pace.bar.sel).
     -- Task OL8i: pace.OWN stands for SB's own equipped row with ours worn over it (pace.on_own): Select there leaves
     -- SB's piece alone on, so its bar reads Equip. A move of the selection from it to any row of the list leaves the bar
-    -- to SB. SB's E on that row stays on EVE's lists: it is SB's item flag Equiped, which the closet writes on a
-    -- comrade's list and in the salon only (list.lua sb_badge).
+    -- to SB. So does a selected row that is no longer SB's equipped one at the same index (SB took its piece off, a list
+    -- switch, a sort): SB wrote the type for it. SB's E on that row stays on EVE's lists: it is SB's item flag
+    -- Equiped, which the closet writes on a comrade's list and in the salon only (list.lua sb_badge).
     pace.OWN={own=true}
     function pace.sb_equip(row,sb_row,on_list,sel)
         local b=pace.bar
@@ -1341,8 +1344,9 @@ function EquipPage.new(o)
             local now=U.valid(b.w) and full(b.w)==b.full and U.text(b.w.IndicatorType) or nil
             local back=pace.part(b.was)
             local moved=(sb_row or b.own and sel~=nil) and b.list and sel~=b.sel
+                or b.own and sel~=nil and not list.own_selected()
             if moved and now and pace.same(pace.part(now),b.want) then
-                if b.own then why('bar own sel',"SB's bar type left to SB: its selection left its equipped row")
+                if b.own then why('bar own sel',"SB's bar type left to SB: its equipped row is no longer the selected one")
                 else why('bar sb sel',"SB's bar type left to SB: its selection moved from our row to its own") end
             end
             if now and not moved and pace.same(pace.part(now),b.want) and not pace.same(back,b.want) then

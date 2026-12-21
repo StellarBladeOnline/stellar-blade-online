@@ -782,8 +782,9 @@ end
 -- that row's index, nil: she has none) or takes the piece off (kinds with no default: Glasses, Earrings). SB's rows 0 to
 -- 2 read BS_01 to BS_03. A suit of ours b and a hair h are worn, SB's row 0 is equipped.
 -- h.wear(id) our row worn again with Enter, h.mouse(i, late) a double click on SB's row i (SB equips before the page
--- reads the double click, late: after it), h.enter(i, how) Enter ('key') or A ('pad') on it: SB gets it only while the
--- native hold lets its Confirm pass. h.sb_did what SB did.
+-- reads the double click, late: after it), h.enter(i, how, late) Enter ('key') or A ('pad') on it: SB reads it before the
+-- page's word (late: a pass after it) and gets it only while the native hold lets its Confirm pass then. h.sb_did what SB
+-- did. h.bar: SB's bar, which its refill after an equip writes for the selected row.
 local function sb_equips(kind, default, old)
     local h = sb_list(old)
     local p, s, L = h.p, h.s, h.L
@@ -793,7 +794,8 @@ local function sb_equips(kind, default, old)
         elseif kind == 'face' or kind == 'earring' then L.wi, L.alias = nil, nil; h.sb_did[#h.sb_did + 1] = 'off ' .. i
         elseif default and i ~= default then
             L.wi, L.alias = default, 'BS_0' .. (default + 1); h.sb_did[#h.sb_did + 1] = 'default for ' .. i
-        end
+        else return end
+        if h.bar then h.bar.IndicatorType = L.at == L.wi and 'UnEquip' or 'Equip' end
     end
     local function to(i) L.selected = function() return L.rows[i - L.n + 1] end; L.at = i; h.over(i); L.pointer = i end
     function h.mouse(i, late)
@@ -804,11 +806,16 @@ local function sb_equips(kind, default, old)
         h.pass(20)
     end
     function h.one(i) to(i); s.clicks = 1; h.pass(20) end
-    function h.enter(i, how)
+    function h.enter(i, how, late)
         to(i); h.pass(30)
-        local n = held(s)
-        if s.hold_answer or n ~= 1 and n ~= 3 then equip(i) end
-        p[how or 'key']('select'); h.pass(20)
+        local function sb_reads()
+            local n = held(s)
+            if s.hold_answer or n ~= 1 and n ~= 3 then equip(i) end
+        end
+        if not late then sb_reads() end
+        p[how or 'key']('select')
+        if late then h.pass(); sb_reads() end
+        h.pass(20)
     end
     function h.wear(id)
         for i, r in ipairs(L.rows) do if r.id == 'custom:' .. id then to(L.n + i - 1) end end
@@ -6028,19 +6035,24 @@ return run('page', {
     end,
     -- A player who owns the default suit: SB would swap its suit for the default one on that press. Enter and A are kept
     -- from SB (hold 3) while ours is worn over the selected row, so only ours comes off.
+    -- SB may read the press a pass after the page: the hold stays 1 for EquipPage.DROP s.
     a_key_on_sbs_equipped_suit_never_takes_sbs_off = function()
         for _, how in ipairs({'key', 'pad'}) do
             for _, kind in ipairs({'suit', 'face', 'earring'}) do
-                local h = sb_equips(kind, kind == 'suit' and 2 or nil)
-                local slot = ({suit = 'FullOutfit', face = 'Glasses', earring = 'EarringL'})[kind]
-                h.s.worn = list_of({[slot] = kind == 'suit' and 'b' or kind == 'face' and 'g' or 'e', Hair = 'h'})
-                h.pass(20)
-                h.enter(0, how)
-                same(h.sb_did, {}, how .. ' ' .. kind .. ": SB's own piece stays") eq(h.L.wi, 0)
-                same(h.map(), {Hair = 'h'}, how .. ' ' .. kind .. ': ours off')
-                eq(held(h.s), 0, how .. ' ' .. kind .. ": nothing of ours: SB's Confirm is its own again")
-                h.enter(0, how)
-                eq(#h.sb_did, 1, how .. ' ' .. kind .. ": the row is SB's alone") same(h.map(), {Hair = 'h'})
+                for _, late in ipairs({false, true}) do
+                    local h = sb_equips(kind, kind == 'suit' and 2 or nil)
+                    local slot = ({suit = 'FullOutfit', face = 'Glasses', earring = 'EarringL'})[kind]
+                    local name = how .. ' ' .. kind .. (late and ' late' or '')
+                    h.s.worn = list_of({[slot] = kind == 'suit' and 'b' or kind == 'face' and 'g' or 'e', Hair = 'h'})
+                    h.pass(20)
+                    h.enter(0, how, late)
+                    same(h.sb_did, {}, name .. ": SB's own piece stays") eq(h.L.wi, 0)
+                    same(h.map(), {Hair = 'h'}, name .. ': ours off')
+                    h.pass(20) -- Past EquipPage.DROP.
+                    eq(held(h.s), 0, name .. ": nothing of ours: SB's Confirm is its own again")
+                    h.enter(0, how, late)
+                    eq(#h.sb_did, 1, name .. ": the row is SB's alone") same(h.map(), {Hair = 'h'})
+                end
             end
         end
     end,
@@ -6144,6 +6156,31 @@ return run('page', {
             h.p.key('select'); h.pass(5)
             eq(bar.IndicatorType, 'UnEquip', kind .. ": ours off: SB's type back")
             eq(to(1), 'Equip') eq(to(0), 'UnEquip', kind .. ': nothing of ours: left alone')
+        end
+    end,
+    -- A double click makes SB take its own piece off, or put the default suit on: the row stays selected, no longer
+    -- equipped, and SB writes Equip for it. The closet leaves that word. The same with another list's unequipped row at
+    -- the same index.
+    sbs_bar_is_left_to_sb_once_its_row_is_no_longer_equipped = function()
+        for _, kind in ipairs({'face', 'earring', 'suit', 'switch'}) do
+            for _, late in ipairs({false, true}) do
+                local h = sb_equips(kind == 'switch' and 'face' or kind, kind == 'suit' and 2 or nil)
+                local s, L, name = h.s, h.L, kind .. (late and ' late' or '')
+                s.worn = list_of({FullOutfit = 'b', Glasses = 'g', EarringL = 'e'})
+                h.bar = F.widget('WB_Common_Indicator', 4)
+                function h.bar:EventNotification() end
+                h.bar.IndicatorType = 'UnEquip'
+                s.master.WB_Common_Indicator = h.bar
+                h.one(0); h.pass(100)
+                eq(h.bar.IndicatorType, 'Equip', name .. ': ours worn over it')
+                if kind == 'switch' then
+                    L.kind, L.wi, L.alias, h.bar.IndicatorType = 'earring', 1, 'BS_02', 'Equip'
+                else
+                    h.mouse(0, late); eq(#h.sb_did, 1, name .. ': SB changed its own')
+                end
+                h.pass(100)
+                eq(h.bar.IndicatorType, 'Equip', name .. ': the row is not equipped')
+            end
         end
     end,
     -- A comrade's list: SB's badge is off while ours is worn (list.aim), the row under L.gone is still SB's.
