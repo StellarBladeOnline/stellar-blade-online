@@ -579,22 +579,75 @@ return run('list', {
         p.lv.hover(nil)
         eq(l.hovered().id, 'custom:c1')
     end,
-    -- Measured in game (a click with the pointer jumped onto a row wore the selected one): a click's row is the entry
-    -- the pointer hovers now; the selection never stands in for it.
-    under_reads_the_row_under_the_pointer_only = function()
+    -- Measured in game (a click with the pointer jumped onto a row wore the selected one). Task OL8f (game test of
+    -- ec0cc68b4: no drawn entry ever read hovered): a press's row is SB's selected one, when the pointer's place can be
+    -- on it. A hover must name it too.
+    pressed_reads_the_row_by_place_and_selection = function()
         F.reset()
+        local ROWS = require('closet.equip.region_list').ROWS
         local p = F.page({items = sb(48), focused = 1})
         local l = make(p)
         l.tick()
+        p.lv.first, p.lv.shown = 45, 9
+        local function at(d) return 845, ROWS.y + d * ROWS.pitch end
+        local x, y = at(4.5)
         p.lv.select(49)
-        local r, i = l.under()
-        eq(r, nil, 'no hover: no row, the selection not used') eq(i, -1)
+        local r, i, cause, line = l.pressed(x, y, ROWS)
+        eq(r and r.id, 'custom:c2', cause) eq(i, 49) eq(cause, nil)
+        eq(line, 'pointer 845,1231, entries 45 to 53 of 58 drawn, row by place 49 or 50, hovered none, SB selected 49')
+        p.lv.select(50) eq((l.pressed(x, y, ROWS) or {}).id, 'custom:c3', 'the list on a part of a row')
+        for _, s in ipairs({48, 51}) do
+            p.lv.select(s)
+            r, i, cause = l.pressed(x, y, ROWS)
+            eq(r, nil) eq(i, -1) eq(cause, 'the row at the pointer is not the selected one')
+        end
+        p.lv.select(49) p.lv.hover(49)
+        eq((l.pressed(x, y, ROWS) or {}).id, 'custom:c2', 'hovered too')
+        eq((l.pressed(nil, nil, ROWS) or {}).id, 'custom:c2', 'no pointer read: the hover')
+        eq((l.pressed(ROWS.x + ROWS.w + 20, y, ROWS)), nil, 'the scrollbar, the hover left behind')
         p.lv.hover(50)
-        r, i = l.under()
-        eq(r.id, 'custom:c3', 'our row under the pointer') eq(i, 50)
-        p.lv.hover(3)
-        r, i = l.under()
-        eq(r, nil, "SB's row") eq(i, 3)
+        r, i, cause = l.pressed(x, y, ROWS)
+        eq(r, nil, 'another row hovered') eq(i, -1) eq(cause, 'the hovered row is not the selected one')
+        p.lv.hover(nil)
+        eq((l.pressed(nil, nil, ROWS)), nil, 'no pointer, no hover')
+        x, y = at(2.5)
+        p.lv.select(47)
+        r, i = l.pressed(x, y, ROWS)
+        eq(r, nil, "SB's row") eq(i, 47)
+        p.lv.select(nil)
+        eq(select(3, l.pressed(x, y, ROWS)), 'SB selected no row')
+    end,
+    -- SB's blanks after the last row, the list perhaps scrolled by a part of a row: the last row counts only when the
+    -- press moved the selection onto it, was shown to be on it before, or it reads hovered.
+    a_press_that_may_be_on_a_blank_is_no_row = function()
+        F.reset()
+        local ROWS = require('closet.equip.region_list').ROWS
+        local items = sb(3)
+        for _ = 1, 5 do items[#items + 1] = F.blank() end
+        local p = F.page({items = items, focused = 1})
+        local l = make(p, {n = 1})
+        l.tick()
+        local lv = p.lv
+        for i = #lv.items, 1, -1 do -- SB writes its blanks after the other items.
+            if lv.items[i]:GetClass() == F.EMPTY then
+                local x = table.remove(lv.items, i); lv.items[#lv.items + 1] = x
+            end
+        end
+        l.tick()
+        eq(lv:GetNumItems(), 9)
+        lv.select(3)
+        local function at(d, was)
+            local r, i, cause = l.pressed(845, ROWS.y + d * ROWS.pitch, ROWS, was)
+            return r and r.id or cause, i
+        end
+        eq(at(3.2), 'custom:c1', 'its upper part: no blank can be there')
+        eq(at(3.5), 'the pointer may be on no row')
+        eq(at(3.5, 3), 'the pointer may be on no row', 'selected before the press')
+        eq(at(3.5, 0), 'custom:c1', 'the press moved the selection')
+        eq(at(3.5, true), 'custom:c1', 'its first press was shown')
+        lv.hover(3) eq(at(3.5), 'custom:c1', 'hovered')
+        lv.hover(nil)
+        for _, was in ipairs({false, true, 0}) do eq(at(4.5, was), 'no row under the pointer', 'a blank') end
     end,
     -- After a refill (the filter, a favourite) the page puts the selection back on the row with the same id.
     select_id_selects_our_row_after_a_refill = function()

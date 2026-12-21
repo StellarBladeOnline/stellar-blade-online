@@ -743,6 +743,55 @@ function List.dump(e,what,say)
     end
 end
 
+-- Task OL8f (game test of ec0cc68b4: 4 of 22 double clicks on SB's suit list wore nothing. No drawn entry read
+-- IsHovered in the 0.6 s after them, while SB had selected the clicked row): the row a press on SB's list was on.
+-- IsHovered is a bit Slate keeps, not a test of the pointer's place [V Ghidra 26123051: UWidget.IsHovered's exec
+-- 0x1437d49b0 calls the widget's virtual +0x280 = 0x143d03ef0, which asks its Slate widget's virtual +0x1d0 =
+-- 0x140edd710: bit 0 of the byte +0x30]. The widget's mouse enter sets it (0x142c94bff). A mouse move Slate makes
+-- itself while a button holds the capture skips the enter (0x142cdbc1f, 0x142cdbc24) yet stores the widgets under the
+-- pointer as seen (0x142cea240) [V Ghidra 26123051], so the row under the pointer can stay unhovered. Inferred: that is
+-- what happened in the 4 misses.
+-- So the row is SB's selected one (its ListView selects the row pressed) when the pointer's place can be on it. A
+-- hover must name the same row when one is read. Two signs that name different rows give none.
+-- r: x, y the pointer (nil: not known), first, last the drawn entries' indexes, total the items, filled those that are
+-- no blank of SB's, sel the selection (-1: none), hovers the entries that read hovered, was (self.pressed). R:
+-- RegionList.ROWS. Answers the row's index, or nil and why. Then what was read.
+-- The list may rest on a part of a row (a wheel notch moves it by a part [V Ghidra 26123051: 0x142e26300]) that no read
+-- gives, so the place names one row or two neighbours (lo to hi).
+-- shortcut: with the list off its top the 10 units between two rows cannot be told from the rows. A double click there
+-- wears the selected row when that row is one of the two beside it. Read the scroll offset in the DLL if it matters.
+function List.pressed(r,R)
+    local x,y,s=r.x,r.y,r.sel
+    local h=r.hovers[1]
+    for _,i in ipairs(r.hovers) do if i==s then h=i end end
+    local known=type(x)=='number' and type(y)=='number'
+    local on=known and x>=R.x and x<R.x+R.w and y>=R.y and y<R.bottom[2]
+    local lo,hi,gap,place=nil,nil,false,known and 'off the rows' or 'not known'
+    if on and r.first then
+        -- How far past its first drawn row the list can rest: at most to its end.
+        local part=math.max(0,math.min(1,r.total-(R.bottom[1]-R.y)/R.pitch-r.first))
+        local d=(y-R.y)/R.pitch
+        local slack=h==s and R.gap/R.pitch or 0 -- ROWS is measured on screenshots: a hover may be just off an edge.
+        lo,hi=r.first+math.floor(d-slack),r.first+math.floor(d+part+slack)
+        gap=part==0 and (d-math.floor(d))*R.pitch>=R.pitch-R.gap
+        place=lo==hi and tostring(lo) or lo..' or '..hi
+    end
+    local line=('pointer %s, entries %s to %s of %d drawn, row by place %s, hovered %s, SB selected %d'):format(
+        known and ('%.0f,%.0f'):format(x,y) or 'not known',tostring(r.first),tostring(r.last),r.total,place,
+        #r.hovers>0 and table.concat(r.hovers,' ') or 'none',s)
+    local shown=h==s or r.was==true or r.was and r.was~=s -- The press moved the selection: it was on a row.
+    local cause=nil
+    if known and not lo or not (known or h) or lo and lo>=r.filled then cause='no row under the pointer'
+    elseif s<0 then cause='SB selected no row'
+    elseif h and h~=s then cause='the hovered row is not the selected one'
+    elseif lo and (s<lo or s>hi) then cause='the row at the pointer is not the selected one'
+    elseif not shown and (gap or y>=R.bottom[1] or hi>=r.filled and hi<r.total) then
+        cause='the pointer may be on no row'
+    end
+    if cause then return nil,cause,line end
+    return s,nil,line
+end
+
 function List.new(o)
     local log=o.log
     local hiding=o.hiding or function() return false end
@@ -1501,25 +1550,30 @@ function List.new(o)
         return hv.row,at,s
     end
     -- Measured in game (a click with the pointer jumped onto a row, no move the list saw, wore the selected row): the
-    -- row whose drawn entry the pointer hovers now, read at the click. Ours and its engine index, nil and SB's index,
-    -- or nil and -1 over no row. The selection never stands in for it.
-    function self.under()
+    -- row a press at x, y was on, read at the press (List.pressed decides). Ours (nil for SB's) and its engine index.
+    -- nil, -1 and the cause when no row is shown pressed. Last what was read, for the log. rows: RegionList.ROWS. was:
+    -- the selection's index before the press (nil: not known), true when the press is already shown to be on a row.
+    function self.pressed(x,y,rows,was)
         local lv=live_list()
         local found,lib=pcall(U.find,ENTRY_LIB)
-        if not (lv and found and lib) then return nil,-1 end
+        if not (lv and found and lib) then return nil,-1,'its list is gone','nothing read' end
+        local n=self.native()
+        local r={x=x,y=y,was=was,hovers={},total=tonumber(lv:GetNumItems()) or 0}
+        r.filled=r.total-(memo and memo.blanks or 0) -- SB's blank entries come last.
         for _,e in ipairs(displayed(lv)) do
-            if U.valid(e) and e:IsHovered() then
-                local it=U.valid(lib:GetListItemObject(e))
-                local i=it and tonumber(lv:GetIndexForItem(it))
-                if i and i>=0 then
-                    local n=self.native()
-                    local k=i>=n and kept[i-n+1]
-                    if i>=n and not k then return nil,-1 end -- SB's blank entry after our rows: no row.
-                    return k and k.row or nil,i
-                end
+            local it=U.valid(e) and U.valid(lib:GetListItemObject(e))
+            local i=it and tonumber(lv:GetIndexForItem(it)) or -1
+            if i>=0 then
+                r.first,r.last=math.min(i,r.first or i),math.max(i,r.last or i)
+                if e:IsHovered() then r.hovers[#r.hovers+1]=i end
             end
         end
-        return nil,-1
+        local sel=U.valid(lv:BP_GetSelectedItem())
+        r.sel=sel and tonumber(lv:GetIndexForItem(sel)) or -1
+        local i,cause,line=List.pressed(r,rows)
+        local k=i and i>=n and kept[i-n+1]
+        if i and i>=n and not k then i,cause=nil,'no row under the pointer' end
+        return k and k.row or nil,i or -1,cause,line
     end
     -- SB's own row count (items without our mark), 0 off a list.
     function self.native()

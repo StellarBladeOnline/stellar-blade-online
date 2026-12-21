@@ -2700,7 +2700,6 @@ function EquipPage.new(o)
         return region_select(d.row)
     end
     -- Input between a press and its double click: they are no pair. A held press whose double click came already is one.
-    -- One that waits for SB's hover (pace.late_press) is dropped either way.
     function pace.unpair() if not (pace.dbl and pace.dbl.held and pace.dbl.wear) then pace.dbl=nil end end
     -- At each region tick: the row of a held press (region_list.lua settle) acts as its click, then its double click
     -- when that came meanwhile. A held press the list dropped leaves nothing to wear.
@@ -2717,13 +2716,14 @@ function EquipPage.new(o)
         end
     end
     -- The native count gives a read's presses and double clicks with no order. was: the last press before this press.
-    -- true when a double click of the same read can only be on this press's row: the last press was on the same row, or
-    -- was EquipPage.PAIR_MAX s old at the read before the last one (pace.read_was). A hitch holds clicks for one read,
-    -- so that read's own time says nothing about when they came. A click may also have waited in Windows' queue past
-    -- the last read. shortcut: assumes the queue is emptied between two reads, count in order in the DLL if it is not.
+    -- true when a double click of the same read can only be on this press's row: the last press was on the same row (on
+    -- SB's list at the same place too, pace.near) or was EquipPage.PAIR_MAX s old at the read before the last one
+    -- (pace.read_was). A hitch holds clicks for one read, so that read's own time says nothing about when they came. A
+    -- click may also have waited in Windows' queue past the last read. shortcut: assumes the queue is emptied between
+    -- two reads, count in order in the DLL if it is not.
     function pace.press_sure(was)
         local now=pace.pressed
-        return not (was and now) or was.id==now.id
+        return not (was and now) or was.id==now.id or was.x~=nil and pace.near(was,now)
             or (pace.read_was or -math.huge)-was.at>=EquipPage.PAIR_MAX
     end
     -- Every page closed with no refill (forget, stop): what each entry hid back, top first.
@@ -2812,48 +2812,44 @@ function EquipPage.new(o)
         else return false end
         return true
     end
-    -- Task OL8e (game test of 6cd99afb8, 22:00:53: a wheel scroll, a pointer jump of 328 px, then two presses 14 ms
-    -- apart on a row of SB's suit list only selected it): SB's list had no hover at the first press. A counted press on
-    -- SB's list waits here (pace.dbl.late) from the next pass on, RegionList.HOLD s at most, until the row that reads
-    -- hovered is the selected one (SB's ListView selects the pressed row itself): a hover that reads the row from before
-    -- the move never counts. Its double click meanwhile marks it (wear), or waits here itself when no row reads hovered
-    -- (id: the row its press was on). A row of ours is then worn, or left for its double click (pace.double). SB's own
-    -- row stays SB's. Dropped: the pointer Cam.DRAG units off the press, another list or page, other input (pace.unpair,
-    -- back, another click).
-    function pace.late_press()
-        local d=pace.dbl
-        if not (d and d.late) then return end
-        local px,py=pace.pointer()
-        local cause,row,i=nil,nil,-1
-        if framing or salon.shown() or not sb_list_shown() or (cur and cur.kind)~=d.kind then
-            cause='its list is gone'
-        elseif not (px==d.x and py==d.y) and not (px and py and d.x and d.y
-            and math.abs(px-d.x)+math.abs(py-d.y)<require('closet.equip.camera').DRAG) then
-            cause='the pointer moved off its place'
+    -- Two places of the pointer that are one: less than Cam.DRAG units apart (a hand that shakes), or both not known.
+    function pace.near(a,b)
+        if a.x==b.x and a.y==b.y then return true end
+        return a.x~=nil and a.y~=nil and b.x~=nil and b.y~=nil
+            and math.abs(a.x-b.x)+math.abs(a.y-b.y)<require('closet.equip.camera').DRAG
+    end
+    -- Task OL8f (game test of ec0cc68b4: 4 double clicks wore nothing, no entry of SB's list ever read hovered): the row
+    -- a left click on SB's list acts on (list.pressed), at once: no wait for a hover. A counted press leaves its row and
+    -- place in pace.dbl. Its double click acts on that row only: the same place, the same list, still SB's selection.
+    -- Answers the row (nil: SB's, or none) and its index (-1: none).
+    function pace.sb_click(now,how,x,y)
+        local d,front=pace.dbl,pace.came_front()
+        local was=nil -- The selection before this click: a list read of this pass may have the new one already.
+        if pace.sel_kind==now.kind then was=pace.sel_was end
+        local row,i,cause,line=nil,-1,"it brought SB's window to the front",'nothing read'
+        if not front then
+            if how=='double' then was=d and d.i~=nil end
+            row,i,cause,line=list.pressed(x,y,RegionList.ROWS,was)
+        end
+        if how=='counted' then
+            pace.dbl=not front and {kind=now.kind,id=row and row.id,i=i>=0 and i or nil,x=x,y=y,at=clock()} or nil
+            local at=pace.pressed
+            at.id,at.x,at.y=row and row.id or {},x,y -- {}: not one of our rows, so its place names it.
+        elseif how=='double' and not front then
+            if not d then cause='its first press is not known, or other input came between'
+            elseif d.kind~=now.kind or not pace.near(d,{x=x,y=y}) then cause='its first press was at another place'
+            elseif i>=0 and d.i and d.id~=(row and row.id) then cause='its first press was on another row'
+            elseif row then d.id=row.id end -- pace.double pairs them.
+        end
+        if not cause then return row,i end
+        if how~='counted' then pace.dbl=nil end
+        local on=tostring(now.kind)
+        if how=='double' then log(('equip: a double click on the %s list wears nothing: %s (%s)'):format(on,cause,line))
         else
-            row,i=list.under()
-            local sel=list.selected()
-            if i<0 or (row and row.id)~=(sel and sel.id) then
-                if clock()-d.at<=RegionList.HOLD then return end
-                cause=i<0 and 'no row under the pointer' or 'the row under the pointer is not the selected one'
-            elseif row and d.id and d.id~=row.id then cause='its first press was on another row' end
+            why('click list '..(front and 'front' or 'none'),
+                ('a click on the %s list acts on nothing: %s'):format(on,cause))
         end
-        pace.dbl=nil
-        if cause then
-            local on=tostring(d.kind)
-            if d.wear then log(('equip: a double click on the %s list wears nothing: %s'):format(on,cause))
-            elseif i<0 then why('click list none',('a click on the %s list acts on nothing: %s'):format(on,cause)) end
-            return
-        end
-        if not row then return end
-        if not d.wear then pace.dbl={kind=d.kind,id=row.id,at=d.at}; return end
-        if not pace.late_said then
-            pace.late_said=true
-            log("equip: a double click on SB's list wears its row once the list's hover reads it")
-        end
-        local now=read(d.kind)
-        now.row,now.i=row,i
-        return select(now)
+        return nil,-1
     end
     local function fav()
         local row=cur and cur.target==list and cur.row
@@ -3706,31 +3702,13 @@ function EquipPage.new(o)
         if button~='left' then return false end
         local before=cur and cur.row
         local now=read(cur and cur.kind)
-        -- On SB's list a click acts on the row under the pointer now (list.under), never on the selection; the
+        -- On SB's list a click acts on the row it is shown to be on (pace.sb_click), never on the selection alone; the
         -- click that brought SB's window to the front acts on nothing.
-        if now.target==list and list.under then
-            local front=pace.came_front()
-            local d=pace.dbl
-            if not front and double and d and d.late then d.wear=true; return true end -- pace.late_press acts.
-            local r,i=nil,-1
-            if not front then r,i=list.under() end
-            if not front and i<0 and double and d and d.id then
-                pace.dbl={late=true,wear=true,kind=now.kind,id=d.id,x=px,y=py,at=clock()}
-                return true
-            end
-            if not front and how=='counted' then
-                pace.dbl={late=true,kind=now.kind,x=px,y=py,at=clock()}
-                pace.pressed.id=tostring(px)..','..tostring(py) -- Its row is not sure yet: the place names it.
-                if i>=0 then now.row,now.i=r,i; hover(now) end
-                return r~=nil
-            end
-            if front or i<0 then
-                why('click list '..(front and 'front' or 'none'),('a click on the %s list acts on nothing: %s')
-                    :format(tostring(now.kind),front and "it brought SB's window to the front" or 'no row under the pointer'))
-                pace.dbl=nil
-                return true
-            end
+        if now.target==list and list.pressed then
+            local r,i=pace.sb_click(now,how,px,py)
+            if i<0 then return how~='counted' end
             now.row,now.i=r,i
+            if how=='counted' then hover(now); return r~=nil end
         end
         -- Task OL8: on SB's lists one click selects (SB's ListView selects the row clicked itself), never wears; a
         -- double click on our row wears it (pace.double). The Hair Salon's tiles stay as they are (SB's salon): a click
@@ -4595,7 +4573,11 @@ function EquipPage.new(o)
                         c,d=0,0
                     end
                     reading=c~=nil
-                    pace.late_press()
+                    -- Another list or page than its press's: no pair is left.
+                    if pace.dbl and (framing or salon.shown() or not sb_list_shown()
+                        or (cur and cur.kind)~=pace.dbl.kind) then
+                        pace.dbl=nil
+                    end
                     local sure=true -- The double clicks are the last press's (pace.press_sure).
                     for i=1,c or 0 do
                         if #stack>0 or not up then break end -- A click that opened a page ends the clicks.
@@ -4621,6 +4603,7 @@ function EquipPage.new(o)
                         if #stack>0 or not up or self.showing_grid() or salon.shown() then break end
                         self.click('left',true,true)
                     end
+                    pace.sel_kind,pace.sel_was=cur and cur.kind,cur and cur.target==list and cur.sel or nil
                 end
             end
             lap('f_input')
