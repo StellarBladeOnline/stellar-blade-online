@@ -609,14 +609,30 @@ pixels in the call. In one game test an import took 72 ms. Which part took the t
 (`Icons.SLOW_IMPORT`) logs one line with its file and its parts: the engine's call, the hidden image that holds the
 texture, the rest. The mod cannot split the engine's call. So the pictures are imported before a page needs them. On
 the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue with the game's own
-pieces: the glyphs of the region pages' slots, the hairs, the other head pieces, then the rest by id.
-It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). A picture of 256 x 256 holds 256 KB of
-graphics memory, so the squares and the glyphs hold 34 MB at most.
+pieces: the glyphs of the region pages' slots, the game's own earrings and glasses, the hairs, the packs' head pieces,
+then the rest by id. It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). The game's own
+earrings and glasses come first, so a player with many framed hair packs keeps them.
+
+A picture of 256 x 256 holds 256 KB of graphics memory. The preload's squares and glyphs hold 34 MB at most. That is the
+preload's share only. The pictures a page loads later come on top, 256 KB each, with no limit. A Lua reload keeps the old
+set in memory until the game closes and imports its own again.
+
+At a first launch the game's own pieces are not known at the title screen: `closet-stock.txt` is not there yet. The
+closet reads them in the first world. So the first title screen preloads the glyphs and the packs' pictures only. The
+log says so once. The preload stays open until it ran over a catalogue that holds the game's own pieces: at the next
+title screen of the same launch, or at the title screen of the next launch. Until then the Head page loads its pictures
+through the queue below. The closet never preloads in a world: an import is a slow frame while the player is in control.
 
 A region page's row (the Head page, the Body page, the Custom list) never imports its picture itself. When the picture
-is not in memory (over the limit, a short title screen, a Lua reload in a world, a new picture) the row shows its glyph
-and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose other parts took
-under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled again for it.
+is not in memory (over the limit, a short title screen, a first launch, a Lua reload in a world, a new picture) the row
+shows its glyph and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose
+other parts took under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled
+again for it. A page that opens puts its pictures in front of the queue. The pictures of a page the player left come
+after them.
+
+A glyph that is not in memory waits in the same way, before every picture. Its rows show the game's Nano Suit icon until
+then. Once the waiting glyphs are in, every row reads its icon again. The game's own lists and the Hair Salon still
+import a missing glyph as they fill their rows.
 
 ### Preview pictures
 

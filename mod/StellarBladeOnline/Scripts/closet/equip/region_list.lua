@@ -26,7 +26,7 @@
 --     core/unreal.lua's), title=fn(region, sub) -> the page's name (TITLE, RegionList.title; none: SB's texts
 --     are left as they are),
 --     message=fn(region, rows) -> Text_Message or nil (nil: blank, as before), room=fn -> bool (the closet pass so far
---     leaves room for an icon read; none: always), log}
+--     leaves room for an icon read; none: always), page=fn (a page opens: closet/equip/icons.lua's page), log}
 --   EMPTY PAGE: a page with no row (the Favorites sort with no favourite, game check of 8ed5d184: SB's Exospine
 --     detail showed) puts our panel in SB's detail: the page's name and o.message's line.
 --   REFILL: under the Custom sort (opened right after SB's own sort, SB's list on screen) the game showed SB's Nano
@@ -581,6 +581,7 @@ function RegionList.new(o)
     function self.open(region,rows,menu,into,at,label,sub,mix)
         local t_open=clock()
         self.close()
+        if o.page then o.page() end -- Its pictures go before those a page left still waits for.
         local m=menu and U.valid(menu) or o.master and U.valid(o.master())
         local root=m and U.valid(m.WidgetTree) and U.valid(m.WidgetTree.RootWidget)
         local cls=o.class and U.valid(o.class())
@@ -1136,7 +1137,7 @@ function RegionList.new(o)
         local n,olds=0,{}
         for _,k in ipairs(cur.kept) do
             local x=k.iconed and row_of(k) -- A row not at its turn yet reads its icon then.
-            if x and k.row.fit and (fit==nil or k.row.fit==fit) then
+            if x and (fit==nil or k.row.fit==fit) then -- nil: a None row's glyph too.
                 local p=o.icon(k.row)
                 local ok,was=pcall(function() return U.text(x.IconAssetPath) end)
                 if p and not (ok and was==p) then

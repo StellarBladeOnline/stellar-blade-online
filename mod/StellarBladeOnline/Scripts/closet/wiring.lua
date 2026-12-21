@@ -348,7 +348,8 @@ local icons=require('closet.equip.icons').new({log=log,folder=M.folder})
 -- whose time so far (closet/timer.lua's so_far, the running part's included) is under ROOM s.
 local ROOM=0.004
 room=function() return timer.so_far()<ROOM end
-local list=require('closet.equip.list').new({log=log,master=menu_up,rows=rows_of,icon=icons.row,
+local list=require('closet.equip.list').new({log=log,master=menu_up,icon=icons.row,
+    rows=function(...) icons.page(); return rows_of(...) end, -- Its icons before those a page left still waits for.
     pass=function() return in_pass and pass_n or nil end, -- One read of SB's items a closet pass.
     lap=timer.lap,room=room,
     placeholder=icons.placeholder,
@@ -368,7 +369,7 @@ end
 local function none(why) note(why); grid=nil; return nil end
 -- No pause menu needed: SB takes WB_GameMenu_Master out while the Hair Salon shows (measured in game: no master,
 -- no LookButton, indicator HairSalon_Back).
-salon=Salon.new({log=log,rows=function(owned) return rows_of('hair',owned) end,icon=icons.row,
+salon=Salon.new({log=log,rows=function(owned) icons.page(); return rows_of('hair',owned) end,icon=icons.row,
     hiding=function() return M.closet_equip.showing()==true end,
     find=function()
         if listed then return none("no walk while SB's list shows") end
@@ -407,7 +408,7 @@ local icon_skips=0
 -- pass (placed): the import and the walk of the drawn entries never add up in one pass.
 local region_up=function() return false end
 local region_reicon=function() end
-local placed=nil -- {fit, texture} imported in the last pass, for the region page's rows.
+local placed=nil -- {fit, texture} imported in the last pass, for the region page's rows ({}: its glyphs).
 local function frame_one()
     if not (salon.shown() or listed or region_up()) then framing_up,placed=false,nil; return end
     if not framing_up then framing_up=true; return end
@@ -421,11 +422,10 @@ local function frame_one()
     if icons.waiting()==0 then return end
     if timer.spent()>=ICON_ROOM and icon_skips<ICON_WAIT then icon_skips=icon_skips+1; return end
     icon_skips=0
-    local fit,path,tex=icons.frame_next()
-    if fit then
-        salon.reicon(fit,path,tex); relist=relist or listed
-        if region_up() then placed={fit,tex} end
-    end
+    local fit,path,tex,glyphs=icons.frame_next()
+    if fit then salon.reicon(fit,path,tex); relist=relist or listed end
+    -- The waiting glyphs are in: every row of the page reads its icon again at the next pass.
+    if (fit or glyphs) and region_up() then placed={fit,tex} end
     if icons.waiting()==0 and not placed then region_reicon(nil) end
     if relist and icons.waiting()==0 then relist=false; list.refresh() end
 end
@@ -470,7 +470,7 @@ local no_class_said=false -- A row class by name that is no class logged once a 
 local RegionList=require('closet.equip.region_list')
 local region_list=RegionList.new({log=log,master=menu_up,icon=function(row) return icons.row(row,true) end,
     typing=function() return M.closet_equip~=nil and M.closet_equip.typing~=nil and M.closet_equip.typing() end,
-    placeholder=icons.placeholder,room=room,
+    placeholder=function(row) return icons.placeholder(row,true) end,page=icons.page,room=room,
     -- A page names its subcategory too (RegionList.title).
     title=function(id,sub) return RegionList.title(words(),id,sub) end,
     -- A built page with no row (its Favorites sort with no favourite, the empty Custom sort) says so.
@@ -920,7 +920,7 @@ local function keys_tick()
     key_held=true
     return true
 end
-local icons_left=true -- Framed squares still to preload (closet/equip/icons.lua preload_next).
+local icons_left=true -- Framed squares still to preload (closet/equip/icons.lua preload_next); 'stock': SB's own.
 -- tests/lua/main/session_ui_test.lua (the boot read's 'no pack list' line in the first frame of a Lua load): the DLL
 -- lists the packs at its start, which may come after the closet's first pass ('no start yet'). The boot read is quiet:
 -- with no list it ends with an empty catalogue and no line. boot_why keeps why; the first page or wear that needs the
@@ -1010,7 +1010,15 @@ local function packs_tick()
     -- Measured in game (icons 15-16 ms a frame on a menu): then the framed squares of the catalogue, one a frame, on
     -- the title screen only (an import in a world is a frame over 16 ms while the player is in control).
     elseif icons_left and not hud and M.at_title==true then
-        icons_left=icons.preload_next(equip_fits.ITEMS) -- The merged catalogue: SB's own pieces too.
+        -- The merged catalogue: SB's own pieces too. At a first launch closet-stock.txt is not there yet: the stock is
+        -- read in the first world. The preload stays open until it ran over a catalogue that holds the stock.
+        local more=icons.preload_next(equip_fits.ITEMS)
+        if more or stock_ok or stock_cached then icons_left=more
+        elseif icons_left~='stock' then
+            icons_left='stock'
+            log("closet icons: the game's own pieces are not read yet: their pictures are preloaded at the next title "
+                ..'screen after a world')
+        end
     end
 end
 -- The catalogue for a caller: true once merged. wait (the dress's restore, the world Lily): false while the read in

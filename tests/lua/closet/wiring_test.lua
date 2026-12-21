@@ -87,6 +87,8 @@ local function wire(raising, real, fields)
         ['closet.equip.icons'] = {new = function(o)
             given.icons = o
             return {row = function(...) given.icon_row = {...} end, waiting = function() return given.waiting or 0 end,
+                page = function() given.icon_pages = (given.icon_pages or 0) + 1 end,
+                placeholder = function(...) given.icon_placeholder = {...} end,
                 preload_next = function(c)
                     given.icon_preloads, given.preloaded = (given.icon_preloads or 0) + 1, c
                     return false
@@ -97,6 +99,7 @@ local function wire(raising, real, fields)
                 frame_next = function()
                     given.framed = (given.framed or 0) + 1
                     given.waiting = given.waiting - 1
+                    if given.glyphs_in then return nil, nil, nil, true end
                     return 'fit' .. given.framed, 'path', 'tex'
                 end}
         end},
@@ -836,7 +839,7 @@ local tests = {
             for _ = 1, 5 do M.closet.tick() end
             eq(#calls, 0, 'nothing at the title') eq(#asked, 0, 'no ask at the title')
             eq(given.model_warms, nil, 'no curated warm at the title')
-            eq(given.icon_preloads, 1, "the title's framed squares go on")
+            ok((given.icon_preloads or 0) > 0, "the title's framed squares go on")
             M.at_title, M.hud_shown = false, true
             for _ = 1, 5 do M.closet.tick() end
             eq(#calls, 0, 'no EVE: nothing') eq(#asked, 0, 'no EVE: no ask')
@@ -1149,7 +1152,58 @@ local tests = {
         given.step_done, M.at_title = true, true
         given.fits_mod.ITEMS = {['SB.glass'] = {Slot = 'Glasses'}}
         for _ = 1, 5 do M.closet.tick() end
-        eq(given.icon_preloads, 1) eq(given.preloaded, given.fits_mod.ITEMS, 'the packs and SB\'s own pieces')
+        eq(given.preloaded, given.fits_mod.ITEMS, 'the packs and SB\'s own pieces')
+        same(logged, {}, 'nothing raised')
+    end,
+    -- Task OL8l: a first launch has no closet-stock.txt, so the catalogue at the title holds the packs alone. The
+    -- preload was done for the whole Lua load after them: every new player's Head page imported each picture as it
+    -- opened. It stays open, said once, and runs at the next title screen over the catalogue the world completed.
+    the_preload_stays_open_until_the_stock_is_in = function()
+        local M, _, logged, given = wire({})
+        given.stock = {['SB.S'] = {UniqueFitID = 'SB.S'}}
+        given.step_done, M.at_title = true, true
+        for _ = 1, 5 do M.closet.tick() end
+        local said = 0
+        for _, l in ipairs(given.printed or {}) do
+            if l:find("the game's own pieces are not read yet", 1, true) then said = said + 1 end
+        end
+        eq(said, 1, 'said once')
+        M.at_title, M.hud_shown = false, true
+        for _ = 1, 8 do M.closet.tick() end
+        local n = given.icon_preloads
+        for _ = 1, 3 do M.closet.tick() end
+        eq(given.icon_preloads, n, 'never in a world')
+        M.at_title, M.hud_shown = true, false
+        given.fits_mod.ITEMS = {['SB.S'] = {}}
+        M.closet.tick()
+        eq(given.icon_preloads, n + 1, 'the next title screen') eq(given.preloaded, given.fits_mod.ITEMS)
+        for _ = 1, 3 do M.closet.tick() end
+        eq(given.icon_preloads, n + 1, 'done: it ran over the stock')
+        same(logged, {}, 'nothing raised')
+    end,
+    -- The pictures of a page that opens go before those a page left still waits for: the region page's open, SB's list
+    -- and the salon say so to the icons. The region page's glyphs wait too: once they are in every row reads again.
+    an_opened_page_says_so_to_the_icons_and_its_glyphs_wait = function()
+        local RL = require('closet.equip.region_list')
+        local new, up, opts, got = RL.new, false, nil, {}
+        RL.new = function(o)
+            opts = o
+            local r = new(o)
+            r.shown = function() return up end
+            r.reicon = function(fit) got[#got + 1] = tostring(fit); return 1 end
+            return r
+        end
+        local M, _, logged, given = wire({})
+        RL.new = new
+        eq(given.icon_pages, nil)
+        opts.page() eq(given.icon_pages, 1, 'a region page')
+        given.list.rows('suit') eq(given.icon_pages, 2, "SB's list")
+        given.salon.rows(function() return true end) eq(given.icon_pages, 3, 'the salon')
+        opts.placeholder({slot = 'Glasses'})
+        same(given.icon_placeholder, {{slot = 'Glasses'}, true}, 'a glyph not in memory waits')
+        given.waiting, given.glyphs_in, up = 2, true, true
+        M.closet.tick() M.closet.tick() eq(given.framed, 1) same(got, {}, 'nothing else in that pass')
+        M.closet.tick() eq(given.framed, 1) same(got, {'nil'}, 'every row reads its icon again')
         same(logged, {}, 'nothing raised')
     end,
     -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list's row class with no
