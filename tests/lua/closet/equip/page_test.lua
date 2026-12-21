@@ -6125,6 +6125,60 @@ return run('page', {
         EquipPage.HOVER_WEAR, EquipPage.TICK = 0, 0
         if not good then error(why, 0) end
     end),
+    -- Game test of 8d4f40acc (Enter on SB.Earring_010, rested 1.5 s before: 'head: wear took 172.0 ms', 'assets
+    -- 171.0', mesh ACC_EAR_10M loaded on the game thread): the rested row's warm (no preview) had ended with its assets
+    -- in memory, the collector freed them before the Select. The Select asks studio.warmed(fit, true): freed, so they
+    -- are asked again first, worn at a later pass. The wear's frame checks again: freed once more, asked once more,
+    -- then worn (a path that never comes in leaves the wear to load it, as before).
+    a_select_asks_again_for_a_rested_rows_assets_freed_since_its_warm = function()
+        EquipPage.HOVER_WEAR, EquipPage.TICK = HOVER_WEAR, 0.1
+        local good, why = pcall(function()
+            eq(EquipPage.PREVIEW, false)
+            local p, s, L, _, ST = make({FullOutfit = 'x'})
+            local warms, ended, live, free_after = {}, {}, {}, {}
+            function ST.warm(fit)
+                warms[#warms + 1] = fit
+                if live[fit] then
+                    ended[fit] = true
+                    if free_after[fit] then free_after[fit] = free_after[fit] - 1; live[fit] = free_after[fit] < 0 end
+                    return true
+                end
+                live[fit] = true
+                return false
+            end
+            -- now: each asset in memory now (studio.lua drops the warm when one was freed).
+            function ST.warmed(fit, now)
+                if now and not live[fit] then ended[fit] = nil end
+                return ended[fit] == true
+            end
+            L.rows = {row('custom:x'), row('custom:y'), row('custom:y2')}
+            Fits.PACKS.y2 = suit('Y2')
+            s.now = 1; L.at = 4; p.tick()
+            s.now = 1 + HOVER_WEAR + 0.001; p.tick()
+            for i = 1, 4 do s.now = 1.2 + i / 100; p.tick() end
+            same(warms, {'y', 'y'}, 'rested: its assets asked, then all in') eq(ST.warmed('y'), true)
+            live.y = nil -- The collector freed them.
+            local wears = #s.wears
+            s.now = 2; p.tick()
+            eq(p.pad('select'), true)
+            eq(#s.wears, wears, 'freed since the warm: no wear in the press, no load on the game thread')
+            s.now = 2.01; p.tick() eq(#warms, 3, 'asked again') eq(#s.wears, wears)
+            s.now = 2.02; p.tick() s.now = 2.03; p.tick()
+            eq(#s.wears, wears + 1, 'worn once its assets are in') same(map(s.wears[#s.wears]), {FullOutfit = 'y'})
+            eq(live.y, true, 'in memory at the wear')
+            -- Freed again between the warm's end and the wear's frame: asked once more, then worn.
+            s.now = 3; L.at = 5; p.tick()
+            wears = #s.wears
+            free_after.y2 = 1 -- Its first end frees it again before the wear's frame; the second holds.
+            eq(p.pad('select'), true) eq(#s.wears, wears)
+            for i = 1, 6 do s.now = 3 + i / 100; p.tick() end
+            eq(#s.wears, wears + 1, 'worn after one more ask') same(map(s.wears[#s.wears]), {FullOutfit = 'y2'})
+            same(warms, {'y', 'y', 'y', 'y', 'y2', 'y2', 'y2', 'y2'}, 'y2: asked, in, freed, asked, in')
+            eq(live.y2, true)
+        end)
+        EquipPage.HOVER_WEAR, EquipPage.TICK = 0, 0
+        if not good then error(why, 0) end
+    end,
     a_region_row_wears_after_the_rest = previewing(function()
         EquipPage.HOVER_WEAR = HOVER_WEAR
         local good, why = pcall(function()

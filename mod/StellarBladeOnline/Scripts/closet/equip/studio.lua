@@ -918,12 +918,20 @@ function Studio.new(o)
     -- Only with Studio.NAMED_NO_WAIT (the loader's order does not prove a missing path, see there). Each such path is
     -- logged by name, so a game test tells a real asset skipped from a missing one.
     local missing_said={}
-    local function needless(p,took)
+    -- True: p is a named physics asset whose mesh is in with a physics asset of its own (the wear never resolves p);
+    -- false: not; nil: its mesh not in, or its physics asset not read.
+    local function own_physics(p)
         local mesh=warm_named[p]
-        if not (mesh and loaded(mesh)) then return false end
+        if not (mesh and loaded(mesh)) then return nil end
         local ok,own=pcall(function() return U.valid(object(mesh).PhysicsAsset) end)
-        if not ok then return false end
-        if own~=nil then return true end
+        if not ok then return nil end
+        return own~=nil
+    end
+    local function needless(p,took)
+        local own=own_physics(p)
+        if own==nil then return false end
+        if own then return true end
+        local mesh=warm_named[p]
         if not Studio.NAMED_NO_WAIT or not warm_asked[mesh] or object(p) or object(p:match('^[^.]+')) then
             return false
         end
@@ -1073,8 +1081,24 @@ function Studio.new(o)
         end
         return true
     end
-    -- Whether warm(fit) ended with every asset of fit in memory.
-    function self.warmed(fit) return fit==warm_fit and warm_i>#warm_paths end
+    -- Whether warm(fit) ended with every asset of fit in memory. now: each path the warm took as in is in memory now
+    -- too. Game test of 8d4f40acc (19:50:46-48, SB.Earring_010): the rested row's warm found every path in memory
+    -- (nothing asked, no line), the collector freed them before Enter. The head wear loaded them on the game thread
+    -- (mesh ACC_EAR_10M 42 ms, assets 171 ms). The closet holds no warmed asset: a path freed since its warm drops
+    -- the warm, so the next warm(fit) asks it async again. Paths in Dress.GONE or Dress.LATE and a named physics
+    -- asset its mesh does not need are not asked for. One line each such drop.
+    function self.warmed(fit,now)
+        if not (fit==warm_fit and warm_i>#warm_paths) then return false end
+        if not now then return true end
+        for _,p in ipairs(warm_paths) do
+            if not (Dress.GONE[gone_key(p)] or Dress.LATE[p]) and loaded(p)==false and not own_physics(p) then
+                log(('studio: %s of %s was freed since its warm: asked again before the wear'):format(p,tostring(fit)))
+                warm_fit=nil
+                return false
+            end
+        end
+        return true
+    end
     -- The studio actor (the kept one, else a walk at most once a FIND s), or nil: closet/equip/camera.lua's.
     function self.actor() return studio() end
     -- Each tick: the shown look's components dumped once per mesh when it changes, each comrade's look (its own dress

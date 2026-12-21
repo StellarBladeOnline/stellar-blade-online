@@ -2542,11 +2542,15 @@ function EquipPage.new(o)
     -- a frame past its wait). pace.due keeps the wear {fit, go, where}: the frames between two list reads step the warm
     -- (pace.due_step), the frame after the one that found every asset in wears (go), on the page or list it was asked
     -- on (where). The last Select wins. true: the wear waits. One line a Lua load.
+    -- Game test of 8d4f40acc (Enter on SB.Earring_010, rested 1.5 s before: 'head: wear took 172.0 ms', 'assets
+    -- 171.0'): the rested row's warm had ended with its assets in memory, the collector freed them before the Select.
+    -- The Select and the wear's own frame ask studio.warmed(fit, true): each asset still in memory now. One freed is
+    -- asked async again first (once a Select: a path that never comes in leaves the wear to load it, as before).
     function pace.where() return stack[#stack] or cur and cur.kind or nil end
     -- record: studio.warm's, for a weapon.
     function pace.cold(fit,go,record)
         pace.due=nil
-        if not (fit and studio.warm and studio.warmed) or studio.warmed(fit) then return false end
+        if not (fit and studio.warm and studio.warmed) or studio.warmed(fit,true) then return false end
         pace.due={fit=fit,go=go,where=pace.where(),record=record}
         if not pace.cold_said then
             pace.cold_said=true
@@ -2558,7 +2562,8 @@ function EquipPage.new(o)
     function pace.due_step()
         local d=pace.due
         if d.where~=pace.where() then pace.due=nil; return end -- Another page or list: no wear.
-        if d.ready then pace.due=nil; return d.go() end
+        if d.ready and (d.again or studio.warmed(d.fit,true)) then pace.due=nil; return d.go() end
+        if d.ready then d.ready,d.again=nil,true end -- Freed since: asked again, once.
         local fine,done=pcall(studio.warm,d.fit,d.record)
         if not fine or done then d.ready=true end
     end

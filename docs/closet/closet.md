@@ -306,6 +306,16 @@ EVE shows the worn look only: a selected row puts no preview of its look on her,
 preview of the selected row back on. The Hair Salon's tiles stay as they were: the tile under the cursor shows on EVE
 and a click on it wears it. The game's own rows in its lists stay the game's.
 
+The selected row's assets still go into memory after it rests 0.12 s (`EquipPage.HOVER_WEAR`): the studio warm asks
+them through the game's async `LoadAsset`. The closet holds none of them. The engine may free them again while the row
+stays selected. So Select (Enter, Space, a double click, the pad's Confirm) checks each one again
+(`studio.warmed(fit, true)`). A freed one is asked async again first and the row is worn at a later pass. The frame of
+the wear checks once more. The closet keeps no hold of its own on a worn piece either: it stays set on EVE's
+components while it is worn (in the game test `SB.Earring_010` stayed on for 75 s with no load). Whether that alone
+keeps it from the engine's collector was not read in Ghidra. Game test of
+`8d4f40acc`: Enter on Black Rectangle (`SB.Earring_010`) 1.5 s after its warm found it in memory loaded its mesh, AnimBP
+and physics asset on the game thread (172 ms).
+
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
 `RegisterClassW` at `0x142bea0de`. The class's window procedure `0x142bed180` runs `FUN_142bed1e0`, which hands the
