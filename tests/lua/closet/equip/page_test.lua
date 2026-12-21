@@ -5604,6 +5604,19 @@ return run('page', {
                 .. 'UI_FaceButton_Left, padding 24 and 0)'), 1, how .. ': said once')
         end
     end,
+    -- Review of Task OL8j2: a padding that cannot be taken off logs why and still hides the hint's content.
+    sbs_padding_error_is_logged_and_the_hint_is_still_hidden = function()
+        local p, s, L, _, _, _, R = make({FullOutfit = 'x'})
+        local bar = sb_bar(s)
+        bar.ButtonHorizontalBox.children[4].Slot.SetPadding = function() error('no padding') end
+        local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+        L.sort = 0; L.sb(); pass() L.sort = 1; pass() L.sort = 0; pass() eq(p.sort(), 'custom')
+        R.sel = R.rows[1]; pass(3)
+        same(bar.drawn(), NO_STATS, 'View Stats hidden')
+        local n = 0
+        for _, l in ipairs(s.logs) do if l:find("SB's hint's padding stays: ", 1, true) and l:find('no padding', 1, true) then n = n + 1 end end
+        ok(n >= 1, 'the padding error is logged')
+    end,
     -- Review of Task OL8j: pace.sb_fav and pace.sb_dead hide the same Favorite hint. A search from a custom row of SB's
     -- list that matches nothing hides it, Back or a sort step lands on that custom row again: Favorite is SB's own on the
     -- next SB row and the grid. The other way, from the custom row onto an empty Custom list, it is gone at once.

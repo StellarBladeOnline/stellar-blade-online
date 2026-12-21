@@ -534,7 +534,8 @@ closet collapses the hint's content and takes the hint's padding in the bar off.
 closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
 and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
 
-The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it. It stays because the page keys page our lists once the branches are merged.
+The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it.
+It stays because the page keys page our lists once the branches are merged.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
