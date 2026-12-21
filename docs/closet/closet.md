@@ -335,14 +335,24 @@ press. The closet's window procedure (`native/src/closet/wheel_game.inc`) counts
 double click comes after the presses of its read, as the second press on the row under the pointer: on the row the
 press before it selected it wears that row.
 
-The hover of the game's list can answer late. In the game test of `6cd99afb8` a scroll and a pointer jump came right
-before two presses 14 ms apart: no row read as hovered and the double click only selected. So each counted press there
-waits from the next pass on until the row that reads hovered is also the selected one, for up to 0.6 s
-(`RegionList.HOLD`, `pace.late_press` in `equip/page.lua`). The game's list selects the pressed row itself, so a hover
-that still reads the row from before the move never counts. A double click that comes meanwhile wears that row once it
-is known. A row of the game's stays the game's. A key, a pad button, a wheel notch, Back, a right click, another press,
-another list or page or a pointer 8 units off the place ends the wait and nothing is worn. A double click read together
-with a press on another place wears nothing, by the rule for one read below.
+In the game's lists the hover alone does not name the clicked row. In the game test of `ec0cc68b4` 4 of 22 double clicks
+wore nothing: no drawn entry ever read `IsHovered`, while the game had selected the clicked row. `IsHovered` is a bit
+that the entry's mouse enter sets, not a test of the pointer's place. From Ghidra (build 26123051), a mouse move that
+Slate makes itself while a button is held skips that enter (`0x142cdbc1f`) and still stores the row as seen
+(`0x142cea240`). That this happened in the 4 misses is inferred, not shown.
+
+So a press there is judged by three signs (`List.pressed` in `equip/list.lua`). The game's list selects the pressed row
+itself. The pointer's place must be able to hold that row: `RegionList.ROWS` and the first drawn entry give one row, or
+two neighbours, as the list can rest on a part of a row. An entry that reads hovered must be the same row. If two signs
+name different rows, nothing is worn. Nothing is worn on empty space, the scrollbar or a place off the rows either. Near
+the game's blank entries at the end of a short list, the last row counts only when it reads hovered or the press moved
+the selection onto it. A double click acts at once, with no wait, on the row of its first press (`pace.sb_click` in
+`equip/page.lua`). The pointer must be less than 8 units (`Cam.DRAG`) from that press. A key, a pad button, a wheel
+notch, Back, a right click or another list or page between the two ends the pair. A row of the game's stays the game's.
+
+Each refused double click logs one line: the cause, the pointer, the drawn entries, the row by place, the hovered row and
+the game's selected row. One limit is left: with the list scrolled, the 10 units between two rows cannot be told from
+the rows. A double click there wears the selected row if that is one of the two beside it.
 
 Who zooms on the wheel, from Ghidra (build 26123051): the game's Equipment tick runs `FUN_141dbe790`. With one of the
 game's lists open (state `+0x1e8` is 2) and no pad read it hands the wheel axis (`+0x420` of the input singleton) to
