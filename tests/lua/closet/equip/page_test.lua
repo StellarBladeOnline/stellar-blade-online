@@ -6216,19 +6216,18 @@ return run('page', {
     -- Task OL8j (review of Task OL8i): Mix and Match pieces on her body count as ours worn over SB's suit. A press on its
     -- equipped row takes them off, as the first pick of an SB suit does. Head pieces and hair stay.
     a_press_on_sbs_equipped_suit_takes_mix_and_match_body_pieces_off = function()
-        local MIX = {Chest = 'c', Gloves = 'gl', Hair = 'h', Glasses = 'g'}
         for _, how in ipairs({'mouse', 'key', 'pad'}) do
-            with_more(function()
-                local h = sb_equips()
-                local function press(i) if how == 'mouse' then h.mouse(i) else h.enter(i, how) end end
-                h.s.worn = list_of(MIX); h.pass(20)
-                press(1) -- Another SB suit: SB's own new equip.
-                same(h.map(), {Hair = 'h', Glasses = 'g'}, how .. ': the first pick')
-                h.s.worn = list_of(MIX); h.pass(20)
-                press(1)
-                same(h.map(), {Hair = 'h', Glasses = 'g'}, how .. ": SB's equipped suit")
-                same(h.sb_did, {'on 1'}, how)
-            end)
+            local h = sb_equips()
+            local function pieces()
+                h.s.worn = {{fit = 'k', slots = {'BaseBody'}}, {fit = 'x', slots = {'TattooChest'}}, {fit = 'h'}, {fit = 'g'}}
+                h.pass(20)
+            end
+            local function press(i) if how == 'mouse' then h.mouse(i) else h.enter(i, how) end end
+            pieces(); press(1) -- Another SB suit: SB's own new equip.
+            same(map(h.s.worn), {Hair = 'h', Glasses = 'g'}, how .. ': the first pick')
+            pieces(); press(1)
+            same(map(h.s.worn), {Hair = 'h', Glasses = 'g'}, how .. ": SB's equipped suit")
+            same(h.sb_did, {'on 1'}, how)
         end
     end,
     one_click_or_nothing_of_ours_on_sbs_equipped_suit_does_nothing = function()
@@ -6337,6 +6336,11 @@ return run('page', {
             h.one(0); h.s.dbls = 1; h.pass(200)
             h.mouse(0, true)
             same(h.sb_did, {'off 0'}, kind) same(h.map(), ours, kind .. ': never both off')
+            h = sb_equips(kind)
+            h.s.worn = list_of(ours); h.pass(20)
+            h.one(0); h.s.dbls = 1; h.pass(200)
+            h.one(0); h.s.dbls = 1; h.pass(20)
+            same(h.map(), ours, kind .. ': reads before SB acts on the next one: ours kept')
         end
     end,
     -- SB's bar reads UnEquip on the row it has equipped. With ours worn over it Select there puts SB's piece alone on:
