@@ -529,9 +529,6 @@ void sky_pass();
 void stage_pass();
 // The Online flow's loading screen (online/entry/title_game.inc), worker thread. Every pass: its fault, said once.
 void title_pass();
-// SBO's title movie (online/entry/movie_worker.inc), worker thread. Every pass: the Bink streamer's Init slot swapped
-// once a run, each Init's list in the log, its fault said once.
-void movie_pass();
 // The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. sbo-keep.txt's lines (core/keep.lua writes the whole
 // list each time it grows) into the keep's list; the game thread asks SB for the new ones at its next look. Returns a
 // line for the log the first time a line is refused (not an object path, or the list full), else empty.
