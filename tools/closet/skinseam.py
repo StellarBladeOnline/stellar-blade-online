@@ -37,7 +37,7 @@ light still of the cleft. The run fails if the normal step's p90 is left over SE
 Detail shape (--detail-shape, with --detail). The skin map is kept. The detail map takes the skin's shape normals at
 the shared edge (detail_shape): Eve's detail map turns up to 17 degrees off in the first 8 to 10 texels of its island
 (a thin outline at the top of the gluteal cleft), and a half way blend spreads that into a soft band. The rim texels
-(SHAPE_RIM_PX) of the detail faces near the edge take the value of the texels inside them. The world normal
+(SHAPE_RIM_PX) of the detail faces along the edge take the value of the texels inside them. The world normal
 difference of the two maps along the edge (read SEAM_IN_PX texels into both faces, the detail side after the rim
 repair) is solved smooth (harmonic) over those faces cut into triangles SHAPE_STEP_M wide, faded out over
 SHAPE_REACH_M (shape_field). On edges whose faces meet sharper than SHAPE_CREASE_DEG (the cleft's floor, 65 to 100
@@ -423,9 +423,27 @@ def harmonic(i, j, w, fixed, val, steps=5000, tol=1e-7):
         rz2 = (r * z).sum(0)
         p = z + rz2 / np.where(rz != 0, rz, 1e-300) * p
         rz = rz2
+    else:
+        if np.sqrt((r ** 2).sum()) >= tol * nb:
+            raise ValueError(f"harmonic: no convergence in {steps} steps")
     out = v0.copy()
     out[free] = x
     return out, it
+
+
+def components(n, i, j, rounds=200):
+    """The connected parts of a graph of n vertices and edges (i, j): per vertex the smallest vertex index of its part
+    (min label passing with pointer jumping). Raises if the labels do not settle in rounds."""
+    lab = np.arange(n)
+    for _ in range(rounds):
+        l2 = lab.copy()
+        np.minimum.at(l2, i, lab[j])
+        np.minimum.at(l2, j, lab[i])
+        l2 = l2[l2]
+        if (l2 == lab).all():
+            return lab
+        lab = l2
+    raise ValueError(f"components: the labels did not settle in {rounds} rounds")
 
 
 def turn_onto(a, b, v):
@@ -439,7 +457,7 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px=SHAPE_RIM_P
                 step=SHAPE_STEP_M):
     """The offset that takes the detail map det to the skin map at their shared edge, solved smooth over the detail
     faces (dsl) and faded out over reach. First the rim texels (rim_px) of the detail faces near the edge take the
-    value of the texels inside them (used_d: the texels a detail face covers). Both maps are read SEAM_IN_PX texels in.
+    value of the texels inside them (used_d: the texels a detail face covers; only the rim along the shared edge). Both maps are read SEAM_IN_PX texels in.
     frames (t, b, n): normal maps (the world normal offset, given back in each texel's tangent x, y); None: plain
     values. On edges whose two faces meet sharper than SHAPE_CREASE_DEG (a crease of the body, the cleft's floor) the
     offset matches the maps' own turns off the corner normals, the skin's turned onto the detail's corner normal.
@@ -462,14 +480,22 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px=SHAPE_RIM_P
     F = D[dd - rad < reach]
     h, w_ = det.shape[:2]
     ys, xs, ff, L = raster_bary(UV[F], w_, h)
-    # the rim: texels of these faces closer than rim_px to their island's edge take the inner texels' value
+    # the rim: texels of these faces closer than rim_px to their island's edge along the shared edge (not the island's
+    # other edges) take the inner texels' value
     base = det.copy()
     inner = used_d.copy()
     for _ in range(rim_px):
         inner &= _shift(inner, 1, 0) & _shift(inner, -1, 0) & _shift(inner, 0, 1) & _shift(inner, 0, -1)
     reg = np.zeros(det.shape[:2], bool)
     reg[ys, xs] = True
-    rim = reg & ~inner if rim_px else np.zeros_like(reg)
+    near = np.zeros_like(reg)
+    u0, u1 = UV[f2, a2], UV[f2, b2]  # the shared edge in the detail map, sampled every quarter texel
+    k = max(int(np.ceil(4 * np.abs((u1 - u0) * [w_, h]).max())), 1)
+    q = (u0[:, None] + np.linspace(0, 1, k + 1)[None, :, None] * (u1 - u0)[:, None]).reshape(-1, 2)
+    near[np.clip((q[:, 1] * h).astype(int), 0, h - 1), np.clip((q[:, 0] * w_).astype(int), 0, w_ - 1)] = True
+    for _ in range(rim_px + 1):
+        near |= _shift(near, 1, 0) | _shift(near, -1, 0) | _shift(near, 0, 1) | _shift(near, 0, -1)
+    rim = reg & ~inner & near if rim_px else np.zeros_like(reg)
     dilate(base, ~rim & used_d, ~rim, rim_px + 2)
     rep["rim_texels"] = int(rim.sum())
     rd = seam_reads(base, UV, X, cross, frames)[1]
@@ -523,15 +549,7 @@ def shape_field(UV, X, cross, skin, det, frames, dsl, used_d, rim_px=SHAPE_RIM_P
         fixed[q[g]] = True
     i, j, w = cotan_edges(Q, tw)
     # a part of the small mesh with no boundary value stays at 0
-    lab = np.arange(len(Q))
-    for _ in range(200):
-        l2 = lab.copy()
-        np.minimum.at(l2, i, lab[j])
-        np.minimum.at(l2, j, lab[i])
-        l2 = l2[l2]
-        if (l2 == lab).all():
-            break
-        lab = l2
+    lab = components(len(Q), i, j)
     has = np.zeros(len(Q), bool)
     has[np.unique(lab[fixed])] = True
     fixed |= ~has[lab]

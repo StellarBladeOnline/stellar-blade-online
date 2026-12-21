@@ -192,6 +192,26 @@ assert dpair(nb_rim).min() > 30 and dpair(dout).max() < 2.0 and dn_ > 0, (dpair(
 dtx = lambda c: np.degrees(np.arcsin(neck.decode_normal(dout[30:40, c])[:, 0])).mean()
 assert abs(dtx(301) - 10) < 2 and abs(dtx(318) - 0) < 3 and abs(dtx(340) + 10) < 0.5, (dtx(301), dtx(318), dtx(340))
 assert np.array_equal(dout[far_b & ~rim_b], nb_rim[far_b & ~rim_b]) and drep["edges_crease"] == 0
+# R4 fix (review): only the rim along the shared edge is repaired. B's top rim 30 texels (10 mm) from the edge keeps
+# its 25 degrees (plus a few degrees of the field there): repaired it would read near B's own 10
+dtop = np.degrees(np.arcsin(neck.decode_normal(dout[20:22, 328:332].reshape(-1, 3))[:, 0])).mean()
+assert dtop < -18, dtop
+# harmonic and components raise when they do not settle (a chain of 30 vertices, 0 and 1 at its ends)
+ci, cj = np.arange(29), np.arange(1, 30)
+cfix = np.zeros(30, bool)
+cfix[[0, 29]] = True
+cval = np.zeros((30, 1))
+cval[29] = 1
+hx, _ = skinseam.harmonic(ci, cj, np.ones(29), cfix, cval)
+assert np.allclose(hx[:, 0], np.arange(30) / 29, atol=1e-5)
+assert np.array_equal(skinseam.components(30, ci, cj), np.zeros(30, int))
+for call in (lambda: skinseam.harmonic(ci, cj, np.ones(29), cfix, cval, steps=2),
+             lambda: skinseam.components(30, ci, cj, rounds=2)):
+    try:
+        call()
+        raise AssertionError("ran without settling")
+    except ValueError as e:
+        assert "settle" in str(e) or "convergence" in str(e), e
 # R4 fix: Eve's detail map turns off over 8 to 10 texels of its island, not 2: B's rim runs from 25 degrees to -x at
 # the edge to its own 10 at 9 texels in. With the rim and the reads 6 and 8 texels in (R4) the edge kept a 2.3 degree
 # step. The rim repair now reaches 10 texels and the detail side is read after it, as close to the edge as the skin
