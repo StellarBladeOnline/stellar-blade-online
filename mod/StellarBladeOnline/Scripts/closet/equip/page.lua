@@ -1454,7 +1454,12 @@ function EquipPage.new(o)
     pace.FAV_KEY='Gamepad_RightThumbstick'
     -- pace.dead: {how, at, hid={[content's full name]={r, full, vis, sl, pad}}}.
     -- how: 'stats' View Stats alone, 'row' Favorite and Equip too, nil nothing (each one put back).
-    pace.DEAD={Gamepad_FaceButton_Left='stats',[pace.FAV_KEY]='row',Gamepad_FaceButton_Bottom='row'}
+    -- Task OL8l: 'frame' Back too (Make preview: a click on it did nothing, our Cancel beside it does what Esc does).
+    -- 'fav' Favorite alone: a row of ours G marks nothing on (fav takes custom outfits only).
+    pace.STATS_KEY='Gamepad_FaceButton_Left'
+    pace.DEAD={stats={[pace.STATS_KEY]=true},fav={[pace.FAV_KEY]=true},
+        row={[pace.STATS_KEY]=true,[pace.FAV_KEY]=true,Gamepad_FaceButton_Bottom=true},
+        frame={[pace.STATS_KEY]=true,[pace.FAV_KEY]=true,Gamepad_FaceButton_Bottom=true,Gamepad_FaceButton_Right=true}}
     function pace.dead_back(k)
         pcall(function()
             local r=U.valid(k.r)
@@ -1502,9 +1507,9 @@ function EquipPage.new(o)
         for i=0,n-1 do
             local b=U.valid(box:GetChildAt(i))
             local a=b and U.text(b.InputAction1)
-            local dead=pace.DEAD[a and (o.pad_key or Hints.pad_key)(a) or '']
-            stats=stats or dead=='stats'
-            local r=dead and (dead=='stats' or how=='row') and pace.fav_root(b)
+            local key=a and (o.pad_key or Hints.pad_key)(a) or ''
+            stats=stats or key==pace.STATS_KEY
+            local r=pace.DEAD[how][key] and pace.fav_root(b)
             if r then
                 local name=full(r)
                 local k=d.hid[name]
@@ -1513,7 +1518,7 @@ function EquipPage.new(o)
                 else k=pace.dead_hide(b,r,name) end
                 d.hid[name]=k -- Kept at once: a raise below still puts it back.
                 if k then k.turn=turn end
-                if k and dead=='stats' and not pace.dead_said then
+                if k and key==pace.STATS_KEY and not pace.dead_said then
                     pace.dead_said=true
                     log(("equip hints: SB's View Stats hint not drawn where it does nothing (hint %d of %d, action %s, "
                         ..'padding %.0f and %.0f)'):format(i+1,n,tostring(a),k.pad and k.pad.Left or 0,k.pad and k.pad.Right or 0))
@@ -3807,7 +3812,7 @@ function EquipPage.new(o)
     -- WB_Common_IndicatorBtnDefault field closet/equip/hints.lua reads) has pace.FAV_KEY for its pad key in
     -- InputSettings (Hints.pad_key): R3, one of SB's Favorite keys. Read at a click and for CLICK_HINT s after it only.
     -- Task OL8k: 'sb_equip' on its Equip or Unequip hint the same way (its pad key Cross).
-    -- pace.hovered: our hint's id, else that one on the Custom list outside the camera mode.
+    -- pace.hovered: our hint's id, else that one on the Custom list or on SB's list, outside the camera mode.
     pace.SB_CLICK={[pace.FAV_KEY]='sb_fav',Gamepad_FaceButton_Bottom='sb_equip'}
     function pace.sb_fav_hovered()
         local m=menu()
@@ -3820,8 +3825,8 @@ function EquipPage.new(o)
                 local key=a and (o.pad_key or Hints.pad_key)(a)
                 if not pace.sb_hint_said then
                     pace.sb_hint_said=true
-                    log(("equip: SB's hint %d hovered at a click on the Custom list: action %s, pad key %s")
-                        :format(i+1,tostring(a),tostring(key)))
+                    log(("equip: SB's hint %d hovered at a click on the %s list: action %s, pad key %s")
+                        :format(i+1,custom_only() and 'Custom' or 'game\'s',tostring(a),tostring(key)))
                 end
                 return key and pace.SB_CLICK[key] or nil
             end
@@ -3830,7 +3835,7 @@ function EquipPage.new(o)
     end
     function pace.hovered()
         local h=hints.hovered and hints.hovered(pace.pointer())
-        if h or not custom_only() or cam_on then return h end
+        if h or cam_on or not (custom_only() or #stack==0 and cur and cur.target==list) then return h end
         local ok,id=pcall(pace.sb_fav_hovered)
         if not ok then why('sb_fav_hover',"SB's Favorite hint's hover: "..tostring(id)) end
         return ok and id or nil
@@ -3862,14 +3867,14 @@ function EquipPage.new(o)
         if h=='region_sort' and region_sort() then return true end
         if h=='sort' and sort and (#stack==0 or custom_only()) then sort_step('a click on the Sort hint'); return true end
         if h=='fav' and (region_fav() or fav()) then return true end
-        if h=='sb_fav' then -- SB's Favorite hint on the Custom list: our row's favourite, as G (never SB's hidden row).
-            log("equip: SB's Favorite hint clicked on the Custom list")
-            region_fav()
+        if h=='sb_fav' then -- SB's Favorite hint: our row's favourite, as G (never SB's hidden row). SB's row: SB's own.
+            log("equip: SB's Favorite hint clicked")
+            if not region_fav() then fav() end
             return true
         end
-        if h=='sb_equip' then -- SB's Equip hint there: the selected row worn or taken off, as Enter.
-            log("equip: SB's Equip hint clicked on the Custom list")
-            region_select()
+        if h=='sb_equip' then -- SB's Equip hint: the selected row worn or taken off, as Enter (SB equips its own row).
+            log("equip: SB's Equip hint clicked")
+            if custom_only() then region_select() else select() end
             return true
         end
         if h=='shape' and on_shape() then return open(function() pm.open_shape() end) end
@@ -4758,11 +4763,13 @@ function EquipPage.new(o)
             -- A custom outfit row of SB's list: its favourite mark (G, R3, a click on this hint).
             local fr=#stack==0 and not (cam_on or stats) and cur and cur.target==list and cur.row
             local fav_id=fr and fr.fit and fr.id:find('^custom:') and fr.id or nil
-            -- The Custom list (under a page over it too) and Make preview: no hint of SB's that does nothing there.
+            -- The Custom list (under a page over it too), Make preview and a row of ours that takes no favourite: no hint
+            -- of SB's that does nothing there.
             -- Review of Task OL8j: SB's Favorite hint has its content back before pace.sb_fav reads it, and is given back
             -- by pace.sb_fav before it is hidden here. Else each takes the other's Collapsed for SB's own.
-            local dead=pace.held and (framing or stack[1] and stack[1].region=='custom')
-                and ((framing or region.empty and region.empty()) and 'row' or 'stats') or nil
+            local dead=pace.held and (framing and 'frame'
+                or stack[1] and stack[1].region=='custom' and (region.empty and region.empty() and 'row' or 'stats')
+                or lrow and not fav_id and 'fav') or nil
             if not dead then pace.dead_pass(nil) end
             local fine_fav,e_fav=pcall(pace.sb_fav,fav_id,cur and cur.target==list and cur.row==nil)
             if not fine_fav then why('fav',"SB's Favorite hint: "..tostring(e_fav)) end

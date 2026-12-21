@@ -389,7 +389,7 @@ clicks of that pass are read (`pace.settle_new`):
 - After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new badge
   is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did.
 - After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
-  double click made the game equip already.
+  double click made the game equip already. A click on the bar's Equip hint counts as Enter.
 - With no click of the player's (a preset of the game, another menu) it comes off as before.
 - Glasses and Earrings: the first press of a double click can put the game's piece on and the second one takes it off
   again. The closet waits for three list reads after a double click there. Its own piece stays on when the game's went.
@@ -552,7 +552,12 @@ on the Custom list:
 | Back | Esc or B leaves the list | Always |
 
 With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they
-are not drawn either. The hints come back when the game's own list has the input again: Back, a sort step, a closed
+are not drawn either. In Make preview the game's Back is not drawn too: a click on it did nothing. Our Cancel beside it
+does what Esc and B do there. On the game's own lists Favorite is not drawn on a row of ours that is no custom outfit: G
+marks custom outfits only. A click on the Equip hint there wears our selected row or takes it off, as Enter. A click on
+Favorite marks our custom outfit, as G. On the game's row both hints are the game's.
+
+The hints come back when the game's own list has the input again: Back, a sort step, a closed
 menu, `sbo off`. The game sets each hint's own visibility every frame (`FUN_141dbe210` queues a Refresh, `FUN_1425157f0` runs it). So the
 closet collapses the hint's content and takes the hint's padding in the bar off. The hints right of it close the gap. The
 closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found

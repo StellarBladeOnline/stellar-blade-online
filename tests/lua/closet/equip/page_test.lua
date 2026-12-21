@@ -5720,8 +5720,13 @@ return run('page', {
         L.on('custom:x'); pass(2)
         ok(#bar.drawn() >= 5, "our row of SB's list")
         eq(p.key('picture'), true); pass(2)
-        same(bar.drawn(), {'Zoom', 'Rotate', 'Back'}, 'Make preview')
-        p.key('back'); pass(60)
+        -- Task OL8l: a click on SB's Back did nothing there. Our Cancel beside it does what Esc does: Back is not drawn.
+        same(bar.drawn(), {'Zoom', 'Rotate'}, 'Make preview')
+        local cancel = nil
+        for _, x in ipairs(s.hint_line) do if x.id == 'cancel' then cancel = x end end
+        ok(cancel, 'Cancel shown')
+        s.hint_hover = 'cancel'; p.click('left'); s.hint_hover = nil
+        eq(count(s.logs, 'equip: Make preview of x cancelled'), 1); pass(60)
         local drawn = {}
         for _, l in ipairs(bar.drawn()) do drawn[l] = true end
         ok(drawn['View Stats'] and drawn.Equip and drawn.Back, 'back from Make preview')
@@ -5792,6 +5797,53 @@ return run('page', {
             p.click('left', true); p.click('left', true, true); pass()
             eq(#s.wears, 2, 'a double click: its first press') eq(s.offs, 1)
         end
+    end,
+    -- Task OL8l: the same on SB's own list (Default, By Name, Stock) with a row of ours selected. On SB's row the click is
+    -- SB's Confirm: its equip is the player's choice, ours comes off. On SB's equipped row the hold keeps it from SB, so
+    -- only ours comes off. SB's Favorite hint marks our custom row as G does. In the camera mode SB's bar is hidden.
+    a_click_on_sbs_equip_hint_is_enter_on_sbs_list = function()
+        for _, late in ipairs({false, true}) do
+            local h = sb_equips()
+            local s = h.s
+            local bar = sb_bar(s)
+            local hints = bar.ButtonHorizontalBox.children
+            local name = late and 'late hover' or 'hover'
+            local function click(i, row)
+                h.to(row); h.pass(100)
+                h.L.pointer, s.mouse = false, {1500, 2100} -- On the bar.
+                if not late then hints[i].hover = true end
+                s.clicks = 1; h.pass()
+                if i == 5 and held(s) == 0 then h.equip(row) end -- SB's dispatcher.
+                hints[i].hover = true; h.pass(); hints[i].hover = false; h.pass(30)
+            end
+            click(5, 3); eq(h.map().FullOutfit, 'a', name .. ': our row worn')
+            click(5, 3); eq(h.map().FullOutfit, nil, name .. ': taken off')
+            click(5, 4); eq(h.map().FullOutfit, 'b', name)
+            click(6, 3); eq(h.map().FullOutfit, 'b', name .. ": Back's hint wears nothing")
+            click(5, 0); same(h.sb_did, {}, name .. ": SB's equipped row stays") eq(h.map().FullOutfit, nil, name .. ': ours off')
+            click(5, 4); eq(h.map().FullOutfit, 'b', name)
+            click(5, 1); same(h.sb_did, {'on 1'}, name) eq(h.map().FullOutfit, nil, name .. ": SB's choice: ours off")
+            local favs = #s.fav_calls
+            click(1, 1); eq(#s.fav_calls, favs, name .. ": SB's row: SB's favourite")
+            eq(#s.wears, 6, name .. ': each click once')
+        end
+    end,
+    -- G marks a custom outfit only: on a stock row of ours SB's Favorite hint is not drawn. SB's own row keeps it.
+    sbs_favorite_hint_is_not_drawn_on_a_stock_row_of_ours = function()
+        local p, s, L = make({FullOutfit = 'y'})
+        local bar = sb_bar(s)
+        local full = bar.width()
+        local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+        local function has(l) for _, x in ipairs(bar.drawn()) do if x == l then return true end end return false end
+        local function ours() for _, x in ipairs(s.hint_line or {}) do if x.id == 'fav' then return true end end return false end
+        L.sb(); pass(3); same(bar.drawn(), ALL_HINTS, "SB's row")
+        L.on('stock:x'); pass(3)
+        same(bar.drawn(), {'Zoom', 'Rotate', 'View Stats', 'Equip', 'Back'}, 'a stock row') eq(ours(), false)
+        ok(bar.width() < full, 'no gap left')
+        p.key('fav'); eq(#s.fav_calls, 0, 'G marks nothing')
+        L.on('custom:x'); pass(3); ok(has('Favorite') or ours(), 'a custom outfit')
+        L.on('stock:x'); pass(3); eq(has('Favorite') or ours(), false, 'a stock row again')
+        L.sb(); pass(3); same(bar.drawn(), ALL_HINTS, "SB's row again") eq(bar.width(), full)
     end,
     -- Review of af7092d5: SB's type comes back when our Custom row not worn leaves, whatever ours was. SB's hidden
     -- row is worn (UnEquip); the cursor on a Custom row not worn set Equip. Off the row, Back and a menu forget each
