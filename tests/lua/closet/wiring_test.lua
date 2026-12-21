@@ -86,8 +86,11 @@ local function wire(raising, real, fields)
             end},
         ['closet.equip.icons'] = {new = function(o)
             given.icons = o
-            return {row = function() end, waiting = function() return given.waiting or 0 end,
-                preload_next = function() given.icon_preloads = (given.icon_preloads or 0) + 1; return false end,
+            return {row = function(...) given.icon_row = {...} end, waiting = function() return given.waiting or 0 end,
+                preload_next = function(c)
+                    given.icon_preloads, given.preloaded = (given.icon_preloads or 0) + 1, c
+                    return false
+                end,
                 drop = function(file) given.dropped = file end,
                 pass = function() given.passes = (given.passes or 0) + 1 end,
                 path = function(file) given.pathed = file; return 'path', 'tex' end,
@@ -1106,6 +1109,47 @@ local tests = {
         up = true
         M.closet.tick() eq(given.framed, nil, 'its open frame: no frame')
         M.closet.tick() eq(given.framed, 1, 'framed on the region page')
+        same(logged, {}, 'nothing raised')
+    end,
+    -- Task OL8k (game log of 21 Dec 2026: 8 passes of 17 to 73 ms as the Head page opened, one picture import on top of
+    -- the region part's other work): a region row never imports. One pass imports one waiting picture, the next one puts
+    -- it on the page's rows with its texture. After the last one every row reads its icon again.
+    a_region_page_imports_and_shows_a_picture_in_two_passes = function()
+        local RL = require('closet.equip.region_list')
+        local new, up, opts, got = RL.new, false, nil, {}
+        RL.new = function(o)
+            opts = o
+            local r = new(o)
+            r.shown = function() return up end
+            r.reicon = function(fit, tex) got[#got + 1] = tostring(fit) .. ' ' .. tostring(tex); return 1 end
+            return r
+        end
+        local M, _, logged, given = wire({})
+        RL.new = new
+        opts.icon({fit = 'f'})
+        same(given.icon_row, {{fit = 'f'}, true}, 'its rows wait for their pictures')
+        given.waiting, up = 2, true
+        M.closet.tick() eq(given.framed, nil, 'its open frame: none')
+        M.closet.tick() eq(given.framed, 1, 'one import') same(got, {}, 'nothing else in that pass')
+        M.closet.tick() eq(given.framed, 1, 'no import in this pass') same(got, {'fit1 tex'}, 'its rows take it')
+        M.closet.tick() eq(given.framed, 2) same(got, {'fit1 tex'})
+        M.closet.tick() same(got, {'fit1 tex', 'fit2 tex', 'nil nil'}, 'the last one, then every row read again')
+        M.closet.tick() eq(#got, 3, 'nothing more')
+        given.waiting = 1
+        M.closet.tick() eq(given.framed, 3)
+        up = false
+        M.closet.tick()
+        up = true
+        M.closet.tick() M.closet.tick() eq(#got, 3, 'a page closed in between: a new page reads its icons itself')
+        same(logged, {}, 'nothing raised')
+    end,
+    -- Task OL8k: the title's preload took the packs' items alone, so none of SB's own pieces was imported ahead.
+    the_title_preloads_the_merged_catalogue = function()
+        local M, _, logged, given = wire({})
+        given.step_done, M.at_title = true, true
+        given.fits_mod.ITEMS = {['SB.glass'] = {Slot = 'Glasses'}}
+        for _ = 1, 5 do M.closet.tick() end
+        eq(given.icon_preloads, 1) eq(given.preloaded, given.fits_mod.ITEMS, 'the packs and SB\'s own pieces')
         same(logged, {}, 'nothing raised')
     end,
     -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list's row class with no

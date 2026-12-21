@@ -2142,6 +2142,32 @@ return run('region_list', {
         r.tick()
         eq(#spy.icons, 40, 'once each')
     end,
+    -- Task OL8k: a row whose picture waits for its import gets the glyph it has already. The entries are not made again
+    -- for it. Its picture then goes on the drawn entry in place, the row at the same index.
+    a_waiting_picture_makes_no_entry_again = function()
+        F.reset()
+        local p = F.page({})
+        local pic = {}
+        local r = make(p, {icon = function(row) return "Texture2D'/G/" .. (pic[row.id] or 'glyph') .. "'" end})
+        r.open('head', {{id = 'a', text = 'A', fit = 'fa'}, {id = 'b', text = 'B', fit = 'fb'}})
+        local lv = ours(p).ListView_Inven
+        for _, x in ipairs(lv.items) do x.IconAssetPath = "Texture2D'/G/glyph'" end -- As placeholder gives it.
+        local n0 = F.count('RegenerateAllEntries')
+        for _ = 1, 6 do r.tick() end
+        eq(F.count('RegenerateAllEntries'), n0, 'the same glyph: nothing made again')
+        local img, root = F.panel('Image_Icon'), F.panel('Overlay')
+        img.Brush = {ResourceObject = F.obj('Texture2D', {GetFullName = function() return 'Texture2D /G/glyph' end})}
+        function img:SetBrushFromTexture(t) self.tex = t end
+        root:AddChild(img)
+        local shown = {F.obj('Entry', {item = lv.items[2], IsHovered = function() return false end,
+            WidgetTree = F.obj('WidgetTree', {RootWidget = root})})}
+        function lv:GetDisplayedEntryWidgets() return shown end
+        pic.b = 'b'
+        local tex, b = F.obj('Texture2D_B'), lv.items[2]
+        eq(r.reicon('fb', tex), 1) eq(img.tex, tex, 'on its drawn entry') eq(lv.items[2], b, 'at its place')
+        eq(F.count('RegenerateAllEntries'), n0, 'nothing made again')
+        eq(r.reicon(nil), 0, 'every row has its icon')
+    end,
     -- Measured in game (region 59 ms, 24 icon reads and RegenerateAllEntries in one tick): the icon reads stop at
     -- closet/pace.lua's budget and go on at the next tick; the entries are made again in a tick with no read, once
     -- the drawn rows have their icons.

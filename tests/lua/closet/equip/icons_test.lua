@@ -53,9 +53,87 @@ return run('icons', {
         for _, m in ipairs(spy.logs) do if m:find('^closet icons: 2 framed icons preloaded') then said = said + 1 end end
         eq(said, 1, 'the preload said once')
     end,
+    -- Task OL8k (game log of 21 Dec 2026: no 'preloaded' line, then 8 passes of 17 to 73 ms as the Head page opened):
+    -- the title's preload takes the region pages' glyphs, then the hairs, then the other head pieces, SB's own too.
+    preload_takes_the_glyphs_and_the_head_page_first = function()
+        local Thumbs = require('closet.thumbs')
+        local icons, spy = make({folder = 'M', exists = function() return true end,
+            textures = setmetatable({}, {__index = function(_, f) return tex('/Engine/Transient.' .. #f) end})})
+        local catalogue = {['a.top'] = {Slot = 'Chest'}, ['SB.glass'] = {Slot = 'Glasses'}, ['p.hair'] = {Slot = 'Hair'},
+            ['SB.ear'] = {Slot = 'EarringL'}}
+        local calls = 0
+        while icons.preload_next(catalogue) do calls = calls + 1; eq(#spy.imports, calls, 'one import a call') end
+        local order, glyphs = {}, {}
+        for _, f in ipairs(spy.imports) do
+            local g = f:match('icons[\\/]([%w_]+)%.png$')
+            if g then eq(#order, 0, 'the glyphs before the squares: ' .. g) eq(glyphs[g], nil, 'once') glyphs[g] = true
+            else order[#order + 1] = f end
+        end
+        for _, g in ipairs({'glasses', 'earring', 'hair', 'ponytail', 'tattoo', 'gloves'}) do ok(glyphs[g], g) end
+        eq(glyphs.ears, nil, 'no glyph of a slot no page shows')
+        same(order, {Thumbs.framed_file('M', 'p.hair'), Thumbs.framed_file('M', 'SB.ear'),
+            Thumbs.framed_file('M', 'SB.glass'), Thumbs.framed_file('M', 'a.top')}, 'hairs, head pieces, the rest')
+    end,
+    -- Task OL8k: a region page's row (later) never imports its picture. The row shows its glyph and its fit waits once
+    -- for frame_next, which gives its texture. A picture that does not import is not asked again.
+    a_later_row_waits_for_its_picture = function()
+        local Thumbs = require('closet.thumbs')
+        local square = Thumbs.framed_file('M', 'SB.glass')
+        local pic, glyph = tex('/Engine/Transient.Glass'), tex('/Engine/Transient.Glyph')
+        local bad = Thumbs.framed_file('M', 'p.ear')
+        local icons, spy = make({folder = 'M', exists = function(f) return f == square or f == bad end,
+            textures = setmetatable({}, {__index = function(_, f)
+                if f == square then return pic elseif f ~= bad then return glyph end
+            end})})
+        local function count(file)
+            local n = 0
+            for _, f in ipairs(spy.imports) do if f == file then n = n + 1 end end
+            return n
+        end
+        local row = {fit = 'SB.glass', slot = 'Glasses'}
+        for _ = 1, 3 do eq(icons.row(row, true), "Texture2D'/Engine/Transient.Glyph'", 'its glyph while it waits') end
+        eq(count(square), 0, 'no import in the row') eq(icons.waiting(), 1, 'waits once')
+        icons.pass()
+        local fit, path, t = icons.frame_next()
+        eq(fit, 'SB.glass') eq(path, "Texture2D'/Engine/Transient.Glass'") ok(t == pic, 'its texture')
+        eq(icons.row(row, true), path, 'its picture from then on') eq(count(square), 1) eq(icons.waiting(), 0)
+        icons.pass()
+        local ear = {fit = 'p.ear', slot = 'EarringL'}
+        icons.row(ear, true)
+        eq(icons.frame_next(), nil, 'did not import')
+        icons.pass()
+        icons.row(ear, true)
+        eq(count(bad), 1) eq(icons.waiting(), 0, 'not asked again')
+        icons.drop(bad)
+        icons.row(ear, true)
+        eq(icons.waiting(), 1, 'a new picture of it is')
+    end,
+    -- The picture of a fit framed in this Lua load, dropped by Make preview, waits again.
+    a_framed_fit_waits_again_for_a_new_picture = function()
+        local Thumbs = require('closet.thumbs')
+        local ensure, done = Thumbs.ensure_framed, {}
+        Thumbs.ensure_framed = function(root, fit)
+            local f = Thumbs.framed_file(root, fit)
+            done[f] = true
+            return f, nil, 0.012, 'parts'
+        end
+        local icons = make({folder = 'M', exists = function(f) return done[f] == true end,
+            textures = setmetatable({}, {__index = function() return tex('/Engine/Transient.T') end})})
+        local row = {fit = 'p.hair', icon = '/Game/P/H.H'}
+        icons.row(row, true)
+        eq(icons.frame_next(), nil, 'framed, its import is the next call')
+        eq(icons.waiting(), 1)
+        eq(icons.frame_next(), 'p.hair') eq(icons.waiting(), 0)
+        icons.pass()
+        icons.drop(Thumbs.framed_file('M', 'p.hair'))
+        icons.row(row, true)
+        eq(icons.waiting(), 1, 'it waits again')
+        eq(icons.frame_next(), 'p.hair')
+        Thumbs.ensure_framed = ensure
+    end,
     a_failed_preload_import_stops_it = function()
         local Thumbs = require('closet.thumbs')
-        local icons, spy = make({folder = 'M', exists = function() return true end})
+        local icons, spy = make({folder = 'M', exists = function(f) return f:find('framed', 1, true) ~= nil end})
         eq(icons.preload_next({a = {}, b = {}}), false, 'the first import failed: stop')
         eq(#spy.imports, 1) eq(icons.preload_next({a = {}, b = {}}), false) eq(#spy.imports, 1)
         icons.path(Thumbs.framed_file('M', 'a'))
@@ -251,11 +329,14 @@ return run('icons', {
         icons.row({fit = 'c.suit', icon = '/Game/P/S.S'})
         eq(#asked, 0, 'no frame while rows are built')
         eq(icons.waiting(), 3, 'each fit waits once')
+        eq(icons.frame_next(), nil, 'framed: its import is the next call (task OL8k)') eq(#asked, 1)
+        eq(icons.waiting(), 3, 'its import waits') eq(#spy.imports, 0)
         local fit, path, t = icons.frame_next()
         eq(fit, 'p.hair') eq(path, "Texture2D'/Engine/Transient.Framed'") ok(t == framed, 'its texture')
         eq(#asked, 1, 'one frame a call')
         eq(icons.frame_next(), nil, ': an image that does not load ends the call')
         eq(#asked, 2, 'one try a call, also when it fails')
+        eq(icons.frame_next(), nil)
         fit = icons.frame_next()
         eq(fit, 'c.suit', 'the next one at the next call')
         eq(icons.waiting(), 0)

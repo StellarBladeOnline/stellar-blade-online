@@ -1214,7 +1214,11 @@ function RegionList.new(o)
                 if not fine then
                     once('region list: '..tostring(cur.region)..': row '..tostring(k.row.id)..' keeps its glyph: '..
                         tostring(p))
-                elseif p then x.IconAssetPath=p; late=late or i<=from+AHEAD end
+                elseif p then
+                    -- The glyph it has already (its picture waits for an import): nothing to draw again.
+                    local ok,was=pcall(function() return U.text(x.IconAssetPath) end)
+                    if not (ok and was==p) then x.IconAssetPath=p; late=late or i<=from+AHEAD end
+                end
             end
         end
         return late,read,false

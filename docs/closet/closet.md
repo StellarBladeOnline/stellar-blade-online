@@ -384,6 +384,11 @@ there. On a comrade's
 list the game's badge is off while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge
 is the flag `Equiped` of the game's list item. The closet writes it on the comrades' lists and in the salon only.
 
+After a start the game's own equipped row can show no E until the game equips it once. The game compares two things. The
+list's flag looks for the item's own instance id among the equipped items (`FUN_141dc9810`, the flag set at
+`0x141dca0a7`). The detail panel compares the item's table id (`0x141dc6f61`). So the panel can read Equipped while the
+row has no E. The closet neither causes nor changes this on EVE's lists.
+
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
 `RegisterClassW` at `0x142bea0de`. The class's window procedure `0x142bed180` runs `FUN_142bed1e0`, which hands the
@@ -568,6 +573,18 @@ checks them); `tools/install.py` ships them in the mod folder. An Exterior icon 
 `equip/icons.lua` imports each glyph or picture it shows once with the engine's `ImportFileAsTexture2D` and gives a
 row the texture's object path as its icon. A hidden image in the root set holds each texture, so the engine does not
 free it. A texture that reads invalid is imported again.
+
+One import is one block of the game's thread, about 12 ms: the engine reads the file, decodes the PNG and copies its
+pixels in the call. In one game test an import took 72 ms. The mod cannot split it. So the pictures are imported before a
+page needs them. On the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue
+with the game's own pieces: the glyphs of the region pages' slots, the hairs, the other head pieces, then the rest by id.
+It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). A picture of 256 x 256 holds 256 KB of
+graphics memory, so the squares and the glyphs hold 34 MB at most.
+
+A region page's row (the Head page, the Body page, the Custom list) never imports its picture itself. When the picture
+is not in memory (over the limit, a short title screen, a Lua reload in a world, a new picture) the row shows its glyph
+and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose other parts took
+under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled again for it.
 
 ### Preview pictures
 
