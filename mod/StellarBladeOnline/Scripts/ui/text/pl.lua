@@ -887,7 +887,14 @@ return {
         signed_out='Zgłoszenie nie wysłane: logowanie do SBO się nie udało. Spróbuj później.',
         banned='Zgłoszenie nie wysłane: SBO zablokowało to konto.',
         daily_limit='Zgłoszenie nie wysłane: najwyżej 3 zgłoszenia dziennie. Spróbuj ponownie za %d h.',
-        storage_full='Zgłoszenie nie wysłane: serwer SBO nie ma miejsca na zgłoszenia. Spróbuj jutro.',
+        storage_full='Zgłoszenie nie wysłane: serwer SBO nie ma teraz miejsca na zgłoszenia. Spróbuj później.',
+        too_slow='Zgłoszenie nie wysłane: dotarcie do serwera SBO trwało ponad 30 s. Spróbuj później.',
+        report_in_progress='Zgłoszenie nie wysłane: serwer SBO wciąż odbiera twoje poprzednie zgłoszenie. Spróbuj '
+            ..'ponownie za chwilę.',
+        rate_limited='Zgłoszenie nie wysłane: najwyżej 10 wysyłek na godzinę. Spróbuj ponownie za %d min.',
+        share_full='Zgłoszenie nie wysłane: twoje zgłoszenia na serwerze SBO zajmują twoje 16 MB. Każde jest '
+            ..'przechowywane 90 dni.',
+        not_found='Zgłoszenie nie wysłane: ten serwer SBO nie przyjmuje zgłoszeń błędów.',
         bad_text='Zgłoszenie nie wysłane: serwer SBO odrzucił znak w %s.',
         your_words='twoim opisie',
         bad_request='Zgłoszenie nie wysłane: serwer SBO nie przyjął jego formy. Zaktualizuj SBO.',

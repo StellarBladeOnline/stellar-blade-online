@@ -909,8 +909,16 @@ return {
         signed_out='Fehlerbericht nicht gesendet: Die SBO-Anmeldung ist fehlgeschlagen. Versuche es später erneut.',
         banned='Fehlerbericht nicht gesendet: SBO hat dieses Konto gesperrt.',
         daily_limit='Fehlerbericht nicht gesendet: höchstens 3 Berichte am Tag. Versuche es in %d h erneut.',
-        storage_full='Fehlerbericht nicht gesendet: Der SBO-Server hat keinen Platz für Berichte. '
-            ..'Versuche es morgen erneut.',
+        storage_full='Fehlerbericht nicht gesendet: Der SBO-Server hat gerade keinen Platz für Berichte. Versuche es '
+            ..'später erneut.',
+        too_slow='Fehlerbericht nicht gesendet: Er brauchte mehr als 30 s bis zum SBO-Server. Versuche es später '
+            ..'erneut.',
+        report_in_progress='Fehlerbericht nicht gesendet: Der SBO-Server nimmt noch deinen letzten Bericht an. '
+            ..'Versuche es gleich noch einmal.',
+        rate_limited='Fehlerbericht nicht gesendet: höchstens 10 Sendungen pro Stunde. Versuche es in %d min erneut.',
+        share_full='Fehlerbericht nicht gesendet: Deine Berichte auf dem SBO-Server füllen deine 16 MB. Jeder wird 90 '
+            ..'Tage aufbewahrt.',
+        not_found='Fehlerbericht nicht gesendet: Dieser SBO-Server nimmt keine Fehlerberichte an.',
         bad_text='Fehlerbericht nicht gesendet: Der SBO-Server hat ein Zeichen in %s abgelehnt.',
         your_words='deiner Beschreibung',
         bad_request='Fehlerbericht nicht gesendet: Der SBO-Server hat seine Form nicht angenommen. Aktualisiere SBO.',

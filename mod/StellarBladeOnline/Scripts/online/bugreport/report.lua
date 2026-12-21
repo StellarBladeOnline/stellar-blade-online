@@ -22,7 +22,8 @@ Report.LOGS={'UE4SS.log','sbo-link.log','sbo-link.old.log','sbo-fight.log','sbo-
 -- gets refused with the status.
 Report.CODES={https_required='bad_request',bad_request='bad_request',too_large='bad_request',bad_text='bad_text',
     bad_token='signed_out',banned='banned',daily_limit='daily_limit',storage_full='storage_full',
-    server_error='server_error'}
+    server_error='server_error',too_slow='too_slow',report_in_progress='report_in_progress',
+    rate_limited='rate_limited',share_full='share_full',not_found='not_found'}
 
 local function reason_known(r)
     for _,k in ipairs(Report.REASONS) do if k==r then return true end end
@@ -177,6 +178,10 @@ function Report.new(o)
         local key=Report.CODES[e]
         if key=='daily_limit' then
             return finish('failed',key,math.max(1,math.ceil((tonumber(v.retry_after) or 0)/3600)))
+        end
+        -- retry_after: the seconds to the next UTC hour, said in minutes rounded up.
+        if key=='rate_limited' then
+            return finish('failed',key,math.max(1,math.ceil((tonumber(v.retry_after) or 0)/60)))
         end
         if key=='bad_text' then return finish('failed',key,tostring(v.field)) end
         if key then return finish('failed',key) end

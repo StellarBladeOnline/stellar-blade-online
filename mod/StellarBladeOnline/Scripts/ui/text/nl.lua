@@ -890,7 +890,16 @@ return {
         signed_out='Bugrapport niet verstuurd: aanmelden bij SBO is mislukt. Probeer het later opnieuw.',
         banned='Bugrapport niet verstuurd: SBO heeft dit account uitgesloten.',
         daily_limit='Bugrapport niet verstuurd: hoogstens 3 rapporten per dag. Probeer het over %d u opnieuw.',
-        storage_full='Bugrapport niet verstuurd: de SBO-server heeft geen ruimte voor rapporten. Probeer het morgen.',
+        storage_full='Bugrapport niet verstuurd: de SBO-server heeft nu geen ruimte voor rapporten. Probeer het later '
+            ..'opnieuw.',
+        too_slow='Bugrapport niet verstuurd: het deed er meer dan 30 s over om de SBO-server te bereiken. Probeer het '
+            ..'later opnieuw.',
+        report_in_progress='Bugrapport niet verstuurd: de SBO-server ontvangt je vorige rapport nog. Probeer het zo '
+            ..'opnieuw.',
+        rate_limited='Bugrapport niet verstuurd: hoogstens 10 verzendingen per uur. Probeer het over %d min opnieuw.',
+        share_full='Bugrapport niet verstuurd: je rapporten op de SBO-server vullen je 16 MB. Elk rapport blijft 90 '
+            ..'dagen bewaard.',
+        not_found='Bugrapport niet verstuurd: deze SBO-server neemt geen bugrapporten aan.',
         bad_text='Bugrapport niet verstuurd: de SBO-server weigerde een teken in %s.',
         your_words='je beschrijving',
         bad_request='Bugrapport niet verstuurd: de SBO-server nam de vorm niet aan. Werk SBO bij.',

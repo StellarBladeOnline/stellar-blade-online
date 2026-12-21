@@ -894,7 +894,15 @@ return {
         signed_out='Virheraporttia ei lähetetty: SBO-kirjautuminen epäonnistui. Yritä myöhemmin uudelleen.',
         banned='Virheraporttia ei lähetetty: SBO on estänyt tämän tilin.',
         daily_limit='Virheraporttia ei lähetetty: enintään 3 raporttia päivässä. Yritä uudelleen %d h kuluttua.',
-        storage_full='Virheraporttia ei lähetetty: SBO-palvelimella ei ole tilaa raporteille. Yritä huomenna.',
+        storage_full='Virheraporttia ei lähetetty: SBO-palvelimella ei ole nyt tilaa raporteille. Yritä myöhemmin '
+            ..'uudelleen.',
+        too_slow='Virheraporttia ei lähetetty: sen pääsy SBO-palvelimelle kesti yli 30 s. Yritä myöhemmin uudelleen.',
+        report_in_progress='Virheraporttia ei lähetetty: SBO-palvelin ottaa vielä vastaan edellistä raporttiasi. Yritä '
+            ..'hetken päästä uudelleen.',
+        rate_limited='Virheraporttia ei lähetetty: enintään 10 lähetystä tunnissa. Yritä uudelleen %d min kuluttua.',
+        share_full='Virheraporttia ei lähetetty: raporttisi SBO-palvelimella täyttävät 16 Mt:n osuutesi. Kutakin '
+            ..'säilytetään 90 päivää.',
+        not_found='Virheraporttia ei lähetetty: tämä SBO-palvelin ei ota vastaan virheraportteja.',
         bad_text='Virheraporttia ei lähetetty: SBO-palvelin hylkäsi merkin kohdassa %s.',
         your_words='kuvauksesi',
         bad_request='Virheraporttia ei lähetetty: SBO-palvelin ei hyväksynyt sen muotoa. Päivitä SBO.',

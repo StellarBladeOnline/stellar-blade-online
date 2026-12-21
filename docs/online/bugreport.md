@@ -70,7 +70,12 @@ SBO server comes as a notice in the game's language:
 | 200 | `Bug report 12 sent. Thank you.` |
 | 429 `daily_limit` | `Bug report not sent: 3 reports a day at most. Try again in 5 h.` (hours rounded up) |
 | 403 `banned` | `Bug report not sent: SBO has banned this account.` |
-| 503 `storage_full` | `Bug report not sent: the SBO server has no room for reports. Try again tomorrow.` |
+| 429 `rate_limited` | `Bug report not sent: 10 sends an hour at most. Try again in 30 min.` (minutes rounded up) |
+| 507 `share_full` | `Bug report not sent: your reports on the SBO server fill your 16 MB. Each one is kept 90 days.` |
+| 503 `storage_full` | `Bug report not sent: the SBO server has no room for reports now. Try again later.` |
+| 408 `too_slow` | `Bug report not sent: it took more than 30 s to reach the SBO server. Try again later.` |
+| 409 `report_in_progress` | `Bug report not sent: the SBO server is still taking your last report. Try again in a moment.` |
+| 404 `not_found` | `Bug report not sent: this SBO server does not take bug reports.` |
 | 400 `bad_text` | `Bug report not sent: the SBO server refused a character in <log name or your description>.` |
 | 400 `bad_request` or `https_required`, 413 | `Bug report not sent: the SBO server did not take its form. Update SBO.` |
 | 401 | `Bug report not sent: the SBO sign-in failed. Try again later.` |

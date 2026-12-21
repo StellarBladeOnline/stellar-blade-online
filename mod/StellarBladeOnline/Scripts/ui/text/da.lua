@@ -880,7 +880,15 @@ return {
         signed_out='Fejlrapporten blev ikke sendt: SBO-login mislykkedes. Prøv igen senere.',
         banned='Fejlrapporten blev ikke sendt: SBO har udelukket denne konto.',
         daily_limit='Fejlrapporten blev ikke sendt: højst 3 rapporter om dagen. Prøv igen om %d t.',
-        storage_full='Fejlrapporten blev ikke sendt: SBO-serveren har ikke plads til rapporter. Prøv igen i morgen.',
+        storage_full='Fejlrapporten blev ikke sendt: SBO-serveren har ikke plads til rapporter lige nu. Prøv igen '
+            ..'senere.',
+        too_slow='Fejlrapporten blev ikke sendt: den var mere end 30 s om at nå SBO-serveren. Prøv igen senere.',
+        report_in_progress='Fejlrapporten blev ikke sendt: SBO-serveren modtager stadig din sidste rapport. Prøv igen '
+            ..'om et øjeblik.',
+        rate_limited='Fejlrapporten blev ikke sendt: højst 10 afsendelser i timen. Prøv igen om %d min.',
+        share_full='Fejlrapporten blev ikke sendt: dine rapporter på SBO-serveren fylder dine 16 MB. Hver gemmes i 90 '
+            ..'dage.',
+        not_found='Fejlrapporten blev ikke sendt: denne SBO-server tager ikke imod fejlrapporter.',
         bad_text='Fejlrapporten blev ikke sendt: SBO-serveren afviste et tegn i %s.',
         your_words='din beskrivelse',
         bad_request='Fejlrapporten blev ikke sendt: SBO-serveren tog ikke imod dens form. Opdater SBO.',

@@ -907,7 +907,15 @@ return {
         signed_out='Informe de error no enviado: ha fallado el inicio de sesión de SBO. Inténtalo más tarde.',
         banned='Informe de error no enviado: SBO ha vetado esta cuenta.',
         daily_limit='Informe de error no enviado: 3 informes al día como máximo. Inténtalo de nuevo en %d h.',
-        storage_full='Informe de error no enviado: el servidor SBO no tiene espacio para informes. Inténtalo mañana.',
+        storage_full='Informe de error no enviado: el servidor SBO no tiene espacio para informes ahora. Inténtalo más '
+            ..'tarde.',
+        too_slow='Informe de error no enviado: tardó más de 30 s en llegar al servidor SBO. Inténtalo más tarde.',
+        report_in_progress='Informe de error no enviado: el servidor SBO aún recibe tu informe anterior. Inténtalo de '
+            ..'nuevo en un momento.',
+        rate_limited='Informe de error no enviado: 10 envíos por hora como máximo. Inténtalo de nuevo en %d min.',
+        share_full='Informe de error no enviado: tus informes en el servidor SBO llenan tus 16 MB. Cada uno se guarda '
+            ..'90 días.',
+        not_found='Informe de error no enviado: este servidor SBO no acepta informes de error.',
         bad_text='Informe de error no enviado: el servidor SBO ha rechazado un carácter en %s.',
         your_words='tu descripción',
         bad_request='Informe de error no enviado: el servidor SBO no ha aceptado su formato. Actualiza SBO.',

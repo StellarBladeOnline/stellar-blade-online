@@ -901,7 +901,14 @@ return {
         signed_out='Relatório não enviado: o início de sessão no SBO falhou. Tenta mais tarde.',
         banned='Relatório não enviado: o SBO baniu esta conta.',
         daily_limit='Relatório não enviado: 3 relatórios por dia no máximo. Tenta de novo daqui a %d h.',
-        storage_full='Relatório não enviado: o servidor do SBO não tem espaço para relatórios. Tenta amanhã.',
+        storage_full='Relatório não enviado: o servidor do SBO não tem espaço para relatórios agora. Tenta mais tarde.',
+        too_slow='Relatório não enviado: demorou mais de 30 s a chegar ao servidor do SBO. Tenta mais tarde.',
+        report_in_progress='Relatório não enviado: o servidor do SBO ainda está a receber o teu relatório anterior. '
+            ..'Tenta de novo daqui a pouco.',
+        rate_limited='Relatório não enviado: 10 envios por hora no máximo. Tenta de novo daqui a %d min.',
+        share_full='Relatório não enviado: os teus relatórios no servidor do SBO ocupam os teus 16 MB. Cada um fica '
+            ..'guardado 90 dias.',
+        not_found='Relatório não enviado: este servidor do SBO não aceita relatórios de erros.',
         bad_text='Relatório não enviado: o servidor do SBO recusou um carácter em %s.',
         your_words='a tua descrição',
         bad_request='Relatório não enviado: o servidor do SBO não aceitou o seu formato. Atualiza o SBO.',

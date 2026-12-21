@@ -907,8 +907,15 @@ return {
         signed_out='Rapport de bug non envoyé : la connexion à SBO a échoué. Réessayez plus tard.',
         banned='Rapport de bug non envoyé : SBO a banni ce compte.',
         daily_limit='Rapport de bug non envoyé : 3 rapports par jour au plus. Réessayez dans %d h.',
-        storage_full='Rapport de bug non envoyé : le serveur SBO n\'a plus de place pour les rapports. '
-            ..'Réessayez demain.',
+        storage_full='Rapport de bug non envoyé : le serveur SBO n\'a plus de place pour les rapports. Réessayez plus '
+            ..'tard.',
+        too_slow='Rapport de bug non envoyé : il a mis plus de 30 s pour arriver au serveur SBO. Réessayez plus tard.',
+        report_in_progress='Rapport de bug non envoyé : le serveur SBO reçoit encore votre rapport précédent. '
+            ..'Réessayez dans un instant.',
+        rate_limited='Rapport de bug non envoyé : 10 envois par heure au plus. Réessayez dans %d min.',
+        share_full='Rapport de bug non envoyé : vos rapports sur le serveur SBO remplissent vos 16 Mo. Chacun est '
+            ..'gardé 90 jours.',
+        not_found='Rapport de bug non envoyé : ce serveur SBO ne prend pas les rapports de bug.',
         bad_text='Rapport de bug non envoyé : le serveur SBO a refusé un caractère dans %s.',
         your_words='votre description',
         bad_request='Rapport de bug non envoyé : le serveur SBO n\'a pas accepté sa forme. Mettez SBO à jour.',

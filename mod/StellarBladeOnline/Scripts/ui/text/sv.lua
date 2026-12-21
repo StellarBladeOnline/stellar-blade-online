@@ -873,7 +873,15 @@ return {
         signed_out='Felrapporten skickades inte: inloggningen till SBO misslyckades. Försök igen senare.',
         banned='Felrapporten skickades inte: SBO har stängt av det här kontot.',
         daily_limit='Felrapporten skickades inte: högst 3 rapporter per dag. Försök igen om %d h.',
-        storage_full='Felrapporten skickades inte: SBO-servern har inte plats för rapporter. Försök igen i morgon.',
+        storage_full='Felrapporten skickades inte: SBO-servern har inte plats för rapporter just nu. Försök igen '
+            ..'senare.',
+        too_slow='Felrapporten skickades inte: den tog mer än 30 s att nå SBO-servern. Försök igen senare.',
+        report_in_progress='Felrapporten skickades inte: SBO-servern tar fortfarande emot din förra rapport. Försök '
+            ..'igen om en stund.',
+        rate_limited='Felrapporten skickades inte: högst 10 sändningar i timmen. Försök igen om %d min.',
+        share_full='Felrapporten skickades inte: dina rapporter på SBO-servern fyller dina 16 MB. Var och en sparas i '
+            ..'90 dagar.',
+        not_found='Felrapporten skickades inte: den här SBO-servern tar inte emot felrapporter.',
         bad_text='Felrapporten skickades inte: SBO-servern avvisade ett tecken i %s.',
         your_words='din beskrivning',
         bad_request='Felrapporten skickades inte: SBO-servern tog inte emot dess form. Uppdatera SBO.',

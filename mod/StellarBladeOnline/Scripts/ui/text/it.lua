@@ -907,7 +907,15 @@ return {
         signed_out='Segnalazione non inviata: l\'accesso a SBO non è riuscito. Riprova più tardi.',
         banned='Segnalazione non inviata: SBO ha bandito questo account.',
         daily_limit='Segnalazione non inviata: al massimo 3 segnalazioni al giorno. Riprova tra %d h.',
-        storage_full='Segnalazione non inviata: il server SBO non ha spazio per le segnalazioni. Riprova domani.',
+        storage_full='Segnalazione non inviata: il server SBO ora non ha spazio per le segnalazioni. Riprova più '
+            ..'tardi.',
+        too_slow='Segnalazione non inviata: ha impiegato più di 30 s per raggiungere il server SBO. Riprova più tardi.',
+        report_in_progress='Segnalazione non inviata: il server SBO sta ancora ricevendo la tua segnalazione '
+            ..'precedente. Riprova tra un momento.',
+        rate_limited='Segnalazione non inviata: al massimo 10 invii all\'ora. Riprova tra %d min.',
+        share_full='Segnalazione non inviata: le tue segnalazioni sul server SBO riempiono i tuoi 16 MB. Ognuna resta '
+            ..'90 giorni.',
+        not_found='Segnalazione non inviata: questo server SBO non accetta segnalazioni.',
         bad_text='Segnalazione non inviata: il server SBO ha rifiutato un carattere in %s.',
         your_words='la tua descrizione',
         bad_request='Segnalazione non inviata: il server SBO non ha accettato il suo formato. Aggiorna SBO.',

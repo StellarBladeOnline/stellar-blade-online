@@ -9,8 +9,9 @@
 -- send: refused with her word with no preview, with online.entry off, at the title, for a known ban, while the client
 -- is not ready (its own word) or busy, when the file cannot be written or the call is refused (the file and its
 -- temporary file then removed, as at each load); else the body written to sbo-bug-report.json and POST
--- /v1/bug-reports asked with no body. Every answer of the server becomes its word (the number, the hours of retry_after, the field of bad_text),
--- a notice and last(); no answer reads the sign-in's state; a call never answered ends as no answer. last_run() reads
+-- /v1/bug-reports asked with no body. Every answer of docs/api.md (SBO-Server) becomes its word (the number, the
+-- hours of daily_limit's retry_after, the minutes of rate_limited's, the field of bad_text), a notice and last();
+-- storage_full names no day; no answer reads the sign-in's state; a call never answered ends as no answer. last_run() reads
 -- the end of sbo-link.old.log. Every language has each word within the feed's 200 bytes with its longest value; no
 -- English word joins two clauses with ", and" or ", but".
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -145,7 +146,14 @@ local cases={
     {413,{error='too_large'},w.bad_request},{429,{error='daily_limit',retry_after=3601},w.daily_limit:format(2)},
     {429,{error='daily_limit',retry_after=10},w.daily_limit:format(1)},{503,{error='storage_full'},w.storage_full},
     {500,{error='server_error'},w.server_error},{502,nil,w.refused:format(502)},{200,{},w.refused:format(200)},
+    {408,{error='too_slow'},w.too_slow},{409,{error='report_in_progress'},w.report_in_progress},
+    {429,{error='rate_limited',retry_after=1800},w.rate_limited:format(30)},
+    {429,{error='rate_limited',retry_after=61},w.rate_limited:format(2)},
+    {429,{error='rate_limited',retry_after=1},w.rate_limited:format(1)},{507,{error='share_full'},w.share_full},
+    {404,{error='not_found'},w.not_found},
     {0,nil,w.no_answer}}
+-- The storage cap frees at the nightly prune or when staff delete reports, not on a given day.
+assert(not w.storage_full:find('tomorrow',1,true),w.storage_full)
 for _,c in ipairs(cases) do
     local l=answer(c[1],c[2])
     assert(l.state=='failed' and l.text==c[3] and told[#told]==c[3],c[1]..': '..l.text)
