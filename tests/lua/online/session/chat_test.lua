@@ -181,30 +181,57 @@ do
     sent,said=chat.send('near',1)
     text,scope=chat.take(1)
     assert(sent and said.scope=='say' and text=='near' and scope=='say')
-    for i,typed in ipairs({'/C up','/g up','/G up'}) do
-        sent,said=chat.send(typed,1+i)
-        text,scope=chat.take(1+i)
+    for i,typed in ipairs({'/C up','/g up','/G up'}) do -- 10 s apart: under the global pace.
+        sent,said=chat.send(typed,10*i)
+        text,scope=chat.take(10*i)
         assert(sent and said.text=='up' and text=='up' and scope=='global',typed)
     end
     for _,typed in ipairs({'/c',' /C   ','/g','/G '}) do
-        assert(select(2,chat.send(typed,5))=='empty',typed..': no line')
+        assert(select(2,chat.send(typed,35))=='empty',typed..': no line')
     end
     for i,typed in ipairs({'/cool','/good','/x hi','/channel hi'}) do
-        chat.send(typed,5+i)
-        text,scope=chat.take(5+i)
+        chat.send(typed,35+i)
+        text,scope=chat.take(35+i)
         assert(text==typed and scope=='say',typed)
     end
-    assert(chat.receive('Lily','hi all',10,'global').scope=='global')
-    assert(chat.receive('Lily','hi map',10,'channel').scope=='channel')
-    assert(chat.receive('Lily','hi',10,'say').scope=='say')
-    assert(chat.receive('Lily','odd',10,'whisper').scope==nil and chat.receive('Kaanta','coop',10).scope==nil)
+    assert(chat.receive('Lily','hi all',40,'global').scope=='global')
+    assert(chat.receive('Lily','hi map',40,'channel').scope=='channel')
+    assert(chat.receive('Lily','hi',40,'say').scope=='say')
+    assert(chat.receive('Lily','odd',40,'whisper').scope==nil and chat.receive('Kaanta','coop',40).scope==nil)
     chat.session(true) -- A Coop session holds alone: the Steam link's lines.
     assert(chat.realm()==false)
-    chat.send('/c hi',11)
-    text,scope=chat.take(11)
+    chat.send('/c hi',41)
+    text,scope=chat.take(41)
     assert(text=='/c hi' and scope==nil,'The Steam link: as typed, no scope')
     chat.session(false,true)
     assert(chat.realm()==false and chat.active()==false,'No session: no realm')
+end
+
+-- The global pace (SBO-Server's relay.md "Limits": 1 line every 5 s with a burst of 2, the relay's defaults): a global
+-- line sooner is not shown or queued, the answer gives the whole seconds left. Say lines are not paced. The pace
+-- outlives a session's end. 10 s without a global line give the burst of 2 back.
+do
+    chat=Chat.new()
+    chat.session(true,true)
+    assert(chat.send('/g one',100) and chat.send('/g two',100),'Two at once: the burst')
+    local ok,why,left=chat.send('/g three',100)
+    assert(not ok and why=='wait' and left==5 and #chat.lines()==2,'The third waits 5 s, not shown')
+    assert(chat.send('near',100) and chat.send('/x near',100) and #chat.lines()==4,'say is not paced')
+    for t=100,101.5,0.5 do assert(chat.take(t)) end
+    ok,why,left=chat.send('/g three',102.5)
+    assert(not ok and why=='wait' and left==3,'2.5 s left: 3')
+    assert(chat.send('/G three',105),'5 s after the burst: one more')
+    ok,why,left=chat.send('/c four',105)
+    assert(not ok and why=='wait' and left==5)
+    chat.session(false); chat.session(true,true)
+    ok,why,left=chat.send('/g four',106)
+    assert(not ok and why=='wait' and left==4,'A new session keeps the pace')
+    assert(chat.send('/g four',110))
+    assert(select(2,chat.send('/g five',110))=='wait')
+    assert(chat.send('/g a',120) and chat.send('/g b',120),'10 s later: the burst again')
+    assert(select(2,chat.send('/g c',120))=='wait')
+    chat.session(true) -- The Steam link: no scope, no pace.
+    assert(chat.send('/g d',120))
 end
 
 -- The view (Chat.view): the feed and the box on a fake kit (ui_kit_test tests the kit itself: the field, its focus and
@@ -594,6 +621,11 @@ box.text='/c  à tous'; view.send()
 assert(rows[12].s=='[21:04] [Global] Vous : à tous',rows[12].s)
 box.text='/G  salut'; view.send()
 assert(rows[12].s=='[21:04] [Global] Vous : salut',rows[12].s)
+-- A third to the whole server at once: it stays in the box, the feed says the seconds left (a notice, no chat text).
+box.text='/g encore'; view.send()
+assert(view.is_open() and box.text=='/g encore' and rows[11].s=='[21:04] [Global] Vous : salut',box.text)
+assert(rows[12].s=='[21:04] Attendez 5 s avant votre prochain message à tout le serveur.' and rows[12].c=='grey',
+    rows[12].s)
 box.text='près'; view.send()
 assert(rows[12].s=='[21:04] Vous : près',rows[12].s)
 model.receive('Kaanta','loin',80,'global'); view.slow(80)

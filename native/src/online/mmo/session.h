@@ -52,6 +52,10 @@ constexpr uint16_t kMidKeepTicks = 2, kFarKeepTicks = 5;
 // session that floods it for 5 s (bye flood). Ours go one a kChatMs, kChatWait waiting at most: more are refused.
 constexpr uint64_t kChatMs = 1000;
 constexpr size_t kChatWait = 4;
+// relay.md "Limits" (wire 9): the global_chat bucket at its defaults, one line every 5 s with a burst of 2, counted as
+// lines arrive. Lua paces global lines as typed (online/session/chat.lua). Lines ahead in the queue can delay one, so a
+// global line at the front also waits here until it fits as sent.
+constexpr uint64_t kGlobalMs = 5000, kGlobalBurst = 2;
 constexpr size_t kChatInbox = 64; // Lines for Lua not taken yet; more are dropped and counted.
 constexpr uint8_t kNoScope = 0xff; // say_scope(): not a realm line.
 // relay.md's chat scopes 0 to 2 by number (wire.h's read() refuses a higher one): the received line's word for Lua.
@@ -97,7 +101,7 @@ public:
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), travel_msg(what, has_target, x, y, z)));
   }
   // A line she typed (say_scope's scope and text): chat_clean()ed and queued after the welcome, it goes as a chat rel,
-  // one a kChatMs at most. False, with a fail line for Lua, when it cannot go: before the welcome, after the end or
+  // one a kChatMs at most, a global one also under kGlobalMs and kGlobalBurst. False, with a fail line for Lua, when it cannot go: before the welcome, after the end or
   // the leave, kChatWait lines waiting, kNoScope, or nothing left of it. A line still waiting at the end never goes.
   bool say(uint8_t scope, const std::string &text) {
     const std::string line = chat_clean(text);
@@ -179,9 +183,13 @@ public:
       rels_.push_back(rel_msg(profile_rel_, profile_msg(look_, outfit_, name_)));
       profile_due_ = false, profile_sent_ = true, profile_flying_ = true;
     }
-    if (!says_.empty() && (!chat_sent_ || now_ms >= chat_ms_ + kChatMs)) {
+    const bool global = !says_.empty() && says_.front()[1] == 2; // chat_msg's scope byte.
+    if (!says_.empty() && (!chat_sent_ || now_ms >= chat_ms_ + kChatMs) &&
+        (!global || now_ms + (kGlobalBurst - 1) * kGlobalMs >= global_full_ms_)) {
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front()));
       says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++chat_out_;
+      if (global)
+        global_full_ms_ = std::max(global_full_ms_, now_ms) + kGlobalMs;
     }
     for (; flying_ < rels_.size() && flying_ < kRelInFlight; ++flying_) {
       if (!flying_)
@@ -527,6 +535,7 @@ private:
   std::deque<std::string> says_; // Our chat messages not queued as rels yet (chat_msg), oldest first.
   bool chat_sent_ = false;
   uint64_t chat_ms_ = 0; // When the last one became a rel.
+  uint64_t global_full_ms_ = 0; // When the global pace's bucket is full again (kGlobalMs, kGlobalBurst).
   std::vector<std::string> chat_; // For Lua (take_chat).
   uint32_t chat_in_ = 0, chat_out_ = 0, chat_dropped_ = 0; // Since the last take_chat_count().
 };

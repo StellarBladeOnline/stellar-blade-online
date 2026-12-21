@@ -618,15 +618,16 @@ which keeps working. Other scripts than the Latin one need the keyboard and the 
   quick-reply strip, the on-screen keyboard) works then.
 - In Online the chat goes through the SBO server. It opens once the server took you in on the map, after the notice
   `Joined the shared world, channel <n>.` A line reaches the players of your channel within 60 m. A line that starts
-  with `/c` or `/g` and a space reaches every player on the whole server, on every map and in every channel, for
-  example `/g group at the lift`. Upper case works too (`/C`, `/G`). The prefix is not sent. Lines to the whole server
-  show `[Global]` in front, yours and theirs. Each line from another player shows her SBO name, from any map or
-  channel. The box's hint says `Message nearby · /c or /g: whole server · Tab:
-  replies`. On a controller, `/` is on the Shift page of the keyboard, in place of `$`. The server takes one line a
-  second. Lines typed faster wait their turn. A line that finds four waiting turns red and ends with `(not sent)`. The
-  server never sends you your own line back. After a map change the box and the history stay while the game joins the
-  new map. A line typed during that join turns red too. 30 s with no welcome from the server ends the chat as the end of
-  a session does. A group in Online chats the same way: its lines go through the server too.
+  with `/c` or `/g` and a space reaches every player on the whole server, on every map and in every channel, for example
+  `/g group at the lift`. Upper case works too (`/C`, `/G`). The prefix is not sent. Lines to the whole server show
+  `[Global]` in front, yours and theirs. Each line from another player shows her SBO name, from any map or channel. The
+  box's hint says `Message nearby · /c or /g: whole server · Tab: replies`. On a controller, `/` is on the Shift page of
+  the keyboard, in place of `$`. The server takes one line a second. Lines typed faster wait their turn. Lines to the
+  whole server can go two in a row, then one every 5 s. One typed sooner stays in the box. The chat says how many
+  seconds to wait. A line that finds four waiting turns red and ends with `(not sent)`. The server never sends you your
+  own line back. After a map change the box and the history stay while the game joins the new map. A line typed during
+  that join turns red too. 30 s with no welcome from the server ends the chat as the end of a session does. A group in
+  Online chats the same way: its lines go through the server too.
 - Outside a Coop session, the PvP lobby and Online, Enter shows `Chat needs a session or the PvP lobby.`, at most once
   every 10 s.
 - `chat=off` in [sbo-settings.txt](settings.md#sbo-settingstxt), or the Chat section of the Settings tab, hides your

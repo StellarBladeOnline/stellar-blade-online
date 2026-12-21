@@ -733,5 +733,30 @@ int main() {
     c.leave();
     assert(!c.say(0, "late") && c.take_chat() == std::vector<std::string>{"fail"});
   }
+  // The global pace (wire 9, relay.md "Limits"): one global line every 5 s with a burst of 2, counted as they become
+  // rels. The third waits at the front of the queue until the bucket holds a line again, the say line behind it too.
+  {
+    Session g;
+    g.open(0, 0, kNoOutfit, "");
+    g.due(0, nullptr);
+    g.take(parse(welcome(1)), 0, 0);
+    assert(g.say(2, "a") && g.say(2, "b") && g.say(2, "c") && g.say(0, "d"));
+    const auto sent = [&g](uint64_t ms, uint16_t rel, const std::string &chat) {
+      const std::vector<std::string> out = g.due(ms, nullptr);
+      g.take(parse(ack_of(uint16_t(rel + 1))), ms, 0); // Acked at once: no resend in the next passes.
+      return out.size() == 1 && out[0].find(rel_msg(rel, chat)) != std::string::npos &&
+             g.take_chat_count() == "chat: 0 in, 1 out";
+    };
+    assert(sent(100, 0, chat_msg(2, "a")) && sent(1100, 1, chat_msg(2, "b")));
+    for (uint64_t ms : {2100, 3100, 4100, 5099}) {
+      g.due(ms, nullptr);
+      assert(g.take_chat_count().empty()); // a and b took the burst at 100 and 1100: c waits until 5100.
+    }
+    assert(sent(5100, 2, chat_msg(2, "c")) && sent(6100, 3, chat_msg(0, "d")));
+    assert(g.say(2, "e") && g.say(0, "f"));
+    g.due(7100, nullptr);
+    assert(g.take_chat_count().empty()); // c at 5100: e fits from 10100.
+    assert(sent(10100, 4, chat_msg(2, "e")) && sent(11100, 5, chat_msg(0, "f")));
+  }
   std::puts("mmo_session_test ok");
 }

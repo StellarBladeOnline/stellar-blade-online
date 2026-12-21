@@ -10,6 +10,9 @@
 -- received line, from a sender that still uses that scope)}.
 local Chat={}
 local MAX,WAIT,GAP=200,4,0.5 -- Bytes a line, lines waiting to leave, seconds between two (two a second).
+-- SBO-Server's relay.md "Limits": the global_chat bucket at its defaults, one line every 5 s with a burst of 2. The relay
+-- drops a line over it without a word, so the mod keeps its own lines to the whole server under it.
+local EVERY,BURST=5,2
 local PASTE=4096 -- Bytes of a typed line cleaned at most: a pasted megabyte would hold the game thread 100 ms.
 local Line=require('core.line')
 local Quick=require('online.session.chat.quick')
@@ -19,6 +22,7 @@ Chat.clean,Chat.wrap,Chat.columns=Line.clean,Line.wrap,Line.columns
 function Chat.new(lines,on)
     lines,on=tonumber(lines) or 50,on~=false and on~='off'
     local self,feed,outbox,session,last,taken,realm={},{},{},false,nil,nil,false
+    local full=nil -- When the global pace's bucket is full again (nil: full now); a cleared feed keeps it.
     local function add(line)
         line.time=os.date('%H:%M')
         feed[#feed+1]=line
@@ -40,8 +44,9 @@ function Chat.new(lines,on)
     -- Chat turned on or off while the mod runs (the menu's Options): as new's on.
     function self.enable(v) on=v~=false and v~='off' end
     -- A line typed: shown at once and queued, or false and why: 'empty' (the box closes), 'no_session', 'off',
-    -- 'too_fast' (four already wait). To the SBO realm, a line that starts with /c or /g (either case) and a space goes
-    -- to every player of the server (scope global, the prefix dropped); any other goes to the players near (scope say).
+    -- 'too_fast' (four already wait), 'wait' and the whole seconds left (a global line sooner than EVERY and BURST
+    -- allow). To the SBO realm, a line that starts with /c or /g (either case) and a space goes to every player of the
+    -- server (scope global, the prefix dropped); any other goes to the players near (scope say).
     function self.send(text,now)
         text=Chat.clean(#text>PASTE and text:sub(1,PASTE) or text)
         local scope=nil
@@ -53,6 +58,11 @@ function Chat.new(lines,on)
         if not session then return false,'no_session' end
         if not on then return false,'off' end
         if #outbox>=WAIT then return false,'too_fast' end
+        if scope=='global' then
+            local left=(full or now)-(BURST-1)*EVERY-now -- Seconds until the bucket holds one line again.
+            if left>0 then return false,'wait',math.ceil(left) end
+            full=math.max(full or now,now)+EVERY
+        end
         local line=add({who='you',text=text,at=now,scope=scope})
         outbox[#outbox+1]=line
         return true,line
@@ -94,8 +104,8 @@ end
 -- while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
 -- game ignores its keys and the box has the keyboard (kit.input with the chat's field, focused again 50 ms later):
 -- Slate types the characters, so any layout, accents and dead keys work. Enter sends the line (shown at once; an empty
--- one closes the box; one too fast stays in it), Esc cancels; the game's input comes back 150 ms after a close, so that
--- key never reaches the game.
+-- one closes the box; one too fast stays in it; a global one too soon stays in it, the feed says the seconds left), Esc
+-- cancels; the game's input comes back 150 ms after a close, so that key never reaches the game.
 -- The box closes and empties by itself when the session ends (the history goes with it), chat turns off (her lines
 -- hide too), the game pauses or shows the mouse cursor (UI-DESIGN 7.4: a game screen keeps its keys; the friend's
 -- photo pause too), our HUD hides or the kit turns off. While the SBO menu covers the feed, the menu shows the newest
@@ -279,9 +289,10 @@ function Chat.view(o)
         if not open then return end
         local v=kit.view('chat')
         if not v then return self.close() end
-        local ok,why=model.send(quick or v.box.text(),now)
+        local ok,why,left=model.send(quick or v.box.text(),now)
         if ok then
             if not quick then v.box.set(''); v.count.set('') end
+        elseif why=='wait' then model.system(words.global_wait:format(left),now) -- The line stays in the box.
         elseif why~='too_fast' then return self.close() end
         refocus_at=os.clock()+REFOCUS
         draw()

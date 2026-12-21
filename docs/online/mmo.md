@@ -224,7 +224,12 @@ it at Confirm.
   writes the line to `sbo-say.txt` after a tab and its scope (`\tsay <text>` or `\tglobal <text>`), so the native part
   sends it to the realm only, never on the Steam link. It goes after the
   `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). A line typed
-  before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. The relay's `chat`
+  before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. A global line also
+  stays under the relay's `global_chat` bucket at its defaults: one every 5 s with a burst of 2. Lua refuses a global
+  line typed sooner. It stays in the box. The feed says how many seconds are left. The native part holds a global
+  line at the front of its queue until it fits as sent, since the lines ahead of it can delay it. The relay drops a
+  global line over its bucket without a word. A `world.conf` pace stricter than the defaults drops lines the mod lets
+  through. The relay's `chat`
   (0x55, wire 9) holds the scope, the sender's SteamID, her name (`name_len` 0 to 48, then the bytes) and the line.
   Its lines go to `sbo-chat.txt` as `realm <say|channel|global> <name>\t<text>`. The name is the one the relay's
   `chat` carries, the same as her `roster_add` name, so a global line from another channel or map names its sender

@@ -80,6 +80,7 @@ return {
     chat={you='คุณ',partner='คู่หู',said='%s: ',hint='ข้อความ · Enter เพื่อส่ง · Tab เพื่อข้อความด่วน · Esc เพื่อปิด',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='ข้อความถึงคนใกล้ๆ · /c หรือ /g ทั้งเซิร์ฟเวอร์ · Tab เพื่อข้อความด่วน',global='[ทั้งหมด] ',
+        global_wait='รอ %d วินาทีก่อนส่งข้อความถึงทั้งเซิร์ฟเวอร์อีกครั้ง',
         no_session='ต้องอยู่ในเซสชันหรือล็อบบี้ PvP จึงจะแชทได้',
         alone='ยังไม่มีผู้เล่นอื่นเชื่อมต่อ ข้อความจะแสดงบนหน้าจอคุณเท่านั้น',
         off='แชทปิดอยู่ (เมนู SBO > ตั้งค่า > แชท)',not_sent=' (ไม่ได้ส่ง)',

@@ -83,6 +83,7 @@ return {
     chat={you='Sen',partner='Takım arkadaşı',said='%s: ',hint='Mesaj · Enter: gönder · Tab: yanıtlar · Esc: kapat',
         -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole server in the feed.
         hint_global='Yakındakilere · /c veya /g: tüm sunucu · Tab: yanıtlar',global='[Genel] ',
+        global_wait='Tüm sunucuya sonraki mesajın için %d sn bekle.',
         no_session='Sohbet için bir oturum ya da PvP lobisi gerekir.',
         alone='Henüz bağlı başka oyuncu yok: mesajların yalnızca senin ekranında görünür.',
         off='Sohbet kapalı (SBO menüsü, Ayarlar, Sohbet).',

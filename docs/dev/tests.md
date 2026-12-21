@@ -1492,7 +1492,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   keeps who; an `announce` handed on once with its control bytes read as `?` and a log line without its text; the card
   of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log lines that name
   the end only; the chat lines both ways: the scope of a typed line, one chat rel a second with four waiting, each
-  refusal as a `fail` line, a received line named by the relay's name (cleaned), else the roster name, else `#` and 4
+  refusal as a `fail` line, a global line held at the front of the queue until the 5 s pace with its burst of 2
+  fits, a received line named by the relay's name (cleaned), else the roster name, else `#` and 4
   digits, the 64-line cap, a count line with no text and no name (`session.h`);
 - `online_mmo_announce_test`: the board of the relay's live announcements: the `ann=` line empty and by id, a resend
   that changes nothing, a later end that replaces, a lower end that ends it, the prune at the end on the PC's clock,
