@@ -177,7 +177,7 @@ function RegionList.new(o)
     local cur=nil -- {w, full, rows, kept={{o, full, row}}, lv, lfull}: the page shown.
     local detail=Detail.new()
     local hid=nil -- {d, full, vis}: SB's detail panel we showed and its own visibility.
-    local last_hover,last_sel,by_mouse=nil,nil,false
+    local last_hover=nil -- The hovered entry's index at the last read; false: not read since the open.
     local told={}
     local function once(m) if not told[m] then told[m]=true; log(m) end end
     local clock=o.clock or os.clock
@@ -620,7 +620,7 @@ function RegionList.new(o)
             cur.empty={text=o.title and o.title(region,sub,mix) or label or '',line=type(msg)=='string' and msg or ''}
         end
         -- false: the hover not read since the open (the first entries drawn under a pointer at rest are no mouse move).
-        last_hover,last_sel,by_mouse=false,nil,false
+        last_hover=false
         cur.t0=t_open
         fill()
         if cur and cur.next and cur.next<=#cur.rows then
@@ -658,7 +658,8 @@ function RegionList.new(o)
         elseif not had_first and cur.first then pcall(function() lv:BP_SetSelectedItem(cur.first) end) end
         return true
     end
-    -- Our row under the cursor: the mouse's hovered entry while it moved last, else the selection; nil off a row.
+    -- Our row at the selection, nil off a row. Task OL8 (Test-all 2026-12-20, SB's Exospine list: hover draws a thin
+    -- outline only and is not the selection): the hovered entry never stands in for it.
     function self.selected()
         if cur then cur.seen_ok=false end
         local lv=list_live()
@@ -684,10 +685,8 @@ function RegionList.new(o)
                     once('region list: the pointer rests on row '..tostring(k.row.id)..' at an open: no mouse move')
                 end
             end
-        elseif h~=last_hover then last_hover=h; if h then by_mouse=true end end
-        if s~=last_sel then last_sel=s; by_mouse=false end
-        local at=(by_mouse and h) or s
-        local k=at and at>=0 and cur.kept[at+1]
+        else last_hover=h end
+        local k=s>=0 and cur.kept[s+1]
         cur.seen_ok,cur.seen_row=true,k and k.row or nil
         return cur.seen_row
     end
@@ -819,25 +818,10 @@ function RegionList.new(o)
         if e+h>n then e=target(n-h,fixed) end
         return e
     end
-    local function follow(lv,t)
-        if not (cur.moved and t) then return nil,false end
-        local s=index_of(lv)
-        local f=cur.fol
-        if s<0 then cur.off=nil; return nil,false end
-        if f and f.s==s and (f.t==t or f.e==t) then
-            f.t=t
-            if t==f.e then cur.off=f.e end
-            return nil,false
-        end
+    -- Our whole offset x set over the selection s and the first drawn row t (f: the set before, nil at the first):
+    -- cur.fol and the span it lands in. Answers the first drawn row it moves the list to, else nil.
+    local function put(lv,s,t,x,f)
         local R=RegionList.ROWS
-        local base,full=f and f.x or 0,R.full
-        local x=s<base and s or s>base+full-1 and s-full+1 or base
-        if not f then
-            cur.fixed=fixed_of(lv)
-            pcall(function() lv:SetScrollAnimationEnabled(false) end)
-            once(('region list: our list scrolls in whole rows set to keep the selection in its %d whole rows; a click '..
-                'by layout reads the rows from that offset (after a scroll)'):format(full))
-        end
         lv:SetScrollOffset(x)
         local n,fixed=tonumber(lv:GetNumItems()) or #cur.kept,cur.fixed
         local lo,hi=lands(x,n,(R.bottom[2]-R.y)/R.pitch,fixed),lands(x,n,(R.bottom[1]-R.y)/R.pitch,fixed)
@@ -851,7 +835,29 @@ function RegionList.new(o)
                 'the rows from both (at the end)'):format(x,n,rows_text(lo),rows_text(hi)))
         end
         local first=e or x
-        return first~=t and first or nil,true
+        return first~=t and first or nil
+    end
+    local function follow(lv,t)
+        if not (cur.moved and t) then return nil,false end
+        local s=index_of(lv)
+        local f=cur.fol
+        if s<0 then cur.off=nil; return nil,false end
+        -- Task OL8: a view the wheel scrolled (f.wheel) stays while the selection stays, even off the selection.
+        if f and f.s==s and (f.t==t or f.e==t or f.wheel) then
+            f.t=t
+            if t==f.e then cur.off=f.e end
+            return nil,false
+        end
+        local R=RegionList.ROWS
+        local base,full=f and f.x or 0,R.full
+        local x=s<base and s or s>base+full-1 and s-full+1 or base
+        if not f then
+            cur.fixed=fixed_of(lv)
+            pcall(function() lv:SetScrollAnimationEnabled(false) end)
+            once(('region list: our list scrolls in whole rows set to keep the selection in its %d whole rows; a click '..
+                'by layout reads the rows from that offset (after a scroll)'):format(full))
+        end
+        return put(lv,s,t,x,f),true
     end
     local function hovered_of(w) return w:IsHovered() end
     local function enabled_of(w) return w:GetIsEnabled() end
@@ -996,28 +1002,27 @@ function RegionList.new(o)
         return false
     end
     -- Game check of 2fb4381b6: the wheel over our list scrolled nothing (our ListView is HitTestInvisible: the wheel
-    -- never reaches it). n wheel notches (up positive, as the camera's) move the selection n rows up, past headers, the
-    -- preview, detail panel and bar following it as a click's pick. true when the selection moved.
+    -- never reaches it). Task OL8 (Test-all 2026-12-20, SB's Exospine list: the wheel scrolls the view only, the
+    -- selection and the detail panel stay, nothing is equipped): n wheel notches (up positive, as the camera's) scroll
+    -- our list in SB's list (INTO) n whole rows, so a click by layout reads the rows from our offset (follow). The
+    -- selection stays: the view stays with it off screen until the selection moves (follow's f.wheel). Before our
+    -- first offset (the open's view, cur.fol nil) a notch does nothing. true when the offset moved. One line a Lua
+    -- load.
+    -- shortcut: a notch scrolls one whole row (SB's own list about half a row); a part row would leave the click by
+    -- layout no row. Change it if a game test asks for SB's step.
     function self.wheel(n)
-        local lv=cur and n and n~=0 and list_live()
+        local lv=cur and n and n~=0 and cur.moved and cur.fol and list_live()
         if not lv then return false end
-        local it=U.valid(lv:BP_GetSelectedItem())
-        local i=it and tonumber(lv:GetIndexForItem(it)) or -1
-        local step=n>0 and -1 or 1
-        local j,left=i+1,math.abs(n)
-        local to=nil
-        while left>0 do
-            j=j+step
-            local k=cur.kept[j]
-            if not k then break end
-            if not k.row.header then to=k; left=left-1 end
-        end
-        local x=to and row_of(to)
-        if not x then return false end
-        lv:BP_SetSelectedItem(x)
-        pcall(function() lv:BP_ScrollItemIntoView(x) end)
-        cur.hold,cur.seen_ok=0,false
-        once('region list: the wheel over our list moves its selection a row a notch')
+        local f,s=cur.fol,index_of(lv)
+        if s<0 then return false end
+        local items=tonumber(lv:GetNumItems()) or #cur.kept
+        local x=math.max(0,math.min(f.x-n,items-RegionList.ROWS.full))
+        if x==f.x then return false end
+        local t=top(lv)
+        local moved=put(lv,s,t,x,f)
+        cur.fol.wheel=true
+        if moved then cur.regen,cur.top=true,moved end
+        once('region list: the wheel over our list scrolls its view a whole row a notch, the selection kept')
         return true
     end
     -- Measured in game (the page's hint line read the list 2 to 4 times a frame, f_line 12.2 KB a pass): the row
@@ -1474,7 +1479,6 @@ function RegionList.new(o)
             local k=s>=0 and cur.kept[s+1]
             if p and live(p.o,p.full) and not (k and k.row.id==cur.at) then
                 lv:BP_SetSelectedItem(p.o)
-                last_sel=nil
                 log(('region list: the selection left row %s for %s after the open: put back'):format(tostring(cur.at),
                     k and tostring(k.row.id) or 'none'))
             end

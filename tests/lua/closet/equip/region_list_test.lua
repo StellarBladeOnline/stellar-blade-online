@@ -313,15 +313,19 @@ return run('region_list', {
         List.detail = detail
         if not good then error(why, 0) end
     end,
-    a_mouse_hover_counts_until_the_pad_moves = function()
+    -- Task OL8 (Test-all 2026-12-20, SB's Exospine list: hover draws a thin outline only, it is not the selection):
+    -- the page's row (the detail panel, the hints, Select) is the selection, never the hovered entry.
+    a_mouse_hover_is_not_the_selection = function()
         F.reset()
         local p = F.page({})
         local r = make(p)
         r.open('head', rows())
         local lv = ours(p).ListView_Inven
         r.selected()
-        lv.hover(6) eq(r.selected().id, 'Eyes:f2', 'the mouse')
-        lv.select(2) eq(r.selected().id, 'Face:f2', 'the pad moved last')
+        lv.hover(6) eq(r.selected().id, 'Face:f1', 'the mouse over another row: the selection stays the row')
+        eq(r.seen().id, 'Face:f1')
+        lv.select(2) eq(r.selected().id, 'Face:f2', 'the pad moved the selection')
+        lv.hover(3) eq(r.selected().id, 'Face:f2', 'a new hover: still the selection')
     end,
     -- Measured in game (a click on the VIP Guard row with the pointer jumped onto it wore Mai, the selected row): a
     -- click's row is the entry the pointer hovers now; the selection never stands in for it.
@@ -582,7 +586,7 @@ return run('region_list', {
         eq(r.take_held(), nil, 'none left after the key')
         r, spy, lv, now, x, at = held_page(30, open, whole, 9)
         eq(select(2, r.under(x, at(2))), true)
-        eq(r.wheel(1), true, 'the wheel moved the selection')
+        lv.select(open - 1) eq(r.pick(r.selected()), true, 'the selection moved (no open hold puts it back)')
         now.t = 10.2; r.tick()
         eq(r.take_held(), nil)
         ok(said(spy, 'region list: a held click dropped: the selection moved'), table.concat(spy.logs, '\n'))
@@ -943,25 +947,45 @@ return run('region_list', {
         r.close()
         eq(r.pick(row), false, 'no page: nothing')
     end,
-    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing. A notch moves the selection a row (up
-    -- positive), past a header, stopping at the ends.
-    the_wheel_moves_the_selection = function()
+    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing. Task OL8 (Test-all 2026-12-20, SB's Exospine
+    -- list: the wheel scrolls the view only): a notch scrolls our list in SB's list a whole row (up positive), the
+    -- selection and the row the page reads stay, the ends clamp. The view stays while the selection does; a click by
+    -- layout reads the rows from it. A selection moved after it brings the view back to the selection.
+    the_wheel_scrolls_the_view_only = function()
         F.reset()
+        require('closet.debug').on = false
         local p = F.page({})
         local r = make(p)
-        local rows = {{id = 'h', text = 'Head', header = true}}
-        for i = 0, 5 do rows[#rows + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
-        table.insert(rows, 4, {id = 'h2', text = 'Mid', header = true})
-        r.open('custom', rows, nil, p.lv, 'custom:0')
-        local lv = p.overlay.children[2]
-        eq(r.selected().id, 'custom:0')
-        eq(r.wheel(-2), true) eq(lv.sel, lv.items[5], 'two down, past the header') eq(r.seen().id, 'custom:2')
-        eq(r.wheel(1), true) eq(r.seen().id, 'custom:1', 'one up, past the header')
-        eq(r.wheel(9), true) eq(r.seen().id, 'custom:0', 'the top row')
-        eq(r.wheel(1), false, 'nothing above') eq(r.wheel(0), false)
-        eq(r.wheel(-99), true) eq(r.seen().id, 'custom:5', 'the last row')
-        r.close()
+        local many = {}
+        for i = 0, 29 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local function at(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
         eq(r.wheel(-1), false, 'no page: nothing')
+        r.open('custom', many, nil, p.lv, 'custom:0')
+        local lv = p.overlay.children[2]
+        eq(r.wheel(-1), false, "before our first offset (the open's view): nothing")
+        while r.filling() do r.fill_step() end
+        r.tick() r.tick()
+        local sel = lv.sel
+        eq(r.wheel(-3), true) eq(lv.offset, 3, 'three rows down')
+        eq(lv.sel, sel, 'the selection stays') eq(r.seen().id, 'custom:0', 'the row the page reads stays')
+        r.tick() r.tick()
+        eq(lv.offset, 3, 'the view stays off the selection') eq(r.selected().id, 'custom:0')
+        eq(r.under(x, at(2)).id, 'custom:5', 'a click by layout reads the scrolled view')
+        eq(r.wheel(1), true) eq(lv.offset, 2, 'one up')
+        eq(r.wheel(9), true) eq(lv.offset, 0, 'the top')
+        eq(r.wheel(1), false, 'nothing above') eq(r.wheel(0), false)
+        eq(r.wheel(-99), true) eq(lv.offset, #many - R.full, 'the last whole view')
+        eq(r.wheel(-1), false, 'nothing below')
+        eq(lv.sel, sel, 'the selection never moved')
+        lv.select(1) eq(r.pick(r.selected()), true)
+        r.tick()
+        eq(lv.offset, 1, 'a selection moved after it: the view back on the selection')
+        r.close()
+        eq(r.wheel(-1), false, 'closed: nothing')
+        r.open('head', rows())
+        eq(r.wheel(-1), false, "not in SB's list: no offset of ours, nothing")
     end,
     mark_sets_equiped_on_the_slot_rows = function()
         F.reset()
@@ -1181,7 +1205,7 @@ return run('region_list', {
         lv.GetDisplayedEntryWidgets = drawn
         lv.hover(1) eq(r.selected().id, 'Eyes:f2', 'the pointer at rest on row 1')
         ok(table.concat(spy.logs, ' | '):find('pointer rests on row Face:f1', 1, true), 'logged')
-        lv.hover(3) eq(r.selected().id, 'Face:f3', 'a mouse move')
+        lv.hover(3) eq(r.selected().id, 'Eyes:f2', 'Task OL8: a mouse move is no selection either')
     end,
     -- The open's row selected again when the selection moves off it in the first ticks after the open (logged).
     the_open_row_is_put_back_when_the_selection_moves_after_the_open = function()

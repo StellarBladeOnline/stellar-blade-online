@@ -470,15 +470,16 @@ local function make(w, real, opts)
             s.up, s.down = (s.up or 0) - u, (s.down or 0) - d
             return u, d
         end,
-        -- The native left clicks since the last read (s.clicks) while s.clicking, else nil; 16 a read, the rest kept.
-        -- nav_drop forgets them too (sbo_navdrop).
+        -- The native left clicks since the last read (s.clicks) while s.clicking, else nil, then the double clicks
+        -- (s.dbls: WM_LBUTTONDBLCLK, an OS double click's second press, never a press); 16 of each a read, the rest
+        -- kept. nav_drop forgets them too (sbo_navdrop).
         left_clicks = function()
             if not s.clicking then return nil end
-            local n = math.min(s.clicks or 0, 16)
-            s.clicks = (s.clicks or 0) - n
-            return n
+            local n, d = math.min(s.clicks or 0, 16), math.min(s.dbls or 0, 16)
+            s.clicks, s.dbls = (s.clicks or 0) - n, (s.dbls or 0) - d
+            return n, d
         end,
-        nav_drop = function() s.drops = (s.drops or 0) + 1; s.up, s.down, s.clicks = 0, 0, 0 end})
+        nav_drop = function() s.drops = (s.drops or 0) + 1; s.up, s.down, s.clicks, s.dbls = 0, 0, 0, 0 end})
     s.W, s.K, s.pm, s.R, s.L, s.S, s.D, s.B = W, K, pm, R, L, S, D, B
     return p, s, L, S, ST, B, R
 end
@@ -647,6 +648,17 @@ local function showcase()
     return Z
 end
 
+-- Task OL8: EquipPage.PREVIEW is off (the selected row puts no look on the studio). The checks of the preview's own
+-- rules (its rest, warm, room, a new studio actor, a rebuild) run with it on.
+local function previewing(f)
+    return function()
+        local was = EquipPage.PREVIEW
+        EquipPage.PREVIEW = true
+        local good, why = pcall(f)
+        EquipPage.PREVIEW = was
+        if not good then error(why, 0) end
+    end
+end
 -- A page on the Exterior grid (no list kind) with our button id focused.
 local function on_button(w, id, opts)
     local p, s, L, S, ST, B, R = make(w, nil, opts)
@@ -726,10 +738,11 @@ return run('page', {
         -- SB's own lists keep its Equipment grid on screen (game check of 470769e0): it draws, the mouse passes it.
         eq(s.W.main.vis, 3, "SB's grid shown, HitTestInvisible") eq(p.showing(), true)
         same(R.rows, s.pm.region_rows('head', 'accessories'), "page_model.region_rows of the Head page's first category")
-        -- An unworn tile under the cursor shows on the studio with the worn look.
+        -- Task OL8 (controller's ruling: no preview on selection): an unworn tile at the selection puts no look on the
+        -- studio, EVE shows the worn look.
         R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
         p.tick()
-        same(map(ST.showing()), {FullOutfit = 'x', Glasses = 'g'})
+        same(map(ST.showing()), {FullOutfit = 'x'})
         R.sel = {id = 'slot:Glasses', header = true, slot = 'Glasses'}
         p.tick() same(map(ST.showing()), {FullOutfit = 'x'}, 'a header: the worn look')
         eq(p.pad('select'), true) eq(#s.wears, 0, 'a header wears nothing')
@@ -755,8 +768,17 @@ return run('page', {
         B.focus_id, B.hover_id = nil, 'torso'
         p.tick() eq(held(s), 0)
         eq(p.click('left'), true) same(R.opens, {'head', 'head', 'torso'}) eq(held(s), 1)
-        R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
-        eq(p.click('left'), true) eq(#s.wears, 4, 'a click on a tile wears it')
+        -- Task OL8: one click on a tile selects it, a double click wears it.
+        R.sel = nil
+        R.pointer = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+        eq(p.click('left'), true) eq(#s.wears, 3, 'one click on a tile wears nothing') eq(R.sel, R.pointer, 'selected')
+        eq(p.click('left'), true) eq(#s.wears, 4, 'a double click on a tile wears it')
+        -- Task OL8 review: a click before Back never pairs with a click after the page opened again.
+        eq(p.click('left'), true) eq(#s.wears, 4, 'one click: nothing worn')
+        eq(p.key('back'), true) eq(R.up, false)
+        eq(p.click('left'), true) same(R.opens, {'head', 'head', 'torso', 'torso'}, 'the page again')
+        eq(p.click('left'), true) eq(#s.wears, 4, 'the first click on the page again: nothing worn')
+        eq(p.click('left'), true) eq(#s.wears, 5, 'its double click wears')
     end,
     -- OL7e review (game check of 5f501292a: the first click on Crystal Drop right after the earring page opened ran no
     -- bind line and selected nothing): on a region page each left click left_clicks counts presses the row under the
@@ -772,7 +794,7 @@ return run('page', {
         s.clicks = 1; s.now = 1.5; p.tick() -- The first pass of the page.
         eq(s.clicks, 0, 'the count read')
         eq(R.sel, drop, 'the row under the pointer selected') eq(R.picks, 1)
-        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        eq(#s.wears, 0, 'Task OL8: one click selects, it wears nothing')
         local wears = #s.wears
         eq(p.click('left'), true, "the bind's late click of the same press")
         eq(R.picks, 1, "the bind's click dropped: no second pick") eq(#s.wears, wears)
@@ -781,6 +803,41 @@ return run('page', {
         s.clicks = 1; s.now = 2; p.tick()
         eq(R.picks, 1, 'no row under the pointer: no pick') eq(#s.wears, wears)
         eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 1)
+        -- Task OL8 review: two counted presses are two clicks Windows judged no double click (each WM_LBUTTONDOWN):
+        -- they select, never wear, in one read or in two.
+        s.mouse = {900, 560}
+        s.clicks = 2; s.now = 3; p.tick()
+        eq(R.picks, 3, 'each press selects') eq(#s.wears, wears, 'two counted presses in one read: nothing worn')
+        s.clicks = 1; s.now = 3.1; p.tick()
+        eq(R.picks, 4) eq(#s.wears, wears, 'a counted press 0.1 s after one: nothing worn')
+        -- An OS double click: one counted press, then its second press as the double click (WM_LBUTTONDBLCLK).
+        s.clicks, s.dbls = 1, 1; s.now = 4; p.tick()
+        eq(s.dbls, 0, 'the double read')
+        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'a press and its double click: worn')
+        eq(#s.wears, wears + 1, 'once')
+        -- The press, then its double click at the next read.
+        s.clicks = 1; s.now = 5; p.tick()
+        eq(#s.wears, wears + 1, 'the press alone: nothing worn')
+        s.dbls = 1; s.now = 5.1; p.tick()
+        eq(#s.wears, wears + 2, 'its double click at the next read: worn')
+        -- A double click whose press was on another row selects the row under it, wears nothing.
+        local other = {id = 'Earring L:e', slot = 'Earring L', fit = 'e'}
+        R.spots[2] = {row = other, x = 300, y = 700, w = 1400, h = 120}
+        s.clicks = 1; s.now = 6; p.tick()
+        s.mouse = {900, 760}
+        s.dbls = 1; s.now = 6.1; p.tick()
+        eq(R.sel, other, 'the row under the double click selected') eq(#s.wears, wears + 2, 'not worn')
+        -- A double click read after a pass that read no count is a backlog: dropped with the presses.
+        s.clicking = nil; s.now = 7; p.tick()
+        s.clicking, s.clicks, s.dbls = true, 1, 1; s.now = 8; p.tick()
+        eq(s.dbls, 0) eq(#s.wears, wears + 2, 'a backlog double click: nothing worn')
+        -- A double click on a hint: its press acts on the hint, its double click on nothing (a hint takes no double
+        -- click: before the fix the sort stepped twice).
+        local opens = #R.opens
+        s.hint_hover, s.clicks = 'region_sort', 1; s.now = 9; p.tick()
+        eq(#R.opens, opens + 1, "the press steps the sort")
+        s.dbls = 1; s.now = 9.1; p.tick(); s.hint_hover = nil
+        eq(s.dbls, 0) eq(#R.opens, opens + 1, 'its double click: no second step') eq(#s.wears, wears + 2, 'not worn')
     end,
     -- Task OL7h (game test of bd0b7daf6: clicks right after the Face Decorations open acted on nothing, the list's
     -- view not known yet): a click the region list holds gets no line of the page (the list says it) and acts on
@@ -805,10 +862,16 @@ return run('page', {
         R.hold, R.held_row = nil, drop
         s.now = 1.6; p.tick()
         eq(R.picks, 1, 'the held row picked') eq(R.sel, drop)
-        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        eq(#s.wears, wears, 'Task OL8: a held click selects as a click does, it wears nothing')
         eq(R.held_row, nil, 'taken once')
         p.tick()
         eq(R.picks, 1, 'once')
+        -- A counted press on the same row right after it: no double click (Windows sent no WM_LBUTTONDBLCLK).
+        s.clicks = 1; s.now = 1.7; p.tick()
+        eq(R.picks, 2) eq(#s.wears, wears, 'a counted press after a held click: nothing worn')
+        -- Its double click (the second press of an OS double click): worn.
+        s.dbls = 1; s.now = 1.8; p.tick()
+        eq(R.picks, 3) same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
         p.key('up')
         eq(R.unholds[#R.unholds], 'a key came')
         p.pad('down')
@@ -846,8 +909,10 @@ return run('page', {
     the_presets_button_opens_the_presets_page_by_pad_key_and_click = function()
         for _, how in ipairs({'pad', 'key', 'click'}) do
             local p, s, _, _, ST, B, R = on_button({FullOutfit = 'x'}, how ~= 'click' and 'presets' or nil)
-            local function press() -- Select on the row or button under the cursor.
+            -- Select on the row or button under the cursor: Task OL8, a double click on a row of the list.
+            local function press()
                 if how == 'pad' then return p.pad('select') elseif how == 'key' then return p.key('select') end
+                if R.up then p.click('left') end
                 return p.click('left')
             end
             local function go_back()
@@ -861,10 +926,10 @@ return run('page', {
             same(R.rows, s.pm.region_rows('presets'), how .. ': page_model.region_rows')
             same(ids_of(R.rows), {'save', 'preset:1'}, how)
             B.hover_id = nil
-            -- Hover: a preset row shows what wearing it puts on; Save current look the worn look.
+            -- Task OL8 (no preview on selection): a preset row selected shows the worn look, as Save current look.
             s.preset_choices[1] = {{fit = 'y'}}
             R.sel = R.rows[2]
-            p.tick() same(map(ST.showing()), {FullOutfit = 'y'}, how .. ': the preset on the studio')
+            p.tick() same(map(ST.showing()), {FullOutfit = 'x'}, how .. ': the worn look, no preview of the preset')
             R.sel = R.rows[1]
             p.tick() same(map(ST.showing()), {FullOutfit = 'x'}, how .. ': the worn look')
             -- A preset row: its page over the list; back: the list again on that row.
@@ -1074,6 +1139,11 @@ return run('page', {
         p.tick()
         same(opened(s), {'open_confirm', {delete = 1}}) eq(s.deletes, nil, 'no preset deleted')
         eq(p.showing(), true, 'the question stays') eq(s.K.clicks, 1, 'the second click dropped')
+        -- Task OL8 review: a double click's second press (WM_LBUTTONDBLCLK) at the next read is no press on these
+        -- pages: Delete's double click never answers Yes.
+        s.dbls = 1; s.now = s.now + 0.1; p.tick()
+        eq(s.dbls, 0, 'the double read') eq(s.K.clicks, 1, 'no press') eq(s.deletes, nil, 'no preset deleted')
+        eq(p.showing(), true, 'the question stays')
     end,
     -- A click that finds no row on a Yes/No page runs nothing: the cursor starts on Yes (Delete cannot be undone).
     a_missed_click_on_a_confirm_page_runs_no_yes = function()
@@ -1523,7 +1593,10 @@ return run('page', {
             if how == 'dpad' then s.held = 3; p.tick()
             elseif how == 'key' then eq(p.key('right'), true)
             elseif how == 'hint' then s.hint_hover = 'shape'; eq(p.click('left'), true); s.hint_hover = nil
-            else R.sel = {id = 'shape', action = 'shape'}; eq(p.click('left'), true) end
+            else -- Task OL8: a double click on the Shape row (one click selects it).
+                R.sel = {id = 'shape', action = 'shape'}; eq(p.click('left'), true) eq(#s.opens, 0, 'one click')
+                eq(p.click('left'), true)
+            end
             eq(opened(s)[1], 'open_shape', how) eq(R.up, false, how .. ': the region list hidden')
             eq(s.W.inven.vis, HIDDEN, how .. ": SB's list frame hidden under the Shape page")
             eq(p.pad('back'), true)
@@ -2162,7 +2235,9 @@ return run('page', {
         s.now = s.now + 1
         R.sel = R.rows[2]
         eq(p.click('left'), true, 'a click is ours')
-        same(W.picks, {'weapon:spear:1', 'weapon:stock', 'weapon:spear:1'}, 'the click: the spear')
+        same(W.picks, {'weapon:spear:1', 'weapon:stock'}, 'Task OL8: one click selects')
+        eq(p.click('left'), true)
+        same(W.picks, {'weapon:spear:1', 'weapon:stock', 'weapon:spear:1'}, 'a double click: the spear')
         eq(R.rows[2].worn, true, 'marked') same(s.wears, {}, 'still no closet look')
     end,
     -- The catalogue's read ending after the page opened (a load): the page's rows read again, on the row under the
@@ -2789,6 +2864,57 @@ return run('page', {
     end,
     -- Measured in game (region 6.0 KB a pass idle): the region page's tick is still once no input came for
     -- EquipPage.SENSE s with the pointer and the wheel still; a key, a pointer move or a wheel notch ends it.
+    -- Task OL8 (Test-all 2026-12-20: one wheel notch on the Head page wore the row under the pointer, SB's own list
+    -- scrolls its view only): a notch over a region list or the Custom list goes to the list (region.wheel: its view),
+    -- off the list to the camera. Nothing is worn, the studio keeps the worn look.
+    the_wheel_over_a_closet_list_scrolls_it_and_wears_nothing = function()
+        local notches = 0
+        local cam = {wheel = function() return notches end, mode = function() return false end, tick = function() end,
+            keep = function() end, stop = function() end}
+        for _, where in ipairs({'head', 'custom'}) do
+            local p, s, L, _, ST, _, R
+            if where == 'head' then
+                p, s, L, _, ST, _, R = on_button({FullOutfit = 'x'}, 'head', {cam = cam})
+                p.pad('select') eq(R.up, true)
+            else
+                p, s, L, _, ST, _, R = make({FullOutfit = 'x'}, nil, {cam = cam})
+                L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+                eq(p.sort(), 'custom')
+            end
+            local wheels = {}
+            function R.wheel(n) wheels[#wheels + 1] = n; return true end
+            R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+            if where == 'custom' then R.sel = {id = 'custom:y', fit = 'y', slot = 'FullOutfit'} end
+            s.mouse = {700, 900} -- Over our list.
+            s.now = 1; p.tick()
+            notches = -1; s.now = 1.05; p.tick()
+            notches = 0; s.now = 1.1; p.tick()
+            same(wheels, {-1}, where .. ': the notch scrolls the list')
+            eq(#s.wears, 0, where .. ': nothing worn') eq(s.offs, 0)
+            same(map(ST.showing()), {FullOutfit = 'x'}, where .. ': the studio keeps the worn look')
+            s.mouse = {2500, 900} -- Over EVE.
+            notches = 1; s.now = 1.15; p.tick()
+            notches = 0; s.now = 1.2; p.tick()
+            same(wheels, {-1}, where .. ': off the list: the camera')
+        end
+    end,
+    -- Task OL8: Up and Down move the selection (the list's own keys, the pad's D-pad) and wear nothing; the studio
+    -- keeps the worn look (no preview on selection). Enter and the pad's Confirm wear the selected row.
+    up_and_down_move_the_selection_and_wear_nothing = function()
+        local p, s, _, _, ST, _, R = on_button({FullOutfit = 'x'}, 'head')
+        p.pad('select') eq(R.up, true)
+        R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+        eq(p.key('down'), true) s.now = 1; p.tick()
+        R.sel = {id = 'Hair:h', slot = 'Hair', fit = 'h'}
+        eq(p.pad('down'), true) s.now = 1.1; p.tick()
+        eq(p.key('up'), true) s.now = 1.2; p.tick()
+        eq(#s.wears, 0, 'nothing worn') eq(s.offs, 0)
+        same(map(ST.showing()), {FullOutfit = 'x'}, 'the studio keeps the worn look')
+        eq(p.key('select'), true) same(map(s.wears[#s.wears]), {FullOutfit = 'x', Hair = 'h'}, 'Enter wears it')
+        R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+        eq(p.pad('select'), true) same(map(s.wears[#s.wears]), {FullOutfit = 'x', Glasses = 'g', Hair = 'h'},
+            'Confirm wears it')
+    end,
     a_region_tick_is_still_with_no_input = function()
         local cam = {wheel = function() return 0 end, mode = function() return false end, tick = function() end,
             keep = function() end, stop = function() end}
@@ -3529,12 +3655,18 @@ return run('page', {
         S.sel = nil; p.tick()
         eq(count(s.logs, 'equip: the native hold is off: SB gets every action'), 1)
     end,
-    hover_previews_our_row = function()
-        local p, _, L, _, ST = make({Hair = 'h'})
+    -- Task OL8 (controller's ruling: no preview on selection): our row at the selection (the keys, the pad, a click)
+    -- shows the worn look; EquipPage.PREVIEW on shows the row's look with it. SB's row keeps SB's own.
+    our_row_at_the_selection_shows_the_worn_look = function()
+        local p, s, L, _, ST = make({Hair = 'h'})
         L.on('custom:x'); p.tick()
-        same(map(ST.showing()), {FullOutfit = 'x', Hair = 'h'}, 'our row')
+        same(map(ST.showing()), {Hair = 'h'}, 'our row: the worn look') eq(#s.wears, 0, 'nothing worn')
         L.sb(); p.tick()
         same(map(ST.showing()), {Hair = 'h'}, 'an SB row: the kept head')
+        previewing(function()
+            L.on('custom:x'); p.tick()
+            same(map(ST.showing()), {FullOutfit = 'x', Hair = 'h'}, 'the preview switch on: our row')
+        end)()
     end,
     an_sb_row_shows_sbs_piece_under_the_kept_head = function()
         local p, _, L, _, ST = make({FullOutfit = 'x', Hair = 'h'})
@@ -3609,12 +3741,14 @@ return run('page', {
         L.on('custom:y'); p.tick()
         eq(p.key('select'), true, 'key: ours') eq(#s.wears, 2)
         same(map(s.wears[2]), {FullOutfit = 'y'})
-        -- Mouse: the same row before and after the click wears it.
+        -- Task OL8 (mouse): one click on the row selects it and wears nothing; a double click wears it.
         L.on('custom:x'); p.tick()
-        eq(p.click('left'), true) eq(#s.wears, 3)
-        -- A click that changes the row only hovers.
+        eq(p.click('left'), true) eq(#s.wears, 2, 'one click: no wear')
+        eq(p.click('left'), true) eq(#s.wears, 3, 'a double click wears')
+        -- A third click starts a new pair; a click on another row too.
+        eq(p.click('left'), true) eq(#s.wears, 3, 'a third click: no wear')
         L.on('custom:y')
-        eq(p.click('left'), true, 'our row: ours') eq(#s.wears, 3, 'no wear')
+        eq(p.click('left'), true, 'our row: ours') eq(#s.wears, 3, 'another row: no wear')
     end,
     select_on_an_sb_row_is_not_ours = function()
         local p, s, L = make({})
@@ -3626,20 +3760,20 @@ return run('page', {
         L.on('stock:y'); p.tick()
         eq(p.pad('select'), true) same(map(s.wears[1]), {FullOutfit = 'y'})
     end,
-    close_keeps_the_worn_look = function()
+    close_keeps_the_worn_look = previewing(function()
         local p, s, L, _, ST = make({FullOutfit = 'x'})
         L.on('custom:y'); p.tick()
         same(map(ST.showing()), {FullOutfit = 'y'}, 'previewed')
         p.forget()
         for _, c in ipairs(s.wears) do ok(map(c).FullOutfit ~= 'y', 'y never worn') end
         eq(ST.showing(), nil)
-    end,
-    a_forget_shows_again_on_the_next_tick = function()
+    end),
+    a_forget_shows_again_on_the_next_tick = previewing(function()
         local p, _, L, _, ST = make({FullOutfit = 'x'})
         L.on('custom:y'); p.tick()
         p.forget(); p.tick()
         same(map(ST.showing()), {FullOutfit = 'y'}, 'shown again after forget')
-    end,
+    end),
     a_tab_change_forgets = function()
         local p, s, L, _, ST = make({FullOutfit = 'x'})
         L.on('custom:y'); p.tick()
@@ -3755,7 +3889,7 @@ return run('page', {
         L.kind = 'lily'
         L.on('custom:y'); p.tick()
         same(map(ST.showing()), {FullOutfit = 'x'}, 'EVE preview unchanged')
-        eq(ST.lily_at, 'y', "previewed on the studio's Lily")
+        eq(ST.lily_at, nil, "Task OL8: no preview, the studio's Lily keeps her closet choice")
         eq(p.pad('select'), true) eq(#s.wears, 0, 'not worn on EVE') eq(s.offs, 0)
         L.sb(); p.tick()
         eq(ST.lily_at, false, "SB's row: SB's own Lily")
@@ -3771,8 +3905,9 @@ return run('page', {
         eq(p.pad('select'), true) eq(ST.lily_fit, 'y', 'pad A wears it on Lily') eq(r.Equiped, true, 'marked worn')
         eq(p.key('select'), true) eq(ST.lily_fit, nil, 'Enter or Space on the worn row: SB\'s Lily back')
         eq(r.Equiped, false)
+        eq(p.click('left'), true) eq(ST.lily_fit, nil, 'one click: selected only')
         eq(p.click('left'), true)
-        eq(ST.lily_fit, 'y', 'a click on the row under the cursor wears it')
+        eq(ST.lily_fit, 'y', 'a double click on the row under the cursor wears it')
         same(ST.lily_wears, {'y', 'none', 'y'})
         eq(#s.wears, 0, "EVE's choices untouched") eq(s.offs, 0)
     end,
@@ -3785,10 +3920,12 @@ return run('page', {
             L.kind = kind
             local r = L.on('custom:y'); p.tick()
             same(map(ST.showing()), {FullOutfit = 'x'}, kind .. ': EVE preview unchanged')
-            eq(ST.at[kind], 'y', kind .. ': previewed on its studio body') eq(ST.lily_at, nil, 'never on Lily')
+            eq(ST.at[kind], nil, kind .. ': Task OL8: no preview, its closet choice')
+            eq(ST.lily_at, nil, 'never on Lily')
             eq(p.pad('select'), true) eq(ST.worn[kind], 'y', kind .. ': pad A wears it') eq(r.Equiped, true)
             eq(p.key('select'), true) eq(ST.worn[kind], nil, kind .. ": Enter on the worn row: SB's own back")
-            eq(p.click('left'), true) eq(ST.worn[kind], 'y', kind .. ': a click wears it')
+            eq(p.click('left'), true) eq(ST.worn[kind], nil, kind .. ': one click selects')
+            eq(p.click('left'), true) eq(ST.worn[kind], 'y', kind .. ': a double click wears it')
             eq(#s.wears, 0, "EVE's choices untouched") eq(s.offs, 0) eq(ST.lily_fit, nil, "Lily's choice untouched")
             L.sb(); p.tick()
             eq(ST.at[kind], false, kind .. ": SB's row: SB's own")
@@ -3891,6 +4028,12 @@ return run('page', {
         S.sel = row('pack:h2'); p.tick()
         same(map(ST.showing()), {FullOutfit = 'x', Hair = 'h2'}, 'the mouse on our tile')
         eq(p.click('left'), true) eq(#s.wears, 1) same(map(s.wears[1]), {FullOutfit = 'x', Hair = 'h2'})
+        -- Task OL8 review: the salon keeps its rule. A counted press wears the tile; its double click is no click.
+        s.clicking = true; s.now = 1; p.tick()
+        s.clicks = 1; s.now = 1.1; p.tick()
+        eq(#s.wears, 2, 'a counted press wears the tile')
+        s.dbls = 1; s.now = 1.2; p.tick()
+        eq(s.dbls, 0, 'the double read') eq(#s.wears, 2, 'its double click wears nothing more')
     end,
     salon_select_wears_by_pad_key_and_click = function()
         local p, s, L, S = make({FullOutfit = 'x'})
@@ -4191,7 +4334,7 @@ return run('page', {
     -- list read on every tick ('unreal.lua:48: attempt to call a TrivialObject value (method 'ToString')'): the sort
     -- read after it never ran (no Custom), the preview kept the last look. The real list over SB's rebuilt rows: the
     -- whole cycle Default, By Name, By Stats, Custom, Stock, Default; the preview follows SB's selection.
-    sbs_sort_rebuild_keeps_the_cycle_and_the_preview = function()
+    sbs_sort_rebuild_keeps_the_cycle_and_the_preview = previewing(function()
         local trivial = setmetatable({}, {__name = 'TrivialObject'})
         local p, s, _, _, ST, _, R = make({}, nil, {real_list = function()
             return {{id = 'custom:y', fit = 'y', text = 'Y'}}
@@ -4226,7 +4369,7 @@ return run('page', {
         s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE + 0.01; p.tick()
         eq(p.sort(), nil, "SB's own sort again") eq(s.tops[#s.tops], false)
         for _, l in ipairs(s.logs) do ok(not l:find('^equip: tick:'), l) end
-    end,
+    end),
     -- In game SB's own sort key wrapped SB's cycle: the hint said a closet sort was on, yet SB's rows and SB's sort
     -- label showed and the Custom list never did. SB's refill after its sort shows its list again over ours. The real
     -- list and the real region list: Custom shows our ListView with the custom outfits in SB's ListView's place, SB's
@@ -4514,9 +4657,10 @@ return run('page', {
             eq(p.sort(), 'custom', how)
             R.sel = {id = 'custom:x', fit = 'x', slot = 'FullOutfit'}
             p.tick()
-            same(map(ST.showing()), {FullOutfit = 'x'}, how .. ': the row under the cursor on the studio')
+            same(map(ST.showing()), {FullOutfit = 'y'}, how .. ': Task OL8: the selected row, the worn look shown')
             if how == 'pad' then eq(p.pad('select'), true)
-            elseif how == 'key' then eq(p.key('select'), true) else eq(p.click('left'), true) end
+            elseif how == 'key' then eq(p.key('select'), true)
+            else eq(p.click('left'), true) eq(#s.wears, 0, 'one click selects') eq(p.click('left'), true) end
             same(map(s.wears[#s.wears]), {FullOutfit = 'x'}, how .. ': worn') same(R.marked, {'FullOutfit', 'x'})
             eq(held(s), 1, how)
             -- Back leaves the Custom sort: SB's list as SB sorted it.
@@ -4842,9 +4986,11 @@ return run('page', {
         eq(R.picks, nil, 'no row: the selection stays')
         s.mouse = {900, 560} -- On VIP Guard.
         p.click('left')
-        eq(#s.wears, wears, 'the worn VIP Guard row clicked: taken off, Mai never worn')
+        eq(s.offs, 0, 'Task OL8: one click selects, it takes nothing off') eq(R.sel, vip) eq(R.picks, 1)
+        p.click('left')
+        eq(#s.wears, wears, 'the worn VIP Guard row double clicked: taken off, Mai never worn')
         eq(s.offs, 1, 'the row under the pointer acted (VIP Guard off)')
-        eq(R.sel, vip, ' : the row clicked selected') eq(R.picks, 1)
+        eq(R.sel, vip, ' : the row clicked selected') eq(R.picks, 2)
         -- SB's window behind another one, then a click brings it to the front.
         s.clicking = true; s.now = 1; p.tick()
         s.clicking = nil; s.now = 2; p.tick()
@@ -4856,8 +5002,9 @@ return run('page', {
         eq(#s.wears, wears, 'the click that brought the window to the front: nothing')
         eq(count(s.logs, "equip: a click on the custom page acts on nothing: it brought SB's window to the front"), 1)
         s.now = 3 + EquipPage.FRONT + 0.1; p.tick()
+        p.click('left') eq(#s.wears, wears, 'a click after it: selects')
         p.click('left')
-        eq(#s.wears, wears + 1, 'a click after it: the row under the pointer worn')
+        eq(#s.wears, wears + 1, 'a double click after it: the row under the pointer worn')
         same(map(s.wears[#s.wears]), {FullOutfit = 'y'}, 'Mai, the row under the pointer')
     end,
     -- Measured in game ('sort 12.0' with 'hints 3.0' in the 18 ms pass that opened the Custom list): the
@@ -4904,8 +5051,9 @@ return run('page', {
             R.sel, s.mouse = vip, {900, 680} -- On Mai, VIP Guard selected.
             s.now = 1; p.tick()
             local wears = #s.wears
-            eq(p.click('left'), true)
-            eq(R.sel, mai, 'selected at once') eq(#s.wears, wears, 'its assets not in: no wear in the click')
+            eq(p.click('left'), true) eq(R.sel, mai, 'selected at once') eq(#s.wears, wears, 'one click: no wear')
+            eq(p.click('left'), true, 'a double click')
+            eq(#s.wears, wears, 'its assets not in: no wear in the click')
             s.now = 1.01; p.tick() s.now = 1.02; p.tick()
             eq(#loads, 2, 'one load a frame') eq(#s.wears, wears)
             s.now = 1.03; p.tick() eq(#s.wears, wears, 'all in: the wear waits for the next frame')
@@ -4915,7 +5063,7 @@ return run('page', {
             mem = {}
             s.mouse = {900, 560} -- On VIP Guard, no longer worn.
             s.now = 1.2; p.tick()
-            eq(p.click('left'), true) eq(R.sel, vip) eq(s.offs, 0, 'not worn: no take-off')
+            eq(p.click('left'), true) eq(p.click('left'), true) eq(R.sel, vip) eq(s.offs, 0, 'not worn: no take-off')
             s.now = 1.21; p.tick() eq(#loads, 3) same(loads, {'y', 'y', 'x'})
             eq(p.pad('back'), true) -- Back: the Custom page closes.
             for i = 1, 4 do s.now = 1.21 + i / 100; p.tick() end
@@ -4946,7 +5094,7 @@ return run('page', {
             R.sel, s.mouse = vip, {900, 680} -- On Mai, VIP Guard selected.
             s.now = 1; p.tick()
             local wears = #s.wears
-            eq(p.click('left'), true)
+            eq(p.click('left'), true) eq(p.click('left'), true) -- A double click.
             for i = 1, 4 do -- Two loads, the frame that finds them in, the wear.
                 s.now = 1 + i / 100; p.tick()
                 eq(icons, 0, 'frame ' .. i .. ' steps the waiting wear: no icon')
@@ -4982,9 +5130,11 @@ return run('page', {
             R.sel = vip
             s.now = 1; p.tick()
             local wears = #s.wears
-            s.mouse = {900, 680}; eq(p.click('left'), true) eq(#s.wears, wears, 'Mai: its assets asked first')
+            s.mouse = {900, 680}; p.click('left')
+            eq(p.click('left'), true) eq(#s.wears, wears, 'Mai double clicked: its assets asked first')
             s.now = 1.01; p.tick()
-            s.mouse = {900, 560}; eq(p.click('left'), true) eq(s.offs, 1, 'the worn VIP Guard taken off')
+            s.mouse = {900, 560}; p.click('left')
+            eq(p.click('left'), true) eq(s.offs, 1, 'the worn VIP Guard double clicked: taken off')
             for i = 2, 5 do s.now = 1 + i / 100; p.tick() end
             eq(#s.wears, wears, 'the last click wins: Mai never worn')
         end)
@@ -5049,7 +5199,7 @@ return run('page', {
         function R.pick() error('BP_SetSelectedItem raised') end
         s.now = 0.1; p.tick()
         local wears = #s.wears
-        eq(p.click('left'), true)
+        eq(p.click('left'), true) eq(p.click('left'), true) -- A double click.
         eq(#s.wears, wears + 1, 'worn') same(map(s.wears[#s.wears]), {FullOutfit = 'y'})
     end,
     -- On SB's list: a click on our selected row wears it only while the pointer is over it.
@@ -5062,7 +5212,10 @@ return run('page', {
         eq(count(s.logs, 'equip: a click on the suit list acts on nothing: no row under the pointer'), 1)
         L.pointer = L.n
         p.click('left')
-        eq(#s.wears, wears + 1, 'the pointer over our row: worn') same(map(s.wears[#s.wears]), {FullOutfit = 'x'})
+        eq(#s.wears, wears, 'Task OL8: one click on our row: selected, not worn')
+        p.click('left')
+        eq(#s.wears, wears + 1, 'a double click with the pointer over our row: worn')
+        same(map(s.wears[#s.wears]), {FullOutfit = 'x'})
         -- Review of 15562bea: SB's window behind another one, then the click that brings it to the front: the bind's
         -- click while away, then a counted click in EquipPage.FRONT s. Neither wears nor takes off.
         s.clicking = true; s.now = 1; p.tick()
@@ -5074,8 +5227,11 @@ return run('page', {
         s.clicks = 1; s.now = 3.1; p.tick()
         eq(s.clicks, 0, 'the count read')
         eq(#s.wears, wears + 1, 'the click that brought the window to the front: nothing') eq(s.offs, 0)
-        s.clicks = 1; s.now = 3 + EquipPage.FRONT + 0.1; p.tick()
-        eq(s.offs, 1, 'a click after it: our worn row under the pointer taken off')
+        s.clicks = 2; s.now = 3 + EquipPage.FRONT + 0.1; p.tick()
+        eq(s.offs, 0, 'Task OL8 review: two counted presses are no double click: nothing taken off')
+        s.dbls = 1; s.now = 3 + EquipPage.FRONT + 0.2; p.tick()
+        eq(s.dbls, 0, 'the double read')
+        eq(s.offs, 1, 'a press and its double click after it: our worn row under the pointer taken off')
     end,
     -- (on Lily's list our row 'Lily - FFXV Cindy' was worn and drew SB's E marker, yet the panel showed no
     -- Equipped badge and SB's bar said Equip): SB draws a row past its own as one not worn [V Ghidra 26123051:
@@ -5137,7 +5293,9 @@ return run('page', {
         eq(p.key('select'), true) eq(#s.wears, wears + 1, 'keys on it not worn: worn')
         same(map(s.wears[#s.wears]), {FullOutfit = 'x'})
         s.now = 0.2; p.tick()
-        eq(p.click('left'), true) eq(s.offs, 2, 'a click: taken off') eq(#s.wears, wears + 1, 'a click: not worn again')
+        eq(p.click('left'), true) eq(s.offs, 1, 'one click: selected only')
+        eq(p.click('left'), true) eq(s.offs, 2, 'a double click: taken off')
+        eq(#s.wears, wears + 1, 'a double click: not worn again')
     end,
     -- Review of a9b2b694: on SB's list the mouse moves only the hover; SB runs no SelectRow and writes no type. The
     -- pointer leaving our worn row for SB's row gives SB's own type back; a selection move (keys, pad) leaves SB's type.
@@ -5334,7 +5492,7 @@ return run('page', {
     end,
     -- Review (Minor f): studio.lua's make() drops each comrade's preview (c.hover) when the studio actor is
     -- replaced. The next rested read on the same row and choices hands the preview again (studio.actor() in the key).
-    a_new_studio_actor_shows_the_rested_row_again = function()
+    a_new_studio_actor_shows_the_rested_row_again = previewing(function()
         local p, s, L, _, ST = make({})
         s.D.choices_key = function() return s.worn end
         local actor = {}
@@ -5354,7 +5512,7 @@ return run('page', {
         step(5)
         eq(#ST.lilies, n + 1, 'once: rested again on the new studio')
         eq(count(s.logs, 'equip: a new studio actor shows the rested row again (its comrade preview back)'), 1)
-    end,
+    end),
     -- Measured in game (hover 0.1 KB a pass idle on the top screen and the Drone list, region 0.2 on the Custom
     -- list): a rested read shows its look once; the closet's choices are not copied again while the read, the choices
     -- (D.choices_key) and the shown look stay. New choices show again; a look the studio refused is asked again.
@@ -5494,7 +5652,8 @@ return run('page', {
         L.on('make_thumbs'); p.tick()
         eq(p.pad('select'), true) same(s.thumbs, {{'run', false, nil, true}}, 'pad A')
         eq(p.key('select'), true) same(s.thumbs[2], {'run', false, nil, true}, 'Enter or Space')
-        eq(p.click('left'), true) same(s.thumbs[3], {'run', false, nil, true}, 'a click on the row')
+        eq(p.click('left'), true) eq(s.thumbs[3], nil, 'Task OL8: one click on the row selects it')
+        eq(p.click('left'), true) same(s.thumbs[3], {'run', false, nil, true}, 'a double click on the row')
         eq(#s.thumbs, 3) eq(count(s.logs, 'make_thumbs: needs Task 10'), 0)
     end,
     -- Task 10 fix: once a bulk run the row started ends, our rows are filled again (their pictures may be new).
@@ -5701,7 +5860,8 @@ return run('page', {
         s.K.at = 'yes'; p.key('select')
         same(s.thumbs, {'clear', 'clear'}, 'Yes by key')
         s.K.at = nil; L.on('clear_thumbs'); p.tick()
-        eq(p.click('left'), true) eq(#s.opens, 3, 'a click on the row') same(s.thumbs, {'clear', 'clear'})
+        eq(p.click('left'), true) eq(#s.opens, 2, 'Task OL8: one click on the row selects it')
+        eq(p.click('left'), true) eq(#s.opens, 3, 'a double click on the row') same(s.thumbs, {'clear', 'clear'})
         s.K.at = 'yes'; eq(p.click('left'), true)
         same(s.thumbs, {'clear', 'clear', 'clear'}, 'Yes by a click')
         s.K.at = nil; L.on('clear_thumbs'); p.tick()
@@ -5893,7 +6053,7 @@ return run('page', {
     -- Ruling (game check of 03602efe): the look under the cursor goes on the studio only after the cursor rested
     -- HOVER_WEAR s on one row; rows passed while scrolling wear nothing. The list's rows (keys, pad and mouse read the
     -- same cursor), SB's rows by index, a region page's rows and the salon's tiles alike; select wears at once.
-    the_hover_wear_waits_for_the_cursor_to_rest = function()
+    the_hover_wear_waits_for_the_cursor_to_rest = previewing(function()
         EquipPage.HOVER_WEAR = HOVER_WEAR
         local good, why = pcall(function()
             local p, s, L, S, ST = make({FullOutfit = 'x'})
@@ -5928,10 +6088,10 @@ return run('page', {
         end)
         EquipPage.HOVER_WEAR = 0
         if not good then error(why, 0) end
-    end,
+    end),
     -- Measured in game ('hover 13.0' on top of a list open's reads; region 11 and studio 5 as the Custom list's
     -- rows went by): the rested row's studio wear waits for a pass with room, EquipPage.ROOM_WAIT reads at most.
-    the_rested_row_wear_waits_for_a_pass_with_room = function()
+    the_rested_row_wear_waits_for_a_pass_with_room = previewing(function()
         local p, s, L, _, ST, _, R = make({FullOutfit = 'x'})
         L.on('custom:y')
         s.room = false
@@ -5955,7 +6115,7 @@ return run('page', {
         eq(ST.shows, n, 'a busy pass on the Custom list: no wear')
         s.room = nil; s.now = 4.01; p.tick()
         eq(ST.shows, n + 1, 'a pass with room: worn')
-    end,
+    end),
     -- Measured in game ('sort 9.0, region 5.0' in the 21 ms pass that opened the Custom sort; the 'region' lap was
     -- the rest of SB's list's read after the open): a sort step that opened a page reads no more of SB's list in that
     -- pass (no rules, hover or wear); the next pass reads the page.
@@ -5975,7 +6135,7 @@ return run('page', {
     end,
     -- A rested row's pack assets load one a frame (studio.warm) before the wear, so
     -- the wear's frame loads nothing; a row left while warming stops its loads; select wears at once.
-    a_rested_row_wears_once_its_assets_are_in = function()
+    a_rested_row_wears_once_its_assets_are_in = previewing(function()
         EquipPage.HOVER_WEAR, EquipPage.TICK = HOVER_WEAR, 0.1
         local good, why = pcall(function()
             local p, s, L, _, ST = make({FullOutfit = 'x'})
@@ -6028,8 +6188,8 @@ return run('page', {
         end)
         EquipPage.HOVER_WEAR, EquipPage.TICK = 0, 0
         if not good then error(why, 0) end
-    end,
-    a_region_row_wears_after_the_rest = function()
+    end),
+    a_region_row_wears_after_the_rest = previewing(function()
         EquipPage.HOVER_WEAR = HOVER_WEAR
         local good, why = pcall(function()
             local p, s, _, _, ST, _, R = on_button({FullOutfit = 'x'}, 'head')
@@ -6043,7 +6203,7 @@ return run('page', {
         end)
         EquipPage.HOVER_WEAR = 0
         if not good then error(why, 0) end
-    end,
+    end),
     -- A build of our buttons (closet/equip/buttons.lua building) steps each frame, not only at the list's reads.
     a_running_button_build_ticks_each_frame = function()
         EquipPage.TICK = 0.1
