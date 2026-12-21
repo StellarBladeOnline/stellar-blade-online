@@ -128,6 +128,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on th
 | `equip/buttons.lua` | Our Exterior icons Head, Torso, Arms, Hips, Legs and Body under SB's seven, each shown only when its region has pieces |
 | `equip/region_list.lua` | A region's page or the Custom sort: our own instance of SB's list widget in SB's list box, each slot's None row then its pieces. Icons are read from the first drawn row to two pages on, again at each scroll |
 | `equip/hints.lua` | A line of the game's key hints above its hint bar: the studio camera's keys and the closet's sort |
+| `equip/toast.lua` | The game's short message made invisible while a page of ours opens over it |
 | `equip/detail.lua` | Our row's or tile's name in SB's detail panel. SB's text goes back when the cursor leaves |
 | `equip/widget.lua` | The widget reads the Equipment page's files share: a named widget by its property, the Images of a widget's tree |
 | `equip/icons.lua` | The icons of our rows and tiles: a preview picture or a glyph imported once as a texture |
@@ -259,8 +260,13 @@ The game opens no Earring or Face Decorations list for such a character. Select 
 Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
 Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read. When
 the game's list opens in that time, the game's list keeps the keys. From the Face Decorations icon the page opens on
-its first Glasses row ("Glasses: None"), selected and scrolled into view (`EquipPage.SB_NONE_ROW`). From the Earring
-icon it opens on the row the Head icon opens on (the first worn row: "Earring L: None" with no earring worn).
+the worn Glasses row, else on the first one ("Glasses: None"), selected and scrolled into view
+(`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
+"Earring L: None" with no earring worn).
+The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
+message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of
+logic type 0x78 (`SBUIDefinitionData`, one walk over the objects a Lua load, at the first such open). The widget gets
+opacity 0 and stays in place, so the game still closes it by itself.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's

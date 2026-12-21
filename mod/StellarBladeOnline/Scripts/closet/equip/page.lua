@@ -23,6 +23,7 @@
 --     nil, cam=closet/equip/camera.lua's or nil,
 --     tell=fn(picker) (M.tell: a notice in the player's language) or nil, made=fn(fit) (Make preview's new square
 --     icon of fit: imported again, our rows filled again) or nil, hints=closet/equip/hints.lua's or nil,
+--     sb_toast=fn(ctx) (default: closet/equip/toast.lua's, SB's short message made invisible),
 --     frame_guide=closet/equip/frame_guide.lua's (default: a new one), sb_equip=fn(kind) (SB equipped a comrade's
 --     costume on its list: closet/comrade_world.lua seeks Lily again) or nil,
 --     pad_device=fn -> true while SB reads a pad, or nil,
@@ -262,9 +263,10 @@ EquipPage.SB_NONE=1
 -- accessories. SB_NONE_SUB: that page's subcategory.
 EquipPage.SB_NONE_KINDS={earring=true,face=true}
 EquipPage.SB_NONE_SUB='accessories'
--- Game test of 86a9b4bcb (controller's ruling): SB's empty Face Decorations tile opens that page on its first Glasses
--- row, selected and scrolled into view. The kinds not named here (the Earring tile) open on the row our Head tile
--- opens on (the first worn row: "Earring L: None" with no earring worn).
+-- Game test of 86a9b4bcb (controller's ruling): SB's empty Face Decorations tile opens that page on a Glasses row,
+-- selected and scrolled into view: the worn one (game check of 21 Dec 2026: it sat on "Glasses: None" with glasses
+-- worn), else the first. The kinds not named here (the Earring tile) open on the row our Head tile opens on (the first
+-- worn row: "Earring L: None" with no earring worn).
 EquipPage.SB_NONE_ROW={face='Glasses'}
 -- S after SB's window came to the front (left_clicks read again after a read not in front) in which a click on a
 -- row of ours acts on nothing: it is the click that brought the window to the front.
@@ -457,6 +459,7 @@ function EquipPage.new(o)
     -- Measured in game (one local: the page's function is at Lua's 200 locals): n page ticks since the page went up
     -- (EquipPage.WARM), refused[look sig] = when a look the studio refused is asked again.
     local pace={n=0,refused={},hints={},fmts={}}
+    pace.sb_toast=o.sb_toast or require('closet.equip.toast').new({log=log}) -- SB's short message made invisible.
     -- SB's own suit of ItemAlias alias as its stock fit id ('SB.<row>', or the stock suit whose Alias it is), or nil.
     function pace.stock_suit(alias)
         if not alias then return nil end
@@ -2186,7 +2189,7 @@ function EquipPage.new(o)
         return true
     end
     -- want: the Head page's subcategory to open on when it has one (pace.sb_none), else its first. slot: the page opens
-    -- on the first row of that slot when it has one (EquipPage.SB_NONE_ROW), else on its worn row.
+    -- on that slot's worn row, else on its first (EquipPage.SB_NONE_ROW). With no row of it: on the page's worn row.
     local function open_region(id,rows,want,slot)
         if #stack>0 then return false end
         if id=='mix' then return pace.grid_start() end
@@ -2210,7 +2213,9 @@ function EquipPage.new(o)
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
         rows=rows or region_rows(id,nil,sub)
         local at=(tile or id=='weapons' or id=='custom') and pace.worn_at(rows) or nil
-        for _,r in ipairs(slot and rows or EMPTY) do if r.slot==slot then at=r.id; break end end
+        local own={}
+        for _,r in ipairs(slot and rows or EMPTY) do if r.slot==slot then own[#own+1]=r end end
+        if own[1] then at=pace.worn_at(own) or own[1].id end
         if not region.open(id,rows,m,sb_view(m),at,region_label(e),sub) then
             put_back(e)
             shown_sig=nil
@@ -3200,6 +3205,8 @@ function EquipPage.new(o)
         if d.focused then
             pace.sb_none=nil
             if up and #stack==0 and o.pause_page()==1 and not salon.shown() and not cam_on then
+                -- SB's "No items available to equip." of that press would lie over our rows.
+                pace.sb_toast(menu())
                 open_region('head',nil,d.sub,d.slot)
             end
             return

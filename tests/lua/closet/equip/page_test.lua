@@ -420,7 +420,7 @@ local function make(w, real, opts)
         room = function() return s.room ~= false end, -- The closet pass so far left room (s.room false: none).
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
-        lap = opts and opts.lap,
+        lap = opts and opts.lap, sb_toast = opts and opts.sb_toast,
         search = opts and opts.search,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
@@ -4020,6 +4020,28 @@ return run('page', {
         eq(p.key('cam_reset'), true) eq(R.up, true, 'camera mode: Backspace resets') eq(c.words[#c.words], 'cam_reset')
         p.key('cam_mode') p.key('back') closed('Esc after the camera mode')
         eq(p.key('cam_reset'), true) eq(c.words[#c.words], 'cam_reset', 'the top screen: the view reset')
+    end,
+    -- Game check of 21 Dec 2026: SB's "No items available to equip." lay over the Head page for about a second, and
+    -- from the Face Decorations tile the cursor sat on "Glasses: None" with glasses worn. SB's message goes as the
+    -- page opens, not before (it answers the press on SB's own grid). The cursor sits on the worn Glasses row.
+    sbs_face_tile_opens_on_the_worn_glasses_with_sbs_message_off = function()
+        local offs = {}
+        local p, s, _, _, _, B, R = on_button({Glasses = 'g'}, nil,
+            {sb_toast = function(ctx) offs[#offs + 1] = ctx end})
+        s.worn_marks = true
+        function B.sb_tile() return B.sb_hov or B.sb_id, B.sb_hov end
+        B.sb_id = 'WB_Equip_LookButton2'; s.now = 1; p.tick()
+        p.key('select')
+        s.now = 1 + EquipPage.SB_NONE + 0.1; p.tick()
+        eq(#offs, 0, 'the message stays on the grid')
+        s.now = 1 + EquipPage.SB_NONE + 0.2; p.tick()
+        same(R.opens, {'head'}) eq(R.at, 'Glasses:g', 'the worn glasses')
+        eq(#offs, 1, "SB's message off with the page") eq(offs[1], s.W.master, 'asked with the pause menu')
+        p.key('back')
+        -- Our Head tile: SB showed no message.
+        B.sb_id = nil; B.focus_id = 'head'; s.now = 4; p.tick()
+        p.key('select')
+        eq(#R.opens, 2) eq(#offs, 1)
     end,
     -- Review of 7ba59c6fc: a left click on empty space or on EVE while the keys' focus rests on SB's Earring tile (after
     -- Back from SB's Earring list) is no Select on it. Only SB's tile under the mouse arms the wait on a click.
