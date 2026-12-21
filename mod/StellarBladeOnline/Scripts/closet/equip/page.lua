@@ -1452,12 +1452,13 @@ function EquipPage.new(o)
         local m=menu()
         local w=m and U.valid(m.WB_Common_Indicator)
         local box=w and U.valid(w.ButtonHorizontalBox)
-        local n,now,acts,stats=box and tonumber(box:GetChildrenCount()) or 0,{},{},false
+        local n,stats=box and tonumber(box:GetChildrenCount()) or 0,false
+        local turn=(d.turn or 0)+1
+        d.turn=turn -- This read's records carry it (k.turn): a read that changes nothing makes no table (task OL8k).
         for i=0,n-1 do
             local b=U.valid(box:GetChildAt(i))
             local a=b and U.text(b.InputAction1)
             local dead=pace.DEAD[a and (o.pad_key or Hints.pad_key)(a) or '']
-            acts[i+1]=tostring(a)
             stats=stats or dead=='stats'
             local r=dead and (dead=='stats' or how=='row') and pace.fav_root(b)
             if r then
@@ -1466,16 +1467,22 @@ function EquipPage.new(o)
                 if k and U.valid(k.r) then
                     if r:IsVisible() then r:SetVisibility(1) end
                 else k=pace.dead_hide(b,r,name) end
-                d.hid[name],now[name]=k,true -- Kept at once: a raise below still puts it back.
+                d.hid[name]=k -- Kept at once: a raise below still puts it back.
+                if k then k.turn=turn end
                 if k and dead=='stats' and not pace.dead_said then
                     pace.dead_said=true
                     log(("equip hints: SB's View Stats hint not drawn where it does nothing (hint %d of %d, action %s, "
-                        ..'padding %.0f and %.0f)'):format(i+1,n,acts[i+1],k.pad and k.pad.Left or 0,k.pad and k.pad.Right or 0))
+                        ..'padding %.0f and %.0f)'):format(i+1,n,tostring(a),k.pad and k.pad.Left or 0,k.pad and k.pad.Right or 0))
                 end
             end
         end
-        for name,k in pairs(d.hid) do if not now[name] then pace.dead_back(k); d.hid[name]=nil end end
-        if n>0 and not stats then
+        for name,k in pairs(d.hid) do if k.turn~=turn then pace.dead_back(k); d.hid[name]=nil end end
+        if n>0 and not stats and not said_why['no stats hint'] then
+            local acts={}
+            for i=0,n-1 do
+                local b=U.valid(box:GetChildAt(i))
+                acts[i+1]=tostring(b and U.text(b.InputAction1))
+            end
             why('no stats hint',("no View Stats hint found in SB's bar %s (actions %s)"):format(
                 tostring(U.text(w.IndicatorType)),table.concat(acts,', ')))
         end
@@ -3750,7 +3757,9 @@ function EquipPage.new(o)
     -- (menu().WB_Common_Indicator's ButtonHorizontalBox, read by IsHovered) whose action (InputAction1, the
     -- WB_Common_IndicatorBtnDefault field closet/equip/hints.lua reads) has pace.FAV_KEY for its pad key in
     -- InputSettings (Hints.pad_key): R3, one of SB's Favorite keys. Read at a click and for CLICK_HINT s after it only.
+    -- Task OL8k: 'sb_equip' on its Equip or Unequip hint the same way (its pad key Cross).
     -- pace.hovered: our hint's id, else that one on the Custom list outside the camera mode.
+    pace.SB_CLICK={[pace.FAV_KEY]='sb_fav',Gamepad_FaceButton_Bottom='sb_equip'}
     function pace.sb_fav_hovered()
         local m=menu()
         local w=m and U.valid(m.WB_Common_Indicator)
@@ -3765,7 +3774,7 @@ function EquipPage.new(o)
                     log(("equip: SB's hint %d hovered at a click on the Custom list: action %s, pad key %s")
                         :format(i+1,tostring(a),tostring(key)))
                 end
-                return key==pace.FAV_KEY and 'sb_fav' or nil
+                return key and pace.SB_CLICK[key] or nil
             end
         end
         return nil
@@ -3807,6 +3816,11 @@ function EquipPage.new(o)
         if h=='sb_fav' then -- SB's Favorite hint on the Custom list: our row's favourite, as G (never SB's hidden row).
             log("equip: SB's Favorite hint clicked on the Custom list")
             region_fav()
+            return true
+        end
+        if h=='sb_equip' then -- SB's Equip hint there: the selected row worn or taken off, as Enter.
+            log("equip: SB's Equip hint clicked on the Custom list")
+            region_select()
             return true
         end
         if h=='shape' and on_shape() then return open(function() pm.open_shape() end) end

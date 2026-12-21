@@ -529,7 +529,7 @@ on the Custom list:
 | Favorite | G, R3 or a click on it marks the row | With a row |
 | Zoom, Rotate | Read in the game's tick (`FUN_141dbe790`), which the hold does not reach | Always |
 | View Stats | Nothing: the hold keeps the action from the game | Never |
-| Equip, Unequip | Space, Enter or Confirm wears the row or takes it off. A click on the hint does nothing | With a row |
+| Equip, Unequip | Space, Enter, Confirm or a click on it wears the row or takes it off | With a row |
 | Back | Esc or B leaves the list | Always |
 
 With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they

@@ -5703,7 +5703,12 @@ return run('page', {
         L.sort = 0; L.sb(); pass() L.sort = 1; pass() L.sort = 0; pass()
         R.sel = R.rows[1]; pass(200)
         local calls, reads = #F.calls, bar.reads
-        pass(200) -- 2 s.
+        -- Task OL8k: nor is an action made a string for a line that is not said.
+        local str, texts = tostring, 0
+        _G.tostring = function(v) if v == 'UI_FaceButton_Left' then texts = texts + 1 end return str(v) end
+        local fine, e = pcall(pass, 200) -- 2 s.
+        _G.tostring = str
+        ok(fine, e) eq(texts, 0, 'no action made a string')
         same(bar.drawn(), NO_STATS)
         eq(#F.calls, calls, 'nothing written')
         ok(bar.reads - reads <= 5 * 6, (bar.reads - reads) .. ' actions read in 2 s')
@@ -5717,9 +5722,45 @@ return run('page', {
         for _, b in ipairs(bar.ButtonHorizontalBox.children) do setmetatable(b, nil); b.InputAction1 = 'Other' end
         L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
         R.sel = R.rows[1]
-        for _ = 1, 200 do s.now = s.now + 0.01; p.tick() end
+        -- Task OL8k: the actions are put together for that line only, not at each read after it.
+        local concat, lists = table.concat, 0
+        table.concat = function(t, ...) if t[1] == 'Other' then lists = lists + 1 end return concat(t, ...) end
+        local fine, e = pcall(function() for _ = 1, 200 do s.now = s.now + 0.01; p.tick() end end)
+        table.concat = concat
+        ok(fine, e)
         same(bar.drawn(), ALL_HINTS)
         eq(count(s.logs, "equip: no View Stats hint found in SB's bar Equip (actions Other, Other, Other, Other, Other, Other)"), 1)
+        ok(lists <= 1, lists .. ' lists of the actions made')
+    end,
+    -- Task OL8k (OL8j's parked point): a click on the Equip hint kept in SB's bar did nothing on the Custom list, as the
+    -- hold keeps SB's own way from it. It wears the selected row or takes it off, as Enter: at the click or with the
+    -- hover SB's hint takes a frame later. A double click on it acts once, one on Back's hint is not taken.
+    a_click_on_sbs_equip_hint_is_enter_on_the_custom_list = function()
+        for _, late in ipairs({false, true}) do
+            local p, s, L, _, _, _, R = make({})
+            local bar = sb_bar(s)
+            local function pass() s.now = s.now + 0.05; bar.frame(); p.tick() end
+            L.sort = 0; L.sb(); pass() L.sort = 1; pass() L.sort = 0; pass() eq(p.sort(), 'custom')
+            R.sel = R.rows[1]; pass() pass()
+            local hints = bar.ButtonHorizontalBox.children
+            local function click(i)
+                s.now = s.now + 1; pass()
+                if not late then hints[i].hover = true end
+                p.click('left')
+                hints[i].hover = true; pass()
+                hints[i].hover = false; pass()
+            end
+            click(6)
+            eq(#s.wears, 0, tostring(late) .. ": Back's hint wears nothing")
+            click(5)
+            eq(#s.wears, 1, tostring(late) .. ': worn once') eq(s.wears[1][1].fit, 'x')
+            click(5)
+            eq(s.offs, 1, tostring(late) .. ': taken off')
+            s.now = s.now + 1; pass()
+            hints[5].hover = true
+            p.click('left', true); p.click('left', true, true); pass()
+            eq(#s.wears, 2, 'a double click: its first press') eq(s.offs, 1)
+        end
     end,
     -- Review of af7092d5: SB's type comes back when our Custom row not worn leaves, whatever ours was. SB's hidden
     -- row is worn (UnEquip); the cursor on a Custom row not worn set Equip. Off the row, Back and a menu forget each
