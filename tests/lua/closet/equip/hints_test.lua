@@ -142,7 +142,8 @@ return run('hints', {
         local tex, loads, held = {}, {}, {}
         local ps, logs = false, {}
         local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
-            sb_bar = function() return 0 end, ps = function() return ps end, clock = function() return 0 end,
+            sb_bar = function() return 0 end, ps = function() return ps end,
+            clock = function() return 0 end, -- Its own: under load the real one passed the 4 ms budget (OL8i).
             log = function(m) logs[#logs + 1] = m end, key_texture = function() return nil end,
             hold = function(t) held[#held + 1] = t end,
             pad_key = function(a) return KEYS[a] end,

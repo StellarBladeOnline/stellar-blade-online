@@ -135,7 +135,7 @@ local function game(opt)
         clock = function() return r.t end, world = function() return r.world end,
         room = function() return r.room ~= false end,
         paused = function() return r.paused == true end, menu_open = function() return r.menu == true end,
-        status = function() return r.status end})
+        status = function() if r.on_status then r.on_status() end return r.status end})
     return r
 end
 -- The calls named name since index from (1 when nil).
@@ -545,6 +545,18 @@ local tests = {
         eq(#named(r, 'spawn'), 1, 'sweep raise: the rig spawned in the same tick')
     end,
 
+    -- Task OL8i (review of OL8h): the status file's read for the waits, the one file read left in the closet's passes.
+    a_slow_status_read_is_logged = function()
+        local r = game()
+        local ms = 15
+        r.on_status = function() r.t = r.t + ms / 1000 end
+        ok(r.thumbs.run(false))
+        r.thumbs.tick()
+        ok(not logged(r, 'slow read'), 'under one frame: nothing')
+        ms, r.t = 49, r.t + 1.1
+        r.thumbs.tick()
+        ok(logged(r, 'closet thumbs: slow read: sbo-status.txt 49 ms'), 'the read and its time')
+    end,
     refusals_and_waits = function()
         local r = game()
         r.battle = true

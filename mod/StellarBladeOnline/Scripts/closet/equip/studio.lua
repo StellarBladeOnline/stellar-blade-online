@@ -569,7 +569,9 @@ function Studio.new(o)
     -- while it was on her and put back on SB's row later. The mesh our plan wears is never SB's (put). It stays ours
     -- after a menu close, whose forget leaves it on the studio, until SB or this step dresses Mesh_Body again. Only on
     -- that studio (put_at): on a new one SB put it on itself, so it is SB's own.
-    -- shortcut: SB putting on that very suit over ours on the same studio reads as ours, tell them apart if seen.
+    -- shortcut: SB putting on that very suit over ours on the same studio reads as ours, tell them apart if seen. A new
+    -- studio made at the old one's address (the engine reuses it) reads as the same studio: SB's own suit on it then
+    -- reads as ours if it is the mesh our plan wore. Compare the name too if a game check shows that.
     local sb_wait=false -- SB's suit asked async: the full tick runs again until it is on.
     local function sb_body(a,ours)
         sb_wait=false

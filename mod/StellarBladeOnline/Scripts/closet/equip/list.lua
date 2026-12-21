@@ -18,8 +18,8 @@
 -- image's framing) is read only for the rows drawn and AHEAD rows past the last drawn one, at the fill and at each
 -- change of the drawn entries (a scroll). A drawn row that got its icon late has its entries made again.
 -- owned: the set of ItemAlias names of SB's own rows read this tick.
--- List.new(o) -> {row_class, tick, hovered, under, native, worn_alias, sort_index, mark, aim, refresh, select_id,
--- forget, stop}: see each function.
+-- List.new(o) -> {row_class, tick, hovered, under, native, worn_alias, own_at, own_selected,
+-- sort_index, mark, aim, refresh, select_id, forget, stop}: see each function.
 -- World comrades check of 111755e4: on a comrade's Clothes list the comrade's closet outfit is the worn one, as
 -- the Hair Salon's closet hair (closet/equip/salon.lua aim and mark): our row of it carries the Equiped badge, SB's
 -- badge goes off (given back when the closet outfit comes off), the list opens on our row. EVE's Nano Suit list keeps
@@ -1502,6 +1502,8 @@ function List.new(o)
     end
     local self={}
     function self.row_class() return U.valid(cls) end
+    -- SB's item is the one SB has equipped: its badge is on, or a comrade's closet outfit took it off (sb_badge).
+    local function sb_own(x) return x.Equiped==true or gone~=nil and U.text(x.ItemAlias)==gone end
     -- Our row at the selection and its index, or nil and SB's index (-1: none). Task OL8 (Test-all 2026-12-20, SB's
     -- Exospine list: hover draws a thin outline only, it is not the selection; the detail panel shows the selection):
     -- the hovered entry is read (the detail's hot reads) but never stands in for the selection.
@@ -1517,13 +1519,28 @@ function List.new(o)
         still=still and List.clock()>=sort_hot
         if sl.lv==l_at and sl.memo==memo and (p~=nil and sl.p==p or still) then sl.p=p; return sl.row end
         local sel=U.valid(lv:BP_GetSelectedItem())
-        local row=nil
+        local row,own=nil,false
         if sel and ours(sel) then
             local at=id_of(sel) -- The list holds it: an address names it.
             for _,k in ipairs(kept) do if k.at==at then row=k.row; break end end
-        end
-        sl.p,sl.lv,sl.memo,sl.row=p,l_at,memo,row
+        elseif sel then own=sb_own(sel) end
+        sl.p,sl.lv,sl.memo,sl.row,sl.own=p,l_at,memo,row,own
         return row
+    end
+    -- True when the selection is the row SB itself has equipped (sb_own). selected's read, so page.lua asks it every
+    -- frame.
+    function self.own_selected(still)
+        if not live_list() then return false end
+        return self.selected(still)==nil and sl.own==true
+    end
+    -- True when SB's row at engine index i (0-based, as hovered's) is the one SB itself has equipped.
+    function self.own_at(i)
+        local lv=live_list()
+        if not (lv and i and i>=0) then return false end
+        for _,s in ipairs((split(lv))) do
+            if s.i==i+1 then return sb_own(s.o) end
+        end
+        return false
     end
     -- still: the caller's read is still (closet/equip/page.lua's tick: no input for its SENSE s, the pointer still).
     -- Review of a9b2b694: a third value, the selection's index (-1: none); the mouse moves only the hover.
