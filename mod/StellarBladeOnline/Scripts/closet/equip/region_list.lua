@@ -100,7 +100,8 @@ RegionList.CHUNK=12
 RegionList.STAR_HOOK=false
 -- Game test of bd0b7daf6 (Face Decorations: clicks 297 ms and 464 ms after the open found no row, our first offset
 -- set 62 ms after the first; controller's ruling): how long (s) a click that finds no row because the list's view is
--- not known yet is held (self.under). It acts only on the view it was made on (settle below).
+-- not known yet is held (self.under). It acts only on the view it was made on (settle below). Game test of c41225318:
+-- a click while no row is drawn and our offset is set to a whole row is held the same way.
 RegionList.HOLD=0.6
 -- Measured in game (region 11-22 ms a fill step, about 0.5 ms a row in game): a step also ends once its rows took
 -- BUDGET s (at least one row a step), as closet/equip/list.lua's fill.
@@ -746,9 +747,10 @@ function RegionList.new(o)
             off,opens=f.x,true
         end
         if not (off and t==off and f and s==f.s) then
-            -- Third value: the first drawn row while the view is not known (a click there is held: self.under).
+            -- Third value: the first drawn row while the view is not known, false with no row drawn (a click there is
+            -- held: self.under).
             return nil,('the scroll offset not known (first drawn row %s, offset set %s%s): no layout'):format(
-                tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or ''),t
+                tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or ''),t or false
         end
         local d=(y-R.y)/R.pitch
         local a,b=f.lo+d,f.hi+d
@@ -896,12 +898,12 @@ function RegionList.new(o)
                 :format(tostring(f.e),h.t))
         end
         local t=top(lv)
-        if not (cur.off==t and f) then return end -- Not read back yet (a scroll before it: tick's check).
+        if not (t and cur.off==t and f) then return end -- Not read back yet (a scroll before it: tick's check).
         if f.lo~=t or f.hi~=t then
             return drop(('the offset read back is a part of a row (%s to %s)'):format(rows_text(f.lo),rows_text(f.hi)))
         end
         local n=#displayed(lv)
-        if n~=h.n then return drop(('%d drawn, %d at the click'):format(n,h.n)) end
+        if h.n and n~=h.n then return drop(('%d drawn, %d at the click'):format(n,h.n)) end
         local row,how=by_layout(lv,h.x,h.y)
         if not row then return drop(how) end
         cur.held,cur.take=nil,row
@@ -940,6 +942,20 @@ function RegionList.new(o)
         end
         -- Review of OL7h: held only before any offset of ours (the open's view). A click in the frame before a set of
         -- ours lands may be on a part offset of the same first drawn row (after a part-row landing at the list's end).
+        -- Game test of c41225318 (clicks 222 and 312 ms after an open read 0 drawn, offset set 6 and 20: the refill
+        -- after the open's jump; controller's ruling): a click while no row is drawn and our offset is set to a whole
+        -- row is held for the view of that offset (the open's scroll animation is off: fill). It acts once that offset
+        -- is read back with the first drawn row on it (settle); the drawn count is not known at the click (n nil).
+        -- Review of OL7i: RegenerateAllEntries (exec 0x143d4cab0 jumps to FUN_143caffe0) sets the drawn count +0x148
+        -- to 0 at once, in the tick of our set. So 0 drawn also comes while the screen still shows the view the set
+        -- was made on. Held only once the list was read drawn at our offset (f.t, the first drawn row read, is f.x).
+        local f,s=cur.fol,index_of(lv)
+        if drawn==false and #shown==0 and f and f.lo==f.x and f.hi==f.x and s==f.s and f.t==f.x then
+            cur.held={x=x,y=y,t=f.x,s=s,at=clock()}
+            log(('region list: a click held until its view is known (pointer %s,%s; 0 drawn; %s; up to %.1f s)')
+                :format(tostring(x),tostring(y),how,RegionList.HOLD))
+            return nil,true
+        end
         if drawn and not cur.fol then
             cur.held={x=x,y=y,t=drawn,n=#shown,s=index_of(lv),at=clock()}
             log(('region list: a click held until its view is known (pointer %s,%s; %d drawn; %s; up to %.1f s)')
@@ -1468,7 +1484,8 @@ function RegionList.new(o)
         elseif lv and not busy then
             local t=top(lv)
             -- A held click (settle): its view moved before this tick's offset set made the entries again.
-            if cur.held and t~=cur.held.t then
+            -- A click held while no row was drawn (n nil) waits through ticks that still draw none.
+            if cur.held and t~=cur.held.t and (t~=nil or cur.held.n) then
                 drop(('the list scrolled (first drawn row %s, %d at the click)'):format(tostring(t),cur.held.t))
             end
             -- After a scroll: an offset of ours that moves the first drawn row is a scroll (the entries made again

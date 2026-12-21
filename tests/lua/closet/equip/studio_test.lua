@@ -614,6 +614,7 @@ run('studio_test', {
         eq(w.studio.warm('e.ear'), false) same(asked, {NAMED, EAR}, 'the named physics asset asked with the mesh')
         eq(w.studio.warm('e.ear'), false, 'the mesh still loading')
         loading[EAR] = nil
+        w.assets['/Game/E/Ear_PhysicsAsset'] = obj('/Game/E/Ear_PhysicsAsset') -- Its package in: still loading.
         eq(w.studio.warm('e.ear'), false, 'the mesh in with no physics asset: the named one waited for')
         kept.PhysicsAsset = obj('/Game/E/Own_Phys.Own_Phys')
         eq(w.studio.warm('e.ear'), true, 'the mesh has its own: not waited for') eq(#sync, 0, 'no synchronous load')
@@ -621,6 +622,73 @@ run('studio_test', {
         w.rigged = false
         eq(w.studio.warm('h.hair'), true) eq(w.studio.warm('e.ear'), true, 'not rigged: nothing named asked')
         eq(#asked, 2)
+    end),
+    -- Game test of c41225318 (three stock earrings wore 1.0 s after the click, each named physics asset 'not in
+    -- after 1.0 s'): a named physics asset with no package once the mesh this warm asked is in with none of its own
+    -- goes to Dress.LATE at once (with Studio.NAMED_NO_WAIT). No later warm waits for it. Never a load on the game
+    -- thread. Review of OL7i: off (the default), it waits ASYNC_WAIT as before.
+    warm_ends_once_a_named_physics_asset_has_no_package_after_its_mesh = done(function()
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        local w = world()
+        w.rigged = true
+        local Studio = require('closet.equip.studio')
+        eq(Studio.NAMED_NO_WAIT, false, 'off by default')
+        local kept, loading = w.assets[EAR], {}
+        w.assets[EAR] = nil
+        Studio.load_async = function(p) if p == EAR then w.assets[p], loading[p] = kept, true end end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false)
+        loading[EAR] = nil
+        eq(w.studio.warm('e.ear'), false, 'off: the named one with no package waited for')
+        eq(require('closet.dress').LATE[NAMED], nil)
+        eq(count(w, 'has no package once its mesh is in'), 0)
+        w.now = w.now + Studio.ASYNC_WAIT * 2
+        eq(w.studio.warm('e.ear'), true, 'off: after its wait')
+        w = world()
+        w.rigged = true
+        local Dress
+        Studio, Dress = require('closet.equip.studio'), require('closet.dress')
+        Studio.NAMED_NO_WAIT = true
+        kept = w.assets[EAR]
+        w.assets[EAR] = nil
+        local sync, asked = {}, {}
+        loading = {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p)
+            asked[#asked + 1] = p
+            if p == EAR then w.assets[p], loading[p] = kept, true end -- The named one is not in this game.
+        end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false) same(asked, {NAMED, EAR})
+        eq(w.studio.warm('e.ear'), false, 'the mesh still loading') eq(Dress.LATE[NAMED], nil)
+        loading[EAR] = nil
+        eq(w.studio.warm('e.ear'), true, 'the mesh in with none of its own, no package of the named one: no wait')
+        eq(Dress.LATE[NAMED], true, 'kept in Dress.LATE') eq(Dress.GONE[NAMED], nil, 'never kept as not in this game')
+        eq(count(w, ('studio: the named physics asset %s has no package once its mesh is in: Dress.LATE'):format(NAMED)),
+            1)
+        eq(#sync, 0, 'no load on the game thread')
+        -- Another fit with that mesh: its mesh in memory, not asked; the named one in Dress.LATE is not waited for.
+        eq(w.studio.warm('m.mask'), true, 'a later warm: no wait') same(asked, {NAMED, EAR, NAMED})
+        eq(#sync, 0)
+    end),
+    -- A mesh this warm did not ask (in memory already): the named one with no package waits for ASYNC_WAIT as before,
+    -- Studio.NAMED_NO_WAIT on.
+    warm_waits_for_a_named_physics_asset_when_its_mesh_was_not_asked = done(function()
+        local w = world()
+        w.rigged = true
+        local Studio, Dress = require('closet.equip.studio'), require('closet.dress')
+        Studio.NAMED_NO_WAIT = true
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        local asked = {}
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        Studio.done_loading = function() return true end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false) same(asked, {NAMED}, 'the mesh in: only the named one asked')
+        eq(w.studio.warm('e.ear'), false, 'its mesh not asked: waited for') eq(Dress.LATE[NAMED], nil)
+        w.now = w.now + Studio.ASYNC_WAIT * 2
+        eq(w.studio.warm('e.ear'), true, 'after its wait: late') eq(Dress.LATE[NAMED], true)
     end),
     -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms: the body's ponytail collision loaded on the game thread):
     -- the warm of a ponytail fit asks the collision the game names from the studio body's mesh; a pack hair's warm

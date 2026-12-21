@@ -82,6 +82,13 @@ Studio.ASYNC_WAIT=1.0
 -- memory either, or whose package is in with no object after SLOW_WAIT s, goes to Dress.LATE. A later find brings it
 -- back (Dress.resolve, the route's find); nothing loads it on the game thread.
 Studio.SLOW_WAIT=5.0
+-- Review of OL7i (Ghidra 26123051): the zen loader takes the queued requests in ask order (FUN_1429b7670, the +0x48
+-- array of SBO_Zen_LoadPackage under its lock). It makes no package object then: FUN_1429b72b0 makes an async package
+-- (FUN_1429bea70, no package object). FUN_1429b9560 puts it in a heap at +0x5b0 ordered by a value of its store entry
+-- (+0x1d4), not by the ask. So a named package the store has may have no object when a mesh asked after it is in.
+-- true: such a named physics path goes to Dress.LATE once its mesh is in (needless below), with the risk that a real
+-- one is worn without it that wear. false (until a controller ruling accepts that risk): it waits ASYNC_WAIT as before.
+Studio.NAMED_NO_WAIT=false
 -- Whether p, asked async took s ago, is not in after its wait (find: a lookup with no load). Kept in Dress.LATE then.
 -- A path already there and not in memory answers true at once: asked again, it is not waited for.
 function Studio.late(p,took,find)
@@ -898,11 +905,35 @@ function Studio.new(o)
     -- (closet/head/wear.lua's assets_of). The warm asks that path too. It is waited for only until the mesh is loaded
     -- through with a physics asset of its own (then the wear never resolves it).
     local warm_named={} -- The named physics asset's path -> its mesh's.
-    local function needless(p)
+    local warm_asked={} -- The paths this warm asked async (ask below).
+    -- Game test of c41225318 (three stock earrings wore 1.0 s after the click: 'ACC_EAR_02M_TypeB_PhysicsAsset',
+    -- 'ACC_EAR_14M_PhysicsAsset' and 'ACC_EAR_17M_PhysicsAsset' not in after 1.0 s, the other paths in 31-42 ms):
+    -- the game takes the named one only when it loads (FUN_14213a310 calls the object load FUN_142b97b30 with no
+    -- outer), else none. SBO_Zen_LoadPackage 0x1429bfbd0 queues a request at the ask (the +0x48 array) for a package
+    -- its store (+0x270, FUN_1429b5830) or its table at +0xf0 has, none for one both lack [V Ghidra 26123051]. The
+    -- named path is asked
+    -- before its mesh (warm below). Once the mesh this warm asked is loaded through with no physics asset of its own
+    -- and the named path's package is not in memory, the named path goes to Dress.LATE: no wait, found once it is in,
+    -- never loaded on the game thread. A later warm answers it at once (Studio.late).
+    -- Only with Studio.NAMED_NO_WAIT (the loader's order does not prove a missing path, see there). Each such path is
+    -- logged by name, so a game test tells a real asset skipped from a missing one.
+    local missing_said={}
+    local function needless(p,took)
         local mesh=warm_named[p]
         if not (mesh and loaded(mesh)) then return false end
         local ok,own=pcall(function() return U.valid(object(mesh).PhysicsAsset) end)
-        return ok and own~=nil
+        if not ok then return false end
+        if own~=nil then return true end
+        if not Studio.NAMED_NO_WAIT or not warm_asked[mesh] or object(p) or object(p:match('^[^.]+')) then
+            return false
+        end
+        Dress.late(p,took)
+        if not missing_said[p] then
+            missing_said[p]=true
+            log(("studio: the named physics asset %s has no package once its mesh is in: Dress.LATE, no wait, "
+                ..'never loaded on the game thread'):format(p))
+        end
+        return true
     end
     local uuid=0
     -- Each path of warm_paths not loaded through asked once; the count asked, or nil and why.
@@ -915,7 +946,7 @@ function Studio.new(o)
                 uuid=uuid+1
                 local ok,e=pcall(Studio.load_async,p,a,uuid)
                 if not ok then return nil,'LoadAsset raised: '..tostring(e) end
-                n=n+1
+                n,warm_asked[p]=n+1,true
             end
         end
         return n
@@ -961,7 +992,7 @@ function Studio.new(o)
     -- record: what fit names when it is no fit of Fits (a Weapons row: {Mesh=}).
     function self.warm(fit,record)
         if fit~=warm_fit then
-            warm_fit,warm_paths,warm_i,async,warm_named=fit,{},1,nil,{}
+            warm_fit,warm_paths,warm_i,async,warm_named,warm_asked=fit,{},1,nil,{},{}
             local f=record or (o.fits or Fits).get(fit)
             local added={}
             -- A path in Dress.GONE is never asked again. One in Dress.LATE is (a slow one, or one freed since)
@@ -1021,7 +1052,7 @@ function Studio.new(o)
             -- in after its wait (late above); a path still loading waits on, never loaded here.
             local took,all=clock()-async.t0,true
             for _,p in ipairs(warm_paths) do
-                if all and not Dress.GONE[gone_key(p)] and not loaded(p) and not needless(p) and not late(p,took) then
+                if all and not Dress.GONE[gone_key(p)] and not loaded(p) and not needless(p,took) and not late(p,took) then
                     all=false
                 end
             end

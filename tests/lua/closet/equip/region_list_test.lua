@@ -637,6 +637,79 @@ return run('region_list', {
         eq(row, nil) eq(held, nil, 'not held')
         ok(not said(spy, 'a click held until its view is known'), table.concat(spy.logs, '\n'))
     end,
+    -- Task OL7i (game test of c41225318: clicks 222 and 312 ms after an open read '0 drawn; ... first drawn row nil,
+    -- offset set 6 / 20'; controller's ruling): a click while no row is drawn and our offset is set to a whole row is
+    -- held. It acts once that offset is read back with the first drawn row on it. Anything else drops it with a line.
+    a_click_while_no_row_is_drawn_is_held_for_our_whole_offset = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1
+        local r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset ' .. whole), 1, 'our offset set')
+        lv.shown = 0 -- The refill after the open's jump: no row drawn.
+        local row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, true, 'held')
+        ok(said(spy, ('region list: a click held until its view is known (pointer %s,%s; 0 drawn; the scroll offset '
+            .. 'not known (first drawn row nil, offset set %d)'):format(tostring(x), tostring(at(2)), whole)),
+            table.concat(spy.logs, '\n'))
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'still no row drawn: waits') ok(not said(spy, 'a held click dropped'), 'not dropped')
+        lv.shown = 9
+        now.t = 10.3; r.tick()
+        local got = r.take_held()
+        ok(got ~= nil, 'read back: the held row') eq(got and got.id, 'custom:' .. (whole + 2), 'row 2 of the view')
+        ok(said(spy, ('region list: the held click acts on row %d of the list (custom:%d) under the offset %d')
+            :format(whole + 2, whole + 2, whole)), table.concat(spy.logs, '\n'))
+        -- The view drawn again from another row: dropped.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        eq(select(2, r.under(x, at(2))), true)
+        lv.first, lv.shown = whole - 1, 9
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: the list scrolled (first drawn row %d, %d at the click)')
+            :format(whole - 1, whole)), table.concat(spy.logs, '\n'))
+        -- Still no row drawn after RegionList.HOLD s: dropped.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        eq(select(2, r.under(x, at(2))), true)
+        now.t = 10.1 + RegionList.HOLD + 0.5; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: the hold ran out (%.1f s)'):format(RegionList.HOLD)),
+            table.concat(spy.logs, '\n'))
+        -- Our offset lands a part of a row (the list's end): not held.
+        r, spy, lv, now, x, at = held_page(15, 14, 6, 9)
+        lv.rows = 8.5 -- 15 rows back-fill to 6.5.
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'a part of a row: not held')
+        -- The selection moved since our set (another set to come): not held.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        lv.select(open - 1)
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'the selection moved since our set: not held')
+        -- No offset of ours set: not held (nothing drawn to hold for).
+        r, spy, lv, now, x, at = held_page(30, open, whole, 0)
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'no offset set: not held')
+        -- Review of OL7i: 0 drawn in the tick of our set (RegenerateAllEntries empties the drawn entries at once),
+        -- the list never read drawn at our offset: the screen shows the open's view (row 0). Not held.
+        r, spy, lv, now, x, at = held_page(30, open, 0, 9)
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset ' .. whole), 1, 'our offset set from the view at row 0')
+        lv.shown = 0
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'never drawn at our offset: not held')
+        ok(not said(spy, 'a click held until its view is known'), table.concat(spy.logs, '\n'))
+        lv.shown = 9
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'no row worn')
+    end,
     -- Review minor of OL7f: the keep refill (rows not ours in our list) sets no open's offset again: only the open's
     -- own fill does.
     a_refill_sets_no_opens_offset = function()
