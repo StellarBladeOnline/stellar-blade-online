@@ -1049,4 +1049,41 @@ for bad in (FakeMesh(kP[[1, 0, 2, 3]].astype(np.float32), klv, kN[klv]), FakeMes
         raise AssertionError("keep_glb_normals took a wrong vertex order or a lossy read-back")
     except ValueError:
         pass
+
+# R4c: level_midline on a flat throat with pores whose normal map tilts apart on the two sides of the middle column
+# (texels 0.25 mm, rows z 1.38 to 1.44 m, 51 mm wide, body y to the left of the map's middle)
+mw_, mt_ = 512, 0.00025
+mz_ = 1.38 + (np.arange(mw_) + 0.5 - 100) * mt_  # the body height of each map row
+mu_ = np.array([[0.3, 100 / 512], [0.7, 100 / 512], [0.7, 340 / 512], [0.3, 340 / 512]])
+mX_ = np.c_[np.full(4, 0.03), (0.5 - mu_[:, 0]) * mw_ * mt_, 1.38 + (mu_[:, 1] * mw_ - 100) * mt_]
+mT_ = np.array([[0, 1, 2], [0, 2, 3]])
+md_ = np.arange(mw_) + 0.5 - mw_ / 2  # texels right of the midline
+pores = np.random.default_rng(7).normal(0, 0.02, (mw_, mw_, 2))
+vee = -0.1 * np.sign(md_) * np.exp(-np.abs(md_) / 60)
+mxy = pores + np.stack([np.tile(vee, (mw_, 1)), np.zeros((mw_, mw_))], 2)
+mimg = np.dstack([neck.encode_normal(mxy.reshape(-1, 2)).reshape(mw_, mw_, 3), np.ones((mw_, mw_))])
+mout, mrep = neck.level_midline(mimg, mu_[mT_], mX_[mT_])
+mlev = neck.decode_normal(mout.reshape(-1, 4)[:, :3])[:, :2].reshape(mw_, mw_, 2)
+throat = (mz_ > neck.MIDLINE_Z_M[1]) & (mz_ < 1.44)
+col_ = lambda a, lo, hi: a[throat][:, (md_ > lo) & (md_ < hi), 0].mean()  # noqa: E731
+assert abs(col_(mxy, 0, 3) - col_(mxy, -3, 0)) > 0.19  # 11 degrees
+assert abs(col_(mlev, 0, 3) - col_(mlev, -3, 0)) < 0.01, (col_(mlev, 0, 3), col_(mlev, -3, 0))
+prof = mlev[throat][..., 0].mean(0)[np.abs(md_) < 80]
+assert np.abs(np.diff(np.convolve(prof, np.ones(5) / 5, "valid"))).max() < 0.008  # no new step: 0.1 over 48 texels
+# the pores stay: what is left of them after the smooth tilt is taken off
+inner_ = np.abs(md_) < 48
+left = (mlev - mxy)[throat][:, inner_]
+assert (left - left.mean(0)).std() < 0.2 * 0.02, (left - left.mean(0)).std()
+# past MIDLINE_HALF_M, under MIDLINE_Z_M, off the mesh and in the 4th channel nothing changes
+same = (mout == mimg).all(2)
+assert same[:, np.abs(md_) > neck.MIDLINE_HALF_M / mt_ + 1].all() and same[(mz_ < neck.MIDLINE_Z_M[0]) | (mz_ > 1.44)].all()
+assert (mout[..., 3] == mimg[..., 3]).all() and 10 < mrep["jump_deg_max"] < 14, mrep
+assert abs(mrep["texel_mm"] - 0.25) < 1e-6, mrep
+fade_ = (mz_ > neck.MIDLINE_Z_M[0]) & (mz_ < neck.MIDLINE_Z_M[1])
+assert np.abs(np.diff(np.abs((mlev - mxy)[fade_][:, inner_, 0]).mean(1))).max() < 0.01
+try:
+    neck.level_midline(mimg, mu_[mT_], mX_[mT_] * [-1, 1, 1])  # a back
+    raise AssertionError("level_midline took a map with no front midline")
+except ValueError:
+    pass
 print("closet_neck_test ok")

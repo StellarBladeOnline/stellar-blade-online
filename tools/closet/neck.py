@@ -83,6 +83,9 @@ own detail is lifted to the mirrored detail's strength (match_detail; colour and
 full to DETAIL_M, gone at COLOUR_FADE_M. Inside the mirror zone the lift acts on the body's share of the blend only
 (lift_band; a texel the mirror read nothing for is all the body's). The mirror's cross-fade of two unrelated
 textures loses detail (0.71 of it at half and half): keep_detail gives it back.
+Midline: the body's own normal map tilts apart on the two sides of its middle column at the throat (level_midline). The
+two sides meet there with a jump of up to 6 degrees that the detail lift doubles: a highlight on the throat ends on it in
+a straight vertical edge. The run takes the tilt off the body's normal map before the detail goes on.
 UV: a body whose ring corners copy the UV of the row under the ring (Eve's curated body does: its top faces have no
 UV height, so their tangents are undefined and a normal map draws a line along the seam) gets UVs for those corners
 from the faces round them (ring_uv). The run fails if the new faces cover another face's texels or turn over.
@@ -225,6 +228,14 @@ LAYER_CHANNELS = {"colour": 3, "orss": 4, "normal": 3}
 # Without it the body's skin reads smoother from 5 mm under the ring (render detail 0.13 L* against 0.21 over it)
 DETAIL_LP_M = 0.0015
 DETAIL_GAIN_MAX = 3.0
+# level_midline: from the ring down to the collarbones (body heights, rest pose: none under the first, full from the
+# second). Under it the map tilts apart by under 1 degree and shows no edge, on the breastbone it is the skin's own
+# relief. The tilt goes in full on the midline and fades out over MIDLINE_HALF_M: with 8 mm, or with the jump alone
+# taken off, the tilt that is left still turns 9 degrees within 4 mm of the line. MIDLINE_MEAN_M: the tilt is read as a
+# mean over this much height (a Gaussian's sigma), so the pores stay. Over 3 mm a jump of 7 degrees was left in one spot
+MIDLINE_Z_M = (1.404, 1.414)
+MIDLINE_HALF_M = 0.012
+MIDLINE_MEAN_M = 0.0015
 
 
 # copy of tools/characters/neckfit.py (weld, frame, at_angle, seg_dist, smoothstep), not imported
@@ -1732,6 +1743,42 @@ def lift_band(patch, own, v, m, d, used, ys, xs, r, normal):
     return out, gain, info
 
 
+def level_midline(img, UV, X):
+    """The normal map img (h, w, c, rows bottom up, 0 to 1) with its two halves level where they meet on the throat.
+    UV (k, 3, 2) and X (k, 3, 3): the slot's triangles' corner UVs and body points (y = 0 the mirror plane, x to the
+    front). The map's middle column lies on the front midline. The tilt is half the difference of a texel's tangent x, y
+    and its mirror texel's, as a mean along the midline (MIDLINE_MEAN_M). Each half gives its tilt up in full on the
+    midline, fading out over MIDLINE_HALF_M to the side and over MIDLINE_Z_M down the body. Rows with no front triangle
+    on the midline keep their values. Returns the new map and a report."""
+    h, w = img.shape[:2]
+    k = (X[..., 0].min(1) > 0) & (UV[..., 0].min(1) * w < w / 2 + 1) & (UV[..., 0].max(1) * w > w / 2 - 1)
+    ys, xs, v = raster(UV[k], X[k], w, h)
+    z = np.full((h, 2), np.nan)
+    for i in (0, 1):
+        on = xs == w // 2 - 1 + i
+        z[ys[on], i] = v[on, 2]
+    z = z.mean(1)
+    rows = np.nonzero(z > MIDLINE_Z_M[0])[0]
+    if not len(rows):
+        raise ValueError("no front triangle lies on the map's midline at the throat")
+    e, f = UV[k, 1] - UV[k, 0], UV[k, 2] - UV[k, 0]
+    texel = float(np.sqrt(np.median(np.linalg.norm(np.cross(X[k, 1] - X[k, 0], X[k, 2] - X[k, 0]), axis=1)
+                                    / np.maximum(np.abs(e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]) * w * h, 1e-12))))
+    n = int(np.ceil(MIDLINE_HALF_M / texel))
+    half = [img[rows][:, w // 2 - n:w // 2][:, ::-1], img[rows][:, w // 2:w // 2 + n]]  # both from the midline out
+    xy = [decode_normal(a.reshape(-1, a.shape[2])[:, :3])[:, :2].reshape(len(rows), n, 2) for a in half]
+    near = np.exp(-0.5 * ((rows[:, None] - rows[None]) * texel / MIDLINE_MEAN_M) ** 2)
+    tilt = np.einsum("ij,jkc->ikc", near / near.sum(1, keepdims=True), (xy[1] - xy[0]) / 2)
+    cut = (tilt * (1 - smoothstep((np.arange(n) + 0.5) * texel / MIDLINE_HALF_M))[None, :, None]
+           * smoothstep((z[rows] - MIDLINE_Z_M[0]) / (MIDLINE_Z_M[1] - MIDLINE_Z_M[0]))[:, None, None])
+    out = img.copy()
+    out[rows[:, None], w // 2 - 1 - np.arange(n), :3] = encode_normal((xy[0] + cut).reshape(-1, 2)).reshape(-1, n, 3)
+    out[rows[:, None], w // 2 + np.arange(n), :3] = encode_normal((xy[1] - cut).reshape(-1, 2)).reshape(-1, n, 3)
+    deg = lambda x: round(float(np.degrees(np.abs(x).max())), 2)  # noqa: E731
+    return out, {"rows": int(len(rows)), "z_m": [round(float(z[rows].min()), 4), round(float(z[rows].max()), 4)],
+                 "texel_mm": round(texel * 1000, 3), "jump_deg_max": deg(2 * tilt[:, 0]), "cut_deg_max": deg(cut)}
+
+
 def sample_band(P, T, UVt, tex, F, ring, lo, hi, rng, per_mm2=1.0, ch=3):
     """Texture colour (tex rows bottom up, UVt the UV of each triangle corner, v up, its first ch channels) at random
     points of the triangles whose centre lies lo to hi from the ring polyline (signed: + over the ring along the frame
@@ -2367,6 +2414,10 @@ def main():
             hval = normal_detail(hval, hv[:, 3:6], hv[:, 6:9])
             fac = np.ones((len(P), C))
             lr = rep["colour"][layer] = {"maps": {}}
+            try:  # before the detail lift, which would double the jump
+                btex, lr["midline"] = level_midline(btex, uvl[tri_loops[bt]], f["new"][T[bt]])
+            except ValueError as e:
+                stop([str(e)], rep)
         else:
             th_h, c_h = sample_band(head["P"], ht, huv[ht], htex, F, H, 0.0, SAMPLE_M, rng, ch=C)
             th_b, c_b = sample_band(f["new"], T[bt], uvl[tri_loops[bt]], btex, F, H, -SAMPLE_M, 0.0, rng, ch=C)
