@@ -33,7 +33,7 @@ function Toast.new(o)
         local class=U.valid(U.find(KISMET):Conv_SoftClassReferenceToClass(d.WidgetPath))
         if not class then return 0 end -- Not in memory: no message was shown.
         local out,n={},0
-        U.find(WIDGETS):GetAllWidgetsOfClass(ctx,out,class,true)
+        U.find(WIDGETS):GetAllWidgetsOfClass(ctx,out,class,false)
         U.each(out,function(_,w)
             w=U.valid(w)
             -- Opacity, never hidden or taken off: a widget that is not drawn is not ticked, so its own end might
@@ -44,7 +44,10 @@ function Toast.new(o)
     end
     return function(ctx)
         local ok,n=pcall(off,ctx)
-        if ok then return n end
+        if ok then
+            o.log(("equip: SB's short message made invisible on %d widget(s)"):format(n))
+            return n
+        end
         n=U.why(n)
         if n~=said then said=n; o.log("equip: SB's message left over our page: "..n) end
         return 0

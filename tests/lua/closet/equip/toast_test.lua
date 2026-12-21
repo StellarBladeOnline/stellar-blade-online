@@ -13,7 +13,7 @@ F.paths['/Script/Engine.Default__KismetSystemLibrary'] = F.obj('KismetSystemLibr
     Conv_SoftClassReferenceToClass = function(_, soft) return soft.class end})
 F.paths['/Script/UMG.Default__WidgetBlueprintLibrary'] = F.obj('WidgetBlueprintLibrary', {
     GetAllWidgetsOfClass = function(_, ctx, out, class, top)
-        assert(ctx == s.ctx and top == true, 'the viewport widgets of that world')
+        assert(ctx == s.ctx and top == false, 'the widgets of that world')
         for _, w in ipairs(s.widgets) do if w.class == class then out[#out + 1] = w end end
     end})
 local function widget(class)
@@ -36,11 +36,13 @@ return run('toast', {
         eq(off(s.ctx), 1) eq(s.widgets[2].opacity, 0) eq(s.widgets[1].opacity, nil, "SB's other widgets stay")
         s.widgets = {widget(CLASS)}
         eq(off(s.ctx), 1) eq(s.widgets[1].opacity, 0, "SB's next message is a new widget")
-        eq(s.walks, 1, 'the definitions are walked once') eq(#s.logs, 0)
+        eq(s.walks, 1, 'the definitions are walked once')
+        eq(s.logs[1], "equip: SB's short message made invisible on 1 widget(s)")
     end,
     no_message_on_screen_is_no_error = function()
         local off = make({def(0x78, nil)})
-        eq(off(s.ctx), 0, 'its class is not in memory') eq(#s.logs, 0)
+        eq(off(s.ctx), 0, 'its class is not in memory')
+        same(s.logs, {"equip: SB's short message made invisible on 0 widget(s)"})
     end,
     a_missing_definition_is_said_once = function()
         local off = make({def(0x14, OTHER)})
