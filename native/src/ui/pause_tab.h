@@ -21,7 +21,10 @@
 // (Settings), its next from 10 asks 11 (FUN_141d926d0 turns it into the lowest enabled tab) and a tab click asks its
 // own tab. SB's close finds no page for 9 or 10. While tab 9 or 10 shows, the hook holds every action of SB's but the
 // shoulders and the pause key: in slot 14 that only keeps Back from SB, so Lua takes Back on its page. sbo_pause_page
-// answers the open menu's tab for Lua's poll. The addresses and offsets are for Stellar Blade's Steam build 26123051.
+// answers the open menu's tab for Lua's poll. While a text box of SBO's page types (online/bugreport's form calls
+// sbo_pause_typing each frame), the shoulders do nothing on tab 9 or 10 either: Q and E type in the box there, so they
+// must not switch the tab (SB's slot 14 compares the action's FName at +0x28 with UI_LeftShoulder 0x146f52ed8 and
+// UI_RightShoulder 0x146f52ee0). The addresses and offsets are for Stellar Blade's Steam build 26123051.
 // This part has no Windows call; tests/native/ui/pause_tab_test.cpp checks it.
 #pragma once
 
@@ -48,6 +51,7 @@ constexpr uint64_t kLeftShoulder = 0x146f52ed8;  // The FName global of UI_LeftS
 constexpr uint64_t kGameMenu = 0x146f52f38;      // The FName global of UI_GameMenu, the pause key (FUN_14076f4d0).
 constexpr int32_t kPage = 9;                     // SBO's Online page: a tab FUN_141d926d0 maps to no page of SB's.
 constexpr int32_t kShop = 10;                    // SBO's Shop page: the same, past the Online page in the ring.
+constexpr uint64_t kTypingMs = 500;              // A typing hold lasts this long after Lua's last sbo_pause_typing.
 // The tab -> page logic TMap<int32, page *> at +0xc8, read as FUN_141d926d0 and FUN_141d90b80 read it.
 constexpr size_t kPages = 0xc8;                  // Its entry array.
 constexpr size_t kPagesNum = 0xd0, kPagesFree = 0xfc; // Equal: no entry, SB skips the lookup.
@@ -81,6 +85,8 @@ public:
     if (ours && action == Action::other)
       return Verdict::held;
     const bool next = action == Action::right_shoulder;
+    if (ours && (next || action == Action::left_shoulder) && now_ms < typing_until_)
+      return Verdict::drop; // A text box of SBO's page types: Q and E are letters there, never a tab change.
     // SB's tab change refuses only while its lock byte is 1 (0x141d926db: cmp byte ptr [rcx+0x188], 1). Any other
     // value lets SB change the tab, so it lets SBO's page open too: in SBO Xion a value other than 0 and 1 sent RB
     // on Settings to Equipment.
@@ -106,12 +112,15 @@ public:
     return Verdict::open;
   }
   int32_t target() const { return target_; } // Valid after Verdict::open.
+  // Lua's text box on SBO's page types at now_ms: the shoulders on tab 9 or 10 do nothing for kTypingMs.
+  void typing(uint64_t now_ms) { typing_until_ = now_ms + kTypingMs; }
 
 private:
   bool opened_ = false;
   Action opened_by_ = Action::right_shoulder;
   uint64_t opened_at_ = 0;
   int32_t target_ = 0;
+  uint64_t typing_until_ = 0;
 };
 
 // The worker's swap of kSlot, once a run, from the value the slot holds now: SB's input kInput, or another mod's hook

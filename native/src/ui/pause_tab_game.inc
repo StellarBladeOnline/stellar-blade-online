@@ -171,3 +171,15 @@ int pause_tab_tab() {
 }
 } // namespace
 } // namespace sbo::pose
+
+// Called by Lua on the game thread each frame a text box of the pause menu's Online page types
+// (online/bugreport/wiring.lua: package.loadlib(dll, "sbo_pause_typing"), through the bug report form's typing), in
+// lua_CFunction's shape, the Lua state ignored, no result. The hook's Gate then drops UI_LeftShoulder and
+// UI_RightShoulder (Q and E, LB and RB) on tab 9 or 10 for ui/pause_tab.h's kTypingMs. Nothing after sbo off; off the
+// pinned build the hook is never swapped in, so the hold is read by nothing. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_pause_typing(void *) noexcept {
+  using namespace sbo::pose;
+  if (!blocked)
+    pause_tab_gate.typing(GetTickCount64());
+  return 0;
+}

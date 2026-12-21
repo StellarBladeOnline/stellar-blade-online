@@ -5,7 +5,8 @@
 // GameMenu logic's highest enabled tab and LB opens Shop (10) only on its lowest, while SB's tab lock is off; RB on 9
 // opens 10 and LB on 10 opens 9; a list SB never builds passes on; one open a press and release of the same shoulder;
 // the close is SB's own, its result counts the ones Lua reads. On tabs 9 and 10 SB's Back is held while the shoulders
-// and the pause key reach SB. page_of finds a tab's page in a fake
+// and the pause key reach SB; while Lua says a text box of SBO's page types, the shoulders do nothing there for
+// kTypingMs. page_of finds a tab's page in a fake
 // of SB's tab -> page TMap. The slot's swap chains after SB's input or another mod's hook, never over our own.
 #include "ui/pause_tab.h"
 
@@ -86,6 +87,18 @@ int main() {
   { Gate g; assert(g.decide(10, all, 8, 0, lb, 1000) == Verdict::open && g.target() == 9); } // LB on Shop: Online.
   { Gate g; assert(g.decide(10, all, 8, 0, rb, 1000) == Verdict::pass); }  // RB on Shop: SB's next, Equipment.
   { Gate g; assert(g.decide(10, all, 8, 0, other, 1000) == Verdict::held); }
+  { Gate g; // A text box of SBO's page types: RB and LB do nothing on 9 and 10 for kTypingMs after Lua's last call.
+    static_assert(kTypingMs == 500);
+    g.typing(1000);
+    assert(g.decide(9, all, 8, 0, rb, 1000) == Verdict::drop && g.decide(9, all, 8, 0, lb, 1499) == Verdict::drop);
+    assert(g.decide(10, all, 8, 0, lb, 1200) == Verdict::drop && g.decide(9, all, 8, 0, other, 1200) == Verdict::held);
+    assert(g.decide(9, all, 8, 0, passes, 1200) == Verdict::pass); // The pause key still closes the menu.
+    assert(g.decide(8, all, 8, 0, rb, 1300) == Verdict::open);   // On SB's tabs the hold counts for nothing.
+  }
+  { Gate g; g.typing(1000); // The hold over: RB on Online opens the Shop, LB goes to SB.
+    assert(g.decide(9, all, 8, 0, rb, 1500) == Verdict::open && g.target() == 10);
+    assert(g.decide(9, all, 8, 0, lb, 1600) == Verdict::pass);
+  }
   { Gate g; assert(g.decide(9, all, 8, 1, rb, 1000) == Verdict::pass); }    // SB's tab lock.
   { Gate g;                                                                    // A list SB never builds.
     assert(g.decide(8, all, 0, 0, rb, 0) == Verdict::pass && g.decide(8, all, 17, 0, rb, 0) == Verdict::pass &&
