@@ -2256,5 +2256,15 @@ local tests = {
         eq(lines['sbo-closet-offline.txt'], nil, 'the aside file gone')
         same(logged, {}, 'no part raised')
     end,
+    -- Task OL8j: Lua keeps 200 locals a function at most. The wiring's new was full, so a merge that added two did not
+    -- load. Three more at its top must still load. Free some by a do block as slot_tick's.
+    the_wiring_keeps_room_for_three_more_locals = function()
+        local f = assert(io.open('mod/StellarBladeOnline/Scripts/closet/wiring.lua', 'rb'))
+        local text = f:read('a'); f:close()
+        local more, n = text:gsub('\nnew=function%(M%)\r?\n', '%0local spare_1,spare_2,spare_3\n')
+        eq(n, 1, 'the top of new')
+        local good, why = load(more, '=wiring')
+        assert(good, why)
+    end,
 }
 run('wiring_test', tests)

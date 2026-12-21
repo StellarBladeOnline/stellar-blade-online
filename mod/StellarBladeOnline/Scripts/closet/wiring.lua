@@ -117,21 +117,26 @@ local function in_world() return M.hud_shown==true end
 local function dress_world()
     return in_world() and (online() or slot_online~=nil or slotless or not (M.link and M.link.saves))
 end
+-- Lua keeps 200 locals a function at most and new is near it: state that serves one function sits in a do block with it.
+-- tests/lua/closet/wiring_test.lua keeps some free.
 -- Said once a Lua load: a world up for SLOT_WAIT s with no slot line read. Without it a kept look that waits says
 -- nothing. With the restore, the first of the frame's parts.
-local SLOT_WAIT=5
-local slot_since,slot_said=nil,false
-local function slot_tick()
-    if slot_said or slot_online~=nil or not (M.link and M.link.saves) then return end
-    if not in_world() then slot_since=nil; return end
-    online()
-    if slot_online~=nil then return end
-    local now=os.clock()
-    slot_since=slot_since or now
-    if now-slot_since<SLOT_WAIT then return end
-    slot_said=true
-    log(slotless and 'sbo-status.txt has no slot line: the closet takes the game as offline'
-        or ('sbo-status.txt not read yet %d s after the world came: the kept look waits'):format(SLOT_WAIT))
+local slot_tick
+do
+    local SLOT_WAIT=5
+    local slot_since,slot_said=nil,false
+    function slot_tick()
+        if slot_said or slot_online~=nil or not (M.link and M.link.saves) then return end
+        if not in_world() then slot_since=nil; return end
+        online()
+        if slot_online~=nil then return end
+        local now=os.clock()
+        slot_since=slot_since or now
+        if now-slot_since<SLOT_WAIT then return end
+        slot_said=true
+        log(slotless and 'sbo-status.txt has no slot line: the closet takes the game as offline'
+            or ('sbo-status.txt not read yet %d s after the world came: the kept look waits'):format(SLOT_WAIT))
+    end
 end
 local head=require('closet.head.wear').new({log=log,
     own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
@@ -313,23 +318,26 @@ local function rows_of(kind,owned,filter)
         is_fav=function(fit) return M.closet_presets.is_fav(fit) end,
         choices=choices,words=w.equip})
 end
--- Measured in game (a full name of the pause menu each closet pass, about 130 B): the menu the pause tab gave is kept
--- by its address while the game stays paused; the pause tab's own check (IsValid and full name) runs again at most once
--- a MASTER_NAMED s and at each pause (a menu opened again is read again at once).
-local MASTER_NAMED=0.25
-local kept_menu={m=nil,at=nil,till=-math.huge}
 -- One closure for every call (a new closure a call was garbage each pass).
 local function get_address(x) return x:GetAddress() end
 local function address_of(x) local ok,a=pcall(get_address,x); return ok and a or nil end
-local menu_up=per_pass(function()
-    local k=kept_menu
-    if not (M.pause_tab~=nil and game_paused()) then k.m=nil; return nil end
-    local now=os.clock()
-    if k.m and now<k.till and k.at~=nil and k.m:IsValid() and address_of(k.m)==k.at then return k.m end
-    local m=M.pause_tab.master() or nil
-    k.m,k.at,k.till=m,m and address_of(m),now+MASTER_NAMED
-    return m
-end)
+local menu_up
+do
+    -- Measured in game (a full name of the pause menu each closet pass, about 130 B): the menu the pause tab gave is
+    -- kept by its address while the game stays paused; the pause tab's own check (IsValid and full name) runs again at
+    -- most once a MASTER_NAMED s and at each pause (a menu opened again is read again at once).
+    local MASTER_NAMED=0.25
+    local kept_menu={m=nil,at=nil,till=-math.huge}
+    menu_up=per_pass(function()
+        local k=kept_menu
+        if not (M.pause_tab~=nil and game_paused()) then k.m=nil; return nil end
+        local now=os.clock()
+        if k.m and now<k.till and k.at~=nil and k.m:IsValid() and address_of(k.m)==k.at then return k.m end
+        local m=M.pause_tab.master() or nil
+        k.m,k.at,k.till=m,m and address_of(m),now+MASTER_NAMED
+        return m
+    end)
+end
 -- The closet pass's timer (M.closet.tick below): its 10 s summary while the pause menu or the Hair Salon shows (perf
 -- The salon had no summary, SB takes the pause menu out while it shows).
 local salon -- closet/equip/salon.lua's, made below.
@@ -1079,15 +1087,18 @@ local function weapon_loading(path)
     return x~=nil and fine and done==false
 end
 -- The pack items the weapons offer: in Online the curated ones only (the catalogue itself is the raw packs').
-local offered_from,offered_flag,offered=nil,nil,nil
-local function offered_items()
-    local items,flag=M.closet_packs.catalogue(),online()
-    if not flag then return items end
-    if offered_from~=items or offered_flag~=flag then
-        offered_from,offered_flag,offered=items,flag,{}
-        for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+local offered_items
+do
+    local offered_from,offered_flag,offered=nil,nil,nil
+    function offered_items()
+        local items,flag=M.closet_packs.catalogue(),online()
+        if not flag then return items end
+        if offered_from~=items or offered_flag~=flag then
+            offered_from,offered_flag,offered=items,flag,{}
+            for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+        end
+        return offered
     end
-    return offered
 end
 local weapon=require('closet.weapon').new({
     items=offered_items,usable=Dress.usable,loading=weapon_loading,
