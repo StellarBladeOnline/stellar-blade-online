@@ -726,7 +726,7 @@ private:
       send(plain_out);
     for (const std::string &line : session_.take_lines())
       event("realm " + line);
-    if (const std::string counted = session_.take_chat_count(); !counted.empty()) // Counts only, never a text.
+    if (const std::string counted = session_.take_chat_count(now_ms); !counted.empty()) // Counts, once a minute.
       event("realm " + counted);
     for (std::string &line : session_.take_world()) // Kept past the session's end: steam.cpp takes them this pass.
       world_.push_back(std::move(line));

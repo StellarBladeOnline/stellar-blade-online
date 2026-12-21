@@ -66,6 +66,7 @@ constexpr size_t kChatInbox = 64; // Lines for Lua not taken yet; more are dropp
 // our rel's 15.5 s of resends and the relay's 60 s limit on a rel in flight. shortcut: a notice that comes more than
 // 128 global lines after its line marks none; keep more if a test in the game ever meets that.
 constexpr size_t kGlobalsKept = 128;
+constexpr uint64_t kChatCountMs = 60000; // The log's chat count line: one a minute, one more at a session's end.
 constexpr uint8_t kNoScope = 0xff; // say_scope(): not a realm line.
 // relay.md's chat scopes 0 to 2 by number (wire.h's read() refuses a higher one): the received line's word for Lua.
 constexpr const char *kScopes[] = {"say", "channel", "global"};
@@ -111,7 +112,9 @@ public:
   // A new session: the hello goes at the first due(). loaded: the session follows a map change, so travel load (no
   // target) is its first rel; it goes after the welcome like every rel.
   void open(uint8_t caps, uint32_t look, const Outfit &outfit, const std::string &name, bool loaded = false) {
+    const Counts counts = counts_; // A leave's last counts go in the next session's count line.
     *this = Session();
+    counts_ = counts;
     caps_ = caps, look_ = look, outfit_ = outfit, name_ = name;
     if (loaded)
       travel(3, false, 0, 0, 0);
@@ -217,7 +220,7 @@ public:
           globals_.pop_front();
       }
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front().first));
-      says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++chat_out_;
+      says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++counts_.out;
     }
     for (; flying_ < rels_.size() && flying_ < kRelInFlight; ++flying_) {
       if (!flying_)
@@ -377,19 +380,30 @@ public:
   // chat_rel names, 0 when no kept line had that rel). The last two carry numbers only.
   std::vector<std::string> take_chat() { return std::move(chat_); }
   bool chat_waiting() const { return !chat_.empty(); }
-  // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
-  // dropped" when more than kChatInbox lines waited for Lua); "" when none moved.
-  std::string take_chat_count() {
-    if (!chat_in_ && !chat_out_ && !chat_dropped_)
+  // The log's chat line, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n> dropped" when more than
+  // kChatInbox lines waited for Lua). It counts from the first call that found a count, kChatCountMs long or to the
+  // session's end; "" before that and when none moved.
+  std::string take_chat_count(uint64_t now_ms) {
+    if (!counts_.in && !counts_.out && !counts_.dropped)
       return std::string();
-    std::string line = "chat: " + std::to_string(chat_in_) + " in, " + std::to_string(chat_out_) + " out";
-    if (chat_dropped_)
-      line += ", " + std::to_string(chat_dropped_) + " dropped";
-    chat_in_ = chat_out_ = chat_dropped_ = 0;
+    if (!counts_.on)
+      counts_.on = true, counts_.from_ms = now_ms;
+    if (end_ == End::none && now_ms < counts_.from_ms + kChatCountMs)
+      return std::string();
+    std::string line = "chat: " + std::to_string(counts_.in) + " in, " + std::to_string(counts_.out) + " out";
+    if (counts_.dropped)
+      line += ", " + std::to_string(counts_.dropped) + " dropped";
+    counts_ = Counts();
     return line;
   }
 
 private:
+  // The log's chat counts since its last count line. on: from_ms holds the time of the first one.
+  struct Counts {
+    uint32_t in = 0, out = 0, dropped = 0;
+    bool on = false;
+    uint64_t from_ms = 0;
+  };
   struct Set {
     bool any = false;
     uint16_t tick = 0;
@@ -487,7 +501,7 @@ private:
       }
       const std::string text = chat_clean(m.text);
       if (!text.empty())
-        ++(for_lua(std::string("realm ") + kScopes[m.scope] + " " + who + "\t" + text) ? chat_in_ : chat_dropped_);
+        ++(for_lua(std::string("realm ") + kScopes[m.scope] + " " + who + "\t" + text) ? counts_.in : counts_.dropped);
       break;
     }
     case kNotice:
@@ -594,7 +608,7 @@ private:
   // Our last kGlobalsKept global lines, oldest first: each rel number with Lua's id of its line.
   std::deque<std::pair<uint16_t, uint32_t>> globals_;
   std::vector<std::string> chat_; // For Lua (take_chat).
-  uint32_t chat_in_ = 0, chat_out_ = 0, chat_dropped_ = 0; // Since the last take_chat_count().
+  Counts counts_;
 };
 
 // realm at's words past the place (link/protocol.h): Lua's state bits (2, 3, 5, 6, 7), the gun stance and the newest

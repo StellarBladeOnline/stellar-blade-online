@@ -497,8 +497,10 @@ each answer, so Lua takes two equal answers in a row once each, as on the `name=
 
 `sbo-link.log` gets a line for each join answer (`realm join: ok`, `realm join: region_closed`), each look Lua gives
 (`realm look <n>`), the session's start and end, each roster change, each world line, each relay notice and each
-notice Lua shows. Chat gets counts only: `realm chat: 2 in, 1 out` once a pass when lines moved (with `, <n> dropped`
-past 64 lines waiting for Lua). A refused line gets `realm chat: a line refused (no welcomed session or 4 waiting)`.
+notice Lua shows. Chat gets counts only: `realm chat: 2 in, 1 out` (with `, <n> dropped` past 64 lines waiting for
+Lua). The line covers the minute that starts with its first chat line. A session that ends logs its last counts at
+once. One the game leaves (a map change, `sbo off`) hands them to the next session's line. A refused line gets
+`realm chat: a line refused (no welcomed session or 4 waiting)`.
 The log never holds the key, the token, a full SteamID, a chat text or a sender's name.
 
 `tools/wine_realm.py` checks the CNG sealing under wine against `docs/relay.md`'s two test vectors and a sealed wire 5

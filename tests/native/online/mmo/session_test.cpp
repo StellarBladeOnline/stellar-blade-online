@@ -11,8 +11,8 @@
 // reliable queue, travel load first after a welcome that followed a map change, bye removed. Wire 7: an announce
 // handed on once with its text cleaned, its log line without the text. Wire 8: a mute and its end handed on once each,
 // their log lines with the end only. Chat both ways for Lua's feed only (sbo-chat.txt's realm lines), paced to the
-// relay's chat bucket, counts only in the log. Wire 9's slowmode: its value and refusals handed on to Lua, a global
-// line held until N s after the ack of the last one.
+// relay's chat bucket, counts only in the log, one line a minute. Wire 9's slowmode: its value and refusals handed on
+// to Lua, a global line held until N s after the ack of the last one.
 #include "online/mmo/session.h"
 #include "online/mmo/bodies/feed.h"
 
@@ -715,7 +715,7 @@ int main() {
     out = c.due(2100, nullptr); // The ping goes after it.
     const std::string third = rel_msg(2, chat_msg(0, "three"));
     assert(out.size() == 1 && out[0].compare(0, third.size(), third) == 0 && out[0].size() == third.size() + 5);
-    assert(c.take_chat_count() == "chat: 0 in, 3 out" && c.take_chat_count().empty());
+    assert(c.take_chat_count(2100).empty()); // The log's count line comes a minute after this first count.
 
     // Hers (wire 9): the name the relay's chat carries, cleaned; for an empty one the roster's name, else #0042 (zero
     // padded); say, channel or global; the text cleaned; in order.
@@ -735,18 +735,45 @@ int main() {
            got[2] == "realm channel Lily Rose\tmap" && got[3] == "realm global Lily\tnamed" &&
            got[4] == "realm global Kaya?\tfar");
     const std::vector<std::string> logged = c.take_lines();
-    const std::string counted = c.take_chat_count();
-    assert(logged.empty() && counted == "chat: 5 in, 0 out");
-    for (const char *secret :
-         {"salut", "near", "Hello", "three", "Lily", "Kaya", "named", "far", "#0042", "76561198100000042"})
-      assert(counted.find(secret) == std::string::npos);
+    assert(logged.empty() && c.take_chat_count(2200).empty());
 
     // More than 64 lines waiting for Lua: the rest dropped and counted.
     std::string many;
     for (int i = 0; i < 70; ++i)
       many += rel(uint16_t(7 + i), chat_in(0, 7, "", "x"));
     c.take(parse(many), 2300, 0);
-    assert(c.take_chat().size() == 64 && c.take_chat_count() == "chat: 64 in, 0 out, 6 dropped");
+    assert(c.take_chat().size() == 64);
+    // The glue asks at each pass of 50 ms: one line for the whole minute, counts only.
+    for (uint64_t ms = 2300; ms < 62100; ms += 50)
+      assert(c.take_chat_count(ms).empty());
+    const std::string counted = c.take_chat_count(62100);
+    assert(counted == "chat: 69 in, 3 out, 6 dropped");
+    for (const char *secret :
+         {"salut", "near", "Hello", "three", "Lily", "Kaya", "named", "far", "#0042", "76561198100000042"})
+      assert(counted.find(secret) == std::string::npos);
+    // None moved: no line. The next minute starts at the next count.
+    assert(c.take_chat_count(62150).empty() && c.take_chat_count(200000).empty());
+    c.take(parse(rel(77, chat_in(0, 7, "", "x"))), 200100, 0);
+    assert(c.take_chat_count(200100).empty() && c.take_chat_count(260099).empty() &&
+           c.take_chat_count(260100) == "chat: 1 in, 0 out");
+    c.take_chat();
+    // A session that ends says its last counts at once.
+    {
+      Session e = c;
+      e.take(parse(rel(78, chat_in(0, 7, "", "x"))), 260200, 0);
+      assert(e.take_chat_count(260200).empty());
+      e.take(parse(bytes_of({kBye, 1})), 260300, 0);
+      assert(e.end() == End::bye && e.take_chat_count(260300) == "chat: 1 in, 0 out");
+    }
+    // The glue closes a session it leaves with no further pass: those counts go in the next session's line.
+    {
+      Session n = c;
+      n.take(parse(rel(78, chat_in(0, 7, "", "x"))), 260200, 0);
+      assert(n.take_chat_count(260200).empty());
+      n.leave();
+      n.open(0, 0, kNoOutfit, "");
+      assert(n.take_chat_count(320199).empty() && n.take_chat_count(320200) == "chat: 1 in, 0 out");
+    }
 
     // The leave: nothing more goes; a line typed then is refused.
     c.leave();
@@ -765,24 +792,27 @@ int main() {
     g.take(parse(welcome(1, 1795564800000ull, 5)), 10, 0); // A repeated welcome with the same N: nothing new.
     assert(g.take_chat().empty());
     assert(g.say(2, "a", 1) && g.say(2, "b", 2) && g.say(0, "c"));
-    const auto sent = [&g](uint64_t ms, uint16_t rel, const std::string &chat) {
+    // sent: the line goes in that rel and no line goes in the one after. held: no line goes in that rel.
+    const auto goes = [](const std::vector<std::string> &out, uint16_t rel) {
+      for (const std::string &plain : out)
+        if (plain.find(rel_msg(rel, std::string(1, char(kChatOut)))) != std::string::npos)
+          return true;
+      return false;
+    };
+    const auto sent = [&](uint64_t ms, uint16_t rel, const std::string &chat) {
       const std::vector<std::string> out = g.due(ms, nullptr);
-      return out.size() == 1 && out[0].find(rel_msg(rel, chat)) != std::string::npos &&
-             g.take_chat_count() == "chat: 0 in, 1 out";
+      return out.size() == 1 && out[0].find(rel_msg(rel, chat)) != std::string::npos && !goes(out, uint16_t(rel + 1));
     };
-    const auto held = [&g](uint64_t ms) {
-      g.due(ms, nullptr);
-      return g.take_chat_count().empty();
-    };
+    const auto held = [&](uint64_t ms, uint16_t rel) { return !goes(g.due(ms, nullptr), rel); };
     assert(sent(100, 0, chat_msg(2, "a")));
-    assert(held(1100) && held(5100) && held(8000)); // a not acked yet: b waits, even past 5 s.
+    assert(held(1100, 1) && held(5100, 1) && held(8000, 1)); // a not acked yet: b waits, even past 5 s.
     g.take(parse(ack_of(1)), 8200, 0);               // The relay took a by 8200: b from 8200 + 5000 - 1000.
-    assert(held(12199) && sent(12200, 1, chat_msg(2, "b")) && sent(13200, 2, chat_msg(0, "c")));
+    assert(held(12199, 1) && sent(12200, 1, chat_msg(2, "b")) && sent(13200, 2, chat_msg(0, "c")));
     // A live change: 2 s minus the grace from the ack of b.
     g.take(parse(rel(0, notice(kSlowmode, 2))), 14300, 0);
     assert(g.take_chat() == std::vector<std::string>{"slowmode 2"} && g.take_lines().back() == "notice: slowmode");
     g.take(parse(ack_of(3)), 14400, 0);
-    assert(g.say(2, "d", 4) && held(15399) && sent(15400, 3, chat_msg(2, "d")));
+    assert(g.say(2, "d", 4) && held(15399, 3) && sent(15400, 3, chat_msg(2, "d")));
     // The relay refused d, sent in rel 3: Lua gets the seconds and d's id; the log line names the code only.
     g.take(parse(rel(1, notice(kSlowed, 4, 3))), 16500, 0);
     assert(g.take_chat() == std::vector<std::string>{"slowed 4 4"} && g.take_lines().back() == "notice: slowed");
@@ -858,7 +888,7 @@ int main() {
     const auto went = [&st](uint64_t ms, uint16_t n, const std::string &chat) {
       const std::vector<std::string> out = st.due(ms, nullptr);
       return out.size() == 1 && out[0].find(rel_msg(n, chat)) != std::string::npos &&
-             st.take_chat_count() == "chat: 0 in, 1 out";
+             out[0].find(rel_msg(uint16_t(n + 1), std::string(1, char(kChatOut)))) == std::string::npos;
     };
     assert(st.say(2, "a", 1) && st.say(2, "b", 2));
     assert(went(100, 0, chat_msg(2, "a")) && went(1100, 1, chat_msg(2, "b"))); // a not acked: b goes all the same.
