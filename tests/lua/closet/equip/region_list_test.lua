@@ -697,6 +697,18 @@ return run('region_list', {
         r, spy, lv, now, x, at = held_page(30, open, whole, 0)
         row, held = r.under(x, at(2))
         eq(row, nil) eq(held, nil, 'no offset set: not held')
+        -- Review of OL7i: 0 drawn in the tick of our set (RegenerateAllEntries empties the drawn entries at once),
+        -- the list never read drawn at our offset: the screen shows the open's view (row 0). Not held.
+        r, spy, lv, now, x, at = held_page(30, open, 0, 9)
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset ' .. whole), 1, 'our offset set from the view at row 0')
+        lv.shown = 0
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'never drawn at our offset: not held')
+        ok(not said(spy, 'a click held until its view is known'), table.concat(spy.logs, '\n'))
+        lv.shown = 9
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'no row worn')
     end,
     -- Review minor of OL7f: the keep refill (rows not ours in our list) sets no open's offset again: only the open's
     -- own fill does.

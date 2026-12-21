@@ -946,8 +946,11 @@ function RegionList.new(o)
         -- after the open's jump; controller's ruling): a click while no row is drawn and our offset is set to a whole
         -- row is held for the view of that offset (the open's scroll animation is off: fill). It acts once that offset
         -- is read back with the first drawn row on it (settle); the drawn count is not known at the click (n nil).
+        -- Review of OL7i: RegenerateAllEntries (exec 0x143d4cab0 jumps to FUN_143caffe0) sets the drawn count +0x148
+        -- to 0 at once, in the tick of our set. So 0 drawn also comes while the screen still shows the view the set
+        -- was made on. Held only once the list was read drawn at our offset (f.t, the first drawn row read, is f.x).
         local f,s=cur.fol,index_of(lv)
-        if drawn==false and #shown==0 and f and f.lo==f.x and f.hi==f.x and s==f.s then
+        if drawn==false and #shown==0 and f and f.lo==f.x and f.hi==f.x and s==f.s and f.t==f.x then
             cur.held={x=x,y=y,t=f.x,s=s,at=clock()}
             log(('region list: a click held until its view is known (pointer %s,%s; 0 drawn; %s; up to %.1f s)')
                 :format(tostring(x),tostring(y),how,RegionList.HOLD))
