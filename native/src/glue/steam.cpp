@@ -1612,7 +1612,7 @@ bool step() {
           // the Steam link too.
           if (!typed.empty() && typed[0] == '\t') {
             if (!realm_link.say(typed))
-              event("realm chat: a line refused (no welcomed session, or 4 wait)");
+              event("realm chat: a line refused (no welcomed session or 4 waiting)");
           } else if (!typed.empty()) {
             link->say(typed);
           }
