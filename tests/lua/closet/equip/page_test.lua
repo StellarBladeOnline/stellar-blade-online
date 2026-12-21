@@ -220,6 +220,7 @@ local function make(w, real, opts)
     -- pointer's units: the row drawn under x, y, else none); else R.pointer (false: none, a row: that row), else the
     -- selected row.
     function R.under(x, y)
+        if R.hold then return nil, true end -- R.hold: the list holds the click (its view not known yet).
         if R.spots then
             for _, sp in ipairs(R.spots) do
                 if x and y and x >= sp.x and x < sp.x + sp.w and y >= sp.y and y < sp.y + sp.h then return sp.row end
@@ -230,6 +231,9 @@ local function make(w, real, opts)
     end
     -- A click's row becomes the selection (R.picks counts them).
     function R.pick(r) R.picks = (R.picks or 0) + 1; R.sel = r; return true end
+    -- A held click's row (R.held_row), once; R.unholds the reasons the page dropped a held click for.
+    function R.take_held() local r = R.held_row; R.held_row = nil; return r end
+    function R.unhold(why) R.unholds = R.unholds or {}; R.unholds[#R.unholds + 1] = why end
     function R.seen() return R.selected() end -- The last read: the fake reads at once.
     function R.tick() R.ticks = R.ticks + 1 end
     function R.wheel(n) R.wheels = R.wheels or {}; R.wheels[#R.wheels + 1] = n; return true end -- Up positive.
@@ -777,6 +781,38 @@ return run('page', {
         s.clicks = 1; s.now = 2; p.tick()
         eq(R.picks, 1, 'no row under the pointer: no pick') eq(#s.wears, wears)
         eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 1)
+    end,
+    -- Task OL7h (game test of bd0b7daf6: clicks right after the Face Decorations open acted on nothing, the list's
+    -- view not known yet): a click the region list holds gets no line of the page (the list says it) and acts on
+    -- nothing then. The row the list gives at a later tick (take_held) is selected and worn as a click's. Another
+    -- click and a key drop a held click; the bind's copy of a counted click is the same click.
+    a_held_region_click_acts_when_the_list_gives_its_row = function()
+        local p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head')
+        s.clicking, s.clicks = true, 0
+        s.now = 1; p.tick()
+        eq(p.pad('select'), true) same(R.opens, {'head'})
+        local drop = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+        R.hold, R.unholds, s.mouse = true, nil, {900, 560}
+        local wears = #s.wears
+        s.clicks = 1; s.now = 1.5; p.tick()
+        eq(s.clicks, 0, 'the count read')
+        eq(R.picks, nil, 'held: no pick yet') eq(#s.wears, wears, 'held: nothing worn yet')
+        eq(count(s.logs, 'equip: a click on the head page acts on nothing: no row under the pointer'), 0,
+            'held: no line of the page')
+        same(R.unholds, {'another click came'}, 'the counted click drops an older held one')
+        eq(p.click('left'), true, "the bind's late click of the same press")
+        same(R.unholds, {'another click came'}, "the bind's copy drops nothing")
+        R.hold, R.held_row = nil, drop
+        s.now = 1.6; p.tick()
+        eq(R.picks, 1, 'the held row picked') eq(R.sel, drop)
+        same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        eq(R.held_row, nil, 'taken once')
+        p.tick()
+        eq(R.picks, 1, 'once')
+        p.key('up')
+        eq(R.unholds[#R.unholds], 'a key came')
+        p.pad('down')
+        eq(R.unholds[#R.unholds], 'a pad button came')
     end,
     -- Game test of 77214534f (a click on the worn Battle Goggles row 1 s after the Face Decorations page opened logged
     -- nothing): a counted left click a region page drops says why, each one. Off our list (over EVE) a left press

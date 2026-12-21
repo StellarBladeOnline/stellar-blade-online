@@ -41,6 +41,29 @@ local function make(p, o)
 end
 local function ours(p) return p.root.children[#p.root.children] end
 local HIDDEN_V = 2 -- ESlateVisibility Hidden.
+-- A page of n rows opened on row at (past RegionList.CHUNK: put in by the ticks, as Face Decorations), its open row
+-- selected, no offset of ours set yet: the view drawn from first, shown entries. On a clock the test moves (now.t).
+-- Returns r, spy, lv, now and the pointer x and y of the middle of drawn row i.
+local function held_page(n, at, first, shown)
+    F.reset()
+    require('closet.debug').on = false
+    local p = F.page({})
+    local now = {t = 10}
+    local r, spy = make(p, {clock = function() return now.t end})
+    local many = {}
+    for i = 0, n - 1 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+    r.open('custom', many, nil, p.lv, 'custom:' .. at)
+    local lv = p.overlay.children[2]
+    local k = 0
+    while lv.sel == nil do r.tick(); k = k + 1; ok(k < 20, 'the open row put in') end
+    lv.first, lv.shown = first, shown
+    local R = RegionList.ROWS
+    return r, spy, lv, now, R.x + R.w / 2, function(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
+end
+local function said(spy, text)
+    for _, m in ipairs(spy.logs) do if m:find(text, 1, true) then return true end end
+    return false
+end
 
 return run('region_list', {
     -- Game check of 783c1d250: while the Nano Suit search types, the list takes no focus (its fill nor its keep).
@@ -476,6 +499,144 @@ return run('region_list', {
         local t = 14 - R.full + 1
         ok(why:find(('the scroll offset not known (first drawn row %d, offset set %d)'):format(t, t), 1, true), why)
     end,
+    -- Task OL7h (game test of bd0b7daf6: clicks 297 ms and 464 ms after the Face Decorations open read "the scroll
+    -- offset not known (first drawn row 11, offset set nil)"; controller's ruling): a click that finds no row because
+    -- the view is not known yet is held (pointer, first drawn row, drawn count) for up to RegionList.HOLD s. Once the
+    -- offset is read back as a whole row equal to the first drawn row at the click, the page takes the row under the
+    -- held pointer at that offset (take_held), once.
+    a_held_click_acts_on_the_same_view_once_its_offset_is_read_back = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1 -- Follow's first set: the open row the last whole row.
+        local r, spy, _, now, x, at = held_page(30, open, whole, 9)
+        local row, held = r.under(x, at(2))
+        eq(row, nil, 'no row yet') eq(held, true, 'held')
+        ok(said(spy, ('region list: a click held until its view is known (pointer %s,%s; 9 drawn; the scroll offset '
+            .. 'not known (first drawn row %d, offset set nil)'):format(tostring(x), tostring(at(2)), whole)),
+            table.concat(spy.logs, '\n'))
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'set, not read back yet')
+        now.t = 10.3; r.tick()
+        local got = r.take_held()
+        ok(got ~= nil, 'read back: the held row') eq(got and got.id, 'custom:' .. (whole + 2), 'row 2 of the view')
+        eq(r.take_held(), nil, 'once')
+        ok(said(spy, ('region list: the held click acts on row %d of the list (custom:%d) under the offset %d')
+            :format(whole + 2, whole + 2, whole)), table.concat(spy.logs, '\n'))
+    end,
+    -- Task OL7h: a wrong row is worse than a lost click (one click wears). The held click is dropped, with one line
+    -- saying why, when the view known is not the one it was made on: the list scrolled, the offset read back is
+    -- another row or a part of a row, the drawn count changed.
+    a_held_click_on_another_view_is_dropped = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1
+        -- The list scrolled before our offset was set.
+        local r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        lv.first = whole - 1
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: the list scrolled (first drawn row %d, %d at the click)')
+            :format(whole - 1, whole)), table.concat(spy.logs, '\n'))
+        -- Our offset read back is not the first drawn row at the click (the game's 297 ms click: row 11).
+        r, spy, lv, now, x, at = held_page(30, open, whole - 2, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        for i = 1, 3 do now.t = 10 + i / 10; r.tick() end
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: our offset shows the list from row %d, the click was made '
+            .. 'on the view from row %d'):format(whole, whole - 2)), table.concat(spy.logs, '\n'))
+        -- At the list's end the offset read back is a part of a row.
+        r, spy, lv, now, x, at = held_page(15, 14, 6, 9)
+        lv.rows = 8.5 -- The view holds 8.5 rows: 15 rows back-fill to 6.5.
+        eq(select(2, r.under(x, at(2))), true)
+        for i = 1, 3 do now.t = 10 + i / 10; r.tick() end
+        eq(r.take_held(), nil)
+        ok(said(spy, 'region list: a held click dropped: the offset read back is a part of a row (6.35 to 6.70)'),
+            table.concat(spy.logs, '\n'))
+        -- The drawn count is not the one at the click.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 10)
+        eq(select(2, r.under(x, at(2))), true)
+        now.t = 10.2; r.tick()
+        lv.shown = 9
+        now.t = 10.3; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, 'region list: a held click dropped: 9 drawn, 10 at the click'), table.concat(spy.logs, '\n'))
+    end,
+    -- Task OL7h: the held click is dropped after RegionList.HOLD s, at another click or key, when the selection moved
+    -- and when the page closes.
+    a_held_click_ends_after_the_hold_at_other_input_and_on_close = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1
+        local r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        now.t = 10 + RegionList.HOLD + 0.5; r.tick()
+        now.t = now.t + 0.1; r.tick()
+        eq(r.take_held(), nil, 'the hold ran out')
+        ok(said(spy, ('region list: a held click dropped: the hold ran out (%.1f s)'):format(RegionList.HOLD)),
+            table.concat(spy.logs, '\n'))
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        eq(select(2, r.under(x, at(3))), true, 'the second click held')
+        ok(said(spy, 'region list: a held click dropped: another click came'), table.concat(spy.logs, '\n'))
+        r.unhold('a key came')
+        ok(said(spy, 'region list: a held click dropped: a key came'), table.concat(spy.logs, '\n'))
+        for i = 1, 3 do now.t = 10 + i / 10; r.tick() end
+        eq(r.take_held(), nil, 'none left after the key')
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        eq(r.wheel(1), true, 'the wheel moved the selection')
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, 'region list: a held click dropped: the selection moved'), table.concat(spy.logs, '\n'))
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        r.close()
+        ok(said(spy, 'region list: a held click dropped: the page closed'), table.concat(spy.logs, '\n'))
+        eq(r.take_held(), nil)
+        -- Review of OL7h: our copy freed under a held click (the tick's dead page).
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        F.free(F.made[#F.made])
+        r.tick()
+        ok(said(spy, 'region list: a held click dropped: the page closed'), table.concat(spy.logs, '\n'))
+        eq(r.take_held(), nil)
+    end,
+    -- Review of OL7h: the open's scroll into view lands at once (no animated part offset in transit that a held click
+    -- would resolve at our whole row): the animation is off before the open selects and scrolls, at the open and when
+    -- the open's row is put in by a later tick.
+    the_open_scrolls_into_view_with_no_animation = function()
+        local function before(a, b)
+            local i, j
+            for k, c in ipairs(F.calls) do
+                if c == a and not i then i = k end
+                if c == b and not j then j = k end
+            end
+            return i ~= nil and j ~= nil and i < j
+        end
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r = make(p)
+        local many = {}
+        for i = 0, 11 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        r.open('custom', many, nil, p.lv, 'custom:3')
+        ok(before('SetScrollAnimationEnabled false', 'BP_SetSelectedItem'), table.concat(F.calls, '\n'))
+        ok(before('SetScrollAnimationEnabled false', 'BP_ScrollItemIntoView'), table.concat(F.calls, '\n'))
+        local open = RegionList.CHUNK + 8
+        held_page(30, open, 0, 9)
+        ok(before('SetScrollAnimationEnabled false', 'BP_SetSelectedItem'), 'late: ' .. table.concat(F.calls, '\n'))
+        ok(before('SetScrollAnimationEnabled false', 'BP_ScrollItemIntoView'), 'late: ' .. table.concat(F.calls, '\n'))
+    end,
+    -- Review of OL7h: a click is held only before any offset of ours. After a set that lands a part of a row at the
+    -- list's end, a click in the frame before its read back acts on nothing (the view may be a part offset of the
+    -- same first drawn row).
+    no_click_is_held_once_an_offset_of_ours_is_set = function()
+        local r, spy, lv, now, x, at = held_page(15, 14, 6, 9)
+        lv.rows = 8.5 -- 15 rows back-fill to 6.5.
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset 7'), 1, 'our offset set')
+        local row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'not held')
+        ok(not said(spy, 'a click held until its view is known'), table.concat(spy.logs, '\n'))
+    end,
     -- Review minor of OL7f: the keep refill (rows not ours in our list) sets no open's offset again: only the open's
     -- own fill does.
     a_refill_sets_no_opens_offset = function()
@@ -524,7 +685,8 @@ return run('region_list', {
         while r.filling() do r.tick() end
         lv.select(1) r.tick() r.tick()
         eq(check(3, 'at the top'), 'custom:3')
-        eq(F.count('SetScrollAnimationEnabled false'), 1, 'no scroll animation on our list')
+        -- The open's fill and follow's first set (review of OL7h: the open's scroll into view lands at once too).
+        eq(F.count('SetScrollAnimationEnabled false'), 2, 'no scroll animation on our list')
         -- Keys move the selection to row 13: the engine scrolls by a part of a row (first drawn row 6).
         lv.select(13) lv.offset, lv.first = 6.6, 6
         all('a part of a row')
