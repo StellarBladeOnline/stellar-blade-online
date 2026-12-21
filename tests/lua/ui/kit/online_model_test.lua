@@ -4,7 +4,8 @@
 -- The Online page's arrangement (ui/kit/online_model.lua): its categories in the solo state and in a Coop session,
 -- each with its sections and the rows visible now. No Test tools category and no row that opens the SBO menu: F5
 -- keeps them. Every row of today's main page and Options is placed once or left out with a reason. Hidden rows, empty
--- sections and empty categories drop; Report a problem shows under Help while the bug report form is there. The order stays the same from call to call. Only ui/kit/online_page.lua requires
+-- sections and empty categories drop; Report a problem shows under Help while the bug report form is there, in Online
+-- too, where it is Help's only row. The order stays the same from call to call. Only ui/kit/online_page.lua requires
 -- it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local O=require('ui.kit.online_model')
@@ -87,6 +88,11 @@ for _,cat in ipairs(page.categories(hosting({online=true}))) do
     end
 end
 assert(ids(page.categories(SOLO))=='session world combat modes controls display others photo saves help')
+-- Help in Online (her decision of 2026-12-21): Report a problem alone, while the bug report form is there.
+got=ids(page.categories(hosting({online=true,bug_form=true,version='0.9.0'})))
+assert(got=='session players help',got)
+assert(find(page.categories(hosting({online=true,bug_form=true,version='0.9.0'})),'help','help')=='bug_form',
+    'Online: no Guide, no Write a bug report, no Version')
 
 -- Each category's sections and rows with every row shown.
 local BOTH={

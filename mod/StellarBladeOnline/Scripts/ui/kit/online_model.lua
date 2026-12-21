@@ -83,8 +83,9 @@ M.CATEGORIES={
 }
 -- In Online (ctx.online, her decision of 2026-12-05) the page shows only what serves play: the session's rows to play
 -- in a group with friends (host, find, join, invite, chat, leave), its players and the modules' blocks (the character,
--- the SBO name). No setting row: the SBO server decides play there.
-M.ONLINE={session=true,players=true}
+-- the SBO name). No setting row: the SBO server decides play there. Help shows with Report a problem alone (her
+-- decision of 2026-12-21): a category named with a set of rows shows those rows only.
+M.ONLINE={session=true,players=true,help={[M.REPORT]=true}}
 -- The category of the modules' blocks (ui/kit/online_page.lua's Page.with_blocks): SBO's account, the staff tools.
 M.BLOCKS='sbo'
 -- Today's rows the page leaves out, each with why.
@@ -110,8 +111,10 @@ function M.new()
                 local sections={}
                 for _,sec in ipairs(cat.sections) do
                     local rows={}
+                    local only=ctx.online and type(M.ONLINE[cat.id])=='table' and M.ONLINE[cat.id]
                     for _,row in ipairs(sec.rows) do
-                        if made[row] then for _,r in ipairs(made[row]) do rows[#rows+1]=r end
+                        if only and not only[row] then -- Not one of the rows this category keeps in Online.
+                        elseif made[row] then for _,r in ipairs(made[row]) do rows[#rows+1]=r end
                         elseif ctx.online and OPT[row.key or row.id]==row then -- No setting row in Online.
                         elseif not row.show or row.show(ctx) then rows[#rows+1]=row end
                     end
