@@ -57,6 +57,8 @@ local secs=form.sections(w)
 local box=secs[1].rows[2].box
 assert(box.text=='' and box.count=='0/2000' and box.hint==f.hint and secs[1].rows[1].desc==f.about)
 assert(form.hints(w)==f.hints and f.hints:find(w.hint.select,1,true),'The mock\'s key hints')
+-- The French hint of the box ends with the mock's period.
+assert(T.fr.bugreport.form.hint=='Ce qui s\'est passé, et ce que vous faisiez juste avant.')
 -- The answer line under Send to staff: {text=, tone=} or nil.
 local function said()
     local s=form.sections(w)

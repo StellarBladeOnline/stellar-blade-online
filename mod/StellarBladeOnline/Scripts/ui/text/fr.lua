@@ -931,7 +931,7 @@ return {
             title='Signaler un problème',
             reason='Raison',
             description='Description',
-            hint='Ce qui s\'est passé, et ce que vous faisiez juste avant',
+            hint='Ce qui s\'est passé, et ce que vous faisiez juste avant.',
             sent='Ce qui sera envoyé',
             kb='%d Ko',
             kb_end='%d Ko, la fin du fichier',
