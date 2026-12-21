@@ -613,9 +613,10 @@ the keys page our lists too.
 | The Custom list and the region pages (Head, Weapons, Presets) | The closet scrolls its list's view by 8 rows (`RegionList.ROWS.full`), at most to the first or the last page. The selection stays, as with the wheel |
 | Mix and Match | The region before or the next one, wrapping |
 
-A list that fits its page does not move and makes no sound. In Camera/Lighting, Make preview, a closet page over the
-list (a Yes/No question, Colour and options), the search box and the game's stats page the closet does nothing with
-these keys. A held key pages once. On a region page the triggers no longer zoom: the right stick does (up zooms in).
+A list of the closet's that fits its page does not move and makes no sound. In Camera/Lighting, Make preview, a closet
+page over the list (a Yes/No question, Colour and options), the search box and the game's stats page the closet does
+nothing with these keys. A held key pages once. On a region page the triggers no longer zoom: the right stick does (up
+zooms in).
 
 How a press arrives (Ghidra, build 26123051):
 

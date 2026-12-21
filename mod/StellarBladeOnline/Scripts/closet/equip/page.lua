@@ -4257,9 +4257,12 @@ function EquipPage.new(o)
             -- FUN_141dd0d00 in its own calls (its list open, its logic's vtable entry FUN_141db38a0, the unlock end
             -- FUN_141dbd430 of its logic tick) [V Ghidra 26123051]: those reads unlock its tiles and note the focus.
             if not up then sense.at=t
-            elseif not was and not pace.up_said then
-                pace.up_said=true
-                log('equip: the reads as the page comes up count as input')
+            elseif not was then
+                if o.page_presses then o.page_presses() end -- 1 and 3 pressed while it was closed: no input here.
+                if not pace.up_said then
+                    pace.up_said=true
+                    log('equip: the reads as the page comes up count as input')
+                end
             end
             -- Our buttons from the first read (their rows before SB fills its Comrades tiles); the build spreads
             -- its tiles. Our buttons never stop the page's reads: one line a Lua load when they raise.

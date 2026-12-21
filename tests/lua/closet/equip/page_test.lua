@@ -3721,6 +3721,26 @@ return run('page', {
         eq(stills[#stills], true, 'still again after SENSE s') eq(bstills[#bstills], true)
         eq(count(s.logs, 'equip: the reads as the page comes up count as input'), 1)
     end,
+    -- The native part counts the keys 1 and 3 with the page closed too (a chat line): dropped as the page comes up, so
+    -- they keep no read awake. A press made on the page still does.
+    keys_1_and_3_from_before_the_page_are_dropped = function()
+        local tick = EquipPage.TICK
+        EquipPage.TICK = 0.1
+        local good, why = pcall(function()
+            local p, s, L = make({})
+            s.mouse = {500, 700}
+            local last
+            L.tick = function(still) last = still; return L.kind end
+            s.page = 2; s.now = 10; p.tick() -- The last read off the page: its EquipPage.SENSE s count from here.
+            s.page = 1; s.pg_up, s.pg_down = 2, 1
+            s.now = 10.15; p.tick() eq(s.pg_up + s.pg_down, 0, 'read')
+            s.now = 10.35; p.tick() eq(last, true, 'no input since the page came up')
+            s.pg_down = 1; s.now = 10.36; p.tick()
+            s.now = 10.5; p.tick() eq(last, false, 'a press on the page is input')
+        end)
+        EquipPage.TICK = tick
+        if not good then error(why, 0) end
+    end,
     -- forget on a tab change (or the menu closing) closes the region list and puts SB's widgets back.
     a_tab_change_closes_the_region_page = function()
         local p, s, _, _, _, _, R = on_button({}, 'legs')
@@ -5742,6 +5762,24 @@ return run('page', {
             s2.pg_down = 1; p2.tick() eq(R2.wheels, nil, 'Mix and Match: no page')
             eq(p2.pad('sub_right'), true) eq(R2.opens[#R2.opens], 'base', 'RT still steps the region')
             eq(R2.wheels, nil)
+        end)
+    end,
+    -- Make preview over a Mix and Match list: the keys 1 and 3 change no region under the guide. After it they do.
+    page_keys_change_no_region_in_make_preview = function()
+        with_more(function()
+            local c = fake_cam()
+            function c.shot() return {} end
+            local p, s, _, _, _, B, R = on_button({}, 'mix', {cam = c})
+            s.pm.grid = function() return {{id = 'base', empty = false}, {id = 'torso', empty = false}} end
+            p.pad('select') B.focus_id = 'torso'; p.pad('select')
+            R.sel = {id = 'Top:t', slot = 'Top', fit = 't'}
+            p.tick() eq(p.key('picture'), true) eq(s.guide, true, 'the guide shows')
+            local n = #R.opens
+            s.pg_up = 1; p.tick() s.pg_down = 1; p.tick()
+            eq(s.pg_up + s.pg_down, 0, 'read') eq(#R.opens, n, 'no region') eq(s.guide, true) eq(R.wheels, nil)
+            eq(p.key('back'), true) eq(s.guide, false)
+            s.now = s.now + EquipPage.PAGE_PAIR + 0.1; p.tick()
+            s.pg_down = 1; p.tick() eq(R.opens[#R.opens], 'base', '3 steps the region again')
         end)
     end,
     -- Task OL8m (game test: neither key moved the Head and Weapons pages): SB's own triggers never reach its logic over
