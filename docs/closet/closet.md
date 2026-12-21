@@ -320,6 +320,9 @@ game's lists:
   click. A third click starts a new pair.
 - Up and Down move the selection and wear nothing. On a pad the D-pad and the stick move it, Confirm wears it.
 - A wear still sends the Online look as before. Select on the worn row takes it off, as before.
+- With an outfit of the closet worn, a double click, Enter, Space or the pad's Confirm on the row the game itself has
+  equipped takes the closet's outfit off, each time. One click does not. With nothing of the closet's worn over that
+  list the row is the game's alone (see "The game's own equipped row" below).
 
 EVE shows the worn look only: a selected row puts no preview of its look on her, a comrade shows its closet choice
 (controller's ruling, `EquipPage.PREVIEW = false`). Setting `EquipPage.PREVIEW` to true in `equip/page.lua` turns the
@@ -335,6 +338,39 @@ components while it is worn (in the game test `SB.Earring_010` stayed on for 75 
 keeps it from the engine's collector was not read in Ghidra. Game test of
 `8d4f40acc`: Enter on Black Rectangle (`SB.Earring_010`) 1.5 s after its warm found it in memory loaded its mesh, AnimBP
 and physics asset on the game thread (172 ms).
+
+#### The game's own equipped row
+
+The closet learns that the game equipped a suit from the list: the row with the game's badge is another one than at the
+last read. The game's equip (`FUN_141dcbd40`, build 26123051) gives no such change when the pressed row is the one it has
+equipped already. What it does then depends on the slot:
+
+| Slot | A press on the row the game has equipped |
+| --- | --- |
+| Nano Suit, Drone, Lily, Adam: the default suit | Nothing (a message). |
+| The same slots, another suit, the default not owned | Nothing. |
+| The same slots, another suit, the default owned | The game puts the default suit on. |
+| Glasses, Earrings | The game takes the piece off. |
+
+So the closet takes its own outfit off itself on such a press (`pace.take_own` in `equip/page.lua`). A press on a row the
+game has not equipped stays with the game's equip and the badge rule: it acts once.
+
+- Enter, Space and the pad's Confirm: while an outfit of the closet is worn over the selected equipped row, the native
+  hold keeps Confirm and the triggers from the game (level 3, as on our own rows). The game's piece stays on. This holds
+  on the Nano Suit, Glasses, Earrings and comrades' lists.
+- A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
+  mouse: a list click reaches the game through the list's own listener (`FUN_141df1220`, which calls `FUN_141dc0f20`). A
+  player who owns the default suit and has another one equipped gets the default suit from the game on that double click,
+  as with no closet. Only a native change can keep it.
+- A double click on the equipped Glasses or Earrings row: the game takes its piece off, the closet's stays on. The next
+  double click equips the game's piece again and takes the closet's off. Never both off in one press.
+- The Hair Salon has other code (`FUN_141e28e30` equips the tile's hair) and stays as it was: the game's Apply takes the
+  closet's hair off once the game's badge shows on a tile.
+
+The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
+own type comes back when that outfit comes off and when the menu closes. On a comrade's list the game's badge is off
+while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge is the flag `Equiped` of the
+game's list item. The closet writes it on the comrades' lists and in the salon only.
 
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with

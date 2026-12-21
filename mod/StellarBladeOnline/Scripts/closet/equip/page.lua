@@ -200,9 +200,9 @@
 --   The pause menu off tab 1 with no Hair Salon up: forget (the studio drops its look, no engine call).
 --   The native hold (native/src/closet/equip_hold.h) keeps SB's Equipment and Hair Salon actions from SB: the level
 --     hold(n) asked (1 all: a closet page or the camera mode, where Lua takes Back), else 3 (pick: Confirm and the
---     triggers, SB's Back still works) while our row is selected in SB's list (list.selected()) or our tile in the Hair
---     Salon (salon.shown() and salon.selected()), else 0. Read every frame (a Confirm right after a move is held), sent
---     only on a change. 0 on forget, stop, the menu closing, a tab change, the salon going down and an error in the
+--     triggers, SB's Back still works) while our row is selected in SB's list (list.selected()), SB's own equipped row
+--     with ours worn over it (pace.on_own) or our tile in the Hair Salon (salon.shown() and salon.selected()), else 0.
+--     Read every frame (a Confirm right after a move is held), sent only on a change. 0 on forget, stop, the menu closing, a tab change, the salon going down and an error in the
 --     page's reads (one log line; 0 and the top hold off on every frame until a list read runs clean). The first
 --     tick sends 0, so a Lua reload leaves no hold.
 local Fits=require('closet.fits')
@@ -628,6 +628,7 @@ function EquipPage.new(o)
     end
     -- Our rows of the kind's list marked worn by the closet's choices now.
     local function mark_worn(target,kind)
+        pace.ov=nil -- Our choices changed (pace.over).
         local by={}
         -- A comrade's own choice (studio.comrade_wear), not EVE's.
         if Comrades.is(kind) then by.FullOutfit=studio.comrade_worn(kind)
@@ -653,6 +654,48 @@ function EquipPage.new(o)
         if not hit then return end
         if #c==0 then o.closet.off() else o.closet.wear(c) end
         mark_worn(target,kind)
+    end
+    -- Task OL8i (game test of 2993fd55f: a double click on SB's suit took ours off once, never again): SB's equip
+    -- FUN_141dcbd40 on the item it has equipped already equips no new one. The player's default suit or costume
+    -- (FUN_141c7ab60, call at 0x141dcc70a) stays. Another suit stays too when she does not own the default
+    -- (FUN_141c3f910 at 0x141dcc875), else SB puts the default on. A slot with no default (Glasses, Earrings) is
+    -- emptied (FUN_141cc3bb0) [V Ghidra 26123051]. With no new badge equip_rules sees no equip. So a press on the row
+    -- SB has equipped takes ours off here.
+    -- shortcut: a double click reaches SB past the hold (its list listener FUN_141df1220 calls FUN_141dc0f20), so SB may
+    -- still put her default suit on for another one; hold FUN_141dc0f20 in the DLL to keep it.
+    -- Whether kind's list has a closet choice worn over SB's row (what drop takes off). Kept for a TICK: read each frame.
+    function pace.over(kind)
+        local v,t=pace.ov,clock()
+        if v and v.kind==kind and t<v.till then return v.on end
+        local on
+        if Comrades.is(kind) then on=studio.comrade_worn(kind)~=nil
+        else local _,hit=without(worn(),kind); on=hit end
+        pace.ov={kind=kind,on=on,till=t+EquipPage.TICK}
+        return on
+    end
+    -- The pad's and keys' selection is SB's own equipped row with ours worn over it: Select is ours there (level).
+    function pace.on_own(still)
+        return cur~=nil and cur.target==list and cur.kind~=nil and list.own_selected(still) and pace.over(cur.kind)
+    end
+    -- A double click, or Select (kept: the native hold keeps it from SB), on SB's row i of kind's list. True when it took
+    -- ours off.
+    function pace.take_own(kind,i,kept)
+        pace.ov=nil
+        if not (i and i>=0 and pace.over(kind)) then return false end
+        if not list.own_at(i) then
+            -- SB equips it now. With its own piece off since the last equip that alias is no new one: a new one from here.
+            if base_kind==kind and base_alias~=nil and list.alias_at(i)==base_alias then base_alias=nil end
+            return false
+        end
+        local alias=list.worn_alias()
+        if base_kind==kind and alias~=nil and alias~=base_alias and not (list.settling and list.settling()) then
+            return false -- This press's own equip by SB: equip_rules takes ours off at the next read.
+        end
+        -- SB's double click takes its glasses or earrings off itself (no hold keeps the mouse from it): never both.
+        if not kept and (kind=='face' or kind=='earring') then return false end
+        drop(kind,list)
+        log(("equip: a press on SB's own equipped %s row takes ours off"):format(kind))
+        return true
     end
 
     -- The row under the cursor now: {row, kind, target} (in the salon tile: SB's tile object under it). still: the
@@ -1280,6 +1323,11 @@ function EquipPage.new(o)
     -- one caller is SBO_EquipInven_SelectRow; FUN_141dc9560 calls it on 'ListFocusChanged' at 0x141dc9722]. The mouse
     -- moves only the hover: nothing given back only when SB's selection (sel, list.hovered's third
     -- value) moved since the bar was set (pace.bar.sel).
+    -- Task OL8i: pace.OWN stands for SB's own equipped row with ours worn over it (pace.on_own): Select there leaves
+    -- SB's piece alone on, so its bar reads Equip. A move of the selection from it to any row of the list leaves the bar
+    -- to SB. SB's E on that row stays on EVE's lists: it is SB's item flag Equiped, which the closet writes on a
+    -- comrade's list and in the salon only (list.lua sb_badge).
+    pace.OWN={own=true}
     function pace.sb_equip(row,sb_row,on_list,sel)
         local b=pace.bar
         local want=row and (row.worn and 'UnEquip' or 'Equip') or nil
@@ -1288,15 +1336,17 @@ function EquipPage.new(o)
             pace.bar=nil
             local now=U.valid(b.w) and full(b.w)==b.full and U.text(b.w.IndicatorType) or nil
             local back=pace.part(b.was)
-            local moved=sb_row and b.list and sel~=b.sel
+            local moved=(sb_row or b.own and sel~=nil) and b.list and sel~=b.sel
             if moved and now and pace.same(pace.part(now),b.want) then
-                why('bar sb sel',"SB's bar type left to SB: its selection moved from our row to its own")
+                if b.own then why('bar own sel',"SB's bar type left to SB: its selection left its equipped row")
+                else why('bar sb sel',"SB's bar type left to SB: its selection moved from our row to its own") end
             end
             if now and not moved and pace.same(pace.part(now),b.want) and not pace.same(back,b.want) then
                 local to=back..now:sub(#b.want+1)
                 b.w.IndicatorType=FName(to)
                 b.w:EventNotification('Refresh')
-                why('bar back '..to,("SB's bar type back as our Custom row leaves: %s -> %s"):format(now,to))
+                if b.own then why('bar own back '..to,("SB's bar type back on its equipped row: %s -> %s"):format(now,to))
+                else why('bar back '..to,("SB's bar type back as our Custom row leaves: %s -> %s"):format(now,to)) end
             end
             b=nil
         end
@@ -1314,10 +1364,15 @@ function EquipPage.new(o)
         local set=want..now:sub(#base+1)
         -- SB's own type: the bar's unless it still reads ours.
         local was=b and b.w and pace.same(base,b.want) and b.was or now
-        pace.bar={want=want,w=w,full=b and b.full or full(w),was=was,set=set,at=clock()+List.QUIET,list=on_list,sel=sel}
+        pace.bar={want=want,w=w,full=b and b.full or full(w),was=was,set=set,at=clock()+List.QUIET,list=on_list,sel=sel,
+            own=row.own}
         if pace.same(now,set) then return end
         w.IndicatorType=FName(set)
         w:EventNotification('Refresh')
+        if row.own then
+            why('bar own '..set,("SB's bar on its equipped row: %s -> %s, as ours is worn over it"):format(now,set))
+            return
+        end
         why('bar '..set,("SB's bar on our Custom row: %s -> %s, as the row is %s"):format(now,set,
             row.worn and 'worn' or 'not worn'))
     end
@@ -2718,7 +2773,7 @@ function EquipPage.new(o)
             pace.dbl=nil
             if not pace.dbl_said then
                 pace.dbl_said=true
-                log('equip: a double click on the row the click before was on wears the row')
+                log('equip: a double click on the row the click before was on acts on the row')
             end
             return true
         end
@@ -2848,7 +2903,7 @@ function EquipPage.new(o)
     local function select(now,warm)
         now=now or read(cur and cur.kind)
         local row=now.row
-        if not row then return false end
+        if not row then return now.target==list and pace.take_own(now.kind,now.i,sent==3 and pace.held) end
         pace.due=nil -- The last Select wins.
         if row.action=='make_thumbs' then
             local good,line=o.thumbs.run(false,nil,true) -- menu: the run skips the SBO menu's wait.
@@ -2889,6 +2944,8 @@ function EquipPage.new(o)
         return a.x~=nil and a.y~=nil and b.x~=nil and b.y~=nil
             and math.abs(a.x-b.x)+math.abs(a.y-b.y)<require('closet.equip.camera').DRAG
     end
+    -- A list row's name for the pair of a double click: ours by its id, SB's by its index.
+    function pace.row_id(row,i) return row and row.id or i and i>=0 and 'SB row '..i or nil end
     -- Task OL8f (game test of ec0cc68b4: 4 double clicks wore nothing, no entry of SB's list ever read hovered): the row
     -- a left click on SB's list acts on (list.pressed), at once: no wait for a hover. A counted press leaves its row and
     -- place in pace.dbl. Its double click acts on that row only: the same place, the same list, still SB's selection.
@@ -2902,16 +2959,17 @@ function EquipPage.new(o)
             if how=='double' then was=d and d.i~=nil end
             row,i,cause,line=list.pressed(x,y,RegionList.ROWS,was)
         end
+        local id=pace.row_id(row,i)
         if how=='counted' then
-            pace.dbl=not front and {kind=now.kind,id=row and row.id,i=i>=0 and i or nil,x=x,y=y,at=clock()} or nil
+            pace.dbl=not front and {kind=now.kind,id=id,i=i>=0 and i or nil,x=x,y=y,at=clock()} or nil
             local at=pace.pressed
             at.id,at.x,at.y=row and row.id or {},x,y -- {}: not one of our rows, so its place names it.
             at.line=line -- What was read, for the log of a double click refused with it (pace.press_sure).
         elseif how=='double' and not front then
             if not d then cause='its first press is not known, or other input came between'
             elseif d.kind~=now.kind or not pace.near(d,{x=x,y=y}) then cause='its first press was at another place'
-            elseif i>=0 and d.i and d.id~=(row and row.id) then cause='its first press was on another row'
-            elseif row then d.id=row.id end -- pace.double pairs them.
+            elseif i>=0 and d.i and d.id~=id then cause='its first press was on another row'
+            elseif id then d.id=id end -- pace.double pairs them.
         end
         if not cause then return row,i end
         if how~='counted' then pace.dbl=nil end
@@ -3278,7 +3336,7 @@ function EquipPage.new(o)
         -- Our Exterior button: pick (SB's Confirm would open its Nano Suit list; its Cancel leaves the grid as from
         -- SB's own buttons).
         if #stack==0 and focus.id then return 3 end -- The frame's read (pass).
-        return ours() and 3 or 0
+        return (ours() or pace.on_own(clock()-pace.sense.at>=EquipPage.SENSE)) and 3 or 0
     end
     -- On our Exterior button with no page: select opens its region; back is SB's (its Cancel passes the pick hold and
     -- leaves the grid, as from SB's own buttons); nil off it.
@@ -3794,8 +3852,14 @@ function EquipPage.new(o)
         -- on the tile under the cursor wears it.
         if now.target==salon then
             if now.row and before and now.row.id==before.id then return select(now) end
-        elseif now.row and pace.double(now.kind,now.row.id,how) then return select(now)
-        elseif not now.row then pace.dbl=nil end
+        else
+            local id=pace.row_id(now.row,now.i)
+            if not id then pace.dbl=nil
+            elseif pace.double(now.kind,id,how) then
+                if now.row then return select(now) end
+                if now.target==list and pace.take_own(now.kind,now.i) then hover(now); return true end
+            end
+        end
         hover(now)
         return now.row~=nil
     end
@@ -4504,8 +4568,12 @@ function EquipPage.new(o)
             -- our worn row of SB's list too (SB gives a row past its own Equip, list_layout); not worn, SB's own.
             local lrow=#stack==0 and not (cam_on or stats) and cur and cur.target==list and cur.row
             local crow=custom_only() and not cam_on and region.seen() or lrow and lrow.fit and lrow.worn and lrow or nil
-            local fine_eq,e_eq=pcall(pace.sb_equip,crow and crow.fit and crow or nil,
-                #stack==0 and cur and cur.target==list and cur.row==nil,crow~=nil and crow==lrow,cur and cur.sel)
+            if #stack==0 and not (crow or lrow or cam_on or stats) and pace.on_own(t-sense.at>=EquipPage.SENSE) then
+                crow=pace.OWN
+            end
+            local fine_eq,e_eq=pcall(pace.sb_equip,crow and (crow.fit or crow.own) and crow or nil,
+                #stack==0 and cur and cur.target==list and cur.row==nil,crow~=nil and (crow==lrow or crow.own),
+                cur and cur.sel)
             if not fine_eq then why('sb_equip',"SB's Equip hint on our Custom row: "..tostring(e_eq)) end
             -- A custom outfit row of SB's list: its favourite mark (G, R3, a click on this hint).
             local fr=#stack==0 and not (cam_on or stats) and cur and cur.target==list and cur.row

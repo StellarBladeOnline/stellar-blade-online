@@ -1379,6 +1379,27 @@ return run('list', {
         local _, at = l.worn_alias()
         eq(at, 3, 'the engine index of SB\'s worn row')
     end,
+    -- Task OL8i: SB's own equipped row by its index and by the selection. Our worn row is none.
+    sbs_equipped_row_is_known_at_an_index_and_at_the_selection = function()
+        F.reset()
+        local p = F.page({items = sb(4), focused = 1})
+        local l = make(p, {rows = function()
+            local r = F.rows(3)
+            r[2].worn = true
+            return r
+        end})
+        eq(l.own_at(1), false, 'no list read yet') eq(l.own_selected(), false)
+        l.tick()
+        p.lv.items[2].Equiped = true
+        eq(l.own_at(1), true) eq(l.own_at(0), false) eq(l.own_at(-1), false) eq(l.own_at(nil), false)
+        eq(p.lv.items[6].Equiped, true) eq(l.own_at(5), false, 'our worn row')
+        for i, want in pairs({[1] = false, [2] = true, [3] = false, [6] = false}) do
+            p.lv.sel = p.lv.items[i]
+            l.tick(); eq(l.own_selected(), want, 'item ' .. i .. ' selected')
+        end
+        p.lv.sel = nil; l.tick(); eq(l.own_selected(), false, 'nothing selected')
+        l.forget(); eq(l.own_at(1), false, 'after forget') eq(l.own_selected(), false)
+    end,
     -- Measured in game: the Equiped flags are read once a pass; a new pass reads them again.
     worn_alias_reads_the_rows_once_a_pass = function()
         F.reset()
@@ -2652,8 +2673,13 @@ return run('list', {
         eq(l.mark('Equiped', function(r) return r.fit == 'a' end), false, "SB's badge stays off")
         eq(a.Equiped, true) eq(b.Equiped, false, 'the badge moved') eq(items[2].Equiped, false)
         eq(F.count('RegenerateAllEntries'), before + 1, 'the moved badge drawn at once')
+        -- Task OL8i: the row SB has equipped stays known while its badge is off.
+        eq(l.own_at(1), true, "SB's equipped row, its badge off") eq(l.own_at(0), false) eq(l.own_at(4), false)
+        p.lv.sel = items[2]; l.tick(); eq(l.own_selected(), true)
+        p.lv.sel = items[1]; l.tick(); eq(l.own_selected(), false)
         eq(l.mark('Equiped', function() return false end), true, 'the closet outfit off')
         eq(items[2].Equiped, true, "SB's badge back") eq(l.worn_alias(), 'BS_1')
+        eq(l.own_at(1), true) eq(l.own_at(0), false)
         eq(l.aim(nil), false, 'nothing taken off: nothing to give back')
         -- LB/RB to Adam's Clothes in the same list: it opens on his own worn row.
         local adam = sb(3, 10)

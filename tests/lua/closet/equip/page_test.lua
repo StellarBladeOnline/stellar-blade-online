@@ -132,6 +132,10 @@ local function make(w, real, opts)
         return i and i >= L.n and L.rows[i - L.n + 1] or nil, i or -1, cause, line
     end
     function L.worn_alias() return L.alias, L.wi end
+    -- SB's own equipped row (list.lua sb_own): its badge, or L.gone, the row whose badge a comrade's outfit took off.
+    function L.own_at(i) return i ~= nil and i >= 0 and i < L.n and (L.alias ~= nil and i == L.wi or i == L.gone) end
+    function L.alias_at(i) return i ~= nil and i >= 0 and i < L.n and 'BS_0' .. (i + 1) or nil end
+    function L.own_selected() return L.selected() == nil and L.own_at(L.sel or L.at) end
     function L.refresh() L.refreshes = L.refreshes + 1 end
     function L.select_id(id) s.selects[#s.selects + 1] = id end
     function L.mark(prop, fn) for _, r in ipairs(L.rows) do r[prop] = fn(r) end end
@@ -737,14 +741,15 @@ end
 -- Task OL8e: SB's suit list with our rows a, b and c after SB's 3, none worn, the native counts read. The hover and the
 -- selection are apart: hover(id|nil) the row that reads hovered ('sb': SB's first row, nil: none), press(id) one counted
 -- press that selects row id as SB's ListView does, pass(n) passes 10 ms apart. notch: the wheel's next notches.
-local function sb_list()
+-- old: a DLL with no click count.
+local function sb_list(old)
     local h = {notch = 0, k = 0}
     local cam = {wheel = function() return h.notch end, mode = function() return false end, tick = function() end,
         keep = function() end, stop = function() end}
-    local p, s, L, _, _, B = make({}, nil, {cam = cam})
+    local p, s, L, _, ST, B = make({}, nil, {cam = cam})
     L.rows = {row('custom:a'), row('custom:b'), row('custom:c')}
     L.total = 9 -- SB pads a short list with blanks to 9 items.
-    h.p, h.s, h.L, h.B = p, s, L, B
+    h.p, h.s, h.L, h.B, h.ST = p, s, L, B, ST
     local ROWS = RegionList.ROWS
     local function index(id)
         for i, r in ipairs(L.rows) do if r.id == 'custom:' .. id then return L.n + i - 1 end end
@@ -766,10 +771,57 @@ local function sb_list()
     function h.miss(x, y, doubles) s.mouse = {x, y}; s.clicks, s.dbls = 1, doubles or 0; h.pass() end
     function h.double() s.dbls = 1; h.pass() end
     function h.fits() local out = {}; for i, c in ipairs(s.wears) do out[i] = c[#c].fit end return out end
-    s.clicking, s.clicks, s.dbls = true, 0, 0
+    s.clicking, s.clicks, s.dbls = not old or nil, 0, 0
     h.over('a')
     h.hover('a'); h.select('a')
     h.pass(200)
+    return h
+end
+-- Task OL8i: sb_list's h with SB's own equip as FUN_141dcbd40 does it [V Ghidra 26123051]: a press on a row not
+-- equipped equips it. On the row it has equipped it does nothing, or it swaps to the player's default suit (default:
+-- that row's index, nil: she has none) or takes the piece off (kinds with no default: Glasses, Earrings). SB's rows 0 to
+-- 2 read BS_01 to BS_03. A suit of ours b and a hair h are worn, SB's row 0 is equipped.
+-- h.wear(id) our row worn again with Enter, h.mouse(i, late) a double click on SB's row i (SB equips before the page
+-- reads the double click, late: after it), h.enter(i, how) Enter ('key') or A ('pad') on it: SB gets it only while the
+-- native hold lets its Confirm pass. h.sb_did what SB did.
+local function sb_equips(kind, default, old)
+    local h = sb_list(old)
+    local p, s, L = h.p, h.s, h.L
+    h.sb_did = {}
+    local function equip(i)
+        if i ~= L.wi then L.wi, L.alias = i, 'BS_0' .. (i + 1); h.sb_did[#h.sb_did + 1] = 'on ' .. i
+        elseif kind == 'face' or kind == 'earring' then L.wi, L.alias = nil, nil; h.sb_did[#h.sb_did + 1] = 'off ' .. i
+        elseif default and i ~= default then
+            L.wi, L.alias = default, 'BS_0' .. (default + 1); h.sb_did[#h.sb_did + 1] = 'default for ' .. i
+        end
+    end
+    local function to(i) L.selected = function() return L.rows[i - L.n + 1] end; L.at = i; h.over(i); L.pointer = i end
+    function h.mouse(i, late)
+        to(i); s.clicks = 1; h.pass()
+        if not late then equip(i) end
+        s.dbls = 1; h.pass()
+        if late then equip(i) end
+        h.pass(20)
+    end
+    function h.one(i) to(i); s.clicks = 1; h.pass(20) end
+    function h.enter(i, how)
+        to(i); h.pass(30)
+        local n = held(s)
+        if s.hold_answer or n ~= 1 and n ~= 3 then equip(i) end
+        p[how or 'key']('select'); h.pass(20)
+    end
+    function h.wear(id)
+        for i, r in ipairs(L.rows) do if r.id == 'custom:' .. id then to(L.n + i - 1) end end
+        h.pass(30); p.key('select'); h.pass(20)
+    end
+    function h.map() -- a, b and c are in no pack: suits, as page.lua's slots takes them.
+        local out = {}
+        for _, c in ipairs(s.worn) do local f = Fits.get(c.fit); out[f and f.Slot or 'FullOutfit'] = c.fit end
+        return out
+    end
+    L.kind = kind or 'suit'
+    s.worn = list_of({FullOutfit = 'b', Hair = 'h'})
+    h.pass(20)
     return h
 end
 -- f (head_list's and custom_list's tests) with the fits g0 to g11 (Glasses) and c0 to c11 (suits).
@@ -5910,6 +5962,177 @@ return run('page', {
             h.hover(first == 'sb' and 'sb' or nil); h.press('sb'); h.double(); h.pass(2)
             h.hover('sb'); h.pass(100)
             same(h.fits(), {}, "SB's own row") eq(h.s.offs, 0)
+        end
+    end,
+    -- Task OL8i (game test of 2993fd55f: Black Pearl worn, a double click on Planet Diving took it off once, then never
+    -- again, 3 of 3; Enter neither). SB does nothing on the suit it has equipped already, so the list shows no equip.
+    a_press_on_sbs_equipped_suit_takes_ours_off_each_time = function()
+        for _, how in ipairs({'mouse', 'late mouse', 'key', 'pad'}) do
+            local h = sb_equips()
+            local function press(i)
+                if how == 'mouse' or how == 'late mouse' then h.mouse(i, how == 'late mouse') else h.enter(i, how) end
+            end
+            h.L.wi, h.L.alias = 1, 'BS_02'; h.pass(20) -- Another SB suit equipped: the first press is SB's equip.
+            same(h.map(), {Hair = 'h', FullOutfit = nil}, how .. ": the setup's own SB equip")
+            h.wear('b'); same(h.map(), {FullOutfit = 'b', Hair = 'h'}, how)
+            local n = #h.s.wears
+            press(0)
+            same(h.sb_did, {'on 0'}, how .. ': SB equips its suit') same(h.map(), {Hair = 'h'}, how .. ': ours off')
+            eq(#h.s.wears, n + 1, how .. ': the first press acts once')
+            for i = 1, 3 do
+                h.wear('b'); same(h.map(), {FullOutfit = 'b', Hair = 'h'}, how .. ' worn again ' .. i)
+                n = #h.s.wears
+                press(0)
+                same(h.map(), {Hair = 'h'}, how .. ': ours off again ' .. i) eq(#h.s.wears, n + 1, how .. ': once')
+                eq(h.s.offs, 0, how)
+            end
+            same(h.sb_did, {'on 0'}, how .. ': SB did nothing more') eq(h.L.wi, 0, how .. ": SB's suit still on")
+            eq(count(h.s.logs, "equip: a press on SB's own equipped suit row takes ours off"), 3, how)
+        end
+    end,
+    -- A player who owns the default suit: SB would swap its suit for the default one on that press. Enter and A are kept
+    -- from SB (hold 3) while ours is worn over the selected row, so only ours comes off.
+    a_key_on_sbs_equipped_suit_never_takes_sbs_off = function()
+        for _, how in ipairs({'key', 'pad'}) do
+            for _, kind in ipairs({'suit', 'face', 'earring'}) do
+                local h = sb_equips(kind, kind == 'suit' and 2 or nil)
+                local slot = ({suit = 'FullOutfit', face = 'Glasses', earring = 'EarringL'})[kind]
+                h.s.worn = list_of({[slot] = kind == 'suit' and 'b' or kind == 'face' and 'g' or 'e', Hair = 'h'})
+                h.pass(20)
+                h.enter(0, how)
+                same(h.sb_did, {}, how .. ' ' .. kind .. ": SB's own piece stays") eq(h.L.wi, 0)
+                same(h.map(), {Hair = 'h'}, how .. ' ' .. kind .. ': ours off')
+                eq(held(h.s), 0, how .. ' ' .. kind .. ": nothing of ours: SB's Confirm is its own again")
+                h.enter(0, how)
+                eq(#h.sb_did, 1, how .. ' ' .. kind .. ": the row is SB's alone") same(h.map(), {Hair = 'h'})
+            end
+        end
+    end,
+    one_click_or_nothing_of_ours_on_sbs_equipped_suit_does_nothing = function()
+        local h = sb_equips()
+        for _ = 1, 3 do h.one(0); h.pass(100) end
+        same(h.map(), {FullOutfit = 'b', Hair = 'h'}, 'one click') eq(#h.s.wears, 0) eq(h.s.offs, 0)
+        h.one(1); h.one(0); h.one(2)
+        same(h.map(), {FullOutfit = 'b', Hair = 'h'}, 'one click each on three rows')
+        h = sb_equips()
+        h.s.worn = list_of({Hair = 'h'}); h.pass(20)
+        h.mouse(0); eq(held(h.s), 0) h.enter(0); h.enter(0, 'pad')
+        same(h.map(), {Hair = 'h'}) eq(#h.s.wears, 0) eq(h.s.offs, 0) eq(held(h.s), 0)
+        eq(count(h.s.logs, "equip: a press on SB's own equipped suit row takes ours off"), 0)
+    end,
+    -- The cancels of a double click hold on SB's row too. A press on SB's row 0 and a double click on its row 1 are no
+    -- pair.
+    input_between_the_clicks_on_sbs_equipped_suit_keeps_ours = function()
+        for name, between in pairs({['a key'] = function(h) h.p.key('down') end, ['the pad'] = function(h) h.p.pad('up') end,
+            ['a wheel notch'] = function(h) h.notch = 1; h.pass(); h.notch = 0 end,
+            ['the pointer elsewhere'] = function(h) h.over(5) end}) do
+            local h = sb_equips()
+            h.one(0); h.pass(200)
+            h.s.clicks = 1; h.pass(); between(h); h.s.dbls = 1; h.pass(20)
+            same(h.map(), {FullOutfit = 'b', Hair = 'h'}, name)
+        end
+        local h = sb_equips()
+        h.one(0); h.pass(200)
+        h.L.wi, h.L.first = 1, 0; h.s.clicks = 1; h.pass() -- Row 0 pressed.
+        h.L.at, h.L.pointer = 1, 1; h.s.dbls = 1; h.pass(20) -- The list moved a row under the still pointer.
+        same(h.map(), {FullOutfit = 'b', Hair = 'h'}, 'two rows of SB')
+    end,
+    -- The older DLL's way (no count): the bind's two clicks on one row within EquipPage.CLICK_SAME.
+    two_bind_clicks_on_sbs_equipped_suit_take_ours_off = function()
+        local h = sb_equips(nil, nil, true)
+        h.one(0)
+        h.p.click('left'); same(h.map(), {FullOutfit = 'b', Hair = 'h'}, 'one') h.p.click('left'); h.pass(20)
+        same(h.map(), {Hair = 'h'}, 'two')
+    end,
+    -- The mouse passes no hold: SB puts the default suit on for another equipped one (as it does with no closet).
+    -- Ours comes off with it, once.
+    a_double_click_on_sbs_equipped_suit_with_the_default_owned_acts_once = function()
+        for _, late in ipairs({false, true}) do
+            local h = sb_equips('suit', 2)
+            h.mouse(0, late)
+            same(h.sb_did, {'default for 0'}) same(h.map(), {Hair = 'h'}) eq(#h.s.wears, 1, 'once')
+        end
+    end,
+    -- No native hold (an older DLL): SB gets Enter too and takes its glasses off. Ours stays, never both off.
+    enter_on_sbs_equipped_glasses_with_no_hold_keeps_ours = function()
+        local h = sb_equips('face')
+        h.s.hold_answer = 'off'; h.s.worn = list_of({Glasses = 'g'}); h.pass(20)
+        h.enter(1); h.s.worn = list_of({Glasses = 'g'}); h.pass(20) -- The hold asked again: refused.
+        h.sb_did = {}; h.enter(1)
+        same(h.sb_did, {'off 1'}) same(h.map(), {Glasses = 'g'}, 'ours kept')
+    end,
+    -- Glasses and Earrings by mouse: SB takes its own piece off on that double click and the native hold keeps no mouse
+    -- click from it. Ours stays then (never both off in one press); the next double click equips SB's again, ours off.
+    a_double_click_on_sbs_equipped_glasses_or_earrings_never_takes_both_off = function()
+        for _, kind in ipairs({'face', 'earring'}) do
+            for _, late in ipairs({false, true}) do
+                local h = sb_equips(kind)
+                local slot, fit = kind == 'face' and 'Glasses' or 'EarringL', kind == 'face' and 'g' or 'e'
+                h.s.worn = list_of({[slot] = fit, Hair = 'h'}); h.pass(20)
+                h.mouse(0, late)
+                same(h.sb_did, {'off 0'}, kind) same(h.map(), {[slot] = fit, Hair = 'h'}, kind .. ': ours kept')
+                h.mouse(0, late)
+                same(h.sb_did, {'off 0', 'on 0'}, kind) same(h.map(), {Hair = 'h'}, kind .. ": SB's on again, ours off")
+            end
+        end
+    end,
+    -- SB's bar reads UnEquip on the row it has equipped. With ours worn over it Select there puts SB's piece alone on:
+    -- the bar reads Equip. SB writes its type at each move of its selection only.
+    sbs_bar_reads_equip_on_its_equipped_row_while_ours_is_worn = function()
+        for _, kind in ipairs({'suit', 'earring', 'lily'}) do
+            local h = sb_equips(kind)
+            local s, L = h.s, h.L
+            local slot = kind == 'earring' and 'EarringL' or 'FullOutfit'
+            if kind == 'lily' then h.ST.lily_fit = 'b' else s.worn = list_of({[slot] = kind == 'suit' and 'b' or 'e'}) end
+            local bar = F.widget('WB_Common_Indicator', 4)
+            bar.IndicatorType = 'Equip'
+            function bar:EventNotification() end
+            s.master.WB_Common_Indicator = bar
+            local function to(i, worn)
+                L.selected = function() return L.rows[i - L.n + 1] end; L.at, L.pointer = i, i
+                bar.IndicatorType = i == L.wi and 'UnEquip' or 'Equip' -- SetIndicator; past its rows: Equip.
+                if L.rows[i - L.n + 1] then L.rows[i - L.n + 1].worn = worn end
+                h.pass(30)
+                return i < L.n and bar.IndicatorType or (bar.IndicatorType:gsub('_FavoritesOff$', '')) -- pace.sb_fav's.
+            end
+            eq(to(0), 'Equip', kind .. ": SB's equipped row") eq(to(1), 'Equip', kind .. ": SB's other row")
+            eq(to(0), 'Equip', kind .. ': back on it') eq(to(3), 'Equip', kind .. ': our row, not worn')
+            eq(to(4, true), 'UnEquip', kind .. ': our worn row') eq(to(0), 'Equip', kind .. ': from our worn row')
+            bar.IndicatorType = 'UnEquip'; h.pass(100) -- SB's refill selected the row again.
+            eq(bar.IndicatorType, 'Equip', kind .. ": SB's rewrite")
+            bar.IndicatorType = 'UnEquip_FavoritesOff'; h.pass(100)
+            eq(bar.IndicatorType, 'Equip_FavoritesOff', kind .. ': its Favorite part kept')
+            h.p.forget('test')
+            eq(bar.IndicatorType, 'UnEquip_FavoritesOff', kind .. ": the menu closed: SB's type back")
+            h.pass(30); eq(to(0), 'Equip', kind .. ': opened again')
+            h.p.key('select'); h.pass(5)
+            eq(bar.IndicatorType, 'UnEquip', kind .. ": ours off: SB's type back")
+            eq(to(1), 'Equip') eq(to(0), 'UnEquip', kind .. ': nothing of ours: left alone')
+        end
+    end,
+    -- A comrade's list: SB's badge is off while ours is worn (list.aim), the row under L.gone is still SB's.
+    a_press_on_a_comrades_equipped_suit_takes_ours_off_each_time = function()
+        for _, kind in ipairs({'lily', 'adam', 'drone'}) do
+            for _, how in ipairs({'mouse', 'key', 'pad'}) do
+                local h = sb_equips(kind)
+                local ST, L = h.ST, h.L
+                local mark = L.mark
+                function L.mark(prop, fn) -- list.lua's sb_badge.
+                    mark(prop, fn)
+                    if prop ~= 'Equiped' then return end
+                    local on = false
+                    for _, r in ipairs(L.rows) do on = on or r.Equiped end
+                    if on and L.alias then L.gone, L.was, L.alias = L.wi, L.alias, nil; return true end
+                    if not on and L.gone then L.alias, L.gone = L.alias or L.was, nil; return true end
+                end
+                for i = 1, 3 do
+                    h.wear('b'); eq(ST.comrade_worn(kind), 'b', kind .. ' worn ' .. i) eq(L.alias, nil)
+                    if how == 'mouse' then h.mouse(0) else h.enter(0, how) end
+                    eq(ST.comrade_worn(kind), nil, kind .. ' ' .. how .. ': ours off ' .. i) eq(L.alias, 'BS_01')
+                end
+                same(h.sb_did, {}, "SB's own stays") same(h.map(), {FullOutfit = 'b', Hair = 'h'}, "EVE's look untouched")
+                eq(#h.s.wears, 0)
+            end
         end
     end,
     -- The count gives no order: a double click read with a press on another place may be the press's before it.
