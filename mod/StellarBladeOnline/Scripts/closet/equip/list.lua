@@ -786,6 +786,7 @@ function List.new(o)
     -- Raw name keys -> words (closet/equip/names.lua; o.text: the string table, for tests).
     local names=Names.new({log=log,text=o.text})
     local entries_at,items_at={},{} -- The drawn entries' and their items' addresses at the last words pass (no string).
+    local held={} -- The rows the drawn entries held then ({id, mine}, nil: a blank), until List.swap_said (name_rows).
     -- Measured in game (list 12.8-17.5 KB a pass with SB's Earring list open): the drawn entries read once a
     -- pass (p, at: the pass and the list's address; e: the valid entries), shared by name_rows and hovered.
     local de={e={}}
@@ -891,6 +892,17 @@ function List.new(o)
         star_i=#star_q+1
         if not List.stars_failed then List.stars_failed=true; log("equip: SB's stars: "..tostring(e)) end
     end
+    -- The row of the item at address at, from the last split: {id, mine (one of ours)}, nil for SB's blank or none.
+    local function row_of(at)
+        for _,r in ipairs(memo.all or NONE) do
+            if r.at==at then
+                if r.blank then return nil end
+                local k=r.mine and kept[r.i-#memo.sb]
+                return {id=r.mine and (k and k.at==at and k.row and k.row.id or '?') or U.text(r.o.ItemAlias) or '?',
+                    mine=r.mine==true}
+            end
+        end
+    end
     local function name_rows(lv,sb,k)
         local changed=false
         -- New rows (count, first or last object) are read; a pass over the same rows reads a slice of
@@ -938,16 +950,35 @@ function List.new(o)
         local shown=displayed(lv)
         local same=#shown==#entries_at
         -- Task OL8e (game test of 6cd99afb8, 21:59:50: SB's three stars on 'Test outfit C' and none on SB's Planet Diving
-        -- Suit, until the next refill): SB's list drew other rows in the same entries, in the same order. By the
-        -- entries' addresses alone that was no new set, so the stars stayed as the rows before had them.
+        -- Suit, until the next refill): the likely cause, not shown by that log: SB's list drew other rows in the same
+        -- entries, in the same order. By the entries' addresses alone that is no new set, so the stars stay as the rows
+        -- before had them. The items are compared too. The first time an entry goes between SB's row and ours that way
+        -- one line a Lua load names both rows. A still read (above) compares nothing: the next read after input does.
         local found,lib=pcall(U.find,ENTRY_LIB)
+        local placed,swap=same,nil
         for i=1,#shown do
             local at=id_of(shown[i])
             local ok,it=pcall(item_of,found and lib,shown[i])
             local io=ok and it and id_of(it) or nil
-            if entries_at[i]~=at or items_at[i]~=io then same=false; entries_at[i],items_at[i]=at,io end
+            if entries_at[i]~=at or items_at[i]~=io then
+                if entries_at[i]~=at then placed=false end
+                if not List.swap_said then
+                    local was,read,now_row=held[i],pcall(row_of,io)
+                    now_row=read and now_row or nil
+                    if was and now_row and was.mine~=now_row.mine then swap=swap or {i,was,now_row} end
+                    held[i]=now_row
+                end
+                same=false
+                entries_at[i],items_at[i]=at,io
+            end
         end
-        for i=#shown+1,#entries_at do entries_at[i],items_at[i]=nil,nil end
+        if placed and swap then
+            List.swap_said=true
+            local function said_row(r) return (r.mine and 'our row ' or "SB's row ")..r.id end
+            log(("equip: SB's list drew other rows in the same entries, in the same order: entry %d of %d held %s, "
+                ..'now %s (the stars are read again)'):format(swap[1],#shown,said_row(swap[2]),said_row(swap[3])))
+        end
+        for i=#shown+1,#entries_at do entries_at[i],items_at[i],held[i]=nil,nil,nil end
         if same and not changed then
             if walk_i<=#walk_q then walk_step() end -- The walks a budget stopped go on.
             if filled and icons_left then icons_ahead(lv,shown) end -- The reads a budget stopped go on.
@@ -1848,7 +1879,7 @@ function List.new(o)
     -- Every kept object dropped with no engine call (the master may be freed); the row class stays.
     function self.forget()
         kept,kind,filled,dirty,lname,hid,up,rows_n,l_at,memo,pend=({}),nil,false,false,nil,nil,false,nil,nil,{},nil
-        de,entries_at,items_at,slice_at,walk_q,walk_i={e={}},{},{},-math.huge,{},1
+        de,entries_at,items_at,held,slice_at,walk_q,walk_i={e={}},{},{},{},-math.huge,{},1
         wk,bk,named_at,listed,marks_since,keyed={},{},{},nil,{},{}
         tk={next=-math.huge,hot=-math.huge}
         dk={next=-math.huge,hot=-math.huge}

@@ -274,12 +274,14 @@ drawn at the click with the same selection and the same number of rows drawn. A 
 the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
 key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
 They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
-entry holds: a refill can put other rows into the same entries in the same order (in the game test of `6cd99afb8` the
-stars of the game's row stayed on Test outfit C). A counted click that lands off the list
-pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read the count
-is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the game's list
-and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an icon is the
-game's own Back.
+entry holds, on each read after input. A refill that puts other rows into the same entries in the same order would
+leave the stars of the rows before. That is the likely cause of the game's stars on Test outfit C in the game test of
+`6cd99afb8`. No log has shown it yet. The first time it happens between a row of the game and one of ours the log names
+the entry and both rows: `SB's list drew other rows in the same entries, in the same order`. A counted click that lands
+off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read
+the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the
+game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an
+icon is the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
@@ -418,9 +420,10 @@ reads Customize. A result message (`<preset> saved`, `Preview picture saved for 
 2 s: it hides the hints it covers and adds no row. On the keyboard a one-key hint shows the game's square key icon
 (`KeyIcon_KeyBoard_<key>`). A hint of several keys shows their names with no icon. The icon of `/` is
 `KeyIcon_KeyBoard_Slash`, the texture of the row `Default_StandardKeyboard_Slash` in the game's
-`UIKeyImageAssetTable`. The icons and the pad glyphs come into memory through the async load after a world start. A
-hint never loads one itself: without its icon a key shows as text and a pad action keeps the game's glyph (the missing
-`/` icon had frozen the menu for 88 ms).
+`UIKeyImageAssetTable`. That name comes from an FModel export of an unknown game build and is not confirmed in game yet
+(the log line `key icons preloaded: 14 of 14` would confirm it). The icons and the pad glyphs come into memory through
+the async load after a world start. A hint never loads one itself: without its icon a key shows as text and a pad action
+keeps the game's glyph (the missing `/` icon had frozen the menu for 88 ms).
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:

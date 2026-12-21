@@ -142,7 +142,9 @@ function Hints.key_path(k) return Hints.KEY..k..'.KeyIcon_KeyBoard_'..k end
 -- The keys our lines draw (closet/equip/page.lua's key= hints), preloaded one a frame (preload_next):'s first
 -- show spent about 55 of its 66 ms of hints in one LoadAsset of KeyIcon_KeyBoard_C.
 -- Slash is '/': SB's UIKeyImageAssetTable (the row Default_StandardKeyboard_Slash, its Key and its AssetPath) names
--- the texture KeyIcon_KeyBoard_Slash. The exe names no key icon (Ghidra, build 26123051). Without it the text '/' shows.
+-- the texture KeyIcon_KeyBoard_Slash. Read in an FModel export of the table, its game build not known: the exe names
+-- no key icon (Ghidra, build 26123051). 'key icons preloaded: 14 of 14' in a game log confirms it. Without it the
+-- text '/' shows.
 Hints.KEYS={'C','V','BackSpace','F','Right','X','G','N','P','Enter','Escape','Z','Left','Slash'}
 -- Copy of closet/equip/icons.lua's holder: RF_Public; EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51].
 local PUBLIC,ROOT_SET=0x1,0x40000000

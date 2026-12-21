@@ -2156,6 +2156,7 @@ return run('list', {
         local good, why = pcall(function()
             F.reset()
             List.lit_said, List.stars_said, List.stars_none_said, List.left_said = nil, nil, nil, nil
+            List.swap_said = nil
             local p = F.page({items = sb(2, 9), focused = 5})
             local spy = {logs = {}}
             local l = List.new({master = function() return p.master end, log = function(m) spy.logs[#spy.logs + 1] = m end,
@@ -2203,6 +2204,17 @@ return run('list', {
             shown = {e3, e1}
             read(1)
             eq(g3.vis, 0, "SB's row in our old entry: its stars back")
+            -- One line a Lua load names the rows when an entry at its place goes between SB's row and ours. The entries
+            -- in another order (above), SB's rows among themselves and SB's blanks say nothing.
+            local function swaps()
+                local out = {}
+                for _, m in ipairs(spy.logs) do if m:find('drew other rows', 1, true) then out[#out + 1] = m end end
+                return out
+            end
+            p.lv.items[4] = F.blank()
+            for _, i in ipairs({2, 4, 3, 4, 1}) do e1.item = p.lv.items[i]; read(1) end
+            p.lv.items[4] = nil
+            same(swaps(), {}, 'no row went between SB and us in one step')
             -- Task OL8e (game test of 6cd99afb8: SB's stars on a row of ours and none on SB's row): the same entries in the
             -- same order draw each other's rows.
             e1.item = p.lv.items[3]
@@ -2211,6 +2223,8 @@ return run('list', {
             e1.item, e3.item = p.lv.items[1], p.lv.items[3]
             read(1)
             eq(g1.vis, 0, "swapped: SB's row has its stars") eq(g3.vis, 2, 'our row has none')
+            same(swaps(), {"equip: SB's list drew other rows in the same entries, in the same order: entry 2 of 2 held "
+                .. "SB's row BS_0, now our row custom:cindy (the stars are read again)"}, 'said once, with both rows')
             -- Our row back in that entry and selected: white again; stop writes nothing on the entries it frees.
             p.lv.select(2)
             i3.ColorAndOpacity = {R = 0.1, G = 0.1, B = 0.1, A = 1}
