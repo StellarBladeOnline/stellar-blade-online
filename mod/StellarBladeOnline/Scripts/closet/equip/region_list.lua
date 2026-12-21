@@ -1031,8 +1031,8 @@ function RegionList.new(o)
         if not lv then return false end
         local f,s=cur.fol,index_of(lv)
         if s<0 then return false end
-        local items=tonumber(lv:GetNumItems()) or #cur.kept
-        local x=math.max(0,math.min(f.x-n,items-RegionList.ROWS.full))
+        -- Our rows only: SB's blanks (EMPTY) fill a short list to 9 items, more than its view holds.
+        local x=math.max(0,math.min(f.x-n,#cur.kept-RegionList.ROWS.full))
         if x==f.x then return false end
         local t=top(lv)
         local moved=put(lv,s,t,x,f)

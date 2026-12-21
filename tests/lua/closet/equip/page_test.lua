@@ -5951,6 +5951,9 @@ return run('page', {
             eq(h.lv.offset, x[2], x[1]) eq(h.selected(), 0, 'the selection stays')
         end
         h = head_list({n = RegionList.ROWS.full})
+        -- SB's ListView adds a blank up to 9 items, the view holds about 8.4 (game test of a17090085).
+        h.lv.items[#h.lv.items + 1] = F.item({}, F.EMPTY)
+        h.lv.rows = 8.4
         n = #h.s.sounds
         for _, w in ipairs({'pg_down', 'pg_up', 'sub_right', 'sub_left'}) do
             press(w) eq(h.lv.offset, 0, w .. ': it fits')

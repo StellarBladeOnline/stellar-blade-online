@@ -1038,6 +1038,36 @@ return run('region_list', {
         r.open('head', rows())
         eq(r.wheel(-1), false, "not in SB's list: no offset of ours, nothing")
     end,
+    -- Game test of a17090085 (Weapons 1 row, Eyes 2, Presets 8: the key 3 cut the top row by 0.6 of a row): SB pads our
+    -- list with blanks to ceil(view) = 9 items [V Ghidra 26123051: FUN_142530c30, lines at the table view's +0x450],
+    -- so the view (8.3 to 8.65 rows) can scroll by a part of a row. No blank counts as a row to scroll to.
+    a_list_that_fits_stays_with_sbs_blanks = function()
+        local blank = F.obj('SBListViewEmptyItem')
+        for _, view in ipairs({8.31, 8.4, 8.64}) do
+            for _, n in ipairs({1, 2, 8, 9, 20}) do
+                F.reset()
+                local p = F.page({})
+                local r = make(p)
+                local list = {}
+                for i = 0, n - 1 do list[i + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+                r.open('weapons', list, nil, p.lv, 'custom:0')
+                local lv = p.overlay.children[2]
+                lv.rows = view
+                while r.filling() do r.fill_step() end
+                while #lv.items < 9 do lv.items[#lv.items + 1] = F.item({}, blank) end
+                r.tick() r.tick()
+                local what = n .. ' rows in ' .. view
+                local last = n > RegionList.ROWS.full and n - view or 0
+                for _, by in ipairs({-1, -RegionList.ROWS.full}) do -- A wheel notch; a page (keys, pad).
+                    eq(r.wheel(by), last > 0, what .. ': down ' .. by)
+                    for _ = 1, 30 do r.wheel(by) end
+                    eq(lv.offset, last, what .. ': the end') r.tick() eq(lv.offset, last, what .. ': the end stays')
+                    r.wheel(99) eq(lv.offset, 0, what .. ': the top')
+                end
+                r.close()
+            end
+        end
+    end,
     mark_sets_equiped_on_the_slot_rows = function()
         F.reset()
         local p = F.page({})
