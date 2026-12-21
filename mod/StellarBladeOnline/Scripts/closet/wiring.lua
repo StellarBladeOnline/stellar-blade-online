@@ -117,8 +117,8 @@ local function in_world() return M.hud_shown==true end
 local function dress_world()
     return in_world() and (online() or slot_online~=nil or slotless or not (M.link and M.link.saves))
 end
--- Said once a Lua load: a world up for SLOT_WAIT s with no slot line read. Without it a kept look that waits says
--- nothing.
+-- Said once a Lua load: a world up with a status that has no slot line (the answer is known at once), or up for
+-- SLOT_WAIT s with no status read. Without it a kept look that waits says nothing.
 local SLOT_WAIT=5
 local slot_since,slot_said=nil,false
 local function slot_tick()
@@ -128,11 +128,10 @@ local function slot_tick()
     if slot_online~=nil then return end
     local now=os.clock()
     slot_since=slot_since or now
-    if now-slot_since<SLOT_WAIT then return end
+    if not slotless and now-slot_since<SLOT_WAIT then return end
     slot_said=true
-    log(('sbo-status.txt: no slot line read %d s after the world came: %s'):format(SLOT_WAIT,slotless
-        and 'its text has none, so the closet takes the game as offline'
-        or 'the file was never read, so the kept look waits'))
+    log(slotless and 'sbo-status.txt has no slot line: the closet takes the game as offline'
+        or ('sbo-status.txt not read yet %d s after the world came: the kept look waits'):format(SLOT_WAIT))
 end
 local head=require('closet.head.wear').new({log=log,
     own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
@@ -1222,7 +1221,7 @@ M.closet_studio_look=function(look)
 end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
-    if not in_pass then frames=frames+1 end
+    if not in_pass then frames=frames+1; slot_tick() end
     run('restore','closet',dress_restore)
     if not weapon_restored then weapon_restored=true; run('restore','closet weapon',weapon.restore) end
 end
@@ -1230,7 +1229,6 @@ M.closet.tick=function()
     in_pass,pass_n=true,pass_n+1
     if open_asked then run('open','closet open',open_equip) end
     run('packs','closet packs',packs_tick)
-    slot_tick()
     run('dress','closet',dress_tick)
     -- Off Online the variants Online looks held go (the offline look wears its own), then the look ticks.
     if not online() then run('online variants','closet online variants',options.release) end

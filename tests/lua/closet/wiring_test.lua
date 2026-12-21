@@ -1915,8 +1915,8 @@ local tests = {
         end
     end,
     the_unread_slot_line_is_said_once_in_a_world = function()
-        for case, want in pairs({never = 'the file was never read, so the kept look waits',
-            slotless = 'its text has none, so the closet takes the game as offline', read = false}) do
+        for case, want in pairs({never = 'sbo-status.txt not read yet 5 s after the world came: the kept look waits',
+            slotless = 'sbo-status.txt has no slot line: the closet takes the game as offline', read = false}) do
             local status = ({slotless = 'missing=X\n', read = 'slot=main index=0 marker=none saves=main\n'})[case]
             local link = Link.new('X', {read = function(p)
                 if p:find('sbo-status.txt', 1, true) and status then return status end
@@ -1930,7 +1930,7 @@ local tests = {
                 local function said()
                     local n = 0
                     for _, l in ipairs(given.printed or {}) do
-                        if l:find('no slot line read', 1, true) then
+                        if l:find('sbo-status.txt', 1, true) then
                             n = n + 1
                             eq(want and l:find(want, 1, true) ~= nil, true, case .. ': ' .. l)
                         end
@@ -1938,13 +1938,13 @@ local tests = {
                     return n
                 end
                 local function run_for(s)
-                    for _ = 1, s * 4 do now = now + 0.25; link.changes(); link.settle(); M.closet.tick() end
+                    for _ = 1, s * 4 do now = now + 0.25; link.changes(); link.settle(); M.closet.restore(); M.closet.tick() end
                 end
                 run_for(20)
                 eq(said(), 0, case .. ': nothing at the title')
                 M.hud_shown = true
                 run_for(4)
-                eq(said(), 0, case .. ': not before 5 s of a world')
+                eq(said(), case == 'slotless' and 1 or 0, case .. ': a file never read waits for 5 s of a world')
                 run_for(20)
                 eq(said(), want and 1 or 0, case .. ': once')
             end)

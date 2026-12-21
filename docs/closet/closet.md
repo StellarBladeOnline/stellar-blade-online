@@ -882,8 +882,9 @@ moves between closet passes only, so each part of a pass has the same answer. A 
 250 ms pass. A pass that could not read `sbo-status.txt` keeps the last answer. After a Lua load the kept look is worn
 again only once that line was read, so an Online reload never puts the offline look back by mistake. A status text with
 no slot line (`missing=<export>` or `stopped=fault <code>`: the native part is off) counts as offline when this Lua load
-has read no slot line yet. After one was read, its answer stays. With no slot line 5 s after a world came the log says it
-once: `sbo-status.txt: no slot line read 5 s after the world came: ...` with what the closet does then.
+has read no slot line yet. After one was read, its answer stays. The log says it once in a world: `sbo-status.txt has no
+slot line: the closet takes the game as offline`. With no status read 5 s after a world came it says once: `sbo-status.txt
+not read yet 5 s after the world came: the kept look waits`.
 
 Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
