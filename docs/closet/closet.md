@@ -387,7 +387,7 @@ is the flag `Equiped` of the game's list item. The closet writes it on the comra
 After a start the game's own equipped row can show no E until the game equips it once. The game compares two things. The
 list's flag looks for the item's own instance id among the equipped items (`FUN_141dc9810`, the flag set at
 `0x141dca0a7`). The detail panel compares the item's table id (`0x141dc6f61`). So the panel can read Equipped while the
-row has no E. The closet neither causes nor changes this on EVE's lists.
+row has no E. Why the two ids differ after a start is not known.
 
 The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
 style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
