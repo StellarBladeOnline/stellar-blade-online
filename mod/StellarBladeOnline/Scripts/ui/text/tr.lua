@@ -81,6 +81,8 @@ return {
     unreadable='Kaydedilmedi: sbo-settings.txt okunamıyor.',not_saved='Kaydedilmedi: %s',
     report='Hata raporu, mod klasöründeki sbo-report.txt dosyasına yazılır.',
     chat={you='Sen',partner='Takım arkadaşı',said='%s: ',hint='Mesaj · Enter: gönder · Tab: yanıtlar · Esc: kapat',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
+        hint_map='Yakındakilere mesaj · /c: tüm harita · Tab: yanıtlar',map='[Harita] ',
         no_session='Sohbet için bir oturum ya da PvP lobisi gerekir.',
         alone='Henüz bağlı başka oyuncu yok: mesajların yalnızca senin ekranında görünür.',
         off='Sohbet kapalı (SBO menüsü, Ayarlar, Sohbet).',

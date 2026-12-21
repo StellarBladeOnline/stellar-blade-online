@@ -77,6 +77,8 @@ return {
     unreadable='لم يتم الحفظ: الملف sbo-settings.txt غير قابل للقراءة.',not_saved='لم يتم الحفظ: %s',
     report='يُكتب تقرير الخطأ في الملف sbo-report.txt داخل مجلد التعديل.',
     chat={you='أنت',partner='الشريك',said='%s: ',hint='رسالة · Enter للإرسال · Tab للردود · Esc للإغلاق',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
+        hint_map='رسالة للقريبين · /c للخريطة كلها · Tab للردود',map='[الخريطة] ',
         no_session='تحتاج الدردشة إلى جلسة أو ردهة PvP.',
         alone='لا يوجد لاعب آخر متصل بعد: تبقى رسائلك على شاشتك فقط.',
         off='الدردشة متوقفة (قائمة SBO، الإعدادات، الدردشة).',not_sent=' (لم تُرسل)',

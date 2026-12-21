@@ -79,6 +79,8 @@ return {
     unreadable='Inte sparat: sbo-settings.txt kan inte läsas.',not_saved='Inte sparat: %s',
     report='Felrapporten hamnar i sbo-report.txt i moddens mapp.',
     chat={you='Du',partner='Medspelare',said='%s: ',hint='Meddelande · Enter: skicka · Tab: svar · Esc: stäng',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
+        hint_map='Meddelande i närheten · /c: hela kartan · Tab: svar',map='[Karta] ',
         no_session='Chatten kräver en session eller PvP-lobbyn.',
         alone='Ingen annan spelare är ansluten än: dina meddelanden syns bara på din skärm.',
         off='Chatten är av (SBO-menyn, Inställningar, Chatt).',not_sent=' (inte skickat)',

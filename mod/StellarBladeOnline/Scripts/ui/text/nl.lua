@@ -79,6 +79,8 @@ return {
     unreadable='Niet opgeslagen: sbo-settings.txt kan niet worden gelezen.',not_saved='Niet opgeslagen: %s',
     report='Het bugrapport komt in sbo-report.txt, in de map van de mod.',
     chat={you='Jij',partner='Partner',said='%s: ',hint='Bericht · Enter: verzenden · Tab: antwoorden · Esc: sluiten',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
+        hint_map='Bericht in de buurt · /c: hele kaart · Tab: antwoorden',map='[Kaart] ',
         no_session='Chatten kan alleen in een sessie of in de PvP-lobby.',
         alone='Er is nog geen andere speler verbonden: je berichten blijven op je eigen scherm.',
         off='Chat staat uit (SBO-menu, Instellingen, Chat).',

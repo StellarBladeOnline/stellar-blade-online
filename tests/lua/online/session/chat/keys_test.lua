@@ -9,6 +9,8 @@ for _,p in ipairs({'letters','shift','accents'}) do
     assert(table.concat(r[5],',')=='shift,accents,space,delete,send,quick')
 end
 assert(table.concat(Keys.PAGES.letters[2])=='qwertyuiop' and table.concat(Keys.PAGES.letters[3])=="asdfghjkl'")
+-- / on the shift page: Online's /c (a line to the whole map) is typed on the pad too.
+assert(table.concat(Keys.PAGES.shift[1])=='!@#/%^&*()')
 local k=Keys.new()
 assert(k.focus()=='1' and select(3,k.at())=='letters')
 k.move('right'); assert(k.focus()=='2'); k.move('left'); k.move('left'); assert(k.focus()=='0','left wraps in the row')

@@ -79,6 +79,8 @@ return {
     unreadable='Ikke lagret: sbo-settings.txt kan ikke leses.',not_saved='Ikke lagret: %s',
     report='Feilrapporten havner i sbo-report.txt i modmappen.',
     chat={you='Du',partner='Partner',said='%s: ',hint='Melding · Enter for å sende · Tab: svar · Esc for å lukke',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
+        hint_map='Melding i nærheten · /c: hele kartet · Tab: svar',map='[Kart] ',
         no_session='Chat krever en økt eller PvP-lobbyen.',
         alone='Ingen andre spillere er tilkoblet ennå: meldingene dine vises bare på skjermen din.',
         off='Chat er slått av (SBO-menyen, Innstillinger, Chat).',not_sent=' (ikke sendt)',

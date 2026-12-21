@@ -80,6 +80,8 @@ return {
     unreadable='Ikke gemt: sbo-settings.txt kan ikke læses.',not_saved='Ikke gemt: %s',
     report='Fejlrapporten gemmes i sbo-report.txt i mod-mappen.',
     chat={you='Dig',partner='Partner',said='%s: ',hint='Besked · Enter for at sende · Tab: svar · Esc for at lukke',
+        -- In Online (the SBO realm): the box's hint, then the mark of a line to the whole map in the feed.
+        hint_map='Besked i nærheden · /c: hele kortet · Tab: svar',map='[Kort] ',
         no_session='Chat kræver en session eller PvP-lobbyen.',
         alone='Ingen anden spiller er forbundet endnu: dine beskeder vises kun på din skærm.',
         off='Chat er slået fra (SBO-menuen, Indstillinger, Chat).',

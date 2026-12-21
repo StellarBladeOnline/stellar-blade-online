@@ -5,7 +5,8 @@
 -- they go. Lua tables only: a reload starts a new model, and nothing here writes a file, a log or the console. Chat
 -- text must never reach event(), notice(), status, a log, a report, the console or the settings; counts may.
 -- A line is {who='you'|'partner'|'system', name=the partner's (partner only), text, at=the caller's clock in seconds,
--- time='HH:MM', unsent=true once the native part could not send it}.
+-- time='HH:MM', unsent=true once the native part could not send it, scope='say'|'channel' for a line of the SBO realm
+-- (Online's chat: say reaches the players within 60 m, channel the whole map)}.
 local Chat={}
 local MAX,WAIT,GAP=200,4,0.5 -- Bytes a line, lines waiting to leave, seconds between two (two a second).
 local PASTE=4096 -- Bytes of a typed line cleaned at most: a pasted megabyte would hold the game thread 100 ms.
@@ -16,7 +17,7 @@ Chat.clean,Chat.wrap,Chat.columns=Line.clean,Line.wrap,Line.columns
 -- shown; notices still are). Both as numbers and booleans or as ui_model.read's text.
 function Chat.new(lines,on)
     lines,on=tonumber(lines) or 50,on~=false and on~='off'
-    local self,feed,outbox,session,last,taken={},{},{},false,nil,nil
+    local self,feed,outbox,session,last,taken,realm={},{},{},false,nil,nil,false
     local function add(line)
         line.time=os.date('%H:%M')
         feed[#feed+1]=line
@@ -25,41 +26,53 @@ function Chat.new(lines,on)
     end
     function self.clear() feed,outbox,taken={},{},nil end
     -- Each check of the link: true while a session holds (a friend linked, a rejoin pending, the loopback, a lobby
-    -- member linked, or EVE in the SBO lobby: main.lua);
-    -- its end clears everything, notices too: call it before adding the notice that says the session ended.
-    function self.session(active)
+    -- member linked, EVE in the SBO lobby, or the SBO realm in Online: main/pass.lua); realm_on: true while the lines
+    -- go to the SBO realm (Online's chat) instead of the Steam link. Its end clears everything, notices too: call it
+    -- before adding the notice that says the session ended.
+    function self.session(active,realm_on)
         if session and not active then self.clear() end
-        session=active
+        session,realm=active,active==true and realm_on==true
     end
     function self.active() return session==true end
+    -- Whether typed lines go to the SBO realm (session's realm_on).
+    function self.realm() return realm end
     -- Chat turned on or off while the mod runs (the menu's Options): as new's on.
     function self.enable(v) on=v~=false and v~='off' end
     -- A line typed: shown at once and queued, or false and why: 'empty' (the box closes), 'no_session', 'off',
-    -- 'too_fast' (four already wait).
+    -- 'too_fast' (four already wait). To the SBO realm, a line that starts with /c and a space goes to the whole map
+    -- (scope channel, the /c dropped); any other goes to the players near (scope say).
     function self.send(text,now)
         text=Chat.clean(#text>PASTE and text:sub(1,PASTE) or text)
+        local scope=nil
+        if realm then
+            local rest=(text=='/c' or text=='/C') and '' or text:match('^/[cC] (.*)$')
+            scope,text=rest and 'channel' or 'say',rest and Chat.clean(rest) or text
+        end
         if text=='' then return false,'empty' end
         if not session then return false,'no_session' end
         if not on then return false,'off' end
         if #outbox>=WAIT then return false,'too_fast' end
-        local line=add({who='you',text=text,at=now})
+        local line=add({who='you',text=text,at=now,scope=scope})
         outbox[#outbox+1]=line
         return true,line
     end
-    -- The next line for the native part, at most one per half second, or nil.
+    -- The next line for the native part, at most one per half second, or nil; then its scope for the SBO realm (nil
+    -- for the Steam link).
     function self.take(now)
         if not outbox[1] or (last and now-last<GAP) then return nil end
         last,taken=now,table.remove(outbox,1)
-        return taken.text
+        return taken.text,taken.scope
     end
     -- The native part could not send the line taken last.
     function self.fail() if taken then taken.unsent=true end end
-    -- The partner's line, cleaned, or nil when there is no session, chat is off or nothing is left of it.
-    function self.receive(name,text,now)
+    -- The partner's line, cleaned, or nil when there is no session, chat is off or nothing is left of it. scope: a
+    -- line of the SBO realm, 'say' or 'channel' (marked in the feed).
+    function self.receive(name,text,now,scope)
         text=Chat.clean(text)
         if not session or not on or text=='' then return nil end
         -- text stays raw (the marker too): the view shows it in the reader's language at each draw.
-        return add({who='partner',name=Chat.clean(name),text=text,quick=Quick.decode(text),plain=Quick.plain(text),at=now})
+        return add({who='partner',name=Chat.clean(name),text=text,quick=Quick.decode(text),plain=Quick.plain(text),
+            at=now,scope=(scope=='say' or scope=='channel') and scope or nil})
     end
     -- A notice, cleaned as a line (a Steam name may hold anything), or nil when nothing is left of it.
     function self.system(text,now)
@@ -74,9 +87,10 @@ end
 -- The feed and the chat box (UI-DESIGN 3.2, 4.2, 4.4) on the Uplink kit (ui/kit/kit.lua). The feed sits under the
 -- partner card and holds chat lines and notices, newest at the bottom: while the box is closed, the last 6 rows of the
 -- lines under 8 s old; while open, the last 12 on the panel's glass, the box under them. Her lines are teal (the
--- partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row. Enter
--- (main.lua's bind) opens the box in a world during a session (or sbo loopback, or in the SBO lobby) with chat on,
--- never while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
+-- partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row; a line to
+-- the whole map starts with the map mark (words.map). Enter (main.lua's bind) opens the box in a world during a
+-- session (or sbo loopback, or in the SBO lobby, or in Online once the SBO realm welcomed her) with chat on, never
+-- while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
 -- game ignores its keys and the box has the keyboard (kit.input with the chat's field, focused again 50 ms later):
 -- Slate types the characters, so any layout, accents and dead keys work. Enter sends the line (shown at once; an empty
 -- one closes the box; one too fast stays in it), Esc cancels; the game's input comes back 150 ms after a close, so that
@@ -126,7 +140,8 @@ function Chat.view(o)
     local function render(line)
         local who=line.who=='you' and words.you
             or line.who=='partner' and (line.name~='' and line.name or words.partner)
-        line.rows=wrap('['..line.time..'] '..(who and words.said:format(who) or '')..Quick.show(line.text,words.quick)
+        line.rows=wrap('['..line.time..'] '..(line.scope=='channel' and words.map or '')
+            ..(who and words.said:format(who) or '')..Quick.show(line.text,words.quick)
             ..(line.unsent and words.not_sent or ''))
         line.drawn,line.drawn_unsent=words,line.unsent
     end
@@ -219,7 +234,7 @@ function Chat.view(o)
         open,back_at,refocus_at,pointing=true,nil,os.clock()+REFOCUS,mouse==true
         v.box.set('')
         v.count.set('')
-        v.box.hint(words.hint)
+        v.box.hint(model.realm() and words.hint_map or words.hint) -- In Online it says how to reach the whole map.
         draw()
         return true
     end

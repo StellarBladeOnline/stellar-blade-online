@@ -7,6 +7,11 @@ local print,log=M.print,M.log
 local T=require('ui.text')
 -- The chat alone in the SBO lobby said its notice (chat.alone) in this alone stretch.
 local alone_told=false
+-- Online's chat goes through the SBO realm (online.mmo's realm) from its welcome until REALM_GRACE s of passes past
+-- its last pass welcomed. A map change's new join thus keeps the history and the box (a line typed meanwhile shows not
+-- sent). realm_at: the chat clock at the last pass with a welcomed session; nil once the realm is off or closed.
+local REALM_GRACE=30
+local realm_at=nil
 -- A member of the Steam lobby past the handshake, in any ghost slot: link.chatting() reads the slot-0 member only,
 -- and a match lobby's other members hear our lines too.
 local function heard_by_member()
@@ -80,7 +85,16 @@ if M.link then
         local online=M.link.mode()
         local alone=not M.off and chatting~=nil and not heard
             and (online=='host' or online=='guest' or M.guarded('sbo',M.sbo.in_lobby)==true)
-        if M.off or chatting~=nil then M.guarded('chat',M.chat.session,not M.off and (heard or alone)) end
+        -- In Online (SBO Xion and every other map), the SBO realm's session holds the chat: typed lines go to the
+        -- realm only, never on the Steam link too. The realm's stub answers nothing: no realm.
+        local state=M.guarded('realm',M.realm.state)
+        local phase=type(state)=='table' and state.phase or nil
+        if phase=='on' then realm_at=M.chat_clock elseif phase~='signing' and phase~='joining' and phase~='hello'
+            and phase~='lost' then realm_at=nil end
+        local realm=not M.off and realm_at~=nil and M.chat_clock-realm_at<REALM_GRACE
+        if M.off or chatting~=nil or realm then
+            M.guarded('chat',M.chat.session,not M.off and (heard or alone or realm),realm)
+        end
         if not M.guarded('race',M.race.armed) then M.guarded('inbox',M.inbox) end -- Each frame while one is.
         -- The score attack's round and run, after the inbox, which keeps its score lines apart: it logs its own lines.
         if not M.off then M.guarded('scoreattack',M.scoreattack.tick) end
@@ -101,11 +115,13 @@ if M.link then
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.
         M.guarded('scaling',M.scaling.tick)
-        -- One of ours for the native part, two a second at most; never logged. Alone in the lobby it stays on our
-        -- screen only, with one notice until someone is linked.
-        local typed=M.guarded('chat',M.chat.take,M.chat_clock)
+        -- One of ours for the native part, two a second at most; never logged. A line with a scope goes to the SBO
+        -- realm. Alone in the lobby it stays on our screen only, with one notice until someone is linked.
+        local typed,scope=M.guarded('chat',M.chat.take,M.chat_clock)
         if not alone then alone_told=false end
-        if typed and alone then
+        if typed and scope then
+            if not M.link.say(typed,scope) then M.guarded('chat',M.chat.fail) end
+        elseif typed and alone then
             if not alone_told then alone_told=true; M.tell(function(w) return w.chat.alone end) end
         elseif typed and not M.link.say(typed) then M.guarded('chat',M.chat.fail) end
         -- The menu's shared_enemies and same_place rows, sbo fight on once a load (fight/enemies/wiring.lua).
