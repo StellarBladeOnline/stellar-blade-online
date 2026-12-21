@@ -27,8 +27,11 @@ local function reason_known(r)
     return false
 end
 
+-- text from byte at on, from its first UTF-8 character's start: no character is cut.
+local function from(text,at) return (text:sub(at):gsub('^[\128-\191]+','')) end
 -- The file's size and its last max bytes, cut to begin after a line end when the file is longer (so no line and no
--- UTF-8 character is cut). nil when it cannot be opened.
+-- UTF-8 character is cut). A kept end with no line end in it (one line longer than max) keeps its end from a
+-- character's start. nil when it cannot be opened.
 function Report.read(path,max)
     local f=path and io.open(path,'rb')
     if not f then return nil end
@@ -39,9 +42,23 @@ function Report.read(path,max)
     f:close()
     if take<size then
         local nl=text:find('\n',1,true)
-        text=nl and text:sub(nl+1) or ''
+        text=nl and text:sub(nl+1) or from(text,1)
     end
     return text,size
+end
+
+-- text without the shortest start whose JSON takes at least excess bytes (Clean.json: a quote, a backslash, a line
+-- feed or a tab takes two), from a character's start: a line with no line end in it, fitted.
+local function cut(text,excess)
+    local at=1
+    while excess>0 do
+        local e=text:find('["\\\n\t]',at)
+        local run=(e or #text+1)-at
+        if run>=excess then return from(text,at+excess) end
+        if not e then return '' end
+        excess,at=excess-run-2,e+1
+    end
+    return from(text,at)
 end
 
 -- The JSON body of reason, her words and the logs ({name, text} each).
@@ -79,9 +96,10 @@ function Report.collect(where,reason,words,max)
         local big=order[1]
         for _,l in ipairs(order) do if #l.text>#big.text then big=l end end
         if not big or big.text=='' then break end -- Her words and the names alone never pass max.
-        -- Each byte taken out shortens the body by one or two bytes: once the excess is out, it fits.
+        -- Each byte taken out shortens the body by one or two bytes: once the excess is out, it fits. A text with no
+        -- line end past the excess loses only the start whose JSON is the excess (cut).
         local nl=big.text:find('\n',#body-max,true)
-        big.text,big.whole=nl and big.text:sub(nl+1) or '',false
+        big.text,big.whole=nl and big.text:sub(nl+1) or cut(big.text,#body-max),false
         body=Report.body(reason,words,found)
     end
     return found,body
@@ -122,8 +140,13 @@ function Report.new(o)
         if r.arg~=nil then return t[r.key]:format(r.arg) end
         return t[r.key]
     end
+    -- The body's file and the temporary file core/link.lua's write leaves beside it when its rename fails.
+    local function clear()
+        o.remove(Report.FILE)
+        o.remove(Report.FILE..'.tmp')
+    end
     local function finish(state,key,arg)
-        o.remove(Report.FILE) -- Taken by the native part, unless it refused the call first.
+        clear() -- Taken by the native part, unless it refused the call first.
         last={state=state,key=key,arg=arg,at=o.clock()}
         o.log('bug report: '..state..': '..key..(arg~=nil and ' '..tostring(arg) or ''))
         local r=last
@@ -184,12 +207,13 @@ function Report.new(o)
         if auth_state(o.status())=='banned' then return false,w.banned end
         if api.ready()~=true or api.busy()==true then return false,w.busy end
         if not o.write(Report.FILE,pending.body) then
+            clear()
             o.log('bug report: '..Report.FILE..' could not be written')
             return false,w.failed
         end
         local asked,why=api.call('POST',Report.PATH,nil,answered)
         if not asked then
-            o.remove(Report.FILE)
+            clear()
             o.log('bug report: not asked: '..tostring(why))
             return false,w.failed
         end
@@ -207,7 +231,7 @@ function Report.new(o)
     -- How the game's last run ended (Report.ended), read each time.
     function self.last_run() return Report.ended(o.where('sbo-link.old.log')) end
     function self.pending() return pending~=nil end
-    o.remove(Report.FILE) -- One an earlier Lua load left (the game ended while it waited).
+    clear() -- One an earlier Lua load left (the game ended while it waited), or its temporary file.
     return self
 end
 return Report

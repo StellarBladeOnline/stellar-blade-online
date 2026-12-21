@@ -5,7 +5,8 @@
 -- those two, DEL, a terminal's ANSI escapes, the CR of CR LF, a lone CR, bytes that are not UTF-8, lone surrogates,
 -- overlong forms, C1 and the server's refused code points out; other text untouched); the result passes the server's
 -- own refusal rule; Clean.user writes <user> for the name in C:\Users\<name>\ in any case, with either slash, with
--- spaces in the name, at the line's end or in Proton's Z:\home\<name>\, leaving other paths alone; Clean.chat drops
+-- spaces in the name, at the line's end, in Proton's Z:\home\<name>\ or Linux's /home/<name>/ where home starts a path,
+-- leaving other paths alone (a folder named Home inside one among them); Clean.chat drops
 -- the shared world's chat say and chat channel lines and keeps the rest, the chat mute's line included; Clean.json
 -- escapes quotes, backslashes, line feeds and tabs.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -43,6 +44,12 @@ assert(Clean.user('d:/USERS/bob/save and C:\\\\Users\\\\bob\\\\x')=='d:/USERS/<u
 assert(Clean.user('profile C:\\Users\\Ann\nnext line')=='profile C:\\Users\\<user>\nnext line')
 assert(Clean.user('Z:\\home\\mother\\Games\nZ:/home/mother/x')=='Z:\\home\\<user>\\Games\nZ:/home/<user>/x')
 assert(Clean.user('S:\\steamapps\\common\\StellarBlade users home')=='S:\\steamapps\\common\\StellarBlade users home')
+-- Linux's /home/<name>/ at the text's start, after a space, a quote or file://; a folder named Home inside a path
+-- keeps the name after it (a game path, a folder of her own).
+assert(Clean.user('/home/jane/x "/home/jane/y" file:///home/jane/z')=='/home/<user>/x "/home/<user>/y" file:///home/<user>/z')
+assert(Clean.user('/Game/UI/Home/WBP_Home_C D:\\Games\\Home\\SB x_home\\a my.home/b')
+    =='/Game/UI/Home/WBP_Home_C D:\\Games\\Home\\SB x_home\\a my.home/b')
+assert(Clean.user('Z:\\\\home\\\\jane\\\\x')=='Z:\\\\home\\\\<user>\\\\x','JSON-escaped')
 
 -- Chat lines out, every other line kept, the chat mute's too.
 local log='a\n2026-12-20T12:00:00.000Z #4 realm chat say Ann: hello\nb\n#5 realm chat channel Bo: my words\n'

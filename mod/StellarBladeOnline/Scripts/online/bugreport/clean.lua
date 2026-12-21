@@ -31,10 +31,13 @@ function Clean.text(s)
 end
 
 -- The name in C:\Users\<name>\ (any drive, either slash, any case: Proton's C:\users\steamuser) and in Proton's
--- Z:\home\<name>\ (her Linux name) written <user>, up to the next slash or the line's end.
+-- Z:\home\<name>\ or Linux's /home/<name>/ (her Linux name) written <user>, up to the next slash or the line's end.
+-- A home folder counts only where it starts a path: after the text's start or a character no folder name ends with
+-- (a drive's colon, a slash, a space, a quote), never after a letter, a digit, _, . or - (a game path's
+-- /Game/UI/Home/WBP_x keeps its name).
 function Clean.user(s)
-    return (s:gsub('([\\/][Uu][Ss][Ee][Rr][Ss][\\/]+)[^\\/\n]+','%1<user>')
-        :gsub('([\\/][Hh][Oo][Mm][Ee][\\/]+)[^\\/\n]+','%1<user>'))
+    s=s:gsub('([\\/][Uu][Ss][Ee][Rr][Ss][\\/]+)[^\\/\n]+','%1<user>')
+    return (('\n'..s):gsub('([^%w_%.%-][\\/][Hh][Oo][Mm][Ee][\\/]+)[^\\/\n]+','%1<user>'):sub(2))
 end
 
 -- Each line that holds another player's chat text removed: the shared world's "realm chat say <who>: <text>" and

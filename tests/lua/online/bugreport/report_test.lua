@@ -3,13 +3,15 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/bugreport/report.lua over real files: the preview reads only the server's six logs, a small one whole and a
 -- large one's end from a line start, each cleaned (no control, no user name, no chat line), with a body that is the
--- JSON she saw and never over 2 MiB, even when every byte needs an escape; her words are cleaned and cut at 2000
--- characters; another reason is refused. The send: refused with her word with no preview, with online.entry off, at
--- the title, for a known ban, while the client is busy or not ready, when the file cannot be written or the call is
--- refused (the file then removed); else the body written to sbo-bug-report.json and POST /v1/bug-reports asked with
--- no body. Every answer of the server becomes its word (the number, the hours of retry_after, the field of bad_text),
+-- JSON she saw and never over 2 MiB, even when every byte needs an escape; a kept end with no line end in it (one
+-- line longer than the room) keeps its end from a character's start, read and fitted; her words are cleaned and cut
+-- at 2000 characters; another reason is refused. The send: refused with her word with no preview, with online.entry
+-- off, at the title, for a known ban, while the client is busy or not ready, when the file cannot be written or the
+-- call is refused (the file and its temporary file then removed, as at each load); else the body written to
+-- sbo-bug-report.json and POST /v1/bug-reports asked with no body. Every answer of the server becomes its word (the number, the hours of retry_after, the field of bad_text),
 -- a notice and last(); no answer reads the sign-in's state; a call never answered ends as no answer. last_run() reads
--- the end of sbo-link.old.log. Every language has each word within the feed's 200 bytes with its longest value.
+-- the end of sbo-link.old.log. Every language has each word within the feed's 200 bytes with its longest value; no
+-- English word joins two clauses with ", and" or ", but".
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Report=require('online.bugreport.report')
 local T=require('ui.text')
@@ -51,6 +53,22 @@ put('UE4SS.log',('abcdefghi\n'):rep(1000))
 put('sbo-fight.log','') -- One line of 300001 bytes: cut from a line start, it would go whole.
 logs,body=Report.collect(where,'other','',5000)
 assert(#body<=5000 and #body>4900,#body)
+-- One line longer than the room, its end kept from a character's start: read, then fitted to the cap.
+put('UE4SS.log','')
+put('sbo-link.log','')
+put('sbo-fight.log',('é'):rep(3000)) -- 6000 bytes, no line end.
+logs,body=Report.collect(where,'other','',5000)
+assert(#logs==1 and logs[1].name=='sbo-fight.log' and not logs[1].whole and #body<=5000 and #body>4900,#body)
+assert(utf8.len(logs[1].text) and logs[1].text:sub(1,2)=='é','Its end, from a character\'s start')
+local text=Report.read(where('sbo-fight.log'),4001)
+assert(#text==4000 and utf8.len(text)==2000,'A cut character left out')
+-- Every byte an escape, no line end: the fit keeps as much of the end as fits.
+put('sbo-fight.log',('\\'):rep(6000))
+logs,body=Report.collect(where,'other','',5000)
+assert(#logs==1 and #body<=5000 and #body>4990 and #logs[1].text>2400,#body..' '..#logs[1].text)
+put('sbo-fight.log','')
+put('sbo-link.log','end\n')
+
 
 -- The module, with a fake client.
 local clock,told,written,removed,log,n=0,{},{},{},{},0
@@ -68,7 +86,8 @@ local r=Report.new({where=where,api=function() return on.api and api or nil end,
     remove=function(name) removed[#removed+1]=name end,words=function() return T.en end,
     tell=function(build) told[#told+1]=build(T.en) end,clock=function() return clock end,
     log=function(line) log[#log+1]=line end})
-assert(removed[1]=='sbo-bug-report.json') -- One left by an earlier load.
+-- One left by an earlier load and the temporary file of a write whose rename failed.
+assert(removed[1]=='sbo-bug-report.json' and removed[2]=='sbo-bug-report.json.tmp')
 local w=T.en.bugreport
 local ok,why=r.send()
 assert(not ok and why==w.nothing)
@@ -88,11 +107,14 @@ state='auth=banned 1 0 0 cheating'; ok,why=r.send(); assert(not ok and why==w.ba
 api.ready=function() return false end; ok,why=r.send(); assert(not ok and why==w.busy)
 api.ready=function() return true end; api.busy=function() return true end
 ok,why=r.send(); assert(not ok and why==w.busy); api.busy=function() return false end
+removed={}
 on.write=false; ok,why=r.send(); assert(not ok and why==w.failed and #calls==0); on.write=true
+assert(removed[1]=='sbo-bug-report.json' and removed[2]=='sbo-bug-report.json.tmp','A failed write: both removed')
 local call=api.call
 api.call=function() return false,'a call runs' end
 removed={}
-ok,why=r.send(); assert(not ok and why==w.failed and removed[1]=='sbo-bug-report.json')
+ok,why=r.send(); assert(not ok and why==w.failed and removed[1]=='sbo-bug-report.json'
+    and removed[2]=='sbo-bug-report.json.tmp')
 api.call=call
 assert(r.last()==nil and #told==0)
 
@@ -161,5 +183,13 @@ for culture,t in pairs(T) do
         for _,id in ipairs(Report.REASONS) do assert(rawget(t.bugreport.reasons,id),culture..' '..id) end
     end
 end
+-- Her rule for English: no two clauses joined with ", and" or ", but".
+local function plain(t,at)
+    for k,v in pairs(t) do
+        if type(v)=='table' then plain(v,at..k..'.')
+        else assert(not v:find(', and ',1,true) and not v:find(', but ',1,true),at..k..': '..v) end
+    end
+end
+plain(T.en.bugreport,'en.bugreport.')
 for _,f in pairs(paths) do os.remove(f) end
 print('bugreport_report_test ok')
