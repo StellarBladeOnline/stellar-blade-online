@@ -835,6 +835,8 @@ assert jbw4[jbP[:, 2] <= -neck.RING_BAND_M + 1e-9, 3].max() == 0.0
 assert np.array_equal(jhw4[np.abs(jhP[:, 2]) < 1e-9], neck.prune_rows(jbw4[np.abs(jbP[:, 2]) < 1e-9]))
 jth = np.degrees(np.abs(np.arctan2(jhP[:, 1], jhP[:, 0])))  # 0 at the front (+x)
 ja = neck.HEAD_OWN_ARC_DEG
+# R4b: from 10 to 30 degrees the 100 mm body band left the pocket under the chin a level darker than at 120 mm (89, 90)
+assert ja == (9.0, 28.0, 100.0, 130.0), ja
 jfront, jside, jback = jth < ja[0] - 1, (jth > ja[1] + 1) & (jth < ja[2] - 1), jth > ja[3] + 1
 jup = (jhd4 >= neck.HEAD_OWN_M[1]) & (jhd4 < neck.HEAD_BAND_M)
 _, jhs4, _, _, _ = neck.joint_fill(jbP, jbT, jbW4, np.abs(jbP[:, 2]) < 1e-9, (jhP, jhT, jhW4), [1], 0, [2],
