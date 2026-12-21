@@ -7,8 +7,8 @@
 -- mock's key hints; Reason rolls through the six reasons both ways and wraps; the log and versions lines only show;
 -- Confirm refuses an empty or blank description with its word on the answer line under Send to staff and sends nothing;
 -- else it previews again with the reason and the words now, then sends. The answer line holds the report's refusal
--- word, the sending words, then the report number. A sent report empties the description once. New words clear the
--- answer line. The text box's text is kept cut at 2000 characters; each typing() call while typed runs the hold; the
+-- word, the sending words, then the report number. A sent report empties the description once, never words written
+-- since its send. New words clear the answer line. The text box's text is kept cut at 2000 characters; each typing() call while typed runs the hold; the
 -- typing starts on Description, with the pad keyboard at once when a pad word came just before, else at the first pad
 -- word; the pad keyboard moves, types, deletes, types a space with Y, ends on Done or on B with nothing typed, leaves
 -- the words it does not take to the page and counts each edit; no pad word is taken while nothing is typed. The crash
@@ -113,6 +113,12 @@ send_ok=true
 ok=form.press('send',1)
 last={state='failed',text=w.bugreport.daily_limit:format(5)}
 assert(ok and said().text==w.bugreport.daily_limit:format(5) and said().tone=='bad')
+-- Words written while a send waits for its answer stay once the report is sent.
+assert(form.press('send',1) and said().text==w.bugreport.sending)
+form.text('Another one')
+last={state='sent',text='Bug report 13 sent. Thank you.',report=13}
+assert(form.sections(w) and form.value()=='Another one','Written since the send: kept')
+form.text('Again')
 -- A new open: no answer shown (a refusal's neither), nothing typed.
 send_ok=false
 assert(not form.press('send',1) and said().tone=='bad')

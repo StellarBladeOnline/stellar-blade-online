@@ -9,7 +9,8 @@
 -- shows Report a problem and the mock's words; hints() gives the mock's key hints. Confirm refuses an empty
 -- description with its word on the answer line, else previews again (the logs now, her words now) and sends through
 -- online/bugreport/report.lua: its refusal word, or the sending words, then the report number or the word for the
--- server's answer, on the answer line. New words typed clear the answer line. A sent report empties the description.
+-- server's answer, on the answer line. New words typed clear the answer line. A sent report empties the description,
+-- unless new words were typed since.
 -- While the description is typed the page's text box has the keys; the pad's words (main/input.lua's pad_event) go to
 -- pad(): the first one shows the pad keyboard (online/bugreport/ui/keys.lua), at once when the press that started the
 -- typing was the pad's own. D-pad moves, A presses the key, B deletes one character and ends the typing on an empty
@@ -34,10 +35,10 @@ function Form.new(o)
     local cleared=nil -- The report number whose description was emptied.
     local armed=-math.huge -- When the last pad word came while nothing was typed.
     local revision=0 -- Counts the pad's edits: the page draws again when it changes.
-    -- A sent report empties the description, once a number.
+    -- A sent report empties the description, once a number; words written since that send stay.
     local function settle()
         local l=asked and o.report.last()
-        if l and l.state=='sent' and l.report~=cleared then cleared,text=l.report,'' end
+        if l and l.state=='sent' and l.report~=cleared then cleared,text=l.report,quiet and text or '' end
     end
     -- The form opens (the sub-page shows): a preview for the rows, nothing typed, no answer shown. true.
     -- Her words now: a change empties the answer line.

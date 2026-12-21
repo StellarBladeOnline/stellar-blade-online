@@ -923,7 +923,7 @@ keys, the other keys, the wheel and the mouse moving do nothing on the page.
 Confirm with no description plays the refusal beep and the answer line says `Write first what happened.` Otherwise the
 report is read again from the logs and sent. A refusal of the send shows its words on the answer line. The answer
 line then shows `Sending your bug report to the SBO server.`, then the report number or the server's answer (for
-example the daily limit). A sent report empties the description. Esc or B goes back to Report a problem. The row shows
+example the daily limit). A sent report empties the description, unless you wrote in it since. Esc or B goes back to Report a problem. The row shows
 only while the bug report module is on. In Online, Help holds Report a problem alone.
 
 The SBO menu's Help tab (F5) has Report a problem too, in Online and outside it: the same rows, the answer in the line under the

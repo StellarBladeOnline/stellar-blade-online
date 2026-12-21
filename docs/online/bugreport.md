@@ -25,7 +25,7 @@ selected in the left list:
 The log lines are 64 units high, drawn by the mod. With all six logs, the versions line and the answer line, Send to
 staff stays inside the rows window. Under Send to staff an answer line shows what came of the last Confirm: a refusal
 in red, the sending words, then `Bug report 12 sent. Thank you.` in teal or the server's answer in red. New words in
-the box empty it. A sent report empties the description. Under the rows, right-aligned, the key hints read
+the box empty it. A sent report empties the description, unless new words were written since the send. Under the rows, right-aligned, the key hints read
 `◀ ▶ Change    Enter Select    Esc Back`. The pane shows Report a problem and the mock's words (where the report goes,
 who reads it, the user name out of the paths, no chat, 90 days, 3 a day).
 
