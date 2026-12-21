@@ -19,7 +19,7 @@
 -- the Online class record's), nothing while that record is unread (state()'s why 'server'), Adam while story.adam's
 -- framing line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
 -- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
--- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, export tour_intro: main/base.lua's open_screen gives it the
+-- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, its camera intro/pan.lua, export tour_intro: main/base.lua's open_screen gives it the
 -- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
 -- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
 -- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only.
@@ -124,11 +124,20 @@ local lily=Lily.new({
 })
 M.tour_spot=lily
 -- Lily's intro: the logic. Its box is made at the first tick with the kit (main/ui.lua makes it after every new).
--- shortcut: no camera pans on beats 2 and 3 (LILY-03): neither Adam nor Aria stands in SBO Xion on the Online save
--- yet. Their places there are Q8's. Add the pans once both stand there.
+-- Its camera shows Adam and Aria at the places their modules export (M.adam.at(), M.classes.at()).
+local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actors=require('core.actors'),
+    player=require('core.player'),unreal=require('core.unreal'),
+    place=function(id)
+        local e=id=='adam' and M.adam or id=='aria' and M.classes
+        return type(e)=='table' and type(e.at)=='function' and e.at() or nil
+    end,
+    store=function(id)
+        return M.link and M.link.store('sbo-tour-pan-'..id..'.txt')
+            or {load=function() end,save=function() end,clear=function() end}
+    end})
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
-    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak})
+    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,look=pan.look})
 local box=nil
 local function noop() end
 M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
@@ -149,8 +158,10 @@ local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
 -- reminder line for the first hour's next target (Aria, Adam or the social quest) when there is one.
 local function intro_tick()
     if not box and M.kit then
-        box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock})
+        box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock,
+            busy=pan.busy})
     end
+    pan.tick()
     if M.off then voice.stop() return M.tour_intro.stop() end
     local m=me()
     here=m and m.map==Lily.MAP and here+1 or 0
@@ -188,8 +199,7 @@ local function target()
 end
 -- The world markers (Q14): Aria and Adam until the first talk with each, at the place their module exports
 -- (M.classes.at(), M.adam.at(): {at=the anchor over the NPC, feet=its place} or nil). Adam's is his talk spot's in
--- SBO Xion (story/adam/spot.lua). shortcut: fight.classes exports no at() yet (Aria stands only on a coop save), so
--- Aria gets no marker; hers draws once it exports at().
+-- SBO Xion (story/adam/spot.lua), Aria's where she stands (fight/classes/trainer/aria.lua).
 local function marks()
     local v,out=state(),{}
     if not v then return out end

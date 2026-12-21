@@ -50,10 +50,9 @@ until his framing line is heard), whatever Lily's current quest is. In view it i
 distance past 15 m. Out of view or behind it is an arrow on the screen's edge with the distance.
 `online/tour/ui/marker.lua` is the tour's copy of the partner marker of `online/partner/hud.lua`. The kit's `project()`
 gives the camera. `ui/kit/hud_parts.lua` places the marker or the arrow. The place of each NPC comes from its module:
-`M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place}` or nil. Adam's is his talk
-spot in SBO Xion (`story/adam/spot.lua`), on the Online save. `M.classes.at()` does not exist yet: Aria stands only on
-a coop save. Until it exists Aria gets no marker. The markers move
-every 250 ms with the tour's tick. They hide while the game is paused, off the Online save and at `sbo off`.
+`M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place, yaw=the way it faces}` or nil.
+Adam's is his talk spot in SBO Xion (`story/adam/spot.lua`), on the Online save. Aria's is where she stands
+(`fight/classes/trainer/aria.lua`). The markers move every 250 ms with the tour's tick. They hide while the game is paused, off the Online save and at `sbo off`.
 `M.tour.marks()` lists the markers to draw.
 
 ## Lily's intro
@@ -65,7 +64,14 @@ game's input (UI-only input mode), so EVE does not move and the camera does not 
 Show me around and Later, reached with the D-pad or arrow keys and Select, or with a mouse click. Show me around plays
 Lily's answer and starts the guide. Later plays hers and leaves the guide on her page. Then the slot's intro file marks
 it seen. An intro closed before its end (its view gone, `sbo off`) is not marked and plays at the next arrival.
-The camera pans of beats 2 and 3 are not built: Adam and Aria do not stand in SBO Xion on the Online save yet.
+
+The camera (`online/tour/intro/pan.lua`) shows Adam with line 3 and Aria with lines 4 and 5, then EVE again with line 6.
+Each pan is a 1.2 s blend to a shot 2.6 m before the NPC, held 3 s. A press does nothing until the hold is over, so each
+pan plays in full. Only this player's camera moves and nothing is paused. The view is taken only from EVE or from a
+camera of the intro, so a cutscene keeps its own. EVE arrives 129 m from Adam and 120 m from Aria, so their bodies are
+made within 150 m of her. Farther away (the intro played again from Lily's page) there is no pan and the text goes on.
+The cameras are removed 1 s after the view is back on EVE. A Lua reload in between sweeps them through
+`sbo-tour-pan-adam.txt` and `sbo-tour-pan-aria.txt`.
 
 ## The tour's stops
 
@@ -90,6 +96,7 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/ui/page.lua` | the page |
 | `online/tour/stops/stops.lua` | the tour's stops, their marker and their radio lines |
 | `online/tour/intro/intro.lua` | Lily's intro: its lines, the choice, the answer (copy of Adam's talk) |
+| `online/tour/intro/pan.lua` | the intro's camera on Adam, Aria and back to EVE |
 | `online/tour/ui/intro_box.lua` | the intro's subtitles and rows, the input held (copy of Adam's talk box) |
 | `online/tour/objective/objective.lua` | the first hour's next target |
 | `online/tour/ui/objective_hud.lua` | the objective's HUD line |

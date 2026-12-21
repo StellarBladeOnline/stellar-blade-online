@@ -43,7 +43,7 @@ on `sbo off`.
 
 - `adam`: `talk()` starts his talk (true, or false and why). `seen()` is whether the framing line was heard on this
   save (nil off a save of ours). Lily's guide reads it for its objective. `at()` is his spot's place for Lily's world
-  marker: `{at=the anchor over him, feet=his floor}`, nil off the Online save and after `sbo off`.
+  marker: `{at=the anchor over him, feet=his floor, yaw=the way his body faces}` (yaw nil without a body), nil off the Online save and after `sbo off`.
 - `adam_talk`: the talk box as a screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
 - `adam_page`: his missions page on the Modes tab.
 

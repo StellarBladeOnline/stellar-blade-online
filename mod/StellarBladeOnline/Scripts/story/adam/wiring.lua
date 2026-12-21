@@ -82,6 +82,7 @@ M.adam_talk={is_open=function() return box~=nil and box.is_open() end,
         if box then box.tick() end
     end,
     frame=noop}
+local stand -- body/stand.lua's, made below.
 M.adam={
     -- Starts his talk: true, or false and why. His spot (adam_spot) and the page's Talk to Adam row call it.
     talk=function()
@@ -91,8 +92,13 @@ M.adam={
         return false,'his talk is open already'
     end,
     seen=seen,
-    -- His place for the guide's world marker (online.tour): his spot's at(), nil off the Online save.
-    at=function() return M.adam_spot.at() end,
+    -- His place for the guide's world marker and its intro's camera (online.tour): his spot's at() with the way his body
+    -- faces (yaw, nil without one). nil off the Online save.
+    at=function()
+        local p=M.adam_spot.at()
+        if p then p.yaw=stand.yaw() end
+        return p
+    end,
 }
 M.adam_spot=require('story.adam.spot').new({me=require('core.where').me,
     shown=function() return M.off~=true and M.online()==true end, -- Adam is Online's (Q113).
@@ -103,7 +109,7 @@ M.adam_spot=require('story.adam.spot').new({me=require('core.where').me,
 -- His body at his spot (body/stand.lua), ticked with his talk box: after sbo off too, so it leaves.
 local game=nil -- body/game.lua, loaded at his first build: it reads the engine (UEHelpers).
 local function body_game() game=game or require('story.adam.body.game') return game end
-local stand=require('story.adam.body.stand').new({me=require('core.where').me,
+stand=require('story.adam.body.stand').new({me=require('core.where').me,
     game={load=function(p) return body_game().load(p) end,spawn=function(...) return body_game().spawn(...) end,
         same=function(d) return body_game().same(d) end,remove=function(d) return body_game().remove(d) end,
         sweep=function(...) return body_game().sweep(...) end},

@@ -9,10 +9,11 @@
 -- When a part fails, one log line says so and his spot works without a body. He turns to EVE when his body is made.
 -- His parts load off the game thread, one after the other. The pass that makes him looks them all up again. The
 -- actor's path stays in the store, so the next Lua load removes the body this one left.
--- NEAR: cm within which his parts load and his body is made (Aria's: at 40 m she visibly popped in).
+-- NEAR: cm within which his parts load and his body is made. EVE arrives 129 m from him (world/maps/sboxion/data.lua's
+-- city) and Lily's intro shows him right then (online/tour/intro/pan.lua).
 -- RETRY: 250 ms ticks after a failed build before the next try (Aria's: a part's load can wait behind a map's).
 local Spot=require('story.adam.spot')
-local Stand={NEAR=10000,FAR=11000,RETRY=120}
+local Stand={NEAR=15000,FAR=16000,RETRY=120}
 Stand.DOWN=Spot.DOWN -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (game.lua).
 Stand.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 -- Read from the game's pakchunk0 on 2026-12-20 (retoc to-legacy of CH_NPC_Adam_01, the packages' name maps):
@@ -32,7 +33,7 @@ Stand.PARTS={
 function Stand.new(o)
     local self={}
     local at=Spot.AT
-    local body,failed=nil,nil
+    local body,failed,yaw=nil,nil,nil
     local swept=false
     local function near(cm)
         local m=o.me()
@@ -45,7 +46,7 @@ function Stand.new(o)
             pcall(o.game.remove,body)
             pcall(o.store.save,'')
         end
-        body=nil
+        body,yaw=nil,nil
     end
     local function stop(why)
         gone()
@@ -61,7 +62,7 @@ function Stand.new(o)
             got[p.key]=a
         end
         local m=o.me()
-        local yaw=math.deg(math.atan(m.at.Y-at.Y,m.at.X-at.X)) -- Toward EVE.
+        yaw=math.deg(math.atan(m.at.Y-at.Y,m.at.X-at.X)) -- Toward EVE.
         body=o.game.spawn(got,at,yaw+Stand.MESH_YAW)
         failed=nil
         pcall(o.store.save,body.path)
@@ -88,6 +89,8 @@ function Stand.new(o)
             if not ok then stop(why) end
         end
     end
+    -- The way he faces, nil while he has no body.
+    function self.yaw() return body and yaw or nil end
     function self.status() return 'body: '..(body and 'here' or failed and 'none' or 'away') end
     -- sbo adam here: his body stands at EVE's place now ({X, Y, Z}, her capsule centre), until the mod reloads; his
     -- spot stays at Spot.AT. A game test of the body away from his spot. Gives the line for Spot.AT.

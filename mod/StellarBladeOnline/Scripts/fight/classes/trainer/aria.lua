@@ -12,16 +12,18 @@
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again. Her size is
 -- a claim on core/skeleton_size.lua. The actor's path stays in the store, so the next Lua load removes the body this
 -- one left.
--- NEAR: cm within which her parts load and her body is made; at 40 m she visibly popped in (Schizo, 18 December).
+-- NEAR: cm within which her parts load and her body is made; at 40 m she visibly popped in (Schizo, 18 December). EVE
+-- arrives 120 m from her (world/maps/sboxion/data.lua's city) and Lily's intro shows her right then (online.tour).
 -- RETRY: 250 ms ticks after a failed build before the next try: a part's load can wait out load.lua's WAIT behind a
 -- map's (back from the tetrapod, game log of 18 December), so a failure is not for good.
-local Aria={NEAR=10000,FAR=11000,TALK=250,RETRY=120,WHO='fight.classes'}
+local Aria={NEAR=15000,FAR=16000,TALK=250,RETRY=120,WHO='fight.classes'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Aria.MAP='/game/sbo_world/xion_p'
 -- Her place: EVE's capsule centre and yaw where Schizo stood for sbo class trainer here (15 December, game log line
 -- 'Paste into trainer/aria.lua'). sbo class trainer here still moves her until the mod reloads.
 Aria.AT={X=-12219.7,Y=18501.4,Z=75.6,yaw=165.4}
 Aria.DOWN=90 -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (body.lua's down).
+Aria.ABOVE=220 -- cm: a marker's anchor above the floor. Copy of story/adam/spot.lua's.
 Aria.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 -- Copy of characters/roster.lua's row rael (body, face, hair and its AnimBP) and of online/tour/lily.lua's stand,
 -- the blend space whose input 0 is EVE standing.
@@ -110,6 +112,13 @@ function Aria.new(o)
         if o.shown() and near(Aria.TALK) then
             return {say=function(w) return w.classes.trainer.hint end,npc={X=at.X,Y=at.Y,Z=at.Z}}
         end
+    end
+    -- Her place for a world marker and the intro's camera (online.tour's): {at=the anchor over her, feet=her floor,
+    -- yaw=the way she faces}, or nil while not shown.
+    function self.at()
+        if not (at and o.shown()) then return nil end
+        local z=at.Z-Aria.DOWN
+        return {at={X=at.X,Y=at.Y,Z=z+Aria.ABOVE},feet={X=at.X,Y=at.Y,Z=z},yaw=at.yaw}
     end
     function self.press()
         if not (o.shown() and near(Aria.TALK)) then return false end

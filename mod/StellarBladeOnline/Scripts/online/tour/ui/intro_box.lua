@@ -6,14 +6,15 @@
 -- the line low in the middle, the two choice rows lower right of the middle. Kit group GROUP. Open, the box holds the
 -- game's input with the mouse cursor (kit.input: UI-only input mode), so EVE does not move and the camera does not
 -- turn; pad and keyboard move and pick, the mouse clicks. The game is not paused: Coop and Online never wait on it.
--- The input comes back BACK s after the intro closed. It closes when its view goes and on stop() (sbo off).
+-- A press does nothing while a camera pan plays (o.busy, intro/pan.lua's). The input comes back BACK s after the
+-- intro closed. It closes when its view goes and on stop() (sbo off).
 local THEME=require('ui.kit.kit').THEME
 local Box={GROUP='tour_intro',BACK=0.15,ROWS=2,
     LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80}
--- o: kit, intro (intro/intro.lua's), words() (ui/text's table), log(line), now() in s.
+-- o: kit, intro (intro/intro.lua's), words() (ui/text's table), log(line), now() in s, busy() (optional).
 function Box.new(o)
     local kit,intro=o.kit,o.intro
-    local now,log=o.now or os.clock,o.log or function() end
+    local now,log,busy=o.now or os.clock,o.log or function() end,o.busy or function() return false end
     local self={}
     local held,back_at,shown=false,nil,false
     kit.add(Box.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
@@ -61,7 +62,7 @@ function Box.new(o)
     end
     -- up, down, left, right, select, back or click (a left click: the row under the mouse, else the next line).
     function self.nav(word)
-        if not shown then return end
+        if not shown or busy() then return end
         if word=='click' then
             local v=kit.view(Box.GROUP)
             for i=1,Box.ROWS do
