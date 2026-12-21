@@ -765,7 +765,7 @@ function List.new(o)
     local said=false
     local said_kind=false -- The visible list that read no kind logged.
     local missing={} -- The widget names said not found in this master.
-    local last_hover,last_sel,by_mouse=nil,nil,false
+    local last_hover,last_sel=nil,nil
     -- Hovered's and selected's last reads ({p, lv, memo, row, at}), nm_memo the split's memo at the
     -- last read of the drawn entries.
     local hv,sl,nm_memo={},{},nil
@@ -1398,8 +1398,9 @@ function List.new(o)
     end
     local self={}
     function self.row_class() return U.valid(cls) end
-    -- Our row under the cursor and its index, or nil and SB's index (-1: none). The mouse's hovered entry while it
-    -- moved last, else the selection.
+    -- Our row at the selection and its index, or nil and SB's index (-1: none). Task OL8 (Test-all 2026-12-20, SB's
+    -- Exospine list: hover draws a thin outline only, it is not the selection; the detail panel shows the selection):
+    -- the hovered entry is read (the detail's hot reads) but never stands in for the selection.
     -- Our row at the selection (the pad's and keys' cursor), or nil. No walk of the list's items (only our kept rows),
     -- so page.lua reads it every frame.
     -- Measured in game (f_send 0.5 KB a pass on the idle Drone list: the hold's level read the selection each
@@ -1453,9 +1454,8 @@ function List.new(o)
         end
         local sel=U.valid(lv:BP_GetSelectedItem())
         local s=sel and lv:GetIndexForItem(sel) or -1
-        if h~=last_hover then last_hover=h; if h then by_mouse=true end end
-        if s~=last_sel then last_sel=s; by_mouse=false end
-        local at=(by_mouse and h) or s
+        last_hover,last_sel=h,s
+        local at=s
         local n=self.native()
         local ks=s>=n and kept[s-n+1]
         sel_id=ks and ks.row.id or nil
@@ -1847,7 +1847,7 @@ function List.new(o)
         tk={next=-math.huge,hot=-math.huge}
         dk={next=-math.huge,hot=-math.huge}
         detail.forget()
-        last_hover,last_sel,by_mouse=nil,nil,false
+        last_hover,last_sel=nil,nil
         hv,sl,nm_memo={},{},nil
         aimed,marked,gone=false,false,nil
         sel_id,rf=nil,{n=0,at=-math.huge}

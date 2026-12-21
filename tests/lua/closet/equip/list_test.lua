@@ -560,8 +560,9 @@ return run('list', {
         F.reset()
         eq(l.selected(), nil) eq(F.touched, 0, 'no read of a freed list')
     end,
-    -- HOVER: the mouse moves only the hovered entry, keys and pad the selection: the last one that moved counts.
-    hovered_follows_the_mouse_then_the_pad = function()
+    -- HOVER: the mouse moves only the hovered entry, keys and pad the selection. Task OL8 (Test-all 2026-12-20, SB's
+    -- Exospine list: hover draws a thin outline only, it is not the selection): the page's row is the selection.
+    hovered_reads_the_selection_never_the_mouse = function()
         F.reset()
         local p = F.page({items = sb(48), focused = 1})
         local l = make(p)
@@ -569,9 +570,12 @@ return run('list', {
         p.lv.select(3)
         eq((l.hovered()), nil)
         p.lv.hover(50)
-        eq(l.hovered().id, 'custom:c3', 'the mouse on our row 3')
+        local row, at, s = l.hovered()
+        eq(row, nil, "the mouse on our row 3, the selection on SB's row") eq(at, 3) eq(s, 3)
         p.lv.select(48)
-        eq(l.hovered().id, 'custom:c1', 'the pad moved last')
+        eq(l.hovered().id, 'custom:c1', 'the pad moved the selection')
+        p.lv.hover(51)
+        eq(l.hovered().id, 'custom:c1', 'a mouse move: still the selection')
         p.lv.hover(nil)
         eq(l.hovered().id, 'custom:c1')
     end,
@@ -1680,9 +1684,9 @@ return run('list', {
             local row, at = l.hovered()
             eq(row.id, 'custom:bw') eq(at, 5)
             lv.select(0) l.hovered()
-            lv.hover(5) -- The mouse on our row.
+            lv.hover(5) -- The mouse on our row. Task OL8: the selection (SB's row 0) is the row read.
             row, at = l.hovered()
-            eq(row.id, 'custom:bw', 'the mouse') eq(at, 5)
+            eq(row, nil, 'the mouse is no selection') eq(at, 0)
             eq(said("equip: drone list holds 4 blank row(s) of SB's (SBListViewEmptyItem) after 5 SB row(s): not SB "
                 .. 'rows'), 1, table.concat(spy.logs, ' | '))
             -- Adam's list with no row of SB's: blanks alone; its kind by its button, no row copied from a blank.

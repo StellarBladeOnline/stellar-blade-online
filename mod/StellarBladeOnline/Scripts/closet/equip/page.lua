@@ -33,10 +33,14 @@
 -- EquipPage.new(o) -> {shown, showing, sorting, pad, key, click, tick, forget, stop, filter, sort, hold}
 --
 -- Rules, each list read at most every TICK s:
---   Hover: our row -> the studio shows the worn choices with that row. An SB row -> the worn choices without the
---     list's Rows.SLOTS[kind] (SB's piece under the kept head and colours); SB's worn row -> the worn look. The
---     grid (no list kind, no salon) -> the worn look. The Hair Salon: the same with salon.selected() and kind hair.
---   Select (pad A, Enter, Space, a click on the row under the cursor before and after it) on our row wears it.
+--   The row under the cursor is the selection (Task OL8, as SB's own lists: hover only outlines, the wheel scrolls the
+--     view, one click selects, Up and Down move the selection). Our row -> the studio shows the worn look
+--     (EquipPage.PREVIEW false: no preview on selection; true: the worn choices with that row). An SB row -> the worn
+--     choices without the list's Rows.SLOTS[kind] (SB's piece under the kept head and colours); SB's worn row -> the
+--     worn look. The grid (no list kind, no salon) -> the worn look. The Hair Salon: the worn choices with the tile
+--     under the cursor (salon.selected(), kind hair), as before.
+--   Select (pad A, Enter, Space, a double click on the row: pace.double) on our row wears it. In the Hair Salon a
+--     click on the tile under the cursor before and after it wears it.
 --   An SB equip: worn_alias() changed between two reads of the same kind (or of the salon while it stays up). Only
 --     that kind's closet choice comes off. A rebuild, a sort or an LB/RB list switch keeps the alias: nothing.
 --   R3 (a press edge of pad_bits' 4) and G (SB's own Favorite keys; F is SB's sort key) mark a custom outfit as a
@@ -222,6 +226,10 @@ local EquipPage={TICK=0.1} -- s between two reads of SB's list and salon.
 -- s the cursor rests on one row or tile before its look goes on the studio (ruling, game check of 03602efe: the hover
 -- wear cost 50-147 ms and ran on every row passed while scrolling). Keys, pad and mouse alike; select wears at once.
 EquipPage.HOVER_WEAR=0.12
+-- Task OL8 (controller's ruling, reversible; SB's own look items could not be observed on the Online save): a row at
+-- the selection puts no preview of its look on the studio. EVE shows the worn look, a comrade its closet choice. true
+-- turns the preview of the selected row back on (the region pages, our rows in SB's lists, a comrade's list).
+EquipPage.PREVIEW=false
 -- The closet's pages in SB's list box, in the online page's 3840 by 2160 units. SB's list box has no readable geometry
 -- while paused [P11: GetCachedGeometry 0], so these are fixed numbers left of the studio EVE (the Exterior buttons sit
 -- near x 166-314 [P4 log mouse]): SB's Settings rows (1640 wide, drawn 60 right) from y 300 down to y 1900.
@@ -655,19 +663,22 @@ function EquipPage.new(o)
     local function hover(now)
         cur=now
         local w=worn()
-        -- A comrade's Clothes list: our row previews on the studio's comrade (studio.comrade), SB's row shows SB's own
-        -- (false), off its list its closet choice (nil). EVE keeps her worn look: a comrade's outfit is never dressed on
-        -- EVE or on another comrade.
+        -- A comrade's Clothes list: our row previews on the studio's comrade (studio.comrade) with EquipPage.PREVIEW on
+        -- (off: its closet choice, nil), SB's row shows SB's own (false), off its list its closet choice (nil). EVE
+        -- keeps her worn look: a comrade's outfit is never dressed on EVE or on another comrade.
         for _,k in ipairs(Comrades.KINDS) do
             if k~=now.kind then studio.comrade(k,nil) end
         end
         if Comrades.is(now.kind) then
-            studio.comrade(now.kind,now.row and now.row.fit or false)
+            local fit=now.row and now.row.fit or false
+            if fit and not EquipPage.PREVIEW then fit=nil end -- Our row: the comrade's closet choice.
+            studio.comrade(now.kind,fit)
             return show(w)
         end
         if not now.kind then return show(w) end
         local row=now.row
-        if row then return show(row.fit and with(w,row,now.kind) or w) end
+        -- The Hair Salon's tiles keep their preview (SB's salon).
+        if row then return show(row.fit and (EquipPage.PREVIEW or now.target==salon) and with(w,row,now.kind) or w) end
         -- An SB row, including the one marked Equiped: preview SB's piece, not the closet overlay of this kind.
         -- Game check of aae42b6a: Keyhole Suit showed Equiped while the closet body (LKE_SF6MaiBiker) stayed on.
         show((without(w,now.kind)))
@@ -2570,7 +2581,8 @@ function EquipPage.new(o)
         if row.unavailable then log('equip: '..tostring(row.id)..' needs body '..tostring(row.unavailable)..': not worn')
             return true end
         -- Custom sort: Space on a worn custom outfit takes it off, like stock Unequip (note 38).
-        -- Hover only previews (studio.show in the tick). Equiped follows closet.choices, not the highlight (note 37).
+        -- The selection wears nothing (the tick's studio.show, EquipPage.PREVIEW). Equiped follows closet.choices, not
+        -- the highlight (note 37).
         if custom_only() and row.fit then
             local worn_on=false
             for _,x in ipairs(worn()) do if x.fit==row.fit then worn_on=true; break end end
@@ -2597,6 +2609,36 @@ function EquipPage.new(o)
             region.open(e.region,region_rows(e.region,e.sort),menu(),sb_view(),row.id,region_label(e),nil,true)
         end
         if custom_only() and row.fit then log('equip: wore custom '..tostring(row.fit)) end
+        return true
+    end
+    -- Task OL8 (Test-all 2026-12-20, SB's Exospine list: one click selects, a double click equips at once): a left
+    -- click on the row the click before it was on (kind, the row's id), within EquipPage.CLICK_SAME s of it, is a
+    -- double click. The game reads no OS double-click time (no GetDoubleClickTime import [V Ghidra 26123051]), so the
+    -- closet's own click time pairs them. A third click starts a new pair. One line a Lua load.
+    -- shortcut: SB's game window class has CS_DBLCLKS (style 8 written at 0x142bea0c9 before RegisterClassW at
+    -- 0x142bea0de, class name L"UnrealWindow" 0x145fcb070 [V Ghidra 26123051]), so Windows sends the second press of
+    -- an OS double click as WM_LBUTTONDBLCLK, which the native click count (native/src/closet/wheel_game.inc, its
+    -- WM_LBUTTONDOWN alone) does not count. Until it counts that message too, a fast double click on a page with
+    -- counted clicks (a region page, SB's list) reads one click there.
+    function pace.double(kind,id)
+        local d,t=pace.dbl,clock()
+        if d and d.kind==kind and d.id==id and t-d.at<EquipPage.CLICK_SAME then
+            pace.dbl=nil
+            if not pace.dbl_said then
+                pace.dbl_said=true
+                log(('equip: a second click on the same row within %.1f s is a double click: it wears the row')
+                    :format(EquipPage.CLICK_SAME))
+            end
+            return true
+        end
+        pace.dbl={kind=kind,id=id,at=t}
+        return false
+    end
+    -- Task OL8: a click on a region row (a click held until its view was known too) selects it (region.pick: the
+    -- detail panel, the hints and SB's selected style follow), never wears. A double click on it wears (Select's).
+    function pace.region_click(row)
+        if region.pick then pcall(region.pick,row) end
+        if pace.double(on_region(),row.id) then return region_select(row) end
         return true
     end
     -- Every page closed with no refill (forget, stop): what each entry hid back, top first.
@@ -3455,11 +3497,10 @@ function EquipPage.new(o)
                     front and "it brought SB's window to the front" or 'no row under the pointer')
                 -- Review of 12becc7be (a second click with no row said nothing): each counted click says it.
                 if counted then log('equip: '..line) else why('click page '..(front and 'front' or 'none'),line) end
+                pace.dbl=nil
                 return true
             end
-            -- The row clicked becomes the selection (region.pick); the preview and the bar follow it.
-            if region.pick then pcall(region.pick,row) end
-            return region_select(row)
+            return pace.region_click(row)
         end
         -- The button under the mouse, else the one the click itself just focused (UMG focuses a button on its press;
         -- a hover read that misses the click must not leave it focused only).
@@ -3526,11 +3567,18 @@ function EquipPage.new(o)
             if front or i<0 then
                 why('click list '..(front and 'front' or 'none'),('a click on the %s list acts on nothing: %s')
                     :format(tostring(now.kind),front and "it brought SB's window to the front" or 'no row under the pointer'))
+                pace.dbl=nil
                 return true
             end
             now.row,now.i=r,i
         end
-        if now.row and before and now.row.id==before.id then return select(now) end
+        -- Task OL8: on SB's lists one click selects (SB's ListView selects the row clicked itself), never wears; a
+        -- double click on our row wears it (pace.double). The Hair Salon's tiles stay as they are (SB's salon): a click
+        -- on the tile under the cursor wears it.
+        if now.target==salon then
+            if now.row and before and now.row.id==before.id then return select(now) end
+        elseif now.row and pace.double(now.kind,now.row.id) then return select(now)
+        elseif not now.row then pace.dbl=nil end
         hover(now)
         return now.row~=nil
     end
@@ -3606,10 +3654,7 @@ function EquipPage.new(o)
                 region.tick(still)
                 -- Task OL7h: a click held until the list's view was known acts now, as a click on its row does.
                 local held=region.take_held and region.take_held()
-                if held then
-                    if region.pick then pcall(region.pick,held) end
-                    region_select(held)
-                end
+                if held then pace.region_click(held) end
                 local row=region.seen()
                 -- Game check of ffff77e3: SB's leftover 'E Equipped' on Custom rows EVE does not wear: the row's
                 -- layout as SB draws its own rows (closet/equip/layout.lua): 'EquipedDetail' on a worn row, else
@@ -3627,7 +3672,7 @@ function EquipPage.new(o)
                 -- Framing: the look kept. The row's look once the cursor rested on it (EquipPage.HOVER_WEAR).
                 if not framing and pace.rest(on_region(),row and row.id,nil,t) and pace.ready(row)
                     and not pace.same_look(on_region(),row,nil) and pace.room() then
-                    show(region_look(row))
+                    show(region_look(EquipPage.PREVIEW and row or nil))
                     pace.looked()
                 end
             elseif self.showing_grid() then pace.grid_tick(stack[1])
@@ -3943,7 +3988,9 @@ function EquipPage.new(o)
                 local notches=cam.wheel and cam.wheel() or 0
                 if notches~=0 then
                     sense.at=t
-                    if view and not cam_on and region.wheel and not off_list() then region.wheel(notches) end
+                    if (view or custom_only()) and not cam_on and region.wheel and not off_list() then
+                        region.wheel(notches)
+                    end
                 end
                 cam_at=t
                 sync(true) -- L3 toggles the mode in cam.tick.
