@@ -234,10 +234,11 @@ it at Confirm.
   its queue while the last one waits for its ack, then until N s minus the relay's grace of 1 s after that ack. The
   relay took the last line before its ack left. So jitter, resends and the lines ahead in the queue never bring two
   global lines closer than the relay allows. A line the relay still refuses (a staff change not heard yet) gets
-  `notice` `slowed` (code 10) with the seconds she waits. The relay sends it in the datagram that acks the refused
-  line. The next global line leaves a second later at the soonest. So the native part hands it to Lua as
-  `slowed <s> <id>` with the id of the global line it sent last, never one still in its queue. Lua marks the line with
-  that id not sent with those seconds and starts the countdown from them. Both lines carry numbers only. A staff
+  `notice` `slowed` (code 10) with the seconds she waits and `chat_rel`, the number of the game's `rel` that held the
+  line. The native part keeps the `rel` number and Lua's id of its last 128 global lines. It hands the notice to Lua
+  as `slowed <s> <id>` with the id of the line in that `rel`, also when the notice comes after later lines left. A
+  `rel` it no longer keeps gives id 0. Lua marks the line with that id not sent with those seconds and starts the
+  countdown from them. Both lines carry numbers only. A staff
   session gets 0 in the `welcome` and in each live change, so its global lines never wait. The relay's
   `chat`
   (0x55, wire 9) holds the scope, the sender's SteamID, her name (`name_len` 0 to 48, then the bytes) and the line.

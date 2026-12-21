@@ -1480,7 +1480,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   revision 9's relay `chat` with the sender's name: relay.md's vector, SBO-Server's `wire9()` vectors, each scope with
   a 48-byte name and a 200-byte line, each rule that drops it (a 49-byte name, a name past the bytes, a name with no
   line, a revision 8 `chat`); revision 9's `welcome` of 19 bytes with `slowmode_s`, the notice codes `slowed` and
-  `slowmode`, relay.md's three slowmode vectors, each range that drops them (`wire.h`);
+  `slowmode`, relay.md's three slowmode vectors, each range that drops them, `slowed`'s `chat_rel` from 0 to 65535
+  and a `slowed` without it (`wire.h`);
 - `online_mmo_session_test`: hellos every 500 ms and the end after 10, presence 10 a second and never before a place,
   ping every 2 s, the ack of a rel, rel numbers in order only, the roster with log lines that name the slot only, mid
   and far sets by tick, chat and notice lines with no full SteamID, the clock sample of the lowest rtt, 15 s of silence,
@@ -1494,8 +1495,8 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   its text; the card of `bye kicked` kept with the session's end; a `mute` and a `mute_end` handed on once each with log
   lines that name the end only; the chat lines both ways: the scope of a typed line and a global line's id, one chat rel
   a second with four waiting, each refusal as a `fail` line, the slowmode of the `welcome` and of `notice` `slowmode`
-  handed on once each as `slowmode <n>`, `notice` `slowed` as `slowed <s> <id>` with the id of the global line sent last
-  (not one still queued), both past the 64-line cap, a global line held while the last one flies and until N s minus 1 s
+  handed on once each as `slowmode <n>`, `notice` `slowed` as `slowed <s> <id>` with the id of the global line in the
+  `rel` its `chat_rel` names (also after later lines left, id 0 past the last 128), both past the 64-line cap, a global line held while the last one flies and until N s minus 1 s
   after its ack, none held with N = 0 (a staff session's 0 from the welcome and from a live change), a received line
   named by the relay's name (cleaned), else the roster name, else `#` and 4 digits, the 64-line cap, a count line with
   no text and no name (`session.h`);

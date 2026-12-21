@@ -32,7 +32,7 @@ namespace sbo::mmo {
 // rel). 8: revision 7's layout unchanged plus the sanction card in bye kicked, mute and mute_end (relay to game, the
 // last two inside a rel). 9: revision 8's layout unchanged plus the chat scope 2 (global) in chat, both ways, the
 // sender's name_len and name in the relay's chat, slowmode_s at the end of welcome and the notice codes 10 (slowed)
-// and 11 (slowmode).
+// and 11 (slowmode). A notice slowed carries chat_rel after arg (9 bytes).
 constexpr uint16_t kRealmWire = 9;
 constexpr size_t kHeader = 12, kTag = 16, kMaxPlain = 1200;
 constexpr size_t kMinDatagram = kHeader + 1 + kTag, kMaxDatagram = kHeader + kMaxPlain + kTag; // 29 and 1228.
@@ -64,7 +64,7 @@ inline const char *word(Bye b) {
   return static_cast<uint8_t>(b) < 10 ? kWords[static_cast<uint8_t>(b)] : "?";
 }
 // notice's code, 1 to 11 (0: none). Wire 9: 10 slowed (the slowmode refused her global line, arg the seconds she
-// waits), 11 slowmode (staff changed it, arg the new seconds).
+// waits, chat_rel the number of our rel that held that line), 11 slowmode (staff changed it, arg the new seconds).
 constexpr uint16_t kSlowed = 10, kSlowmode = 11;
 inline const char *notice_word(uint16_t code) {
   static const char *const kWords[] = {"?",        "unsupported", "no_channel", "full",    "cooldown", "busy",
@@ -227,6 +227,7 @@ struct In {
   bool reliable = false;
   uint16_t rel = 0;        // rel: its number. ack: the next number expected. mid, far: the tick.
   uint16_t wire = 0, channel = 0, code = 0;
+  uint16_t chat_rel = 0;   // notice slowed (wire 9): the number of our rel that held the refused global line.
   uint32_t region = 0, echo = 0, arg = 0, look = 0; // arg: notice's; welcome's slowmode_s (wire 9).
   uint64_t server_ms = 0, id = 0; // welcome, pong: the relay's clock. roster_add, chat, pull_ask: a SteamID.
   uint8_t slot = 0, flags = 0, scope = 0, count = 0; // count: mid and far entries, near ids.
@@ -397,10 +398,15 @@ inline bool read(const uint8_t *p, size_t n, std::vector<In> &out) {
         m.text.assign(reinterpret_cast<const char *>(q + 12 + name), len);
         break;
       }
-      case kNotice:
+      case kNotice: // 7 bytes; slowed 9, its chat_rel after arg (wire 9).
         if (!has(7))
           return false;
         size = 7, m.code = uint16_t(get(q + 1, 2)), m.arg = uint32_t(get(q + 3, 4));
+        if (m.code == kSlowed) {
+          if (!has(9))
+            return false;
+          size = 9, m.chat_rel = uint16_t(get(q + 7, 2));
+        }
         // relay.md (wire 9): slowed's wait is 2 to 3600 s, slowmode's 0 to 3600.
         if (m.code < 1 || m.code > kSlowmode || (m.code >= kSlowed && m.arg > kMaxSlow) ||
             (m.code == kSlowed && m.arg < 2))

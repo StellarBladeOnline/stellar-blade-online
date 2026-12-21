@@ -10,7 +10,7 @@
 // SBO-Server's docs/relay.md read and encoded again, each rule that drops it; its mute and mute_end vectors read, each
 // rule that drops a mute; revision 9's global scope both ways and the sender's name in the relay's chat, relay.md's
 // vector and the vectors of SBO-Server's wire9(), each rule that drops it; the welcome's slowmode_s and the notice
-// codes slowed and slowmode, relay.md's three vectors, each range that drops them.
+// codes slowed and slowmode, relay.md's three vectors, each range that drops them; slowed's chat_rel.
 #include "online/mmo/wire.h"
 
 #include <cassert>
@@ -167,28 +167,35 @@ int main() {
     }
   }
 
-  // Wire 9's slowmode, docs/relay.md "Test vectors" (relay-global-chat b20b79c): a welcome with region 7, channel 1,
-  // server_ms 1795564800000 and a slowmode of 5 s (19 bytes); rel 0x0102 with notice slowed 3 s; rel 0x0103 with
-  // notice slowmode 10 s. The welcome's slowmode_s reads into arg, 0 to 3600. slowed's wait is 2 to 3600, slowmode's 0
-  // to 3600.
+  // Wire 9's slowmode, docs/relay.md "Test vectors" (relay-global-chat 8a95213): a welcome with region 7, channel 1,
+  // server_ms 1795564800000 and a slowmode of 5 s (19 bytes); rel 0x0102 with notice slowed 3 s for the line our rel
+  // 0x0213 held (chat_rel, 9 bytes); rel 0x0103 with notice slowmode 10 s (7 bytes). The welcome's slowmode_s reads
+  // into arg, 0 to 3600. slowed's wait is 2 to 3600, slowmode's 0 to 3600.
   {
     std::vector<In> in;
     assert(read_text(unhex("11090007000000010000880010a20100000500"), in) && in.size() == 1);
     assert(in[0].kind == kWelcome && in[0].wire == 9 && in[0].region == 7 && in[0].channel == 1 &&
            in[0].server_ms == 1795564800000ull && in[0].arg == 5);
-    assert(read_text(unhex("220201560a0003000000") + unhex("220301560b000a000000"), in) && in.size() == 2);
-    assert(in[0].kind == kNotice && in[0].reliable && in[0].rel == 0x0102 && in[0].code == kSlowed && in[0].arg == 3);
-    assert(in[1].kind == kNotice && in[1].rel == 0x0103 && in[1].code == kSlowmode && in[1].arg == 10);
+    assert(read_text(unhex("220201560a00030000001302") + unhex("220301560b000a000000"), in) && in.size() == 2);
+    assert(in[0].kind == kNotice && in[0].reliable && in[0].rel == 0x0102 && in[0].code == kSlowed && in[0].arg == 3 &&
+           in[0].chat_rel == 0x0213);
+    assert(in[1].kind == kNotice && in[1].rel == 0x0103 && in[1].code == kSlowmode && in[1].arg == 10 &&
+           in[1].chat_rel == 0);
     assert(std::strcmp(notice_word(10), "slowed") == 0 && std::strcmp(notice_word(11), "slowmode") == 0 &&
            std::strcmp(notice_word(12), "?") == 0);
+    // SBO-Server's wire9(): each chat_rel from 0 to 65535 reads back; chat_rel ends the notice, an ack follows.
     for (const char *good : {"11090007000000010000880010a20100000000", "11090007000000010000880010a2010000100e",
-                             "220201560a0002000000", "220201560a00100e0000", "220201560b0000000000",
-                             "220201560b00100e0000"})
+                             "220201560a00020000000000", "220201560a00100e0000ffff", "220201560b0000000000",
+                             "220201560b00100e0000", "220000560a00020000000001", "220000560a0002000000ffff"})
       assert(read_text(unhex(good), in));
-    // A revision 8 welcome (17 bytes), slowmode_s 3601, slowed 0, 1 or 3601 s, slowmode 3601 s, code 12.
+    assert(read_text(unhex("220201560a00030000001302" "210100"), in) && in.size() == 2 && in[0].chat_rel == 0x0213 &&
+           in[1].kind == kAck && in[1].rel == 1);
+    // A revision 8 welcome (17 bytes), slowmode_s 3601, slowed 0, 1 or 3601 s, slowmode 3601 s, code 12; a slowed
+    // with no chat_rel or half of it; 2 bytes after another code start a message that does not read.
     for (const char *bad : {"11090007000000010000880010a2010000", "11090007000000010000880010a2010000110e",
-                            "220201560a0000000000", "220201560a0001000000", "220201560a00110e0000",
-                            "220201560b00110e0000", "220201560c0000000000"}) {
+                            "220201560a00000000000000", "220201560a00010000000000", "220201560a00110e00000000",
+                            "220201560b00110e0000", "220201560c0000000000", "220201560a0003000000",
+                            "220201560a000300000013", "220301560b000a0000001302"}) {
       std::vector<In> keep;
       assert(!read_text(unhex(bad), keep) && keep.empty());
     }

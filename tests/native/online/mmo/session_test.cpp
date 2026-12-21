@@ -36,9 +36,12 @@ std::string welcome(uint16_t channel, uint64_t server_ms = 1795564800000ull, uin
   le(s, 1, 2), le(s, 0x77c240fe, 4), le(s, channel, 2), le(s, server_ms, 8), le(s, slowmode, 2);
   return s;
 }
-std::string notice(uint16_t code, uint32_t arg) {
+// A notice; slowed carries chat_rel after arg (wire 9).
+std::string notice(uint16_t code, uint32_t arg, uint16_t chat_rel = 0) {
   std::string s(1, char(kNotice));
   le(s, code, 2), le(s, arg, 4);
+  if (code == kSlowed)
+    le(s, chat_rel, 2);
   return s;
 }
 std::string pong(uint32_t echo, uint64_t server_ms) {
@@ -750,7 +753,7 @@ int main() {
     assert(!c.say(0, "late") && c.take_chat() == std::vector<std::string>{"fail"});
   }
   // The slowmode (wire 9, relay.md "Limits"): N from the welcome, then from notice slowmode, each handed on to Lua once
-  // as "slowmode <n>"; notice slowed as "slowed <s>". A global line waits at the front of the queue while the last one
+  // as "slowmode <n>"; notice slowed as "slowed <s> <id>". A global line waits at the front of the queue while the last one
   // is in flight and until N s minus the relay's grace of 1 s after its ack, the say line behind it too. N = 0 holds
   // nothing.
   {
@@ -780,8 +783,8 @@ int main() {
     assert(g.take_chat() == std::vector<std::string>{"slowmode 2"} && g.take_lines().back() == "notice: slowmode");
     g.take(parse(ack_of(3)), 14400, 0);
     assert(g.say(2, "d", 4) && held(15399) && sent(15400, 3, chat_msg(2, "d")));
-    // The relay refused d: Lua gets the seconds and d's id; the log line names the code only.
-    g.take(parse(rel(1, notice(kSlowed, 4))), 16500, 0);
+    // The relay refused d, sent in rel 3: Lua gets the seconds and d's id; the log line names the code only.
+    g.take(parse(rel(1, notice(kSlowed, 4, 3))), 16500, 0);
     assert(g.take_chat() == std::vector<std::string>{"slowed 4 4"} && g.take_lines().back() == "notice: slowed");
     // A welcome with another N (a repeated hello after a change): handed on.
     g.take(parse(welcome(1, 1795564800000ull, 0)), 16600, 0);
@@ -794,28 +797,55 @@ int main() {
     one += char(0), le(one, 7, 8), one += char(0), one += char(1), one += "x"; // say "x", no name.
     for (int i = 0; i < 64; ++i)
       many += rel(uint16_t(2 + i), one);
-    many += rel(66, notice(kSlowed, 3)) + rel(67, notice(kSlowmode, 9));
+    many += rel(66, notice(kSlowed, 3, 5)) + rel(67, notice(kSlowmode, 9));
     g.take(parse(many), 18500, 0);
     const std::vector<std::string> got = g.take_chat();
     assert(got.size() == 66 && got[64] == "slowed 3 6" && got[65] == "slowmode 9");
   }
   // A refusal names the global line the relay refused by Lua's id, never the newest one she typed (CHECK-SLOWMODE
-  // finding 2): with N = 0 Lua handed on 7 then 8. 7 left, 8 waits its second when staff turn the slowmode on and the
-  // relay refuses 7. The notice comes in the datagram of 7's ack. A refusal before any global line of the session
-  // names id 0, which marks no line.
+  // finding 2, CHECK-FINAL finding 1): with N = 0 Lua handed on 7 then 8. 7 left in rel 0, 8 waits its second when
+  // staff turn the slowmode on and the relay refuses 7. The notice's chat_rel names rel 0, so Lua marks 7 even when
+  // the notice comes after 8 left. A refusal before any global line of the session, or of a rel that held none, names
+  // id 0, which marks no line.
   {
     Session r;
     r.open(0, 0, kNoOutfit, "");
     r.due(0, nullptr);
     r.take(parse(welcome(1)), 0, 0);
-    r.take(parse(rel(0, notice(kSlowed, 2))), 10, 0);
+    r.take(parse(rel(0, notice(kSlowed, 2, 0))), 10, 0);
     assert(r.take_chat() == (std::vector<std::string>{"slowmode 0", "slowed 2 0"}));
     assert(r.say(2, "seven", 7) && r.say(2, "eight", 8));
     const std::vector<std::string> out = r.due(100, nullptr);
     assert(out.size() == 1 && out[0].find(rel_msg(0, chat_msg(2, "seven"))) != std::string::npos &&
            out[0].find("eight") == std::string::npos);
-    r.take(parse(ack_of(1) + rel(1, notice(kSlowmode, 5)) + rel(2, notice(kSlowed, 5))), 300, 0);
+    r.take(parse(ack_of(1) + rel(1, notice(kSlowmode, 5)) + rel(2, notice(kSlowed, 5, 0))), 300, 0);
     assert(r.take_chat() == (std::vector<std::string>{"slowmode 5", "slowed 5 7"}));
+    // The notice comes late, after 8 left in rel 1 (a gap the relay's resend filled): it still names 7.
+    Session late;
+    late.open(0, 0, kNoOutfit, "");
+    late.due(0, nullptr);
+    late.take(parse(welcome(1)), 0, 0);
+    assert(late.say(2, "seven", 7) && late.say(2, "eight", 8));
+    late.due(100, nullptr);
+    late.take(parse(ack_of(1)), 300, 0);
+    assert(late.due(1100, nullptr)[0].find(rel_msg(1, chat_msg(2, "eight"))) != std::string::npos);
+    late.take(parse(ack_of(2) + rel(0, notice(kSlowmode, 5)) + rel(1, notice(kSlowed, 5, 0))), 1300, 0);
+    late.take(parse(rel(2, notice(kSlowed, 4, 1)) + rel(3, notice(kSlowed, 4, 9))), 1400, 0);
+    assert(late.take_chat() == (std::vector<std::string>{"slowmode 0", "slowmode 5", "slowed 5 7", "slowed 4 8",
+                                                         "slowed 4 0"}));
+    // The last 128 global lines are kept: a notice for the one before them names id 0.
+    Session kept;
+    kept.open(0, 0, kNoOutfit, "");
+    kept.due(0, nullptr);
+    kept.take(parse(welcome(1)), 0, 0);
+    for (uint16_t i = 0; i < 129; ++i) {
+      assert(kept.say(2, "x", 100u + i));
+      kept.due(1000u * (i + 1), nullptr);
+      kept.take(parse(ack_of(uint16_t(i + 1))), 1000u * (i + 1) + 10, 0);
+    }
+    kept.take(parse(rel(0, notice(kSlowed, 2, 0)) + rel(1, notice(kSlowed, 2, 1)) + rel(2, notice(kSlowed, 2, 128))),
+              130000, 0);
+    assert(kept.take_chat() == (std::vector<std::string>{"slowmode 0", "slowed 2 0", "slowed 2 101", "slowed 2 228"}));
   }
   // Staff (SBO-Server relay.md "join" s=1): the relay gives a staff session 0 in the welcome and in each live change,
   // whatever N the others get. 0 holds nothing: her global lines go one a second, the last one still in flight.

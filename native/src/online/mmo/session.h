@@ -62,6 +62,10 @@ constexpr size_t kChatWait = 4;
 // there.
 constexpr uint64_t kSlowGraceMs = 1000;
 constexpr size_t kChatInbox = 64; // Lines for Lua not taken yet; more are dropped and counted.
+// Our last global lines kept with Lua's ids, for notice slowed's chat_rel. They leave one a second at most: 128 cover
+// our rel's 15.5 s of resends and the relay's 60 s limit on a rel in flight. shortcut: a notice that comes more than
+// 128 global lines after its line marks none; keep more if a test in the game ever meets that.
+constexpr size_t kGlobalsKept = 128;
 constexpr uint8_t kNoScope = 0xff; // say_scope(): not a realm line.
 // relay.md's chat scopes 0 to 2 by number (wire.h's read() refuses a higher one): the received line's word for Lua.
 constexpr const char *kScopes[] = {"say", "channel", "global"};
@@ -207,8 +211,10 @@ public:
         (!global || !slow_s_ ||
          (!global_flying_ && (!global_sent_ || now_ms + kSlowGraceMs >= global_ms_ + slow_s_ * 1000ull)))) {
       if (global) {
-        global_rel_ = uint16_t(rel_base_ + rels_.size()), global_id_ = says_.front().second;
-        global_sent_ = global_flying_ = true;
+        global_rel_ = uint16_t(rel_base_ + rels_.size()), global_sent_ = global_flying_ = true;
+        globals_.emplace_back(global_rel_, says_.front().second);
+        if (globals_.size() > kGlobalsKept)
+          globals_.pop_front();
       }
       rels_.push_back(rel_msg(uint16_t(rel_base_ + rels_.size()), says_.front().first));
       says_.pop_front(), chat_sent_ = true, chat_ms_ = now_ms, ++chat_out_;
@@ -367,8 +373,8 @@ public:
   // channel|global> <name>\t<text>" for each line the relay passed on (the name the relay's chat carries, else her
   // roster name, else '#' and the last 4 digits of her SteamID; the text chat_clean()ed), "fail" for each of ours say()
   // refused, "slowmode <n>" for the global chat slowmode of the welcome and of each change (wire 9), "slowed <s> <id>"
-  // when the relay refused her global line (the seconds she waits, Lua's id of the line: global_id_). The last two
-  // carry numbers only.
+  // when the relay refused her global line (the seconds she waits, Lua's id of the line in the rel the notice's
+  // chat_rel names, 0 when no kept line had that rel). The last two carry numbers only.
   std::vector<std::string> take_chat() { return std::move(chat_); }
   bool chat_waiting() const { return !chat_.empty(); }
   // The log's chat line since the last call, counts only, never a text or a name: "chat: <n> in, <n> out" (", <n>
@@ -488,8 +494,13 @@ private:
       lines_.push_back(std::string("notice: ") + notice_word(m.code));
       if (m.code == kSlowmode)
         slowmode(m.arg);
-      else if (m.code == kSlowed) // Her global line refused: Lua marks the one with that id not sent, with the wait.
-        chat_.push_back("slowed " + std::to_string(m.arg) + " " + std::to_string(global_id_));
+      else if (m.code == kSlowed) { // Her global line refused: Lua marks the one with that id not sent, with the wait.
+        uint32_t id = 0;
+        for (const auto &[rel, line] : globals_)
+          if (rel == m.chat_rel)
+            id = line;
+        chat_.push_back("slowed " + std::to_string(m.arg) + " " + std::to_string(id));
+      }
       break;
     case kPullAsk:
       lines_.push_back("pull ask: not answered in milestone 1"); // The asker gets expired after 10 s.
@@ -580,12 +591,8 @@ private:
   bool global_sent_ = false, global_flying_ = false;
   uint16_t global_rel_ = 0;     // The last global line's rel number while global_flying_.
   uint64_t global_ms_ = 0;      // When its ack came.
-  // Lua's id of the global line sent last, the one a notice slowed answers: the relay refuses a line as it takes it
-  // and sends the notice in the datagram of that line's ack. The next global line goes a kChatMs later at the soonest.
-  // Once N is known, it also waits for that ack plus N s minus the grace. shortcut: a slowed that comes after the next
-  // global line left names that one (a lost datagram, or a round trip over kChatMs before N is known); name the refused
-  // line by its rel only if relay.md's notice ever carries it.
-  uint32_t global_id_ = 0;
+  // Our last kGlobalsKept global lines, oldest first: each rel number with Lua's id of its line.
+  std::deque<std::pair<uint16_t, uint32_t>> globals_;
   std::vector<std::string> chat_; // For Lua (take_chat).
   uint32_t chat_in_ = 0, chat_out_ = 0, chat_dropped_ = 0; // Since the last take_chat_count().
 };
