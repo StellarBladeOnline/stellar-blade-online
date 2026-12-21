@@ -92,6 +92,20 @@ Cuts.suits={
         lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_06NH.CH_P_EVE_06NH',
         lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_06NH.CH_P_EVE_06NH',
     },
+    ['/Game/Art/Character/PC/CH_P_EVE_06/CH_P_EVE_06_Body.CH_P_EVE_06_Body']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_06_Body.CH_P_EVE_06_Body',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_06_Body.CH_P_EVE_06_Body',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_06_Body.CH_P_EVE_06_Body',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_06_Body.CH_P_EVE_06_Body',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_06_Body.CH_P_EVE_06_Body',
+    },
+    ['/Game/Art/Character/PC/CH_P_EVE_06/CH_P_EVE_06_TypeB.CH_P_EVE_06_TypeB']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_06_TypeB.CH_P_EVE_06_TypeB',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_06_TypeB.CH_P_EVE_06_TypeB',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_06_TypeB.CH_P_EVE_06_TypeB',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_06_TypeB.CH_P_EVE_06_TypeB',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_06_TypeB.CH_P_EVE_06_TypeB',
+    },
     ['/Game/Art/Character/PC/CH_P_EVE_06/CH_P_EVE_06_TypeBNH.CH_P_EVE_06_TypeBNH']={
         lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_06_TypeBNH.CH_P_EVE_06_TypeBNH',
         lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_06_TypeBNH.CH_P_EVE_06_TypeBNH',
@@ -231,6 +245,20 @@ Cuts.suits={
         lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_15_V02_TypeB.CH_P_EVE_15_V02_TypeB',
         lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_15_V02_TypeB.CH_P_EVE_15_V02_TypeB',
         lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_15_V02_TypeB.CH_P_EVE_15_V02_TypeB',
+    },
+    ['/Game/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_16.CH_P_EVE_16',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_16.CH_P_EVE_16',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_16.CH_P_EVE_16',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_16.CH_P_EVE_16',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_16.CH_P_EVE_16',
+    },
+    ['/Game/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16_TypeB.CH_P_EVE_16_TypeB']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_16_TypeB.CH_P_EVE_16_TypeB',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_16_TypeB.CH_P_EVE_16_TypeB',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_16_TypeB.CH_P_EVE_16_TypeB',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_16_TypeB.CH_P_EVE_16_TypeB',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_16_TypeB.CH_P_EVE_16_TypeB',
     },
     ['/Game/Art/Character/PC/CH_P_EVE_17/CH_P_EVE_17.CH_P_EVE_17']={
         lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_17.CH_P_EVE_17',
@@ -722,6 +750,20 @@ Cuts.suits={
         lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_51.CH_P_EVE_51',
         lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_51.CH_P_EVE_51',
     },
+    ['/Game/Art/Character/PC/CH_P_EVE_52/CH_P_EVE_52.CH_P_EVE_52']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_52.CH_P_EVE_52',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_52.CH_P_EVE_52',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_52.CH_P_EVE_52',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_52.CH_P_EVE_52',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_52.CH_P_EVE_52',
+    },
+    ['/Game/Art/Character/PC/CH_P_EVE_52/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB',
+    },
     ['/Game/Art/Character/PC/CH_P_EVE_53/CH_P_EVE_53.CH_P_EVE_53']={
         lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_53.CH_P_EVE_53',
         lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_53.CH_P_EVE_53',
@@ -918,6 +960,13 @@ Cuts.suits={
         lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_InnerSuit1.CH_P_EVE_InnerSuit1',
         lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_InnerSuit1.CH_P_EVE_InnerSuit1',
     },
+    ['/Game/Art/Character/PC/CH_P_EVE_OneMillion_01/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01',
+    },
     ['/Game/Art/Character/PC/CH_P_EVE_RoyalGuard_01/CH_P_EVE_RoyalGuard_01.CH_P_EVE_RoyalGuard_01']={
         lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_RoyalGuard_01.CH_P_EVE_RoyalGuard_01',
         lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_RoyalGuard_01.CH_P_EVE_RoyalGuard_01',
@@ -952,6 +1001,13 @@ Cuts.suits={
         lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_Nier_04.CH_P_EVE_Nier_04',
         lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_Nier_04.CH_P_EVE_Nier_04',
         lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_Nier_04.CH_P_EVE_Nier_04',
+    },
+    ['/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_01/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01']={
+        lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01',
+        lily_yorha='/Game/Art/Character/SBO/LilyCuts/lily_yorha/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01',
+        lily_rainy='/Game/Art/Character/SBO/LilyCuts/lily_rainy/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01',
+        lily_offduty='/Game/Art/Character/SBO/LilyCuts/lily_offduty/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01',
+        lily_stargazer='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_Nikke_01.CH_P_EVE_Nikke_01',
     },
     ['/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_02/CH_P_EVE_Nikke_02.CH_P_EVE_Nikke_02']={
         lily='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_Nikke_02.CH_P_EVE_Nikke_02',

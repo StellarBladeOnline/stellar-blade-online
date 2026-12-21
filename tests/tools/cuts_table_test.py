@@ -23,7 +23,7 @@ HEADER = ROOT / 'native/src/characters/cuts_table.h'
 LIST = ROOT / 'mod/StellarBladeOnline/Scripts/characters/cuts.lua'
 SKINS = ROOT / 'mod/StellarBladeOnline/Scripts/characters/skins.lua'
 FAILS = []
-SUITS, CUTS = 140, 672
+SUITS, CUTS = 148, 712
 SHARED = ['CH_P_EVE_02_TypeB', 'CH_P_EVE_10', 'CH_P_EVE_30', 'CH_P_EVE_30_TypeB', 'CH_P_EVE_45', 'CH_P_EVE_45_TypeB',
           'CH_P_EVE_Nikke_06']
 
@@ -46,7 +46,7 @@ groups = re.findall(r'^    ([a-z_]+)=\{\s*$', SKINS.read_text()[SKINS.read_text(
 header = HEADER.read_text()
 assets = re.findall(r'^    "([^"]+)",$', header.split('kCutSuitCount')[0], re.M)
 shared = re.findall(r'^    "([^"]+)",$', header.split('kCutSuitCount')[1], re.M)
-# run 2 of plan C: every census suit with a game file (148) but those the build's checks left out
+# run 2 of plan C: every census suit with a game file (148)
 check(len(suits) == SUITS and len(cuts) == CUTS, '%d suits and %d cuts: %d, %d' % (SUITS, CUTS, len(suits), len(cuts)))
 for suit, by in suits.items():
     a = suit.rsplit('.', 1)[1]
