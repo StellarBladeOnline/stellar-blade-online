@@ -692,7 +692,14 @@ function EquipPage.new(o)
             return false -- This press's own equip by SB: equip_rules takes ours off at the next read.
         end
         -- SB's double click takes its glasses or earrings off itself (no hold keeps the mouse from it): never both.
-        if not kept and (kind=='face' or kind=='earring') then return false end
+        if not kept and (kind=='face' or kind=='earring') then
+            -- Task OL8j: the baseline goes with that piece, so the same piece put on again is a new equip. Not here: SB may
+            -- take it off after this read, and an alias still read would then count as new (both off). equip_rules clears
+            -- it at the first read with SB's piece off. pace.off_reads: the reads left to wait for that one. A second
+            -- double click while it waits finds the piece on again (one long frame had both).
+            if pace.off_reads then base_alias,pace.off_reads=nil,nil else pace.off_reads=3 end
+            return false
+        end
         drop(kind,list)
         -- As after a page's Back (ended): SB may read the same Confirm after ours, with nothing of ours left to hold it.
         if kept then release_at=clock()+EquipPage.DROP end
@@ -743,6 +750,12 @@ function EquipPage.new(o)
     local function equip_rules(kind)
         if kind then
             local alias=list.worn_alias()
+            -- SB's piece went with the double click left to it (pace.take_own), or it is still on three reads later.
+            if pace.off_reads then
+                pace.off_reads=pace.off_reads>1 and pace.off_reads-1 or nil
+                if kind~=base_kind then pace.off_reads=nil
+                elseif alias==nil then base_alias,pace.off_reads=nil,nil end
+            end
             if kind~=base_kind then base_kind,base_alias=kind,alias
             -- Review of 8e457337: a refill of a comrade's list brings SB's badge back before aim takes it off again
             -- (list.settling): not SB's equip, as the salon's filling below. The baseline follows it (aim's take-off
