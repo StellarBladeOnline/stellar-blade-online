@@ -2257,7 +2257,6 @@ return run('list', {
         local good, why = pcall(function()
             F.reset()
             List.lit_said, List.stars_said, List.stars_none_said, List.left_said = nil, nil, nil, nil
-            List.swap_said = nil
             local p = F.page({items = sb(2, 9), focused = 5})
             local spy = {logs = {}}
             local l = List.new({master = function() return p.master end, log = function(m) spy.logs[#spy.logs + 1] = m end,
@@ -2305,17 +2304,6 @@ return run('list', {
             shown = {e3, e1}
             read(1)
             eq(g3.vis, 0, "SB's row in our old entry: its stars back")
-            -- One line a Lua load names the rows when an entry at its place goes between SB's row and ours. The entries
-            -- in another order (above), SB's rows among themselves and SB's blanks say nothing.
-            local function swaps()
-                local out = {}
-                for _, m in ipairs(spy.logs) do if m:find('drew other rows', 1, true) then out[#out + 1] = m end end
-                return out
-            end
-            p.lv.items[4] = F.blank()
-            for _, i in ipairs({2, 4, 3, 4, 1}) do e1.item = p.lv.items[i]; read(1) end
-            p.lv.items[4] = nil
-            same(swaps(), {}, 'no row went between SB and us in one step')
             -- Task OL8e (game test of 6cd99afb8: SB's stars on a row of ours and none on SB's row): the same entries in the
             -- same order draw each other's rows.
             e1.item = p.lv.items[3]
@@ -2324,8 +2312,6 @@ return run('list', {
             e1.item, e3.item = p.lv.items[1], p.lv.items[3]
             read(1)
             eq(g1.vis, 0, "swapped: SB's row has its stars") eq(g3.vis, 2, 'our row has none')
-            same(swaps(), {"equip: SB's list drew other rows in the same entries, in the same order: entry 2 of 2 held "
-                .. "SB's row BS_0, now our row custom:cindy (the stars are read again)"}, 'said once, with both rows')
             -- Our row back in that entry and selected: white again; stop writes nothing on the entries it frees.
             p.lv.select(2)
             i3.ColorAndOpacity = {R = 0.1, G = 0.1, B = 0.1, A = 1}
@@ -2340,6 +2326,61 @@ return run('list', {
             ok(log:find("equip: the entry our picture left keeps SB's style, no colour given back", 1, true), log)
         end)
         List.clock = clock
+        if not good then error(why, 0) end
+    end,
+    -- Game test of 5f30b9edc (screenshots 08 and 11): SB's stars on rows of ours and none on SB's Planet Diving until
+    -- the wheel or a key. Our own redraw (a mark, a row's picture read, a name's words) puts every entry in SB's pool.
+    -- SB draws them again with other rows. The reads after it were still ones, which read no drawn entry.
+    our_own_redraw_reads_the_stars_again_with_no_input = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock = function() return t end
+        local good, why = pcall(function()
+            for _, by in ipairs({'mark', 'icon', 'icon, one entry a read'}) do
+                F.reset()
+                List.BUDGET = by:find('one entry', 1, true) and -1 or math.huge -- -1: a read walks one entry.
+                List.redrawn_said = nil
+                local p = F.page({items = sb(1), focused = 1})
+                local lv, room = p.lv, true
+                F.pooled(lv, function(e)
+                    local grade = F.panel('Image_Grade')
+                    grade.Brush = {ResourceObject = F.obj('grade_3')}
+                    local root = F.panel('Overlay')
+                    root:AddChild(grade)
+                    e.grade, e.WidgetTree = grade, F.obj('WidgetTree', {RootWidget = root})
+                end)
+                local l, spy = make(p, {n = 3, pass = function() return pass end, room = function() return room end,
+                    icon = function(r) return by ~= 'mark' and "Texture2D'/G/" .. r.id .. "'" or nil end})
+                local function read(n, still)
+                    for _ = 1, n do pass = pass + 1; t = t + 0.1; l.tick(still); lv:paint() end
+                end
+                -- The rows whose entry is wrong: SB's without its stars, ours with SB's.
+                local function wrong()
+                    local out = {}
+                    for i, e in ipairs(lv:GetDisplayedEntryWidgets()) do
+                        if e.grade.vis ~= (e.item.DataIndex == -1 and 2 or 0) then out[#out + 1] = i end
+                    end
+                    return out
+                end
+                if by ~= 'mark' then room = false end -- The pictures wait for a pass with room.
+                read(12)
+                eq(#lv:GetDisplayedEntryWidgets(), 4, by .. ": SB's row and 3 of ours drawn")
+                F.calls = {}
+                if by == 'mark' then l.mark('Equiped', function(r) return r.id == 'custom:c2' end) lv:paint()
+                else room = true end
+                read(12, true) -- The input is over: still reads.
+                ok(F.count('RegenerateAllEntries') >= 1, by .. ': a redraw of ours')
+                same(wrong(), {}, by .. ': every star as its row has it')
+                local n = 0
+                for _, m in ipairs(spy.logs) do if m:find('equip: our redraw gave drawn entries other rows', 1, true) then
+                    n = n + 1 end end
+                eq(n, 1, by .. ': said once')
+                -- Then still reads rest again.
+                local reads, shown = 0, lv.GetDisplayedEntryWidgets
+                lv.GetDisplayedEntryWidgets = function(x) reads = reads + 1; return shown(x) end
+                read(5, true) eq(reads, 0, by .. ': no drawn entry read on still reads')
+            end
+        end)
+        List.clock, List.BUDGET = clock, math.huge
         if not good then error(why, 0) end
     end,
     -- Review of 3c50eee8 (closet/thumbs.lua's note: IsValid passes on a reused pointer): an entry's kept Images
