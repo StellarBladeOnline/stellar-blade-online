@@ -12,8 +12,8 @@ and [Raid bosses](../world/raids.md). It is not in the strip without SP's SBO mo
 SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the Online tab, no tab: it opens
 the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
-In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: no player changes a setting
-there ([Online locks the settings](settings.md#online-locks-the-settings)).
+In Online (the MMO on the Online save) the strip has no Settings tab: no player changes a setting there. Its Help tab
+shows Report a problem alone ([Online locks the settings](settings.md#online-locks-the-settings)).
 
 | Opener | Keyboard | Controller |
 | --- | --- | --- |
@@ -101,7 +101,8 @@ refuses (the game is paused or shows one of its screens, for example), a notice 
 The Help tab shows Guide (the menu closes, then the [guide](#guide) opens on its first page), Write a bug report (runs
 `sbo report`, its message in the detail line), Report a problem (the bug report form as a page, see
 [Report a problem](#report-a-problem)) while the bug report module is on and one row for each page of
-[test tools](#test-tools) whose module is on. Its status line shows the mod's version.
+[test tools](#test-tools) whose module is on. Its status line shows the mod's version. In Online its only row is Report
+a problem. With the bug report module off, Online shows no Help tab.
 
 ### Test tools
 
@@ -925,7 +926,7 @@ line then shows `Sending your bug report to the SBO server.`, then the report nu
 example the daily limit). A sent report empties the description. Esc or B goes back to Report a problem. The row shows
 only while the bug report module is on. In Online, Help holds Report a problem alone.
 
-The SBO menu's Help tab (F5) has Report a problem too, outside Online: the same rows, the answer in the line under the
+The SBO menu's Help tab (F5) has Report a problem too, in Online and outside it: the same rows, the answer in the line under the
 rows. Enter on Description gives a one-line box the keys. Esc ends the typing.
 
 After a run that ended without the native part's exit line (a crash, a kill or a power cut), a notice says it once as

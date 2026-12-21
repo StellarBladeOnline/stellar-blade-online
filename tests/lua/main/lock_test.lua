@@ -4,8 +4,9 @@
 -- The Online lock (main/lock.lua, main/base.lua's M.online, her decision of 2026-12-05) through main.lua: in solo and
 -- Coop the settings words, sbo bike tune and the SBO menu's Settings tab work as before and the play rules are
 -- sbo-settings.txt's; in Online (the Online save, its name in use, the title's Online flow, the realm) each word that
--- changes play, a setting or a rule is refused with a log line, the reads stay open, the Settings and Help tabs are
--- gone, a menu write is refused and the play rules are the fixed defaults (no SBO server here), whatever the file says.
+-- changes play, a setting or a rule is refused with a log line, the reads stay open, the Settings tab is gone,
+-- Help keeps Report a problem alone, a menu write is refused and the play rules are the fixed defaults (no SBO server
+-- here), whatever the file says.
 -- A developer test word of a staff member (the stf claim of the gm= line) goes to the SBO server first: it runs only
 -- after the server's yes names it (her decision of 2026-12-06); a refusal or no answer leaves it refused.
 dofile('tests/lua/main/fixture.lua')
@@ -72,8 +73,10 @@ assert(last():find('^%[SBO%] STOP: sbo realm travel put 1 2 3 is refused in Onli
 assert(not Lock.dev('realm','travel','put','1','2','3'))
 assert(#asked==n,'Nothing asked of the native part')
 sbo('bike','status'); assert(last():find('^%[SBO%] OK: bike: '),last())
--- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay.
-key('F5'); assert(tabs()=='Online*|Shop',tabs())
+-- online_pages_hidden: the SBO menu has no Settings tab; Online and Shop stay. Help stays with Report a problem as its
+-- only row (her decision of 2026-12-21).
+key('F5'); assert(tabs()=='Online*|Shop|Help',tabs())
+tab('Help'); assert(screen()=='Report a problem||focus',screen())
 key('ESCAPE')
 
 -- online_dev_words: the developer words split from the settings words; the settings words never take the staff path.

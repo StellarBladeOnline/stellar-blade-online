@@ -691,7 +691,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/lock_test` covers the Online lock through `main.lua`: `main/lock.lua`'s words refused and its reads open; in
   solo the file's rules, `sbo bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
   `sbo bike tune`, `sbo fight on` and `sbo fly on` refused with one `STOP:` line each and nothing asked of the
-  native part, `sbo bike status` open, the SBO menu without its Settings and Help tabs; the file's rules back on the
+  native part, `sbo bike status` open, the SBO menu without its Settings tab and its Help tab with Report a problem alone; the
+  file's rules back on the
   coop save. `ui/kit/menu_lock_test` covers `ui/kit/menu.lua`'s write refused in Online (a rule, a preference, Reset
   all keys) and done out of it. `ui/kit/online_model_test`, `online/session/ui/create_model_test` and
   `online/lobby/ui/lobby_model_test` cover their pages without a setting row in Online. `vehicles/bike/commands_test`

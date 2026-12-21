@@ -2,8 +2,8 @@
 
 A bug report goes from the game to the SBO server: a reason, the player's description and the end of her SBO logs.
 Staff read it on the SBO server (SBO-Server `docs/moderation.md`, "Bug reports"). Nothing goes to GitHub or Discord.
-The module is `online.bugreport`. Players use its form on the pause menu's Online tab (Help, Report a problem), in
-Online too, or on the SBO menu's Help tab (F5) outside Online. `sbo bugreport` in the console makes and sends a report
+The module is `online.bugreport`. Players use its form on the pause menu's Online tab (Help, Report a problem) or
+on the SBO menu's Help tab (F5), in Online too. `sbo bugreport` in the console makes and sends a report
 too.
 
 ## The form
@@ -47,8 +47,8 @@ the box types, the form calls the native part's `sbo_pause_typing` each frame. T
 (`native/src/ui/pause_tab.h`) then drops both on the Online and Shop tabs for 500 ms after the last call, so they type
 in the box and never switch the tab. An older `StellarBladeOnline.dll` without that export leaves them to the game.
 
-In Online the Online page shows Help with Report a problem as its only row. Outside Online the SBO menu's Help tab
-(F5) has Report a problem too (`ui/kit/hub_help.lua`): the form's rows as a page, its answer line in the menu's detail
+In Online the Online page shows Help with Report a problem as its only row. The SBO menu's Help tab does the same. That
+tab (F5) has Report a problem too (`ui/kit/hub_help.lua`): the form's rows as a page, its answer line in the menu's detail
 line. Enter on Description puts the kit's text box (`online/bugreport/ui/hub_box.lua`, one line) over the row's value
 and gives it the keys: W, A, S, D, Z, Q, E, F and Space type there (`main/keys.lua`), Esc ends the typing. The SBO
 menu has no pad keyboard.

@@ -132,6 +132,23 @@ local help5=H.new{rows=rows,words=function() return T.en end,guide_words=functio
 help5.enter(); help5.draw(); assert(labels(got.s)=='Guide|Write a bug report|Report a problem',labels(got.s))
 present=false; help5.draw(); assert(labels(got.s)=='Guide|Write a bug report','No form: no row')
 present=true
+-- In Online: Report a problem alone (no guide, no Write a bug report, no page), opened as elsewhere; an open of a page
+-- lands on the list. With no form: no tab. The Modes tab keeps its pages there.
+local online=true
+local help6=H.new{rows=rows,words=function() return T.en end,guide_words=function() return G.en end,actions=actions,
+  pages=function() return {page} end,close=function() end,log=function() end,online=function() return online end,
+  form=function() return present and fform or nil end,box=function() return present and fbox or nil end}
+help6.enter(); help6.draw()
+assert(help6.title(T.en)=='Help' and labels(got.s)=='Report a problem' and got.f==1,labels(got.s))
+help6.enter(page); help6.draw(); assert(labels(got.s)=='Report a problem','A page asked in Online: the list')
+help6.nav('select'); assert(ff.opens==1); help6.nav('back'); ff.opens,ff.closes=0,0
+present=false; help6.draw(); assert(help6.title(T.en)==nil and labels(got.s)=='','No form in Online: no tab')
+online=false; help6.draw()
+assert(help6.title(T.en)=='Help' and labels(got.s)=='Guide|Write a bug report|Dev','Outside Online: every row')
+online,present=true,true
+local modes2=H.new{id='modes',plain=true,rows=rows,words=function() return T.en end,pages=function() return {page} end,
+  close=function() end,log=function() end,online=function() return online end}
+modes2.enter(); modes2.draw(); assert(modes2.title(T.en)=='Modes' and labels(got.s)=='Dev','Modes in Online: its pages')
 help5.nav('down'); help5.nav('down'); help5.nav('select'); help5.draw()
 assert(ff.opens==1 and labels(got.s)=='Report a problem|Reason|Description|What will be sent|Send to staff'
   and got.s[1].kind=='header' and got.f==2,labels(got.s))

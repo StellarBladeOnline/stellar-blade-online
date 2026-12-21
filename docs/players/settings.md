@@ -425,7 +425,7 @@ Each change of the source logs one line with every value, for example
 In Online a player changes no setting and no rule. The mod counts as Online while the Online save is loaded or its
 name is in use (until the game restarts), while the title's Online flow is open and while the realm is joined.
 
-- The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
+- The SBO menu shows no Settings tab. Its Help tab shows Report a problem as its only row. The pause menu's Online page shows the session's rows (host,
   find, join, invite, chat, leave), its players and the SBO blocks (your character, your SBO name). The Create a
   session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
 - A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>

@@ -87,7 +87,7 @@ if M.settings then
     -- while that module is off.
     local bugreport=require('main.loader').get(M,'online.bugreport','bugreport')
     local help=require('ui.kit.hub_help').new({rows=main,words=M.words,guide_words=guide_words,actions=actions,
-        pages=M.menu_pages,close=close,sound=sound,version=M.VERSION,log=log,
+        pages=M.menu_pages,close=close,sound=sound,version=M.VERSION,log=log,online=M.online,
         form=function() local b=bugreport(); return type(b)=='table' and b.form or nil end,
         box=function() local b=bugreport(); return type(b)=='table' and b.box or nil end})
     -- The Modes tab (ui/kit/hub_help.lua, plain): the modules' MODES pages, read at each draw. An off module's stub
@@ -117,15 +117,14 @@ if M.settings then
         sbo_slot=function(what) return M.sbo_slot(what) end,held=function() return M.kit.holding('sbo_menu') end,
         say=function(text) M.say(text) end})
     -- The SBO menu's tabs in order. Stellar Closet has a row on the Online tab, no tab. Modes shows only while one of
-    -- its pages has a title. In Online (M.online) no Settings tab and no Help tab with its test tools (main/lock.lua).
+    -- its pages has a title. In Online (M.online) no Settings tab (main/lock.lua). Help shows there Report a problem
+    -- alone, without the guide and its test tools (ui/kit/hub_help.lua).
     function M.hub_tabs()
         local tabs={online}
         tabs[#tabs+1]=shop
         tabs[#tabs+1]=modes
-        if not M.online() then
-            tabs[#tabs+1]=settings
-            tabs[#tabs+1]=help
-        end
+        if not M.online() then tabs[#tabs+1]=settings end
+        tabs[#tabs+1]=help
         return tabs
     end
     -- The kit's wheel (ui/kit/wheel.lua), over the menu: the emote wheel (eve/ui/wheel.lua) opens it. Built behind a
