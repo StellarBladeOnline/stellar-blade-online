@@ -459,7 +459,9 @@ function Wear.new(o)
         return f and f~='none' and f~='fault' and f or nil
     end
     local function is_roster_body(path)
-        for _,id in ipairs(Roster.list) do if Roster.get(id).body==path then return true end end
+        for _,ids in ipairs({Roster.list,Roster.tries}) do
+            for _,id in ipairs(ids) do if Roster.get(id).body==path then return true end end
+        end
         return false
     end
     -- row on p. EVE's look is read first, unless the character is on these components already or their body still

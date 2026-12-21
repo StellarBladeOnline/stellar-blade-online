@@ -451,6 +451,19 @@ tick(w)
 wears(w,RAVEN,eve)
 w.c.off()
 own_look(w)
+-- The same for a try (Roster.tries), which is not in Roster.list: its body counts as ours after a reload.
+local TRY=Roster.get('raven_62')
+w.assets[TRY.body],w.assets[TRY.face]=obj(TRY.body),obj(TRY.face)
+ok,line=w.c.put('raven_62')
+assert(ok,line)
+wears(w,TRY)
+file=w.file
+w.c=w.new()
+w.file=file
+tick(w)
+wears(w,TRY)
+w.c.off()
+own_look(w)
 -- off before any tick, Raven still on from the earlier load: given back too.
 w.c.put('raven')
 file=w.file

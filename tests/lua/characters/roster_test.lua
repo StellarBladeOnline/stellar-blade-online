@@ -106,4 +106,12 @@ for id,group in pairs(GROUP) do
     end
 end
 assert(Roster.get('eve')==nil,'EVE has no row')
+-- The tries have rows and stay out of the list. Realm players see Raven.
+assert(table.concat(Roster.tries,' ')=='raven_27 raven_62 raven_63 raven_sbo',table.concat(Roster.tries,' '))
+for _,id in ipairs(Roster.tries) do
+    local row=Roster.get(id)
+    assert(not ids[id] and row.id==id and row.look==2 and row.hide_hair and not row.resize,id)
+    assert(row.body:match('^/Game/Art/Character/SBO/RavenTest/(SBO_RavenTest_%w+)%.%1$'),row.body)
+    assert(row.face=='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head.SBO_RavenTest_Head',row.face)
+end
 print('characters_roster_test ok')
