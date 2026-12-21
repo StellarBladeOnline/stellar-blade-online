@@ -11,8 +11,9 @@
 -- temporary file then removed, as at each load); else the body written to sbo-bug-report.json and POST
 -- /v1/bug-reports asked with no body. Every answer of docs/api.md (SBO-Server) becomes its word (the number, the
 -- hours of daily_limit's retry_after, the minutes of rate_limited's, the field of bad_text), a notice and last();
--- storage_full names no day; no answer reads the sign-in's state; a call never answered ends as no answer. last_run() reads
--- the end of sbo-link.old.log. Every language has each word within the feed's 200 bytes with its longest value; no
+-- storage_full names no day; no answer reads the sign-in's state; a call never answered ends as no answer. last_run()
+-- reads the end of sbo-link.old.log. Every language has each word within the feed's 200 bytes with its longest value;
+-- no
 -- English word joins two clauses with ", and" or ", but".
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Report=require('online.bugreport.report')
@@ -29,7 +30,8 @@ local function where(name) return paths[name] end
 
 -- Collection: a small log whole, a large one's end, a missing one and an empty one left out, the order kept.
 put('UE4SS.log',('[12:00:00] [SBO] line of UE4SS\n'):rep(100000)) -- 3.1 MB
-put('sbo-link.log','2026-12-21T10:00:00.000Z #1 realm chat say Ann: secret\r\nC:\\Users\\Jane Doe\\AppData\x1b[31m\r\nend\r\n')
+put('sbo-link.log','2026-12-21T10:00:00.000Z #1 realm chat say Ann: secret\r\n'
+    ..'C:\\Users\\Jane Doe\\AppData\x1b[31m\r\nend\r\n')
 put('sbo-quests.log','')
 local logs,body=Report.collect(where,'crash','',Report.MAX)
 assert(#logs==2 and logs[1].name=='UE4SS.log' and logs[2].name=='sbo-link.log')

@@ -870,7 +870,7 @@ return {
         not_ready='لم يُرسل التقرير: SBO ليس جاهزًا بعد للاتصال بخادمه. حاول مرة أخرى بعد لحظة.',
         crash='لم يُغلق Stellar Blade بشكل طبيعي. لإرسال تقرير: قائمة الإيقاف المؤقت، أونلاين، المساعدة، الإبلاغ عن '
             ..'مشكلة.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='الإبلاغ عن مشكلة',
             reason='السبب',
@@ -885,5 +885,7 @@ return {
             about='يذهب تقريرك إلى خادم SBO. لا يقرؤه إلا فريق العمل. يُحذف اسم مستخدم Windows من المسارات قبل '
                 ..'الإرسال. الدردشة ليست في السجلات أبدًا. يُحفظ التقرير 90 يومًا. 3 تقارير في اليوم على الأكثر.',
             empty='اكتب أولًا ما الذي حدث.',
-            done='تم'}},
+            done='تم',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ تغيير    Enter تحديد    Esc رجوع'}},
 }

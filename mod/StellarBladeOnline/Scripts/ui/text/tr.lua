@@ -906,7 +906,7 @@ return {
         not_ready='Hata raporu gönderilmedi: SBO henüz sunucusuna ulaşmaya hazır değil. Birazdan yeniden dene.',
         crash='Stellar Blade geçen sefer normal kapanmadı. Hata raporu göndermek için: duraklatma menüsü, Çevrimiçi, '
             ..'Yardım, Sorun bildir.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Sorun bildir',
             reason='Neden',
@@ -921,5 +921,7 @@ return {
             about='Raporun SBO sunucusuna gider. Onu yalnızca ekip okur. Windows kullanıcı adın gönderilmeden önce '
                 ..'yollardan çıkarılır. Sohbet asla günlüklerde olmaz. Rapor 90 gün saklanır. Günde en fazla 3 rapor.',
             empty='Önce ne olduğunu yaz.',
-            done='Tamam'}},
+            done='Tamam',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Değiştir    Enter Seç    Esc Geri'}},
 }

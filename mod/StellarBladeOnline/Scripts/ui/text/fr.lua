@@ -926,12 +926,12 @@ return {
         not_ready='Rapport de bug non envoyé : SBO n\'est pas prêt à joindre son serveur. Réessayez dans un instant.',
         crash='Stellar Blade ne s\'est pas fermé normalement la dernière fois. Pour envoyer un rapport de bug : menu '
             ..'pause, En ligne, Aide, Signaler un problème.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Signaler un problème',
             reason='Raison',
             description='Description',
-            hint='Ce qui s\'est passé, et ce que vous faisiez juste avant.',
+            hint='Ce qui s\'est passé, et ce que vous faisiez juste avant',
             sent='Ce qui sera envoyé',
             kb='%d Ko',
             kb_end='%d Ko, la fin du fichier',
@@ -942,5 +942,7 @@ return {
                 ..'est retiré des chemins avant l\'envoi. Le chat n\'est jamais dans les logs. Le rapport est gardé 90 '
                 ..'jours. 3 rapports par jour au plus.',
             empty='Écrivez d\'abord ce qui s\'est passé.',
-            done='Terminé'}},
+            done='Terminé',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Changer    Entrée Choisir    Échap Retour'}},
 }

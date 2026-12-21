@@ -850,7 +850,7 @@ return {
         failed='ไม่ได้ส่งรายงาน: SBO ส่งต่อให้ส่วนเนทีฟไม่ได้ ดูสาเหตุใน UE4SS.log',
         not_ready='ไม่ได้ส่งรายงาน: SBO ยังไม่พร้อมติดต่อเซิร์ฟเวอร์ ลองใหม่อีกครู่',
         crash='Stellar Blade ปิดไม่ปกติ ส่งรายงานที่ เมนูหยุดเกม, ออนไลน์, ช่วยเหลือ, แจ้งปัญหา',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='แจ้งปัญหา',
             reason='สาเหตุ',
@@ -865,5 +865,7 @@ return {
             about='รายงานจะส่งไปยังเซิร์ฟเวอร์ SBO มีแค่ทีมงานที่อ่าน ชื่อผู้ใช้ Windows จะถูกลบออกจากพาธก่อนส่ง '
                 ..'แชตไม่อยู่ในล็อกเลย รายงานจะเก็บไว้ 90 วัน ส่งได้วันละไม่เกิน 3 รายงาน',
             empty='เขียนก่อนว่าเกิดอะไรขึ้น',
-            done='เสร็จ'}},
+            done='เสร็จ',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ เปลี่ยน    Enter เลือก    Esc กลับ'}},
 }

@@ -1062,7 +1062,7 @@ return {
         not_ready='Bug report not sent: SBO is not ready to reach its server. Try again in a moment.',
         crash='Stellar Blade did not close normally last time. To send a bug report: pause menu, Online, Help, Report '
             ..'a problem.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Report a problem',
             reason='Reason',
@@ -1075,7 +1075,10 @@ return {
             send='Send to staff',
             confirm='Confirm',
             about='Your report goes to the SBO server. Only staff read it. Your Windows user name is taken out of the '
-                ..'paths before it goes. Chat is never in the logs. The report is kept 90 days. 3 reports a day at most.',
+                ..'paths before it goes. Chat is never in the logs. The report is kept 90 days. 3 reports a day at '
+                ..'most.',
             empty='Write first what happened.',
-            done='Done'}},
+            done='Done',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Change    Enter Select    Esc Back'}},
 }

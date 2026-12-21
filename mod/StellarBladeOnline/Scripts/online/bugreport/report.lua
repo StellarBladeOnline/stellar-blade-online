@@ -73,8 +73,8 @@ function Report.body(reason,words,logs)
 end
 
 -- The logs that exist and are not empty, each {name, text, size (on disk), whole (true when nothing was left out)},
--- their texts cleaned, in Report.LOGS's order, with a body that fits max bytes. The small logs are read first and whole,
--- so the room they leave goes to the large ones; a body still too long (the JSON escapes) loses the start of its
+-- their texts cleaned, in Report.LOGS's order, with a body that fits max bytes. The small logs are read first and
+-- whole, so the room they leave goes to the large ones; a body still too long (the JSON escapes) loses the start of its
 -- largest log, from a line end.
 function Report.collect(where,reason,words,max)
     local found={}
@@ -188,9 +188,10 @@ function Report.new(o)
         return finish('failed','refused',status)
     end
     -- The report of reason (one of Report.REASONS) and her words (cut to Report.WORDS characters), cleaned, ready to
-    -- send: {reason, description, logs ({name, text, bytes, size, whole} each: bytes the text's, size the file's), bytes
-    -- (the body's), missing (the names of Report.LOGS not sent: no file or an empty one)}. The first log's text starts
-    -- with the versions line (Report.versions). nil and why (English, for the console) for another reason. It replaces
+    -- send: {reason, description, logs ({name, text, bytes, size, whole} each: bytes the text's, size the file's),
+    -- bytes (the body's), missing (the names of Report.LOGS not sent: no file or an empty one)}. The first log's text
+    -- starts with the versions line (Report.versions). nil and why (English, for the console) for another reason. It
+    -- replaces
     -- the last preview not sent.
     function self.preview(reason,description)
         if not reason_known(reason) then return nil,'the reason is not one of '..table.concat(Report.REASONS,', ') end

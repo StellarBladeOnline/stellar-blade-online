@@ -927,7 +927,7 @@ return {
             ..'momento.',
         crash='Stellar Blade non si è chiuso normalmente l\'ultima volta. Per inviare una segnalazione: menu di '
             ..'pausa, Online, Aiuto, Segnala un problema.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Segnala un problema',
             reason='Motivo',
@@ -943,5 +943,7 @@ return {
                 ..'viene tolto dai percorsi prima dell\'invio. La chat non è mai nei log. La segnalazione resta 90 '
                 ..'giorni. Al massimo 3 segnalazioni al giorno.',
             empty='Scrivi prima cosa è successo.',
-            done='Fatto'}},
+            done='Fatto',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Cambia    Invio Seleziona    Esc Indietro'}},
 }

@@ -33,13 +33,15 @@
 -- developer pages stay in the SBO menu (F5), the menu for admins and debugging: the page has no row that opens it.
 -- Lobby menu answers 'away'. Version is an info row.
 -- Report a problem (shown while o.report gives the bug report form, online.bugreport's) opens the form as a sub-page
--- in Help's place, as her approved mock draws it: its rows come from the form (sections, press), each with the form's
--- title in the pane. Its Description row holds a text box of the UMG module over its value part (made at its first
--- draw, its counter under it): select or a click on the row gives the box the keyboard focus. While it has the keys
--- only back (Esc) ends the typing, a click off the box ends it and acts as a click; the other words, the mouse look,
--- the wheel and a held direction do nothing. Each frame the box's text goes to the form (cut at its length); the pad's
--- words go to the form's pad keyboard (main/input.lua), which the page draws under the row with the kit's drawing
--- while it shows. Every way out of the sub-page ends the typing; the keyboard focus goes back to the pause menu.
+-- in Help's place, as the approved mock draws it: its rows come from the form (sections, press), each with the form's
+-- title in the pane, its log and versions rows as compact lines drawn by the kit (kind 'line'), its answer line under
+-- Send to staff and its key hints under the rows. Its Description row is two rows high and holds a multi-line text box
+-- of the UMG module over its value part (made at its first draw, its counter right-aligned under it): select or a
+-- click on the row gives the box the keyboard focus. While it has the keys only back (Esc) ends the typing, a click off
+-- the box ends it and acts as a click; the other words, the mouse look, the wheel, a held direction and a drag do
+-- nothing. Each frame the box's text goes to the form (cut at its length); the pad's words go to the form's pad
+-- keyboard (main/input.lua), which the page draws under the row with the kit's drawing while it shows. Every way out of
+-- the sub-page ends the typing; the keyboard focus goes back to the pause menu.
 -- The modules' blocks (o.blocks, main/input.lua: SBO's account, the staff tools) show in a category of their own, SBO,
 -- before Help: each block a section, its rows option or rolling rows with their own words and press (Page.blocks).
 -- A row's press may answer a function as its third value: it runs once the pause menu closed, as a row of AWAY.
@@ -56,10 +58,11 @@ local Model=require('ui.kit.model')
 local Online=require('ui.kit.online_model')
 local Join=require('core.line')
 local Picker=require('ui.kit.friend_picker')
--- Slots in the rows window, the most lines it holds (11 rows of 130 in 1448; a longer category scrolls); seconds
+-- Slots in the rows window, the most lines it holds (11 rows of 130 in 1448, 12 lines of the bug report form with its
+-- compact log lines, one spare; a longer category scrolls); seconds
 -- between mouse looks: none, SB's own menus answer the mouse at once and a look each 0.1 s read as lag in the game;
 -- seconds between two reads of the state while the page shows (a Coop session that began or ended).
-local Page={ROWS=11,HOVER=0,REFRESH=0.25}
+local Page={ROWS=13,HOVER=0,REFRESH=0.25}
 -- SB's Settings page in 3840 by 2160 units, read in the class exports of 26123051. WB_Setting_Set: HB_SettingRoot from
 -- y 384 down to 2160 holds a 200 spacer, the left list (WB_Setting_Tab), a 120 spacer, the rows column, a 120 spacer,
 -- the description pane (its slot's top padding 68). WB_Setting_Tab: the deco image (54 high), a 14 spacer, then the
@@ -180,13 +183,13 @@ end
 -- category, its line in that category and the first line shown (top).
 function Page.cursor() return {list=true,cat=1,row=2,top=0} end
 -- The lines of list shown from line top+1 down the rows window, as SB's Settings rows: each line's index i, its y and
--- its height h. A header is head high with a band above it unless it is the first line shown, a row h high; the lines
--- that end inside the window.
+-- its height h. A header is head high with a band above it unless it is the first line shown, a row h high (or its own
+-- h: the bug report form's tall and compact rows); the lines that end inside the window.
 function Page.place(list,top,at)
     local A,out=(at or Page.AT).rows,{}
     local y=A.y
     for i=top+1,#list do
-        local h=list[i].head and A.head or A.h
+        local h=list[i].head and A.head or list[i].row.h or A.h
         if list[i].head and i>top+1 then y=y+A.band end
         if y+h>A.bottom or #out==Page.ROWS then break end
         out[#out+1]={i=i,y=y,h=h}
@@ -382,7 +385,7 @@ function Page.specs(cats,cur,w,gw,ctx,at)
         else
             local row=line.row
             local s={kind=Page.kind(row),row=row,label=Page.label(w,gw,row,ctx),value=Page.value(w,row,ctx),
-                look=(not cur.list and p.i==cur.row) and 'focus' or 'normal',y=p.y,info=row.info}
+                look=(not cur.list and p.i==cur.row) and 'focus' or 'normal',y=p.y,h=p.h,info=row.info}
             if row.bind and row.key==cur.capturing then s.value=w.press end -- Waiting for a key, as in the SBO menu.
             if s.kind=='slider' then s.percent=percent(row,ctx) end
             out.rows[i]=s
@@ -532,6 +535,18 @@ function Page.new(o)
             keep(text(s.label,theme.grey,34,x+36,y+30))
             return rec
         end
+        if kind=='line' then -- A compact line: its name left, its value right-aligned, the focus look of a row.
+            local R=AT.rows
+            x=x+R.shift
+            rec.back=keep(border(theme.clear,x,y,R.w,s.h-6))
+            rec.bar=keep(border(theme.beta,x,y,6,s.h-6))
+            rec.bar:SetVisibility(COLLAPSED)
+            keep(text(s.label,theme.grey,30,x+36,y+12))
+            local value,slot=text(s.value or '',theme.text,30,x+R.w-36,y+12)
+            slot:SetAlignment({X=1,Y=0}) -- CanvasPanelSlot's SetAlignment: the position is its right edge.
+            keep(value)
+            return rec
+        end
         local at=kind=='tab' and AT.list or AT.rows
         if kind~='tab' then x=x+at.shift end -- Where SB draws its row, so the mouse boxes hold.
         rec.back=keep(border(theme.clear,x,y,at.w,at.h-10))
@@ -544,7 +559,7 @@ function Page.new(o)
     -- A part of kind at x, y from spec s: SB's, or the kit's drawing once SB's class failed. An error in the kit's
     -- drawing is the page's (the caller's pcall).
     local function make(kind,s,x,y)
-        if not broken[kind] then
+        if not broken[kind] and Parts.CLASS[kind] then -- 'line' has no SB class: the kit draws it.
             local w
             local ok,why=pcall(function()
                 local pc=assert(U.controller(),'no player controller')
@@ -614,37 +629,44 @@ function Page.new(o)
     -- form's pad keyboard shows at once) leaves the focus where it was: the pad types through the form alone.
     local function report_form() return o.report and o.report() end
     local typing,seen=nil,nil
-    -- The form's text box over its row's value part: an EditableTextBox read-only and passed through by the mouse
-    -- unless typed, light with dark text in the kit's Bold as in the mock (a style the engine refuses leaves UMG's
-    -- own box, dark text on white), its counter under its right end, both over the rows. {o, slot, count, count_slot,
-    -- y, text, hint, counted, shown}.
+    -- The form's text box over its row's value part: a MultiLineEditableTextBox (UMG, /Script/UMG, its natives in
+    -- build 26123051 at 0x1461ed350: GetText, SetText, SetHintText and SetIsReadOnly among them) read-only and passed
+    -- through by the mouse unless typed, light with dark text in the kit's Bold as in the mock (its WidgetStyle, an
+    -- EditableTextBoxStyle: Font, BackgroundColor, ForegroundColor; its TextStyle, a TextBlockStyle: Font,
+    -- ColorAndOpacity; a style the engine refuses leaves UMG's own box), its counter right-aligned under its right end,
+    -- both over the rows. Enter types a line feed in it. {o, slot, count, count_slot, y, text, hint, counted, shown}.
     local box=nil
     local DARK={R=0.007,G=0.010,B=0.015,A=1} -- The mock's text, #141a21.
-    local BOX={dy=10,h=78,count_dy=92,count_w=180} -- Units in the row: the box, then its counter's line.
+    -- Units: the description row (two rows high: the mock's 110 px area), the box in it, then its counter's line; a
+    -- compact line of What will be sent; the answer line under Send to staff.
+    local BOX={row=260,dy=10,h=196,count_dy=212}
+    local LINE_H=64
     local function make_box()
-        local b=new_widget('EditableTextBox')
-        call('text box behaviour',function()
-            b.ClearKeyboardFocusOnCommit=false
-            b.RevertTextOnEscape=false
-            b:SetIsReadOnly(true)
-        end)
+        local b=new_widget('MultiLineEditableTextBox')
+        call('text box behaviour',function() b:SetIsReadOnly(true) end)
         call('text box style',function()
-            local style=U.value_of(b.WidgetStyle)
-            local font=U.value_of(style.Font)
-            if Keep.serves(BOLD) then font.FontObject=Keep.get(BOLD) end
-            font.Size=36
             local function color(slate,c)
                 slate.ColorUseRule=0
                 local v=U.value_of(slate.SpecifiedColor)
                 v.R,v.G,v.B,v.A=c.R,c.G,c.B,c.A
             end
+            local function font(info)
+                if Keep.serves(BOLD) then info.FontObject=Keep.get(BOLD) end
+                info.Size=34
+            end
+            local style=U.value_of(b.WidgetStyle)
+            font(U.value_of(style.Font))
             color(U.value_of(style.BackgroundColor),theme.white)
             color(U.value_of(style.ForegroundColor),DARK)
+            local text_style=U.value_of(b.TextStyle) -- The multi-line box draws its words in this one.
+            font(U.value_of(text_style.Font))
+            color(U.value_of(text_style.ColorAndOpacity),DARK)
         end)
         b:SetVisibility(COLLAPSED)
         local slot=put(b,0,0,10,10)
         local count,count_slot=text('',theme.grey,26,0,0)
         count:SetVisibility(COLLAPSED)
+        count_slot:SetAlignment({X=1,Y=0}) -- Its position is its right edge.
         slot:SetZOrder(5)
         count_slot:SetZOrder(5)
         return {o=b,slot=slot,count=count,count_slot=count_slot,shown=false}
@@ -668,7 +690,7 @@ function Page.new(o)
             box.y=at.y
             box.slot:SetPosition({X=x,Y=at.y+BOX.dy})
             box.slot:SetSize({X=V.w,Y=BOX.h})
-            box.count_slot:SetPosition({X=x+V.w-BOX.count_w,Y=at.y+BOX.count_dy})
+            box.count_slot:SetPosition({X=x+V.w,Y=at.y+BOX.count_dy})
         end
         local b=at.row.box
         if not typing and box.text~=b.text then box.text=b.text; box.o:SetText(FText(b.text)) end
@@ -691,6 +713,41 @@ function Page.new(o)
         local left,top=R.x+R.shift+V.x,box.y+BOX.dy
         return x>=left and x<left+V.w and y>=top and y<top+BOX.h
     end
+    -- The answer line under the shown row that has one (row.said: {text=, tone='good'|'bad'|nil}) and the form's key
+    -- hints under the rows window, right-aligned at the rows' right end, while the form shows; collapsed otherwise.
+    -- {said, said_slot, said_y, said_text, tone, hints, hints_text}.
+    local extra=nil
+    local function place_extra(specs,hints)
+        local at=nil
+        for _,sp in ipairs(specs.rows) do if sp and sp.row and sp.row.said then at=sp end end
+        if not (at or hints or extra) then return end
+        local R=AT.rows
+        if not extra then
+            local said,said_slot=text('',theme.text,30,0,0)
+            local hint,hint_slot=text('',theme.grey,28,R.x+R.shift+R.w,R.bottom+8)
+            hint_slot:SetAlignment({X=1,Y=0})
+            said:SetVisibility(COLLAPSED)
+            hint:SetVisibility(COLLAPSED)
+            extra={said=said,said_slot=said_slot,hints=hint}
+        end
+        local s=at and at.row.said
+        if s then
+            if extra.said_y~=at.y then
+                extra.said_y=at.y
+                extra.said_slot:SetPosition({X=R.x+R.shift+36,Y=at.y+R.h+8})
+            end
+            if extra.said_text~=s.text then extra.said_text=s.text; extra.said:SetText(FText(s.text)) end
+            local tone=s.tone or 'none'
+            if extra.tone~=tone then
+                extra.tone=tone
+                extra.said:SetColorAndOpacity({SpecifiedColor=tone=='good' and theme.teal or tone=='bad' and theme.error
+                    or theme.text,ColorUseRule=0})
+            end
+        end
+        extra.said:SetVisibility(s and HIT_TEST_INVISIBLE or COLLAPSED)
+        if hints and extra.hints_text~=hints then extra.hints_text=hints; extra.hints:SetText(FText(hints)) end
+        extra.hints:SetVisibility(hints and HIT_TEST_INVISIBLE or COLLAPSED)
+    end
     -- The pad keyboard under the box's row while the form shows it (keys: the form's keys()): one cell a key, a dark
     -- back with its label, the focused one white with dark words, as SB's focused plate; made at its first show (again
     -- when its row moved), collapsed while it does not show.
@@ -707,7 +764,7 @@ function Page.new(o)
             return
         end
         local R=AT.rows
-        local top=row.y+R.h
+        local top=row.y+(row.h or R.h)
         if grid and grid.y~=top then
             for _,cells in ipairs(grid.rows) do
                 for _,c in ipairs(cells) do
@@ -763,7 +820,9 @@ function Page.new(o)
                 if box.shown then box.o:SetVisibility(HIT_TEST_INVISIBLE) end
             end)
         end
-        if had then call('pause menu focus',function() assert(U.valid(master),'no pause menu'):SetKeyboardFocus() end) end
+        if had then
+            call('pause menu focus',function() assert(U.valid(master),'no pause menu'):SetKeyboardFocus() end)
+        end
     end
     -- The sub-pages: a row of the page (Guide, Find a session, Join with a code) shows its own rows in place of its
     -- category's while the cursor is in them (cur.sub: {id=, row= the row that opened it, rows= its rows by id}); back
@@ -911,8 +970,9 @@ function Page.new(o)
         for _,sec in ipairs(f.sections(w)) do
             local rows={}
             for i,r in ipairs(sec.rows) do
+                local h=r.box and BOX.row or r.kind=='line' and LINE_H or r.said and AT.rows.h+LINE_H or false
                 rows[i]=sub_row(sub,r.id,{kind=r.kind,text=r.text,shown=r.shown,desc=r.desc,pane=r.pane or false,
-                    info=r.info or false,box=r.box or false})
+                    info=r.info or false,box=r.box or false,said=r.said or false,h=h})
             end
             out[#out+1]={id=sec.id,label=sec.label,rows=rows}
         end
@@ -988,6 +1048,8 @@ function Page.new(o)
         end
         local f=(grid or typing) and report_form()
         if grid or typing then place_grid(typing and f and f.keys(),at) end
+        local form=cur.sub and cur.sub.id=='bug_form' and report_form()
+        place_extra(s,form and form.hints and form.hints(w) or nil)
         local d=slots.detail
         if not A.detail then -- No pane in this layout.
         elseif not d then
@@ -1424,7 +1486,7 @@ function Page.new(o)
         cur.sub,typing=nil,nil
         master,tree,canvas,shown=nil,nil,nil,false
         slots={list={},rows={}}
-        box,grid=nil,nil
+        box,grid,extra=nil,nil,nil
     end
     function self.off() return off~=nil end
     return self

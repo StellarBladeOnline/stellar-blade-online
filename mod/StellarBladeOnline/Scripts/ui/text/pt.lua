@@ -920,7 +920,7 @@ return {
             ..'daqui a pouco.',
         crash='O Stellar Blade não fechou normalmente da última vez. Para enviar um relatório de erro: menu de pausa, '
             ..'Online, Ajuda, Comunicar um problema.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Comunicar um problema',
             reason='Motivo',
@@ -936,5 +936,7 @@ return {
                 ..'é retirado dos caminhos antes do envio. O chat nunca está nos registos. O relatório é guardado 90 '
                 ..'dias. No máximo 3 relatórios por dia.',
             empty='Escreve primeiro o que aconteceu.',
-            done='Concluído'}},
+            done='Concluído',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Alterar    Enter Selecionar    Esc Retroceder'}},
 }

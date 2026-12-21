@@ -797,7 +797,7 @@ return {
         failed='버그 보고를 보내지 못했습니다: SBO가 네이티브 부분에 넘기지 못했습니다. 이유는 UE4SS.log에 있습니다.',
         not_ready='버그 보고를 보내지 못했습니다: SBO가 아직 서버에 연결할 준비가 되지 않았습니다. 잠시 후 다시 시도하세요.',
         crash='지난번 Stellar Blade가 정상적으로 종료되지 않았습니다. 버그 보고 보내기: 일시정지 메뉴, 온라인, 도움말, 문제 신고.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='문제 신고',
             reason='사유',
@@ -812,5 +812,7 @@ return {
             about='보고서는 SBO 서버로 가며 스태프만 읽습니다. Windows 사용자 이름은 보내기 전에 경로에서 지워집니다. 채팅은 로그에 절대 들어가지 않습니다. 보고서는 90일 동안 '
                 ..'보관됩니다. 하루에 최대 3건입니다.',
             empty='먼저 무슨 일이 있었는지 적어 주세요.',
-            done='완료'}},
+            done='완료',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ 변경    Enter 선택    Esc 뒤로'}},
 }

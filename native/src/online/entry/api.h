@@ -24,7 +24,8 @@ namespace sbo::entry {
 constexpr char kApiFile[] = "sbo-entry-api.txt"; // Beside sbo-request.txt.
 constexpr size_t kMaxApiBody = 960; // Its hex and the words before it fit in link/protocol.h's kMaxRequestFile.
 // online.bugreport's report: its JSON body in this file beside sbo-request.txt, at most SBO-Server's 2 MiB
-// (api/src/bugs.ts, MAX_BYTES). Lua writes it before it asks; the glue takes it (read, then deleted) for this route only.
+// (api/src/bugs.ts, MAX_BYTES). Lua writes it before it asks; the glue takes it (read, then deleted) for this route
+// only.
 constexpr char kReportPath[] = "/v1/bug-reports", kReportFile[] = "sbo-bug-report.json";
 constexpr size_t kMaxReportBody = 2097152;
 

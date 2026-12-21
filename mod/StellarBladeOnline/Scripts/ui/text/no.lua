@@ -898,7 +898,7 @@ return {
         not_ready='Feilrapporten ble ikke sendt: SBO er ikke klar til å nå serveren sin. Prøv igjen om et øyeblikk.',
         crash='Stellar Blade ble ikke avsluttet normalt sist. Send en feilrapport: pausemeny, Online, Hjelp, '
             ..'Rapporter et problem.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Rapporter et problem',
             reason='Årsak',
@@ -914,5 +914,7 @@ return {
                 ..'stiene før sending. Chat er aldri med i loggene. Rapporten lagres i 90 dager. Høyst 3 rapporter om '
                 ..'dagen.',
             empty='Skriv først hva som skjedde.',
-            done='Ferdig'}},
+            done='Ferdig',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Endre    Enter Velg    Esc Tilbake'}},
 }

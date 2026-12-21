@@ -914,7 +914,7 @@ return {
             ..'päästä uudelleen.',
         crash='Stellar Blade ei sulkeutunut viime kerralla normaalisti. Lähetä virheraportti: taukovalikko, Online, '
             ..'Ohje, Ilmoita ongelmasta.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Ilmoita ongelmasta',
             reason='Syy',
@@ -930,5 +930,7 @@ return {
                 ..'poluista ennen lähetystä. Chat ei ole koskaan lokeissa. Raporttia säilytetään 90 päivää. Enintään 3 '
                 ..'raporttia päivässä.',
             empty='Kirjoita ensin, mitä tapahtui.',
-            done='Valmis'}},
+            done='Valmis',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Muuta    Enter Valitse    Esc Takaisin'}},
 }

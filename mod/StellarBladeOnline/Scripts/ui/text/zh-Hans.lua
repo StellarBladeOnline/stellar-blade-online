@@ -739,7 +739,7 @@ return {
         failed='错误报告未发送：SBO无法把它交给原生部分。原因见UE4SS.log。',
         not_ready='错误报告未发送：SBO还不能连接服务器。请稍后再试。',
         crash='上次Stellar Blade没有正常关闭。要发送错误报告：暂停菜单、在线、帮助、报告问题。',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='报告问题',
             reason='原因',
@@ -753,5 +753,7 @@ return {
             confirm='确认',
             about='你的报告会发送到SBO服务器，只有工作人员能看到。发送前会从路径中删除你的Windows用户名。聊天内容不会出现在日志中。报告保存90天。每天最多3份报告。',
             empty='请先写下发生了什么。',
-            done='完成'}},
+            done='完成',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ 变更    Enter 选中    Esc 返回'}},
 }

@@ -906,7 +906,7 @@ return {
             ..'ponownie za chwilę.',
         crash='Stellar Blade nie zamknęło się ostatnio normalnie. Aby wysłać zgłoszenie błędu: menu pauzy, Online, '
             ..'Pomoc, Zgłoś problem.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Zgłoś problem',
             reason='Powód',
@@ -919,8 +919,10 @@ return {
             send='Wyślij do zespołu',
             confirm='Potwierdź',
             about='Zgłoszenie trafia na serwer SBO. Czyta je tylko zespół. Nazwa użytkownika Windows jest usuwana ze '
-                ..'ścieżek przed wysłaniem. Czatu nigdy nie ma w logach. Zgłoszenie jest przechowywane 90 dni. Najwyżej '
-                ..'3 zgłoszenia dziennie.',
+                ..'ścieżek przed wysłaniem. Czatu nigdy nie ma w logach. Zgłoszenie jest przechowywane 90 dni. '
+                ..'Najwyżej 3 zgłoszenia dziennie.',
             empty='Najpierw opisz, co się stało.',
-            done='Gotowe'}},
+            done='Gotowe',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Zmień    Enter Wybierz    Esc Wstecz'}},
 }

@@ -892,7 +892,7 @@ return {
         not_ready='Felrapporten skickades inte: SBO är inte redo att nå sin server än. Försök igen om en stund.',
         crash='Stellar Blade stängdes inte normalt förra gången. Skicka en felrapport: pausmenyn, Online, Hjälp, '
             ..'Rapportera ett problem.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Rapportera ett problem',
             reason='Orsak',
@@ -908,5 +908,7 @@ return {
                 ..'sökvägarna innan den skickas. Chatten finns aldrig i loggarna. Rapporten sparas i 90 dagar. Högst 3 '
                 ..'rapporter om dagen.',
             empty='Skriv först vad som hände.',
-            done='Klar'}},
+            done='Klar',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Ändra    Enter Välj    Esc Tillbaka'}},
 }

@@ -25,7 +25,8 @@ k.move('down'); assert(k.focus()=='done' and select(2,k.at())==5,'column clamped
 k.move('down'); assert(k.focus()=='done','down on the last row stays')
 assert(k.press()=='done'); k.move('left'); assert(k.press()=='delete')
 k.move('left'); kind,ch=k.press(); assert(kind=='type' and ch==' ','space types a space')
-k.move('left'); assert(k.press()==nil and select(3,k.at())=='accents'); assert(k.press()==nil and select(3,k.at())=='letters')
+k.move('left'); assert(k.press()==nil and select(3,k.at())=='accents')
+assert(k.press()==nil and select(3,k.at())=='letters')
 k.move('left'); assert(k.press()==nil and select(3,k.at())=='shift')
 k.move('up'); assert(select(2,k.at())==1 and select(1,k.at())==4)
 -- 2000 characters at most, counted as characters: a two-byte one is one.

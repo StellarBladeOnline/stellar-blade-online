@@ -900,7 +900,7 @@ return {
             ..'мгновение.',
         crash='Stellar Blade в прошлый раз закрылась некорректно. Отчет об ошибке: меню паузы, Онлайн, Справка, '
             ..'Сообщить о проблеме.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Сообщить о проблеме',
             reason='Причина',
@@ -915,5 +915,7 @@ return {
             about='Отчет уходит на сервер SBO. Его читает только команда. Имя пользователя Windows убирается из путей '
                 ..'перед отправкой. Чата в логах нет. Отчет хранится 90 дней. Не больше 3 отчетов в день.',
             empty='Сначала опишите, что случилось.',
-            done='Готово'}},
+            done='Готово',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Сменить    Enter Выбрать    Esc Назад'}},
 }

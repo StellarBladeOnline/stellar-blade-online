@@ -793,7 +793,7 @@ return {
         failed='バグ報告は送信されませんでした：SBOがネイティブ部分に渡せませんでした。理由はUE4SS.logにあります。',
         not_ready='バグ報告は送信されませんでした：SBOはまだサーバーに接続できる状態ではありません。少し待ってからもう一度試してください。',
         crash='前回、Stellar Bladeは正常に終了しませんでした。バグ報告を送るには：ポーズメニュー、オンライン、ヘルプ、問題を報告。',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='問題を報告',
             reason='理由',
@@ -808,5 +808,7 @@ return {
             about='報告はSBOサーバーに送られ、スタッフだけが読みます。Windowsのユーザー名は送信前にパスから取り除かれます。チャットはログに含まれません。報告は90日間保存されます。'
                 ..'1日に送れるのは3件までです。',
             empty='先に何が起きたかを書いてください。',
-            done='完了'}},
+            done='完了',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ 変更    Enter 選択    Esc 戻る'}},
 }

@@ -900,7 +900,7 @@ return {
             ..'øjeblik.',
         crash='Stellar Blade lukkede ikke normalt sidste gang. Send en fejlrapport: pausemenu, Online, Hjælp, '
             ..'Rapportér et problem.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Rapportér et problem',
             reason='Årsag',
@@ -916,5 +916,7 @@ return {
                 ..'stierne før afsendelse. Chat er aldrig med i logfilerne. Rapporten gemmes i 90 dage. Højst 3 '
                 ..'rapporter om dagen.',
             empty='Skriv først, hvad der skete.',
-            done='Færdig'}},
+            done='Færdig',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Skift    Enter Vælg    Esc Tilbage'}},
 }

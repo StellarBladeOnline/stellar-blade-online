@@ -927,7 +927,7 @@ return {
             ..'nuevo en un momento.',
         crash='Stellar Blade no se cerró con normalidad la última vez. Para enviar un informe de error: menú de '
             ..'pausa, En línea, Ayuda, Informar de un problema.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Informar de un problema',
             reason='Motivo',
@@ -943,5 +943,7 @@ return {
                 ..'de las rutas antes del envío. El chat nunca está en los registros. El informe se guarda 90 días. 3 '
                 ..'informes al día como máximo.',
             empty='Escribe primero qué pasó.',
-            done='Listo'}},
+            done='Listo',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Cambiar    Intro Seleccionar    Esc Atrás'}},
 }

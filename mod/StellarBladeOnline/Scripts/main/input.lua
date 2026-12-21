@@ -125,8 +125,9 @@ end
 -- nothing. While the wheel is open it takes LB and RB (its pages), A (play) and B (cancel); every other word is dropped.
 -- While the pause menu's Online or Shop page shows (ui/kit/pause_tab.lua), every word but pause_tab goes to it first:
 -- up, down, left, right, select and back act there, the others do nothing. Before it, the bug report form's pad
--- keyboard (online.bugreport's pad: true while its description is typed) takes the words it uses. Before it, while the pause menu's Equipment
--- page shows (closet/equip/page.lua, M.closet_equip.shown), each word but pause_tab goes to the page's pad: select on
+-- keyboard (online.bugreport's pad: true while its description is typed) takes the words it uses. Before it, while the
+-- pause menu's Equipment page shows (closet/equip/page.lua, M.closet_equip.shown), each word but pause_tab goes to the
+-- page's pad: select on
 -- our row wears it; left and right are swallowed there (the left stick makes them too); the words it does not take
 -- (back with nothing of ours up among them, so SB's own Back runs) go on down this list. R3 and the D-pad Right press
 -- are read by the page's tick, not here. An off closet's stub answers nil: nothing changes.

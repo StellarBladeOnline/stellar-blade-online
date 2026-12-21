@@ -2,13 +2,15 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Bug reports (online/bugreport/): online/bugreport/report.lua over the mod's folder and UE4SS's (two
--- folders above it, as main/base.lua finds UE4SS-settings.ini) and its form (online/bugreport/ui/form.lua), set as
--- the export bugreport: preview(reason, description), send(), last(), last_run(), reasons (the reason ids; their
--- names are T.<language>.bugreport.reasons), form (the pause menu's Online page shows it: main/input.lua) and
--- pad(word) (the pad's words while its description is typed). sbo bugreport. Its one late read, at call time:
--- online.entry's entry_api (the SBO server's API client; nil while that module is off or before its build step: the
--- send is refused with the unavailable word). With the Steam link, after a cut run (last_run 'cut'), a loop on the
--- game thread says once, in a world with our HUD, the notice that offers the form. Log lines start with [SBO][BR].
+-- folders above it, as main/base.lua finds UE4SS-settings.ini) and its form (online/bugreport/ui/form.lua), set as the
+-- export bugreport: preview(reason, description), send(), last(), last_run(), reasons (the reason ids; their names are
+-- T.<language>.bugreport.reasons), form (the pause menu's Online page shows it: main/input.lua), pad(word) (the pad's
+-- words while its description is typed) and typing() (true while it is typed). While the description is typed the form
+-- calls the native part's sbo_pause_typing each frame (ui/pause_tab.h: Q and E do not switch the pause menu's tab
+-- then). sbo bugreport. Its one late read, at call time: online.entry's entry_api (the SBO server's API client; nil
+-- while that module is off or before its build step: the send is refused with the unavailable word). With the Steam
+-- link, after a cut run (last_run 'cut'), a loop on the game thread says once, in a world with our HUD, the notice that
+-- offers the form. Log lines start with [SBO][BR].
 local Report=require('online.bugreport.report')
 local Form=require('online.bugreport.ui.form')
 return {
@@ -31,10 +33,14 @@ local report=Report.new({
     tell=M.tell,
     clock=os.clock,
     log=function(line) M.print('[SBO][BR] '..tostring(line)..'\n') end,version=M.VERSION})
+-- An older DLL without the export: no hold (Q and E may switch the tab while she types).
+local hold=folder and package and package.loadlib
+    and package.loadlib(folder..'\\StellarBladeOnline.dll','sbo_pause_typing') or nil
+if type(hold)~='function' then hold=nil end
 local form=Form.new({report=report,reasons=Report.REASONS,words=M.words,version=M.VERSION,game=Report.GAME,
-    clock=os.clock})
+    clock=os.clock,hold=hold and function() hold() end})
 M.bugreport={preview=report.preview,send=report.send,last=report.last,last_run=report.last_run,
-    reasons=Report.REASONS,form=form,pad=form.pad}
+    reasons=Report.REASONS,form=form,pad=form.pad,typing=form.typing}
 if M.link then
     local crash=Form.crash({run=report.last_run,ready=function() return M.hud_shown==true end,tell=M.tell,
         log=function(line) M.print('[SBO][BR] '..line..'\n') end})

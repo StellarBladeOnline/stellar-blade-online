@@ -738,7 +738,7 @@ return {
         failed='錯誤回報未送出：SBO無法把它交給原生部分。原因見UE4SS.log。',
         not_ready='錯誤回報未送出：SBO還無法連線到伺服器。請稍後再試。',
         crash='上次Stellar Blade沒有正常關閉。要送出錯誤回報：暫停選單、線上、說明、回報問題。',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='回報問題',
             reason='原因',
@@ -752,5 +752,7 @@ return {
             confirm='確認',
             about='你的回報會送到SBO伺服器，只有工作人員能看到。送出前會從路徑中刪除你的Windows使用者名稱。聊天內容不會出現在記錄中。回報保存90天。每天最多3份回報。',
             empty='請先寫下發生了什麼。',
-            done='完成'}},
+            done='完成',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ 變更    Enter 選取    Esc 返回'}},
 }

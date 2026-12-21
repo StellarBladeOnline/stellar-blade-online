@@ -925,7 +925,7 @@ return {
             ..'otra vez en un momento.',
         crash='Stellar Blade no se cerró normalmente la última vez. Para enviar un reporte de error: menú de pausa, '
             ..'En línea, Ayuda, Reportar un problema.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Reportar un problema',
             reason='Motivo',
@@ -938,8 +938,10 @@ return {
             send='Enviar al staff',
             confirm='Confirmar',
             about='Tu reporte va al servidor de SBO. Solo el staff lo lee. Tu nombre de usuario de Windows se quita '
-                ..'de las rutas antes de enviarlo. El chat nunca está en los registros. El reporte se guarda 90 días. 3 '
-                ..'reportes al día como máximo.',
+                ..'de las rutas antes de enviarlo. El chat nunca está en los registros. El reporte se guarda 90 días. '
+                ..'3 reportes al día como máximo.',
             empty='Escribe primero qué pasó.',
-            done='Listo'}},
+            done='Listo',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Cambiar    Enter Seleccionar    Esc Atrás'}},
 }

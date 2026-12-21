@@ -911,7 +911,7 @@ return {
             ..'opnieuw.',
         crash='Stellar Blade is de vorige keer niet normaal afgesloten. Bugrapport sturen: pauzemenu, Online, Hulp, '
             ..'Probleem melden.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Probleem melden',
             reason='Reden',
@@ -927,5 +927,7 @@ return {
                 ..'voor het versturen uit de paden gehaald. De chat staat nooit in de logs. Het rapport wordt 90 dagen '
                 ..'bewaard. Hoogstens 3 rapporten per dag.',
             empty='Schrijf eerst wat er gebeurde.',
-            done='Klaar'}},
+            done='Klaar',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Aanpassen    Enter Selecteren    Esc Terug'}},
 }

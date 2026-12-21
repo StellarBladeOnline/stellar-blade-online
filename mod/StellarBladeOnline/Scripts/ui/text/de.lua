@@ -931,7 +931,7 @@ return {
             ..'gleich noch einmal.',
         crash='Stellar Blade wurde beim letzten Mal nicht normal beendet. Fehlerbericht senden: Pausenmenü, Online, '
             ..'Hilfe, Problem melden.',
-        -- The form (online/bugreport/ui/form.lua): her approved mock's rows, pane and words.
+        -- The form (online/bugreport/ui/form.lua): the approved mock's rows, pane and words.
         form={
             title='Problem melden',
             reason='Grund',
@@ -947,5 +947,7 @@ return {
                 ..'dem Senden aus den Pfaden entfernt. Der Chat steht nie in den Logs. Der Bericht wird 90 Tage '
                 ..'aufbewahrt. Höchstens 3 Berichte pro Tag.',
             empty='Schreib zuerst, was passiert ist.',
-            done='Fertig'}},
+            done='Fertig',
+            -- The mock's key hints under the rows.
+            hints='◀ ▶ Ändern    Eingabe Auswählen    Esc Zurück'}},
 }
