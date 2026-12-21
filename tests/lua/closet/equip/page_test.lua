@@ -420,6 +420,7 @@ local function make(w, real, opts)
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
         custom_rows = function(kind)
             if kind ~= 'earring' then
+                if opts and opts.custom_rows then return opts.custom_rows() end
                 local rows = {row('custom:x'), row('custom:y')}
                 for _, r in ipairs(rows) do -- s.worn_marks: the worn mark, as closet/equip/rows.lua gives it.
                     for _, c in ipairs(s.worn) do if s.worn_marks and c.fit == r.fit then r.worn = true end end
@@ -660,10 +661,39 @@ local function on_button(w, id, opts)
     p.tick()
     return p, s, L, S, ST, B, R
 end
+-- The driver of head_list and custom_list over the real region_list.lua. slot: the rows' slot. at(i): the pointer on
+-- drawn row i; pass(): the next pass 10 ms on; press(), double(): one counted press or double click in one read; fits():
+-- the slot's fits worn so far, in order; settle(): our list drawn, its offset read back, row 0 selected.
+local function real_list(p, s, slot)
+    local ROWS = RegionList.ROWS
+    local h = {p = p, s = s}
+    function h.at(i) s.mouse = {ROWS.x + ROWS.w / 2, ROWS.y + i * ROWS.pitch + (ROWS.pitch - ROWS.gap) / 2} end
+    function h.pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; p.tick() end end
+    function h.press() s.clicks = 1; h.pass() end
+    function h.double() s.dbls = 1; h.pass(); eq(s.dbls, 0, 'the double read') end
+    function h.fits()
+        local out = {}
+        for i, c in ipairs(s.wears) do out[i] = map(c)[slot] end
+        return out
+    end
+    function h.said(part)
+        for _, l in ipairs(s.logs) do if l:find(part, 1, true) then return true end end
+        return false
+    end
+    function h.selected() local x = h.lv.sel; return x and h.lv:GetIndexForItem(x) end
+    function h.settle()
+        h.lv = s.W.overlay.children[2]
+        ok(h.lv and h.lv ~= s.W.lv, "our ListView in SB's list")
+        h.pass() -- The count's first read puts SB's window in front.
+        s.now = s.now + EquipPage.FRONT + EquipPage.PAIR_MAX
+        h.pass(5)
+        eq(#h.lv.items, 12, 'every row in') eq(h.selected(), 0, 'row 0 selected')
+    end
+    return h
+end
 -- Task OL8c: the Head page over the real region_list.lua (its layout state decides whether a click finds a row, no entry
 -- reads hovered, as in game): 12 rows Glasses:g0 to g11 in SB's list, none worn, row 0 selected, our offset read back,
--- the native counts read (s.clicks, s.dbls). at(i): the pointer on drawn row i; pass(): the next pass 10 ms on;
--- fits(): the Glasses fits worn so far, in order. opts: make's.
+-- the native counts read (s.clicks, s.dbls). opts: make's.
 local function head_list(opts)
     opts = opts or {}
     opts.real_region = true
@@ -673,39 +703,43 @@ local function head_list(opts)
     local real = s.pm.region_rows
     s.pm.region_rows = function(id, ...) if id == 'head' then return rows end return real(id, ...) end
     s.clicking, s.clicks, s.dbls = true, 0, 0
-    local ROWS = RegionList.ROWS
-    local h = {p = p, s = s, B = B}
-    function h.at(i) s.mouse = {ROWS.x + ROWS.w / 2, ROWS.y + i * ROWS.pitch + (ROWS.pitch - ROWS.gap) / 2} end
-    function h.pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; p.tick() end end
-    function h.press() s.clicks = 1; h.pass() end
-    function h.double() s.dbls = 1; h.pass(); eq(s.dbls, 0, 'the double read') end
-    function h.fits()
-        local out = {}
-        for i, c in ipairs(s.wears) do out[i] = map(c).Glasses end
-        return out
-    end
-    function h.said(part)
-        for _, l in ipairs(s.logs) do if l:find(part, 1, true) then return true end end
-        return false
-    end
-    function h.selected() local x = h.lv.sel; return x and h.lv:GetIndexForItem(x) end
+    local h = real_list(p, s, 'Glasses')
+    h.B = B
     s.now = 10
     eq(p.pad('select'), true)
-    h.lv = s.W.overlay.children[2]
-    ok(h.lv and h.lv ~= s.W.lv, "our ListView in SB's list")
-    h.pass() -- The count's first read puts SB's window in front.
-    s.now = s.now + EquipPage.FRONT + EquipPage.PAIR_MAX
-    h.pass(5)
-    eq(#h.lv.items, 12, 'every row in') eq(h.selected(), 0, 'row 0 selected')
+    h.settle()
     return h
 end
--- f (head_list's tests) with the fits g0 to g11.
+-- Task OL8d: the Custom list as head_list's page: 12 outfits custom:c0 to custom:c11, none worn. opts.counting false:
+-- left_clicks answers nil (an older DLL that counts nothing).
+local function custom_list(opts)
+    opts = opts or {}
+    opts.real_region = true
+    function opts.custom_rows()
+        local rows = {}
+        for i = 0, 11 do rows[i + 1] = {id = 'custom:c' .. i, fit = 'c' .. i, text = 'Row ' .. i} end
+        return rows
+    end
+    local p, s, L = make({}, nil, opts)
+    s.clicking, s.clicks, s.dbls = opts.counting ~= false, 0, 0
+    s.now = 10
+    L.sb()
+    for _, i in ipairs({0, 1, 0}) do L.sort = i; p.tick() end
+    eq(p.sort(), 'custom')
+    local h = real_list(p, s, 'FullOutfit')
+    h.L = L
+    h.settle()
+    return h
+end
+-- f (head_list's and custom_list's tests) with the fits g0 to g11 (Glasses) and c0 to c11 (suits).
 local function with_glasses(f)
     return function()
         local packs = Fits.PACKS
         Fits.PACKS = {}
         for k, v in pairs(packs) do Fits.PACKS[k] = v end
-        for i = 0, 11 do Fits.PACKS['g' .. i] = head('Glasses', 'G' .. i) end
+        for i = 0, 11 do
+            Fits.PACKS['g' .. i], Fits.PACKS['c' .. i] = head('Glasses', 'G' .. i), suit('C' .. i)
+        end
         local good, why = pcall(f)
         Fits.PACKS = packs
         if not good then error(why, 0) end
@@ -768,7 +802,8 @@ return run('page', {
         local function both() h.at(6); h.s.clicks, h.s.dbls = 1, 1; h.pass() end
         h.at(3); h.press(); h.pass(3); h.s.now = h.s.now + long; both()
         eq(h.selected(), 6) same(h.fits(), {}, 'the hitch right before the read')
-        eq(count(h.s.logs, 'equip: a double click read with presses on more than one row: it wears nothing'), 1)
+        eq(count(h.s.logs, 'equip: a double click on the head page wears nothing: read with a press, it may belong to '
+            .. 'the press before that one'), 1)
         eq(h.said('its first press picked no row'), false, 'one line, its own cause')
         h = head_list() -- The messages waited in the queue past one read.
         h.at(3); h.press(); h.pass(3); h.s.now = h.s.now + long; h.pass(); both()
@@ -784,8 +819,97 @@ return run('page', {
         h.pass(5); h.at(3); h.press(); h.double(); h.pass(3); both()
         same(h.fits(), {'g3', 'g3', 'g6'}, 'a whole pair read alone, then the next pair in one read: worn')
     end),
-    -- Task OL8c review: the Custom list's clicks are the bind's. A first click held until the list's view is known pairs
-    -- with the second one.
+    -- Task OL8d: the Custom list's clicks are the native count's, as the other region pages'. The press moves the
+    -- selection and the list's offset is not known for the next ticks: the double click wears the press's row.
+    a_fast_double_click_on_an_unselected_custom_row_wears_it = with_glasses(function()
+        local h = custom_list()
+        h.at(3); h.press()
+        eq(h.selected(), 3, 'selected') same(h.fits(), {}, 'one click selects, never wears')
+        h.pass(100); same(h.fits(), {}, 'nor later')
+        h.at(5); h.press(); h.double()
+        eq(h.selected(), 5) same(h.fits(), {'c5'}, 'the double click in the next read: worn')
+        h.pass(5); same(h.fits(), {'c5'}, 'once')
+        h.s.now = h.s.now + EquipPage.PAIR_MAX * 2; h.pass(2)
+        h.at(2); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        eq(h.selected(), 2) same(h.fits(), {'c5', 'c2'}, 'both in one read: worn')
+        h.pass(5); h.s.now = h.s.now + EquipPage.PAIR_MAX * 2; h.pass(2)
+        h.at(2); h.press(); h.pass(5); h.press(); h.pass(5)
+        same(h.fits(), {'c5', 'c2'}, 'two presses Windows did not join: nothing worn') eq(h.s.offs, 0)
+        h.double()
+        same(h.fits(), {'c5', 'c2'}) eq(h.s.offs, 1, 'a double click on the worn outfit takes it off, as Select does')
+    end),
+    -- UE4SS's bind sees the same presses as the count, before its read or after it: each acts once.
+    one_press_seen_by_the_bind_and_the_count_acts_once_on_the_custom_list = with_glasses(function()
+        for _, early in ipairs({true, false}) do
+            local h = custom_list()
+            local function bind() eq(h.p.click('left'), true) end
+            local function read(field)
+                h.s[field] = 1
+                if early then bind(); h.pass() else h.pass(); bind() end
+            end
+            h.at(4); read('clicks'); h.pass(5)
+            eq(h.selected(), 4) same(h.fits(), {}, 'one press: selected only')
+            h.at(6); read('clicks'); read('dbls'); h.pass(5)
+            eq(h.selected(), 6) same(h.fits(), {'c6'}, 'a double click: worn once') eq(h.s.offs, 0, 'not taken off again')
+            -- The Sort hint's click steps once: Custom to Stock, its late bind not on to SB's own sort.
+            h.pass(math.ceil(EquipPage.CLICK_HINT * 100) + 10) -- Past the row click's wait for a late hint hover.
+            h.s.hint_hover = 'sort'; read('clicks'); h.s.hint_hover = nil; h.pass(5)
+            eq(h.p.sort(), 'stock', 'one step')
+        end
+    end),
+    -- An older DLL counts nothing: the bind's clicks act, two on one row within EquipPage.CLICK_SAME a double click.
+    the_custom_list_keeps_the_binds_clicks_without_the_native_count = with_glasses(function()
+        local h = custom_list({counting = false})
+        h.at(3); h.p.click('left'); h.pass(20)
+        eq(h.selected(), 3, 'one click selects') same(h.fits(), {})
+        h.p.click('left')
+        same(h.fits(), {'c3'}, 'a second click 0.2 s later: worn')
+        h.pass(100); h.p.click('left'); h.pass(100); h.p.click('left')
+        same(h.fits(), {'c3'}, 'two clicks 1 s apart: nothing more') eq(h.s.offs, 0)
+    end),
+    -- Every case in which a double click on a region page wears nothing holds on the Custom list, each with one line.
+    a_double_click_on_the_custom_list_wears_no_row_but_its_first_press = with_glasses(function()
+        local notches = 0
+        local cam = {wheel = function() return notches end, mode = function() return false end, tick = function() end,
+            keep = function() end, stop = function() end}
+        for name, between in pairs({
+            key = function(h) h.p.key('down') end, pad = function(h) h.p.pad('up') end,
+            wheel = function(h) notches = -1; h.pass(); notches = 0 end,
+            back = function(h) h.p.key('back') end,
+            sort = function(h) h.s.top_n = 1; h.pass(); eq(h.p.sort(), 'stock') end,
+        }) do
+            local h = custom_list({cam = cam})
+            h.s.now = h.s.now + EquipPage.TOP_SETTLE * 2; h.pass()
+            h.at(3); h.press()
+            eq(h.selected(), 3, name)
+            between(h); h.double(); h.pass(5)
+            same(h.fits(), {}, name .. ' between them: nothing worn') eq(h.s.offs, 0, name)
+        end
+        local h = custom_list()
+        h.at(3); h.press(); h.pass(5)
+        h.at(4); h.double()
+        same(h.fits(), {'c3'}, "the pointer over the next row: the first press's row worn") eq(h.selected(), 3)
+        -- One read with a press on row 6 and a double click that may be row 5's: one line with that cause.
+        h = custom_list()
+        h.at(5); h.press(); h.pass(3)
+        local n = #h.s.logs
+        h.at(6); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        eq(h.selected(), 6) same(h.fits(), {}, 'on two rows: nothing worn')
+        local lines = {}
+        for i = n + 1, #h.s.logs do
+            if h.s.logs[i]:find('double click', 1, true) then lines[#lines + 1] = h.s.logs[i] end
+        end
+        same(lines, {'equip: a double click on the custom page wears nothing: read with a press, it may belong to the '
+            .. 'press before that one'})
+        -- A press the list still holds (no row drawn): its double click wears the row once the list gives it.
+        h = custom_list()
+        h.lv.shown = 0; h.at(4); h.press(); h.double()
+        eq(h.selected(), 0, 'held') same(h.fits(), {})
+        h.lv.shown = nil; h.pass(5)
+        eq(h.selected(), 4, 'taken') same(h.fits(), {'c4'}, 'worn, once')
+    end),
+    -- Task OL8c review: the bind's clicks on the Custom list (an older DLL). A first click held until the list's view is
+    -- known pairs with the second one.
     a_held_first_click_on_the_custom_list_pairs_with_the_second = function()
         local p, s = make({}, nil, {real_region = true, real_list = function()
             return {{id = 'custom:y', fit = 'y', text = 'Y'}}
@@ -5225,12 +5349,13 @@ return run('page', {
         p.click('left')
         eq(#s.wears, wears, 'away: nothing') eq(s.offs, 1)
         s.clicking = true; s.now = 3; p.tick()
-        p.click('left')
+        s.clicks = 1; s.now = 3.1; p.tick() -- Task OL8d: counted, as on every region page.
         eq(#s.wears, wears, 'the click that brought the window to the front: nothing')
-        eq(count(s.logs, "equip: a click on the custom page acts on nothing: it brought SB's window to the front"), 1)
-        s.now = 3 + EquipPage.FRONT + 0.1; p.tick()
-        p.click('left') eq(#s.wears, wears, 'a click after it: selects')
-        p.click('left')
+        eq(count(s.logs, "equip: a click on the custom page acts on nothing: it brought SB's window to the front"), 2,
+            "the bind's while away, then the counted one")
+        s.clicks = 1; s.now = 3 + EquipPage.FRONT * 2; p.tick()
+        eq(R.sel, mai) eq(#s.wears, wears, 'a click after it: selects')
+        s.dbls = 1; s.now = s.now + 0.1; p.tick()
         eq(#s.wears, wears + 1, 'a double click after it: the row under the pointer worn')
         same(map(s.wears[#s.wears]), {FullOutfit = 'y'}, 'Mai, the row under the pointer')
     end,

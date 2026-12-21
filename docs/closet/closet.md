@@ -330,10 +330,10 @@ press. The closet's window procedure (`native/src/closet/wheel_game.inc`) counts
 double click comes after the presses of its read, as the second press on the row under the pointer: on the row the
 press before it selected it wears that row.
 
-On a region page a double click acts on the row its first press picked (`pace.second_press` in `equip/page.lua`). The
-row under the pointer is not read again: the first press moves the selection and the list's scroll offset is not known
-for the next passes, so that read found no row and a fast double click only selected (game test of `96b1a9e22`). It
-wears nothing in these cases, with one log line:
+On a region page (the Custom list too) the left clicks come from that count. A double click acts on the row its first
+press picked (`pace.second_press` in `equip/page.lua`). The row under the pointer is not read again: the first press
+moves the selection and the list's scroll offset is not known for the next passes, so that read found no row and a fast
+double click only selected (game test of `96b1a9e22`). It wears nothing in these cases, with one log line:
 
 - The first press picked no row: no row under the pointer, a hint, or the click that brought the game's window to the
   front.
@@ -349,9 +349,9 @@ once the list gives it. When the list drops the held press nothing is worn.
 
 Two presses Windows did not join (each `WM_LBUTTONDOWN`) are two single clicks and wear nothing. On the closet's other
 pages a double click is no press, so two quick clicks never press Delete and then Yes at one place. The Hair Salon
-ignores it. The Custom list's clicks come from UE4SS's left mouse bind, which sees no message: there two clicks on the
-same row within `EquipPage.CLICK_SAME` (0.5 s) are a double click, as with an older DLL that counts no double click. A
-click before Back never pairs with one after it.
+ignores it. While the count reads, a click of UE4SS's left mouse bind does nothing on these lists, so one press acts
+once. With an older DLL that counts nothing the bind's clicks act. The bind sees no message: there two clicks on the same
+row within `EquipPage.CLICK_SAME` (0.5 s) are a double click. A click before Back never pairs with one after it.
 
 ### The closet's pages
 
