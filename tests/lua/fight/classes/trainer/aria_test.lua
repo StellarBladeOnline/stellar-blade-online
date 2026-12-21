@@ -46,7 +46,7 @@ assert(f.loads==0 and f.made==0 and f.aria.hint()==nil and f.aria.press()==false
 assert(f.aria.status()=='aria: no place' and f.aria.at()==nil)
 -- a place: 140 m away she is made and painted once (at 40 m she popped in); 170 m away she goes
 fake(A); at(14000); passes(N+1)
-assert(f.made==1 and f.alive==1 and f.painted==1 and f.claims==1 and f.yaw==A.yaw-90 and f.kept=='Actor 1')
+assert(f.made==1 and f.alive==1 and f.painted==1 and f.claims==1 and f.yaw==A.yaw and f.kept=='Actor 1')
 passes(10); assert(f.made==1 and f.painted==1)
 at(17000); passes(1); assert(f.alive==0 and f.claims==0 and f.kept=='')
 -- the spot: 2 m gives her hint and a press opens her page once; 3 m none

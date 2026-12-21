@@ -15,7 +15,6 @@
 local Spot=require('story.adam.spot')
 local Stand={NEAR=15000,FAR=16000,RETRY=120}
 Stand.DOWN=Spot.DOWN -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (game.lua).
-Stand.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 -- Read from the game's pakchunk0 on 2026-12-20 (retoc to-legacy of CH_NPC_Adam_01, the packages' name maps):
 -- CH_NPC_Adam_01_Blueprint's CharacterMesh0 wears CH_NPC_Adam_01_Body, its Mesh_Face CH_NPC_Adam_01_Face_Jali (head,
 -- beard, eyes and hair materials). Body, face and IdleRun_BS_Peaceful are on CH_NPC_Adam_01_Skeleton. The blend space
@@ -63,7 +62,7 @@ function Stand.new(o)
         end
         local m=o.me()
         yaw=math.deg(math.atan(m.at.Y-at.Y,m.at.X-at.X)) -- Toward EVE.
-        body=o.game.spawn(got,at,yaw+Stand.MESH_YAW)
+        body=o.game.spawn(got,at,yaw) -- His mesh faces its actor's forward (seen in game on 21 December 2026).
         failed=nil
         pcall(o.store.save,body.path)
         o.log(string.format('body: stands at %.0f %.0f %.0f, yaw %.0f',at.X,at.Y,at.Z,yaw))

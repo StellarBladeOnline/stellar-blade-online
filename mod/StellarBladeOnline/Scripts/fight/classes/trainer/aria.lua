@@ -8,7 +8,8 @@
 -- Guard body, characters' pak zSBO_Characters_P) painted dark navy with teal trim (paint.lua), with EVE's own standing
 -- clip. Without that pak, or when a part fails, one log line says so and her spot works without a body.
 -- The spot: EVE within TALK cm of her. The SBO menu's hint names her; SB's interact button, menu_key or View held opens
--- her page (once main/input.lua's M.SPOTS lists class_spot). She stands only on a coop save (o.shown), never in Online.
+-- her page (once main/input.lua's M.SPOTS lists class_spot). She stands on a save with a class record (o.shown): a
+-- coop save or the Online save.
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again. Her size is
 -- a claim on core/skeleton_size.lua. The actor's path stays in the store, so the next Lua load removes the body this
 -- one left.
@@ -24,7 +25,6 @@ Aria.MAP='/game/sbo_world/xion_p'
 Aria.AT={X=-12219.7,Y=18501.4,Z=75.6,yaw=165.4}
 Aria.DOWN=90 -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (body.lua's down).
 Aria.ABOVE=220 -- cm: a marker's anchor above the floor. Copy of story/adam/spot.lua's.
-Aria.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 -- Copy of characters/roster.lua's row rael (body, face, hair and its AnimBP) and of online/tour/lily.lua's stand,
 -- the blend space whose input 0 is EVE standing.
 Aria.PARTS={
@@ -79,7 +79,7 @@ function Aria.new(o)
         local sized,why=o.skel.claim(Aria.WHO,got.body)
         if not sized then return stop(why) end
         claimed=true
-        body=o.game.spawn(got,at,at.yaw+Aria.MESH_YAW)
+        body=o.game.spawn(got,at,at.yaw) -- Her mesh faces its actor's forward (seen in game on 21 December 2026).
         failed=nil
         pcall(o.store.save,body.path)
         local painted,no=pcall(o.paint,body)
