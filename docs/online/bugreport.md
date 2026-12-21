@@ -109,7 +109,9 @@ Before the preview, each text goes through `online/bugreport/clean.lua`:
 - bytes that are not UTF-8 are removed, as are lone surrogates and overlong forms;
 - a terminal's ANSI escapes (`ESC [` ... a final byte from `@` to `~`) are removed;
 - every C0 control but tab and line feed is removed (the CR of a CR LF among them), as are DEL, the C1 controls,
-  U+061C, U+200B to U+200F, U+2028 to U+202E, U+2060 to U+206F and U+FEFF;
+  U+00AD, U+034F, U+061C, U+115F, U+1160, U+180E, U+200B to U+200F, U+2028 to U+202E, U+2060 to U+206F, U+3164,
+  U+FDD0 to U+FDEF, U+FEFF, U+FFA0, U+FFF9 to U+FFFB, U+1D173 to U+1D17A, the tags U+E0000 to U+E007F and the last
+  two code points of every plane (U+FFFE, U+FFFF, U+1FFFE, U+1FFFF and so on to U+10FFFF);
 - the user name in `C:\Users\<name>\` becomes `<user>`, in any case and with either slash (Proton's
   `C:\users\steamuser\` too), as does the name in Proton's `Z:\home\<name>\` and Linux's `/home/<name>/` where the
   home folder starts a path (a folder named Home inside a path, such as `/Game/UI/Home/`, keeps the name after it);
@@ -157,8 +159,8 @@ Log lines start with `[SBO][BR]`. They give the state, the body's size and the n
 
 ## Tests
 
-- `tests/lua/online/bugreport/clean_test.lua`: the text rules, checked against the server's own refusal rule over
-  every byte value and every two-byte and three-byte sequence.
+- `tests/lua/online/bugreport/clean_test.lua`: the text rules. Over every code point from U+0001 to U+10FFFF it
+  removes exactly those the server's refusal rule names.
 - `tests/lua/online/bugreport/report_test.lua`: the collection over real files (the caps, the line starts, the
   escapes, the six names only), the send's refusals and each server answer's words, the call that never answers,
   `last_run()` and the length of every word in every language.

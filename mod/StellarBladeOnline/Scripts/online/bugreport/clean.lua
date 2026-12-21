@@ -18,9 +18,15 @@ local function utf8_only(s)
     end
     return table.concat(out)
 end
--- The code points the server refuses besides the C0 controls and DEL: C1 (U+0080-009F), U+061C, U+200B-200F,
--- U+2028-202E, U+2060-206F and U+FEFF, as their UTF-8 bytes.
-local REFUSED={'\xC2[\x80-\x9F]','\xD8\x9C','\xE2\x80[\x8B-\x8F\xA8-\xAE]','\xE2\x81[\xA0-\xAF]','\xEF\xBB\xBF'}
+-- The code points the server refuses besides the C0 controls and DEL (SBO-Server api/src/bugs.ts, REFUSED), as their
+-- UTF-8 bytes: C1 (U+0080-009F), U+00AD, U+034F, U+061C, U+115F, U+1160, U+180E, U+200B-200F, U+2028-202E,
+-- U+2060-206F, U+3164, U+FDD0-FDEF, U+FEFF, U+FFA0, U+FFF9-FFFB, U+FFFE, U+FFFF, U+1D173-1D17A, the tags
+-- U+E0000-E007F and the last two code points of planes 1 to 16. The last pattern needs utf8_only first: it would also
+-- match an overlong form or a code point past U+10FFFF.
+local REFUSED={'\xC2[\x80-\x9F\xAD]','\xCD\x8F','\xD8\x9C','\xE1\x85[\x9F\xA0]','\xE1\xA0\x8E',
+    '\xE2\x80[\x8B-\x8F\xA8-\xAE]','\xE2\x81[\xA0-\xAF]','\xE3\x85\xA4','\xEF\xB7[\x90-\xAF]','\xEF\xBB\xBF',
+    '\xEF\xBE\xA0','\xEF\xBF[\xB9-\xBB\xBE\xBF]','\xF0\x9D\x85[\xB3-\xBA]','\xF3\xA0[\x80\x81][\x80-\xBF]',
+    '[\xF0-\xF4][\x8F\x9F\xAF\xBF]\xBF[\xBE\xBF]'}
 
 -- s as the server takes it: bytes that are not UTF-8, a terminal's ANSI escapes (ESC [ ... a final byte from @ to ~),
 -- every C0 control but tab and line feed (the CR of a CR LF among them), DEL and the refused code points removed.
