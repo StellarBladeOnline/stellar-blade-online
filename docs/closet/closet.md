@@ -266,7 +266,8 @@ the worn Glasses row, else on the first one ("Glasses: None"), selected and scro
 The game answers such a press with its short message "No items available to equip.". `equip/toast.lua` makes that
 message invisible as our page opens over it. The message's widget class comes from the game's own UI definition of
 logic type 0x78 (`SBUIDefinitionData`, one walk over the objects a Lua load, at the first such open). The widget gets
-opacity 0 and stays in place, so the game still closes it by itself.
+opacity 0 and stays in place, so the game still closes it by itself. The log says how many it found
+("equip: SB's short message made invisible on 1 widget(s)"). A count of 0 means the message was not found.
 Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
 list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
 padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
