@@ -308,15 +308,20 @@ held for up to 0.6 s. It acts once the page reads its offset back, only if that 
 drawn at the click with the same selection and the same number of rows drawn. A click made while no row is drawn
 (the refill after the open's jump) and the page's offset is a whole row is held the same way, only once the page read
 the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
-key, a closed page or the end of the hold drops it. The log says why. The page hides the game's grade stars on our rows in its ticks.
-They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
-entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The game then draws
-its entries again with other rows, so the next read that finds entries drawn checks all of them, with input or not. The
-log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that
-lands off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no
-pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the
-page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view.
-Back on an icon is the game's own Back.
+key, a closed page or the end of the hold drops it. The log says why.
+The page hides the game's grade stars on our rows, in its ticks and in the frames between them. Each open makes a new
+list with new entries. A tick that reads icons hides no stars. So the frames do, for up to 4 ms each
+(`RegionList.BUDGET`), until 0.5 s (`RegionList.STARS`) after the last rows put in, scroll or redraw. A frame that hid
+stars reads no icon. One that loads or wears a piece hides none. The entries are made and drawn in the same frame, so
+the stars can still show for one frame after an open. On the last rows it can be a few frames (inferred). The log
+gives the entries, the frames and the time from the open once. In the game's own lists the closet also checks which
+row each drawn entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The
+game then draws its entries again with other rows, so the next read that finds entries drawn checks all of them, with
+input or not. The log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A
+counted click that lands off the list pans the view. A counted click on the list under no row acts on nothing. A click
+counted while no pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the
+list) closes the page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE
+turns the view. Back on an icon is the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under

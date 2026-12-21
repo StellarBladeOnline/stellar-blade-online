@@ -1380,6 +1380,39 @@ return run('page', {
         EquipPage.TICK = tick
         if not good then error(why, 0) end
     end,
+    -- Game test of ae81f67d8 (SB's stars on our rows after an open): the frames between two list reads hide them on a
+    -- region page's new entries (region.star_step), after the fill step. A frame that walked an entry reads no icon. A
+    -- raise is logged once and stops nothing.
+    a_region_page_hides_stars_in_the_frames_between_reads = function()
+        local tick = EquipPage.TICK
+        EquipPage.TICK = 0.1
+        local good, why = pcall(function()
+            local p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head')
+            local did, walks = {}, 2
+            function R.star_step() did[#did + 1] = 'star'; walks = walks - 1; return walks >= 0 end
+            function R.icon_step() did[#did + 1] = 'icon'; return true end
+            s.now = s.now + 0.01; p.tick()
+            same(did, {}, 'no region page: no step')
+            eq(p.pad('select'), true)
+            s.now = s.now + 0.2; p.tick() -- The list read.
+            same(did, {}, 'none in the frame of the list read')
+            for _ = 1, 3 do s.now = s.now + 0.01; p.tick() end
+            same(did, {'star', 'star', 'star', 'icon'}, 'no icon in a frame that walked')
+            did, walks = {}, 1
+            R.left = 1
+            s.now = s.now + 0.01; p.tick()
+            same(did, {'star'}, 'a frame with a fill step hides stars too')
+            did = {}
+            function R.star_step() error('gone') end
+            for _ = 1, 2 do s.now = s.now + 0.01; p.tick() end
+            same(did, {}, 'a raise: no icon beside it')
+            local said = 0
+            for _, l in ipairs(s.logs) do if l:find("region list's star step: ", 1, true) then said = said + 1 end end
+            eq(said, 1)
+        end)
+        EquipPage.TICK = tick
+        if not good then error(why, 0) end
+    end,
     a_button_opens_its_region_by_pad_key_and_click = function()
         local p, s, _, _, ST, B, R = on_button({FullOutfit = 'x'}, 'head')
         eq(held(s), 3, "our button: pick holds SB's Confirm, its Cancel passes")
@@ -5396,7 +5429,7 @@ return run('page', {
         W.inven.SortIndex = 0; p.tick()
         eq(p.sort(), 'custom')
         EquipPage.TICK = 0.1
-        step(30)
+        step(70) -- Past the open's star steps (RegionList.STARS, 0.5 s): they read the drawn entries each frame.
         local w = W.overlay.children[2]
         local lv = w.ListView_Inven or w
         local drawn, reads = 0, 0
@@ -6494,6 +6527,8 @@ return run('page', {
                 return false
             end
             function ST.warmed(fit) return mem[fit] == true end
+            local stars = 0
+            function R.star_step() stars = stars + 1; return false end
             function R.icon_step() icons = icons + 1; return true end
             local vip, mai = R.rows[1], R.rows[2]
             R.spots = {{row = mai, x = 300, y = 620, w = 1400, h = 120}}
@@ -6504,17 +6539,19 @@ return run('page', {
             for i = 1, 4 do -- Two loads, the frame that finds them in, the wear.
                 s.now = 1 + i / 100; p.tick()
                 eq(icons, 0, 'frame ' .. i .. ' steps the waiting wear: no icon')
+                eq(stars, 0, 'nor a star step')
             end
             eq(#s.wears, wears + 1, 'worn in the fourth frame') eq(loads, 2)
-            s.now = 1.05; p.tick() eq(icons, 1, 'the frame after the wear reads one')
+            s.now = 1.05; p.tick() eq(icons, 1, 'the frame after the wear reads one') eq(stars, 1)
             R.left = 1 -- One fill step left: none in its frame, the last one too.
             s.now = 1.06; p.tick() eq(R.steps, 1) eq(icons, 1, 'a fill step: no icon')
             s.now = 1.07; p.tick() eq(icons, 2)
             -- The rested row's warm (pace.warm): none in its frames.
             mem.x = nil
             R.sel = vip; s.now = 1.1; p.tick() -- A list read: VIP Guard rested, its assets not in.
-            local n = icons
+            local n, st = icons, stars
             s.now = 1.11; p.tick() s.now = 1.12; p.tick()
+            eq(stars, st, "the rested row's warm: no star step in its frames")
             eq(loads, 3, 'one load, then all in') eq(icons, n, "the rested row's warm: no icon in its frames")
             eq(count(s.logs, 'equip: a frame that steps a fill, a warm or a wear reads no region icon'), 1)
         end)

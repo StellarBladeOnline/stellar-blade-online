@@ -4361,6 +4361,15 @@ function EquipPage.new(o)
             if salon.filling and salon.filling() then pcall(salon.fill_step); lap('salon'); busy=true end
             -- A region page's or the Custom sort's rows after the open's chunk (RegionList.CHUNK).
             if region.filling and region.filling() then pcall(region.fill_step); lap('region'); busy=true end
+            -- SB's stars off a region page's new entries (region.star_step): not beside a load or a wear below. A frame
+            -- that walked an entry reads no icon.
+            local walked=false
+            if not (pace.due or pace.warm) and on_region() and region.star_step then
+                local fine,e=pcall(region.star_step)
+                if not fine then why('star step',"the region list's star step: "..tostring(e)) end
+                walked=e
+                if e then lap('region') end -- A walk or a raise.
+            end
             -- The rested row's assets, one load a frame; all in: a read at the next frame wears it (pace.ready).
             -- A Select's waiting wear first (pace.due_step), its wear in a frame of its own.
             if pace.due then
@@ -4382,7 +4391,7 @@ function EquipPage.new(o)
                     pace.icon_said=true
                     log('equip: a frame that steps a fill, a warm or a wear reads no region icon')
                 end
-            elseif on_region() and region.icon_step then
+            elseif not walked and on_region() and region.icon_step then
                 local fine,e=pcall(region.icon_step)
                 if not fine then why('icon step',"the region list's icon step: "..tostring(e)) end
                 if e then lap('region') end -- A read or a raise.
