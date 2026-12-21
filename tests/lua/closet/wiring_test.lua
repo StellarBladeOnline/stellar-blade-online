@@ -1823,6 +1823,24 @@ local tests = {
         eq(#(function() local t = {} for id in pairs(g2.used) do t[#t + 1] = id end return t end)(), 3,
             'no M.online: three, no error')
     end,
+    -- Task OL8c (game test of 96b1a9e22: 24 passes of 102 to 134 ms in 'packs', cause not known): a slow read of the
+    -- Online check says how long it took, a fast one says nothing.
+    a_slow_online_check_says_how_long_it_took = function()
+        local clock, now, slow = os.clock, 100, 0
+        local M, _, logged, given = wire({}, nil, {online = function() now = now + slow; return false end})
+        given.printed = {}
+        os.clock = function() return now end
+        local good, why = pcall(function()
+            M.closet_packs.scan()
+            M.closet.tick()
+            for _, l in ipairs(given.printed) do ok(not l:find('the Online check', 1, true), l) end
+            slow = 0.125; M.closet.tick()
+        end)
+        os.clock = clock
+        if not good then error(why, 0) end
+        eq(contains(given.printed, '[SBO][CL] closet: the Online check (sbo-status.txt) took 125.0 ms\n'), true)
+        same(logged, {}, 'no part raised')
+    end,
     -- Review of 7f402f0f7: at the title the closet sits in phase 'stock' (ready false) until a world. An Online flip
     -- there merges again at once (not at the world's stock merge) and a waiting restore gets false until it has.
     online_at_the_title_filters_before_the_world = function()

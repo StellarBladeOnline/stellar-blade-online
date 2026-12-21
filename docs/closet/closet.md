@@ -300,8 +300,8 @@ game's lists:
 - One left click selects the row: the detail panel, the hints and the row's selected style follow. Nothing is worn.
   A click held until the list's view is known selects in the same way.
 - A double click on a row wears it at once. Enter or Space on the selected row wears it. A double click is the one
-  Windows reports: its second press on the row the first press selected (see below). A double click on a hint acts
-  once, as one click. A third click starts a new pair.
+  Windows reports: it wears the row its first press selected (see below). A double click on a hint acts once, as one
+  click. A third click starts a new pair.
 - Up and Down move the selection and wear nothing. On a pad the D-pad and the stick move it, Confirm wears it.
 - A wear still sends the Online look as before. Select on the worn row takes it off, as before.
 
@@ -326,14 +326,32 @@ style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (
 message `0x203` (`WM_LBUTTONDBLCLK`) on to Slate's `FUN_142bf2870` with the button's down and up. So Windows applies
 its own double-click time and place. The second press of a double click comes as `WM_LBUTTONDBLCLK`, not as a
 press. The closet's window procedure (`native/src/closet/wheel_game.inc`) counts that message apart from the presses.
-`sbo_clicks` hands both counts to Lua (`M.left_clicks()`: the presses, then the double clicks). On a region page and
-in the game's lists each double click comes after the presses of its read, as the second press on the row under the
-pointer: on the row the press before it selected it wears that row. Two presses Windows did not join (each
-`WM_LBUTTONDOWN`) are two single clicks and wear nothing. On the closet's other pages a double click is no press, so
-two quick clicks never press Delete and then Yes at one place. The Hair Salon ignores it. The Custom list's clicks
-come from UE4SS's left mouse bind, which sees no message: there two clicks on the same row within
-`EquipPage.CLICK_SAME` (0.5 s) are a double click, as with an older DLL that counts no double click. A click before
-Back never pairs with one after it.
+`sbo_clicks` hands both counts to Lua (`M.left_clicks()`: the presses, then the double clicks). In the game's lists each
+double click comes after the presses of its read, as the second press on the row under the pointer: on the row the
+press before it selected it wears that row.
+
+On a region page a double click acts on the row its first press picked (`pace.second_press` in `equip/page.lua`). The
+row under the pointer is not read again: the first press moves the selection and the list's scroll offset is not known
+for the next passes, so that read found no row and a fast double click only selected (game test of `96b1a9e22`). It
+wears nothing in these cases, with one log line:
+
+- The first press picked no row: no row under the pointer, a hint, or the click that brought the game's window to the
+  front.
+- A page change, Back, a key, a pad button or a wheel notch came between the two presses, or the game moved the
+  selection itself.
+- One read holds a double click and a press on another row than the press before it: the count gives no order, so the
+  double click may be either row's. It wears the later row only when the press before was already
+  `EquipPage.PAIR_MAX` (1 s) old at the read before the last one. The time of the read itself does not count: a hitch
+  holds clicks back for one read.
+
+A first press the list still holds (its view not known yet, `RegionList.HOLD`) keeps its double click: the row is worn
+once the list gives it. When the list drops the held press nothing is worn.
+
+Two presses Windows did not join (each `WM_LBUTTONDOWN`) are two single clicks and wear nothing. On the closet's other
+pages a double click is no press, so two quick clicks never press Delete and then Yes at one place. The Hair Salon
+ignores it. The Custom list's clicks come from UE4SS's left mouse bind, which sees no message: there two clicks on the
+same row within `EquipPage.CLICK_SAME` (0.5 s) are a double click, as with an older DLL that counts no double click. A
+click before Back never pairs with one after it.
 
 ### The closet's pages
 
@@ -743,8 +761,12 @@ tiles, region pages) only while its mesh loads, so the curated rows show once th
 never loads a curated mesh: it reads the closet's cached answer. In a world the closet asks the curated meshes not
 known yet async, then checks each with no load on the game thread (`closet/ui/model.lua`'s warm, after the key
 icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
-again (`m.rev`). Each
-Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
+again (`m.rev`).
+
+Each Online check of the closet (`online` in `closet/wiring.lua`) reads the whole `sbo-status.txt` from disk. A check of
+16 ms or more logs `closet: the Online check (sbo-status.txt) took <n> ms`.
+
+Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
 `{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:
 

@@ -533,7 +533,7 @@ return run('region_list', {
             .. 'not known (first drawn row %d, offset set nil)'):format(tostring(x), tostring(at(2)), whole)),
             table.concat(spy.logs, '\n'))
         now.t = 10.2; r.tick()
-        eq(r.take_held(), nil, 'set, not read back yet')
+        eq(r.take_held(), nil, 'set, not read back yet') eq(select(2, r.take_held()), true, 'still held')
         now.t = 10.3; r.tick()
         local got = r.take_held()
         ok(got ~= nil, 'read back: the held row') eq(got and got.id, 'custom:' .. (whole + 2), 'row 2 of the view')
@@ -588,7 +588,7 @@ return run('region_list', {
         eq(select(2, r.under(x, at(2))), true)
         now.t = 10 + RegionList.HOLD + 0.5; r.tick()
         now.t = now.t + 0.1; r.tick()
-        eq(r.take_held(), nil, 'the hold ran out')
+        eq(r.take_held(), nil, 'the hold ran out') eq(select(2, r.take_held()), false, 'held no more')
         ok(said(spy, ('region list: a held click dropped: the hold ran out (%.1f s)'):format(RegionList.HOLD)),
             table.concat(spy.logs, '\n'))
         r, spy, lv, now, x, at = held_page(30, open, whole, 9)

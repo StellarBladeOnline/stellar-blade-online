@@ -72,6 +72,18 @@ local function per_while(s,read)
         return v
     end
 end
+-- In Online: M.online is main/base.lua's, absent before the first pass. Each call opens and reads the whole
+-- sbo-status.txt (core/link.lua's status()). Game test of 96b1a9e22: 24 passes of 102 to 134 ms, 'packs' 100 of them, a
+-- multiple of 1.36 s apart, cause not known. This read is the one thing outside Lua that part does then: a read of
+-- ONLINE_SLOW s or more says so. Stalls with no such line at the next game test: it is not this read.
+local ONLINE_SLOW=0.016
+local function online()
+    local t=os.clock()
+    local v=M.online~=nil and M.online()
+    local took=os.clock()-t
+    if took>=ONLINE_SLOW then log(('closet: the Online check (sbo-status.txt) took %.1f ms'):format(took*1000)) end
+    return v
+end
 -- A game menu held while the world runs (no_pause, kit.menu_held) counts: the pause menu's closet stays.
 local game_paused=per_pass(function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end)
 -- Measured in game (dress 0.4 KB a pass idle): the dress, its head part and thumbs ask paused several times a pass;
@@ -106,7 +118,7 @@ local Look=require('closet.look')
 local closet_store=M.link and M.link.store('sbo-closet.txt')
 local closet_guard=M.link and M.link.store('sbo-closet-restoring.txt')
 local offline_look=closet_store and Look.offline({store=closet_store,guard=closet_guard,
-    aside=M.link.store(Look.ASIDE),online=function() return M.online~=nil and M.online() end,
+    aside=M.link.store(Look.ASIDE),online=online,
     ready=function() return in_world() and M.closet_packs.once(true) end,
     dress=function() return M.closet end,log=log})
 M.closet=require('closet.dress').new({
@@ -541,10 +553,8 @@ M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
 local Fits=require('closet.fits')
 local Stock=require('closet.head.stock')
 local stock,stock_ok,last={},false,{}
--- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule): M.online is
--- main/base.lua's, absent before the first pass.
+-- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule).
 local online_was=false -- The online value the catalogue was last built with.
-local function online() return M.online~=nil and M.online() end
 local function merged_catalogue()
     local merged,only_curated={},online()
     online_was,Fits.only_curated=only_curated,only_curated -- Fits: no hand fits (the AiK suits) in Online.

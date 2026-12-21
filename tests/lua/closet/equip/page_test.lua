@@ -232,7 +232,8 @@ local function make(w, real, opts)
     -- A click's row becomes the selection (R.picks counts them).
     function R.pick(r) R.picks = (R.picks or 0) + 1; R.sel = r; return true end
     -- A held click's row (R.held_row), once; R.unholds the reasons the page dropped a held click for.
-    function R.take_held() local r = R.held_row; R.held_row = nil; return r end
+    -- Then whether a click is still held (R.hold).
+    function R.take_held() local r = R.held_row; R.held_row = nil; return r, R.hold == true end
     function R.unhold(why) R.unholds = R.unholds or {}; R.unholds[#R.unholds + 1] = why end
     function R.seen() return R.selected() end -- The last read: the fake reads at once.
     function R.tick() R.ticks = R.ticks + 1 end
@@ -669,8 +670,252 @@ local function on_button(w, id, opts)
     p.tick()
     return p, s, L, S, ST, B, R
 end
+-- Task OL8c: the Head page over the real region_list.lua (its layout state decides whether a click finds a row, no entry
+-- reads hovered, as in game): 12 rows Glasses:g0 to g11 in SB's list, none worn, row 0 selected, our offset read back,
+-- the native counts read (s.clicks, s.dbls). at(i): the pointer on drawn row i; pass(): the next pass 10 ms on;
+-- fits(): the Glasses fits worn so far, in order. opts: make's.
+local function head_list(opts)
+    opts = opts or {}
+    opts.real_region = true
+    local p, s, _, _, _, B = on_button({FullOutfit = 'x'}, 'head', opts)
+    local rows = {}
+    for i = 0, 11 do rows[i + 1] = {id = 'Glasses:g' .. i, slot = 'Glasses', fit = 'g' .. i, text = 'Row ' .. i} end
+    local real = s.pm.region_rows
+    s.pm.region_rows = function(id, ...) if id == 'head' then return rows end return real(id, ...) end
+    s.clicking, s.clicks, s.dbls = true, 0, 0
+    local ROWS = RegionList.ROWS
+    local h = {p = p, s = s, B = B}
+    function h.at(i) s.mouse = {ROWS.x + ROWS.w / 2, ROWS.y + i * ROWS.pitch + (ROWS.pitch - ROWS.gap) / 2} end
+    function h.pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; p.tick() end end
+    function h.press() s.clicks = 1; h.pass() end
+    function h.double() s.dbls = 1; h.pass(); eq(s.dbls, 0, 'the double read') end
+    function h.fits()
+        local out = {}
+        for i, c in ipairs(s.wears) do out[i] = map(c).Glasses end
+        return out
+    end
+    function h.said(part)
+        for _, l in ipairs(s.logs) do if l:find(part, 1, true) then return true end end
+        return false
+    end
+    function h.selected() local x = h.lv.sel; return x and h.lv:GetIndexForItem(x) end
+    s.now = 10
+    eq(p.pad('select'), true)
+    h.lv = s.W.overlay.children[2]
+    ok(h.lv and h.lv ~= s.W.lv, "our ListView in SB's list")
+    h.pass() -- The count's first read puts SB's window in front.
+    s.now = s.now + EquipPage.FRONT + EquipPage.PAIR_MAX
+    h.pass(5)
+    eq(#h.lv.items, 12, 'every row in') eq(h.selected(), 0, 'row 0 selected')
+    return h
+end
+-- f (head_list's tests) with the fits g0 to g11.
+local function with_glasses(f)
+    return function()
+        local packs = Fits.PACKS
+        Fits.PACKS = {}
+        for k, v in pairs(packs) do Fits.PACKS[k] = v end
+        for i = 0, 11 do Fits.PACKS['g' .. i] = head('Glasses', 'G' .. i) end
+        local good, why = pcall(f)
+        Fits.PACKS = packs
+        if not good then error(why, 0) end
+    end
+end
 
 return run('page', {
+    -- Task OL8c (game test of 96b1a9e22: a fast double click on an unselected Head row only selected it, 3 of 3). The
+    -- press selects its row, the list's offset is not known for the next ticks. The double click is the second press
+    -- of a pair Windows judged: it wears the row the press picked, read together with it or while the selection moves.
+    a_fast_double_click_on_an_unselected_head_row_wears_it = with_glasses(function()
+        local h = head_list()
+        h.at(3); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        eq(h.selected(), 3, 'selected') same(h.fits(), {'g3'}, 'both in one read: worn')
+        h.pass(5); same(h.fits(), {'g3'}, 'once')
+        h.at(5); h.press()
+        eq(h.selected(), 5) same(h.fits(), {'g3'}, 'one click selects, never wears')
+        h.double()
+        same(h.fits(), {'g3', 'g5'}, 'the double click in the next read, the selection still moving: worn')
+        h.pass(5); same(h.fits(), {'g3', 'g5'}, 'once')
+        h.at(2); h.press(); h.pass(5); h.double()
+        same(h.fits(), {'g3', 'g5', 'g2'}, 'a slow double click: worn')
+        eq(count(h.s.logs, 'equip: a double click wears the row its first press picked'), 1, 'one line a Lua load')
+    end),
+    -- The double click never acts on the row under the pointer now.
+    a_double_click_wears_no_row_but_its_first_press = with_glasses(function()
+        local h = head_list()
+        h.at(3); h.press(); h.pass(5)
+        h.at(4); h.double()
+        same(h.fits(), {'g3'}, 'the pointer over the next row: the first one worn') eq(h.selected(), 3)
+        -- One read with a double click and a press on another row than the press before: the double click may be
+        -- either's, so it wears nothing. The same row for both: worn.
+        h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.at(5); h.press(); h.pass(5)
+        h.at(6); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        eq(h.selected(), 6) same(h.fits(), {'g3'}, 'on two rows: nothing worn')
+        h.pass(5); h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.at(7); h.press(); h.pass(5)
+        h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        same(h.fits(), {'g3', 'g7'}, 'on one row: worn')
+        -- Long after the press before, a double click read with its press is that press's.
+        h.pass(5); h.at(1); h.press(); h.pass(5); h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.pass(2) -- Two reads with no click since: the double click is none of the press before.
+        h.at(2); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        same(h.fits(), {'g3', 'g7', 'g2'})
+        -- SB moved the selection itself in between (the pad's stick on our list): nothing.
+        h.pass(5); h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.at(5); h.press(); h.lv.select(6); h.double()
+        same(h.fits(), {'g3', 'g7', 'g2'}, 'the selection moved: nothing worn')
+        -- A press dropped as a backlog may be the double click's first: nothing.
+        h.pass(5); h.at(5); h.press(); h.s.clicking = false; h.pass(); h.s.clicking = true
+        h.at(4); h.press(); h.s.now = h.s.now + EquipPage.FRONT * 2; h.double()
+        same(h.fits(), {'g3', 'g7', 'g2'}, 'its press dropped: nothing worn')
+    end),
+    -- Task OL8c review: a hitch holds the double click on row 3 and one click on row 6 for one read. The time of that
+    -- read says nothing about when they came: the double click may be row 3's, so nothing more is worn.
+    a_hitch_never_gives_a_double_click_to_the_next_row = with_glasses(function()
+        local long = EquipPage.PAIR_MAX * 1.5
+        local h = head_list()
+        local function both() h.at(6); h.s.clicks, h.s.dbls = 1, 1; h.pass() end
+        h.at(3); h.press(); h.pass(3); h.s.now = h.s.now + long; both()
+        eq(h.selected(), 6) same(h.fits(), {}, 'the hitch right before the read')
+        eq(count(h.s.logs, 'equip: a double click read with presses on more than one row: it wears nothing'), 1)
+        eq(h.said('its first press picked no row'), false, 'one line, its own cause')
+        h = head_list() -- The messages waited in the queue past one read.
+        h.at(3); h.press(); h.pass(3); h.s.now = h.s.now + long; h.pass(); both()
+        eq(h.selected(), 6) same(h.fits(), {}, 'the hitch before the read before')
+        h = head_list() -- The press on row 3 dropped as a backlog.
+        h.s.clicking = false; h.pass(); h.s.clicking = true
+        h.at(3); h.press(); h.s.now = h.s.now + EquipPage.FRONT * 1.1; both()
+        eq(h.selected(), 6) same(h.fits(), {}, 'the press before was dropped')
+        h = head_list() -- Row 3 clicked four times: its second double click comes with the click on row 6.
+        h.at(3); h.press(); h.pass(3); h.s.clicks, h.s.dbls = 1, 1; h.pass()
+        same(h.fits(), {'g3'}); h.pass(3); both()
+        eq(h.selected(), 6) same(h.fits(), {'g3'}, 'the double click before came with a press')
+        h.pass(5); h.at(3); h.press(); h.double(); h.pass(3); both()
+        same(h.fits(), {'g3', 'g3', 'g6'}, 'a whole pair read alone, then the next pair in one read: worn')
+    end),
+    -- Task OL8c review: the Custom list's clicks are the bind's. A first click held until the list's view is known pairs
+    -- with the second one.
+    a_held_first_click_on_the_custom_list_pairs_with_the_second = function()
+        local p, s = make({}, nil, {real_region = true, real_list = function()
+            return {{id = 'custom:y', fit = 'y', text = 'Y'}}
+        end})
+        local W = s.W
+        local function pass(n) for _ = 1, n do s.now = s.now + 0.01; p.tick() end end
+        s.now = 10
+        for _, i in ipairs({0, 1, 0}) do W.inven.SortIndex = i; p.tick() end
+        eq(p.sort(), 'custom')
+        local ROWS, lv = RegionList.ROWS, W.overlay.children[2]
+        s.mouse = {ROWS.x + ROWS.w / 2, ROWS.y + ROWS.pitch + 40}
+        pass(40)
+        lv.shown = 0; p.click('left')
+        lv.shown = nil; pass(25)
+        eq(lv.BP_GetSelectedItem(lv) ~= nil, true, 'taken') eq(#s.wears, 0, 'one click wears nothing')
+        p.click('left')
+        eq(#s.wears, 1, 'the second click: worn')
+    end,
+    -- The press while no row is drawn (the entries made again) is held (RegionList.HOLD). Its double click wears its row
+    -- once the list gives it, nothing when the list drops the press.
+    a_double_click_waits_for_its_held_first_press = with_glasses(function()
+        for _, one_read in ipairs({true, false}) do
+            local h = head_list()
+            h.lv.shown = 0; h.at(4)
+            if one_read then h.s.clicks, h.s.dbls = 1, 1; h.pass() else h.press(); h.double() end
+            eq(h.selected(), 0, 'held') same(h.fits(), {}, 'nothing yet')
+            h.lv.shown = nil; h.pass(5)
+            eq(h.selected(), 4, 'taken') same(h.fits(), {'g4'}, 'worn, once')
+        end
+        local notches = 0
+        local h = head_list({cam = {wheel = function() return notches end, mode = function() return false end,
+            tick = function() end, keep = function() end, stop = function() end}})
+        h.lv.shown = 0; h.at(4); h.press()
+        h.s.mouse = {2500, 900}; notches = -1; h.pass(); notches = 0 -- Over EVE: the view zooms, the list stays.
+        h.at(4); h.lv.shown = nil; h.pass(5); h.double()
+        eq(h.selected(), 4) same(h.fits(), {}, 'a wheel notch while held, then its double click: nothing worn')
+        h = head_list() -- Taken before the double click comes.
+        h.lv.shown = 0; h.at(4); h.press(); h.lv.shown = nil; h.pass()
+        eq(h.selected(), 4) same(h.fits(), {}, 'a held click alone selects')
+        h.double(); same(h.fits(), {'g4'}, 'its double click after it: worn')
+        h = head_list() -- The hold runs out: dropped.
+        h.lv.shown = 0; h.at(4); h.press(); h.double()
+        h.s.now = h.s.now + RegionList.HOLD * 2; h.pass()
+        eq(h.said('region list: a held click dropped: the hold ran out'), true)
+        h.lv.shown = nil; h.pass(5)
+        eq(h.selected(), 0) same(h.fits(), {}, 'dropped: nothing worn')
+        eq(count(h.s.logs, 'equip: a double click wears nothing: the list dropped its first press'), 1)
+        h = head_list() -- Dropped before the double click comes.
+        h.lv.shown = 0; h.at(4); h.press()
+        h.s.now = h.s.now + RegionList.HOLD * 2; h.pass()
+        h.lv.shown = nil; h.pass(5); h.double()
+        eq(h.selected(), 0) same(h.fits(), {}, 'dropped before it: nothing worn')
+    end),
+    -- The first press acted on nothing: its double click wears nothing, the selected row neither.
+    a_double_click_whose_first_press_picked_no_row_wears_nothing = with_glasses(function()
+        local h = head_list()
+        h.at(3); h.press(); h.pass(5) -- A row picked before.
+        h.s.mouse = {RegionList.ROWS.x + 10, RegionList.ROWS.y + 4 * RegionList.ROWS.pitch - RegionList.ROWS.gap / 2}
+        h.press(); h.at(3); h.double()
+        same(h.fits(), {}, 'between two rows, then the pointer on the selected row')
+        h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.press(); h.pass(5); h.s.hint_hover = 'region_sort'
+        h.press(); h.s.hint_hover = nil; h.double()
+        same(h.fits(), {}, 'on a hint, then the pointer on the selected row')
+        h.s.now = h.s.now + EquipPage.PAIR_MAX * 2
+        h.press(); h.pass(5)
+        h.s.clicking = false; h.pass(); h.s.clicking = true; h.pass() -- SB's window behind another one, then in front.
+        h.press(); eq(h.said("acts on nothing: it brought SB's window to the front"), true)
+        h.double()
+        same(h.fits(), {}, "the click that brought SB's window to the front")
+        h.s.now = h.s.now + EquipPage.FRONT * 2; h.press(); h.pass(5)
+        h.s.clicking = false; h.pass(); h.s.clicking = true; h.pass(); h.double()
+        same(h.fits(), {}, "the double click brought SB's window to the front")
+        h.lv = h.s.W.overlay.children[2] -- The Sort hint opened the list again.
+        local set = h.lv.BP_SetSelectedItem
+        h.lv.BP_SetSelectedItem = function() error('raised') end
+        h.s.now = h.s.now + EquipPage.FRONT * 2; h.press(); h.pass(5); h.double()
+        same(h.fits(), {}, 'a press that could not select its row')
+        h.lv.BP_SetSelectedItem = set
+        h.s.now = h.s.now + EquipPage.FRONT * 2; h.press(); h.pass(5); h.double()
+        same(h.fits(), {'g3'}, 'a whole double click on it: worn')
+    end),
+    -- Another page, Back, a key or pad move or a wheel notch between the press and the double click: nothing worn. (The
+    -- parked minor of Task OL8: a key or pad move kept the pair.)
+    input_between_the_two_presses_of_a_double_click_ends_the_pair = with_glasses(function()
+        local notches = 0
+        local cam = {wheel = function() return notches end, mode = function() return false end, tick = function() end,
+            keep = function() end, stop = function() end}
+        local between = {
+            {'the Down key', function(h) h.p.key('down') end}, {'the Up key', function(h) h.p.key('up') end},
+            {'the pad down', function(h) h.p.pad('down') end}, {'the pad up', function(h) h.p.pad('up') end},
+            {'a wheel notch', function(h) notches = -1; h.pass(); notches = 0 end},
+            {'a category step', function(h)
+                h.s.pm.subs = function(id) return id == 'head' and {'face', 'accessories'} or {} end
+                h.p.key('right')
+            end},
+            {"the D-pad's category step", function(h)
+                h.s.pm.subs = function(id) return id == 'head' and {'face', 'accessories'} or {} end
+                h.s.held = 3; h.pass(); h.s.held = 0
+                h.lv = h.s.W.overlay.children[2]; h.lv.select(3) -- The same row on the new list.
+            end},
+            {'Back', function(h) h.p.key('back') end}, {'a right click', function(h) h.p.click('right') end},
+            {'Back and the page opened again', function(h)
+                h.p.key('back'); h.pass(); h.B.focus_id = 'head'; h.pass()
+                eq(h.p.pad('select'), true)
+            end},
+            {'another page', function(h)
+                h.p.key('back'); h.pass(); h.B.focus_id = 'presets'; h.pass(); h.p.pad('select')
+            end},
+        }
+        for _, b in ipairs(between) do
+            for _, wait in ipairs({0, 5}) do -- The selection still moving, then the list's offset known.
+                local h = head_list({cam = cam})
+                h.at(3); h.press(); h.pass(wait)
+                eq(h.selected(), 3, b[1])
+                b[2](h); h.pass(wait); h.double(); h.pass(5)
+                same(h.fits(), {}, b[1] .. ' between them: nothing worn') eq(h.s.offs, 0, b[1])
+            end
+        end
+    end),
     -- SB's kept sort label's full name is checked at most once a second; the full-name spans said once.
     -- Game log 2026-12-15: the third-party StudioBodySync (on in mods.txt) copied world EVE's body onto the studio
     -- every 0.5 s and wrote over SB's hover preview with no line. The page names it once when it first comes up.
@@ -820,24 +1065,27 @@ return run('page', {
         eq(#s.wears, wears + 1, 'the press alone: nothing worn')
         s.dbls = 1; s.now = 5.1; p.tick()
         eq(#s.wears, wears + 2, 'its double click at the next read: worn')
-        -- A double click whose press was on another row selects the row under it, wears nothing.
+        -- Task OL8c: the double click is its first press's: that row is worn, the row under the pointer now is not
+        -- read again.
         local other = {id = 'Earring L:e', slot = 'Earring L', fit = 'e'}
         R.spots[2] = {row = other, x = 300, y = 700, w = 1400, h = 120}
         s.clicks = 1; s.now = 6; p.tick()
         s.mouse = {900, 760}
         s.dbls = 1; s.now = 6.1; p.tick()
-        eq(R.sel, other, 'the row under the double click selected') eq(#s.wears, wears + 2, 'not worn')
+        ok(R.sel ~= other, 'the row under the double click not selected')
+        eq(#s.wears, wears + 3, "the first press's row worn")
+        same(map(s.wears[#s.wears]), {FullOutfit = 'x', Glasses = 'g'}, 'never the row under the pointer')
         -- A double click read after a pass that read no count is a backlog: dropped with the presses.
         s.clicking = nil; s.now = 7; p.tick()
         s.clicking, s.clicks, s.dbls = true, 1, 1; s.now = 8; p.tick()
-        eq(s.dbls, 0) eq(#s.wears, wears + 2, 'a backlog double click: nothing worn')
+        eq(s.dbls, 0) eq(#s.wears, wears + 3, 'a backlog double click: nothing worn')
         -- A double click on a hint: its press acts on the hint, its double click on nothing (a hint takes no double
         -- click: before the fix the sort stepped twice).
         local opens = #R.opens
         s.hint_hover, s.clicks = 'region_sort', 1; s.now = 9; p.tick()
         eq(#R.opens, opens + 1, "the press steps the sort")
         s.dbls = 1; s.now = 9.1; p.tick(); s.hint_hover = nil
-        eq(s.dbls, 0) eq(#R.opens, opens + 1, 'its double click: no second step') eq(#s.wears, wears + 2, 'not worn')
+        eq(s.dbls, 0) eq(#R.opens, opens + 1, 'its double click: no second step') eq(#s.wears, wears + 3, 'not worn')
     end,
     -- Task OL7h (game test of bd0b7daf6: clicks right after the Face Decorations open acted on nothing, the list's
     -- view not known yet): a click the region list holds gets no line of the page (the list says it) and acts on
@@ -871,7 +1119,7 @@ return run('page', {
         eq(R.picks, 2) eq(#s.wears, wears, 'a counted press after a held click: nothing worn')
         -- Its double click (the second press of an OS double click): worn.
         s.dbls = 1; s.now = 1.8; p.tick()
-        eq(R.picks, 3) same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
+        eq(R.picks, 2, 'Task OL8c: no second read') same(map(s.wears[#s.wears] or {}), {FullOutfit = 'x', Glasses = 'g'}, 'worn')
         p.key('up')
         eq(R.unholds[#R.unholds], 'a key came')
         p.pad('down')
@@ -1964,6 +2212,22 @@ return run('page', {
             end)
         end
     end,
+    -- Task OL8c: Back from a region's list to the grid by a right click, then a double click on the tile: its first
+    -- press opened the list again, so its second press wears no row (a click before Back left its row for it).
+    a_double_click_on_a_grid_tile_wears_no_row_of_its_list = function() with_more(function()
+        local p, s, _, _, _, B, R = on_button({}, 'mix')
+        s.clicking = true
+        p.pad('select') grid_to(p, s, 'torso') eq(R.up, true)
+        R.pointer = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
+        s.now = 1; p.tick()
+        s.clicks = 1; s.now = 2; p.tick() eq(R.picks, 1, 'a row selected')
+        eq(p.click('right'), true) eq(p.showing_grid(), true) s.now = 2.1; p.tick()
+        B.hover_id = 'torso'; s.now = 2.2; p.tick()
+        eq(p.click('left'), true) eq(R.up, true, 'the list again') B.hover_id = nil
+        s.now = 2.3; p.tick()
+        s.dbls = 1; s.now = 2.4; p.tick() eq(s.dbls, 0)
+        eq(#s.wears, 0, 'nothing worn')
+    end) end,
     -- D-pad Left and Right (sbo_held 1 and 3, a press edge in the tick; the Left and Right arrows on keys) step the
     -- subcategory of the region and wrap. The triggers zoom nothing on the page (the camera turns only).
     dpad_steps_the_category = function() with_more(function()
