@@ -7,16 +7,25 @@
 --   mute is online.entry's copy of online/modes/sp/legacy/main.lua's rlBgmBus (a SoundMix with each music class at
 --   volume 0, pushed on the world), with the classes found once a Lua load by one FindAllOf('SoundClass') and its
 --   rlIsMusicClass name rule (BGM or BGM_*, any case) in place of 28 StaticFindObject calls.
--- - Every object found is cached while it is valid (idle_test counts the lookups).
+-- - Every object found is cached while it is valid (idle_test counts the lookups), but not SB's movie player.
 -- - The wave plays as a 2D sound (UGameplayStatics::CreateSound2D, then UAudioComponent::FadeIn), as
 --   online/modes/sp/audio/player.lua's engine does.
 -- - SB's title movie: WB_Lobby_C's BinkPlayer is the asset E.PLAYER (a BinkMediaPlayer), loaded with the widget. Its
 --   RefreshTitleMovie calls OpenUrl, Rewind and Play on it; its Destruct calls CloseUrl (SB's paks, 2026-12-21). GetUrl
 --   (0x141521b60) gives the movie that is open, empty when none is. OpenUrl (0x1415218f0) closes it, opens the new one
 --   under SB/Content and says whether that worked. Rewind is 0x1415217d0, Play 0x141521810.
+--   The player is looked up at each call: it goes with the widget, and another object can sit at its address after a map
+--   change. core/unreal.lua's object_at finds it by the hash of its name: a StaticFindObject for one that is not in
+--   memory yet takes 4 to 35 ms, at each tick of the 15 s before the widget loads.
+-- - Its picture: WB_Lobby_C's BinkMedia (UMG Image), PICTURE units at render scale STOCK, its middle LOW units under the
+--   screen's (SB's paks). On a 16:9 screen of 3840x2160 units that is 1.24 times the screen: SB's movies have a spare
+--   edge for wide screens, SBO's has none.
+local U=require('core.unreal')
 local E={}
 E.PLAYER='/Game/Art/UI/Widget/Lobby/TitleMediaPlayer.TitleMediaPlayer'
 local STATICS='/Script/Engine.Default__GameplayStatics'
+local LAYOUT='/Script/UMG.Default__WidgetLayoutLibrary'
+local PICTURE,STOCK,LOW={X=4608,Y=2700},1.03,30
 -- online.entry's copy of online/modes/sp/legacy/main.lua's rlIsMusicClass.
 function E.music_class(name)
     local n=tostring(name):upper()
@@ -43,11 +52,26 @@ end
 
 function E.alive(x) return valid(x)~=nil end
 
-local function player() return kept('player',function() return StaticFindObject(E.PLAYER) end) end
+local function player() return (U.object_at(E.PLAYER,U.controller())) end
 function E.movie_url()
     local p=player()
     return p and p:GetUrl():ToString()
 end
+-- SB's title widget (WB_Lobby_C) that holds its live menu: the menu's outer is that widget's tree.
+local function lobby(menu) return assert(U.valid(menu:GetOuter():GetOuter()),'no title widget') end
+-- on: the picture just covers the screen. Off: as SB has it.
+function E.movie_fit(menu,on)
+    local picture=assert(U.valid(lobby(menu).BinkMedia),'no BinkMedia in the title widget')
+    local scale=STOCK
+    if on then
+        local lib,pc=U.find(LAYOUT),U.controller()
+        local px,dpi=U.value_of(lib:GetViewportSize(pc)),lib:GetViewportScale(pc)
+        scale=math.max(px.X/dpi/PICTURE.X,(px.Y/dpi+2*LOW)/PICTURE.Y)
+    end
+    picture:SetRenderScale({X=scale,Y=scale})
+end
+-- SB opens its own movie, the one of the ending seen, with its picture as SB has it.
+function E.movie_stock(menu) lobby(menu):RefreshTitleMovie() end
 -- As SB's RefreshTitleMovie does it.
 function E.movie_open(url)
     local p=player()

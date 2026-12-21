@@ -43,6 +43,7 @@ function Entry.new(o)
     local walks=0 -- The class looks this Lua load that walked every object and missed: TRIES at most.
     local at_title,visit,passes,classes_said,found,tries=false,0,0,false,false,0
     local touched=nil -- The ShortCut slot shown, until the visit ends.
+    local menu=nil -- SB's live title menu, until the visit ends.
     local was_busy=false -- The Online flow was open at the last click pass.
     local counts={}
     local stay_said,stay_waits,stopped=false,0,false
@@ -57,7 +58,7 @@ function Entry.new(o)
         if not b then log('entry: '..why..': the menu has no '..Entry.BUTTON); return false end
         local was=E.visibility(b)
         E.show(b,o.text())
-        touched=b
+        touched,menu=b,set
         log(('entry: %s: ShortCut shown as "%s" (its visibility was %s)'):format(why,o.text(),tostring(was)))
         return true
     end
@@ -209,7 +210,7 @@ function Entry.new(o)
         elseif at_title and not title then
             log(('entry: title visit %d left: %d RefreshMenuItem, %d events, %d accepts on Online, %d focus changes '
                 ..'(%d on Online)'):format(visit,counts.refresh,counts.events,counts.accepts,counts.focus,counts.mine))
-            touched=nil
+            touched,menu=nil,nil
         end
         at_title=title
         if title then title_pass() else xion_pass() end
@@ -224,6 +225,8 @@ function Entry.new(o)
             log('entry: sbo off: ShortCut collapsed again')
         end
     end
+    -- SB's live title menu for the title look, or nil.
+    function self.menu() return menu and E.object(menu) end
     function self.state()
         return ('entry: hooks %s, title visit %d (%s), menu %s, %d RefreshMenuItem, %d events, %d accepts on Online, '
             ..'%d focus changes (%d on Online)'):format(hooked==nil and 'not tried' or hooked==true and 'on' or 'off ('..hooked..')',visit,

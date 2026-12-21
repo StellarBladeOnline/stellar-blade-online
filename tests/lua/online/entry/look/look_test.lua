@@ -6,7 +6,8 @@
 -- title fades ours and lifts the mute; stop does the same at once. A missing pak or wave leaves SB's music with one
 -- log line. A raising engine call costs one log line and never raises out. The lookups stay few: no pak, no wave
 -- look; the wave every RETRY ticks until found. SB's title movie is opened as ours whenever SB's player holds it, in
--- each visit however late the player loads; stop gives SB's back; a movie that will not open leaves SB's.
+-- each visit however late the player loads; stop gives SB's back; a movie that will not open leaves SB's. Ours has no
+-- spare edge, so SB's picture is fitted to the screen while it plays (engine.lua's fit) and set back with SB's movie.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Look=require('online.entry.look.look')
 
@@ -35,8 +36,15 @@ local function setup(o)
         env.url=url
         return true
     end
+    env.fits,env.stock=0,0
+    function g.movie_fit(menu,on)
+        assert(menu==env.menu)
+        if env.raise=='fit' then error('boom') end
+        env.fits,env.fit=env.fits+1,on
+    end
+    function g.movie_stock(menu) assert(menu==env.menu) env.stock=env.stock+1 env.url='Movies/EVE_Title_Fusion.bk2' end
     local look=Look.new({game=g,log=function(l) env.lines[#env.lines+1]=l end,title=function() return env.title end,
-        pak=PAK,movie=MOVIE,
+        menu=function() return env.menu end,pak=PAK,movie=MOVIE,
         exists=function(path) return o.pak~=false and path==PAK or o.movie~=false and path==MOVIE end})
     return look,env
 end
@@ -105,19 +113,44 @@ assert(#env.opens==1 and env.url==Look.MOVIE and has(env,'look: movie Movies/EVE
 env.url='Movies/EVE_Title_Fusion.bk2'
 look.tick()
 assert(#env.opens==2 and env.url==Look.MOVIE)
--- stop: SB's last one back. Away from the title or closed by SB: nothing is opened.
+-- The picture is fitted as soon as the title's menu is there, then again every SCAN ticks (the window may change).
+assert(env.fits==0)
+env.menu={}
+look.tick()
+assert(env.fits==1 and env.fit==true)
+for _=1,Look.SCAN do look.tick() end
+assert(env.fits==2)
+-- SB builds its menu anew (the next title visit): fitted at once.
+env.menu={}
+look.tick()
+assert(env.fits==3)
+-- stop: SB opens its own (it knows which of the two), its picture as SB has it.
 look.stop()
-assert(#env.opens==3 and env.url=='Movies/EVE_Title_Fusion.bk2')
-env.title=false
+assert(env.stock==1 and env.fit==false and #env.opens==2)
+-- After a Lua reload ours plays already: fitted, and stop gives SB's back all the same.
+local menu=env.menu
+look,env=setup()
+env.title,env.menu,env.url=true,menu,Look.MOVIE
+look.tick()
+assert(#env.opens==0 and env.fits==1)
+look.stop()
+assert(env.stock==1 and env.fit==false)
+-- Away from the title or closed by SB: nothing is opened or fitted.
+env.title,env.fits=false,0
 look.tick() look.stop()
-assert(#env.opens==3)
 env.title,env.url=true,''
 look.tick()
-assert(#env.opens==3)
+assert(#env.opens==0 and env.stock==1 and env.fits==0)
+-- A fit that fails is said once; the movie plays on.
+look,env=setup()
+env.title,env.menu,env.url,env.raise=true,{},'Movies/EVE_Title.bk2','fit'
+for _=1,20 do look.tick() end
+assert(env.url==Look.MOVIE and has(env,'look: movie_fit failed'))
 -- Another movie in SB's player is left alone.
-env.url='Movies/Other.bk2'
+look,env=setup()
+env.title,env.menu,env.url=true,{},'Movies/Other.bk2'
 look.tick()
-assert(#env.opens==3)
+assert(#env.opens==0 and env.fits==0)
 -- Ours does not open: SB's is opened again, one log line, no second try.
 look,env=setup()
 env.title,env.url,env.broken=true,'Movies/EVE_Title.bk2',true
