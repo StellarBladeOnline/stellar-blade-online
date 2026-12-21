@@ -6,7 +6,8 @@
 -- not reach theirs.
 -- Outlands' engine reads and writes (world/maps/outlands/outlands.lua's world), on the game thread: the zone's FName
 -- index for the native request, the recovery's calls (world/maps/outlands/recover.lua), the arrival hold's calls
--- (world/maps/outlands/arrival.lua: her move input, the streaming levels' pending state, the ground under a point)
+-- (world/maps/outlands/arrival.lua: her move input, her movement held in the air, the streaming levels' pending state,
+-- the ground under a point)
 -- and the switch-off's calls (world/maps/outlands/switchoff.lua). The modules call them only while EVE is in
 -- Outlands or for a command.
 local U=require('core.unreal')
@@ -111,6 +112,37 @@ function Engine.hold(on)
         held[k]=nil
         if pc then pc:SetIgnoreMoveInput(false) end
     end
+end
+-- EVE held in the air (on) or let go, for the arrival hold. On: StopMovementImmediately (exec 0x14488dd80 on build
+-- 26123051, a jump to the movement component's vtable +0x440), then SetMovementMode(0, 0) (MOVE_None; exec 0x144720120
+-- calls vtable +0x5b0, SB's 0x142177420, which returns with no change while the owner's +0x2ac8 reads above 0, else
+-- stores the mode byte at +0x19c and calls OnMovementModeChanged at +0x5b8, SB's 0x142152330). MovementMode is read
+-- back. When SB kept another mode, GravityScale (+0x184) is written 0 and its value kept: SB's GetGravityZ 0x142152100
+-- returns GravityScale * GravityScale times its factors, so she stays in that mode with no gravity. Returns how she is
+-- held. Off: on the movement component that was held, while it is still that object (a map change makes a new one),
+-- GravityScale back, then SetMovementMode(3, 0) (MOVE_Falling) while the mode still reads 0, so she lands from the
+-- put's lift. A mode set since then (by SB, or by a put) is left. Returns the mode read back, nil with nothing held,
+-- false when the object is gone.
+local frozen=nil -- {move=, path=, gravity=<GravityScale before the fallback, or nil>}
+function Engine.freeze(on)
+    if not on then
+        local f=frozen
+        frozen=nil
+        if not f then return nil end
+        local move=Actors.same(f.move,f.path)
+        if not move then return false end
+        if f.gravity then move.GravityScale=f.gravity end
+        if move.MovementMode==0 then move:SetMovementMode(3,0) end
+        return move.MovementMode
+    end
+    local move=assert(U.valid(eve().CharacterMovement),'EVE has no CharacterMovement')
+    move:StopMovementImmediately()
+    move:SetMovementMode(0,0)
+    local f={move=move,path=path_of(move)}
+    local mode=move.MovementMode
+    if mode~=0 then f.gravity,move.GravityScale=move.GravityScale,0 end
+    frozen=f
+    return mode==0 and 'mode none' or 'no gravity (SB kept mode '..tostring(mode)..')'
 end
 -- SB's water height at a place, cm (sbo outlands water): USBBlueprintLibrary::GetWorldWaterHeight, exec 0x14266b3d0
 -- on build 26123051, reads one location and returns one float. Its body 0x1425cdfa0 is a method of SB's water sector

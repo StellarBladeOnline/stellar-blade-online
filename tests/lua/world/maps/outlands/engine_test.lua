@@ -5,7 +5,10 @@
 -- gives her capsule's half height too; pending counts the streaming levels that read IsStreamingStatePending, a dead
 -- one not listed; ground traces straight down on the Visibility channel from top to bottom with EVE ignored and gives
 -- the hit's Z, nil with no hit; hold and unhold through SetIgnoreMoveInput, given back once on the controller that
--- took it and never on another; off reads the actor's three states before it hides it, turns its collision off with
+-- took it and never on another; freeze stops her, asks MOVE_None and reads it back, with zero gravity in its place
+-- when SB keeps another mode; its let-go puts the gravity back and asks MOVE_Falling only while the mode still reads
+-- none, on the movement component it held only, nothing with nothing held; off reads the actor's three states before
+-- it hides it, turns its collision off with
 -- inFastUpdate false and stops its tick; back writes the three states read, nothing on an actor gone or another one at
 -- its path; actors refuses a class that is gone; water asks SB's GetWorldWaterHeight on its library's default object
 -- with the place as one location and gives its float; clouds runs r.VolumetricCloud with the value through the
@@ -40,7 +43,12 @@ local gameplay=object({GetTimeSeconds=function() return 12.5 end})
 statics['/Script/Engine.Default__GameplayStatics']=gameplay
 local eve=object({path='/Game/EVE.EVE_C',CapsuleComponent=capsule,
     K2_GetActorLocation=function() return {X=1,Y=2,Z=3} end,K2_GetActorRotation=function() return {Yaw=40} end,
-    CharacterMovement=object({MovementMode=3}),
+    CharacterMovement=object({path='/Game/EVE.EVE_C:CharacterMovement',MovementMode=3,GravityScale=1.5,calls={},
+        StopMovementImmediately=function(self) self.calls[#self.calls+1]='stop' end,
+        SetMovementMode=function(self,mode,custom)
+            self.calls[#self.calls+1]='mode '..mode..' '..custom
+            if not self.keeps then self.MovementMode=mode end
+        end}),
     GetWorld=function() return object({StreamingLevels=streaming}) end})
 local pc_moves={}
 local pc=object({path='/Game/PC.PC_0',SetIgnoreMoveInput=function(_,on) pc_moves[#pc_moves+1]=on end})
@@ -71,6 +79,22 @@ Engine.hold(true)
 pc.dead=true
 Engine.hold(false)
 assert(#pc_moves==3,'A dead controller gets nothing')
+-- freeze: stopped, then MOVE_None asked and read back; the let-go asks MOVE_Falling while the mode still reads none.
+local move=eve.CharacterMovement
+assert(Engine.freeze(true)=='mode none' and table.concat(move.calls,',')=='stop,mode 0 0' and move.GravityScale==1.5)
+assert(Engine.freeze(false)==3 and move.calls[3]=='mode 3 0' and move.GravityScale==1.5)
+assert(Engine.freeze(false)==nil and #move.calls==3,'Nothing held, nothing done')
+-- A mode set since the hold (a put, SB) is left.
+Engine.freeze(true); move.MovementMode=1
+assert(Engine.freeze(false)==1 and #move.calls==5,'No mode asked over walking')
+-- SB keeps its mode: zero gravity in its place, the old gravity back at the let-go, no mode asked.
+move.calls,move.MovementMode,move.keeps=({}),3,true
+assert(Engine.freeze(true)=='no gravity (SB kept mode 3)' and move.GravityScale==0)
+assert(Engine.freeze(false)==3 and move.GravityScale==1.5 and table.concat(move.calls,',')=='stop,mode 0 0')
+-- The movement component gone (a map change): nothing written, false.
+Engine.freeze(true); move.dead=true
+assert(Engine.freeze(false)==false and move.GravityScale==0,'Nothing written on a component gone')
+move.dead,move.keeps,move.GravityScale,move.calls=nil,nil,1.5,{}
 -- off and back: the three states read first, then written back as they were.
 local writes={}
 local a=object({path='/Game/L.L:PersistentLevel.Env_VendingMachine2',bHidden=false,

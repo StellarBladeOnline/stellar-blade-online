@@ -11,8 +11,9 @@
 -- zone; the native answer relayed once, no answer said after 10 s; the point xion asked with SBO Xion's zone and no
 -- pak; nothing read outside Outlands; at the arrival the hold at the asked point, the recovery at that point and the
 -- switch-off's first sweep; an arrival with nothing asked holds at EVE's own place; inside Outlands a point is a put
--- 10 cm over it, then the hold and the recovery restart there; a refused put says so; a map change gives her input
--- back and ends the recovery; sbo off gives her input back and puts SB's actors back. sbo outlands water: SB's water
+-- 10 cm over it, then the hold and the recovery restart there; a refused put says so; the hold holds her in the air
+-- and lets her go at its end; a map change lets her go, gives her input back and ends the recovery; sbo off lets her
+-- go, gives her input back and puts SB's actors back. sbo outlands water: SB's water
 -- height at EVE's place said and logged, with "(no water)" at -1048576; refused outside Outlands and when the call
 -- fails. sbo outlands clouds on|off: r.VolumetricCloud 1 or 0 asked, said and logged with the value read back; refused
 -- outside Outlands, with no player controller and when the call fails; a 0 of ours set back to 1 when she leaves and
@@ -127,7 +128,7 @@ local function counted(name) count[name]=(count[name] or 0)+1 end
 local function total() local n=0; for _,c in pairs(count) do n=n+c end; return n end
 local ZONES={Zone_SBO_Outlands_WL=4661,Zone_SBO_Outlands_GD=4662,Zone_SBO_Xion=4660}
 local me=nil -- EVE as core/where.lua gives her.
-local puts,holds,refuse={},{},false
+local puts,holds,freezes,refuse={},{},{},false
 local water_cm,water_fails=-1048576,false
 local cloud_value,cloud_fails,cloud_pc,cloud_sets=1,false,true,{} -- r.VolumetricCloud as the fake console holds it.
 local world={
@@ -145,6 +146,7 @@ local world={
     end,
     black=function() counted('black'); return true end,
     hold=function(on) counted('hold'); holds[#holds+1]=on; return on and 'pc' or nil end,
+    freeze=function(on) counted('freeze'); freezes[#freezes+1]=on; return on and 'mode none' or 3 end,
     pending=function() counted('pending'); return 0,300 end,
     ground=function() counted('ground'); return 0 end,
     class=function() counted('class'); return nil,'soft path' end,
@@ -267,11 +269,13 @@ me={at={X=588013,Y=-10688,Z=-20356},map=D.MAP}
 pass(x,0.25)
 assert(logged('outlands: arrived, map /Game/SBO_World/Outlands_P, EVE at (588013, -10688, -20356), pak'),logs[#logs])
 assert(logged('outlands: recovery on: floor Z -26000, arrival point oasis (588013, -10688, -20356)'))
-assert(logged('outlands: arrival: oasis (588013, -10688, -20356), move input held, for 8 s at most'))
-assert(holds[1]==true and count.class==8,'The hold and the first sweep')
+assert(logged('outlands: arrival: oasis (588013, -10688, -20356), move input held, EVE held in the air (mode none) '
+    ..'until her ground is in'))
+assert(holds[1]==true and freezes[1]==true and count.class==8,'The hold and the first sweep')
 -- The tiles are in after 1 s: she walks, her input comes back.
 pass(x,1)
-assert(holds[2]==false and logged('outlands: arrival: move input given back (tiles in after 1.00 s, EVE walks at'))
+assert(holds[2]==false and freezes[2]==false
+    and logged('outlands: arrival: move input given back, EVE let go in mode 3 (tiles in after 1.00 s, EVE walks at'))
 local ok2,status=x.status()
 assert(ok2 and status:find('EVE at (588013, -10688, -20356), nearest point oasis 0.0 m; recovery on',1,true)
     and status:find('arrival hold none; switch-off 0 actors, 0 of 48 classes found',1,true),status)
@@ -318,7 +322,7 @@ assert(ok and line=='sbo outlands recover: recovery mode death: falls are not ca
 -- A map change: her input back, the recovery ended.
 me={at={X=-8304,Y=7201,Z=225},map=XION}
 pass(x,0.25)
-assert(holds[4]==false and logged('outlands: arrival: move input given back (a map change)')
+assert(holds[4]==false and logged('outlands: arrival: move input given back, EVE let go in mode 3 (a map change)')
     and logged('outlands: left, map /game/sbo_world/xion_p'),logs[#logs])
 -- The clouds she turned off come back with the map change, once.
 assert(cloud_value==1 and #cloud_sets==4
@@ -342,7 +346,8 @@ assert(logged('outlands: recovery on: floor Z -26000, arrival point here (100000
 ok=x.clouds('off')
 assert(ok and cloud_value==0)
 x.stop()
-assert(holds[#holds]==false and logged('outlands: arrival: move input given back (sbo off)'))
+assert(holds[#holds]==false and freezes[#freezes]==false
+    and logged('outlands: arrival: move input given back, EVE let go in mode 3 (sbo off)'))
 assert(cloud_value==1 and logged('outlands: clouds: r.VolumetricCloud 1 asked (sbo off), reads 1'))
 local before=total()
 pass(x,5)

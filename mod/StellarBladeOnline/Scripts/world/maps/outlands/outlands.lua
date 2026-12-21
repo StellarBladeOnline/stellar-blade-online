@@ -18,9 +18,9 @@
 -- its guards and SB's URL warp in one frame and puts EVE at the point, in the point's zone (data.lua's POINTS). Inside
 -- Outlands the point is reached by a put (engine.lua's put, declared to the SBO relay first), no load. The point xion
 -- warps back to SBO Xion's city point through the same request; it needs SBO Xion's rows, not Outlands' pak.
--- Arrival, once a load of Outlands and after each put: the hold (world/maps/outlands/arrival.lua) holds her input
--- until the tiles around her are in, 8 s at most, then puts her on the ground; the recovery restarts with the point as
--- its arrival point.
+-- Arrival, once a load of Outlands and after each put: the hold (world/maps/outlands/arrival.lua) holds her input and
+-- holds her in the air until the tiles around her are in (8 s at most) and the ground under the point is found, then
+-- puts her on the ground; the recovery restarts with the point as its arrival point.
 -- Each pass of the stay: falls and deaths (world/maps/outlands/recover.lua, its copy of SBO Xion's): EVE under
 -- data.lua's FLOOR is put back on the last place she walked on, or on the stay's arrival point; a dead EVE gets SB's
 -- in-place respawn. The switch-off (world/maps/outlands/switchoff.lua) hides SB's logic actors of the kept tiles.

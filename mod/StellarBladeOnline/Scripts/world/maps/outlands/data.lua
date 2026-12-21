@@ -73,11 +73,12 @@ D.POINTS={
     xion={zone='Zone_SBO_Xion',map='/game/sbo_world/xion_p',X=-8303.969,Y=7201.06,Z=225.0,Yaw=-233.43753},
 }
 D.ORDER={'camp','rim','x7','plana','planb','outer','passage','oasis','labgate','proof','north','xion'}
--- The arrival hold (world/maps/outlands/arrival.lua): after each warp or put her move input is held. It ends HOLD s
--- after the arrival, or once MIN s passed and, on SETTLED passes in a row, no streaming level of the world reads
--- IsStreamingStatePending. EVE then stands on the ground or is put on it: the first hit of a line traced straight down
--- from ABOVE cm over the point to the floor, plus her capsule's half height and LIFT.
-D.HOLD,D.MIN,D.SETTLED,D.ABOVE=8,1,2,10000
+-- The arrival hold (world/maps/outlands/arrival.lua): after each warp or put her move input is held and she is held in
+-- the air. It ends HOLD s after the arrival, or once MIN s passed and, on SETTLED passes in a row, no streaming level
+-- of the world reads IsStreamingStatePending. EVE then stands on the ground or is put on it: the first hit of a line
+-- traced straight down from ABOVE cm over the point to the floor, plus her capsule's half height and LIFT. With no hit
+-- she stays held in the air; after CAP s one line names the way back.
+D.HOLD,D.MIN,D.SETTLED,D.ABOVE,D.CAP=8,1,2,10000,30
 -- Falls and deaths (world/maps/outlands/recover.lua). FLOOR: EVE under this Z has fallen out of the world map. The
 -- lowest landscape ground of the two parts lies at -207 m (Wasteland) and -256 m (Great Desert); the first build has
 -- no fall volume of its own.
