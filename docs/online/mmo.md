@@ -224,7 +224,8 @@ it at Confirm.
   reaches every player the server welcomed, in every region and channel. The mod sends no channel line (scope 1). Lua
   writes the line to `sbo-say.txt` after a tab and its scope (`\tsay <text>` or `\tglobal <text>`), so the native part
   sends it to the realm only, never on the Steam link. It goes after the
-  `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). A line typed
+  `welcome`, one a second at most with four waiting, under the relay's chat limit (1 a second, burst 5). Lua hands
+  realm lines on at that rate too. Lines typed faster wait in Lua, where a fifth one stays in the box. A line typed
   before the `welcome`, after the end or with four waiting is refused. Lua then marks it not sent. A global line also
   meets the relay's slowmode (wire 9): one per player every N seconds, with no burst. N comes in the `welcome`
   (`slowmode_s`, 0 to 3600, 0 is off). Staff change it live with `notice` `slowmode` (code 11). The native part hands

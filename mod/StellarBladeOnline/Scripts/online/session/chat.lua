@@ -10,7 +10,11 @@
 -- (Online's chat: say reaches the players within 60 m, global every player of the server; 'channel' only on a
 -- received line, from a sender that still uses that scope)}.
 local Chat={}
-local MAX,WAIT,GAP=200,4,0.5 -- Bytes a line, lines waiting to leave, seconds between two (two a second).
+local MAX,WAIT=200,4 -- Bytes a line, lines waiting to leave.
+-- Seconds between two lines taken: GAP for the Steam link, which takes 3 a second (link/core.h kSayPerSecond);
+-- REALM_GAP for the SBO realm, which sends one a second (online/mmo/session.h kChatMs). Lines typed faster wait here,
+-- where WAIT keeps a fifth in the box before the feed shows it.
+local GAP,REALM_GAP=0.5,1
 local PASTE=4096 -- Bytes of a typed line cleaned at most: a pasted megabyte would hold the game thread 100 ms.
 local Line=require('core.line')
 local Quick=require('online.session.chat.quick')
@@ -68,10 +72,10 @@ function Chat.new(lines,on)
         outbox[#outbox+1]=line
         return true,line
     end
-    -- The next line for the native part, at most one per half second, or nil; then its scope for the SBO realm (nil
-    -- for the Steam link).
+    -- The next line for the native part, or nil: one a GAP for the Steam link, one a REALM_GAP for the SBO realm. Then
+    -- its scope for the SBO realm (nil for the Steam link).
     function self.take(now)
-        if not outbox[1] or (last and now-last<GAP) then return nil end
+        if not outbox[1] or (last and now-last<(outbox[1].scope and REALM_GAP or GAP)) then return nil end
         last,taken=now,table.remove(outbox,1)
         if taken.scope=='global' then global=taken end
         return taken.text,taken.scope

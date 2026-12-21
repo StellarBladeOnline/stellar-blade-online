@@ -220,7 +220,7 @@ do
     local ok,why,left=chat.send('/g c',100)
     assert(not ok and why=='wait' and left==5 and #chat.lines()==2 and chat.wait(100)==5,'5 s from b')
     assert(chat.send('near',100) and chat.send('/x near',100) and #chat.lines()==4,'say is not slowed')
-    for t=100,101.5,0.5 do assert(chat.take(t)) end
+    for t=100,103 do assert(chat.take(t)) end
     ok,why,left=chat.send('/g c',102.25)
     assert(not ok and why=='wait' and left==3 and chat.wait(102.25)==3,'2.75 s left: 3')
     assert(chat.send('/G c',105) and chat.wait(105)==5,'At 0 it goes: the next 5 s from it')
@@ -232,7 +232,7 @@ do
     assert(not ok and why=='wait' and left==10 and chat.wait(115)==1,'A new session keeps it')
     assert(chat.send('/g e',115.5) and chat.send('later',115.5))
     local text,scope=chat.take(116)
-    assert(text=='e' and scope=='global' and chat.take(116.5)=='later')
+    assert(text=='e' and scope=='global' and chat.take(117)=='later')
     chat.slowed(7,117)
     local lines=chat.lines()
     assert(lines[#lines-1].text=='e' and lines[#lines-1].unsent and lines[#lines-1].slowed==7
@@ -244,6 +244,20 @@ do
     assert(chat.send('/g g',200))
 end
 
+-- The SBO realm sends one line a second (online/mmo/session.h kChatMs): take hands its lines on one a second, never
+-- two, so the native part never refuses a line for its pace once the feed showed it (CHECK-SLOWMODE finding 8). The
+-- Steam link keeps two a second.
+do
+    chat=Chat.new()
+    chat.session(true,true)
+    for _,typed in ipairs({'a','/g b','c','d'}) do assert(chat.send(typed,400)) end
+    assert(select(2,chat.send('e',400))=='too_fast','A fifth stays in the box')
+    assert(chat.take(400)=='a' and chat.take(400.5)==nil and chat.take(400.99)==nil and chat.take(401)=='b')
+    assert(chat.take(401.75)==nil and chat.take(402)=='c' and chat.take(403)=='d')
+    chat.session(true)
+    assert(chat.send('x',404) and chat.send('y',404) and chat.take(404)=='x' and chat.take(404.5)=='y',
+        'The Steam link: two a second')
+end
 -- The view (Chat.view): the feed and the box on a fake kit (ui_kit_test tests the kit itself: the field, its focus and
 -- who holds the game's input). Enter opens the box in a session only, with the game's input on the box and its
 -- keyboard focus again 50 ms later; Enter sends (shown at once, queued, the box emptied and focused again), an empty
