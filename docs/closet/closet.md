@@ -341,18 +341,33 @@ that the entry's mouse enter sets, not a test of the pointer's place. From Ghidr
 Slate makes itself while a button is held skips that enter (`0x142cdbc1f`) and still stores the row as seen
 (`0x142cea240`). That this happened in the 4 misses is inferred, not shown.
 
-So a press there is judged by three signs (`List.pressed` in `equip/list.lua`). The game's list selects the pressed row
-itself. The pointer's place must be able to hold that row: `RegionList.ROWS` and the first drawn entry give one row, or
-two neighbours, as the list can rest on a part of a row. An entry that reads hovered must be the same row. If two signs
-name different rows, nothing is worn. Nothing is worn on empty space, the scrollbar or a place off the rows either. Near
-the game's blank entries at the end of a short list, the last row counts only when it reads hovered or the press moved
-the selection onto it. A double click acts at once, with no wait, on the row of its first press (`pace.sb_click` in
-`equip/page.lua`). The pointer must be less than 8 units (`Cam.DRAG`) from that press. A key, a pad button, a wheel
-notch, Back, a right click or another list or page between the two ends the pair. A row of the game's stays the game's.
+So a press there is judged by three signs (`List.pressed` in `equip/list.lua`). A row not selected yet selects itself on
+the mouse button's down (`FUN_143cd2e80`). The pointer's place must be able to hold that row: `RegionList.ROWS` and the
+first drawn entry give one row, or two neighbours, as the list can rest on a part of a row. An entry that reads hovered
+must be the same row. If two signs name different rows, nothing is worn. Nothing is worn under the last row, on the scrollbar
+or off the rows either. Near the game's blank entries at the end of a short list, the last row counts only when
+it reads hovered or the press moved the selection onto it. A double click acts at once, with no wait, on the row of its
+first press (`pace.sb_click` in `equip/page.lua`). The pointer must be less than 8 units (`Cam.DRAG`) from that press. A
+key, a pad button, a wheel notch, Back, a right click or another list or page between the two ends the pair. A row of
+the game's stays the game's.
+
+The place does not count in one case: the press moved the selection onto the row that reads hovered. `RegionList.ROWS`
+is measured on 16:9 screenshots. Where the game draws the list on a 21:9 or 16:10 screen is not known. If it is
+elsewhere, a double click still wears a row that its first press selects and hovers. A double click on the row selected
+before, or one with no hover, then acts on nothing.
 
 Each refused double click logs one line: the cause, the pointer, the drawn entries, the row by place, the hovered row and
-the game's selected row. One limit is left: with the list scrolled, the 10 units between two rows cannot be told from
-the rows. A double click there wears the selected row if that is one of the two beside it.
+the game's selected row. The click that brings the game's window to the front logs `nothing read` in their place.
+
+Two limits are left:
+
+- In every list that can scroll (9 items or more, also at its top) the 10 units between two rows cannot be told from the
+  rows. A double click there, with no hover and the selection unchanged, wears the selected row beside it. It takes that
+  row off when it is worn. The exact place needs the part of a row that is scrolled away, which no function of the list
+  gives to Lua. From Ghidra (build 26123051), the list's table view (`UListViewBase` `+0x208`) holds its scroll offset
+  in rows as a double at `+0x418`. The DLL would have to read it.
+- A row that was selected before the press wears nothing with no hover read where the pointer may be on no row: the cut
+  ninth row at the bottom edge and the lower part of the last row before the game's blanks.
 
 Who zooms on the wheel, from Ghidra (build 26123051): the game's Equipment tick runs `FUN_141dbe790`. With one of the
 game's lists open (state `+0x1e8` is 2) and no pad read it hands the wheel axis (`+0x420` of the input singleton) to
