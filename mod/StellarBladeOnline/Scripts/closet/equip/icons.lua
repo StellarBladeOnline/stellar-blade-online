@@ -8,8 +8,9 @@
 -- import keeps each texture in the brush of a UImage in the root set. A texture that reads invalid is imported
 -- again.
 --
--- o: {import=fn(file) -> Texture2D|nil (default: ImportFileAsTexture2D, kept as above), log, folder=the mod folder
---     (the preview pictures), exists=fn(file) -> bool (default io.open)}
+-- o: {import=fn(file, clock) -> Texture2D|nil, s in the engine's import, s in its holder (default:
+--     ImportFileAsTexture2D, kept as above), log, folder=the mod folder (the preview pictures),
+--     exists=fn(file) -> bool (default io.open)}
 -- Icons.new(o) -> {path(file) -> 'Texture2D\'<path>\'' and its texture, or nil, glyph(name) -> the path of
 --     closet/ui/icons/<name>.png, row(row, later) -> IconAssetPath|nil, placeholder(row) -> the row's glyph,
 --     frame_next() -> fit, path, texture | nil,
@@ -31,6 +32,7 @@ local Slots=require('closet.slots')
 local Icons={}
 Icons.BUDGET=0.004 -- s of PNG imports a frame (0.03 let one frame import for 30 ms of a fill).
 Icons.SLOW=0.05 -- s of icon work in one frame that is said.
+Icons.SLOW_IMPORT=0.016 -- s of one import that is said with its parts.
 Icons.PRELOAD=96 -- Framed squares imported at most by preload_next (256x256, 256 KB of GPU memory each).
 Icons.PRELOAD_CHECKS=16 -- File checks at most a preload_next call.
 
@@ -52,15 +54,18 @@ local RENDER='/Script/Engine.Default__KismetRenderingLibrary'
 local IMAGE='/Script/UMG.Image' -- UImage; SetBrushFromTexture native entry 0x1461e9e70 [R closet/ui/view.lua:87].
 local PUBLIC,ROOT_SET=0x1,0x40000000 -- RF_Public; EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51].
 
-local function default_import(file)
+local function default_import(file,clock)
     local pc=U.controller()
     if not pc then return nil end
-    local t=U.valid(U.find(RENDER):ImportFileAsTexture2D(pc,file))
-    if not t then return nil end
+    local render=U.find(RENDER)
+    local t0=clock()
+    local t=U.valid(render:ImportFileAsTexture2D(pc,file))
+    local t1=clock()
+    if not t then return nil,t1-t0 end
     -- The holder: a root-set UImage whose brush references the texture, so the collector keeps it.
     local img=U.valid(StaticConstructObject(U.find(IMAGE),t:GetOuter(),FName('None'),PUBLIC,ROOT_SET))
     if img then img:SetBrushFromTexture(t,false) end
-    return t
+    return t,t1-t0,clock()-t1
 end
 local function default_exists(file)
     local f=io.open(file,'rb')
@@ -107,13 +112,22 @@ function Icons.new(o)
         local c=cache[file]
         local t=c and U.valid(c.o)
         if t and U.text(t:GetFullName())==c.full then return c.path,t end
-        local ok,x=pcall(import,file)
+        local t0=clock()
+        local ok,x,engine,holder=pcall(import,file,clock)
         x=ok and U.valid(x)
+        local f=x and U.text(x:GetFullName())
+        -- Which part made the 72 ms of task OL8k's game log is not known: a slow import says its parts.
+        local took=clock()-t0
+        if ok and took>Icons.SLOW_IMPORT then
+            engine,holder=engine or 0,holder or 0
+            log(('closet icons: an import took %.0f ms (ImportFileAsTexture2D %.0f, its holder %.0f, the rest %.0f): %s')
+                :format(took*1000,engine*1000,holder*1000,
+                    math.max(0,took-engine-holder)*1000,file))
+        end
         if not x then
             if not said[file] then said[file]=true; log('closet icons: '..file..' did not import ('..tostring(ok and 'no texture' or x)..')') end
             return nil
         end
-        local f=U.text(x:GetFullName())
         c={o=x,full=f,path="Texture2D'"..(f:match('^%S+ (.+)$') or f).."'"}
         cache[file]=c
         return c.path,x

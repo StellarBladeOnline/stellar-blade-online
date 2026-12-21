@@ -276,6 +276,49 @@ return run('icons', {
         icons.drop('a.png') icons.path('a.png') eq(#spy.imports, 4, 'drop: imported again')
         icons.path('a.png') eq(#spy.imports, 4, 'then cached')
     end,
+    -- Review of task OL8k: an import took 72 ms in the game and no line told which part. The closet's own import (no
+    -- fake of it) over 16 ms says its file and its parts, in the title's preload and in frame_next.
+    a_slow_import_says_its_parts = function()
+        local Thumbs = require('closet.thumbs')
+        local hair, suit, ear = Thumbs.framed_file('M', 'p.hair'), Thumbs.framed_file('M', 'c.suit'),
+            Thumbs.framed_file('M', 'p.ear')
+        local now, held, logs = 0, 0, {}
+        local cost = {[hair] = 0.060, [suit] = 0.030, [ear] = 0.002}
+        local helpers, find, construct = package.loaded.UEHelpers, StaticFindObject, StaticConstructObject
+        package.loaded.UEHelpers = {GetPlayerController = function()
+            return F.obj('PC', {IsA = function() return true end})
+        end}
+        StaticFindObject = function(path)
+            return F.obj(path, {ImportFileAsTexture2D = function(_, _, file)
+                now = now + cost[file]
+                return F.obj('T', {GetOuter = function() end, GetFullName = function()
+                    now = now + 0.001
+                    return 'Texture2D /Engine/Transient.T'
+                end})
+            end})
+        end
+        StaticConstructObject = function()
+            now = now + 0.005
+            return F.obj('Image', {SetBrushFromTexture = function() held = held + 1 end})
+        end
+        local icons = Icons.new({folder = 'M', clock = function() return now end,
+            log = function(m) logs[#logs + 1] = m end, exists = function(f) return cost[f] ~= nil end})
+        local ran, why = pcall(function()
+            icons.preload_next({['p.hair'] = {Slot = 'Hair'}})
+            icons.row({fit = 'c.suit'}, true) icons.row({fit = 'p.ear'}, true)
+            logs[#logs + 1] = 'page'
+            eq(icons.frame_next(), 'c.suit') icons.pass()
+            eq(icons.frame_next(), 'p.ear', 'a quick one says nothing')
+        end)
+        package.loaded.UEHelpers, StaticFindObject, StaticConstructObject = helpers, find, construct
+        ok(ran, why)
+        eq(held, 3, 'each texture has its holder')
+        local slow = {}
+        for _, m in ipairs(logs) do if m == 'page' or m:find('an import took', 1, true) then slow[#slow + 1] = m end end
+        same(slow, {
+            'closet icons: an import took 66 ms (ImportFileAsTexture2D 60, its holder 5, the rest 1): ' .. hair, 'page',
+            'closet icons: an import took 36 ms (ImportFileAsTexture2D 30, its holder 5, the rest 1): ' .. suit})
+    end,
     an_import_failure_is_nil_and_logged_once = function()
         local icons, spy = make({textures = {['b.png'] = 'raise'}})
         eq(icons.path('b.png'), nil) eq(icons.path('b.png'), nil) eq(icons.path('c.png'), nil)

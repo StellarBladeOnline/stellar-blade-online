@@ -575,9 +575,11 @@ row the texture's object path as its icon. A hidden image in the root set holds 
 free it. A texture that reads invalid is imported again.
 
 One import is one block of the game's thread, about 12 ms: the engine reads the file, decodes the PNG and copies its
-pixels in the call. In one game test an import took 72 ms. The mod cannot split it. So the pictures are imported before a
-page needs them. On the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue
-with the game's own pieces: the glyphs of the region pages' slots, the hairs, the other head pieces, then the rest by id.
+pixels in the call. In one game test an import took 72 ms. Which part took the time is not known. An import over 16 ms
+(`Icons.SLOW_IMPORT`) logs one line with its file and its parts: the engine's call, the hidden image that holds the
+texture, the rest. The mod cannot split the engine's call. So the pictures are imported before a page needs them. On
+the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue with the game's own
+pieces: the glyphs of the region pages' slots, the hairs, the other head pieces, then the rest by id.
 It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). A picture of 256 x 256 holds 256 KB of
 graphics memory, so the squares and the glyphs hold 34 MB at most.
 
