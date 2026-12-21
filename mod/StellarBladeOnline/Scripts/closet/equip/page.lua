@@ -3670,12 +3670,14 @@ function EquipPage.new(o)
                 local row=region.seen()
                 -- Game check of ffff77e3: SB's leftover 'E Equipped' on Custom rows EVE does not wear: the row's
                 -- layout as SB draws its own rows (closet/equip/layout.lua): 'EquipedDetail' on a worn row, else
-                -- 'InfoDetail'. Pure Lua while the panel holds it.
+                -- 'InfoDetail'. Pure Lua while the panel holds it. Game test of 8d4f40acc (screenshot 10): the empty
+                -- Custom sort kept SB's 'Equipped' badge over no row. A page with no row: 'InfoDetail', no badge.
                 local lw=row and (row.worn and 'EquipedDetail' or 'InfoDetail')
+                    or region.empty and region.empty() and 'InfoDetail' or nil
                 if lw and lay.stale(lw) then
                     local m=menu()
                     local d=m and U.valid(m.WB_Equip_Set) and U.valid(m.WB_Equip_Set.WB_DetailSelect)
-                    if d then lay.want(d,lw,'our '..on_region()..' row') end
+                    if d then lay.want(d,lw,row and 'our '..on_region()..' row' or 'no row on our '..on_region()..' page') end
                 end
                 -- Game check of 0e3cff2c: the Head page's 'Face: None' row moved the framing; each row change
                 -- logs the studio (cam.probe) to show what moved.

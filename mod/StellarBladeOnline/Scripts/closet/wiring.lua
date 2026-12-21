@@ -411,10 +411,9 @@ local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     placeholder=icons.placeholder,room=room,
     -- A page names its subcategory too (RegionList.title).
     title=function(id,sub) return RegionList.title(words(),id,sub) end,
-    -- A built page with no row (its Favorites sort with no favourite) says so.
+    -- A built page with no row (its Favorites sort with no favourite, the empty Custom sort) says so.
     message=function(id,rows)
-        local e=words().equip
-        if rows and #rows==0 then return e and e.no_favs end
+        if rows and #rows==0 then return RegionList.empty_line(words(),id) end
     end,
     make_row=require('closet.equip.list').make_row,
     class=function() local ok,c=pcall(function() return sb_list():GetClass() end); return ok and c or nil end,

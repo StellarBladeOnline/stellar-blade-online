@@ -185,6 +185,10 @@ own sort modes come two of the closet's:
   on too. Back returns to the game's list.
 - Stock: the game's own suits and the game's suits the player does not own (preview only).
 
+A Custom sort with no row (no custom outfit installed, a search with no match) says "No custom outfits to show."
+(`closet.equip.no_custom` in every `ui/text/` file). An empty Favorites page says "No favourites yet.". A page with no
+row draws the game's item layout (`InfoDetail`), so the game's Equipped badge of its last row does not show.
+
 The next sort press returns to the game's own sort. A line above the game's hint bar names the closet's sort. Without
 the native hold of the sort key (an older DLL) each sort of the game's steps the closet's sort.
 

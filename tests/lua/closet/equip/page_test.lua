@@ -1518,6 +1518,33 @@ return run('page', {
         eq(count(s.logs, "equip layout: our custom row: the panel keeps SB's last item's EnumRarity nil, Equip nil, "..
             'Text_Grade none (stars, open)'), 1)
     end,
+    -- Game test of 8d4f40acc (screenshot 10): the empty Custom sort showed SB's 'Equipped' badge over no row (SB's
+    -- worn suit's layout). A page with no row takes 'InfoDetail': no badge.
+    an_empty_custom_sort_draws_no_equipped_badge = function()
+        local p, s, L, _, _, _, R = make({FullOutfit = 'x'})
+        local W = s.W
+        local PATH = '/Game/UI/Equip/WB_DetailSelect.WB_DetailSelect_C:EventNotification'
+        W.detail.GetClass = function() return F.obj('X', {GetFullName = function()
+            return 'WidgetBlueprintGeneratedClass /Game/UI/Equip/WB_DetailSelect.WB_DetailSelect_C' end}) end
+        local sent = {}
+        local function hook(n) s.hooks[PATH](W.detail, {get = function() return {ToString = function() return n end} end}) end
+        function W.detail:EventNotification(n) sent[#sent + 1] = n; hook(n) end
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        eq(p.sort(), 'custom')
+        function R.empty() return #R.rows == 0 end
+        local rows = R.rows
+        R.rows, R.sel = {}, nil -- No custom outfit: no row, none selected.
+        hook('EquipedDetail') -- SB's last row: its worn suit.
+        s.now = s.now + 0.1; p.tick()
+        same(sent, {'InfoDetail'}, 'no row: no badge')
+        eq(count(s.logs, 'equip: no row on our custom page: InfoDetail sent'), 1)
+        for _ = 1, 5 do s.now = s.now + 0.1; p.tick() end
+        eq(#sent, 1, 'idle: nothing more')
+        R.rows = rows -- Rows, none selected yet: nothing of ours.
+        hook('EquipedDetail')
+        s.now = s.now + 0.1; p.tick()
+        eq(#sent, 1, 'a page with rows: no send for no row')
+    end,
     -- The pause menu leaving the equip tab with our tile in the panel gives SB's name and lines back.
     forget_gives_sbs_detail_panel_back = function()
         local p, s, _, _, _, B = on_button({FullOutfit = 'x'}, 'presets')
