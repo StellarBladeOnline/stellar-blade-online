@@ -269,7 +269,10 @@ the worn Glasses row, else on the first one ("Glasses: None"), selected and scro
 (`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
 "Earring L: None" with no earring worn).
 The game answers such a press with its short message "No items available to equip.". A refused press shows it and opens
-no list (Ghidra: `FUN_141dbfbf0`, return 2), so a new message ends the wait at once and the page opens within two reads.
+no list (Ghidra: `FUN_141dbfbf0`, return 2), so a new message shortens the wait to 0.25 s
+after the press (`EquipPage.SB_REFUSED`).
+Not to nothing: the game shows the same message type for every icon it refuses, in combat and in Tachy or Fusion mode
+too, so the message may be an earlier press's. A list that opens shows before the 0.25 s are over and ends the wait.
 `equip/toast.lua` makes that message invisible. It looks for it in each pass from the press on, over our page too, until
 it hid one, the game's list shows or 1 s went by. With no press on those icons it does nothing. A message it hid for an
 earlier press proves nothing: the 1 s rule holds then.

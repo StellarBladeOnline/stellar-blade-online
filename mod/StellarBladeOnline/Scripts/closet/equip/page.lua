@@ -267,9 +267,15 @@ EquipPage.CLICK_FOCUS=0.5 -- s after a left click that found none of our buttons
 -- none by then the Head page opens on its accessories (pace.sb_none). SB opens its list inside the press
 -- [V Ghidra 26123051: FUN_141dc0110 calls the state change FUN_141db5360(logic, 2) at 0x141dc01e1]; it showed 13 to
 -- 59 ms after a click in a game log. The 'GameMenu_EquipStateChangeDelayTime' it writes to +0x240 after that (0.2 s,
--- 0x3e4ccccd, with no row) locks the next input, not the open. SB's message, seen new after the press, ends the wait
--- at once: a refused press (FUN_141dbfbf0, return 2) shows it and opens no list.
+-- 0x3e4ccccd, with no row) locks the next input, not the open.
 EquipPage.SB_NONE=1
+-- s after the press at which a new message of SB's ends that wait: a refused press (FUN_141dbfbf0, return 2) shows it
+-- and opens no list. Not sooner: the message may be an earlier press's. That function shows the same type (0x78,
+-- FUN_141fcf050) for every refused tile, a locked one, combat, Tachy and Fusion mode too, and the closet hides it for
+-- the two tiles below only. A list that opens has shown by then (13 to 59 ms) and drops the wait.
+-- shortcut: a list later than this behind an earlier message still gets our page over it; note the messages on top
+-- at the press if a log shows one.
+EquipPage.SB_REFUSED=0.25
 -- The kinds of SB's tiles (closet/equip/sb_tile.lua's SbTile.KIND) whose Select with no SB list opens the Head page's
 -- accessories. SB_NONE_SUB: that page's subcategory.
 EquipPage.SB_NONE_KINDS={earring=true,face=true}
@@ -3246,7 +3252,8 @@ function EquipPage.new(o)
     end
     -- SB's message of a press on its empty tile made invisible: looked for each pass from the press on, over a page of
     -- ours too, until one is hidden, SB's list shows or EquipPage.SB_NONE s went by (closet/equip/toast.lua's done).
-    -- Its definition is looked up in the first pass, alone. A new message means that no list comes: the wait ends.
+    -- Its definition is looked up in the first pass, alone. A new message ends the wait
+    -- EquipPage.SB_REFUSED s after the press, never past its first deadline.
     function pace.toast_tick()
         local p,m=pace.toast,menu()
         if not m or #stack==0 and sb_list_shown() then pace.toast=nil; return end
@@ -3254,7 +3261,7 @@ function EquipPage.new(o)
         local n,new=pace.sb_toast(m,p)
         if n==nil then pace.sb_look(p) end
         local d=pace.sb_none
-        if new and d and not d.focused then d.at=clock() end
+        if new and d and not d.focused then d.at=math.min(d.at,d.pressed+EquipPage.SB_REFUSED) end
         if p.done then pace.toast=nil end
     end
     -- Game test of 6966730ec (Tester, no earrings): the Head page opened over SB's Earring tile drew no row (our rows

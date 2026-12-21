@@ -3,7 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SB's short message ("No items available to equip.") made invisible. SB shows it when its Earring or Face Decorations
 -- tile is pressed with nothing owned. The closet's Head page opens there (EquipPage.SB_NONE), so the message lay over
--- our rows. The page asks for it each pass from the press on (closet/equip/page.lua's pace.toast_tick).
+-- our rows. SB shows the same type for its other refusals too (a locked tile, combat, Tachy or Fusion mode): one on
+-- screen from an earlier press is new here, so new is no proof by itself (EquipPage.SB_REFUSED). The page asks
+-- for it each pass from the press on (closet/equip/page.lua's pace.toast_tick).
 -- [V Ghidra, build 26123051] The tile press FUN_141dbfbf0 hands 'UI_Toast_NotOwnedEquipItems' (0x145c2ab30) to
 -- FUN_141fcf050, which opens a UI logic of type 0x78 (ESBUILogicType_CommonToastMessage). It opens none while one is
 -- open. FUN_1424f1530 makes a new widget for each open (FUN_143d25880) and, with no parent, adds it to the viewport by

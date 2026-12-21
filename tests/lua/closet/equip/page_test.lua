@@ -4180,16 +4180,17 @@ return run('page', {
         same(m.did, {}) eq(#R.opens, 0)
         eq(count(s.logs, "equip: SB's earring tile opened no list: the Head page has no accessories"), 1)
     end,
-    -- A new message proves that no list comes: the page opens within two reads, by key, pad and click, its message
+    -- A new message shortens the wait to EquipPage.SB_REFUSED s after the press, by key, pad and click, its message
     -- hidden once. One hidden for an earlier press (new false) proves nothing: the 1 s rule.
-    a_new_message_opens_the_head_page_at_once = function()
+    a_new_message_opens_the_head_page_soon = function()
         for _, how in ipairs({'key', 'pad', 'click'}) do
             local p, s, B, R, m = empty_tile({})
             m.known, m.new = true, 1
             m.press('WB_Equip_LookButton3', how, 1)
-            s.now = 1.1; p.tick() eq(#R.opens, 0) eq(B.focuses[#B.focuses], 'head', how .. ': our Head tile first')
+            s.now = 1.1; p.tick() s.now = 1.2; p.tick() eq(#B.focuses, 0, how .. ': SB may still open its list')
+            s.now = 1.3; p.tick() eq(#R.opens, 0) eq(B.focuses[#B.focuses], 'head', how .. ': our Head tile first')
             B.focus_id = 'head'
-            s.now = 1.2; p.tick() same(R.opens, {'head'}, how) eq(R.sub, 'accessories') eq(held(s), 1)
+            s.now = 1.4; p.tick() same(R.opens, {'head'}, how) eq(R.sub, 'accessories') eq(held(s), 1)
             same(m.did, {'off'}, how)
             if how == 'pad' then p.pad('back') else p.key('back') end
             B.focus_id = nil
@@ -4201,18 +4202,37 @@ return run('page', {
             eq(#R.opens, 2, how .. ': the 1 s rule')
         end
     end,
-    -- The page opens EquipPage.TICK s after the press at the soonest and never over SB's list: a message of another
-    -- cause may be on screen at the press on a tile whose list opens (13 to 59 ms after a click in a game log).
+    -- A message of another tile's press is still up at a press on a tile whose list opens 200 ms later: SB's list, no
+    -- page of ours, by key, pad and click.
+    a_message_up_before_the_press_opens_nothing_over_sbs_late_list = function()
+        for _, how in ipairs({'key', 'pad', 'click'}) do
+            local p, s, B, R, m = empty_tile({})
+            m.known, m.new = true, 1
+            m.press('WB_Equip_LookButton3', how, 1)
+            for i = 1, 19 do s.now = 1 + i / 100; p.tick() end
+            same(m.did, {'off'}, how) eq(#B.focuses, 0, how .. ': the focus stays on SB\'s tile')
+            s.W.inven.vis = 4
+            for i = 20, 150 do s.now = 1 + i / 100; p.tick() end
+            eq(#R.opens, 0, how) eq(#B.focuses, 0, how)
+            eq(count(s.logs, "equip: the wait on SB's earring tile dropped: SB's list opened"), 1, how)
+        end
+    end,
+    -- The page opens EquipPage.TICK s after the last press at the soonest and never over a list SB shows by then.
     sbs_list_before_the_open_opens_nothing = function()
         local p, s, B, R, m = empty_tile({})
         m.known, m.new = true, 1
-        m.press('WB_Equip_LookButton3', 'click', 3)
-        s.now = 3.01; p.tick() eq(B.focuses[#B.focuses], 'head')
-        EquipPage.TICK = 0.1
-        s.now = 3.02; p.tick() eq(#R.opens, 0, 'too soon after the press')
-        s.W.inven.vis = 4; s.now = 3.2; p.tick() eq(#R.opens, 0, "SB's list shows")
-        s.W.inven.vis = 1; s.now = 3.4; p.tick() s.now = 3.6; p.tick() eq(#R.opens, 0, 'the wait is spent')
+        m.press('WB_Equip_LookButton3', 'pad', 3)
+        s.now = 3.01; p.tick()
+        s.now = 3.99; p.pad('select') -- A second press just before the first deadline.
+        s.now = 4.01; p.tick() eq(B.focuses[#B.focuses], 'head')
+        local ok, err = pcall(function()
+            EquipPage.TICK = 0.1
+            s.now = 4.02; p.tick() eq(#R.opens, 0, 'too soon after the press')
+            s.W.inven.vis = 4; s.now = 4.3; p.tick() eq(#R.opens, 0, "SB's list shows")
+            s.W.inven.vis = 1; s.now = 4.5; p.tick() s.now = 4.7; p.tick() eq(#R.opens, 0, 'the wait is spent')
+        end)
         EquipPage.TICK = 0
+        assert(ok, err)
         -- By the 1 s rule too.
         m.new = nil
         m.press('WB_Equip_LookButton3', 'click', 5)
@@ -4286,9 +4306,9 @@ return run('page', {
             local p, s, B, R, m = empty_tile({})
             m.known, m.new = true, 1
             m.press('WB_Equip_LookButton2', how, 1)
-            s.now = 1.1; p.tick() B.focus_id, B.sb_id = 'head', nil
+            s.now = 1.1; p.tick() s.now = 1.3; p.tick() B.focus_id, B.sb_id = 'head', nil
             eq(p[how]('select'), true, how) eq(#R.opens, 0, how)
-            s.now = 1.2; p.tick()
+            s.now = 1.4; p.tick()
             same(R.opens, {'head'}, how) eq(R.sub, 'accessories', how)
         end
     end,
