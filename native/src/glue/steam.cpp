@@ -1391,7 +1391,10 @@ bool step() {
       request.clear();
       break;
     case sbo::Command::entry: // The title's Online flow (online/entry/api.h): through the realm's glue.
-      event(realm_link.entry(sbo::parse_request(request).text));
+      // A bug report's body (online/entry/api.h's kReportFile), read then deleted: one byte past the limit is refused.
+      event(realm_link.entry(sbo::parse_request(request).text, [] {
+        return take_text(folder + L"sbo-bug-report.json", DWORD(sbo::entry::kMaxReportBody + 1));
+      }));
       request.clear();
       break;
     case sbo::Command::weather: // The weather: the worker's own; each change of state is logged.

@@ -415,11 +415,12 @@ public:
     return (realm_.wanted() && realm_.map() && realm_.phase() == sbo::mmo::Phase::signing) || namer_.due() ||
            chooser_.due() || desk_.due() || !gm_wait_.empty() || entry_.due();
   }
-  // The title's Online flow: "entry api <words>" (online/entry/api.h); the log line.
-  std::string entry(const std::string &words) {
+  // The title's Online flow: "entry api <words>" (online/entry/api.h); the log line. report: the bug report's body file
+  // (online/entry/api.h's kReportFile), taken for that route only.
+  std::string entry(const std::string &words, const std::function<std::string()> &report) {
     if (!sbo::kSignIn)
       return "entry api refused: Online needs the SBO sign-in of the local test build";
-    const std::string refused = entry_.ask(words);
+    const std::string refused = entry_.ask(words, report);
     return refused.empty() ? "entry api " + words.substr(0, words.find(' ')) + " asked"
                            : "entry api refused: " + refused;
   }

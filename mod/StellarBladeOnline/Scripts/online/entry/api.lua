@@ -7,7 +7,8 @@
 -- in WAIT s ends as status 0 (a native part that refused the words, or an older one). The body is decoded as JSON
 -- (online/entry/json.lua); nil when it is not JSON. The native part refuses a body over MAX_BODY bytes and any call
 -- while an earlier one runs (a call forgotten at a close keeps running there): Lua refuses the first itself and logs
--- why a call may wait for the second.
+-- why a call may wait for the second. online.bugreport's POST /v1/bug-reports goes with no body here: the native part
+-- takes it from sbo-bug-report.json, which online/bugreport/report.lua writes first (up to 2 MiB).
 local Json=require('online.entry.json')
 local Api={WAIT=60,FILE='sbo-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
 Api.null=Json.null

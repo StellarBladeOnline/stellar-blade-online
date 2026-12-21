@@ -7,13 +7,15 @@
 // online/entry/equip.lua puts with PUT /v1/me/equipped, the play rules that online/entry/rules.lua reads with GET
 // /v1/rules; also Survival Protocol's five routes that
 // online/modes/sp/economy/online.lua calls in Online; also online.notices' GET /v1/announcements, GET /v1/notices and
-// POST /v1/appeals through online.entry's entry_api export). The glue posts the call
+// POST /v1/appeals through online.entry's entry_api export; also online.bugreport's POST /v1/bug-reports, whose body
+// the glue takes from kReportFile, since 2 MiB pass no request line). The glue posts the call
 // (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -21,6 +23,10 @@ namespace sbo::entry {
 
 constexpr char kApiFile[] = "sbo-entry-api.txt"; // Beside sbo-request.txt.
 constexpr size_t kMaxApiBody = 960; // Its hex and the words before it fit in link/protocol.h's kMaxRequestFile.
+// online.bugreport's report: its JSON body in this file beside sbo-request.txt, at most SBO-Server's 2 MiB
+// (api/src/bugs.ts, MAX_BYTES). Lua writes it before it asks; the glue takes it (read, then deleted) for this route only.
+constexpr char kReportPath[] = "/v1/bug-reports", kReportFile[] = "sbo-bug-report.json";
+constexpr size_t kMaxReportBody = 2097152;
 
 // A character id the routes take in their path: 1 to 64 of A-Z, a-z, 0-9, _ and -.
 inline bool api_id(std::string_view id) {
@@ -63,6 +69,8 @@ inline bool api_route(std::string_view verb, std::string_view path) {
     return verb == "GET";
   if (path == "/v1/appeals") // online.notices: her appeal of a sanction that keeps the sign-in.
     return verb == "POST";
+  if (path == kReportPath) // online.bugreport: her bug report, its body from kReportFile.
+    return verb == "POST";
   if (path == "/v1/me/equipped") // Her outfit in Online (online/entry/equip.lua).
     return verb == "PUT";
   if (path == kChars)
@@ -86,8 +94,8 @@ public:
   };
 
   // Lua's words after "entry api ": "", or why they are refused (the log line says it). A call that waits is refused:
-  // Lua asks one at a time.
-  std::string ask(std::string_view text) {
+  // Lua asks one at a time. report: kReportFile's text (empty when there is none), asked for the report's route only.
+  std::string ask(std::string_view text, const std::function<std::string()> &report = nullptr) {
     if (busy_)
       return "a call runs";
     size_t a = text.find(' ');
@@ -101,7 +109,13 @@ public:
     if (!api_route(verb, path))
       return "not a route of the Online flow";
     std::string body;
-    if (c != std::string_view::npos) {
+    if (path == kReportPath) {
+      if (c != std::string_view::npos)
+        return "a bug report's body comes in sbo-bug-report.json";
+      body = report ? report() : std::string();
+      if (body.empty() || body.size() > kMaxReportBody)
+        return "sbo-bug-report.json is not 1 to 2097152 bytes";
+    } else if (c != std::string_view::npos) {
       const std::string_view hex = text.substr(c + 1);
       if (hex.empty() || hex.size() % 2 || hex.size() > 2 * kMaxApiBody)
         return "the body is not 1 to 960 bytes of hex";
