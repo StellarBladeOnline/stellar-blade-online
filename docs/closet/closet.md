@@ -524,7 +524,7 @@ on the Custom list:
 | Favorite | G, R3 or a click on it marks the row | With a row |
 | Zoom, Rotate | Read in the game's tick (`FUN_141dbe790`), which the hold does not reach | Always |
 | View Stats | Nothing: the hold keeps the action from the game | Never |
-| Equip, Unequip | Space, Enter or Confirm wears the row or takes it off | With a row |
+| Equip, Unequip | Space, Enter or Confirm wears the row or takes it off. A click on the hint does nothing | With a row |
 | Back | Esc or B leaves the list | Always |
 
 With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they
@@ -535,8 +535,12 @@ closet finds a hint by its action's pad key (`InputAction1`): Square for View St
 and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
 
 The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. It does nothing on the closet's
-lists, as the hold keeps both triggers. It still shows: it is no part of the hint bar and its widget's name is not known.
-A log line names the widgets of the game's list frame at the first region page.
+lists, as the hold keeps both triggers. So it is not drawn on the Custom list, on a page in the game's list frame, in Make
+preview or in the camera mode (`page_keys` in `equip/region_list.lua`). It is no part of the hint bar and its widget's name
+is not known. The closet finds it by its action's pad key (the triggers) in the list frame's widgets, then in all of
+`WB_Equip_Set`. It hides the content of both hints and what stands between them (the arrows). They come back when the
+game's own list or grid has the input again. One log line names what it hid. With no such hint found the hint stays and a
+line names the widgets there with their actions.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:

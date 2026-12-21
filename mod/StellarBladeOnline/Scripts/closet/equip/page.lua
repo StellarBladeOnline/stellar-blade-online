@@ -1426,7 +1426,7 @@ function EquipPage.new(o)
         if not r:IsVisible() then return nil end
         local k={r=r,full=name,vis=r:GetVisibility()}
         r:SetVisibility(1)
-        pcall(function()
+        local fine,e=pcall(function()
             local sl=U.valid(b.Slot)
             local v=U.value_of(sl.Padding)
             local pad={Left=v.Left,Top=v.Top,Right=v.Right,Bottom=v.Bottom}
@@ -1434,6 +1434,7 @@ function EquipPage.new(o)
             sl:SetPadding({Left=0,Top=pad.Top,Right=0,Bottom=pad.Bottom})
             k.sl,k.pad=sl,pad
         end)
+        if not fine then why('dead_pad',"SB's hint's padding stays: "..tostring(e)) end
         return k
     end
     -- Each frame. SB's hints are read as how changes, then once a List.QUIET s.
@@ -1478,6 +1479,10 @@ function EquipPage.new(o)
             why('no stats hint',("no View Stats hint found in SB's bar %s (actions %s)"):format(
                 tostring(U.text(w.IndicatorType)),table.concat(acts,', ')))
         end
+    end
+    function pace.dead_pass(how)
+        local fine,e=pcall(pace.sb_dead,how)
+        if not fine then why('dead',"SB's hints that do nothing: "..tostring(e)) end
     end
     -- The root's child count of master m, or nil.
     local function children(m)
@@ -4689,13 +4694,21 @@ function EquipPage.new(o)
             -- A custom outfit row of SB's list: its favourite mark (G, R3, a click on this hint).
             local fr=#stack==0 and not (cam_on or stats) and cur and cur.target==list and cur.row
             local fav_id=fr and fr.fit and fr.id:find('^custom:') and fr.id or nil
+            -- The Custom list (under a page over it too) and Make preview: no hint of SB's that does nothing there.
+            -- Review of Task OL8j: SB's Favorite hint has its content back before pace.sb_fav reads it, and is given back
+            -- by pace.sb_fav before it is hidden here. Else each takes the other's Collapsed for SB's own.
+            local dead=pace.held and (framing or stack[1] and stack[1].region=='custom')
+                and ((framing or region.empty and region.empty()) and 'row' or 'stats') or nil
+            if not dead then pace.dead_pass(nil) end
             local fine_fav,e_fav=pcall(pace.sb_fav,fav_id,cur and cur.target==list and cur.row==nil)
             if not fine_fav then why('fav',"SB's Favorite hint: "..tostring(e_fav)) end
-            -- The Custom list (under a page over it too) and Make preview: no hint of SB's that does nothing there.
-            local kept_from=pace.held and (framing or stack[1] and stack[1].region=='custom')
-            local fine_dead,e_dead=pcall(pace.sb_dead,kept_from
-                and ((framing or region.empty and region.empty()) and 'row' or 'stats') or nil)
-            if not fine_dead then why('dead',"SB's hints that do nothing: "..tostring(e_dead)) end
+            if dead then pace.dead_pass(dead) end
+            -- SB's page key hint beside its list: the same on every page in SB's list frame and in the camera mode.
+            if region.page_keys then
+                local fine_keys,e_keys=pcall(region.page_keys,
+                    pace.held and (framing or cam_on or stack[1] and stack[1].region) and true or false)
+                if not fine_keys then why('page_keys',"SB's page key hint: "..tostring(e_keys)) end
+            end
             if fav_id and not pace.sb_fav_shown() then -- Favorite once (SB's own while it shows).
                 local eq=((o.words and o.words() or {}).closet or {}).equip
                 if eq and eq.hints then
@@ -4904,6 +4917,7 @@ function EquipPage.new(o)
             if not failed then failed=true; log('equip: tick: '..tostring(e)) end
             send(0)
             pcall(pace.sb_dead,nil) -- SB has its actions again: each of its hints too.
+            pcall(region.page_keys,false)
             top(false)
             counted=false
             clicks_counted,clicks_read=false,false
@@ -4938,6 +4952,7 @@ function EquipPage.new(o)
         cam_bars={}
         pcall(pace.sb_dead,nil) -- SB's hints that did nothing on the Custom list back.
         pace.dead=nil
+        pcall(region.page_keys,false)
         pcall(pace.sb_fav,nil) -- SB's Favorite hint back while its bar still reads ours.
         pace.fav_bar=nil
         pcall(pace.sb_equip,nil) -- SB's Equip or UnEquip type back while its bar still reads ours.

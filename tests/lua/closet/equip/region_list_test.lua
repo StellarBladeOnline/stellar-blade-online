@@ -36,11 +36,20 @@ local function make(p, o)
         icon = o.icon or function(row) spy.icons[#spy.icons + 1] = row.id; return "Texture2D'/G/" .. row.id .. "'" end,
         title = o.title, message = o.message, clock = o.clock or still, room = o.room,
         typing = o.typing,
+        pad_key = function(a) return ({UI_LeftTrigger = 'Gamepad_LeftTrigger', UI_RightTrigger = 'Gamepad_RightTrigger',
+            UI_FaceButton_Top = 'Gamepad_FaceButton_Top'})[a] end,
         log = function(m) spy.logs[#spy.logs + 1] = m end})
     return r, spy
 end
 local function ours(p) return p.root.children[#p.root.children] end
 local HIDDEN_V = 2 -- ESlateVisibility Hidden.
+-- A hint widget of SB's with action a, and its content (root widget, SelfHitTestInvisible).
+local function page_hint(a)
+    local w, root = F.panel('Hint'), F.panel('Overlay_Hint')
+    w.InputAction1, w.vis, root.vis = a, 4, 3
+    w.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+    return w, root
+end
 -- A page of n rows opened on row at (past RegionList.CHUNK: put in by the ticks, as Face Decorations), its open row
 -- selected, no offset of ours set yet: the view drawn from first, shown entries. On a clock the test moves (now.t).
 -- Returns r, spy, lv, now and the pointer x and y of the middle of drawn row i.
@@ -1328,23 +1337,95 @@ return run('region_list', {
         r.open('head', rows(), nil, p.lv) eq(p.header.t, 'head') r.forget()
         eq(p.header.t, 'Nano Suit', 'forget gives it back too') eq(name_ar.t, 'Nano Suit')
     end,
-    -- Task OL8j: the game's page hint beside its list has no known name. The widgets of its list frame that have a tree
-    -- of their own are named once, a hint with its action.
-    the_widgets_of_sbs_list_frame_are_named_once = function()
+    -- Task OL8j: SB's page key hint ("1", arrows, "3") beside its list does nothing while a closet page keeps SB's
+    -- actions. Found by its action's pad key, wherever it stands: side by side, each in a box of its own, with SB's list
+    -- between (the list stays), outside the list's own widget. SB shows the hint's own widget again as it likes.
+    sbs_page_key_hint_is_hidden_and_given_back = function()
+        for _, how in ipairs({'side by side', 'boxed', 'around the list', 'in the set', 'one hint'}) do
+            F.reset()
+            local p, now = F.page({}), 10
+            local r, spy = make(p, {clock = function() return now end})
+            local l, l_root = page_hint('UI_LeftTrigger')
+            local h, h_root = page_hint('UI_RightTrigger')
+            local other, other_root = page_hint('UI_FaceButton_Top')
+            local arrows = F.panel('Image_Arrow')
+            arrows.vis = 3
+            local box = F.panel('VerticalBox_Page')
+            box.children = {l, arrows, h}
+            if how == 'boxed' then
+                local a, b = F.panel('SizeBox_1'), F.panel('SizeBox_2')
+                a.children, b.children = {l}, {h}
+                box.children = {a, arrows, b}
+            elseif how == 'around the list' then
+                p.list_root.children = {p.header, p.label}
+                box.children = {l, p.overlay, arrows, h}
+            elseif how == 'one hint' then box.children = {l} end
+            local root = p.list_root
+            if how == 'in the set' then
+                root = F.panel('CanvasPanel_Set')
+                root.children = {p.inven}
+                p.set.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            end
+            table.insert(root.children, other); table.insert(root.children, box)
+            local both = how ~= 'one hint'
+            local function drawn(yes, why)
+                local v = yes and 3 or HIDDEN_V
+                eq(l_root.vis, v, how .. ': 1 ' .. why)
+                if both then eq(h_root.vis, v, how .. ': 3 ' .. why); eq(arrows.vis, v, how .. ': arrows ' .. why) end
+                eq(other_root.vis, 3, how .. ': another hint ' .. why)
+                ok(p.overlay:IsVisible() and p.lv:IsVisible(), how .. ": SB's list " .. why)
+            end
+            r.page_keys(false); drawn(true, 'before')
+            r.page_keys(true); drawn(false, 'on')
+            l.vis = 4; now = now + 0.01; r.page_keys(true); drawn(false, "after SB's own show of the hint")
+            l_root.vis = 3; now = now + List.QUIET; r.page_keys(true); drawn(false, 'its content shown again')
+            local calls, reads = #F.calls, 0
+            local walk = p.list_root.GetChildrenCount
+            function p.list_root:GetChildrenCount() reads = reads + 1; return walk(self) end
+            for _ = 1, 200 do now = now + 0.01; r.page_keys(true) end
+            eq(#F.calls, calls, how .. ': nothing written while nothing changes') eq(reads, 0, how .. ': no walk')
+            r.page_keys(false); drawn(true, 'off')
+            r.page_keys(true); drawn(false, 'on again') eq(reads, 0, how .. ': kept from the last time')
+            r.page_keys(false); drawn(true, 'off again')
+            local n = 0
+            for _, m in ipairs(spy.logs) do if m:find("SB's page key hint (1 and 3) not drawn", 1, true) then n = n + 1 end end
+            eq(n, 1, how .. ': said once')
+        end
+    end,
+    -- SB makes its hint again while the page is up: the new one goes at the next look. A freed one is never read.
+    sbs_page_key_hint_made_again_is_found = function()
         F.reset()
-        local p = F.page({})
-        for i, a in ipairs({'UI_LeftTrigger', false}) do
-            local w = F.panel('Widget' .. i)
-            w.InputAction1, w.WidgetTree = a or nil, F.obj('WidgetTree', {RootWidget = F.panel('Overlay_9')})
-            table.insert(p.list_root.children, w)
+        local p, now = F.page({}), 10
+        local r = make(p, {clock = function() return now end})
+        local l, l_root = page_hint('UI_LeftTrigger')
+        table.insert(p.list_root.children, l)
+        r.page_keys(true); eq(l_root.vis, HIDDEN_V)
+        F.free(l_root); F.free(l); F.touched = 0
+        local l2, l2_root = page_hint('UI_LeftTrigger')
+        p.list_root.children[#p.list_root.children] = l2
+        now = now + List.QUIET; r.page_keys(true)
+        eq(l2_root.vis, HIDDEN_V)
+        r.page_keys(false); eq(l2_root.vis, 3) eq(F.touched, 0, 'a freed hint is never read')
+    end,
+    -- No such hint: one line names the widgets there with their actions, and the tree is not walked again each look.
+    no_page_key_hint_is_said_once_with_the_widgets_there = function()
+        F.reset()
+        local p, now = F.page({}), 10
+        local r, spy = make(p, {clock = function() return now end})
+        local a, b = page_hint('UI_FaceButton_Top'), page_hint(nil)
+        table.insert(p.list_root.children, a); table.insert(p.list_root.children, b)
+        p.set.WidgetTree = F.obj('WidgetTree', {RootWidget = p.inven})
+        local walks, count = 0, p.list_root.GetChildrenCount
+        function p.list_root:GetChildrenCount() walks = walks + 1; return count(self) end
+        for _ = 1, 200 do now = now + 0.01; r.page_keys(true) end
+        r.page_keys(false)
+        local n = 0
+        for _, m in ipairs(spy.logs) do
+            if m:find('no page key hint', 1, true) and m:find('Hint (UI_FaceButton_Top), Hint', 1, true) then n = n + 1 end
         end
-        local r, spy = make(p, {title = function(id) return id end})
-        for _ = 1, 2 do r.open('head', rows(), nil, p.lv); r.close() end
-        local said = 0
-        for _, l in ipairs(spy.logs) do
-            if l:find("the widgets in SB's list frame: Widget1 (UI_LeftTrigger), Widget2", 1, true) then said = said + 1 end
-        end
-        eq(said, 1)
+        eq(n, 1) ok(walks <= 2, walks .. ' walks')
+        p.master.WB_Equip_Set = nil
+        r.page_keys(true); r.page_keys(false) -- No list frame: nothing to do.
     end,
     -- Game check of 30fbada4: the Presets list header showed SB's sort key (up-arrow F) though presets never
     -- sort. On a page with no sort label the box holding Text_Sort is Hidden while it holds no other text of SB's list

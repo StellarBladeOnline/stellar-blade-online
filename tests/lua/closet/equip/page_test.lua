@@ -544,7 +544,17 @@ local function sb_bar(s)
             function sl:SetPadding(v) self.Padding = v end
         end
     end
-    function bar.frame() for _, b in ipairs(box.children) do b.vis = 4 end end
+    -- The Favorite hint's label follows the bar's type, in the Refresh that shows the hints: FUN_1425157f0 sends each
+    -- hint its label by FUN_142516220 (0x1425159df) [V Ghidra 26123051]. The words are the fake's own.
+    function bar.frame()
+        for i, b in ipairs(box.children) do
+            b.vis = 4
+            if i == 1 then
+                local on = bar.IndicatorType:lower():find('_favoritesoff', 1, true)
+                b.WidgetTree.RootWidget.children[1].t = on and 'Favorites Off' or 'Favorite'
+            end
+        end
+    end
     function bar:EventNotification(name) if name == 'Refresh' then self.frame() end end
     function bar.drawn()
         local out = {}
@@ -5593,6 +5603,68 @@ return run('page', {
             eq(count(s.logs, "equip hints: SB's View Stats hint not drawn where it does nothing (hint 4 of 6, action "
                 .. 'UI_FaceButton_Left, padding 24 and 0)'), 1, how .. ': said once')
         end
+    end,
+    -- Review of Task OL8j: pace.sb_fav and pace.sb_dead hide the same Favorite hint. A search from a custom row of SB's
+    -- list that matches nothing hides it, Back or a sort step lands on that custom row again: Favorite is SB's own on the
+    -- next SB row and the grid. The other way, from the custom row onto an empty Custom list, it is gone at once.
+    sbs_favorite_hint_is_back_after_an_empty_custom_list = function()
+        for _, how in ipairs({'back', 'sort'}) do
+            local p, s, L, _, _, _, R = make({FullOutfit = 'y'})
+            local bar = sb_bar(s)
+            local root = bar.ButtonHorizontalBox.children[1].WidgetTree.RootWidget
+            local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; bar.frame(); p.tick() end end
+            local function has(l) for _, x in ipairs(bar.drawn()) do if x == l then return true end end return false end
+            function R.empty() return #R.rows == 0 end
+            L.sort = 0; L.sb(); pass() L.sort = 1; pass()
+            L.on('custom:x'); pass(3)
+            eq(root.vis, 1, how .. ": our row of SB's list: SB's Favorite hidden")
+            L.sort = 0
+            local open = R.open
+            function R.open(...) local y = open(...); R.rows, R.sel = {}, nil; return y end
+            pass(); eq(p.sort(), 'custom', how)
+            same(bar.drawn(), {'Zoom', 'Rotate', 'Back'}, how .. ': an empty Custom list, first pass')
+            pass(60); same(bar.drawn(), {'Zoom', 'Rotate', 'Back'}, how .. ': an empty Custom list')
+            if how == 'back' then p.key('back')
+            else p.pad('sort'); s.top_n = 1; s.now = s.now + EquipPage.TOP_SETTLE end
+            L.on('custom:x'); pass(60)
+            ok(has('View Stats') and has('Equip'), how .. ': on the custom row again')
+            L.sb(); pass(3)
+            same(bar.drawn(), ALL_HINTS, how .. ": SB's own row") eq(root.vis, 3, how .. ': its own visibility')
+            p.stop(); same(bar.drawn(), ALL_HINTS, how .. ': stopped')
+        end
+    end,
+    -- SB's page key hint (closet/equip/region_list.lua page_keys) is off exactly while a page in SB's list frame, Make
+    -- preview or the camera mode keeps SB's actions.
+    sbs_page_key_hint_is_off_while_the_closet_holds_sbs_actions = function()
+        for _, how in ipairs({'back', 'close', 'error', 'stop'}) do
+            local p, s, L, _, _, _, R = make({})
+            local on = nil
+            function R.page_keys(v) on = v end
+            local function pass(n) for _ = 1, n or 1 do s.now = s.now + 0.01; p.tick() end end
+            L.sort = 0; L.sb(); pass() eq(on, false, "SB's list")
+            L.sort = 1; pass() L.sort = 0; pass() eq(p.sort(), 'custom')
+            R.sel = R.rows[1]; pass() eq(on, true, how .. ': the Custom list')
+            if how == 'back' then p.key('back'); pass()
+            elseif how == 'close' then p.forget('menu')
+            elseif how == 'error' then L.tick = error; pass()
+            else p.stop() end
+            eq(on, false, how)
+        end
+        local c, on = fake_cam(), nil
+        function c.shot() return {} end
+        local p, s, _, _, _, _, R = on_button({FullOutfit = 'x'}, 'head')
+        function R.page_keys(v) on = v end
+        p.tick() eq(on, false, "SB's grid")
+        eq(p.pad('select'), true); p.tick() eq(on, true, 'a region page')
+        p.key('back'); p.tick() eq(on, false, 'back on the grid')
+        local L
+        p, s, L, _, _, _, R = make({FullOutfit = 'y'}, nil, {cam = c})
+        function R.page_keys(v) on = v end
+        L.on('custom:x'); p.tick() eq(on, false, "our row of SB's list")
+        eq(p.key('picture'), true); p.tick() eq(on, true, 'Make preview')
+        p.key('back'); p.tick() eq(on, false, 'back from it')
+        eq(p.key('cam_mode'), true); p.tick() eq(on, true, 'the camera mode')
+        p.key('cam_mode'); s.now = s.now + 1; p.tick() eq(on, false, 'left')
     end,
     -- The menu closed on the Custom list and opened again: SB's grid and list draw every hint, the next Custom list
     -- hides View Stats again. A menu SB freed is never touched.

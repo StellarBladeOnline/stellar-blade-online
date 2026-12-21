@@ -61,12 +61,14 @@
 --
 -- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool, empty() -> bool,
 --     selected() -> row|nil, under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
+--     page_keys(on) -> SB's page key hint (1 and 3) beside its list hidden or given back, called each frame,
 --     mark(slot, fit), fav_marks(), reicon(fit) -> rows changed, tick(), filling() -> bool, fill_step(), icon_step() -> bool,
 --     info() -> text (our list's visibility, canvas slot, focus), forget(), stop()}
 local U=require('core.unreal')
 local Widget=require('closet.equip.widget')
 local List=require('closet.equip.list')
 local Detail=require('closet.equip.detail')
+local Hints=require('closet.equip.hints')
 local Debug=require('closet.debug')
 local Fits=require('closet.fits')
 local RegionList={}
@@ -130,6 +132,9 @@ local IMAGE='/Script/UMG.Image' -- UMG's image widget class: SB's sort key icon.
 RegionList.TEXTS={Text_ListName=true,Text_ListName_ar=true,Text_Sort=false,Text_Sort_ar=false,Text_Message=false}
 RegionList.SORTS={Text_Sort=true,Text_Sort_ar=true} -- SB's sort labels: their box is SB's sort mark.
 local WALK_CAP=500 -- Widgets read at most by one walk of SB's list's tree.
+-- SB's page keys: the pad keys of UI_LeftTrigger (0x145c4e8d8) and UI_RightTrigger (0x145c4e8b8), the actions SB's
+-- dispatcher FUN_141db2c60 compares at 0x141db2d94 and 0x141db2da9 [V Ghidra 26123051].
+local PAGE_KEYS={Gamepad_LeftTrigger=true,Gamepad_RightTrigger=true}
 -- Measured in game (region 11-22 ms a read, 15.6 KB a pass on the Custom list): a widget checked live once is
 -- known by its address; its full name is read again at most once a RegionList.NAMED s. Measured in game (region
 -- 0.1 KB a pass idle on the Custom list; over engine-like fakes most of it the full names of our list and ListView
@@ -337,10 +342,7 @@ function RegionList.new(o)
         local inven=child(child(m,'WB_Equip_Set'),'WB_Equip_Inven')
         if not (inven and o.title) then return end
         local cls=U.find(TEXT)
-        -- Task OL8j: SB draws the triggers' page hint ("1 3" on the keyboard) beside its list. It does nothing on our
-        -- lists (holds 1 and 3 keep both triggers from SB). Its widget is not known: the widgets with a tree of their
-        -- own are named once, with the action a hint has.
-        local list,seen,own={},0,{}
+        local list,seen={},0
         local function go(v)
             v=U.valid(v)
             if not v or seen>=WALK_CAP then return end
@@ -353,14 +355,9 @@ function RegionList.new(o)
             for i=0,n-1 do go(v:GetChildAt(i)) end
             local tree=nil
             pcall(function() tree=U.valid(U.valid(v.WidgetTree).RootWidget) end)
-            if tree then
-                local ok,a=pcall(function() return U.text(v.InputAction1) end)
-                own[#own+1]=tostring(name)..(ok and a and ' ('..tostring(a)..')' or '')
-                go(tree)
-            end
+            if tree then go(tree) end
         end
         go(U.valid(inven.WidgetTree) and inven.WidgetTree.RootWidget)
-        if #own>0 then once("region list: the widgets in SB's list frame: "..table.concat(own,', ')) end
         local function put(t,text)
             texts[#texts+1]={w=t.w,full=full(t.w),was=t.w:GetText(),ours=text}
             t.w:SetText(FText(text))
@@ -379,6 +376,101 @@ function RegionList.new(o)
         once("region list: SB's list texts: "..(#said>0 and table.concat(said,', ') or 'none')..'; written '..
             (#wrote>0 and table.concat(wrote,', ') or 'none'))
         if label==nil then sort_marks(inven,region,list) end
+    end
+    -- Task OL8j: SB draws its page keys' hint ("1 3" on the keyboard, arrows between) beside its list. It does nothing
+    -- while a closet page keeps SB's actions. Its widget's name is not known: a hint is found by its action
+    -- (InputAction1), in WB_Equip_Inven, else in all of WB_Equip_Set. Its content (root widget) is Hidden, as SB may show
+    -- the hint itself again (page.lua pace.sb_fav_hide), with each widget that stands between the two hints. Hidden and
+    -- not Collapsed: nothing beside the list moves.
+    -- shortcut: arrows not between the two hints in the tree stay, see the logged widgets in game.
+    local keys,keys_at=nil,nil -- {w, full, list={{w, full, vis}}}: found once a menu; the next look, nil while off.
+    local function key_widgets(root)
+        local found,own,seen={},{},0
+        local go
+        -- Whether a page key's hint is in v, whether SB's list or one of its texts is.
+        local function look(v)
+            v=U.valid(v)
+            if not v or seen>=WALK_CAP then return false,false end
+            seen=seen+1
+            return go(v,U.text(v:GetFName()))
+        end
+        function go(v,name)
+            if name=='ListView_Inven' or RegionList.TEXTS[name]~=nil then return false,true end
+            local tree=nil
+            pcall(function() tree=U.valid(U.valid(v.WidgetTree).RootWidget) end)
+            if tree then
+                local ok,a=pcall(function() return U.text(v.InputAction1) end)
+                a=ok and a or nil
+                own[#own+1]=tostring(name)..(a and ' ('..a..')' or '')
+                if a and PAGE_KEYS[(o.pad_key or Hints.pad_key)(a) or ''] then
+                    found[#found+1]=tree
+                    return true,false
+                end
+            end
+            local n,first,last,lists,inside=0,nil,nil,false,{}
+            pcall(function() n=tonumber(v:GetChildrenCount()) or 0 end)
+            for i=0,n-1 do
+                local key,sb=look(v:GetChildAt(i))
+                if key then first,last=first or i,i end
+                inside[i],lists=sb,lists or sb
+            end
+            for i=(first or 0)+1,(last or 0)-1 do
+                local c=not inside[i] and U.valid(v:GetChildAt(i))
+                if c then found[#found+1]=c end
+            end
+            local key,sb=false,false
+            if tree then key,sb=look(tree) end
+            return first~=nil or key,lists or sb
+        end
+        look(root)
+        return found,own
+    end
+    local function find_keys()
+        local m=o.master and U.valid(o.master())
+        local set=m and child(m,'WB_Equip_Set')
+        local inven=set and child(set,'WB_Equip_Inven')
+        if not inven then return nil end
+        local found,own=key_widgets(inven)
+        if #found==0 then found,own=key_widgets(set) end
+        if #found==0 then
+            once("region list: no page key hint (1 and 3) found beside SB's list: it stays; the widgets there: "
+                ..table.concat(own,', '))
+            return nil
+        end
+        local out,names={w=inven,full=full(inven),list={}},{}
+        for i,w in ipairs(found) do out.list[i],names[i]={w=w,full=full(w)},U.text(w:GetFName()) end
+        once("region list: SB's page key hint (1 and 3) not drawn where it does nothing: "..table.concat(names,', '))
+        return out
+    end
+    local function keys_live()
+        if not live(keys.w,keys.full) then return false end
+        for _,k in ipairs(keys.list) do if not live(k.w,k.full) then return false end end
+        return true
+    end
+    local function keys_back()
+        for _,k in ipairs(keys and keys.list or {}) do
+            pcall(function()
+                if k.vis and live(k.w,k.full) and k.w:GetVisibility()==HIDDEN then k.w:SetVisibility(k.vis) end
+            end)
+            k.vis=nil
+        end
+    end
+    -- Each frame: on while a closet page keeps SB's actions. Looked at as it turns on, then once a List.QUIET s; the tree
+    -- is walked only with no hint kept or a kept one gone.
+    local function page_keys(on)
+        if not on then
+            if keys_at then keys_at=nil; keys_back() end
+            return
+        end
+        local now=clock()
+        if keys_at and now<keys_at then return end
+        local opened=keys_at==nil
+        keys_at=now+List.QUIET
+        if keys and not keys_live() then keys_back(); keys=find_keys()
+        elseif not keys and opened then keys=find_keys() end
+        for _,k in ipairs(keys and keys.list or {}) do
+            if k.w:IsVisible() then k.vis=k.vis or k.w:GetVisibility(); k.w:SetVisibility(HIDDEN) end
+        end
     end
     local function give_back()
         detail.give_back()
@@ -562,7 +654,7 @@ function RegionList.new(o)
         once('region list: our list took the focus again')
     end
 
-    local self={}
+    local self={page_keys=page_keys}
     -- Our ListView in into's parent panel in place of SB's ListView into (INTO), or nil (one line) when it does not go.
     local function mount(w,into)
         local lv=child(w,'ListView_Inven')
