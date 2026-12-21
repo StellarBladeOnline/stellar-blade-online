@@ -759,8 +759,15 @@ tiles, region pages) only while its mesh loads, so the curated rows show once th
 never loads a curated mesh: it reads the closet's cached answer. In a world the closet asks the curated meshes not
 known yet async, then checks each with no load on the game thread (`closet/ui/model.lua`'s warm, after the key
 icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
-again (`m.rev`). Each
-Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
+again (`m.rev`).
+
+Every part of the closet asks one shared Online check (`online` in `closet/wiring.lua`). `M.online()` reads the whole
+`sbo-status.txt` from disk, so the closet's passes keep its answer for 0.25 s (`ONLINE_FOR`). A read outside a pass is
+always fresh. A changed answer is read once more at once, because a read refused while the native link replaces the
+file looks like offline. A check of 16 ms or more logs
+`closet: the Online check (sbo-status.txt) took <n> ms`.
+
+Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
 `{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:
 

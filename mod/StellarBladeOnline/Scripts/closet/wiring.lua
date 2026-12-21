@@ -72,6 +72,28 @@ local function per_while(s,read)
         return v
     end
 end
+-- In Online (main/base.lua's M.online, absent before the first pass), the one read of every closet part. Each M.online()
+-- opens and reads the whole sbo-status.txt (core/link.lua's status()), which the native link writes again up to 20 times
+-- a second. Game test of 96b1a9e22 (24 passes of 102 to 134 ms, 'packs' 100 of them, 1.36 s or a multiple apart: 25
+-- passes of the native link): the closet read it about four times a frame. Inside passes the value is kept
+-- ONLINE_FOR s, as long as main/pass.lua's own pass; outside a pass each call reads again and the passes see its answer.
+-- A read refused while the native link replaces the file answers false: a changed value is read once more at once.
+-- A read of ONLINE_SLOW s or more says so: the line that shows a wait on that file at the next game test.
+local ONLINE_FOR,ONLINE_SLOW=0.25,0.016
+local online_next,online_now=-math.huge,false
+local function online()
+    local t=os.clock()
+    if in_pass and t<online_next then return online_now end
+    local function read() return M.online~=nil and M.online()==true end
+    local v=read()
+    if v~=online_now then v=read() end
+    local done=os.clock()
+    online_next,online_now=done+ONLINE_FOR,v
+    if done-t>=ONLINE_SLOW then
+        log(('closet: the Online check (sbo-status.txt) took %.1f ms'):format((done-t)*1000))
+    end
+    return v
+end
 local game_paused=per_pass(function() return M.kit~=nil and M.kit.paused(true) end)
 -- Measured in game (dress 0.4 KB a pass idle): the dress, its head part and thumbs ask paused several times a pass;
 -- kit.paused (a pcall closure and the controller) runs once a pass.
@@ -105,7 +127,7 @@ local Look=require('closet.look')
 local closet_store=M.link and M.link.store('sbo-closet.txt')
 local closet_guard=M.link and M.link.store('sbo-closet-restoring.txt')
 local offline_look=closet_store and Look.offline({store=closet_store,guard=closet_guard,
-    aside=M.link.store(Look.ASIDE),online=function() return M.online~=nil and M.online() end,
+    aside=M.link.store(Look.ASIDE),online=online,
     ready=function() return in_world() and M.closet_packs.once(true) end,
     dress=function() return M.closet end,log=log})
 M.closet=require('closet.dress').new({
@@ -532,10 +554,8 @@ M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
 local Fits=require('closet.fits')
 local Stock=require('closet.head.stock')
 local stock,stock_ok,last={},false,{}
--- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule): M.online is
--- main/base.lua's, absent before the first pass.
+-- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule).
 local online_was=false -- The online value the catalogue was last built with.
-local function online() return M.online~=nil and M.online() end
 local function merged_catalogue()
     local merged,only_curated={},online()
     online_was,Fits.only_curated=only_curated,only_curated -- Fits: no hand fits (the AiK suits) in Online.
