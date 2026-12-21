@@ -2387,10 +2387,59 @@ return run('list', {
         List.clock, List.BUDGET = clock, math.huge
         if not good then error(why, 0) end
     end,
+    -- Game log 23:51:17 of 5f30b9edc: the same wrong stars at the first open after boot and after SB rebuilt its list
+    -- (new items, none of ours). Our pictures wait for a pass with room, so our redraw for them comes with no input.
+    -- same pass: a hover read, a mark and a still read in one pass; the still read must see the redraw's entries, not
+    -- the ones the hover read kept.
+    the_stars_are_right_at_the_first_open_after_a_rebuild_and_in_one_pass = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock = function() return t end
+        local good, why = pcall(function()
+            F.reset()
+            local p = F.page({items = sb(1), focused = 1})
+            local lv, room = p.lv, false
+            F.pooled(lv, function(e)
+                local grade = F.panel('Image_Grade')
+                grade.Brush = {ResourceObject = F.obj('grade_3')}
+                local root = F.panel('Overlay')
+                root:AddChild(grade)
+                e.grade, e.WidgetTree = grade, F.obj('WidgetTree', {RootWidget = root})
+            end)
+            local l = make(p, {n = 3, pass = function() return pass end, room = function() return room end,
+                icon = function(r) return "Texture2D'/G/" .. r.id .. "'" end})
+            local function read(n, still)
+                for _ = 1, n do pass = pass + 1; t = t + 0.1; l.tick(still); lv:paint() end
+            end
+            local function check(at)
+                local shown = lv:GetDisplayedEntryWidgets()
+                eq(#shown, 4, at .. ": SB's row and 3 of ours drawn")
+                for i, e in ipairs(shown) do
+                    eq(e.grade.vis, e.item.DataIndex == -1 and 2 or 0, at .. ': the stars of entry ' .. i)
+                end
+            end
+            read(2) room = true; F.calls = {}; read(12, true)
+            ok(F.count('RegenerateAllEntries') >= 1, 'first open: a redraw of ours with no input')
+            check('first open')
+            room = false
+            lv.items = sb(1); lv:RegenerateAllEntries(); lv:paint() -- SB's rebuild.
+            read(2) room = true; F.calls = {}; read(12, true)
+            ok(F.count('RegenerateAllEntries') >= 1, 'rebuild: a redraw of ours with no input')
+            check("SB's rebuild")
+            pass = pass + 1; t = t + 0.1
+            l.hovered() -- Keeps the pass's drawn entries.
+            l.mark('Equiped', function(r) return r.id == 'custom:c2' end)
+            l.tick(true) lv:paint()
+            read(12, true)
+            check('same pass')
+        end)
+        List.clock = clock
+        if not good then error(why, 0) end
+    end,
     -- Game test of 5f30b9edc (screenshot 12): after F to By Name SB's list lit Planet Diving while its detail panel
-    -- kept our old row's name. F is no input of ours. SB's sort moved its SortIndex and its selection and left the
-    -- same items at the same places (one row of SB's), so the still reads kept the last hover. SB's redraw for the
-    -- sort draws other rows in the entries too, so the stars are read again. late: SB selects two reads later.
+    -- kept our old row's name. F is no input of ours. SB's sort moved its SortIndex and its selection. It writes each
+    -- row's data into the item already at that index and refreshes, it never clears the list (list.lua's split has the
+    -- Ghidra read), so the same items stay at the same places and the still reads kept the last hover. The refresh may
+    -- draw other rows in the entries, so the stars are read again. late: SB selects two reads later.
     sbs_own_sort_is_read_with_no_input = function()
         local clock, t, pass = List.clock, 0, 0
         List.clock = function() return t end

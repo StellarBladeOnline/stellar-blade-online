@@ -27,7 +27,7 @@ local function busy_of(M)
     if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 return {
-uses={'characters','eve','fight.gunmode','online.modes.race'},
+uses={'characters','eve','fight.gunmode','online.entry','online.mmo','online.modes.race'},
 exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs','closet_options',
     'closet_presets','closet_open','closet_equip',
     -- Each Online character's own look (closet/look.lua): the worn one, one kept by id, the studio dressed in one, the
@@ -72,17 +72,18 @@ local function per_while(s,read)
         return v
     end
 end
--- In Online: M.online is main/base.lua's, absent before the first pass. Each call opens and reads the whole
--- sbo-status.txt (core/link.lua's status()). Game test of 96b1a9e22: 24 passes of 102 to 134 ms, 'packs' 100 of them, a
--- multiple of 1.36 s apart, cause not known. This read is the one thing outside Lua that part does then: a read of
--- ONLINE_SLOW s or more says so. Stalls with no such line at the next game test: it is not this read.
-local ONLINE_SLOW=0.016
+-- In Online, by main/base.lua's M.online rule, over what main/pass.lua's 250 ms pass already read: the link's saves()
+-- (sbo-status.txt's slot line as of its last changes()), the title's Online flow and the realm. M.online itself opens
+-- and reads the whole file at each call. Game test of 4c8932d82: one such read held a frame for 49 ms. Only that pass
+-- moves the slot line, so every part of a closet pass has the same answer. A pass that could not read the file (refused
+-- for a while, or gone) keeps the last answer: no flip.
+local slot_online=nil -- The slot line's answer; nil until a pass of this Lua load has read it.
 local function online()
-    local t=os.clock()
-    local v=M.online~=nil and M.online()
-    local took=os.clock()-t
-    if took>=ONLINE_SLOW then log(('closet: the Online check (sbo-status.txt) took %.1f ms'):format(took*1000)) end
-    return v
+    local s=M.link and M.link.saves and M.link.saves() or {}
+    if s.slot then slot_online=s.slot=='online' or s.saves=='online' end
+    if slot_online then return true end
+    if M.entry_flow and M.entry_flow.is_open()==true then return true end
+    return M.realm~=nil and (M.realm.state() or {}).joined==true
 end
 -- A game menu held while the world runs (no_pause, kit.menu_held) counts: the pause menu's closet stays.
 local game_paused=per_pass(function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end)
@@ -105,6 +106,11 @@ local frames=0
 -- A game world loaded (our HUD may show: never at the title screen). The restore and the world comrades'
 -- walks wait for one.
 local function in_world() return M.hud_shown==true end
+-- The dress's world: its restore puts the offline look back when not Online (closet/look.lua's Look.offline), so it
+-- waits until the slot line says which (a Lua reload while Online whose first read of the file is refused).
+local function dress_world()
+    return in_world() and (online() or slot_online~=nil or not (M.link and M.link.saves))
+end
 local head=require('closet.head.wear').new({log=log,
     own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end, -- .
@@ -123,7 +129,7 @@ local offline_look=closet_store and Look.offline({store=closet_store,guard=close
     dress=function() return M.closet end,log=log})
 M.closet=require('closet.dress').new({
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
-    frame=function() return frames end,world=in_world,
+    frame=function() return frames end,world=dress_world,
     log=log,
     store=offline_look and offline_look.store,guard=closet_guard,paused=paused,
     packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,

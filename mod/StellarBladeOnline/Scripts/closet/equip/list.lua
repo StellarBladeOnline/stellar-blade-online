@@ -868,9 +868,10 @@ function List.new(o)
     -- The drawn entries made again (a mark, a picture, a name's words). SB pools them and draws them later with other
     -- rows (closet/equip/region_list.lua's regen: the Ghidra read). Game test of 5f30b9edc: a still read read none of
     -- them, so SB's stars stayed on rows of ours and off its own until the wheel or a key. The next read that finds
-    -- entries drawn reads them all, a still one too.
+    -- entries drawn reads them all, a still one too. The pass's kept entries go (de.p), so a read later in it sees the
+    -- new ones.
     local function redraw(lv)
-        entries_at,items_at,redrawn={},{},true
+        entries_at,items_at,redrawn,de.p={},{},true,nil
         pcall(function() lv:RegenerateAllEntries() end)
     end
     local refilled -- Below: a refill of a list found not intact counted and said.
@@ -1193,10 +1194,14 @@ function List.new(o)
         local p,at=pass(),id_of(lv)
         if p~=nil and memo.p==p and memo.at==at then return memo.sb,memo.mine end
         if rests(lv,at) then memo.p,memo.worn=p,nil; return memo.sb,memo.mine end
-        -- Game test of 5f30b9edc: F on SB's own sort is no input of ours. SB's sort of one row of its own leaves the
-        -- items at their places (this memo stays), so the still reads kept our old row, its text in SB's panel and the
-        -- old stars. The reads for a List.QUIET s after a sort are read as after input: SB selects its row and draws
-        -- its entries again in them. One line a Lua load.
+        -- Game test of 5f30b9edc: F on SB's own sort is no input of ours. SB's sort step FUN_141dcda10 never clears the
+        -- list: it calls FUN_141dcac30 with 0 as its third argument (R8D, 0x141dcdb06), which sends each row's data for
+        -- its index (FUN_141fd2830, op 0xb), then a refresh (FUN_141fd2380, op 6). The data is copied into the item
+        -- already at that index (FUN_1424df810: the list's items at +0x810), an entry that draws it takes it again
+        -- and the refresh starts at the list's top (FUN_143cb0090) [V Ghidra 26123051]. So the items stay at their
+        -- places whatever SB's row count (this memo stays): the still reads kept our old row, its text in SB's panel
+        -- and the old stars. The reads for a List.QUIET s after a sort are read as after input: SB selects its row and
+        -- draws its entries again in them. One line a Lua load.
         local si=sort_now()
         if memo.at==at and memo.si~=nil and si~=memo.si then
             if still_read and not List.sorted_said then

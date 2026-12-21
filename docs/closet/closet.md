@@ -192,6 +192,10 @@ row draws the game's item layout (`InfoDetail`), so the game's Equipped badge of
 The next sort press returns to the game's own sort. A line above the game's hint bar names the closet's sort. Without
 the native hold of the sort key (an older DLL) each sort of the game's steps the closet's sort.
 
+In the first 2 s after Custom opens (`EquipPage.TOP_SETTLE`) the closet does not trust a counted sort press alone: a
+press once came there with no key pressed. A press steps the sort then when the F key or the pad's Triangle (Y) came
+with it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without.
+
 The sort key on the game's own sort is no input the closet counts. When the game's sort index moves, the closet reads
 the list in full for half a second. The detail panel, the stars and the selection then follow the row the game selects.
 The first time the log says `SB's sort (SortIndex 0 to 1) with no input`. The game's sort label belongs to its pause
@@ -201,10 +205,11 @@ on Custom says Custom.
 The Earring list gets the pack earrings after the game's earrings. A row of ours shows its preview picture, else the
 outfit's own picture from its pack, else the slot's glyph. The game's detail panel shows our row's name.
 
-The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the
-closet's piece of that list (the game's piece under the kept head pieces and colours). A suit of the game's that the
-closet put on the studio is never taken for the game's own worn suit, also after the menu closed on it. While a `sbo character` row is
-worn, the studio shows that character in her own outfit. Our rows then go on her at her own height, on the body the
+The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the closet's
+piece of that list (the game's piece under the kept head pieces and colours). A suit of the game's that the closet put
+on the studio is never taken for the game's own worn suit, also after the menu closed on that studio. On a new studio
+that same suit is the game's own. While a `sbo character` row is worn, the studio shows that character in her own
+outfit. Our rows then go on her at her own height, on the body the
 characters module draws over her. Under a character whose head is part of her body (Hazel) our rows do not go on the
 studio. The game's suits are the characters module's to show there (see
 [Suits on the worn character](../characters/characters.md#suits-on-the-worn-character)). Select (A on a pad, Enter or
@@ -283,11 +288,11 @@ key, a closed page or the end of the hold drops it. The log says why. The page h
 They can show for about one frame after an open. In the game's own lists the closet also checks which row each drawn
 entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The game then draws
 its entries again with other rows, so the next read that finds entries drawn checks all of them, with input or not. The
-log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that lands
-off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no pass read
-the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the page, the
-game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view. Back on an
-icon is the game's own Back.
+log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A counted click that
+lands off the list pans the view. A counted click on the list under no row acts on nothing. A click counted while no
+pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the list) closes the
+page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE turns the view.
+Back on an icon is the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
@@ -455,6 +460,10 @@ reads Customize. A result message (`<preset> saved`, `Preview picture saved for 
 (the log line `key icons preloaded: 14 of 14` would confirm it). The icons and the pad glyphs come into memory through
 the async load after a world start. A hint never loads one itself: without its icon a key shows as text and a pad action
 keeps the game's glyph (the missing `/` icon had frozen the menu for 88 ms).
+
+On the game's stats page (View Stats) none of our hints shows. Our keys, pad buttons and clicks do nothing there: each
+one is the game's. The closet knows the page by the type of the game's hint bar (`EquipStatViewer`). The hints come back
+when Back returns to the list or the grid.
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
@@ -826,8 +835,11 @@ known yet async, then checks each with no load on the game thread (`closet/ui/mo
 icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
 again (`m.rev`).
 
-Each Online check of the closet (`online` in `closet/wiring.lua`) reads the whole `sbo-status.txt` from disk. A check of
-16 ms or more logs `closet: the Online check (sbo-status.txt) took <n> ms`.
+The closet's Online check (`online` in `closet/wiring.lua`) opens no file. It follows `M.online()`'s rule over the slot
+line the 250 ms pass read last (`core/link.lua`'s `saves()`), the title's Online flow and the realm. The slot line
+moves between closet passes only, so each part of a pass has the same answer. A flip reaches the closet within one
+250 ms pass. A pass that could not read `sbo-status.txt` keeps the last answer. After a Lua load the kept look is worn
+again only once that line was read, so an Online reload never puts the offline look back by mistake.
 
 Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
 and its pieces by slot:
