@@ -151,6 +151,7 @@ return {
         ['online.saves']='코옵 세이브',
         ['world.teamshop']='팀 상점',['fight.gunmode']='소총 모드',['online.modes.scoreattack']='스코어 어택',
         ['online.modes.fishing']='낚시 대회',['online.modes.photohunt']='포토 헌트',['world.maps.sboxion']='SBO Xion',
+        ['world.maps.outlands']='Outlands',
         ['closet']='Stellar Closet',
         ['characters']='캐릭터',['world.xionlift']='자이온 리프트',['online.auth']='SBO 로그인',['online.mmo']='공유 월드',
         ['online.staff']='스태프 도구',

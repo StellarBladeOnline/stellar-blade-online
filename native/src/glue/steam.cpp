@@ -1497,6 +1497,10 @@ bool step() {
       event(sbo::pose::ask_sboxion(sbo::parse_request(request)));
       request.clear();
       break;
+    case sbo::Command::outlands: // Outlands' warp: the game thread's.
+      event(sbo::pose::ask_outlands(sbo::parse_request(request)));
+      request.clear();
+      break;
     case sbo::Command::sprun: // SP's run: SB's save, its stage entry and the way back, the game thread's.
       if (const sbo::Request ask = sbo::parse_request(request); ask.sprun == 4) { // The party id: the link's own.
         if (link)
@@ -1784,6 +1788,7 @@ bool step() {
     sbo::pose::hud_pass();
     sbo::pose::teamshop_pass();
     sbo::pose::sboxion_pass();
+    sbo::pose::outlands_pass();
     sbo::pose::online_play_pass();
     sbo::pose::sprun_pass();
     sbo::pose::tiers_pass();

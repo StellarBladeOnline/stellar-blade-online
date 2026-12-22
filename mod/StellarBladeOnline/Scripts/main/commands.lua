@@ -60,6 +60,10 @@ for _,list in ipairs({{
             stopped,e=pcall(M.sboxion.stop)
             if not stopped then log('sboxion: '..tostring(e)) end
         end
+        if M.outlands then -- Outlands' hold and watch ended, SB's actors it switched off back; rows stay for the run.
+            stopped,e=pcall(M.outlands.stop)
+            if not stopped then log('outlands: '..tostring(e)) end
+        end
         if M.entry then -- The title's ShortCut slot collapsed again if the online entry showed it.
             stopped,e=pcall(M.entry.stop)
             if not stopped then log('entry: '..tostring(e)) end

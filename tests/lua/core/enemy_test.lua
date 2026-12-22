@@ -24,8 +24,15 @@ do
     for w in assert(src:match('kRowWords%[kRowWordCount%] = {(.-)};')):gmatch('"(%w+)"') do words[#words+1]=w end
     assert(table.concat(words,' ')=='lion gardener tendril bolt mxiii shop signal mxspawn mxenv mxupper mxmiddle '
         ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion sp1 sp2 sp3 sp4 sp5 sp6 sp7 onlinemap traits '
-        ..'characters classes raidgap',
+        ..'outlands characters classes raidgap',
         'The words, the batches\' order')
+    -- rows/rows_game.inc's kJobs in the same order: a word's place is its job's (no compile error tells another one).
+    f=assert(io.open('native/src/rows/rows_game.inc'))
+    src=f:read('a')
+    f:close()
+    local jobs={}
+    for w in assert(src:match('kJobs%[%] = {(.-)};')):gmatch('&(%w+)_job') do jobs[#jobs+1]=w end
+    assert(table.concat(jobs,' ')==table.concat(words,' '),'kJobs order: '..table.concat(jobs,' '))
 end
 
 local status='mod=v\npeer=1 name=gardener=rows added=13/13\n'

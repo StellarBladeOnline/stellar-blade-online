@@ -67,4 +67,10 @@ assert(select(2,Rule.sky_bits('none',nil))==127 and Rule.sky_bits(nil,nil)==fals
 
 -- 5. The kinds a test spell may set.
 assert(Rule.KINDS.rain and Rule.KINDS.clear and Rule.KINDS.toxic and not Rule.KINDS.hail)
+-- The band's share: 1 out of a band (weight 1), 0 on its middle line (0.5), linear between.
+assert(Rule.band_share(1)==1 and Rule.band_share(nil)==1 and Rule.band_share(0.5)==0 and Rule.band_share(0.75)==0.5)
+assert(Rule.band_share(0.2)==0 and Rule.band_share(1.5)==1)
+-- The sky bits: the place map of a placed row, nil for another.
+assert(select(3,Rule.sky_bits('on',{index=1,place=1}))==1 and select(3,Rule.sky_bits('on',{index=4}))==nil)
+assert(select(3,Rule.sky_bits('on',nil))==nil)
 print('weather rule_test ok')

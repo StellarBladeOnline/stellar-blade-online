@@ -146,6 +146,7 @@ return {
         ['online.saves']='合作存档',
         ['world.teamshop']='团队商店',['fight.gunmode']='步枪模式',['online.modes.scoreattack']='得分挑战',
         ['online.modes.fishing']='钓鱼大赛',['online.modes.photohunt']='拍照寻宝',['world.maps.sboxion']='SBO Xion',
+        ['world.maps.outlands']='Outlands',
         ['closet']='Stellar Closet',
         ['characters']='角色',['world.xionlift']='希雍升降梯',['online.auth']='SBO登录',['online.mmo']='共享世界',
         ['online.staff']='工作人员工具',

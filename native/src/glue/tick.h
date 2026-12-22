@@ -240,6 +240,7 @@ std::string ask_rows(const sbo::Request &request);
 // in, refused or fault), then the nightshop line (online/modes/nightop/shop_ui.h's), the roxanne and lily lines
 // (online/modes/nightop/roxanne.h's), on the pinned build the guardtext line (online/modes/nightop/guard_text.h's),
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
+// then the outlandswarp line (world/maps/outlands/outlands.h's),
 // then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
 // (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
 // (story/escalation/ending.h), then the missions line (story/escalation/missions.h).
@@ -305,6 +306,11 @@ std::string ask_teamshop();
 // thread's next frame. Refused off the pinned build, after sbo off and after its latch's fault. Returns the line for
 // the log; sboxion_pass logs the game thread's answer.
 std::string ask_sboxion(const sbo::Request &request);
+// Worker thread, Outlands (world/maps/outlands/outlands.h): Lua's outlands enter (SB's URL warp into one of its zones
+// on the Online save, EVE placed at the request's point), at the game thread's next frame. Refused off the pinned
+// build, after sbo off and after its latch's fault. Returns the line for the log; outlands_pass logs the game thread's
+// answer.
+std::string ask_outlands(const sbo::Request &request);
 // Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
 // asked zone (the Online map's), at the game thread's next frame. Refused off the pinned build, after sbo off and after
 // its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
@@ -462,6 +468,8 @@ void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault
 // once.
 void sboxion_pass();
+// Every pass: logs each answer of Outlands' warp (world/maps/outlands/outlands.h's describe) and its fault once.
+void outlands_pass();
 void online_play_pass();
 // Every pass: logs each answer of SP's run (online/modes/sp/run.h's describe), the stage list and its fault once.
 void sprun_pass();

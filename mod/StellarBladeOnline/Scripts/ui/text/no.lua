@@ -164,7 +164,7 @@ return {
         ['cutmenus']='Fjernede menyer',['online.saves']='Coop-lagringer',
         ['world.teamshop']='Lagets butikk',['fight.gunmode']='Geværmodus',['online.modes.scoreattack']='Poengjakt',
         ['online.modes.fishing']='Fiskekonkurranse',['online.modes.photohunt']='Fotojakt',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Figurer',['world.xionlift']='Xion-heisen',
         ['online.auth']='SBO-innlogging',['online.mmo']='Delt verden',['online.staff']='Teamverktøy',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='Verdensnivåer',['world.raids']='Raid-bosser',

@@ -16,6 +16,8 @@
 -- stopped, engine (the map's core/regions.lua flag), world (EVE's address), region (the region's name), map (EVE's
 -- map or nil), forecast (Rule.forecast's list with its now, or nil)}, off() at sbo off), members() (the region names
 -- of the session's members, optional), sb_sand() (SB's story sandstorm is on: it stands a sandstorm down; optional),
+-- at(eve) (her place {X=, Y=}, cm; optional): on a map whose region follows the place (core/regions.lua's PLACES) the
+-- region is read at her place each pass; its rain, snow, sand and clouds fade over a band (Rule.band_share),
 -- now() (seconds, os.time by default). sbo weather bench, solo only: each kind of BENCH set
 -- for 2 game hours, BENCH_S of ramp, then weather bench starts the measured window (the native frame times start
 -- again) and BENCH_S later one log line gives its wxt= numbers; the next kind follows. It stops with solo or sbo off.
@@ -39,6 +41,7 @@ function Weather.new(o)
     -- writes one queued request a pass, so a want every pass would keep every other module's request waiting.
     local since=0
     local eve_at,region,map=false,nil,nil -- EVE's address (false before the first pass), her map and its region.
+    local share=1 -- The share of the region's rain, snow, sand and clouds drawn at her place (Rule.band_share).
     local state,stopped=nil,false
     local was_solo,locked=nil,false -- Solo at the last pass; the lock on a setting that is off, outside solo.
     local bench=nil -- The running bench: i (its kind), at (when its step began), measuring.
@@ -93,7 +96,15 @@ function Weather.new(o)
         if at~=eve_at then
             eve_at=at
             map=her and o.map_of(her) or nil
-            region=Regions.of(map)
+            region,share=Regions.of(map),1
+        end
+        if map and Regions.PLACES[map] and o.at then
+            local ok,p=pcall(o.at,her)
+            if ok and p then
+                local w
+                region,w=Regions.at(map,p.X,p.Y)
+                share=Rule.band_share(w)
+            end
         end
         local solo=o.solo()
         if was_solo and not solo then -- A test spell never outlives solo.
@@ -123,10 +134,11 @@ function Weather.new(o)
         if o.parts then
             -- A storm is heavy rain, none on a dry map.
             local wet=n and (n.k=='rain' or (n.k=='storm' and not (region and region.dry)))
-            local s={amount=wet and tonumber(n.a) or 0,snow=n and n.k=='snow' and tonumber(n.a) or 0,
-                sand=n and n.k=='sand' and tonumber(n.a) or 0,toxic=n and n.k=='toxic' and tonumber(n.a) or 0,
+            local s={amount=wet and share*tonumber(n.a) or 0,snow=n and n.k=='snow' and share*tonumber(n.a) or 0,
+                sand=n and n.k=='sand' and share*tonumber(n.a) or 0,toxic=n and n.k=='toxic' and tonumber(n.a) or 0,
                 region=region and region.name,
-                wind=n and tonumber(n.w) or 0,clouds=n and CLOUDY[n.k] and tonumber(n.a) or 0,covered=covered,photo=o.why()=='photo mode',
+                wind=n and tonumber(n.w) or 0,clouds=n and CLOUDY[n.k] and share*tonumber(n.a) or 0,covered=covered,
+                photo=o.why()=='photo mode',
                 held=state=='held',bolt=n and n.bolt,stopped=not DRAWN[state],hurts=hurts,
                 aurora=(n~=nil and n.au==true) or tested(),
                 engine=region~=nil and region.engine,world=eve_at,map=map,forecast=Rule.forecast(o.status())}

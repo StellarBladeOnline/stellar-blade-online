@@ -154,6 +154,7 @@ return {
         ['online.saves']='協力プレイ用セーブ',
         ['world.teamshop']='チームショップ',['fight.gunmode']='ライフルモード',['online.modes.scoreattack']='スコアアタック',
         ['online.modes.fishing']='釣り大会',['online.modes.photohunt']='フォトハント',['world.maps.sboxion']='SBO Xion',
+        ['world.maps.outlands']='Outlands',
         ['closet']='Stellar Closet',
         ['characters']='キャラクター',['world.xionlift']='ザイオンのリフト',['online.auth']='SBOサインイン',['online.mmo']='共有ワールド',
         ['online.staff']='スタッフツール',

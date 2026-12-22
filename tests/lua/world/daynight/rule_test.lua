@@ -90,6 +90,10 @@ assert(Rule.decide({setting=true,solo=false,map=W,zt=5})=='sky off','In a Coop s
 assert(Rule.decide({setting=true,map='/game/sbo_lobby/lobby_hotel',zt=5})=='sky cycle 8 308','A hall stays on')
 -- SBO Xion's Zone_SBO_Xion is a type-5 zone too (world/maps/sboxion/data.lua's ZoneTable row): it keeps the cycle.
 assert(Rule.decide({setting=true,map='/game/sbo_world/xion_p',zt=5})=='sky cycle 8 205','SBO Xion stays on')
+-- Outlands' two zones are type 5 too (world/maps/outlands/data.lua's rows): the cycle on the Wasteland's values.
+assert(Rule.decide({setting=true,map='/game/sbo_world/outlands_p',zt=5})=='sky cycle 8 0','Outlands stays on')
+assert(Rule.row('/game/sbo_world/outlands_p').domes[1]==Rule.row('/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p')
+    .domes[1],'The Wasteland\'s dome')
 assert(Rule.decide({setting=true,map=W,zt=2})=='sky off' and select(2,Rule.decide({setting=true,map=W,zt=2}))==
     'training room')
 assert(Rule.decide({setting=true,map=W,zt=nil})=='sky cycle 8 0' and Rule.decide({setting=true,map=W,zt=1})==

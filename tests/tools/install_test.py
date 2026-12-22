@@ -355,6 +355,10 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/maps/sboxion/engine', 'world/maps/sboxion/recover',
                               'world/maps/sboxion/sboxion', 'world/maps/sboxion/rooms/list',
                               'world/maps/sboxion/rooms/rooms', 'world/maps/sboxion/tetrapod',
+                              'world/maps/outlands/arrival', 'world/maps/outlands/commands',
+                              'world/maps/outlands/data', 'world/maps/outlands/engine',
+                              'world/maps/outlands/outlands', 'world/maps/outlands/recover',
+                              'world/maps/outlands/switchoff',
                               'closet/cns_import', 'closet/commands', 'closet/dress', 'closet/fits', 'closet/json',
                               'closet/slots', 'closet/ui/model', 'closet/ui/probe',
                               'closet/colour', 'closet/shape', 'closet/thumbs', 'closet/packs', 'closet/options',
@@ -469,7 +473,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'fight/tiers', 'world/raids', 'fight/scaling',
                                                                    'online/tour', 'fight/classes', 'story/escalation',
                                                                    'story/replay', 'fight/density', 'story/adam',
-                                                                   'world/areas', 'online/notices')),
+                                                                   'world/areas', 'online/notices',
+                                                                   'world/maps/outlands')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and

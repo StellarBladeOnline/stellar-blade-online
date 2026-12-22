@@ -66,6 +66,7 @@ server decides.
 | [Lily's signal](world/lily-signal.md) | The mod's two quests that lead through Matrix XIII, their talks, lines and status lines |
 | [Team shop](world/teamshop.md) | `sbo teamshop`: outfits made by the SBO team for gold in the game's own shop screen on a coop save; when it refuses |
 | [SBO Xion](world/maps/sboxion.md) | An empty Xion in a world of SBO's own (experimental): `sbo xion`, its test pak, its rows, the warp, the light, the log lines of its first test |
+| [Outlands](world/maps/outlands.md) | The first world map of the Online world (experimental): the Wasteland, Exile's Road and the Great Desert in one map, `sbo outlands`, its test pak, its rows, the test points, the arrival hold, the switch-off of SB's logic actors |
 | [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `sbo raid`, the page on the SBO menu's Modes tab. The open-world spots and the SBO Xion kiosk have no place yet. Shown only with SP's SBO mode installed |
 | [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `sbo weather` |
