@@ -30,6 +30,8 @@ local LIST_Y,ROW_W,STEP=492,930,94
 local ROW_H=STEP-12
 local CARD_X,CARD_Y,CARD_W,CARD_H=1180,492,1584,891 -- 16:9, as SB's paintings. A camp picture is 2:1.
 local BOSS=943 -- The cut-out's square, its bottom on the card's.
+local FACTS={CARD_X+60,CARD_X+540,CARD_X+960} -- The columns under the card: boss, tier and reward.
+local BACK=0.05 -- How much of the picture shows behind the page.
 local SIDE_X,SIDE_W=2850,830
 local SLOT_Y,SLOT_H,SLOT_STEP=556,132,152
 local ACT_Y,ACT_H,ACT_STEP=1310,118,144
@@ -69,8 +71,8 @@ function View.new(o)
             v.big[#v.big+1]={img=img,slot=slot,wide=wide,tint=a}
         end
         b.shade(0,0,3840,2160,DARK) -- Takes the mouse: no click reaches the game.
-        big(0,0,3840,2160,'picture',false,0.10)
-        big(-240,0,4320,2160,'picture',true,0.10)
+        big(0,0,3840,2160,'picture',false,BACK)
+        big(-240,0,4320,2160,'picture',true,BACK)
         for x=GRID,3840-GRID,GRID do b.image(x,0,2,2160,nil,GRID_TINT) end
         for y=GRID,2160-GRID,GRID do b.image(0,y,3840,2,nil,GRID_TINT) end
         v.dots=art(b.image(1920-190,56,379,48,nil,THEME.clear),'dots')
@@ -103,7 +105,7 @@ function View.new(o)
         v.tier={label=b.text(x+480,1612,'','status',COLD),icon=b.image(x+480,1664,112,112,nil,THEME.clear),
             name=b.text(x+616,1720,'','name',THEME.text,{X=0,Y=0.5})}
         v.reward={label=b.text(x+900,1612,'','status',COLD),name=b.text(x+900,1664,'','name',THEME.text),
-            note=b.text(x+900,1726,'','status',THEME.dim)}
+            note=b.text(x+900,1726,'','status',THEME.grey)}
         v.clear=art(b.image(CARD_X+36,CARD_Y+36,230,230,nil,THEME.clear),'clear')
         v.clear.img.turn(-8)
         -- The list. Every row's frame first, then the lit one, then the words over them.
@@ -128,9 +130,10 @@ function View.new(o)
             local y=SLOT_Y+(i-1)*SLOT_STEP
             slice(SIDE_X,y,SIDE_W,SLOT_H,'slot',i==1 and SLOT or FAINT)
             v.squad[i]={icon=b.image(SIDE_X+30,y+20,92,92,nil,THEME.clear),
-                name=b.text(SIDE_X+150,y+20,'','name',THEME.text),line=b.text(SIDE_X+150,y+76,'','head',THEME.grey)}
+                name=b.text(SIDE_X+150,y+20,'','name',THEME.text),line=b.text(SIDE_X+150,y+76,'','head',THEME.grey),
+                free=b.text(SIDE_X+150,y+SLOT_H/2,'','name',THEME.dim,{X=0,Y=0.5})}
         end
-        v.squad_note=b.text(SIDE_X,SLOT_Y+4*SLOT_STEP+4,'','head',THEME.dim,nil,{wrap=SIDE_W})
+        v.squad_note=b.text(SIDE_X,SLOT_Y+4*SLOT_STEP+4,'','head',THEME.grey,nil,{wrap=SIDE_W})
         for i=1,View.MAX_ACTS do v.acts[i]={frame=slice(SIDE_X,ACT_Y+(i-1)*ACT_STEP,SIDE_W,ACT_H,'slot',SLOT)} end
         v.act_lit=slice(SIDE_X,ACT_Y,SIDE_W,ACT_H,'focus',THEME.white)
         for i=1,View.MAX_ACTS do
@@ -268,6 +271,11 @@ function View.new(o)
         v.boss.icon_of=v.boss.icon_of or {img=v.boss.icon}
         v.boss.icon.tint(c and c.boss and Art.icon(c.i) and paint(v.boss.icon_of,Art.icon(c.i)) and THEME.white
             or THEME.clear)
+        -- Without a boss the tier and the reward take the columns from the left.
+        local first=c and c.boss and 2 or 1
+        v.tier.label.move(FACTS[first],1612); v.tier.icon.move(FACTS[first],1664); v.tier.name.move(FACTS[first]+136,1720)
+        v.reward.label.move(FACTS[first+1],1612); v.reward.name.move(FACTS[first+1],1664)
+        v.reward.note.move(FACTS[first+1],1726)
         v.tier.label.set(c and s.tier or ''); v.tier.name.set(c and c.tier or '')
         local e=c and v.emblem[Art.EMBLEMS[d.tier]]
         if e and v.tier.of~=e then v.tier.of=v.tier.icon.texture(e) and e or nil end
@@ -279,9 +287,10 @@ function View.new(o)
         v.squad_note.set(d.squad and w.adam.talk.squad_off or '')
         for i,m in ipairs(v.squad) do
             local who=d.squad and d.squad[i]
-            m.name.set(who and who.name or ''); m.line.set(who and who.line or '')
-            m.name.color(who and who.here and THEME.text or THEME.dim)
-            m.icon.tint(who and who.here and v.emblem.squad and THEME.white or THEME.clear)
+            local here=who and who.here
+            m.name.set(here and who.name or ''); m.line.set(here and who.line or '')
+            m.free.set(who and not here and who.name or '')
+            m.icon.tint(here and v.emblem.squad and THEME.white or THEME.clear)
         end
         local lit_act=nil
         for i,a in ipairs(v.acts) do

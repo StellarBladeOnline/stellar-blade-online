@@ -27,6 +27,7 @@ local function text(x,y,_,style,color,_,place)
     function t.set(v) t.s=v end
     function t.color(c) t.c=c end
     function t.show(on) t.off=not on end
+    function t.move(nx,ny) t.x,t.y=nx,ny end
     return t
 end
 local images={}
@@ -151,6 +152,11 @@ local function shown(slot) for _,a in ipairs(v.big) do if a.slot==slot and a.img
 frames(View.REST+View.FADE+0.1)
 local tex,alpha=shown('picture'); assert(tex=='big:'..Art.picture(1).path and alpha==1)
 assert(shown('portrait')=='big:'..Art.portrait(1))
+assert(v.boss.label.s==S.boss and v.tier.icon.x==1720 and v.tier.name.x==1856 and v.reward.name.x==2140,
+    'boss, tier, reward')
+-- a free place in the squad: one word in the middle of its slot, no name and no class
+assert(v.squad[1].name.s~='' and v.squad[1].free.s=='' and v.squad[2].name.s=='' and v.squad[2].free.s==S.place)
+assert(v.squad[2].free.y==556+152+66,v.squad[2].free.y)
 -- a fast walk loads only the last one
 local n=#asked
 screen.nav('down'); screen.nav('down'); frames(0.05); screen.nav('down')
@@ -160,6 +166,8 @@ assert(shown('picture')==nil,'faded out while the next one loads')
 for i=n+1,#asked do assert(asked[i]==Art.picture(4).path,'only what the focus rests on: '..asked[i]) end
 memory[Art.picture(4).path]='big:4'; frames(0.4)
 assert(shown('picture')=='big:4' and shown('portrait')==nil,'mission 4 has no named boss')
+assert(v.boss.label.s=='' and v.tier.label.x==1240 and v.tier.icon.x==1240 and v.tier.name.x==1376
+    and v.reward.label.x==1720 and v.reward.note.x==1720,'no empty column: the tier comes first')
 local function wide(yes)
     local n=0
     for _,a in ipairs(v.big) do if a.slot=='picture' and a.img.c.A>0 then assert(a.wide==yes); n=n+1 end end
