@@ -64,6 +64,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `story.adam` | Adam | `story/adam/` | none | [Adam](../story/adam.md) | `story/adam/talk/talk.lua` and `story/adam/ui/talk_box.lua`, its copies of fight.classes' Aria talk and talk box (branch aria-talk); `story/adam/wiring.lua`, its copies of online.tour's save key and of fight.classes' fight and cutscene reads |
 | `world.areas` | Areas | `world/areas/` | none | [Areas](../world/areas.md) | |
 | `online.notices` | Announcements and notices | `online/notices/` | none (its server calls go through online.entry's `entry_api`; the relay's board is online.mmo's `online/mmo/announce.h`, read through `realm_announcements`; the sanction card reads the status file's `rcard=` and `rmute=` (online.mmo), `acard=` (online.auth) and `okick=` (online.saves) lines and sends online.saves' `saves online kick` and `saves online dim`; the chat mute's feed line goes through the runtime's `M.tell`) | [Announcements and notices](../online/notices.md) | `signed` in `online/notices/notices.lua`, its copy of `characters/wiring.lua`'s sign-in read |
+| `world.markers` | Quest markers | `world/markers/` | `world/markers/` (`markers.h` and its parts `markers_game.inc` and `markers_worker.inc`) | [Quest markers](../world/markers.md) | |
 
 ## Shared pieces
 

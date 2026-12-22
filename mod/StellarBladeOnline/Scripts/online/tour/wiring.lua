@@ -14,18 +14,20 @@
 -- story.adam is on (its export adam: seen() the framing line heard); the optional stops wait for the first story
 -- mission, whose record is the SBO server's (first_mission() false until then).
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
--- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
+-- 'adam' or nil) for the map icons; its build step hud draws it as SB's quest line (ui/objective_hud.lua). Aria counts
 -- while fight.classes reads a save with no class (M.classes.state() nil with a key) and Aria not met (M.classes.met(),
 -- the Online class record's), nothing while that record is unread (state()'s why 'server'), Adam while story.adam's
--- framing line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
--- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
+-- framing line is unheard. The world markers (Q14): one on each of Aria and Adam until the first talk with each, at the
+-- place fight.classes' classes.at() and story.adam's adam.at() give. SB draws them as its own quests' through
+-- world.markers (M.markers.want). Without it the kit's own do (ui/marker.lua, which the build step hud adds too).
 -- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, its camera intro/pan.lua, export tour_intro: main/base.lua's open_screen gives it the
 -- keys): once a character slot, when EVE stands on SBO Xion's map and the loading screen is gone.
 -- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
 -- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only. Her mouth moves with
 -- each wave (voice/mouth.lua). She has a gesture for each line of her intro (voice/gestures.lua).
 return {
-uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
+uses={'online.modes.sp','online.entry','online.session','story.adam','fight.classes','closet','fight.gunmode',
+    'world.markers'},
 exports={'tour','tour_page','tour_spot','tour_intro'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
@@ -278,12 +280,21 @@ local function marks()
     end
     return out
 end
--- The objective's line in words w (M.words() when nil, read only when there is a target), or nil.
+-- marks() as world.markers takes them: target()'s first with the main quest's icon, the others with a side quest's.
+local function quests(places)
+    local out,main={},target()
+    if main=='tour' then main='stop' end
+    for _,id in ipairs({main or false,'stop','aria','adam'}) do
+        if places[id] and (id~=main or not out[1]) then out[#out+1]={type=id==main and 0 or 1,at=places[id].at} end
+    end
+    return out
+end
+-- The objective in words w (M.words() when nil, read only when there is a target), or nil.
 local function objective(w)
     local t=target()
     if not t then return nil end
     local o=(w or M.words()).tour
-    return o.objective.line:format(t=='aria' and o.objective.aria or o.quests[t].name)
+    return t=='aria' and o.objective.aria or o.quests[t].name
 end
 local touring=false -- The tour was Lily's current quest at the last tick.
 M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function()
@@ -300,15 +311,19 @@ M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function(
     -- The line and the markers show in the world only: not at the title, on the entry flow's screens (Characters,
     -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused or SB's
     -- loading screen still covers the map.
-    local world=M.at_title~=true and M.open_screen()==nil and lifted()
+    local map=M.at_title~=true and lifted()
+    local world=map and M.open_screen()==nil
+    local places=map and marks() or {}
+    local ours,shown=M.markers.want(quests(places),not world) -- nil: SB does not draw them.
     if M.tour.hud then
-        local line=world and objective()
-        M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
+        -- SB's quest line comes and goes with its markers. The chat's open box covers its place.
+        local line=world and (not ours or shown) and not (M.box and M.box.is_open()) and objective()
+        M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and M.words().tour.title or nil,line or nil)
     end
-    -- shortcut: placed every 250 ms, so a marker trails a fast camera turn; a frame hook needs a main/frame.lua line.
+    -- shortcut: placed every 250 ms, so a marker trails a fast camera turn; only without SB's own.
     if M.tour.marker then
         local m=me()
-        M.tour.marker.draw(world and marks() or {},m and m.at,os.clock())
+        M.tour.marker.draw(world and not ours and places or {},m and m.at,os.clock())
     end
 end}
 return require('online.tour.commands').new({chain=chain,lily=lily,gesture=gestures.show,place=function()
@@ -319,7 +334,7 @@ end,
 build={
 hud=function(M,Ui)
     if not (M.kit and M.tour) then return end
-    M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit,theme=Ui.THEME})
+    M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit})
     M.tour.hud.build()
     M.tour.marker=require('online.tour.ui.marker').new({kit=M.kit,theme=Ui.THEME})
     M.tour.marker.build()

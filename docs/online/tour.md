@@ -43,17 +43,23 @@ while one is her current quest, else "Get a discipline from Lieutenant Aria" whi
 (`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). `fight.classes` reads no class
 on the Online save yet: the class record will be the SBO server's. Until then Aria is never the target there. Skip the
 guide drops only Lily's tour stop and social step: Aria and Adam stay. The line hides once all are done, while the game
-is paused and at `sbo off`. The target is `M.tour.target()` for the map icons.
+is paused, while the chat's box is open and at `sbo off`. The target is `M.tour.target()` for the map icons.
+
+The line has the place and the look of the game's own quest line: the main quest's icon, "Lily's guide" in orange, the
+target in grey under it. It comes and goes with the game's markers, so a scan shows it again.
 
 World markers (Q14): Aria and Adam each get a marker until the first talk with them (Aria until a class is set, Adam
-until his framing line is heard), whatever Lily's current quest is. In view it is a diamond over the NPC with the
-distance past 15 m. Out of view or behind it is an arrow on the screen's edge with the distance.
-`online/tour/ui/marker.lua` is the tour's copy of the partner marker of `online/partner/hud.lua`. The kit's `project()`
-gives the camera. `ui/kit/hud_parts.lua` places the marker or the arrow. The place of each NPC comes from its module:
-`M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place, yaw=the way it faces}` or nil.
-Adam's is his talk spot in SBO Xion (`story/adam/spot.lua`), on the Online save. Aria's is where she stands
-(`fight/classes/trainer/aria.lua`). The markers move every 250 ms with the tour's tick. They hide while the game is paused, off the Online save and at `sbo off`.
-`M.tour.marks()` lists the markers to draw.
+until his framing line is heard), whatever Lily's current quest is. The game draws them as its own quests' through
+[`world.markers`](../world/markers.md): the next target as a main quest, the other as a side quest. The place of each
+NPC comes from its module: `M.classes.at()` and `M.adam.at()` return `{at=the anchor over the NPC, feet=its place,
+yaw=the way it faces}` or nil. Adam's is his talk spot in SBO Xion (`story/adam/spot.lua`), on the Online save. Aria's
+is where she stands (`fight/classes/trainer/aria.lua`). `M.tour.marks()` lists the markers to draw.
+
+Where `world.markers` cannot draw them (off, or an older DLL), `online/tour/ui/marker.lua` does. In view it draws a
+diamond over the NPC with the distance past 15 m. Out of view or behind it draws an arrow on the screen's edge with the
+distance. It is the tour's copy of the partner marker of `online/partner/hud.lua`. The kit's `project()` gives the
+camera. `ui/kit/hud_parts.lua` places the marker or the arrow. They move every 250 ms with the tour's tick. The line
+then stays on the screen.
 
 ## Lily's intro
 
@@ -114,8 +120,8 @@ Xion until the mod reloads and logs the `Lily.AT` line for `online/tour/lily.lua
 | `online/tour/intro/pan.lua` | the intro's camera on Lily, Adam, Aria and back to EVE |
 | `online/tour/ui/intro_box.lua` | the intro's subtitles and rows, the input held (copy of Adam's talk box) |
 | `online/tour/objective/objective.lua` | the first hour's next target |
-| `online/tour/ui/objective_hud.lua` | the objective's HUD line |
-| `online/tour/ui/marker.lua` | the world markers on Aria and Adam (copy of the partner marker) |
+| `online/tour/ui/objective_hud.lua` | the objective's HUD line, in the look of the game's quest line |
+| `online/tour/ui/marker.lua` | the markers on Aria and Adam without `world.markers` (copy of the partner marker) |
 | `online/tour/wiring.lua` | the save's key, each quest's signal |
 
 The tour and the social quest are kept per account: one line in `sbo-tour-<SteamID>-online.txt`

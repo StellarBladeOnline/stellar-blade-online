@@ -189,7 +189,7 @@ return {
         ['story.replay']='Story replay',
         ['fight.density']='Enemy density',
         ['story.adam']='Adam',
-        ['world.areas']='Areas',
+        ['world.areas']='Areas',['world.markers']='Quest markers',
         ['online.notices']='Announcements and notices'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
@@ -801,7 +801,7 @@ return {
         skipped='Skipped. Every quest below can still be played.',
         later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
         finished='That was everything I can show you. The rest is yours.',
-        objective={line='Next: %s',aria='Get a discipline from Lieutenant Aria'},
+        objective={aria='Get a discipline from Lieutenant Aria'},
         skip_line='Skipping this? You can always do it later from my page.',
         reminders={aria='Welcome back. Aria\'s still waiting for you.',
             adam='Welcome back. Adam has a mission ready when you are.',

@@ -60,25 +60,28 @@ local met=M.classes.met
 M.classes.met=function() return true end
 assert(M.tour.target()=='adam',tostring(M.tour.target()))
 M.classes.met=met
-assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
+assert(M.tour.objective(W)=='Get a discipline from Lieutenant Aria',M.tour.objective(W))
 M.classes.state=function() return 'lancer',nil,'k' end
-assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
+assert(M.tour.target()=='adam' and M.tour.objective(W)=='Talk to Adam')
 -- the HUD line shows in the world only: never on the entry flow's screens (Characters, Identity...), another of our
 -- screens or at the title (17 Dec game test)
-local drawn='-'
-M.tour.hud={draw=function(t) drawn=t end}
-M.tour.tick(); assert(drawn=='Next: Talk to Adam',tostring(drawn))
+local drawn,title='-','-'
+M.tour.hud={draw=function(q,t) title,drawn=q,t end}
+M.tour.tick(); assert(drawn=='Talk to Adam' and title==W.tour.title,tostring(drawn))
 local flow_open=M.entry_flow.is_open
 M.entry_flow.is_open=function() return true end
 M.tour.tick(); assert(drawn==nil,'the entry flow open: hidden')
 M.entry_flow.is_open=flow_open
-M.tour.tick(); assert(drawn=='Next: Talk to Adam')
-M.at_title=true; M.tour.tick(); assert(drawn==nil,'the title: hidden'); M.at_title=false
+M.tour.tick(); assert(drawn=='Talk to Adam')
+M.at_title=true; M.tour.tick(); assert(drawn==nil and title==nil,'the title: hidden'); M.at_title=false
 local lit=engine
 engine='engine=on fight=waiting warp=busy me=764\n'
 M.tour.tick(); assert(drawn==nil,'the loading screen: hidden')
-engine=lit; M.tour.tick(); assert(drawn=='Next: Talk to Adam','the loading screen lifted: back')
-M.tour.hud=nil
+engine=lit; M.tour.tick(); assert(drawn=='Talk to Adam','the loading screen lifted: back')
+local box=M.box
+M.box={is_open=function() return true end}
+M.tour.tick(); assert(drawn==nil,'the chat\'s open box covers its place: hidden')
+M.box=box
 -- the world markers (Q14): Adam's at his talk spot (story.adam's adam.at()), Aria's none while fight.classes exports
 -- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end
@@ -96,6 +99,29 @@ M.classes.at=function() return {at={X=1,Y=2,Z=3}} end
 M.adam.at=function() return {at={X=4,Y=5,Z=6}} end
 mk=M.tour.marks()
 assert(mk.aria.at.X==1 and mk.adam.at.X==4,'both until their first talk')
+-- SB draws them (world.markers): the main target first with the main quest's icon, the other with a side quest's; out
+-- while a screen of ours is open. The quest line comes and goes with SB's markers. The kit's own markers draw nothing.
+local want=M.markers.want
+local wanted,hid,shows,kit_marks=nil,nil,true,nil
+M.markers.want=function(list,hide) wanted,hid=list,hide return true,shows end
+M.tour.marker={draw=function(list) kit_marks=list end}
+M.tour.tick()
+assert(#wanted==2 and wanted[1].type==0 and wanted[1].at.X==1 and wanted[2].type==1 and wanted[2].at.X==4)
+assert(hid==false and next(kit_marks)==nil and drawn=='Get a discipline from Lieutenant Aria')
+shows=false; M.tour.tick(); assert(drawn==nil,'SB hid its markers: the line goes too')
+shows=true; M.entry_flow.is_open=function() return true end
+M.tour.tick(); assert(#wanted==2 and hid==true and drawn==nil,'a screen of ours: out, not forgotten')
+M.entry_flow.is_open=flow_open
+engine='engine=on fight=waiting warp=busy me=764\n'
+M.tour.tick(); assert(#wanted==0,'the loading screen: forgotten, so SB shows them again after it')
+engine=lit
+M.classes.state=function() return nil,'server' end
+M.tour.tick(); assert(#wanted==1 and wanted[1].type==1,'no main target known yet: Adam as a side quest')
+M.classes.state=function() return nil,nil,'k' end
+-- without SB's (the module off, an older DLL): the kit's own markers and the line stay
+M.markers.want=function() end
+M.tour.tick(); assert(kit_marks.aria and kit_marks.adam and drawn=='Get a discipline from Lieutenant Aria')
+M.markers.want,M.tour.marker,M.tour.hud=want,nil,nil
 assert(pan.place('aria').at.X==1 and pan.place('eve')==nil,'the intro\'s camera: Aria\'s place')
 M.classes.state=function() return 'lancer',nil,'k' end
 mk=M.tour.marks()

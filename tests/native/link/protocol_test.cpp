@@ -2284,6 +2284,13 @@ int main() {
                           "tool on 1 0 256", "tool on -1 0 0", "tool off 1", "tool grenade", "tool grenade 32",
                           "tool grenade x"})
     assert(parse_request(bad).command != Command::tool);
+  // SB's quest target list (world/markers/markers.h): the targets go on as they are, markers.h's parse checks them.
+  const Request qm = parse_request("markers set 0:-12220:18501:161 1:1:2:3\r\n");
+  assert(qm.command == Command::markers && !qm.on && qm.text == "0:-12220:18501:161 1:1:2:3");
+  assert(parse_request("markers off").command == Command::markers && !parse_request("markers off").on &&
+         parse_request("markers off").text.empty() && parse_request("markers show").on);
+  for (const char *bad : {"markers", "markers on", "markers set", "markers set ", "markers show 1"})
+    assert(parse_request(bad).command != Command::markers);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
   const Request sl = parse_request("scaling set 2 1.35 1.15 1.1 2");

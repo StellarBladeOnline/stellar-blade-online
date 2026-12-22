@@ -70,6 +70,7 @@ server decides.
 | [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `sbo weather` |
 | [Areas](world/areas.md) | Which areas an Online character may be in: the Wasteland after story mission 3, the Great Desert after mission 5, `sbo areas`. Data only: no wall keeps anyone out yet |
+| [Quest markers](world/markers.md) | SBO's targets drawn by the game as its own quests': the compass, the marker with its metres, when they show, what the native part writes |
 | [Xion lift](world/xionlift.md) | A lift between SB's Xion and SBO Xion built from SB's own cabin (experimental): `sbo lift`, placing its ends, the rides |
 
 ## Story
