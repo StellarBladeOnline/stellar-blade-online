@@ -4,7 +4,8 @@
 -- fight/classes/online/record.lua over a fake entry_api: the Class answer read and refused; the key while unread,
 -- read and absent (404 not_found); the texts choice.lua and store.lua read, through Choice and Store themselves; a
 -- pick asked and answered; a step buy and skill use into the pending file and posted one a call, a refusal dropping
--- its line, no answer keeping it; a respec asked with the cleared steps; a variant's change refused; met; spent.
+-- its line, no answer keeping it, an answer keeping the steps bought since; a respec asked with the cleared steps; a
+-- variant's change refused; met; spent.
 -- Idem keys differ between two Lua loads in the same second; the four character refusal words in every language.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Record=require('fight.classes.online.record')
@@ -112,6 +113,32 @@ g.clock=400+Record.POST r.tick()
 assert(#calls==n+1 and calls[#calls].path=='/v1/me/class/use')
 answer(200,after)
 assert(files[FILE]=='')
+-- Steps bought faster than the calls go: each answer, of a post or of a read, keeps the steps that still wait.
+do
+    calls,files={},{}
+    local clock=0
+    local f=Record.new({api=function() return api end,steamid=function() return '7656' end,
+        read=function(x) return files[x] end,write=function(x,s2) files[x]=s2 return true end,tell=function() end,
+        log=function() end,clock=function() return clock end})
+    f.tick(); answer(200,CLASS)
+    local st=Store.new({save=function() return f.key() end,read=function() return f.store_text() end,
+        write=function(_,s2) return f.write_store(s2) end,keep=function() return false end,rev=f.rev,
+        tier=function() return 6 end,day=function() return '2026-12-17' end,clock=function() return clock end,
+        log=function() end,say=function() end,online_free=function() return true end})
+    local function now() local p=st.of('vitalist') return p.skills.heal_pulse[1],p.xp end
+    clock=Record.REFRESH+1; f.tick(); assert(calls[#calls].verb=='GET') -- A read on its way.
+    assert(st.buy('vitalist','heal_pulse',1)==true and st.buy('vitalist','heal_pulse',1)==true)
+    local n3,xp3=now(); assert(n3==3 and xp3<5000)
+    answer(200,CLASS); local a1,b1=now(); assert(a1==3 and b1==xp3,'the read keeps both')
+    clock=clock+Record.EVERY; f.tick(); local first=calls[#calls].body
+    local class={}; for k,v in pairs(CLASS) do class[k]=v end
+    class.trees={{class='vitalist',earned=6000,xp=5000-first.cost,resets=0,steps=first.steps}}
+    answer(200,class); a1,b1=now(); assert(a1==3 and b1==xp3,'the first answer keeps the second step: '..a1)
+    assert(st.buy('vitalist','heal_pulse',1)==true and now()==4,'the next click buys the fourth, not the third again')
+    clock=clock+Record.EVERY; f.tick(); assert(calls[#calls].body.steps:match('=3%.'))
+    answer(409,{error='xp'}); assert(now()==4,'dropped: read again once nothing waits')
+    calls,files={},{}
+end
 -- A variant's on or off costs no XP: the server cannot keep it yet.
 local text=r.store_text():gsub('(heal_pulse=[%d.]+)','%1:on')
 local wrote,nope=r.write_store(text)

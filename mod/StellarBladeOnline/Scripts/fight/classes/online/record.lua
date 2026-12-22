@@ -136,6 +136,14 @@ function Record.new(o)
         for _,x in ipairs(list) do if x.idem~=e.idem then keep[#keep+1]=x end end
         put(c,keep)
     end
+    -- A Class answer: the steps bought since still wait in the pending file, so they count over it.
+    local function answered(s)
+        for _,e in ipairs(pending(of)) do
+            local t=e.kind=='steps' and s.trees[e.class]
+            if t then t.steps,t.xp=e.steps,math.max(0,t.xp-e.cost) end
+        end
+        set(s)
+    end
     -- A pick or a respec asked: its notice, which the answer's follows (a page line would stay after the answer).
     local function asked() o.tell(function(t) return t.classes.why_asked end) end
     -- The refusal words of the server, by its word: ui/text's classes.server.words.
@@ -160,7 +168,7 @@ function Record.new(o)
             local s=status==200 and Record.take(v)
             if s then
                 drop(c,e)
-                if c==of then set(s) end
+                if c==of then answered(s) end
             elseif status>=400 and status<500 and status~=429 and status~=401 then
                 drop(c,e) -- A retry cannot change it.
                 refused(status,v,e.kind..' '..e.idem)
@@ -175,7 +183,7 @@ function Record.new(o)
         return call('GET','/v1/me/class?character='..c,nil,function(status,v)
             at=o.clock()
             local s=status==200 and Record.take(v)
-            if s and c==of then set(s)
+            if s and c==of then answered(s)
             elseif not s then
                 once('the SBO server\'s class record: '..(status==0 and 'no answer' or 'http '..status))
             end
@@ -218,7 +226,7 @@ function Record.new(o)
         local c=of
         call('POST','/v1/me/class/met',{character=c},function(status,v)
             local s=status==200 and Record.take(v)
-            if s and c==of then set(s) else at=nil end
+            if s and c==of then answered(s) else at=nil end
         end)
     end
     -- The XP spent in the active class's tree (the recommended level, Q114), nil without one.
@@ -235,7 +243,7 @@ function Record.new(o)
         local ok=call('POST','/v1/me/class/pick',{character=c,class=want},function(status,v)
             local s=status==200 and Record.take(v)
             if s then
-                if c==of then set(s) end
+                if c==of then answered(s) end
                 o.log('class '..want..' picked on the SBO server')
                 o.tell(function(w) return w.classes.server.picked:format(w.classes.names[want] or want) end)
             else refused(status,v,'pick '..want) end
@@ -259,7 +267,7 @@ function Record.new(o)
                     function(status,v)
                         local s=status==200 and Record.take(v)
                         if s then
-                            if c==of then set(s) end
+                            if c==of then answered(s) end
                             local price=int(type(v)=='table' and v.price) or 0
                             o.log(class..' respec on the SBO server for '..price..' Beta Seeds')
                             o.tell(function(w) return w.classes.server.respec end)
@@ -283,7 +291,7 @@ function Record.new(o)
             used=used-n*Record.TOOL
         end
         if not put(c,list) then return false,'write' end
-        -- Our changes count at once; the server's answer replaces them.
+        -- Our changes count at once; the server's answer replaces them, but for the steps that still wait (answered).
         local s={class=state.class,met=state.met,day=new.day,got=new.got,used=new.used,trees={}}
         for class,q in pairs(new.classes) do
             s.trees[class]={earned=q.earned,xp=q.xp,resets=q.resets or 0,steps=Record.steps(class,q)}
