@@ -899,6 +899,11 @@
     "size": 23112,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/triage.png": {
+    "sha256": "83d0231023b236cde8f71df11c9f02e39968527730713a4da8a631a576c89671",
+    "size": 9128,
+    "version": "2026.12.22"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/vital_strike.png": {
     "sha256": "a1241fd0322c1730ab30c6b1bf1f33a6eefe157c8fc5fb60413081434cfa65df",
     "size": 10758,

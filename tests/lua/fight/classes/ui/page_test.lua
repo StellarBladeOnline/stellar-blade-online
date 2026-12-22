@@ -36,7 +36,7 @@ assert(lit().label=='Class')
 nav('select')
 assert(lit().label=='Vitalist' and drawn.specs[1].kind=='header' and drawn.status=='Class','headings are skipped')
 nav('right')
-assert(drawn.detail=='Heal pulse, Vital strike, Purge, Revive, Second wind',drawn.detail)
+assert(drawn.detail=='Heal pulse, Vital strike, Purge, Revive, Second wind, Triage',drawn.detail)
 -- every other class has Field dressing after its skills
 for _,c in ipairs(require('fight.classes.classes').LIST) do
     assert((Page.tools(t,c):find(', Field dressing$')~=nil)==(c.id~='vitalist'),Page.tools(t,c))

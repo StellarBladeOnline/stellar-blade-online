@@ -67,7 +67,8 @@ now=now+10; g.burst(80); g.burst(200,true); g.flush(); got('burst 280')
 now=now+1; g.burst(200,true); g.flush(); g.drop(); now=now+0.25; g.burst(80); g.flush(); got('burst 200')
 -- her own rows make every heal 25 % stronger: 6.4 % asked are the 8 %
 stronger=25; g.heal(8); g.flush(); got('heal 6.4'); got('heal 1.6',1); got('',2)
-healing=3; g.heal(8); g.flush(); got('heal 3.4'); healing,stronger=0,0; got('heal 4.6',1); got('',2)
+stronger=40; g.heal(8); g.flush(); got('heal 5.714'); got('heal 2.286',1); got('',2) -- Triage with its steps.
+stronger=25; healing=3; g.heal(8); g.flush(); got('heal 3.4'); healing,stronger=0,0; got('heal 4.6',1); got('',2)
 -- past full HP to the shield: 950 of 1000 HP and 5 % more is full; 100 HP over are half of a shield of 200
 vitals={950,1000,200}; now=now+1; g.heal(5,true); g.flush(); got('heal 5')
 now=now+1; g.heal(15,true); g.flush(); got('heal 8, shield 50'); got('heal 7',1)

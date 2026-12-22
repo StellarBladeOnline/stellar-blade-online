@@ -125,4 +125,7 @@ return {
     second_wind={passive=true,cooldown=240,
         numbers={heal={45,'SecondWindHeal.CalculationValue'}},
         nodes={{to={heal=60}},{to={cooldown=180}},{to={cooldown=120},sold=9}}},
+    -- extra: percent stronger. share: the percent of her max HP under which it works.
+    triage={passive=true,numbers={extra={30},share={35},less={0}},
+        nodes={{to={extra=40}},{to={share=50}},{to={less=50}}}},
 }

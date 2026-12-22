@@ -75,7 +75,7 @@ end
 start('vitalist',{second_wind={0,0,0}})
 assert(e.reading()==false,'no pass yet')
 pass(0.25); assert(e.reading()==true); pass(0.25,'9101002'); pass(10)
-assert(e.line()=='passives: holds 9101002, guard 0, power 0, speed 0, Burst 0 of 400, events: none',e.line())
+assert(e.line()=='passives: holds 9101002, guard 0, heal 0, power 0, speed 0, Burst 0 of 400, events: none',e.line())
 -- closed: nothing
 start('vitalist'); pass(5); assert(e.reading()==true)
 -- she died or came back with nothing, as after a map change: again, not while she is away
@@ -228,7 +228,7 @@ e.event('dodge'); now=now+0.9; e.event('parry'); assert(#ran==1); now=now+0.1; e
 assert(ran[2]:find('dodge 2',1,true)); asks={}; pass(0.25); e.event('elite')
 assert(ran[3]:find('elite 3',1,true) and #ran==3); asks={}
 e.event('kill'); e.event('wind'); assert(#ran==3 and #said==0)
-assert(e.line()=='passives: holds 9101302, guard 0, power 0, speed 0, Burst 150 of 400, '
+assert(e.line()=='passives: holds 9101302, guard 0, heal 0, power 0, speed 0, Burst 150 of 400, '
     ..'events: parry 2, dodge 2, kill 1, wind 1, elite 1',e.line())
 -- a pause: run, given after it
 pass(3,'9101306'); g.paused=true; e.event('parry'); pass(1); g.paused=nil; pass(0.25,'9101306 9101308')
@@ -248,7 +248,8 @@ local function holds(row,x) return math.abs(value['SBOClass_'..row].CalculationV
 assert(holds('Guard',8) and holds('Speed',2)); pass(3)
 ran.power=12.34; pass(0.25,'9101311 9101312'); assert(holds('Power',0.123) and holds('PowerGun',0.123))
 ran.power=12.31; pass(3); ran.power=0; pass(0.25,'9101311 9101312'); assert(holds('Power',0)); pass(3)
-assert(e.line():find('holds 9101300 9101310 9101311 9101312 9101313, guard 8, power 0, speed 2, ',1,true),e.line())
+assert(e.line():find('holds 9101300 9101310 9101311 9101312 9101313, guard 8, heal 0, power 0, speed 2, ',1,true),
+    e.line())
 -- 60 % at most with the skills on the buttons, below 0 where they cut more by themselves
 g.steps.t_sum={0,10,0}; pass(0.25,'9101310'); assert(holds('Guard',60))
 g.steps.brace={10,10,10,0,0,0}; g.rows[9101023]=true; pass(0.25,'9101310'); assert(holds('Guard',15))
@@ -347,15 +348,30 @@ start('vitalist',{purge={0,0,0,10,0,0},revive={0,0,0,10,0,0}}); g.rows={[9101324
 pass(0.25,'9101310'); assert(holds('Guard',-10)); pass(3)
 g.rows[9101324]=nil; pass(0.25,'9101310'); assert(holds('Guard',0))
 
--- a sum of a name of its own is one more entry of SUMS. heal is the one that makes the 8 % smaller
-List.SUMS.heal={rows={9101311},one=0.01}
+-- the sum heal makes the 8 % of what the passives give smaller
 Skills.PASSIVE.exoguard={'t_heal'}
 Nodes.t_heal={passive=true,cooldown=60,numbers={},nodes={{},{},{}}}
 List.PASSIVES.t_heal={on={'potion'},run=function(x) x.p.heal(8) end,sum=function() return {heal=60} end}
-start('exoguard',{t_heal={0,0,0}}); pass(0.25,'9101311'); assert(holds('Power',0.6))
+start('exoguard',{t_heal={0,0,0}}); pass(0.25,'9101323'); assert(holds('HealUp',0.6))
 assert(e.line():find('guard 0, heal 60, power 0, speed 0, ',1,true),e.line())
 e.event('potion'); pass(0,'9101306'); assert(holds('GiveHeal',5))
-List.SUMS.heal,Skills.PASSIVE.exoguard,List.PASSIVES.t_heal=nil,nil,nil
+Skills.PASSIVE.exoguard,List.PASSIVES.t_heal=nil,nil
+
+-- Triage: heals 30 % stronger under 35 % HP, 40 % under 50 % with its steps
+lit={}; start('vitalist',{triage={0,0,0}}); pass(1); g.hp=350; pass(1)
+g.hp=349; pass(0.25,'9101323'); assert(holds('HealUp',0.3)); pass(1)
+g.hp=350; pass(0.25,'9101323'); assert(holds('HealUp',0)); pass(4); assert(#lit==0 and not value.SBOClass_Guard)
+-- a heal that finds her there: one light. With its mastery she takes less damage for 3 s after the last one. HP that
+-- fall or stand and a heal over the share do nothing
+start('vitalist',{triage={10,10,10}}); g.hp=480; pass(0.25,'9101323'); assert(holds('HealUp',0.4)); pass(1)
+g.hp=300; pass(3); g.hp=305; pass(1); assert(#lit==0) -- Half a percent is no heal.
+g.hp=400; pass(0.25,'9101310'); assert(holds('Guard',50) and #lit==1 and lit[1]=='triage')
+pass(2); g.hp=450; pass(0.25); pass(2.75); assert(#lit==1); pass(0.25,'9101310'); assert(holds('Guard',0) and #lit==1)
+g.hp=600; pass(0.25,'9101310 9101323'); assert(holds('Guard',50) and holds('HealUp',0) and #lit==2)
+pass(2.75); g.hp=700; pass(0.25,'9101310'); assert(holds('Guard',0) and #lit==2)
+-- its 50 % stand beside the cut of Purge within the 60
+g.hp=300; pass(0.25,'9101323'); g.steps.purge={0,0,0,0,0,0}; g.rows[9101324]=true; g.hp=400
+pass(0.25,'9101310'); assert(holds('Guard',35)); lit={}
 
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')

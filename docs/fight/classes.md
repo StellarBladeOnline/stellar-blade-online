@@ -39,7 +39,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 
 | Pair | Class | Skills, with their cooldown on the wheel |
 |---|---|---|
-| Healing | Vitalist | Heal pulse 45 s, Vital strike, Purge and Revive (Burst buttons only), Second wind (a passive, 240 s) |
+| Healing | Vitalist | Heal pulse 45 s, Vital strike, Purge and Revive (Burst buttons only), Second wind (a passive, 240 s) and Triage (a passive) |
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
 | Defense | Exoguard | Shield boost 45 s, Brace 40 s |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
@@ -216,7 +216,7 @@ shared too, gives them Q and E as LB and RB.
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. The passives with a cooldown and Field dressing follow in the same form for a class that has them. Then the variants that are on, as `variants: Slow pulse`, whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows. Before the tier band stands what the [passives](#the-passives) do, as `passives: holds 9101002, guard 0, power 0, speed 0, Burst 0 of 400, events: parry 1, kill 3`: their rows on EVE, what they add up to in percent, the Burst they gave in the last 10 s and the triggers since the Lua load |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. The passives with a cooldown and Field dressing follow in the same form for a class that has them. Then the variants that are on, as `variants: Slow pulse`, whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows. Before the tier band stands what the [passives](#the-passives) do, as `passives: holds 9101002, guard 0, heal 0, power 0, speed 0, Burst 0 of 400, events: parry 1, kill 3`: their rows on EVE, what they add up to in percent (`heal`: how much stronger her heals are), the Burst they gave in the last 10 s and the triggers since the Lua load |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class, as the wheel does |
 | `sbo class tree` | logs the class's XP and its skills with the steps of each node and a variant bought, as `Heal pulse 10.10.4.0.0.0, Slow pulse on` |
@@ -289,12 +289,17 @@ and after `sbo off`. Field dressing does not start then.
 
 ## The passives
 
-`fight/classes/passives/` runs the passive skills of the class being played. No button starts them. Second wind is the
-only one built so far. It was not tried in the game this way yet.
+`fight/classes/passives/` runs the passive skills of the class being played. No button starts them. The
+Vitalist's are the ones built so far. They were not tried in the game this way yet.
 
 Second wind stands on EVE from the moment it is opened. A hit that would take her below 5 % of her max HP stops there.
 The row then ends and heals 45 %. A notice says so and names the seconds until it is ready again: 240 with no step. The
 row comes back by itself once they are over.
+
+Triage makes every heal that EVE gets 30 % stronger while she is under 35 % of her max HP: those of the class and the
+potions. It is the sum `heal`, the row `SBOClass_HealUp`. It follows her HP by up to 0.5 s, so a heal in that gap is
+not stronger. HP under the share in one pass and higher in the next are a heal that reached her. With the mastery she
+then takes up to 50 % less damage for 3 s.
 
 - The passives run where the tools run (see [A tool used](#a-tool-used)). Anywhere else, with another class and after
   `sbo off` their rows are taken off EVE.
@@ -330,8 +335,9 @@ How a passive works:
    sooner. The button of such a skill shows SB's own countdown for 3 s at most. After that it is locked with no number
    until our clock is over. An active skill may wait for a trigger too: its entry stands beside those of the passives.
 4. What lasts is added up every 250 ms: less damage taken (`guard`), more sword and gun damage (`power`), more attack
-   speed (`speed`). Each sum is a row that is asked anew when its number changes. The sums are also written with no
-   passive that adds to one while a skill of the class that cuts damage is open. Its limit holds that way.
+   speed (`speed`), stronger heals (`heal`). Each sum is a row that is asked anew when its number changes. The sums
+   are also written with no passive that adds to one while a skill of the class that cuts damage is open. Its limit
+   holds that way.
 
 The limits of the class design, for all passives of a class together:
 
@@ -714,8 +720,9 @@ tenth would reach.
 | Passive | Base | Node 1 | Node 2 | Mastery |
 |---|---|---|---|---|
 | Second wind | 240 s. Heals 45 % | heals 60 % | 180 s | 120 s (9) |
+| Triage | heals 30 % stronger under 35 % HP | 40 % stronger | under 50 % HP | 50 % less damage for 3 s after such a heal |
 
-All 20 skills sell 1,099 steps for 1,900,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 21 skills sell 1,129 steps for 1,984,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, so the engine holds them to 60 while both run.
@@ -754,7 +761,7 @@ vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0:on vital_strike=3.0.0.0.0
 ### Variants
 
 Each skill has one variant (`progress/skill_variants.lua`), bought once with the raid
-[grade points](../world/raids.md#grade-points) of the coop save: 60 for a skill on a button, 90 for Second wind. A
+[grade points](../world/raids.md#grade-points) of the coop save: 60 for a skill on a button, 90 for a passive. A
 variant is another way to play the skill: it gives something and takes something. It is a switch. The skill runs as
 itself or as its variant.
 
@@ -765,6 +772,7 @@ itself or as its variant.
 | Purge | Quick purge | the button's cooldown 3 s shorter, cuts half the damage |
 | Revive | Cheap breath | costs 300 less, heals 40 % less, at once too |
 | Second wind | Last breath | ready again in half the time, heals half |
+| Triage | Last moment | its bonus 50 % larger, works under 30 % less HP |
 | Mending field | Wide field | 50 % wider, heals 30 % less |
 | Sentry | Heavy sentry | hits twice as hard, waits twice as long between hits, costs 100 less |
 | Shield boost | Quick plate | costs 200 less, runs half as long |
@@ -915,13 +923,13 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 139 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 140 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 112 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive |
+| EffectTable | 113 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
 | SkillActiveStepTable | 7 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's |
 | SkillTable | 5 | 9102001 to 9102005 |
@@ -971,8 +979,8 @@ that. Their 0 changes nothing.
 
 The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
 with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,
-the four rows of the sums and `SBOClass_PassiveEnd`. The rows of a give and of a sum hold no number of their own. Lua
-writes it right before it asks the row.
+the rows of the sums and `SBOClass_PassiveEnd`, which ends `SBOClass_HealUp` too. The rows of a give and of a sum hold
+no number of their own. Lua writes it right before it asks the row.
 
 The rows from 9101320 on are for the skills of the starter classes. `SBOClass_Lifeline` comes with Heal pulse once its
 mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, with which her HP stop at 1. It puts
@@ -1020,7 +1028,7 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |

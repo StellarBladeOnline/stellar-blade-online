@@ -244,7 +244,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 139 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 140 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -272,7 +272,8 @@ int main() {
                {Table::effect, "PurgeGuard", 9101326}, {Table::step, "PurgeCast", 9102111},
                {Table::effect, "PurgePrice", 9101327}, {Table::effect, "Revive", 9101328},
                {Table::effect, "ReviveHeal", 9101329}, {Table::effect, "ReviveNow", 9101330},
-               {Table::effect, "ReviveCover", 9101331}, {Table::step, "ReviveCast", 9102112}};
+               {Table::effect, "ReviveCover", 9101331}, {Table::step, "ReviveCast", 9102112},
+               {Table::effect, "HealUp", 9101323}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -314,21 +315,24 @@ int main() {
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
                                                      {"FieldArea", "Item_Heal_Grenade_Suicide"}},
       dispels = {{"BreakerStun", "BlockIntgerForAction"}, {"BreakerStunElite", "BlockIntgerForAction"},
-                 {"PassiveEnd", "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed"},
+                 {"PassiveEnd", "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|"
+                                "SBOClass_HealUp"},
                  {"Purge", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
                            "SBOClass_HarmStun"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
                {"Speed", "SBOClass_Speed"}, {"Lifeline", "SBOClass_Lifeline"}, {"Purge", "SBOClass_Purge"},
-               {"PurgeGuard", "SBOClass_PurgeGuard"}, {"ReviveCover", "SBOClass_ReviveCover"}},
+               {"PurgeGuard", "SBOClass_PurgeGuard"}, {"ReviveCover", "SBOClass_ReviveCover"},
+               {"HealUp", "SBOClass_HealUp"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
-                                       "Guard",      "Power",  "PowerGun", "Speed"};
+                                       "Guard",      "Power",  "PowerGun", "Speed",
+                                       "HealUp"};
   std::set<std::string> stay_flags;
   std::map<std::string, float> reduce;
   for (size_t i = filters; i < kClassesRows; ++i) {
@@ -635,7 +639,7 @@ int main() {
   assert(covers == 1);
 
   // The passives. What stays on EVE is what PassiveEnd ends: every flag of those rows and no other.
-  assert(list(text(row("PassiveEnd"), dispel)) == stay_flags && stay_flags.size() == 5);
+  assert(list(text(row("PassiveEnd"), dispel)) == stay_flags && stay_flags.size() == 6);
   for (const auto &[name, f] : rows)
     assert(stay_flags.count(text(f, flag)) == stays.count(name.substr(9)));
   assert(num(row("PassiveEnd"), overlap) == 1 && near(num(row("PassiveEnd"), life), 0.1f));
@@ -681,7 +685,7 @@ int main() {
   const struct {
     const char *name;
     float stat, calc;
-  } holds[] = {{"Guard", 71, 7}, {"Power", 28, 0}, {"PowerGun", 31, 0}, {"Speed", 36, 8}};
+  } holds[] = {{"Guard", 71, 7}, {"Power", 28, 0}, {"PowerGun", 31, 0}, {"Speed", 36, 8}, {"HealUp", 114, 0}};
   for (const auto &h : holds) {
     const Fields &f = row(h.name);
     assert(num(f, stat_type) == h.stat && num(f, Field::calc) == h.calc && num(f, value) == 0 && num(f, overlap) == 1 &&

@@ -236,7 +236,8 @@ L.ROWS={
         {'ConditionChainTargetEffectAliasArray','N','SBOClass_KilledElite'}}),
     effect('KilledElite',9101315,{{'Overlap','e',0},{'LifeTime','f',0.5}}),
     effect('PassiveEnd',9101316,{
-        {'DispelFlagsArray','N','SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed'}}),
+        {'DispelFlagsArray','N','SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|'
+            ..'SBOClass_HealUp'}}),
     -- Heal Pulse: the lifeline of its last step and what keeps it from coming again, then its cast.
     effect('Lifeline',9101320,{{'Flag','n','SBOClass_Lifeline'},
         {'ConditionActive_CheckNoneEffectAliasArray','N','SBOClass_LifelineRest'},{'LifeTime','f',5},
@@ -259,5 +260,7 @@ L.ROWS={
     effect('ReviveNow',9101330,{}),
     effect('ReviveCover',9101331,{{'Flag','n','SBOClass_ReviveCover'},{'LifeTime','f',6}}),
     step('ReviveCast',9102112,{}),
+    -- Triage: how much stronger her heals are.
+    effect('HealUp',9101323,{{'Flag','n','SBOClass_HealUp'},{'StatType','e',114},{'StatCalculationType','e',0}}),
 }
 return L

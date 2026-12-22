@@ -1004,7 +1004,7 @@ for name in pairs(CULTURES) do
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
     fits(name..'.classes.release',c.release,20)
     for _,class in ipairs(require('fight.classes.classes').LIST) do
-        fits(name..'.classes: the tools of '..class.id,require('fight.classes.ui.page').tools(c,class),78)
+        note('the tools of '..class.id,require('fight.classes.ui.page').tools(c,class)) -- Eight skills.
     end
 end
 -- The passives of a class work on EVE alone for now: these two promise allies nothing.

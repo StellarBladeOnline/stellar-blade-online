@@ -65,9 +65,9 @@
 //
 // The passives' rows (fight/classes/passives/engine.lua asks them, fight/classes/passives/passives.h reads what runs):
 // - What stays on EVE has no end of its own (LifeType Infinite) and a flag of ours: SecondWind and the three triggers
-//   OnKill, OnHit and OnHurt have SBOClass_Passive, the four sums Guard, Power, PowerGun and Speed one each. PassiveEnd
-//   ends them all by those flags (DispelFlagsArray, 0x141ba7310). SecondWind and the triggers are Unique, so a second
-//   ask changes nothing. The sums are Change: Lua writes the rate into the live row and starts it again.
+//   OnKill, OnHit and OnHurt have SBOClass_Passive, the five sums Guard, Power, PowerGun, Speed and HealUp one each.
+//   PassiveEnd ends them all by those flags (DispelFlagsArray, 0x141ba7310). SecondWind and the triggers are Unique, so
+//   a second ask changes nothing. The sums are Change: Lua writes the rate into the live row and starts it again.
 // - A trigger's ConditionChainType says when 0x141bb5900 starts its rows: OnKill at a kill of EVE's (DeadTarget), OnHit
 //   at a hit of hers (HitTarget), OnHurt at a hit she takes (HitMe). ConditionChainSelfEffectAliasArray goes on EVE,
 //   ConditionChainTargetEffectAliasArray on the other actor. OnHit puts EliteTag on an elite or a boss that way.
@@ -100,6 +100,10 @@
 // ReviveCover has a flag of its own, so Purge's and Brace's cuts run beside it: passives/engine.lua holds all of them
 // to 60 %. Its 6 s are fixed. ReviveCast is the cast of Revive.
 //
+// Triage's row. HealUp is a sum as Guard: how much stronger every heal is that gives EVE a share of her max HP. SB's
+// 0x141bcf280 adds the heal times her HealAdditiveRate to the heal (0x141bcf513 to 0x141bcf56b). So 0.3 makes each of
+// ours and each potion 30 % stronger. Lua writes the rate.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -119,7 +123,7 @@
 // bytes) and SBCharacterTableProperty (0x146db3ca0, 0x548 bytes). Enum values read there too:
 // - stats (ESBActorStatType): MaxShieldRate 10, BetaGauge 14, BurstGauge 18, PhysicAttackPowerRate 28,
 //   RangeAttackPowerRate 31, AttackSpeed 36, HitDefenseLevel 37, RangeAttackDamageReductionRate 56,
-//   FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, AdditiveJustActionTime 119;
+//   FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, HealAdditiveRate 114, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8, HealMaxHPRate
 //   12;
 // - ActorState1 (ESBActorState, its entry at 0x145e27490): Immortal 27, DisableTimeScale 36;
@@ -636,7 +640,8 @@ constexpr Patch kClassesPatches[] = {
     {0x19c, Kind::f32, 0.5f, nullptr}, // LifeTime
     // SBOClass_PassiveEnd
     {0x020, Kind::names, 0,
-     "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed"}, // DispelFlagsArray
+     "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|"
+     "SBOClass_HealUp"}, // DispelFlagsArray
     // Heal Pulse's rows.
     // SBOClass_Lifeline
     {0x014, Kind::name, 0, "SBOClass_Lifeline"},      // Flag
@@ -690,6 +695,11 @@ constexpr Patch kClassesPatches[] = {
     {0x19c, Kind::f32, 6.0f, nullptr},              // LifeTime
     // SBOClass_ReviveCast
     {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"}, // ShowPath
+    // Triage's row. The rate is the 0 of its template.
+    // SBOClass_HealUp
+    {0x014, Kind::name, 0, "SBOClass_HealUp"}, // Flag
+    {0x164, Kind::u8, 114, nullptr},           // StatType
+    {0x170, Kind::u8, 0, nullptr},             // StatCalculationType
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -831,6 +841,7 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_ReviveNow", "SBOClass_PurgeHeal", 9101330u, 317, 1},
     {Table::effect, "SBOClass_ReviveCover", "SBOClass_Cover", 9101331u, 318, 2},
     {Table::step, "SBOClass_ReviveCast", "SBOClass_BurstCast", 9102112u, 320, 1},
+    {Table::effect, "SBOClass_HealUp", "SBOClass_Guard", 9101323u, 321, 3},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

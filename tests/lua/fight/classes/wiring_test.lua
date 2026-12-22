@@ -818,7 +818,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=139/139 asks=1 spawns=0\n'
+local IN='classes=rows added=140/140 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -1056,8 +1056,8 @@ do
     quarter(); quarter(); assert(asked(9101002)==1 and #asks==from+1)
     on_her('9101002'); seconds(5); assert(asked(9101002)==1)
     assert(select(2,M.run('class')):find('Heal pulse 45 s: ready; Second wind 180 s: ready), rows in',1,true))
-    assert(select(2,M.run('class')):find(', passives: holds 9101002, guard 0, power 0, speed 0, Burst 0 of 400, '
-        ..'events: none, band a',1,true),select(2,M.run('class')))
+    assert(select(2,M.run('class')):find(', passives: holds 9101002, guard 0, heal 0, power 0, speed 0, '
+        ..'Burst 0 of 400, events: none, band a',1,true),select(2,M.run('class')))
     local notice=W.classes.wind:format(180)
     ct.burst={14}; frame(); assert(told(notice)==1 and #asks==from+1,'The poll starts no button')
     on_her('-'); seconds(10); assert(asked(9101002)==1,'It rests')

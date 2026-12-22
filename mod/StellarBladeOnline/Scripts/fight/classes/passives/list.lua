@@ -10,9 +10,9 @@
 --   run(x,name)  what it does at the trigger name. x.v its numbers (Steps.values), x.b the steps bought by node, x.now
 --             the clock in seconds, x.p what it can do (below). x stays while the skill is open, so it may keep counts
 --             of its own in it.
---   sum(x,s)  what it adds while it lasts, {guard=, power=, speed=} in percent, asked every 250 ms. s.share: EVE's HP
---             in percent, s.shield: her shield in percent, s.near(metres): the enemies that near and how many of them
---             are bosses, s.now: the clock
+--   sum(x,s)  what it adds while it lasts, {guard=, heal=, power=, speed=} in percent, asked every 250 ms. s.share: EVE's
+--             HP in percent, s.shield: her shield in percent, s.near(metres): the enemies that near and how many of
+--             them are bosses, s.now: the clock
 --   hold      rows of its own that stay on EVE
 --   rest      its hold runs only while its clock owes nothing
 --   fires     the trigger that starts its clock with x.v.cooldown and shows its notice: ui/text/'s classes word of
@@ -43,7 +43,8 @@ local List={
     -- What give.lua gives, by kind: its row. Its CalculationValue is written before it is asked.
     GIVES={heal=9101306,shield=9101307,burst=9101308,beta=9101309},
     -- What lasts, by name: its rows and what one percent is in their CalculationValue.
-    SUMS={guard={rows={9101310},one=1},power={rows={9101311,9101312},one=0.01},speed={rows={9101313},one=1}},
+    SUMS={guard={rows={9101310},one=1},power={rows={9101311,9101312},one=0.01},speed={rows={9101313},one=1},
+        heal={rows={9101323},one=0.01}},
     MOST=60, -- Percent less damage at most from every skill of the class together.
     -- The actives' rows that cut damage or heal while they run: {the skill, its number}. seconds: one heal in so many.
     CUTS={[9101023]={'brace','less'},[9101143]={'barrier','less'},[9101207]={'mending_field','cover'},
@@ -53,5 +54,16 @@ local List={
 List.PASSIVES={
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
     second_wind={hold={9101002},rest=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
+    -- HP that were too low in one pass and higher in the next are a heal that reached her. The cut for 3 s starts anew
+    -- with each. The light comes with the first.
+    triage={sum=function(x,s)
+        local v=x.v
+        if x.last and x.last<v.share and s.share>x.last+0.5 then
+            if s.now>=(x.till or 0) then x.p.look(x.id) end
+            x.till=s.now+3
+        end
+        x.last=s.share
+        return {heal=s.share<v.share and v.extra or 0,guard=s.now<(x.till or 0) and v.less or 0}
+    end},
 }
 return List
