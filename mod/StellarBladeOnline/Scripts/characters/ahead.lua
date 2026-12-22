@@ -4,17 +4,22 @@
 -- characters' copy of closet/equip/studio.lua's load_async and done_loading: assets asked through the engine's async
 -- load before characters/stage.lua puts them on, so no frame waits for a load.
 -- Measured in game (2026-12-21): LoadAsset, then the registry's GetAsset, held a frame for about 80 ms an asset of
--- SBO's own pak. The closet's async loads of meshes of the same pak took 11 to 50 ms, with SB's menu open, and held
--- none.
+-- SBO's own pak. The closet's async loads of meshes of the same pak took 11 to 50 ms with SB's menu open. They held no
+-- frame.
 -- UKismetSystemLibrary::LoadAsset (exec 0x14482ba40) makes an action whose base constructor 0x1442bfcb0 calls
 -- RequestAsyncLoad 0x1445c5440: the load starts inside the call. StreamInternal 0x1445c4fc0 asks the package loader
 -- 0x1429c3970 by the package's name, so an asset the cooked registry does not list loads too. The exec adds an action at
 -- each call (0x1442c57f0) and looks for no earlier one of the same UUID. Build 26123051.
 local U=require('core.unreal')
 local Ahead={}
--- s an asset not in memory is waited for. Past it the caller loads it itself, which says what is missing.
--- shortcut: a slow disk holds that frame, wait longer while the package is in memory (Studio.SLOW_WAIT) if a log shows it
+-- s an asset not in memory is waited for. Past it the asset is late: the caller goes on without it and never loads it
+-- on the game thread (the closet's rule for Dress.LATE, whose paths these may be).
+-- shortcut: an asset a slow disk brings in later shows at the next preview only, wait longer while the package is in
+-- memory (Studio.SLOW_WAIT) if a log shows one
 Ahead.WAIT=1
+-- s without a poll after which an ask past its wait is dropped: its look went. The next need asks and waits anew. A
+-- late asset is asked again by a need that many s after its ask, with no wait.
+Ahead.DROP=1
 Ahead.UUID=3000000 -- LatentInfo UUIDs of their own (the closet's start at 0, 1000000 and 2000000).
 local KISMET='/Script/Engine.Default__KismetSystemLibrary'
 local function load_async(path,actor,uuid)
@@ -31,36 +36,51 @@ end
 -- o: log, actor() the world context and callback target of a load (nil: none now), clock.
 function Ahead.new(o)
     local clock=o.clock or os.clock
-    local asked,uuid,off={},Ahead.UUID,false -- asked: the clock of a path's ask, false once its wait is out.
-    local function ready(path)
-        if off or path==nil or path=='' then return true end
+    local asked,uuid,off={},Ahead.UUID,false -- asked: {at=, seen= (the clocks of the ask and the last poll), late=}.
+    -- The object at path, and whether that can be told.
+    local function find(path)
         local ok,x,told=pcall(function() return U.object_at(path,U.controller()) end)
-        if not (ok and told) then return true end -- No way to see it come in: loaded in its frame, as before.
-        x=U.valid(x)
-        if x then
-            asked[path]=nil
-            local read,in_now=pcall(done,x)
-            return not read or in_now
-        end
-        if asked[path]==false then return true end
-        if asked[path] then
-            if clock()-asked[path]<Ahead.WAIT then return false end
-            asked[path]=false
-            return true
-        end
+        return ok and U.valid(x) or nil,ok and told==true
+    end
+    -- path asked now. False when no load can be asked.
+    local function ask(path)
         local actor=U.valid(o.actor())
-        if not actor then return true end
+        if not actor then return false end
         uuid=uuid+1
         local went,why=pcall(load_async,path,actor,uuid)
         if not went then
             off=true
             o.log('stage: no async load ('..U.why(why)..'): assets load in their frame')
+        end
+        return went
+    end
+    local function ready(path)
+        if off or path==nil or path=='' then return true end
+        local x,told=find(path)
+        if not told then return true end -- No way to see it come in: loaded in its frame, as before.
+        if x then
+            asked[path]=nil
+            local read,in_now=pcall(done,x)
+            return not read or in_now
+        end
+        local a,now=asked[path],clock()
+        if a and a.late then
+            if now-a.at>Ahead.DROP and ask(path) then a.at=now end
             return true
         end
-        asked[path]=clock()
+        if a and now-a.at<Ahead.WAIT then a.seen=now; return false end
+        if a and now-a.seen<=Ahead.DROP then a.late=true; return true end
+        if not ask(path) then return true end
+        asked[path]={at=now,seen=now}
         return false
     end
     local self={}
+    -- Whether path is late: not in after its wait, nor since.
+    function self.late(path)
+        if not (asked[path] and asked[path].late) then return false end
+        if find(path) then asked[path]=nil end
+        return asked[path]~=nil
+    end
     -- True once each of paths is loaded through or no longer waited for. Each other one is asked at the first call.
     function self.ready(paths)
         local all=true

@@ -2,8 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- characters/ahead.lua over a fake engine: a path not in memory is asked async once and is not ready until its object
--- is loaded through. A path that is not in after Ahead.WAIT s, a finder that cannot tell, no stage to ask with and an
--- async call that raises all answer ready: the caller then loads it itself. stage_test.lua covers the stage over it.
+-- is loaded through. A path that is not in after Ahead.WAIT s answers ready and is late: no caller loads it. A finder
+-- that cannot tell, no stage to ask with and an async call that raises answer ready too: the caller then loads it
+-- itself. An ask nobody polls is dropped. stage_test.lua covers the stage over it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(x) return x end
 local U=require('core.unreal')
@@ -46,6 +47,24 @@ memory[B]=nil -- The collector took it: asked again.
 assert(not a.ready({B}) and #asked==2 and asked[2].uuid~=asked[1].uuid and asked[1].uuid>Ahead.UUID,'Asked again')
 now=now+Ahead.WAIT
 assert(a.ready({B}) and a.ready({B}) and #asked==2,'Not in after its wait: the caller loads it, no new wait')
+-- Late then: the caller never loads it on the game thread. Asked again by a later need, with no new wait. Late no more
+-- once it is found.
+assert(a.late(B) and not a.late(A),'Its wait is out')
+now=now+Ahead.DROP*2
+assert(a.ready({B}) and a.late(B) and #asked==3,'Asked again, not waited for: '..#asked)
+assert(a.ready({B}) and #asked==3,'Not at each call')
+memory[B]=object()
+assert(not a.late(B),'In: late no more')
+memory[B]=nil
+assert(not a.ready({B}) and not a.late(B) and #asked==4,'The collector took it: asked and waited for')
+-- An ask nobody polls any more (its look was dropped) is dropped once its wait is out. The asset came in, then the
+-- collector took it: a later need asks async again and waits. It was loaded on the game thread.
+now=now+Ahead.WAIT+Ahead.DROP*5
+assert(not a.ready({B}) and not a.late(B) and #asked==5,'A dropped ask: asked again, '..#asked)
+now=now+Ahead.WAIT/2
+assert(not a.ready({B}) and #asked==5,'Its own wait')
+now=now+Ahead.WAIT*0.6
+assert(a.ready({B}) and a.late(B),'Polled until its wait is out: late')
 -- No flag table: a found object counts as loaded.
 EObjectFlags=nil
 memory[B]=object()
