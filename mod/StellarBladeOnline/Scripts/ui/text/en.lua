@@ -1219,6 +1219,32 @@ return {
                 'Live it again. Then do better.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/). count: the tier's name (difficulty above), the missions done and
+    -- those a tier asks for. memory: the mission's number over its name. hidden and ending: a finale's name until it is
+    -- open, and until it was done once (its number, 1 to 3). first and paid: the reward's note before and after the
+    -- first clear at the tier. sure: Give up's first Select. about: the text of missions 1 to 12, then of every finale.
+    -- No text here tells what happens in the story.
+    screen={title='Missions',count='%s: %d of %d done',memory='EVE\'s memory %02d',squad='Squad',place='Open place',
+        boss='Boss',tier='Tier',reward='Reward',xp='Class XP',first='First clear at this tier',
+        paid='Earned at this tier',hidden='? ? ?',ending='Ending %d',
+        foot='Each mission is one of EVE\'s memories. Finish 1 to 12 and one ending to open the next tier.',
+        sure='Select Give up again to end this mission.',
+        keys={select='Select',tier='Tier',back='Back'},
+        why_fight='The mission screen closed: an enemy is near.',
+        why_away='The mission screen closed.',
+        about={'EVE\'s first day on Earth. Cross the ruined streets of Eidos 7. Abaddon waits at the end of them.',
+            'Go deeper into Eidos 7, through the flooded district. The Corrupter holds the way on.',
+            'The last stretch of Eidos 7, down to the crater. Gigas lives there.',
+            'A laboratory under the Wasteland, sealed for a long time. Something still moves in the dark.',
+            'Down into Matrix 11, the city under the ground. Something hunts in its tunnels.',
+            'Deeper into Matrix 11, through its old lower levels. A giant stands in the way.',
+            'The bottom of Matrix 11. What waits there knows EVE.',
+            'A second laboratory, far under the Great Desert. The way leads down.',
+            'A district of Eidos that only a few still remember. Follow the trail to its end.',
+            'Spire 4, the elevator to the sky. Belial guards the way up.',
+            'The top of Spire 4, high above the Earth. Demogorgon holds its core.',
+            'Back to the Wasteland, for the last piece EVE needs.',
+            'The end of EVE\'s memories. There are three ways it can end.'}},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

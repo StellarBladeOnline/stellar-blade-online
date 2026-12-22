@@ -968,6 +968,27 @@ return {
             'あのポッドには、彼女が戦い抜いたすべてが入っている。任務ごとに、彼女の記憶のひとつに入る。もう一度それを生きろ。そして、もっとうまくやれ。'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='ミッション',count='%s：%d/%d達成',memory='EVEの記憶 %02d',squad='部隊',place='空き',boss='ボス',tier='ティア',reward='報酬',
+        xp='クラス経験値',first='このティアでの初回達成',paid='このティアで獲得済み',hidden='? ? ?',ending='エンディング%d',
+        foot='ミッションはどれもEVEの記憶のひとつです。1～12とエンディング1つを達成すると次のティアが開きます。',sure='もう一度「Give up」を選ぶとミッションを終了します。',
+        keys={select='選択',tier='ティア',back='戻る'},why_fight='近くに敵がいるため、ミッション画面を閉じました。',why_away='ミッション画面を閉じました。',
+        about={
+            'EVEが地球に降りた最初の日。廃墟となったEidos 7の街を抜けろ。その先でAbaddonが待っている。',
+            '水没した区画を通り、Eidos 7のさらに奥へ進め。Corrupterが行く手を塞いでいる。',
+            'Eidos 7の最後の道のり。クレーターまで下りていけ。そこにはGigasが棲んでいる。',
+            '荒野の地下で長く封鎖されていた研究所。闇の中で、今も何かが動いている。',
+            '地下都市Matrix 11へ下りろ。トンネルの中で、何かが獲物を狙っている。',
+            '古い下層を抜け、Matrix 11のさらに奥へ。巨大な敵が行く手を阻む。',
+            'Matrix 11の最深部。そこで待つものは、EVEを知っている。',
+            '大砂漠の地下深くにある、もうひとつの研究所。道は下へと続いている。',
+            '今ではわずかな者しか覚えていない、Eidosの一区画。痕跡を最後までたどれ。',
+            '空へ続くエレベーター、Spire 4。Belialが上への道を守っている。',
+            '地上のはるか上、Spire 4の頂上。Demogorgonがその中枢を押さえている。',
+            '再び荒野へ。EVEに必要な最後のピースを手に入れろ。',
+            'EVEの記憶の終わり。その結末は3通りある。',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

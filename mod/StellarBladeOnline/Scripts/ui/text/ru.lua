@@ -1075,6 +1075,29 @@ return {
                 'воспоминаний. Проживи его снова. А потом сделай лучше.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Задания',count='%s: выполнено %d из %d',memory='Воспоминание EVE %02d',squad='Отряд',place='Свободно',
+        boss='Босс',tier='Уровень',reward='Награда',xp='Опыт класса',first='Первое прохождение на этом уровне',
+        paid='Получено на этом уровне',hidden='? ? ?',ending='Финал %d',
+        foot='Каждое задание – одно из воспоминаний EVE. Выполните задания с 1 по 12 и один финал, чтобы открыть следующий уровень.',
+        sure='Выберите Give up ещё раз, чтобы прервать задание.',keys={select='Выбрать',tier='Уровень',back='Назад'},
+        why_fight='Экран заданий закрыт: рядом враг.',why_away='Экран заданий закрыт.',
+        about={
+            'Первый день EVE на Земле. Пройдите по разрушенным улицам Eidos 7. В конце пути ждёт Abaddon.',
+            'Идите вглубь Eidos 7, через затопленный район. Путь дальше преграждает Corrupter.',
+            'Последний отрезок Eidos 7, вниз к кратеру. Там обитает Gigas.',
+            'Лаборатория под Пустошью, запечатанная много лет назад. Во тьме всё ещё что-то движется.',
+            'Вниз, в Matrix 11, город под землёй. В его туннелях что-то охотится.',
+            'Глубже в Matrix 11, через старые нижние ярусы. На пути стоит гигант.',
+            'Самое дно Matrix 11. То, что ждёт внизу, знакомо с EVE.',
+            'Вторая лаборатория, глубоко под Великой пустыней. Путь ведёт вниз.',
+            'Район Eidos, который помнят лишь немногие. Идите по следу до самого конца.',
+            'Spire 4, лифт в небо. Путь наверх охраняет Belial.',
+            'Вершина Spire 4, высоко над Землёй. Ядро под контролем Demogorgon.',
+            'Снова в Пустошь, за последней деталью, которая нужна EVE.',
+            'Конец воспоминаний EVE. Возможны три финала.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

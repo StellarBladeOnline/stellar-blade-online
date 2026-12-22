@@ -1103,6 +1103,30 @@ return {
                 'dela. Vive-a outra vez. Depois, faz melhor.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Missões',count='%s: %d de %d concluídas',memory='Memória %02d da EVE',squad='Esquadrão',
+        place='Lugar livre',boss='Chefe',tier='Nível',reward='Recompensa',xp='XP de classe',
+        first='Primeira conclusão neste nível',paid='Já recebido neste nível',hidden='? ? ?',ending='Final %d',
+        foot='Cada missão é uma das memórias da EVE. Conclui as missões 1 a 12 e um final para abrir o nível seguinte.',
+        sure='Seleciona Give up de novo para terminar esta missão.',
+        keys={select='Selecionar',tier='Nível',back='Voltar'},
+        why_fight='O ecrã de missões fechou: há um inimigo por perto.',why_away='O ecrã de missões fechou.',
+        about={
+            'O primeiro dia da EVE na Terra. Atravessa as ruas em ruínas de Eidos 7. Abaddon espera no fim delas.',
+            'Avança mais fundo em Eidos 7, pelo distrito inundado. O Corrupter barra o caminho.',
+            'O último troço de Eidos 7, a descer até à cratera. É lá que vive Gigas.',
+            'Um laboratório sob o Ermo, selado há muito tempo. Algo ainda se move no escuro.',
+            'Desce até Matrix 11, a cidade subterrânea. Há algo a caçar nos seus túneis.',
+            'Mais fundo em Matrix 11, pelos velhos pisos inferiores. Há um gigante no caminho.',
+            'O fundo de Matrix 11. O que lá espera conhece a EVE.',
+            'Um segundo laboratório, bem fundo sob o Grande Deserto. O caminho é a descer.',
+            'Um distrito de Eidos que poucos ainda recordam. Segue o rasto até ao fim.',
+            'Spire 4, o elevador para o céu. Belial guarda a subida.',
+            'O topo de Spire 4, muito acima da Terra. Demogorgon domina o núcleo.',
+            'De volta ao Ermo, em busca da última peça de que a EVE precisa.',
+            'O fim das memórias da EVE. Pode acabar de três maneiras.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

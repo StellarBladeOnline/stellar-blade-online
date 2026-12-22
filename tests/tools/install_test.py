@@ -209,6 +209,9 @@ with tempfile.TemporaryDirectory() as tmp:
                *(f'Scripts/fight/classes/emblems/{name}.png'
                  for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',
                               'splicer')),
+               # The emblems of Adam's missions screen (story/adam/ui/missions/art.lua's EMBLEMS).
+               *(f'Scripts/story/adam/ui/missions/emblems/{name}.png'
+                 for name in ('dawn', 'dusk', 'eclipse', 'abyss', 'void', 'extinction', 'squad')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
@@ -441,6 +444,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/density/commands', 'fight/density/density', 'fight/density/rules',
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
+                              'story/adam/ui/missions/art', 'story/adam/ui/missions/model', 'story/adam/ui/missions/view',
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
                               'story/adam/probe', 'story/adam/commands', 'story/adam/body/stand', 'story/adam/body/game', 'story/adam/body/holo',
                               'story/adam/body/load', 'story/adam/body/gestures', 'story/adam/talk/mouth',

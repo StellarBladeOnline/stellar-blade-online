@@ -1030,6 +1030,29 @@ return {
                 'ใช้ชีวิตในนั้นอีกครั้ง แล้วทำให้ดีกว่าเดิม'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='ภารกิจ',count='%s: เสร็จ %d จาก %d',memory='ความทรงจำของ EVE %02d',squad='หน่วย',place='ที่ว่าง',
+        boss='บอส',tier='ระดับ',reward='รางวัล',xp='XP ของคลาส',first='ผ่านครั้งแรกในระดับนี้',
+        paid='ได้รับแล้วในระดับนี้',hidden='? ? ?',ending='ฉากจบ %d',
+        foot='แต่ละภารกิจคือความทรงจำของ EVE หนึ่งเรื่อง ทำภารกิจที่ 1 ถึง 12 และฉากจบหนึ่งฉากให้ครบเพื่อเปิดระดับถัดไป',
+        sure='เลือก Give up อีกครั้งเพื่อยุติภารกิจนี้',keys={select='เลือก',tier='ระดับ',back='กลับ'},
+        why_fight='หน้าจอภารกิจปิดแล้ว: มีศัตรูอยู่ใกล้',why_away='หน้าจอภารกิจปิดแล้ว',
+        about={
+            'วันแรกของ EVE บนโลก ฝ่าถนนที่พังทลายของ Eidos 7 ไปจนสุดทาง ที่นั่น Abaddon กำลังรออยู่',
+            'ลึกเข้าไปใน Eidos 7 ผ่านย่านที่ถูกน้ำท่วม มี Corrupter ขวางทางไปต่ออยู่',
+            'ช่วงสุดท้ายของ Eidos 7 ลงไปจนถึงเครเตอร์ที่ Gigas อาศัยอยู่',
+            'ห้องทดลองใต้แดนร้างที่ถูกปิดผนึกมานาน ยังมีบางอย่างเคลื่อนไหวอยู่ในความมืด',
+            'ลงไปยัง Matrix 11 เมืองใต้ดิน มีบางอย่างออกล่าอยู่ในอุโมงค์',
+            'ลึกลงไปอีกใน Matrix 11 ผ่านชั้นล่างอันเก่าแก่ มียักษ์ยืนขวางทางอยู่',
+            'ก้นบึ้งของ Matrix 11 สิ่งที่รออยู่ที่นั่นรู้จัก EVE',
+            'ห้องทดลองแห่งที่สอง ลึกลงไปใต้ทะเลทรายใหญ่ เส้นทางทอดลงสู่เบื้องล่าง',
+            'ย่านหนึ่งของ Eidos ที่มีเพียงไม่กี่คนยังจำได้ ตามร่องรอยไปจนสุดทาง',
+            'Spire 4 ลิฟต์สู่ท้องฟ้า มี Belial เฝ้าทางขึ้นอยู่',
+            'ยอดของ Spire 4 สูงเหนือพื้นโลก แกนกลางของที่นี่อยู่ในมือของ Demogorgon',
+            'กลับไปยังแดนร้าง เพื่อชิ้นส่วนสุดท้ายที่ EVE ต้องการ',
+            'จุดสิ้นสุดของความทรงจำของ EVE ซึ่งจบลงได้สามแบบ',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

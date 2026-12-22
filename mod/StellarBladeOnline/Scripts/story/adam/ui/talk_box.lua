@@ -77,7 +77,7 @@ function Box.new(o)
             end
             word='select' -- A click outside the rows skips the line.
         end
-        if word=='left' or word=='right' then return end
+        if not (word=='up' or word=='down' or word=='select' or word=='back') then return end
         kit.sound(word=='back' and 'back' or word=='select' and 'select' or 'move')
         talk.nav(word)
         sync()

@@ -1092,6 +1092,29 @@ return {
                 'muistoistaan. Elä se uudelleen. Ja tee se sitten paremmin.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Tehtävät',count='%s: %d/%d tehty',memory='EVEn muisto %02d',squad='Ryhmä',place='Vapaa paikka',
+        boss='Pomo',tier='Taso',reward='Palkinto',xp='Luokan kokemus',first='Ensimmäinen läpäisy tällä tasolla',
+        paid='Ansaittu tällä tasolla',hidden='? ? ?',ending='Loppu %d',
+        foot='Jokainen tehtävä on yksi EVEn muistoista. Suorita tehtävät 1–12 ja yksi loppu, niin seuraava taso avautuu.',
+        sure='Lopeta tämä tehtävä valitsemalla Give up uudelleen.',keys={select='Valitse',tier='Taso',back='Takaisin'},
+        why_fight='Tehtäväruutu sulkeutui: vihollinen on lähellä.',why_away='Tehtäväruutu sulkeutui.',
+        about={
+            'EVEn ensimmäinen päivä Maassa. Kulje Eidos 7:n raunioituneiden katujen halki. Niiden päässä odottaa Abaddon.',
+            'Etene syvemmälle Eidos 7:ään tulvan peittämän kaupunginosan läpi. Corrupter tukkii tien eteenpäin.',
+            'Eidos 7:n viimeinen osuus, alas kraatterille. Siellä elää Gigas.',
+            'Laboratorio joutomaan alla, pitkään suljettuna. Jokin liikkuu yhä pimeässä.',
+            'Alas Matrix 11:een, maanalaiseen kaupunkiin. Jokin saalistaa sen tunneleissa.',
+            'Syvemmälle Matrix 11:een, sen vanhojen alakerrosten läpi. Tiellä seisoo jättiläinen.',
+            'Matrix 11:n pohja. Se, mikä siellä odottaa, tuntee EVEn.',
+            'Toinen laboratorio, syvällä Suuren aavikon alla. Tie johtaa alaspäin.',
+            'Eidosin kaupunginosa, jonka enää harva muistaa. Seuraa jälkiä loppuun asti.',
+            'Spire 4, hissi taivaalle. Belial vartioi tietä ylös.',
+            'Spire 4:n huippu, korkealla Maan yläpuolella. Demogorgon pitää sen ydintä hallussaan.',
+            'Takaisin joutomaalle hakemaan viimeistä osaa, jonka EVE tarvitsee.',
+            'EVEn muistojen loppu. Tarina voi päättyä kolmella tavalla.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

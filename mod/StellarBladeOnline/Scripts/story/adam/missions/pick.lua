@@ -29,4 +29,14 @@ function Pick.state(i,t,o)
     if o.open(i) then return 'open' end
     return 'locked',i>=Pick.FINALE and Pick.FINALE-1 or i-1
 end
+-- What counts at tier t: missions 1 to 12 done, and one for the finales however many are done. FINALE clears a tier.
+function Pick.clears(t,o)
+    local n,finale=0,0
+    for i=1,Pick.COUNT do
+        if o.done_at(i,t) then
+            if i<Pick.FINALE then n=n+1 else finale=1 end
+        end
+    end
+    return n+finale
+end
 return Pick

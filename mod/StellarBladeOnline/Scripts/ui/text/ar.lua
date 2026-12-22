@@ -1046,6 +1046,29 @@ return {
             'تلك الكبسولة تحفظ كل ما قاتلت خلاله. كل مهمة تضعك داخل إحدى ذكرياتها. عِشها من جديد. ثم افعل ما هو أفضل.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='المهام',count='%s: أُنجزت %d من %d',memory='ذكرى EVE %02d',squad='الفرقة',place='مكان شاغر',
+        boss='الزعيم',tier='المستوى',reward='المكافأة',xp='خبرة الفئة',first='أول إتمام في هذا المستوى',
+        paid='كُسبت في هذا المستوى',hidden='? ? ?',ending='النهاية %d',
+        foot='كل مهمة هي إحدى ذكريات EVE. أنهِ المهام من 1 إلى 12 ونهاية واحدة لفتح المستوى التالي.',
+        sure='اختر Give up مرة أخرى للانسحاب من هذه المهمة.',keys={select='اختيار',tier='المستوى',back='رجوع'},
+        why_fight='أُغلقت شاشة المهام: يوجد عدو قريب.',why_away='أُغلقت شاشة المهام.',
+        about={
+            'أول يوم تقضيه EVE على الأرض. اعبر شوارع Eidos 7 المدمرة. في نهايتها ينتظر Abaddon.',
+            'توغّل أكثر في Eidos 7 عبر الحي المغمور بالمياه. يسد Corrupter الطريق أمامك.',
+            'المرحلة الأخيرة من Eidos 7، نزولًا إلى الحفرة. هناك يعيش Gigas.',
+            'مختبر تحت الأرض القاحلة، مغلق منذ زمن طويل. ما زال شيء ما يتحرك في الظلام.',
+            'انزل إلى Matrix 11، المدينة القابعة تحت الأرض. شيء ما يطارد فرائسه في أنفاقها.',
+            'توغّل أكثر في Matrix 11 عبر طوابقها السفلى القديمة. يقف عملاق في الطريق.',
+            'قاع Matrix 11. ما ينتظر هناك يعرف EVE.',
+            'مختبر ثانٍ على عمق كبير تحت الصحراء الكبرى. الطريق يقود إلى الأسفل.',
+            'حي من أحياء Eidos لا يتذكره اليوم سوى قلة. اتبع الأثر حتى نهايته.',
+            'إلى Spire 4، المصعد نحو السماء. يحرس Belial الطريق إلى الأعلى.',
+            'قمة Spire 4، عاليًا فوق الأرض. يسيطر Demogorgon على نواتها.',
+            'العودة إلى الأرض القاحلة، من أجل آخر قطعة تحتاج إليها EVE.',
+            'نهاية ذكريات EVE. يمكن أن تنتهي بثلاث طرق.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

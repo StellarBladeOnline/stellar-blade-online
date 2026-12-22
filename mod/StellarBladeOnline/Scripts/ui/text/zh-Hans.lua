@@ -907,6 +907,27 @@ return {
             '那个舱里存着她一路奋战的一切。每次任务都会把你带进她的一段记忆。重新经历它。然后做得更好。'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='任务',count='%s：已完成%d/%d',memory='EVE的记忆 %02d',squad='小队',place='空位',boss='首领',tier='层级',reward='奖励',
+        xp='职业经验',first='此层级首次完成',paid='此层级已获得',hidden='? ? ?',ending='结局%d',
+        foot='每个任务都是EVE的一段记忆。完成任务1至12和一个结局，即可开启下一层级。',sure='再次选中“Give up”将结束此任务。',
+        keys={select='选中',tier='层级',back='返回'},why_fight='附近有敌人，任务界面已关闭。',why_away='任务界面已关闭。',
+        about={
+            'EVE来到地球的第一天。穿过Eidos 7沦为废墟的街道。Abaddon在尽头等待。',
+            '穿过被水淹没的城区，深入Eidos 7。Corrupter挡住了前路。',
+            'Eidos 7的最后一段路，一直向下通往环形山。Gigas就栖息在那里。',
+            '荒原地下的一座实验室，已封闭多年。黑暗中仍有东西在活动。',
+            '下到地底之城Matrix 11。有什么东西正在隧道里狩猎。',
+            '穿过老旧的下层区域，继续深入Matrix 11。一个庞然大物挡住了去路。',
+            'Matrix 11的最底层。等在那里的东西认识EVE。',
+            '另一座实验室，深藏在大沙漠地下。通道一直向下延伸。',
+            'Eidos的一片城区，如今只有少数人还记得。循着踪迹走到尽头。',
+            'Spire 4，通往天空的电梯。Belial守着向上的路。',
+            'Spire 4的顶端，高悬于地球之上。Demogorgon占据着它的核心。',
+            '重返荒原，寻找EVE所需的最后一块拼图。',
+            'EVE记忆的终点。结局有三种可能。',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

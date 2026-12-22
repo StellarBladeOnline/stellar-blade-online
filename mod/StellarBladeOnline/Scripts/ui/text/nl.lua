@@ -1095,6 +1095,30 @@ return {
                 'haar herinneringen. Beleef het opnieuw. En doe het dan beter.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Missies',count='%s: %d van %d voltooid',memory='EVE\'s herinnering %02d',squad='Squad',
+        place='Vrije plek',boss='Baas',tier='Niveau',reward='Beloning',xp='Klasse-XP',
+        first='Eerste voltooiing op dit niveau',paid='Verdiend op dit niveau',hidden='? ? ?',ending='Einde %d',
+        foot='Elke missie is een van EVE\'s herinneringen. Voltooi 1 tot en met 12 en één einde om het volgende niveau te openen.',
+        sure='Kies nogmaals Give up om deze missie te beëindigen.',
+        keys={select='Selecteren',tier='Niveau',back='Terug'},
+        why_fight='Het missiescherm is gesloten: er is een vijand dichtbij.',why_away='Het missiescherm is gesloten.',
+        about={
+            'EVE\'s eerste dag op aarde. Trek door de verwoeste straten van Eidos 7. Aan het einde wacht Abaddon.',
+            'Ga dieper Eidos 7 in, door de overstroomde wijk. De Corrupter verspert de weg.',
+            'Het laatste stuk van Eidos 7, omlaag naar de krater. Daar leeft Gigas.',
+            'Een laboratorium onder de Woestenij, al lange tijd verzegeld. In het donker beweegt nog iets.',
+            'Omlaag naar Matrix 11, de stad onder de grond. Er jaagt iets in de tunnels.',
+            'Dieper Matrix 11 in, door de oude onderste verdiepingen. Een reus verspert de weg.',
+            'De bodem van Matrix 11. Wat daar wacht, weet wie EVE is.',
+            'Een tweede laboratorium, diep onder de Grote Woestijn. De weg leidt omlaag.',
+            'Een wijk van Eidos die nog maar weinigen zich herinneren. Volg het spoor tot het einde.',
+            'Spire 4, de lift naar de hemel. Belial bewaakt de weg omhoog.',
+            'De top van Spire 4, hoog boven de aarde. Demogorgon beheerst de kern.',
+            'Terug naar de Woestenij, voor het laatste stuk dat EVE nodig heeft.',
+            'Het einde van EVE\'s herinneringen. Het kan op drie manieren aflopen.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

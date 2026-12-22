@@ -1088,6 +1088,29 @@ return {
                 'sokar. Yeniden yaşa. Sonra daha iyisini yap.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Görevler',count='%s: %d / %d tamamlandı',memory='EVE\'in anısı %02d',squad='Takım',place='Boş yer',
+        boss='Boss',tier='Seviye',reward='Ödül',xp='Sınıf XP\'si',first='Bu seviyede ilk tamamlama',
+        paid='Bu seviyede kazanıldı',hidden='? ? ?',ending='%d. Son',
+        foot='Her görev EVE\'in anılarından biridir. Sonraki seviyeyi açmak için 1-12 arası görevleri ve bir sonu bitir.',
+        sure='Bu görevi sonlandırmak için Give up\'ı yeniden seç.',keys={select='Seç',tier='Seviye',back='Geri'},
+        why_fight='Görev ekranı kapandı: yakınında bir düşman var.',why_away='Görev ekranı kapandı.',
+        about={
+            'EVE\'in Dünya\'daki ilk günü. Eidos 7\'nin harap sokaklarından geç. Yolun sonunda Abaddon bekliyor.',
+            'Su basmış bölgeden geçip Eidos 7\'nin derinlerine ilerle. Corrupter yolu tutuyor.',
+            'Eidos 7\'nin kratere inen son kısmı. Gigas orada yaşıyor.',
+            'Çorak Topraklar\'ın altında, uzun süredir mühürlü bir laboratuvar. Karanlıkta hâlâ bir şey kıpırdıyor.',
+            'Yer altındaki şehir Matrix 11\'e in. Tünellerinde bir şey av peşinde.',
+            'Eski alt katlardan geçip Matrix 11\'in daha derinlerine in. Yolu bir dev kesiyor.',
+            'Matrix 11\'in dibi. Orada bekleyen şey EVE\'i tanıyor.',
+            'Büyük Çöl\'ün çok altında ikinci bir laboratuvar. Yol aşağı iniyor.',
+            'Eidos\'un artık çok az kişinin hatırladığı bir bölgesi. İzi sonuna kadar takip et.',
+            'Spire 4, göğe çıkan asansör. Yukarı giden yolu Belial koruyor.',
+            'Spire 4\'ün tepesi, Dünya\'nın çok üstünde. Çekirdeği Demogorgon\'un elinde.',
+            'EVE\'in ihtiyaç duyduğu son parça için Çorak Topraklar\'a dönüş.',
+            'EVE\'in anılarının sonu. Üç farklı şekilde bitebilir.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

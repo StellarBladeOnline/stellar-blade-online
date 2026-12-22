@@ -29,6 +29,7 @@ local UMG={'UserWidget','WidgetTree','CanvasPanel','Border','TextBlock','Image',
 local GAME_FONT,ENGINE_FONT='/Game/Art/Font/Bold.Bold','/Engine/EngineFonts/Roboto.Roboto'
 local DOTS='/Game/Art/UI/Texture/HUD/Gauge/Hp_Dot1_5x.Hp_Dot1_5x'
 local HIT_TEST_INVISIBLE,TILE_BOTH=3,3 -- ESlateVisibility, ESlateBrushTileType.
+local DRAW_BOX=1 -- ESlateBrushDrawType: the brush's corners keep their size, its edges and middle stretch.
 local function ms(since) return (os.clock()-since)*1000 end
 local function need(value,why) -- assert's check, its message without a source position (it goes to the log as is).
     if not value then error(why,0) end
@@ -134,7 +135,7 @@ for _,class in ipairs({'/Script/Engine.PlayerController',STATICS,WIDGETS,LANGUAG
     CLASSES[#CLASSES+1]=class
 end
 -- Text styles: font and size in layout units (UI-DESIGN 3.2's typography).
-local STYLES={title={'Bold',56},item={'Bold',40},name={'Bold',36},hint={'Bold',30},body={'Mideum',34},
+local STYLES={display={'Bold',78},title={'Bold',56},item={'Bold',40},name={'Bold',36},hint={'Bold',30},body={'Mideum',34},
     status={'Mideum',30},head={'Mideum',28},num={'AGENCYB',30},label={'FZSHANGYTJW',30}}
 local VISIBLE,COLLAPSED,SELF_HIT=0,1,4 -- ESlateVisibility: hit, none, children only.
 -- Row height; tween seconds; slide units; rebuilds in a row for a root that left the viewport, then off; units an
@@ -404,6 +405,41 @@ function Ui.kit(opts)
                     local x2=alive(w)
                     return x2~=nil and pcall(function() x2:SetBrushFromTexture(t,true) end)
                 end}
+        end
+        -- An image whose texture is one of SB's slot frames: drawn as a box, its margin (a fraction of the texture) kept
+        -- unstretched on each side (SB's own slots: 0.3 of a 256 texture, drawn 62 past the slot). b.image's view; clear
+        -- until its texture is set. A brush that refuses the box draws nothing: a stretched frame would look broken.
+        function b.slice(x,y,width,height,margin,tint)
+            local w=image(x,y,width,height,nil,THEME.clear)
+            local boxed=pcall(function()
+                local brush=value_of(w.o.Brush)
+                brush.DrawAs=DRAW_BOX
+                local m=value_of(brush.Margin)
+                m.Left,m.Top,m.Right,m.Bottom=margin,margin,margin,margin
+            end) and value_of(w.o.Brush).DrawAs==DRAW_BOX
+            if not boxed then n.look['box brush did not take']=true end
+            local shown,set=tint or THEME.white,false
+            return {show=function(on) show_w(w,on) end,move=mover(w,x,y),
+                tint=function(c)
+                    if c==shown then return end
+                    shown=c
+                    if set then upd(w,function(x2) x2:SetColorAndOpacity(c) end) end
+                end,
+                texture=function(t)
+                    local x2=boxed and alive(w)
+                    set=x2 and pcall(function() x2:SetBrushFromTexture(t,true); x2:SetColorAndOpacity(shown) end) or false
+                    return set
+                end}
+        end
+        -- An area without a look that takes the mouse in a hit group: hovered().
+        function b.zone(x,y,width,height)
+            local w=image(x,y,width,height,nil,THEME.clear)
+            if g.hit then w.v,w.on=VISIBLE,VISIBLE; w.o:SetVisibility(VISIBLE) end
+            return {show=function(on) show_w(w,on) end,hovered=function()
+                local on=false
+                upd(w,function(x2) on=x2:IsHovered()==true end)
+                return on
+            end}
         end
         -- Dots of the HUD's gauges ('big': its 15-unit dots, 'small': the 10-unit ones), cols by rows, tiled, lit over
         -- empty: set(lit, shown), lit columns of the shown ones (all unless said).

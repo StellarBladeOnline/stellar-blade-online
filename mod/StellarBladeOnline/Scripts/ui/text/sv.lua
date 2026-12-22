@@ -1071,6 +1071,29 @@ return {
                 'minnen. Upplev det igen. Och gör det sedan bättre.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Uppdrag',count='%s: %d av %d klara',memory='EVEs minne %02d',squad='Trupp',place='Ledig plats',
+        boss='Boss',tier='Nivå',reward='Belöning',xp='Klass-XP',first='Första gången på den här nivån',
+        paid='Intjänat på den här nivån',hidden='? ? ?',ending='Slut %d',
+        foot='Varje uppdrag är ett av EVEs minnen. Klara 1 till 12 och ett slut för att öppna nästa nivå.',
+        sure='Välj Give up igen för att avsluta det här uppdraget.',keys={select='Välj',tier='Nivå',back='Tillbaka'},
+        why_fight='Uppdragsskärmen stängdes: en fiende är nära.',why_away='Uppdragsskärmen stängdes.',
+        about={
+            'EVEs första dag på jorden. Ta dig genom de förstörda gatorna i Eidos 7. Där de slutar väntar Abaddon.',
+            'Gå djupare in i Eidos 7, genom det översvämmade kvarteret. Corrupter spärrar vägen framåt.',
+            'Den sista sträckan av Eidos 7, ner till kratern. Där lever Gigas.',
+            'Ett laboratorium under Ödemarken, förseglat sedan länge. Något rör sig fortfarande i mörkret.',
+            'Ner i Matrix 11, staden under marken. Något är på jakt i tunnlarna.',
+            'Djupare ner i Matrix 11, genom de gamla nedre våningarna. En jätte står i vägen.',
+            'Botten av Matrix 11. Det som väntar där vet vem EVE är.',
+            'Ännu ett laboratorium, djupt under Stora öknen. Vägen leder nedåt.',
+            'En stadsdel i Eidos som bara några få fortfarande minns. Följ spåret till slutet.',
+            'Spire 4, hissen till himlen. Belial vaktar vägen upp.',
+            'Toppen av Spire 4, högt ovanför jorden. Demogorgon har makten över kärnan.',
+            'Tillbaka till Ödemarken för att hitta den sista delen EVE behöver.',
+            'Slutet på EVEs minnen. Det kan sluta på tre sätt.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

@@ -1052,7 +1052,12 @@ function builder(group)
         g.texture=function(t) g.t=t; return true end -- The guide's art.
         return g
     end
-    for _,kind in ipairs({'image','dots','hp','shield','cubes','bar','shade'}) do b[kind]=gauge end
+    for _,kind in ipairs({'image','dots','hp','shield','cubes','bar','shade','slice'}) do b[kind]=gauge end
+    function b.zone()
+        local z={}
+        z.hovered=function() return z.hover==true end
+        return z
+    end
     function b.text(_,_,s)
         local t={s=s,on=true}
         t.set,t.color,t.show=function(v) t.s=v end,function(c) t.c=c end,function(on) t.on=on end

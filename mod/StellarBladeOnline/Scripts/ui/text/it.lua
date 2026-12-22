@@ -1112,6 +1112,31 @@ return {
                 'ricordi. Rivivilo. Poi fai di meglio.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='Missioni',count='%s: %d/%d completate',memory='Ricordo di EVE %02d',squad='Squadra',place='Posto libero',
+        boss='Boss',tier='Livello',reward='Ricompensa',xp='ESP di classe',first='Prima vittoria a questo livello',
+        paid='Ottenuta a questo livello',hidden='? ? ?',ending='Finale %d',
+        foot='Ogni missione è un ricordo di EVE. Completa le missioni da 1 a 12 e un finale per aprire il livello successivo.',
+        sure='Seleziona di nuovo Give up per lasciare la missione.',
+        keys={select='Seleziona',tier='Livello',back='Indietro'},
+        why_fight='La schermata missioni si è chiusa: un nemico è vicino.',
+        why_away='La schermata missioni si è chiusa.',
+        about={
+            'Il primo giorno di EVE sulla Terra. Attraversa le strade in rovina di Eidos 7. In fondo ti aspetta Abaddon.',
+            'Addentrati in Eidos 7, attraverso il quartiere allagato. Il Corrupter blocca il passaggio.',
+            'L\'ultimo tratto di Eidos 7, giù fino al cratere. È lì che vive Gigas.',
+            'Un laboratorio sotto la Terra desolata, sigillato da molto tempo. Qualcosa si muove ancora nel buio.',
+            'Scendi a Matrix 11, la città sotterranea. Qualcosa va a caccia nei suoi tunnel.',
+            'Più a fondo in Matrix 11, attraverso i vecchi piani inferiori. Un gigante sbarra la strada.',
+            'Il fondo di Matrix 11. Ciò che attende laggiù conosce EVE.',
+            'Un secondo laboratorio, nelle profondità del Grande Deserto. La strada porta in basso.',
+            'Un quartiere di Eidos che solo pochi ricordano ancora. Segui le tracce fino in fondo.',
+            'Spire 4, l\'ascensore per il cielo. Belial sorveglia la salita.',
+            'La cima di Spire 4, molto al di sopra della Terra. Demogorgon ne controlla il nucleo.',
+            'Ritorno alla Terra desolata, per l\'ultimo pezzo che serve a EVE.',
+            'La fine dei ricordi di EVE. Può concludersi in tre modi.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',

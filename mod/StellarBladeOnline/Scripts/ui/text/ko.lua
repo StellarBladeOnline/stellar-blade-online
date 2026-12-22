@@ -975,6 +975,27 @@ return {
             '저 포드에는 그녀가 싸워 온 모든 것이 담겨 있어. 임무마다 그녀의 기억 하나로 들어가게 돼. 다시 겪어 봐. 그리고 더 잘해 내.'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions screen (story/adam/ui/missions/): en.lua's comment says what each text is.
+    screen={
+        title='임무',count='%s: %d/%d 완료',memory='EVE의 기억 %02d',squad='분대',place='빈자리',boss='보스',tier='티어',reward='보상',
+        xp='클래스 경험치',first='이 티어에서 첫 완료 시',paid='이 티어에서 획득함',hidden='? ? ?',ending='엔딩 %d',
+        foot='각 임무는 EVE의 기억 중 하나입니다. 임무 1~12와 엔딩 하나를 완료하면 다음 티어가 열립니다.',sure='\'Give up\'을 다시 선택하면 이 임무를 종료합니다.',
+        keys={select='선택',tier='티어',back='뒤로'},why_fight='근처에 적이 있어 임무 화면을 닫았습니다.',why_away='임무 화면을 닫았습니다.',
+        about={
+            'EVE가 지구에 내려온 첫날. 폐허가 된 Eidos 7의 거리를 가로질러라. 그 끝에서 Abaddon이 기다린다.',
+            '물에 잠긴 구역을 지나 Eidos 7 더 깊은 곳으로 들어가라. Corrupter가 앞길을 막고 있다.',
+            'Eidos 7의 마지막 구간. 크레이터까지 내려가라. 그곳에는 Gigas가 살고 있다.',
+            '황무지 지하에 오랫동안 봉쇄되어 있던 연구소. 어둠 속에서 아직도 무언가가 움직인다.',
+            '지하 도시 Matrix 11으로 내려가라. 터널 안에서 무언가가 사냥감을 노리고 있다.',
+            '오래된 하층부를 지나 Matrix 11 더 깊은 곳으로 들어가라. 거대한 적이 길을 막고 있다.',
+            'Matrix 11의 가장 깊은 곳. 그곳에서 기다리는 무언가는 EVE를 알고 있다.',
+            '대사막 지하 깊은 곳에 있는 또 하나의 연구소. 길은 아래로 이어진다.',
+            '이제는 몇 사람만 기억하는 Eidos의 한 구역. 흔적을 끝까지 따라가라.',
+            '하늘로 이어지는 엘리베이터, Spire 4. Belial이 위로 가는 길을 지키고 있다.',
+            '지상에서 아득히 높은 Spire 4의 꼭대기. Demogorgon이 그 중심부를 차지하고 있다.',
+            '다시 황무지로. EVE에게 필요한 마지막 조각을 찾아라.',
+            'EVE의 기억, 그 끝. 결말은 세 가지다.',
+        }},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
