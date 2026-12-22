@@ -71,8 +71,9 @@ Steam Deck, Discord must run as well (Desktop Mode, or the Flatpak added as a no
 - At start the glue also reads Steam's launch command line (`GetLaunchCommandLine`) and takes a `+connect_lobby`
   from it when the process command line has none.
 - `online/presence/presence_worker.inc` (in `glue/tick.cpp`) runs the Discord pipe on a thread of its own. It opens
-  `discord-ipc-0` to `-9`, waits for READY and sends the activity at most once per 15 s. A clear goes at once. Its
-  lines start with `discord:`.
+  `discord-ipc-0` to `-9`, waits for READY and sends the activity at most once per 15 s. A clear goes at once. A
+  fault in the thread turns the Discord part off until the game restarts, with one log line. Its lines start with
+  `discord:`.
 
 Not built yet: the SBO server's follow token for `+sbo_follow` and the Steam group of a party that enters a public
 match together.

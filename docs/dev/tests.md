@@ -2453,6 +2453,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `ROWS` in order (with the EffectTable row `P_Eve_Tachy_Skill_ChainSpin1_Use`),
   `world/maps/matrix13/level/boss_rows.lua`'s `ROWS` and `GARDENER` are `fight/bosses/lion_rows.lua`'s. The Night
   Operation shop's cut items are ItemTable rows of the lion batch, or of the bolt batch for the Shock Bolt;
+- `native_threads_test.py`: each function `native/src` gives to `CreateThread` calls one of its file that holds a
+  `__try`, so an access violation on that thread does not end the game;
 - `matchmaking_scan_test.py`: a scan that fails if any script or native source could reach the game's matchmaking (see
   [online/modes/nightop-previews.md](../online/modes/nightop-previews.md#how-the-original-matchmaking-is-blocked)).
   Score attack's `online/modes/scoreattack/run.lua` holds one guarded `CreateSBZoneEvent` (the heal row only), its

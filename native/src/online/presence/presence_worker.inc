@@ -19,13 +19,13 @@ namespace dp = sbo::presence::discord;
 std::mutex presence_m;
 std::string presence_want;               // The activity JSON to show, "" to show none.
 std::vector<std::string> presence_lines; // The thread's log lines, for the worker's say().
-std::atomic<bool> presence_started{false};
+std::atomic<bool> presence_started{false}, presence_faulted{false};
 uint64_t presence_next_read = 0;
 std::string presence_last_line; // The last state line the worker logged.
 sbo::presence::State presence_now; // The last state read that holds (fresh, this Lua run, not sbo off).
 bool presence_shown = false;
 uint64_t presence_seen_ms = 0; // When sbo-presence.txt was last there.
-bool presence_no_id_logged = false;
+bool presence_no_id_logged = false, presence_fault_logged = false;
 
 void presence_log(const std::string &line) {
   std::lock_guard<std::mutex> g(presence_m);
@@ -33,9 +33,9 @@ void presence_log(const std::string &line) {
     presence_lines.push_back(line);
 }
 
-// The thread: one pipe at a time, a frame reader, the pace and the retry. Never returns.
-DWORD WINAPI presence_thread(void *) {
-  HANDLE pipe = INVALID_HANDLE_VALUE;
+// The thread's work: one pipe at a time, a frame reader, the pace and the retry. Comes back after a C++ exception only
+// (out of memory, for example).
+void presence_loop(HANDLE &pipe) try {
   dp::Reader reader;
   dp::Pace pace;
   dp::Retry retry;
@@ -135,6 +135,25 @@ DWORD WINAPI presence_thread(void *) {
     }
     Sleep(250);
   }
+} catch (...) {
+}
+
+// Access violations are SEH, which catch (...) never sees under /EHsc: a fault ends the Discord part instead of taking
+// the game down. No C++ object lives in this function, as in glue/auth.h's guarded_work().
+void presence_guarded(HANDLE *pipe) {
+  __try {
+    presence_loop(*pipe);
+  } __except (EXCEPTION_EXECUTE_HANDLER) {
+  }
+}
+
+DWORD WINAPI presence_thread(void *) {
+  HANDLE pipe = INVALID_HANDLE_VALUE;
+  presence_guarded(&pipe);
+  if (pipe != INVALID_HANDLE_VALUE)
+    CloseHandle(pipe); // Discord takes the activity down with its pipe.
+  presence_faulted = true; // presence_pass logs it.
+  return 0;
 }
 
 // The file's age in ms, or UINT64_MAX when it cannot be read.
@@ -160,10 +179,9 @@ bool presence_state(sbo::presence::State &out) {
 // the thread (started at the first ask).
 void presence_pass(uint64_t now_ms) {
   std::vector<std::string> lines;
-  {
-    std::lock_guard<std::mutex> g(presence_m);
+  // Never waited for: a fault inside the thread's own lock would hold it for good.
+  if (std::unique_lock<std::mutex> g(presence_m, std::try_to_lock); g)
     lines.swap(presence_lines);
-  }
   for (const std::string &l : lines)
     say(l);
   if (now_ms < presence_next_read || dir.empty())
@@ -191,6 +209,13 @@ void presence_pass(uint64_t now_ms) {
     if (!want.empty() && !presence_no_id_logged) {
       presence_no_id_logged = true;
       say("discord: off: this build has no Discord application ID");
+    }
+    return;
+  }
+  if (presence_faulted) {
+    if (!presence_fault_logged) {
+      presence_fault_logged = true;
+      say("discord: off until the game restarts: a fault in its thread");
     }
     return;
   }
