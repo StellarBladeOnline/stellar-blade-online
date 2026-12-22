@@ -1079,7 +1079,7 @@ return {
                 first_online={{{'aria','Sinut siis Lily lähetti. Annas kun arvaan. Hän sanoi minua äreäksi.'},
                     {'eve','Olen EVE. Lily sanoi, että voisit auttaa.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Koulutan niitä, jotka aikovat pysyä hengissä.'},
-                    {'aria','Adam odottaa tehtäviesi kanssa. Hän ei lähetä ketään ilman oppia. Valitse yksi.'}}},
+                    {'aria','Adam odottaa tehtäviesi kanssa. Hän ei lähetä ketään ilman oppia. Valitse yksi, voit aina palata.'}}},
                 handoff={{{'aria','Hyvä. Mene nyt Adamin luo. Hän odottaa.'}}},
                 none_solo={{{'aria','Taas täällä, eikä vieläkään oppia. Päätä. Naytiba ei odota sinua.'}}},
                 common_solo={{{'aria','Yhä yhtenä kappaleena. Hyvä. Mitä tarvitset?'}},

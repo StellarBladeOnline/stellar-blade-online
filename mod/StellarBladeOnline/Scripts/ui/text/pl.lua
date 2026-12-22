@@ -1071,7 +1071,7 @@ return {
                 first_online={{{'aria','Więc to ciebie przysłała Lily. Niech zgadnę. Nazwała mnie zrzędą.'},
                     {'eve','Jestem EVE. Lily mówiła, że możesz pomóc.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Szkolę tych, którzy zamierzają przeżyć.'},
-                    {'aria','Adam czeka z twoimi misjami. Nikogo nie wyśle bez dyscypliny. Wybierz jedną.'}}},
+                    {'aria','Adam czeka z twoimi misjami. Nikogo nie wyśle bez dyscypliny. Wybierz jedną, zawsze możesz wrócić.'}}},
                 handoff={{{'aria','Dobrze. Teraz idź do Adama. Czeka.'}}},
                 none_solo={{{'aria','Znowu tutaj i wciąż bez dyscypliny. Zdecyduj się. Naytiba nie będą czekać.'}}},
                 common_solo={{{'aria','Wciąż w jednym kawałku. Dobrze. Czego potrzebujesz?'}},

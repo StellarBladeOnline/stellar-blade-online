@@ -884,7 +884,7 @@ return {
                 first_online={{{'aria','原來Lily派來的就是你。讓我猜猜，她說我脾氣差。'},
                     {'eve','我是EVE。Lily說你能幫忙。'},
                     {'aria','Lieutenant Aria，Starfall Squad。我訓練那些打算活下去的人。'},
-                    {'aria','Adam帶著你的任務在等你。沒有專長，他誰也不派出去。選一門。'}}},
+                    {'aria','Adam帶著你的任務在等你。沒有專長，他誰也不派出去。選一門，隨時可以回來。'}}},
                 handoff={{{'aria','很好。現在去找Adam。他在等你。'}}},
                 none_solo={{{'aria','又來了，還是沒有專長。快決定。Naytiba不會等你。'}}},
                 common_solo={{{'aria','還完好無損。很好。需要什麼？'}},

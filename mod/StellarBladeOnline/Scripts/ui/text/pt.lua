@@ -1090,7 +1090,7 @@ return {
                 first_online={{{'aria','Então és tu que a Lily mandou. Deixa-me adivinhar. Disse que eu era rabugenta.'},
                     {'eve','Sou a EVE. A Lily disse que podias ajudar.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Treino quem pretende continuar vivo.'},
-                    {'aria','O Adam está à tua espera com as tuas missões. Não manda ninguém sair sem uma disciplina. Escolhe uma.'}}},
+                    {'aria','O Adam está à tua espera com as tuas missões. Não manda ninguém sair sem uma disciplina. Escolhe uma, podes sempre voltar.'}}},
                 handoff={{{'aria','Bom. Agora vai ter com o Adam. Ele está à espera.'}}},
                 none_solo={{{'aria','Outra vez aqui, e ainda sem disciplina. Decide-te. Os Naytiba não esperam.'}}},
                 common_solo={{{'aria','Ainda de pé. Bom. De que precisas?'}},

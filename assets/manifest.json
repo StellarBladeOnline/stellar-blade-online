@@ -952,17 +952,17 @@
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.16"
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.ucas": {
-    "sha256": "b7b0acc76191629ce608479d6740cf9f3b7fd93ea70a49ddf7d02cee599209de",
-    "size": 960569,
-    "version": "2026.12.18"
+    "sha256": "4d38e14574e8d3e4708084aa0a6e9381463b13da6c71569e071cf489af13ff29",
+    "size": 965112,
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.utoc": {
-    "sha256": "514d02eda293d692603c5ccb48d50286b92fd4109967354e76c4db96d9919163",
+    "sha256": "34ac1770a37eee8d4d76cc13b008a26bfc8e00c72b40bfbb0f926e842994472d",
     "size": 7325,
-    "version": "2026.12.18"
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBOLilyVoice/zSBO_LilyVoice_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",

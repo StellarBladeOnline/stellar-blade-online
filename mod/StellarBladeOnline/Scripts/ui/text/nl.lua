@@ -1079,7 +1079,7 @@ return {
                 first_online={{{'aria','Dus jij bent degene die Lily stuurde. Laat me raden. Ze noemde me chagrijnig.'},
                     {'eve','Ik ben EVE. Lily zei dat je kon helpen.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Ik train wie van plan is in leven te blijven.'},
-                    {'aria','Adam wacht met je missies. Hij stuurt niemand op pad zonder discipline. Kies er een.'}}},
+                    {'aria','Adam wacht met je missies. Hij stuurt niemand op pad zonder discipline. Kies er een, je kunt altijd terugkomen.'}}},
                 handoff={{{'aria','Goed. Ga nu naar Adam. Hij wacht.'}}},
                 none_solo={{{'aria','Weer terug, en nog steeds geen discipline. Kies. De Naytiba wachten niet op je.'}}},
                 common_solo={{{'aria','Nog heel. Goed. Wat heb je nodig?'}},

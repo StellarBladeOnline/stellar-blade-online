@@ -1204,7 +1204,7 @@ return {
                 first_online={{{'aria',"So you're the one Lily sent. Let me guess. She called me grumpy."},
                     {'eve',"I'm EVE. Lily said you could help."},
                     {'aria',"Lieutenant Aria, Starfall Squad. I train the ones who mean to stay alive."},
-                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one."}}},
+                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one, you can always come back."}}},
                 handoff={{{'aria',"Good. Now go see Adam. He's waiting."}}},
                 none_solo={{{'aria',"Back again, and still no discipline. Decide. The Naytiba won't wait for you."}}},
                 common_solo={{{'aria','Still in one piece. Good. What do you need?'}},
