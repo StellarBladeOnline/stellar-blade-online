@@ -706,7 +706,7 @@ return {
                 later='Più tardi'},
             answers={tour='Ottimo! Segui gli indicatori. Ti guido io via radio.',
                 later='Nessun problema. Cercami se cambi idea.'}},
-        stops={vending='Questo è il chiosco. Rifornimenti, pezzi, il solito. I prezzi sono onesti. Quasi.',
+        stops={vending='Questo è il negozio di Kaya. Scambia Beta Seeds con rifornimenti e abiti. I suoi prezzi sono onesti. Quasi.',
             cabinet='Questo armadio gestisce Survival Protocol. Ondate di Naytiba, ricompense vere. Torna quando '..
                 'avrai una classe.',
             finished='Il giro è finito! Aria ti aspetta. Poi Adam ha del lavoro per te.'},
@@ -1210,7 +1210,7 @@ return {
         rows={party="Trova un gruppo",later="Non ora"},
         party_off="Trova un gruppo non è ancora disponibile."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Ehi, non ancora. La Terra desolata si apre dopo che hai battuto Gigas a Eidos 7. Parla con Adam.",
+        wasteland="Ehi, non ancora. La Terra desolata si apre dopo che hai finito Eidos 7. Parla con Adam.",
         desert="Aspetta. Il Grande Deserto si apre dopo Matrix 11. Parla con Adam.",
         other="Quella zona è ancora sigillata. Adam può mandartici quando sei pronto."},
     mapmarks={places={

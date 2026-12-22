@@ -706,7 +706,7 @@ return {
                 later='Plus tard'},
             answers={tour='Super ! Suis les marqueurs. Je te guide à la radio.',
                 later='Pas de souci. Viens me voir si tu changes d\'avis.'}},
-        stops={vending='Voici le kiosque. Provisions, pièces, l\'habituel. Les prix sont honnêtes. Presque.',
+        stops={vending='Voici la boutique de Kaya. Elle échange des Beta Seeds contre des provisions et des tenues. Ses prix sont honnêtes. Presque.',
             cabinet='Cette armoire gère Survival Protocol. Des vagues de Naytiba, de vraies récompenses. Reviens '..
                 'quand tu auras une classe.',
             finished='C\'est fini pour la visite ! Aria t\'attend. Ensuite, Adam a du travail pour toi.'},
@@ -1208,7 +1208,7 @@ return {
         rows={party="Trouver un groupe",later="Pas maintenant"},
         party_off="Trouver un groupe n'est pas encore disponible."}},
     areas={lily='Lily',says='%s : %s',
-        wasteland="Hé, pas encore. Les Terres désolées s'ouvrent une fois Gigas vaincu dans Eidos 7. Parle à Adam.",
+        wasteland="Hé, pas encore. Les Terres désolées s'ouvrent une fois Eidos 7 terminé. Parle à Adam.",
         desert="Attends. Le Grand Désert s'ouvre après Matrix 11. Parle à Adam.",
         other="Cette zone est encore scellée. Adam pourra t'y envoyer quand tu seras prêt."},
     mapmarks={places={

@@ -695,7 +695,7 @@ return {
                 later='Myöhemmin'},
             answers={tour='Hienoa! Seuraa merkkejä. Opastan sinua radiossa.',
                 later='Ei hätää. Etsi minut, jos muutat mielesi.'}},
-        stops={vending='Tämä on kioski. Tarvikkeita, osia, tavallista. Hinnat ovat reiluja. Enimmäkseen.',
+        stops={vending='Tämä on Kayan kauppa. Hän vaihtaa Beta Seedsejä tarvikkeisiin ja asuihin. Hinnat ovat reiluja. Enimmäkseen.',
             cabinet='Tämä kaappi pyörittää Survival Protocolia. Naytiba-aaltoja, oikeita palkintoja. Palaa, kun '..
                 'sinulla on luokka.',
             finished='Siinä oli kierros! Aria odottaa. Sen jälkeen Adamilla on sinulle töitä.'},
@@ -1185,7 +1185,7 @@ return {
         rows={party="Etsi ryhmä",later="Ei nyt"},
         party_off="Etsi ryhmä ei ole vielä käytössä."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Hei, ei vielä. Joutomaa aukeaa, kun olet voittanut Gigasin Eidos 7:ssä. Puhu Adamille.",
+        wasteland="Hei, ei vielä. Joutomaa aukeaa, kun olet suorittanut Eidos 7:n. Puhu Adamille.",
         desert="Odota. Suuri aavikko aukeaa Matrix 11:n jälkeen. Puhu Adamille.",
         other="Se alue on yhä suljettu. Adam voi lähettää sinut sinne, kun olet valmis."},
     mapmarks={places={

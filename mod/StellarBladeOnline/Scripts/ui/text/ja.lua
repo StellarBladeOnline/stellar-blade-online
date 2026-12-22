@@ -609,7 +609,7 @@ return {
                 later='あとで'},
             answers={tour='よし！マーカーを追って。無線で案内するね。',
                 later='大丈夫。気が変わったら声をかけて。'}},
-        stops={vending='ここがキオスク。補給品、部品、いつものもの。値段は良心的よ。だいたいね。',
+        stops={vending='ここがKayaの店。Beta Seedsを補給品や衣装と交換してくれるの。値段は良心的よ。だいたいね。',
             cabinet='このキャビネットがSurvival Protocolを動かしてるの。Naytibaの波、本物の報酬。クラスを得たらまた来て。',
             finished='ツアーはここまで！Ariaが待ってる。そのあとAdamが仕事をくれるよ。'},
         quests={
@@ -1056,7 +1056,7 @@ return {
         rows={party="パーティを探す",later="今はいい"},
         party_off="パーティを探すはまだ使えません。"}},
     areas={lily='Lily',says='%s：%s',
-        wasteland="おっと、まだ早いよ。荒野はEidos 7でGigasを倒したら開くの。Adamに話してみて。",
+        wasteland="おっと、まだ早いよ。荒野はEidos 7を終えたら開くの。Adamに話してみて。",
         desert="待って。大砂漠はMatrix 11のあとで開くよ。Adamに話してみて。",
         other="そのエリアはまだ封鎖中。準備ができたらAdamが送ってくれるよ。"},
     mapmarks={places={

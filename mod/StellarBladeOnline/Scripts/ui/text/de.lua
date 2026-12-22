@@ -710,7 +710,7 @@ return {
                 later='Später'},
             answers={tour='Super! Folge den Markierungen. Ich führe dich über Funk.',
                 later='Kein Problem. Such mich, wenn du es dir anders überlegst.'}},
-        stops={vending='Das ist der Kiosk. Vorräte, Teile, das Übliche. Die Preise sind fair. Meistens.',
+        stops={vending='Das ist Kayas Laden. Bei ihr gibt es Vorräte und Outfits für Beta Seeds. Ihre Preise sind fair. Meistens.',
             cabinet='Dieser Schrank steuert Survival Protocol. Wellen von Naytiba, echte Belohnungen. Komm wieder, '..
                 'wenn du eine Klasse hast.',
             finished='Das war die Tour! Aria wartet. Danach hat Adam Arbeit für dich.'},
@@ -1207,7 +1207,7 @@ return {
         rows={party="Gruppe finden",later="Nicht jetzt"},
         party_off="Gruppe finden gibt es noch nicht."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Hoppla, noch nicht. Das Ödland öffnet sich, wenn du Gigas in Eidos 7 besiegt hast. Sprich mit Adam.",
+        wasteland="Hoppla, noch nicht. Das Ödland öffnet sich, wenn du Eidos 7 abgeschlossen hast. Sprich mit Adam.",
         desert="Moment. Die Große Wüste öffnet sich nach Matrix 11. Sprich mit Adam.",
         other="Dieses Gebiet ist noch versiegelt. Adam kann dich hinschicken, sobald du bereit bist."},
     mapmarks={places={

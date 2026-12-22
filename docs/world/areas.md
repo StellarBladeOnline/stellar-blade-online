@@ -23,7 +23,7 @@ apply: every area is open, so solo and Coop play do not change.
 
 When an Online player is on the map of a closed area, Lily says one radio line (Q76), as text for now:
 
-- Wasteland: "Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam."
+- Wasteland: "Whoa, not yet. The Wasteland opens once you've finished Eidos 7. Talk to Adam."
 - Great Desert: "Hold on. The Great Desert opens after Matrix 11. Talk to Adam."
 - Any other closed area: "That area's still sealed. Adam can send you there once you're ready."
 

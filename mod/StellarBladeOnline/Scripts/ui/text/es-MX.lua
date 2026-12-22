@@ -703,7 +703,7 @@ return {
                 later='Más tarde'},
             answers={tour='¡Genial! Sigue los marcadores. Te guío por radio.',
                 later='No pasa nada. Búscame si cambias de idea.'}},
-        stops={vending='Este es el quiosco. Suministros, piezas, lo de siempre. Los precios son justos. Casi siempre.',
+        stops={vending='Esta es la tienda de Kaya. Cambia Beta Seeds por suministros y atuendos. Sus precios son justos. Casi siempre.',
             cabinet='Este gabinete maneja Survival Protocol. Oleadas de Naytiba, recompensas de verdad. Regresa '..
                 'cuando tengas una clase.',
             finished='¡Fin de la visita! Aria te espera. Luego Adam tiene trabajo para ti.'},
@@ -1203,7 +1203,7 @@ return {
         rows={party="Buscar grupo",later="Ahora no"},
         party_off="Buscar grupo todavía no está disponible."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Oye, todavía no. El Páramo se abre cuando hayas vencido a Gigas en Eidos 7. Habla con Adam.",
+        wasteland="Oye, todavía no. El Páramo se abre cuando hayas terminado Eidos 7. Habla con Adam.",
         desert="Espera. El Gran Desierto se abre después de Matrix 11. Habla con Adam.",
         other="Esa zona sigue sellada. Adam puede mandarte allá cuando estés listo."},
     mapmarks={places={

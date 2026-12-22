@@ -323,6 +323,9 @@ Hoverbike ships with the mod.
 Adam's voice in SBO Xion (`zSBO_AdamVoice_P`) is AI-generated with [Chatterbox](https://github.com/resemble-ai/chatterbox)
 by Resemble AI. The game's actor did not record these lines.
 
+Lily's voice on her SBO lines (`zSBO_LilyVoice_P`) is AI-generated with ElevenLabs and
+[Applio](https://github.com/IAHispano/Applio). The game's actor did not record these lines.
+
 Mother Sphere illustration by timediffer24 (https://x.com/timediffer24), given to this project; not covered by the SBO
 License. It is `mod/StellarBladeOnline/Assets/MotherSphere.png`, shown in the guide the mod opens at its first run. The
 release zip does not contain it.

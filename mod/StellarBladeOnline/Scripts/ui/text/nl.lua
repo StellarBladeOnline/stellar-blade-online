@@ -694,7 +694,7 @@ return {
                 later='Later'},
             answers={tour='Top! Volg de markeringen. Ik praat je bij via de radio.',
                 later='Geen probleem. Zoek me op als je van gedachten verandert.'}},
-        stops={vending='Dit is de kiosk. Voorraden, onderdelen, het gewone werk. De prijzen zijn eerlijk. Meestal.',
+        stops={vending='Dit is de winkel van Kaya. Ze ruilt Beta Seeds voor voorraden en outfits. Haar prijzen zijn eerlijk. Meestal.',
             cabinet='Deze kast draait Survival Protocol. Golven Naytiba, echte beloningen. Kom terug als je een '..
                 'klasse hebt.',
             finished='Dat was de rondleiding! Aria wacht op je. Daarna heeft Adam werk voor je.'},
@@ -1188,7 +1188,7 @@ return {
         rows={party="Groep zoeken",later="Nu niet"},
         party_off="Groep zoeken is er nog niet."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Ho, nog niet. De Woestenij gaat open zodra je Gigas in Eidos 7 hebt verslagen. Praat met Adam.",
+        wasteland="Ho, nog niet. De Woestenij gaat open zodra je Eidos 7 hebt voltooid. Praat met Adam.",
         desert="Wacht even. De Grote Woestijn gaat open na Matrix 11. Praat met Adam.",
         other="Dat gebied is nog afgesloten. Adam kan je erheen sturen zodra je klaar bent."},
     mapmarks={places={

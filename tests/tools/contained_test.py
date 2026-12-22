@@ -72,8 +72,8 @@ def make(game):
         paks / 'zsbo_xion.pak': b'zSBO_Xion.pak in another case: the same file on Windows',
         paks / 'SurvivalProtocolMusic/extra_P.pak': b'not SP', paks / 'SBOverhaul_P.pak': b'not SBO',
         paks / 'RoguelikeMode_P.pak': b'old SP tables',
-        paks / 'SBOLilyVoice/zSBO_LilyVoice_P.pak': b'shipped by a newer build, not in this manifest',
-        paks / 'SBOLilyVoice/readme.txt': b'not a pak of ours',
+        paks / 'SBONewer/zSBO_Newer_P.pak': b'shipped by a newer build, not in this manifest',
+        paks / 'SBONewer/readme.txt': b'not a pak of ours',
         paks / 'vortex.deployment.stellarblade-uesortablepak.json': b'{}',
         paks / 'AAN-(REQUIRED)XXTB Core Files/x.pak': b'xxtb',
         paks / 'AAN-(REQUIRED)XXTB Core Files/__folder_managed_by_vortex': b'',
@@ -114,13 +114,14 @@ def check(tmp):
     assert all(f'SB/Content/Paks/~mods/{name}' in shipped for name in OURS), OURS
     moves = contained.contain(game, keep=['*cns*', 'customnanosuitsystem'], keep_mods=['CNSToggle'])
     left = sorted(p.name for p in paks.iterdir())
-    assert left == ['ABE-1. Base Assets and CNS', 'CustomNanosuitSystem', 'SBOLilyVoice', 'SBORealm',
+    assert left == ['ABE-1. Base Assets and CNS', 'CustomNanosuitSystem', 'SBONewer', 'SBORealm',
                     'SurvivalProtocolMusic',
                     'vortex.deployment.stellarblade-uesortablepak.json', 'zMXIII_P.utoc', 'zSBO_Online.pak',
                     'zsbo_xion.pak'], left
     assert [p.name for p in (paks / 'SurvivalProtocolMusic').iterdir()] == ['SurvivalProtocolMusic_P.pak']
     # A pak a newer SBO ships (zSBO_*) stays though this checkout's manifest lacks it; the rest of its folder moves.
-    assert [p.name for p in (paks / 'SBOLilyVoice').iterdir()] == ['zSBO_LilyVoice_P.pak']
+    assert not any('zSBO_Newer_P' in rel for rel in shipped)
+    assert [p.name for p in (paks / 'SBONewer').iterdir()] == ['zSBO_Newer_P.pak']
     stash = game / contained.STATE / 'stash'
     for name in ('SBOverhaul_P.pak', 'RoguelikeMode_P.pak', 'SurvivalProtocolMusic/extra_P.pak'):
         assert (stash / 'SB/Content/Paks/~mods' / name).is_file(), name
