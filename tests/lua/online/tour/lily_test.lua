@@ -37,7 +37,7 @@ local N=#Lily.PARTS
 fake('Actor old')
 passes(1); assert(f.swept=='Actor old' and f.loads==1,'one part at a time')
 passes(N-1); assert(f.made==0); passes(1)
-assert(f.made==1 and f.kept=='Actor 1' and f.claims==1 and f.yaw==A.yaw-90)
+assert(f.made==1 and f.kept=='Actor 1' and f.claims==1 and f.yaw==A.yaw,'she faces her place\'s yaw')
 passes(20); assert(f.made==1 and f.loads==N)
 -- she stays while EVE walks away on the map
 f.me.at={X=A.X+6000,Y=A.Y,Z=A.Z}; passes(20); assert(f.made==1 and f.alive==1 and f.claims==1)
@@ -49,13 +49,18 @@ f.me.map=Lily.MAP; passes(N+1); local made=f.made
 f.off=true; passes(3); assert(f.claims==0 and f.made==made and not f.lily.status():find('here',1,true)); f.off=nil
 -- no save of ours: no body, no hint
 fake(); f.shown=false; passes(20); assert(f.loads==0 and f.lily.hint()==nil and f.lily.press()==false)
--- a part missing: said once, the spot works; the next visit tries again
+-- a part missing: said once, the spot works; tried again after RETRY ticks and at the next visit
 fake(); f.missing='face'; passes(30)
 assert(f.made==0 and #f.logs==1 and f.logs[1]:find('SBO_Lily_Artemis_Face is missing',1,true),f.logs[1])
 assert(f.lily.hint().say(require('ui.text').en)=='Lily' and f.lily.press() and f.opened==1)
 local npc=f.lily.hint().npc -- Her point, where the SBO menu draws the talk prompt.
 assert(npc.X==A.X and npc.Y==A.Y and npc.Z==A.Z,'the talk prompt at her')
 f.me.map='/game/x'; passes(1); f.me.map=Lily.MAP; f.missing=nil; passes(N+1); assert(f.made==1)
+fake(); f.missing='hair'; passes(N); f.missing=nil; passes(Lily.SOON+N+1)
+assert(f.made==1 and #f.logs==2 and f.logs[2]:find('lily: stands at',1,true),'a late part: she stands at the next try')
+-- not on this PC: one try soon, then one each RETRY
+fake(); f.raise=true; passes(N+1); f.raise=nil; f.missing='face'; passes(Lily.SOON+1); f.missing=nil; passes(Lily.RETRY)
+assert(f.made==0,'the second try failed: RETRY ticks before the next'); passes(1); assert(f.made==1)
 -- a spawn that raises and a refused size leave nothing held
 fake(); f.raise=true; passes(30); assert(#f.logs==1 and f.claims==0 and f.alive==0)
 fake(); f.refuse=true; passes(30); assert(#f.logs==1 and f.made==0 and f.claims==0)

@@ -50,4 +50,17 @@ assert(holds(),'the input stays held BACK s')
 t=t+Box.BACK; box.tick(); assert(not holds(),'the input back BACK s after the close')
 intro.start(); box.tick(); local n=#kit.inputs
 box.stop(); assert(not box.is_open() and kit.inputs[n+1]==false,'stop: the input back at once')
+-- a camera pan plays in full (Q13): while busy() nothing advances and no sound plays, then the next press does
+local busy=true
+local held=Box.new({kit=kit,intro=intro,words=function() return W end,now=function() return t end,
+    busy=function() return busy end})
+intro.start(); held.tick(); n=#kit.sounds
+held.nav('select'); held.nav('click')
+assert(view.line.get()==I.lines[1] and #kit.sounds==n,'the pan plays in full')
+held.close(); assert(held.is_open(),'nor does the menu key or View held close it')
+busy=false; held.nav('select'); assert(view.line.get()==I.lines[2],'then the line advances')
+held.close(); assert(not held.is_open(),'after the pan the menu key closes it')
+busy=true; t=t+1; held.tick(); assert(holds(),'the input waits for the view to be back on EVE')
+busy=false; held.tick(); assert(not holds(),'then it comes back')
+busy=true; intro.start(); held.tick(); held.stop(); assert(not held.is_open(),'sbo off closes it during a pan too')
 print('tour_intro_box_test ok')

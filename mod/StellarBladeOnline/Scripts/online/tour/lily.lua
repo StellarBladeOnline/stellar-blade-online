@@ -14,14 +14,17 @@
 -- holds a mesh between two passes, so the engine may collect one. Her size is a claim on core/skeleton_size.lua, as
 -- online/mmo/bodies/bodies.lua holds for a body with resize. The actor's path stays in the store, so the next Lua load
 -- (Ctrl+R) removes the body this one left.
-local Lily={TALK=250,WHO='online.tour'}
+-- SOON, RETRY: 250 ms ticks after a failed build before the next try, the first time and from then on. At an arrival a
+-- part's load can wait out load.lua's WAIT behind the map's and the other bodies' (game log of 21 December 2026), so a
+-- failure is not for good. SOON is short: her intro plays right then.
+local Lily={TALK=250,SOON=8,RETRY=120,WHO='online.tour'}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Lily.MAP='/game/sbo_world/xion_p'
 -- The open street 9 m from the city arrival (world/maps/sboxion/data.lua's D.ARRIVALS.city), turned to it: EVE's capsule
 -- centre, read there in game on 13 December 2026. sbo tour here puts her where EVE stands and logs the line to put here.
+-- yaw: the way she faces. Her mesh faces its actor's forward (seen in game on 21 December 2026).
 Lily.AT={X=-8405.7,Y=6289.5,Z=187.5,yaw=83.6}
 Lily.DOWN=90 -- cm from EVE's capsule centre to the floor, until her own mesh's offset is read (game().down).
-Lily.MESH_YAW=-90 -- A skeletal mesh of SB faces its +Y (world/maps/sboxion/npcs/npcs.lua).
 local DIR='/Game/Art/Character/SBO/Lily/SBO_Lily_'
 local function ours(name) return DIR..name..'.SBO_Lily_'..name end
 -- Copy of characters/roster.lua's row lily (body, face, hair, its socket and its place; its
@@ -62,8 +65,8 @@ function Lily.new(o)
     end
     local function stop(why)
         gone()
-        failed=true
-        o.log('lily: no body: '..tostring(why))
+        if not failed then o.log('lily: no body: '..tostring(why)) end -- Once until she stands, not at each retry.
+        failed=failed and Lily.RETRY or Lily.SOON
     end
     local function build()
         local got={}
@@ -76,7 +79,8 @@ function Lily.new(o)
         local sized,why=o.skel.claim(Lily.WHO,got.body)
         if not sized then return stop(why) end
         claimed=true
-        body=o.game.spawn(got,at,at.yaw+Lily.MESH_YAW)
+        body=o.game.spawn(got,at,at.yaw)
+        failed=nil
         pcall(o.store.save,body.path)
         o.log(string.format('lily: stands at %.0f %.0f %.0f',at.X,at.Y,at.Z))
     end
@@ -93,7 +97,8 @@ function Lily.new(o)
             return gone()
         end
         if body and not o.game.same(body) then gone() end -- The map was loaded again.
-        if not body and not failed and o.shown() then
+        if failed and failed>0 then failed=failed-1
+        elseif not body and o.shown() then
             local ok,why=pcall(build)
             if not ok then stop(why) end
         end

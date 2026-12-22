@@ -28,6 +28,8 @@ talk.nav('select'); assert(not talk.is_open(),'End closes')
 -- first talk with a class: the framing line, marked
 class='blade'
 talk.start(); assert(talk.view().text==T.first[1] and marks==1,'first talk: framing, marked')
+assert(#T.first==2,'the framing is two lines (Schizo, 21 December 2026)')
+t=t+60; talk.tick(); assert(talk.view().text==T.first[2] and not talk.view().rows and marks==1,'the second line follows')
 t=t+60; talk.tick()
 v=talk.view(); assert(v.rows and v.rows[1]==T.rows.missions and v.rows[2]==T.rows.squad and v.rows[3]==T.rows.close,
     'the line gives way to the list on its time')

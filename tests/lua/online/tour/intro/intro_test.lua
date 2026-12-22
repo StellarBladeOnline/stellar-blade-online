@@ -43,4 +43,14 @@ spoken.nav('next'); spoken.nav('select'); spoken.nav('select')
 assert(table.concat(said,' ')=='intro_01 intro_02 intro_03 intro_04 intro_05 intro_06 answer_tour stop',table.concat(said,' '))
 said={}; spoken.start(); spoken.stop()
 assert(table.concat(said,' ')=='intro_01 stop','stop cuts her voice')
+-- The camera (o.look, intro/pan.lua's): on Adam with his line, on Aria with her two, back on EVE with the last line and
+-- when the intro closes.
+local seen={}
+local shot=Intro.new({words=function() return W end,tour=function() end,done=function() end,
+    look=function(id) seen[#seen+1]=id or 'eve' end})
+shot.start(); for _=1,5 do shot.nav('select') end
+assert(table.concat(seen,' ')=='eve eve adam aria aria eve',table.concat(seen,' '))
+shot.stop(); assert(#seen==7 and seen[7]=='eve','stop gives the view back')
+seen={}; shot.start(); for _=1,7 do shot.nav('select') end
+assert(not shot.is_open() and seen[#seen]=='eve')
 print('tour_intro_test ok')

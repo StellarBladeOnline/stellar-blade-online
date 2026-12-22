@@ -7,24 +7,26 @@
 -- ends: o.done() marks it seen. Show me around also starts the guide (o.tour()). Later leaves the guide on her page.
 -- It cannot be skipped (Q11): Back does nothing and a line waits for Select (A, Enter or a left click, Q13). stop()
 -- closes it without marking it seen, so it plays again at the next arrival. ui/intro_box.lua draws view().
-local Intro={}
+-- LOOK: the lines the camera (o.look) shows Adam and Aria with. Any other line shows EVE.
+local Intro={LOOK={[3]='adam',[4]='aria',[5]='aria'}}
 -- o: words() (ui/text's table), tour() starts the guide, done() marks the intro seen, voice(key) (optional) plays the
--- wave of the line that shows (voice/voice.lua's keys: intro_NN, answer_<answer>), voice(nil) stops it.
+-- wave of the line that shows (voice/voice.lua's keys: intro_NN, answer_<answer>), voice(nil) stops it, look(id)
+-- (optional) turns the camera to an NPC of LOOK, look(nil) back to EVE (intro/pan.lua).
 function Intro.new(o)
     local self={}
     local open,at,focus,answer=false,1,1,nil -- The line shown, the row focused, the answer chosen ('tour' or 'later').
     local function I() return o.words().tour.intro end
-    local voice=o.voice or function() end
+    local voice,look=o.voice or function() end,o.look or function() end
     local function choosing() return open and not answer and at==#I().lines end
     function self.is_open() return open end
     -- Starts the intro: false when it is open already.
     function self.start()
         if open then return false end
         open,at,focus,answer=true,1,1,nil
-        voice('intro_01')
+        voice('intro_01') look(Intro.LOOK[1])
         return true
     end
-    function self.stop() if open then voice(nil) end open=false end
+    function self.stop() if open then voice(nil) look(nil) end open=false end
     -- select (A, Enter, a click on a row), next (a click outside the rows: the next line, never a row), up, down,
     -- point(i) (the mouse on row i). back does nothing.
     function self.nav(word,i)
@@ -36,9 +38,9 @@ function Intro.new(o)
             return
         end
         if word~='select' and word~='next' then return end
-        if not answer then at=at+1; voice(('intro_%02d'):format(at)) return end
+        if not answer then at=at+1; voice(('intro_%02d'):format(at)) look(Intro.LOOK[at]) return end
         open=false
-        voice(nil)
+        voice(nil) look(nil)
         o.done()
         if answer=='tour' then o.tour() end
     end

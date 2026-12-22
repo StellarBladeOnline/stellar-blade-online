@@ -456,7 +456,7 @@ example) and `UE4SS.log` stay in English. So do the error messages from the sbo 
 box.
 
 If the SBO menu or the chat box ever leaves the game without its own keys, open the console (F10 or `~`) and type
-`sbo ui reset`: the menu, the Sessions and Create a session screens and the boxes close, an open
+`sbo ui reset`: the menu, the Sessions and Create a session screens, Lily's intro and the boxes close, an open
 [host's question](playing-with-a-friend.md#asking-to-join) is answered with Deny, a joiner's wait popup hides (the
 player still waits in the lobby) and the game gets its keys back. `sbo ui off` removes the SBO menu, the Sessions and
 Create a session screens, the chat box, the code box, the join popups, the feed, the partner HUD, Night Operation's card

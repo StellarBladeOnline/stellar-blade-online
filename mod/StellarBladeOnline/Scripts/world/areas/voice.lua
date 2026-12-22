@@ -4,11 +4,15 @@
 -- world.areas' copy of fight/classes/trainer/voice.lua (Lieutenant Aria's voice), for Lily's lines.
 -- world/areas/voice.lua: Lily's radio line in a closed area voiced (lines.lua's keys). The wave is a cooked SoundWave
 -- of zSBO_LilyVoice_P (tools/tour/lily_voice/build.py) at /Game/Sound/SBO/Lily/<wave>, played as a 2D sound of the
--- player controller's world (UGameplayStatics::SpawnSound2D, as Aria's voice). Its length comes from lengths.lua, else
+-- player controller's world (UGameplayStatics::CreateSound2D). Its length comes from lengths.lua, else
 -- from the wave's Duration. A line that cannot play (no pak installed) is logged once: its text shows as before.
-local Voice={DIR='/Game/Sound/SBO/Lily/',VOLUME=1.0}
+-- The waves are clean. SB's sound class for Lily's English voice over the radio, DroneVoice_Lily_EN, adds SB's radio
+-- filter and compressor (its submix DroneVoiceSubmix_High). The component's SoundClassOverride takes it before Play.
+-- Without the class the line plays plain.
+local Voice={DIR='/Game/Sound/SBO/Lily/',VOLUME=1.0,CLASSES='/Game/Sound/SoundAsset/SoundClass/'}
 -- The wave of a line's key: SBO_Lily_<key>_VO, as tools/tour/lily_voice/build.py names it.
 function Voice.wave(key) return 'SBO_Lily_'..key..'_VO' end
+function Voice.class() return 'DroneVoice_Lily_EN' end
 -- Every key an area line speaks: area_<lines.lua's key>, and area_other.
 function Voice.keys()
     local out={area_other=true}
@@ -36,12 +40,13 @@ function Voice.new(o)
     local cache,told,pc,statics,playing={},{},nil,nil,nil
     -- The asset registry helpers' GetAsset first (finds it by name, loads it only when not in memory), then
     -- LoadAsset (sp/audio/player.lua: GetAsset 1 to 4 ms a wave, LoadAsset 35 ms and none found in a mod pak).
-    local function asset(name)
-        local path=Voice.DIR..name..'.'..name
+    local function asset(dir,name)
+        local path=dir..name..'.'..name
         local a=valid(cache[path])
         if a then return a end
         local ok,got=pcall(function()
-            return StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers'):GetAsset({ObjectPath=FName(path)})
+            local helpers=StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers')
+            return helpers:GetAsset({ObjectPath=FName(path)})
         end)
         a=ok and valid(got) or nil
         if not a then
@@ -62,7 +67,7 @@ function Voice.new(o)
         self.stop()
         local step='asset'
         local ok,secs=pcall(function()
-            local wave=asset(name)
+            local wave=asset(Voice.DIR,name)
             if not wave then return nil end
             step='statics'
             statics=valid(statics) or valid(StaticFindObject(STATICS))
@@ -71,8 +76,16 @@ function Voice.new(o)
             pc=valid(pc) or valid(FindFirstOf('PlayerController'))
             if not pc then return nil end
             step='spawn'
-            playing=valid(statics:SpawnSound2D(pc,wave,Voice.VOLUME,1,0,nil,false,true))
+            playing=valid(statics:CreateSound2D(pc,wave,Voice.VOLUME,1,0,nil,false,true))
             if not playing then return nil end
+            local class=Voice.class(name)
+            local over=asset(Voice.CLASSES,class)
+            if over then playing.SoundClassOverride=over
+            elseif not told[class] then
+                told[class]=true
+                log('lily voice: no sound class '..class..': the line plays plain')
+            end
+            playing:Play(0)
             step='length'
             local d=lengths[name]
             if type(d)~='number' then

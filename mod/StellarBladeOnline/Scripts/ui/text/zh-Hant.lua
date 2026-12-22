@@ -544,7 +544,7 @@ return {
         intro={lines={
             '你來啦！歡迎來到 SBO Xion。我是 Lily。這裡的一切都由我來維持運轉。',
             '最近來了好多新面孔。別擔心，我會幫你安頓好。',
-            '那是 Adam。等你準備好出發，就是他派你去執行任務。',
+            '那是 Adam。嗯，是他的全像投影。等你準備好，他會送你進艙，讓你親歷 EVE 的一次任務。',
             '他旁邊那位脾氣不好的女士？Aria 中尉。想戰鬥的人都由她訓練。先去和她談談。',
             '她比看起來和善。一點點。',
             '走之前想快速看看周圍嗎？只要幾分鐘。'},
@@ -905,7 +905,9 @@ return {
     -- squad_off, Squad's refusal while the Online party is not there.
     adam={talk={who='Adam',
         none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
-        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        first={
+            '我知道。有人告訴你 Adam 已經不在了。沒錯。我是 EVE 記憶中的他。',
+            '那個艙裡存著她一路奮戰的一切。每次任務都會把你帶進她的一段記憶。重新經歷它。然後做得更好。'},
         rows={missions='Missions',squad='Squad',close='End Conversation'},
         squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.

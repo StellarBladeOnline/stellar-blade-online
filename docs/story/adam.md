@@ -3,8 +3,24 @@
 Module `story.adam`. Adam gives the Starfall Squad its missions in Online. This first part has his talk, his missions
 page, the squad's ready check as pure logic and his spot in SBO Xion. His spot is 7 m to the right of Lieutenant
 Aria's place (Q8). Within 2.5 m of it, on the Online save, the SBO menu's hint reads **Talk to Adam**. SB's interact
-button, menu_key or View held starts his talk there. No body stands at the spot yet: the asset paths of SB's Adam body
-are not strings in the game's exe, so Ghidra cannot confirm them. Nothing here is tested in the game yet.
+button, menu_key or View held starts his talk there.
+
+## The hologram and the pod
+
+The Adam of SBO Xion is a hologram of what EVE remembers of him. The missions are her recorded memories. A player lives
+one in the memory pod behind him. He knows that the real Adam is gone. He never says how: no line of Online tells the
+end of SB's story.
+
+- `body/stand.lua` puts his body at the spot while EVE is near it in Xion on the Online save. It takes the body away
+  otherwise and on `sbo off`.
+- `body/holo.lua` gives his body SB's own hologram materials, the ones SB draws Raven's hologram with. Each slot keeps
+  his own textures. He stands in his normal look until all of them are loaded.
+- The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. Its open side faces the
+  place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions page.
+- He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
+  log line names a part that is late. It is asked for again after 2 s, then every 30 s.
+- `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
+  the numbers to write into `stand.lua`.
 
 ## What players see
 
@@ -30,7 +46,7 @@ Subtitles only: Adam has no voice yet. The lines are the approved ones of `first
 
 - Without a class (fight.classes' `classes.state()`, nil off a coop save): "Not yet. See Lieutenant Aria first...",
   then the list holds End Conversation alone.
-- The first talk with a class: the framing line once ("The Airborne left records..."). It is marked heard in
+- The first talk with a class: the two framing lines once ("I know. You were told Adam is gone..."). They are marked heard in
   `sbo-adam-<SteamID>-<coop index or online>.txt`. This local file is interim: it moves to the Online save's ledger with
   ESC-4.
 - A later talk opens the list at once. Its repeat lines wait for approved lines.
@@ -43,7 +59,7 @@ on `sbo off`.
 
 - `adam`: `talk()` starts his talk (true, or false and why). `seen()` is whether the framing line was heard on this
   save (nil off a save of ours). Lily's guide reads it for its objective. `at()` is his spot's place for Lily's world
-  marker: `{at=the anchor over him, feet=his floor}`, nil off the Online save and after `sbo off`.
+  marker: `{at=the anchor over him, feet=his floor, yaw=the way his body faces}` (yaw nil without a body), nil off the Online save and after `sbo off`.
 - `adam_talk`: the talk box as a screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
 - `adam_page`: his missions page on the Modes tab.
 

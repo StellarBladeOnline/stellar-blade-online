@@ -36,7 +36,7 @@ end
 -- screens and the lobby's screens closed, an open host's question denied, the coop saves' question closed as Decide
 -- later, the game's input given back now and the menu's mouse cursor put back; a lobby screen closed in the lobby world
 -- gives the view back to EVE with the room's overlay, as Back does. With why (the watchdog's): it is logged. A coop
--- saves pass under way is kept. Survival Protocol's menu closes too.
+-- saves pass under way is kept. Survival Protocol's menu and Lily's intro close too.
 function M.ui_reset(why)
     -- The Equipment page's closet pages and camera mode forgotten first (its hold dropped, SB's list shown), then the
     -- menu closed forced (its stop).
@@ -44,6 +44,7 @@ function M.ui_reset(why)
     M.menu.stop(); M.box.close(); M.code_box.close(); M.approval.close(); M.saves_ui.close(why~=nil); M.wheel.close()
     M.sessions.close(); M.create.close(); M.character_creator.close(); M.class_tree_screen.close()
     M.sp_menu.close('sbo ui reset')
+    M.tour_intro.stop() -- Not close(): that waits for a camera pan.
     M.entry_flow.close()
     local was=M.lobby.is_open()
     M.lobby.close()

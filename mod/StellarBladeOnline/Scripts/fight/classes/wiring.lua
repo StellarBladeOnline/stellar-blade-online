@@ -555,6 +555,7 @@ local aria=Aria.new({me=me,skel=require('core.skeleton_size'),
     log=log,off=function() return M.off end,
     paint=function(d) return paint.apply(d.mesh) end})
 M.class_spot={hint=aria.hint,press=aria.press}
+M.classes.at=aria.at -- Her place, for online.tour's marker and its intro's camera.
 if M.class_rows then
     local tick=M.class_rows.tick
     function M.class_rows.tick(off)

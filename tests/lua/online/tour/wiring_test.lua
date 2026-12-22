@@ -10,6 +10,13 @@ local W=require('ui.text').en
 local M
 local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
+local Pan=require('online.tour.intro.pan') -- Its wiring only: intro/pan_test.lua tests the camera.
+local pan,looks,panning,pan_ticks=nil,{},false,0
+Pan.new=function(o)
+    pan=o
+    return {look=function(id) looks[#looks+1]=id or 'eve' end,busy=function() return panning end,
+        tick=function() pan_ticks=pan_ticks+1 end}
+end
 load_main(true)
 assert(not M.off_modules['online.tour'],tostring(M.off_modules['online.tour']))
 assert(type(M.commands.tour)=='function' and M.SPOTS[#M.SPOTS]=='tour_spot')
@@ -61,19 +68,25 @@ M.tour.hud=nil
 -- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end
 local spot=M.adam_spot.at().feet
+bt.me={map='/game/x',at={X=0,Y=0,Z=0}}
+assert(next(M.tour.marks())==nil and pan.place('adam')==nil,'on another map: no marker and no pan')
+bt.me.map='/game/sbo_world/xion_p'
 local mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.feet.X==spot.X and mk.adam.feet.Y==spot.Y,'Adam\'s marker at his spot')
-local adam_at=M.adam.at
+assert(pan.place('adam').feet.X==spot.X and pan.place('adam').yaw==nil,'the intro\'s camera: Adam\'s spot, no body yet')
+local adam_at,aria_at=M.adam.at,M.classes.at
+assert(type(aria_at)=='function' and aria_at()==nil,'Aria\'s place is exported, nil while her record is unread')
 M.classes.at=function() return {at={X=1,Y=2,Z=3}} end
 M.adam.at=function() return {at={X=4,Y=5,Z=6}} end
 mk=M.tour.marks()
 assert(mk.aria.at.X==1 and mk.adam.at.X==4,'both until their first talk')
+assert(pan.place('aria').at.X==1 and pan.place('eve')==nil,'the intro\'s camera: Aria\'s place')
 M.classes.state=function() return 'lancer',nil,'k' end
 mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.at.X==4,'Aria talked to: Adam only')
 M.adam.at=function() error('no body') end
 assert(next(M.tour.marks())==nil,'a raising export: no marker')
-M.classes.at,M.adam.at=nil,adam_at
+M.classes.at,M.adam.at,bt.me=aria_at,adam_at,nil
 -- the Online list today: no stops and no social steps yet, Adam's talk while story.adam is on, the optional stops
 -- after the first mission (the server's record: not yet)
 local listed={}
@@ -118,7 +131,9 @@ bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 for _=1,3 do M.tour.tick() end
 assert(not M.tour_intro.is_open(),'not before the black lifts')
 M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
+panning=true; M.tour_intro.nav('select'); assert(#looks==1,'a pan plays in full'); panning=false
 for _=1,5 do M.tour_intro.nav('select') end
+assert(table.concat(looks,' ')=='eve eve adam aria aria eve',table.concat(looks,' '))
 M.tour_intro.nav('back'); assert(M.tour_intro.is_open(),'Back never skips it')
 M.tour_intro.nav('select'); M.tour_intro.nav('select')
 assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n','closed and marked seen')
@@ -159,5 +174,6 @@ status='slot=coop index=2 marker=none saves=coop\n'; played='c1'; M.tour.tick();
 assert(M.tour.target()==nil,'no objective off the Online save')
 assert(next(M.tour.marks())==nil,'no marker off the Online save')
 assert(select(2,M.commands.tour()):find('the Online save is not loaded',1,true))
-M.off=true; M.tour.tick(); assert(M.tour_page.title(W)==nil)
+local before=pan_ticks
+M.off=true; M.tour.tick(); assert(M.tour_page.title(W)==nil and pan_ticks==before+1,'after sbo off too: its cameras go')
 io.stdout:write('tour_wiring_test ok\n')
