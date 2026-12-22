@@ -191,7 +191,7 @@ part checks the code: most codes with a wrong character get `That is not a join 
 A player who is not your Steam friend waits for your answer, whatever Who can join says. With Friends join without
 asking set to Off, your Steam friends wait too. Both games show the game's own popup
 ([Join popups](interface.md#join-popups)). Yours plays the game's alert and asks `<name> wants to join`, with the
-game's Accept and Decline buttons. Theirs shows `Joined <host>'s game. Waiting to be let in.` in the feed and a popup,
+game's Accept and Decline buttons. Theirs shows `Joined <host>'s game. Waiting to be let in.` as a notice and a popup,
 `Waiting for <host>'s answer`, with one Close button. Each popup shows the seconds left.
 
 Your question opens on its own, maybe while you walk, fight or use the menu. Decline has the focus. For 1 s after it
@@ -495,8 +495,8 @@ loaded.`). The question then starts with `Your friend's invite waits until your 
 Play solo normally or Decide later on that title screen, it asks once more when the invite comes.
 
 `auto_coop_save=always` makes the copies and switches to them at each title screen without asking; `off` turns the
-question and the automatic copies off. Options > Saves > Coop saves changes it at once. The result shows as a notice in
-the feed (see [Notices](interface.md#notices)). While the game uses the coop copies, the title screen shows `COOP SAVES` at the
+question and the automatic copies off. Options > Saves > Coop saves changes it at once. The result shows as a notice
+(see [Notices](interface.md#notices)). While the game uses the coop copies, the title screen shows `COOP SAVES` at the
 top right, whatever `auto_coop_save` says, and the question does not show.
 
 To go on with a coop character alone, without the mod, type `sbo saves export N M` twice within 10 s at the title: it
@@ -532,7 +532,7 @@ the game's own pause, held in memory only, and nothing is saved. This has not be
 - The pause ends when the photographer leaves photo mode, when the connection is lost (after 10 s; it comes back if
   they are still in photo mode when they return), when either of you leaves (F8), with `sbo off`, and after
   `photo_freeze_max` seconds (10 min by default) until the photographer's next photo session.
-- During your own photo or selfie mode, the mod's screen is hidden (the feed, the menu, the partner HUD), and notices
+- During your own photo or selfie mode, the mod's screen is hidden (the feed, the notices, the menu, the partner HUD), and notices
   wait until it ends, then show above EVE. Your friend's ghost stays in the shot unless `photo_ghost=off`, and its name
   tag too unless `photo_name_tag=off`.
 - The pause works on game build 26123051 only. On another build, or after a fault (`photo pause off: ...` in the log),
