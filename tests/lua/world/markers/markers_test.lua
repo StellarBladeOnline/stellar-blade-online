@@ -5,8 +5,8 @@
 -- and never after one of our screens, the line again when the native part does not hold it, nil without a native part.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Markers=require('world.markers.markers')
-local status,asked='fight=on\nmarkers=on held=0 all=0 set=00000\nscaling=off\n',{}
-local m=Markers.new({status=function() return status end,ask=function(l) asked[#asked+1]=l return true end})
+local status,asked,writes='fight=on\nmarkers=on held=0 all=0 set=00000\nscaling=off\n',{},true
+local m=Markers.new({status=function() return status end,ask=function(l) asked[#asked+1]=l return writes end})
 local function took(...)
     local want=table.concat({...},'|')
     local got=table.concat(asked,'|')
@@ -36,6 +36,10 @@ status='markers=on held=1 all=2 set=00000\n'
 -- only the second leaves: no show. The other becomes the main one: a show
 m.want({aria}) took('markers set 0:-12220:18501:161')
 m.want({{type=0,at=adam.at}}) took('markers set 0:-12935:19215:180','markers show')
+-- a line that could not be written goes again at the next pass, the show after it
+writes=false; m.want({aria}) took('markers set 0:-12220:18501:161')
+writes=true; m.want({aria}) took('markers set 0:-12220:18501:161','markers show')
+m.want({aria}) took()
 -- all done, then the same target at a later arrival: shown again
 m.want({}) took('markers off')
 status='markers=on held=0 all=0 set=00000\n'

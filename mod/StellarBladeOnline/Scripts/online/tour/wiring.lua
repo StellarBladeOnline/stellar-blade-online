@@ -208,10 +208,8 @@ M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
 local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's black is down then.
 local LATE=40 -- Passes the intro waits for the loading screen and for Lily's body, some seconds each. Then it plays.
 -- SB's loading screen is gone: it covers the map until SB's warp ends (warp=busy in the DLL's engine line).
-local function lifted()
-    local engine=('\n'..(M.link and M.link.status() or '')):match('\nengine=([^\r\n]*)') or ''
-    return engine:find(' warp=idle',1,true)~=nil
-end
+local function engine_line() return ('\n'..(M.link and M.link.status() or '')):match('\nengine=([^\r\n]*)') or '' end
+local function lifted() return engine_line():find(' warp=idle',1,true)~=nil end
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
 local came=false -- This arrival had its intro or its reminder.
 -- Each tick: the box. Once an arrival is ARRIVE passes old and the loading screen lifted: the intro when this slot's is
@@ -269,9 +267,8 @@ end
 -- SBO Xion (story/adam/spot.lua), Aria's where she stands (fight/classes/trainer/aria.lua).
 local function marks()
     local v,out=state(),{}
-    if not v then return out end
+    if not v or not in_xion() then return out end
     if v.at=='tour' then out.stop=stops.mark() end
-    if not in_xion() then return out end
     local from={aria=v.class==false and M.classes,adam=v.adam==true and M.adam}
     for _,id in ipairs(require('online.tour.objective.objective').marks(v)) do
         local e=from[id]
@@ -310,10 +307,11 @@ M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function(
     intro_tick()
     -- The line and the markers show in the world only: not at the title, on the entry flow's screens (Characters,
     -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused or SB's
-    -- loading screen still covers the map.
-    local map=M.at_title~=true and lifted()
+    -- loading screen still covers the map. An engine line without warp= (its read faulted) hides nothing. No target
+    -- while Lily's intro plays: SB shows them anew after it.
+    local map=M.at_title~=true and not engine_line():find(' warp=busy',1,true)
     local world=map and M.open_screen()==nil
-    local places=map and marks() or {}
+    local places=map and not M.tour_intro.is_open() and marks() or {}
     local ours,shown=M.markers.want(quests(places),not world) -- nil: SB does not draw them.
     if M.tour.hud then
         -- SB's quest line comes and goes with its markers. The chat's open box covers its place.

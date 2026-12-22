@@ -114,7 +114,13 @@ M.tour.tick(); assert(#wanted==2 and hid==true and drawn==nil,'a screen of ours:
 M.entry_flow.is_open=flow_open
 engine='engine=on fight=waiting warp=busy me=764\n'
 M.tour.tick(); assert(#wanted==0,'the loading screen: forgotten, so SB shows them again after it')
+engine='engine=on fight=waiting me=764\n'
+M.tour.tick(); assert(#wanted==2 and drawn,'the warp read faulted (no warp=): nothing is hidden for good')
 engine=lit
+local playing=M.tour_intro.is_open
+M.tour_intro.is_open=function() return true end
+M.tour.tick(); assert(#wanted==0,'Lily\'s intro: forgotten, so SB shows them again after it')
+M.tour_intro.is_open=playing
 M.classes.state=function() return nil,'server' end
 M.tour.tick(); assert(#wanted==1 and wanted[1].type==1,'no main target known yet: Adam as a side quest')
 M.classes.state=function() return nil,nil,'k' end
@@ -209,6 +215,9 @@ M.sp_tour.installed=function() return true end
 local Stops=require('online.tour.stops.stops')
 said={}
 pick('quest_tour'); M.tour.tick()
+bt.me={map='/game/x_mission',at={X=0,Y=0,Z=0}}
+assert(M.tour.target()=='tour' and next(M.tour.marks())==nil,'on another map: no stop')
+bt.me.map=Stops.MAP
 assert(M.tour.target()=='tour' and M.tour.marks().stop.feet.X==Stops.LIST[1].at.X,'the marker on the kiosk')
 for _,s in ipairs(Stops.LIST) do
     bt.me={map=Stops.MAP,at={X=s.at.X,Y=s.at.Y,Z=s.at.Z}}; M.tour.tick()

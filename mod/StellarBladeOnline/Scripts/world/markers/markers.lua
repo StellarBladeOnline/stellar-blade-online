@@ -10,7 +10,7 @@ local Markers={MAX=8,AGAIN=40} -- markers.h's kMaxMarks; passes of 250 ms before
 local OFF='markers off'
 local function whole(v) return string.format('%d',math.floor(v+0.5)) end
 local function place(t) return whole(t.at.X)..':'..whole(t.at.Y)..':'..whole(t.at.Z) end
--- o: ask(line) hands the native part a line; status() its status text, or nil.
+-- o: ask(line) hands the native part a line, true when it was written; status() its status text, or nil.
 function Markers.new(o)
     local self={}
     local sent,passes=nil,0 -- The last line asked and the passes since.
@@ -30,16 +30,13 @@ function Markers.new(o)
         for i=1,math.min(#list,Markers.MAX) do words[i]=whole(list[i].type)..':'..place(list[i]) end
         local ask=(hide or not words[1]) and OFF or 'markers set '..table.concat(words,' ')
         passes=passes+1
-        -- Nothing asked and nothing held needs no line.
+        -- Nothing asked and nothing held needs no line. A line that could not be written goes again at the next pass.
         if ask~=sent and (sent or held or ask~=OFF) or held~=(ask~=OFF) and passes>=Markers.AGAIN then
-            o.ask(ask)
-            sent,passes=ask,0
+            if o.ask(ask) then sent,passes=ask,0 end
         end
         local main=list[1] and list[1].type==0 and place(list[1]) or nil
         if not main then led=nil
-        elseif not hide and main~=led then
-            o.ask('markers show')
-            led=main
+        elseif not hide and main~=led and ask==sent and o.ask('markers show') then led=main
         end
         return true,held and line:match(' set=%d%d%d(%d)')=='1'
     end
