@@ -37,6 +37,9 @@ local voice=Voice.new({log=log})
 local Gestures=require('online.tour.voice.gestures')
 local U,Keep=require('core.unreal'),require('core.keep')
 Keep.want(Gestures.paths())
+-- Her parts too. Asked for at the arrival they waited behind the map's own loads: she stood 15 s after EVE (game log of
+-- 21 December 2026), after her first line.
+for _,p in ipairs(Lily.PARTS) do Keep.want({p.path}) end
 local lily -- Lily where she stands (lily.lua), made below.
 local names={} -- The engine's name of each text used here, made once.
 local function fname(s)

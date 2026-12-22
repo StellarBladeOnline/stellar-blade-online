@@ -17,7 +17,14 @@ Pan.new=function(o)
     return {look=function(id) looks[#looks+1]=id or 'eve' end,busy=function() return panning end,
         tick=function() pan_ticks=pan_ticks+1 end}
 end
+local kept={}
+local Keep=require('core.keep')
+local want=Keep.want
+Keep.want=function(paths) for _,p in ipairs(paths) do kept[p]=true end return want(paths) end
 load_main(true)
+for _,p in ipairs(require('online.tour.lily').PARTS) do
+    assert(kept[p.path] and Keep.path_ok(p.path),p.path..' is kept: she stands when EVE arrives')
+end
 assert(not M.off_modules['online.tour'],tostring(M.off_modules['online.tour']))
 assert(type(M.commands.tour)=='function' and M.SPOTS[#M.SPOTS]=='tour_spot')
 for _,k in ipairs({'hint','press'}) do assert(type(rawget(M.tour_spot,k))=='function',k) end

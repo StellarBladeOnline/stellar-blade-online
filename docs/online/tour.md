@@ -58,9 +58,11 @@ Adam's is his talk spot in SBO Xion (`story/adam/spot.lua`), on the Online save.
 ## Lily's intro
 
 Once a character slot, when EVE has arrived in SBO Xion and Lily stands there too, Lily speaks her intro as subtitles
-(one second after the arrival at the earliest: the "Loading SBO Xion..." black is down by then). It waits 10 s for her
-body at most, and while a screen of SBO's is open. It shows her name and the line low in the middle of the screen. Six
-lines in four beats, each advanced with A, Enter or a left click. Back skips nothing: the intro cannot be skipped. While it shows, it holds the
+(one second after the arrival at the earliest: the "Loading SBO Xion..." black is down by then). Her parts are
+held in memory from the title on (`core/keep.lua`), so she stands there at once. The intro waits 10 s for her body at
+most, and while a screen of SBO's is open. It shows her name and the line low in the middle of the screen. Six lines in
+four beats, each advanced with A, Enter or a left click. Back skips nothing: the intro cannot be skipped. While it
+shows, it holds the
 game's input (UI-only input mode), so EVE does not move and the camera does not turn. Under the last line two rows:
 Show me around and Later, reached with the D-pad or arrow keys and Select, or with a mouse click. Show me around plays
 Lily's answer and starts the guide. Later plays hers and leaves the guide on her page. The answer closes by itself once
@@ -75,7 +77,7 @@ that pak she stands still. Adam and Aria greet when the camera shows them. `sbo 
 
 The camera (`online/tour/intro/pan.lua`) shows Lily with lines 1 and 2, Adam with line 3, Aria with lines 4 and 5, then
 Lily again with line 6 and her answer. Adam's and Aria's pan is a 1.2 s blend to a shot 2.6 m before the NPC, held 3 s.
-Lily's shot is close, 1.6 m from her and to the side EVE is not on, with no hold. A press, the menu key and View held do
+Lily's shot is close, 1.6 m from her on her right (on her left while EVE stands there), with no hold. A press, the menu key and View held do
 nothing until the hold is over, nor during the 1.2 s blend back to EVE, so each pan plays in full. Only this player's camera moves and
 nothing is paused. The view is taken only from EVE or from a camera of the intro, so a cutscene keeps its own. EVE
 arrives 129 m from Adam and 120 m from Aria, so their bodies are made within 150 m of her. Farther away (the intro
