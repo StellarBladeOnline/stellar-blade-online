@@ -115,6 +115,7 @@ if M.link then
         M.guarded('areas',M.areas_tick) -- Lily's radio line in a closed area (world/areas/lines.lua).
         M.guarded('adam',M.adam_talk.tick) -- Adam's talk box: after sbo off too, it closes.
         M.guarded('mapmarks',M.mapmarks_tick) -- SBO's places on SB's map in SBO Xion (world/mapmarks/).
+        M.guarded('residents',M.residents_tick) -- The people of SBO Xion (world/residents/): after sbo off too, they leave.
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.
         M.guarded('scaling',M.scaling.tick)

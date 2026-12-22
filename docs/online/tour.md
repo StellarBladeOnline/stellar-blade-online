@@ -16,7 +16,7 @@ Select on a done quest plays it again. After a skip, or once the guide is finish
 
 | Quest | Done when | Today |
 |---|---|---|
-| Tour of SBO Xion | each stop reached (vending kiosk, SP cabinet) | while Survival Protocol is installed |
+| Tour of SBO Xion | each stop reached (Kaya's shop, SP cabinet) | while Survival Protocol is installed |
 | Talk with other players | the social steps (message, Global chat, party, mute, block, report) | passed over: the steps wait for the SBO server |
 | Talk to Adam | Adam's framing line was heard (`story.adam`'s `adam.seen()`) | given while `story.adam` is on |
 | Look into the closet (optional) | the pause menu's Equipment page closes | after the first story mission |
@@ -94,11 +94,11 @@ on EVE, never while a cutscene holds it. A Lua reload in between sweeps them thr
 
 ## The tour's stops
 
-The tour (`online/tour/stops/stops.lua`) has two stops today: the vending kiosk, then Survival Protocol's cabinet. Their
+The tour (`online/tour/stops/stops.lua`) has two stops today: Kaya's shop, then Survival Protocol's cabinet. Their
 places are a copy of `online.modes.sp`'s spots, so the tour is given while Survival Protocol is installed. When Lily
 gives the tour she says her start line. A marker leads to the next stop. Within 2 m of it Lily's radio line for the stop
-plays as a notice. After the last stop her end line plays and the quest is done. The raid kiosk has no place yet and
-SBO Xion has no closet booth spot: both stops are left out until they are placed. The stops reached are kept for the
+plays as a notice. After the last stop her end line plays and the quest is done. The raid post has no line of hers yet
+and SBO Xion has no closet booth spot: both stops are left out. The stops reached are kept for the
 Lua load only: a reload starts the tour again from the first stop.
 
 `sbo tour` and `sbo tour status` log the chain and whether Lily stands. `sbo tour here` puts her where EVE stands in SBO

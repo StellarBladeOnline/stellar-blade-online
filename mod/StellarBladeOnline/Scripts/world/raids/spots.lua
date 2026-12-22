@@ -8,9 +8,10 @@
 local Spots={}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Spots.XION='/game/sbo_world/xion_p'
--- The kiosk in SBO Xion, beside SP's cabinet and vending spots. at: read in game with sbo xion status; nil until
--- then, which shows no hint.
-Spots.KIOSK={map=Spots.XION,at=nil,radius=150}
+-- The kiosk in SBO Xion: the raid post by the Tetrapod, between Lieutenant Aria and Adam (Schizo, 22 December 2026). at:
+-- Nova beside it, her capsule centre (world/residents/cast.lua's place of her; her body and the desk are
+-- world.residents'). Its radius reaches neither Aria's talk nor Adam's: both are 5 m away. at=nil shows no hint.
+Spots.KIOSK={map=Spots.XION,at={-12475,18965,86},radius=250}
 -- world: the world FName online.group's travel.spot takes. Its value: the map's word in the raids word table.
 Spots.WORLDS={WasteLandA='wasteland',WasteLandB='desert'}
 Spots.LIST={

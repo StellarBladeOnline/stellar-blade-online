@@ -424,6 +424,7 @@
 #include "online/modes/nightop/probe.h"
 #include "online/modes/nightop/roxanne.h"
 #include "online/modes/nightop/shop_ui.h"
+#include "world/residents/salon.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
 #include "online/saves/play.h"
@@ -522,6 +523,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/entry/movie_game.inc" // After fight_game_shared.inc: its fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
 #include "world/teamshop/teamshop_game.inc" // After debug_game_shared.inc and rows_game.inc: its UI calls and names.
+#include "world/residents/salon_game.inc"   // After debug_game_shared.inc: its UI calls and ui_reads.
 // After debug_game_shared.inc and fight_game_shared.inc: its UI finder and game_function.
 #include "online/modes/photohunt/photohunt_game.inc"
 #include "glue/tick/anim_game_shared.inc"
@@ -903,6 +905,16 @@ extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_class_open_skills(void *) noexcept {
   using namespace sbo::pose;
   return static_cast<int>(game_pinned && !blocked ? class_open_skills() : sbo::skills_open::Open::off);
+}
+
+// Called by Lua on the game thread at the press at Kasim in SBO Xion (package.loadlib(dll, "sbo_salon_open")), in
+// lua_CFunction's shape, the Lua state ignored. The answer is the result count, world/residents/salon.h's Open: Lua
+// passes 4 arguments and gets back 1 when SB's Hair Salon page opened, 2 when it was open, 3 when nothing changed (not
+// playing, the pause menu open, a request waiting, SB's refusal), 4 when the part is off (not the pinned build, sbo
+// off, or after its fault). Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_salon_open(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? salon_open() : sbo::salon::Open::off);
 }
 
 // Called by Lua on the game thread each 250 ms pass near a camp phone booth (package.loadlib(dll, "sbo_phone")), in

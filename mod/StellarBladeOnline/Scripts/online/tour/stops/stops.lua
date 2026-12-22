@@ -9,15 +9,13 @@
 local Stops={RADIUS=200}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Stops.MAP='/game/sbo_world/xion_p'
--- The stops in their order, at={X,Y,Z} in cm. The vending kiosk and the Survival Protocol cabinet: copy of
--- online.modes.sp's Spots.LIST places (online/modes/sp/xion/spots.lua, read in game on 3 December 2026 as
--- core/where.lua's me(): EVE's capsule centre).
--- shortcut: no raid kiosk stop: world.raids' Spots.KIOSK has no place yet (at=nil). Add it with its approved line once
--- the kiosk is placed.
+-- The stops in their order, at={X,Y,Z} in cm. Kaya's shop and the Survival Protocol cabinet: copy of
+-- online.modes.sp's Spots.LIST places (online/modes/sp/xion/spots.lua: EVE's capsule centre).
+-- shortcut: no stop at the raid post (world.raids' Spots.KIOSK): it waits for its approved line.
 -- shortcut: no closet booth stop: SBO Xion has no closet booth spot yet. Add it with its approved line once it has one.
 -- shortcut: no Tetrapod door, Xion lift or underground district stop (Q17 names them): they wait for approved lines.
 Stops.LIST={
-    {id='vending',at={X=-385,Y=6648,Z=-962}},
+    {id='vending',at={X=-8177,Y=-1880,Z=30}},
     {id='cabinet',at={X=-84,Y=6875,Z=-962}},
 }
 Stops.DOWN=90 -- cm from EVE's capsule centre to the floor (online/tour/lily.lua's Lily.DOWN).

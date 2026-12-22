@@ -6,14 +6,14 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Spots=require('world.raids.spots')
 
--- Shipped: 6 spots, no coordinates yet, so every one is an arena spot; the kiosk has no place yet (no hint).
+-- Shipped: 6 spots, no coordinates yet, so every one is an arena spot; the kiosk stands by the Tetrapod.
 assert(#Spots.LIST==6)
 for t,s in ipairs(Spots.LIST) do
     assert(s.tier==t and s.world==(t<=3 and 'WasteLandA' or 'WasteLandB'),t)
     assert(Spots.WORLDS[s.world],'Each world has its word key')
     assert(s.at==nil and Spots.how(s)=='arena',t)
 end
-assert(Spots.KIOSK.map=='/game/sbo_world/xion_p' and Spots.KIOSK.at==nil and Spots.KIOSK.radius==150)
+assert(Spots.KIOSK.map=='/game/sbo_world/xion_p' and Spots.KIOSK.at[1]==-12475 and Spots.KIOSK.radius==250)
 
 -- of: the tier's spot, from the shipped list or a given one
 assert(Spots.of(4)==Spots.LIST[4] and Spots.of(7)==nil and Spots.of(nil)==nil)

@@ -190,6 +190,7 @@ return {
         ['fight.density']='Enemy density',
         ['story.adam']='Adam',
         ['world.areas']='Areas',['world.markers']='Quest markers',['world.mapmarks']='Map marks',
+        ['world.residents']="Xion's residents",
         ['online.notices']='Announcements and notices'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
@@ -1305,7 +1306,8 @@ return {
         lily={name="Lily",line="She shows you around."},
         cabinet={name="Survival Protocol",line="Fight waves of Naytiba for rewards."},
         vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."},
-        salon={name="Hair salon",line="Change your hairstyle and hair colour."}}},
+        salon={name="Hair salon",line="Change your hairstyle and hair colour."},
+        raids={name="Nova",line="She puts squads together for raids."}}},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.

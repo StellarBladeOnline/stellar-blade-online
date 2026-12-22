@@ -16,7 +16,7 @@ SBO shows SP's parts only while SP's SBO mode is installed: SP's
 
 - The SBO menu shows no Modes tab, no Survival Protocol row and no SP page. The menu reads as it did before SP was
   added.
-- The cabinet and vending spots in SBO Xion show no hint. F5 there opens the SBO menu on its Online tab. View held
+- The cabinet and Kaya's shop in SBO Xion show no hint. F5 there opens the SBO menu on its Online tab. View held
   there does nothing.
 - `sbo sp start` refuses: `no reward list yet: start Survival Protocol once` with no catalogue, or `this Survival
   Protocol has no SBO mode: update it` with a catalogue that has no `sbo=` line. Nothing is written.
@@ -91,7 +91,7 @@ SP has a full-screen menu of its own in Stellar Blade's Settings-page widgets (`
 `ui/menu_view.lua` for the drawing). It opens from:
 
 - the first row of SP's page, Open Survival Protocol (it closes the SBO menu first);
-- the cabinet spot (PROTOCOL) and the vending spot (REWARDS) in SBO Xion;
+- the cabinet spot (PROTOCOL) and Kaya's shop (REWARDS) in SBO Xion;
 - the SP clerk's Survival Protocol (PROTOCOL) and Beta Seeds shop (REWARDS) choices;
 - `sbo sp menu [tab]` in the console.
 
@@ -144,13 +144,13 @@ back, within 1 s, or says why it cannot. F5 > Modes and the spots still open it.
 
 ### The spots in SBO Xion
 
-Two spots in SBO Xion open SP's menu: the cabinet on PROTOCOL, the vending kiosk on REWARDS. Within 1.5 m of a
-spot the hint reads `F5  Survival Protocol` or `F5  Beta Seeds shop`. F5, or View held on a pad, opens the menu
-there.
+Two spots in SBO Xion open SP's menu: the cabinet on PROTOCOL, Kaya's shop on REWARDS. Within 1.5 m of the cabinet the
+hint reads `F5  Survival Protocol`. Within 2 m of the counter of Kaya's shop the talk prompt shows at her. The interact
+button, F5 or View held on a pad opens the menu there.
 
-Both spots are in the underground district, read in game on 3 December 2026. The vending spot is in front of the
-vending kiosk's two machines at (-385, 6648, -962). The cabinet spot is 3.8 m away, between the pillars next to the
-kiosk, at (-84, 6875, -962). There is no cabinet model yet.
+The cabinet spot is in the underground district at (-84, 6875, -962), between the pillars next to the vending kiosk,
+read in game on 3 December 2026. There is no cabinet model yet. The shop's spot is at (-8177, -1880, 30) in front of
+Kaya, who is one of [Xion's residents](../../world/residents.md).
 
 The menu's Start run starts the run as the page does. EVE first leaves SBO Xion for her last coop save. After the
 run she stands where that save put her, not at the cabinet.
@@ -484,7 +484,7 @@ A later check, buy or request writes it again only when the SteamID changed.
 | `run/run.lua` | The run: the checks, the way out of SBO Xion, the request, `sprun start`, SP's result, `sprun back`, the request's removal |
 | `economy/` | Beta Seeds: the catalogue and result files, the ledger, the shop, the payout, the run request |
 | `ui/page.lua` | SP's page on the SBO menu's Modes tab |
-| `xion/spots.lua` | The cabinet and vending spots in SBO Xion and their hint |
+| `xion/spots.lua` | The cabinet spot and Kaya's shop in SBO Xion and their hint |
 | `xion/clerk.lua` | The SP clerk: his rows, `spclerk on`, his spawn and despawn, his picks. A copy of Night Operation's recruiter spawn and Roxanne's choices |
 | `native/src/online/modes/sp/xion/clerk.h` | The clerk's select cache swap with no Windows call, a copy of Night Operation's `roxanne.h`. `run_game.inc` runs it on the game thread, `run_worker.inc` takes `spclerk on` and `off` |
 | `native/src/online/modes/sp/run.h` | The native trip with no Windows call: the guards, the stage pick by its word, the trip's states, the status line. `run_game.inc` reads the game and calls SB on the game thread. `run_worker.inc` takes Lua's requests |
