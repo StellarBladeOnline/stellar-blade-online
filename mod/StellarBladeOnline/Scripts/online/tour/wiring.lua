@@ -22,7 +22,8 @@
 -- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, its camera intro/pan.lua, export tour_intro: main/base.lua's open_screen gives it the
 -- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
 -- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
--- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only.
+-- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only. Her mouth moves with
+-- each wave (voice/mouth.lua), and she has a gesture for each line of her intro (voice/gestures.lua).
 return {
 uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot','tour_intro'},
@@ -33,8 +34,33 @@ local me=require('core.where').me
 local Lily=require('online.tour.lily')
 local Voice=require('online.tour.voice.voice')
 local voice=Voice.new({log=log})
--- Plays the wave of a line's key (voice/voice.lua's keys); nil stops the one playing.
-local function speak(k) if k then voice.play(Voice.wave(k)) else voice.stop() end end
+local Gestures=require('online.tour.voice.gestures')
+local U,Keep=require('core.unreal'),require('core.keep')
+Keep.want(Gestures.paths())
+local lily -- Lily where she stands (lily.lua), made below.
+local names={} -- The engine's name of each text used here, made once.
+local function fname(s)
+    names[s]=names[s] or FName(s)
+    return names[s]
+end
+local mouth=require('online.tour.voice.mouth').new({log=log,now=os.clock,
+    face=function() return U.valid(lily.part('face')) end,
+    set=function(face,name,v) face:SetMorphTarget(fname(name),v,true) end,
+    loop=function(f) LoopInGameThreadWithDelay(1,f) end})
+local gestures=Gestures.new({fname=fname,clip=Keep.get,anim=function() return U.valid(lily.part('anim')) end})
+-- Plays the wave of a line's key (voice/voice.lua's keys) with her mouth and her gesture: its seconds, or nil. nil
+-- stops the one playing.
+local function speak(k)
+    gestures.line(k)
+    if not k then
+        voice.stop() mouth.say(nil)
+        return
+    end
+    local wave=Voice.wave(k)
+    local secs=voice.play(wave)
+    mouth.say(secs and require('online.tour.voice.mouths')[wave] or nil)
+    return secs
+end
 -- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
     if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
@@ -112,7 +138,7 @@ M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() retur
     key=function(id) return keys[id] and keys[id]() end,
     intro_seen=intro.seen,play_intro=function() return M.tour_intro.play() end,voice=speak})
 local Body=require('online.tour.body')
-local lily=Lily.new({
+lily=Lily.new({
     me=me,game=Body,skel=require('core.skeleton_size'),
     shown=function() return key()~=nil end,
     open=function()
@@ -143,7 +169,12 @@ local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actor
     end})
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
-    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,look=pan.look})
+    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,
+    look=function(id)
+        pan.look(id)
+        local shown=id=='adam' and M.adam or id=='aria' and M.classes -- The camera shows them close: they greet.
+        if shown and shown.greet then shown.greet() end
+    end})
 local box=nil
 local function noop() end
 M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
@@ -168,7 +199,7 @@ local function intro_tick()
             busy=pan.busy})
     end
     pan.tick()
-    if M.off then voice.stop() return M.tour_intro.stop() end
+    if M.off then speak(nil) return M.tour_intro.stop() end
     here=in_xion() and here+1 or 0
     if here==ARRIVE then
         local seen=intro.seen()
@@ -250,7 +281,7 @@ M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function(
         M.tour.marker.draw(world and marks() or {},m and m.at,os.clock())
     end
 end}
-return require('online.tour.commands').new({chain=chain,lily=lily,place=function()
+return require('online.tour.commands').new({chain=chain,lily=lily,gesture=gestures.show,place=function()
     local m=me()
     return m and m.map==Lily.MAP and Body.here() or nil
 end})

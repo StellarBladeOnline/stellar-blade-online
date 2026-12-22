@@ -121,6 +121,8 @@ function Lily.new(o)
         failed=nil
         return string.format('Lily.AT={X=%.1f,Y=%.1f,Z=%.1f,yaw=%.1f}',at.X,at.Y,at.Z,at.yaw)
     end
+    -- A part of her body while she stands ('face', 'anim': online/tour/body.lua's spawn), else nil.
+    function self.part(key) return body and o.game.same(body) and body[key] or nil end
     function self.status() return 'lily: '..(body and 'here' or failed and 'no body' or 'away') end
     return self
 end

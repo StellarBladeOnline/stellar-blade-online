@@ -53,4 +53,15 @@ assert(table.concat(seen,' ')=='eve eve adam aria aria eve',table.concat(seen,' 
 shot.stop(); assert(#seen==7 and seen[7]=='eve','stop gives the view back')
 seen={}; shot.start(); for _=1,7 do shot.nav('select') end
 assert(not shot.is_open() and seen[#seen]=='eve')
+-- Her answer ends by itself GAP s after her voice; Select ends it sooner; without a wave it waits for Select.
+local t,secs,ended=0,2,0
+local timed=Intro.new({words=function() return W end,tour=function() end,done=function() ended=ended+1 end,
+    voice=function() return secs end,now=function() return t end})
+local function answer() timed.start(); for _=1,5 do timed.nav('select') end timed.nav('down'); timed.nav('select') end
+timed.start(); t=t+60; timed.tick(); assert(timed.view().text==I.lines[1],'a line before the answer waits for Select')
+timed.stop()
+answer(); t=t+secs+Intro.GAP-0.01; timed.tick(); assert(timed.is_open(),'she still speaks')
+t=t+0.02; timed.tick(); assert(not timed.is_open() and ended==1,'spoken: closed, marked')
+answer(); timed.nav('select'); assert(not timed.is_open() and ended==2)
+secs=nil; answer(); t=t+60; timed.tick(); assert(timed.is_open(),'no wave: the text stays'); timed.nav('select')
 print('tour_intro_test ok')

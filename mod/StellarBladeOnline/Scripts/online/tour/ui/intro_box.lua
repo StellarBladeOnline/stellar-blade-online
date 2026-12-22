@@ -90,6 +90,7 @@ function Box.new(o)
         if intro.is_open() and (kit.off() or (shown and not kit.view(Box.GROUP))) then
             intro.stop() log('lily intro: closed: its view went')
         end
+        if shown then intro.tick() end
         sync()
     end
     return self

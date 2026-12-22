@@ -6,8 +6,8 @@
 # /Game/Sound/SBO/Lily/. online/tour/voice/voice.lua (the guide) and world/areas/voice.lua (the closed-area lines) play
 # them; each names its keys (Voice.keys) and a key's wave is SBO_Lily_<key>_VO.
 #
-#   python -I build.py --media <folder of the 25 wavs> --work <folder> --out <folder> [--steps wav,project,import,cook,pack]
-#       [--rate <Hz>] [--quality <1-100>] [--lua <tour lengths.lua>] [--areas-lua <areas lengths.lua>] [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
+#   python -I build.py --media <folder of the 25 wavs> --work <folder> --out <folder> [--steps wav,mouth,project,import,cook,pack]
+#       [--rate <Hz>] [--quality <1-100>] [--lua <tour lengths.lua>] [--areas-lua <areas lengths.lua>] [--mouths <mouths.lua>] [--ue <UE4Editor-Cmd.exe>] [--retoc <retoc.exe>] [--ffmpeg <ffmpeg.exe>]
 # --media: the wavs after trim_tail.py (the end breaths cut) and Applio RVC with Schizo's Lily model. Sizes like SP's (Bridge ASSET_SIZE_PLAN.md:
 # voice mono, 24 kHz): RATE and QUALITY (the SoundWave's CompressionQuality, the cook's Ogg Vorbis quality) below.
 #
@@ -16,13 +16,16 @@
 #            leading silence (under -50 dB) cut to LEAD s, its level set to LUFS integrated loudness (EBU R128, ffmpeg
 #            ebur128) with its true peak kept under PEAK dBTP. It writes each wave's length in seconds to
 #            online/tour/voice/lengths.lua (--lua) and world/areas/lengths.lua (--areas-lua), each its module's keys. It stops when a wave the talk names is missing.
+#   mouth    how wide her mouth is open through each wave of <work>/wav the guide speaks, for
+#            online/tour/voice/mouth.lua: one digit, 0 (shut) to 9 (wide), for each 1/30 s, from the loudness. Written to
+#            online/tour/voice/mouths.lua (--mouths).
 #   project  a cook-only UE 4.26 project under <work>/project (ProjectName=SB, so the cook writes SB/Content).
 #   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV, sets its CompressionQuality and saves it.
 #   cook     UE4Editor-Cmd -run=cook for WindowsNoEditor into <work>/cooked. The log must say 0 errors.
 #   pack     retoc to-zen --version UE4_26 of only SB/Content/Sound/SBO/Lily into <out>. retoc must list no other path.
 #            Each asset must keep its own package id (retoc 0.1.2 gave them all one). retoc verify must pass.
 # No step writes in the game folder: the master Test-all session installs.
-import json, os, re, shutil, subprocess, sys, tempfile, time, wave
+import array, json, os, re, shutil, subprocess, sys, tempfile, time, wave
 
 NAME = 'zSBO_LilyVoice_P'
 SUB = 'Sound/SBO/Lily'                      # under /Game and under SB/Content
@@ -36,6 +39,9 @@ UE = r'C:\Program Files\Epic Games\UE_4.26\Engine\Binaries\Win64\UE4Editor-Cmd.e
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarBladeOnline', 'Scripts')
 LUA = os.path.join(SCRIPTS, 'online', 'tour', 'voice', 'lengths.lua')
+MOUTHS_LUA = os.path.join(SCRIPTS, 'online', 'tour', 'voice', 'mouths.lua')
+MOUTH_RATE = 30                             # digits a second: mouth.lua's RATE
+MOUTH_QUIET = 0.08                          # of the line's loud level: below it her mouth is shut
 AREAS_LUA = os.path.join(SCRIPTS, 'world', 'areas', 'lengths.lua')
 
 
@@ -115,6 +121,27 @@ def step_wav(media, work, ffmpeg, rate, lua, areas_lua):
         len(b), sum(b) / len(b), sum(l for l, _ in a) / len(a), max(p for _, p in a)))
     print('wav: %d files at %d Hz, %.1f MB' % (len(want), rate, sum(os.path.getsize(os.path.join(out, n + '.wav'))
                                                                     for n in want) / 1e6))
+
+
+def mouth(path):
+    """The digits of a 16-bit mono wav: each 1/MOUTH_RATE s its RMS against the line's 95th percentile."""
+    with wave.open(path) as w:
+        rate, s = w.getframerate(), array.array('h', w.readframes(w.getnframes()))
+    n = rate // MOUTH_RATE
+    rms = [(sum(x * x for x in s[i:i + n]) / len(s[i:i + n])) ** 0.5 for i in range(0, len(s), n)]
+    loud = sorted(rms)[int(0.95 * (len(rms) - 1))]
+    parts = [min(1.0, v / loud) if loud else 0.0 for v in rms]
+    return ''.join('%d' % round(9 * p ** 0.8) if p >= MOUTH_QUIET else '0' for p in parts)
+
+
+def step_mouth(work, lua):
+    rows = ["%s='%s'," % (n, mouth(os.path.join(work, 'wav', n + '.wav'))) for n in sorted(names()['tour'])]
+    with open(lua, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join([*lengths_lua({}).split('\n')[:3],
+                           '-- Written by tools/tour/lily_voice/build.py: how wide her mouth is open through each wave, '
+                           'as mouth.lua reads it.',
+                           'return {', *rows, '}', '']))
+    print('mouth: %d lines' % len(rows))
 
 
 def step_project(work):
@@ -214,12 +241,13 @@ def main(a):
         return default
     def number(k, default): return int(a[a.index(k) + 1]) if k in a else default
     work, out = arg('--work'), arg('--out')
-    steps = (a[a.index('--steps') + 1] if '--steps' in a else 'wav,project,import,cook,pack').split(',')
+    steps = (a[a.index('--steps') + 1] if '--steps' in a else 'wav,mouth,project,import,cook,pack').split(',')
     os.makedirs(work, exist_ok=True)
     t0 = time.time()
     for s in steps:
         if s == 'wav': step_wav(arg('--media'), work, arg('--ffmpeg', shutil.which('ffmpeg') or 'ffmpeg'), number('--rate', RATE), arg('--lua', LUA),
                                  arg('--areas-lua', AREAS_LUA))
+        elif s == 'mouth': step_mouth(work, arg('--mouths', MOUTHS_LUA))
         elif s == 'project': step_project(work)
         elif s == 'import': step_import(work, arg('--ue', UE), number('--quality', QUALITY))
         elif s == 'cook': step_cook(work, arg('--ue', UE))
