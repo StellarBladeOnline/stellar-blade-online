@@ -276,7 +276,10 @@ function Salon.new(o)
     -- 61 tiles a frame.
     local sb_seen={}
     local current=nil -- The view read at the last tick.
-    local nk={till=-math.huge} -- SB's tiles at the last names read {n, first, last (addresses), till}.
+    -- SB's tiles at the last names read {n, first, last (addresses), till}; keyed: one of them read a raw key in this
+    -- view.
+    local nk={till=-math.huge}
+    local walk_q,walk_i={},1 -- The drawn entries the words pass still walks, the next one.
     local function intact(sb,mine)
         if not (filled or pend) or #mine~=#kept then return false end
         local last_sb=sb[#sb] and sb[#sb].i or 0
@@ -478,12 +481,12 @@ function Salon.new(o)
             dump_tree(master,'salon')
             if o.hiding and o.hiding() then dump_tree(master,'colour') end
         end
-        if full(tv)~=vname then kept,filled,vname,title,desc,looked,aimed,pend=({}),false,full(tv),nil,nil,false,false,nil; detail.forget() end
+        if full(tv)~=vname then kept,filled,vname,title,desc,looked,aimed,pend=({}),false,full(tv),nil,nil,false,false,nil; nk.keyed=nil; detail.forget() end
         local sb,mine=split(tv)
         sb_seen=sb
         if not intact(sb,mine) then fill(tv,sb,mine) elseif pend then step_fill(tv) end
         -- SB's tiles whose ItemName reads a raw key get its words (the drawn entries again); a drawn entry that kept
-        -- a key gets them on its own text block, once a set of drawn entries.
+        -- a key gets them on its own text block, once a set of drawn entries (walk_q below).
         local renamed=false
         local now=Salon.clock()
         local first,last=sb[1] and id_of(sb[1].o),sb[#sb] and id_of(sb[#sb].o)
@@ -513,9 +516,24 @@ function Salon.new(o)
         end)
         local sel_now=U.valid(tv:BP_GetSelectedItem())
         local s_at=sel_now and address(sel_now) or 0
+        -- Measured in game (22 Dec 2026: 897 and 838 ms at two opens, about 57 ms for each of the 15 new entries, 30 ms
+        -- at each click after): an entry can keep a raw key only where a tile's name read one, so plain names walk no
+        -- entry. The walks stop at Salon.BUDGET s a tick, at least one entry a tick.
+        -- shortcut: the first walk of one new entry still takes about 57 ms in its tick, cut it in steps when a raw
+        -- tile name shows up in a log.
+        if renamed then nk.keyed=true end
         if e_sig~=entries_sig or renamed then
             entries_sig=e_sig
-            for _,x in ipairs(shown) do pcall(names.tree,x.e) end
+            walk_q,walk_i={},1
+            if nk.keyed then for i,x in ipairs(shown) do walk_q[i]=x.e end
+            elseif shown[1] then once("salon: SB's tile names read no raw key: no drawn entry walked for one") end
+        end
+        local t0=Salon.clock()
+        while walk_i<=#walk_q do
+            local e=walk_q[walk_i]
+            walk_i=walk_i+1
+            pcall(names.tree,e)
+            if Salon.clock()-t0>=Salon.BUDGET then break end
         end
         -- Fit our tile icons to SB's framed thumbnail size. Pack images can be larger than the frame (game check
         -- of eb84151f: custom thumbs still overflowed). SetSize on the slot made entries wider and wrapped at four
@@ -986,6 +1004,7 @@ function Salon.new(o)
         thumbs_key,sb_seen,m_kept,v_at=nil,{},{},nil
         last={}
         nk={till=-math.huge,said=nk.said}
+        walk_q,walk_i={},1
         last_hover,last_sel,by_mouse=nil,nil,false
         title,desc,looked,sb_name,color_vis,stepped_at=nil,nil,false,nil,nil,nil
         aimed,marked,gone,lit,lit_fit=false,false,nil,nil,nil

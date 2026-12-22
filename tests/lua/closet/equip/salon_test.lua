@@ -236,6 +236,59 @@ return run('salon', {
         F.reset() s.tick()
         eq(F.count('RegenerateAllEntries'), 0, 'once')
     end,
+    -- Measured in game (22 Dec 2026: salon 897 ms at its open, 30 ms more at each click): the words pass walked the
+    -- whole widget tree of all 15 drawn entries in one tick. Tiles with plain names walk none.
+    plain_tile_names_walk_no_entry = function()
+        F.reset()
+        local tiles = sb(23)
+        local tv = grid(tiles).TileView_ItemList
+        local walks = 0
+        local shown = {}
+        for i = 1, 15 do
+            shown[i] = F.widget('WB_HairSalonGridItem', 0)
+            shown[i].IsHovered = function() return false end
+            shown[i].GetChildrenCount = function() walks = walks + 1; return 0 end
+        end
+        tv.GetDisplayedEntryWidgets = function() return shown end
+        local g = grid({})
+        g.TileView_ItemList = tv
+        local s, spy = make({now = g})
+        s.tick()
+        eq(walks, 0, 'the open walks no entry')
+        shown = {shown[2], shown[1], table.unpack(shown, 3)} -- A click: SB draws its entries again, in another order.
+        s.tick()
+        eq(walks, 0, 'nor a click')
+        ok(table.concat(spy.logs, ' | '):find('no drawn entry walked', 1, true), table.concat(spy.logs, ' | '))
+    end,
+    -- A tile with a raw name key: each drawn entry is walked once, at least one a tick, the rest at the next ticks
+    -- once a tick's walks took Salon.BUDGET.
+    a_raw_tile_name_walks_the_entries_over_ticks = function()
+        local clock, budget, t = Salon.clock, Salon.BUDGET, 0
+        Salon.clock, Salon.BUDGET = function() return t end, 0.004
+        local good, why = pcall(function()
+            F.reset()
+            local tiles = sb(3)
+            tiles[2].ItemName = '<Item_Hair_Bayonetta_01_Name>'
+            local g = grid(tiles)
+            local walks, shown = {}, {}
+            for i = 1, 3 do
+                shown[i] = F.widget('WB_HairSalonGridItem', 0)
+                shown[i].IsHovered = function() return false end
+                shown[i].GetChildrenCount = function() walks[#walks + 1] = i; t = t + 0.057; return 0 end
+            end
+            g.TileView_ItemList.GetDisplayedEntryWidgets = function() return shown end
+            local s = make({now = g})
+            for n = 1, 3 do s.tick() eq(#walks, n, 'one slow entry a tick') end
+            for _ = 1, 3 do s.tick() end
+            eq(table.concat(walks, ','), '1,2,3', 'each once, in order')
+            s.forget()
+            tiles[2].ItemName = 'Bayonetta Hair 01'
+            s.tick()
+            eq(#walks, 3, 'a view with plain names walks none')
+        end)
+        Salon.clock, Salon.BUDGET = clock, budget
+        if not good then error(why, 0) end
+    end,
     -- The salon keeps SB's last style name on our tiles: the TextBlock under this salon master that shows the last SB
     -- tile's name is found once (one walk) and gets our tile's text; SB's text back on an SB tile.
     our_tile_shows_its_name_in_the_detail = function()
@@ -824,10 +877,14 @@ return run('salon', {
         F.reset()
         local g = grid(sb(2))
         local s, spy = make({now = g})
-        -- The one-shot entry lines (each new Salon) are left out here.
+        -- The one-shot lines on the drawn entries (each new Salon) are left out here.
         local function lines()
             local out = {}
-            for _, l in ipairs(spy.logs) do if not l:find('salon: entry ', 1, true) then out[#out + 1] = l end end
+            for _, l in ipairs(spy.logs) do
+                if not l:find('salon: entry ', 1, true) and not l:find('no drawn entry walked', 1, true) then
+                    out[#out + 1] = l
+                end
+            end
             return out
         end
         s.tick()
