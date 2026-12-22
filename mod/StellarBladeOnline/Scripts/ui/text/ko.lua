@@ -409,9 +409,9 @@ return {
         one={card='1점 · %d위',points='1점',end_notice='포토 헌트 종료: 1점.'},
         go='포토 헌트: 사진을 찍으세요. %d분 남았습니다.',end_notice='포토 헌트 종료: %d점.',top='포토 헌트: %s.',
         entry='%d위 %s %d',sep=', ',placed='내 순위: %d위 (%d명 중).'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='솔로',coop='Coop',hosting='호스트',guest='게스트',private='비공개 세션',lobby='로비',match='매치 중',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='온라인',stuck='게임이 일시 정지된 상태라 SBO 메뉴가 열리지 않았습니다.',
         shop_stuck='게임이 일시 정지된 상태라 상점이 열리지 않았습니다.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

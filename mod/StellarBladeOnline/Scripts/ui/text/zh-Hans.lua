@@ -376,9 +376,9 @@ return {
         one={card='1分 · 第%d名',points='1分',end_notice='拍照寻宝结束：1分。'},
         go='拍照寻宝：开始拍照。剩余%d分钟。',end_notice='拍照寻宝结束：%d分。',top='拍照寻宝：%s。',
         entry='第%d名 %s %d分',sep='，',placed='你的名次：第%d名，共%d人。'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='单人',coop='Coop',hosting='主持',guest='访客',private='私人会话',lobby='大厅中',match='比赛中',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='在线',stuck='游戏仍处于暂停状态，因此SBO菜单没有打开。',
         shop_stuck='游戏仍处于暂停状态，因此商店没有打开。'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

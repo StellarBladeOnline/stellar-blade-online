@@ -465,10 +465,10 @@ return {
         one={card='1 puan · %d. sıra',points='1 puan',end_notice='Fotoğraf avı bitti: 1 puan.'},
         go='Fotoğraf avı: fotoğraflarını çek. %d dk kaldı.',end_notice='Fotoğraf avı bitti: %d puan.',
         top='Fotoğraf avı: %s.',entry='%d. %s %d',sep=', ',placed='Sıran: %d / %d.'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='Tek başına',coop='Coop',hosting='Ev sahibi',guest='Misafir',private='Özel oturum',lobby='Lobide',
         match='Maçta',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='Çevrimiçi',stuck='Oyun duraklatılmış kaldığı için SBO menüsü açılmadı.',
         shop_stuck='Oyun duraklatılmış kaldığı için mağaza açılmadı.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

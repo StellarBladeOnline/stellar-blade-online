@@ -473,10 +473,10 @@ return {
         one={card='1 point · place %d',points='1 point',end_notice='Chasse aux photos terminée : 1 point.'},
         go='Chasse aux photos : à vos appareils. Encore %d min.',end_notice='Chasse aux photos terminée : %d points.',
         top='Chasse aux photos : %s.',entry='%d. %s %d',sep=', ',placed='Votre place : %d sur %d.'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='Solo',coop='Coop',hosting='Héberge la session',guest='Invité dans une session',
         private='Session privée',lobby='Dans le salon',match='En match',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='En ligne',stuck='Le jeu est resté en pause : le menu SBO ne s\'est pas ouvert.',
         shop_stuck='Le jeu est resté en pause : la boutique ne s\'est pas ouverte.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

@@ -465,10 +465,10 @@ return {
         one={card='1 punt · plaats %d',points='1 punt',end_notice='Fotojacht voorbij: 1 punt.'},
         go="Fotojacht: maak je foto's. Nog %d min.",end_notice='Fotojacht voorbij: %d punten.',top='Fotojacht: %s.',
         entry='%d. %s %d',sep=', ',placed='Je plaats: %d van %d.'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='Solo',coop='Coop',hosting='Host',guest='Gast',private='Privésessie',lobby='In de lobby',
         match='In een match',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='Online',stuck='De game bleef gepauzeerd, dus het SBO-menu ging niet open.',
         shop_stuck='De game bleef gepauzeerd, dus de winkel ging niet open.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

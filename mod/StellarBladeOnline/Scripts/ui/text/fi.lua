@@ -468,10 +468,10 @@ return {
         one={card='1 piste · sija %d',points='1 piste',end_notice='Valokuvajahti päättyi: 1 piste.'},
         go='Valokuvajahti: ota kuvasi. %d min jäljellä.',end_notice='Valokuvajahti päättyi: %d pistettä.',
         top='Valokuvajahti: %s.',entry='%d. %s %d',sep=', ',placed='Sijoituksesi: %d/%d.'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='Yksin',coop='Coop',hosting='Isäntä',guest='Vieras',private='Yksityinen istunto',lobby='Aulassa',
         match='Ottelussa',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='Online',stuck='Peli jäi tauolle, joten SBO-valikko ei avautunut.',
         shop_stuck='Peli jäi tauolle, joten kauppa ei avautunut.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

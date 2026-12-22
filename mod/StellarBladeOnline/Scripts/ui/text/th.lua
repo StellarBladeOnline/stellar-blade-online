@@ -427,10 +427,10 @@ return {
         one={card='1 คะแนน · อันดับ %d',points='1 คะแนน',end_notice='ล่าภาพถ่ายจบแล้ว: 1 คะแนน'},
         go='ล่าภาพถ่าย: ถ่ายภาพได้เลย เหลือ %d นาที',end_notice='ล่าภาพถ่ายจบแล้ว: %d คะแนน',top='ล่าภาพถ่าย: %s',
         entry='%d. %s %d',sep=', ',placed='อันดับของคุณ: %d จาก %d'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='เล่นคนเดียว',coop='Coop',hosting='โฮสต์',guest='ผู้เข้าร่วม',private='เซสชันส่วนตัว',
         lobby='ในล็อบบี้',match='ในแมตช์',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='ออนไลน์',stuck='เกมยังหยุดชั่วคราวอยู่ เมนู SBO จึงไม่เปิด',
         shop_stuck='เกมยังหยุดชั่วคราวอยู่ ร้านค้าจึงไม่เปิด'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.

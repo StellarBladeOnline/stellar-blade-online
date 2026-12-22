@@ -470,10 +470,10 @@ return {
         one={card='1 ponto · posição %d',points='1 ponto',end_notice='Caça fotográfica encerrada: 1 ponto.'},
         go='Caça fotográfica: tire suas fotos. Faltam %d min.',end_notice='Caça fotográfica encerrada: %d pontos.',
         top='Caça fotográfica: %s.',entry='%d. %s %d',sep=', ',placed='Sua posição: %d de %d.'},
-    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
     presence={solo='Solo',coop='Coop',hosting='Anfitrião',guest='Convidado',private='Sessão privada',lobby='No lobby',
         match='Em partida',online='Online'},
+    -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='Online',stuck='O jogo continuou pausado, então o menu SBO não abriu.',
         shop_stuck='O jogo continuou pausado, então a loja não abriu.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
