@@ -73,6 +73,7 @@ assert(next(M.tour.marks())==nil and pan.place('adam')==nil,'on another map: no 
 bt.me.map='/game/sbo_world/xion_p'
 local mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.feet.X==spot.X and mk.adam.feet.Y==spot.Y,'Adam\'s marker at his spot')
+assert(pan.place('lily')==nil,'Lily has no body here')
 assert(pan.place('adam').feet.X==spot.X and pan.place('adam').yaw==nil,'the intro\'s camera: Adam\'s spot, no body yet')
 local adam_at,aria_at=M.adam.at,M.classes.at
 assert(type(aria_at)=='function' and aria_at()==nil,'Aria\'s place is exported, nil while her record is unread')
@@ -128,12 +129,12 @@ played='../x'; assert(intro.seen()==nil,'an id unfit for a file name')
 -- me around, the slot's file marks it seen; the next arrival plays nothing
 played='c3'; kit_ready=true
 bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
-for _=1,3 do M.tour.tick() end
-assert(not M.tour_intro.is_open(),'not before the black lifts')
+for _=1,39 do M.tour.tick() end
+assert(not M.tour_intro.is_open(),'Lily has no body yet: it waits for her, up to 10 s')
 M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
 panning=true; M.tour_intro.nav('select'); assert(#looks==1,'a pan plays in full'); panning=false
 for _=1,5 do M.tour_intro.nav('select') end
-assert(table.concat(looks,' ')=='eve eve adam aria aria eve',table.concat(looks,' '))
+assert(table.concat(looks,' ')=='lily lily adam aria aria lily',table.concat(looks,' '))
 M.tour_intro.nav('back'); assert(M.tour_intro.is_open(),'Back never skips it')
 M.tour_intro.nav('select'); M.tour_intro.nav('select')
 assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n','closed and marked seen')

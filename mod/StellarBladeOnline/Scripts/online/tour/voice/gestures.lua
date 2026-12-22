@@ -7,12 +7,12 @@
 -- pak, or with a clip that is not in, she stands as before. core/keep.lua loads the clips and holds them.
 local Gestures={BLEND=0.25,SLOT='UpperSlot',DIR='/Game/Art/Character/PC/CH_P_EVE_01/Animation/',
     ANIM='/Game/Mods/SBORealm/SBO_Realm_AnimBP.SBO_Realm_AnimBP_C'}
-Gestures.CLIPS={wave='PhotoMode/Hello_Selfie_L',cheer='Social/Social_New/P_EVE_Talk_Cheerup',
+Gestures.CLIPS={cheer='Social/Social_New/P_EVE_Talk_Cheerup',
     explain='Social/Social_New/P_EVE_Talk_explanation',relaxed='Social/Social_New/P_EVE_Talk_Relaxed_Loop',
     hand='Social/P_EVE_Talk_Hand',smile='Social/Social_New/P_EVE_Talk_Smile',
     nod='Social/Social_New/P_EVE_Talk_Affirm02',ask='Social/P_EVE_Talk_question'}
 -- A line's key (voice.lua's keys) to its gesture. Her radio lines have none.
-Gestures.LINES={intro_01='wave',intro_02='relaxed',intro_03='hand',intro_04='explain',intro_05='smile',intro_06='ask',
+Gestures.LINES={intro_01='cheer',intro_02='relaxed',intro_03='hand',intro_04='explain',intro_05='smile',intro_06='ask',
     answer_tour='cheer',answer_later='smile'}
 function Gestures.path(name)
     local c=Gestures.CLIPS[name]

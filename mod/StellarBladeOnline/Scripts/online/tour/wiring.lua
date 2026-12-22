@@ -160,11 +160,13 @@ local function in_xion()
     return m~=nil and m.map==Lily.MAP
 end
 -- Lily's intro: the logic. Its box is made at the first tick with the kit (main/ui.lua makes it after every new).
--- Its camera shows Adam and Aria at the places their modules export (M.adam.at(), M.classes.at()).
+-- Its camera shows Lily where she stands (lily.at()), Adam and Aria at the places their modules export (M.adam.at(),
+-- M.classes.at()).
 local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actors=require('core.actors'),
     player=require('core.player'),unreal=require('core.unreal'),
     place=function(id)
         if not in_xion() then return nil end
+        if id=='lily' then return lily.at() end
         local e=id=='adam' and M.adam or id=='aria' and M.classes
         return type(e)=='table' and type(e.at)=='function' and e.at() or nil
     end,
@@ -172,7 +174,7 @@ local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actor
         return M.link and M.link.store('sbo-tour-pan-'..id..'.txt')
             or {load=function() end,save=function() end,clear=function() end}
     end})
-local looked=nil -- Whom the camera shows: 'adam', 'aria' or nil for EVE.
+local looked=nil -- Whom the camera shows: 'adam', 'aria', 'lily' or nil for EVE.
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
     done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,
@@ -198,9 +200,12 @@ M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
     end,
     tick=noop,frame=noop}
 local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's loading screen lifts first.
+local LATE=40 -- Passes the intro waits for Lily's body, which comes some seconds after EVE. Then it plays without her.
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
--- Each tick: the box. Once an arrival is ARRIVE passes old: the intro when this slot's is not seen, else Lily's one
--- reminder line for the first hour's next target (Aria, Adam or the social quest) when there is one.
+local came=false -- This arrival had its intro or its reminder.
+-- Each tick: the box. Once an arrival is ARRIVE passes old: the intro when this slot's is not seen, once Lily stands
+-- and no screen of ours is open, else Lily's one reminder line for the first hour's next target (Aria, Adam or the
+-- social quest) when there is one.
 local function intro_tick()
     if not box and M.kit then
         box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock,
@@ -210,9 +215,11 @@ local function intro_tick()
     gesture(gestures.tick)
     if M.off then speak(nil) return M.tour_intro.stop() end
     here=in_xion() and here+1 or 0
-    if here==ARRIVE then
+    if here==0 then came=false end
+    if here>=ARRIVE and not came then
         local seen=intro.seen()
-        if seen==false and box and talk.start() then log('intro: plays')
+        came=seen~=false or box~=nil and M.open_screen()==nil and (lily.at()~=nil or here>=LATE)
+        if came and seen==false and talk.start() then log('intro: plays')
         elseif seen==true then
             local t=M.tour.target()
             if t=='aria' or t=='adam' or t=='social' then say('reminder',t) end

@@ -2,8 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/wiring.lua's hooks of Lily's mouth and gestures, through main.lua with a fake body and a fake voice: at an
--- arrival her body comes after her first line began, then her mouth moves and she waves; each camera shot greets once;
--- her answer closes by itself; a call of the engine that raises never holds the intro open.
+-- arrival the intro waits for her body, LATE passes at most, and for a screen of ours to close. A body that comes after
+-- her first line began still speaks and gestures. Each camera shot greets once; her answer closes by itself; a call of
+-- the engine that raises never holds the intro open.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M
@@ -29,14 +30,17 @@ local lengths=require('online.tour.voice.lengths')
 require('online.tour.voice.voice').new=function()
     return {play=function(wave) return lengths[wave] end,stop=function() end}
 end
-require('online.tour.intro.pan').new=function()
+local pan
+require('online.tour.intro.pan').new=function(o)
+    pan=o
     return {look=function() end,busy=function() return false end,tick=function() end}
 end
 load_main(true)
 M.link.status=function() return 'mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n' end
 M.link.read_file=function() end
 M.link.write_file=function() return true end
-M.entry_flow.played=function() return 'c1' end
+local slot='c1'
+M.entry_flow.played=function() return slot end
 kit_ready=true
 bt.me={map='/game/sbo_world/xion_p',at={X=-8405,Y=6289,Z=187}}
 local mouths={} -- The per-frame loops asked while a line plays.
@@ -52,9 +56,10 @@ local function pass(n)
 end
 local G=require('online.tour.voice.gestures')
 local function clip(name) return G.CLIPS[name]:match('[^/]+$') end
-pass(6) assert(M.tour_intro.is_open() and #mouths==1 and wide==0 and #played==0,'line 1, and she does not stand yet')
+pass(39) assert(not M.tour_intro.is_open() and pan.place('lily')==nil,'she does not stand yet')
+pass(1) assert(M.tour_intro.is_open() and #mouths==1 and wide==0 and #played==0,'10 s: line 1 without her')
 stands=true pass(6)
-assert(wide>0.1,'her mouth moves once she stands') assert(#played==1 and played[1]==clip('wave'),'she waves')
+assert(wide>0.1,'her mouth moves once she stands') assert(#played==1 and played[1]==clip('cheer'),'she greets')
 pass(20) assert(#mouths==0,'silent: no loop')
 local greets={}
 M.adam.greet=function() greets[#greets+1]='adam' end
@@ -71,4 +76,19 @@ assert(not M.tour_intro.is_open() and stops>0,'closed by itself, back to the idl
 raises=true
 assert(M.tour_intro.play() and #played==8)
 M.tour_intro.stop() assert(not M.tour_intro.is_open(),'nothing holds it open')
+raises=false
+-- the next slot's arrival: the intro once she stands and no screen of ours is open; the camera gets her place
+local function arrive(id)
+    slot=id
+    local me=bt.me
+    bt.me=nil pass(1) bt.me=me
+end
+stands=false arrive('c2') pass(9) assert(not M.tour_intro.is_open())
+local menu=M.menu.is_open
+M.menu.is_open=function() return true end
+stands=true pass(5) assert(not M.tour_intro.is_open(),'not over the open menu')
+M.menu.is_open=menu pass(1) assert(M.tour_intro.is_open(),'she stands: at once')
+local Lily=require('online.tour.lily')
+local p=pan.place('lily') assert(p.feet.X==Lily.AT.X and p.feet.Z==Lily.AT.Z-Lily.DOWN and p.yaw==Lily.AT.yaw)
+M.tour_intro.stop()
 io.stdout:write('tour_talking_test ok\n')

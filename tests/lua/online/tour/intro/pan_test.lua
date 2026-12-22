@@ -15,10 +15,22 @@ assert(near((rot.Yaw+90)%360,0) and near(rot.Pitch,math.deg(math.atan(Pan.AIM-Pa
 at=Pan.shot({feet={X=0,Y=0,Z=0}},{X=-500,Y=0,Z=0})
 assert(near(at.X,-Pan.BACK) and near(at.Y,0),'no yaw (no body): the side EVE is on')
 
+-- Lily's: close, SIDE degrees off the way she faces, on the side EVE is not on
+local L=Pan.SHOTS.lily
+for _,side in ipairs({1,-1}) do
+    at,rot=Pan.shot({feet={X=0,Y=0,Z=0},yaw=0},{X=100,Y=-20*side,Z=0},'lily')
+    local turn=math.rad(L.SIDE*side)
+    assert(near(at.X,L.BACK*math.cos(turn)) and near(at.Y,L.BACK*math.sin(turn)) and near(at.Z,L.UP),'side '..side)
+    assert(near((rot.Yaw-L.SIDE*side)%360,180) and near(rot.Pitch,math.deg(math.atan(L.AIM-L.UP,L.BACK))))
+end
+at=Pan.shot({feet={X=0,Y=0,Z=0},yaw=350},{X=100,Y=20,Z=0},'lily') -- EVE at 11 degrees, over the turn from 360 to 0.
+assert(near(at.X,L.BACK*math.cos(math.rad(350-L.SIDE))) and near(at.Y,L.BACK*math.sin(math.rad(350-L.SIDE))))
+
 local f
 local function fake()
     f={t=100,logs={},view='eve',made={},removed={},swept={},stores={},blends={},
-        places={adam={feet={X=1000,Y=0,Z=0},yaw=0},aria={feet={X=2000,Y=0,Z=0},yaw=0}},
+        places={adam={feet={X=1000,Y=0,Z=0},yaw=0},aria={feet={X=2000,Y=0,Z=0},yaw=0},
+            lily={feet={X=500,Y=0,Z=0},yaw=180}},
         me={map='x',at={X=0,Y=0,Z=90}}}
     local eve={name='eve',GetWorld=function() return 'world' end}
     local pc={PlayerCameraManager={GetFOVAngle=function() return 70 end}}
@@ -74,6 +86,11 @@ f.t=f.t+20; f.pan.tick(); assert(#f.removed==1 and not f.stores.adam,'then it go
 -- EVE unread when the intro ends: the same
 fake(); f.pan.look('adam'); f.gone=true; f.pan.look(nil); f.t=f.t+20; f.pan.tick()
 assert(f.view==f.made[1].actor and #f.removed==0); f.gone=nil; f.t=f.t+20; f.pan.tick(); assert(f.view=='eve')
+-- Lily: no hold, a press goes on once the blend is over
+fake() f.pan.look('lily') assert(f.view==f.made[1].actor and f.stores.lily=='Cam 1' and f.pan.busy(),'on Lily')
+f.t=f.t+Pan.BLEND+0.01 assert(not f.pan.busy()) f.pan.look('adam') assert(f.view==f.made[2].actor,'on to Adam')
+f.pan.look('lily') assert(f.view==f.made[1].actor and #f.made==2,'and back')
+f.pan.look(nil) f.t=f.t+10 f.pan.tick() f.pan.tick() assert(#f.removed==2 and not f.stores.lily)
 -- the map went with its actors: no call on them, no hold
 fake(); f.pan.look('adam')
 f.made[1].dead=true; f.view='eve'

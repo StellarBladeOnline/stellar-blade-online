@@ -8,8 +8,8 @@
 -- Later leaves the guide on her page.
 -- It cannot be skipped (Q11): Back does nothing and a line waits for Select (A, Enter or a left click, Q13). stop()
 -- closes it without marking it seen, so it plays again at the next arrival. ui/intro_box.lua draws view().
--- LOOK: the lines the camera (o.look) shows Adam and Aria with. Any other line shows EVE.
-local Intro={GAP=0.35,LOOK={[3]='adam',[4]='aria',[5]='aria'}}
+-- LOOK: whom the camera (o.look) shows with each line. Her answer keeps the shot of the last line.
+local Intro={GAP=0.35,LOOK={'lily','lily','adam','aria','aria','lily'}}
 -- o: words() (ui/text's table), tour() starts the guide, done() marks the intro seen, voice(key) (optional) plays the
 -- wave of the line that shows (voice/voice.lua's keys: intro_NN, answer_<answer>) and gives its seconds or nil,
 -- voice(nil) stops it, now() in s, look(id)
