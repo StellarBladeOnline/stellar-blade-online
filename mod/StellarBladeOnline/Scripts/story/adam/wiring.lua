@@ -8,11 +8,12 @@
 -- there (body/stand.lua: SB's own body, face and standing blend space of Adam). The export adam: talk() starts his
 -- talk (true, or false and why), seen() whether the framing line was heard on this save (nil off a save of ours),
 -- for the guide's objective (online.tour), at() his spot's place for the guide's world marker ({at, feet}, nil off the Online save).
--- His missions page (ui/page.lua, export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is
--- the way to his talk until he has a body. The class is fight.classes' (M.classes.state(): nil without one, and off a
--- coop save, as classes are). The framing line heard is the SBO server's on the Online save (story.escalation's
--- framing and mark_framing), else one file a save, sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server
--- without the mission record).
+-- Missions in his talk opens his missions screen (ui/missions/view.lua). It rides on the export adam_talk: one of the
+-- two is open at a time and takes the keys. His missions page (ui/page.lua, export adam_page) is on the SBO menu's Modes
+-- tab in Online, from anywhere. Talk opens it instead of the screen while the UI kit cannot show the screen. The class
+-- is fight.classes' (M.classes.state(): nil without one, and off a coop save, as classes are). The framing line heard is
+-- the SBO server's on the Online save (story.escalation's framing and mark_framing), else one file a save,
+-- sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server without the mission record).
 -- The page's Start asks the SBO server to start the mission (story.escalation's start). Only Eidos 7 (mission 1) is
 -- asked: the other missions have no start in the mod yet (MIS-1). Once the server started the run, story.replay's
 -- online() writes the Online save again as Eidos 7's start and SB reloads it from the zone EVE stands in.
@@ -82,9 +83,11 @@ local function speak(line,text,secs)
     mouth.say(line and Mouth.of(text) or nil)
     gesture(gestures.line,line,secs)
 end
+local screen=nil -- ui/missions/view.lua's, made with the talk box below.
 local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=function() return M.classes.state() end,
     seen=function() return seen()==true end,mark=mark,
     missions=function()
+        if screen and screen.open() then return true end
         local ok,why,shown=M.menu.toggle('modes',M.adam_page)
         if ok then return true end
         return false,shown or why
@@ -93,16 +96,29 @@ local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=
     say=M.tell,now=os.clock})
 local box=nil -- ui/talk_box.lua's, made at the first tick with the kit (main/ui.lua makes it after every new).
 local function noop() end
-M.adam_talk={is_open=function() return box~=nil and box.is_open() end,
-    close=function() if box then box.close() end end,
-    stop=function() if box then box.stop() else talk.stop() end end,
-    nav=function(w) if box then box.nav(w) end end,
+local function missions_open() return screen~=nil and screen.is_open() end
+local new_screen -- Makes the missions screen: below, once his page's calls are there.
+M.adam_talk={is_open=function() return missions_open() or box~=nil and box.is_open() end,
+    close=function()
+        if screen then screen.close() end
+        if box then box.close() end
+    end,
+    stop=function()
+        if screen then screen.stop() end
+        if box then box.stop() else talk.stop() end
+    end,
+    nav=function(w)
+        if missions_open() then return screen.nav(w) end
+        if box then box.nav(w) end
+    end,
     tick=function()
         if not box and M.kit then
             box=require('story.adam.ui.talk_box').new({kit=M.kit,talk=talk,words=M.words,log=log,now=os.clock,
                 fighting=fighting,away=away})
+            screen=new_screen()
         end
         if M.off then return M.adam_talk.stop() end
+        if screen then screen.tick() end
         if box then box.tick() end
     end,
     frame=noop}
@@ -151,7 +167,7 @@ end
 -- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
 -- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the
 -- squad is the player alone until the Online party exists (Q52); then members() lists each member's top.
-M.adam_page=require('story.adam.ui.page').new({
+local calls={
     hidden=function() return M.off==true or M.online()~=true end, -- Adam is Online's (Q113).
     members=function() return {M.escalation.top(),n=1} end,
     open=function(i) return M.escalation.open(i) end,
@@ -209,7 +225,41 @@ M.adam_page=require('story.adam.ui.page').new({
         if ok then return true,p.mid.join_asked:format(i.mission) end
         return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)
     end,
-})
+}
+M.adam_page=require('story.adam.ui.page').new(calls)
+-- His missions screen over the same calls. Its emblems are SBO's drawings of the mod folder (ui/missions/emblems),
+-- imported with the engine's ImportFileAsTexture2D as fight.classes imports its own, once (again once the engine freed
+-- one). A failed import is said once: its image stays empty.
+local emblems={}
+local function emblem(name)
+    local t=emblems[name]
+    if t==false then return false end
+    if t and U.valid(t) then return t end
+    local pc=U.controller()
+    if not (pc and M.folder) then return nil end
+    local ok,got=pcall(function()
+        return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
+            M.folder..'\\Scripts\\story\\adam\\ui\\missions\\emblems\\'..name..'.png'))
+    end)
+    emblems[name]=ok and got or false
+    if not emblems[name] then log('missions: '..name..'.png did not load ('..tostring(ok and 'no texture' or got)..')') end
+    return emblems[name]
+end
+local Art=require('story.adam.ui.missions.art')
+Keep.want(Art.paths())
+function new_screen()
+    calls.words,calls.me=M.words,function() return M.link and M.link.me() end
+    calls.class=function() return M.classes.state() end
+    return require('story.adam.ui.missions.view').new({kit=M.kit,keep=Keep,words=M.words,log=log,now=os.clock,
+        model=require('story.adam.ui.missions.model').new(calls),fighting=fighting,away=away,say=M.tell,emblem=emblem,
+        warm=function() return M.off~=true and M.online()==true end,
+        load=function(path) return body_game().load({path=path,asset=true}) end,
+        loop=function(f) LoopInGameThreadWithDelay(1,f) end,
+        busy=function()
+            local s=M.open_screen()
+            return s~=nil and s~=M.adam_talk
+        end})
+end
 return require('story.adam.commands').new({
     here=function()
         local m=require('core.where').me()

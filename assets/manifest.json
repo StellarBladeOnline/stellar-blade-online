@@ -674,6 +674,41 @@
     "size": 16009,
     "version": "2026.12.15"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/abyss.png": {
+    "sha256": "46a2b24a9d3c5047c41d942da85e59dbfa1272f88e3cde3b950cc2ff1f6e6119",
+    "size": 19959,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/dawn.png": {
+    "sha256": "c62aee757c544c08ad9b8665c78552bf5f816f2fdf173c9c3163b2aab47a9283",
+    "size": 10609,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/dusk.png": {
+    "sha256": "20097a712bb22ef57ebdcd27e46d9eb03ab3804b7d3665e0e80c6bbbbce0b6f2",
+    "size": 12522,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/eclipse.png": {
+    "sha256": "5ad30de3501d7b3476606a33b2f8afba31455ef99de6e125b3f39acc378ae56c",
+    "size": 16967,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/extinction.png": {
+    "sha256": "328d4c903d6335e0fe9bfde13be3ab41d804625de655edea72b431a06f5d707f",
+    "size": 30693,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/squad.png": {
+    "sha256": "959dc7186c9aae66b12bf76cef073a518ff2fc14c4c8ab9c09c70943d76f0427",
+    "size": 9614,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/void.png": {
+    "sha256": "2bec1600d18bf4a1fa4352dd47484e92c25f7bd77c9a133bb853c59be16f7345",
+    "size": 22348,
+    "version": "2026.12.22"
+  },
   "sbo/SB/Content/Movies/SBO_Title.bk2": {
     "sha256": "dc4226d23d13d5717f5475cc9e752a5a71bdcc8058da7a04c54ef31503802d34",
     "size": 17835572,

@@ -22,4 +22,8 @@ assert(Pick.state(4,1,o)=='open')
 local s,before=Pick.state(5,1,o); assert(s=='locked' and before==4,'mission 5 with 4 undone: locked, names 4')
 assert(Pick.COUNT==15 and Pick.FINALE==13)
 s,before=Pick.state(14,1,o); assert(s=='locked' and before==12,'a finale names mission 12')
+assert(Pick.clears(1,o)==3 and Pick.clears(2,o)==0,'what counts at a tier')
+for i=1,12 do done[1][i]=true end
+assert(Pick.clears(1,o)==12)
+done[1][13],done[1][15]=true,true; assert(Pick.clears(1,o)==Pick.FINALE,'two finales count once')
 print('adam_pick_test ok')

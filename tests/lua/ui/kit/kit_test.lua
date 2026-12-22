@@ -107,7 +107,9 @@ StaticConstructObject=function(class,outer)
         s.font={Size=24}
         s.get.Font=function() return struct('Font',s.font) end
     elseif name=='Image' then
-        s.brush={Tiling=0}
+        s.brush={Tiling=0,DrawAs=3} -- DrawAs: Slate's Image.
+        local margin={Left=0,Top=0,Right=0,Bottom=0}
+        s.margin,s.brush.Margin=margin,struct('Margin',margin)
         s.get.Brush=function() return struct('Brush',s.brush) end
     elseif name=='EditableTextBox' then -- Its style as Slate's default box: dark text on white.
         s.text=''
@@ -1213,6 +1215,40 @@ raise['Image.SetBrushFromTexture']='refused'
 assert(k.view('card').dot.texture(made)==false and not k.off() and k.view('card'),'Refused: false, the kit on')
 raise['Image.SetBrushFromTexture']=nil
 k.input(true); k.stop(); assert(pc.bShowMouseCursor==false,'sbo off')
+-- b.slice: a slot frame as a box brush with its margins, clear until its texture is set, then in its tint. A brush that
+-- does not take the box draws nothing, said in the look line. b.zone: no look, it takes the mouse in a hit group.
+for _,mode in ipairs({'','copy'}) do
+    reset()
+    if mode~='' then modes.Brush=mode end
+    k=kit()
+    local o
+    k.add('frames',{x=0,y=0,w=900,h=900,hit=true},function(b)
+        o={slice=b.slice(10,20,300,200,0.3,T.beta),zone=b.zone(30,40,50,60)}
+        return o
+    end)
+    up(k)
+    local frame,zone
+    for _,i in ipairs(of('Image')) do
+        if size(i)=='300x200' then frame=i elseif size(i)=='50x60' then zone=i end
+    end
+    assert(frame and zone and stores[frame].last.SetColorAndOpacity[1]==T.clear,'Clear without its texture')
+    o.slice.tint(T.warn); assert(stores[frame].last.SetColorAndOpacity[1]==T.clear)
+    local tex=object('Texture2D')
+    if mode=='' then
+        assert(stores[frame].brush.DrawAs==1 and stores[frame].margin.Left==0.3 and stores[frame].margin.Bottom==0.3)
+        assert(o.slice.texture(tex)==true and stores[frame].brush.ResourceObject==tex)
+        assert(stores[frame].last.SetColorAndOpacity[1]==T.warn,'Its texture, in the tint asked before')
+        o.slice.tint(T.beta); assert(stores[frame].last.SetColorAndOpacity[1]==T.beta)
+        o.slice.move(50,60); assert(pos(frame)=='50,60')
+    else
+        assert(o.slice.texture(tex)==false and stores[frame].brush.ResourceObject==nil)
+        assert(stores[frame].last.SetColorAndOpacity[1]==T.clear,'No box: nothing drawn')
+        assert(table.concat(logs,'\n'):find('box brush did not take',1,true))
+    end
+    assert(vis(zone)==0 and vis(frame)~=0,'The zone takes the mouse')
+    assert(o.zone.hovered()==false); stores[zone].hovered=true; assert(o.zone.hovered()==true)
+    k.stop()
+end
 -- The game paused or showing the mouse cursor (a screen of its own), or not (false when unread), and its language
 -- (nil when unread); nothing once off, where the language is the last one read (the fallback notices keep it), and
 -- the pause only when asked always.

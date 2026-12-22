@@ -47,6 +47,9 @@ box.nav('click')
 assert(view.who.get()=='' and view.rows[1].label==T.rows.missions and view.rows[1].state=='focus','the list, focus on the first')
 assert(view.rows[3].label==T.rows.close and view.rows[3].state=='normal')
 box.nav('down'); assert(view.rows[2].state=='focus' and view.rows[1].state=='normal','down moves the focus')
+local heard=#kit.sounds
+for _,w in ipairs({'left','right','tab_left','tab_right','refresh'}) do box.nav(w) end
+assert(view.rows[2].state=='focus' and #kit.sounds==heard,'the other keys do nothing')
 view.rows[1].hover=true; box.nav('click'); view.rows[1].hover=false
 assert(pages==1 and not box.is_open() and not kit.shown,'a click on Missions: the page, the box hidden')
 assert(kit.inputs[2]==false and #kit.inputs==2,'the input given back once, before the page')

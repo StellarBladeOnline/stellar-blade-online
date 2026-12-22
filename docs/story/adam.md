@@ -16,7 +16,7 @@ end of SB's story.
 - `body/holo.lua` gives his body SB's own hologram materials, the ones SB draws Raven's hologram with. Each slot keeps
   his own textures. He stands in his normal look until all of them are loaded.
 - The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. Its open side faces the
-  place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions page.
+  place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions screen.
 - He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
   log line names a part that is late. It is asked for again after 2 s, then every 30 s.
 - His mouth and his hands move while a line shows (`talk/mouth.lua`, `body/gestures.lua`). He has no voice yet, so the
@@ -25,7 +25,36 @@ end of SB's story.
 - `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
   the numbers to write into `stand.lua`.
 
-## What players see
+## The missions screen
+
+Missions in his talk opens a screen of its own (`ui/missions/`). It covers the whole view in the look of SB's own pages:
+
+- on top, how many of the tier's 13 clears are done, and the six tiers with SBO's emblems;
+- on the left, the 15 missions: Done, Open or Locked at that tier, with SB's icon of the boss;
+- in the middle, the mission in focus: SB's own painting of the place, SB's cut-out of the boss, a text of one or two
+  sentences, the tier and the reward;
+- on the right, the squad (the player alone until the Online party exists) and the buttons: Start, or Resume and Give
+  up while her own run is open, with Join the host on top while there is an invite.
+
+A locked mission shows its place and which mission to finish first, never its boss. A finale shows no name, picture or
+text until mission 12 is done, and its own name only once it was done. So the list tells no ending.
+
+| Keyboard and mouse | Pad | What it does |
+| --- | --- | --- |
+| Arrow keys, W A S D | D-pad, left stick | Move in the list, and to the buttons and back |
+| Q, E | LB, RB | The tier |
+| Enter, Space, left click | A | Pick the mission, then the button. Give up asks a second time. |
+| Esc | B | Close |
+
+The files: `model.lua` holds what the screen shows and does, without the engine. `view.lua` draws it. `art.lua` names
+each picture. The frames and small icons come from the keep. A painting (3 to 11 MB) is loaded off the game thread once
+the focus rested for 0.15 s on its mission. SBO's seven emblems (`emblems/*.png`, under `assets/`) are read one a tick
+once EVE is in Online, so opening the screen reads no file. The game is not paused. The screen closes in a fight, in a
+cutscene, with EVE down, on `sbo ui reset` and on `sbo off`.
+
+While the UI kit cannot show the screen, Missions opens the page below.
+
+## The missions page
 
 On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), the page **Adam: missions**:
 
@@ -37,7 +66,7 @@ On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), 
 | Talk to Adam | Closes the menu and opens his talk, as his spot in SBO Xion does. |
 | Missions are not available yet | Shown in place of the rows below while there is no mission record. The SBO server keeps the record in Online (ESC-4). Until it does, the page shows this row. |
 | Tier | Left and right change the tier, within the tiers every squad member has open. It starts at the highest of them. The squad is the player alone until the Online party exists. |
-| 1 to 15 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 12 for the three endings). Select on another one picks it. |
+| 1 to 15 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 12 for the three endings). Select on another one picks it. The names follow the rule of the missions screen: a locked mission shows its place without its boss. A finale shows its name only once it was done. |
 | Start | Refuses with a reason: without a class, "See Lieutenant Aria for a discipline first". With one, mission instances are not on the server yet. |
 
 The mission record is Difficulty's (`story.escalation`, exports `open`, `done_at`, `top`, `name`, `run`, `resumable`,
@@ -53,7 +82,7 @@ Subtitles only: Adam has no voice yet. The lines are the approved ones of `first
   `sbo-adam-<SteamID>-<coop index or online>.txt`. This local file is interim: it moves to the Online save's ledger with
   ESC-4.
 - A later talk opens the list at once. Its repeat lines wait for approved lines.
-- The list: Missions (opens his page), Squad (refuses: the Online party is not on the server yet), End Conversation.
+- The list: Missions (opens the missions screen), Squad (refuses: the Online party is not on the server yet), End Conversation.
 
 A line shows for its text's time. Select or Back skips it. The talk closes in a fight, in a cutscene, with EVE down and
 on `sbo off`.

@@ -5,6 +5,7 @@
 -- (tops 4, 2, 3: 2), right past it refused, left goes to 1; tier 1 shows mission 3 Done; mission 5 with 4 undone is
 -- Locked and names 4; a pick, then Start runs o.start with the mission and the tier; Start without a pick refused; no
 -- title while hidden. Resume and Give up above Start while her run is open, Join the host on top while invited.
+-- In every language no row tells the story ahead: a locked mission shows its place, a finale its name once it was done.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('story.adam.ui.page')
 local W=require('ui.text').en
@@ -57,6 +58,33 @@ inv={run='bb',mission=1,tier=3}
 rows=mid.rows(W)
 assert(rows[1].id=='join' and rows[1].value==P.run_value:format(1,W.difficulty[3]) and rows[2].id=='resume')
 assert(select(2,rows[1].select())=='j' and table.concat(said,' ')=='resume giveup join')
+-- No row tells the story ahead, as on the missions screen: story.escalation's rule, the player at tier 2.
+local ever={}
+local quiet=Page.new({hidden=function() return false end,members=function() return {2} end,
+    open=function(i) return i==1 or ever[i>=13 and 12 or i-1]==true end,
+    done_at=function(i,t) return t==1 and ever[i]==true end,name=function() end,
+    talk=function() return true end,start=function() return true end})
+for lang,w in pairs(require('ui.text')) do
+    if type(w)=='table' and w.adam then
+        local names,s=w.escalation.names,w.adam.screen
+        local function label(i)
+            for _,r in ipairs(quiet.rows(w)) do if r.id=='mission'..i then return r.label end end
+        end
+        ever={}
+        assert(label(1)=='1  '..names[1],lang..': an open mission has its whole name')
+        for i,place in pairs({[2]='Eidos 7',[3]='Eidos 7',[5]='Matrix 11',[6]='Matrix 11',[7]='Matrix 11',
+            [10]='Spire 4',[11]='Spire 4'}) do
+            assert(label(i)==i..'  '..place,lang..': a locked mission shows its place only: '..label(i))
+        end
+        for i=13,15 do assert(label(i)==i..'  '..s.hidden,lang..': a locked finale: '..label(i)) end
+        for i=1,12 do ever[i]=true end
+        assert(label(7)=='7  '..names[7],lang..': mission 7 open')
+        for i=13,15 do assert(label(i)==i..'  '..s.ending:format(i-12),lang..': a finale never done: '..label(i)) end
+        ever[14]=true
+        assert(label(14)=='14  '..require('core.line').wrap(names[14],30)[1],lang..': a finale done at tier 1')
+        assert(label(13)=='13  '..s.ending:format(1),lang..': the other finales stay untold')
+    end
+end
 -- The page without the mid-mission options (an older escalation): no such rows.
 assert(page.rows(W)[1].id=='start')
 print('adam_page_test ok')
