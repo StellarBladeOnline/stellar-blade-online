@@ -6,22 +6,25 @@
 -- writes it every TOUCH seconds, so the native part knows the module still runs (native/src/online/presence/presence.h
 -- drops a state 15 s old). The native part turns it into Steam rich presence keys and a Discord activity.
 -- What shows (the owner's decisions of 2026-12-08, D3, D4, D9, D10):
--- - Online (the realm joined): Discord "Online" and the region's name. Steam keeps a Coop group if there is one.
+-- - Online (the realm joined): Discord "Online" and the region's name, by EVE's place on a map that holds several
+--   (core/regions.lua's PLACES: Outlands). Steam keeps a Coop group if there is one.
 -- - Matchmaking: Discord the mode's name; while searching nothing more, then in the lobby or in a match, (n of the
 --   limit), the clock restarting at each round. No Steam group: only the players who came together may be grouped
 --   (D4), which nothing records yet.
--- - A Coop session: Discord "Coop" or the mode it runs (Night Operation, Fishing tournament, Photo hunt, Survival
---   Protocol), Hosting or Guest, (n of max). The host's Steam group while her lobby is Public or Friends only, as
---   the link line's who= says. An Invitation or Private one: "Private session", no group, no count.
--- - A solo Survival Protocol run: Discord "Survival Protocol". Else solo: Discord "Solo".
+-- - A Coop session: Discord "Coop" or what it plays (Night Operation, Fishing tournament, Photo hunt, Survival
+--   Protocol, a raid boss that is up), Hosting or Guest, (n of max). The host's Steam group while her lobby is Public
+--   or Friends only, as the link line's who= says. An Invitation or Private one: "Private session", no group, no
+--   count.
+-- - Solo: Discord "Survival Protocol" in a run, "Raid bosses" while a raid boss is up, else "Solo".
 -- Texts in the player's language (words().presence). No player name, no lobby id, no join code: the native part makes
 -- the group and the party id from the lobby id with a hash (keys.h).
 -- o: {link=M.link, settings=main.lua's (changed in place: switches are booleans), words=function() -> the text table
 -- in the player's language, online=function() -> M.online(), realm=function() -> online.mmo's realm state or nil,
 -- night=function() -> Night Operation runs, fishing=function() -> the tournament's round or nil,
 -- photohunt=function() -> the photo hunt's round or nil, sp=function() -> a Survival Protocol run is on,
--- clock=os.time, log=}.
+-- raid=function() -> a raid boss is up, me=core/where.lua's me, clock=os.time, log=}.
 local Place=require('online.presence.place')
+local Regions=require('core.regions')
 local Presence={}
 Presence.TOUCH=5 -- Seconds between two writes of an unchanged state.
 Presence.FILE='sbo-presence.txt'
@@ -32,8 +35,8 @@ local function on(v) return v==true or v=='on' end
 
 -- The state now: {kind=, steam=, discord=, join=, group= (lobby id digits or '0'), size=, details=, state=, party=,
 -- party_max=}. details and state are words' paths for say(): 'presence.<word>', 'module.<module name>',
--- 'mode.<match mode>' or 'place.<map hash>', state nil for none. kind names what the elapsed clock counts: it restarts
--- when kind changes. No text here: the language is read only when the state changes (say()).
+-- 'mode.<match mode>', 'place.<map hash>' or 'region.<region name>', state nil for none. kind names what the elapsed
+-- clock counts: it restarts when kind changes. No text here: the language is read only when the state changes (say()).
 function Presence.state(o)
     local s=o.settings or {}
     local link=o.link
@@ -57,6 +60,10 @@ function Presence.state(o)
     local realm=o.realm and o.realm()
     if o.online() and realm and realm.joined then
         out.kind,out.details,out.state='online','presence.online','place.'..tostring(realm.region)
+        local me=o.me()
+        if me and Regions.PLACES[me.map] and Place.hash(me.map)==realm.region then
+            out.state='region.'..Regions.at(me.map,me.at.X,me.at.Y).name
+        end
         out.party,out.party_max=0,0
     elseif match then
         -- The clock counts the search, the lobby, then each round from its start.
@@ -69,7 +76,8 @@ function Presence.state(o)
     elseif coop then
         local round=function(f) local r=f and f(); return r and r.phase=='play' end
         local sub=o.night() and 'online.modes.nightop' or round(o.fishing) and 'online.modes.fishing'
-            or round(o.photohunt) and 'online.modes.photohunt' or o.sp() and 'online.modes.sp' or nil
+            or round(o.photohunt) and 'online.modes.photohunt' or o.sp() and 'online.modes.sp'
+            or o.raid() and 'world.raids' or nil
         out.kind=sub and 'coop '..sub or 'coop'
         out.details=sub and 'module.'..sub or 'presence.coop'
         if private then out.state='presence.private'
@@ -78,6 +86,8 @@ function Presence.state(o)
         else out.state=mode=='host' and 'presence.hosting' or 'presence.guest' end
     elseif o.sp() then -- A solo Survival Protocol run.
         out.kind,out.details='sp','module.online.modes.sp'
+    elseif o.raid() then
+        out.kind,out.details='raid','module.world.raids'
     else
         out.kind,out.details='solo','presence.solo'
     end
@@ -94,6 +104,7 @@ function Presence.say(path,w)
     if kind=='module' then return w.modules and w.modules[rest] end
     if kind=='mode' then return w.lobby and w.lobby.mode and w.lobby.mode[rest] or rest end
     if kind=='place' then return Place.name(rest,w.entry and w.entry.places) end
+    if kind=='region' then return w.entry and w.entry.places and w.entry.places[rest] end
     return nil
 end
 

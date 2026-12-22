@@ -12,11 +12,13 @@ application ID`.
 | Coop session you host, Public or Friends only | You are grouped with its players | "Coop", "Hosting", (players of max) |
 | Coop session as a guest | No group yet | "Coop", "Guest", (players of max) |
 | Coop session running Night Operation, a fishing tournament or a photo hunt | as above | The mode's name, "Coop", (players of max) |
+| Coop session with a [raid boss](../world/raids.md) up | as above | "Raid bosses", "Coop", (players of max) |
 | Coop session running Survival Protocol | as above | "Survival Protocol", (players of max) |
 | Invitation or Private session | No group | "Coop", "Private session", no player count |
 | Survival Protocol run, solo | The game's own line | "Survival Protocol" |
+| A raid boss up, solo | The game's own line | "Raid bosses" |
 | Matchmaking (Score attack, Doro race) | No group | The mode's name; then "In the lobby" or "In a match", (players of 8); the time counts the search, the lobby, then each round from its start |
-| Online | Join Game, with `presence_join=on`, once the SBO server hands out follow tokens (not built yet) | "Online" and the region's name |
+| Online | Join Game, with `presence_join=on`, once the SBO server hands out follow tokens (not built yet) | "Online" and the region's name: Xion in SBO Xion, the Wasteland or the Great Desert in Outlands by where EVE stands, Matrix XIII, SBO lobby in a hall |
 
 - Discord's lines are in your SBO language. Discord also shows the time played in the current mode.
 - No player name, lobby id or join code is shown. The Steam group and the Discord party id are a hash of the lobby id.
@@ -44,8 +46,9 @@ Steam Deck, Discord must run as well (Desktop Mode, or the Flatpak added as a no
 - `mod/StellarBladeOnline/Scripts/online/presence/presence.lua` (`M.presence`): `main/pass.lua` ticks it every 250 ms.
   It works out the state from the link's status (`mode()`, `host()`, `crowd()`, `match()`, `lobby()`), the realm's
   state (online.mmo's `realm`), the modes' exports (Night Operation's `night`, `fishing`, `photohunt`, Survival
-  Protocol's `sp_party`) and the three settings. It writes `sbo-presence.txt` when the state changes. It also writes
-  it every 5 s, so the native part knows the module still runs.
+  Protocol's `sp_party`, the raids' `raid`), EVE's place in Outlands and the three settings. It writes
+  `sbo-presence.txt` when the state changes. It also writes it every 5 s, so the native part knows the module still
+  runs.
 - `online/presence/place.lua` is its copy of online.entry's `place.lua`: the realm's map hash to the region's name.
 - `sbo-presence.txt`: a head line `presence 1`, then `key=value` lines: `session` (the Lua run's token from
   `sbo-session.txt`), `steam`, `discord`, `join`, `group` (the lobby id, `0` for none), `size`, `follow`, `details`,

@@ -21,11 +21,12 @@ local function fake()
         write_file=function(n,text) f.writes=f.writes+1; f.files[n]=text; return f.ok,'cannot write '..n end}
     f.settings={steam_presence=true,discord_presence=true,presence_join=true,who_can_join='public',max_players='4'}
     f.now,f.online,f.realm,f.night,f.fish,f.hunt,f.sp=1000,false,nil,false,nil,nil,false
+    f.raid,f.me=false,nil
     f.logs={}
     f.o={link=f.link,settings=f.settings,words=function() return w end,online=function() return f.online end,
         realm=function() return f.realm end,night=function() return f.night end,fishing=function() return f.fish end,
         photohunt=function() return f.hunt end,sp=function() return f.sp end,clock=function() return f.now end,
-        log=function(m) f.logs[#f.logs+1]=m end}
+        raid=function() return f.raid end,me=function() return f.me end,log=function(m) f.logs[#f.logs+1]=m end}
     return f
 end
 
@@ -79,7 +80,10 @@ assert(say(Presence.state(f.o).details)==w.modules['online.modes.nightop'])
 f.night,f.sp=false,true
 s=Presence.state(f.o)
 assert(say(s.details)==w.modules['online.modes.sp'] and s.state==nil and s.party==2) -- No second line, the count stays.
-f.sp=false
+f.sp,f.raid=false,true
+s=Presence.state(f.o)
+assert(s.kind=='coop world.raids' and say(s.details)==w.modules['world.raids'] and say(s.state)==w.presence.coop)
+f.raid=false
 
 -- A match: its mode, in the lobby or in a match, (n of the limit), no Steam group.
 f.mode,f.host,f.match='host',nil,{state='open',mode='scoreattack',members=3,limit=8}
@@ -105,6 +109,20 @@ s=Presence.state(f.o)
 assert(s.kind=='online' and say(s.details)==w.presence.online and say(s.state)==w.entry.places[region],
     tostring(s.state))
 assert(s.group=='109775241234567890' and s.party_max==0)
+-- Every map of core/regions.lua names its region: SBO Xion, Outlands, Matrix XIII and the halls among them.
+for m,r in pairs(Regions.MAPS) do
+    f.realm.region=Place.hash(m)
+    assert(say(Presence.state(f.o).state)==w.entry.places[r.name],m)
+end
+-- Outlands holds two regions: EVE's place names hers, once the realm says she is on that map.
+local OUT='/game/sbo_world/outlands_p'
+f.realm.region,f.me=Place.hash(OUT),{map=OUT,at={X=0,Y=0,Z=0}}
+assert(say(Presence.state(f.o).state)==w.entry.places.wasteland)
+f.me.at.X=400000
+assert(say(Presence.state(f.o).state)==w.entry.places.desert)
+f.realm.region=Place.hash('/game/sbo_world/xion_p') -- The warp's old map still under her: the realm's region.
+assert(say(Presence.state(f.o).state)==w.entry.places.xion)
+f.me=nil
 f.realm.joined=false
 assert(Presence.state(f.o).kind=='coop')
 f.online,f.realm=false,nil
@@ -113,7 +131,11 @@ f.online,f.realm=false,nil
 f.mode,f.host,f.sp='none',nil,true
 s=Presence.state(f.o)
 assert(s.kind=='sp' and say(s.details)==w.modules['online.modes.sp'] and s.state==nil and s.party_max==0)
-f.sp,f.mode,f.host=false,'host',{id='1'}
+-- A raid boss up in solo.
+f.sp,f.raid=false,true
+s=Presence.state(f.o)
+assert(s.kind=='raid' and say(s.details)==w.modules['world.raids'] and s.state==nil)
+f.raid,f.mode,f.host=false,'host',{id='1'}
 
 -- Settings off.
 f.settings.steam_presence,f.settings.discord_presence,f.settings.presence_join=false,'off',false
