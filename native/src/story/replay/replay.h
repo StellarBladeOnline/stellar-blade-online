@@ -4,9 +4,9 @@
 // The place, map and camp edits are story.replay's copy of online.saves' (steps 4 to 6 of online/saves/shell.h's
 // write), made as edits of byte ranges.
 //
-// The replay save: a copy of the player's own coop save with its story state left out and EVE at the start of Eidos 7,
-// so the area plays as on a first run. build() takes the save's bytes and gives the new save's bytes or one refusal.
-// It reads and writes no file and never changes its input.
+// The replay save: a copy of the player's own coop save with its story state left out and EVE at a mission's start
+// (starts.h), so the area plays as on a first run. build() takes the row and the save's bytes and gives the new save's
+// bytes or one refusal. It reads and writes no file and never changes its input.
 //
 // Left out, each a top-level property of the save object (USBSaveGame): the zones (DataMap_SBEnv), the quests
 // (DataMap_SBQuest) and the step records (GamePlayProgressRecordData). bEnableSnapShot and SnapShotZoneAlias go too:
@@ -14,12 +14,12 @@
 // from +0x90 (SnapShotZoneAlias).
 // Two key items go from DataMap_SBItem's Inventory and ItemOtaineSet, since conditions of the area's zones test them.
 // The achievement list with the story flags (SBAchievement) is replaced by one that holds only the tutorials as done
-// that wait for a skill already learned (kTutorialsDone), and added when the save has none. Eidos 7's start on the
+// that wait for a skill already learned (kTutorialsDone), and added when the save has none. A mission's start on the
 // Online save adds the hair salon's menu button (kOnlineOpen).
 //
-// Set: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor. 0x141cf03d0 puts EVE
-// where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its CampEnvSpawnAlias (+0xc8),
-// CampInteractActorLocation (+0xd0) and CampInteractActorRotation (+0xdc).
+// Set from the row: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor.
+// 0x141cf03d0 puts EVE where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its
+// CampEnvSpawnAlias (+0xc8), CampInteractActorLocation (+0xd0) and CampInteractActorRotation (+0xdc).
 //
 // All addresses and offsets: Ghidra, build 26123051, 2026-12-14. No Windows types.
 #pragma once
@@ -35,15 +35,12 @@
 
 #include "game/shortcut_load.h" // Tag, tag(), text(), get32(), body(), element_items(), holds(), same_name(), wrap()
 #include "game/twins.h"         // fstring(), game_save()
+#include "story/replay/starts.h"
 
 namespace sbo::replay {
 
 using shortcut::Tag;
 
-// Eidos 7's start. The camp and the place are those a first-run save holds there: CampEnvSpawnAlias DED10_EnvS_158,
-// and the location and yaw kept for DED10_Camp_00, the landing spot.
-constexpr char kMap[] = "F02", kCamp[] = "DED10_EnvS_158";
-constexpr float kPlace[3] = {44642.76171875f, -88091.546875f, 15031.5390625f}, kYaw = 78.22325897216797f;
 constexpr const char *kLeftOut[] = {"DataMap_SBEnv", "DataMap_SBQuest", "GamePlayProgressRecordData",
                                     "bEnableSnapShot", "SnapShotZoneAlias"};
 // The skill menu's tutorials, done. SB's UITutorialTable has three chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and
@@ -112,6 +109,7 @@ constexpr char kSnapshot[] = "NewGamePlusBaseData";
 struct Refusal {
   const char *word, *text;
 };
+inline constexpr Refusal kNoStart{"start", "the mission has no start yet"};
 inline constexpr Refusal kHeader{"header",
                                  "it is not a save of the game (no EVAS header, version 1, with a GVAS body)"};
 inline constexpr Refusal kChecksum{"checksum", "its checksum is wrong, so the file is damaged"};
@@ -185,7 +183,7 @@ template <class Each> bool entries(const std::string &b, const Tag &map, Each &&
 }
 
 // DataMap_FString: MapName and CampAlias.
-inline bool edit_map(const std::string &b, const Tag &map, Edits &edits) {
+inline bool edit_map(const Start &start, const std::string &b, const Tag &map, Edits &edits) {
   const size_t first = edits.size();
   int32_t count = 0;
   if (map.type != "MapProperty" || map.value_type != "StrProperty" || !head(b, map, count))
@@ -200,17 +198,18 @@ inline bool edit_map(const std::string &b, const Tag &map, Edits &edits) {
     if (!shortcut::text(b, at, map.end, nullptr))
       return false;
     if (key == "MapName")
-      ++names, edits.push_back({value, at, twins::fstring(kMap)});
+      ++names, edits.push_back({value, at, twins::fstring(start.map)});
     else if (key == "CampAlias")
-      ++camps, edits.push_back({value, at, twins::fstring(kCamp)});
+      ++camps, edits.push_back({value, at, twins::fstring(start.camp)});
   }
   resize(b, edits, first, map.size_at);
   return at == map.end && names == 1 && camps == 1;
 }
 // DataMap_SBActor: PlayerActor's place and camp.
-inline bool edit_player(const std::string &b, const Tag &map, Edits &edits) {
+inline bool edit_player(const Start &start, const std::string &b, const Tag &map, Edits &edits) {
   const size_t first = edits.size();
-  const std::string place = vec(kPlace[0], kPlace[1], kPlace[2]), turn = vec(0, kYaw, 0); // Pitch, yaw, roll.
+  const std::string place = vec(start.place[0], start.place[1], start.place[2]);
+  const std::string turn = vec(0, start.yaw, 0); // Pitch, yaw, roll.
   constexpr const char *kFields[] = {"ActorLocation", "CampInteractActorLocation", "ActorRotation",
                                      "CampInteractActorRotation", "CampEnvSpawnAlias"};
   int seen[5] = {};
@@ -225,7 +224,7 @@ inline bool edit_player(const std::string &b, const Tag &map, Edits &edits) {
             if (t.type != "NameProperty")
               return false;
             const size_t from = edits.size();
-            edits.push_back({t.value, t.end, twins::fstring(kCamp)});
+            edits.push_back({t.value, t.end, twins::fstring(start.camp)});
             resize(b, edits, from, t.size_at);
           } else {
             if (t.inner != (i < 2 ? "Vector" : "Rotator") || t.end - t.value != 12)
@@ -304,9 +303,9 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
   return inventories > 0;
 }
 
-// The edits that make a GVAS body a replay's, in order, or the refusal. A replay's own body gives edits that change
-// nothing, which proven() uses. online: Eidos 7's start on the Online save (tutorials_done(true)).
-inline const Refusal *plan(const std::string &b, Edits &edits, Done &done, bool online = false) {
+// The edits that make a GVAS body a replay's at that start, in order, or the refusal. A replay's own body gives edits
+// that change nothing, which proven() uses. online: the start on the Online save (tutorials_done(true)).
+inline const Refusal *plan(const Start &start, const std::string &b, Edits &edits, Done &done, bool online = false) {
   edits.clear();
   done = Done();
   shortcut::Body parts;
@@ -340,9 +339,9 @@ inline const Refusal *plan(const std::string &b, Edits &edits, Done &done, bool 
     done.left_out.emplace_back(flags->name, flags->end - flags->start);
     edits.push_back({flags->start, flags->end, tutorials});
   }
-  if (!map || !edit_map(b, *map, edits))
+  if (!map || !edit_map(start, b, *map, edits))
     return &kNoMap;
-  if (!player || !edit_player(b, *player, edits))
+  if (!player || !edit_player(start, b, *player, edits))
     return &kNoPlayer;
   if (!items || !edit_items(b, *items, edits, done))
     return &kNoItems;
@@ -361,7 +360,8 @@ inline std::string splice(const std::string &b, const Edits &edits) {
 }
 // Whether made is b with these edits and nothing else: every byte between two edits is b's. Then made is parsed from
 // its start and planned again: it must need no change, so nothing left out is there and every field is set.
-inline bool proven(const std::string &b, const Edits &edits, const std::string &made, bool online = false) {
+inline bool proven(const Start &start, const std::string &b, const Edits &edits, const std::string &made,
+                   bool online = false) {
   size_t from = 0, at = 0;
   for (const Edit &e : edits) {
     const size_t same = e.at - from;
@@ -374,7 +374,7 @@ inline bool proven(const std::string &b, const Edits &edits, const std::string &
     return false;
   Edits again;
   Done none;
-  if (plan(made, again, none, online))
+  if (plan(start, made, again, none, online))
     return false;
   return std::none_of(again.begin(), again.end(),
                       [&](const Edit &e) { return made.compare(e.at, e.end - e.at, e.bytes) != 0; });
@@ -391,21 +391,25 @@ inline bool names_key_item(const std::string &b) {
   return false;
 }
 
-// save: the bytes of a coop save as the game wrote them. Null with out the replay save, wrapped as the game wraps its
-// own, or the refusal with out empty. done is what was left out. online: Eidos 7's start on the Online save.
-inline const Refusal *build(const std::string &save, std::string &out, Done &done, bool online = false) {
+// start: the mission's row, null when it has none. save: the bytes of a coop save as the game wrote them. Null with out
+// the replay save, wrapped as the game wraps its own, or the refusal with out empty. done is what was left out.
+// online: the start on the Online save.
+inline const Refusal *build(const Start *start, const std::string &save, std::string &out, Done &done,
+                            bool online = false) {
   out.clear();
   done = Done();
+  if (!start)
+    return &kNoStart;
   if (save.size() < 16 || save.compare(0, 4, "EVAS") || save[4] != 1 || save.compare(8, 4, "GVAS"))
     return &kHeader;
   if (!twins::game_save(save))
     return &kChecksum;
   const std::string b = save.substr(8, save.size() - 12);
   Edits edits;
-  if (const Refusal *why = plan(b, edits, done, online))
+  if (const Refusal *why = plan(*start, b, edits, done, online))
     return why;
   const std::string made = splice(b, edits);
-  if (!proven(b, edits, made, online))
+  if (!proven(*start, b, edits, made, online))
     return &kResult;
   if (names_key_item(made))
     return &kNamed;

@@ -162,7 +162,7 @@ int main() {
   assert(std::string(maker.word()) == "ready");
   std::string expected;
   rp::Done done;
-  assert(!rp::build(kSource, expected, done) && slurp(f.dir / twin_name(4)) == expected);
+  assert(!rp::build(&rp::kEidos7, kSource, expected, done) && slurp(f.dir / twin_name(4)) == expected);
   assert(slurp(f.backups / twin_name(4)) == old && slurp(f.dir / shortcut_name(4)) == "replay eidos7 from=1\n");
   before.erase(twin_name(4));
   for (const auto &[name, bytes] : before)
@@ -282,10 +282,18 @@ int main() {
     assert(rp::OnlineStart::shape(kSource, out).empty());
     std::string built;
     rp::Done done;
-    assert(!rp::build(kSource, built, done, true) && out == built); // With the Online save's list (kOnlineOpen).
+    // With the Online save's list (kOnlineOpen).
+    assert(!rp::build(&rp::kEidos7, kSource, built, done, true) && out == built);
     assert(out.find(rp::tutorials_done(true)) != std::string::npos);
     std::string none = "x";
-    assert(rp::OnlineStart::shape("not a save", none) == std::string("Eidos 7's start: ") + rp::kHeader.text);
+    assert(rp::OnlineStart::shape("not a save", none) == std::string("mission 1's start: ") + rp::kHeader.text);
+    // The mission's own row. A mission without one: refused with its number, and nothing to write.
+    assert(rp::OnlineStart::shape(kSource, out, 1).empty() && out == built);
+    for (int mission : {0, 16}) {
+      out = "x";
+      assert(rp::OnlineStart::shape(kSource, out, mission) ==
+             "mission " + std::to_string(mission) + "'s start: " + rp::kNoStart.text && out.empty());
+    }
     rp::OnlineStart start;
     assert(!start.in_play(Saves::online, true));
     start.written(true);

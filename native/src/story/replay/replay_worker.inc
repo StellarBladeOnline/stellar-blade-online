@@ -38,7 +38,8 @@ std::vector<std::string> replay_pass() {
   const uint32_t word = replay_word & ~kReplayRead;
   if (word != said) {
     said = word;
-    lines.push_back(std::string("replay save: Quest_Epic_02 ") + replay::kQuestWords[word & 0xff] + ", asks " +
+    lines.push_back("replay save: mission " + std::to_string(replay_start.mission) + ", quest " +
+                    std::to_string(replay_start.quest) + " " + replay::kQuestWords[word & 0xff] + ", asks " +
                     std::to_string(word >> 8));
   }
   return lines;

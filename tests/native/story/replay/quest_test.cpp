@@ -69,53 +69,61 @@ Game game(const std::vector<int32_t> &ids) {
 } // namespace
 
 int main() {
+  constexpr uint32_t kQuest = rp::kEidos7.quest;
+  static_assert(kQuest == 15); // Quest_Epic_02.
   {
     Game g = game({});
-    const rp::Unit u = rp::unit(g, kBase);
+    const rp::Unit u = rp::unit(g, kBase, kQuest);
     assert(u.held == Held::none && u.manager == 0x10000 && u.owner == 0x51);
     g = game({14, 16, 150});
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none);
     g = game({14, 15});
-    assert(rp::unit(g, kBase).held == Held::held);
-    assert(rp::unit(g, kBase).first);
+    assert(rp::unit(g, kBase, kQuest).held == Held::held);
+    assert(rp::unit(g, kBase, kQuest).first);
     g.put<uint32_t>(kUnit + kMapBits, 1); // A free slot keeps its old key.
-    assert(rp::unit(g, kBase).held == Held::none && rp::unit(g, kBase).first);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none && rp::unit(g, kBase, kQuest).first);
     g.put<uint32_t>(kUnit + kMapBits, 2);
-    assert(rp::unit(g, kBase).held == Held::held && !rp::unit(g, kBase).first);
+    assert(rp::unit(g, kBase, kQuest).held == Held::held && !rp::unit(g, kBase, kQuest).first);
+    g = game({14, 17}); // Another row's quest: held for that row alone.
+    assert(rp::unit(g, kBase, kQuest).held == Held::none && rp::unit(g, kBase, 17).held == Held::held);
   }
   { // Unread. The unit's getter is not called on SB's logic thread or before the world and the manager exist.
     for (uint64_t global : {kWorldGlobal, kManagerGlobal}) {
       Game g = game({});
       g.put(at_image(global), uint64_t(0));
-      assert(rp::unit(g, kBase).held == Held::unread && !g.units);
+      assert(rp::unit(g, kBase, kQuest).held == Held::unread && !g.units);
     }
     Game g = game({});
     g.put<uint32_t>(at_image(kLogicThread), 7);
-    assert(rp::unit(g, kBase).held == Held::unread && !g.units);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread && !g.units);
     g.put<uint32_t>(at_image(kLogicThread), 8);
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none);
     g.put<uint32_t>(kUnit + kOwner, 0); // Cleared: no save put into it.
-    assert(rp::unit(g, kBase).held == Held::unread);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread);
     g = game({1, 2});
     g.put<int32_t>(kUnit + kMapNum, -1);
-    assert(rp::unit(g, kBase).held == Held::unread);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread);
     g = game({1, 2});
     g.put(kUnit + kMapData, uint64_t(0x900000)); // Nothing is mapped there.
-    assert(rp::unit(g, kBase).held == Held::unread);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread);
   }
   { // Over 128 slots, the bits are on the heap.
     std::vector<int32_t> many(130, 1000);
     many[129] = 15;
     Game g = game(many);
-    assert(rp::unit(g, kBase).held == Held::unread); // Inline bits cannot cover them.
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread); // Inline bits cannot cover them.
     g.map(kHeapBits, 20);
     g.put(kUnit + kMapBitsHeap, kHeapBits);
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none);
     g.put<uint32_t>(kHeapBits + 16, 2);
-    assert(rp::unit(g, kBase).held == Held::held);
+    assert(rp::unit(g, kBase, kQuest).held == Held::held);
   }
 
-  assert(rp::in_area("Zone_DED10") && rp::in_area("Zone_DED30") && !rp::in_area("Zone_SD_10") && !rp::in_area(""));
+  const rp::Start &eidos7 = rp::kEidos7;
+  assert(rp::in_area(eidos7, "Zone_DED10") && rp::in_area(eidos7, "Zone_DED30") &&
+         !rp::in_area(eidos7, "Zone_SD_10") && !rp::in_area(eidos7, ""));
+  constexpr rp::Start kOther{11, "B07", "SE_07_EnvS_001", {1, 2, 3}, 0, "Zone_SE_07", 23}; // A row's own zones.
+  assert(rp::in_area(kOther, "Zone_SE_07") && !rp::in_area(kOther, "Zone_SE_06") && !rp::in_area(kOther, "Zone_DED10"));
 
   const rp::Now good{true, true, true, false, false, Held::none, false, false};
   // Every 250 ms from `from` on, n passes: the pass that asked, or -1.

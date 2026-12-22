@@ -48,7 +48,9 @@ together again.
 
 ## What the replay save holds
 
-`native/src/story/replay/replay.h` builds it from the bytes of the coop save.
+`native/src/story/replay/replay.h` builds it from the bytes of the coop save. The map, the camp, EVE's place and the
+quest come from the mission's row in `native/src/story/replay/starts.h`. Only mission 1 has a row so far. A mission
+without a row has no start: nothing is built for it.
 
 | Part | In the replay save |
 |---|---|
@@ -57,8 +59,8 @@ together again.
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
-| Map and camp | `F02`, `DED10_EnvS_158` |
-| EVE's place | The landing spot of Eidos 7 |
+| Map and camp | Mission 1: `F02`, `DED10_EnvS_158` |
+| EVE's place | Mission 1: the landing spot of Eidos 7 |
 
 The album and the boss challenges read the achievements, so they are locked in the replay save. Bosses count as not
 beaten, so a kill can complete an achievement as on a first run.
@@ -73,10 +75,11 @@ button in the equipment menu from the start. The salon's quest in Xion stays ope
 ## The quest
 
 The save holds no quest, so the game starts with none. On coop slot 5, with the mark of a replay save, the game thread
-looks every 250 ms. It acquires `Quest_Epic_02` (ID 15) through the function the game's own zone events use. It does so
-once these held for a second: EVE plays in a zone of Eidos 7, no scene plays, no menu or photo mode pauses the world, no
-session is open, the quest is not held. It asks once for each stay in the world. A load or the title ends a stay.
-`sbo off` and a fault in this part end it until the game restarts.
+looks every 250 ms. It acquires the row's quest through the function the game's own zone events use. For mission 1 that
+is `Quest_Epic_02` (ID 15). It does so once these held for a second: EVE plays in one of the row's zones (for mission 1
+any zone whose name starts with `Zone_DED`), no scene plays, no menu or photo mode pauses the world, no session is open,
+the quest is not held. It asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a fault
+in this part end it until the game restarts.
 
 A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
 started in slot 5 is the usual case, since the mark stays beside it. The quest is not asked for there (`quest=other`)
@@ -97,13 +100,15 @@ The status line in `sbo-status.txt`: `replay=<none|busy|ready|refused> quest=<of
 asks=<n> from=<0-3|?|->`. `replay` is the last request's end. `quest` is the quest's state on the replay save in play.
 `asks` counts the asks of this run of the game. `from` is the coop save the replay save in play came from. `?` means
 that this is not known: its quests are not read yet, the mark is an old one or this part had a fault. `-` means that no
-replay save is in play. `sbo-link.log` has each step and the reason of a refusal.
+replay save is in play. `sbo-link.log` has each step and the reason of a refusal. Its lines on the quest name the
+mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`.
 
 | File | Job |
 |---|---|
 | `story/replay/commands.lua` | `sbo replay eidos7`, asked twice, its refusals |
 | `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's |
-| `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes |
+| `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones and quest, one row each |
+| `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes and a row of that table |
 | `native/src/story/replay/ask.h` | The checks, the read, the write through the coop saves' plant, the mark |
 | `native/src/story/replay/quest.h` | When the quest is asked for |
 | `native/src/story/replay/replay_game.inc` | The reads and the one call on the game thread |
