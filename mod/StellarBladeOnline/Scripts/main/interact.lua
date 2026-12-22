@@ -15,6 +15,10 @@
 --   0x145eb1450). The interaction manager's tick FUN_141b35720 writes Interaction_Key's byte through FUN_141b3cdd0:
 --   1 while an interactable of SB's is in reach, else 0. SB's bindings' predicate FUN_142047190 drops the action while
 --   it reads 0. So 1: SB's prompt has the press; 0 or absent: SB does nothing with it and the press is ours.
+-- - A press: APlayerController::IsInputKeyDown(FKey) reads whether the key is down now, so a tap that went down and up
+--   within one frame is missed. APlayerController::WasInputKeyJustPressed(FKey) (its name 0x146614d20, exec
+--   0x1448d6860, impl FUN_14466d590 on the PlayerInput at controller +0x3f0) reads the presses counted since the last
+--   input pass (the key state's +0x28), so it has that tap too. Either counts as held for the poll.
 -- o: {find=fn(path) -> object (core/unreal.lua's find), controller=fn -> the player controller or nil,
 --     name=fn(text) -> FName, log=fn(line)}.
 -- Interact.new(o) -> {poll() -> true once at a press, idle(), sb_has() -> true while SB's gate reads 1,
@@ -50,7 +54,7 @@ function Interact.new(o)
         return list
     end
     local idle=true -- Nothing read since the last idle().
-    local keys,was=nil,true -- was: a key held at the last poll; true at the start, so a held key is no press.
+    local keys,was=nil,true -- was: a key held or tapped at the last poll; true at the start, so a held key is no press.
     local function held()
         if not keys then
             local list={}
@@ -62,7 +66,7 @@ function Interact.new(o)
         local pc=o.controller()
         if not pc then return false end
         for _,k in ipairs(keys) do
-            if pc:IsInputKeyDown(k)==true then return true end
+            if pc:IsInputKeyDown(k)==true or pc:WasInputKeyJustPressed(k)==true then return true end
         end
         return false
     end

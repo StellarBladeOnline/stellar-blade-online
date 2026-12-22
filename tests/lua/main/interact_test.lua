@@ -34,6 +34,8 @@ local pc={InputActionStateMap={ForEach=function(self,f)
     if gate~=nil then f(name('Interaction_Key'),gate) end
 end}}
 function pc:IsInputKeyDown(key) return down[key.KeyName.s]==true end
+local tapped={}
+function pc:WasInputKeyJustPressed(key) return tapped[key.KeyName.s]==true end
 local logs={}
 local I=Interact.new{find=function(path) assert(path==Interact.LIB,path); return lib end,
     controller=function() return pc end,name=name,log=function(s) logs[#logs+1]=s end}
@@ -45,6 +47,9 @@ down.F=true; assert(I.poll()==true,'F pressed'); assert(I.poll()==false,'held: o
 down.F=nil; assert(I.poll()==false)
 down.Gamepad_RightTrigger=true; assert(I.poll()==true,'RT pressed'); down.Gamepad_RightTrigger=nil
 calls={}; I.poll(); assert(#calls==0,'the keys are kept until idle')
+-- A tap that went down and up within one frame is a press, once; one that started before the first poll is none.
+tapped.F=true; assert(I.poll()==true,'a short tap'); assert(I.poll()==false,'read twice'); tapped.F=nil
+assert(I.poll()==false); I.idle(); tapped.F=true; assert(I.poll()==false,'tapped at the start'); tapped.F=nil; I.poll()
 -- A key already held when polling starts is no press: it must go up first.
 I.idle(); down.F=true; assert(I.poll()==false,'held at the start'); down.F=nil; I.poll()
 down.F=true; assert(I.poll()==true); down.F=nil

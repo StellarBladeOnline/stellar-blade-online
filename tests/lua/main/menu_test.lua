@@ -1099,6 +1099,7 @@ end)()
     -- while SB's gate reads 1 (an interactable of SB's in reach) it is SB's alone, logged.
     local down=false
     cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='F' end
+    cv.PC.WasInputKeyJustPressed=function() return false end
     loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
     assert(kiosk.presses==3 and not M.menu.is_open(),'F at the kiosk: its press')
     cv.PC.InputActionStateMap={ForEach=function(_,f) f('Interaction_Key',1) end}
@@ -1116,7 +1117,7 @@ end)()
     down=true; loops[1].f(); down=false; loops[1].f()
     assert(kiosk.presses==3 and logged('interact: press left to SB (EVE flies)'),'In flight: no press')
     M.flight.active=active
-    cv.PC.IsInputKeyDown,cv.PC.InputActionStateMap=nil,nil
+    cv.PC.IsInputKeyDown,cv.PC.WasInputKeyJustPressed,cv.PC.InputActionStateMap=nil,nil,nil
     disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\n'; clock=clock+2.5; quarter()
     assert(kit_views.line_hint.text.s=='F  Survival Protocol','SP\'s spot comes first')
     key('F5'); assert(sp_on('protocol') and kiosk.presses==3); key('F5'); frames()
