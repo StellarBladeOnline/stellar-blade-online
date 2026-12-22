@@ -221,8 +221,9 @@ if M.link then
             -- SB's camp phone screen at a booth (online/session/phone.lua): read near one, its hint over the screen.
             local where=require('core.where').me()
             M.guarded('phone',M.phone.pass,os.clock(),M.guarded('booth',M.booth.near,where)~=nil)
-            -- SB's loading screen covers the world until its warp ends: no hint over it.
-            local loading=(M.link.status() or ''):find(' warp=busy',1,true)
+            -- SB's loading screen covers the world until its warp ends: no hint over it. Read on the engine line only:
+            -- the peer and member lines carry Steam names the players choose.
+            local loading=('\n'..(M.link.status() or '')):find('\nengine=[^\r\n]* warp=busy')
             M.guarded('menu',M.menu.slow,shown,not loading and (M.guarded('phone',M.phone.hint)
                 or not (M.guarded('chat',M.box.is_open)
                 or M.guarded('join',M.code_box.is_open) or M.guarded('join',M.approval.is_open)

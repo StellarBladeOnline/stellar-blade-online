@@ -53,6 +53,9 @@ do
     M.menu.slow=function(shown,a) at=a return slow(shown,nil) end
     M.link.status=function() return 'engine=on fight=waiting warp=idle me=7' end quarter() assert(at==spot)
     M.link.status=function() return 'engine=on fight=waiting warp=busy me=7' end quarter() assert(at==nil,'loading')
+    -- a member whose Steam name is warp=busy hides no hint
+    M.link.status=function() return 'peer=7 name=a warp=busy\nengine=on warp=idle me=7\nmember=8 warp=busy\n' end
+    quarter() assert(at==spot,'a name is no warp')
     M.link.status,M.menu.slow,M.spot_hint=status,slow,hint
 end
 -- Each other export raises in two runs of its loop (the pass unless the case names the frame). No error leaves the
