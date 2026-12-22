@@ -27,9 +27,13 @@ map and its source map. It logs the kept twins of a mirrored layout. Raster, dil
 sign and CIEDE2000 are checked too.
 Run: python3 -I tests/tools/skinbake_test.py"""
 import importlib.util
+import shutil
 import sys
 from pathlib import Path
 import numpy as np
+try: import PIL  # noqa: F401
+except ImportError:
+    print('skinbake_test: not tested: no Pillow here'); sys.exit(0)
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.argv = [sys.argv[0]]
@@ -504,7 +508,7 @@ for k in ('owner', 'dil', 'zones', 'orss_maps'): o6.pop(k, None)   # o5's caches
 ring6 = EN[np.isclose(EP[:, 2], 138.0)][:-1]
 Gd6 = dict(Gd5, tgt=dict(Gd5['tgt'], sh=ring6), rows=[dict(row5, tg=dict(sh=ring6))])
 td6 = tempfile.mkdtemp()
-for nm in ('E_A', 'E_ORSS', 'E_N'): os.symlink(f'{td5}/{nm}.png', f'{td6}/{nm}.png')
+for nm in ('E_A', 'E_ORSS', 'E_N'): shutil.copyfile(f'{td5}/{nm}.png', f'{td6}/{nm}.png')
 bk6 = sb.Bake.__new__(sb.Bake); bk6.__dict__.update({k: v for k, v in bk5.__dict__.items() if k not in ('normal', '_sha')})
 bk6.out = td6; bk6.fails = []; bk6.G = {'lily': Gd6}; bk6.man = dict(textures={}, units={'U': {}}); bk6.mics = lambda *x: None
 bk6.face = dict(sh={i: ring6[i] for i in range(len(ring6))}, col={i: np.array([0.4, 0.3, 0.25]) for i in range(len(ring6))})   # EVE's face: suit e0's shading
@@ -528,7 +532,7 @@ assert np.array_equal(ns6[ty5[zone6], tx5[zone6]], no6[ty5[zone6], tx5[zone6]]) 
 her7 = np.ones((32, 32, 4), np.float32) * [0.5, 0.6, 0.7, 0.68]
 row7 = dict(row5, name='R2', tgv={i: dict(x, orss=np.array([[0.5, 0.6, 0.7, 0.68]])) for i, x in row5['tgv'].items()})
 td7 = tempfile.mkdtemp()
-for nm in ('E_A', 'E_ORSS', 'E_N'): os.symlink(f'{td5}/{nm}.png', f'{td7}/{nm}.png')
+for nm in ('E_A', 'E_ORSS', 'E_N'): shutil.copyfile(f'{td5}/{nm}.png', f'{td7}/{nm}.png')
 bk7 = sb.Bake.__new__(sb.Bake); bk7.__dict__.update({k: v for k, v in bk5.__dict__.items() if k not in ('normal', '_sha')})
 bk7.out = td7; bk7.fails = []; bk7.G = {'lily': Gd5, 'two': dict(Gd5, fam=dict(Gd5['fam'], orss=her7), rows=[row7])}
 bk7.man = dict(textures={}, units={'U': {}}); mic7 = {}; bk7.mics = lambda u, o, g, Gd, t, own=None: mic7.__setitem__(g, t)
@@ -553,7 +557,7 @@ bk5.orss_doubtful('U'); assert 'doubtful' not in bk5.man, bk5.man['doubtful']   
 # when smaller, not at EVE's size (2048 here); a glowing MI's (EVE's A) and a painted unit's keep EVE's 2048. The
 # family's NC_E (B 0.03) reaches the map
 td8 = tempfile.mkdtemp()
-for nm in ('E_A', 'E_ORSS', 'E_N'): os.symlink(f'{td5}/{nm}.png', f'{td8}/{nm}.png')
+for nm in ('E_A', 'E_ORSS', 'E_N'): shutil.copyfile(f'{td5}/{nm}.png', f'{td8}/{nm}.png')
 for nm in ('E_NCE', 'E_NCEG'): sb.save_png(f'{td8}/{nm}.png', np.full((SZ, SZ, 4), [0.6, 0.0, 0.1, 0.9], np.float32))
 class Pak8(Pak5):
     def png(s, p): return f'{td8}/{p.rsplit("/", 1)[1]}.png'

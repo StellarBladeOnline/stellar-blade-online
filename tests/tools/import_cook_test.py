@@ -22,9 +22,12 @@ import copy
 import hashlib
 import importlib.util
 import json
+import sys
 import tempfile
 from pathlib import Path
-from PIL import Image
+try: from PIL import Image
+except ImportError:
+    print('import_cook_test: not tested: no Pillow here'); sys.exit(0)
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('import_cook', ROOT / 'tools/characters/unreal/import_cook.py')
