@@ -72,13 +72,36 @@ camp asks only for the first rest on its chair, which plays the story's scene. T
 when it is written (`native/src/online/saves/shell.h`). Eidos 7's start on the Online save also shows the hair salon's
 button in the equipment menu from the start. The salon's quest in Xion stays open. No reward comes with these entries.
 
+## A mission's start in Online
+
+Adam's Start, his Resume and a member's join write a mission's start over the Online save (`StellarBladeOnln00.sav`).
+Each request ends with the mission's number, 1 to 15:
+
+| Request | What it writes |
+|---|---|
+| `replay eidos7 online <zone> <mission>` | The character's shell made into that mission's start |
+| `replay eidos7 resume <zone> <mission>` | The mission save of her open run (below) |
+| `replay eidos7 keep <character> <run> <step> <mission>` | Nothing yet: it arms the copies of that run (below) |
+
+`zone` is the FName index of the zone EVE stands in. The game reloads the save only from there. A number without a row
+in `starts.h` is refused and nothing is written.
+
+The status line `mission_starts=<15 digits>` tells Lua which missions have a row: `1` with one, `0` without. The
+export's `has_start(mission)` reads it. Adam refuses a mission without a start before the SBO server opens a run.
+
+The Lua part and the DLL of two different versions do not start a mission together. A DLL without the status line has no
+start for Lua. A request without the number, as an older Lua sends it, is no request for the DLL. Nothing is written in
+both cases.
+
 ## The quest
 
 The save holds no quest, so the game starts with none. On coop slot 5, with the mark of a replay save, the game thread
-looks every 250 ms. It acquires the row's quest through the function the game's own zone events use. For mission 1 that
-is `Quest_Epic_02` (ID 15). It does so once these held for a second: EVE plays in one of the row's zones (for mission 1
-any zone whose name starts with `Zone_DED`), no scene plays, no menu or photo mode pauses the world, no session is open,
-the quest is not held. It asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a fault
+looks every 250 ms. It does the same on the Online save while a mission's start is the save in play. It acquires the
+quest of that mission's row through the function the game's own zone events use. For mission 1 that is `Quest_Epic_02`
+(ID 15). It does so once these held for a second: EVE plays in one of the row's zones (for mission 1 any zone whose name
+starts with `Zone_DED`), no scene plays, no menu or photo mode pauses the world, no session is open, the quest is not
+held. A replay save's quest is always mission 1's. A row without a zone is never asked for: the mission's own zone gives
+the quest. The game thread asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a fault
 in this part end it until the game restarts.
 
 A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
@@ -101,13 +124,14 @@ asks=<n> from=<0-3|?|->`. `replay` is the last request's end. `quest` is the que
 `asks` counts the asks of this run of the game. `from` is the coop save the replay save in play came from. `?` means
 that this is not known: its quests are not read yet, the mark is an old one or this part had a fault. `-` means that no
 replay save is in play. `sbo-link.log` has each step and the reason of a refusal. Its lines on the quest name the
-mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`.
+mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. With no such save in play it is
+`replay save: quest off, asks 1`.
 
 | File | Job |
 |---|---|
 | `story/replay/commands.lua` | `sbo replay eidos7`, asked twice, its refusals |
-| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's |
-| `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones and quest, one row each |
+| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `has_start()` and `online()` are a mission's start in Online. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's |
+| `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones and quest, one row each. The `mission_starts=` line |
 | `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes and a row of that table |
 | `native/src/story/replay/ask.h` | The checks, the read, the write through the coop saves' plant, the mark |
 | `native/src/story/replay/quest.h` | When the quest is asked for |
@@ -117,19 +141,21 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`.
 
 ## The mission save of an Online run
 
-Story.escalation arms it for her open run in Online (`replay eidos7 keep <character> <run> <step>`, both ids 16 hex
-digits). While Eidos 7's start plays on the Online save, each finished write of `StellarBladeOnln00.sav` is copied into
-the mod folder as `sbo-mission-<character>.sav`. A write is finished once its size and time held for one pass of 5 s.
+Story.escalation arms it for her open run in Online (`replay eidos7 keep <character> <run> <step> <mission>`, both ids
+16 hex digits). While the start of that mission plays on the Online save, each finished write of
+`StellarBladeOnln00.sav` is copied into the mod folder as `sbo-mission-<character>.sav`. The save of another mission is
+never copied for that run. A write is finished once its size and time held for one pass of 5 s.
 `sbo-mission-<character>.txt` beside it is the mark: `sbo-mission 1 <character> <run> <step> <size>`. The step goes on
 from the server's. The copy is written beside itself and renamed. The mod folder keeps it out of SB's slot list.
 
-`replay eidos7 resume <zone>` writes that copy over the Online save in place of the shell, then SB reloads from the
-zone. It refuses when the mark names another run, an older step than the server's or another size. `replay eidos7 keep
-off` ends the copies (a new run, a join of a host's run).
+`replay eidos7 resume <zone> <mission>` writes that copy over the Online save in place of the shell, then SB reloads
+from the zone. It refuses when the armed run is of another mission. It also refuses when the mark names another run, an
+older step than the server's or another size. `replay eidos7 keep off` ends the copies (a new run, a join of a host's
+run).
 
 The status line: `mission_save=<run|-> <step> <0|1> <0|1>`. The first digit is 1 when the copy resumes. The second is 1
-while Eidos 7's start played at the last pass. The host invites members only then. The export's `saved()` reads it.
-No game address is used: the copy reads and writes files only. Nothing of this is tested in the game yet.
+while the start of the run's mission played at the last pass. The host invites members only then. The export's `saved()`
+reads it. No game address is used: the copy reads and writes files only. Nothing of this is tested in the game yet.
 
 `sbo replay` and `sbo replay off` belong to the [ghost](../online/partner.md), which hands `eidos7` to this module.
 

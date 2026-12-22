@@ -89,7 +89,7 @@ local tier=Tier.new({
     end,
     clock=os.clock,log=log,
 })
--- The Online save's mission record, with mid-mission play: story.replay's mission save and Eidos 7's start. Also the
+-- The Online save's mission record, with mid-mission play: story.replay's mission save and missions' starts. Also the
 -- Coop session (core/link.lua: the host's members past the handshake, or the host's SteamID on a member).
 local story_replay=require('main.loader').get(M,'story.replay','story_replay')
 local function replay(k,...)
@@ -110,9 +110,9 @@ local online=require('story.escalation.online').new({api=require('main.loader').
     missions=function() return status():match(PLACES) end,
     tell=M.tell,log=log,clock=os.clock,
     saved=function() local r=story_replay() return r and r.saved and r.saved() or nil end,
-    keep=function(c,run,step) return replay('keep',c,run,step) end,
+    keep=function(c,run,step,mission) return replay('keep',c,run,step,mission) end,
     keep_off=function() return replay('keep_off') end,
-    load=function() return replay('online') end,
+    load=function(mission) return replay('online',mission) end,
     session=session})
 local function here() return M.off~=true and M.online()==true end
 local escalation={}

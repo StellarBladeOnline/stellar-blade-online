@@ -16,12 +16,12 @@
 -- Missions: {character, tier, marks: [6 x 15 of 0 and 1], open: [i], framing, run: null|{run, mission, tier, step},
 -- invite: null|{run, mission, tier, host}, joined: null|{run, mission, tier, host, open, credited, xp}}.
 -- Mid-mission play (Schizo, 2026-12-19). Her open run's mission save (story.replay's keep) is armed from the server's
--- step while the run is open. Each new step it reports is posted. Adam's Resume plays the copy when it is this
--- run's (resumable()), else Eidos 7's start again. Give up closes the run. A host in a Coop session invites each member
--- past the handshake into her run while Eidos 7's start plays. Her done names those members (with): the server credits
--- each one who joined. A member sees the invite on Adam's page. Her join loads Eidos 7's start in her own game: the
--- follow brings her to the host. While she is joined her own run waits: no done of hers, no mission save. The joined
--- answer then says whether the host's done credited her.
+-- step while the run is open. Each new step it reports is posted. Adam's Resume plays the copy when it is this run's
+-- (resumable()), else its mission's start again. Give up closes the run. A host in a Coop session invites each member
+-- past the handshake into her run while the start of its mission plays. Her done names those members (with): the server
+-- credits each one who joined. A member sees the invite on Adam's page. Her join loads the start of the host's mission
+-- in her own game: the follow brings her to the host. While she is joined her own run waits: no done of hers, no
+-- mission save. The joined answer then says whether the host's done credited her.
 -- The run's mission done: the status line's missions= place of that mission reads 2 (done) after it read not done
 -- while the run was open; then done is posted, again every POST s while the server says too_soon, rate_limited (429)
 -- or a fault (5xx) or does not answer. Any other refusal ends the posts for that run, logged and said.
@@ -70,10 +70,10 @@ end
 
 -- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil; missions() the status line's 15 reads or
 -- nil; tell(build) a notice; log(m); clock() in seconds. Mid-mission play, each optional: saved() story.replay's
--- saved() ({run, step, resumable, playing} or nil), keep(character, run, step) and keep_off() its asks (true or false
--- and why), load() Eidos 7's start in this game (story.replay's online(): true or false and why), session() the Coop
--- session ({host=true, members={SteamID}} on its host, {host=false, id=the host's SteamID} on a member, nil outside
--- one).
+-- saved() ({run, step, resumable, playing} or nil), keep(character, run, step, mission) and keep_off() its asks (true
+-- or false and why), load(mission) that mission's start in this game (story.replay's online(): true or false and why),
+-- session() the Coop session ({host=true, members={SteamID}} on its host, {host=false, id=the host's SteamID} on a
+-- member, nil outside one).
 function Online.new(o)
     local self={}
     local state,of,at=nil,nil,nil -- The server's last Missions, its character, the clock of its read.
@@ -181,7 +181,7 @@ function Online.new(o)
         if not (o.keep and state) then return end
         local r=not member and state.run or nil
         if r and armed~=c..r.run then
-            if o.keep(c,r.run,r.step) then armed=c..r.run end
+            if o.keep(c,r.run,r.step,r.mission) then armed=c..r.run end
         elseif not r and armed then
             o.keep_off()
             armed=nil
@@ -201,8 +201,8 @@ function Online.new(o)
             end
         end)==true
     end
-    -- Each member of the session she hosts invited into her open run while Eidos 7's start plays: true when a call
-    -- went.
+    -- Each member of the session she hosts invited into her open run while the start of its mission plays: true when a
+    -- call went.
     local function invite_members(c)
         local r=state and not member and state.run
         local m=r and o.saved and o.saved()
@@ -330,7 +330,7 @@ function Online.new(o)
         if not ok then return false,'wait' end
         return true
     end
-    -- Joins the host's run of the invite: true once asked, or false and why. Then Eidos 7's start loads here.
+    -- Joins the host's run of the invite: true once asked, or false and why. Then the start of its mission loads here.
     function self.join(done_)
         local i,c=self.invite(),of
         if not i then return false,'no_invite' end
@@ -339,9 +339,9 @@ function Online.new(o)
                 member=i
                 if armed and o.keep_off then o.keep_off(); armed=nil end
                 local went,why=false,'no load'
-                if o.load then went,why=o.load() end
-                o.log(('run %s: joined %s, Eidos 7 %s: %s'):format(i.run,i.host,went and 'asked' or 'refused',
-                    tostring(why)))
+                if o.load then went,why=o.load(i.mission) end
+                o.log(('run %s: joined %s, mission %d %s: %s'):format(i.run,i.host,i.mission,
+                    went and 'asked' or 'refused',tostring(why)))
                 o.tell(function(w)
                     local p=w.adam.page.mid
                     return (went and p.joined or p.no_load):format(i.mission,w.difficulty[i.tier])

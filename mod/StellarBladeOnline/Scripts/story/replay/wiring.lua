@@ -3,18 +3,20 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of the story replay (story/replay/): sbo replay eidos7, as the export story_replay. online.partner's
 -- sbo replay hands eidos7 to it, since a console word has one owner. The rest is the native part's: the save, its
--- write and the quest it asks for once EVE stands in Eidos 7 (native/src/story/replay/).
+-- write and the quest it asks for once EVE stands in the mission's area (native/src/story/replay/).
 -- story.escalation and fight.classes read M.story_replay.source(): the coop save (0 to 3) the replay save in play came
 -- from. false while that is not known, so it counts for nobody. nil when no replay save is in play.
--- story.adam calls M.story_replay.online() once the SBO server started Eidos 7's run: the Online save written again as
--- Eidos 7's start and reloaded from the zone EVE stands in (the link's engine line names it). story.escalation arms the
--- mission save of her open run (keep, keep_off, saved) and Adam's Resume calls resume().
+-- story.adam asks M.story_replay.has_start(mission) before it starts or joins one. It calls online(mission) once the
+-- SBO server started the run: the Online save written again as that mission's start and reloaded from the zone EVE
+-- stands in (the link's engine line names it). story.escalation arms the mission save of her open run (keep, keep_off,
+-- saved) and loads the host's mission after a join (online(mission)). Adam's Resume calls resume(mission).
 return {
 uses={},
 exports={'story_replay'},
 new=function(M)
 local function state() return ('\n'..(M.link and M.link.status() or '')):match('\n(replay=[^\r\n]*)') end
 local function saved() return ('\n'..(M.link and M.link.status() or '')):match('\n(mission_save=[^\r\n]*)') end
+local function starts() return ('\n'..(M.link and M.link.status() or '')):match('\nmission_starts=([01]+)') end
 -- story.replay's copy of world/maps/sboxion/engine.lua's zone_index: an FName's index, or nil when this game run has
 -- not made the name.
 local function zone_index(alias)
@@ -24,7 +26,7 @@ local function zone_index(alias)
     if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
     return index
 end
-M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,saved=saved,
+M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,saved=saved,starts=starts,
     online=function() return M.online() end,state=state,
     session=function()
         if not M.link then return false end

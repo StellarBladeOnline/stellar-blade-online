@@ -275,20 +275,19 @@ int main() {
     assert(!one.in_play(&f, false) && one.from(1) == "-");
   }
 
-  // Eidos 7's start on the Online save: the shell shaped as build() makes a replay save, or why not; then in play while
-  // the save name reads Onln and its last write was shaped. The character's own shell or another save name ends it.
+  // A mission's start on the Online save: the shell shaped as build() makes a replay save, or why not; then in play, by
+  // its number, while the save name reads Onln. The character's own shell or another save name ends it.
   {
     std::string out;
-    assert(rp::OnlineStart::shape(kSource, out).empty());
+    assert(rp::OnlineStart::shape(kSource, out, 1).empty());
     std::string built;
     rp::Done done;
     // With the Online save's list (kOnlineOpen).
     assert(!rp::build(&rp::kEidos7, kSource, built, done, true) && out == built);
     assert(out.find(rp::tutorials_done(true)) != std::string::npos);
     std::string none = "x";
-    assert(rp::OnlineStart::shape("not a save", none) == std::string("mission 1's start: ") + rp::kHeader.text);
-    // The mission's own row. A mission without one: refused with its number, and nothing to write.
-    assert(rp::OnlineStart::shape(kSource, out, 1).empty() && out == built);
+    assert(rp::OnlineStart::shape("not a save", none, 1) == std::string("mission 1's start: ") + rp::kHeader.text);
+    // A mission without a row: refused with its number, and nothing to write.
     for (int mission : {0, 16}) {
       out = "x";
       assert(rp::OnlineStart::shape(kSource, out, mission) ==
@@ -296,14 +295,16 @@ int main() {
     }
     rp::OnlineStart start;
     assert(!start.in_play(Saves::online, true));
-    start.written(true);
+    start.written(9);
     // A reload's load (no world for a while) and a name not read keep it.
     assert(!start.in_play(Saves::online, false) && !start.in_play(Saves::unread, true) &&
-           !start.in_play(Saves::off, true) && start.in_play(Saves::online, true));
-    start.written(false);
+           !start.in_play(Saves::off, true) && start.in_play(Saves::online, true) == 9);
+    start.written(1);
+    assert(start.in_play(Saves::online, true) == 1);
+    start.written(0);
     assert(!start.in_play(Saves::online, true));
     for (Saves other : {Saves::main, Saves::coop}) { // Her own or the coop saves' name: forgotten for good.
-      start.written(true);
+      start.written(1);
       assert(!start.in_play(other, true) && !start.in_play(Saves::online, true));
     }
   }

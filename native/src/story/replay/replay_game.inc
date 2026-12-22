@@ -12,7 +12,6 @@ std::atomic<bool> replay_session{false}; // The worker's: a session is open, so 
 // For the worker: quest.h's state, kReplayRead once Asker::replay() holds, and the asks made in this run << 8.
 std::atomic<uint32_t> replay_word{0};
 constexpr uint32_t kReplayRead = 0x80;
-constexpr const replay::Start &replay_start = replay::kEidos7; // Whose quest is asked for: the one row there is.
 std::atomic<bool> replay_faulted{false};
 std::atomic<uint64_t> replay_fault_code{0}, replay_fault_rva{0}, replay_fault_address{0};
 // The game thread's.
@@ -39,15 +38,17 @@ __declspec(noinline) void replay_body(bool save, uint64_t now_ms) {
   ReplayGame g;
   replay::Now n;
   replay::Unit unit;
-  n.save = save, n.session = replay_session;
-  const uintptr_t client = save ? at<uintptr_t>(base + (travel::kClientAt - game::kImageBase)) : 0;
+  // Whose quest is asked for. No row, no quest: such a save reads as none loaded.
+  const replay::Start *const start = save ? replay::start_of(replay::mission_in_play) : nullptr;
+  n.save = start != nullptr, n.session = replay_session;
+  const uintptr_t client = start ? at<uintptr_t>(base + (travel::kClientAt - game::kImageBase)) : 0;
   n.playing = game::plausible(client) && at<int32_t>(client + travel::kFlow) == travel::kInGame &&
               at<int32_t>(client + travel::kPhase) == travel::kPlaying;
   if (n.playing) {
     uint32_t mode = 0;
     if (lion_gate(mode) != lion::Why::none) // A logic task in flight: the next pass looks again, nothing is forgotten.
       return;
-    unit = replay::unit(g, base, replay_start.quest);
+    unit = replay::unit(g, base, start->quest);
     n.held = unit.held, n.first = unit.first;
     // A scene, or a theater read that faulted and so cannot say. A menu or photo mode pauses the world; a menu held
     // while the world runs on (nopause_held) counts too.
@@ -60,11 +61,11 @@ __declspec(noinline) void replay_body(bool save, uint64_t now_ms) {
     if (game::plausible(logic) &&
         pilot::fname(safe_read, base + (quest::kNamePool - game::kImageBase), at<uint32_t>(logic + quest::kZoneAt),
                      at<uint32_t>(logic + quest::kZoneAt + 4), zone, sizeof zone, len))
-      n.area = replay::in_area(replay_start, std::string_view(zone, len));
+      n.area = replay::in_area(*start, std::string_view(zone, len));
   }
   if (replay_asker.step(n, now_ms)) {
     ++replay_asks;
-    replay_asker.answered(g.acquire(unit.manager, unit.owner, replay_start.quest));
+    replay_asker.answered(g.acquire(unit.manager, unit.owner, start->quest));
   }
   replay_word = uint32_t(replay_asker.state()) | (replay_asker.replay() ? kReplayRead : 0) | replay_asks << 8;
 }

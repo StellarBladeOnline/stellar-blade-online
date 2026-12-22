@@ -7,8 +7,9 @@
 // game puts none back at the load. The game thread acquires the row's quest once these hold: EVE stands in one of the
 // row's zones on coop slot 5 with the replay's mark beside the save, or on the Online save written as a mission's start
 // (ask.h's OnlineStart), no scene plays, nothing pauses the world, the quest unit holds neither this quest nor the
-// story's first. It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's row name, then the
-// unit's acquire, which refuses an ID already held. A finished quest stays in the unit, so it counts as held.
+// story's first. A row without zones is never asked for: its mission's own zone gives the quest, which then reads held.
+// It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's row name, then the unit's acquire,
+// which refuses an ID already held. A finished quest stays in the unit, so it counts as held.
 //
 // One ask for each stay in the world: a load or the title ends the stay. The game clears the unit at a load and fills
 // it from the save (FUN_141c5c400), so a death before the first save needs a second ask.
@@ -83,7 +84,7 @@ template <class Game> Unit unit(Game &g, uint64_t base, uint32_t wanted) {
 }
 
 // Whether the start's quest may be asked for in a zone.
-inline bool in_area(const Start &start, std::string_view zone) { return zone.rfind(start.zone, 0) == 0; }
+inline bool in_area(const Start &start, std::string_view zone) { return start.zone && zone.rfind(start.zone, 0) == 0; }
 
 // What a pass sees. save: the worker says a replay save is loaded. session: one is open. playing: the client is in
 // game and plays. first: the save holds Quest_Epic_01, so it is another save with the mark left beside it: a new game

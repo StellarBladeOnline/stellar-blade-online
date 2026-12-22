@@ -90,32 +90,32 @@ private:
   int source_ = -1; // With marked_ only.
 };
 
-// A mission's start on the Online save (replay eidos7 online <zone>, Eidos 7's): glue/steam.cpp writes the Online save
+// A mission's start on the Online save (replay eidos7 online <zone> <mission>): glue/steam.cpp writes the Online save
 // again through online.saves' play, with shape() between the shell and its write, then SB reloads it. Shaped, the save
 // is a replay save's: build() leaves its story state out and puts EVE at the mission's start (starts.h), so quest.h's
 // ask runs on it. Its achievement list also opens the hair salon (replay.h's kOnlineOpen). The Online save keeps no
-// mark beside it: written() remembers which shell was written last in this game run.
+// mark beside it: written() remembers which mission was written last in this game run.
 class OnlineStart {
 public:
   // The shell made into the mission's start in out: empty, or why not. A mission without a row leaves out empty.
-  static std::string shape(const std::string &shell, std::string &out, int mission = kEidos7.mission) {
+  static std::string shape(const std::string &shell, std::string &out, int mission) {
     Done done;
     const Refusal *why = build(start_of(mission), shell, out, done, true);
     return why ? "mission " + std::to_string(mission) + "'s start: " + why->text : std::string();
   }
-  // A shell was written over the Online save: a mission's start (shaped) or the character's own.
-  void written(bool shaped) { shaped_ = shaped; }
-  // Whether the save in play is a mission's start: the save name reads StellarBladeOnln, a save is loaded (world) and
-  // the last write was shaped. The player's own or the coop saves' name forgets the start: the next Online connect
-  // writes the shell again. A name not read (unread, off) keeps it.
-  bool in_play(slot::Saves saves, bool world) {
+  // The Online save was written: a mission's start or its mission save (keep.h), or the character's own shell (0).
+  void written(int mission) { mission_ = mission; }
+  // The mission whose start is the save in play, 0 for none: the save name reads StellarBladeOnln, a save is loaded
+  // (world) and the last write was that mission's. The player's own or the coop saves' name forgets the start: the next
+  // Online connect writes the shell again. A name not read (unread, off) keeps it.
+  int in_play(slot::Saves saves, bool world) {
     if (saves == slot::Saves::main || saves == slot::Saves::coop)
-      shaped_ = false;
-    return shaped_ && world && saves == slot::Saves::online;
+      mission_ = 0;
+    return world && saves == slot::Saves::online ? mission_ : 0;
   }
 
 private:
-  bool shaped_ = false;
+  int mission_ = 0;
 };
 
 } // namespace sbo::replay

@@ -7,10 +7,10 @@
 -- before it posts nothing; done sent again only on no answer, 429, 5xx and too_soon, another refusal stops it with its
 -- words; the four character refusal words in every language; framing; an SBO server without the routes leaves
 -- everything nil; one with another count of missions reads as none done, said once in the log. Mid-mission play: the
--- mission save armed once per run, each new step posted (a refusal waits POST s), the host's members invited once while
--- Eidos 7 plays, her done naming them, the mission save off once the run closed, give up; a member's invite said once,
--- her join (the mission save off, Eidos 7 loaded), no done of hers while joined, the credit, the host's run closed, a
--- restart in the session and her leaving it.
+-- mission save armed once per run with its mission, each new step posted (a refusal waits POST s), the host's members
+-- invited once while the mission plays, her done naming them, the mission save off once the run closed, give up; a
+-- member's invite said once, her join (the mission save off, the host's mission loaded), no done of hers while joined,
+-- the credit, the host's run closed, a restart in the session and her leaving it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
 local Z=('0'):rep(15)
@@ -162,16 +162,16 @@ for lang,w in pairs(require('ui.text')) do
     end
 end
 -- Mid-mission play. A host: her run's mission save armed from the server's step, each new step posted once, each
--- member of her Coop session invited once while Eidos 7's start plays, her done naming them (with).
+-- member of her Coop session invited once while the mission's start plays, her done naming them (with).
 local HOST,GUEST,RUN,HRUN='76561198000000001','76561198000000002','00000000000000bb','00000000000000cc'
 local mid={saved=nil,session=nil,keeps={},offs=0,loads=0,load=true}
 local function opts()
     return {api=function() return api end,missions=function() return g.reads end,
         tell=function(f) told[#told+1]=f(W) end,log=function(m) logs[#logs+1]=m end,clock=function() return g.clock end,
         saved=function() return mid.saved end,
-        keep=function(c,run,step) mid.keeps[#mid.keeps+1]=c..' '..run..' '..step return true end,
+        keep=function(c,run,step,i) mid.keeps[#mid.keeps+1]=c..' '..run..' '..step..' '..i return true end,
         keep_off=function() mid.offs=mid.offs+1 return true end,
-        load=function() mid.loads=mid.loads+1 return mid.load,'said' end,
+        load=function(i) mid.loads,mid.loaded=mid.loads+1,i return mid.load,'said' end,
         session=function() return mid.session end}
 end
 local function with(t)
@@ -185,7 +185,7 @@ local h=Online.new(opts())
 g.clock,g.reads=5000,'0'..('0'):rep(14)
 h.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=2}}))
 g.clock=5010 h.tick()
-assert(mid.keeps[1]=='0123456789abcdef '..RUN..' 2' and #mid.keeps==1,tostring(mid.keeps[1]))
+assert(mid.keeps[1]=='0123456789abcdef '..RUN..' 2 1' and #mid.keeps==1,tostring(mid.keeps[1]))
 assert(h.run().run==RUN and h.run().step==2 and not h.resumable())
 mid.saved={run=RUN,step=2,resumable=true,playing=false}
 assert(h.resumable(),'the copy of this run at the server step resumes')
@@ -205,13 +205,13 @@ g.clock=5040 h.tick()
 assert(not pending() or pending().verb=='GET','invited once')
 if pending() then answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=3}})) end
 assert(#mid.keeps==1,'armed once per run')
--- Not while Eidos 7's start does not play.
+-- Not while the mission's start does not play.
 local h2=Online.new(opts())
 calls={}
 mid.saved={run=nil,step=0,resumable=false,playing=false}
 h2.tick() answer(200,with({run={run=HRUN,mission=2,tier=1,started_at=1,step=0}}))
 g.clock=5045 h2.tick()
-assert(not pending(),'no invite off Eidos 7')
+assert(not pending(),'no invite off the mission')
 mid.saved={run=RUN,step=3,resumable=true,playing=true}
 calls={}
 -- The done names the session's members.
@@ -249,18 +249,18 @@ assert(pending().body.run==RUN)
 answer(200,with({}))
 assert(mid.gave==true and st.run()==nil and told[#told]==W.adam.page.mid.given_up:format(1),told[#told])
 assert(select(2,st.giveup())=='no_run')
--- A member: the host's invite shown once, her join loads Eidos 7, her own run's done waits. The host's done credits
--- her.
+-- A member: the host's invite shown once, her join loads the host's mission, not her own run's. Her own run's done
+-- waits. The host's done credits her.
 calls,told,logs={},{},{}
 mid.keeps,mid.offs,mid.loads={},0,0
 mid.session={host=false,id=HOST}
 mid.saved={run=RUN,step=0,resumable=false,playing=false}
 local m=Online.new(opts())
-local inv={run=HRUN,mission=1,tier=2,host=HOST}
+local inv={run=HRUN,mission=11,tier=2,host=HOST}
 g.clock,g.reads=7000,'0'..('0'):rep(14)
 m.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},invite=inv}))
 g.clock=7010 m.tick()
-assert(m.invite().run==HRUN and told[#told]==W.adam.page.mid.invited:format(1,W.difficulty[2]),told[#told])
+assert(m.invite().run==HRUN and told[#told]==W.adam.page.mid.invited:format(11,W.difficulty[2]),told[#told])
 local n_told=#told
 g.clock=7020 m.tick()
 assert(#told==n_told,'the invite said once')
@@ -272,10 +272,10 @@ mid.session={host=false,id=HOST}
 assert(m.join(function(ok) mid.joined=ok end)==true)
 c=pending()
 assert(c.path=='/v1/me/missions/join' and c.body.run==HRUN)
-local jn={run=HRUN,mission=1,tier=2,host=HOST,open=true,credited=false,xp=0}
+local jn={run=HRUN,mission=11,tier=2,host=HOST,open=true,credited=false,xp=0}
 answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=jn}))
-assert(mid.joined and mid.offs==1 and mid.loads==1 and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
-assert(told[#told]==W.adam.page.mid.joined:format(1,W.difficulty[2]),told[#told])
+assert(mid.joined and mid.offs==1 and mid.loads==1 and mid.loaded==11 and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
+assert(told[#told]==W.adam.page.mid.joined:format(11,W.difficulty[2]),told[#told])
 -- Her own run's mission 1 read not done then done in the host's game: no done of hers.
 g.reads='1'..('0'):rep(14) g.clock=7030 m.tick()
 g.reads='2'..('0'):rep(14) g.clock=7040 m.tick()
@@ -289,7 +289,7 @@ local cr={} for k,v in pairs(jn) do cr[k]=v end
 cr.open,cr.credited,cr.xp=false,true,800
 answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=cr}))
 g.clock=7050+Online.POST m.tick()
-assert(m.member()==nil and told[#told]==W.adam.page.mid.credited:format(1,W.difficulty[2],800),told[#told])
+assert(m.member()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800),told[#told])
 assert(m.run().run==RUN,'her own run is hers again')
 -- The host's run closed without her credit; a restart in the host's session takes the join up again; leaving ends it.
 calls,told={},{}
@@ -299,7 +299,7 @@ g.clock=8010 r.tick()
 assert(r.member() and r.member().run==HRUN,'a joined run still open is hers again after a restart')
 mid.session=nil
 g.clock=8020 r.tick()
-assert(r.member()==nil and told[#told]==W.adam.page.mid.left:format(1),told[#told])
+assert(r.member()==nil and told[#told]==W.adam.page.mid.left:format(11),told[#told])
 mid.session={host=false,id=HOST}
 if pending() then answer(200,with({joined=jn})) end
 local closed={} for k,v in pairs(jn) do closed[k]=v end
@@ -312,7 +312,7 @@ assert(e2.member())
 g.clock=9010+Online.POST e2.tick()
 answer(200,with({joined=closed}))
 g.clock=9020+Online.POST e2.tick()
-assert(e2.member()==nil and told[#told]==W.adam.page.mid.ended:format(1),told[#told])
+assert(e2.member()==nil and told[#told]==W.adam.page.mid.ended:format(11),told[#told])
 -- Malformed invite and joined parts read as none.
 assert(Online.invite({run='x',mission=1,tier=2,host=HOST})==nil)
 assert(Online.invite({run=HRUN,mission=1,tier=2,host='0'})==nil)

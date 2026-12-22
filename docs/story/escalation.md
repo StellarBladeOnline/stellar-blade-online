@@ -224,16 +224,18 @@ Schizo's decisions of 19 December. In Online the SBO server keeps the mission re
 through online.entry's `entry_api`).
 
 - **Resume.** An open run has no time limit. It ends at a new Start or a Give up. While a run is open, story.replay's
-  mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step>`). Each new step that
-  the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits 30 s. Adam's
-  Resume plays the copy when it is this run's at the server's step or later. Otherwise it starts Eidos 7 again. Only
-  Eidos 7 part 1 can start in Online, so its start is the last boss split the server holds.
-- **Invite.** The host of a Coop session invites each member past the handshake into her open run while Eidos 7's start
-  plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
+  mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step> <mission>`). Each
+  new step that the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits
+  30 s. Adam's Resume plays the copy when it is this run's at the server's step or later. Otherwise the run's mission
+  starts again. Only a mission with a [start](replay.md#a-missions-start-in-online) can start in Online. So far that is
+  mission 1.
+- **Invite.** The host of a Coop session invites each member past the handshake into her open run while the start of its
+  mission plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
 - **Join.** A member sees the invite of her session's host once as a notice. The invite is also a row on Adam's page.
-  Her join (`POST /v1/me/missions/join`) turns her mission save off and loads Eidos 7's start in her own game. The
-  follow of the host brings her into the host's mission. Her own open run waits as it was: no done of hers is posted
-  and no mission save is kept while she is joined. She reads the record every 30 s then.
+  Her join (`POST /v1/me/missions/join`) turns her mission save off and loads the start of the host's mission in her own
+  game. A mission this mod has no start for is refused before the join. The follow of the host brings her into the
+  host's mission. Her own open run waits as it was: no done of hers is posted and no mission save is kept while she is
+  joined. She reads the record every 30 s then.
 - **Credit.** The host's done names the session's members (`with`). The server credits each one who joined and has not
   cleared that mission at that tier: her own closed run, the mark and first-clear class XP. One who cleared it gets kill
   XP only. A joiner may join a mission she has not unlocked. She needs the run's tier open.
