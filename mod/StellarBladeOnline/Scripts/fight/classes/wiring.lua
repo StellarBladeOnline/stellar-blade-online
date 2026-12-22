@@ -17,8 +17,8 @@
 -- and opens it, Back (Esc, pad Circle, a right click) opens the menu again on that page; sbo class screen opens it at
 -- once, its Back opens no menu. The class screen (ui/choice/) is part of the same export: its Class tree button opens
 -- the tree over it, Back returns to it. SB's art (ui/art.lua) is wanted from the keep when the module is made, SBO's
--- drawings are read one a tick (ui/pictures.lua), the kit groups added at the first classes tick with the kit. The
--- classes tick and frame drive both; class_rows.tick stops them after sbo off.
+-- drawings are read one a tick (ui/pictures.lua), the kit groups added by the build step screens, under the host's
+-- question and the sanction card. The classes tick and frame drive both; class_rows.tick stops them after sbo off.
 -- The page also buys a skill's variant (progress/skill_variants.lua) with world.raids' grade points (export
 -- raid_grades) and switches it out of a fight.
 -- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
@@ -61,6 +61,7 @@
 -- class_skills_key) or R3 (the closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened
 -- there opens the pause menu on the Skills page again through the native part's sbo_class_open_skills
 -- (native/src/fight/classes/skills_open.h).
+local screens -- new's: makes the screens and their kit groups, for the build step.
 return {
 uses={'characters','closet','fight.gunmode','fight.tiers','online.entry','online.lobby','online.modes.race',
     'online.modes.sp','story.escalation','story.replay','world.raids'},
@@ -297,9 +298,7 @@ end
 local function linked() return M.link~=nil and M.link.others()>0 end
 -- Whether the test words count for nothing: a friend is linked, or Online, where the SBO server decides.
 local function no_tests() return linked() or M.online() end
--- The class tree screen: closed until the first classes tick with the kit (main/ui.lua makes it after every module's
--- new) adds its groups. The kit's root is first built some passes after the Lua load, once its classes are warm, so
--- they are in that first build. Added later (said in the log), the root is built again once.
+-- The class tree screen: closed until the build step screens adds its groups (none without the kit).
 local function noop() end
 M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,
     choice=function() return false,'off' end,page_open=function() return false end,close=noop,stop=noop,nav=noop,
@@ -335,8 +334,7 @@ local game -- trainer/body.lua's loader, below beside Aria.
 local entry=nil -- The hint on SB's Skills page (ui/skills_entry.lua), made with the screen.
 -- C on the keyboard (main/keys.lua): true when it opened the screen from SB's Skills page.
 function M.class_skills_key() return entry~=nil and entry.key() end
-local function screen()
-    if M.kit.ready() then log('class tree: its groups came after the UI root was built: it is built again') end
+function screens()
     drawings=require('fight.classes.ui.pictures').new({kit=M.kit,list=Art.pictures(),import=picture})
     local function shared(o) -- What ui/shell.lua asks of both screens.
         o.kit,o.keep,o.pictures,o.words,o.log,o.now,o.say=M.kit,require('core.keep'),drawings,M.words,log,os.clock,M.tell
@@ -383,7 +381,6 @@ local function screen()
             if not ok then M.tell(function(x) return StepsPage.screen_why(x.classes,no) end) end
         end})
 end
-local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
 -- linked nor in Online.
 local tried_steps={}
@@ -614,7 +611,6 @@ end
 function M.classes.tick()
     if M.online() then record.tick() end
     if talk.waiting() and not screen_until and not M.class_tree_screen.page_open() then talk.back() end
-    if not screen_made and M.kit then screen_made=true; screen() end
     if drawings and not M.kit.off() and save() then drawings.step() end -- No class on this save: no drawing read.
     if screen_until then
         if M.menu.is_open() then M.menu.close() end
@@ -749,4 +745,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         return aria.here(place)
     end})
 end,
+build={
+screens=function(M,Ui) screens() end,
+},
 }

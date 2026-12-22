@@ -195,7 +195,9 @@ if M.settings then
     M.menu_hud=MenuHud.new(MenuHud.helpers({log=M.ui_log,hook_hud=function(path,cb)
         RegisterHook(path..':Construct',function(ctx) if M.off then return end; cb(ctx) end)
     end}))
-    require('main.loader').build(M,'characters','creator',Ui) -- The character creator, under the host's question.
+    -- The full screens, over the menu and under the host's question: the class screens, the character creator.
+    require('main.loader').build(M,'fight.classes','screens',Ui)
+    require('main.loader').build(M,'characters','creator',Ui)
     require('main.loader').build(M,'online.session','create',Ui)
     -- The title's Online flow, over the title menu; the coop saves' question over it.
     require('main.loader').build(M,'online.entry','flow',Ui)

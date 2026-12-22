@@ -1063,6 +1063,15 @@ do
     require('fight.classes.trainer.body').load=function(part) painting=part return false end
     ran,answer=M.run('class','trainer')
     assert(ran and M.class_tree_screen.is_open() and kit_shown.class_choice and kit_holder=='class_choice',tostring(answer))
+    -- both cover the whole screen: over the SBO menu, under the host's join question, the banner and the sanction card
+    local place={}
+    for i,name in ipairs(kit_order) do place[name]=i end
+    for _,name in ipairs({'class_choice','class_tree','class_tree_lane4','aria_talk'}) do
+        assert(place[name]>place.sbo_menu,name)
+        for _,over in ipairs({'ask','ask_popup','notices_banner','sanction','sanction_popup'}) do
+            assert(place[name]<place[over],name..' is drawn over '..over)
+        end
+    end
     clock=clock+1
     M.class_tree_screen.nav('right'); M.class_tree_screen.nav('select')
     assert(kit_shown.class_tree and kit_holder=='class_tree' and M.class_tree_screen.page_open())
