@@ -550,7 +550,7 @@ return {
                 later='以后再说'},
             answers={tour='太好了！跟着标记走。我会用无线电给你讲解。',
                 later='没问题。改主意了就来找我。'}},
-        stops={vending='这是售货亭。补给、零件，老样子。价格公道。大多数时候。',
+        stops={vending='这是Kaya的店。她用补给和服装换Beta Seeds。价格公道。大多数时候。',
             cabinet='这个柜子运行 Survival Protocol。成波的 Naytiba，真正的奖励。有了职业再回来。',
             finished='参观结束！Aria 在等你。之后 Adam 有工作给你。'},
         quests={
@@ -964,7 +964,7 @@ return {
         rows={party="寻找队伍",later="现在不用"},
         party_off="寻找队伍暂不可用。"}},
     areas={lily='Lily',says='%s：%s',
-        wasteland="哎，还不行。在Eidos 7打败Gigas之后，荒原才会开放。去找Adam谈谈。",
+        wasteland="哎，还不行。完成Eidos 7之后，荒原才会开放。去找Adam谈谈。",
         desert="等等。大沙漠在Matrix 11之后开放。去找Adam谈谈。",
         other="那个区域还封锁着。等你准备好了，Adam会派你过去。"},
     mapmarks={places={

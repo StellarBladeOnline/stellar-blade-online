@@ -598,7 +598,7 @@ return {
                 later='나중에'},
             answers={tour='좋아! 마커를 따라가. 무전으로 안내해줄게.',
                 later='괜찮아. 마음이 바뀌면 날 찾아와.'}},
-        stops={vending='여기가 키오스크야. 보급품, 부품, 늘 있는 것들. 가격은 괜찮아. 대체로.',
+        stops={vending='여기가 Kaya의 가게야. Beta Seeds를 보급품과 의상으로 바꿔 줘. 가격은 괜찮아. 대체로.',
             cabinet='이 캐비닛이 Survival Protocol을 운영해. Naytiba의 웨이브, 진짜 보상. 클래스를 얻으면 다시 와.',
             finished='투어는 여기까지! Aria가 기다리고 있어. 그다음엔 Adam이 일을 줄 거야.'},
         quests={
@@ -1033,7 +1033,7 @@ return {
         rows={party="파티 찾기",later="나중에"},
         party_off="파티 찾기는 아직 사용할 수 없습니다."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="잠깐, 아직이야. 황무지는 Eidos 7에서 Gigas를 쓰러뜨리면 열려. Adam에게 말해 봐.",
+        wasteland="잠깐, 아직이야. 황무지는 Eidos 7을 끝내면 열려. Adam에게 말해 봐.",
         desert="기다려. 대사막은 Matrix 11 이후에 열려. Adam에게 말해 봐.",
         other="그 지역은 아직 봉쇄돼 있어. 준비되면 Adam이 보내 줄 거야."},
     mapmarks={places={

@@ -675,7 +675,7 @@ return {
                 later='Później'},
             answers={tour='Świetnie! Idź za znacznikami. Poprowadzę cię przez radio.',
                 later='Nie ma sprawy. Znajdź mnie, jeśli zmienisz zdanie.'}},
-        stops={vending='To kiosk. Zapasy, części, to co zwykle. Ceny są uczciwe. Przeważnie.',
+        stops={vending='To sklep Kayi. Wymienia Beta Seeds na zapasy i stroje. Ceny są uczciwe. Przeważnie.',
             cabinet='Ta szafa obsługuje Survival Protocol. Fale Naytiba, prawdziwe nagrody. Wróć, gdy będziesz mieć '..
                 'klasę.',
             finished='To koniec wycieczki! Aria czeka. Potem Adam ma dla ciebie robotę.'},
@@ -1144,7 +1144,7 @@ return {
         rows={party="Znajdź drużynę",later="Nie teraz"},
         party_off="Znajdź drużynę nie jest jeszcze dostępne."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Hej, jeszcze nie. Pustkowie otworzy się, gdy pokonasz Gigasa w Eidos 7. Porozmawiaj z Adamem.",
+        wasteland="Hej, jeszcze nie. Pustkowie otworzy się, gdy ukończysz Eidos 7. Porozmawiaj z Adamem.",
         desert="Zaczekaj. Wielka Pustynia otworzy się po Matrix 11. Porozmawiaj z Adamem.",
         other="Ten obszar jest wciąż zamknięty. Adam wyśle cię tam, gdy będziesz gotowy."},
     mapmarks={places={

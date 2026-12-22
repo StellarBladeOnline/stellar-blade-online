@@ -683,7 +683,7 @@ return {
                 later='Sonra'},
             answers={tour='Harika! İşaretleri takip et. Seni telsizden yönlendiririm.',
                 later='Sorun değil. Fikrini değiştirirsen beni bul.'}},
-        stops={vending='Burası kiosk. Malzeme, parça, her zamanki şeyler. Fiyatlar adil. Çoğunlukla.',
+        stops={vending='Burası Kaya\'nın dükkânı. Beta Seeds karşılığında malzeme ve kıyafet verir. Fiyatları adil. Çoğunlukla.',
             cabinet='Bu dolap Survival Protocol\'ü yönetir. Naytiba dalgaları, gerçek ödüller. Bir sınıfın olunca '..
                 'geri gel.',
             finished='Tur bu kadar! Aria bekliyor. Sonra Adam\'ın sana işi var.'},
@@ -1149,7 +1149,7 @@ return {
         rows={party="Grup bul",later="Şimdi değil"},
         party_off="Grup bul henüz kullanılamıyor."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Dur, daha değil. Çorak Topraklar, Eidos 7'de Gigas'ı yendiğinde açılır. Adam'la konuş.",
+        wasteland="Dur, daha değil. Çorak Topraklar, Eidos 7'yi bitirdiğinde açılır. Adam'la konuş.",
         desert="Bekle. Büyük Çöl, Matrix 11'den sonra açılır. Adam'la konuş.",
         other="O bölge hâlâ kapalı. Hazır olduğunda Adam seni oraya gönderebilir."},
     mapmarks={places={

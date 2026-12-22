@@ -668,7 +668,7 @@ return {
                 later='Senare'},
             answers={tour='Toppen! Följ markörerna. Jag guidar dig över radion.',
                 later='Inga problem. Leta upp mig om du ändrar dig.'}},
-        stops={vending='Det här är kiosken. Förnödenheter, delar, det vanliga. Priserna är schyssta. Oftast.',
+        stops={vending='Det här är Kayas butik. Hon byter Beta Seeds mot förnödenheter och utstyrslar. Priserna är schyssta. Oftast.',
             cabinet='Det här skåpet kör Survival Protocol. Vågor av Naytiba, riktiga belöningar. Kom tillbaka när du '..
                 'har en klass.',
             finished='Det var rundturen! Aria väntar. Sedan har Adam jobb åt dig.'},
@@ -1131,7 +1131,7 @@ return {
         rows={party="Hitta en grupp",later="Inte nu"},
         party_off="Hitta en grupp finns inte än."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Hoppsan, inte än. Ödemarken öppnas när du har besegrat Gigas i Eidos 7. Prata med Adam.",
+        wasteland="Hoppsan, inte än. Ödemarken öppnas när du är klar med Eidos 7. Prata med Adam.",
         desert="Vänta lite. Stora öknen öppnas efter Matrix 11. Prata med Adam.",
         other="Det området är fortfarande stängt. Adam kan skicka dit dig när du är redo."},
     mapmarks={places={

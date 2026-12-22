@@ -674,7 +674,7 @@ return {
                 later='Senere'},
             answers={tour='Flott! Følg markørene. Jeg guider deg over radioen.',
                 later='Null problem. Finn meg hvis du ombestemmer deg.'}},
-        stops={vending='Dette er kiosken. Forsyninger, deler, det vanlige. Prisene er rimelige. Stort sett.',
+        stops={vending='Dette er butikken til Kaya. Hun bytter Beta Seeds mot forsyninger og drakter. Prisene er rimelige. Stort sett.',
             cabinet='Dette skapet driver Survival Protocol. Bølger av Naytiba, ekte belønninger. Kom tilbake når du '..
                 'har en klasse.',
             finished='Det var omvisningen! Aria venter. Så har Adam arbeid til deg.'},
@@ -1139,7 +1139,7 @@ return {
         rows={party="Finn en gruppe",later="Ikke nå"},
         party_off="Finn en gruppe finnes ikke ennå."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Oi, ikke ennå. Ødemarka åpner når du har slått Gigas i Eidos 7. Snakk med Adam.",
+        wasteland="Oi, ikke ennå. Ødemarka åpner når du er ferdig med Eidos 7. Snakk med Adam.",
         desert="Vent litt. Den store ørkenen åpner etter Matrix 11. Snakk med Adam.",
         other="Det området er fortsatt stengt. Adam kan sende deg dit når du er klar."},
     mapmarks={places={

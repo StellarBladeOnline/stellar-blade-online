@@ -821,7 +821,7 @@ return {
                 later='Later'},
             answers={tour='Great! Follow the markers. I\'ll talk you through it on the radio.',
                 later='No problem. Find me if you change your mind.'}},
-        stops={vending='This is the kiosk. Supplies, parts, the usual. Prices are fair. Mostly.',
+        stops={vending='This is Kaya\'s shop. She trades Beta Seeds for supplies and outfits. Her prices are fair. Mostly.',
             cabinet='This cabinet runs Survival Protocol. Waves of Naytiba, real rewards. Come back once you\'ve got '..
                 'a class.',
             finished='That\'s the tour! Aria\'s waiting. Then Adam has work for you.'},
@@ -1296,7 +1296,7 @@ return {
     -- Lily's radio line in a closed area of the Online save (world/areas/lines.lua). lily: her name. says: her
     -- line on screen (her name, the words).
     areas={lily='Lily',says='%s: %s',
-        wasteland="Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam.",
+        wasteland="Whoa, not yet. The Wasteland opens once you've finished Eidos 7. Talk to Adam.",
         desert="Hold on. The Great Desert opens after Matrix 11. Talk to Adam.",
         other="That area's still sealed. Adam can send you there once you're ready."},
     -- SBO's places on SB's map in SBO Xion (world/mapmarks/): an icon's name and the line under it.

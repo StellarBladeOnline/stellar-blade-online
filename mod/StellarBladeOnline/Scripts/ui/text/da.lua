@@ -672,7 +672,7 @@ return {
                 later='Senere'},
             answers={tour='Fedt! Følg markørerne. Jeg guider dig over radioen.',
                 later='Intet problem. Find mig, hvis du skifter mening.'}},
-        stops={vending='Det her er kiosken. Forsyninger, dele, det sædvanlige. Priserne er fair. For det meste.',
+        stops={vending='Det her er Kayas butik. Hun bytter Beta Seeds for forsyninger og dragter. Hendes priser er fair. For det meste.',
             cabinet='Det her skab kører Survival Protocol. Bølger af Naytiba, rigtige belønninger. Kom tilbage, når '..
                 'du har en klasse.',
             finished='Det var rundvisningen! Aria venter. Bagefter har Adam arbejde til dig.'},
@@ -1136,7 +1136,7 @@ return {
         rows={party="Find en gruppe",later="Ikke nu"},
         party_off="Find en gruppe findes ikke endnu."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Hov, ikke endnu. Ødemarken åbner, når du har besejret Gigas i Eidos 7. Tal med Adam.",
+        wasteland="Hov, ikke endnu. Ødemarken åbner, når du er færdig med Eidos 7. Tal med Adam.",
         desert="Vent lidt. Den Store Ørken åbner efter Matrix 11. Tal med Adam.",
         other="Det område er stadig lukket. Adam kan sende dig derhen, når du er klar."},
     mapmarks={places={

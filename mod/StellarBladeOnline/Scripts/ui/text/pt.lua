@@ -689,7 +689,7 @@ return {
                 later='Depois'},
             answers={tour='Ótimo! Segue os marcadores. Eu guio-te pelo rádio.',
                 later='Sem problema. Procura-me se mudares de ideias.'}},
-        stops={vending='Este é o quiosque. Suprimentos, peças, o de sempre. Os preços são justos. Quase sempre.',
+        stops={vending='Esta é a loja da Kaya. Ela troca Beta Seeds por suprimentos e trajes. Os preços dela são justos. Quase sempre.',
             cabinet='Este armário gere o Survival Protocol. Vagas de Naytiba, recompensas a sério. Volta quando '..
                 'tiveres uma classe.',
             finished='Fim da visita! A Aria está à tua espera. Depois o Adam tem trabalho para ti.'},
@@ -1163,7 +1163,7 @@ return {
         rows={party="Encontrar grupo",later="Agora não"},
         party_off="Encontrar grupo ainda não está disponível."}},
     areas={lily='Lily',says='%s: %s',
-        wasteland="Calma, ainda não. O Ermo abre quando venceres Gigas em Eidos 7. Fala com o Adam.",
+        wasteland="Calma, ainda não. O Ermo abre quando terminares Eidos 7. Fala com o Adam.",
         desert="Espera. O Grande Deserto abre depois de Matrix 11. Fala com o Adam.",
         other="Essa zona ainda está selada. O Adam pode enviar-te para lá quando estiveres pronto."},
     mapmarks={places={
