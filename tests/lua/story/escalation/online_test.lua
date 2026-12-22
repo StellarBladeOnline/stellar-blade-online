@@ -4,8 +4,9 @@
 -- story/escalation/online.lua over a fake entry_api: the Missions answer read and its bad parts dropped; nil before a
 -- read; tier, open, done_at, ever_done and top from the marks; a start asked and refused with its words; the run's
 -- mission read not done then done posts done once, too_soon sends it again after POST s, a done read with no not done
--- before it posts nothing; done sent again only on no answer, 429, 5xx and too_soon, another refusal stops it with its
--- words; the four character refusal words in every language; framing; an SBO server without the routes leaves
+-- before it posts nothing, except while the run's own mission save plays (it holds the end already); done sent again
+-- only on no answer, 429, 5xx and too_soon, another refusal stops it with its words; the four character refusal words
+-- in every language; framing; an SBO server without the routes leaves
 -- everything nil; one with another count of missions reads as none done, said once in the log. Mid-mission play: the
 -- mission save armed once per run with its mission, each new step posted (a refusal waits POST s), the host's members
 -- invited once while the mission plays, her done naming them, the mission save off once the run closed, give up; a
@@ -321,6 +322,70 @@ assert(e2.member()==nil and told[#told]==W.adam.page.mid.ended:format(11),told[#
 assert(Online.invite({run='x',mission=1,tier=2,host=HOST})==nil)
 assert(Online.invite({run=HRUN,mission=1,tier=2,host='0'})==nil)
 assert(Online.joined(nil)==nil and Online.joined(jn).open==true and Online.joined(cr).xp==800)
+mid.session,mid.saved=nil,nil
+-- The mission save holds the end of its mission: SB saved after it and the game closed before the server had the done.
+-- Resume plays it, so the place reads done at once.
+do
+    local mine={run=RUN,mission=2,tier=2,started_at=1,step=4}
+    local OVER,CLEAR='02'..('0'):rep(13),('0'):rep(15)
+    local x
+    local function go(t) g.clock=t x.tick() end
+    local function dones() local n=0 for _,c in ipairs(calls) do if c.path=='/v1/me/missions/done' then n=n+1 end end return n end
+    local function open(t,reads,saved,joined)
+        calls,told,logs={},{},{}
+        g.reads,mid.saved=reads,saved
+        local way=opts()
+        way.keep=function(_,_,step) return step~=nil end -- A start's answer names no step.
+        x=Online.new(way)
+        go(t) answer(200,with({run=mine,joined=joined}))
+    end
+    local function run_on(from,to) -- The record read each time with the run still open.
+        for t=from,to,2 do
+            go(t)
+            local c=pending()
+            if c and c.path~='/v1/me/missions/done' then answer(200,with({run=mine})) end
+        end
+    end
+    local PLAYS={run=RUN,step=4,resumable=true,playing=true}
+    open(40000,OVER,PLAYS)
+    go(40002)
+    assert(dones()==1 and pending().body.run==RUN,'the end in the mission save is posted')
+    answer(409,{error='too_soon'})
+    run_on(40004,40030) assert(dones()==1)
+    go(40002+Online.POST) assert(dones()==2 and pending(),'sent again as any done')
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800}))
+    run_on(40040,40200) assert(dones()==2,'posted once')
+    -- Refused for good: no second post while she stays there. Resumed again from SBO Xion it goes again.
+    open(41000,OVER,PLAYS)
+    go(41002) answer(400,{error='bad_request'})
+    run_on(41004,41200) assert(dones()==1 and #told==1)
+    g.reads=CLEAR run_on(41202,41206)
+    g.reads=OVER go(41208) assert(dones()==2)
+    -- The mission save of the run does not play, is another run's or there is none: nothing.
+    for _,saved in ipairs({{run=RUN,step=4,resumable=true,playing=false},{run=HRUN,step=4,resumable=true,playing=true},
+        false}) do
+        open(42000,OVER,saved or nil)
+        run_on(42002,42100) assert(dones()==0)
+    end
+    -- The same mission started again while the ended one is still in play: its place still reads done. The new run ends
+    -- only after the start was read once.
+    open(43000,OVER,nil)
+    assert(x.start(2,2,function() end)==true) answer(201,{run=HRUN,mission=2,tier=2})
+    mine={run=HRUN,mission=2,tier=2,started_at=1,step=0}
+    run_on(43002,43004)
+    mid.saved={run=HRUN,step=0,resumable=false,playing=true}
+    run_on(43006,43020) assert(dones()==0,'the end of the run before is not the end of this one')
+    g.reads='01'..('0'):rep(13) run_on(43022,43026)
+    g.reads=OVER go(43028) assert(dones()==1 and pending().body.run==HRUN)
+    -- She left the host's session in his mission, the one of her own run too: his end is not hers.
+    mine={run=RUN,mission=2,tier=2,started_at=1,step=4}
+    mid.session={host=false,id=HOST}
+    open(44000,'01'..('0'):rep(13),PLAYS,{run=HRUN,mission=2,tier=2,host=HOST,open=true,credited=false,xp=0})
+    go(44002) assert(x.member())
+    g.reads=OVER go(44004)
+    mid.session=nil run_on(44006,44100)
+    assert(x.member()==nil and dones()==0)
+end
 mid.session,mid.saved=nil,nil
 -- The way home.
 do
