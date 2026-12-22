@@ -118,7 +118,9 @@ function Model.new(o)
                 s.sum,s.all=s.sum+sum,s.all+all
             else v.unbuilt=t.choice.unbuilt end
         end
-        for _,s in ipairs(v.skills) do s.value,s.part=s.sum..' / '..s.all,s.all>0 and s.sum/s.all or 0 end
+        for _,s in ipairs(v.skills) do -- No skill of that side in the game yet: words for the numbers.
+            s.value,s.part=s.all>0 and s.sum..' / '..s.all or t.choice.unbuilt,s.all>0 and s.sum/s.all or 0
+        end
         if Classes.dresses(class.id) then v.dressing={icon=Art.DRESSING,name=t.field_dressing,about=t.about.field_dressing} end
         v.yours={label=t.choice.yours,name=own and t.names[own] or t.none,note=own and '' or t.why_none}
         local xp=own and o.store.of(own)

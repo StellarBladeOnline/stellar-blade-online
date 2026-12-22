@@ -47,6 +47,12 @@ assert(v.unbuilt==(not whole and ch.unbuilt or nil))
 go('down'); v=view()
 assert(v.id=='overseer' and v.dressing.icon=='dressing' and v.dressing.name==t.field_dressing
     and v.dressing.about==t.about.field_dressing)
+-- A side with no skill in the game yet says so in the place of its numbers.
+local passives=0
+for i=Skills.SIDE+1,#Skills.ALL.overseer do
+    if Skills.built(Skills.ALL.overseer[i]) then passives=passives+select(2,Tree.sums(Skills.ALL.overseer[i])) end
+end
+assert(v.skills[2].value==(passives>0 and '0 / '..passives or ch.unbuilt) and v.skills[2].part==0)
 -- moves: the list wraps, the buttons do not, left and right change the column
 go('up','up'); assert(view().row==8); go('down'); assert(view().row==1)
 go('right'); v=view(); assert(v.col=='act' and v.acts[1].focus and v.row==1); go('up'); assert(view().acts[1].focus)
