@@ -20,7 +20,7 @@
 -- framing line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
 -- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
 -- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, its camera intro/pan.lua, export tour_intro: main/base.lua's open_screen gives it the
--- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
+-- keys): once a character slot, when EVE stands on SBO Xion's map and the loading screen is gone.
 -- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
 -- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only. Her mouth moves with
 -- each wave (voice/mouth.lua). She has a gesture for each line of her intro (voice/gestures.lua).
@@ -202,13 +202,18 @@ M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
         return true
     end,
     tick=noop,frame=noop}
-local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's loading screen lifts first.
-local LATE=40 -- Passes the intro waits for Lily's body, which comes some seconds after EVE. Then it plays without her.
+local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's black is down then.
+local LATE=40 -- Passes the intro waits for the loading screen and for Lily's body, some seconds each. Then it plays.
+-- SB's loading screen is gone: it covers the map until SB's warp ends (warp=busy in the DLL's engine line).
+local function lifted()
+    local engine=('\n'..(M.link and M.link.status() or '')):match('\nengine=([^\r\n]*)') or ''
+    return engine:find(' warp=idle',1,true)~=nil
+end
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
 local came=false -- This arrival had its intro or its reminder.
--- Each tick: the box. Once an arrival is ARRIVE passes old: the intro when this slot's is not seen, once Lily stands
--- and no screen of ours is open, else Lily's one reminder line for the first hour's next target (Aria, Adam or the
--- social quest) when there is one.
+-- Each tick: the box. Once an arrival is ARRIVE passes old and the loading screen lifted: the intro when this slot's is
+-- not seen, once Lily stands and no screen of ours is open, else Lily's one reminder line for the first hour's next
+-- target (Aria, Adam or the social quest) when there is one.
 local function intro_tick()
     if not box and M.kit then
         box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock,
@@ -219,9 +224,10 @@ local function intro_tick()
     if M.off then speak(nil) return M.tour_intro.stop() end
     here=in_xion() and here+1 or 0
     if here==0 then came=false end
-    if here>=ARRIVE and not came then
+    local late=here>=LATE
+    if here>=ARRIVE and not came and (late or lifted()) then
         local seen=intro.seen()
-        came=seen~=false or box~=nil and M.open_screen()==nil and (lily.at()~=nil or here>=LATE)
+        came=seen~=false or box~=nil and M.open_screen()==nil and (late or lily.at()~=nil)
         if came and seen==false and talk.start() then log('intro: plays')
         elseif seen==true then
             local t=M.tour.target()

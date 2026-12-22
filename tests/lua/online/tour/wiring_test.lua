@@ -148,7 +148,13 @@ assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n
 bt.me=nil; M.tour.tick(); bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 said={}
 M.classes.state=function() return nil,nil,'k' end
+local under=status
+status=under..'engine=on fight=waiting warp=busy me=764\n'
 for _=1,8 do M.tour.tick() end
+assert(#said==0,'the loading screen still covers the map: Lily says nothing yet')
+status=under..'engine=on fight=waiting warp=idle me=764\n'
+M.tour.tick()
+status=under
 assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
 assert(#said==1 and said[1]==W.tour.says:format(W.tour.lily,W.tour.reminders.aria),'one reminder: Aria waits')
 M.classes.state=state
