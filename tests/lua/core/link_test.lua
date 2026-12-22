@@ -1662,6 +1662,13 @@ for _,value in ipairs({'fault','off'}) do
     for _,line in ipairs(fresh.changes()) do said=said or line=='burst='..value end
     assert(said,'burst='..value..' is logged')
 end
+-- The passives' line behind it: her shield, the rows and the enemies' metres move it four times a second in a fight.
+for _,value in ipairs({'on shield=120/300 rows=9101002 near=3,14b','-','unread','off'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\npassive='..value..'\n'
+    for _,line in ipairs(fresh.changes()) do
+        assert(not line:find('^passive='),'passive='..value..' stays out of the log')
+    end
+end
 -- sbo lion's line, sbo gardener fight's, sbo tendril fight's, the Shock Bolt's and sbo mxiii's too: their spawns=
 -- moves with every enemy that spawns or goes; fight/bosses/enemy.lua and core/enemy.lua log what they read.
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nlion=rows added=78/78 asks=1 spawns=7 char=2/2 skills=15/15 stance=1/1\n'

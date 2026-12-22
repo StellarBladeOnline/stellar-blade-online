@@ -1155,7 +1155,9 @@ function Link.new(folder,fs)
                 -- The weather's amount and bolt move each 250 ms; the native log has each change of its state.
                 and not line:find('^wx=') and not line:find('^wxf=')
                 -- A Burst cooldown moves it 10 times a second; its fault and its off are logged.
-                and not line:find('^burst=[%d-]') then
+                and not line:find('^burst=[%d-]')
+                -- EVE's shield and the metres to the enemies near her move the passives' line in every fight.
+                and not line:find('^passive=') then
                 new[#new+1]=line
             end
             if line:find('^mate=') then
