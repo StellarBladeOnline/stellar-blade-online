@@ -111,8 +111,9 @@ int main() {
   g.sb(90), g.sb(91);
   Step s = step(g, kBase, two, false);
   assert(s.read && s.changed && s.all == 4 && g.adds == 2 && g.tells == 1 && !s.shown);
-  assert(g.name(0) == 90 && g.name(1) == 91 && g.name(2) == 3 && g.name(2, 1) == kFirst && g.name(3, 1) == kFirst + 1);
-  assert(g.name(2, 2) == 3 && g.name(2, 3) == kFirst); // The second name too.
+  assert(g.name(0) == 90 && g.name(1) == 91 && g.name(2) == 3 && g.name(2, 1) == number(0, two[0]) &&
+         g.name(3, 1) == number(1, two[1]));
+  assert(g.name(2, 2) == 3 && g.name(2, 3) == number(0, two[0])); // The second name too.
   const uint64_t e = kData + kEntry * 2;
   assert(g.get<float>(e + 0x10) == -12935.f && g.get<int32_t>(e + 0x30) == 0 && g.get<int32_t>(e + 0x34) == 1 &&
          g.get<int32_t>(e + 0x3c) == 3 && g.get<uint8_t>(e + 0x44) == 1 && g.get<int32_t>(e + 0x6c) == 501 &&
@@ -130,13 +131,23 @@ int main() {
   assert(s.changed && s.all == 4 && g.adds == 4 && g.tells == 2);
 
   g.sb(92); // One of SB's after ours stays when ours go.
+  // SB's tracking set reads the place and the type of a name once: another target in the same slot is another name.
   Marks one{two[1]};
+  assert(number(0, one[0]) != number(0, two[0]));
   s = step(g, kBase, one, false);
   assert(s.changed && s.all == 4 && g.name(0) == 90 && g.name(1) == 91 && g.name(2) == 92 &&
-         g.name(3, 1) == kFirst && g.get<int32_t>(kData + kEntry * 3 + 0x30) == 1);
+         g.name(3, 1) == number(0, one[0]) && g.get<int32_t>(kData + kEntry * 3 + 0x30) == 1);
+  const int32_t before = g.name(3, 1);
   one[0].at[2] += 100; // Moved.
   s = step(g, kBase, one, false);
-  assert(s.changed && s.all == 4 && g.get<float>(kData + kEntry * 3 + 0x18) == 144.f);
+  assert(s.changed && s.all == 4 && g.get<float>(kData + kEntry * 3 + 0x18) == 144.f && g.name(3, 1) != before);
+  one[0].type = 0; // The side quest becomes the main one.
+  const int32_t side = g.name(3, 1);
+  s = step(g, kBase, one, false);
+  assert(s.changed && s.all == 4 && g.name(3, 1) != side && g.get<int32_t>(kData + kEntry * 3 + 0x30) == 0);
+  for (size_t k = 0; k < kMaxMarks; ++k) // Every number is one of ours, and says its slot.
+    assert(number(k, one[0]) >= kFirst && number(k, one[0]) - kFirst < kNumbers &&
+           size_t(number(k, one[0]) - kFirst) % kMaxMarks == k);
   s = step(g, kBase, {}, false);
   assert(s.changed && s.all == 3 && g.name(2) == 92);
   const int tells = g.tells;
