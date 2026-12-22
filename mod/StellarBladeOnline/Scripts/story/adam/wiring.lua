@@ -237,21 +237,24 @@ local calls={
 M.adam_page=require('story.adam.ui.page').new(calls)
 -- His missions screen over the same calls. Its emblems are SBO's drawings of the mod folder (ui/missions/emblems),
 -- imported with the engine's ImportFileAsTexture2D as fight.classes imports its own, once (again once the engine freed
--- one). A failed import is said once: its image stays empty.
-local emblems={}
+-- one: another object can then sit at its address, so the name is compared too). A failed import is said once: its
+-- image stays empty.
+local emblems={} -- {t= the texture, full= its full name} by name, false once an import failed.
 local function emblem(name)
-    local t=emblems[name]
-    if t==false then return false end
-    if t and U.valid(t) then return t end
+    local had=emblems[name]
+    if had==false then return false end
+    local t=had and U.valid(had.t)
+    if t and U.text(t:GetFullName())==had.full then return t end
     local pc=U.controller()
     if not (pc and M.folder) then return nil end
     local ok,got=pcall(function()
         return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
             M.folder..'\\Scripts\\story\\adam\\ui\\missions\\emblems\\'..name..'.png'))
     end)
-    emblems[name]=ok and got or false
-    if not emblems[name] then log('missions: '..name..'.png did not load ('..tostring(ok and 'no texture' or got)..')') end
-    return emblems[name]
+    if ok and got then emblems[name]={t=got,full=U.text(got:GetFullName())} return got end
+    emblems[name]=false
+    log('missions: '..name..'.png did not load ('..tostring(ok and 'no texture' or got)..')')
+    return false
 end
 local Art=require('story.adam.ui.missions.art')
 Keep.want(Art.paths())

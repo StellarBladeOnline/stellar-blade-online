@@ -2,9 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/wiring.lua's missions screen, through main.lua (fixture.lua): Missions in Adam's talk opens it, the talk
--- box gone and the input the screen's; it is open_screen() and takes the keys (E and Q step the tier) and the pad's; the
--- emblems are imported from the mod folder, one a tick, in Online only; Start asks story.escalation; sbo ui reset and
--- sbo off close it; with the UI kit without the screen's view, Missions opens the page on the SBO menu's Modes tab.
+-- box gone and the input the screen's; it is open_screen() and takes the keys (E and Q step the tier) and the pad's;
+-- the emblems are imported from the mod folder, one a tick, in Online only and again once the engine freed them;
+-- Start asks story.escalation; sbo ui reset and sbo off close it; with the UI kit without the screen's view, Missions
+-- opens the page on the SBO menu's Modes tab.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -19,10 +20,15 @@ local function engine(t) t.type=function() return 'UObject' end t.IsValid=functi
 package.loaded['story.adam.body.game']={load=function(p) return p.asset and engine({p.path}) or false end,spawn=function() end,
     holo=function() end,pod=function() end,same=function() return true end,remove=function() end,sweep=function() end}
 local U=require('core.unreal')
-local files,find,controller={},U.find,U.controller
+local files,made,find,controller={},{},U.find,U.controller
 U.find=function(p)
     if p~='/Script/Engine.Default__KismetRenderingLibrary' then return find(p) end
-    return engine({ImportFileAsTexture2D=function(_,_,path) files[#files+1]=path return engine({}) end})
+    return engine({ImportFileAsTexture2D=function(_,_,path)
+        files[#files+1]=path
+        made[#made+1]=engine({name='Texture2D /Engine/Transient.Texture2D_'..#files})
+        made[#made].GetFullName=function(t) return t.name end
+        return made[#made]
+    end})
 end
 U.controller=function() return controller() or engine({}) end
 load_main(true)
@@ -53,6 +59,14 @@ local function pass(n)
 end
 pass(3); assert(#files==0,'no emblem outside Online')
 online=true; pass(9); assert(#files==7 and files[1]:find('story\\adam\\ui\\missions\\emblems\\dawn.png',1,true),files[1])
+-- a map change: a new root, the old one's textures freed and other objects at their addresses. Imported again, once.
+do
+    local built=kit_views[View.GROUP]
+    built.emblem={}; pass(9); assert(#files==7,'a new root alone: the kept ones')
+    for _,t in ipairs(made) do t.name='WidgetBlueprintGeneratedClass /Game/Map/WB_Other.WB_Other' end
+    built.emblem={}; pass(9); assert(#files==14,'freed emblems: '..#files)
+    for i=1,6 do assert(built.tiers[i].emblem.t==made[7+i],'tier '..i) end
+end
 -- his talk, to Missions
 local function to_screen()
     assert(M.adam.talk()); pass(1)
