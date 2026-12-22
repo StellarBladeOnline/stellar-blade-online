@@ -716,8 +716,10 @@ local function showcase()
     return Z
 end
 
--- Task OL8: EquipPage.PREVIEW is off (the selected row puts no look on the studio). The checks of the preview's own
--- rules (its rest, warm, room, a new studio actor, a rebuild) run with it on.
+-- EquipPage.PREVIEW is on: the selected row shows its look on the studio. The checks here run with it off, but those of
+-- the preview's own rules (previewing: its rest, warm, room, a new studio actor, a rebuild).
+assert(EquipPage.PREVIEW == true)
+EquipPage.PREVIEW = false
 local function previewing(f)
     return function()
         local was = EquipPage.PREVIEW

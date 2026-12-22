@@ -239,10 +239,9 @@ local EquipPage={TICK=0.1} -- s between two reads of SB's list and salon.
 -- s the cursor rests on one row or tile before its look goes on the studio (ruling, game check of 03602efe: the hover
 -- wear cost 50-147 ms and ran on every row passed while scrolling). Keys, pad and mouse alike; select wears at once.
 EquipPage.HOVER_WEAR=0.12
--- Task OL8 (controller's ruling, reversible; SB's own look items could not be observed on the Online save): a row at
--- the selection puts no preview of its look on the studio. EVE shows the worn look, a comrade its closet choice. true
--- turns the preview of the selected row back on (the region pages, our rows in SB's lists, a comrade's list).
-EquipPage.PREVIEW=false
+-- true: a row at the selection shows its look on the studio once the cursor rested on it (the region pages, our rows in
+-- SB's lists, a comrade's list). false: no preview, EVE shows the worn look and a comrade its closet choice.
+EquipPage.PREVIEW=true
 -- The closet's pages in SB's list box, in the online page's 3840 by 2160 units. SB's list box has no readable geometry
 -- while paused [P11: GetCachedGeometry 0], so these are fixed numbers left of the studio EVE (the Exterior buttons sit
 -- near x 166-314 [P4 log mouse]): SB's Settings rows (1640 wide, drawn 60 right) from y 300 down to y 1900.

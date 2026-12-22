@@ -358,10 +358,10 @@ game's lists:
   equipped takes the closet's outfit off, each time. One click does not. With nothing of the closet's worn over that
   list the row is the game's alone (see "The game's own equipped row" below).
 
-EVE shows the worn look only: a selected row puts no preview of its look on her, a comrade shows its closet choice
-(controller's ruling, `EquipPage.PREVIEW = false`). Setting `EquipPage.PREVIEW` to true in `equip/page.lua` turns the
-preview of the selected row back on. The Hair Salon's tiles stay as they were: the tile under the cursor shows on EVE
-and a click on it wears it. The game's own rows in its lists stay the game's.
+A selected row shows its look on EVE once the cursor rested on it. In a comrade's list it shows on that comrade. With
+`EquipPage.PREVIEW` set to false in `equip/page.lua` a selected row shows nothing: EVE keeps the worn look and a comrade
+its closet choice. The Hair Salon's tiles stay as they were: the tile under the cursor shows on EVE and a click on it
+wears it. The game's own rows in its lists stay the game's.
 
 The selected row's assets still go into memory after it rests 0.12 s (`EquipPage.HOVER_WEAR`): the studio warm asks
 them through the game's async `LoadAsset`. The closet holds none of them. The engine may free them again while the row
