@@ -447,13 +447,16 @@ Each change of the source logs one line with every value, for example
 
 ### Online locks the settings
 
-In Online a player changes no setting and no rule. The mod counts as Online while the Online save is loaded or its
-name is in use (until the game restarts), while the title's Online flow is open and while the realm is joined.
+In Online a player changes no setting and no rule, except `steam_presence`, `discord_presence` and `presence_join`
+([Presence](../online/presence.md)): you can turn off at any time what your friends see. The mod counts as Online while
+the Online save is loaded or its name is in use (until the game restarts), while the title's Online flow is open and
+while the realm is joined.
 
 - The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
-  find, join, invite, chat, leave), its players and the SBO blocks (your character, your SBO name). The Create a
-  session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
-- A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
+  find, join, invite, chat, leave), the three presence settings, its players and the SBO blocks (your character, your
+  SBO name). The Create a session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows
+  and Report.
+- A change of any other setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
   refused: no setting changes in Online`.
 - These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look
   <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`, `sbo world`, `sbo

@@ -84,7 +84,7 @@ M.CATEGORIES={
 }
 -- In Online (ctx.online, her decision of 2026-12-05) the page shows only what serves play: the session's rows to play
 -- in a group with friends (host, find, join, invite, chat, leave), its players and the modules' blocks (the character,
--- the SBO name). No setting row: the SBO server decides play there.
+-- the SBO name). No setting row but the presence ones (model.lua's ONLINE_OPEN): the SBO server decides play there.
 M.ONLINE={session=true,players=true}
 -- The category of the modules' blocks (ui/kit/online_page.lua's Page.with_blocks): SBO's account, the staff tools.
 M.BLOCKS='sbo'

@@ -18,8 +18,8 @@ With no page to list, the tab is not in the strip. At SP's
 cabinet and at Kaya's shop in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
 Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
-In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: no player changes a setting
-there ([Online locks the settings](settings.md#online-locks-the-settings)).
+In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: a player changes no setting
+there but her presence, on the Online page ([Online locks the settings](settings.md#online-locks-the-settings)).
 
 | Opener | Keyboard | Controller |
 | --- | --- | --- |
@@ -756,7 +756,8 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 
 ### What the page shows
 
-In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
+In Online the list holds Session and, in a group, Players, with no setting row but the three
+[presence](../online/presence.md) ones, then the SBO category (your character,
 your SBO name, your [notices](../online/notices.md#notices-on-the-online-page)). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
 depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
 Display, Other players, Photo mode, Saves and Help. On a coop save Classes comes after Saves: its row opens the
