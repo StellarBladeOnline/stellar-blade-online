@@ -1522,6 +1522,10 @@ bool step() {
         event(said);
       request.clear();
       break;
+    case sbo::Command::markers: // SBO's targets in SB's quest target list: the game thread's.
+      event(sbo::pose::ask_markers(sbo::parse_request(request)));
+      request.clear();
+      break;
     case sbo::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
       event(sbo::pose::ask_raid(sbo::parse_request(request)));
       request.clear();

@@ -160,7 +160,8 @@ std::string camp_text_status() {
 // (world/raids/raid_worker.inc's raid_status), the scaling line (fight/scaling/scaling_worker.inc's scaling_status),
 // the tool line (fight/classes/wheel_worker.inc's tool_status), the burst line (fight/classes/burst/burst_game.inc's
 // burst_status), then the ending line while the story's end is read (story/escalation/ending_game.inc's ending_status),
-// then the missions line (story/escalation/missions_game.inc's missions_status).
+// then the missions line (story/escalation/missions_game.inc's missions_status), then the markers line
+// (world/markers/markers_worker.inc's markers_status).
 std::string rows_status() {
   std::string lines;
   for (const RowsJob *j : kJobs) {
@@ -179,7 +180,7 @@ std::string rows_status() {
   return lines + "\n" + lion::shock_line(shock_word, shock_faulted ? fault_where(shock_fault_rva) : std::string()) +
          "\n" + nightop_status() + "\n" + teamshop_status() + "\n" + sboxion_status() + "\n" + sprun_status() +
          "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() + "\n" + tool_status() +
-         "\n" + burst_status() + ending_status() + missions_status();
+         "\n" + burst_status() + ending_status() + missions_status() + "\n" + markers_status();
 }
 
 } // namespace sbo::pose

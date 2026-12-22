@@ -1,0 +1,195 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// SBO's targets in SB's own list of quest targets (world.markers), so SB draws them: the marker over the place with its
+// metres, and the mark on the compass, by SB's own rules. No Windows types.
+//
+// The list is the quest manager's (game/quests/engine.h's kManagerGlobal): a TArray of 0x84-byte entries at +0x150.
+// SB rebuilds it at eight events, the scan among them (FUN_141c624d0), and drops each entry whose second name is no
+// objective of a tracked quest. So step() looks each frame and puts back what is missing. The HUD's tracking set
+// (FUN_141edc530) is bound to the manager's delegates at +0x180: a call of them makes it read the list again. It shows
+// itself after a scan (+0x145) or a tracking update (+0x146), and only then in a zone of type 3 or 5, SBO Xion's
+// (FUN_141ee1a90). step() asks for the second when Lua does.
+//
+// Ghidra, build 26123051, 2026-12-21. Nothing of this list is saved: SB writes only its custom targets (+0x160).
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "game/memory.h"        // plausible(), kImageBase
+#include "game/quests/engine.h" // kManagerGlobal, kLogicThread, kNoneName
+
+namespace sbo::markers {
+
+// SB's add (a target with the same two names is replaced), called with manager +0xd0 and an entry on 16 bytes (it reads
+// with MOVAPS); the call of every binding of a delegate; the tracking set's binding (+0x144 = 1, read the list again).
+constexpr uint64_t kAdd = 0x141c66f90, kTell = 0x140e4bc70, kRefresh = 0x141edda40;
+// The manager: what kAdd takes, the list {data, count, max}, the names of the world and the zone it was built for, the
+// delegates {data, count, max}.
+constexpr size_t kTracker = 0xd0, kList = 0x150, kWorldName = 0x198, kZoneName = 0x1a0, kBindings = 0x180;
+// A delegate's element {binding *, size} and the binding's object and method (FUN_14c109ef0 fills them).
+constexpr size_t kElement = 0x10, kObject = 0x18, kMethod = 0x20;
+// The tracking set's bytes: read the list again, a scan to show, a tracking update to show, shown, leaving the screen.
+constexpr size_t kFlags = 0x144, kUpdated = 0x146, kFlagCount = 5;
+constexpr int32_t kMaxEntries = 256, kMaxBindings = 64;
+
+constexpr size_t kMaxMarks = 8;
+constexpr int32_t kFirst = 77001; // Our entries' names: None with the numbers from here on, which no table row has.
+
+// SB's entry. type: 0 the main quest's icon, 1 a side quest's, 2 a request's.
+struct alignas(16) Entry {
+  int32_t name[2], objective[2];
+  float at[3];
+  uint32_t guid[4];
+  int32_t id;
+  int32_t type;
+  int32_t marker = 1;    // 1 a target, 2 a portal.
+  int32_t tracking = 4;  // 4 a path node: no trace for a wall in front of it.
+  int32_t container = 3; // Only 1 makes SB look for a live actor. With 3 it keeps the place written here.
+  int32_t state;
+  uint32_t valid = 1; // A byte in SB's.
+  int32_t rest[9];
+  int32_t world[2], zone[2], portal[2];
+};
+constexpr size_t kEntry = 0x84;
+static_assert(offsetof(Entry, at) == 0x10 && offsetof(Entry, id) == 0x2c && offsetof(Entry, type) == 0x30 &&
+              offsetof(Entry, container) == 0x3c && offsetof(Entry, valid) == 0x44 &&
+              offsetof(Entry, world) == 0x6c && offsetof(Entry, portal) == 0x7c);
+
+struct Mark {
+  int32_t type = 0;
+  float at[3] = {};
+};
+using Marks = std::vector<Mark>;
+
+// "<type 0-2>:<x>:<y>:<z>" words with one space between, 1 to kMaxMarks of them, in whole cm.
+inline bool parse(std::string_view text, Marks &out) {
+  Marks marks;
+  const std::string all(text);
+  const char *p = all.c_str();
+  while (*p) {
+    int type = 0, x = 0, y = 0, z = 0, n = 0;
+    if (marks.size() == kMaxMarks || *p < '0' || *p > '2' ||
+        std::sscanf(p, "%1d:%8d:%8d:%8d%n", &type, &x, &y, &z, &n) != 4 || (p[n] != ' ' && p[n] != 0) ||
+        (p[n] == ' ' && !p[n + 1]))
+      return false;
+    marks.push_back({type, {float(x), float(y), float(z)}});
+    p += n + (p[n] == ' ');
+  }
+  if (marks.empty())
+    return false;
+  out = std::move(marks);
+  return true;
+}
+
+struct Step {
+  bool read = false;    // The manager and its list were there.
+  int32_t ours = 0;     // Our entries in the list after the step.
+  int32_t all = 0;      // Every entry in it.
+  bool changed = false; // An entry went in or out, and SB was told.
+  bool shown = false;   // The tracking set was asked to show.
+  uint32_t set = 0;     // The tracking set's kFlagCount bytes as bits, bit 5 on: found.
+};
+
+// One look on the game thread with no logic task in flight. want: the targets, none takes ours out. show: ask the
+// tracking set to show, as after a tracking update. Game: read(address, out, n), write(address, in, n),
+// move(to, from, n), add(tracker, entry) and tell(delegates).
+template <class Game> Step step(Game &g, uint64_t base, const Marks &want, bool show) {
+  const auto get = [&g](uint64_t at, auto &out) { return g.read(at, &out, sizeof out); };
+  const auto global = [base](uint64_t address) { return base + (address - game::kImageBase); };
+  Step s;
+  uint64_t manager = 0, data = 0;
+  int32_t none = 0, count = 0;
+  if (!get(global(quest::kManagerGlobal), manager) || !game::plausible(manager) ||
+      !get(global(quest::kNoneName), none) || !get(manager + kList, data) || !get(manager + kList + 8, count) ||
+      count < 0 || count > kMaxEntries || (count && !game::plausible(data)))
+    return s;
+  s.read = true;
+  bool have[kMaxMarks] = {};
+  for (int32_t i = 0; i < count;) {
+    const uint64_t at = data + kEntry * uint64_t(i);
+    int32_t name[2] = {}, type = 0;
+    float place[3] = {};
+    if (!get(at, name) || !get(at + offsetof(Entry, at), place) || !get(at + offsetof(Entry, type), type))
+      return {};
+    const int32_t k = name[1] - kFirst;
+    if (name[0] != none || k < 0 || k >= int32_t(kMaxMarks)) {
+      ++i;
+      continue;
+    }
+    const Mark *m = size_t(k) < want.size() ? &want[size_t(k)] : nullptr;
+    if (m && !have[k] && m->type == type && m->at[0] == place[0] && m->at[1] == place[1] && m->at[2] == place[2]) {
+      have[k] = true;
+      ++i;
+      continue;
+    }
+    // Out as SB takes one out (FUN_141c624d0): the ones after it move down, the count goes down.
+    if (const int32_t after = count - i - 1; after > 0)
+      g.move(at, at + kEntry, kEntry * size_t(after));
+    --count;
+    g.write(manager + kList + 8, &count, sizeof count);
+    s.changed = true;
+  }
+  for (size_t k = 0; k < want.size() && k < kMaxMarks; ++k) {
+    if (have[k])
+      continue;
+    Entry e{};
+    e.name[0] = e.objective[0] = e.portal[0] = none;
+    e.name[1] = e.objective[1] = kFirst + int32_t(k);
+    std::memcpy(e.at, want[k].at, sizeof e.at);
+    e.type = want[k].type;
+    if (!get(manager + kWorldName, e.world) || !get(manager + kZoneName, e.zone))
+      return {};
+    g.add(manager + kTracker, e);
+    s.changed = true;
+  }
+  if (!get(manager + kList + 8, s.all))
+    return {};
+  s.ours = int32_t(want.size());
+  if (s.changed)
+    g.tell(manager + kBindings);
+  uint64_t bindings = 0;
+  int32_t bound = 0;
+  if (!get(manager + kBindings, bindings) || !get(manager + kBindings + 8, bound) || bound < 0 ||
+      bound > kMaxBindings || (bound && !game::plausible(bindings)))
+    return s;
+  for (int32_t i = 0; i < bound; ++i) {
+    uint64_t binding = 0, method = 0, object = 0;
+    if (!get(bindings + kElement * uint64_t(i), binding) || !game::plausible(binding) ||
+        !get(binding + kMethod, method) || method != global(kRefresh) || !get(binding + kObject, object) ||
+        !game::plausible(object))
+      continue;
+    uint8_t flags[kFlagCount] = {};
+    if (!get(object + kFlags, flags))
+      return s;
+    for (size_t b = 0; b < kFlagCount; ++b)
+      s.set |= uint32_t(flags[b] != 0) << b;
+    s.set |= 1u << kFlagCount;
+    if (show) {
+      const uint8_t on = 1;
+      g.write(object + kUpdated, &on, 1);
+      s.shown = true;
+    }
+  }
+  return s;
+}
+
+// sbo-status.txt's line: markers=<on, off, build or fault> held=<0 or 1> all=<entries> set=<the flags' digits, or ->.
+inline std::string status_line(const char *why, bool held, int32_t all, uint32_t set) {
+  std::string line = std::string("markers=") + why + " held=" + (held ? "1" : "0") + " all=" + std::to_string(all) +
+                     " set=";
+  if (!(set >> kFlagCount & 1))
+    return line + "-";
+  for (size_t b = 0; b < kFlagCount; ++b)
+    line += char('0' + (set >> b & 1));
+  return line;
+}
+
+} // namespace sbo::markers

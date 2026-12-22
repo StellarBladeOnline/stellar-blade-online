@@ -1202,14 +1202,15 @@ inline std::string masked(std::string_view text) {
 // paths or off. For Enemy scaling (fight/scaling/scaling.h) "scaling set <n 1-4> <hp> <balance> <attack> <boss>"
 // (scales 1 to 10 as millionths() reads them) and "scaling off". For the class wheel (fight/classes/wheel/hold.h)
 // "tool on <pad bits 0-65535> <key 0-255> <key 0-255>" (the hold button's XInput bits and virtual keys, 0 for none),
-// "tool off" and "tool grenade <index 0-31>" (the grenade to select, by its index in SB's wheel).
+// "tool off" and "tool grenade <index 0-31>" (the grenade to select, by its index in SB's wheel). For SBO's targets in
+// SB's quest target list (world/markers/markers.h) "markers set" with its targets, "markers off" and "markers show".
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
   pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
   closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling,
-  tool,
+  tool, markers,
   story_replay
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
@@ -1413,6 +1414,7 @@ struct Request {
   uint8_t tool = 0;                 // tool: 1 on (tool_pad, tool_keys), 2 off, 3 grenade (number: the index).
   uint16_t tool_pad = 0;            // tool on: the hold button's XInput bits.
   std::array<uint8_t, 2> tool_keys{}; // tool on: its virtual keys, 0 for none.
+                                // markers: on for show, else text: the targets, none for off.
   uint8_t raid = 0;             // raid: 1 spawn (text: its ten or eleven fields), 2 drop, 3 warm (text: its words).
   uint32_t ask = 0;             // items, fishbook, photohunt: Lua's number for its answer.
   RealmAsk realm = RealmAsk::off; // realm: what.
@@ -2003,6 +2005,10 @@ inline Request parse_request(std::string text) {
     uint64_t n = 0;
     if (number(text.substr(13), n) && n < 32)
       r.command = Command::tool, r.tool = 3, r.number = static_cast<uint32_t>(n);
+  } else if (text == "markers off" || text == "markers show") {
+    r.command = Command::markers, r.on = text.back() == 'w';
+  } else if (text.rfind("markers set ", 0) == 0 && text.size() > 12) { // markers.h's parse checks the words.
+    r.command = Command::markers, r.on = false, r.text = text.substr(12);
   } else if (text == "raid drop") {
     r.command = Command::raid, r.raid = 2;
   } else if (text.rfind("raid warm ", 0) == 0) { // raid.h's parse_warm checks the words.

@@ -342,6 +342,9 @@ std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
 std::string ask_scaling(const sbo::Request &request);
+// Worker thread, SBO's targets in SB's quest target list (world/markers/markers_worker.inc): Lua's markers set, off and
+// show, for the game thread. Returns the line for the log.
+std::string ask_markers(const sbo::Request &request);
 // Worker thread, the class wheel (fight/classes/wheel_worker.inc): Lua's tool on, off and grenade, for the game thread.
 // Returns the line for the log, empty when nothing changed.
 std::string ask_tool(const sbo::Request &request);
