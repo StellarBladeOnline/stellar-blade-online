@@ -13,6 +13,10 @@
 // SB shows its own picture of Xion and none of its own places, which belong to the other world. The row's links to the
 // maps below and above are taken out too. All of it is put back when she leaves and at sbo off.
 //
+// SB shows a map only while EVE's feet are inside the box of the map's volume (0x142293d10). Xion_Ground's box ends at
+// Z -1100. The floor of SBO Xion's lower level lies at -1103 to -1107, so the box is made taller while the row is SBO
+// Xion's.
+//
 // SB's icons come from a list the page fills at each rebuild (FUN_141de23e0). It starts with the entries of an array of
 // the page (+0x1f8), which SB leaves empty. The page's tick (vtable +0x48) is where ours are put into it, for that call
 // only.
@@ -30,6 +34,7 @@
 
 #include "game/memory.h"        // plausible(), kImageBase
 #include "game/quests/engine.h" // kNoneName
+#include "game/travel.h"        // kRegistryAt
 #include "game/types.h"         // fight::kTables, kTablesAt
 #include "rows/rows.h"          // lion::kTableVtable
 
@@ -209,6 +214,39 @@ template <class Game> void give_back(Game &g, Held &held) {
   g.write(held.row + kPrevious, &held.previous, sizeof held.previous);
   g.write(held.row + kNext, &held.next, sizeof held.next);
   held = {};
+}
+
+// SB's map volume of a map (0x142293d10 and 0x1425c2d10): the registry's world, its places, their map from a map's name
+// to its SBWorldMapVolume, and that actor's box component. SB works the box out of the component's place in the world
+// at each look, a brush of 100 cm to each side.
+constexpr size_t kRegistryWorld = 0x58, kWorldPlaces = 0x28, kVolumes = 0x418, kVolumeActor = 8, kVolumeBox = 0x2e0,
+                 kBoxPlace = 0x1f0;
+struct Box { // UE's FTransform.
+  float turn[4], at[4], scale[4];
+};
+// Xion_Ground's in E04_LD_Respawn, as SB ships it: Z -1100 to 2100. Ours: -1500 to 2500, under the lowest cell EVE
+// walks in SBO Xion (-1195).
+constexpr Box kTheirBox = {{0, 0, 0, 1}, {-5020, 5200, 500, 0}, {305.859375f, 305.859375f, 16, 0}};
+constexpr float kOurHeight = 20;
+
+// The box of Xion_Ground ours or SB's. Its level streams in after EVE, so this is asked each frame. Nothing is written
+// when the box is not the one above. Game: pair(map, FName) the address of a map's pair, 0 when absent.
+template <class Game> void stretch(Game &g, uint64_t base, bool ours) {
+  const auto next = [&g](uint64_t at, uint64_t &out) { return g.read(at, &out, sizeof out) && game::plausible(out); };
+  uint64_t registry = 0, world = 0, places = 0, actor = 0, component = 0;
+  if (!next(base + (travel::kRegistryAt - game::kImageBase), registry) || !next(registry + kRegistryWorld, world) ||
+      !next(world + kWorldPlaces, places))
+    return;
+  const uint64_t pair = g.pair(places + kVolumes, g.name(kRow));
+  Box box{};
+  if (!pair || !next(pair + kVolumeActor, actor) || !next(actor + kVolumeBox, component) ||
+      !g.read(component + kBoxPlace, &box, sizeof box))
+    return;
+  const float from = ours ? kTheirBox.scale[2] : kOurHeight, to = ours ? kOurHeight : kTheirBox.scale[2];
+  if (box.scale[2] != from || box.scale[0] != kTheirBox.scale[0] || box.scale[1] != kTheirBox.scale[1] ||
+      box.at[0] != kTheirBox.at[0] || box.at[1] != kTheirBox.at[1] || box.at[2] != kTheirBox.at[2])
+    return;
+  g.write(component + kBoxPlace + offsetof(Box, scale) + 2 * sizeof(float), &to, sizeof to);
 }
 
 // Before the page's tick: ours into its empty array when it is about to rebuild, or fresh asks it to. True when given;
