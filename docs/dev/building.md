@@ -8,7 +8,8 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 
 - Python 3 and Git.
 - Lua 5.4 (`lua5.4`), the version the game's UE4SS embeds, for the Lua tests.
-- `prlimit` (util-linux), which caps each Lua test's memory in `tools/install.py`.
+- `prlimit` (util-linux), which caps each Lua test's memory in `tools/install.py`. Without it, as on Windows, the Lua
+  tests run with no cap.
 - A host C++17 compiler (`c++`) for the native tests. If it can build and run binaries with AddressSanitizer and
   UndefinedBehaviorSanitizer, the native tests use both.
 - CMake 3.20 or newer and Ninja.

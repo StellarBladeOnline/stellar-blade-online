@@ -697,8 +697,9 @@ def main(argv=None):
     if args.ue4ss:  # Also before: an unknown build or a refused zip stops it in a second.
         ue4ss_files = ue4ss.package(win64 / 'SB-Win64-Shipping.exe')
     # The game embeds Lua 5.4. prlimit (util-linux) sets LUA_MEMORY before lua5.4 starts: subprocess's preexec_fn is
-    # not safe beside side_by_side's threads.
-    side_by_side([lambda t=t: step(['prlimit', f'--as={LUA_MEMORY}', 'lua5.4', t.relative_to(ROOT)])
+    # not safe beside side_by_side's threads. Windows has no prlimit: the tests run there with no cap.
+    cap = ['prlimit', f'--as={LUA_MEMORY}'] if shutil.which('prlimit') else []
+    side_by_side([lambda t=t: step([*cap, 'lua5.4', t.relative_to(ROOT)])
                   for t in sorted((ROOT / 'tests/lua').rglob('*_test.lua'))])
     checks = sanitizers()
     side_by_side([lambda t=t: step([sys.executable, t]) for t in sorted((ROOT / 'tests/tools').glob('*_test.py'))])
