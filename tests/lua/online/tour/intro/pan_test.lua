@@ -15,13 +15,13 @@ assert(near((rot.Yaw+90)%360,0) and near(rot.Pitch,math.deg(math.atan(Pan.AIM-Pa
 at=Pan.shot({feet={X=0,Y=0,Z=0}},{X=-500,Y=0,Z=0})
 assert(near(at.X,-Pan.BACK) and near(at.Y,0),'no yaw (no body): the side EVE is on')
 
--- Lily's: close, SIDE degrees off the way she faces, on the side EVE is not on
+-- Lily's: close, SIDE degrees to her right, or to her left while EVE stands near on her right
 local L=Pan.SHOTS.lily
-for _,side in ipairs({1,-1}) do
-    at,rot=Pan.shot({feet={X=0,Y=0,Z=0},yaw=0},{X=100,Y=-20*side,Z=0},'lily')
-    local turn=math.rad(L.SIDE*side)
-    assert(near(at.X,L.BACK*math.cos(turn)) and near(at.Y,L.BACK*math.sin(turn)) and near(at.Z,L.UP),'side '..side)
-    assert(near((rot.Yaw-L.SIDE*side)%360,180) and near(rot.Pitch,math.deg(math.atan(L.AIM-L.UP,L.BACK))))
+for _,c in ipairs({{eve={X=900,Y=20,Z=0},side=1},{eve={X=100,Y=-20,Z=0},side=1},{eve={X=100,Y=20,Z=0},side=-1}}) do
+    at,rot=Pan.shot({feet={X=0,Y=0,Z=0},yaw=0},c.eve,'lily')
+    local turn=math.rad(L.SIDE*c.side)
+    assert(near(at.X,L.BACK*math.cos(turn)) and near(at.Y,L.BACK*math.sin(turn)) and near(at.Z,L.UP),'EVE at '..c.eve.X)
+    assert(near((rot.Yaw-L.SIDE*c.side)%360,180) and near(rot.Pitch,math.deg(math.atan(L.AIM-L.UP,L.BACK))))
 end
 at=Pan.shot({feet={X=0,Y=0,Z=0},yaw=350},{X=100,Y=20,Z=0},'lily') -- EVE at 11 degrees, over the turn from 360 to 0.
 assert(near(at.X,L.BACK*math.cos(math.rad(350-L.SIDE))) and near(at.Y,L.BACK*math.sin(math.rad(350-L.SIDE))))

@@ -14,17 +14,22 @@
 -- paths stay in the stores, so the next Lua load removes the cameras this one left.
 local Pan={BLEND=1.2,HOLD=3,GONE=1, -- s
     BACK=260,UP=150,AIM=120,REACH=15000} -- cm: before the NPC, over their floor, the height it looks at.
--- Lily speaks, so her shot is close: her mouth and her hands. SIDE: degrees round her, away from EVE, who may stand right
--- before her. No hold: a press goes on once the blend is over.
-Pan.SHOTS={lily={BACK=160,UP=145,AIM=128,SIDE=35,HOLD=0}}
+-- Lily speaks, so her shot is close: her mouth and her hands. SIDE: degrees round her to her right, where her gestures
+-- look (seen in game on 21 December 2026), or to her left while EVE stands within NEAR cm on her right. No hold: a press
+-- goes on once the blend is over.
+Pan.SHOTS={lily={BACK=160,UP=145,AIM=128,SIDE=30,NEAR=300,HOLD=0}}
 local IDS={'adam','aria','lily'}
 -- Where the camera stands and how it turns: BACK before place p ({feet, yaw}), looking back at them. Without a yaw (no
 -- body stands there) it is on the side of eve. id: SHOTS' numbers in place of Pan's.
 function Pan.shot(p,eve,id)
     local f,s=p.feet,Pan.SHOTS[id] or Pan
-    local toward=math.deg(math.atan(eve.Y-f.Y,eve.X-f.X)) -- EVE's side.
+    local dx,dy=eve.X-f.X,eve.Y-f.Y
+    local toward=math.deg(math.atan(dy,dx)) -- EVE's side.
     local yaw=p.yaw or toward
-    if s.SIDE then yaw=yaw+((toward-yaw)%360<180 and -s.SIDE or s.SIDE) end
+    if s.SIDE then
+        local theirs=dx*dx+dy*dy<s.NEAR*s.NEAR and (toward-yaw)%360<180
+        yaw=yaw+(theirs and -s.SIDE or s.SIDE)
+    end
     local r=math.rad(yaw)
     return {X=f.X+math.cos(r)*s.BACK,Y=f.Y+math.sin(r)*s.BACK,Z=f.Z+s.UP},
         {Pitch=math.deg(math.atan(s.AIM-s.UP,s.BACK)),Yaw=yaw+180,Roll=0}

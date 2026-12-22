@@ -12,7 +12,7 @@ local Mouth={RATE=30,OPEN=0.04,SHUT=0.09,BEAT=0.9,DONE=0.01}
 -- (Lily_Facial_Idle_Chat: jaw_open up to 0.34, the lower lip about 0.11+1.2 jaw, the stretch about 0.14+0.73 jaw). Its
 -- jaw is hard to see from EVE's camera (seen in game on 21 December 2026), so the jaw opens as far as in Adam's and
 -- EVE's (0.61 and 0.65).
-Mouth.SHAPES={{'jaw_open',0,0.6},{'jaw_thrust',0,0.2},{'lowerLip_down_left',0.1,0.5},{'lowerLip_down_right',0.1,0.5},
+Mouth.SHAPES={{'jaw_open',0,0.6},{'jaw_thrust',0,0.1},{'lowerLip_down_left',0.1,0.4},{'lowerLip_down_right',0.1,0.4},
     {'lip_stretch_left',0.1,0.25},{'lip_stretch_right',0.1,0.25}}
 Mouth.PUCKER={'lip_pucker',0.2} -- Its own slow beat, BEAT times a second: in SB's clip it does not follow the jaw.
 -- The opening, 0 to 1, at t s of curve: between two digits the part of the way. 0 outside of it.

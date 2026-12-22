@@ -59,7 +59,7 @@ local function clip(name) return G.CLIPS[name]:match('[^/]+$') end
 pass(39) assert(not M.tour_intro.is_open() and pan.place('lily')==nil,'she does not stand yet')
 pass(1) assert(M.tour_intro.is_open() and #mouths==1 and wide==0 and #played==0,'10 s: line 1 without her')
 stands=true pass(6)
-assert(wide>0.1,'her mouth moves once she stands') assert(#played==1 and played[1]==clip('cheer'),'she greets')
+assert(wide>0.1,'her mouth moves once she stands') assert(#played==1 and played[1]==clip('joy'),'she greets')
 pass(20) assert(#mouths==0,'silent: no loop')
 local greets={}
 M.adam.greet=function() greets[#greets+1]='adam' end

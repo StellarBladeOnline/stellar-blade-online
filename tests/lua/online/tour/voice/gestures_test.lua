@@ -13,7 +13,7 @@ local g=G.new({anim=function() return anim end,clip=function(p) return not missi
     fname=function(s) return s end})
 assert(g.line(nil) and #calls==0,'nothing plays: nothing to stop')
 assert(g.line('intro_01'))
-assert(calls[1][1]=='/Game/Art/Character/PC/CH_P_EVE_01/Animation/Social/Social_New/P_EVE_Talk_Cheerup.P_EVE_Talk_Cheerup')
+assert(calls[1][1]=='/Game/Art/Character/PC/CH_P_EVE_01/Animation/P_EVE_Talk_Joy.P_EVE_Talk_Joy')
 assert(calls[1][2]=='UpperSlot' and calls[1][3]==0.25 and calls[1][6]==1)
 g.line('quest_tour') assert(calls[2][1]=='stop' and calls[2][3]=='UpperSlot','a radio line: the idle')
 g.line(nil) assert(#calls==2)
@@ -27,7 +27,7 @@ local stands=anim
 calls={} g.line('intro_01') g.tick() assert(#calls==0)
 anim={StopSlotAnimation=function() calls[#calls+1]='stop' end,
     PlaySlotAnimationAsDynamicMontage=function(_,clip) calls[#calls+1]=clip end}
-g.tick() assert(#calls==1 and calls[1]:find('Talk_Cheerup')) g.tick() assert(#calls==1,'once')
+g.tick() assert(#calls==1 and calls[1]:find('Talk_Joy')) g.tick() assert(#calls==1,'once')
 g.line(nil) stands,anim=anim,nil calls={} g.line('intro_01') g.line(nil) anim=stands g.tick()
 assert(#calls==0,'the line was over before she came')
 local t=require('ui.text').en.tour.intro

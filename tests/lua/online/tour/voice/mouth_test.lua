@@ -27,7 +27,7 @@ end
 local m=new()
 m.say(('9'):rep(30))
 assert(#loops==1 and not run(0.5))
-assert(w.jaw_open>0.59 and w.jaw_open<=0.6 and w.lowerLip_down_left>0.55,'wide open')
+assert(w.jaw_open>0.59 and w.jaw_open<=0.6 and w.lowerLip_down_left>0.45,'wide open')
 assert(run(3) and t<2,'the loop ends once her mouth is shut')
 for name,v in pairs(w) do assert(v==0,name..' is back to 0') end
 -- the next line starts a loop of its own; a line over another one keeps the loop there is
