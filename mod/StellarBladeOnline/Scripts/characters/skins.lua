@@ -20,6 +20,34 @@ Skins.rows={
     lily_dayoff='lily_offduty',
     lily_yorha='lily_yorha',
 }
+-- The band of Lily's neck by suit mesh (option 1a, her yes of 2026-12-19): the suffix of the band a suit wears,
+-- SBO_Lily_<outfit>_Neck_<suffix> (characters/roster.lua). tools/characters/neckband.py --turn turns each band's lower
+-- ring toward the shading of its suits on EVE's own normal maps. A suffix band serves one family of suits whose neck
+-- ring is their own. The band without a suffix, the row's neck, serves every other suit. Baked is the band as built:
+-- CH_P_EVE_47 and CH_P_EVE_Nikke_04 keep normal maps baked toward it. Written from the suit_bands of neckband.py's
+-- manifest. Keys are game paths of build 26123051.
+Skins.necks={
+    ['/Game/Art/Character/PC/CH_P_EVE_07/CH_P_EVE_07.CH_P_EVE_07']='07',
+    ['/Game/Art/Character/PC/CH_P_EVE_07/CH_P_EVE_07_Type_B.CH_P_EVE_07_Type_B']='07',
+    ['/Game/Art/Character/PC/CH_P_EVE_11/CH_P_EVE_11.CH_P_EVE_11']='11',
+    ['/Game/Art/Character/PC/CH_P_EVE_14/CH_P_EVE_14.CH_P_EVE_14']='14',
+    ['/Game/Art/Character/PC/CH_P_EVE_14/CH_P_EVE_14_1.CH_P_EVE_14_1']='14',
+    ['/Game/Art/Character/PC/CH_P_EVE_14/CH_P_EVE_14_1_TypeB.CH_P_EVE_14_1_TypeB']='14',
+    ['/Game/Art/Character/PC/CH_P_EVE_14/CH_P_EVE_14_TypeB.CH_P_EVE_14_TypeB']='14',
+    ['/Game/Art/Character/PC/CH_P_EVE_26/CH_P_EVE_26.CH_P_EVE_26']='26',
+    ['/Game/Art/Character/PC/CH_P_EVE_26/CH_P_EVE_26_TypeB.CH_P_EVE_26_TypeB']='26',
+    ['/Game/Art/Character/PC/CH_P_EVE_40/CH_P_EVE_40.CH_P_EVE_40']='40',
+    ['/Game/Art/Character/PC/CH_P_EVE_40/CH_P_EVE_40_TypeB.CH_P_EVE_40_TypeB']='40',
+    ['/Game/Art/Character/PC/CH_P_EVE_40/CH_P_EVE_40_TypeC.CH_P_EVE_40_TypeC']='40',
+    ['/Game/Art/Character/PC/CH_P_EVE_46/CH_P_EVE_46.CH_P_EVE_46']='46',
+    ['/Game/Art/Character/PC/CH_P_EVE_46/CH_P_EVE_46_TypeB.CH_P_EVE_46_TypeB']='46',
+    ['/Game/DLC_1/Art/Character/PC/CH_P_EVE_Nier_03/CH_P_EVE_Nier_03.CH_P_EVE_Nier_03']='Nier03',
+    ['/Game/Art/Character/PC/CH_P_EVE_OneMillion_01/CH_P_EVE_OneMillion_01.CH_P_EVE_OneMillion_01']='OneMillion',
+    ['/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49.CH_P_EVE_49']='49',
+    ['/Game/Art/Character/PC/CH_P_EVE_49/CH_P_EVE_49_TypeB.CH_P_EVE_49_TypeB']='49',
+    ['/Game/Art/Character/PC/CH_P_EVE_47/CH_P_EVE_47.CH_P_EVE_47']='Baked',
+    ['/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_04/CH_P_EVE_Nikke_04.CH_P_EVE_Nikke_04']='Baked',
+}
 Skins.groups={
     lily={
         ['/Game/Art/Character/PC/CH_P_EVE_01/Materials/MI_CH_P_EVE_01_Body_Layered.MI_CH_P_EVE_01_Body_Layered']='/Game/Art/Character/SBO/Lily/Skin/MI_SBO_lily_MI_CH_P_EVE_01_Body_Layered.MI_SBO_lily_MI_CH_P_EVE_01_Body_Layered',
