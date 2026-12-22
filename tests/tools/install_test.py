@@ -447,6 +447,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/areas/commands', 'world/areas/lines', 'world/areas/rule',
                               'world/areas/voice', 'world/areas/lengths',
                               'world/markers/markers',
+                              'world/mapmarks/mapmarks', 'world/mapmarks/places', 'world/mapmarks/skin',
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',
@@ -468,7 +469,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'online/tour', 'fight/classes', 'story/escalation',
                                                                    'story/replay', 'fight/density', 'story/adam',
                                                                    'world/areas', 'online/notices',
-                                                                   'world/markers')),
+                                                                   'world/markers', 'world/mapmarks')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and

@@ -189,7 +189,7 @@ return {
         ['story.replay']='Story replay',
         ['fight.density']='Enemy density',
         ['story.adam']='Adam',
-        ['world.areas']='Areas',['world.markers']='Quest markers',
+        ['world.areas']='Areas',['world.markers']='Quest markers',['world.mapmarks']='Map marks',
         ['online.notices']='Announcements and notices'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
@@ -1297,6 +1297,13 @@ return {
         wasteland="Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam.",
         desert="Hold on. The Great Desert opens after Matrix 11. Talk to Adam.",
         other="That area's still sealed. Adam can send you there once you're ready."},
+    -- SBO's places on SB's map in SBO Xion (world/mapmarks/): an icon's name and the line under it.
+    mapmarks={places={
+        adam={name="Adam",line="Your missions start here, at his pod."},
+        aria={name="Lieutenant Aria",line="Choose or change your class."},
+        lily={name="Lily",line="She shows you around."},
+        cabinet={name="Survival Protocol",line="Fight waves of Naytiba for rewards."},
+        vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."}}},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.

@@ -35,6 +35,13 @@ function Spots.new(o)
             end
         end
     end
+    -- A spot's place {x,y,z} by name for SB's map (world.mapmarks), EVE near it or not; nil while SP's mode is not
+    -- installed.
+    function self.place(name)
+        for _,s in ipairs(o.list or Spots.LIST) do
+            if s.name==name and s.at and o.installed() then return s.at end
+        end
+    end
     -- The menu's hint at a spot ({say=function(words)}), else nil.
     function self.hint()
         local s=near()

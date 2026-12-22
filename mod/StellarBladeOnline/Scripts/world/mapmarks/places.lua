@@ -1,0 +1,39 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/mapmarks/places.lua: the places on SB's map in SBO Xion. id: the mark's, also its words' key (ui/text's
+-- mapmarks.places) and mapmarks.h's. picture: SB's own map icon it gets (skin.lua). of(from): the place {X,Y,Z} now, or
+-- nil for none: a module that is off or has nothing there gives no mark. Adam's is the missions' too: until a mission
+-- has an entrance of its own in the open world, it starts at his pod.
+local Places={}
+-- from: the exports wiring.lua hands over ({adam,classes,tour_spot,sp_spots}, by their names).
+-- What an export's at() or place(name) gives; nil from an off module's stub.
+local function read(e,f,name)
+    local p=type(e)=='table' and type(e[f])=='function' and e[f](name) or nil
+    return type(p)=='table' and p or nil
+end
+-- A spot of Survival Protocol's (online.modes.sp's export sp_spots) while its mode is installed.
+local function spot(from,name)
+    local p=read(from.sp_spots,'place',name)
+    return p and {X=p[1],Y=p[2],Z=p[3]}
+end
+Places.LIST={
+    {id='adam',picture='Icon_Map_Dungeon',of=function(from) return (read(from.adam,'at') or {}).feet end},
+    {id='aria',picture='Icon_Pin_Star',of=function(from) return (read(from.classes,'at') or {}).feet end},
+    {id='lily',picture='Icon_Pin_People',of=function(from) return read(from.tour_spot,'place') end},
+    {id='cabinet',picture='Icon_Pin_Monster',of=function(from) return spot(from,'cabinet') end},
+    {id='vending',picture='Icon_Map_Shop',of=function(from) return spot(from,'vending') end},
+}
+-- The marks now, in LIST's order: {{id=, at={X,Y,Z}}}. A place whose read raises is left out.
+function Places.now(from,list)
+    local out={}
+    for _,p in ipairs(list or Places.LIST) do
+        local ok,at=pcall(p.of,from)
+        if ok and at then out[#out+1]={id=p.id,at=at} end
+    end
+    return out
+end
+function Places.picture(id)
+    for _,p in ipairs(Places.LIST) do if p.id==id then return p.picture end end
+end
+return Places

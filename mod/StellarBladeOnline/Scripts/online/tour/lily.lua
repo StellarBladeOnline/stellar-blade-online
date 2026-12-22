@@ -127,6 +127,8 @@ function Lily.new(o)
     function self.at()
         if body and o.game.same(body) then return {feet={X=at.X,Y=at.Y,Z=at.Z-Lily.DOWN},yaw=at.yaw} end
     end
+    -- For SB's map (world.mapmarks): her feet, her body there or not; nil while she is not shown.
+    function self.place() return o.shown() and {X=at.X,Y=at.Y,Z=at.Z-Lily.DOWN} or nil end
     function self.status() return 'lily: '..(body and 'here' or failed and 'no body' or 'away') end
     return self
 end
