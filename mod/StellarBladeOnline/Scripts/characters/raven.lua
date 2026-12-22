@@ -888,7 +888,7 @@ Raven.ROWS={
         'DLC_2/Art/Character/PC/CH_P_EVE_Nikke_06/CH_P_EVE_Nikke_06',
         'DLC_2/Art/Character/PC/CH_P_EVE_Nikke_06/CH_P_EVE_Nikke_06_Physics',
         {}},
-    {'onemillion_01','BS_OneMillion_01_Name',
+    {'onemillion_01','OneMillion 01',
         'Art/Character/PC/CH_P_EVE_OneMillion_01/CH_P_EVE_OneMillion_01',
         'Art/Character/PC/CH_P_EVE_OneMillion_01/CH_P_EVE_OneMillion_01_Physics',
         {
