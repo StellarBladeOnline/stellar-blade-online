@@ -113,6 +113,25 @@ local function class_of(path)
     load(path:sub(1,-3))
     return valid(StaticFindObject(path)) or load(path)
 end
+-- row's assets, loaded: {body=, face=, physics=, hair=, anim=, hair_physics=, mats={<one per row.materials>}}, or nil
+-- and which one is not on this PC.
+local function assets(row)
+    local h=row.hair or {}
+    local a={body=load(row.body),face=load(row.face),physics=load(row.physics),hair=load(h.mesh),
+        anim=class_of(h.anim),hair_physics=load(h.physics),mats={}}
+    local need={{row.body,a.body},{row.face,a.face},{row.physics,a.physics},{h.mesh,a.hair},{h.anim,a.anim},
+        {h.physics,a.hair_physics}}
+    for i,m in ipairs(row.materials or {}) do
+        a.mats[i]=load(m.path)
+        need[#need+1]={m.path,a.mats[i]}
+    end
+    for _,x in ipairs(need) do
+        if x[1] and not x[2] then return nil,name_of(x[1])..' is missing on this PC' end
+    end
+    return a
+end
+-- Which of row's assets is not on this PC, or nil: the pick through SB's equipment asks it (characters/front.lua).
+function Wear.missing(row) return select(2,assets(row)) end
 -- EVE and her components ({eve=, body=, face=, hairs={<name>=<component>}, pin=<ACC_HairPin or nil>}), or nil with no
 -- EVE in the world.
 local function parts(log)
@@ -485,18 +504,8 @@ function Wear.new(o)
     -- shows a character from an earlier Lua load (the file's kept look then). Every asset is loaded and the file
     -- written before anything changes. A failing call gives EVE's look back. Returns ok, why.
     local function wear(p,row)
-        local h=row.hair or {}
-        local a={body=load(row.body),face=load(row.face),physics=load(row.physics),hair=load(h.mesh),
-            anim=class_of(h.anim),hair_physics=load(h.physics),mats={}}
-        local need={{row.body,a.body},{row.face,a.face},{row.physics,a.physics},{h.mesh,a.hair},{h.anim,a.anim},
-            {h.physics,a.hair_physics}}
-        for i,m in ipairs(row.materials or {}) do
-            a.mats[i]=load(m.path)
-            need[#need+1]={m.path,a.mats[i]}
-        end
-        for _,x in ipairs(need) do
-            if x[1] and not x[2] then return false,name_of(x[1])..' is missing on this PC' end
-        end
+        local a,gone=assets(row)
+        if not a then return false,gone end
         if row.hair and not p.hairs[HAIR] then return false,'EVE has no '..HAIR..' for '..row.name.."'s hair" end
         local was,sized,said=size.on()
         if row.resize then sized,said=size.apply(valid(a.body.Skeleton))

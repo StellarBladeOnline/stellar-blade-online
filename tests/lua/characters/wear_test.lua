@@ -224,6 +224,8 @@ for _,case in ipairs({
     local id=case[1]==RAVEN.physics and 'raven' or 'tachy'
     ok,line=w.c.put(id)
     assert(not ok and line==case[2],line)
+    assert(w.Wear.missing(id=='raven' and RAVEN or TACHY)==case[2] and w.Wear.missing(id=='raven' and TACHY or RAVEN)==nil,
+        'missing: what the pick through SB\'s equipment refuses with')
     own_look(w)
     assert(w.file==nil and w.c.worn()==nil and w.eve.Mesh.sets==0 and w.eve.Mesh_Face.sets==0)
 end

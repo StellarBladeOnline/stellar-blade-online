@@ -129,6 +129,7 @@ local function plan(t)
         give=function(a) w.gives[#w.gives+1]=a; return true end,
         equip=function(a) w.equips[#w.equips+1]=a; return true end,
         row=function(id) w.rows[#w.rows+1]=tostring(id); return w.store end,
+        missing=function(row) w.asked=row.id; return w.missing end,
         suit=function() return w.suit end,reads=function() return w.count end,chosen=function() return w.chosen end,
         log=function(m) w.logs[#w.logs+1]=m end})
     for k,v in pairs(t or {}) do w[k]=v end
@@ -165,6 +166,13 @@ w=plan()
 w.items.scarlet.pass=false
 assert(not w.f.character('scarlet') and #w.gives==0 and #w.equips==0 and told(w)=='dlc Scarlet NIKKE' and #w.logs==1,
     'A missing DLC refuses with one line and its notice')
+-- Without the character's meshes on this PC (no zSBO_Characters_P): said, nothing given or equipped, no row kept.
+for _,id in ipairs({'kaya','lily_rainy'}) do
+    w=plan({missing='SBO_Kaya_Body is missing on this PC',store=true})
+    local on,why=w.f.character(id)
+    assert(not on and why=='SBO_Kaya_Body is missing on this PC' and w.asked==id and #w.gives==0 and #w.equips==0
+        and #w.rows==0 and told(w)=='missing SBO_Kaya_Body' and #w.logs==1,id..': '..told(w))
+end
 w=plan({unread=true})
 w.f.character('scarlet')
 assert(w.gives[1]=='SBOChar_scarlet' and w.equips[1]=='SBOChar_scarlet',
