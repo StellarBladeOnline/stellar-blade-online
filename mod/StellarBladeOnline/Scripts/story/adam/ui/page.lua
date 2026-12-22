@@ -5,12 +5,14 @@
 -- only way in while he has no body). Without a mission record: one row that says why. With one: Start first, so it is
 -- in sight after a pick (Schizo, 18 December: at the bottom it was hard to find), then Talk, the Tier row (left and
 -- right over the tiers every member has open, by default the highest of them) and the 15 missions at that tier (Done,
--- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it). Mid-mission play
+-- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it). A row tells the
+-- story no further ahead than the missions screen does (Model.told of ui/missions/model.lua). Mid-mission play
 -- above Start: Join the host while the host of her Coop session invited her, Resume and Give up while her own run is
 -- open (Schizo, 19 December).
--- Words: ui/text's adam.page, the tiers' names its difficulty list.
+-- Words: ui/text's adam.page, a finale's name before it was done its adam.screen, the tiers' names its difficulty list.
 local Line=require('core.line')
 local Pick=require('story.adam.missions.pick')
+local Model=require('story.adam.ui.missions.model')
 local Page={}
 local LABEL=34 -- The menu's label columns.
 -- o: hidden(), members() each member's highest open tier (Pick.common_tier), open(i), done_at(i,t), name(i) or nil
@@ -39,7 +41,7 @@ function Page.new(o)
             end}
         for i=1,Pick.COUNT do
             local state,before=Pick.state(i,tier,o)
-            rows[#rows+1]={id='mission'..i,label=i..'  '..Line.wrap(o.name(i) or w.escalation.names[i],LABEL-4)[1],
+            rows[#rows+1]={id='mission'..i,label=i..'  '..Line.wrap((Model.told(w,i,tier,o)),LABEL-4)[1],
                 value=state=='done' and p.is_done or state=='open' and p.is_open or p.locked,
                 select=function()
                     if state=='locked' then return false,p.locked_why:format(before) end

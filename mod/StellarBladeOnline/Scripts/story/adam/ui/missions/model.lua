@@ -17,6 +17,25 @@ function Model.split(name)
     if not place then return name end
     return (place:gsub('\u{00A0}$',''):gsub('%s+$','')),boss
 end
+-- Whether mission i was done at any tier: its ending is no news then.
+local function known(i,o)
+    for t=1,Model.TIERS do if o.done_at(i,t) then return true end end
+    return false
+end
+-- Mission i at tier t as a list may tell it: its place, its boss (nil while locked or without one). The missions page
+-- (ui/page.lua) names its rows with it too. w: ui/text's table. o: open, done_at and name as in new.
+function Model.told(w,i,t,o)
+    local s=w.adam.screen
+    local st=Pick.state(i,t,o)
+    if i>=Pick.FINALE and not known(i,o) then
+        return st=='locked' and s.hidden or s.ending:format(i-Pick.FINALE+1),nil
+    end
+    local name=o.name(i) or w.escalation.names[i]
+    if i>=Pick.FINALE then return name,nil end
+    local place,boss=Model.split(name)
+    if st=='locked' then return place,nil end
+    return name,boss
+end
 -- o: words() (ui/text's table), members() each member's highest open tier (Pick.common_tier), open(i), done_at(i,t),
 -- name(i) or nil (then escalation.names), me() the player's name, class() her class or nil, run() her open run and
 -- invite() the host's ({mission, tier} or nil), start(i,t), resume(), giveup() and join() each (ok, why).
@@ -25,24 +44,6 @@ function Model.new(o)
     local tier,row,col,act,sure=nil,1,'list',1,false
     local function top() return Pick.common_tier(o.members()) end
     local function state(i) return Pick.state(i,tier,o) end
-    -- Whether mission i was done at any tier: its ending is no news then.
-    local function known(i)
-        for t=1,Model.TIERS do if o.done_at(i,t) then return true end end
-        return false
-    end
-    -- Mission i as the list may tell it: its place, its boss (nil while locked or without one).
-    local function told(w,i)
-        local s=w.adam.screen
-        local st=state(i)
-        if i>=Pick.FINALE and not known(i) then
-            return st=='locked' and s.hidden or s.ending:format(i-Pick.FINALE+1),nil
-        end
-        local name=o.name(i) or w.escalation.names[i]
-        if i>=Pick.FINALE then return name,nil end
-        local place,boss=Model.split(name)
-        if st=='locked' then return place,nil end
-        return name,boss
-    end
     local function acts(w)
         local p=w.adam.page
         local out={}
@@ -124,11 +125,11 @@ function Model.new(o)
         end
         for i=1,Pick.COUNT do
             local st=state(i)
-            local name,boss=told(w,i)
+            local name,boss=Model.told(w,i,tier,o)
             v.rows[i]={name=name,state=st,value=st=='open' and p.is_open or '',boss=boss and Art.icon(i) and true or false}
         end
         local st,before=state(row)
-        local name,boss=told(w,row)
+        local name,boss=Model.told(w,row,tier,o)
         local hidden=row>=Pick.FINALE and st=='locked'
         v.card={i=row,state=st,name=name,boss=boss,kicker=s.memory:format(row),
             picture=not hidden and row or nil,portrait=boss and row or nil,

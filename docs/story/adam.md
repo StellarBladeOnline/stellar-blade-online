@@ -66,7 +66,7 @@ On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), 
 | Talk to Adam | Closes the menu and opens his talk, as his spot in SBO Xion does. |
 | Missions are not available yet | Shown in place of the rows below while there is no mission record. The SBO server keeps the record in Online (ESC-4). Until it does, the page shows this row. |
 | Tier | Left and right change the tier, within the tiers every squad member has open. It starts at the highest of them. The squad is the player alone until the Online party exists. |
-| 1 to 15 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 12 for the three endings). Select on another one picks it. |
+| 1 to 15 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 12 for the three endings). Select on another one picks it. The names follow the rule of the missions screen: a locked mission shows its place without its boss. A finale shows its name only once it was done. |
 | Start | Refuses with a reason: without a class, "See Lieutenant Aria for a discipline first". With one, mission instances are not on the server yet. |
 
 The mission record is Difficulty's (`story.escalation`, exports `open`, `done_at`, `top`, `name`, `run`, `resumable`,
