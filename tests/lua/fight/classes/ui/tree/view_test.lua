@@ -76,7 +76,10 @@ function kit.ready() return kit.ready_ end
 function kit.show(name,on) kit.shown[name]=on end
 function kit.move(name,x,y) kit.moved[name]={x,y} end
 function kit.sound(name) kit.sounds[#kit.sounds+1]=name end
+-- As the kit: a change only, none with no player controller (kit.gone).
 function kit.input(on,who,mouse,again)
+    if on==(kit.held==true) or kit.gone then return end
+    kit.held=on
     kit.inputs[#kit.inputs+1]=tostring(on)..' '..who..(mouse and ' mouse' or '')..(again and ' again' or '')
 end
 -- SB's hint parts (ui/kit/parts.lua): each made part records its class, place and what its fill set.
@@ -383,4 +386,10 @@ view.nav('back'); assert(not view.is_open() and kit.shown.class_tree)
 clock=clock+View.CLOSE/2; view.frame(); assert(kit.alpha.class_tree>0 and kit.alpha.class_tree<1 and kit.shown.class_tree)
 clock=clock+View.CLOSE; view.frame(); assert(kit.shown.class_tree==false and kit.alpha.class_tree==1)
 clock=clock+1; assert(view.open()); view.stop(); assert(kit.shown.class_tree==false and kit.alpha.class_tree==1)
+-- no player controller when the input is due back (a map change), or at stop(): asked again until it is given
+for _,ends in ipairs({view.tick,view.stop}) do
+    clock=clock+1; assert(view.open() and kit.held); kit.gone=true; view.nav('back')
+    clock=clock+1; ends(); assert(kit.held,'no controller')
+    kit.gone=nil; ends(); assert(not kit.held,'the controller is there: the input back')
+end
 print('classes tree view_test ok')

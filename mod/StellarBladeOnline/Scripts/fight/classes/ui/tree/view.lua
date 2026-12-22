@@ -89,7 +89,7 @@ function View.new(o)
     local kit,model,keep=o.kit,o.model,o.keep
     local now,log=o.now or os.clock,o.log or function() end
     local self={}
-    local open,held,back_at,hover_at,last_hover,said=false,false,nil,0,nil,''
+    local open,back_at,hover_at,last_hover,said=false,nil,0,nil,''
     local told,keep_told={},false
     local P,hint_parts=Parts.new(kit,log,'class tree'),{} -- SB's key hints, by slot.
     kit.warm_part(Parts.ASSET.hint)
@@ -322,7 +322,6 @@ function View.new(o)
         anim={at=now(),open=true}
         kit.show(View.GROUP,true)
         kit.input(true,View.GROUP,true,true)
-        held=true
         kit.sound('open')
         draw()
         log('class tree: open')
@@ -334,8 +333,7 @@ function View.new(o)
         close('stopped',true)
         if anim then hide() end
         back_at=nil
-        if held then kit.input(false,View.GROUP) end
-        held=false
+        kit.input(false,View.GROUP)
     end
     -- up, down, left, right, select (Enter, pad A), back (Esc, pad B) or click (a left click: the node under the
     -- mouse takes the focus, then Select).
@@ -371,11 +369,10 @@ function View.new(o)
     -- The classes tick (250 ms): the input back once due; while open, the guards, then the screen drawn (the art the
     -- keep serves now, a step bought elsewhere).
     function self.tick()
-        if back_at and now()>=back_at then
-            back_at=nil
-            if held then kit.input(false,View.GROUP) end
-            held=false
-        end
+        if back_at and now()>=back_at then back_at=nil end
+        -- Asked at each tick, as ui/kit/hub.lua does: with no player controller (a map change) the kit gives nothing
+        -- back.
+        if not (open or back_at) then kit.input(false,View.GROUP) end
         if not open then return end
         if kit.off() or not kit.view(View.GROUP) then return close('its view went',true) end
         if o.fighting() then return closes('why_fight','a fight') end
