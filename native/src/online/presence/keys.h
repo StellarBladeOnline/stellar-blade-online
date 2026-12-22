@@ -28,16 +28,12 @@ constexpr const char *kConnectKey = "connect";
 // Rich presence limits (Steamworks 1.59 isteamfriends.h): keys 64 bytes, values 256 bytes.
 constexpr size_t kMaxValue = 255;
 
-// The group value: "sbo-" and 16 hex digits of FNV-1a 64 over the lobby id's decimal text. Not a secret: it only keeps
-// the raw lobby id out of a key any client of the app can read. Invitation and Private lobbies get no group at all
-// (Lua writes group=0 for them).
-inline std::string group_value(uint64_t lobby) {
-  const std::string text = "sbo-group:" + std::to_string(lobby);
-  uint64_t h = 1469598103934665603ull;
-  for (unsigned char c : text)
-    h = (h ^ c) * 1099511628211ull;
+// The group value: "sbo-" and the 16 hex digits of the lobby's random number (link/protocol.h's kGroupKey). Any client
+// of the app can read this key, so it never holds anything made from the lobby id: an id has 32 bits that vary. Trying
+// them all takes seconds. Invitation and Private lobbies get no group at all (Lua writes group=0 for them).
+inline std::string group_value(uint64_t group) {
   char out[21];
-  std::snprintf(out, sizeof out, "sbo-%016llx", static_cast<unsigned long long>(h));
+  std::snprintf(out, sizeof out, "sbo-%016llx", static_cast<unsigned long long>(group));
   return out;
 }
 

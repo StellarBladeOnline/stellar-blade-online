@@ -210,11 +210,13 @@ inline const Mode *find_mode(std::string_view name) {
 // bytes at most), her SteamID, the members as "<n>/<max>", her map segment and camp alias (Lua's where request,
 // kMaxPlace and kMaxCamp bytes), her rules word (Lua's rules request, kMaxRules bytes) and her ping location from
 // Steam's ConvertPingLocationToString (kMaxPingText bytes). kAskKey=1 on any Coop session whose host asks her Steam friends
-// too (friends_ask=on): a friend who joins reads it and waits for an answer. Any SBO client can write any of them: a
-// reader cleans each one (row_text(), row_word()).
+// too (friends_ask=on): a friend who joins reads it and waits for an answer. kGroupKey is a random number the host
+// makes for each lobby, which the presence module (online/presence/) shows on Steam: it tells nothing of the lobby id.
+// Any SBO client can write any of them: a reader cleans each one (row_text(), row_word(), number()).
 constexpr char kListKey[] = "sbo_list", kHostKey[] = "sbo_host", kOwnerKey[] = "sbo_owner";
 constexpr char kPlayersKey[] = "sbo_players", kZoneKey[] = "sbo_zone", kCampKey[] = "sbo_camp";
 constexpr char kPingKey[] = "sbo_ping", kRulesKey[] = "sbo_rules", kAskKey[] = "sbo_ask";
+constexpr char kGroupKey[] = "sbo_group";
 // A map segment takes up to 32 bytes: the Great Desert's, e05_greatdesert_p, is already 17. A camp alias takes 24: the
 // longest of online/group/travel.lua's table, ATL_Camp_Maelstrom, is 18.
 constexpr size_t kRowName = 48, kMaxPlace = 32, kMaxCamp = 24, kMaxRules = 32, kMaxPingText = 1023;

@@ -42,16 +42,15 @@ int main() {
   assert(activity(s).empty()); // Discord off.
   s.discord = true;
   assert(activity(s).empty()); // No details.
-  s.details = "Coop", s.state = "Hosting", s.start = 1795046400, s.group = 109775241234567890ull, s.party = 2,
+  s.details = "Coop", s.state = "Hosting", s.start = 1795046400, s.group = 0x0123456789abcdefull, s.party = 2,
   s.party_max = 4, s.image = "sbo", s.image_text = "Stellar Blade Online";
   const std::string a = activity(s);
   assert(a == "{\"type\":0,\"details\":\"Coop\",\"state\":\"Hosting\",\"timestamps\":{\"start\":1795046400},"
-              "\"assets\":{\"large_image\":\"sbo\",\"large_text\":\"Stellar Blade Online\"},\"party\":{\"id\":\"" +
-                  group_value(s.group) + "\",\"size\":[2,4]}}");
-  assert(a.find("109775241234567890") == std::string::npos); // No lobby id in the party.
+              "\"assets\":{\"large_image\":\"sbo\",\"large_text\":\"Stellar Blade Online\"},"
+              "\"party\":{\"size\":[2,4]}}"); // No party id: the Steam group's value names her Steam account.
   assert(set_activity(42, a, 7) == "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42,\"activity\":" + a +
                                        "},\"nonce\":\"7\"}");
-  State guest = s; // A guest or a match: a player count with no group, so a party with no id.
+  State guest = s; // A match: a player count with no group.
   guest.group = 0, guest.party = 5, guest.party_max = 8;
   assert(activity(guest).find(",\"party\":{\"size\":[5,8]}}") != std::string::npos);
   guest.party_max = 0; // A private session: no count.

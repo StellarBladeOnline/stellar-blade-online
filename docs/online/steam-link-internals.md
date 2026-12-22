@@ -145,6 +145,7 @@ writes these lobby keys beside `stellarcoop` with `SetLobbyData`, each only when
 | `sbo_zone`, `sbo_camp` | The words of Lua's `where <map segment> [<camp alias>]` | At create, at each `where` |
 | `sbo_rules` | The word of Lua's `rules <word>`: the session rules that are on | At create, at each `rules` |
 | `sbo_ping` | Her ping location, from Steam's `ConvertPingLocationToString` | At create (again every 5 s while Steam does not know it yet), then every 5 minutes when it changed |
+| `sbo_group` | A random 64-bit number in decimal, new for each lobby: the players' group on Steam ([Presence](presence.md)). It tells nothing of the lobby's id | At create |
 | `sbo_ask` | `1` on any Coop session whose Steam friends wait for her answer too (`host ... ask`) | At create |
 | `sbo_proof` | Her SBO peer proof, on a Public session only, 512 bytes at most (see [SBO sign-in](auth.md)); empty while she has none | At create, at each new proof |
 

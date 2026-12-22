@@ -21,7 +21,9 @@ application ID`.
 | Online | Join Game, with `presence_join=on`, once the SBO server hands out follow tokens (not built yet) | "Online" and the region's name: Xion in SBO Xion, the Wasteland or the Great Desert in Outlands by where EVE stands, Matrix XIII, SBO lobby in a hall |
 
 - Discord's lines are in your SBO language. Discord also shows the time played in the current mode.
-- No player name, lobby id or join code is shown. The Steam group and the Discord party id are a hash of the lobby id.
+- No player name, lobby id or join code is shown. The Steam group is a random number the host makes for each lobby, so
+  it tells nobody the lobby's id or join code. Discord gets the player count with no party id: a Public lobby holds the
+  random number beside the host's SteamID, so the number on Discord would tie her Discord account to her Steam account.
 - Stellar Blade sets its own Steam line (`steam_display`) only when a story activity starts. On a save where those are
   done, friends see "Stellar Blade" with no second line.
 - Discord shows the activity only when your Discord privacy settings share your activity.
@@ -44,15 +46,15 @@ Steam Deck, Discord must run as well (Desktop Mode, or the Flatpak added as a no
 ## How it works
 
 - `mod/StellarBladeOnline/Scripts/online/presence/presence.lua` (`M.presence`): `main/pass.lua` ticks it every 250 ms.
-  It works out the state from the link's status (`mode()`, `host()`, `crowd()`, `match()`, `lobby()`), the realm's
+  It works out the state from the link's status (`mode()`, `host()`, `crowd()`, `match()`, `group()`), the realm's
   state (online.mmo's `realm`), the modes' exports (Night Operation's `night`, `fishing`, `photohunt`, Survival
   Protocol's `sp_party`, the raids' `raid`), EVE's place in Outlands and the three settings. It writes
   `sbo-presence.txt` when the state changes. It also writes it every 5 s, so the native part knows the module still
   runs.
 - `online/presence/place.lua` is its copy of online.entry's `place.lua`: the realm's map hash to the region's name.
 - `sbo-presence.txt`: a head line `presence 1`, then `key=value` lines: `session` (the Lua run's token from
-  `sbo-session.txt`), `steam`, `discord`, `join`, `group` (the lobby id, `0` for none), `size`, `follow`, `details`,
-  `state`, `start` (Unix seconds), `party` (`n/max`), `image`, `image_text`.
+  `sbo-session.txt`), `steam`, `discord`, `join`, `group` (the lobby's `sbo_group`, `0` for none), `size`, `follow`,
+  `details`, `state`, `start` (Unix seconds), `party` (`n/max`), `image`, `image_text`.
 - `native/src/online/presence/presence.h` reads that file and drops a state 15 s old or from another Lua run.
   `keys.h` makes the three Steam keys SBO owns (`steam_player_group`, `steam_player_group_size`, `connect`) and
   finds the game's clear with a read-back every 2 s. `follow.h` reads `+sbo_follow <token>` joins. `discord.h` makes

@@ -21,6 +21,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <random>
 #include <set>
 #include <string>
 #include <type_traits>
@@ -279,6 +280,7 @@ private:
   bool rows_ = false, listed_ = false, ask_ = false;
   std::string players_;
   uint64_t rows_at_ = 0, name_at_ = 0;
+  uint64_t group_ = 0; // The lobby's kGroupKey, 0 for none (Invitation, Private, a match lobby).
   std::string zone_, camp_, rules_;
   // The session list: its tab ("public", "friends", or empty with no list), its state ("searching", "done" or
   // "failed"), its rows, the lobbies it hid, the pending Public search, the friends' lobbies waited for with their

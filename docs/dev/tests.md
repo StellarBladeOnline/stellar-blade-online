@@ -1457,7 +1457,8 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   count, friends-only lobbies never in a search). A Public host's rows with `where` and `rules`, no relay only forced
   and no regroup alone; a host request with another Who can join refused while hosting; the Public search's exact
   filters, its one row and no join; a player who is not the host's Steam friend joining from the list, `wait=` counting
-  down, denied then let in, with `sbo_players` following; a friend let in at once; `friends_ask` making a friend wait; a
+  down, denied then let in, with `sbo_players` following; a friend let in at once; `sbo_group` random for each lobby, on
+  Public and Friends only sessions; `friends_ask` making a friend wait; a
   Private session shut to joins, with no rows, code or invite dialog, refusing a member Steam let in; what the Public
   tab hides (Friends only, Invitation, another version, full, no rows, match lobby, blocked on Steam or with `sbo
   block`, our own) and its order by ping; the Friends tab's walk (a lobby read only once Steam answered, dropped after 5

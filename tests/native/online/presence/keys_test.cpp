@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/presence/keys.h: the opaque group value, the three keys by state (Steam off removes them all, no raw lobby id
-// anywhere), the writer's changes and the read-back that finds the game's clear.
+// online/presence/keys.h: the group value, the three keys by state (Steam off removes them all), the writer's changes
+// and the read-back that finds the game's clear.
 #include "online/presence/keys.h"
 
 #include <cassert>
@@ -11,13 +11,12 @@
 using namespace sbo::presence;
 
 int main() {
-  const uint64_t lobby = 109775241234567890ull;
-  const std::string g = group_value(lobby);
-  assert(g.size() == 20 && g.rfind("sbo-", 0) == 0 && g == group_value(lobby) && g != group_value(lobby + 1));
-  assert(g.find(std::to_string(lobby)) == std::string::npos);
+  const uint64_t group = 0x0123456789abcdefull; // The lobby's random number (link/protocol.h's kGroupKey).
+  const std::string g = group_value(group);
+  assert(g == "sbo-0123456789abcdef" && group_value(1) == "sbo-0000000000000001");
 
   State s;
-  s.steam = true, s.group = lobby, s.size = 2;
+  s.steam = true, s.group = group, s.size = 2;
   Keys k = steam_keys(s);
   assert(std::string(k[0].first) == "steam_player_group" && k[0].second == g);
   assert(std::string(k[1].first) == "steam_player_group_size" && k[1].second == "2");

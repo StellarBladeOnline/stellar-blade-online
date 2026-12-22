@@ -13,9 +13,10 @@ local Regions=require('core.regions')
 local w=T.en
 local function say(path) return Presence.say(path,w) end
 local function fake()
-    local f={mode='none',match=nil,host=nil,crowd=0,lobby='0',who='public',round=nil,files={},writes=0,ok=true}
+    local f={mode='none',match=nil,host=nil,crowd=0,lobby='0',group=nil,who='public',round=nil,files={},writes=0,
+        ok=true}
     f.link={mode=function() return f.mode end,match=function() return f.match end,host=function() return f.host end,
-        who=function() return f.who end,round=function() return f.round end,
+        who=function() return f.who end,group=function() return f.group end,round=function() return f.round end,
         crowd=function() return f.crowd end,lobby=function() return f.lobby end,
         read_file=function(n) return n=='sbo-session.txt' and '11-22\n' or nil end,
         write_file=function(n,text) f.writes=f.writes+1; f.files[n]=text; return f.ok,'cannot write '..n end}
@@ -36,16 +37,17 @@ local s=Presence.state(f.o)
 assert(s.kind=='solo' and say(s.details)==w.presence.solo and s.state==nil and s.group=='0' and s.party_max==0)
 assert(s.steam and s.discord and s.join)
 
--- Coop host, Public: grouped, (2 of 4).
-f.mode,f.host,f.crowd,f.lobby='host',{id='1'},1,'109775241234567890'
+-- Coop host, Public: grouped by the lobby's random number, never by its id, (2 of 4).
+f.mode,f.host,f.crowd,f.lobby,f.group='host',{id='1'},1,'109775241234567890','8123456789012345678'
 s=Presence.state(f.o)
 assert(s.kind=='coop' and say(s.details)==w.presence.coop and say(s.state)==w.presence.hosting)
-assert(s.group=='109775241234567890' and s.size==2 and s.party==2 and s.party_max==4)
+assert(s.group=='8123456789012345678' and s.size==2 and s.party==2 and s.party_max==4)
+assert(not Presence.text(s,w,'x',0):find(f.lobby,1,true),'The lobby id never goes to the file')
 -- Friends only: grouped too. Invitation and Private: no group, no party, "Private session".
 f.who='friends'
-assert(Presence.state(f.o).group=='109775241234567890')
+assert(Presence.state(f.o).group=='8123456789012345678')
 for _,who in ipairs({'invitation','closed'}) do
-    f.who=who
+    f.who,f.group=who,nil
     s=Presence.state(f.o)
     assert(s.group=='0' and s.size==0 and s.party_max==0 and say(s.state)==w.presence.private,who)
 end
@@ -53,10 +55,10 @@ end
 -- she hosts.
 f.who,f.settings.who_can_join='closed','public'
 assert(Presence.state(f.o).group=='0' and say(Presence.state(f.o).state)==w.presence.private)
-f.who,f.settings.who_can_join='public','closed'
-assert(Presence.state(f.o).group=='109775241234567890')
--- An older DLL with no who=: no group, no private claim.
-f.who=nil
+f.who,f.group,f.settings.who_can_join='public','8123456789012345678','closed'
+assert(Presence.state(f.o).group=='8123456789012345678')
+-- An older DLL with no who= and no group=: no group, no private claim.
+f.who,f.group=nil,nil
 s=Presence.state(f.o)
 assert(s.group=='0' and say(s.state)==w.presence.hosting and s.party_max==4)
 f.who,f.settings.who_can_join='public','public'
@@ -67,7 +69,7 @@ for _,own in ipairs({'public','closed'}) do
     s=Presence.state(f.o)
     assert(s.group=='0' and say(s.state)==w.presence.guest and s.party==2 and s.party_max==3,own)
 end
-f.who,f.settings.who_can_join='public','public'
+f.who,f.group,f.settings.who_can_join='public','8123456789012345678','public'
 -- A Coop mode: its name, "Coop".
 f.mode,f.host,f.fish='host',{id='1'},{phase='play'}
 s=Presence.state(f.o)
@@ -108,7 +110,7 @@ f.mode,f.host,f.online,f.realm='host',{id='1'},true,{joined=true,region=Place.ha
 s=Presence.state(f.o)
 assert(s.kind=='online' and say(s.details)==w.presence.online and say(s.state)==w.entry.places[region],
     tostring(s.state))
-assert(s.group=='109775241234567890' and s.party_max==0)
+assert(s.group=='8123456789012345678' and s.party_max==0)
 -- Every map of core/regions.lua names its region: SBO Xion, Outlands, Matrix XIII and the halls among them.
 for m,r in pairs(Regions.MAPS) do
     f.realm.region=Place.hash(m)
@@ -157,7 +159,7 @@ assert(f.writes==1)
 f.now=1005
 p.tick()
 assert(f.writes==2 and f.files[Presence.FILE]==text)
-f.mode,f.host,f.crowd,f.lobby,f.now='host',{id='1'},1,'5',1006
+f.mode,f.host,f.crowd,f.group,f.now='host',{id='1'},1,'5',1006
 p.tick()
 assert(f.writes==3 and f.files[Presence.FILE]:find('\nstart=1006\n',1,true))
 assert(f.files[Presence.FILE]:find('\ngroup=5\nsize=2\n',1,true) and f.logs[#f.logs]=='presence: coop, grouped')
@@ -185,7 +187,7 @@ q.tick(); q.tick()
 f.now=f.now+Presence.TOUCH
 q.tick()
 assert(reads==1 and f.writes==2,reads)
-f.mode,f.host,f.crowd,f.lobby='host',{id='1'},1,'5'
+f.mode,f.host,f.crowd,f.group='host',{id='1'},1,'5'
 q.tick()
 assert(reads==2)
 f.settings.ui_language='english'
@@ -206,7 +208,7 @@ local ok,line=Cmd.new({presence=p}).presence()
 assert(ok and line=='presence: Steam on, group shown (size 4), Join Game on (no follow token yet); Discord '
     ..w.presence.coop..' / '..w.presence.hosting..' (4 of 4)',line)
 local g=fake() -- Nothing on Steam: no group, no Join Game.
-g.settings.steam_presence,g.mode,g.host,g.crowd,g.lobby=false,'host',{id='1'},1,'5'
+g.settings.steam_presence,g.mode,g.host,g.crowd,g.group=false,'host',{id='1'},1,'5'
 local gp=Presence.new(g.o)
 gp.tick()
 ok,line=Cmd.new({presence=gp}).presence()

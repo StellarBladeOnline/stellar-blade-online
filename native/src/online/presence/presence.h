@@ -23,7 +23,7 @@ struct State {
   bool steam = false;        // steam_presence=on.
   bool discord = false;      // discord_presence=on.
   bool join = false;         // presence_join=on.
-  uint64_t group = 0;        // The lobby id the Steam group and the Discord party are made from, 0 for none.
+  uint64_t group = 0;        // The lobby's random number (link/protocol.h's kGroupKey), 0 for none: the Steam group.
   int size = 0;              // The group's players, 0 with no group.
   std::string follow;        // The SBO server's follow token while Online (follow.h), empty for none.
   std::string details;       // Discord's first line.

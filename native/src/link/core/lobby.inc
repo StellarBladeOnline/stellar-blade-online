@@ -52,7 +52,7 @@ private:
     peers_.clear();
     api_.leave_lobby(mm_, lobby_);
     event("left lobby " + std::to_string(lobby_) + ": " + why);
-    lobby_ = host_id_ = wait_until_ = pair_ = 0;
+    lobby_ = host_id_ = wait_until_ = pair_ = group_ = 0;
     max_players_ = 0;
     let_.clear();
     host_ = public_ = rows_ = listed_ = proofs_ = host_checked_ = false;

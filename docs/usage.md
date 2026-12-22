@@ -484,12 +484,14 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   [block list](players/playing-with-a-friend.md#block-list). A `block=<SteamID> <name>` line follows for each player you
   blocked in this game run.
 - Link: `link=<none|host|guest> lobby=<id>`, with `pending=1` while a lobby call runs, `held=<lobby>` for an invite held
-  and `rejoin=<n>/3` while rejoining. While you host a Coop session, `who=<friends|public|invitation|closed>` ends it:
-  the type the lobby was made with. While you host, a `code=<join code|none> refused=<n>` line follows: the join code
-  (`none` outside an Invitation session) and the number of players refused for the rest of this lobby, blocked players
-  who came in included; then a `pending=<SteamID> <name>` line for each player who waits for your answer (not your Steam
-  friend, or any player with `friends_ask=on`), in the order the native part asks about them. As a joiner who waits for
-  the host's answer, a `wait=<seconds left> <host's name>` line. While a session list lasts, a `list=` line and a
+  and `rejoin=<n>/3` while rejoining. While you host a Coop session, `who=<friends|public|invitation|closed>` follows:
+  the type the lobby was made with. On a Public or Friends only one, `group=<number>` ends the line: the random number
+  your Steam friends see as your group ([Presence](online/presence.md)). While you host, a
+  `code=<join code|none> refused=<n>` line follows: the join code (`none` outside an Invitation session) and the number
+  of players refused for the rest of this lobby, blocked players who came in included; then a `pending=<SteamID>
+  <name>` line for each player who waits for your answer (not your Steam friend, or any player with `friends_ask=on`),
+  in the order the native part asks about them. As a joiner who waits for the host's answer, a `wait=<seconds left>
+  <host's name>` line. While a session list lasts, a `list=` line and a
   `session=` line per row ([The session list](online/steam-link-internals.md#the-session-list)). In a Coop session,
   `host=<host's SteamID> pair=<pair's SteamID or 0, yours when you are the pair> max=<max_players, 0 before a guest
   heard it>` and `players=<the players in the session as the host counts them, you and the host included, 0 before a

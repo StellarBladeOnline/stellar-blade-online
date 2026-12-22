@@ -100,8 +100,9 @@ int main() {
            noticed(m.status(2), "You already host a session: leave it first to host with another Who can join."));
     m.tick(2, "host public"); // The same word: the Online tab's notice, no invite dialog.
     assert(F.invites == 0 && saw("P3: already hosting: invite from the Online tab"));
-    // The host's link line says the type the lobby was made with (online/presence/ reads it).
-    assert(m.status(2).find(" lobby=" + id(L) + " who=public\n") != npos);
+    // The host's link line says the type the lobby was made with, then the lobby's random number: online/presence/
+    // reads both.
+    assert(m.status(2).find(" lobby=" + id(L) + " who=public group=" + d[kGroupKey] + "\n") != npos);
     // The list stays as it is until list stop, which empties it; a second stop has nothing to stop.
     m.round();
     assert(lines(m.status(3), "session=").size() == 1);
@@ -156,6 +157,27 @@ int main() {
     m.round();
     assert(m.status(0).find("\npending=") == npos && m.status(1).find("\nwait=") == npos);
     assert(m.settle(2) && noticed(m.status(0), "P2 joined.") && noticed(m.status(1), "Joined P1's game."));
+  }
+
+  // sbo_group, the number the players' Steam group shows (online/presence/): random, so the same lobby id gives another
+  // one each time. On Public and Friends only sessions; an Invitation one has none, in its data or its status.
+  reset();
+  {
+    Mesh m(1);
+    std::set<std::string> groups;
+    for (const char *word : {"public", "friends", "public", "friends"}) {
+      F.next_lobby = kCodeLobby;
+      const uint64_t L = host(m, 0, word);
+      const std::string group = F.data[L][kGroupKey];
+      uint64_t n = 0;
+      assert(L == kCodeLobby && number(group, n) && n && n != L && groups.insert(group).second);
+      assert(m.status(0).find(std::string(" who=") + word + " group=" + group + "\n") != npos);
+      m.tick(0, "leave");
+      F.data.erase(L);
+    }
+    F.next_lobby = kCodeLobby;
+    const uint64_t I = host(m, 0, "invitation");
+    assert(!F.data[I].count(kGroupKey) && m.status(0).find(" who=invitation\n") != npos);
   }
 
   // friends_ask=on (host ... ask): sbo_ask=1 on the lobby, so a Steam friend who joins waits for the host's answer like

@@ -13,11 +13,11 @@
 --   (D4), which nothing records yet.
 -- - A Coop session: Discord "Coop" or what it plays (Night Operation, Fishing tournament, Photo hunt, Survival
 --   Protocol, a raid boss that is up), Hosting or Guest, (n of max). The host's Steam group while her lobby is Public
---   or Friends only, as the link line's who= says. An Invitation or Private one: "Private session", no group, no
---   count.
+--   or Friends only: the random number of the link line's group=. An Invitation or Private one (the link line's who=):
+--   "Private session", no group, no count.
 -- - Solo: Discord "Survival Protocol" in a run, "Raid bosses" while a raid boss is up, else "Solo".
--- Texts in the player's language (words().presence). No player name, no lobby id, no join code: the native part makes
--- the group and the party id from the lobby id with a hash (keys.h).
+-- Texts in the player's language (words().presence). No player name, no lobby id, no join code, nor anything made from
+-- one: a lobby id has 32 bits that vary, so a hash of it is found again in seconds.
 -- o: {link=M.link, settings=main.lua's (changed in place: switches are booleans), words=function() -> the text table
 -- in the player's language, online=function() -> M.online(), realm=function() -> online.mmo's realm state or nil,
 -- night=function() -> Night Operation runs, fishing=function() -> the tournament's round or nil,
@@ -33,8 +33,8 @@ Presence.IMAGE=''
 
 local function on(v) return v==true or v=='on' end
 
--- The state now: {kind=, steam=, discord=, join=, group= (lobby id digits or '0'), size=, details=, state=, party=,
--- party_max=}. details and state are words' paths for say(): 'presence.<word>', 'module.<module name>',
+-- The state now: {kind=, steam=, discord=, join=, group= (link.group()'s digits or '0'), size=, details=, state=,
+-- party=, party_max=}. details and state are words' paths for say(): 'presence.<word>', 'module.<module name>',
 -- 'mode.<match mode>', 'place.<map hash>' or 'region.<region name>', state nil for none. kind names what the elapsed
 -- clock counts: it restarts when kind changes. No text here: the language is read only when the state changes (say()).
 function Presence.state(o)
@@ -54,7 +54,7 @@ function Presence.state(o)
         local max=math.tointeger(tonumber(coop.max or (mode=='host' and s.max_players) or '')) or players
         out.party,out.party_max=players,math.max(players,max)
         -- shortcut: a guest shows no Steam group, until the native link reports the lobby type to guests.
-        if who=='public' or who=='friends' then out.group,out.size=link.lobby() or '0',players end
+        if link.group() then out.group,out.size=link.group(),players end
         if private then out.party,out.party_max=0,0 end
     end
     local realm=o.realm and o.realm()

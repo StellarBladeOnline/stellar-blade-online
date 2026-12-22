@@ -10,7 +10,6 @@
 // tests/native/online/presence/discord_test.cpp checks this file.
 #pragma once
 
-#include "online/presence/keys.h"
 #include "online/presence/presence.h"
 
 #include <cstdint>
@@ -102,9 +101,9 @@ inline std::string handshake(std::string_view client_id) {
   return "{\"v\":1,\"client_id\":" + quoted(client_id) + "}";
 }
 
-// The activity for a state (presence.h), or "" when there is nothing to show (Discord off, no details). The party's
-// size shows whenever Lua sent one; its id only with a group, the same opaque value as the Steam group (keys.h's
-// group_value), never a lobby id.
+// The activity for a state (presence.h), or "" when there is nothing to show (Discord off, no details). The party has a
+// size and no id. The Steam group's value there would lead from her Discord account to her Steam account: a Public
+// lobby holds it beside her SteamID, and Steam's lobby search finds a lobby by it.
 inline std::string activity(const State &s) {
   const std::string details = clamp(s.details), line2 = clamp(s.state);
   if (!s.discord || details.empty())
@@ -122,8 +121,7 @@ inline std::string activity(const State &s) {
     a += "}";
   }
   if (s.party_max > 0)
-    a += ",\"party\":{" + (s.group ? "\"id\":" + quoted(group_value(s.group)) + "," : std::string()) + "\"size\":[" +
-         std::to_string(s.party) + "," + std::to_string(s.party_max) + "]}";
+    a += ",\"party\":{\"size\":[" + std::to_string(s.party) + "," + std::to_string(s.party_max) + "]}";
   return a + "}";
 }
 
