@@ -2,103 +2,61 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Add the SBO default bra and panty to the covered body (cover.py output).
+"""Add the SBO default bra and brief to the covered body (cover.py output).
 
 Run: blender -b --factory-startup -P tools/closet/underwear.py -- <covered body.fbx> <out.fbx>
 OG_SBFBX must point at the Stellar Blade FBX exporter fork (see bake.py).
 Writes <out.fbx> with the slots MI_Basebody_V02_F2, MI_CH_P_EVE_43, MI_FitBase_Detail, MI_SBO_Cover, MI_SBO_Bra,
-MI_SBO_Panty, the textures T_SBO_Underwear_A.png and T_SBO_Underwear_N.png (2048) beside it
-and <out.fbx without extension>_underwear.json = {"bra_faces": N, "bra_min_clearance_mm": x, "panty_faces": N, ...}.
+MI_SBO_Panty, the bra textures T_SBO_Bra_A.png, T_SBO_Bra_N.png and T_SBO_Bra_ORM.png (bra_tex.py, 2048) and the
+brief textures T_SBO_Brief_A.png, T_SBO_Brief_N.png and T_SBO_Brief_ORM.png (brief_tex.py, 2048) beside it
+and <out.fbx without extension>_underwear.json = {"bra_tris": N, "bra_min_clearance_mm": x, "brief_tris": N, ...,
+"bra_ring_tab_v": the rest points (world metres) of the bra's rings and tabs, for strap_sweep}.
 
-Each piece is a copy of the body faces that weigh mostly on its bones (BRA_GROUPS, PANTY_GROUPS, names of the
-baked armature) in its height band. The copy is welded and cut along its bottom and top edge (planes, *_EDGES).
-The bra top also dips under each arm (BRA_ARMHOLE). A second cut TRIM_M inside each edge makes the trim loop.
-tension() smooths it like fabric. A round cap over each nipple (cap()) and a thin plate over the crotch front
-(cover.flatten) iron out the nipple points and the crotch crease.
-Then it moves off the skin along its normals and gets a 0.8 mm shell outward. The panty's leg hem closes onto the
-skin. Every vertex takes the weights of the nearest skin face, interpolated over that face's vertices (a nearest face
-interpolated data transfer), without the arm groups (ARM_GROUPS).
-UVs: a cylinder around a vertical axis in the middle of the piece's front to back extent. Front (+X) at u 0.5,
-seam at the back. The scale makes the texels under the logo square. Bra in the upper half of the texture,
-panty in the lower half, trim faces on a gold strip at the bottom.
-Texture: flat dark base with the logo of logo/sbo_logo.svg on the panty front and on the bra centre gore.
+The bra (bra.py) and the brief (brief.py, in the MI_SBO_Panty slot) are panelled garments: their panels, bands,
+piping, straps and hardware come in as new faces. Each vertex takes the weights of the nearest skin face to its
+anchor (itself, or the point a hardware piece hangs on), interpolated over that face's vertices (a nearest face
+interpolated data transfer), without the arm groups (ARM_GROUPS). For the brief the cover's faces count as skin:
+its gusset moves with the cover under it. Strap vertices keep only the trapezius area's groups of the skin under
+them (STRAP_AREA: clavicle, spine, neck and the shoulder-top helper, never an upper arm group), blended
+from the skin's weights at each strap end (strap_blend), so the strap root moves with the ring on the cup.
+Then the brief's weights settle (settle_brief) in the review poses (POSES: arms raised, deep squat, two wide stances):
+a gusset vertex under SETTLE_Z_M that comes within SETTLE_CLEAR_M of the posed skin or cover takes a share of the
+weights of the skin it meets (clear_mix), spread over its neighbours (spread). The rest shape does not change. Above
+SETTLE_Z_M the skin it meets in the squat is the thigh folding onto the belly (a fold of the body itself): no weights
+fix that, so it is only counted. The sheet under a leg binding (brief.build's g.follow) keeps the weights of the
+binding point over it (tie_weights): posed, it stays under the binding. A sheet vertex that needs to settle passes
+its need to the binding over it (tie_needs). The brief's sheet over the buttock cleft (brief.build's g.span) takes
+weights harmonic over its faces from the sheet round it (span_weights): it moves as one piece when the legs spread.
 """
 import json
 import math
 import os
 import re
 import sys
-import xml.etree.ElementTree as ET
+
+import numpy as np
 
 BASE, EVE43, DETAIL, COVER, BRA, PANTY = ("MI_Basebody_V02_F2", "MI_CH_P_EVE_43", "MI_FitBase_Detail",
                                           "MI_SBO_Cover", "MI_SBO_Bra", "MI_SBO_Panty")
-# vertex groups (bones) of the baked armature, world metres (+X front, Y lateral, Z up)
-# Spine1 holds the band under the bust, the clavicles the back over the shoulder blades
-BRA_GROUPS = ("Ab-L-Breast", "Ab-R-Breast", "Bip001-Spine2", "Bip001-Spine1", "Bip001-L-Clavicle", "Bip001-R-Clavicle")
-PANTY_GROUPS = ("Bip001-Pelvis", "Bip001-L-Thigh", "Bip001-R-Thigh", "Ab-L-Thigh-Tw0", "Ab-R-Thigh-Tw0",
-                "Ab-L-Hip-Reg", "Ab-R-Hip-Reg", "Ab-L-Venter2", "Ab-R-Venter2")
-# (z at x 0, rise per metre to the front) of the bottom and top edge of each piece. The weights pick faces in z
-# from the lowest to the highest point of these edges, MARGIN_M wider.
-# The bra top rises to the front: over the breasts (top z 1.374, pasties up to 1.341).
-BRA_EDGES = ((1.235, 0.0), (1.329, 0.3))
-# Under each arm the top dips below the skin that moves with the upper arm (weight over 0.2 from z 1.29 at
-# x -0.06 to 0.0, |y| 0.13). A second top plane per side, mirrored in y: z = z0 + a (x - x0) - b (|y| - y0).
-BRA_ARMHOLE = (-0.03, 0.12, 1.28, 0.5, 1.0)  # x0, y0, z0, a, b
-PANTY_EDGES = ((0.885, 0.0), (1.08, 0.0))  # below the navel (lowest vertex 1.105), under the crotch cover (to 0.896)
-X_SPAN_M = (-0.16, 0.2)  # front to back extent of the torso, for the band ends
-BRA_OFFSET_M, PANTY_OFFSET_M, SOLID_M = 0.0015, 0.0010, 0.0008
-TRIM_M = 0.006  # width of the trim band along the top and bottom edges
-MARGIN_M = 0.01  # the weights pick faces this far past the band. The cuts at the edges trim them.
-# The skin's breast ends in a cone (about 2.7 mm over a quadric within 1.5 cm of the nipple): a shrink-wrap shows
-# it as a point. The bra gets a round cap there, see cap(): quadric inside CAP_M of the pasty centre, blended back
-# to its own shape at CAP_BLEND_M.
-CAP_M, CAP_BLEND_M = 0.015, 0.045
-# tension() leaves a crease down the crotch front (x 0.02 to 0.06, z 0.93 to 0.97, |y| below 0.02, world metres).
-# Inside CROTCH_FAIR_M of CROTCH_C the smoothed panty is solved again as a thin plate (cover.flatten). The plate
-# blends back to the panty's own shape from CROTCH_KEEP_M out (its pinned rim is jagged and would ripple).
-# The plate cuts under the skin's bumps: the offset grows by that depth and fades out at CROTCH_LIFT_M, see
-# crotch_lift(). A plate 4.5 cm wide with a fade to 6.5 cm stood out as a round mound with a crease at its rim.
-# The wide plate and the long fade blend it into the front. The lift fades to 0 at the leg hem.
-CROTCH_C, CROTCH_KEEP_M, CROTCH_FAIR_M, CROTCH_LIFT_M = (0.045, 0.0, 0.955), 0.025, 0.06, 0.14
-CROTCH_HEM_M = 0.03  # the crotch lift fades out over this distance to the leg hem
+# vertex groups (bones) of the baked armature: a strap with none of STRAP_AREA under it hangs on these
+STRAP_GROUPS = {1: ("Bip001-L-Clavicle", "Bip001-Spine2"), -1: ("Bip001-R-Clavicle", "Bip001-Spine2")}
+# the groups a strap keeps of the skin under it: the trapezius area over the middle of the shoulder (clavicle, spine,
+# neck, Ab-*-Side) and the shoulder-top helper Dm-*-Deltoid-Point (in the rig under Dm-*-Deltoid-A under the upper
+# arm). Without the helper the strap sits 0.2 mm off the skin with the arm across the chest low (strap_sweep
+# across_z-0.25); the skin there follows the helper. The UpperArm groups (twist bones too) stay out.
+STRAP_AREA = re.compile(r"Clavicle|Spine|Bip001-Neck|Deltoid-Point|Side")
 # arm bones the pieces never follow: the skin at the bra's side edge carries up to 0.83 upper arm weight
 ARM_GROUPS = re.compile(r"UpperArm|Forearm|Hand|Shoulder")
-FILL_STEPS, TAUBIN_STEPS = 200, 80  # smoothing along the normals before the offset, see tension()
-TAUBIN = (0.5, -0.53)  # shrink and grow factors of Taubin smoothing
-NORMAL_RINGS = 10  # tension() moves vertices along normals averaged over this many rings
-CLEAR_M = 0.0005  # tension() keeps every vertex this far off the skin, over the cover (0.4 mm off the skin)
-# the panty's leg hem sits this far off the skin, under the cover's height: through a hem gap over the cover the
-# cover showed from below. The cover ends 5 mm above the hem (z 0.890), where the panty is well over it.
-HEM_M = 0.0001
-WELD_M = 0.00001  # split vertices of the body's UV seams
-SLIVER_M = 0.0008  # cut vertices closer than this to another vertex merge with it
-LOGO_M = {BRA: 0.04, PANTY: 0.06}  # logo width on each piece
-TEX = 2048
-V_RANGE = {BRA: (0.52, 0.98), PANTY: (0.06, 0.50)}
-TRIM_V = 0.02  # middle of the gold strip v 0.0-0.04
-DARK, GOLD = (0x16, 0x19, 0x1F), (0xB5, 0x8C, 0x4C)
-LOGO_SVG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo", "sbo_logo.svg")
-
-
-def region_faces(z_min, z_max, weights, groups):
-    """Faces whose centre lies in [z_min, z_max] and whose vertices weigh mostly (over half) on groups.
-
-    weights: one entry per face, a list of (z, {group: weight}) for each of its vertices.
-    A vertex's share is its weight on groups over its whole weight. The face's share is the mean of its vertices.
-    """
-    out = []
-    for i, verts in enumerate(weights):
-        z = sum(v[0] for v in verts) / len(verts)
-        if not z_min <= z <= z_max:
-            continue
-        share = 0.0
-        for _, w in verts:
-            total = sum(w.values())
-            if total > 0:
-                share += sum(x for g, x in w.items() if g in groups) / total
-        if share / len(verts) > 0.5:
-            out.append(i)
-    return out
+# review poses: per side (y mirrored) a bone aimed so that its child lies in a world direction; the squat also bends
+# Spine1 forward (degrees about +Y)
+POSES = (("arms", (("UpperArm", "Forearm", (0.05, 0.35, 1.0)),), 0.0),
+         ("squat", (("Thigh", "Calf", (1.0, 0.35, 0.12)), ("Calf", "Foot", (-0.55, 0.1, -1.0))), 25.0),
+         ("wide", (("Thigh", "Calf", (0.0, 0.55, -1.0)),), 0.0),
+         ("wide45", (("Thigh", "Calf", (0.0, 0.45, -1.0)),), 0.0))
+SETTLE_Z_M = 0.97  # brief vertices under this world z (the gusset and the groin corners) settle their weights
+GUSSET_Z_M = 0.95  # under this, no brief face may cross the posed skin or cover
+# SETTLE_CLEAR_M: 0.6 mm, so a binding face's middle (5 mm along the run) stays out where the posed thigh bulges
+SETTLE_CLEAR_M, SETTLE_ROUNDS, SETTLE_RINGS, MAX_INFLUENCES = 0.0006, 4, 3, 8
 
 
 def keep_weights(mix, drop):
@@ -108,176 +66,279 @@ def keep_weights(mix, drop):
     return {g: x * total / left for g, x in kept.items()} if left > 0 else {}
 
 
-def cap(points, centre, normal, r_cap, r_blend):
-    """Heights over the plane through centre with this normal: a quadric inside r_cap, lifted clear of the points.
-
-    The quadric is fitted to the points at r_cap to r_blend from the centre (r in the plane). Inside r_cap the
-    points move to the quadric plus the largest height of any point over it. Out to r_blend they blend back
-    (smoothstep) to where they were. No point moves down. Returns the new points (tuples).
-    """
-    import numpy as np
-
-    p, c, n = np.asarray(points, float), np.asarray(centre, float), np.asarray(normal, float)
-    n = n / np.linalg.norm(n)
-    t1 = np.cross(n, [0.0, 0.0, 1.0] if abs(n[2]) < 0.9 else [1.0, 0.0, 0.0])
-    t1 /= np.linalg.norm(t1)
-    t2 = np.cross(n, t1)
-    u, v, h = (p - c) @ t1, (p - c) @ t2, (p - c) @ n
-    r = np.hypot(u, v)
-    quad = np.c_[np.ones_like(u), u, v, u * u, u * v, v * v]
-    ring = (r >= r_cap) & (r < r_blend)
-    fit = quad @ np.linalg.lstsq(quad[ring], h[ring], rcond=None)[0]
-    inner = r < r_blend
-    top = fit + max((h - fit)[inner].max(), 0.0)
-    t = np.clip((r_blend - r) / (r_blend - r_cap), 0.0, 1.0)
-    h_new = np.where(inner, h + t * t * (3 - 2 * t) * (top - h), h)
-    return [tuple(q) for q in p + np.outer(h_new - h, n)]
-
-
-def crotch_lift(depth, d_centre, d_hem):
-    """Offset added over the crotch plate at d_centre from CROTCH_C and d_hem from the leg hem (metres).
-
-    depth inside CROTCH_KEEP_M, smoothstep down to 0 at CROTCH_LIFT_M. It also falls to 0 at the hem, over
-    CROTCH_HEM_M: the hem closes onto the skin, a lift beside it would flare the leg opening.
-    """
-    t = min(max((CROTCH_LIFT_M - d_centre) / (CROTCH_LIFT_M - CROTCH_KEEP_M), 0.0), 1.0)
-    g = min(d_hem / CROTCH_HEM_M, 1.0)
-    return depth * t * t * (3 - 2 * t) * g * g * (3 - 2 * g)
-
-
-def tension(verts, sink, skin, gap):
-    """Smooth bmesh vertices along their normals, like fabric over the skin. None sinks more than sink below its start.
-
-    First FILL_STEPS that only lift (the fabric spans the dips: cleavage, butt crack, the crotch groove),
-    then TAUBIN_STEPS of Taubin smoothing, which irons out bumps a few edges wide and does not shrink the shape.
-    skin: BVH tree of the skin. gap: room kept to the skin a vertex lifts towards, for this piece and the one there.
-    """
-    # the walls of a groove face each other: moving along their own normals would close it, not lift it.
-    # Normals averaged over a few rings point out of the groove.
-    normal = {v: v.normal.copy() for v in verts}
-    for _ in range(NORMAL_RINGS):
-        normal = {v: sum((normal[e.other_vert(v)] for e in v.link_edges), normal[v]).normalized() for v in verts}
-    start = {v: v.co.copy() for v in verts}
-    # a lift stops gap short of the skin it points at (the breast over the fold under it, the other cleavage wall)
-    room = {}
-    for v in verts:  # the ray starts just off the skin so it does not hit the face it starts on
-        hit = skin.ray_cast(v.co + normal[v] * (gap * 0.01), normal[v])[3]
-        room[v] = float("inf") if hit is None else max(hit - gap, 0.0)
-    lift = dict.fromkeys(verts, 0.0)
-    for i in range(FILL_STEPS + TAUBIN_STEPS):
-        step = {}
-        for v in verts:
-            ring = [e.other_vert(v).co for e in v.link_edges]
-            d = (sum(ring, v.co * 0) / len(ring) - v.co).dot(normal[v])
-            h = lift[v] + max(d, 0.0) if i < FILL_STEPS else max(lift[v] + TAUBIN[i % 2] * d, -sink)
-            step[v] = min(h, room[v])
-        for v, h in step.items():
-            lift[v] = h
-            v.co = start[v] + normal[v] * h
-
-
-def islands(faces):
-    """Edge-connected groups of the given bmesh faces."""
-    pool, out = set(faces), []
-    while pool:
-        stack, isl = [pool.pop()], []
-        while stack:
-            f = stack.pop()
-            isl.append(f)
-            for e in f.edges:
-                for g in e.link_faces:
-                    if g in pool:
-                        pool.remove(g)
-                        stack.append(g)
-        out.append(isl)
-    return out
-
-
-def svg_paths(text):
-    """(rgb, rings) for each <path> of an SVG that uses only absolute M, L, H, V and Z."""
+def min_clearance(points, nearest):
+    """The least signed distance of points off a surface: nearest(p) gives the surface's closest point to p and the
+    normal of its face there."""
     out = []
-    for el in ET.fromstring(text).iter():
-        if not el.tag.endswith("path"):
-            continue
-        fill = el.get("fill")
-        rgb = tuple(int(fill[i:i + 2], 16) for i in (1, 3, 5))
-        rings, x, y = [], 0.0, 0.0
-        toks = re.findall(r"[A-Za-z]|-?\d*\.?\d+", el.get("d"))
-        i = 0
-        while i < len(toks):
-            c = toks[i]
-            assert c in "MLHVZ", "only absolute M L H V Z: " + c
-            if c == "Z":
-                i += 1
-                continue
-            if c in "ML":
-                x, y = float(toks[i + 1]), float(toks[i + 2])
-                i += 3
-            elif c == "H":
-                x = float(toks[i + 1])
-                i += 2
-            else:
-                y = float(toks[i + 1])
-                i += 2
-            if c == "M":
-                rings.append([])
-            rings[-1].append((x, y))
-        out.append((rgb, rings))
-    return out
+    for p in points:
+        loc, n = nearest(p)
+        out.append(float(np.dot(np.subtract(p, loc), n)))
+    return min(out)
 
 
-def raster(paths, px, ss=4):
-    """RGBA float array (px, px, 4) of the paths on a 100 x 100 viewBox, rows top down, even-odd fill."""
-    import numpy as np
+def signed_distance(tree, p, tie=1e-6):
+    """(signed distance of p off the surface of tree, nearest point, face index). Where the nearest point is an edge
+    or a vertex shared by faces facing different ways (a fold of a posed mesh) the sign follows the sum of their
+    normals, not whichever face the tree returns first."""
+    from mathutils import Vector
 
-    n = px * ss
-    c = (np.arange(n) + 0.5) * (100.0 / n)
-    gx, gy = np.meshgrid(c, c)
-    img = np.zeros((px, px, 4))
-    for rgb, rings in paths:
-        inside = np.zeros((n, n), bool)
-        for ring in rings:
-            for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-                if y0 == y1:
-                    continue
-                cross = (y0 > gy) != (y1 > gy)
-                xs = x0 + (gy - y0) * (x1 - x0) / (y1 - y0)
-                inside ^= cross & (gx < xs)
-        a = inside.reshape(px, ss, px, ss).mean(axis=(1, 3))[..., None]
-        img[..., :3] = img[..., :3] * (1 - a) + np.array(rgb) / 255.0 * a
-        img[..., 3:] = img[..., 3:] * (1 - a) + a
-    return img
+    p = Vector(p)
+    loc, nrm, fi, d = tree.find_nearest(p)
+    n = Vector((0.0, 0.0, 0.0))
+    for q, nq, _, _ in tree.find_nearest_range(p, d + tie):
+        if (q - loc).length < tie:
+            n += nq
+    return (p - loc).dot(n.normalized() if n.length > 1e-9 else nrm), loc, fi
 
 
-def textures(logos, folder):
-    """Write T_SBO_Underwear_A.png and _N.png. logos: (u, v, size in uv) of each logo centre."""
+def strap_area(names, side):
+    """Indices of the groups (names) a strap on Eve's side (1 left, -1 right) keeps: STRAP_AREA, its own side or
+    the middle."""
+    other = "-R-" if side == 1 else "-L-"
+    return [i for i, n in enumerate(names) if STRAP_AREA.search(n) and not ARM_GROUPS.search(n) and other not in n]
+
+
+def strap_weights(mix, keep, base=None):
+    """A strap's weights: only the groups keep of mix, scaled to sum 1. With none of them in mix the strap hangs
+    evenly on base (its clavicle and Spine2; default keep)."""
+    out = {g: x for g, x in mix.items() if g in keep}
+    total = sum(out.values())
+    if total < 1e-6:
+        base = keep if base is None else base
+        return {g: 1.0 / len(base) for g in base}
+    return {g: x / total for g, x in out.items()}
+
+
+def strap_blend(mix, keep, t, base=None):
+    """Weights of a strap vertex: mix (the skin under it) blended to strap_weights(mix, keep, base) by t (0 to 1).
+    The sum stays that of mix (1)."""
+    strap = strap_weights(mix, keep, base)
+    total = sum(mix.values())
+    return {g: (1 - t) * mix.get(g, 0.0) + t * strap.get(g, 0.0) * total for g in set(mix) | set(strap)}
+
+
+def clear_mix(w, ws, ys, sdist, clear, steps=10):
+    """The share t (0 to 1, in steps) of the weights ws mixed into w ((1 - t) w + t ws) that keeps a vertex clear in
+    every pose: ys[q] holds the vertex as each group's bone moves it in pose q (groups x 3), sdist(q, p) is the
+    signed distance of p to the posed skin. The smallest t with clear in all poses, else the t whose worst pose is the
+    least deep."""
+    best_t, best = 0.0, None
+    for t in np.linspace(0.0, 1.0, steps + 1):
+        m = (1.0 - t) * w + t * ws
+        worst = min(sdist(q, m @ y / m.sum()) for q, y in enumerate(ys))
+        if worst >= clear:
+            return float(t)
+        if best is None or worst > best + 1e-6:
+            best_t, best = float(t), worst
+    return best_t
+
+
+def spread(d, fixed, i, j, rings, keep=0.6):
+    """A weight change d (vertices x groups) set on the fixed vertices, carried rings edges out over the edges (i, j):
+    each pass a free vertex takes keep times the mean of its neighbours' change."""
+    deg = np.maximum(np.bincount(i, minlength=len(d)), 1)[:, None]
+    for _ in range(rings):
+        acc = np.zeros_like(d)
+        np.add.at(acc, i, d[j])
+        d = np.where(fixed[:, None], d, keep * acc / deg)
+    return d
+
+
+# the gusset across the cleft (brief.build's g.bridge): the largest weight step (L1, weight_jump) between two of its
+# joined vertices. Task 3i: 0.906 with each vertex on the skin nearest its own place (one buttock or the other, a
+# vertex apart: the sheet tears in the wide stance), 0.396 with brief.bridge_mirror (the steps left lie near the leg
+# edges, where the sheet keeps its own weights to move with the bindings)
+BRIDGE_JUMP = 0.45
+# the same step within the sheet over the cleft (brief.build's g.span) once span_weights fairs it: 0.231 (task 3i; the
+# largest steps lie where it meets the sheet kept round it)
+SPAN_JUMP = 0.3
+
+
+def span_weights(w, free, i, j):
+    """Weights (vertices x groups) with the free vertices' rows harmonic over the edges (i, j, both ways): each the
+    mean of its neighbours' rows, the other rows fixed (one linear solve). Over a sheet that spans the cleft (brief
+    g.span) the weights then run smoothly from the sheet's own round it, the two hips meeting with no step in the
+    middle. Capped to MAX_INFLUENCES."""
+    w = np.array(w, float)
+    f = np.nonzero(free)[0]
+    at = np.full(len(w), -1)
+    at[f] = np.arange(len(f))
+    e = free[i]
+    a, b = at[i[e]], j[e]
+    A = np.zeros((len(f), len(f)))
+    np.add.at(A, (a, a), 1.0)
+    inner = free[b]
+    np.add.at(A, (a[inner], at[b[inner]]), -1.0)
+    B = np.zeros((len(f), w.shape[1]))
+    np.add.at(B, a[~inner], w[b[~inner]])
+    w[f] = np.linalg.solve(A, B)
+    return cap_weights(w, MAX_INFLUENCES)
+
+
+def weight_jump(rows, edges):
+    """The largest L1 difference between the weight rows (dicts group -> weight) of two vertices an edge joins."""
+    return max((sum(abs(rows[a].get(k, 0.0) - rows[b].get(k, 0.0)) for k in set(rows[a]) | set(rows[b]))
+                for a, b in edges), default=0.0)
+
+
+def tie_weights(w, follow):
+    """w (vertices x groups) with each follower's row the blend of its anchors' rows. follow: (k, anchors, bary)
+    per follower: the brief's sheet under a leg binding moves with the binding face over it."""
+    w = w.copy()
+    for k, bs, bw in follow:
+        w[k] = np.asarray(bw, float) @ w[list(bs)]
+    return w
+
+
+def tie_needs(d, fixed, follow):
+    """A follower's weight change (d, fixed: settle_brief's round) moved onto its anchors: each anchor takes the
+    bary-weighted mean of its followers' changes, with its own change (weight 1) in that mean when it is fixed too.
+    The followers take theirs back through tie_weights."""
+    acc, tot = np.zeros_like(d), np.zeros(len(d))
+    for k, bs, bw in follow:
+        if fixed[k]:
+            for b, x in zip(bs, bw):
+                acc[b] += x * d[k]
+                tot[b] += x
+    hit = tot > 0
+    d = d.copy()
+    own = fixed[hit].astype(float)
+    d[hit] = (own[:, None] * d[hit] + acc[hit]) / (own + tot[hit])[:, None]
+    fixed = fixed | hit
+    return d, fixed
+
+
+def cap_weights(w, n, floor=1e-4):
+    """Weights (vertices x groups) with at most n groups per vertex and none under floor, each row summing to 1."""
+    w = np.clip(w, 0.0, None)
+    np.put_along_axis(w, np.argsort(-w, 1)[:, n:], 0.0, 1)
+    w[w < floor] = 0.0
+    return w / w.sum(1, keepdims=True)
+
+
+def settle_brief(body, arm, panty, piece_slots, drop, follow=(), bridge=(), bridge_clear=0.0):
+    """Settle the brief's weights in the review poses (module docstring). panty: the brief's material slot,
+    piece_slots: the bra's and the brief's (not skin), drop: the arm group indices. follow: (body vertex, its
+    anchors' body vertices, bary) per sheet vertex under a leg binding (brief.build's g.follow): it keeps the
+    weights of the binding point over it (tie_weights) and its needs go to the binding (tie_needs). bridge: the body
+    vertices of the gusset that spans the cleft (brief.build's g.bridge): in every pose they keep bridge_clear or more
+    off the posed skin and cover. Returns stats for the JSON."""
     import bpy
-    import numpy as np
+    from mathutils import Matrix, Quaternion, Vector
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
 
-    with open(LOGO_SVG) as f:
-        paths = svg_paths(f.read())
-    col = np.zeros((TEX, TEX, 3)) + np.array(DARK) / 255.0
-    col[:int(0.04 * TEX)] = np.array(GOLD) / 255.0  # trim strip
-    height = np.zeros((TEX, TEX))
-    for u, v, size in logos:
-        px = int(round(size * TEX))
-        tile = raster(paths, px)[::-1]  # rows bottom up, like the image and v
-        r0, c0 = int(round(v * TEX)) - px // 2, int(round(u * TEX)) - px // 2
-        a = tile[..., 3:]
-        col[r0:r0 + px, c0:c0 + px] = col[r0:r0 + px, c0:c0 + px] * (1 - a) + tile[..., :3] * a
-        height[r0:r0 + px, c0:c0 + px] = np.maximum(height[r0:r0 + px, c0:c0 + px], a[..., 0])
-    # raised print: tangent normal from the height slope, DirectX green (UE): +y is down the image, v up
-    dv, du = np.gradient(height)
-    nrm = np.dstack([-du * 2.0, dv * 2.0, np.ones_like(height)])
-    nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
-    for name, rgb in (("T_SBO_Underwear_A", col), ("T_SBO_Underwear_N", nrm * 0.5 + 0.5)):
-        img = bpy.data.images.new(name, TEX, TEX, alpha=False)
-        if name.endswith("_N"):
-            img.colorspace_settings.name = "Non-Color"
-        img.pixels.foreach_set(np.dstack([rgb, np.ones((TEX, TEX))]).astype(np.float32).ravel())
-        img.filepath_raw = os.path.join(folder, name + ".png")
-        img.file_format = "PNG"
-        img.save()
+    me, pb, aw = body.data, arm.pose.bones, arm.matrix_world
+    groups = [g.name for g in body.vertex_groups]
+    kept = {b.name: b.matrix_basis.copy() for b in pb}
+
+    def rot_world(n, q):
+        bpy.context.view_layer.update()
+        mw = aw @ pb[n].matrix
+        h = mw.translation.copy()
+        pb[n].matrix = aw.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ mw)
+
+    def evaluated():
+        bpy.context.view_layer.update()
+        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        m = ev.to_mesh()
+        co = np.array([tuple(ev.matrix_world @ v.co) for v in m.vertices])
+        ev.to_mesh_clear()
+        return co
+
+    for b in pb:
+        b.matrix_basis = Matrix()
+    rest = evaluated()
+    vids = np.array(sorted({i for p in me.polygons if p.material_index == panty for i in p.vertices}))
+    at = {v: k for k, v in enumerate(vids)}
+    bfaces = [[at[i] for i in p.vertices] for p in me.polygons if p.material_index == panty]
+    sfaces = [list(p.vertices) for p in me.polygons if p.material_index not in piece_slots]
+    ii = np.array([f[k] for f in bfaces for k in range(len(f))] + [f[k - 1] for f in bfaces for k in range(len(f))])
+    jj = np.array([f[k - 1] for f in bfaces for k in range(len(f))] + [f[k] for f in bfaces for k in range(len(f))])
+    w_all = np.zeros((len(me.vertices), len(groups)))
+    for v in me.vertices:
+        for g in v.groups:
+            w_all[v.index, g.group] = g.weight
+    x = np.c_[rest[vids], np.ones(len(vids))]
+    ys, trees, posed_co = [], [], []
+    for _, aims, bend in POSES:
+        for b in pb:
+            b.matrix_basis = Matrix()
+        for side, y in (("L", 1.0), ("R", -1.0)):
+            for bone, child, (dx, dy, dz) in aims:
+                n, c = "Bip001-%s-%s" % (side, bone), "Bip001-%s-%s" % (side, child)
+                bpy.context.view_layer.update()
+                cur = ((aw @ pb[c].head) - (aw @ pb[n].head)).normalized()
+                rot_world(n, cur.rotation_difference(Vector((dx, dy * y, dz)).normalized()))
+        if bend:
+            rot_world("Bip001-Spine1", Quaternion((0.0, 1.0, 0.0), math.radians(bend)))
+        bpy.context.view_layer.update()
+        mats = np.array([np.array(aw @ pb[g].matrix @ arm.data.bones[g].matrix_local.inverted() @ aw.inverted())
+                         if g in pb else np.eye(4) for g in groups])
+        ys.append(np.einsum("gab,nb->nga", mats, x)[:, :, :3])
+        co = evaluated()
+        posed_co.append(co)
+        trees.append(BVHTree.FromPolygons([Vector(c) for c in co], sfaces))
+    for b in pb:
+        b.matrix_basis = kept[b.name]
+    bpy.context.view_layer.update()
+
+    def sdist(q, p):
+        return signed_distance(trees[q], p)[0]
+
+    def posed(w, q):
+        return np.einsum("ng,nga->na", w, ys[q]) / w.sum(1, keepdims=True)
+
+    fol = [(at[a], [at[b] for b in bs], bw) for a, bs, bw in follow]
+    w0 = w_all[vids]
+    w = cap_weights(tie_weights(w0, fol), MAX_INFLUENCES) if fol else w0.copy()
+    zone = x[:, 2] < SETTLE_Z_M
+    for _ in range(SETTLE_ROUNDS):
+        d, fixed = np.zeros_like(w), np.zeros(len(vids), bool)
+        for q in range(len(POSES)):
+            pts = posed(w, q)
+            for k in np.nonzero(zone & ~fixed)[0]:
+                sd, loc, fi = signed_distance(trees[q], pts[k])
+                if sd >= SETTLE_CLEAR_M:
+                    continue
+                f = sfaces[fi]
+                bary = poly_3d_calc([Vector(posed_co[q][i]) for i in f], loc)
+                ws = sum(b * w_all[i] for b, i in zip(bary, f))
+                ws[list(drop)] = 0.0
+                ws = ws / ws.sum()
+                t = clear_mix(w[k], ws, [y[k] for y in ys], sdist, SETTLE_CLEAR_M)
+                if t > 0:
+                    d[k], fixed[k] = t * (ws - w[k]), True
+        if not fixed.any():
+            break
+        d, fixed = tie_needs(d, fixed, fol)
+        w = w + spread(d, fixed, ii, jj, SETTLE_RINGS)
+        w = cap_weights(tie_weights(w, fol) if fol else w, MAX_INFLUENCES)
+    for k, v in enumerate(vids):
+        if np.abs(w[k] - w0[k]).sum() < 1e-6:
+            continue
+        for g in list(me.vertices[v].groups):
+            body.vertex_groups[g.group].remove([int(v)])
+        for g in np.nonzero(w[k])[0]:
+            body.vertex_groups[int(g)].add([int(v)], float(w[k, g]), "REPLACE")
+    stats = {"brief_settled_verts": int((np.abs(w - w0).sum(1) > 1e-6).sum()), "brief_tied_verts": len(fol)}
+    fz = np.array([x[f, 2].mean() for f in bfaces])
+    for q, (name, _, _) in enumerate(POSES):
+        pts = posed(w, q)
+        under = np.array([sdist(q, p) < 0 for p in pts])
+        crossing = {a for a, _ in BVHTree.FromPolygons([Vector(p) for p in pts], bfaces).overlap(trees[q])}
+        gusset = sum(len(bfaces[a]) - 2 for a in crossing if fz[a] < GUSSET_Z_M)
+        stats["brief_%s_under" % name] = int(under.sum())
+        stats["brief_%s_crossing_tris" % name] = sum(len(bfaces[a]) - 2 for a in crossing)
+        stats["brief_%s_gusset_crossing_tris" % name] = gusset
+        stats["brief_%s_gusset_under" % name] = int((under & (x[:, 2] < GUSSET_Z_M)).sum())
+        stats["brief_%s_shift_max_mm" % name] = round(float(np.linalg.norm(pts - posed(w0, q), axis=1).max()) * 1000, 2)
+        assert gusset == 0 and not (under & (x[:, 2] < GUSSET_Z_M)).any(), ("brief gusset in the " + name, stats)
+        if len(bridge):
+            low = min(sdist(q, pts[at[b]]) for b in bridge)
+            stats["brief_%s_bridge_min_mm" % name] = round(low * 1000, 3)
+            assert low >= bridge_clear, ("the gusset bridge comes near the body in the " + name, stats)
+    return stats
 
 
 def main():
@@ -286,11 +347,13 @@ def main():
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     from mathutils.interpolate import poly_3d_calc
-    from mathutils.kdtree import KDTree
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import bra
+    import bra_tex
+    import brief
+    import brief_tex
     from bake import export_sbfbx
-    from cover import flatten
 
     src, out = sys.argv[sys.argv.index("--") + 1:][:2]
     factory = set(bpy.data.objects.keys())
@@ -313,8 +376,13 @@ def main():
     scale = mw.to_scale()[0]  # mesh units to metres
     inv = mw.inverted()
     gid = {g.name: g.index for g in body.vertex_groups}
-    for g in BRA_GROUPS + PANTY_GROUPS:
+    for g in STRAP_GROUPS[1] + STRAP_GROUPS[-1]:
         assert g in gid, g
+    area = {side: strap_area([g.name for g in body.vertex_groups], side) for side in (1, -1)}
+    garment, bra_stats, *_ = bra.build(body)
+    texel = bra.uv_layout(garment)
+    pants, brief_stats, *_ = brief.build(body)
+    texel_b = brief.uv_layout(pants)
 
     bm = bmesh.new()
     bm.from_mesh(me)
@@ -323,177 +391,95 @@ def main():
     dl = bm.verts.layers.deform.active
     uvl = bm.loops.layers.uv.active
     faces = [f for f in bm.faces if f.material_index in skin]
-    table = [[((mw @ v.co).z, dict(v[dl])) for v in f.verts] for f in faces]
     skin_tree = BVHTree.FromPolygons([v.co for v in bm.verts], [[v.index for v in f.verts] for f in faces])
-    # pasty centres (mesh space): the middle of each side's chest cover, moved onto the skin
-    chest = [v.co for v in {v for f in bm.faces if f.material_index == names.index(COVER) for v in f.verts}
-             if (mw @ v.co).z > 1.1]
-    pasties = [skin_tree.find_nearest(sum(side, Vector()) / len(side))[0]
-               for side in ([p for p in chest if (mw @ p).y > 0], [p for p in chest if (mw @ p).y < 0])]
+    # the brief also takes weights from the cover under its gusset: the two move as one and never cross
+    covered = faces + [f for f in bm.faces if f.material_index == names.index(COVER)]
+    cover_tree = BVHTree.FromPolygons([v.co for v in bm.verts], [[v.index for v in f.verts] for f in covered])
     drop = {g.index for g in body.vertex_groups if ARM_GROUPS.search(g.name)}
-    logos, counts = [], {}
-    for piece, groups, edges, off in ((BRA, BRA_GROUPS, BRA_EDGES, BRA_OFFSET_M),
-                                      (PANTY, PANTY_GROUPS, PANTY_EDGES, PANTY_OFFSET_M)):
-        # the weights pick the faces in a band a little wider than the piece. Two cuts then give straight edges.
-        ends = [z + k * x for z, k in edges for x in X_SPAN_M]
-        sel = [faces[i] for i in region_faces(min(ends) - MARGIN_M, max(ends) + MARGIN_M, table,
-                                              {gid[g] for g in groups})]
-        verts = {v for f in sel for v in f.verts}
-        dup = bmesh.ops.duplicate(bm, geom=list(verts) + list({e for f in sel for e in f.edges}) + sel)
-        for g in dup["geom"]:
-            if isinstance(g, bmesh.types.BMFace):
-                g.material_index = slot[piece]
-            if not isinstance(g, bmesh.types.BMVert):
-                g.smooth = True  # the skin's sharp edges (nipple fan, seams) would show as creases
+    counts = {}
 
-        def piece_faces():
-            return [f for f in bm.faces if f.material_index == slot[piece]]
-
-        def geom():
-            return list({x for f in piece_faces() for x in list(f.verts) + list(f.edges)}) + piece_faces()
-
-        bmesh.ops.remove_doubles(bm, verts=list({v for f in piece_faces() for v in f.verts}),
-                                 dist=WELD_M / scale)  # UV seams of the body are split vertices
-        # signed distance above an edge plane z = z0 + k x, in metres
-        planes = [(Vector((0, 0, z)), Vector((-k, 0, 1)).normalized()) for z, k in edges]
-        if piece == BRA:  # more top planes: the armholes
-            x0, y0, z0, a, b = BRA_ARMHOLE
-            planes += [(Vector((x0, s * y0, z0)), Vector((-a, s * b, 1)).normalized()) for s in (1, -1)]
-
-        def above(p, i):
-            return (p - planes[i][0]).dot(planes[i][1])
-
-        # cut in mesh space: the bottom and top edge, then the trim loops TRIM_M inside them
-        tops = range(1, len(planes))
-        for i, shift, cut_off in ([(i, 0, "outer") for i in tops] + [(0, 0, "inner"), (0, TRIM_M, None)]
-                                  + [(i, -TRIM_M, None) for i in tops]):
-            co, no = planes[i][0] + planes[i][1] * shift, planes[i][1]
-            bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=inv @ co, plane_no=mw.to_3x3().transposed() @ no,
-                                   clear_outer=cut_off == "outer", clear_inner=cut_off == "inner")
-        # the cuts leave slivers where they pass close to a vertex. They would shade dark.
-        bmesh.ops.remove_doubles(bm, verts=list({v for f in piece_faces() for v in f.verts}), dist=SLIVER_M / scale)
-        # weight noise leaves small islands beside the piece: keep the parts with at least 2 % of its faces
-        new = piece_faces()
-        for isl in islands(new):
-            if len(isl) < 0.02 * len(new):
-                bmesh.ops.delete(bm, geom=isl, context="FACES")
-        new = piece_faces()
-        nv = list({v for f in new for v in f.verts})
-        trim = {f for f in new if above(mw @ f.calc_center_median(), 0) < TRIM_M
-                or max(above(mw @ f.calc_center_median(), i) for i in tops) > -TRIM_M}
-        hem = {v for v in nv if v.is_boundary and above(mw @ v.co, 0) < SLIVER_M} if piece == PANTY else set()
-        bm.normal_update()
-        tension(nv, (off - CLEAR_M) / scale, skin_tree, 2 * (off + SOLID_M) / scale)  # the offset comes after it
-        bm.normal_update()
-        for c in pasties if piece == BRA else ():
-            normal = sum((v.normal for v in nv if (v.co - c).length * scale < CAP_M), Vector()).normalized()
-            # the breast around the tip, not the chest under it or the other breast
-            zone = [v for v in nv if (v.co - c).length * scale < 1.5 * CAP_BLEND_M and v.normal.dot(normal) > 0.6]
-            for v, q in zip(zone, cap([v.co for v in zone], c, normal, CAP_M / scale, CAP_BLEND_M / scale)):
-                counts["bra_cap_lift_mm"] = max(counts.get("bra_cap_lift_mm", 0.0),
-                                                round((Vector(q) - v.co).length * scale * 1000, 3))
-                v.co = q
-        extra = dict.fromkeys(nv, 0.0)  # offset added over the crotch plate, in mesh units
-        if piece == PANTY:
-            c = inv @ Vector(CROTCH_C)
-            disc = {f for f in new if all((v.co - c).length * scale < CROTCH_FAIR_M for v in f.verts)}
-            before = {v: (v.co.copy(), v.normal.copy()) for f in disc for v in f.verts}
-            flatten(bm, disc, scale, 2)
-            for v, (p, _) in before.items():
-                t = min(max((CROTCH_FAIR_M - (p - c).length * scale) / (CROTCH_FAIR_M - CROTCH_KEEP_M), 0.0), 1.0)
-                v.co = p.lerp(v.co, t * t * (3 - 2 * t))
-            depth = max(max((p - v.co).dot(n) for v, (p, n) in before.items()), 0.0)
-            hem_tree = KDTree(len(hem))
-            for i, v in enumerate(hem):
-                hem_tree.insert(v.co, i)
-            hem_tree.balance()
-            for v in nv:
-                extra[v] = crotch_lift(depth, (v.co - c).length * scale, hem_tree.find(v.co)[2] * scale)
-            counts["panty_crotch_lift_mm"] = round(depth * scale * 1000, 3)
-        bm.normal_update()
-        for v in nv:
-            v.co += v.normal * (off / scale + extra[v])
-        # in the tight fold under the breasts a lift runs almost along the chest and can end just behind it
-        pushed = 0
-        for v in nv:
-            loc, _, i, _ = skin_tree.find_nearest(v.co)
-            if (v.co - loc).dot(faces[i].normal) < CLEAR_M / scale:
-                v.co = loc + faces[i].normal * (CLEAR_M / scale)
-                pushed += 1
-        for v in hem:  # the leg hem closes onto the skin
-            loc, _, i, _ = skin_tree.find_nearest(v.co)
-            v.co = loc + faces[i].normal * (HEM_M / scale)
-
-        # UVs: cylinder around a vertical axis, front centre at u 0.5, square texels under the logo
-        w = [mw @ v.co for v in nv]
-        cx, cy = (min(p.x for p in w) + max(p.x for p in w)) / 2, 0.0  # the body is symmetric about y 0
-        front = [p for p in w if abs(p.y) < 0.01 and p.x > cx]
-        if piece == BRA:  # centre gore: the middle of the front centre line
-            z_logo = (min(p.z for p in front) + max(p.z for p in front)) / 2
-        else:  # panty front, below the waist edge and its trim
-            z_logo = max(p.z for p in front) - TRIM_M - LOGO_M[piece] * 0.7
-        near = [p for p in front if abs(p.z - z_logo) < LOGO_M[piece] / 2]
-        r_front = sum(p.x - cx for p in near) / len(near)  # radius under the logo
-        s = 1.0 / (2 * math.pi * r_front)  # uv per metre
-        z0 = min(p.z for p in w)
-        v0, v1 = V_RANGE[piece]
-        assert (max(p.z for p in w) - z0) * s < v1 - v0, (piece, "taller than its texture half", s)
-        for f in new:
-            uv = []
-            for loop in f.loops:
-                p = mw @ loop.vert.co
-                uv.append([0.5 + math.atan2(p.y - cy, p.x - cx) / (2 * math.pi), v0 + (p.z - z0) * s])
-            if max(c[0] for c in uv) - min(c[0] for c in uv) > 0.5:  # face across the back seam
-                for c in uv:
-                    c[0] += c[0] < 0.5  # u past 1 repeats into the flat base
-            for loop, c in zip(f.loops, uv):
-                loop[uvl].uv = (c[0], TRIM_V) if f in trim else c
-        logos.append((0.5, v0 + (z_logo - z0) * s, LOGO_M[piece] * s))
-
-        # shell: a copy pushed SOLID_M out along the normals is the outside. The piece flipped is the inside.
-        # A quad along each open edge closes them (a, b in the face's own loop order make it face outward).
-        bm.normal_update()
-        rims = [(lp.vert, lp.link_loop_next.vert, lp[uvl].uv.copy(), lp.link_loop_next[uvl].uv.copy())
-                for f in new for lp in f.loops if lp.edge.is_boundary]
-        dup = bmesh.ops.duplicate(bm, geom=list(nv) + list({e for f in new for e in f.edges}) + new)
-        vmap = dup["vert_map"]
-        for v in nv:
-            vmap[v].co = v.co + v.normal * (SOLID_M / scale)
-        bmesh.ops.reverse_faces(bm, faces=new)
-        for a, b, uv1, uv2 in rims:
-            f = bm.faces.new((a, b, vmap[b], vmap[a]))
-            f.material_index, f.smooth = slot[piece], True
-            for lp, uv in zip(f.loops, (uv1, uv2, uv2, uv1)):
-                lp[uvl].uv = uv
-        # weights: interpolated from the nearest skin face, like a data transfer with nearest face interpolated
-        # inside: the flipped copy of the piece, the side that faces the skin. It must stay off the skin.
-        name = piece.split("_")[-1].lower()
-        inside = {v for f in new for v in f.verts}
-        clear = []
-        for v in {v for f in piece_faces() for v in f.verts}:
-            loc, _, i, _ = skin_tree.find_nearest(v.co)
-            f = faces[i]
+    # the bra and the brief: their faces in mesh space, UVs from their uv_layout, weights from the skin under each
+    # anchor
+    pieces = (("bra", BRA, garment, bra_tex, texel, skin_tree, faces),
+              ("brief", PANTY, pants, brief_tex, texel_b, cover_tree, covered))
+    for name, slot_name, g, tex, tx, src_tree, src in pieces:
+        gverts = [bm.verts.new(inv @ Vector(p)) for p in g.v]
+        for fc, uv in zip(g.f, g.uv):
+            f = bm.faces.new([gverts[i] for i in fc])
+            f.material_index, f.smooth = slot[slot_name], True
+            for lp, c in zip(f.loops, uv):
+                lp[uvl].uv = c
+        if name == "brief":  # the sheet under the leg bindings follows them (settle_brief)
+            bm.verts.index_update()
+            follow = [(gverts[k].index, [gverts[b].index for b in bs], bw) for k, bs, bw in g.follow]
+            bridge = [gverts[k].index for k in g.bridge]
+        for n, (v, a, side, t) in enumerate(zip(gverts, g.anchor, g.strap, g.strap_t)):
             mix = {}
-            for u, k in zip(f.verts, poly_3d_calc([u.co for u in f.verts], loc)):
-                for g, x in u[dl].items():
-                    mix[g] = mix.get(g, 0.0) + k * x
+            for p, share in g.blend.get(n, ((a, 1.0),)):
+                loc, _, i, _ = src_tree.find_nearest(inv @ Vector(p))
+                f = src[i]
+                for u, k in zip(f.verts, poly_3d_calc([u.co for u in f.verts], loc)):
+                    for gr, x in u[dl].items():
+                        mix[gr] = mix.get(gr, 0.0) + share * k * x
             mix = keep_weights(mix, drop)
+            if side:
+                mix = strap_blend(mix, area[side], t, [gid[gr] for gr in STRAP_GROUPS[side]])
             v[dl].clear()
-            for g, x in mix.items():
+            for gr, x in mix.items():
                 if x > 1e-4:
-                    v[dl][g] = x
-            assert v[dl], (piece, "vertex without weights")
-            if v in inside:
-                clear.append((v.co - loc).dot(f.normal) * scale)
-        counts[name + "_faces"] = len(piece_faces())
-        counts[name + "_min_clearance_mm"] = round(min(clear) * 1000, 3)
-        counts[name + "_pushed_off_skin"] = pushed
-        assert min(clear) > 0, (piece, "inside the skin", min(clear))
+                    v[dl][gr] = x
+            assert v[dl] and abs(sum(v[dl].values()) - 1.0) < 0.01, (name + " vertex weights", dict(v[dl]))
+            assert not any(gr in drop for gr in v[dl].keys()), (name + " vertex on an arm group", dict(v[dl]))
+        if name == "brief" and g.span:  # the sheet over the cleft: weights faired from the sheet round it
+            groups = sorted({gr for v in gverts for gr in v[dl].keys()})
+            col = {gr: c for c, gr in enumerate(groups)}
+            w = np.zeros((len(gverts), len(groups)))
+            for k, v in enumerate(gverts):
+                for gr, x in v[dl].items():
+                    w[k, col[gr]] = x
+            pairs = {(min(a, b), max(a, b)) for fc in g.f for a, b in zip(fc, fc[1:] + fc[:1])}
+            ei = np.array([a for a, b in pairs] + [b for a, b in pairs])
+            ej = np.array([b for a, b in pairs] + [a for a, b in pairs])
+            free = np.zeros(len(gverts), bool)
+            free[g.span] = True
+            w = span_weights(w, free, ei, ej)
+            for k in g.span:
+                gverts[k][dl].clear()
+                for c in np.nonzero(w[k])[0]:
+                    gverts[k][dl][groups[c]] = float(w[k, c])
+            counts["brief_span_verts"] = len(g.span)
+            on = set(g.span)
+            jump = weight_jump({k: dict(gverts[k][dl]) for k in on},
+                               {(a, b) for a, b in pairs if a in on and b in on})
+            counts["brief_span_weight_jump"] = round(jump, 3)
+            assert jump <= SPAN_JUMP, ("the sheet over the cleft steps between its vertices' weights", jump)
+        if name == "brief":  # the gusset across the cleft moves as one piece: no weight step between its vertices
+            on = set(g.bridge)
+            edges = {(min(a, b), max(a, b)) for fc in g.f for a, b in zip(fc, fc[1:] + fc[:1]) if a in on and b in on}
+            jump = weight_jump({k: dict(gverts[k][dl]) for k in on}, edges)
+            counts["brief_bridge_weight_jump"] = round(jump, 3)
+            assert jump <= BRIDGE_JUMP, ("the gusset across the cleft steps between the hips' weights", jump)
+
+        def nearest(p, tree=src_tree, src=src):  # the brief's surface under it is the skin and the cover
+            loc, _, i, _ = tree.find_nearest(p)
+            return loc, src[i].normal
+
+        clear = min_clearance([v.co for v in gverts], nearest) * scale
+        counts[name + "_tris"] = g.tris()
+        counts[name + "_min_clearance_mm"] = round(clear * 1000, 3)
+        counts[name + "_px_per_cm"] = round(tx * tex.SIZE / 100, 1)
+        assert clear > 0, (name + " inside the skin or the cover", clear)
+        if name == "brief":  # the brief's sheet keeps brief.CLEAR_M at rest (push_out); 1 micrometre of rounding
+            assert clear >= brief.CLEAR_M - 1e-6, ("brief closer than CLEAR_M to the skin or the cover", clear)
+    counts.update(bra_stats)
+    counts["bra_ring_tab_v"] = [[round(float(c), 6) for c in garment.v[i]] for i in garment.ring_tab]  # strap_sweep
+    counts.update({"brief_" + k: x for k, x in brief_stats.items()})
 
     bm.to_mesh(me)
     bm.free()
     names = [m.name for m in me.materials]
     assert names == [BASE, EVE43, DETAIL, COVER, BRA, PANTY], names
+    counts.update(settle_brief(body, arm, slot[PANTY], set(slot.values()), drop, follow, bridge, brief.CLEAR_M))
     # the FBX carries custom normals: the new faces copied the skin's. They get the normals of their own shape.
     nrm = [tuple(n.vector) for n in me.corner_normals]
     with bpy.context.temp_override(object=body, active_object=body):
@@ -505,11 +491,26 @@ def main():
                 nrm[li] = auto[li]
     me.normals_split_custom_set(nrm)
 
-    textures(logos, os.path.dirname(os.path.abspath(out)))
-    export_sbfbx(bpy, [body], arm, out)
+    bra_tex.write(garment, texel, body, os.path.dirname(os.path.abspath(out)))
+    brief_tex.write(pants, texel_b, body, os.path.dirname(os.path.abspath(out)))
+    tmp = os.path.join(os.path.dirname(os.path.abspath(out)), "~" + os.path.basename(out))
+    export_sbfbx(bpy, [body], arm, tmp)
+    os.replace(tmp, out)  # another build may read the body: it never sees half a file
     with open(os.path.splitext(out)[0] + "_underwear.json", "w") as f:
         json.dump(counts, f, indent=1)
-    print("UNDERWEAR", counts, "logos (u, v, size)", [tuple(round(x, 4) for x in lg) for lg in logos])
+    print("UNDERWEAR", counts)
+    spot_gate(out)
+
+
+def spot_gate(out, check=None):
+    """The areola check (spot_check.check, or check) on the file that ships, into <out without extension>_spot.json:
+    fails the build on its failures. It clears the scene: the build is done."""
+    if check is None:
+        import spot_check
+
+        check = spot_check.check
+    bad = check(out, os.path.splitext(out)[0] + "_spot.json")
+    assert not bad, ("spot_check", bad)
 
 
 if __name__ == "__main__":
