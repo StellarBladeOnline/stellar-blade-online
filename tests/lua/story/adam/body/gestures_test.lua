@@ -37,7 +37,7 @@ local bare=G.new({anim=function() return anim end,clip=function() return nil end
     now=function() return t end})
 ok,why=bare.show('nod') assert(ok==false and why:find('no clip'),'the clip is not in')
 calls={} t=t+20 assert(not pcall(g.show,'nod') and #calls==1) for _=1,20 do t=t+0.25 g.tick() end assert(#calls==1)
-assert(G.pick('x_01',1)=='nod' and G.pick('x_01',4)=='guide' and G.pick('x_01',9)=='talk')
+assert(G.pick('x_01',1)=='nod' and G.pick('x_01',4)=='talk' and G.pick('x_01',9)=='talk')
 local T=require('ui.text').en.adam.talk
 for _,s in ipairs({'none','first'}) do for i in ipairs(T[s]) do assert(G.path(G.LINES[('%s_%02d'):format(s,i)])) end end
 for _,p in ipairs(G.paths()) do assert(Keep.path_ok(p),p) end

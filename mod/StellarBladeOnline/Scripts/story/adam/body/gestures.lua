@@ -13,12 +13,13 @@ Gestures.EARLY=0.55 -- s before a gesture's end its idle starts: one blend and o
 Gestures.LOOPS=1048576 -- An idle looped this often holds for hours (LoopCount 0 gives no montage).
 Gestures.IDLE='N_Adam_Idle'
 -- The clip's file and its length in s.
-Gestures.CLIPS={talk={'N_Adam_Talk_01',7.77},talk2={'N_Adam_Talk_03',9.4},
+-- talk: N_Adam_Talk_01 hardly moves (seen in game on 21 December 2026). guide points over his shoulder, to the pod.
+Gestures.CLIPS={talk={'N_Adam_Talk_03',9.4},
     notice={'Social_New/N_Adam_Talk_Notice',4.37},guide={'Social_New/N_Adam_Talk_Guide',3.07},
     nod={'N_Adam_Stand_Affirm2',1.5},no={'Social_New/N_Adam_Talk_Denial',3.33},
     bow={'Social_New/N_Adam_Talk_Bow',4.67}}
 -- talk.lua's lines, <set>_<number>. A line without one goes by its length.
-Gestures.LINES={first_01='notice',first_02='talk',none_01='no'}
+Gestures.LINES={first_01='notice',first_02='guide',none_01='no'}
 local function path(file) return Gestures.DIR..file..'.'..file:match('[^/]+$') end
 Gestures.IDLE_PATH=path(Gestures.IDLE)
 function Gestures.path(name) return Gestures.CLIPS[name] and path(Gestures.CLIPS[name][1]) or nil end
@@ -30,7 +31,7 @@ function Gestures.paths()
 end
 -- The gesture of the line key that shows for secs s.
 function Gestures.pick(key,secs)
-    return Gestures.LINES[key] or secs<2.5 and 'nod' or secs<=5 and 'guide' or 'talk'
+    return Gestures.LINES[key] or secs<2.5 and 'nod' or 'talk'
 end
 -- The montage of a clip on the instance a, faded in.
 function Gestures.play(a,clip,slot,loops)
