@@ -98,7 +98,7 @@ int main() {
     assert(s.mission >= 1 && s.mission <= 15 && rp::start_of(s.mission) == &s);
   for (int mission : {-1, 0, 16})
     assert(!rp::start_of(mission));
-  assert(rp::starts_line() == "mission_starts=100000000100000"); // The rows as Lua reads them.
+  assert(rp::starts_line() == "mission_starts=100000000110000"); // The rows as Lua reads them.
   std::string none = "left over";
   assert(rp::build(nullptr, source, none, done, true) == &rp::kNoStart && none.empty());
   // Another row's map, camp and place, also over a save that holds Eidos 7's.
@@ -115,7 +115,8 @@ int main() {
     const char *map, *camp;
     float x, y, z, yaw;
   };
-  for (const Begins &b : {Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f}}) {
+  for (const Begins &b : {Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
+                          Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f}}) {
     std::string online, again;
     assert(!rp::build(rp::start_of(b.mission), source, online, done, true));
     assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), kOnline));

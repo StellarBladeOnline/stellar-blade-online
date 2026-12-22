@@ -32,6 +32,10 @@ inline constexpr Start kStarts[] = {
     // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives
     // Quest_Epic_10 (EventQuestTable SE_01_E_Quest_001) and plays the arrival.
     {10, "B07", "SE_01_EnvS_049", {13640.34375f, -25483.515625f, 4870.05810546875f}, 177.1876983642578f, nullptr, 23},
+    // Spire 4, at the cargo lift. The camp SE_07_EnvS_076 is the save point there. The place and yaw are those of its
+    // TargetCamp SE07_Camp_01_SV in B07_LD_Respawn. SB's repair of a save whose camp is SE_06_EnvS_071 (0x1421eb870)
+    // uses this camp, place and yaw too, in whole numbers. Quest_Epic_10 again, whose giver is back in Zone_SE_01.
+    {11, "B07", "SE_07_EnvS_076", {259685.5f, -216768.4375f, 2150.571044921875f}, -137.81241f, "Zone_SE_07", 23},
 };
 // Mission 1's row: the replay save's own (sbo replay eidos7).
 inline constexpr const Start &kEidos7 = kStarts[0];

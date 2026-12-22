@@ -122,8 +122,10 @@ int main() {
   const rp::Start &eidos7 = rp::kEidos7;
   assert(rp::in_area(eidos7, "Zone_DED10") && rp::in_area(eidos7, "Zone_DED30") &&
          !rp::in_area(eidos7, "Zone_SD_10") && !rp::in_area(eidos7, ""));
-  constexpr rp::Start kOther{11, "B07", "SE_07_EnvS_001", {1, 2, 3}, 0, "Zone_SE_07", 23}; // A row's own zones.
-  assert(rp::in_area(kOther, "Zone_SE_07") && !rp::in_area(kOther, "Zone_SE_06") && !rp::in_area(kOther, "Zone_DED10"));
+  // Mission 11: the same quest as mission 10. Asked for in the zone it starts in and in no other.
+  const rp::Start &lift = *rp::start_of(11);
+  assert(lift.quest == 23 && rp::in_area(lift, "Zone_SE_07") && !rp::in_area(lift, "Zone_SE_01") &&
+         !rp::in_area(lift, "Zone_SE_06") && !rp::in_area(lift, "Zone_SE_08") && !rp::in_area(lift, "Zone_DED10"));
   // Mission 9 plays in Zone_DED40, a zone of mission 1's name too. Its zone gives Quest_Epic_Hidden (30) by itself, so
   // its row names no zone to ask in.
   constexpr rp::Start kGiven{9, "F01", "DED40_EnvS_124", {1, 2, 3}, 0, nullptr, 30};
