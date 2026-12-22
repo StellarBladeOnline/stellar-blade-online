@@ -48,6 +48,8 @@ local SF=require('core.settings_file')
 local T=require('ui.text')
 local clean=require('core.line').clean
 local Link={}
+-- Requests that wait for the native part at most. The title alone asks nine batches of rows in one pass.
+Link.QUEUE=32
 -- sbo-settings.txt is the user's (N5): written with these defaults when absent, changed by the SBO menu one line at a
 -- time (write_settings) and once for the old default send rate (Link.migrate_rate), never shipped (an update would
 -- replace it). F-key codes do not depend on the keyboard layout, and Stellar Blade binds none of them.
@@ -862,8 +864,10 @@ function Link.new(folder,fs)
     -- in order, while one is on disk, and changes() writes the next once the native part took it. While the native
     -- part reads the last one, Lua cannot read it either: the rename fails and the request waits the same way. The
     -- file on disk is never removed, since it may be a request the native part has not read yet.
-    -- ponytail: 8 at most, the newest kept, for a native part that never takes them (a fault, another build).
+    -- shortcut: Link.QUEUE at most, the newest kept, for a native part that never takes them (a fault, another build).
+    -- The first one dropped is said once, by its word alone (changes()).
     local queue={}
+    local lost=nil -- The word of the first dropped request until changes() said it, then true.
     -- The status text changes() read, served by status() until settle() (main.lua, at the end of its 250 ms pass and
     -- at the top of each frame) or the next request(). nil: status() reads the file.
     local pass=nil
@@ -880,7 +884,10 @@ function Link.new(folder,fs)
             if ok then return true,'asked the native part: '..line end
             if not beside then return false,why end
         end
-        if #queue>=8 then table.remove(queue,1) end
+        if #queue>=Link.QUEUE then
+            local old=table.remove(queue,1)
+            lost=lost or old:match('^%S+') or '?'
+        end
         queue[#queue+1]=line
         return true,'asked the native part: '..line
     end
@@ -1097,11 +1104,15 @@ function Link.new(folder,fs)
         local text,why,errno=fs.read(status_path)
         if not text then text,why,errno=fs.read(status_path) end -- Once more at once, whatever the error.
         local now,new={},{}
+        if lost and lost~=true then
+            new[1]='request queue full: '..lost..' dropped, the native part takes none'
+            lost=true
+        end
         if not text and errno~=2 and read_once and missed<MISSED then
             missed=missed+1
             if said_refused==nil then -- Once a Lua load: the error a test needs to see.
                 said_refused=tostring(why)
-                new[1]='sbo-status.txt read refused for a moment ('..said_refused..', code '..tostring(errno)
+                new[#new+1]='sbo-status.txt read refused for a moment ('..said_refused..', code '..tostring(errno)
                     ..'): the last state stays'
             end
             return new

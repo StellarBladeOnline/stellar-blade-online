@@ -7,7 +7,7 @@
 -- title_batch, from online/modes/sp/wiring.lua's 250 ms tick), once a game run. Only while Survival Protocol is
 -- installed. The EventSpawnTable rows must be in before a save loads: SB files every EventSpawn row under its zone
 -- once, in FSBGameWorld::Init. One batch at a time, in order (each asked once the one before it is in): the native
--- request queue holds 8 lines, which the other title batches share. ready() tells the run whether every batch is in.
+-- request queue holds 32 lines, which the other title batches share. ready() tells the run whether every batch is in.
 local Enemy=require('core.enemy')
 local List=require('online.modes.sp.rows.list')
 local Rows={}

@@ -51,6 +51,29 @@ link.changes(); assert(files[REQUEST]=='saves main\n' and not removed,'Sent once
 fs.remove=remove
 files[REQUEST]=nil
 
+-- At the title nine batches of rows are asked in one pass, with the first request still on disk (22 Dec 2026: a queue
+-- of 8 lost the characters' rows): each one goes, in order. Past Link.QUEUE the oldest goes and the log says so once.
+do
+    local Link=require('core.link')
+    files[REQUEST]='first\n'
+    for i=1,Link.QUEUE do assert(link.request('batch '..i)) end
+    for i=1,Link.QUEUE do
+        files[REQUEST]=nil
+        link.changes()
+        assert(files[REQUEST]=='batch '..i..'\n','Request '..i..' of '..Link.QUEUE..': '..tostring(files[REQUEST]))
+    end
+    assert(Link.QUEUE>=32,'Room for every batch of the title')
+    for i=1,Link.QUEUE+2 do link.request('late '..i..' secret') end
+    local said=link.changes()
+    assert(#said==1 and said[1]=='request queue full: late dropped, the native part takes none',tostring(said[1]))
+    assert(#link.changes()==0,'Said once')
+    files[REQUEST]=nil
+    link.changes()
+    assert(files[REQUEST]=='late 3 secret\n','The newest kept: '..tostring(files[REQUEST]))
+    for _=1,Link.QUEUE do files[REQUEST]=nil; link.changes() end
+    files[REQUEST]=nil
+end
+
 assert(#link.changes()==0,'No status yet')
 assert(link.status()==nil)
 files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'

@@ -5,7 +5,7 @@
 -- the frame by SB's own async loader and held for the game run by the native part's handles, so the collector never
 -- frees them and nothing loads them on the game thread. Modules want their paths when they are made. slow(), once a
 -- 250 ms pass right after link.changes(), writes the whole list to sbo-keep.txt when it grew (one file: link's
--- request queue keeps 8), reads the status field keep=<asked> <settled> <in> once, then looks one kept path up a pass
+-- request queue is short), reads the status field keep=<asked> <settled> <in> once, then looks one kept path up a pass
 -- through the soft path (find: core/unreal.lua's object_at, a name-hash find, never a load or a walk) and holds it.
 -- ready(), serves() and get() read no file. Off for the Lua load (wanted() false, ready() true: every module loads as
 -- before) without setup(), on keep=fault, on an engine line that says off (sbo off too: the native part takes no new
