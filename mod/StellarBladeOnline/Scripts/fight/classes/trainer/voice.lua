@@ -10,6 +10,7 @@
 -- the wave's Duration. A line that cannot play is logged once with the step that failed (asset, statics, pc, spawn,
 -- length): the talk then shows it for its text's time.
 local Voice={DIR='/Game/Sound/SBO/Aria/',VOLUME=1.0}
+local U,same=require('core.unreal'),require('core.actors').same
 local STATICS='/Script/Engine.Default__GameplayStatics'
 -- The object itself while it is a live UObject, else nil.
 local function valid(x)
@@ -25,12 +26,12 @@ function Voice.new(o)
         lengths=ok and type(t)=='table' and t or {}
     end
     local self={}
-    local cache,told,pc,statics,playing={},{},nil,nil,nil
+    local cache,told,statics,playing={},{},nil,nil
     -- The asset registry helpers' GetAsset first (finds it by name, loads it only when not in memory), then
     -- LoadAsset (sp/audio/player.lua: GetAsset 1 to 4 ms a wave, LoadAsset 35 ms and none found in a mod pak).
     local function asset(name)
         local path=Voice.DIR..name..'.'..name
-        local a=valid(cache[path])
+        local a=same(cache[path],path) -- A map change frees it: another object can sit at its address.
         if a then return a end
         local ok,got=pcall(function()
             return StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers'):GetAsset({ObjectPath=FName(path)})
@@ -60,7 +61,7 @@ function Voice.new(o)
             statics=valid(statics) or valid(StaticFindObject(STATICS))
             if not statics then return nil end
             step='pc'
-            pc=valid(pc) or valid(FindFirstOf('PlayerController'))
+            local pc=U.controller()
             if not pc then return nil end
             step='spawn'
             playing=valid(statics:SpawnSound2D(pc,wave,Voice.VOLUME,1,0,nil,false,true))
