@@ -312,13 +312,15 @@ local talk -- trainer/talk.lua's, made below beside Aria: the tree screen's tick
 -- The class tree's pictures of the mod folder, drawn with Gemini for SBO (15 Dec 2026), white on alpha:
 -- Scripts\fight\classes\emblems\<class>.png (a class's emblem, the middle) and Scripts\fight\classes\icons\<skill>.png
 -- (a skill's icon, its nodes). Each is imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports its
--- art, once (again once the engine freed it). A failed import is logged once a picture; the screen then shows SB's
--- frame alone in the middle or SB's placeholder icon on the nodes.
-local pictures,picture_told={},{}
+-- art, once (again once the engine freed it: another object can then sit at its address, so the name is compared too).
+-- A failed import is logged once a picture; the screen then shows SB's frame alone in the middle or SB's placeholder
+-- icon on the nodes.
+local pictures,picture_told={},{} -- pictures: {t= the texture, full= its full name} by key.
 local function picture(folder,name)
     local key=folder..'\\'..name
-    local t=pictures[key] and U.valid(pictures[key])
-    if t then return t end
+    local had=pictures[key]
+    local t=had and U.valid(had.t)
+    if t and U.text(t:GetFullName())==had.full then return t end
     if picture_told[key] then return nil end
     local ok,got=pcall(function()
         local pc=U.controller()
@@ -326,7 +328,7 @@ local function picture(folder,name)
         return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
             M.folder..'\\Scripts\\fight\\classes\\'..key..'.png'))
     end)
-    if ok and got then pictures[key]=got; return got end
+    if ok and got then pictures[key]={t=got,full=U.text(got:GetFullName())}; return got end
     if ok and not got and not U.controller() then return nil end -- No controller yet: tried again on a later frame.
     picture_told[key]=true
     log('class tree: '..key..'.png did not load ('..tostring(ok and 'no texture' or got)..')')

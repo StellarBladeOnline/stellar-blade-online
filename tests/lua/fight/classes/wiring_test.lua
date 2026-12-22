@@ -708,6 +708,17 @@ local icons_first=icon_imports()
 M.classes.frame(); assert(emblem_imports==3,'emblem imports: '..emblem_imports)
 -- the nodes show the skills' drawn icons: each imported once, none again on the next frame
 assert(icons_first>=2 and icon_imports()==icons_first,'icon imports: '..icons_first..' '..icon_imports())
+-- the engine freed them at a map change and another object sits at the address: imported again, once
+do
+    local named=art.texture.GetFullName
+    art.texture.GetFullName=function() return 'SBAIController /Game/Maps/E05.E05:PersistentLevel.SBAIController_3' end
+    local fresh={type=art.texture.type,IsValid=art.texture.IsValid,GetFullName=named}
+    local freed=art.texture
+    art.texture=fresh
+    M.classes.tick(); M.classes.tick()
+    assert(icon_imports()==2*icons_first,'freed icons: '..icon_imports())
+    freed.GetFullName,art.texture=named,freed
+end
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
 for _=1,4 do clock=clock+0.25; M.classes.tick() end
 assert(#reopened==1 and reopened[1][1]=='modes' and reopened[1][2]==M.class_tree_page and menu_up,#reopened)
