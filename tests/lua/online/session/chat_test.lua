@@ -204,6 +204,7 @@ end
 function kit.ready() return state.ready and not state.off end
 function kit.view(name) return kit.ready() and built[name].view or nil end
 function kit.off() return state.off end
+function kit.move(name,x,y) built[name].at=x..' '..y end -- On change only in the kit: no call counted.
 function kit.paused() return state.paused end
 function kit.menu_held() return state.held==true end -- A game menu held while the world runs (no_pause).
 function kit.language() return state.language end
@@ -226,7 +227,7 @@ local model=Chat.new()
 local glyphs_found=false
 local function texture(path) return glyphs_found and {path=path} or nil end
 local view=Chat.view({kit=kit,model=model,settings=settings,theme=TH,covered=function() return menu_open end,
-    texture=texture})
+    texture=texture,title=function() return state.title end})
 assert(placed[1]=='chat' and placed[2]=='feed' and placed[3]=='notice'
     and placed[4]=='chat_quick' and placed[5]=='chat_keys'
     and built.chat.place.hit and not built.chat.place.shown
@@ -391,6 +392,9 @@ for i=1,6 do view.say('n'..i) end
 assert(noted()=='n3\nn4\nn5\nn6','4 rows at most')
 view.open(); assert(noted()=='' and shown():find('] n6',1,true),'The box open: in its history'); view.close()
 assert(noted()=='n3\nn4\nn5\nn6')
+assert(built.notice.at=='290 1660')
+state.title=true; view.slow(47); assert(built.notice.at=='230 1980','The title screen: under its menu')
+state.title=nil; view.slow(47); assert(built.notice.at=='290 1660')
 view.slow(60); view.open()
 
 -- The session ends: the box closes and empties, the history goes (the notice that says so comes after).

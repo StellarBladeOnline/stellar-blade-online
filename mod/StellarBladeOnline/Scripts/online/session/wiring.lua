@@ -132,7 +132,7 @@ end,
 build={
 box=function(M,Ui)
     M.box=require('online.session.chat').view({kit=M.kit,model=M.chat,settings=M.settings,theme=Ui.THEME,
-        covered=function() return M.menu.is_open() end})
+        covered=function() return M.menu.is_open() end,title=function() return M.at_title end})
 end,
 code_box=function(M,Ui)
     local Join=require('online.session.join')

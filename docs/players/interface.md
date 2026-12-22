@@ -1127,8 +1127,8 @@ to the game's 7 tabs. Screens already open keep their tabs until they close. The
 Each session event shows in small text at the bottom left of the screen, above your health bars, for 5 to 8 s: the
 longer the notice, the longer it stays. At most 4 rows show, the newest at the bottom, and the same notice said twice
 shows once. Open the chat box to read the older ones with their time (see [Session chat](#session-chat)). `UE4SS.log`
-gets each one once as `[SBO] link: notice=<n> <text>`. The title screen and the character list show them at the same
-place, once the on-screen UI has loaded.
+gets each one once as `[SBO] link: notice=<n> <text>`. The title screen shows them under its menu, once the on-screen
+UI has loaded.
 
 While the on-screen UI is not up (in the first seconds after a load or a map change, during your own photo mode, or
 after an engine error), a notice shows instead as a line of text about 30 cm above your EVE, turned to the camera, for

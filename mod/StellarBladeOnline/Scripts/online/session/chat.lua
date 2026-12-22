@@ -103,12 +103,14 @@ local ChatPad=require('online.session.ui.chat_pad')
 local ROWS,SHOWN,FADE,WIDE,HIGH=12,6,8,70,44 -- Rows open, rows closed, seconds shown closed, columns a row, units.
 -- The notices' group, layout units, as measured on SB's HUD in game: its Beta gauge starts at (290, 1886), its item
 -- slots end at x 230. One row over the gauge stays free. 4 rows of 60 columns hold a notice of 200 bytes.
-local NOTICE={x=290,y=1660,w=1000,rows=4,high=40,wide=60,shadow={2,2,0,0,0,0.8}}
+-- title_x, title_y: at the title screen, under its menu, whose last row ends at y 1912.
+local NOTICE={x=290,y=1660,title_x=230,title_y=1980,w=1000,rows=4,high=40,wide=60,shadow={2,2,0,0,0,0.8}}
 local BACK,REFOCUS,QUIET=0.15,0.05,10 -- Seconds: the game's input back; the box focused again; "needs a session" again.
 local COUNT=160 -- Bytes typed from which the box shows how many, of the MAX a line keeps (red past it: cut).
 local wrap=Line.wrap
 -- o: {kit=ui.kit.kit's, model=Chat.new's, settings= (main.lua's: chat, ui_language; the menu changes them in place),
--- theme=ui.THEME, covered=function() -> true while the menu is open over the feed, texture= ChatPad.new's (tests)}.
+-- theme=ui.THEME, covered=function() -> true while the menu is open over the feed, title=function() -> true at the
+-- title screen (optional), texture= ChatPad.new's (tests)}.
 function Chat.view(o)
     local kit,model,settings,theme=o.kit,o.model,o.settings,o.theme
     local self,open,now,back_at,refocus_at,said,covered,heard={},false,0,nil,nil,nil,false,nil
@@ -151,6 +153,8 @@ function Chat.view(o)
     local function notices(lines)
         local v=kit.view('notice')
         if not v then return end
+        local title=o.title~=nil and o.title()==true
+        kit.move('notice',title and NOTICE.title_x or NOTICE.x,title and NOTICE.title_y or NOTICE.y)
         local k,seen=NOTICE.rows,{}
         for i=#lines,1,-1 do
             local line=lines[i]
