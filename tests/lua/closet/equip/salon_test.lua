@@ -794,7 +794,7 @@ return run('salon', {
             return out
         end
         eq(Salon.THUMB_SCALE, nil, 'no render scale')
-        s.tick() s.tick()
+        s.tick() s.tick() s.tick() -- One entry line a tick.
         eq(imgs[3].size.X, 256, "SB's frame size")
         local sb_line, our_line = 0, 0
         for _, l in ipairs(spy.logs) do
@@ -809,6 +809,53 @@ return run('salon', {
         end
         eq(#entry_lines, 3, 'one line per drawn entry, once')
         ok(entry_lines[1]:find('alias HR_0', 1, true) and entry_lines[3]:find('ours true', 1, true), entry_lines[1])
+    end,
+    -- Measured in game (22 Dec 2026: 32 to 37 ms at each click on a hairstyle): a new selection looked for the
+    -- thumbnail of all 15 drawn tiles. Only our tiles take SB's frame size, read from one SB tile.
+    a_click_looks_for_our_thumbnails_only = function()
+        F.reset()
+        local g = grid(sb(20))
+        local tv = g.TileView_ItemList
+        local s = make({now = g}, {n = 4})
+        local drawn = tv.GetDisplayedEntryWidgets
+        local img = F.obj('Image', {Brush = {ImageSize = {X = 256, Y = 256}}, SetBrushSize = function() end})
+        local seen, reads = {}, 0
+        function tv:GetDisplayedEntryWidgets()
+            local out = drawn(self)
+            for _, e in ipairs(out) do
+                if not seen[e] then
+                    seen[e] = true
+                    setmetatable(e, {__index = function(_, k)
+                        if k == 'Image_Item_Thumb' then reads = reads + 1; return img end
+                    end})
+                end
+            end
+            return out
+        end
+        tv.shown = 15
+        tv.select(1)
+        for _ = 1, 20 do s.tick() end
+        reads = 0
+        tv.select(2) s.tick()
+        eq(reads, 0, "SB's tiles alone: none")
+        tv.first = 9 -- Scrolled down: 11 SB tiles, our 4.
+        for _ = 1, 20 do s.tick() end
+        reads = 0
+        tv.select(12) s.tick()
+        eq(reads, 5, "our four and one of SB's")
+    end,
+    -- Measured in game (22 Dec 2026: 31 ms of the open's 69): the one-shot entry lines are said one a tick.
+    the_entry_lines_are_said_one_a_tick = function()
+        F.reset()
+        local s, spy = make({now = grid(sb(20))}, {n = 1})
+        local function lines()
+            local n = 0
+            for _, l in ipairs(spy.logs) do if l:find('salon: entry ', 1, true) then n = n + 1 end end
+            return n
+        end
+        for n = 1, Salon.SAY_ENTRIES do s.tick() eq(lines(), n, 'tick ' .. n) end
+        for _ = 1, 3 do s.tick() end
+        eq(lines(), Salon.SAY_ENTRIES, 'once')
     end,
     -- SALON_UP: a visible grid with a TileView_ItemList while the hint bar says HairSalon or HairSalon_Back.
     find_takes_the_salon_grid_only_while_the_salon_is_up = function()

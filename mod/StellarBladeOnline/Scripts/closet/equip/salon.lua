@@ -426,17 +426,19 @@ function Salon.new(o)
     end
     -- One-shot diagnostic (game check of 6baae99f: a gap at row 2 column 1 of the salon grid): once a Lua load after
     -- the fill, one line per drawn entry (the first Salon.SAY_ENTRIES): its list index, the tile's alias, Index,
-    -- Equiped, name and icon path, the entry's visibility and its icon Image. It names the tile drawn blank.
-    local said_entries=false
+    -- Equiped, name and icon path, the entry's visibility and its icon Image. It names the tile drawn blank. One line
+    -- a tick: a line takes about 2 ms (measured in game 22 Dec 2026: 31 ms of the open's 69).
+    local said_entries=0 -- How many were said.
     local function say_entries(tv)
-        if said_entries or not filled then return end
+        if said_entries>=Salon.SAY_ENTRIES or not filled then return end
         local found,lib=pcall(U.find,ENTRY_LIB)
         if not (found and lib) then return end
         local n=0
         U.each(tv:GetDisplayedEntryWidgets() or {},function(_,e)
             e=U.valid(e)
-            if not e or n>=Salon.SAY_ENTRIES then return end
+            if not e then return end
             n=n+1
+            if n~=said_entries+1 then return end
             local bits={}
             local function add(k,f)
                 local ok,v=pcall(f)
@@ -456,7 +458,7 @@ function Salon.new(o)
             bits[#bits+1]=img and image_line(img) or 'no icon Image'
             log('salon: entry '..n..': '..table.concat(bits,', '))
         end)
-        if n>0 then said_entries=true end
+        if n>0 then said_entries=n>said_entries and said_entries+1 or Salon.SAY_ENTRIES end
     end
     local self={}
     -- Salon up: our tiles added when missing, our tile's text in the detail panel. Salon down: forget.
@@ -544,12 +546,16 @@ function Salon.new(o)
             if not lib then return end
             local src
             local ours_imgs={}
+            -- Measured in game (22 Dec 2026: 32 to 37 ms at each click): a thumbnail takes about 2 ms to find. Our
+            -- tiles' alone are looked for, then one of SB's for its frame size.
             for _,x in ipairs(shown) do
-                local img=x.it and thumb(x.e)
-                if img then
-                    if ours(x.it) then ours_imgs[#ours_imgs+1]=img
-                    elseif not src then src=img end
-                end
+                local img=x.it and ours(x.it) and thumb(x.e)
+                if img then ours_imgs[#ours_imgs+1]=img end
+            end
+            if said_thumb and not ours_imgs[1] then return end
+            for _,x in ipairs(shown) do
+                src=x.it and not ours(x.it) and thumb(x.e) or nil
+                if src then break end
             end
             if src and ours_imgs[1] then say_images(src,ours_imgs[1]) end
             if not src then return end
