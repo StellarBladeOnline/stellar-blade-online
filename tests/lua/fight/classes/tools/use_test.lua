@@ -25,6 +25,7 @@ local u=Use.new({state=function()
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
     locked=function(m) if g.lock_raises then error('unread') end return g.lock~=nil and g.lock<=m end,
     tier=function() return g.tier end,linked=function() return g.linked==true end,drone=function() return g.drone end,
+    soon=function(id) return g.soon==id end,
     apply=function(pc,guid,row)
         if g.apply_raises then error('refused') end
         assert(pc==PC and guid==228)
@@ -215,6 +216,8 @@ g.id='lancer'; burst('sentry','9101011')
 -- another save: nothing held
 g.id,g.steps='vitalist',nil; u.ready(); assert(u.use(1)); button('heal_pulse','500 12 0/1 held')
 g.key='burst2'; button('heal_pulse','500 12 1/1')
+-- one that a passive may make ready sooner says so to its button
+g.soon='heal_pulse'; assert(u.button('heal_pulse').soon==true and u.button('vital_strike').soon==false); g.soon=nil
 -- a closed skill that sbo class burst put on a button starts as with no step
 g.closed='slow_field'; button('slow_field','600 18 1/1'); burst('slow_field','9101094')
 print('classes use_test ok')

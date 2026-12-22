@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/slots.lua over fake tables: the buttons of a class pointed at our rows, Burst and cooldown
 -- written before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload;
--- a skill that is held too dear to start; 3 s in the row of one with two charges; a row another mod changed never
--- written; a write that fails leaves the row as shipped; a pass with nothing new writes nothing, a check every 2 s
--- repairs.
+-- a skill that is held too dear to start; 3 s in the row of one with two charges or that a passive may make ready
+-- sooner; a row another mod changed never written; a write that fails leaves the row as shipped; a pass with nothing
+-- new writes nothing, a check every 2 s repairs.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('fight.classes.burst.slots')
 local Skills=require('fight.classes.burst.skills')
@@ -39,7 +39,7 @@ local Steps=require('fight.classes.progress.steps')
 local function button(id) -- As tools/use.lua's.
     local v,x=Steps.values(id),own[id] or {}
     return {cost=x.cost or v.cost,cooldown=x.cooldown or v.cooldown,charges=x.charges or 1,left=x.left or 1,
-        held=held[id]==true}
+        held=held[id]==true,soon=x.soon}
 end
 local function new()
     return Slots.new({button=button,clock=function() return now end,log=function(m) logs[#logs+1]=m end})
@@ -85,6 +85,9 @@ now=now+2; assert(pass(VITALIST)=='','11.7 holds')
 own={heal_pulse={cooldown=9,charges=2,left=1}}
 assert(pass(VITALIST)=='SBOClass_Burst1 CoolTime=3\nSBOClass_VitalStrike UseEnergyAmount=600' and Slots.LEAST==3)
 assert(s.line():find('1 heal_pulse 500 / 9 s, 1 of 2 left, 2',1,true),s.line())
+-- one that a passive may make ready sooner: the game's own cooldown must not hold the button longer than ours
+own={heal_pulse={soon=true}}; assert(pass(VITALIST)=='')
+assert(s.line():find('1 heal_pulse 500 / 12 s, 1 of 1 left, 2',1,true),s.line())
 own={}; assert(pass(VITALIST)=='SBOClass_Burst1 CoolTime=12')
 -- another class: the third button too. The row holds the cooldown alone: the lock waits for the effect
 pass(Skills.OF.splicer); assert(names(2)=='SBOClass_Burst2 None' and names(3)=='SBOClass_Burst3 None'); shipped(4)

@@ -18,7 +18,8 @@ local Use={BANDS={'a','b','c'}}
 -- nil; target() EVE's GUID and her controller, or nil while she cannot use one; enemy(metres) whether an enemy is that
 -- near; locked(metres) whether the enemy she is locked on to is; tier() the highest tier about EVE, 0 to 6;
 -- linked() whether a friend is linked; apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
--- Shot) fires it from EVE's drone: its shot rows in place of row and lock. Left out: false.
+-- Shot) fires it from EVE's drone: its shot rows in place of row and lock; soon(id) whether a passive may make that
+-- skill ready sooner. Left out, both: false.
 function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
@@ -129,13 +130,13 @@ function Use.new(o)
         return true
     end
     -- The skill on a Burst button: cost, cooldown and charges with its steps, left the charges it has now, held whether
-    -- it may not start yet: every charge is used or its effect has to end first, whoever started it.
+    -- it may not start yet: every charge is used or its effect has to end first, whoever started it. soon: o.soon's.
     function self.button(id)
         now()
         local v,owed=Steps.values(id,o.bought(id)),o.cooldown.owed(id)
         return {cost=v.cost,cooldown=v.cooldown,charges=v.charges,
             left=math.max(0,v.charges-math.ceil(owed/v.cooldown)),
-            held=owed>(v.charges-1)*v.cooldown or o.cooldown.busy(id)}
+            held=owed>(v.charges-1)*v.cooldown or o.cooldown.busy(id),soon=o.soon~=nil and o.soon(id)==true}
     end
     return self
 end

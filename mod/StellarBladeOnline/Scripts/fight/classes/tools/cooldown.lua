@@ -4,9 +4,10 @@
 -- fight/classes/tools/cooldown.lua: the seconds of each skill, by its id: those it still owes (each use adds its
 -- cooldown) and those its effect still runs. No skill starts again while its own effect runs: the game refuses a
 -- second Unique row and adds up two counter windows. One whose rows replace themselves may (renew), AGAIN seconds
--- after its last start. The 250 ms pass takes them down while the game is not paused (main/base.lua's logic_paused: a
--- shop or a dialogue choice, which shows the game's cursor, counts as a pause too). No world clock: a new map starts
--- that one again. Nothing is saved, so a Lua reload makes every skill ready.
+-- after its last start. A passive may take seconds off what a skill owes (sooner). The 250 ms pass takes them down
+-- while the game is not paused (main/base.lua's logic_paused: a shop or a dialogue choice, which shows the game's
+-- cursor, counts as a pause too). No world clock: a new map starts that one again. Nothing is saved, so a Lua reload
+-- makes every skill ready.
 local Cooldown={
     GAP=1,  -- Seconds between any two tools.
     LATE=1, -- A pass that comes later (a map load) counts as this many seconds.
@@ -37,6 +38,8 @@ function Cooldown.new(o)
         runs[id]=active>0 and active or nil
         busy[id]=math.max(renew and 0 or active+Cooldown.TAIL,Cooldown.AGAIN)
     end
+    -- The skill owes that many seconds less, never less than none. busy stays: AGAIN seconds after its last start hold.
+    function self.sooner(id,by) if owed[id] then owed[id]=owed[id]>by and owed[id]-by or nil end end
     function self.owed(id) return owed[id] or 0 end
     function self.busy(id) return busy[id]~=nil end
     function self.reset() owed,runs,busy,gap={},{},{},0 end

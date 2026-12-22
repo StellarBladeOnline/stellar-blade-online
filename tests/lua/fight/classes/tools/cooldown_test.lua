@@ -4,6 +4,7 @@
 -- fight/classes/tools/cooldown.lua on a fake clock: the seconds left go down with the passes, not while the game is
 -- paused; a late pass (a map load) counts for one second; 1 s between two tools; the seconds a tool still runs; reset.
 -- Two uses owed at once; no tool ready while its effect runs nor within 3 s of its last start; one that renews itself.
+-- One made ready sooner: never less than nothing owed, nothing for one that owes nothing, the 3 s after a start stay.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Cooldown=require('fight.classes.tools.cooldown')
 local now,paused,asked=1000,false,0
@@ -44,4 +45,8 @@ c.reset(); c.start('y',1,0); left('y',3); pass(11); assert(c.busy('y')); pass(1)
 -- one that renews itself too, while it still runs. Its run still goes down and holds a class change back
 c.start('z',4,12,true); left('z',4,12); pass(12); assert(not c.busy('z')); left('z',1,9); pass(4); left('z',0,8)
 assert(c.longest()==8); pass(31); left('z',0,0.25); pass(1); left('z',0); assert(c.longest()==0)
+-- sooner: what it owes alone
+c.reset(); c.start('x',12,0); c.sooner('x',5); assert(c.owed('x')==7); left('x',7)
+c.sooner('x',9); assert(c.owed('x')==0 and c.busy('x')); left('x',3); assert(c.longest()==3)
+c.sooner('x',1); c.sooner('y',1); assert(c.owed('x')==0 and c.owed('y')==0); pass(12); left('x',0)
 print('classes cooldown_test ok')

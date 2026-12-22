@@ -19,7 +19,7 @@ local Live=require('fight.classes.rows.live')
 local row_of,number=Live.row,Live.number
 local Slots={
     LOCKED=1000000, -- The Burst a locked skill costs: more than any gauge holds.
-    LEAST=require('fight.classes.tools.cooldown').AGAIN, -- The CoolTime of a skill with two charges.
+    LEAST=require('fight.classes.tools.cooldown').AGAIN, -- The CoolTime of a skill with two charges or soon ready.
     CHECK=2,        -- Seconds between two looks at rows that should not have changed.
 }
 local VITAL='SBOClass_VitalStrike'
@@ -73,7 +73,7 @@ function Slots.new(o)
             if id then
                 local b=o.button(id)
                 w={id=id,row=id=='vital_strike' and VITAL or 'SBOClass_Burst'..i,cost=b.held and Slots.LOCKED or b.cost,
-                    cooldown=b.charges>1 and Slots.LEAST or b.cooldown}
+                    cooldown=(b.charges>1 or b.soon) and Slots.LEAST or b.cooldown}
                 key=id..' '..w.cost..' '..w.cooldown
             end
             if key~=asked[i] or due and (w or said[i]) then
