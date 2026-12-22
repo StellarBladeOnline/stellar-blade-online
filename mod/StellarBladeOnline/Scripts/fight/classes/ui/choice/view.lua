@@ -6,13 +6,14 @@
 -- emblem in SB's rings, what it does, its 4 active and its 4 passive skills, dim while they are not in the game yet),
 -- the class played, the steps of the class in focus with its self-heal and the buttons on the right. One lit frame
 -- moves to the focus, a thin one shows what the mouse is over. A click on a class shows it, a click on a button presses
--- it. Select does nothing for ARM s after the open (the Select that opened it).
+-- it. Select does nothing for ARM s after the open (the Select that opened it), nor for AGAIN s after a button's answer
+-- unless the focus moved: Choose is No class by then, so a double click picked a class and dropped it.
 local Model=require('fight.classes.ui.choice.model')
 local Shell=require('fight.classes.ui.shell')
 local Art=require('fight.classes.ui.art')
 local Skills=require('fight.classes.burst.skills')
 local THEME=require('ui.kit.kit').THEME
-local View={GROUP='class_choice'}
+local View={GROUP='class_choice',AGAIN=0.5}
 local LEFT,OUT,SIDE_X,SIDE_W=Shell.LEFT,Shell.OUT,Shell.SIDE_X,Shell.SIDE_W
 -- Layout units (3840 x 2160).
 local ROW_W,ROW_H=930,112
@@ -218,6 +219,7 @@ function View.new(o)
         local ok,text,went=true,nil,nil
         if word=='up' or word=='down' or word=='left' or word=='right' then
             model.move(word)
+            armed_at=0
             kit.sound('move')
         elseif word=='tab_left' or word=='tab_right' then
             model.step(word=='tab_left' and -1 or 1)
@@ -235,6 +237,7 @@ function View.new(o)
             kit.sound(ok==false and 'refuse' or what=='row' and 'move' or 'confirm')
         else return end
         said,ok_said=text or '',ok~=false
+        if text then armed_at=now()+View.AGAIN end
         if went=='tree' then return shell.close('the class tree is open',false,true) end
         draw()
     end

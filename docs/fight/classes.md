@@ -100,7 +100,8 @@ SB's art book under shades and a thin grid, SB's slot frames and key hints.
 | go to the buttons, press one | Enter | A | left click on a class shows it, on a button presses it |
 | close | Esc | B, the SBO menu button | right click |
 
-A refused choice, tree or respec says why under the buttons.
+A refused choice, tree or respec says why under the buttons. After an answer there, Select and clicks do nothing for
+0.5 s unless a direction moved the focus: a double click on Choose picks the class once.
 
 ### The tree screen
 

@@ -92,10 +92,14 @@ over(v.rows[7].zone); assert(v.over_row.img.c.A==1 and v.name.s=='Lancer')
 screen.nav('click'); assert(v.name.s==t.names.tachyon and #picked==1)
 over(v.acts[1].zone); assert(v.over_row.img.c.A==0 and v.over_act.img.c.A==1); screen.nav('click')
 assert(picked[2]=='tachyon' and v.said.s==t.server.picked:format(t.names.tachyon))
+F.clock=F.clock+0.15; screen.nav('click') -- A double click: the button is No class by now.
+assert(#picked==2 and v.own.name.s==t.names.tachyon and v.said.s==t.server.picked:format(t.names.tachyon))
 kit.x,kit.y=1970,1000; F.frames({screen},0.15); screen.nav('click'); assert(#picked==2 and went==1 and v.over_act.img.c.A==0)
-over(v.acts[3].zone); screen.nav('click'); assert(v.said.s==t.trainer.confirm:format(t.names.tachyon,300,2500))
-screen.nav('click'); assert(v.said.s==t.trainer.done:format(2500,300))
-over(v.acts[2].zone); screen.nav('click'); assert(went==2 and not screen.is_open())
+F.clock=F.clock+View.AGAIN; over(v.acts[3].zone); screen.nav('click')
+assert(v.said.s==t.trainer.confirm:format(t.names.tachyon,300,2500))
+screen.nav('click'); assert(v.said.s==t.trainer.confirm:format(t.names.tachyon,300,2500),'a double click pays nothing')
+F.clock=F.clock+View.AGAIN; screen.nav('click'); assert(v.said.s==t.trainer.done:format(2500,300))
+F.clock=F.clock+View.AGAIN; over(v.acts[2].zone); screen.nav('click'); assert(went==2 and not screen.is_open())
 -- the guards
 F.clock=F.clock+1; screen.tick(); F.frames({screen},1)
 assert(screen.open()); F.fight=true; screen.tick(); assert(not screen.is_open() and F.says[#F.says]==t.choice.closed); F.fight=false
