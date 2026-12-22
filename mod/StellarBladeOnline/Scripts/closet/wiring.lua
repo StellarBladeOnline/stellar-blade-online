@@ -447,9 +447,13 @@ local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
 local shown_packs,shown_by,shown_n,shown_ids,shown_regions=nil,nil,nil,{},{}
 -- EVE is the one worn (Schizo 2026-12-16): characters' character_look() reads 0 for EVE; an off characters module's
--- stub reads nil: EVE. Another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
--- (Buttons.EVE_ONLY).
-local function eve() local n=M.character_look(); return n==nil or n==0 end
+-- stub reads nil: EVE. In Online another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
+-- (Buttons.EVE_ONLY). On a coop save every tile stays: Lily shows her cut of the suit picked on the Nano Suit tile, and
+-- a suit picked there takes a character's item off.
+local function eve()
+    local n=M.online()==true and M.character_look()
+    return not n or n==0
+end
 local NONE={} -- Never written: no tile of ours.
 local function shown_read()
     local r=shape.rows()

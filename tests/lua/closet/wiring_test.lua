@@ -225,7 +225,7 @@ end
 local ALL = {'dress', 'head', 'options', 'lily world', 'adam world', 'drone world', 'world tint', 'colour', 'shape', 'probe', 'thumbs', 'list', 'salon', 'studio'}
 
 local tests = {
-    -- Schizo 2026-12-16: a character other than EVE worn (characters' character_look() past 0) keeps none of our
+    -- Schizo 2026-12-16: in Online a character other than EVE worn (characters' character_look() past 0) keeps none of our
     -- Exterior tiles and SB's Nano Suit and Hair tiles locked (closet/equip/buttons.lua's eve); EVE (0) and an off
     -- characters module (its stub: nil) keep the full closet.
     our_tiles_and_sb_suit_and_hair_are_eve_only = function()
@@ -237,13 +237,17 @@ local tests = {
         end}, {__index = Real})
         local good, why = pcall(function()
             local M = wire({})
-            local look = nil
+            local look, online = nil, true
             M.character_look = function() return look end
+            M.online = function() return online end
             eq(seen.eve(), true, 'characters off: EVE')
             look = 0
             eq(seen.eve(), true, 'EVE worn')
             look = 2
-            eq(seen.eve(), false, 'Raven worn') eq(#seen.shown(), 0, 'Raven: none of our tiles')
+            eq(seen.eve(), false, 'Raven worn in Online') eq(#seen.shown(), 0, 'Raven: none of our tiles')
+            -- On a coop save Lily shows her cut of the Nano Suit picked there: its tile stays open.
+            online, look = false, 11
+            eq(seen.eve(), true, 'Lily worn on a coop save: the full closet')
         end)
         package.loaded['closet.equip.buttons'] = Real
         if not good then error(why, 0) end
