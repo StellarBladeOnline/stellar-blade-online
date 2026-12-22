@@ -179,6 +179,27 @@ int main() {
     const uint64_t I = host(m, 0, "invitation");
     assert(!F.data[I].count(kGroupKey) && m.status(0).find(" who=invitation\n") != npos);
   }
+  // A guest's status has the host's number once the host let her in. A value that is no number gives none.
+  reset();
+  {
+    Mesh m(3);
+    const uint64_t L = host(m, 0, "public");
+    const std::string group = " group=" + F.data[L][kGroupKey] + "\n";
+    m.tick(1, "join " + id(L)); // P1's Steam friend.
+    m.tick(2, "join " + id(L)); // Nobody's: she waits.
+    m.round();
+    assert(m.status(1).find(group) != npos && m.status(2).find("\nwait=60 P1\n") != npos);
+    assert(m.status(2).find(" group=") == npos);
+    m.tick(0, "allow 4003");
+    assert(m.settle(3) && m.status(2).find(group) != npos);
+    m.tick(1, "leave");
+    assert(m.status(1).find(" group=") == npos);
+    F.data[L][kGroupKey] = "1 who=closed";
+    m.round();
+    m.tick(1, "join " + id(L));
+    m.round();
+    assert(m[1].lobby() == L && m.status(1).find(" group=") == npos);
+  }
 
   // friends_ask=on (host ... ask): sbo_ask=1 on the lobby, so a Steam friend who joins waits for the host's answer like
   // anyone else; her game reads sbo_ask and shows the wait. Let in, she links. An Invitation session writes sbo_ask

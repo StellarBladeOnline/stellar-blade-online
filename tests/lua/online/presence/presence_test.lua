@@ -62,14 +62,18 @@ f.who,f.group=nil,nil
 s=Presence.state(f.o)
 assert(s.group=='0' and say(s.state)==w.presence.hosting and s.party_max==4)
 f.who,f.settings.who_can_join='public','public'
--- A guest: no group (her lobby's type is not known yet), Guest, the host's max; her own setting changes nothing.
-f.mode,f.host,f.who='guest',{id='1',max=3},nil
+-- A guest whose link line has no group=: no group, Guest, the host's max; her own setting changes nothing.
+f.mode,f.host,f.who,f.group='guest',{id='1',max=3},nil,nil
 for _,own in ipairs({'public','closed'}) do
     f.settings.who_can_join=own
     s=Presence.state(f.o)
     assert(s.group=='0' and say(s.state)==w.presence.guest and s.party==2 and s.party_max==3,own)
 end
-f.who,f.group,f.settings.who_can_join='public','8123456789012345678','public'
+-- A guest of a Public or Friends only session: the host's number, so Steam puts her beside the host.
+f.group='8123456789012345678'
+s=Presence.state(f.o)
+assert(s.group=='8123456789012345678' and s.size==2 and say(s.state)==w.presence.guest)
+f.who,f.settings.who_can_join='public','public'
 -- A Coop mode: its name, "Coop".
 f.mode,f.host,f.fish='host',{id='1'},{phase='play'}
 s=Presence.state(f.o)

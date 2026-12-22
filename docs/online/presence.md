@@ -9,8 +9,7 @@ application ID`.
 | Mode | Steam friends list | Discord |
 | --- | --- | --- |
 | Solo | Stellar Blade's own line, if the game set one | "Solo" |
-| Coop session you host, Public or Friends only | You are grouped with its players | "Coop", "Hosting", (players of max) |
-| Coop session as a guest | No group yet | "Coop", "Guest", (players of max) |
+| Coop session, Public or Friends only | You are grouped with its players | "Coop", "Hosting" or "Guest", (players of max) |
 | Coop session running Night Operation, a fishing tournament or a photo hunt | as above | The mode's name, "Coop", (players of max) |
 | Coop session with a [raid boss](../world/raids.md) up | as above | "Raid bosses", "Coop", (players of max) |
 | Coop session running Survival Protocol | as above | "Survival Protocol", (players of max) |
@@ -73,8 +72,8 @@ Steam Deck, Discord must run as well (Desktop Mode, or the Flatpak added as a no
   `discord-ipc-0` to `-9`, waits for READY and sends the activity at most once per 15 s. Its lines start with
   `discord:`.
 
-Not built yet: the SBO server's follow token for `+sbo_follow`, a guest's group (the link does not tell a guest her
-lobby's type yet) and the Steam group of a party that enters a public match together.
+Not built yet: the SBO server's follow token for `+sbo_follow` and the Steam group of a party that enters a public
+match together.
 
 ## Tests
 

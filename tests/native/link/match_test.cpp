@@ -190,12 +190,12 @@ int main() {
     assert(saw("P1: lobby update: P2 disconnected") && !saw("P1: lobby update: P2 left"));
     // Our name on its own line after the first; a coop lobby's link= line names no owner, only its type (who=) and its
     // random number (group=).
+    const std::string lobby = " lobby=" + std::to_string(m[0].lobby()),
+                      group = " group=" + F.data[m[0].lobby()][kGroupKey] + "\n";
     assert(m[0].status(Counters{1, 2, 3, 4})
-               .find(" cb333=1 cb505=2 cb506=3 cb1251=4\nme=Me\nblocked=0\nlink=host lobby=" +
-                     std::to_string(m[0].lobby()) + " who=friends group=" + F.data[m[0].lobby()][kGroupKey] + "\n") !=
-           std::string::npos);
-    assert(m.status(1).find("\nme=Me\nblocked=0\nlink=guest lobby=" + std::to_string(m[0].lobby()) + "\n") !=
-           std::string::npos);
+               .find(" cb333=1 cb505=2 cb506=3 cb1251=4\nme=Me\nblocked=0\nlink=host" + lobby + " who=friends" +
+                     group) != std::string::npos);
+    assert(m.status(1).find("\nme=Me\nblocked=0\nlink=guest" + lobby + group) != std::string::npos);
     // The mute works in a coop lobby too.
     m.tick(0, "mute 2002");
     m[1].say("hi");

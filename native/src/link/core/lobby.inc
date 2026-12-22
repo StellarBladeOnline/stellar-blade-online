@@ -354,6 +354,9 @@ private:
       }
       if (!read_mode())
         return;
+      const char *group = api_.lobby_data(mm_, lobby, kGroupKey);
+      if (group && !match())
+        number(group, group_); // Not a number: group_ stays 0, leave()'s.
       std::string host = name_of(host_id_);
       const bool stranger = !match() && !api_.has_friend(friends_, host_id_, kImmediateFriends);
       // Before our first hello, which poll_members() sends in this pass.

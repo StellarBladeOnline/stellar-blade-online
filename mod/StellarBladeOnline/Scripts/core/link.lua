@@ -300,7 +300,7 @@ photohunt=on
 # player is linked with you.
 no_pause=on
 # Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
-# your Steam friends see you grouped with the players of the Coop session you host (Public or Friends only).
+# your Steam friends see you grouped with the other players of your Coop session (Public or Friends only).
 # discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
 # this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
 # presence_join: on, your Steam friends get Join Game while you play Online, once the SBO server hands out follow
@@ -1553,7 +1553,8 @@ function Link.new(folder,fs)
     -- as a guest, in a match lobby, outside a lobby or with an older DLL.
     function self.who() return who end
     -- The random number (digits) the host of a Public or Friends only Coop session made for its lobby, which shows on
-    -- Steam as the players' group (online/presence/); nil in any other lobby, outside one or with an older DLL.
+    -- Steam as the players' group (online/presence/); nil in any other lobby, outside one, as a guest who waits to be
+    -- let in or with an older DLL.
     function self.group() return group end
     -- Our join code ('XXX-XXXX', nil when we host without one or do not host) and the players refused in this lobby
     -- (nil when we do not host).
