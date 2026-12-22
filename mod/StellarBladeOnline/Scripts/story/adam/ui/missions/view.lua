@@ -438,6 +438,8 @@ function View.new(o)
         if kit.off() or not v then return close('its view went',true) end
         if o.fighting() then close('a fight') return o.say(function(w) return w.adam.screen.why_fight end) end
         if o.away() then close('a cutscene or EVE down') return o.say(function(w) return w.adam.screen.why_away end) end
+        -- The host's join question (online/session/join.lua) took the input over this screen, then gave it to the game.
+        if not kit.holding() then kit.input(true,View.GROUP,true,true) end
         draw()
     end
     return self

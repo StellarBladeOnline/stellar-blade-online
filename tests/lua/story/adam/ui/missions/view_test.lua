@@ -8,7 +8,8 @@
 -- on this PC logged once; the same mission started by keys alone and by clicks alone; a click beside everything does
 -- nothing; the tier by its keys and by a click; the thin frame under the mouse; the frames from the keep, each set
 -- once; Back, a fight, a cutscene and a lost view close it, the input back BACK s later, asked again until the kit
--- gives it; stop() at once. No engine lookup. Every language: the longest texts fit their places.
+-- gives it; taken again after the host's join question; stop() at once. No engine lookup. Every language: the longest
+-- texts fit their places.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 for _,name in ipairs({'LoadAsset','StaticFindObject','FindAllOf','FindFirstOf'}) do
     _G[name]=function() error(name..' called') end
@@ -69,6 +70,7 @@ function kit.fade(_,a) kit.alpha=a end
 function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
 function kit.pointer() return kit.x,kit.y end
 local function holds() return kit.inputs[#kit.inputs]==true end
+function kit.holding() return kit.asks==true or holds() end -- kit.asks: the host's join question holds the input.
 -- As the kit: a change only, none with no player controller (kit.gone).
 function kit.input(on,who,mouse,again)
     assert(who==View.GROUP and (not on or mouse and again))
@@ -231,6 +233,10 @@ for _,ends in ipairs({screen.tick,screen.stop}) do
     assert(holds(),'no controller')
     kit.gone=nil; ends(); assert(not holds(),'the controller is there: the input back')
 end
+-- the host's join question over the screen: its input left alone, taken again once the question gave it to the game
+assert(screen.open()); kit.asks=true; kit.inputs[#kit.inputs+1]=false; screen.tick(); assert(not holds())
+kit.asks=nil; screen.tick(); assert(holds() and screen.is_open(),'the input the screen\'s again')
+screen.nav('back'); clock=clock+1; screen.tick(); frames(1); assert(not holds())
 -- a new build of the root (a map change): the emblems, frames and pictures set again
 rebuild(); v=view; read=0; for _=1,8 do screen.tick() end; assert(read==7 and v.tiers[6].emblem.tex=='emblem:extinction')
 assert(screen.open()); frames(1); screen.tick(); assert(shown('picture') and v.lit.img.tex)
