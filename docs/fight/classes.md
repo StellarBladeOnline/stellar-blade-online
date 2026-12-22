@@ -202,8 +202,8 @@ not in this branch yet. Without it the screen opens and draws. No key reaches it
 | `sbo class aria cape <0-1>`, `sbo class aria cape <scalar> <0-100>`, `sbo class aria grey <0-1>`, `sbo class aria skin <on\|off\|r,g,b>` | Lieutenant Aria's look, a test: `cape` sets the scalar `UOffset` of her cape (parent `MA_CH_NPC_Rael_Cape`, default 0.375), the shift of its thin-film colour. With a name it sets that scalar of the cape instead: `UOffset`, `scale`, `Exponet`, `Intensity`, `CapeIntensity`, `HDR_Intensity` or `Noise_UV`. `grey` sets the scalar `Desaturation` (default 1) of her other slots (parents `MA_CH_Monster_Normal` and `MA_CH_Standard`): her chest panel and mask are red in their textures, and the navy tint is a multiply that cannot turn red to blue. `skin on` (the default) sets `BaseTint` (1,0.8,0.7) on her skin (parent `MA_Skin_NPC`). `skin off` puts back the game's tint. `skin r,g,b` (each 0 to 2, for example `skin 0.75,0.55,0.45`) sets that `BaseTint` instead of the warm one. Both act on her body at once and at her next spawns, until a Lua reload |
 
 `ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
-tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
-([Online locks the settings](../players/settings.md#online-locks-the-settings)).
+tried before the friend came do not count while he is linked. They do not count in Online either. Online refuses every
+use of `sbo class` but `status` ([Online locks the settings](../players/settings.md#online-locks-the-settings)).
 
 ## The class wheel
 

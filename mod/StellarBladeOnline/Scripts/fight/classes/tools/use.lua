@@ -17,7 +17,7 @@ local Use={BANDS={'a','b','c'}}
 -- whether the skills' rows are in; barred() the why_ word while the skills are off where EVE is (mode, rifle, bike), or
 -- nil; target() EVE's GUID and her controller, or nil while she cannot use one; enemy(metres) whether an enemy is that
 -- near; locked(metres) whether the enemy she is locked on to is; tier() the highest tier about EVE, 0 to 6;
--- linked() whether a friend is linked; apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
+-- linked() whether the test words count for nothing (a friend linked, Online); apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
 -- Shot) fires it from EVE's drone: its shot rows in place of row and lock. Left out: false.
 function Use.new(o)
     local self={}
@@ -31,7 +31,8 @@ function Use.new(o)
         end
         return id,why
     end
-    -- The tier band, 1 to 3, and whether sbo class band fixed it: never while a friend is linked.
+    -- The tier band, 1 to 3, and whether sbo class band fixed it: never while a friend is linked nor in
+    -- Online.
     function self.band()
         if fixed and not o.linked() then return fixed,true end
         local tier=o.tier()

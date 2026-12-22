@@ -300,6 +300,8 @@ local function target()
     return Effect.target(text)
 end
 local function linked() return M.link~=nil and M.link.others()>0 end
+-- Whether the test words count for nothing: a friend is linked, or Online, where the SBO server decides.
+local function no_tests() return linked() or M.online() end
 -- The class tree screen: closed until the first classes tick with the kit (main/ui.lua makes it after every module's
 -- new) adds its groups. The kit's root is first built some passes after the Lua load, once its classes are warm, so
 -- they are in that first build. Added later (said in the log), the root is built again once.
@@ -369,11 +371,11 @@ local function screen()
 end
 local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
--- linked.
+-- linked nor in Online.
 local tried_steps={}
 -- The steps of a skill as it works now, nil while it is closed.
 local function bought(id)
-    local own,tried=store.bought(id),not linked() and tried_steps[id]
+    local own,tried=store.bought(id),not no_tests() and tried_steps[id]
     if not tried then return own end
     local out={variant=own and own.variant}
     for i in ipairs(Nodes[id].nodes) do out[i]=tried[i] or own and own[i] or 0 end
@@ -405,7 +407,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         if M.sp_party.in_run()==true then tier=math.max(tier,M.sp_party.tier() or 6) end -- Unread: the shortest.
         return tier
     end,
-    linked=linked,
+    linked=no_tests,
     drone=function() return not drone_off end,
     apply=Effect.apply})
 -- Field dressing starts by itself where a tool may be used. Its cooldown outlives a change of the class or the save.
@@ -471,7 +473,7 @@ local function wanted()
     chosen()
     local off,id=use.off()
     if off or not watch.ready() then return {} end
-    local own,list=linked() and {} or tried,{}
+    local own,list=no_tests() and {} or tried,{}
     for i in ipairs(Skills.BUTTONS) do
         local skill=Skills.OF[id][i]
         list[i]=own[i] or skill and bought(skill) and skill
@@ -486,7 +488,7 @@ local function write_steps()
     if not id then return end
     local list={}
     for _,skill in ipairs(Skills.list(id)) do list[#list+1]={skill,bought(skill) or {}} end
-    if not linked() then
+    if not no_tests() then
         for i in ipairs(Skills.BUTTONS) do
             if tried[i] then list[#list+1]={tried[i],bought(tried[i]) or {}} end
         end
