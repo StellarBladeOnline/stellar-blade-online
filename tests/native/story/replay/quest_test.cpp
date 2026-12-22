@@ -122,6 +122,12 @@ int main() {
   const rp::Start &eidos7 = rp::kEidos7;
   assert(rp::in_area(eidos7, "Zone_DED10") && rp::in_area(eidos7, "Zone_DED30") &&
          !rp::in_area(eidos7, "Zone_SD_10") && !rp::in_area(eidos7, ""));
+  // Missions 2 and 3: mission 1's quest. Asked for in the zone they start in and in no other.
+  for (int mission : {2, 3}) {
+    const rp::Start &mall = *rp::start_of(mission);
+    assert(mall.quest == 15 && rp::in_area(mall, "Zone_DED20") && !rp::in_area(mall, "Zone_DED10") &&
+           !rp::in_area(mall, "Zone_DED30") && !rp::in_area(mall, "Zone_DED40"));
+  }
   // Mission 11: the same quest as mission 10. Asked for in the zone it starts in and in no other.
   const rp::Start &lift = *rp::start_of(11);
   assert(lift.quest == 23 && rp::in_area(lift, "Zone_SE_07") && !rp::in_area(lift, "Zone_SE_01") &&

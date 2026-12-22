@@ -27,6 +27,13 @@ inline constexpr Start kStarts[] = {
     // location and yaw kept for DED10_Camp_00, the landing spot. Every zone that starts with Zone_DED, so Eidos 9's
     // Zone_DED40 too. Quest_Epic_02.
     {1, "F02", "DED10_EnvS_158", {44642.76171875f, -88091.546875f, 15031.5390625f}, 78.22325897216797f, "Zone_DED", 15},
+    // Eidos 7, where she leaves the monorail. The camp DED20_EnvS_166 is the save point there. The place and yaw are
+    // those of its TargetCamp DED20_Camp_01_SV2 in F02_LD_Respawn, the spawn point of SB's own jump EP02_Shoppingmall
+    // (record Quest_Epic_02_66). Mission 1's quest, asked for only there.
+    {2, "F02", "DED20_EnvS_166", {32409.0f, -18635.0f, 20721.0f}, 84.37499237060547f, "Zone_DED20", 15},
+    // Mission 2's start. A later one, past the Corrupter, needs play records that no save of a start holds. So she
+    // fights the Corrupter again on the way to Gigas.
+    {3, "F02", "DED20_EnvS_166", {32409.0f, -18635.0f, 20721.0f}, 84.37499237060547f, "Zone_DED20", 15},
     // Spire 4, the way in: where the story puts her when she comes from Eidos 9 (EventZoneWarpTable
     // DED40_E_ZoneWarp_001, SE01_Camp_00). The camp SE_01_EnvS_049 is the save point there. Its TargetCamp
     // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives
