@@ -1005,7 +1005,7 @@ return {
         no_instance='任務暫時無法開始。伺服器上還沒有任務副本。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='繼續',giveup='放棄',join='加入房主',run_value='任務%d，%s',
         mid={invited='房主正在進行任務%d（%s）。可在Adam的頁面加入。',
             joined='你已加入房主的任務%d（%s）。正在載入。',
@@ -1013,6 +1013,7 @@ return {
             credited='已與房主一起完成任務%d（%s）：%d職業經驗。',
             ended='房主的任務%d已結束，不計入你的完成紀錄。',
             left='你已離開房主的房間。任務%d不計入你的完成紀錄。',
+            home='任務%d已結束。你即將返回SBO Xion。',
             given_up='已放棄任務%d。可在Adam的頁面重新開始。',
             giveup_asked='正在請求SBO伺服器結束任務%d。',join_asked='正在請求SBO伺服器加入任務%d。',
             resumed='任務%d（%s）將從該任務內的最後一個存檔繼續。',

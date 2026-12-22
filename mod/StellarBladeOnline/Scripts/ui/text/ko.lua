@@ -1094,7 +1094,7 @@ return {
         no_instance='아직 임무를 시작할 수 없습니다. 임무 인스턴스가 아직 서버에 없습니다.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='이어하기',giveup='포기',join='호스트 임무 참가',run_value='임무 %d, %s',
         mid={invited='호스트가 %d번 임무(%s)를 플레이 중입니다. Adam의 페이지에서 참가하세요.',
             joined='호스트의 %d번 임무(%s)에 참가했습니다. 불러오는 중입니다.',
@@ -1102,6 +1102,7 @@ return {
             credited='호스트와 %d번 임무 완료(%s): 클래스 경험치 %d.',
             ended='호스트의 %d번 임무가 끝났습니다. 완료로 인정되지 않습니다.',
             left='호스트의 세션에서 나갔습니다. %d번 임무는 완료로 인정되지 않습니다.',
+            home='%d번 임무가 끝났습니다. 잠시 후 SBO Xion으로 돌아갑니다.',
             given_up='%d번 임무를 포기했습니다. Adam의 페이지에서 다시 시작하세요.',
             giveup_asked='SBO 서버에 %d번 임무 종료를 요청합니다.',join_asked='SBO 서버에 %d번 임무 참가를 요청합니다.',
             resumed='%d번 임무(%s)를 임무 내 마지막 세이브부터 이어서 진행합니다.',

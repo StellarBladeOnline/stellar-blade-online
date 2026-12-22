@@ -1130,7 +1130,7 @@ return {
         no_instance='ยังเริ่มภารกิจไม่ได้ เซิร์ฟเวอร์ยังไม่มีอินสแตนซ์ของภารกิจ',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='เล่นต่อ',giveup='ยอมแพ้',join='เข้าร่วมกับโฮสต์',run_value='ภารกิจ %d, %s',
         mid={invited='โฮสต์กำลังเล่นภารกิจ %d ที่ระดับ %s เข้าร่วมได้ที่หน้าภารกิจของ Adam',
             joined='คุณเข้าร่วมภารกิจ %d ของโฮสต์ที่ระดับ %s แล้ว กำลังโหลด',
@@ -1138,6 +1138,7 @@ return {
             credited='ภารกิจ %d กับโฮสต์สำเร็จที่ระดับ %s: XP ของคลาส %d',
             ended='ภารกิจ %d ของโฮสต์จบแล้ว ไม่นับให้คุณ',
             left='คุณออกจากเซสชันของโฮสต์แล้ว ภารกิจ %d จะไม่นับให้คุณ',
+            home='ภารกิจ %d จบแล้ว คุณจะกลับไปที่ SBO Xion ในอีกสักครู่',
             given_up='ยอมแพ้ภารกิจ %d แล้ว เริ่มใหม่ได้ที่หน้าภารกิจของ Adam',
             giveup_asked='กำลังขอให้เซิร์ฟเวอร์ SBO ยุติภารกิจ %d',join_asked='กำลังขอเซิร์ฟเวอร์ SBO เข้าร่วมภารกิจ %d',
             resumed='ภารกิจ %d ที่ระดับ %s เล่นต่อจากเซฟล่าสุดของคุณในภารกิจนี้',

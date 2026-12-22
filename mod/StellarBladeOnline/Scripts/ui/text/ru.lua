@@ -1206,7 +1206,7 @@ return {
         no_instance='Начать задание пока нельзя. На сервере ещё нет инстансов заданий.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Продолжить',giveup='Сдаться',join='Присоединиться к хосту',run_value='Задание %d, %s',
         mid={invited='Хост проходит задание %d на уровне %s. Присоединяйтесь на странице Adam.',
             joined='Вы присоединились к хосту: задание %d, уровень %s. Идёт загрузка.',
@@ -1214,6 +1214,7 @@ return {
             credited='Задание %d выполнено с хостом на уровне %s: %d опыта класса.',
             ended='Задание %d у хоста завершилось. Вам оно не засчитано.',
             left='Вы покинули сессию хоста. Задание %d вам не засчитано.',
+            home='Задание %d окончено. Скоро вы вернетесь в SBO Xion.',
             given_up='Задание %d прервано. Начните его снова на странице Adam.',
             giveup_asked='Запрос к серверу SBO: прервать задание %d.',join_asked='Запрос к серверу SBO: присоединиться к заданию %d.',
             resumed='Задание %d на уровне %s продолжается с вашего последнего сохранения.',

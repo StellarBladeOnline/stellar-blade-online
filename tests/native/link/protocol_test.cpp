@@ -931,6 +931,13 @@ int main() {
   // saves online play: the Online map zone's FName index, 1 to 2^32-1.
   assert(parse_request("saves online play 77").saves == SavesAsk::online_play &&
          parse_request("saves online play 77").index == 77 && parse_request("saves online play 77").command == Command::saves);
+  // saves online hub: the same from any zone, so with the FName's number (0 for a name with none).
+  const Request hub = parse_request("saves online hub 77 11\r\n");
+  assert(hub.command == Command::saves && hub.saves == SavesAsk::online_play && hub.index == 77 && hub.number == 11);
+  assert(parse_request("saves online hub 77 0").index == 77 && parse_request("saves online play 77").number == 0);
+  for (const char *bad : {"saves online hub", "saves online hub 77", "saves online hub 0 11", "saves online hub 77 x",
+                          "saves online hub 77 4294967296", "saves online hub 4294967296 0", "saves online hub 77 11 1"})
+    assert(parse_request(bad).command == Command::none);
   // saves online back: the same index, SB's return to the title.
   assert(parse_request("saves online back 77").saves == SavesAsk::online_back &&
          parse_request("saves online back 77").index == 77);

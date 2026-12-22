@@ -166,6 +166,7 @@ int main() {
       {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
       {[](op::Reads &x) { x.source_a = 1; }, op::Why::source},
       {[](op::Reads &x) { x.source_b = 1; }, op::Why::source},
+      {[](op::Reads &x) { x.cutscene = true; }, op::Why::cutscene},
   };
   for (const auto &c : kCases) {
     op::Reads x = r;
@@ -173,6 +174,12 @@ int main() {
     assert(op::guard(x, 0x1234) == c.why);
   }
   assert(op::guard(r, 0) == op::Why::zone); // No zone asked: never the client's None.
+  { // Zone_WLA_10 and Zone_WLA_20 share the index: the number in the upper half tells them apart.
+    op::Reads x = r;
+    x.zone = 0x1234 | uint64_t(11) << 32;
+    assert(op::guard(x, x.zone) == op::Why::none);
+    assert(op::guard(x, 0x1234) == op::Why::zone && op::guard(x, 0x1234 | uint64_t(21) << 32) == op::Why::zone);
+  }
   // The answer word, both ways.
   op::Answer a;
   a.asks = 7, a.why = op::Why::source;

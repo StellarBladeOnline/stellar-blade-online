@@ -1223,7 +1223,7 @@ return {
         no_instance='Tehtäviä ei voi vielä aloittaa. Palvelimella ei ole vielä tehtäväinstansseja.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Jatka',giveup='Luovuta',join='Liity isännän peliin',run_value='Tehtävä %d, %s',
         mid={invited='Isäntä pelaa tehtävää %d tasolla %s. Liity siihen Adamin sivulla.',
             joined='Liityit isännän tehtävään %d tasolla %s. Se latautuu.',
@@ -1231,6 +1231,7 @@ return {
             credited='Tehtävä %d tehty isännän kanssa tasolla %s: luokan kokemus +%d.',
             ended='Isännän tehtävä %d päättyi. Sitä ei laskettu sinulle.',
             left='Poistuit isännän istunnosta. Tehtävää %d ei lasketa sinulle.',
+            home='Tehtävä %d on ohi. Palaat pian SBO Xioniin.',
             given_up='Luovutit tehtävässä %d. Aloita se uudelleen Adamin sivulla.',
             giveup_asked='SBO-palvelinta pyydetään lopettamaan tehtävä %d.',join_asked='SBO-palvelimelta pyydetään pääsyä tehtävään %d.',
             resumed='Tehtävä %d tasolla %s jatkuu viimeisimmästä tallennuksestasi.',

@@ -30,7 +30,7 @@ std::string ask_online(online_play::Op op, uint64_t zone, bool after_off) {
   online_play::Ask ask;
   ask.asks = ++oplay_count;
   ask.op = op;
-  ask.zone = zone; // Number 0: Zone_SBO_Online ends in no _<digits>.
+  ask.zone = zone; // The FName as the client holds it: the index, the number in the upper half.
   if (!game_pinned || oplay_faulted || (blocked && !after_off)) {
     online_play::Answer a;
     a.asks = ask.asks, a.op = op;

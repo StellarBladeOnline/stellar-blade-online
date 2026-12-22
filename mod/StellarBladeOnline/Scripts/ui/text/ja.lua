@@ -1091,7 +1091,7 @@ return {
         no_instance='ミッションはまだ開始できません。ミッション用のインスタンスがまだサーバーにありません。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='再開',giveup='リタイア',join='ホストに合流',run_value='ミッション%d、%s',
         mid={invited='ホストがミッション%d（%s）をプレイ中です。Adamのページから合流できます。',
             joined='ホストのミッション%d（%s）に合流しました。読み込んでいます。',
@@ -1099,6 +1099,7 @@ return {
             credited='ホストとミッション%d（%s）を達成：クラス経験値%d。',
             ended='ホストのミッション%dが終了しました。あなたの達成には数えません。',
             left='ホストのセッションから退出しました。ミッション%dは達成に数えません。',
+            home='ミッション%dは終了しました。まもなくSBO Xionに戻ります。',
             given_up='ミッション%dをリタイアしました。Adamのページからもう一度開始できます。',
             giveup_asked='SBOサーバーにミッション%dの終了を依頼しています。',join_asked='SBOサーバーにミッション%dへの合流を依頼しています。',
             resumed='ミッション%d（%s）を、ミッション内の最後のセーブから再開します。',

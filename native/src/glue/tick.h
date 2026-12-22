@@ -313,8 +313,8 @@ std::string ask_sboxion(const sbo::Request &request);
 // answer.
 std::string ask_outlands(const sbo::Request &request);
 // Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
-// asked zone (the Online map's), at the game thread's next frame. Refused off the pinned build, after sbo off and after
-// its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
+// asked zone (its FName: index | number << 32), at the game thread's next frame. Refused off the pinned build, after
+// sbo off and after its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
 std::string ask_online_play(uint64_t zone);
 // Worker thread, the same part: SB's return to the title from the asked zone (the Online map's), refused like the reload.
 std::string ask_online_back(uint64_t zone);

@@ -1006,7 +1006,7 @@ return {
         no_instance='任务暂时无法开始。服务器上还没有任务副本。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='继续',giveup='放弃',join='加入房主',run_value='任务%d，%s',
         mid={invited='房主正在进行任务%d（%s）。可在Adam的页面加入。',
             joined='你已加入房主的任务%d（%s）。正在载入。',
@@ -1014,6 +1014,7 @@ return {
             credited='已与房主一起完成任务%d（%s）：%d职业经验。',
             ended='房主的任务%d已结束，不计入你的完成记录。',
             left='你已离开房主的房间。任务%d不计入你的完成记录。',
+            home='任务%d已结束。你即将返回SBO Xion。',
             given_up='已放弃任务%d。可在Adam的页面重新开始。',
             giveup_asked='正在请求SBO服务器结束任务%d。',join_asked='正在请求SBO服务器加入任务%d。',
             resumed='任务%d（%s）将从该任务内的最后一个存档继续。',

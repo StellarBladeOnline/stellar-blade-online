@@ -1114,6 +1114,7 @@ inline std::string masked(std::string_view text) {
 // it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
 // Onln), "saves online play <zone FName index>" (on the Online map: sbo-online.txt written into the template kept from
 // that read, then SB's reload of the shell, only while the client stands in that zone: online/saves/play.h), "saves
+// online hub <zone FName index> <number>" (the same from any zone, the way home from a mission), "saves
 // online back <zone FName index>" (on the Online map: SB's return to the title, only from that zone; the name goes
 // back at the title: online/saves/request.h), "saves online off" (a write not done yet dropped, the pick released
 // unless the name reads Onln), "saves online kick" (the sanction card's Return to title: the kick hold's return,
@@ -1824,6 +1825,11 @@ inline Request parse_request(std::string text) {
       number(g[i], n);
       r.chars.push_back(uint32_t(n));
     }
+  } else if (uint64_t hub = 0, hub_number = 0; split(text, f, 5, nullptr) && f[0] == "saves" && f[1] == "online" &&
+                                               f[2] == "hub" && number(f[3], hub) && hub && hub <= UINT32_MAX &&
+                                               number(f[4], hub_number) && hub_number <= UINT32_MAX) {
+    r.command = Command::saves, r.saves = SavesAsk::online_play;
+    r.index = static_cast<uint32_t>(hub), r.number = static_cast<uint32_t>(hub_number);
   } else if (uint64_t index = 0; split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online" &&
                                  (f[2] == "play" || f[2] == "back") && number(f[3], index) && index &&
                                  index <= UINT32_MAX) {

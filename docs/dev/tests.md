@@ -747,7 +747,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
   the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
   caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
-  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `online/notices/wiring_test`
+  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `entry_home` asks nothing
+  while `ready()` is false. `online/notices/wiring_test`
   checks that the card of `entry_card` reaches the sanction card's watch and shows once.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
@@ -1315,6 +1316,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   `bike load <clip>`, `bike free`, `bike gate on` and `bike gate off`, a mesh, a package path or a mod's clip refused;
   `shortcut list` and `shortcut load <map> <1-4>`; `hud hide on` and `hud hide off`; `pausetab on` and `pausetab off`;
   `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`;
+  `saves online hub <index> <number>` (a zone's whole FName: no number, a third word or a value over 32 bits refused);
   `saves online kick` and `saves online dim <A> <B> <C> <D>` (four u32: three or five words, a value over 32 bits, a
   sign or a letter refused); `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz> <H>` with their
   ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`

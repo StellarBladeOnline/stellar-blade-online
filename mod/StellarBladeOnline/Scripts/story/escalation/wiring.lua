@@ -21,7 +21,9 @@
 -- online.entry's entry_api): tier(), state(), open(i), done_at(i,t), ever_done(i) and top() answer from it there;
 -- missions() stays nil (the server grants mission XP). start(i, t, done) asks the server to start mission i at tier t
 -- (Adam's Start row); framing() and mark_framing() keep Adam's framing line heard. An SBO server without these routes
--- leaves them nil in Online, as before.
+-- leaves them nil in Online, as before. Once the server marked the mission in play done, she is brought back to SBO
+-- Xion (online.entry's entry_home), while quiet() finds nothing that holds her. The host tells his members with a mode
+-- line.
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
 -- that names no save counts for nobody: no key.
 return {
@@ -106,6 +108,32 @@ local function session()
     for _,m in ipairs(link.members() or {}) do if m.linked and not m.lost then ids[#ids+1]=m.id end end
     return {host=true,members=ids}
 end
+local view=require('main.loader').view
+local sp_party,sp_world=view(M,'sp_party'),view(M,'sp_world')
+-- Whether nothing holds her where she is, for the way home: true, or false and what does. A scene and EVE down are
+-- fight.classes' copy of main/ui.lua's cutscene read. M.hud_shown: a world is loaded and neither photo mode is on.
+local Player=require('core.player')
+local NEAR=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
+local function quiet()
+    if M.off==true or not (M.slot_line() or ''):find('^slot=online ') then
+        return false,'the Online save is not in play'
+    end
+    if sp_party.in_run()==true or sp_world.busy() then return false,'Survival Protocol runs' end
+    local engine=status():match('\nengine=([^\r\n]*)') or ''
+    if M.hud_shown~=true or not engine:find(' warp=idle',1,true) then return false,'a load or photo mode' end
+    if engine:match(' bike_life=[2-5]%f[%D]') then return false,'EVE is down' end
+    local theater=engine:match(' theater=(%S+)') -- '-' plays too: its name was not read.
+    if theater and theater~='none' and theater~='fault' then return false,'a scene plays' end
+    if M.kit.paused(true) or M.kit.menu_held(true) or M.open_screen() then return false,'a menu is open' end
+    local read,why=pcall(function()
+        local her=Player.her()
+        return her:IsAttachedToLevelSequenceWithoutPlayable()==true and 'a scene holds EVE'
+            or Player.engaged(her,NEAR) and 'a fight'
+    end)
+    if not read then return false,'EVE was not read' end
+    return not why,why or nil
+end
+local WORD=require('story.escalation.online').WORD
 local online=require('story.escalation.online').new({api=require('main.loader').get(M,'online.entry','entry_api'),
     missions=function() return status():match(PLACES) end,
     tell=M.tell,log=log,clock=os.clock,
@@ -113,7 +141,9 @@ local online=require('story.escalation.online').new({api=require('main.loader').
     keep=function(c,run,step,mission) return replay('keep',c,run,step,mission) end,
     keep_off=function() return replay('keep_off') end,
     load=function(mission) return replay('online',mission) end,
-    session=session})
+    session=session,quiet=quiet,home=require('main.loader').get(M,'online.entry','entry_home'),
+    send=function(run) return M.link.mode_line(WORD,run) end,
+    heard=function() return M.link and M.link.take_mode(WORD) end})
 local function here() return M.off~=true and M.online()==true end
 local escalation={}
 for _,k in ipairs({'tier','state','open','done_at','ever_done','top'}) do

@@ -1207,7 +1207,7 @@ return {
         no_instance='Oppdrag kan ikke startes ennå. Serveren har ingen oppdragsinstanser ennå.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Fortsett',giveup='Gi opp',join='Bli med verten',run_value='Oppdrag %d, %s',
         mid={invited='Verten spiller oppdrag %d på %s. Åpne Adams side for å bli med.',
             joined='Du er med på vertens oppdrag %d på %s. Det lastes inn.',
@@ -1215,6 +1215,7 @@ return {
             credited='Oppdrag %d fullført med verten på %s: %d klasse-XP.',
             ended='Vertens oppdrag %d er over. Det teller ikke for deg.',
             left='Du forlot vertens økt. Oppdrag %d teller ikke for deg.',
+            home='Oppdrag %d er over. Du kommer tilbake til SBO Xion om et øyeblikk.',
             given_up='Du ga opp oppdrag %d. Start det igjen på Adams side.',
             giveup_asked='SBO-serveren blir bedt om å avslutte oppdrag %d.',join_asked='Ber SBO-serveren om å få bli med på oppdrag %d.',
             resumed='Oppdrag %d på %s fortsetter fra den siste lagringen din.',

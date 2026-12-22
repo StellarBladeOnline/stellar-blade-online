@@ -244,6 +244,17 @@ through online.entry's `entry_api`).
   the host's session, a joined run still open is hers again. If the host quits first, the mission ends for everyone.
   The host can resume later and invite them again.
 
+- **The way home.** Once the server's record marks the run's mission done, she goes back to SBO Xion by herself. The
+  game's own story would go on otherwise. The first quiet moment shows a notice that says so. 10 quiet seconds in a row
+  start the trip. Quiet means: no scene, load, menu, photo mode or fight, EVE stands and no Survival Protocol run is on.
+  Then online.entry writes the character's own state again and SB reloads the Online save (see
+  [Create and load a character](../online/entry.md)). What she picked up in the mission stays behind with it, as after
+  every mission. A trip that did not start is tried again after twice the quiet time, 300 s at most. When SB loads the
+  ended mission again, the trip is made once more. Any Play of hers on the way ends it.
+- **A member's way home.** She goes once the server credited her and the host went home. The host's game tells the
+  session's members with a mode line (`missionhome <run>`). When his session ends, she waits no longer. A member the
+  server did not credit stays where she is.
+
 Not built: a public list of runs open to join. It waits for MotherSphere's yes on the party rows (board #212). Only the
 host plus one guest share enemies and story in a Coop session. Nothing of this is tested in the game yet.
 
@@ -259,7 +270,7 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `M.escalation.open(i)` | Whether mission i can be played: mission 1 always, any other once the one before it was done at any tier, the finales once mission 12 was. One done once stays open. A new tier locks nothing. When it is not: false, `previous`. nil without a tier |
 | `M.escalation.top()` | The highest tier open: the tier itself. nil without a tier |
 | `M.escalation.name(i)` | Mission i's name in the player's language: the game's quest title where one quest is the mission, else SBO's |
-| `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online and while she plays a host's run |
+| `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online, while she plays a host's run and on her way home |
 | `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step |
 | `M.escalation.invite()` | The invite of her Coop session's host, `{run, mission, tier, host}`, or nil |
 | `M.escalation.member()` | The host's run she plays, or nil |
@@ -275,7 +286,7 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `story/escalation/missions.lua` | What a read of the missions changes at a tier |
 | `story/escalation/ui/page.lua` | The page |
 | `story/escalation/commands.lua` | `sbo difficulty` |
-| `story/escalation/online.lua` | The mission record of the Online save, mid-mission play |
+| `story/escalation/online.lua` | The mission record of the Online save, mid-mission play, the way home |
 | `story/escalation/wiring.lua` | The save's key, the reads, the file |
 | `native/src/story/escalation/ending.h` | The achievements' lookup: the story's end and the five kills |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |

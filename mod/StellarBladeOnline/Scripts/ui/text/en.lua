@@ -1362,7 +1362,7 @@ return {
         no_instance='Missions cannot start yet. Mission instances are not on the server yet.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Resume',giveup='Give up',join='Join the host',run_value='Mission %d, %s',
         mid={invited='The host plays mission %d at %s. Join it on Adam\'s page.',
             joined='You joined the host\'s mission %d at %s. It is loading.',
@@ -1370,6 +1370,7 @@ return {
             credited='Mission %d done with the host at %s: %d class XP.',
             ended='The host\'s mission %d ended. It gave you no credit.',
             left='You left the host\'s session. Mission %d gives you no credit.',
+            home='Mission %d is over. You go back to SBO Xion in a moment.',
             given_up='Mission %d given up. Start it again on Adam\'s page.',
             giveup_asked='Asking the SBO server to end mission %d.',join_asked='Asking the SBO server to join mission %d.',
             resumed='Mission %d at %s goes on from your last save in it.',

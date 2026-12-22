@@ -1688,9 +1688,9 @@ bool step() {
       } else if (ask.saves == sbo::SavesAsk::online) { // At the title, from the player's saves or the coop copies.
         OnlineView view;
         event(online_request.ask(view, ask.slot));
-      } else if (ask.saves == sbo::SavesAsk::online_play) { // On the Online map: the character's shell, then the reload.
+      } else if (ask.saves == sbo::SavesAsk::online_play) { // The character's shell, then the reload from that zone.
         OnlineView view;
-        for (const std::string &line : online_request.play(view, ask.index))
+        for (const std::string &line : online_request.play(view, ask.index | uint64_t(ask.number) << 32))
           event(line);
       } else if (ask.saves == sbo::SavesAsk::online_back) { // On the Online map: SB's return to the title.
         OnlineView view;

@@ -60,6 +60,8 @@ __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) 
     r.source_a = at<uint8_t>(client + lobby::kNoReturnA); // +0x3fc8 and +0x2f9f: the reload's other sources.
     r.source_b = at<uint8_t>(client + lobby::kNoReturnB);
     r.zone = at<uint64_t>(client + lobby::kZone);        // +0x68: the current zone's FName.
+    // theater_game.inc's last read. After its fault nothing is known: a reload held then would hold every Play.
+    r.cutscene = ask.op == online_play::Op::reload && theater_was.plays && !theater_faulted;
   }
   if (ask.op == online_play::Op::list) {
     if (r.ready) {

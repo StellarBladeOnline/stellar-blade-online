@@ -1158,7 +1158,7 @@ return {
         no_instance='لا يمكن بدء المهام بعد. نسخ المهام غير متاحة على الخادم بعد.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='استئناف',giveup='انسحاب',join='الانضمام إلى المضيف',run_value='المهمة %d، %s',
         mid={invited='يلعب المضيف المهمة %d على مستوى %s. انضم إليها من صفحة Adam.',
             joined='انضممت إلى المضيف في المهمة %d على مستوى %s. يجري تحميلها.',
@@ -1166,6 +1166,7 @@ return {
             credited='اكتملت المهمة %d مع المضيف على مستوى %s: %d من خبرة الفئة.',
             ended='انتهت المهمة %d لدى المضيف. لم تُحتسب لك.',
             left='غادرت جلسة المضيف. لن تُحتسب لك المهمة %d.',
+            home='انتهت المهمة %d. ستعود إلى SBO Xion بعد لحظات.',
             given_up='انسحبت من المهمة %d. ابدأها من جديد من صفحة Adam.',
             giveup_asked='يُطلب من خادم SBO إيقاف المهمة %d.',join_asked='يُطلب من خادم SBO ضمّك إلى المهمة %d.',
             resumed='تُستأنف المهمة %d على مستوى %s من آخر حفظ لك فيها.',

@@ -1228,7 +1228,7 @@ return {
         no_instance='Missies kunnen nog niet starten. De server heeft nog geen missie-instanties.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Hervatten',giveup='Opgeven',join='Meedoen met host',run_value='Missie %d, %s',
         mid={invited='De host speelt missie %d op %s. Open Adams pagina om mee te doen.',
             joined='Je doet mee met missie %d van de host op %s. De missie wordt geladen.',
@@ -1236,6 +1236,7 @@ return {
             credited='Missie %d met de host voltooid op %s: %d klasse-XP.',
             ended='Missie %d van de host is afgelopen. Die telt niet voor jou.',
             left='Je hebt de sessie van de host verlaten. Missie %d telt niet voor jou.',
+            home='Missie %d is voorbij. Je gaat zo terug naar SBO Xion.',
             given_up='Missie %d opgegeven. Start haar opnieuw op Adams pagina.',
             giveup_asked='De SBO-server wordt gevraagd missie %d te beëindigen.',join_asked='Deelname aan missie %d gevraagd aan de SBO-server.',
             resumed='Missie %d op %s gaat verder vanaf je laatste save.',

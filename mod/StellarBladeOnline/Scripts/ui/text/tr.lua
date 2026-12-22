@@ -1219,7 +1219,7 @@ return {
         no_instance='Görevler henüz başlatılamıyor. Sunucuda henüz görev alanları yok.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Devam et',giveup='Görevi bırak',join='Ev sahibine katıl',run_value='%d. görev, %s',
         mid={invited="Ev sahibi %d. görevi %s seviyesinde oynuyor. Adam'ın sayfasından katıl.",
             joined='Ev sahibinin %d. görevine %s seviyesinde katıldın. Yükleniyor.',
@@ -1227,6 +1227,7 @@ return {
             credited="%d. görev ev sahibiyle %s seviyesinde tamamlandı: %d sınıf XP'si.",
             ended='Ev sahibinin %d. görevi sona erdi. Senin için sayılmadı.',
             left='Ev sahibinin oturumundan ayrıldın. %d. görev senin için sayılmaz.',
+            home="%d. görev bitti. Birazdan SBO Xion'a dönüyorsun.",
             given_up="%d. görevi bıraktın. Adam'ın sayfasından yeniden başlat.",
             giveup_asked='SBO sunucusundan %d. görevi sonlandırması isteniyor.',join_asked='SBO sunucusundan %d. göreve katılım isteniyor.',
             resumed='%d. görev %s seviyesinde, görevdeki son kaydından devam ediyor.',

@@ -1241,7 +1241,7 @@ return {
         no_instance='Las misiones todavía no pueden empezar. Sus instancias aún no están en el servidor.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Reanudar',giveup='Abandonar',join='Unirse al anfitrión',run_value='Misión %d, %s',
         mid={invited='El anfitrión está jugando la misión %d en %s. Únete en la página de Adam.',
             joined='Te uniste a la misión %d del anfitrión en %s. Se está cargando.',
@@ -1249,6 +1249,7 @@ return {
             credited='Misión %d completada con el anfitrión en %s: %d EXP de clase.',
             ended='La misión %d del anfitrión terminó. No cuenta para ti.',
             left='Saliste de la sesión del anfitrión. La misión %d no cuenta para ti.',
+            home='La misión %d terminó. Regresas a SBO Xion en un momento.',
             given_up='Misión %d abandonada. Vuelve a iniciarla en la página de Adam.',
             giveup_asked='Se le pide al servidor SBO que termine la misión %d.',join_asked='Se le pide al servidor SBO acceso a la misión %d.',
             resumed='La misión %d en %s sigue desde su última partida guardada.',

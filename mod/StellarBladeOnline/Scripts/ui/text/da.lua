@@ -1208,7 +1208,7 @@ return {
         no_instance='Missioner kan ikke startes endnu. Serveren har ingen missionsinstanser endnu.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Fortsæt',giveup='Giv op',join='Deltag hos værten',run_value='Mission %d, %s',
         mid={invited='Værten spiller mission %d på %s. Åbn Adams side for at deltage.',
             joined='Du deltager i værtens mission %d på %s. Den indlæses.',
@@ -1216,6 +1216,7 @@ return {
             credited='Mission %d klaret med værten på %s: %d klasse-XP.',
             ended='Værtens mission %d er slut. Den tæller ikke for dig.',
             left='Du forlod værtens session. Mission %d tæller ikke for dig.',
+            home='Mission %d er slut. Du kommer tilbage til SBO Xion om et øjeblik.',
             given_up='Mission %d opgivet. Start den igen på Adams side.',
             giveup_asked='SBO-serveren bliver bedt om at afslutte mission %d.',join_asked='Beder SBO-serveren om adgang til mission %d.',
             resumed='Mission %d på %s fortsætter fra dit seneste gem.',

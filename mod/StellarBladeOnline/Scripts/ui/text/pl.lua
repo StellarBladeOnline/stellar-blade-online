@@ -1213,7 +1213,7 @@ return {
         no_instance='Misji nie można jeszcze rozpocząć. Na serwerze nie ma jeszcze instancji misji.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Wznów',giveup='Porzuć',join='Dołącz do hosta',run_value='Misja %d, %s',
         mid={invited='Host rozgrywa misję %d na poziomie %s. Dołącz na stronie Adama.',
             joined='Dołączono do misji %d hosta na poziomie %s. Trwa wczytywanie.',
@@ -1221,6 +1221,7 @@ return {
             credited='Misja %d ukończona z hostem na poziomie %s: %d PD klasy.',
             ended='Misja %d hosta dobiegła końca. Nie została ci zaliczona.',
             left='Opuszczono sesję hosta. Misja %d nie zostanie ci zaliczona.',
+            home='Misja %d dobiegła końca. Za chwilę wrócisz do SBO Xion.',
             given_up='Porzucono misję %d. Rozpocznij ją ponownie na stronie Adama.',
             giveup_asked='Serwer SBO jest proszony o zakończenie misji %d.',join_asked='Prośba do serwera SBO o dołączenie do misji %d.',
             resumed='Wznowiono misję %d na poziomie %s od twojego ostatniego zapisu.',

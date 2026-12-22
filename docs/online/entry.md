@@ -76,6 +76,16 @@ another window. The kit then takes it again within 0.5 s, so the flow stays open
    the shell in its own Xion. Once EVE stands there the flow asks SBO Xion's enter warp (`sbo xion city`), then
    `realm on` once EVE stands in SBO Xion. SB's loading screen with "Loading SBO Xion..." stays up through both loads.
 
+The way home from a mission takes the same road (`entry_home`, asked by story.escalation, see
+[Mid-mission play in Online](../story/escalation.md#mid-mission-play-in-online)). `sbo-online.txt` still holds the state
+of the last Play. So the flow reads `GET /v1/me/online` of the played character again and writes the file from it. It
+selects nothing and sends nothing of the mission to the server. Then it asks `saves online hub <index> <number>` with
+the FName of the zone EVE stands in, behind SB's loading screen, and goes on as after a Play. Most of SB's zone names
+end in a number (`Zone_WLA_10`), which SB keeps apart from the name's index. SB's reload shows the title's map for some
+seconds. Until that shows, the flow waits 10 s. Without it the screen goes, she
+plays on where she is and story.escalation asks again later. The native guard refuses the reload while a cutscene plays.
+The log lines start with `entry: flow: home:`. Not tested in the game yet.
+
 A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
 `Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again.
 
@@ -277,6 +287,7 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: open`, `entry: flow: closed` | The flow opens or closes |
 | `entry: flow: screen <screen> [(<message>)] [note <note>]` | Each screen the flow shows |
 | `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
+| `entry: flow: home: ...` | The way home from a mission: the file written, the reload seen, or why it did not start |
 | `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online play`, the reload, the warp, `realm on` |
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
