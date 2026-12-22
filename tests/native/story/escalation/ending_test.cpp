@@ -69,14 +69,15 @@ Image image(const std::vector<int32_t> &ids, int32_t size) {
 
 int main() {
   static_assert(kNestEnding == 10144 && kContainer == 0x2670);
-  static_assert(kKillCount == 3 && kKills[0] == 900124 && kKills[1] == 900125 && kKills[2] == 900138);
+  static_assert(kKillCount == 5 && kKills[0] == 900124 && kKills[1] == 900125 && kKills[2] == 900138 &&
+                kKills[3] == 900130 && kKills[4] == 900131);
   // The kill achievements as bits, each found on its own; one unread makes all unread.
   {
     const auto kill = [](const Image &m) {
       return kills(kBox, [&m](uint64_t at, void *out, size_t n) { return m.read(at, out, n); });
     };
     assert(kill(image({}, 1)) == 0 && kill(image({900138, 10144}, 4)) == 0b100);
-    assert(kill(image({900124, 900125, 900138}, 8)) == 0b111 && kill(image({900125}, 1)) == 0b010);
+    assert(kill(image({900124, 900125, 900138}, 8)) == 0b111 && kill(image({900130, 900131}, 4)) == 0b11000 && kill(image({900125}, 1)) == 0b010);
     Image m = image({900124, 5}, 4);
     m.put(kBox + 0xa0, int32_t(3));
     assert(kill(m) == -1);

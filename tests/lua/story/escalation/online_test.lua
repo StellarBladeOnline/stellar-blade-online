@@ -12,11 +12,11 @@
 -- joined, the credit, the host's run closed, a restart in the session and her leaving it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
-local Z=('0'):rep(13)
-local MISSIONS={character='0123456789abcdef',tier=2,marks={'1111111111100',Z,Z,Z,Z,Z},
-    open={1,2,3,4,5,6,7,8,9,10,11,12,13},framing=false,run=nil}
+local Z=('0'):rep(15)
+local MISSIONS={character='0123456789abcdef',tier=2,marks={'111111111111100',Z,Z,Z,Z,Z},
+    open={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15},framing=false,run=nil}
 local s=Online.take(MISSIONS)
-assert(s.tier==2 and s.marks[1]=='1111111111100' and s.marks[2]==Z and s.open[13] and not s.run)
+assert(s.tier==2 and s.marks[1]=='111111111111100' and s.marks[2]==Z and s.open[13] and not s.run)
 local bad=Online.take({tier=9,marks={'12',Z},open={'x'}})
 assert(bad.tier==6 and bad.marks[1]==Z and not next(bad.open),'a bad mark reads as none, the tier at most 6')
 assert(Online.take(nil)==nil and Online.take({marks={}})==nil)
@@ -40,8 +40,8 @@ o.tick()
 assert(calls[1].path=='/v1/me/missions?character=0123456789abcdef')
 answer(200,MISSIONS)
 assert(o.state()=='open' and o.tier()==2 and o.top()==2 and select(2,o.state())==2)
-assert(o.done_at(1,1)==true and o.done_at(12,1)==false and o.done_at(1,2)==false and o.ever_done(11)==true)
-assert(o.open(13)==true and o.framing()==false)
+assert(o.done_at(1,1)==true and o.done_at(14,1)==false and o.done_at(1,2)==false and o.ever_done(13)==true)
+assert(o.open(15)==true and o.framing()==false)
 -- A start: asked, refused with the server's words.
 local got={}
 assert(o.start(1,3,function(run,w) got={run,w} end)==true)
@@ -54,7 +54,7 @@ assert(o.start(1,2,function(run) got={run} end)==true)
 answer(201,{run='00000000000000aa',mission=1,tier=2,started_at=1})
 assert(got[1]=='00000000000000aa')
 -- A done read with no not done before it posts nothing.
-g.reads='2'..('0'):rep(12)
+g.reads='2'..('0'):rep(14)
 g.clock=10 o.tick()
 local n=#calls
 assert(calls[n].verb=='GET','the state is read again after the start')
@@ -64,9 +64,9 @@ answer(200,ran)
 g.clock=20 o.tick()
 assert(#calls==n,'done read only, never not done: nothing')
 -- Not done, then done: done posted; too_soon keeps it, sent again after POST s.
-g.reads='1'..('0'):rep(12)
+g.reads='1'..('0'):rep(14)
 g.clock=30 o.tick()
-g.reads='2'..('0'):rep(12)
+g.reads='2'..('0'):rep(14)
 g.clock=40 o.tick()
 assert(calls[#calls].path=='/v1/me/missions/done' and calls[#calls].body.run=='00000000000000aa')
 answer(409,{error='too_soon'})
@@ -77,7 +77,7 @@ if calls[#calls].verb=='GET' and not calls[#calls].answered then answer(200,ran)
 g.clock=40+Online.POST o.tick()
 assert(calls[#calls].path=='/v1/me/missions/done')
 local after={} for k,v in pairs(MISSIONS) do after[k]=v end
-after.marks={'1111111111100','1000000000000',Z,Z,Z,Z}
+after.marks={'111111111111100','100000000000000',Z,Z,Z,Z}
 after.verdict,after.mission,after.tier,after.run_tier,after.xp,after.first='ok',1,2,2,800,true
 answer(200,after)
 assert(o.done_at(1,2)==true and told[#told]=='Mission 1 done at Dusk: 800 class XP.',told[#told])
@@ -100,10 +100,10 @@ for _,refusal in ipairs({{400,'bad_request'},{403,'banned'},{409,'no_run'}}) do
     calls,told={},{}
     local r=Online.new({api=function() return api end,missions=function() return g.reads end,
         tell=function(f) told[#told+1]=f(W) end,log=function(m) logs[#logs+1]=m end,clock=function() return g.clock end})
-    g.clock,g.reads=1000,'0'..('0'):rep(12)
+    g.clock,g.reads=1000,'0'..('0'):rep(14)
     r.tick() answer(200,ran)
-    g.reads='1'..('0'):rep(12) g.clock=1010 r.tick()
-    g.reads='2'..('0'):rep(12) g.clock=1020 r.tick()
+    g.reads='1'..('0'):rep(14) g.clock=1010 r.tick()
+    g.reads='2'..('0'):rep(14) g.clock=1020 r.tick()
     assert(calls[#calls].path=='/v1/me/missions/done')
     answer(refusal[1],{error=refusal[2]})
     local s=W.adam.page.server
@@ -119,10 +119,10 @@ end
 calls,told,logs={},{},{}
 local e=Online.new({api=function() return api end,missions=function() return g.reads end,
     tell=function(f) told[#told+1]=f(W) end,log=function(m) logs[#logs+1]=m end,clock=function() return g.clock end})
-g.clock,g.reads=2000,'0'..('0'):rep(12)
+g.clock,g.reads=2000,'0'..('0'):rep(14)
 e.tick() answer(200,ran) -- The run as read: tier 2.
-g.reads='1'..('0'):rep(12) g.clock=2010 e.tick()
-g.reads='2'..('0'):rep(12) g.clock=2020 e.tick()
+g.reads='1'..('0'):rep(14) g.clock=2010 e.tick()
+g.reads='2'..('0'):rep(14) g.clock=2020 e.tick()
 assert(calls[#calls].path=='/v1/me/missions/done')
 local ended={} for k,v in pairs(after) do ended[k]=v end
 ended.tier,ended.run_tier,ended.xp=2,1,400
@@ -132,10 +132,10 @@ assert(logs[#logs]:find('done at tier 1 (ok), 400 class XP',1,true),logs[#logs])
 -- A run_tier out of 1 to 6 or none: the run as read.
 for _,bad in ipairs({9,0,'x',false}) do
     told={}
-    g.clock=g.clock+1000 g.reads='0'..('0'):rep(12) e.tick()
+    g.clock=g.clock+1000 g.reads='0'..('0'):rep(14) e.tick()
     if not calls[#calls].answered then answer(200,ran) end
-    g.reads='1'..('0'):rep(12) g.clock=g.clock+10 e.tick()
-    g.reads='2'..('0'):rep(12) g.clock=g.clock+10 e.tick()
+    g.reads='1'..('0'):rep(14) g.clock=g.clock+10 e.tick()
+    g.reads='2'..('0'):rep(14) g.clock=g.clock+10 e.tick()
     assert(calls[#calls].path=='/v1/me/missions/done' and not calls[#calls].answered)
     ended.run_tier=bad or nil
     answer(200,ended)
@@ -170,7 +170,7 @@ end
 local function pending() local c=calls[#calls] return c and not c.answered and c or nil end
 calls,told,logs={},{},{}
 local h=Online.new(opts())
-g.clock,g.reads=5000,'0'..('0'):rep(12)
+g.clock,g.reads=5000,'0'..('0'):rep(14)
 h.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=2}}))
 g.clock=5010 h.tick()
 assert(mid.keeps[1]=='0123456789abcdef '..RUN..' 2' and #mid.keeps==1,tostring(mid.keeps[1]))
@@ -203,9 +203,9 @@ assert(not pending(),'no invite off Eidos 7')
 mid.saved={run=RUN,step=3,resumable=true,playing=true}
 calls={}
 -- The done names the session's members.
-g.reads='1'..('0'):rep(12) g.clock=5050 h.tick()
+g.reads='1'..('0'):rep(14) g.clock=5050 h.tick()
 if pending() then answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=3}})) end
-g.reads='2'..('0'):rep(12) g.clock=5060 h.tick()
+g.reads='2'..('0'):rep(14) g.clock=5060 h.tick()
 c=pending()
 assert(c and c.path=='/v1/me/missions/done' and c.body.with[1]==GUEST and #c.body.with==1)
 answer(200,with({verdict='ok',mission=1,run_tier=2,xp=800,first=true,members={{steamid=GUEST,first=true,xp=800}}}))
@@ -245,7 +245,7 @@ mid.session={host=false,id=HOST}
 mid.saved={run=RUN,step=0,resumable=false,playing=false}
 local m=Online.new(opts())
 local inv={run=HRUN,mission=1,tier=2,host=HOST}
-g.clock,g.reads=7000,'0'..('0'):rep(12)
+g.clock,g.reads=7000,'0'..('0'):rep(14)
 m.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},invite=inv}))
 g.clock=7010 m.tick()
 assert(m.invite().run==HRUN and told[#told]==W.adam.page.mid.invited:format(1,W.difficulty[2]),told[#told])
@@ -265,8 +265,8 @@ answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=jn}))
 assert(mid.joined and mid.offs==1 and mid.loads==1 and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
 assert(told[#told]==W.adam.page.mid.joined:format(1,W.difficulty[2]),told[#told])
 -- Her own run's mission 1 read not done then done in the host's game: no done of hers.
-g.reads='1'..('0'):rep(12) g.clock=7030 m.tick()
-g.reads='2'..('0'):rep(12) g.clock=7040 m.tick()
+g.reads='1'..('0'):rep(14) g.clock=7030 m.tick()
+g.reads='2'..('0'):rep(14) g.clock=7040 m.tick()
 assert(not pending() or pending().path~='/v1/me/missions/done','no done of hers while joined')
 -- The host's done credited her: read every POST s.
 if pending() then answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=jn})) end

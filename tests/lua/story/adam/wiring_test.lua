@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/wiring.lua through main.lua (fixture.lua): the missions page's Start in Online. No class: no_class.
--- Missions 2 to 13: no_instance, nothing asked. Eidos 7 (mission 1): asked of the SBO server through
+-- Missions 2 to 15: no_instance, nothing asked. Eidos 7 (mission 1): asked of the SBO server through
 -- story.escalation's start at the tier shown, its answer said; another call running: wait. The framing line heard is
 -- the server's while story.escalation has the record, the local file's while it does not.
 -- Once the server started the run, story.replay's Online start is asked: Eidos 7 loads, or did not load.

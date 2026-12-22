@@ -13,7 +13,7 @@ Schizo's decision of 17 December 2026, on the Online save only:
 | SBO Xion | `SBOXion` (SBO's name) | Always |
 | Xion | `Xion` | Always, until MotherSphere answers whether SB's own Xion is a place in Online (question 2) |
 | Wasteland | `WasteLandA` | Once story mission 3 (Eidos 7 to Gigas) is done at any tier |
-| Great Desert | `WasteLandB` | Once story mission 5 (Matrix 11) is done at any tier |
+| Great Desert | `WasteLandB` | Once story mission 7 (Matrix 11 to Tachy) is done at any tier |
 
 The missions done come from story.escalation's `ever_done`. It gives nil in Online until the tier ledger is on the
 Online save (server work). Until then only the two Xions are open in Online. Off the Online save the rule does not

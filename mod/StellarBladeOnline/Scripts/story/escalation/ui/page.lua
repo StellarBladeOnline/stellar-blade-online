@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/ui/page.lua: the Difficulty page (export escalation_page) on the SBO menu's Modes tab. Without a tier:
--- one row that says why. With one: the tier by its name and its place, its clears of 11 (Missions.clears) and a row for
--- each of the 13: its number, its name (the game's quest title where one quest is the mission, else SBO's), Done or
+-- one row that says why. With one: the tier by its name and its place, its clears of 13 (Missions.clears) and a row for
+-- each of the 15: its number, its name (the game's quest title where one quest is the mission, else SBO's), Done or
 -- Open. Select on an open one says where it can be done. Words: the escalation table of ui/text/, the tiers' names its difficulty list.
 local Line=require('core.line')
 local Missions=require('story.escalation.missions')

@@ -13,7 +13,7 @@
 -- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. An old file (a v1 file, the file of the game before a new
 -- game in that slot) is kept beside it as <the same>.old.txt, or .old2.txt to .old9.txt when that one is there.
 -- The New Game+ count is link.cycles()'s, read only while EVE is in the world. The story missions are the status line
--- missions=<13 digits or -> (native/src/story/escalation/missions.h). Its places 11 to 13, the finales, are each the
+-- missions=<15 digits or -> (native/src/story/escalation/missions.h). Its places 13 to 15, the finales, are each the
 -- native ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
 -- Above tier 1 a mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on
 -- a guest). Tier 1 is the game's own enemies: nothing fights below it.
@@ -53,7 +53,7 @@ local function reads()
     local mine=M.link and M.link.cycles()
     return mine and mine.count,status():match('\nending=([01])')
 end
-local PLACES='\nmissions=('..('[012]'):rep(Missions.COUNT)..')%f[^012]' -- Never the first 13 of a line of 14.
+local PLACES='\nmissions=('..('[012]'):rep(Missions.COUNT)..')%f[^012]' -- Never the first 15 of a longer line.
 local tier=Tier.new({
     save=key,
     read=function(k)
@@ -146,8 +146,8 @@ M.escalation=escalation
 -- its QuestTable row (build 26123051). The parts of a quest and the finales have none: the page shows SBO's name. Kept
 -- once found: names[words][i].
 local QUESTS='/Game/Local/Localize/QuestStringTable.QuestStringTable'
-local TITLES={[4]='Quest_Epic_04_Title',[5]='Quest_Epic_06_Title',[6]='Quest_Epic_08_Title',
-    [7]='Quest_Epic_Hidden',[10]='Quest_Epic_12_Title'} -- Quest_Epic_Hidden's title key has no _Title.
+local TITLES={[4]='Quest_Epic_04_Title',[8]='Quest_Epic_08_Title',[9]='Quest_Epic_Hidden',
+    [12]='Quest_Epic_12_Title'} -- Quest_Epic_Hidden's title key has no _Title.
 local names={}
 local function name(i)
     if not TITLES[i] then return nil end

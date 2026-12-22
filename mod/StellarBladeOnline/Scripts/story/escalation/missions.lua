@@ -5,34 +5,41 @@
 -- seen not done there first (fresh) and done after that. New Game+ starts each one again, so any order counts. A state
 -- s is {tier, cycle, fresh, done}: cycle the New Game+ count the fresh marks are of, the last two one digit a mission
 -- (native/src/story/escalation/missions.h): 1 Eidos 7 to Abaddon, 2 Eidos 7 to the Corrupter, 3 Eidos 7 to Gigas
--- (Quest_Epic_02), 4 Altess Levoire, 5 Matrix 11, 6 Abyss Levoire, 7 Secret Garden, 8 Spire 4 to the second Belial
--- fight, 9 Spire 4 to the end (Quest_Epic_10), 10 Last Fragment, 11 to 13 the finales (FINALE on). Pure.
--- A tier is cleared with missions 1 to 10 and one finale done there: CLEARS (11) clears. One ending is enough.
+-- (Quest_Epic_02), 4 Altess Levoire, 5 Matrix 11 to the Stalker, 6 Matrix 11 to the Juggernaut, 7 Matrix 11 to Tachy
+-- (Quest_Epic_06), 8 Abyss Levoire, 9 Secret Garden, 10 Spire 4 to the second Belial fight, 11 Spire 4 to the end
+-- (Quest_Epic_10), 12 Last Fragment, 13 to 15 the finales (FINALE on). Pure.
+-- A tier is cleared with missions 1 to 12 and one finale done there: CLEARS (13) clears. One ending is enough.
 -- A replay save of Eidos 7 holds only missions REPLAY.from to REPLAY.to, without the ones before or after them. It
 -- starts at Quest_Epic_02, whose place REPLAY.gate is.
-local Missions={COUNT=13,FINALE=11,CLEARS=11,REPLAY={from=1,to=3,gate=3}}
+local Missions={COUNT=15,FINALE=13,CLEARS=13,REPLAY={from=1,to=3,gate=3}}
 Missions.NONE=('0'):rep(Missions.COUNT)
 local ALL=('1'):rep(Missions.COUNT)
--- The clears in done (13 of 0 and 1): missions 1 to 10 done, plus 1 once any finale is.
+-- The clears in done (15 of 0 and 1): missions 1 to 12 done, plus 1 once any finale is.
 function Missions.clears(done)
     local n=select(2,done:sub(1,Missions.FINALE-1):gsub('1',''))
     return done:find('1',Missions.FINALE,true) and n+1 or n
 end
 local function mark(list,i) return list:sub(1,i-1)..'1'..list:sub(i+1) end
--- The place in a file of 14 (v2, story/escalation/tier.lua) each mission takes its marks from: there 1 to 13 were
--- Quest_Epic_01 to 13 and 14 the story's end. Quest_Epic_02 (2) gives missions 1 to 3, Quest_Epic_10 (10) 8 and 9, the
--- end all three finales. Mission 7 (Secret Garden) was no mission: 0. The talks, Burning Xion and Quest_Epic_13 go.
-Missions.OLD={2,2,2,4,6,8,0,10,10,12,14,14,14}
--- The same for the fresh marks. A quest seen not done says nothing of a kill inside it, which may be behind already:
--- Abaddon (1) takes Quest_Epic_01's mark, the story's first quest. The Corrupter (2) and the second Belial fight (8)
--- take none. A mission done keeps its fresh mark.
-Missions.OLD_FRESH={1,0,2,4,6,8,0,0,10,12,14,14,14}
--- The fresh and done marks of a v2 file (14 each) as two of COUNT.
-function Missions.migrate(fresh,done)
+-- The older files by their version (story/escalation/tier.lua): size, how many marks one has; done, the place there each
+-- mission takes its done mark from, 0 none; fresh, the same for the fresh marks. A quest seen not done says nothing of
+-- a kill inside it, which may be behind already: the Corrupter (2), the Stalker (5), the Juggernaut (6) and the second
+-- Belial fight (10) take none. A mission done keeps its fresh mark.
+Missions.OLD={
+    -- 14: 1 to 13 were Quest_Epic_01 to 13 and 14 the story's end. Quest_Epic_02 (2) gives missions 1 to 3,
+    -- Quest_Epic_06 (6) 5 to 7, Quest_Epic_10 (10) 10 and 11, the end all three finales. Mission 9 (Secret Garden) was
+    -- no mission. The talks, Burning Xion and Quest_Epic_13 go. Abaddon (1) takes the fresh mark of Quest_Epic_01, the
+    -- story's first quest.
+    ['2']={size=14,done={2,2,2,4,6,6,6,8,0,10,10,12,14,14,14},fresh={1,0,2,4,0,0,6,8,0,0,10,12,14,14,14}},
+    -- 13: Matrix 11 was one mission (5). It gives missions 5 to 7.
+    ['3']={size=13,done={1,2,3,4,5,5,5,6,7,8,9,10,11,12,13},fresh={1,2,3,4,0,0,5,6,7,8,9,10,11,12,13}},
+}
+-- The fresh and done marks of a file of that version as two of COUNT.
+function Missions.migrate(version,fresh,done)
+    local old=Missions.OLD[version]
     local f,d={},{}
-    for i,from in ipairs(Missions.OLD) do
+    for i,from in ipairs(old.done) do
         d[i]=from>0 and done:sub(from,from) or '0'
-        local at=Missions.OLD_FRESH[i]
+        local at=old.fresh[i]
         f[i]=(d[i]=='1' or at>0 and fresh:sub(at,at)=='1') and '1' or '0'
     end
     return table.concat(f),table.concat(d)
@@ -74,8 +81,8 @@ function Missions.list(s)
     end
     return out
 end
--- The done marks of each tier 1 to top, 13 of 0 and 1 each. shortcut: the v3 file keeps only the current tier's marks,
--- so a tier below it reads all 13 done (a rise needed it cleared). Keep real marks per tier once the ledger moves to the
+-- The done marks of each tier 1 to top, 15 of 0 and 1 each. shortcut: the v4 file keeps only the current tier's marks,
+-- so a tier below it reads all 15 done (a rise needed it cleared). Keep real marks per tier once the ledger moves to the
 -- Online save (ESC-4).
 function Missions.marks(s,top)
     local out={}
@@ -88,7 +95,7 @@ function Missions.ever(marks,i)
     return false
 end
 -- Whether mission i is open: mission 1 always, any other once the one before it was done at any tier, the finales once
--- mission 10 was. One done once stays open. A new tier locks nothing. Second when it is not: 'previous'.
+-- mission 12 was. One done once stays open. A new tier locks nothing. Second when it is not: 'previous'.
 function Missions.open(marks,i)
     local before=i>=Missions.FINALE and Missions.FINALE-1 or i-1
     if i==1 or Missions.ever(marks,i) or Missions.ever(marks,before) then return true end

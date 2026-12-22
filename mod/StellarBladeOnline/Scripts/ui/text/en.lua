@@ -1257,25 +1257,26 @@ return {
     -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
     -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
     -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
-    -- 0). names: each of the 13 missions' names. The game's own quest title replaces those of 4, 5, 6, 7 and 10 (one
+    -- 0). names: each of the 15 missions' names. The game's own quest title replaces those of 4, 8, 9 and 12 (one
     -- whole quest each) when it is read: then these are the areas they play in. The parts of a quest and the finales
     -- keep SBO's names.
     escalation={title='Difficulty',no_save='Load a coop save first',
         broken='The difficulty file is damaged',
         broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
         tier='%s, tier %d of 6',
-        done='Missions at this tier: %d of 11',
+        done='Missions at this tier: %d of 13',
         top='You reached the highest tier',
-        how='Finish story missions 1 to 10 and one ending at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
+        how='Finish story missions 1 to 12 and one ending at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
         raised='Difficulty: you reached %s, tier %d of 6.',
-        mission='Mission done on %s: %d of 11.',
+        mission='Mission done on %s: %d of 13.',
         is_done='Done',is_open='Open',
         mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
         end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
         mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
         mission_replay='Finish this mission in New Game+ on coop slot %d. Or replay it: type sbo replay eidos7 %d at the title.',
         mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',
-        names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
+        names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11: Stalker',
+            'Matrix 11: Juggernaut','Matrix 11: Tachy',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Wasteland',
             'Ending: save Lily','Ending: kill Lily','Ending: kill Elder Naytiba'}},
     -- Nova at the raid kiosk (world/raids/nova/talk.lua, world/raids/nova/ui/talk_box.lua): who, her name on the

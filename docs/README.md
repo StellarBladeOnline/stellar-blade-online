@@ -69,7 +69,7 @@ server decides.
 | [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `sbo raid`, the page on the SBO menu's Modes tab. The open-world spots and the SBO Xion kiosk have no place yet. Shown only with SP's SBO mode installed |
 | [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `sbo weather` |
-| [Areas](world/areas.md) | Which areas an Online character may be in: the Wasteland after story mission 3, the Great Desert after mission 5, `sbo areas`. Data only: no wall keeps anyone out yet |
+| [Areas](world/areas.md) | Which areas an Online character may be in: the Wasteland after story mission 3, the Great Desert after mission 7, `sbo areas`. Data only: no wall keeps anyone out yet |
 | [Quest markers](world/markers.md) | SBO's targets drawn by the game as its own quests': the compass, the marker with its metres, when they show, what the native part writes |
 | [Map marks](world/mapmarks.md) | The game's own map of Xion in SBO Xion with SBO's places on it: what each icon is, what the native part changes and puts back |
 | [Xion lift](world/xionlift.md) | A lift between SB's Xion and SBO Xion built from SB's own cabin (experimental): `sbo lift`, placing its ends, the rides |
@@ -79,7 +79,7 @@ server decides.
 | Page | What it covers |
 | --- | --- |
 | [Story together](story/together.md) | The host's cutscenes and talks played in the guest's game with his choices, QTE results and skips; story trips; quest steps the guest makes first; the setting and `sbo scenes` |
-| [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by missions 1 to 10 and one ending done at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
+| [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by missions 1 to 12 and one ending done at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Story replay](story/replay.md) | Eidos 7 again on a save of its own in coop slot 5, `sbo replay eidos7` (experimental, untested in game) |
 | [Adam](story/adam.md) | The Starfall Squad's mission giver: his talk and his missions page on the SBO menu's Modes tab (a hologram beside the memory pod) |
 | [Cut scenes](story/scenes.md) | `sbo scene`, `sbo lines` |

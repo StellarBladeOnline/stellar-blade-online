@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/missions/pick.lua: the mission pick of Adam's page, pure. The tier the squad can play is the lowest of the
 -- members' highest open tiers (common_tier). A mission at tier t is done, open or locked; locked names the mission to
--- finish first: the one before it, mission 10 for the finales (story.escalation's rule, read through its open()).
-local Pick={COUNT=13,FINALE=11}
+-- finish first: the one before it, mission 12 for the finales (story.escalation's rule, read through its open()).
+local Pick={COUNT=15,FINALE=13}
 -- tops: each member's highest open tier, n members (tops.n, else #tops). nil when one has none or there is none.
 function Pick.common_tier(tops)
     local low=nil

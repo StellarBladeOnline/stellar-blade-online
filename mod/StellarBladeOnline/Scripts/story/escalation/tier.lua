@@ -3,15 +3,16 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/escalation/tier.lua: the difficulty tier of one coop save, 1 (Dawn) to 6 (Extinction). Every coop save has one
 -- from its first moment, story finished or not. There is no way back. It rises by one when the tier is cleared: missions
--- 1 to 10 and one finale done at it (missions.lua). Nothing else raises it.
--- The file (o.read, o.write) is one line: v3 tier=<1-6> cycle=<n> fresh=<13 of 0 and 1> done=<13 of 0 and 1>. cycle is
+-- 1 to 12 and one finale done at it (missions.lua). Nothing else raises it.
+-- The file (o.read, o.write) is one line: v4 tier=<1-6> cycle=<n> fresh=<15 of 0 and 1> done=<15 of 0 and 1>. cycle is
 -- the New Game+ count the fresh marks are of. With another count the slot holds another story (a New Game+, a save put
 -- in its place), so what was seen not done before says nothing about it and is dropped. No file: tier 1 with nothing
 -- seen and nothing done. It is written once there is something to keep: a mark or a higher tier. A file that does not
 -- parse or cannot be read: no tier. It is never written over, so a player's progress is not lost. One that cannot be read
 -- (another program holds it) is read again every AGAIN s.
--- A v1 file is from when raid bosses raised the tier: tier 1 again. A v2 file is from when a tier had 14 missions: its
--- marks go to the 13 as Missions.migrate says, nothing done is lost. Either is kept beside the new one (o.keep).
+-- A v1 file is from when raid bosses raised the tier: tier 1 again. A v2 file is from when a tier had 14 missions, a v3
+-- file from when it had 13: the marks go to the 15 as Missions.migrate says, nothing done is lost. An old file is kept
+-- beside the new one (o.keep).
 -- A new game in the slot of a save with a file starts on tier 1 again, the old file kept beside the new one (o.keep).
 -- Its sign has three parts. The New Game+ count is 0. Mission 1 reads held and not done while mission 3 reads not held:
 -- Quest_Epic_01 is held without Quest_Epic_02. The file has tier 2 or more, a count above 0 or a mission after 1 done.
@@ -27,28 +28,28 @@ local Missions=require('story.escalation.missions')
 local Tier={TOP=6,STOOD=3,AGAIN=1} -- STOOD: s the same read stands before it counts (a load keeps the last's).
 local function start(n,cycle) return {tier=n,cycle=cycle,fresh=Missions.NONE,done=Missions.NONE} end
 
--- The file's line: {tier, cycle, fresh, done}, or nil. Second: true for an old file to keep (v1, v2). A v1 file holds
+-- The file's line: {tier, cycle, fresh, done}, or nil. Second: true for an old file to keep (v1 to v3). A v1 file holds
 -- no count: 0.
 function Tier.parse(text)
     text=text or ''
-    local v,n,cycle,fresh,done=text:match('^v([23]) tier=([1-6]) cycle=(%d%d?) fresh=([01]+) done=([01]+)%s*$')
-    local old=v=='2'
-    local size=old and #Missions.OLD+1 or Missions.COUNT
+    local v,n,cycle,fresh,done=text:match('^v([234]) tier=([1-6]) cycle=(%d%d?) fresh=([01]+) done=([01]+)%s*$')
+    local old=Missions.OLD[v]
+    local size=old and old.size or Missions.COUNT
     if n and #fresh==size and #done==size then
-        if old then fresh,done=Missions.migrate(fresh,done) end
-        return {tier=math.tointeger(tonumber(n)),cycle=math.tointeger(tonumber(cycle)),fresh=fresh,done=done},old
+        if old then fresh,done=Missions.migrate(v,fresh,done) end
+        return {tier=math.tointeger(tonumber(n)),cycle=math.tointeger(tonumber(cycle)),fresh=fresh,done=done},old~=nil
     end
     if text:match('^v1 tier=[0-6] last=%S+%s*$') then return start(1,0),true end
 end
 function Tier.text(s)
-    return string.format('v3 tier=%d cycle=%d fresh=%s done=%s\n',s.tier,s.cycle,s.fresh,s.done)
+    return string.format('v4 tier=%d cycle=%d fresh=%s done=%s\n',s.tier,s.cycle,s.fresh,s.done)
 end
 
 -- o: save() the save's key (its own file), nil off a coop save, in Online and after sbo off, then true in a replay
 -- save; read(key) that file's text, nil when there is none, or nil and true when it is there and cannot be read;
 -- write(key, text) true once on disk; keep(key, text) the same for the old file beside it, never over an older one;
 -- cycle() the New Game+ count, nil while the world is not read; low(tier) whether the enemies fight below that tier;
--- missions() the 13 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
+-- missions() the 15 reads as one text, nil when not read; say(id, ...) a notice; clock() in seconds; log(m).
 function Tier.new(o)
     local self={}
     local replay=false -- A replay save of save key is loaded, not that save itself.
@@ -145,7 +146,7 @@ function Tier.new(o)
         load()
         return s and s.tier or nil
     end
-    -- The 13 missions at this tier, each open, fresh or done (missions.lua), or nil without a tier.
+    -- The 15 missions at this tier, each open, fresh or done (missions.lua), or nil without a tier.
     function self.missions() return self.tier() and Missions.list(s) or nil end
     -- Each nil without a tier. done_at(i,t): whether mission i was done at tier t. ever_done(i): at any tier. open(i):
     -- whether mission i can be played (Missions.open, the reason second). top(): the highest tier open, the tier itself.

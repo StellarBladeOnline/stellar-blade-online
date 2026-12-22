@@ -94,31 +94,35 @@ Game game(const std::vector<std::pair<int32_t, int32_t>> &held) {
 } // namespace
 
 int main() {
-  static_assert(sbo::escalation::kMissions == 13 && wanted(14) && wanted(30));
+  static_assert(sbo::escalation::kMissions == 15 && wanted(14) && wanted(30));
   static_assert(!wanted(0) && !wanted(16) && !wanted(24) && !wanted(26) && !wanted(27));
-  const std::string none = "missions=0000000000000", unread = "missions=-";
+  const std::string none = "missions=000000000000000", unread = "missions=-";
   assert(game({}).line() == none);
   // Held and not done, then done: complete and reward taken. The ID says the place, not the slot.
   for (int32_t state : {-1, 0, 1, 2, 5})
-    assert(game({{17, state}}).line() == "missions=0001000000000");
+    assert(game({{17, state}}).line() == "missions=000100000000000");
   for (int32_t state : {3, 4})
-    assert(game({{17, state}}).line() == "missions=0002000000000");
-  assert(game({{25, 4}, {21, 1}, {19, 3}}).line() == "missions=0000210002000");
+    assert(game({{17, state}}).line() == "missions=000200000000000");
+  assert(game({{25, 4}, {21, 1}, {19, 3}}).line() == "missions=000011210002000");
   // Missions 1 and 2 end at a kill: Quest_Epic_01 done is not Abaddon dead, the achievement is.
   for (int32_t state : {1, 4})
-    assert(game({{14, state}}).line() == "missions=1000000000000");
-  assert(game({{14, 4}}).line(0, true, 0b001) == "missions=2000000000000");
+    assert(game({{14, state}}).line() == "missions=100000000000000");
+  assert(game({{14, 4}}).line(0, true, 0b001) == "missions=200000000000000");
   // Quest_Epic_02 holds missions 1 (a replay save starts there) to 3; each ends on its own.
-  assert(game({{15, 1}}).line() == "missions=1110000000000");
-  assert(game({{14, 4}, {15, 1}}).line(0, true, 0b011) == "missions=2210000000000");
-  assert(game({{15, 4}}).line(0, true, 0b010) == "missions=1220000000000");
-  // Quest_Epic_10 holds missions 8 (the second Belial fight) and 9; Quest_Epic_Hidden is mission 7.
-  assert(game({{30, 4}, {23, 1}}).line(0, true, 0b100) == "missions=0000002210000");
-  assert(game({{23, 4}}).line() == "missions=0000000120000");
+  assert(game({{15, 1}}).line() == "missions=111000000000000");
+  assert(game({{14, 4}, {15, 1}}).line(0, true, 0b011) == "missions=221000000000000");
+  assert(game({{15, 4}}).line(0, true, 0b010) == "missions=122000000000000");
+  // Quest_Epic_10 holds missions 10 (the second Belial fight) and 11; Quest_Epic_Hidden is mission 9.
+  assert(game({{30, 4}, {23, 1}}).line(0, true, 0b100) == "missions=000000002210000");
+  assert(game({{23, 4}}).line() == "missions=000000000120000");
+  // Quest_Epic_06 holds missions 5 (the Stalker), 6 (the Juggernaut) and 7 (Tachy, the quest's own end).
+  assert(game({{19, 1}}).line(0, true, 0b01000) == "missions=000021100000000");
+  assert(game({{19, 1}}).line(0, true, 0b11000) == "missions=000022100000000");
+  assert(game({{19, 4}}).line() == "missions=000011200000000");
   // A kill without its quest held counts for nothing: the set of the last save may outlive a load.
-  assert(game({}).line(0, true, 0b111) == none);
+  assert(game({}).line(0, true, 0b11111) == none);
   // The three finales are the ending's, unread when it or the kills are.
-  assert(game({}).line(1) == "missions=0000000000222" && game({}).line(-1) == unread);
+  assert(game({}).line(1) == "missions=000000000000222" && game({}).line(-1) == unread);
   assert(game({{14, 1}}).line(0, true, -1) == unread);
   // Quests that are no mission change nothing: the talks Quest_Epic_03, 05, 07 and 09 (16, 18, 20, 22), Burning Xion
   // (24), Quest_Epic_13 (26), the finales' own quests (27 to 29), Quest_Sub_019 (164).
@@ -129,20 +133,20 @@ int main() {
     std::vector<std::pair<int32_t, int32_t>> all;
     for (int32_t id = 14; id <= 30; ++id)
       all.push_back({id, 4});
-    assert(game(all).line(1, true, 0b111) == "missions=2222222222222");
+    assert(game(all).line(1, true, 0b11111) == "missions=222222222222222");
   }
   // A free slot keeps its old key and a pointer to freed memory: the bits say so, inline and on the heap.
   {
     Game g = game({{17, 4}, {19, 4}, {21, 1}});
     g.regions.erase(quest_at(1));
     g.put<uint32_t>(kUnit + kMapBits, 0b101);
-    assert(g.line() == "missions=0002010000000");
+    assert(g.line() == "missions=000200010000000");
     std::vector<std::pair<int32_t, int32_t>> many(130, {200, 3});
     many[128] = {17, 3}, many[129] = {19, 3};
     g = game(many);
-    assert(g.line() == "missions=0002200000000");
+    assert(g.line() == "missions=000211200000000");
     g.put<uint32_t>(kHeapBits + 16, 0b10);
-    assert(g.line() == "missions=0000200000000");
+    assert(g.line() == "missions=000011200000000");
   }
   // Off a coop save and before the world or the manager exist the unit's getter is never called.
   {
@@ -156,9 +160,9 @@ int main() {
       h.put(at_image(global), uint64_t(0));
       assert(h.line() == unread && h.units == 0);
     }
-    assert(g.units == 0 && g.line() == "missions=1000000000000" && g.units == 1);
+    assert(g.units == 0 && g.line() == "missions=100000000000000" && g.units == 1);
     g.put<uint32_t>(at_image(kLogicThread), g.me + 1); // The logic task runs on its own thread.
-    assert(g.line() == "missions=1000000000000");
+    assert(g.line() == "missions=100000000000000");
   }
   // A unit with no owner, bad counts or pointers, a held mission that is no quest object or has no known state: unread,
   // never "not held".
@@ -189,7 +193,8 @@ int main() {
   }
   // The IDs are the story's in the table the shared quests were built from.
   const char *names[][2] = {{"Quest_Epic_01", "Quest_Epic_02"}, {"Quest_Epic_02", ""}, {"Quest_Epic_02", ""},
-                            {"Quest_Epic_04", ""}, {"Quest_Epic_06", ""}, {"Quest_Epic_08", ""},
+                            {"Quest_Epic_04", ""}, {"Quest_Epic_06", ""}, {"Quest_Epic_06", ""}, {"Quest_Epic_06", ""},
+                            {"Quest_Epic_08", ""},
                             {"Quest_Epic_Hidden", ""}, {"Quest_Epic_10", ""}, {"Quest_Epic_10", ""},
                             {"Quest_Epic_12", ""}, {"", ""}, {"", ""}, {"", ""}};
   for (int i = 0; i < sbo::escalation::kMissions; ++i) {

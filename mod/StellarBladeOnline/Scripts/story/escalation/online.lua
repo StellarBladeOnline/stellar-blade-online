@@ -13,7 +13,7 @@
 --   POST /v1/me/missions/giveup  {character, run}             Missions
 --   POST /v1/me/missions/invite  {character, run, steamid}    {run, members}
 --   POST /v1/me/missions/join    {character, run}             Missions
--- Missions: {character, tier, marks: [6 x 13 of 0 and 1], open: [i], framing, run: null|{run, mission, tier, step},
+-- Missions: {character, tier, marks: [6 x 15 of 0 and 1], open: [i], framing, run: null|{run, mission, tier, step},
 -- invite: null|{run, mission, tier, host}, joined: null|{run, mission, tier, host, open, credited, xp}}.
 -- Mid-mission play (Schizo, 2026-12-19). Her open run's mission save (story.replay's keep) is armed from the server's
 -- step while the run is open. Each new step it reports is posted. Adam's Resume plays the copy when it is this

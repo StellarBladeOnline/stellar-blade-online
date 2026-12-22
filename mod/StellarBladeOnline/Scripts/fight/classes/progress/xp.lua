@@ -11,14 +11,15 @@ local Xp={
     RAID=100, -- A raid kill, for each pay tier: the lower of the boss's tier and the player's, at least 1.
     SEEDS=10, -- A seed of a Survival Protocol run or of world tier kills.
     MISSION=400, -- A story mission done, for each difficulty tier.
-    MISSIONS=13, -- The story missions of a tier (story.escalation).
-    CLEARS=11, -- fight.classes' copy of story.escalation's Missions.CLEARS: the clears that open the next tier.
+    MISSIONS=15, -- The story missions of a tier (story.escalation).
+    CLEARS=13, -- fight.classes' copy of story.escalation's Missions.CLEARS: the clears that open the next tier.
 }
 
 -- The XP owed for story missions at that tier (nil or false: not known) with done missions done there, after paid
 -- {tier, count}: what is left of the tiers passed since, then those of this one. 0 at or below paid. A tier passed
--- since pays CLEARS at most: it rose after 11 clears, so its other finales were never played. A count of a file from
--- when a tier had 14 missions counts as all of them.
+-- since pays CLEARS at most: it rose after 13 clears, so its other finales were never played.
+-- shortcut: a count of a file from when a tier had 13 or 14 missions is read as one of 15, so a Matrix 11 paid there as
+-- one mission pays its two new parts once. Move the counts if that XP ever matters.
 function Xp.missions(paid,tier,done)
     local sum=0
     for t=paid[1],tier or 0 do
