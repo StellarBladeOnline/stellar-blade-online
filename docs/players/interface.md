@@ -19,7 +19,8 @@ cabinet and at Kaya's shop in SBO Xion, F5 or View held opens the Modes tab on S
 Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
 In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: a player changes no setting
-there but her presence, on the Online page ([Online locks the settings](settings.md#online-locks-the-settings)).
+there but her presence, on the Online page ([Online locks the settings](settings.md#online-locks-the-settings)). With
+`pause_tab=off` there is no Online page, so the Settings tab stays with the presence settings.
 
 | Opener | Keyboard | Controller |
 | --- | --- | --- |

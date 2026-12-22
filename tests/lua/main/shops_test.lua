@@ -47,6 +47,25 @@ assert(shop.title(T.en)==T.en.hub.tabs.shop)
 local order={}; for _,t in ipairs(M.hub_tabs()) do order[#order+1]=t.id end
 assert(table.concat(order,' ')=='online shop modes settings help',table.concat(order,' '))
 assert(M.hub_tabs()[3].title(T.en)==nil,'no SP: the Modes tab hidden')
+-- In Online the strip has no Settings and no Help: the pause menu's Online page holds the presence rows. With
+-- pause_tab=off that page is gone, so the Settings tab is there with the presence rows alone (the owner's decision D2:
+-- a player turns her presence off at any time).
+local online,pause_tab=M.online,M.settings.pause_tab
+M.online=function() return true end
+local function strip()
+    local ids={}
+    for i,t in ipairs(M.hub_tabs()) do ids[i]=t.id end
+    return table.concat(ids,' ')
+end
+assert(strip()=='online shop modes',strip())
+M.settings.pause_tab=false
+assert(strip()=='online shop modes settings',strip())
+local rows={}
+for _,cat in ipairs(require('ui.kit.hub_settings').categories(M.online_ctx())) do
+    for _,sec in ipairs(cat.sections) do for _,row in ipairs(sec.rows) do rows[#rows+1]=row.key or row.id end end
+end
+assert(table.concat(rows,' ')=='steam_presence discord_presence presence_join',table.concat(rows,' '))
+M.online,M.settings.pause_tab=online,pause_tab
 -- The wiring: the open waits while the SBO menu holds the input, then a refusal goes to M.say.
 local slot,say,holding=M.sbo_slot,M.say,M.kit.holding
 local held,said=true,nil

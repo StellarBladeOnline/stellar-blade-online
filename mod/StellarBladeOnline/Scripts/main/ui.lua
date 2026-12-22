@@ -116,15 +116,15 @@ if M.settings then
         sbo_slot=function(what) return M.sbo_slot(what) end,held=function() return M.kit.holding('sbo_menu') end,
         say=function(text) M.say(text) end})
     -- The SBO menu's tabs in order. Stellar Closet has a row on the Online tab, no tab. Modes shows only while one of
-    -- its pages has a title. In Online (M.online) no Settings tab and no Help tab with its test tools (main/lock.lua).
+    -- its pages has a title. In Online (M.online) no Help tab with its test tools and no Settings tab (main/lock.lua):
+    -- the pause menu's Online page holds the presence rows. With pause_tab=off the Settings tab holds them, alone with
+    -- the mutes (online_model's M.ONLINE).
     function M.hub_tabs()
         local tabs={online}
         tabs[#tabs+1]=shop
         tabs[#tabs+1]=modes
-        if not M.online() then
-            tabs[#tabs+1]=settings
-            tabs[#tabs+1]=help
-        end
+        if not M.online() or not M.settings.pause_tab then tabs[#tabs+1]=settings end
+        if not M.online() then tabs[#tabs+1]=help end
         return tabs
     end
     -- The kit's wheel (ui/kit/wheel.lua), over the menu: the emote wheel (eve/ui/wheel.lua) opens it. Built behind a

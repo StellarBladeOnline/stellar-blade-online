@@ -452,7 +452,8 @@ In Online a player changes no setting and no rule, except `steam_presence`, `dis
 the Online save is loaded or its name is in use (until the game restarts), while the title's Online flow is open and
 while the realm is joined.
 
-- The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
+- The SBO menu shows no Settings tab and no Help tab. With `pause_tab=off` it keeps a Settings tab with the three
+  presence settings and, in a Coop session, the mute rows. The pause menu's Online page shows the session's rows (host,
   find, join, invite, chat, leave), the three presence settings, its players and the SBO blocks (your character, your
   SBO name). The Create a session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows
   and Report.
