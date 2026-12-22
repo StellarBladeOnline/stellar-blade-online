@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight/classes/wheel_game.inc (tool_world,
-// tool_eve), bike_game_shared.inc (bike_name) and fight_worker_shared.inc (fault_where).
+// tool_eve), bike_game_shared.inc (bike_name), fight_worker_shared.inc (fault_where) and
+// fight/classes/passives/passives_worker.inc (passive_next, passive_status).
 // The Burst gauge and the start of a Burst skill (fight/classes/burst/burst.h), read on the game thread when Lua polls
-// sbo_tool_burst. The reads have a fault latch of their own: after a fault the wheel works on. The worker builds the
-// status line from the atomics and logs the fault.
+// sbo_tool_burst. The same poll gives the passives' triggers. The reads have a fault latch of their own: after a fault
+// the wheel and the passives work on. The worker builds the status line from the atomics and logs the fault.
 
 namespace sbo::pose {
 namespace {
@@ -44,7 +45,7 @@ __declspec(noinline) int burst_read() {
   burst_read_at = now;
   return burst_starts.poll(now, eve, reads);
 }
-int burst_poll() {
+int burst_start() {
   if (!game_pinned || blocked || burst_faulted)
     return 0;
   __try {
@@ -53,6 +54,11 @@ int burst_poll() {
     burst_faulted = true;
     return 0;
   }
+}
+// sbo_tool_burst's answer: the button whose skill started, else the passives' next trigger, whatever the latch says.
+int burst_poll() {
+  const int button = burst_start();
+  return button ? button : passive_next();
 }
 } // namespace
 
@@ -70,7 +76,7 @@ void burst_pass() {
 
 // sbo-status.txt's burst line (burst.h's line), off after sbo off too. While it is on EVE's HP follow, with no poll too:
 // fight::vitals' read of our FSBActor (ReadProcessMemory, which fails instead of faulting) at most every 250 ms, as gun
-// mode's copy of it (fight/gunmode/life_worker.inc).
+// mode's copy of it (fight/gunmode/life_worker.inc). The passive line follows it.
 std::string burst_status() {
   namespace cb = sbo::class_burst;
   const cb::State state = !game_pinned || blocked ? cb::State::off : burst_faulted ? cb::State::fault : cb::State::on;
@@ -86,6 +92,6 @@ std::string burst_status() {
     burst_health_next = now + 250;
   }
   return cb::line(state, read_at ? now - read_at : UINT64_MAX, shown) +
-         (state == cb::State::on ? cb::health(burst_hp, burst_hp_most) : std::string());
+         (state == cb::State::on ? cb::health(burst_hp, burst_hp_most) : std::string()) + "\n" + passive_status();
 }
 } // namespace sbo::pose

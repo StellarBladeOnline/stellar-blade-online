@@ -30,9 +30,10 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
   - `sbo_tool` and `sbo_tool_lock`, exported functions for the [class wheel](../fight/classes.md#the-wheel-opened): what
     the held grenade button says this frame (5 arguments) and the metres to the enemy EVE is locked on to (60
     arguments). The second reads game memory under the class wheel's fault latch.
-  - `sbo_tool_burst`, an exported function for the [Burst buttons](../fight/classes.md#the-burst-buttons): 1 to 4 once
-    when the skill on that button started, else 0 (4 arguments). It reads the four cooldowns and the Burst gauge on the
-    game thread under a fault latch of its own.
+  - `sbo_tool_burst`, an exported function for the [Burst buttons](../fight/classes.md#the-burst-buttons) and the class
+    passives: 1 to 4 once when the skill on that button started, 5 to 17 once for each trigger of a passive, else 0 (17
+    arguments). It reads the four cooldowns and the Burst gauge on the game thread under a fault latch of its own. The
+    worker reads the triggers (`fight/classes/passives/passives.h`).
   - `sbo_padbits` and `sbo_levels`, exported functions for the closet's pad reads (`closet/native.lua`'s `M.pad_bits`
     and `M.pad_levels`): X, L3 and R3 held as `1 +` bits (1 X, 2 L3, 4 R3; 8 arguments). Six levels come one a call in
     turn as `1 + 65 * which + level` (390 arguments), so each answer says which it is: the right stick's x and y, the
