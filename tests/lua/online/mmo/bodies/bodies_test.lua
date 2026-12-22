@@ -584,6 +584,22 @@ do
     passes(B5,2)
     assert(since(mark,sword..' SetVisibility false false')==1)
     assert(actor_of(30)==actor and since(start,'SetSkeletalMesh CH_W_Sword_01')==1,'the gear never rebuilds the body')
+    -- A gear mesh collected while kept (a map change, #239): never handed to SetSkeletalMesh again (in SB an access
+    -- violation no pcall catches); the next body that wants it gets the mesh loaded again.
+    files['sbo-realm-bodies.txt']=bodies_file({})
+    passes(B5,2)
+    memory[Paths.SWORD].alive=false
+    mesh(Paths.SWORD).name='CH_W_Sword_01_again'
+    local real_set=BASE.SetSkeletalMesh
+    BASE.SetSkeletalMesh=function(self,m)
+        assert(m.alive,'SetSkeletalMesh on a collected mesh: '..m.name)
+        return real_set(self,m)
+    end
+    mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',1)})
+    passes(B5)
+    BASE.SetSkeletalMesh=real_set
+    assert(comp(mark,'CH_W_Sword_01_again'),'the sword loaded again for the new body')
     -- A gear mesh that does not load: said once, never drawn.
     eve=her('EVE7')
     memory[Paths.BIKE]=nil
