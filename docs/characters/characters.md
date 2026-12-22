@@ -113,8 +113,8 @@ showed until the cut is loaded. The worn row's own outfit and another character 
 background load of that pak took 11 to 50 ms in game. The cursor on another row drops the look that waited. While a
 suit's own neck band loads, the row's band shows. While a skin material loads, the slot shows EVE's skin. A Stellar
 Closet row avoids both: the closet asks for the band and the skin (`M.character_stage_beside`) with the row's own mesh
-and materials, then shows the row once all are loaded. An asset that is not loaded after 1 s is loaded in its frame, as
-is every asset when the background load cannot be used.
+and materials, then shows the row once all are loaded. It asks nothing for a row whose mesh is not in memory. An asset
+that is not loaded after 1 s is loaded in its frame, as is every asset when the background load cannot be used.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps

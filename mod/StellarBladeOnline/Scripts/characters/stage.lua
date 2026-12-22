@@ -1347,9 +1347,10 @@ function Stage.new(o)
         if probing then probe_read(now) end
         if fit then fit_read(); waited() end
     end
-    -- The object paths the stage puts beside a closet look of mesh (loaded) with the material paths mats on the
-    -- follower of studio: the neck band and the row's skin materials. None without fit mode there. The closet asks
-    -- them async with the look's own assets, so neither the band nor the skin loads once the look is on.
+    -- The object paths the stage puts beside a closet look of mesh with the material paths mats on the follower of
+    -- studio: the neck band and the row's skin materials. None without fit mode there. The closet asks them async with
+    -- the look's own assets, so neither the band nor the skin loads once the look is on. The mesh is found, never
+    -- loaded: one that is not in memory names none of its own materials.
     function self.beside(studio,mesh,mats)
         local f,out,seen=fitting,{},{}
         if not (mesh and self.body(studio)) then return out end
@@ -1364,7 +1365,7 @@ function Stage.new(o)
             if to and not seen[to] and not f.skin_lost[to] then seen[to],out[#out+1]=true,to end
         end
         for _,p in ipairs(mats or {}) do add(p) end
-        local m=Wear.load(mesh)
+        local m=Wear.find(mesh)
         U.each(m and m.Materials or {},function(_,slot)
             local own=asset_of(valid(slot.MaterialInterface))
             add(own and path_of(own))

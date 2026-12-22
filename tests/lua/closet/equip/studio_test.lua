@@ -350,8 +350,14 @@ run('studio_test', {
     -- 54 ms): a path not in memory after ASYNC_WAIT s with no package in memory goes to Dress.LATE with no load on the
     -- game thread; the warm ends. review: that is no proof the game lacks it (a package still queued looks
     -- the same). A later warm asks it again with no wait for it; once it is in, Dress.resolve finds it with no load.
+    -- characters is not asked what it puts beside a mesh that is not in (her Ocean Maid row, CH27_NRS): its answer
+    -- reads the mesh, which loaded it on the game thread at each rest on the row.
     warm_keeps_a_path_not_in_after_its_wait_in_late = done(function()
-        local w = world()
+        local beside = 0
+        local w = world({stage_beside = function(_, m)
+            beside = beside + 1
+            if not StaticFindObject(m) then LoadAsset(m) end
+        end})
         local Studio = require('closet.equip.studio')
         local Dress = require('closet.dress')
         local kept = w.assets[HAIR]
@@ -373,8 +379,10 @@ run('studio_test', {
         ok(w.gone_said:find(HAIR .. ' not in after 1.5 s: found once it is in, never loaded on the game thread', 1,
             true), 'its line')
         eq(Dress.resolve(HAIR), nil, 'not in: no load') eq(#sync, 0)
-        eq(w.studio.warm('p.suit'), true) eq(w.studio.warm('h.hair'), true, 'asked again, not waited for')
-        eq(asked, 2, 'asked again') eq(#sync, 0)
+        eq(beside, 0, 'nothing beside a mesh that is not in')
+        eq(w.studio.warm('p.suit'), true) eq(beside, 1, 'a mesh in memory')
+        eq(w.studio.warm('h.hair'), true, 'asked again, not waited for')
+        eq(asked, 2, 'asked again') eq(#sync, 0) eq(beside, 1)
         w.assets[HAIR] = kept -- The slow load comes in.
         eq(Dress.resolve(HAIR), kept, 'a later find brings it back') eq(Dress.LATE[HAIR], nil, 'out of Dress.LATE')
         eq(#sync, 0, 'never a load')

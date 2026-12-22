@@ -2325,6 +2325,9 @@ do
     assert(list(f.beside(s,CLOSET))==BAND..' '..OUR,list(f.beside(s,CLOSET)))
     assert(list(f.beside(s,NEW_HAIR,{NEW_MAT,SKIN_MAT}))==LILYR.neck..' '..OUR,"A variant's own materials count")
     assert(#f.beside(w.make('/Game/Maps/B/B_P.B_P'),CLOSET)==0,'Another stage: none')
+    a.sync={}
+    f.beside(s,'/Game/Mods/SB/BS_99/BS_99.BS_99')
+    assert(#a.sync==0,'A mesh that is not in memory is never loaded: '..list(a.sync))
     look.Materials={LoadAsset(NEW_MAT),LoadAsset(SKIN_MAT)} -- The fake's GetMaterial reads the objects.
     a.sync={}
     c.SkeletalMesh,c.OverrideMaterials=look,{}

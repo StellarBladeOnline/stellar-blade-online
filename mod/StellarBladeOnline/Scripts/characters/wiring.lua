@@ -160,7 +160,7 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
 -- hide_face row, else nil (characters/stage.lua's body): the closet's studio (closet/equip/studio.lua) dresses it in
 -- place of MeshBody, nothing on false.
 function M.character_stage_body(studio) return stage.body(studio) end
--- The object paths the stage puts beside a closet look of mesh (a path, loaded) with the material paths mats on that
+-- The object paths the stage puts beside a closet look of mesh (a path, in memory) with the material paths mats on that
 -- follower: the worn row's neck band and skin materials (characters/stage.lua's beside). The closet asks them async
 -- before it wears the look.
 function M.character_stage_beside(studio,mesh,mats) return stage.beside(studio,mesh,mats) end

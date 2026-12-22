@@ -815,13 +815,13 @@ function Studio.new(o)
     end
     -- Measured in game (10 frames of 104 to 290 ms, each the first rest on a preview only row as Lily): what characters
     -- puts beside the look on its follower (o.stage_beside: the worn row's neck band and skin materials) was loaded in
-    -- the frame after the wear. It names them by the look's mesh, so they are asked once that mesh is in. True when
-    -- they joined warm_paths: the warm goes on.
+    -- the frame after the wear. It names them by the look's mesh, so they are asked once that mesh is in. A mesh that is
+    -- late or not in this game is worn by nobody: nothing is asked. True when they joined warm_paths: the warm goes on.
     local warm_look,warm_add=nil,nil -- What the warm fit names until characters is asked (or nil) and its warm's add.
     local function beside()
         local f,a=warm_look,live()
         warm_look=nil
-        if not (f and f.Mesh and o.stage_beside and a) then return false end
+        if not (f and f.Mesh and o.stage_beside and a and Studio.object(f.Mesh)) then return false end
         local ok,list=pcall(o.stage_beside,a,f.Mesh,f.Materials)
         local n=#warm_paths
         for _,p in ipairs(ok and list or {}) do warm_add(p) end
