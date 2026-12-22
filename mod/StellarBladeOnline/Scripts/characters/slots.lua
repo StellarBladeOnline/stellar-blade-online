@@ -101,12 +101,13 @@ function Slots.new(o)
         if old then return end
         local id=o.old()
         local row=id and Roster.get(id)
-        if t[slot] or not row then
+        local item=row and List.BY_ID[id] -- None for the test tries (Roster.tries), which are for Online only.
+        if t[slot] or not item then
             save(t,true)
             return o.log('sbo-character.txt read once: '..(t[slot] and 'slot '..slot..' has its own line'
                 or 'no character in it'))
         end
-        local alias=List.BY_ID[id].alias
+        local alias=item.alias
         local sb=o.sb()
         local it=sb and sb.items[id]
         if it and it.pass==false then

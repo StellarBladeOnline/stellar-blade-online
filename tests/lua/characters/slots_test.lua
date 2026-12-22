@@ -7,7 +7,8 @@
 -- SB's suit, SB's load fallback), with no write when nothing changes; the one-time read of an older
 -- sbo-character.txt: one store line, one give and one equip at the first coop load, nothing at the next load, nothing
 -- on SB's own saves, in Online or before the rows; a held item only equipped; a slot with its own line, a DLC
--- condition that fails, or meshes missing on this PC, gives nothing.
+-- condition that fails, or meshes missing on this PC, gives nothing; a row with no SBOChar_ item (Raven in one of EVE's
+-- suits, Online only) counts as no character.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('characters.slots')
 local function store(text)
@@ -115,4 +116,13 @@ w=store(nil)
 w.old='eve'
 w.s.first('coop',0,true)
 assert(#w.equips==0 and select(2,Slots.parse(w.text)),'No character in the old file: marked done')
+for _,id in ipairs({'raven_47','raven_sbo'}) do
+    assert(require('characters.roster').get(id),id..' is a row of the roster')
+    w=store(nil)
+    w.old=id
+    w.s.first('coop',0,true)
+    assert(#w.gives==0 and #w.equips==0 and select(2,Slots.parse(w.text)),id..' has no item: marked done')
+    w.s.note(0,'BS_05')
+    assert(w.s.get(0).suit=='BS_05','EVE\'s suit is kept for sbo character off')
+end
 print('characters_slots_test ok')
