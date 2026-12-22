@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's map in SBO Xion (world/mapmarks/mapmarks.h) against fake memory laid out like the pinned build: the marks' words,
 // SB's row given to SBO Xion's world and put back, nothing written when anything is not as expected, and ours in the
-// page's array for the one tick that rebuilds the icons.
+// page's array for the one tick that rebuilds the icons, and the box of SB's map volume.
 #include "world/mapmarks/mapmarks.h"
 
 #include <cassert>
@@ -17,14 +17,15 @@ using namespace sbo::mapmarks;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kHolder = 0x10000, kRegistry = 0x20000, kList = 0x30000, kTable = 0x40000,
-                   kRowAt = 0x50000, kPage = 0x60000, kOtherTable = 0x70000;
+                   kRowAt = 0x50000, kPage = 0x60000, kOtherTable = 0x70000, kWorld = 0x80000, kLevel = 0x90000,
+                   kActor = 0xa0000, kBox = 0xb0000;
 constexpr int32_t kNone = 3; // Never 0 by chance: the code must read it.
 uint64_t image(uint64_t address) { return kBase + (address - sbo::game::kImageBase); }
 
 struct Game {
   std::map<uint64_t, std::vector<uint8_t>> regions;
   std::map<std::string, uint64_t> names{{"Xion", 101}, {"Xion_Ground", 102}};
-  bool indexed = true, has_row = true;
+  bool indexed = true, has_row = true, volume = true;
   int writes = 0;
   std::vector<std::vector<uint64_t>> added;
 
@@ -53,6 +54,9 @@ struct Game {
   uint64_t object(uint64_t weak) { return get<uint64_t>(weak); }
   uint64_t row(uint64_t table, uint64_t n) { return has_row && table == kTable && n == 102 ? kRowAt : 0; }
   bool column(uint64_t table, uint64_t n) { return indexed && table == kTable && n == name("WorldAlias"); }
+  uint64_t pair(uint64_t map, uint64_t n) {
+    return map == kLevel + kVolumes && n == name("Xion_Ground") && volume ? kLevel + 0x500 : 0;
+  }
   void index(uint64_t table, uint64_t row, uint64_t value, uint64_t column) {
     added.push_back({table, row, value, column});
   }
@@ -80,6 +84,18 @@ Game game() {
   g.put(kRowAt + kPrevious, uint64_t(77));
   g.put(kRowAt + kNext, uint64_t(78));
   g.map(kPage, 0x210);
+  g.map(image(sbo::travel::kRegistryAt), 8);
+  g.put(image(sbo::travel::kRegistryAt), kHolder + 0x1000);
+  g.map(kHolder + 0x1000, 0x60);
+  g.put(kHolder + 0x1000 + kRegistryWorld, kWorld);
+  g.map(kWorld, 0x30);
+  g.put(kWorld + kWorldPlaces, kLevel);
+  g.map(kLevel, 0x520);
+  g.put(kLevel + 0x500 + kVolumeActor, kActor);
+  g.map(kActor, 0x2e8);
+  g.put(kActor + kVolumeBox, kBox);
+  g.map(kBox, 0x220);
+  g.put(kBox + kBoxPlace, kTheirBox);
   return g;
 }
 
@@ -133,6 +149,38 @@ void refused() {
   assert(why([](Game &g) { g.indexed = false; }) == "index");
 }
 
+// The volume's box reaches the lower level while the map is SBO's, and no other field of it is written.
+void box() {
+  Game g = game();
+  const auto height = [&g] { return g.get<Box>(kBox + kBoxPlace).scale[2]; };
+  stretch(g, kBase, true);
+  assert(height() == kOurHeight && g.writes == 1);
+  Box rest = g.get<Box>(kBox + kBoxPlace);
+  rest.scale[2] = kTheirBox.scale[2];
+  assert(!std::memcmp(&rest, &kTheirBox, sizeof rest));
+  // EVE's feet on the lower level (Z -1107) and on its low terrace (-1195) are inside it, SB's top still is.
+  assert(kTheirBox.at[2] - 100 * kOurHeight < -1275 && kTheirBox.at[2] - 100 * kTheirBox.scale[2] == -1100);
+  stretch(g, kBase, true);
+  assert(g.writes == 1); // Once.
+  stretch(g, kBase, false);
+  assert(height() == 16 && g.writes == 2);
+  stretch(g, kBase, false);
+  assert(g.writes == 2);
+  // Not loaded yet, or not the volume of SB's Xion: nothing is written.
+  g.volume = false;
+  stretch(g, kBase, true);
+  g.volume = true;
+  Box other = kTheirBox;
+  other.at[0] += 1;
+  g.put(kBox + kBoxPlace, other);
+  stretch(g, kBase, true);
+  g.put(kActor + kVolumeBox, uint64_t(0));
+  stretch(g, kBase, true);
+  g.put(image(sbo::travel::kRegistryAt), uint64_t(0));
+  stretch(g, kBase, true);
+  assert(g.writes == 2);
+}
+
 void page() {
   Game g = game();
   Entries e;
@@ -165,6 +213,7 @@ int main() {
   words();
   row();
   refused();
+  box();
   page();
   assert(status_line("on", true, 7, 2) == "mapmarks=on open=1 marks=7 built=2");
   std::puts("mapmarks_test ok");

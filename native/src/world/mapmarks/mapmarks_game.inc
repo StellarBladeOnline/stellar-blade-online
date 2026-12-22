@@ -4,7 +4,8 @@
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_game_shared.inc: its game_function and
 // fault_filter.
 // SB's map in SBO Xion (world/mapmarks/mapmarks.h), the game thread's side: each frame a look whether EVE is in SBO
-// Xion's zone, the row and the map key's bytes given or put back when that changes, and the two hooks of the map page.
+// Xion's zone, the row and the map key's bytes given or put back when that changes, the map volume's box, and the two
+// hooks of the map page.
 // Own SEH latch. The hooks run SB's function outside the guard, so a fault in SB's own code is never taken for ours.
 
 namespace sbo::pose {
@@ -39,10 +40,14 @@ struct MapmarksGame {
     return out;
   }
   uint64_t object(uint64_t weak) { return game_function<uintptr_t (*)(uintptr_t)>(story::kWeak)(weak); }
-  uint64_t row(uint64_t table, uint64_t name) {
+  uint64_t pair(uint64_t map, uint64_t name) {
     int32_t index = -1;
-    game_function<MapFind>(kMapFind)(reinterpret_cast<const void *>(table + kRowMap), &index, name);
-    return index < 0 ? 0 : at<uintptr_t>(at<uintptr_t>(table + kRowMap) + uint64_t(index) * kRowPair + kPairRow);
+    game_function<MapFind>(kMapFind)(reinterpret_cast<const void *>(map), &index, name);
+    return index < 0 ? 0 : at<uintptr_t>(map) + uint64_t(index) * kRowPair;
+  }
+  uint64_t row(uint64_t table, uint64_t name) {
+    const uint64_t found = pair(table + kRowMap, name);
+    return found ? at<uintptr_t>(found + kPairRow) : 0;
   }
   bool column(uint64_t table, uint64_t name) {
     int32_t place = -1;
@@ -102,7 +107,11 @@ __declspec(noinline) void mapmarks_body() {
     mapmarks_m.unlock();
     mapmarks_fresh = true;
   }
-  if (here == mapmarks_open || pilot::logic_busy(safe_read, base))
+  if ((here == mapmarks_open && !here) || pilot::logic_busy(safe_read, base))
+    return;
+  if (mapmarks_open)
+    stretch(g, base, here);
+  if (here == mapmarks_open)
     return;
   if (!here) {
     mapmarks_open = false;
