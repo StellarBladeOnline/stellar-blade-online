@@ -2020,7 +2020,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 28);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 29);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2036,7 +2036,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 28 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 29 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
