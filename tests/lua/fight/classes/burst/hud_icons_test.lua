@@ -52,6 +52,23 @@ icons.tick(); assert(widgets[1].Image_Slot.Brush.ResourceObject==sb[1] and widge
 ids[2]='nopic'; icons.tick(); assert(widgets[2].Image_Slot.puts==0)
 -- sbo off: every slot SB's again
 icons.stop(); assert(widgets[4].Image_Slot.Brush.ResourceObject==sb[4])
+-- SB's texture went meanwhile (nothing held it while ours showed), or another object took its address: neither goes into
+-- the slot, which keeps ours until SB draws it again
+for _,how in ipairs({'freed','other'}) do
+    local gone={IsValid=function(x) return x.name~=nil end}
+    local tex=setmetatable({name='sb_path',GetAddress=function() return 'a' end,
+        GetFullName=function(x) return 'Texture2D '..x.name end},{__index=gone})
+    local w={Image_Slot=img(tex),Image_Slot_dim=img(tex),GetFullName=slot(1).GetFullName}
+    local skill='heal_pulse'
+    local icons3=HudIcons.new({id=function(i) return i==1 and skill or nil end,picture=function() return object('ours') end,
+        keep=keep,hook=function() end,find=function() return {w} end,
+        valid=function(x) if x==nil or x.IsValid and not x:IsValid() then return nil end return x end,
+        now=function() return 0 end,log=function() end})
+    icons3.tick(); assert(w.Image_Slot.puts==1)
+    if how=='freed' then tex.name=nil else tex.name='another_widget' end
+    skill=nil; icons3.tick()
+    assert(w.Image_Slot.puts==1 and w.Image_Slot_dim.puts==1,how)
+end
 -- a missing slot is looked for at most once a RETRY s
 widgets={}; ids={'heal_pulse'}
 local icons2=HudIcons.new({id=function(i) return ids[i] end,picture=function(id) return object('tex_'..id) end,keep=keep,
