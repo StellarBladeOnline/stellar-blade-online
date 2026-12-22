@@ -16,7 +16,8 @@ build/host/game_codec_test
 `tools/install.py` runs the tests side by side, as many at once as half the CPUs it may use. `STELLAR_JOBS=1` runs
 them one at a time. Each test's output is written in the tests' own order. The first failure writes its output and
 stops the run. A native test is built again only when its source, a file it includes, the compiler or its flags
-changed. It is run every time.
+changed. It is run every time. Each Lua test gets 1 GiB of address space (`LUA_MEMORY` in `install.py`, set with
+`prlimit`). Above it, `lua5.4` stops with `not enough memory` and the run fails there.
 
 On Windows, `.gitattributes` keeps LF line ends in the checkout: several tests compare file text with LF patterns. A
 clone made before that file keeps its CRLF files. With no uncommitted changes, `git rm -r -q --cached .` then
@@ -2240,10 +2241,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `--uninstall`. It stops before the tests on a missing executable, on a build with no set, on a missing `UE4SS.dll`
   build, on a `UE4SS.dll` of other bytes and on a cached zip of other bytes. Its dry run and its install say the mod's
   lines, then the UE4SS lines. The tests it runs side by side write their output in their own order and stop at the
-  first failure. A native test is built again only when its source, a file it includes, the flags or the compiler
-  changed. `main` refuses `--auth-local` with `--zip` before the tests. A dry run configures `build/windows` with
-  `-DSBO_AUTH_LOCAL=OFF`, or `build/windows-auth-local` with `ON` under `--auth-local`, which it says. Either way the
-  endpoint test is built twice, the second time with `-DSBO_AUTH_LOCAL`;
+  first failure. A Lua test that asks for more than `LUA_MEMORY` fails with `not enough memory`. A native test is
+  built again only when its source, a file it includes, the flags or the compiler changed. `main` refuses
+  `--auth-local` with `--zip` before the tests. A dry run configures `build/windows` with `-DSBO_AUTH_LOCAL=OFF`, or
+  `build/windows-auth-local` with `ON` under `--auth-local`, which it says. Either way the endpoint test is built
+  twice, the second time with `-DSBO_AUTH_LOCAL`;
 - `ue4ss_test.py`: the files under `ue4ss/`. Each build set is named after its executable. The set's signature scripts
   run under `lua5.4` on made-up matches and, when this PC has Ghidra's copy of build 26123051, on its executable. Its
   `VTableLayout.ini` gives the offsets read in Ghidra. Its `MemberVariableLayout.ini` holds only values read there.

@@ -104,6 +104,11 @@ UE4SS_OLD = ('ue4ss/Changelog.md',)  # The 1.3 package's UE4SS 3.0.1 changelog: 
 # sanitizers takes a GB of RAM). STELLAR_JOBS=1 runs them one at a time, in the old order.
 JOBS = int(os.environ.get('STELLAR_JOBS') or 0) or max(1, len(getattr(os, 'sched_getaffinity', lambda _: range(
     os.cpu_count() or 1))(0)) // 2)
+# Each Lua test's address space, in bytes. A test that asks for more stops with "not enough memory" and fails the run
+# alone instead of filling the PC's RAM (issue #192: one grew to 25 GB). The heaviest Lua test peaked at 90 MB of RSS
+# on 2026-12-18 (tests/lua/online/modes/nightop/run_test.lua); no weather or realm test above 27 MB
+# (tests/lua/online/mmo/off_test.lua).
+LUA_MEMORY = 1 << 30
 # Native tests built and run a second time with these defines: each checks a compile-time option of the DLL both ways.
 TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',)}
 # Bytes only the DLL of the local sign-in test build holds: its load line and its host (online/auth/login.h).
@@ -687,8 +692,9 @@ def main(argv=None):
         sp_pak = sp_pak_sources(args.sp_pak)
     if args.ue4ss:  # Also before: an unknown build or a refused zip stops it in a second.
         ue4ss_files = ue4ss.package(win64 / 'SB-Win64-Shipping.exe')
-    # The game embeds Lua 5.4.
-    side_by_side([lambda t=t: step(['lua5.4', t.relative_to(ROOT)])
+    # The game embeds Lua 5.4. prlimit (util-linux) sets LUA_MEMORY before lua5.4 starts: subprocess's preexec_fn is
+    # not safe beside side_by_side's threads.
+    side_by_side([lambda t=t: step(['prlimit', f'--as={LUA_MEMORY}', 'lua5.4', t.relative_to(ROOT)])
                   for t in sorted((ROOT / 'tests/lua').rglob('*_test.lua'))])
     checks = sanitizers()
     side_by_side([lambda t=t: step([sys.executable, t]) for t in sorted((ROOT / 'tests/tools').glob('*_test.py'))])
