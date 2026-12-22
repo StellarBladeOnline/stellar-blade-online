@@ -8,7 +8,7 @@
 -- Guard body, characters' pak zSBO_Characters_P) painted dark navy with teal trim (paint.lua), with EVE's own standing
 -- clip. Without that pak, or when a part fails, one log line says so and her spot works without a body.
 -- The spot: EVE within TALK cm of her. The SBO menu's hint names her; SB's interact button, menu_key or View held opens
--- her page (once main/input.lua's M.SPOTS lists class_spot). She stands on a save with a class record (o.shown): a
+-- her talk (once main/input.lua's M.SPOTS lists class_spot). She stands on a save with a class record (o.shown): a
 -- coop save or the Online save.
 -- Her parts load off the game thread, one after the other. The pass that makes her looks them all up again. Her size is
 -- a claim on core/skeleton_size.lua. The actor's path stays in the store, so the next Lua load removes the body this
@@ -41,7 +41,7 @@ Aria.HAIR={socket='Bip001-Head',rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=
 
 -- o: me() (core/where.lua's), game (body.lua's, or a fake: load(part) an object, false while it loads or nil,
 -- spawn(got, at, yaw) a body, same(body), remove(body), sweep(path, mesh)), skel (core/skeleton_size.lua), shown() true on a coop
--- save, open() her page, store (core/link.lua's store), log(m), off() true after sbo off, paint(body) her colours
+-- save, open() her talk, store (core/link.lua's store), log(m), off() true after sbo off, paint(body) her colours
 -- (paint.lua's apply on the body's mesh).
 function Aria.new(o)
     local self={}

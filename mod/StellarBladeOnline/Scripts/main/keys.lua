@@ -144,14 +144,16 @@ if M.settings then
     -- a session screen takes the navigation keys only. E and F do nothing anywhere else. The character creator takes
     -- them as the SBO menu does (F is No on its question); on its Identity tab the text box has the keys: only the
     -- arrows reach it. So it is on the title's Online flow while its cursor is on its text box. Survival Protocol's
-    -- menu takes E and Q as its tabs too (F does nothing there), and so does Adam's missions screen (its tiers).
+    -- menu takes E and Q as its tabs too (F does nothing there), and so do Adam's missions screen (its tiers) and
+    -- Lieutenant Aria's class screen (its pairs of classes).
     local function lobby_key(key,word)
         local screen=M.lobby.is_open() and M.lobby or M.open_screen()
         local typing=screen and (screen==M.character_creator or screen==M.entry_flow) and not M.lobby.is_open()
             and screen.typing()
         if typing and not key:find('_ARROW$') then return end
         if M.lobby.is_open()=='settings' or screen==M.sessions or screen==M.menu
-            or screen==M.character_creator or screen==M.sp_menu or screen==M.adam_talk then
+            or screen==M.character_creator or screen==M.sp_menu or screen==M.adam_talk
+            or screen==M.class_tree_screen then
             if key=='E' then word='tab_right' elseif key==(M.kit.azerty() and 'A' or 'Q') then word='tab_left' end
         end
         if key=='F' then

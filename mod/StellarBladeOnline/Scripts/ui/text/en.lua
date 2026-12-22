@@ -1062,23 +1062,22 @@ return {
         why_write='The class was not saved. Try again.',
         why_cooling='Not now: the tools of your class are ready again in %d s.',
         why_fight='Not during a fight.',
-        -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
-        -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
+        -- Lieutenant Aria: her name and the hint at her place. The respec on her class screen
+        -- (fight/classes/ui/choice/): its button, the price (the wallet too), the confirm (the class, the price, the
         -- XP back), the note when done (the XP back, the price); free, confirm_free (the class, the XP back) and
         -- done_free (the XP back) for a free respec in Online. why_nothing, why_seeds (the count missing),
         -- why_seeds_off, why_seeds_busy and why_none are the respec's refusals.
         trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
-            class_head='Class',respec_head='Respec',respec='Respec %s',
-            price='%d Beta Seeds',wallet='You have %d Beta Seeds',
+            respec_head='Respec',price='%d Beta Seeds',
             confirm='Press again to respec %s for %d Beta Seeds. %d XP comes back. Its bought steps and opened skills are cleared.',
-            done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first',
+            done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',
             free='Free',done_free='%d XP is back. The respec was free.',
             confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
             -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list (pick
             -- in place of class while no class is chosen). Each other key a list of sets, a set a list of lines {who,
             -- text}, who 'aria' or 'eve' (keep it as is):
             -- first (the first talk), none (no class yet), changed (the class changed since the last talk), common,
-            -- changed_ok (a class picked on her page), kept (her page closed with no change, or the skill tree
+            -- changed_ok (a class picked with her), kept (her class screen closed with no change, or the skill tree
             -- closed), respec_ask, respec_nothing, respec_done, end (the closing back and forth), end_none (with no
             -- class).
             talk={who={aria='Aria',eve='EVE'},
@@ -1150,8 +1149,19 @@ return {
         -- screen: the class tree screen (fight/classes/ui/tree/view.lua) and its row on the class tree page:
         -- skills: its key hint on SB's Skills page (fight/classes/ui/skills_entry.lua, C or R3), as SB's hints
         -- there read ('Enter Training'); the row and its note, the key hints, why it does not open or closes.
-        screen={skills='Class Tree',row='Skill tree',row_note='Opens the skill tree of your class.',move='Move',buy='Buy a step',
-            close='Close',why_busy='Another SBO screen is open.',why_fight='The skill tree closes in a fight.',
+        -- Lieutenant Aria's class screen (fight/classes/ui/choice/) and what the class tree screen adds (ui/tree/). yours:
+        -- the heading over the class played. choose: the button that picks. keys: the hints (role: LB and RB, E and Q, go
+        -- to the next pair of classes). foot and tiers: the line at the bottom of each screen. closed: a fight or a
+        -- cutscene closed it. now and next: over what an upgrade gives before and after its next step. buy, open,
+        -- turn_on, turn_off: the button for a variant or a closed skill. variant: over a variant's name, %s its skill.
+        choice={yours='Your class',choose='Choose',keys={select='Select',role='Role',back='Back'},
+            foot='Lieutenant Aria, Starfall Squad',closed='The class screen closed.',
+            tiers='The difficulty tier sets how many steps each upgrade can take.',
+            now='Now',next='Next step',buy='Buy',open='Open',turn_on='Turn on',turn_off='Turn off',
+            variant='Variant: %s'},
+        screen={skills='Class Tree',row='Skill tree',row_note='Opens the skill tree of your class.',
+            buy='Buy a step',
+            why_busy='Another SBO screen is open.',why_fight='The skill tree closes in a fight.',
             why_away='The skill tree closes in a cutscene.',why_off='The SBO screens are off. UE4SS.log says why.'},
         steps={
             why_points='Grade points missing: %d.',
@@ -1162,8 +1172,8 @@ return {
             full='This class holds %d XP, the most it can until %s, tier 6. What is over it is lost.',
             open='Open: %d XP',opened='%s is open.',steps='%d / %d, %d XP',tier='Needs %s',
             node='Upgrade %d: %s',mastery='Mastery: %s',
-            kinds={healing='healing',shield='shield',damage='damage',time='time',range='range',cooldown='cooldown',
-                cost='cost',charges='charges',less='less damage',beta='Beta',targets='targets'},
+            kinds={healing='Healing',shield='Shield',damage='Damage',time='Time',range='Range',cooldown='Cooldown',
+                cost='Cost',charges='Charges',less='Less damage',beta='Beta',targets='Targets'},
             percent='%s%%',seconds='%s s',metres='%s m',now='Now %s, next step %s.',price='%d XP.',
             all='All steps are bought.',later='Later',why_later='This node comes with a later version of SBO.',
             last_later='Its last step comes later.',filler='Each step makes %s 1%% stronger.',last='The last one: %s',

@@ -202,13 +202,12 @@ with tempfile.TemporaryDirectory() as tmp:
                # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
                *(f'Scripts/closet/compat/{p.name}'
                  for p in (install.ROOT / 'mod/StellarBladeOnline/Scripts/closet/compat').glob('*.closet.json')),
-               # The class tree's skill icons (fight/classes/wiring.lua's picture import).
-               *(f'Scripts/fight/classes/icons/{p.name}'
-                 for p in (install.ROOT / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/fight/classes/icons').glob('*.png')),
-               # The class tree's emblems (fight/classes/wiring.lua's emblem import).
-               *(f'Scripts/fight/classes/emblems/{name}.png'
-                 for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',
-                              'splicer')),
+               # The drawings of the class screen and the class tree (fight/classes/ui/art.lua's pictures; its test
+               # compares them with these files).
+               *(f'Scripts/fight/classes/{folder}/{p.name}'
+                 for folder in ('emblems', 'heroes', 'icons', 'kinds', 'tiers', 'variants')
+                 for p in (install.ROOT / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/fight/classes' / folder)
+                 .glob('*.png')),
                # The emblems of Adam's missions screen (story/adam/ui/missions/art.lua's EMBLEMS).
                *(f'Scripts/story/adam/ui/missions/emblems/{name}.png'
                  for name in ('dawn', 'dusk', 'eclipse', 'abyss', 'void', 'extinction', 'squad')),
@@ -434,8 +433,9 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/rows/list', 'fight/classes/rows/live', 'fight/classes/rows/rows',
                               'fight/classes/tools/cooldown', 'fight/classes/tools/dressing', 'fight/classes/tools/use',
                               'fight/classes/ui/page', 'fight/classes/ui/steps_page', 'fight/classes/ui/wheel',
-                              'fight/classes/ui/trainer_page', 'fight/classes/ui/talk_box', 'fight/classes/ui/tree/layout',
-                              'fight/classes/ui/tree/icons', 'fight/classes/ui/tree/model',
+                              'fight/classes/ui/talk_box', 'fight/classes/ui/art', 'fight/classes/ui/pictures',
+                              'fight/classes/ui/shell', 'fight/classes/ui/choice/model', 'fight/classes/ui/choice/view',
+                              'fight/classes/ui/tree/layout', 'fight/classes/ui/tree/model',
                               'fight/classes/ui/tree/view', 'fight/classes/ui/skills_entry',
                               'fight/classes/wheel/button', 'fight/classes/wheel/keys',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',

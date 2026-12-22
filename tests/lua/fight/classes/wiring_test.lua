@@ -644,24 +644,11 @@ ok,why=M.classes.respec(); assert(ok==false and why=='server',tostring(why))
 files[FILE]=file(0,0,'1.0','-',TREE) -- The tree as before, for the replay save below.
 status=COOP..READY
 M.sp_class=real_class
--- sbo class trainer: the class page export shows Lieutenant Aria's page (the class rows, then the respec) on the Modes
--- tab until the SBO menu closes
-assert(M.classes_page.title(W)=='Class' and spot(M.classes_page,'respec')==nil)
-local real_menu,menu_open,toggled=M.menu,false,nil -- The SBO menu opens in the game world only: a fake one here.
-M.menu={is_open=function() return menu_open end,close=function() menu_open=false end,
-    toggle=function(tab,page) toggled={tab,page}; menu_open=not menu_open; return true end}
+-- the class page shows the class and changes nothing: that is Lieutenant Aria's
+assert(M.classes_page.title(W)=='Class' and spot(M.classes_page,'lancer').value=='Chosen')
+ok,why=spot(M.classes_page,'vitalist').select(); assert(ok==false and why==W.classes.why_trainer and M.classes.state()=='lancer')
 local ran,answer=M.run('class','trainer')
-assert(ran and toggled[1]=='modes' and toggled[2]==M.classes_page,tostring(answer))
-assert(M.classes_page.title(W)=='Lieutenant Aria')
-assert(spot(M.classes_page,'lancer').value=='Chosen' and spot(M.classes_page,'respec').value=='149 Beta Seeds')
-M.classes.tick(); assert(M.classes_page.title(W)=='Lieutenant Aria','open menu: still hers')
-M.menu.close(); M.classes.tick()
-assert(M.classes_page.title(W)=='Class' and spot(M.classes_page,'respec')==nil)
--- a refused open leaves the class page as it was
-M.menu.toggle=function() return false,'the SBO menu opens in the game world only' end
-ran,answer=M.run('class','trainer')
-assert(ran==false and answer=='the SBO menu opens in the game world only' and M.classes_page.title(W)=='Class',answer)
-M.menu=real_menu
+assert(ran==false and answer==W.classes.screen.why_off,tostring(answer)) -- No kit yet.
 -- her spot (export class_spot): no place read yet, so no hint and no press; sbo class trainer here wants SBO Xion
 assert(M.class_spot~=Loader.STUB and M.class_spot.hint()==nil and M.class_spot.press()==false)
 ran,answer=M.run('class','trainer','here')
@@ -687,27 +674,26 @@ M.menu={is_open=function() return menu_up end,close=function() menu_up=false end
         reopened[#reopened+1]={tab,page}; menu_up=true; return true
     end}
 kit_ready,kit_off=true,false
+local painting=nil -- What the screens ask of the loader (trainer/body.lua's), which never has it here.
+require('fight.classes.trainer.body').load=function(part) painting=part return false end
 assert(spot(M.class_tree_page,'screen').select()==true and not M.class_tree_screen.is_open() and menu_up)
 M.classes.tick()
-assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and (kit_shown.class_tree_grid2 or kit_shown.class_tree_grid3))
+assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_lane2
+    and not kit_shown.class_tree_lane3 and not kit_shown.class_choice)
 assert(kit_input and kit_holder=='class_tree')
--- the middle shows the class's emblem, the side rings their neighbours': each picture of the mod folder imported
--- once, the same textures again on the next frame
-local emblem_imports=0
-for _,i in ipairs(art.imports) do
-    if i[2]:find('\\Scripts\\fight\\classes\\emblems\\%l+%.png$') then emblem_imports=emblem_imports+1 end
-end
-local function icon_imports()
-    local k=0
+-- the drawings of the mod folder: one read a classes tick, all of them, none again (art.imports has every load's)
+local function imports()
+    local n,seen=0,{}
     for _,i in ipairs(art.imports) do
-        if i[2]:find('\\Scripts\\fight\\classes\\icons\\[%l_]+%.png$') then k=k+1 end
+        local p=i[2]:match('\\Scripts\\fight\\classes\\(%l+\\[%l_]+)%.png$')
+        if p and not seen[p] then n,seen[p]=n+1,true end
     end
-    return k
+    return n,#art.imports
 end
-local icons_first=icon_imports()
-M.classes.frame(); assert(emblem_imports==3,'emblem imports: '..emblem_imports)
--- the nodes show the skills' drawn icons: each imported once, none again on the next frame
-assert(icons_first>=2 and icon_imports()==icons_first,'icon imports: '..icons_first..' '..icon_imports())
+local _,n1=imports(); M.classes.tick(); assert(select(2,imports())==n1+1,'one a tick')
+for _=1,90 do M.classes.tick() end
+local n2,total=imports(); assert(n2==#require('fight.classes.ui.art').pictures(),n2)
+for _=1,5 do M.classes.tick() end; assert(select(2,imports())==total,'read again')
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
 for _=1,4 do clock=clock+0.25; M.classes.tick() end
 assert(#reopened==1 and reopened[1][1]=='modes' and reopened[1][2]==M.class_tree_page and menu_up,#reopened)
@@ -1035,6 +1021,34 @@ do
     row_go(); M.classes.tick(); M.class_tree_screen.nav('back'); clock=clock+1; M.classes.tick(); M.classes.tick()
     assert(entered==nil,'closet off: nothing entered')
     M.pause_open_equip,M.pause_page,M.pause_tab.enter_online=real_open,real_page,nil
+end
+-- sbo class trainer: Lieutenant Aria's class screen on the class played. Its Class tree button opens the tree over
+-- it, Back returns to it, the next Back closes it: no menu opens
+do
+    begin(); kit_ready,kit_off=true,false; M.classes.tick()
+    require('fight.classes.trainer.body').load=function(part) painting=part return false end
+    ran,answer=M.run('class','trainer')
+    assert(ran and M.class_tree_screen.is_open() and kit_shown.class_choice and kit_holder=='class_choice',tostring(answer))
+    clock=clock+1
+    M.class_tree_screen.nav('right'); M.class_tree_screen.nav('select')
+    assert(kit_shown.class_tree and kit_holder=='class_tree' and M.class_tree_screen.page_open())
+    for _=1,4 do clock=clock+0.25; M.classes.tick(); M.classes.frame() end
+    assert(kit_shown.class_tree and not kit_shown.class_choice and kit_holder=='class_tree' and kit_input)
+    assert(painting and painting.asset and painting.path==(require('fight.classes.ui.art').painting('lancer')))
+    M.class_tree_screen.nav('back')
+    assert(kit_shown.class_choice and kit_holder=='class_choice' and M.class_tree_screen.is_open())
+    for _=1,4 do clock=clock+0.25; M.classes.tick(); M.classes.frame() end
+    assert(kit_shown.class_choice and not kit_shown.class_tree and kit_holder=='class_choice' and kit_input)
+    M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not M.class_tree_screen.page_open())
+    for _=1,4 do clock=clock+0.25; M.classes.tick(); M.classes.frame() end
+    assert(not kit_input and not kit_shown.class_choice and not M.menu.is_open())
+    -- a save without classes: refused in the player's words, no drawing read
+    local read=#art.imports; M.classes.tick(); assert(#art.imports==read+1)
+    status='mod=x steamid=7656\nslot=story index=1\n'..READY
+    M.classes.tick(); assert(#art.imports==read+1,'a drawing read without a class')
+    ran,answer=M.run('class','trainer')
+    assert(ran==false and answer==W.classes.why_save and not M.class_tree_screen.is_open(),tostring(answer))
+    status=COOP..READY
 end
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)

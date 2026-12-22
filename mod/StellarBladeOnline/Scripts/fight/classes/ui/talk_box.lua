@@ -5,7 +5,7 @@
 -- Roxanne's: the speaker and the line low in the middle, as SB's subtitles; the choice list's rows lower right of the
 -- middle, as SB's choice list (Schizo's screenshot, 15 December). Kit group GROUP. Open, the box holds the game's input
 -- with the mouse cursor (pad and keyboard move and pick; the mouse points and clicks). The game is not paused: Coop and
--- Online never wait on it. The input comes back BACK s after the talk closed, at once before it opens her page or the
+-- Online never wait on it. The input comes back BACK s after the talk closed, at once before it opens her screen or the
 -- class tree screen (an SBO screen does not open while another one holds the input). It closes in a fight,
 -- in a cutscene or with EVE down, when its view goes and on stop() (sbo off). Its key hints are SB's hint parts at SB's
 -- place, bottom right (ui/kit/parts.lua): they show the glyphs of the device used last, pad or keyboard.
@@ -102,7 +102,7 @@ function Box.new(o)
             end
             word='select' -- A click outside the rows skips the line.
         end
-        if word=='left' or word=='right' then return end
+        if word=='left' or word=='right' or word=='tab_left' or word=='tab_right' then return end
         kit.sound(word=='back' and 'back' or word=='select' and 'select' or 'move')
         talk.nav(word)
         sync()

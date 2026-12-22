@@ -32,7 +32,7 @@ The SBO menu's Modes tab has a row "Class" on a coop save, alone or in a Coop se
 four pairs, then "No class". The chosen one says "Chosen".
 
 - Select (A, Enter or a click) chooses nothing there. The detail line says the class changes at Lieutenant Aria in
-  SBO Xion. Her page has the same rows, and there Select chooses the class.
+  SBO Xion. Her [class screen](#the-class-screen) chooses it.
 - Left or right (D-pad, stick or arrow keys) names the skills of the class under the cursor, then Field dressing for
   each class but the Vitalist. It chooses nothing.
 
@@ -74,36 +74,63 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 
 The player's own saves and Online have no class: the pages have no row there. `sbo class` then says why.
 
+### The class screen
+
+Change class in [her talk](#talking-to-lieutenant-aria) opens Lieutenant Aria's class screen over the whole screen, as
+`sbo class trainer` does. It has the look of SB's own pages, as Adam's mission screen has: the class's painting from
+SB's art book under shades and a thin grid, SB's slot frames and key hints.
+
+- Left: the 8 classes in their four pairs, each with its emblem. The class played says "Your class".
+- Middle: the class in focus, with its large emblem in SB's rings, its pair, what it does and its skills with their
+  drawn icons.
+- Right: the class played with its XP, each skill of the class in focus with its steps bought or the price that opens
+  it, and the buttons.
+
+| Button | What it does |
+|---|---|
+| Choose | picks the class in focus. On the class played it reads No class and drops the class. On the Online save it reads Chosen and does nothing there: a class once picked stays picked |
+| Class tree | opens the class tree over this screen. Back returns here. For the class played only |
+| Respec | asks first, with the price and the XP that comes back. A second Select runs it. Moving the focus takes the question back. For the class played only |
+
+| Input | Keyboard | Pad | Mouse |
+|---|---|---|---|
+| move | arrows | D-pad or left stick | a thin frame shows what the pointer is over |
+| the first class of the pair before or after | Q or E | LB or RB | |
+| go to the buttons, press one | Enter | A | left click on a class shows it, on a button presses it |
+| close | Esc | B, the SBO menu button | right click |
+
+A refused choice, tree or respec says why under the buttons.
+
 ### The tree screen
 
 The first row of the class tree page is "Skill tree". Its Select closes the SBO menu and opens the tree screen at the
 next classes tick (within 250 ms). `sbo class screen` opens it at once. The page keeps working beside it until the
 screen passes its game test.
 
-The screen has the look of SB's own skill page (`WB_NewSkill_Master`): a sphere in SB's ring of 2574 units, centred
-on the screen. The class's emblem and name sit in SB's `frame_center` in the middle. Each skill of the class is a branch
-that leaves the middle: with 3 skills one goes up and two go down left and right, with 2 skills one goes left and one
-goes right. Row 0 is the skill itself, rows 1 to 6 are its nodes (a passive has
-three), row 7 is its [variant](#variants) once the skill is open. Every other row steps 64 units
-to the side. A node with steps shows its count (`2/3`) on the outer side of the step. Lines join the nodes of a branch
-and turn the beta colour once the upper node has a step. SB's orange wedge (`sector_whole`) turns from the middle to the
-focused branch. A panel on the top left shows the focused node: the skill, the node as `Upgrade 2: healing`, its value and
-what it does, in the words of the page. Under it stands the answer of the last Select. The class XP stands top right.
-The prompts stand at the bottom right, as on SB's page.
+The class, its pair and its XP stand on top. Under them stand the six difficulty tiers with their emblems. Each says how
+many of 10 steps it lets an upgrade have. The current one is lit, the closed ones are dim.
 
-The neighbour classes' rings stand left and right, as SB shows its neighbour trees: 1500 units wide, at 22 % white,
-cut by the screen's edge, with their emblem and name at the visible edge. Left is the class before in `classes.lua`'s
-`LIST`, right the one after, round the list. They only show: the class still changes at Lieutenant Aria.
+Each skill of the class has a lane of its own, 2 or 3 lanes one below the other. On the left is the skill with its drawn
+icon, its name and the steps bought of all, or the price that opens it. Then come its nodes (six, a passive has three),
+each with the icon of what it improves and a row of dots: lit for a step bought, unlit for a step the current tier
+sells. At the end of the lane is the [variant](#variants) with an icon of its own, once the skill is open. A node with
+every step takes SB's lit frame. A node the tier sells nothing more of is dim.
 
-The open fades the screen in from the dark in 0.3 s while the ring and its glow turn back from 12 degrees, with an ease
-out. The close fades it out in 0.2 s, then hides it. `sbo off` and a lost view hide it at once. The fade is the kit's
-group opacity (`kit.fade`), so the kit's own slide is not used here.
+The panel on the right shows the focus: its icon, its name, the steps bought, what it does, what it gives now and after
+the next step, the price and the button (Buy, Open, Turn on or Turn off). What stands in the way stands above the button,
+in the words of the page.
 
 | Input | Keyboard | Pad | Mouse |
 |---|---|---|---|
-| move the focus | arrows | D-pad | a node under the mouse takes the focus within 0.1 s |
-| open a skill, buy a step, buy or switch the variant | Enter | A | left click on the node |
+| move the focus | arrows | D-pad or left stick | left click on a node |
+| open a skill, buy a step, buy or switch the variant | Enter | A | left click on the node in focus or on the button |
 | close | Esc | B, the SBO menu button | right click |
+
+The pointer alone moves no focus. A thin ring shows what it is over.
+
+Both screens fade in over 0.25 s and out over 0.18 s. The class tree fades in over the class screen, so the game never
+shows between them. `sbo off` and a lost view hide them at once. The painting is large. It is asked for off the game
+thread once a class was in focus for 0.15 s. It fades in when it is in memory.
 
 The pause menu's Online page lists Classes in its left list on a coop save, before the SBO category. Its one row,
 "Skill tree", shows the class played (or No class) and opens the tree screen once the game closed the pause menu. It
@@ -119,9 +146,21 @@ with the C key on the keyboard, R3 on the pad (the page's input handler `FUN_14b
 Either closes the pause menu and opens the tree screen. Back on a screen opened there asks the game for its pause menu
 on tab 5 (`sbo_class_open_skills` in the DLL, a copy of the closet's open request) and so returns to SB's Skills page.
 
-The class emblems are pictures of the mod folder, `Scripts/fight/classes/emblems/<class>.png` (256 px, white on alpha,
-drawn with Gemini). Each is imported once with `ImportFileAsTexture2D`, as the guide's art. A failed import is logged
-once a class. The middle then shows SB's frame alone.
+The drawings are pictures of the mod folder under `Scripts/fight/classes/`, listed in `ui/art.lua`:
+
+| Folder | Pictures | Size |
+|---|---|---|
+| `emblems/` | one a class, drawn with Gemini | 256 px |
+| `heroes/` | the same emblems for the large view of the class screen | 512 px |
+| `icons/` | one a class skill, for all 64 skills of the class design (8 classes, 4 actives and 4 passives each), drawn with Gemini. Only the skills built today show. The others wait for their skill | 256 px |
+| `kinds/` | one for each thing an upgrade improves and one for Field dressing, drawn with Gemini | 256 px |
+| `variants/` | one a variant, drawn with Gemini | 256 px |
+| `tiers/` | the six difficulty tiers, copies of Adam's mission screen | 256 px |
+
+Each is imported once with `ImportFileAsTexture2D`, one a classes tick, so no frame reads two files. A failed import is
+logged once a picture. Its place then stays empty. The frames, the rings and the paintings are SB's own textures
+(`ui/art.lua` lists their paths). They come from the keep (`core/keep.lua`). Until it serves them, a frame is flat
+colour.
 
 ### Talking to Lieutenant Aria
 
@@ -130,9 +169,9 @@ between her and EVE, drawn where SB draws its subtitles. Then a choice list show
 Class tree, Respec and End Conversation. Without a class only Change class and End Conversation show. After a choice, or
 after End Conversation, a short closing back and forth plays, then the talk ends.
 
-- Change class opens her page (the class rows and the respec). Once the SBO menu closes, she answers the change, then
-  the closing talk plays.
-- Class tree opens the class tree screen. Back only closes it, then the closing talk plays.
+- Change class opens her [class screen](#the-class-screen). Once it closes, she answers the change, then the closing talk
+  plays.
+- Class tree opens the [class tree](#the-tree-screen). Back only closes it, then the closing talk plays.
 - Respec asks in the list: Yes runs it, No or Back goes back to the list. With nothing to respec she says so.
 - Back on the list is End Conversation.
 
@@ -151,7 +190,7 @@ ElevenLabs baseline through Schizo's Applio EVE model. Without the pak a line sh
 longer for a long line. A fight, a cutscene or EVE down closes the talk. The words are
 `classes.trainer.talk` in `ui/text/`. The start set depends on the talks before: the first talk, no class, a class
 changed since the last talk, or one of three common sets. The class of the last talk is kept in
-`sbo-class-trainer-talk.txt`. `sbo class trainer` still opens her page without the talk.
+`sbo-class-trainer-talk.txt`. `sbo class trainer` opens her class screen without the talk.
 
 EVE's lines play only when the character played is EVE (`character_look` 0, or the characters module off). In Online
 another character hears Aria alone: the `<kind>_solo` sets (`none_solo`, `common_solo`, `changed_solo`,
@@ -164,22 +203,15 @@ one file for every save. Before she stands in Online, her talk there needs its o
 `sbo_quest` step `met` and the last class from the class record (Schizo, 17 December). Until then a player who talked
 to her on a coop save would never hear `first_online`.
 
-In Online a respec is free while the XP spent in the class's tree is under 5,000 (Schizo, 17 December). Her page
-shows Free then. In Online, once a class is picked, the No class row is gone from her page and the class page.
+In Online a respec is free while the XP spent in the class's tree is under 5,000 (Schizo, 17 December). Her class screen
+shows Free then. In Online, once a class is picked, the class page has no No class row.
 
 One press buys one step. A Select in the 0.3 s after the open buys nothing: the Enter that opened it. The game is not
 paused. The screen closes in a fight, in a cutscene, with EVE down, without a class, at a map change and at `sbo off`.
 For a fight and a cutscene it says why on screen.
 
-The frames, the locks and the background are SB's own textures under `/Game/Art/UI/Texture/Skill/`. Each skill's icon
-is a picture of the mod folder, `Scripts/fight/classes/icons/<skill>.png` (256 px, white on alpha, drawn with Gemini in
-the emblems' style), imported once as the emblems are. The folder holds all 64 skills of the class design (8 classes, 4 actives and 4 passives
-each). Only the skills built today show on the tree. The others wait for their skill. Until it imported, or when it failed, the node shows the skill's
-SB icon (`skill_icon/SI_*`) listed in `fight/classes/ui/tree/icons.lua`. The textures come from the keep
-(`core/keep.lua`) only. Until it serves them, a frame is flat colour and an icon is not shown.
-
-Keys, the pad and clicks reach the screen through `M.open_screen()` in `main/base.lua`, a shared piece. That hunk is
-not in this branch yet. Without it the screen opens and draws. No key reaches it then.
+Keys, the pad and clicks reach both screens through `M.open_screen()` in `main/base.lua`, a shared piece. `main/keys.lua`,
+shared too, gives them Q and E as LB and RB.
 
 | Command | What it does |
 |---|---|
@@ -320,11 +352,15 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
 | `fight/classes/ui/page.lua` | the class page |
 | `fight/classes/ui/steps_page.lua` | the class tree page: its rows, what a node does and gives, the words of a refusal |
-| `fight/classes/ui/tree/layout.lua` | the tree screen's places: the rows of a skill, a node's centre, the lines, the moves of the focus |
-| `fight/classes/ui/tree/icons.lua` | the tree screen's art: SB's frames and the placeholder icon of each skill, data only |
-| `fight/classes/ui/tree/model.lua` | the tree screen's columns, the state of each node, the panel's words and the buys, over `store.lua` |
-| `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
-| `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her page or the tree screen |
+| `fight/classes/ui/art.lua` | the art of the two screens: SB's textures and the drawings of the mod folder, data only |
+| `fight/classes/ui/pictures.lua` | reads those drawings, one a call |
+| `fight/classes/ui/shell.lua` | what the two screens share: the background, the frames, the hints, the fades, the input and the guards |
+| `fight/classes/ui/choice/model.lua` | the class screen's focus, its buttons, the choice, the respec's question and the words |
+| `fight/classes/ui/choice/view.lua` | the class screen drawn with the kit |
+| `fight/classes/ui/tree/layout.lua` | the class tree's places: the lanes, the nodes in a lane, the moves of the focus |
+| `fight/classes/ui/tree/model.lua` | the class tree's lanes, the state of each node, the tiers, the panel's words and the buys, over `store.lua` |
+| `fight/classes/ui/tree/view.lua` | the class tree drawn with the kit: its base group and one group a lane |
+| `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her class screen or the class tree |
 | `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time; logs the step that failed |
 | `fight/classes/trainer/gestures.lua` | her gestures while she speaks, SB's own talk clips of EVE in the realm AnimBP's slot |
 | `fight/classes/trainer/lengths.lua` | each wave's length in seconds, written by `tools/classes/aria_voice/build.py` |
@@ -813,9 +849,13 @@ What sets these numbers:
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
-| `ui/tree/layout_test.lua`, `ui/tree/icons_test.lua` | the rows, the places in the tree's area, the lines, every node reached by arrows; an icon for every skill, none shared in a class, each path one the keep takes |
-| `ui/tree/model_test.lua` | the tree screen's states, counts, panel and buys over the real `store.lua`, each refusal in the page's words |
-| `ui/tree/view_test.lua` | the tree screen over a fake kit and keep: a step by Select and by click, the hover, every node by arrows and by mouse, the textures set once, the guards, the input back, the words in every language |
+| `ui/screens.lua` | no test: the fake kit, keep, pictures and progress file that the tests of the two screens share |
+| `ui/art_test.lua` | every drawing listed is a file and every file is listed, each class has its painting, one drawing read a call, the lines of a centred text |
+| `ui/choice/model_test.lua` | the class screen's focus, each button in each state, the respec's question, each refusal |
+| `ui/choice/view_test.lua` | the class screen by keys alone and by clicks alone, the input held and given back, the guards, the words in every language |
+| `ui/tree/layout_test.lua` | the lanes of 2 and of 3 skills, the nodes in a lane, every node reached by arrows |
+| `ui/tree/model_test.lua` | the class tree's states, the caps of the tiers, the panel and the buys over the real `store.lua`, each refusal in the page's words |
+| `ui/tree/view_test.lua` | the class tree by keys alone and by clicks alone, the dots, a variant, every node by arrows and by mouse, the textures set once, the guards, the input back, the words in every language |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
 | `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |

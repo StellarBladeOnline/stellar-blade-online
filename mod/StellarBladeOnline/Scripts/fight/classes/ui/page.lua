@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/page.lua: the class page (export classes_page), a page on the SBO menu's Modes tab
 -- (ui/kit/hub_help.lua says its shape). No title while classes are off here (the player's own save, Online): no row
--- then. One row a class under its pair's heading, then No class. Select chooses: the detail line says what the class's
--- skills do, or why not. Left and right name its skills and choose nothing.
+-- then. One row a class under its pair's heading, then No class. Select picks nothing and says that the class changes
+-- at Lieutenant Aria (her class screen, ui/choice/; Schizo, 15 December). Left and right name the class's skills.
 -- Words: the classes table of ui/text/.
 local Classes=require('fight.classes.classes')
 local Skills=require('fight.classes.burst.skills')
@@ -21,9 +21,8 @@ function Page.tools(t,class)
     if Classes.dresses(class.id) then names[#names+1]=t.field_dressing end
     return table.concat(names,', ')
 end
--- o: state() and pick(id) (choice.lua's). view: Select picks nothing and says the class changes at Lieutenant Aria
--- (Modes > Class, Schizo 15 December). online() (optional): true on the Online save, where No class is gone once a
--- class is picked (Schizo, 17 December).
+-- o: state() (choice.lua's), online() (optional): true on the Online save, where No class is gone once a class is picked
+-- (Schizo, 17 December).
 function Page.new(o)
     local self={}
     function self.title(w)
@@ -32,23 +31,18 @@ function Page.new(o)
     end
     function self.rows(w)
         local t,now,rows,pair=w.classes,o.state(),{},nil
-        local function add(id,label,note,step)
-            rows[#rows+1]={id=id or 'none',label=label,value=id==now and t.chosen or '',step=step,select=function()
-                if o.view then return false,t.why_trainer end
-                local ok,why,n=o.pick(id)
-                -- asked (Online): online/record.lua says it as a notice, then the answer; a line here would stay.
-                if not ok then return false,why~='asked' and Page.why(t,why,n) or nil end
-                return true,note
-            end}
+        local function add(id,label,step)
+            rows[#rows+1]={id=id or 'none',label=label,value=id==now and t.chosen or '',step=step,
+                select=function() return false,t.why_trainer end}
         end
         for _,c in ipairs(Classes.LIST) do
             if c.pair~=pair then
                 pair=c.pair
                 rows[#rows+1]={id='h_'..pair,head=true,label=t.pairs[pair]}
             end
-            add(c.id,t.names[c.id],t.notes[c.id],function() return true,Page.tools(t,c) end)
+            add(c.id,t.names[c.id],function() return true,Page.tools(t,c) end)
         end
-        if not (o.online and o.online() and now) then add(nil,t.none,t.note_none) end
+        if not (o.online and o.online() and now) then add(nil,t.none) end
         return rows
     end
     return self

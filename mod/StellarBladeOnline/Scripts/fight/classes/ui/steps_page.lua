@@ -91,7 +91,7 @@ local function say(t,word,id,...)
     return (t.steps[word] or t.says[word]):format(t.tools[id],table.unpack(args))
 end
 -- What node i of a skill does, in the words t (the classes table).
-local function does(t,id,i)
+function Page.does(t,id,i)
     local x,node=t.steps,Nodes[id].nodes[i]
     if node.sold==0 then return x.why_later end
     local name,s=raised(id,node)
@@ -102,9 +102,9 @@ local function does(t,id,i)
     local text,last=x.filler:format(t.tools[id]),node.last
     return last and join(text,x.last:format(say(t,last.charges and 'charges' or OWN[id].last[2],id))) or text
 end
--- What node i gives now and after its next step, nil for a filler. Three values by tier band: what the last one gains
--- from this node.
-local function now(t,id,bought,i)
+-- What node i gives now and after its next step, as two texts, nil for a filler. Three values by tier band: what the
+-- last one gains from this node.
+function Page.gives(t,id,bought,i)
     local name,s=raised(id,Nodes[id].nodes[i])
     if not name then return nil end
     local function shown(step)
@@ -116,7 +116,7 @@ local function now(t,id,bought,i)
             or num(v*(s[3]=='percent' and s[4] or 1))
         return s[3] and t.steps[s[3]]:format(text) or text
     end
-    return t.steps.now:format(shown(bought[i]),shown(bought[i]+1))
+    return shown(bought[i]),shown(bought[i]+1)
 end
 -- The words for a refusal of steps.lua or store.lua, in t: the page's own, else the class page's. names: the difficulty
 -- tiers' names (ui/text/'s difficulty list), for the tier a node needs.
@@ -129,12 +129,12 @@ function Page.screen_why(t,why) return t.screen['why_'..tostring(why)] or Page.w
 -- The note of node i for a class's part p (store.of's) at that difficulty tier, with the tiers' names.
 function Page.note(t,id,i,p,tier,names)
     local x,node,bought=t.steps,Nodes[id].nodes[i],p.skills[id]
-    local text=does(t,id,i)
+    local text=Page.does(t,id,i)
     if node.sold==0 then return text end
     local why,n=Steps.why(id,bought,i,tier,p.xp)
     if not why or why=='xp' then
-        local gives=now(t,id,bought,i)
-        if gives then text=join(text,gives) end
+        local now,next_=Page.gives(t,id,bought,i)
+        if now then text=join(text,x.now:format(now,next_)) end
     end
     if not why then text=join(text,x.price:format(Steps.price(id,i,bought[i]+1)))
     elseif why=='full' then text=join(text,x.all)
