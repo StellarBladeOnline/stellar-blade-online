@@ -112,10 +112,9 @@ end
 -- too once her body wears another mesh than at the last decision: Stellar Closet and sbo wear put one on with no slot
 -- event. The row goes on: the row's face on Mesh_Face (hide_face: Mesh_Face hidden), its physics asset and its own
 -- materials on the body (Raven's physics, Scarlet's slot 1 skin), its hair on SBHair (mesh, AnimBP class, physics
--- asset, rotation,
--- location; SBHair's overrides taken off), the hair components hidden under hide_hair (the ponytails) and ACC_HairPin
--- hidden. A cut also gets the row's neck band on a follower tagged
--- Face.NECK; a roster body has it emptied (the stage's rule, characters/stage.lua's neck). Every other slot event
+-- asset, rotation, location; SBHair's overrides taken off), the hair components hidden under hide_hair (the
+-- ponytails) and ACC_HairPin hidden. A cut also gets the row's neck band on a follower tagged Face.NECK; a roster
+-- body has it emptied (the stage's rule, characters/stage.lua's neck). Every other slot event
 -- while such a body is on puts what SB changed back on the row's (SB dressed EVE's hair item, or replays her face):
 -- each part is written only where it differs. SB's row apply FUN_141a72340 dresses first (CALL 0x14227ac90 at
 -- 0x141a7276e), then runs its colour step (CALL 0x1420c2e40 at 0x141a72e20) and its ponytail rule (0x141a72ea4 to
@@ -143,7 +142,9 @@ Face.NECK='SBOFitNeck' -- The stage's band tag (characters/stage.lua's Stage.NEC
 -- o: log(line); cut(path) the roster id of a Lily cut's row (nil for another mesh); row() the Lily row the store keeps
 -- for the coop slot played (nil off the coop save); slot5() SB's slot 5 alias now (false for none, nil unread); her()
 -- the local player's EVE or nil; template() the face template's mesh (nil when unread); load(path) and class_of(path)
--- (characters/wear.lua's).
+-- (characters/wear.lua's); store (optional) sbo-character-face.txt through link.store: what the hook changed on the
+-- pawn, so a Lua reload over a worn character can still give it back. Its line: the pawn's address, the names of what
+-- did holds, the physics asset set, then SBHair as SB dressed it (Wear.hair_fields), tab-separated. None: no file.
 function Face.rule(o)
     local Wear,Fit,Roster=require('characters.wear'),require('characters.fit'),require('characters.roster')
     local self={}
@@ -156,6 +157,38 @@ function Face.rule(o)
     local five -- SB's slot 5 alias at the last slot 0 decision (nil unread).
     local dressed -- The body's mesh path at that decision, or the Tachy cut put since.
     local tachy=false -- Tachy mode on the rule's pawn, from its 'Start' to its 'End'.
+    local store=o.store or {save=function() end,load=function() end,clear=function() end}
+    local written=false -- The store's line, nil for none; false until its read in this Lua load.
+    -- did and sb_hair as the Lua load before this one left them, read once before their first use.
+    local function recall()
+        if written~=false then return end
+        written=store.load()
+        local f={}
+        for x in ((written or '')..'\t'):gmatch('([^\t]*)\t') do f[#f+1]=x end
+        local pawn=tonumber(f[1])
+        if not pawn then return end
+        did={pawn=pawn,hidden={},physics=f[3]~='' and f[3] or nil}
+        for w in (f[2] or ''):gmatch('[^,]+') do did[w]=true end
+        for _,n in ipairs(Wear.HAIRS) do did.hidden[n],did[n]=did[n],nil end
+        local h=Wear.hair_of({table.unpack(f,4)})
+        sb_hair=h and {pawn=pawn,h=h}
+    end
+    -- did and sb_hair into the store, written only on a change; the file goes with did.
+    local function keep()
+        local line
+        if did then
+            local w={}
+            for _,k in ipairs({'face','face_hidden','hair','pin','band_on'}) do if did[k] then w[#w+1]=k end end
+            for _,n in ipairs(Wear.HAIRS) do if did.hidden[n] then w[#w+1]=n end end
+            local h=sb_hair and sb_hair.pawn==did.pawn and Wear.hair_fields(sb_hair.h) or {}
+            line=table.concat({did.pawn,table.concat(w,','),did.physics or '',table.unpack(h)},'\t')
+        end
+        if line==written then return end
+        written=line
+        if not line then return store.clear() end
+        local ok,why=store.save(line)
+        if ok==false then o.log('face rule: sbo-character-face.txt not written ('..tostring(why)..')') end
+    end
     local function path_of(x)
         local ok,p=pcall(function() return U.text(x:GetFullName()):match('^%S+ (.+)$') end)
         return ok and p or nil
@@ -185,6 +218,12 @@ function Face.rule(o)
     end
     local function shown(c,w,n)
         if c and c.bHiddenInGame==true then c:SetHiddenInGame(false,false); w[#w+1]=n..' shown' end
+    end
+    -- The neck band off p, found by its tag when an earlier Lua load put it on.
+    local function band_off(p)
+        local c=did.band or Fit.find(p.eve,p.body,Face.NECK)
+        if c then Fit.empty(c) end
+        did.band_on=nil
     end
     -- The row on p, written only where it differs; band: the neck band's step too (slot 0 events). Returns the writes.
     local function put(p,row,kind,addr,band)
@@ -246,7 +285,7 @@ function Face.rule(o)
                     Fit.wear(did.band,need(want),nil,p.body) -- Again at each body: the bone map follows the new body.
                     did.band_on=want; w[#w+1]='band'
                 elseif did.band_on then
-                    Fit.empty(did.band); did.band_on=nil; w[#w+1]='band emptied'
+                    band_off(p); w[#w+1]='band emptied'
                 end
             end)
             if not ok then o.log('face rule: the neck band left off: '..U.why(e)) end
@@ -273,7 +312,7 @@ function Face.rule(o)
         end
         for n in pairs(did.hidden) do shown(p.hairs[n],w,n) end
         if did.pin then shown(p.pin,w,'hairpin') end
-        if did.band_on then Fit.empty(did.band); w[#w+1]='band emptied' end
+        if did.band_on then band_off(p); w[#w+1]='band emptied' end
         did=nil
         return w
     end
@@ -283,6 +322,7 @@ function Face.rule(o)
         local addr=U.address(pawn)
         local p=parts(pawn)
         if not (p.body and p.face) then return end
+        recall()
         local ok,e=pcall(function()
             if slot==0 then
                 five,dressed=o.slot5(),path
@@ -300,6 +340,7 @@ function Face.rule(o)
         end)
         if not ok then o.log('face rule at slot '..tostring(slot)..': '..U.why(e)) end
         due=on~=nil and on.pawn==addr
+        keep()
     end
     -- Each characters tick on the coop save: once slot 5 or the local pawn's body mesh changed since the last slot 0
     -- decision, her body is decided again as a slot 0 event.
@@ -326,6 +367,7 @@ function Face.rule(o)
         local ok,w=pcall(put,p,Roster.get(on.id),'cut',addr,true)
         if ok then said(on.id..' tachy start',w) else o.log('face rule tachy: '..U.why(w)) end
         due=true
+        keep()
     end
     -- Each frame (main/frame.lua's character_frame): the pass after an event.
     function self.frame()
@@ -337,18 +379,22 @@ function Face.rule(o)
         if not (p.body and p.face) then return end
         local ok,w=pcall(put,p,Roster.get(on.id),on.kind,on.pawn,false)
         if ok then said(on.id..' next frame',w) else o.log('face rule next frame: '..U.why(w)) end
+        keep()
     end
     -- The roster id whose body or cut is on slot 0 of the local pawn now, or nil.
     function self.worn() return on and on.id or nil end
     -- The module off or sbo off: what the hook changed given back on the local pawn; nothing worn.
     function self.off()
         on,due,tachy=nil,false,false
+        recall()
         local found,me=pcall(o.her)
-        if not (did and found and me and U.address(me)==did.pawn) then did=nil; return end
-        local p=parts(me)
-        if not (p.body and p.face) then did=nil; return end
-        local ok,w=pcall(give_back,p)
-        if ok then said('off',w) else did=nil; o.log('face rule off: '..U.why(w)) end
+        local p=did and found and me and U.address(me)==did.pawn and parts(me)
+        if p and p.body and p.face then
+            local ok,w=pcall(give_back,p)
+            if ok then said('off',w) else o.log('face rule off: '..U.why(w)) end
+        end
+        did=nil
+        keep()
     end
     return self
 end

@@ -253,6 +253,7 @@ local Face=require('characters.face')
 -- With the switch on, the hook's rule (Face.rule) in Coop: the row's face, hair, band and hides at SB's dress, given
 -- back at the next body of another kind. In Online each event goes to today's path instead.
 rule=M.link and PLAN_C and Face.rule({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,cut=cut_id,
+    store=M.link.store('sbo-character-face.txt'),
     row=function() return (M.link.saves() or {}).saves=='coop' and kept('row') or nil end,
     slot5=function() local t=sb.read(); return t and t.slot5 end,
     her=function() return require('core.player').her() end,

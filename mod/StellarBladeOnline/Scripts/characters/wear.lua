@@ -335,6 +335,22 @@ function Wear.mats_of(field)
     end
     return out
 end
+-- SBHair's look (read_hair) as six fields, and back (nil for no mesh): mesh, AnimBP class, physics asset, rotation
+-- (Pitch,Yaw,Roll), location (X,Y,Z), material overrides (mats_text). sbo-character.txt and the face hook's store
+-- (characters/face.lua) hold them.
+function Wear.hair_fields(h)
+    local r,l=h.rotation,h.location
+    return {h.mesh,h.anim,h.physics,r and (r.Pitch..','..r.Yaw..','..r.Roll) or '',
+        l and (l.X..','..l.Y..','..l.Z) or '',Wear.mats_text(h.mats)}
+end
+function Wear.hair_of(f)
+    if (f[1] or '')=='' then return nil end
+    local pitch,yaw,roll=(f[4] or ''):match('^([^,]+),([^,]+),([^,]+)$')
+    local x,y,z=(f[5] or ''):match('^([^,]+),([^,]+),([^,]+)$')
+    return {mesh=f[1],anim=f[2] or '',physics=f[3] or '',rotation=pitch
+        and {Pitch=tonumber(pitch),Yaw=tonumber(yaw),Roll=tonumber(roll)} or nil,
+        location=x and {X=tonumber(x),Y=tonumber(y),Z=tonumber(z)} or nil,mats=Wear.mats_of(f[6])}
+end
 
 -- o: log (the [CH] lines), store (sbo-character.txt through link.store), status (the link's status line),
 -- closet_worn (Stellar Closet has a look on EVE), wear_worn (a sbo wear suit is on her body), clock (seconds), size
@@ -429,17 +445,12 @@ function Wear.new(o)
     local function line(id,k)
         local bits={}
         for i,n in ipairs(Wear.HAIRS) do bits[i]=k.hidden[n] and '1' or '0' end
-        local f={id,k.body or '',k.face or '',k.physics,table.concat(bits),mixed and 'mix' or '','','','','',''}
-        local h=Roster.get(id).hair and k.hair
-        if h then
-            local r,l=h.rotation,h.location
-            f[7],f[8],f[9]=h.mesh,h.anim,h.physics
-            f[10]=r and (r.Pitch..','..r.Yaw..','..r.Roll) or ''
-            f[11]=l and (l.X..','..l.Y..','..l.Z) or ''
-        end
+        local f={id,k.body or '',k.face or '',k.physics,table.concat(bits),mixed and 'mix' or ''}
+        local h=Roster.get(id).hair and k.hair and Wear.hair_fields(k.hair) or {}
+        for i=1,5 do f[6+i]=h[i] or '' end
         f[12]=Wear.mats_text(k.mats)
         f[13]=k.face_hidden and '1' or ''
-        f[14]=h and Wear.mats_text(h.mats) or ''
+        f[14]=h[6] or ''
         f[15]=k.pin_hidden and '1' or ''
         return table.concat(f,'\t')
     end
@@ -459,13 +470,7 @@ function Wear.new(o)
         for i,n in ipairs(Wear.HAIRS) do kept.hidden[n]=(f[5] or ''):sub(i,i)=='1' end
         mixed=f[6]=='mix'
         kept.mixed,kept.mats,kept.face_hidden,kept.pin_hidden=mixed,Wear.mats_of(f[12]),f[13]=='1',f[15]=='1'
-        if (f[7] or '')~='' then
-            local pitch,yaw,roll=(f[10] or ''):match('^([^,]+),([^,]+),([^,]+)$')
-            local x,y,z=(f[11] or ''):match('^([^,]+),([^,]+),([^,]+)$')
-            kept.hair={mesh=f[7],anim=f[8] or '',physics=f[9] or '',rotation=pitch
-                and {Pitch=tonumber(pitch),Yaw=tonumber(yaw),Roll=tonumber(roll)} or nil,
-                location=x and {X=tonumber(x),Y=tonumber(y),Z=tonumber(z)} or nil,mats=Wear.mats_of(f[14])}
-        end
+        kept.hair=Wear.hair_of({f[7],f[8],f[9],f[10],f[11],f[14]})
         log('sbo-character.txt: '..choice..' goes on again once EVE is in the world')
     end
     local function theater()

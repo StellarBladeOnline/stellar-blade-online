@@ -155,6 +155,7 @@ local function comp(name,fields)
 end
 local band=comp('band')
 package.loaded['characters.fit']={follower=function(_,_,tag) assert(tag==Face.NECK) return band end,
+    find=function(_,_,tag) assert(tag==Face.NECK) return band end,
     wear=function(_,mesh) W[#W+1]='band '..short(mesh) end,empty=function() W[#W+1]='band emptied' end}
 local Roster=require('characters.roster')
 local SUIT='/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09'
@@ -389,6 +390,72 @@ W={}
 R.off()
 has('face mesh CH_P_EVE_Face_Jali3','SBHair mesh EVE_HR_B','ACC_HairPin shown')
 assert(R.worn()==nil)
+-- A Lua reload over a worn character (Ctrl+R): the parts are on already, so the new load writes none of them. What the
+-- load before it changed comes from the store: SB's suit, sbo character off and sbo off give EVE's look back whole.
+do
+    local kept_mine,file=mine,nil
+    local store={save=function(l) file=l; return true end,load=function() return file end,clear=function() file=nil end}
+    local function load_rule()
+        return Face.rule({log=function() end,cut=function(p) return p==CUT and 'lily_stargazer' or nil end,store=store,
+            row=function() return st.row end,slot5=function() return st.slot5 end,her=function() return mine end,
+            template=function() return asset(FACE) end,load=asset,class_of=asset})
+    end
+    local MI=asset('/Game/m/MI_EVE_Hair.MI_EVE_Hair')
+    local function put_on(id,path)
+        mine=eve()
+        mine.SBHair.OverrideMaterials={MI}
+        st.slot5,st.row='SBOChar_'..id,id:find('^lily') and id or nil
+        R=load_rule()
+        dress(mine,0,path or Roster.get(id).body); R.frame()
+        R=load_rule()
+        dress(mine,0,path or Roster.get(id).body) -- The tick's read of her (Face.new's look).
+        assert(R.worn()==id)
+    end
+    local function plain(id)
+        local e=mine
+        assert(e.Mesh_Face.SkeletalMesh==asset(FACE) and e.Mesh_Face.bHiddenInGame==false,id..': her face')
+        assert(e.SBHair.SkeletalMesh==asset(HAIR) and e.SBHair.AnimClass==asset(ANIM) and e.SBHair.bHiddenInGame==false
+            and e.SBHair.OverrideMaterials[1]==MI and e.SBHair.RelativeRotation.Yaw==180
+            and e.SBHair.RelativeLocation.Z==3,id..': her hair')
+        assert(not (e.SBPonytail.bHiddenInGame or e.SBPonytailShort.bHiddenInGame or e.pin.bHiddenInGame),
+            id..': her ponytail and hairpin')
+        assert(e.Mesh.PhysicsAssetOverride==nil,id..': her physics')
+        assert(file==nil and R.worn()==nil,id..': nothing kept once given back')
+    end
+    for _,id in ipairs({'lily','raven','hazel','scarlet'}) do
+        put_on(id)
+        st.slot5,st.row='BS_Green_Suit',nil
+        dress(mine,0,SUIT2)
+        plain(id)
+        put_on(id)
+        R=load_rule()
+        R.off() -- sbo off before any event of this load.
+        plain(id)
+    end
+    -- A cut's band, still on after the store's row went during the reload.
+    put_on('lily_stargazer',CUT)
+    st.slot5,st.row='BS_Green_Suit',nil
+    R=load_rule()
+    dress(mine,0,SUIT)
+    has('band emptied')
+    plain('lily_stargazer')
+    -- SB dressed another hair since: that one comes back after the reload.
+    put_on('kaya')
+    mine.SBHair.SkeletalMesh,mine.SBHair.AnimClass=asset(HAIR2),asset(ANIM)
+    dress(mine,2)
+    R=load_rule()
+    st.slot5='BS_Green_Suit'
+    dress(mine,0,SUIT)
+    has('SBHair mesh EVE_HR_B')
+    -- What was kept for an earlier EVE says nothing about a new one.
+    put_on('hazel')
+    mine=eve()
+    R=load_rule()
+    st.slot5='BS_Green_Suit'
+    dress(mine,0,SUIT)
+    assert(#W==0,'A new EVE: '..table.concat(W,'; '))
+    mine=kept_mine
+end
 -- Through the hook: the rule gets the local pawn's events only.
 local seen={}
 local hook2={}
