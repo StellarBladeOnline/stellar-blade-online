@@ -69,7 +69,7 @@ function Engine.new(o)
         if read and who then return who,pc end
     end
     local give=Give.new({clock=o.clock,target=o.target,apply=o.apply,log=o.log,
-        vitals=function() return hp,max,top end,stronger=function() return totals.heal or 0 end,
+        vitals=function() return self.vitals() end,stronger=function() return totals.heal or 0 end,
         healing=function()
             local sum=0
             for row,h in pairs(List.HEALS) do
@@ -302,6 +302,8 @@ function Engine.new(o)
     end
     -- Whether the native part's last list of our rows on EVE holds that one.
     function self.shown(row) return runs[row]==true end
+    -- EVE's HP, her max HP and her max shield as last read. The HP are nil while they cannot be read.
+    function self.vitals() return hp,max,top end
     -- Gives every entry one more power: x.p[name] is fn.
     function self.power(name,fn) powers[name]=fn end
     -- Whether the triggers and the rows on EVE are needed: burst/watch.lua polls then.

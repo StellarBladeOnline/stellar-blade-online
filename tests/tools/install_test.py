@@ -433,7 +433,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/trainer/load', 'fight/classes/trainer/paint', 'fight/classes/trainer/talk', 'fight/classes/trainer/voice', 'fight/classes/trainer/lengths',
                               'fight/classes/trainer/gestures',
                               'fight/classes/rows/list', 'fight/classes/rows/live', 'fight/classes/rows/rows',
-                              'fight/classes/tools/cooldown', 'fight/classes/tools/use',
+                              'fight/classes/tools/cooldown', 'fight/classes/tools/over', 'fight/classes/tools/use',
                               'fight/classes/ui/page', 'fight/classes/ui/steps_page', 'fight/classes/ui/wheel',
                               'fight/classes/ui/talk_box', 'fight/classes/ui/art', 'fight/classes/ui/pictures',
                               'fight/classes/ui/shell', 'fight/classes/ui/choice/model', 'fight/classes/ui/choice/view',

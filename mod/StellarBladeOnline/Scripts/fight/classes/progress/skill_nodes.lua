@@ -32,7 +32,7 @@ return {
         numbers={rate={6,'VitalStrike.AttackDamageRate','VitalStrike.ShieldAttackDamageRate'},
             heal={15,'VitalHeal.CalculationValue'},shield={0,'StrikeShield.CalculationValue'}},
         nodes={{to={cooldown=6}},{to={heal=20}},{to={shield=15}},{to={rate=7.5}},{to={cost=450}},
-            {to={heal=40},sold=9}}},
+            {to={heal=40},last={over=true}}}},
     mending_field={cost=600,cooldown=15,more='heal',
         numbers={heal={2.5,'FieldHeal.CalculationValue'},shield={0,'FieldShield.CalculationValue'},
             size={4,'FieldTarget.FarDistance',factor=100},cover={0,'FieldCover.CalculationValue'}},

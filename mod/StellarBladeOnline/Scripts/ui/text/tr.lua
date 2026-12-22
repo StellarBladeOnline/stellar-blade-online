@@ -1153,7 +1153,7 @@ return {
             melee='%s: her yakın vuruş en yüksek canın %%%s kadarını iyileştirir.',
             breaks='%s bir kalkanın %%%d kadarını kırar, bossta %%%d.',stuns='%s ayrıca sersemletir.',
             tiers='%s en çok %d sn daha uzun sürer, seviye %d ve üstü düşmanlarda.',
-            lifeline='en az 1 can, 60 sn\'de 5 sn.'},
+            lifeline='en az 1 can, 60 sn\'de 5 sn.',overflow='fazla iyileştirme kalkanı doldurur.'},
         page_tools='Araçlar',page_grenades='Bombalar',ready='%s: hazır',left='%s: %d sn',release='Bırak: kullan',
         why_wait='Bu araç %d sn sonra hazır.'},
     story_replay={again='Bu, coop yuvası 5’in yerine geçer (yedek kalır). 10 sn içinde yeniden yaz.',

@@ -943,7 +943,7 @@ return {
             attack_too='%s还会使攻击力提高%d%%，持续%d秒。',attack='%s使攻击力提高%d%%，原为%d%%。',marks='%s标记的敌人多受%d%%的伤害，原为%d%%。',
             window='%s使完美判定延长%d毫秒，原为%d毫秒。',melee='%s期间每次近战命中恢复%s%%的最大生命。',
             breaks='%s击破%d%%的护盾，首领为%d%%。',stuns='%s还会使敌人眩晕。',tiers='%s最多延长%d秒，对层级%d及以上的敌人生效。',
-            lifeline='5秒内生命不会低于1，每60秒一次。'},
+            lifeline='5秒内生命不会低于1，每60秒一次。',overflow='超出生命上限的治疗会恢复护盾。'},
         page_tools='工具',page_grenades='手雷',ready='%s：就绪',left='%s：%d秒',release='松开：使用',
         why_wait='该工具将在%d秒后就绪。'},
     story_replay={again='这会替换合作栏位5（保留备份）。请在10秒内再次输入。',

@@ -1166,7 +1166,7 @@ return {
             melee='%s: cada golpe corpo a corpo cura %s %% dos PV máximos.',
             breaks='%s quebra %d %% de um escudo, %d %% se for de um chefe.',stuns='%s também atordoa.',
             tiers='%s dura até %d s a mais contra inimigos de nível %d ou mais.',
-            lifeline='pelo menos 1 PV, 5 s a cada 60 s.'},
+            lifeline='pelo menos 1 PV, 5 s a cada 60 s.',overflow='a cura que sobra enche o escudo.'},
         page_tools='Ferramentas',page_grenades='Granadas',ready='%s: pronta',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta ferramenta fica pronta em %d s.'},
     story_replay={again='Isto substitui o espaço coop 5 (fica uma cópia). Escreve-o de novo em 10 s.',

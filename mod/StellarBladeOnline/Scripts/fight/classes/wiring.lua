@@ -420,6 +420,16 @@ shows=require('fight.classes.looks.shows').new({get=require('core.keep').get,log
             shows.stop()
         end)
     end})
+-- A skill started. The blow of Vital Strike comes after this, so its shield row gets the number of this strike.
+local function started(id)
+    lights.start(id)
+    if id~='vital_strike' then return end
+    local ok,why=pcall(function()
+        require('fight.classes.rows.live').value(9101202,require('fight.classes.tools.over').percent(
+            require('fight.classes.progress.steps').values(id,bought(id)),passives.vitals()))
+    end)
+    if not ok then log('vital_strike: its shield is not written: '..tostring(why)) end
+end
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
     bought=bought,
     rows=function() return M.class_rows.ready()==true end,
@@ -440,7 +450,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=linked,
     drone=function() return not drone_off end,soon=function(id) return passives.soon(id) end,
-    apply=Effect.apply,started=lights.start})
+    apply=Effect.apply,started=started})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()

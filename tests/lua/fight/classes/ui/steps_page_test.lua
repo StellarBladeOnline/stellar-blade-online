@@ -52,7 +52,7 @@ local function rows()
     return table.concat(out,'\n')
 end
 -- a new file: the first two skills are open, the third has its price
-local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 59\nSecond wind|Open: 1000 XP'
+local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 60\nSecond wind|Open: 1000 XP'
 assert(rows()==FOLDED,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -183,6 +183,9 @@ says('heal_pulse','10.10.10.10.10.0',6,
     ..'Now 49.05%, next step 55.05%. 3000 XP.','Mastery: Healing|0 / 10, 3000 XP')
 says('heal_pulse','10.10.10.10.10.9',6,'Heal pulse heals 100% of max HP, not 45%. The last one: HP stays above 0 '
     ..'for 5 s, once every 60 s. Now 103.01%, next step 109%. 12000 XP.','Mastery: Healing|9 / 10, 12000 XP')
+says('vital_strike','10.10.10.10.10.0',6,
+    'Vital strike heals 40% of max HP, not 20%. The last one: healing over full HP fills your shield. '
+    ..'Now 20%, next step 22%. 3000 XP.','Mastery: Healing|0 / 10, 3000 XP')
 says('mending_field','10.10.10.10.10.9',6,
     'Mending field heals 7.5% of max HP each second, not 5%. Its last step comes later.','Mastery: Healing|9 / 9')
 says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Upgrade 1: Cooldown|10 / 10')

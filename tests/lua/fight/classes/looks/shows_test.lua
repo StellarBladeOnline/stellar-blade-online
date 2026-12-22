@@ -106,14 +106,14 @@ local cast,heal
 for id,look in pairs(require('fight.classes.looks.list').LOOKS) do
     if id~='vital_strike' then look.rows=nil end
 end
-local GAME='CH_P_EVE_01/Skill/P_Eve_Sword_Burst_FinishAttack1 0.85 P_Eve_Sword_Burst_FinishAttack1_1_Move1 '
-    ..'P_Eve_Sword_Burst_FinishAttack1_1_Move2; CH_P_EVE_01/Basic/P_EVE_SWORD_USE_POTION false'
+local GAME='CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack10 0.9 P_Eve_Sword_Normal_StrongAttack10_Move1_RM None;  '
+    ..'false'
 local OURS=Shows.MOVE..'.SBOvital_strike 0.2 P_Eve_Sword_Beta_ChainStab1_Ex_Move1 None; '
     ..Shows.GLOW..'.SBOvital_strike_glow true'
 local function ship()
-    cast={ShowPath=fname('CH_P_EVE_01/Skill/P_Eve_Sword_Burst_FinishAttack1'),Duration=0.85,
-        SelfMoveAliasArray=array('P_Eve_Sword_Burst_FinishAttack1_1_Move1','P_Eve_Sword_Burst_FinishAttack1_1_Move2')}
-    heal={ActiveShowPath=fname('CH_P_EVE_01/Basic/P_EVE_SWORD_USE_POTION'),bKeepPlayedShowWhenDeactive=false}
+    cast={ShowPath=fname('CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack10'),Duration=0.9,
+        SelfMoveAliasArray=array('P_Eve_Sword_Normal_StrongAttack10_Move1_RM','None')}
+    heal={ActiveShowPath=fname(''),bKeepPlayedShowWhenDeactive=false}
 end
 local function data(name,rows)
     object('/Game/Local/Data/'..name..'.'..name).FindRow=function(_,key) return rows()[key] end
@@ -183,7 +183,7 @@ StaticFindObject=find
 -- Stop while a row does not take it: tried again, said once
 refuse.Duration=true; new(); for _=1,5 do s.stop() end
 assert(#logs==1 and logs[1]:find('looks: the rows of vital_strike not put back: SBOClass_VitalCast: ',1,true),logs[1])
-assert(cast.ShowPath.text:find('FinishAttack1',1,true) and ('%g'):format(cast.Duration)=='0.2','the others all the same')
+assert(cast.ShowPath.text:find('StrongAttack10',1,true) and ('%g'):format(cast.Duration)=='0.2','the others all the same')
 refuse.Duration=nil; s.stop(); assert(reads()==GAME)
 -- Not while our rows are not in
 passes(3,'vitalist'); ready=false; s.stop(); assert(reads()==OURS); ready=true; s.stop(); assert(reads()==GAME)
@@ -205,7 +205,7 @@ fails('not written',function(on) refuse.ActiveShowPath=on end)
 -- A list longer than the one in the row is never written past its end
 forget(); ship(); new(); cast.SelfMoveAliasArray=array()
 passes(9,'vitalist'); s.stop()
-assert(logs[1]:find('SelfMoveAliasArray has room for 0',1,true) and cast.ShowPath.text:find('FinishAttack1',1,true))
+assert(logs[1]:find('SelfMoveAliasArray has room for 0',1,true) and cast.ShowPath.text:find('StrongAttack10',1,true))
 
 -- The other classes, with rows as a later skill gives them: the glow in the class's colour at its time, one with a
 -- material of its own, a second clip, a start and a rate

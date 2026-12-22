@@ -871,6 +871,16 @@ assert(select(2,M.run('class')):find(
     '1 heal_pulse 500 / 9 s, 2 of 2 left, 2 vital_strike 450 / 6 s, 1 of 1 left, 3 own',1,true))
 ct.burst={1}; frame(); seconds(3); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500,'a second charge')
 ct.burst={1}; frame(); seconds(3); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000,'none left')
+-- each start of Vital Strike writes what its hit fills of the shield, here 15 % and 700 HP over the full bar
+local function at_hp(n)
+    status=COOP..READY..IN..'burst=1600/1600 open=1 cool=0.0,0.0,0.0,0.0 hp='..n..'/2000\npassive=on shield=0/2000 '
+        ..'rows=- near=-\n'
+end
+files[FILE]=file(0,0,'1.0','-','vitalist earned=9 xp=0 vital_strike=0.10.10.0.0.10\n')
+at_hp(1900); begin(); quarter(); num('StrikeShield','CalculationValue',15)
+ct.burst={2}; frame(); num('StrikeShield','CalculationValue',50)
+at_hp(1000); quarter(); num('StrikeShield','CalculationValue',50)
+ct.burst={2}; frame(); num('StrikeShield','CalculationValue',15)
 -- Slow field is closed: button 3 is EVE's own until it is opened. Second wind has no button
 buttons('splicer'); quarter(); points('Burst1 Burst2 - -')
 files[FILE]=file(0,0,'1.0','-','splicer earned=1000 xp=1000\n'); begin(); quarter(); points('Burst1 Burst2 - -')

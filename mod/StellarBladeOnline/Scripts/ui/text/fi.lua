@@ -1156,7 +1156,7 @@ return {
             melee='%s: jokainen lyönti parantaa %s %% enimmäis-HP:stä.',
             breaks='%s murtaa %d %% kilvestä, pomon kilvestä %d %%.',stuns='%s myös tainnuttaa.',
             tiers='%s kestää jopa %d s pidempään vihollisiin tasosta %d alkaen.',
-            lifeline='vähintään 1 HP, 5 s 60 s välein.'},
+            lifeline='vähintään 1 HP, 5 s 60 s välein.',overflow='liika parannus täyttää kilpeä.'},
         page_tools='Työkalut',page_grenades='Kranaatit',ready='%s: valmis',left='%s: %d s',release='Vapauta: käytä',
         why_wait='Tämä työkalu on valmis %d s:n päästä.'},
     story_replay={again='Tämä korvaa coop-paikan 5 (varmuuskopio säilyy). Kirjoita komento uudelleen 10 s:n sisällä.',

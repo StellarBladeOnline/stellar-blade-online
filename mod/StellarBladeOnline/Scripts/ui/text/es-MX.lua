@@ -1171,7 +1171,7 @@ return {
             melee='%s: cada golpe cuerpo a cuerpo cura un %s%% de la salud máxima.',
             breaks='%s rompe un %d%% de un escudo, un %d%% si es de un jefe.',stuns='%s también aturde.',
             tiers='%s dura hasta %d s más contra enemigos de nivel %d o más.',
-            lifeline='al menos 1 de salud, 5 s cada 60 s.'},
+            lifeline='al menos 1 de salud, 5 s cada 60 s.',overflow='la curación que sobra llena el escudo.'},
         page_tools='Herramientas',page_grenades='Granadas',ready='%s: lista',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta herramienta estará lista en %d s.'},
     story_replay={again='Esto reemplaza la ranura coop 5 (se guarda una copia). Escríbelo otra vez en 10 s.',

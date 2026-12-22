@@ -1284,7 +1284,7 @@ return {
             window='%s makes the perfect window %d ms longer, not %d ms.',
             melee='%s: each melee hit heals %s%% of max HP.',breaks="%s breaks %d%% of a shield, %d%% of a boss's.",
             stuns='%s also stuns.',tiers='%s lasts up to %d s longer against enemies of tier %d and up.',
-            lifeline='HP stays above 0 for 5 s, once every 60 s.'},
+            lifeline='HP stays above 0 for 5 s, once every 60 s.',overflow='healing over full HP fills your shield.'},
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid

@@ -376,8 +376,13 @@ the game yet.
 
 Button 4 is always her own. The table has the numbers before any step. A skill does what the tool of the same name does,
 with the steps the player bought. Vital strike is one heavy blow of 600 % that heals 15 % of max HP when it hits. It is
-not on the wheel. The Vitalist's skills have a move of their own and glow in her green ([what a skill looks
-like](#what-a-skill-looks-like)).
+not on the wheel. EVE may act again 0.3 s after the blow. The Vitalist's skills have a move of their own and glow in
+her green ([what a skill looks like](#what-a-skill-looks-like)).
+
+With the last step of its mastery the heal that is over full HP goes into the shield. `StrikeShield` fills the shield at
+the hit. At each start of the skill Lua writes how much into that row (`tools/over.lua`): the 15 % of node 3 and the
+part of the heal that finds no room, 100 % at most. It takes EVE's HP and her max shield from the native status, read
+up to 0.5 s before. A hit on EVE between the press and the blow is not counted.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
@@ -444,6 +449,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs (a running one can go on for longer) and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
+| `fight/classes/tools/over.lua` | how much of the shield the hit of Vital strike fills |
 | `fight/classes/looks/list.lua` | [the look](#what-a-skill-looks-like) of each active skill of the four starter classes and the light of a passive, data only |
 | `fight/classes/looks/shows.lua` | builds the shows of the class played in memory, writes them into the live rows and puts the game's shows back |
 | `fight/classes/looks/lights.lua` | the lights of a skill on EVE, from their times to their ends |
@@ -658,7 +664,7 @@ tenth would reach.
 | Skill | Base | Node 1 | Node 2 | Node 3 | Node 4 | Node 5 | Mastery |
 |---|---|---|---|---|---|---|---|
 | Heal pulse | 500, 12 s. Heals 35 % | 9 s | heals 45 % | fills 40 % of the shield | heals 15 % more after 5 s | +1 % heal, then two charges | heals 100 %, then HP stays above 0 for 5 s |
-| Vital strike | 600, 8 s. 600 % attack, heals 15 % | 6 s | heals 20 % | fills 15 % of the shield | 750 % attack | 450 Burst | heals 40 % (9) |
+| Vital strike | 600, 8 s. 600 % attack, heals 15 % | 6 s | heals 20 % | fills 15 % of the shield | 750 % attack | 450 Burst | heals 40 %, then what is over full HP fills the shield |
 | Mending field | 600, 15 s. Heals 5 % a second in 4 m | 12 s | fills 40 % of the shield | 6 m | 10 % less damage inside | +1 % heal, then two charges | heals 7.5 % a second (9) |
 | Sentry | 500, 12 s. 12 s, 50 % attack each second | 10 s | 16 s long | 70 % attack | a hit each 0.7 s | +1 % damage, then two sentries | +1 % damage (9) |
 | Shield boost | 500, 18 s. 15 s, 50 % more max shield | 15 s | 20 s long | 75 % more | fills all of the shield again after 8 s | 400 Burst | fills 5 % a second |
@@ -679,7 +685,7 @@ tenth would reach.
 |---|---|---|---|---|
 | Second wind | 240 s. Heals 45 % | heals 60 % | 180 s | 120 s (9) |
 
-All 18 skills sell 978 steps for 1,650,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 18 skills sell 979 steps for 1,662,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. The general damage cuts
 of one class are 60 % at most together.
 
@@ -983,6 +989,7 @@ What sets these numbers:
 | `rows/live_test.lua` | the numbers written once, a variant switched, at most 20 rows a pass, a row that cannot be found |
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner, one whose effect goes on for longer |
+| `tools/over_test.lua` | the shield that Vital strike fills: with and without the last step, node 3, Blood price, 100 % at most, nothing read |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |

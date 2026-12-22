@@ -182,7 +182,8 @@ L.ROWS={
     step('BurstFinish',9102102,{{'StartSelfEffect','s','[{"Alias":"UseSkill_Step", "Time":0.3}, '
         ..'{"Alias":"BlockMove_Step", "Time":0.3}, {"Alias":"BlockSkill_Step", "Time":0.3}]'}}),
     step('VitalCast',9102103,{{'NextStepAlias','n','SBOClass_VitalBlow'}}),
-    step('VitalBlow',9102104,{{'SkillResultAlias','n','SBOClass_VitalHit'}}),
+    step('VitalBlow',9102104,{{'NextStepAlias','n','SBOClass_BurstFinish'},
+        {'SkillResultAlias','n','SBOClass_VitalHit'}}),
     skill('Burst1',9102001),
     skill('Burst2',9102002),
     skill('Burst3',9102003),

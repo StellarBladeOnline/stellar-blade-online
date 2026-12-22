@@ -1177,7 +1177,7 @@ return {
             melee='%s: ogni colpo ravvicinato cura il %s %% dei PS massimi.',
             breaks='%s spezza il %d %% di uno scudo, il %d %% di quello di un boss.',stuns='%s stordisce anche.',
             tiers='%s dura fino a %d s in più contro nemici di livello %d o più.',
-            lifeline='almeno 1 PS, 5 s ogni 60 s.'},
+            lifeline='almeno 1 PS, 5 s ogni 60 s.',overflow='la cura in eccesso riempie lo scudo.'},
         page_tools='Strumenti',page_grenades='Granate',ready='%s: pronto',left='%s: %d s',release='Rilascia: usa',
         why_wait='Questo strumento è pronto tra %d s.'},
     story_replay={again='Sostituisce lo slot coop 5 (resta una copia). Scrivilo di nuovo entro 10 s.',

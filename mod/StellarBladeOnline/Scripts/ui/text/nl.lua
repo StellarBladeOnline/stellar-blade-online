@@ -1159,7 +1159,7 @@ return {
             melee='%s: elke klap van dichtbij geneest %s %% van je max. HP.',
             breaks='%s breekt %d %% van een schild, %d %% bij een baas.',stuns='%s verdooft ook.',
             tiers='%s duurt tot %d s langer tegen vijanden van niveau %d en hoger.',
-            lifeline='minstens 1 HP, 5 s per 60 s.'},
+            lifeline='minstens 1 HP, 5 s per 60 s.',overflow='overtollige genezing vult het schild.'},
         page_tools='Hulpmiddelen',page_grenades='Granaten',ready='%s: klaar',left='%s: %d s',release='Loslaten: gebruiken',
         why_wait='Dit hulpmiddel is over %d s weer klaar.'},
     story_replay={again='Dit vervangt coopplek 5 (er blijft een reservekopie). Typ het binnen 10 s opnieuw.',

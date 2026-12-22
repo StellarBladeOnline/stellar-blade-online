@@ -1140,7 +1140,7 @@ return {
             melee='%s: hvert nærkampslag helbreder %s %% av maks HP.',
             breaks='%s bryter %d %% av et skjold, %d %% hos en boss.',stuns='%s lammer også.',
             tiers='%s varer opptil %d s lenger mot fiender fra nivå %d.',
-            lifeline='minst 1 HP, 5 s per 60 s.'},
+            lifeline='minst 1 HP, 5 s per 60 s.',overflow='helbredelse over fullt HP fyller skjoldet.'},
         page_tools='Verktøy',page_grenades='Granater',ready='%s: klar',left='%s: %d s',release='Slipp: bruk',
         why_wait='Verktøyet er klart igjen om %d s.'},
     story_replay={again='Dette erstatter coop-plass 5 (en kopi beholdes). Skriv det igjen innen 10 s.',

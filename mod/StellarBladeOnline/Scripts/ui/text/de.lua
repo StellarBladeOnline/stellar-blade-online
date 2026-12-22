@@ -1180,7 +1180,7 @@ return {
             melee='%s: Jeder Nahkampftreffer heilt %s %% der max. LP.',
             breaks='%s bricht %d %% eines Schilds, %d %% bei einem Boss.',stuns='%s betäubt auch.',
             tiers='%s wirkt bis zu %d s länger gegen Gegner ab Stufe %d.',
-            lifeline='mindestens 1 LP, 5 s alle 60 s.'},
+            lifeline='mindestens 1 LP, 5 s alle 60 s.',overflow='Überheilung füllt den Schild.'},
         page_tools='Werkzeuge',page_grenades='Granaten',ready='%s: bereit',left='%s: %d s',release='Loslassen: nutzen',
         why_wait='Dieses Werkzeug ist in %d s wieder bereit.'},
     story_replay={again='Das ersetzt Koop-Platz 5 (eine Sicherung bleibt). Gib es innerhalb von 10 s erneut ein.',

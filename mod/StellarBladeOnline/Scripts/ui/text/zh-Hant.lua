@@ -942,7 +942,7 @@ return {
             attack_too='%s還會使攻擊力提高%d%%，持續%d秒。',attack='%s使攻擊力提高%d%%，原為%d%%。',marks='%s標記的敵人多受%d%%的傷害，原為%d%%。',
             window='%s使完美判定延長%d毫秒，原為%d毫秒。',melee='%s期間每次近戰命中恢復%s%%的最大生命值。',
             breaks='%s擊破%d%%的護盾，首領為%d%%。',stuns='%s還會使敵人暈眩。',tiers='%s最多延長%d秒，對層級%d及以上的敵人生效。',
-            lifeline='5秒內生命值不會低於1，每60秒一次。'},
+            lifeline='5秒內生命值不會低於1，每60秒一次。',overflow='超出生命值上限的治療會恢復護盾。'},
         page_tools='工具',page_grenades='手榴彈',ready='%s：就緒',left='%s：%d秒',release='放開：使用',
         why_wait='該工具將在%d秒後就緒。'},
     story_replay={again='這會取代合作欄位5（保留備份）。請在10秒內再次輸入。',

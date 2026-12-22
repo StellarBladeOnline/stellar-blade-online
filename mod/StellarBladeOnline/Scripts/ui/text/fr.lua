@@ -1177,7 +1177,7 @@ return {
             melee='%s : chaque coup au corps à corps rend %s %% des PV max.',
             breaks="%s brise %d %% d'un bouclier, %d %% pour un boss.",stuns='%s étourdit aussi.',
             tiers="%s dure jusqu'à %d s de plus contre les ennemis de palier %d et plus.",
-            lifeline='1 PV au moins, 5 s par 60 s.'},
+            lifeline='1 PV au moins, 5 s par 60 s.',overflow='le soin en trop remplit le bouclier.'},
         page_tools='Outils',page_grenades='Grenades',ready='%s : prêt',left='%s : %d s',release='Relâcher : utiliser',
         why_wait='Cet outil est prêt dans %d s.'},
     story_replay={again="Ceci remplace l'emplacement coop 5 (une copie est gardée). Retapez la commande dans les 10 s.",

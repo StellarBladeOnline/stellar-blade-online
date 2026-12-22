@@ -133,6 +133,16 @@ for row,body in src:match('constexpr Patch kClassesPatches%[%] = {\n(.-)\n};')
     for value,field in body:gmatch('"([^"]*)"},%s*// (%w+)') do patches[row..'.'..field]=value end
 end
 assert(patches['SBOClass_VitalCast.NextStepAlias']=='SBOClass_VitalBlow' and patches['SBOClass_BurstCast.Duration']==0.7)
+-- What the header puts into a field of a row, itself or through the row of ours it copies, nil where the game's row says.
+local copies={}
+for row,from in src:gmatch('{Table::%w+, "(%w+_%w+)", "([%w_]+)"') do copies[row]=from end
+local function held(row,field)
+    while row do
+        if patches[row..'.'..field]~=nil then return patches[row..'.'..field] end
+        row=copies[row]
+    end
+end
+assert(held('SBOClass_VitalHeal','ActiveShowPath')=='' and held('SBOClass_VitalHeal','CalculationValue')==15)
 local Steps,Nodes=require('fight.classes.progress.steps'),require('fight.classes.progress.skill_nodes')
 local taken,of,first={},{},{}
 for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
@@ -156,7 +166,8 @@ for id,l in pairs(List.LOOKS) do
             assert(kinds[field] and type(v[1])==kinds[field],key)
             assert(v[2]==nil and (field=='ShowPath' or field=='ActiveShowPath') or type(v[2])==kinds[field],key)
             assert(not taken[key],key..' is '..tostring(taken[key])..'\'s')
-            assert(patches[key]==nil or patches[key]==v[1],key)
+            local here=held(row,field)
+            assert(here==nil or here==(type(v[1])=='table' and table.concat(v[1],'|') or v[1]),key)
             assert(not mine[key],key..' is written for two skills')
             mine[key]=id
         end

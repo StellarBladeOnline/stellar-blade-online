@@ -33,9 +33,10 @@
 // is her FinishAttack at 600 % without her upgrades. Its blow takes MeleeCombatBuff's hit result, since FinishAttack's
 // carries two of those. VitalHit heals EVE through VitalHeal and fills her shield through StrikeShield. Both are
 // Unique: a blow into five enemies does each once. A miss does neither, as 0x141c00f80 (a hit result applied) returns
-// at once with no target. FinishAttack's own last two steps end the chain. No row here writes a skill's CoolTime
-// (+0x124) or UseEnergyAmount (+0x130): both are for Lua to write into the live rows, so the read-back does not check
-// them.
+// at once with no target. VitalCast has the show, the time and the way forward of her StrongAttack10, so it looks like
+// none of her Burst skills. BurstFinish ends the chain: EVE may act 0.3 s after the blow. No row here writes a skill's
+// CoolTime (+0x124) or UseEnergyAmount (+0x130): both are for Lua to write into the live rows, so the read-back does
+// not check them.
 //
 // Field dressing (fight/classes/passives/engine.lua asks it) is SBOClass_Dressing, a loop on EVE herself like
 // ShieldFlow, and SBOClass_DressingHeal. 0x141bc5780 adds up the time of each tick, starts the loop's effects once that
@@ -501,9 +502,13 @@ constexpr Patch kClassesPatches[] = {
      "[{\"Alias\":\"UseSkill_Step\", \"Time\":0.3}, {\"Alias\":\"BlockMove_Step\", \"Time\":0.3}, "
      "{\"Alias\":\"BlockSkill_Step\", \"Time\":0.3}]"}, // StartSelfEffect
     // SBOClass_VitalCast
-    {0x034, Kind::name, 0, "SBOClass_VitalBlow"}, // NextStepAlias
+    {0x018, Kind::f32, 0.9f, nullptr},                                             // Duration
+    {0x034, Kind::name, 0, "SBOClass_VitalBlow"},                                  // NextStepAlias
+    {0x138, Kind::names, 0, "P_Eve_Sword_Normal_StrongAttack10_Move1_RM"},         // SelfMoveAliasArray
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack10"}, // ShowPath
     // SBOClass_VitalBlow
-    {0x0cc, Kind::name, 0, "SBOClass_VitalHit"}, // SkillResultAlias
+    {0x034, Kind::name, 0, "SBOClass_BurstFinish"}, // NextStepAlias
+    {0x0cc, Kind::name, 0, "SBOClass_VitalHit"},    // SkillResultAlias
     // SBOClass_Burst1
     {0x058, Kind::names, 0, ""},                  // AchievementTags
     {0x100, Kind::name, 0, "SBOClass_BurstCast"}, // FirstSkillActiveAlias
@@ -723,40 +728,40 @@ constexpr Row kClassesRecipe[] = {
     {Table::result, "SBOClass_VitalHit", "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", 9102201u, 203, 1},
     {Table::step, "SBOClass_BurstCast", "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", 9102101u, 204, 2},
     {Table::step, "SBOClass_BurstFinish", "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Finish1", 9102102u, 206, 1},
-    {Table::step, "SBOClass_VitalCast", "P_Eve_Sword_Burst_FinishAttack1_1_Cast1", 9102103u, 207, 1},
-    {Table::step, "SBOClass_VitalBlow", "P_Eve_Sword_Burst_FinishAttack1_1_Hit1", 9102104u, 208, 1},
-    {Table::skill, "SBOClass_Burst1", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102001u, 209, 3},
-    {Table::skill, "SBOClass_Burst2", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102002u, 212, 3},
-    {Table::skill, "SBOClass_Burst3", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102003u, 215, 3},
-    {Table::skill, "SBOClass_Burst4", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102004u, 218, 3},
-    {Table::skill, "SBOClass_VitalStrike", "P_Eve_Sword_Burst_FinishAttack1_1", 9102005u, 221, 8},
-    {Table::character, "SBOClass_Field", "Item_HealGrenade", 9102301u, 229, 1},
-    {Table::effect, "SBOClass_Dressing", "SBOClass_ShieldFlow", 9101234u, 230, 2},
-    {Table::effect, "SBOClass_DressingHeal", "SBOClass_SurgeHeal", 9101235u, 232, 1},
-    {Table::effect, "SBOClass_DroneShot", "SBOClass_LongShot", 9101236u, 233, 3},
-    {Table::effect, "SBOClass_DroneShotLock", "SBOClass_DroneShot", 9101237u, 236, 2},
-    {Table::result, "SBOClass_DroneShotHit", "P_Eve_Gun_ShootMissile1_Projectile1_Hit1", 9102202u, 238, 3},
-    {Table::projectile, "SBOClass_DroneMissile", "P_Eve_Gun_ShootMissile1_Projectile1", 9102401u, 241, 1},
-    {Table::effect, "SBOClass_OnKill", "BlockShieldRegenWhenHit_PC", 9101300u, 242, 4},
-    {Table::effect, "SBOClass_Killed", "SBOClass_Picked", 9101301u, 246, 2},
-    {Table::effect, "SBOClass_OnHit", "SBOClass_OnKill", 9101302u, 248, 3},
-    {Table::effect, "SBOClass_Struck", "SBOClass_Picked", 9101303u, 251, 2},
-    {Table::effect, "SBOClass_OnHurt", "SBOClass_OnKill", 9101304u, 253, 2},
-    {Table::effect, "SBOClass_Hurt", "SBOClass_Picked", 9101305u, 255, 2},
-    {Table::effect, "SBOClass_GiveHeal", "SBOClass_SurgeHeal", 9101306u, 257, 3},
-    {Table::effect, "SBOClass_GiveShield", "SBOClass_ShieldFill", 9101307u, 260, 2},
-    {Table::effect, "SBOClass_GiveBurst", "Item_HP2Burst_Potion_GainBurstGauge", 9101308u, 262, 1},
-    {Table::effect, "SBOClass_GiveBeta", "SBOClass_Battery", 9101309u, 263, 1},
-    {Table::effect, "SBOClass_Guard", "FinalHPDamageReduceRate030_Infinite", 9101310u, 264, 3},
-    {Table::effect, "SBOClass_Power", "StoryEffect_IncreaseDamage1", 9101311u, 267, 3},
-    {Table::effect, "SBOClass_PowerGun", "StoryEffect_IncreaseRangeDamage1", 9101312u, 270, 3},
-    {Table::effect, "SBOClass_Speed", "P_Eve_AttackSpeed", 9101313u, 273, 4},
-    {Table::effect, "SBOClass_EliteTag", "SBOClass_Picked", 9101314u, 277, 5},
-    {Table::effect, "SBOClass_KilledElite", "SBOClass_Picked", 9101315u, 282, 2},
-    {Table::effect, "SBOClass_PassiveEnd", "T_Buff_Dispel", 9101316u, 284, 1},
-    {Table::effect, "SBOClass_Lifeline", "Immortal", 9101320u, 285, 4},
-    {Table::effect, "SBOClass_LifelineRest", "SBOClass_Picked", 9101321u, 289, 2},
-    {Table::step, "SBOClass_PulseCast", "SBOClass_BurstCast", 9102110u, 291, 1},
+    {Table::step, "SBOClass_VitalCast", "P_Eve_Sword_Burst_FinishAttack1_1_Cast1", 9102103u, 207, 4},
+    {Table::step, "SBOClass_VitalBlow", "P_Eve_Sword_Burst_FinishAttack1_1_Hit1", 9102104u, 211, 2},
+    {Table::skill, "SBOClass_Burst1", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102001u, 213, 3},
+    {Table::skill, "SBOClass_Burst2", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102002u, 216, 3},
+    {Table::skill, "SBOClass_Burst3", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102003u, 219, 3},
+    {Table::skill, "SBOClass_Burst4", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102004u, 222, 3},
+    {Table::skill, "SBOClass_VitalStrike", "P_Eve_Sword_Burst_FinishAttack1_1", 9102005u, 225, 8},
+    {Table::character, "SBOClass_Field", "Item_HealGrenade", 9102301u, 233, 1},
+    {Table::effect, "SBOClass_Dressing", "SBOClass_ShieldFlow", 9101234u, 234, 2},
+    {Table::effect, "SBOClass_DressingHeal", "SBOClass_SurgeHeal", 9101235u, 236, 1},
+    {Table::effect, "SBOClass_DroneShot", "SBOClass_LongShot", 9101236u, 237, 3},
+    {Table::effect, "SBOClass_DroneShotLock", "SBOClass_DroneShot", 9101237u, 240, 2},
+    {Table::result, "SBOClass_DroneShotHit", "P_Eve_Gun_ShootMissile1_Projectile1_Hit1", 9102202u, 242, 3},
+    {Table::projectile, "SBOClass_DroneMissile", "P_Eve_Gun_ShootMissile1_Projectile1", 9102401u, 245, 1},
+    {Table::effect, "SBOClass_OnKill", "BlockShieldRegenWhenHit_PC", 9101300u, 246, 4},
+    {Table::effect, "SBOClass_Killed", "SBOClass_Picked", 9101301u, 250, 2},
+    {Table::effect, "SBOClass_OnHit", "SBOClass_OnKill", 9101302u, 252, 3},
+    {Table::effect, "SBOClass_Struck", "SBOClass_Picked", 9101303u, 255, 2},
+    {Table::effect, "SBOClass_OnHurt", "SBOClass_OnKill", 9101304u, 257, 2},
+    {Table::effect, "SBOClass_Hurt", "SBOClass_Picked", 9101305u, 259, 2},
+    {Table::effect, "SBOClass_GiveHeal", "SBOClass_SurgeHeal", 9101306u, 261, 3},
+    {Table::effect, "SBOClass_GiveShield", "SBOClass_ShieldFill", 9101307u, 264, 2},
+    {Table::effect, "SBOClass_GiveBurst", "Item_HP2Burst_Potion_GainBurstGauge", 9101308u, 266, 1},
+    {Table::effect, "SBOClass_GiveBeta", "SBOClass_Battery", 9101309u, 267, 1},
+    {Table::effect, "SBOClass_Guard", "FinalHPDamageReduceRate030_Infinite", 9101310u, 268, 3},
+    {Table::effect, "SBOClass_Power", "StoryEffect_IncreaseDamage1", 9101311u, 271, 3},
+    {Table::effect, "SBOClass_PowerGun", "StoryEffect_IncreaseRangeDamage1", 9101312u, 274, 3},
+    {Table::effect, "SBOClass_Speed", "P_Eve_AttackSpeed", 9101313u, 277, 4},
+    {Table::effect, "SBOClass_EliteTag", "SBOClass_Picked", 9101314u, 281, 5},
+    {Table::effect, "SBOClass_KilledElite", "SBOClass_Picked", 9101315u, 286, 2},
+    {Table::effect, "SBOClass_PassiveEnd", "T_Buff_Dispel", 9101316u, 288, 1},
+    {Table::effect, "SBOClass_Lifeline", "Immortal", 9101320u, 289, 4},
+    {Table::effect, "SBOClass_LifelineRest", "SBOClass_Picked", 9101321u, 293, 2},
+    {Table::step, "SBOClass_PulseCast", "SBOClass_BurstCast", 9102110u, 295, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

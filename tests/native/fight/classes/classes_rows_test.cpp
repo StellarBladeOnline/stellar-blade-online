@@ -41,7 +41,8 @@ enum Field : uint16_t {
   tags = 0x58, first_step = 0x100, cool_time = 0x124, cost = 0x130, hurt = 0x140, shield_hurt = 0x144,
   acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
   // SkillActiveStepTable's:
-  step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110, step_show = 0x160,
+  step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
+  self_move = 0x138, step_show = 0x160,
   // SkillResultTable's:
   self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, weak_self = 0x298,
   // ProjectileTable's:
@@ -138,7 +139,7 @@ const std::map<std::string, Fields> kShipped = {
       {first_step, "P_Eve_Sword_Burst_FinishAttack1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 8},
       {shield_hurt, 8}, {acquire, "BurstFinishAttack1"}, {upgrade1, "BurstFinishAttack1Upgrade3_1"},
       {upgrade1_type, 4}, {upgrade1_value, "20"}}},
-    // SkillActiveStepTable. FinishAttack's Cast2 and Finish1 are no template: they end our chain as they are.
+    // SkillActiveStepTable.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", {{duration, 0.2f},
       {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuff1"},
       {next_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1"},
@@ -152,6 +153,7 @@ const std::map<std::string, Fields> kShipped = {
        "{\"Alias\":\"P_Eve_MeleeCombatBuff_AttackSpeed\"}]"}}},
     {"P_Eve_Sword_Burst_FinishAttack1_1_Cast1", {{duration, 0.85f},
       {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Burst_FinishAttack1"},
+      {self_move, "P_Eve_Sword_Burst_FinishAttack1_1_Move1|P_Eve_Sword_Burst_FinishAttack1_1_Move2"},
       {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Hit1"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
        "{\"Alias\":\"BlockHuddleUpAction_Skill\"}, {\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, "
@@ -160,10 +162,6 @@ const std::map<std::string, Fields> kShipped = {
       {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Cast2"}, {step_result, "P_Eve_Sword_Burst_FinishAttack1_1_Hit1"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
        "{\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
-    {"P_Eve_Sword_Burst_FinishAttack1_1_Cast2", {{duration, 0.9f},
-      {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Finish1"},
-      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
-    {"P_Eve_Sword_Burst_FinishAttack1_1_Finish1", {{duration, 1}}},
     // SkillResultTable (a step has the same name).
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", {
       {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
@@ -705,12 +703,16 @@ int main() {
          "[{\"Alias\":\"UseSkill_Step\", \"Time\":0.3}, {\"Alias\":\"BlockMove_Step\", \"Time\":0.3}, "
          "{\"Alias\":\"BlockSkill_Step\", \"Time\":0.3}]");
   // Vital Strike: one blow of 600 % whose hit heals EVE 15 % of her max HP, once for all the enemies it hits.
-  assert((chain_of("VitalStrike") == std::vector<std::string>{"SBOClass_VitalCast", "SBOClass_VitalBlow",
-                                                              "P_Eve_Sword_Burst_FinishAttack1_1_Cast2",
-                                                              "P_Eve_Sword_Burst_FinishAttack1_1_Finish1"}));
+  // Its cast looks like none of EVE's Burst skills. It ends as a slot skill does, 0.3 s after the blow.
+  assert((chain_of("VitalStrike") ==
+          std::vector<std::string>{"SBOClass_VitalCast", "SBOClass_VitalBlow", "SBOClass_BurstFinish"}));
   for (const std::string &at : chain_of("VitalStrike"))
     assert((num(step(at), step_type) == 1) == (at == "SBOClass_VitalBlow") &&
-           text(step(at), step_result) == (at == "SBOClass_VitalBlow" ? "SBOClass_VitalHit" : ""));
+           text(step(at), step_result) == (at == "SBOClass_VitalBlow" ? "SBOClass_VitalHit" : "") &&
+           text(step(at), step_show).find("_Burst_") == std::string::npos);
+  assert(near(num(row("VitalCast"), duration), 0.9f) &&
+         text(row("VitalCast"), step_show) == "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack10" &&
+         text(row("VitalCast"), self_move) == "P_Eve_Sword_Normal_StrongAttack10_Move1_RM");
   assert(num(row("VitalStrike"), hurt) == 6 && num(row("VitalStrike"), shield_hurt) == 6);
   assert(text(row("VitalHit"), self_effects) ==
              "[{\"Alias\":\"SBOClass_VitalHeal\"}, {\"Alias\":\"SBOClass_StrikeShield\"}]" &&

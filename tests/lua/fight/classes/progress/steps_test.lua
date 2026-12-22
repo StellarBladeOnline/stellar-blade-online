@@ -52,7 +52,7 @@ assert(next(left)==nil and #IDS==18)
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
     heal_pulse={'500 12 nil 1 heal=35 shield=0 later=0','500 9 nil 2 heal=109 shield=40 later=15'},
-    vital_strike={'600 8 nil 1 rate=6 heal=15 shield=0','450 6 nil 1 rate=7.5 heal=38 shield=15'},
+    vital_strike={'600 8 nil 1 rate=6 heal=15 shield=0','450 6 nil 1 rate=7.5 heal=40 shield=15 over=true'},
     mending_field={'600 15 nil 1 heal=2.5 shield=0 size=4 cover=0',
         '600 12 nil 2 heal=3.95125 shield=40 size=6 cover=10'},
     sentry={'500 12 15 1 time=12 hit=0.5 every=1','500 10 15 1 time=16 hit=0.826 every=0.7'},
@@ -203,7 +203,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==978 and sum==1650200,steps..' steps, '..sum..' XP')
+assert(steps==979 and sum==1662200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest.
 for _,c in ipairs(Classes.LIST) do
     local less=0
