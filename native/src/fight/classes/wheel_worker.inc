@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// Part of glue/tick.cpp, one translation unit with it (see there). After fight/classes/wheel_game.inc and
-// fight_worker_shared.inc: its flags and fault_where.
+// Part of glue/tick.cpp, one translation unit with it (see there). After fight/classes/wheel_game.inc,
+// fight_worker_shared.inc (its flags and fault_where), passives/passives_worker.inc and burst/burst_game.inc.
 // The class wheel's worker side (fight/classes/wheel/hold.h, wheel/grenade.h): Lua's tool requests, the log lines of
 // the detour and the tool status line.
 
@@ -27,8 +27,10 @@ std::string ask_tool(const sbo::Request &request) {
          std::to_string(request.tool_keys[1]);
 }
 
-// Each worker pass: a line for each change the game thread made, the refusal and the fault said once.
+// Each worker pass: the passives' reads, then a line for each change the game thread made, the refusal and the fault
+// said once.
 void tool_pass() {
+  passive_pass();
   burst_pass();
   static bool patched_logged = false, refused_logged = false, fault_logged = false;
   if (const bool p = tool_patched; p != patched_logged) {

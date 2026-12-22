@@ -4,10 +4,10 @@
 // Written by hand. mod/.../fight/classes/rows/list.lua lists the same rows for the read-back.
 // The class skills' batch (kClassesRecipe): 11 TargetFilterTable rows, then 80 EffectTable rows, then the 11 rows of
 // the Burst skills, then one CharacterTable row, then the 2 EffectTable rows of Field dressing (9101234, 9101235), then
-// the 4 rows of Long Shot's drone shot (2 effects 9101236 and 9101237, a hit result 9102202, a projectile 9102401). The
-// skills of fight/classes/classes.lua start the first 45 effects (9101001 to 9101096) and Field. A skill is one row put
-// on EVE (core/effect.lua). She is the caster of every row it starts, so the damage counts as hers. The batch needs no
-// pak and nothing of Survival Protocol.
+// the 4 rows of Long Shot's drone shot (2 effects 9101236 and 9101237, a hit result 9102202, a projectile 9102401).
+// Last come the 17 EffectTable rows of the passives (9101300 to 9101316). The skills of fight/classes/classes.lua start
+// the first 45 effects (9101001 to 9101096) and Field. A skill is one row put on EVE (core/effect.lua). She is the
+// caster of every row it starts, so the damage counts as hers. The batch needs no pak and nothing of Survival Protocol.
 //
 // The node steps' rows: 35 effects (AfterGlow 9101112, Cover 9101143, 9101201 to 9101233), 6 filters (9101911 to
 // 9101916) and the CharacterTable row (9102301). fight/classes/progress/skill_nodes.lua names each field that Lua
@@ -34,13 +34,13 @@
 // (+0x124) or UseEnergyAmount (+0x130): both are for Lua to write into the live rows, so the read-back does not check
 // them.
 //
-// Field dressing (fight/classes/tools/dressing.lua) is SBOClass_Dressing, a loop on EVE herself like ShieldFlow, and
-// SBOClass_DressingHeal. 0x141bc5780 adds up the time of each tick, starts the loop's effects once that reaches
-// LoopIntervalTime (1 s) and counts from 0 again. It tests the end of the life first (0x141bc7f10), so the third heal
-// would never come with a life of 3 s. With 3.5 s there are three heals, after 1, 2 and 3 s, and no fourth. On a body
-// whose life state (+0x2600) is not 1 or 6 the tick ends an effect unless 0x141bc6a90 finds its row's bPlayOnDead
-// (+0x3f2, set by 0x14264fd50 of its FBoolPropertyParams at 0x145df9220) set. Dressing keeps the template's 0
-// (classes_rows_test.cpp's model of Item_Heal_Grenade_Area), so the heal ends when EVE goes down.
+// Field dressing (fight/classes/passives/engine.lua asks it) is SBOClass_Dressing, a loop on EVE herself like
+// ShieldFlow, and SBOClass_DressingHeal. 0x141bc5780 adds up the time of each tick, starts the loop's effects once that
+// reaches LoopIntervalTime (1 s) and counts from 0 again. It tests the end of the life first (0x141bc7f10), so the
+// third heal would never come with a life of 3 s. With 3.5 s there are three heals, after 1, 2 and 3 s, and no fourth.
+// On a body whose life state (+0x2600) is not 1 or 6 the tick ends an effect unless 0x141bc6a90 finds its row's
+// bPlayOnDead (+0x3f2, set by 0x14264fd50 of its FBoolPropertyParams at 0x145df9220) set. Dressing keeps the template's
+// 0 (classes_rows_test.cpp's model of Item_Heal_Grenade_Area), so the heal ends when EVE goes down.
 //
 // Long Shot's drone shot (fight/classes/tools/use.lua asks it unless sbo class drone off) is SBOClass_DroneShot, or
 // SBOClass_DroneShotLock on the locked enemy: Long Shot's rows with no effect on the target, but a projectile at it.
@@ -59,24 +59,43 @@
 // InputTransform, SetLocation and StartToDestDirection (its names at 0x145e4cec0 to 0x145e4cfc8): no projectile starts
 // at EVE's drone body, so the shot leaves from where the drone sits as her gun.
 //
+// The passives' rows (fight/classes/passives/engine.lua asks them, fight/classes/passives/passives.h reads what runs):
+// - What stays on EVE has no end of its own (LifeType Infinite) and a flag of ours: SecondWind and the three triggers
+//   OnKill, OnHit and OnHurt have SBOClass_Passive, the four sums Guard, Power, PowerGun and Speed one each. PassiveEnd
+//   ends them all by those flags (DispelFlagsArray, 0x141ba7310). SecondWind and the triggers are Unique, so a second
+//   ask changes nothing. The sums are Change: Lua writes the rate into the live row and starts it again.
+// - A trigger's ConditionChainType says when 0x141bb5900 starts its rows: OnKill at a kill of EVE's (DeadTarget), OnHit
+//   at a hit of hers (HitTarget), OnHurt at a hit she takes (HitMe). ConditionChainSelfEffectAliasArray goes on EVE,
+//   ConditionChainTargetEffectAliasArray on the other actor. OnHit puts EliteTag on an elite or a boss that way.
+//   EliteTag starts KilledElite when its bearer dies (DeadMe), for which the other actor is the killer.
+// - Killed, Struck, Hurt and KilledElite are markers: they do nothing and live long enough for the reader to see each
+//   one. Two kills in one blow are two markers. Struck and Hurt are Unique for 0.4 s, so hits count once in 0.4 s.
+// - GiveHeal, GiveShield, GiveBurst and GiveBeta are what a trigger gives. Lua writes the amount into the live row
+//   before it starts one. With Overlap 0 two at once both count.
+// 9101317 is kept for a potion of ours, should SB's own effect not start one.
+//
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
 // mending field's rows keep the healing grenade's flag and shows, the two BreakerStun rows what HitStun dispels. The
 // comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so none goes into
 // a save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
-// IDs 9101001 to 9101299 and 9101901 to 9101949 are free in both tables, 9102001 to 9102299 in the Burst skills' three,
-// 9102301 in CharacterTable, 9102401 in ProjectileTable. An SB update that takes one refuses the batch (Why::id).
+// IDs 9101001 to 9101299 and 9101901 to 9101949 are free in both tables, 9101300 to 9101399 in EffectTable, 9102001 to
+// 9102299 in the Burst skills' three, 9102301 in CharacterTable, 9102401 in ProjectileTable. An SB update that takes
+// one refuses the batch (Why::id).
 //
 // Offsets read in Ghidra on build 26123051 from the property params: SBEffectTableProperty (FStructParams 0x146db3b10,
 // 0x588 bytes), SBSkillTargetFilterTableProperty (0x146db3b60, 0xb8 bytes), SBSkillTableProperty (0x146db3c50, 0x308
 // bytes), SBSkillActiveStepTableProperty (0x146db3c00, 0x390 bytes), SBSkillResultTableProperty (0x146db2530, 0x4b0
 // bytes) and SBCharacterTableProperty (0x146db3ca0, 0x548 bytes). Enum values read there too:
-// - stats (ESBActorStatType): MaxShieldRate 10, BetaGauge 14, PhysicAttackPowerRate 28, RangeAttackDamageReductionRate
-//   56, FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, AdditiveJustActionTime 119;
-// - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, HealMaxHPRate 12;
+// - stats (ESBActorStatType): MaxShieldRate 10, BetaGauge 14, BurstGauge 18, PhysicAttackPowerRate 28,
+//   RangeAttackPowerRate 31, AttackSpeed 36, RangeAttackDamageReductionRate 56, FinalHPDamageReduceRate 71, TimeScale
+//   104, MinimumHP 107, AdditiveJustActionTime 119;
+// - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8, HealMaxHPRate
+//   12;
 // - ActorState1 (ESBActorState, its entry at 0x145e27490): DisableTimeScale 36;
 // - Overlap: Change 1 (ends the one that runs), Unique 2 (a second one is refused while the first runs). LifeType:
-//   IndependentTime 2;
+//   IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
+// - ConditionChainType (ESBEffectConditionChainType): HitTarget 1, HitMe 2, DeadTarget 5, DeadMe 6;
 // - Action1 (ESBEffectAction): SkillCancel 1, SummonActor 8, AreaTimeScale 11;
 // - ExpansionType1 (ESBSkillExpansionType, its entry at 0x145e2d120): JustActionTime 0, as in a row with no upgrade.
 //
@@ -109,7 +128,11 @@
 //   barrier ends once the sum is 1. Whether SB lets her wear two versions of one gear was not read.
 // - 0x141bd18e0 reads the end conditions at each tick, before the life time. The second wind's says execChainEffect
 //   itself (the condition's byte +0x44, JSON key ExecChainEffect, its params 0x145deef50): no shipped row sets the key
-//   and its default was not read. Its heal comes only with that end, not when its time runs out.
+//   and its default was not read. Its heal comes only with that end, not when PassiveEnd ends the row: 0x141bcb980
+//   starts a condition's chain only at the end by that condition.
+// - 0x141ba9560 ends every effect of a body that dies unless its row has bPlayOnDead (+0x3f2, 0 in every row here), so
+//   the passives' rows go with EVE and engine.lua asks them again. 0x141baa0b2 and 0x141baa0c2 start the kill's rows,
+//   0x141baf7c9 the hit's and 0x141bfdc01 those of a hit taken (each a call of 0x141bb5900).
 // - 0x141bec940 gives an actor its speed: TimeScale times the pushes of slow areas (the slow fields, EVE's own slow).
 //   With DisableTimeScale held (its slot +0xe0, 0x141ba45f0) the pushes do not count. TimeScale still does.
 // - 0x141baf7a0 (a skill of EVE hits) runs 0x141bb5900, which starts the rows of ConditionChainSelfEffectAliasArray on
@@ -169,18 +192,18 @@ constexpr Patch kClassesPatches[] = {
     {0x494, Kind::u8, 0, nullptr},      // ExpansionType1
     {0x498, Kind::string, 0, ""},       // ExpansionValue1
     // SBOClass_SecondWind
-    {0x164, Kind::u8, 107, nullptr},    // StatType
-    {0x170, Kind::u8, 4, nullptr},      // StatCalculationType
-    {0x174, Kind::f32, 5.0f, nullptr},  // CalculationValue
-    {0x192, Kind::u8, 1, nullptr},      // bStatRestore
-    {0x198, Kind::u8, 2, nullptr},      // LifeType
-    {0x19c, Kind::f32, 90.0f, nullptr}, // LifeTime
+    {0x014, Kind::name, 0, "SBOClass_Passive"}, // Flag
+    {0x164, Kind::u8, 107, nullptr},            // StatType
+    {0x170, Kind::u8, 4, nullptr},              // StatCalculationType
+    {0x174, Kind::f32, 5.0f, nullptr},          // CalculationValue
+    {0x192, Kind::u8, 1, nullptr},              // bStatRestore
     {0x3a0, Kind::string, 0,
      "{\"checkActorStat\":\"ActorStatType_HP\",\"checkActorStatCompare\":\"LessOrEqual\","
      "\"CheckActorStatMaxRatePercent\":true,\"checkActorStatValue\":6,"
      "\"chainEffectAlias\":\"SBOClass_SecondWindHeal\",\"execChainEffect\":true}"}, // ConditionEnd1
     // SBOClass_SecondWindHeal
     {0x174, Kind::f32, 45.0f, nullptr}, // CalculationValue
+    {0x19c, Kind::f32, 0.5f, nullptr},  // LifeTime
     // SBOClass_Sentry
     {0x193, Kind::u8, 1, nullptr},                 // Overlap
     {0x19c, Kind::f32, 12.0f, nullptr},            // LifeTime
@@ -496,7 +519,7 @@ constexpr Patch kClassesPatches[] = {
     {0x198, Kind::string, 0, ""},                 // ExpansionValue1
     // SBOClass_Field, the CharacterTable row
     {0x220, Kind::names, 0, "SBOClass_FieldSetup|Off_Hud|Item_Check|DisableRuleMoveBlockArea"}, // DefaultEffectArray
-    // Field dressing (fight/classes/tools/dressing.lua).
+    // Field dressing.
     // SBOClass_Dressing
     {0x19c, Kind::f32, 3.5f, nullptr},                // LifeTime
     {0x1f0, Kind::names, 0, "SBOClass_DressingHeal"}, // LoopTargetEffectAliasArray
@@ -518,6 +541,68 @@ constexpr Patch kClassesPatches[] = {
     {0x298, Kind::string, 0, ""}, // ResultSelfWeakpointHitEffect
     // SBOClass_DroneMissile
     {0x0cc, Kind::name, 0, "SBOClass_DroneShotHit"}, // SkillResultAliasWhenProjectileHit
+    // The passives.
+    // SBOClass_OnKill
+    {0x014, Kind::name, 0, "SBOClass_Passive"}, // Flag
+    {0x1a0, Kind::f32, 0.0f, nullptr},          // StartDelayTime
+    {0x414, Kind::u8, 5, nullptr},              // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_Killed"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_Killed
+    {0x193, Kind::u8, 0, nullptr},     // Overlap
+    {0x19c, Kind::f32, 0.5f, nullptr}, // LifeTime
+    // SBOClass_OnHit
+    {0x414, Kind::u8, 1, nullptr},                // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_Struck"},   // ConditionChainSelfEffectAliasArray
+    {0x428, Kind::names, 0, "SBOClass_EliteTag"}, // ConditionChainTargetEffectAliasArray
+    // SBOClass_Struck
+    {0x193, Kind::u8, 2, nullptr},     // Overlap
+    {0x19c, Kind::f32, 0.4f, nullptr}, // LifeTime
+    // SBOClass_OnHurt
+    {0x414, Kind::u8, 2, nullptr},            // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_Hurt"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_Hurt
+    {0x193, Kind::u8, 2, nullptr},     // Overlap
+    {0x19c, Kind::f32, 0.4f, nullptr}, // LifeTime
+    // SBOClass_GiveHeal
+    {0x174, Kind::f32, 1.0f, nullptr}, // CalculationValue
+    {0x193, Kind::u8, 0, nullptr},     // Overlap
+    {0x19c, Kind::f32, 0.1f, nullptr}, // LifeTime
+    // SBOClass_GiveShield
+    {0x174, Kind::f32, 1.0f, nullptr}, // CalculationValue
+    {0x1a0, Kind::f32, 0.0f, nullptr}, // StartDelayTime
+    // SBOClass_GiveBurst
+    {0x174, Kind::f32, 1.0f, nullptr}, // CalculationValue
+    // SBOClass_GiveBeta
+    {0x174, Kind::f32, 1.0f, nullptr}, // CalculationValue
+    // SBOClass_Guard
+    {0x014, Kind::name, 0, "SBOClass_Guard"}, // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},        // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},            // Overlap
+    // SBOClass_Power
+    {0x014, Kind::name, 0, "SBOClass_Power"}, // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},        // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},            // Overlap
+    // SBOClass_PowerGun
+    {0x014, Kind::name, 0, "SBOClass_PowerGun"}, // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},           // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},               // Overlap
+    // SBOClass_Speed
+    {0x014, Kind::name, 0, "SBOClass_Speed"}, // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},        // CalculationValue
+    {0x198, Kind::u8, 3, nullptr},            // LifeType
+    {0x19c, Kind::f32, 0.0f, nullptr},        // LifeTime
+    // SBOClass_EliteTag
+    {0x0e0, Kind::names, 0, "Elite|Boss"},           // ConditionActive_CheckCharacterRankArray
+    {0x193, Kind::u8, 2, nullptr},                   // Overlap
+    {0x19c, Kind::f32, 60.0f, nullptr},              // LifeTime
+    {0x414, Kind::u8, 6, nullptr},                   // ConditionChainType
+    {0x428, Kind::names, 0, "SBOClass_KilledElite"}, // ConditionChainTargetEffectAliasArray
+    // SBOClass_KilledElite
+    {0x193, Kind::u8, 0, nullptr},     // Overlap
+    {0x19c, Kind::f32, 0.5f, nullptr}, // LifeTime
+    // SBOClass_PassiveEnd
+    {0x020, Kind::names, 0,
+     "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed"}, // DispelFlagsArray
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -532,8 +617,8 @@ constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_SlowArea", "Enemy_3DCircle", 9101915u, 10, 1},
     {Table::filter, "SBOClass_NextTarget", "SBOClass_One1500", 9101916u, 11, 2},
     {Table::effect, "SBOClass_HealPulse", "Item_HP_Recovery", 9101001u, 13, 4},
-    {Table::effect, "SBOClass_SecondWind", "CheckHP_ATL_A", 9101002u, 17, 7},
-    {Table::effect, "SBOClass_SecondWindHeal", "SBOClass_HealPulse", 9101003u, 24, 1},
+    {Table::effect, "SBOClass_SecondWind", "CheckHP_ATL_A", 9101002u, 17, 6},
+    {Table::effect, "SBOClass_SecondWindHeal", "SBOClass_HealPulse", 9101003u, 23, 2},
     {Table::effect, "SBOClass_Sentry", "Item_Heal_Grenade_Area", 9101011u, 25, 8},
     {Table::effect, "SBOClass_SentryHit", "Item_Trap_Grenade_Explode_Damage_Fixed", 9101012u, 33, 3},
     {Table::effect, "SBOClass_ShieldUp", "Item_Buff_Defensive_MaxShield", 9101021u, 36, 3},
@@ -629,6 +714,23 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_DroneShotLock", "SBOClass_DroneShot", 9101237u, 236, 2},
     {Table::result, "SBOClass_DroneShotHit", "P_Eve_Gun_ShootMissile1_Projectile1_Hit1", 9102202u, 238, 3},
     {Table::projectile, "SBOClass_DroneMissile", "P_Eve_Gun_ShootMissile1_Projectile1", 9102401u, 241, 1},
+    {Table::effect, "SBOClass_OnKill", "BlockShieldRegenWhenHit_PC", 9101300u, 242, 4},
+    {Table::effect, "SBOClass_Killed", "SBOClass_Picked", 9101301u, 246, 2},
+    {Table::effect, "SBOClass_OnHit", "SBOClass_OnKill", 9101302u, 248, 3},
+    {Table::effect, "SBOClass_Struck", "SBOClass_Picked", 9101303u, 251, 2},
+    {Table::effect, "SBOClass_OnHurt", "SBOClass_OnKill", 9101304u, 253, 2},
+    {Table::effect, "SBOClass_Hurt", "SBOClass_Picked", 9101305u, 255, 2},
+    {Table::effect, "SBOClass_GiveHeal", "SBOClass_SurgeHeal", 9101306u, 257, 3},
+    {Table::effect, "SBOClass_GiveShield", "SBOClass_ShieldFill", 9101307u, 260, 2},
+    {Table::effect, "SBOClass_GiveBurst", "Item_HP2Burst_Potion_GainBurstGauge", 9101308u, 262, 1},
+    {Table::effect, "SBOClass_GiveBeta", "SBOClass_Battery", 9101309u, 263, 1},
+    {Table::effect, "SBOClass_Guard", "FinalHPDamageReduceRate030_Infinite", 9101310u, 264, 3},
+    {Table::effect, "SBOClass_Power", "StoryEffect_IncreaseDamage1", 9101311u, 267, 3},
+    {Table::effect, "SBOClass_PowerGun", "StoryEffect_IncreaseRangeDamage1", 9101312u, 270, 3},
+    {Table::effect, "SBOClass_Speed", "P_Eve_AttackSpeed", 9101313u, 273, 4},
+    {Table::effect, "SBOClass_EliteTag", "SBOClass_Picked", 9101314u, 277, 5},
+    {Table::effect, "SBOClass_KilledElite", "SBOClass_Picked", 9101315u, 282, 2},
+    {Table::effect, "SBOClass_PassiveEnd", "T_Buff_Dispel", 9101316u, 284, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

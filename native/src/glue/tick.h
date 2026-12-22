@@ -354,6 +354,7 @@ std::string ask_tool(const sbo::Request &request);
 // sbo-status.txt's tool line: the detour's state, the selected grenade and the ones carried.
 std::string tool_status();
 // Worker: sbo-status.txt's burst line (fight/classes/burst/burst.h's line): the Burst gauge and the four cooldowns.
+// Then its passive line (fight/classes/passives/passives.h's line).
 std::string burst_status();
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
 // read in game), raid drop and raid warm. Returns the line for the log.

@@ -10,6 +10,7 @@
 // each row of the node steps changes of the row it copies, the heals that count once in 0.4 s.
 // For the Burst skills: the two chains of steps, no upgrade, tag or acquisition of EVE's left, the blow's rate, its
 // heal, no row that writes a cooldown or a cost. For the mending field: what its effect makes and that actor's effects.
+// For the passives: the rows that stay have a flag that the ending row dispels, each trigger starts its own marker.
 #include "fight/classes/classes_rows.h"
 
 #include <algorithm>
@@ -32,8 +33,8 @@ enum Field : uint16_t {
   restore = 0x192, overlap = 0x193, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, end1 = 0x3a0, save = 0x3f1, ignore_time = 0x400,
-  dead_type = 0x404, hit_chain = 0x418, at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498,
-  shot_filter = 0x54c, shot = 0x554,
+  dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428, at_place = 0x438, upgrade = 0x48c,
+  upgrade_type = 0x494, upgrade_value = 0x498, shot_filter = 0x54c, shot = 0x554,
   // TargetFilterTable's:
   target = 0x14, many = 0x15, far = 0x24, without = 0x78, easy_without = 0x98,
   // SkillTable's:
@@ -102,7 +103,7 @@ const std::map<std::string, Fields> kShipped = {
       {life_type, 3}, {filter, "Self"}, {keep_show, 1}, {show, "CH_M_NA_57_Cocoon/Basic/M_Cocoon_Barrier"},
       {end1, "not 100 %"}}},
     {"P_Eve_Buff_HPRecoverWhenAttack", {{restore, 1}, {overlap, 1}, {life_type, 2}, {life, 30}, {delay, 0.1f},
-      {filter, "Self"}, {show, "Test/T_Eve_Buff_HPRecoverWhenAttack"},
+      {filter, "Self"}, {show, "Test/T_Eve_Buff_HPRecoverWhenAttack"}, {chain_type, 1},
       {hit_chain, "P_Eve_Buff_HPRecoverWhenAttack_GainHP"}}},
     {"P_Eve_Buff_HPRecoverWhenAttack_GainHP", {{stat_type, 1}, {value, 20}, {overlap, 1}, {life_type, 2},
       {life, 0.1f}, {filter, "Self"}, {show, "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_POTION"}}},
@@ -117,6 +118,17 @@ const std::map<std::string, Fields> kShipped = {
       {life_type, 2}, {life, 0.1f}, {filter, "Self"}}},
     {"TestTimeSlow", {{overlap, 2}, {life_type, 2}, {life, 50}, {action1, 11}, {action_value1, "all"},
       {at_place, 1}}},
+    {"BlockShieldRegenWhenHit_PC", {{restore, 1}, {overlap, 2}, {life_type, 3}, {delay, 0.1f}, {filter, "Self"},
+      {chain_type, 7}, {hit_chain, "BlockShieldRegen_PC"}}},
+    {"Item_HP2Burst_Potion_GainBurstGauge", {{stat_type, 18}, {value, 600}, {life_type, 2}, {life, 0.1f},
+      {filter, "Self"}}},
+    {"StoryEffect_IncreaseDamage1", {{stat_type, 28}, {value, 0.1f}, {restore, 1}, {life_type, 3},
+      {filter, "Self"}}},
+    {"StoryEffect_IncreaseRangeDamage1", {{stat_type, 31}, {value, 0.1f}, {restore, 1}, {life_type, 3},
+      {filter, "Self"}}},
+    {"P_Eve_AttackSpeed", {{flag, "P_Eve_AttackSpeed"}, {stat_type, 36}, {calc, 8}, {value, 30}, {restore, 1},
+      {overlap, 1}, {life_type, 2}, {life, 10}, {filter, "Self"}}},
+    {"T_Buff_Dispel", {{dispel, "TestBuff"}, {overlap, 1}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -227,9 +239,9 @@ int main() {
   const auto row = [&](const std::string &name) -> const Fields & { return rows.at("SBOClass_" + name); };
 
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
-  // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot. Every one
-  // unique and every patch of one row.
-  assert(kClassesRows == 109 && !std::strcmp(kClasses.word, "classes"));
+  // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
+  // passives' 17 effects. Every one unique and every patch of one row.
+  assert(kClassesRows == 126 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -242,7 +254,16 @@ int main() {
                {Table::skill, "VitalStrike", 9102005}, {Table::character, "Field", 9102301},
                {Table::effect, "Dressing", 9101234},   {Table::effect, "DressingHeal", 9101235},
                {Table::effect, "DroneShot", 9101236},  {Table::effect, "DroneShotLock", 9101237},
-               {Table::result, "DroneShotHit", 9102202}, {Table::projectile, "DroneMissile", 9102401}};
+               {Table::result, "DroneShotHit", 9102202}, {Table::projectile, "DroneMissile", 9102401},
+               {Table::effect, "OnKill", 9101300},     {Table::effect, "Killed", 9101301},
+               {Table::effect, "OnHit", 9101302},      {Table::effect, "Struck", 9101303},
+               {Table::effect, "OnHurt", 9101304},     {Table::effect, "Hurt", 9101305},
+               {Table::effect, "GiveHeal", 9101306},   {Table::effect, "GiveShield", 9101307},
+               {Table::effect, "GiveBurst", 9101308},  {Table::effect, "GiveBeta", 9101309},
+               {Table::effect, "Guard", 9101310},      {Table::effect, "Power", 9101311},
+               {Table::effect, "PowerGun", 9101312},   {Table::effect, "Speed", 9101313},
+               {Table::effect, "EliteTag", 9101314},   {Table::effect, "KilledElite", 9101315},
+               {Table::effect, "PassiveEnd", 9101316}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -283,18 +304,25 @@ int main() {
   // stun ends an enemy's skill.
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
                                                      {"FieldArea", "Item_Heal_Grenade_Suicide"}},
-      dispels = {{"BreakerStun", "BlockIntgerForAction"}, {"BreakerStunElite", "BlockIntgerForAction"}},
-      flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}},
+      dispels = {{"BreakerStun", "BlockIntgerForAction"}, {"BreakerStunElite", "BlockIntgerForAction"},
+                 {"PassiveEnd", "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed"}},
+      flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
+               {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
+               {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
+               {"Speed", "SBOClass_Speed"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1}};
+  // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
+  const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit", "OnHurt", "Guard", "Power", "PowerGun", "Speed"};
+  std::set<std::string> stay_flags;
   std::map<std::string, float> reduce;
   for (size_t i = filters; i < kClassesRows; ++i) {
     if (kClassesRecipe[i].table != Table::effect)
       continue;
     const std::string name = kClassesRecipe[i].name;
     const Fields &f = rows.at(name);
-    for (const Field at : {children, loop_children, hit_chain})
+    for (const Field at : {children, loop_children, hit_chain, target_chain})
       for (const std::string &child : list(text(f, at)))
         assert(effects_ok.count(child) || (rows.count(child) && rows.at(child).count(many) == 0));
     for (const Field at : {filter, loop_filter})
@@ -321,17 +349,22 @@ int main() {
     const auto wait = waits.find(bare);
     assert(near(num(f, delay), wait == waits.end() ? 0 : wait->second));
     assert(text(f, end1).empty() == (early.count(bare) == 0));
-    // Each ends by itself, on an independent time. No row slows the whole world (action 2, TimeScale).
-    assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 120);
+    // A row that starts others by a trigger names the trigger.
+    assert((text(f, hit_chain) + text(f, target_chain)).empty() || num(f, chain_type) > 0);
+    // Each ends by itself, on an independent time, or it is one of the passives' that PassiveEnd ends by its flag. No
+    // row slows the whole world (action 2, TimeScale).
+    if (stays.count(bare))
+      assert(num(f, life_type) == 3 && num(f, life) == 0 && !own.empty()), stay_flags.insert(own);
+    else
+      assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 120);
     if (const auto action = actions.find(bare); action != actions.end())
       assert(num(f, action1) == action->second && num(f, at_place) == 0);
     else
       assert(num(f, action1) == 0 || (num(f, action1) == 11 && num(f, at_place) == 1));
-    // A stat changed for a time comes back. HP, shield and Beta are spent or gained, never restored.
+    // A stat changed for a time comes back. HP, shield, Beta and Burst are spent or gained, never restored.
     const float s = num(f, stat_type);
-    assert((s == 0 && num(f, value) == 0) || s == 1 || s == 7 || s == 14 || num(f, restore) == 1);
-    if (s == 1 || s == 7 || s == 14)
-      assert(num(f, restore) == 0);
+    const bool spent = s == 1 || s == 7 || s == 14 || s == 18;
+    assert((s == 0 && num(f, value) == 0) || num(f, restore) == !spent);
     if (s == 71 && num(f, value) > 0)
       reduce[own] = std::max(reduce[own], num(f, value) / 100);
   }
@@ -358,9 +391,10 @@ int main() {
     for (const float shipped : {90.0f, 99.0f, 100.0f, 70.0f, 30.0f, 0.0f})
       assert(ends(mark, (shipped + taken) / 100) == (shipped >= 90));
 
-  // The second wind: EVE's HP stops at 5 %, at 6 % or less it ends in its heal.
+  // The second wind: EVE's HP stops at 5 %, at 6 % or less it ends in its heal. That heal stays 0.5 s, long enough for
+  // the reader of passives/ to see it.
   const std::string wind = text(row("SecondWind"), end1);
-  assert(num(row("SecondWind"), value) == 5 && num(row("SecondWind"), life) == 90);
+  assert(num(row("SecondWind"), value) == 5 && near(num(row("SecondWindHeal"), life), 0.5f));
   assert(wind.find("\"checkActorStatValue\":6,") != std::string::npos &&
          wind.find("\"chainEffectAlias\":\"SBOClass_SecondWindHeal\"") != std::string::npos &&
          wind.find("\"execChainEffect\":true") != std::string::npos);
@@ -559,6 +593,60 @@ int main() {
   for (const auto &[name, f] : rows)
     covers += text(f, flag) == "SBOClass_Cover";
   assert(covers == 1);
+
+  // The passives. What stays on EVE is what PassiveEnd ends: every flag of those rows and no other.
+  assert(list(text(row("PassiveEnd"), dispel)) == stay_flags && stay_flags.size() == 5);
+  for (const auto &[name, f] : rows)
+    assert(stay_flags.count(text(f, flag)) == stays.count(name.substr(9)));
+  assert(num(row("PassiveEnd"), overlap) == 1 && near(num(row("PassiveEnd"), life), 0.1f));
+  // The triggers: each starts one marker on EVE and changes nothing. EVE's hit also tags the elite or the boss it
+  // hits, whose death then puts KilledElite on her: ConditionChainTargetEffectAliasArray reaches the other one.
+  const struct {
+    const char *name;
+    float type;
+    const char *self, *target;
+  } triggers[] = {{"OnKill", 5, "SBOClass_Killed", ""},
+                  {"OnHit", 1, "SBOClass_Struck", "SBOClass_EliteTag"},
+                  {"OnHurt", 2, "SBOClass_Hurt", ""},
+                  {"EliteTag", 6, "", "SBOClass_KilledElite"}};
+  for (const auto &t : triggers) {
+    const Fields &f = row(t.name);
+    assert(num(f, chain_type) == t.type && text(f, hit_chain) == t.self && text(f, target_chain) == t.target);
+    assert(num(f, stat_type) == 0 && text(f, children).empty() && num(f, overlap) == 2); // Once, never twice.
+  }
+  assert(text(row("EliteTag"), ranks) == "Elite|Boss" && num(row("EliteTag"), life) == 60);
+  // The markers: nothing but their time. Two kills in one blow are two markers. Hits come closer than the reader
+  // reads, so one marker stands for all of 0.4 s.
+  const struct {
+    const char *name;
+    float overlap, life;
+  } markers[] = {{"Killed", 0, 0.5f}, {"Struck", 2, 0.4f}, {"Hurt", 2, 0.4f}, {"KilledElite", 0, 0.5f}};
+  for (const auto &m : markers) {
+    const Fields &f = row(m.name);
+    assert(num(f, overlap) == m.overlap && near(num(f, life), m.life) && text(f, filter) == "Self");
+    assert(num(f, stat_type) == 0 && num(f, chain_type) == 0 && text(f, ranks).empty() && text(f, flag).empty());
+  }
+  // What a passive gives at once: rows with no overlap test, Lua writes the amount before it starts one. 1 stands here,
+  // so an amount that never came gives next to nothing.
+  const struct {
+    const char *name;
+    float stat, calc;
+  } gives[] = {{"GiveHeal", 1, 12}, {"GiveShield", 7, 10}, {"GiveBurst", 18, 0}, {"GiveBeta", 14, 0}};
+  for (const auto &g : gives) {
+    const Fields &f = row(g.name);
+    assert(num(f, stat_type) == g.stat && num(f, Field::calc) == g.calc && num(f, value) == 1 && num(f, overlap) == 0 &&
+           num(f, delay) == 0 && text(f, show).empty() && text(f, filter) == "Self");
+  }
+  // What a passive holds up: 0 until Lua writes the rate, then a new start replaces the row that runs.
+  const struct {
+    const char *name;
+    float stat, calc;
+  } holds[] = {{"Guard", 71, 7}, {"Power", 28, 0}, {"PowerGun", 31, 0}, {"Speed", 36, 8}};
+  for (const auto &h : holds) {
+    const Fields &f = row(h.name);
+    assert(num(f, stat_type) == h.stat && num(f, Field::calc) == h.calc && num(f, value) == 0 && num(f, overlap) == 1 &&
+           num(f, restore) == 1);
+  }
 
   // The Burst skills. Their steps from the first to the end, shipped ones at the end included.
   const auto step = [&](const std::string &name) -> const Fields & {
