@@ -100,6 +100,24 @@ kept=nil
 late('BS_Green_Suit')
 assert(#calls==0 and logged('no SBOChar_ item kept'))
 
+-- A Lua reload with the rows in from an earlier load: this load asks nothing, so the status line answers. Before that
+-- answer, and while this load's own ask waits for its read-back, nothing is decided.
+x=new()
+assert(x.ok()==nil,'No rows yet')
+line=ROWS_IN
+assert(x.ok()==true,'The rows of an earlier Lua load')
+x.title(true,true)
+assert(#asked==0 and logged('title: the rows are in already') and x.ok()==true,logs[#logs])
+x.tick(function() return {} end)
+assert(#calls==0,'Nothing given')
+x=new()
+x.title(true,true)
+line=ROWS_IN
+assert(#asked==1 and x.ok()==nil,'Its own ask waits for the read-back')
+clock=clock+0.5
+x.tick(function() return {} end)
+assert(x.ok()==true,'Read back')
+
 -- main/pass.lua runs the characters tick (which asks the batch) before every other title ask.
 do
     local f=assert(io.open('mod/StellarBladeOnline/Scripts/main/pass.lua'))

@@ -22,7 +22,12 @@ function Rows.new(o)
     local e=Enemy.new({log=function(m) log('rows '..m) end,ask=o.ask,status=o.status},
         {word='characters',name='characters',command='sbo character',tag='[CH]',rows=Enemy.rows(List.ROWS),ids={}})
     local shown,late,ok_rows=false,false,nil
-    local title,stop=e.title_batch(function() return 'the coop save files' end,'sbo character',function(ok)
+    local asking=false -- This Lua load's ask under way: the characters line may read rows before the read-back.
+    local title,title_stop=e.title_batch(function()
+        asking=true
+        return 'the coop save files'
+    end,'sbo character',function(ok)
+        asking=false
         ok_rows=ok
         late=ok and not shown
     end)
@@ -31,9 +36,19 @@ function Rows.new(o)
         shown=at_title==true
         title(at_title,coop)
     end
-    self.stop=stop
-    -- true once the rows are in and read back, false when an ask failed, nil before any answer.
-    function self.ok() return ok_rows end
+    function self.stop()
+        asking=false
+        title_stop()
+    end
+    -- true once the rows are in: read back, or in from an earlier Lua load of this game run (this load then asks
+    -- nothing, as online/lobby/halls_rows.lua). false when an ask failed, nil before any answer.
+    function self.ok()
+        if ok_rows==nil and not asking then
+            local s=Enemy.parse(o.status(),'characters')
+            if s and s.state=='rows' then ok_rows=true end
+        end
+        return ok_rows
+    end
     -- Each characters tick: the batch's job (core/enemy.lua's tick), then, after late rows and once her() gives EVE
     -- in the world, the kept item given and equipped once.
     function self.tick(her)
