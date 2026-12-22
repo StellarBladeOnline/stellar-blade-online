@@ -25,6 +25,7 @@ Player.SWITCH=0.03 -- s: the intro's fade under the loop wave.
 Player.CLEAN=150 -- ms after a fade out ends: the faded component is destroyed.
 Player.SLOW=0.02 -- s: a sound load that took longer is logged.
 
+local U,same=require('core.unreal'),require('core.actors').same
 local LOOPS=require('online.modes.sp.audio.loops')
 
 local function object(path) return path..'.'..path:match('[^/]+$') end
@@ -162,11 +163,7 @@ function Player.engine(o)
         return ok and live and x or nil
     end
     local STATICS='/Script/Engine.Default__GameplayStatics'
-    local pc=nil
-    local function context()
-        pc=valid(pc) or valid(FindFirstOf('PlayerController'))
-        return assert(pc,'no player controller')
-    end
+    local function context() return assert(U.controller(),'no player controller') end
     local e={later=o.later,clock=o.clock}
     -- Each sound found once while it lives. UE4SS's StaticFindObject walks the whole object array for a path not in
     -- memory (25 to 35 ms, core/unreal.lua): it is not asked first. The asset registry helpers' GetAsset (exec
@@ -176,7 +173,7 @@ function Player.engine(o)
     -- pak's assets); GetAsset loaded each in 1 to 4 ms. A load over Player.SLOW seconds is logged with each step's time.
     local cache={}
     function e.asset(path)
-        local a=valid(cache[path])
+        local a=same(cache[path],path) -- A map change frees it: another object can sit at its address.
         if a then return a end
         local t0=os.clock()
         local ok,got=pcall(function()

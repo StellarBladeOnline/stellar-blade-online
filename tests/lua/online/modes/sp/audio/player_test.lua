@@ -126,16 +126,23 @@ assert(P2.say('wave_07')==false and f.logs[1]:find('boom'))
 -- object is found once.
 do
     local finds,gets={},0
-    local function live(t) t.IsValid=function() return t.alive~=false end return t end
+    local function live(t)
+        t.IsValid=function() return t.alive~=false end
+        t.IsA=function() return true end
+        t.type=function() return 'UObject' end
+        t.GetFullName=function() return 'SoundWave '..tostring(t.path) end
+        return t
+    end
     local statics=live({SpawnSound2D=function(_,_,w) return live({wave=w}) end})
     local helpers=live({GetAsset=function(_,data) gets=gets+1 return live({path=data.ObjectPath}) end})
-    local saved={StaticFindObject,FindFirstOf,FName,LoadAsset}
+    local saved={StaticFindObject,FName,LoadAsset}
     StaticFindObject=function(path)
         finds[#finds+1]=path
         if path=='/Script/AssetRegistry.Default__AssetRegistryHelpers' then return helpers end
         if path=='/Script/Engine.Default__GameplayStatics' then return statics end
+        if path=='/Script/Engine.PlayerController' then return live({}) end
     end
-    FindFirstOf=function() return live({}) end
+    package.loaded.UEHelpers={GetPlayerController=function() return live({}) end}
     FName=function(s) return s end
     LoadAsset=function() error('LoadAsset reached') end
     local e=Player.engine({later=function() end,clock=os.clock})
@@ -145,6 +152,10 @@ do
     assert(e.asset(path)==w and gets==1,'the sound looked up again: '..gets..' GetAsset calls')
     w.alive=false
     assert(e.asset(path)~=w and gets==2,'a freed sound is not looked up again')
+    -- The run's map took the sound: another object at its address is no sound of ours.
+    w=e.asset(path)
+    w.path='/Game/Map/WB_Other.WB_Other'
+    assert(e.asset(path)~=w and gets==3,'another object at the address of a sound')
     e.oneshot(w,1)
     e.oneshot(w,1)
     local n_statics=0
@@ -153,6 +164,6 @@ do
         if p=='/Script/Engine.Default__GameplayStatics' then n_statics=n_statics+1 end
     end
     assert(n_statics==1,'GameplayStatics looked up '..n_statics..' times')
-    StaticFindObject,FindFirstOf,FName,LoadAsset=table.unpack(saved,1,4)
+    StaticFindObject,FName,LoadAsset=table.unpack(saved,1,3)
 end
 print('online/modes/sp/audio/player_test ok')
