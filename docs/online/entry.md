@@ -28,7 +28,8 @@ The flow opens on the title, on SBO's kit (`online/entry/flow.lua` holds the log
 it). Its list and its creator show on the Online map over SB's lit menu stage. A message on the title shows over a dark
 shade; on the map nothing dims the stage. Up and down move, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
 click picks a row or a slot. While the cursor is on the text box it takes the keys. The game's input comes back once the
-flow closes.
+flow closes. The mouse cursor shows while the flow has the input. SB takes the input back when the player returns from
+another window. The kit then takes it again within 0.5 s, so the flow stays open.
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a refused mod version or a
@@ -195,6 +196,29 @@ once it read her outfit again, also when the outfit did not change.
 
 EVE keeps a refused piece on her own screen until the next load, which dresses her from the server's items. Solo and
 Coop send nothing. Its lines in `UE4SS.log` start with `[SBO][EN] entry: equip:`.
+
+## The title look
+
+On SB's title screen the entry also shows SBO's own title movie and plays SBO's title music. No game file is
+replaced.
+
+- Movie: `SB/Content/Movies/SBO_Title.bk2` (Bink 2, 2458x1440, 24 fps, 214 frames, a seamless loop). SB plays its
+  title movie with UE's Bink movie streamer, a native object (`online/entry/movie.h`). The DLL swaps the streamer's
+  `Init` slot (`0x145ab9e48`, SB's `Init` `0x141515450`) for a hook. For each `Init` call the hook renames every
+  playlist name that starts with `EVE_Title` or `TITLE_mov` to `SBO_Title` in place. It gives the caller's list back
+  after the call. The streamer has copied the names by then, so it opens `Movies/SBO_Title.bk2` and loops it.
+  SB starts the title streamer at boot, before the DLL's first pass. So the DLL also hooks the streamer's tick
+  (`0x145ab9e58`, SB's tick `0x141515610`). At the first tick the hook renames the stock names in the streamer's own
+  list. If the movie playing was one of them, it calls SB's close (`0x141516c40`) and steps the index back. SB's tick
+  then opens that entry again as `SBO_Title`.
+  `sbo off` and a fault put SB's `Init` back in the slot. Without the file the slot is never swapped and SB's movie
+  stays. The log names each list the streamer gets: `title movie: SB plays <names>`.
+- Music (`online/entry/look/look.lua` over `online/entry/look/engine.lua`): `/Game/Sound/SBO/Title/Music/Title_loop`,
+  a looping SoundWave in the `zSBO_Title_P` pak. SB's music classes
+  are muted with a SoundMix while the title shows, and the loop plays at the game's Music slider times its Master
+  slider. Leaving the title fades it out over 1.5 s and lifts the mute. Without the pak, SB's music stays.
+- `python -I tools/title_audio.py --wav <loop.wav> --work <folder> --out <folder>` builds `zSBO_Title_P` with
+  `tools/sp/audio/build.py`'s project, import, cook and pack steps.
 
 ## The newest save in SBO Xion
 

@@ -216,6 +216,8 @@ status_overlay=compact
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
+# Drone light: on or off, on by default. On, EVE's drone lights the way at night, on this PC only.
+drone_light=on
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
@@ -312,7 +314,7 @@ no_pause=on
 | `quest_deny` | quest names or numbers separated by spaces or commas, at most 200 characters: quests never shared; the host's value counts | empty |
 | `shared_world` | `on` or `off`: the [shared world](../world/objects.md), experimental; doors, levers, lifts and shortcuts one player works change in the other's game too; a member's camp rest resets that area in the game of each other member there ([Camp rests in a shared area](playing-with-a-friend.md#camp-rests-in-a-shared-area)); each player's own. Both need it on | `on` |
 | `shared_story` | `on` or `off`: [story together](../story/together.md), experimental; a cutscene or a talk the host plays plays in the guest's game too, with his choices, QTE results and skips; each player's own; both need it on | `on` |
-| `hide_popups` | `on` or `off`: the game's Tutorial and Record popups (its own Settings rows) are Off while at least one other player is linked with you. Only a value that was On is turned off. Your values come back when the last player leaves, when you set it off or at `sbo off`. The game's settings file keeps your values the whole time. Turn one on in the game's Settings during online play and it stays on until you leave. Each player's own. Settings tab, Session, Hide popups online; it applies at once | `on` |
+| `hide_popups` | `on` or `off`: the game's Tutorial and Record popups (its own Settings rows) are Off while at least one other player is linked with you, and the whole time you play on the Online save. Only a value that was On is turned off. Your values come back when the last player leaves and you are not on the Online save, when you set it off or at `sbo off`. The game's settings file keeps your values the whole time. Turn one on in the game's Settings during online play and it stays on until you leave. Each player's own. Settings tab, Session, Hide popups online; it applies at once | `on` |
 | `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a coop Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive); the host's value counts for both games | `on` |
 | `spectate` | `on` or `off`: down in a shared boss fight, you [watch a living friend](../fight/enemies.md#down-in-a-boss-fight-spectate) and get up when the boss falls, changes phase or reaches an HP scene; each player's own. Settings tab, Session, Watch a friend when I fall; it applies at once | `on` |
 | `photo_sync` | `both`, `notice` or `off`: the [synced photo mode](playing-with-a-friend.md#synced-photo-mode); a pause needs `both` on both PCs | `both` |
@@ -336,6 +338,7 @@ no_pause=on
 | `status_overlay` | `off`, `compact` or `detailed`: the [status strip](interface.md#status-strip-above-the-card) above the card | `compact` |
 | `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: a Coop session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
 | `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in a Coop session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
+| `drone_light` | `on` or `off`: at night in the [day and night cycle](../world/daynight-internals.md), EVE's drone lights the ground ahead of it, up to 15 m. It comes on at dusk and goes out at dawn. The night itself stays as dark. Settings tab, Display, Drone light at night; it applies at once | `on` |
 | `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: a Coop session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
 | `shortcut_load` | `on` or `off`: lets `sbo shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-sbo-shortcut-load) as coop slot 5; it can unlock Steam achievements; no menu row | `on` |
 | `pvp_spike` | `on` or `off`: lets `sbo pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies=off`; no menu row | `on` |
@@ -443,8 +446,8 @@ name is in use (until the game restarts), while the title's Online flow is open 
 - These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look
   <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`, `sbo world`, `sbo
   scenes` and `sbo daynight` (all but `status`), `sbo weather` (all but `status` and `forecast`), `sbo bike tune`,
-  `sbo scaling` and `sbo tiers` (all but `status`), `sbo sp players`, `sbo sp clerk go`, `sbo nightop start` with
-  `noaggro` or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby hop`, `back`,
+  `sbo scaling`, `sbo tiers` and `sbo class` (all but `status`), `sbo sp players`, `sbo sp clerk go`, `sbo nightop
+  start` with `noaggro` or `nomove`, `sbo race look`, `probe` and `drive`, `sbo travel spot` and `probe`, `sbo lobby hop`, `back`,
   `view`, `seq` and `parts`, `sbo saves` (all but `probe`), `sbo gift`, `sbo xion` (all but `status`), and the test
   words `sbo fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`, `no`, `recruiter`,
   `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`, `nier`, `orcal` and
@@ -453,12 +456,12 @@ name is in use (until the game restarts), while the title's Online flow is open 
   test started before Online can still be stopped. Every other word runs as in solo.
 
 A staff member with the `dev` power of the SBO server (an admin by default) can still run the test words in Online. The
-settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers` and the rules stay refused for staff too. Her game asks
-sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs once the
-server's answer names it, at most 30 s after she typed it. Until then the console says `sbo <word> waits for the SBO
-server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the staff
-claim gets the same refusal as before, with no request. See
-[Staff tools](../online/staff.md#developer-test-words-in-online).
+settings words, `sbo bike tune`, `sbo scaling`, `sbo tiers`, `sbo class` and the rules stay refused for staff too. Her
+game asks sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs
+once the server's answer names it, at most 30 s after she typed it. Until then the console says `sbo <word> waits for
+the SBO server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the
+staff claim gets the same refusal as before, with no request. See [Staff
+tools](../online/staff.md#developer-test-words-in-online).
 
 `sbo bike tune <name> <value>` changes a riding value in solo and on the host of a Coop session. The guest of a Coop
 session reads the values only.

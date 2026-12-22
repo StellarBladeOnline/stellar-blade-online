@@ -27,7 +27,8 @@ struct PakFile {
 };
 
 // What the files add up to: the .pak files beyond the base game's, and a hash of every such .pak, .ucas and .utoc
-// (FNV-1a 64 over "path size" lines, paths in lower case with '/', sorted). names: those .pak paths, for the log.
+// (FNV-1a 64 over "path size" lines, paths in lower case with '/', sorted), framework_pak()'s left out of both. names:
+// those .pak paths, for the log, framework_pak()'s too with " (not compared)".
 struct Paks {
   uint32_t count = 0;
   uint64_t hash = 0;
@@ -86,6 +87,13 @@ inline bool base_pak(const std::string &path) {
   return !middle.empty() && std::all_of(middle.begin(), middle.end(), [](char c) { return c >= '0' && c <= '9'; });
 }
 
+// CNS 2.x's own container (DekCNS_P in LogicMods; CNS 3.0 loads from outside Content/Paks and has none): the framework,
+// no outfit, so a friend without it lacks no mod. stem: a path in lower case without its extension, or a mod_name().
+// Two players on different CNS 2.x versions get no notice either.
+inline bool framework_pak(const std::string &stem) {
+  return stem == "dekcns_p" || paks_detail::ends(stem, "/dekcns_p");
+}
+
 inline Paks digest(const std::vector<PakFile> &files) {
   std::vector<std::pair<std::string, uint64_t>> mods;
   for (const PakFile &f : files) {
@@ -97,10 +105,12 @@ inline Paks digest(const std::vector<PakFile> &files) {
   Paks out;
   out.hash = paks_detail::kFnvBasis;
   for (const auto &[path, size] : mods) {
-    out.hash = paks_detail::fnv(out.hash, path + " " + std::to_string(size) + "\n");
+    const bool compared = !framework_pak(path.substr(0, path.rfind('.')));
+    if (compared)
+      out.hash = paks_detail::fnv(out.hash, path + " " + std::to_string(size) + "\n");
     if (paks_detail::ends(path, ".pak")) {
-      out.names += (out.count ? ", " : "") + path;
-      ++out.count;
+      out.names += (out.names.empty() ? "" : ", ") + path + (compared ? "" : " (not compared)");
+      out.count += compared;
     }
   }
   return out;
@@ -147,13 +157,15 @@ inline std::vector<PakMod> mods(const std::vector<PakFile> &files) {
 }
 
 // Her mod containers against ours, by name: hers that we lack, those of one name with another hash, ours she lacks,
-// each sorted.
+// each sorted. framework_pak()'s are in none of them.
 struct ModsDiff {
   std::vector<std::string> missing, other, extra;
 };
 inline ModsDiff compare_mods(const std::map<std::string, uint64_t> &ours, const std::map<std::string, uint64_t> &hers) {
   ModsDiff d;
   for (const auto &[name, hash] : hers) {
+    if (framework_pak(name))
+      continue;
     const auto at = ours.find(name);
     if (at == ours.end())
       d.missing.push_back(name);
@@ -161,7 +173,7 @@ inline ModsDiff compare_mods(const std::map<std::string, uint64_t> &ours, const 
       d.other.push_back(name);
   }
   for (const auto &[name, hash] : ours)
-    if (!hers.count(name))
+    if (!framework_pak(name) && !hers.count(name))
       d.extra.push_back(name);
   return d;
 }

@@ -254,6 +254,8 @@ status_overlay=compact
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
+# Drone light: on or off, on by default. On, EVE's drone lights the way at night, on this PC only.
+drone_light=on
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
@@ -313,7 +315,8 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     status_overlay='compact',who_can_join='public',friends_ask='off',max_players='4',auto_coop_save='ask',
     shared_quests='on',
     quest_deny='',revive='on',cutscene_wait='on',follow_host='ask',follow_key='F7',collide='on',mod_names='on',shortcut_load='on',
-    pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',weather='on',
+    pvp_spike='on',sbo_lobby='on',shared_world='on',shared_story='on',daynight='on',daynight_dark='50',
+    drone_light='on',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
     photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
@@ -328,7 +331,7 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     hit_reactions=true,stagger_resist=true,
     photo_ghost=true,photo_name_tag=true,ui_sounds=true,chat=true,partner_bar=true,partner_arrow=true,partner_card=true,
     card_details=true,shared_quests=true,revive=true,cutscene_wait=true,collide=true,mod_names=true,shortcut_load=true,
-    pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,
+    pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,drone_light=true,
     pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
     photohunt=true,no_pause=true,spectate=true,scaling_sp=true,scaling_online=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
@@ -864,6 +867,7 @@ function Link.new(folder,fs)
     -- The status text changes() read, served by status() until settle() (main.lua, at the end of its 250 ms pass and
     -- at the top of each frame) or the next request(). nil: status() reads the file.
     local pass=nil
+    local last=nil -- The status text of the last changes() that read one; nil once it found none.
     local function send()
         if queue[1] and not fs.read(path('sbo-request.txt')) and put('sbo-request.txt',queue[1]..'\n',true) then
             table.remove(queue,1)
@@ -950,7 +954,11 @@ function Link.new(folder,fs)
     end
     function self.status()
         if pass then return pass end
-        return fs.read(status_path)
+        -- Refused while the native part replaces the file (changes() too): again at once, then the last text. A nil
+        -- here made a console command or a class tool see no save loaded.
+        local text,_,errno=fs.read(status_path)
+        if not text and errno and errno~=2 then text,_,errno=fs.read(status_path) end
+        return text or errno and errno~=2 and last or nil
     end
     function self.settle() pass=nil end
     -- A whole file of ours beside sbo-settings.txt (a race track, sbo-track-<name>.txt): its text or nil, and
@@ -1099,7 +1107,7 @@ function Link.new(folder,fs)
             return new
         end
         missed,read_once=0,text~=nil
-        pass=text
+        pass,last=text,text
         -- From the pose path's line only: a peer line before it carries a Steam name the other player chooses.
         engine=('\n'..(text or '')):match('\nengine=[^\r\n]*') or ''
         local generation,count,source=engine:match(' remote=(%d+) (%d+) (%a+)')
@@ -1126,6 +1134,8 @@ function Link.new(folder,fs)
             -- The engine line's items= carries the ask's number, new at each read: gun mode reads its rounds once a
             -- second while the rifle is out. The line is logged when anything else in it changes, the count included.
             local key=line:find('^engine=') and line:gsub(' items=%d+ ',' items=# ',1) or line
+            -- The world tiers' tw= holds the metres to each raised enemy: it moves with every step.
+            if line:find('^tiers=') then key=line:gsub(' tw=%S+',' tw=#',1) end
             now[key]=true
             if not seen[key] and not line:find('^peer=') and not line:find('^member=') and not line:find('^fight=')
                 and not line:find('^mate=') and not line:find('^vit=')
@@ -1143,7 +1153,9 @@ function Link.new(folder,fs)
                 -- Its hour and sun move each second; the native log has each change of its state.
                 and not line:find('^sky=')
                 -- The weather's amount and bolt move each 250 ms; the native log has each change of its state.
-                and not line:find('^wx=') and not line:find('^wxf=') then
+                and not line:find('^wx=') and not line:find('^wxf=')
+                -- A Burst cooldown moves it 10 times a second; its fault and its off are logged.
+                and not line:find('^burst=[%d-]') then
                 new[#new+1]=line
             end
             if line:find('^mate=') then

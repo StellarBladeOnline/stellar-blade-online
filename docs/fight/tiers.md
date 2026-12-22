@@ -45,7 +45,7 @@ From Dusk (2) on it also raises the enemies that roll nothing and the bosses:
 | Rolls no tier | The game's own stats | The line of tier 3 |
 | Rolls 1 or 2 | The line of the tier it rolled | Its own tier, with the line of tier 3 |
 | Rolls 3 to 6 | The line of the tier it rolled | Its own tier, with that tier's line |
-| A boss | The game's own stats | The boss line of tier 3, whatever tier SP has opened |
+| A boss | The game's own stats | The boss line of tier 3, HP and attack, whatever tier SP has opened (see [Story bosses](#story-bosses)) |
 | A scripted spawn, an add near a live boss, a summon | Nothing | Nothing |
 
 An enemy that rolls a tier keeps that tier's colour, speed, size, trait and pay at every difficulty tier. Its HP and
@@ -69,6 +69,9 @@ In a Coop session the host's tier counts for every player. His line then starts 
 base <n> only`. A line without it means no difficulty tier. A guest on an older SBO does not read a line with a base.
 Her game keeps the last line it read, or stays off. From this version on a guest's `UE4SS.log` says once that the host's
 line does not read. Both games need the same version: one from before the odds followed the tier rolls other tiers.
+
+From Dusk on the open world also has more enemies: see [enemy density](density.md). Those extras have no spawn row,
+so this module does not roll or raise them.
 
 It has not been tested in game.
 
@@ -121,9 +124,8 @@ A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s playe
 
 The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
 SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
-attack on paper. The HP of the boss lines is not used yet. A boss's MaxHP raise stays off until game test 6 (G3)
-shows that SB's boss triggers set at a percent of HP still fire on a raised MaxHP. Until then a boss gets its line's
-attack raise only: boss tiers 4 to 6 are +40/50/60 % attack with no HP raise.
+attack. A boss gets the HP of its line from Dusk on only, with the rules of [Story bosses](#story-bosses). With no
+difficulty tier (base 0) a boss gets its line's attack raise only.
 
 Every roll is drawn from the seed Lua sends (`tiers seed <n>`), the spawn row id and the spawn index only. Nothing a
 game counts by itself goes in. Solo the seed comes from the native part's run (the time the game started), so the
@@ -169,6 +171,62 @@ has a difficulty tier, one `tiers set <n> <hp> <atk> <e1> <e2> <e3>` per SP line
 for the boss lines up to SP's highest open tier or up to the difficulty tier), then `tiers on`, which hands the whole
 group to the job. A group sent again while on (a new seed, a tier SP opened) leaves no time off: the job keeps the last
 group until the new one is whole. `tiers off` stops the job at once.
+
+## Story bosses
+
+From Dusk (2) on a story boss gets the HP and the attack of the boss line of the save's difficulty tier, on top of its
+own actor. It keeps its own actor, script, scenes, phases and finish. Only the stats change: MaxHPRate (stat 4), the HP
+it gains with it (stat 1) and the attack rate (stat 28). It gets no colour, speed, size, trait or pay, as any plain
+raise. On Dawn it keeps the game's own stats.
+
+- **When.** Once, at full HP, after SB woke the boss (FSBActor +0x26a8 not 0): a parked boss waits for its zone event.
+  Each new actor gets its own raise, so Elder's second body gets one too.
+- **Its floors.** A boss's phase floor (`MinimumHP_95p` to `MinimumHP_0.5p`, EffectTable 1001300 to 1001322) holds a
+  percent of the MaxHP the boss had when the row started. SB can start it before the raise. So the native part puts the
+  running floor row on again in the turn of the raise and at each later change of the boss's MaxHP, fight.scaling's
+  raise among them. The row's Overlap Change ends the old one, which gives its floor back. The new one holds the same
+  percent of the raised MaxHP. Without it a 60 % floor would sit at 24 % of a MaxHP raised by 150 %. A hard hit could
+  then pass the phase line. Each percent trigger of SB (spawn-row conditions, phase stances, behaviour trees, effects
+  that end at a percent) reads the live MaxHP, so it fires at the same percent. The 1 HP hold and the finish are
+  absolute and stay as they are.
+- **Never lowered while it lives.** A boss whose MaxHP was raised keeps its raise until it dies or leaves the map, also
+  when a new group comes (another difficulty tier, `sbo tiers bosshp off`, the host's line in a Coop session). A lower
+  MaxHP would hold its HP at its old floor, above every phase line. The fight could not go on. A boss raised with
+  attack only still moves to the new line.
+- **Left out.** The prologue zone `Zone_SD_10` (every spawn row with an EventSpawnId of 1710xxxxxx, the Beholder
+  `SD_10_E_CharS_053` among them): the Beholder's trigger at 3600 HP is absolute and would fire late on a raised MaxHP.
+  Bosses there get the attack raise only. A zone that is not Public (SB's zone row +0x25 is not `Zone_Public`) holds the
+  whole census: no boss there gets a raise at all. Boss Challenge stages (zone type 5) are such zones. A summoned boss
+  (EventSpawnId 0) and a raid boss get nothing from this module. The Royal Guards are Monsters with a story event and
+  get no tier.
+- **The limit.** A boss's MaxHPRate stays below 50: SB's row 5050003 ends there. A raise that would reach it is not
+  made. The lines (0 to 10) and fight.scaling stay far below it.
+- **Coop.** Both games raise their own copy of the boss with the host's line and put its floor on again themselves.
+  The switch below is the host's for every player.
+
+`sbo tiers bosshp off` sends the boss lines with no HP for this game launch: from then on a new boss gets its attack
+raise only. `sbo tiers bosshp on` (the default at each game launch) turns it back on. `sbo tiers bosshp` says the
+state. It has not been tested in game.
+
+### Game test
+
+Back up the SaveGames folder and the files `sbo-tiers-*.txt`, `sbo-escalation-*.txt` and `sbo-settings.txt` of
+`Mods\StellarBladeOnline` first, with the game closed. Check the dates after a restore: Steam Cloud can bring a newer save
+back. Go on to a step only when the step before passed. In every step die once and reload once.
+
+0. No new code, Boss Challenge: a coop save with the boss challenges open, alone. `scaling_online` on and `sbo sp
+   players 2` double the boss's MaxHP through fight.scaling. Fight Abaddon (60 %), Tachy (75 and 45 %), Raven (60 %).
+   fight.scaling does not put the floor on again: expect the floor at about 30 % and not 60 %.
+1. `sbo raid try <boss> <tier>` on a coop save: the raid's floor after its raise, as a known good case.
+2. One story boss with this build on a save at Dusk or above: Abaddon in DED10 (`sbo replay eidos7 <0-3>`). Its MaxHP is
+   its base times (1 + the line's HP), its HP equal to it. The floor is 60 % of the new MaxHP right after. At 60 % HP
+   it stops, its phase follows within a few seconds, then 1 HP, the finish and its scene. The quest step completes.
+3. The hard cases, each from a save kept just before the fight: Tachy (scene at 45 %), Raven (its scene plays only
+   between 60 and 25 %), Elder (the second body gets its own raise and floor), Providence (two endings). Last: one fight
+   in a Coop session with a guest.
+
+A floor above the boss's MaxHP, a floor from the old MaxHP after the first turn, HP held at a floor for more than 15 s,
+a doubled MaxHP after EVE's death or 1 HP with no finish prompt: stop the test, leave the game and restore the save.
 
 ## Colours
 
@@ -288,6 +346,91 @@ matches none of the listed addresses writes `paint: a scan of ... matched none`,
 
 A class with no `EmissiveColor` parameter keeps its look. That has not been checked in game.
 
+## Remixes
+
+From Dusk (difficulty tier 2) on, some enemies of the open world spawn as a stronger body of a later area. A
+WLA_M_HedgeBoarB_01 in the Wasteland can come as a WLB_M_LurkerB_01 of the Great Desert, for example. The spawn row
+stays the game's own: its place, patrol path, respawn and death events are SB's. Only the body changes. The remix
+keeps its own CharacterTable stats (its MaxHP and attack): nothing is copied from the enemy it replaces. The
+difficulty tier's raise and a rolled tier then apply to it as to any other enemy. On Dawn every enemy is the game's
+own.
+
+The native part is `native/src/fight/tiers/remix/`. `remix.h` holds the rules and the lists and makes no game call.
+`remix_game.inc` turns SpawnRequest::Execute's call to NewActor (0x141c11e66) to its own function through the int3 pad
+0x141c11821. It changes the character ID there and nothing else. The call is swapped in one 16-byte
+compare-and-swap and swapped back after `sbo off`, a fault, world tiers off or the switch off. The function runs behind
+its own latch: the first fault ends remixes until the game restarts.
+
+A spawn can be a remix only when all of this holds:
+
+- world tiers run a group, its remix switch is on and the map's tier is Dusk or higher;
+- no net mode other than 0, no theater scene and no photo mode, also while EVE stands in a zone that is not Public;
+- its character is on the list of originals: rank Normal1 to Normal3 Monsters of the class A body (55 cm capsule
+  radius) of Eidos 7, Altess Levoire, the Wasteland, Matrix 11, the Great Desert, Abyss Levoire, Spire 4 and Eidos 9,
+  with their night variants. Start-pose and story variants are not on it;
+- its spawn row is a plain zone-entry spawn (SpawnType EnterZone) that starts active (bSpawnToActive);
+- its row has no story event (EventOnDead, EventOnBattle, EventFirstTimeOnBattle, ConditionsTrigger), no event on
+  spawning, no spawn effect, no spawn show, no tag and no AI group;
+- its row is not one of the three that a zone event or a quest also names (DED30_E_CharS_015, DED30_E_CharS_017,
+  ME_04_E_CharS_058);
+- its row's zone is a Public zone;
+- it is not within 50 m of a story boss's spawn point. A boss whose point SB has not registered is passed over. Until
+  15 December such a boss of the spawn's own zone held back every spawn of that zone: Zone_WLA_10 made no remix.
+
+Then the seed and the spawn key (EventSpawnId, SpawnIndex) decide, so every game of a Coop session picks the same body
+for the same spawn, a respawn included:
+
+| Difficulty tier | Dawn | Dusk | Eclipse | Abyss | Void | Extinction |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spawns made as a remix | 0 % | 25 % | 35 % | 45 % | 55 % | 70 % |
+| Guest bodies per area and rank | 0 | 2 | 2 | 3 | 3 | 4 |
+| Guest bodies per area (all ranks) | 0 | 3 | 4 | 5 | 6 | 8 |
+| Remixes one rank higher (elite) | 0 % | 0 % | 0 % | 10 % | 20 % | 30 % |
+
+These numbers are our own choice (15 December: remixes must be seen from Dusk on and ramp up by tier). Every value
+rises with the tier. The draws use their own salts, so they are not the tier roll. Size and speed stay with the tier
+roll: a remix gets no size of its own.
+
+The body comes from a later area with the same rank. An elite comes from the next rank (a Normal2 row gets a Normal3
+body), never two ranks higher. A Normal3 row has no elite. The guest's blueprint family (the `CH_M_NA_<nn>` of its
+class path) is never one that the original's area has: a SE_M_LumpWhite_01 for a WLA_M_LumpB_01 (both family 30) is
+no remix. For one seed each area and rank has a fixed list of guest bodies, one per family, shuffled by the seed. The
+first is stronger than the area's strongest original of that rank, so every original has a fit. A tier takes the
+first bodies of that list, and the area's three ranks share the cap above. The rank with the most originals in the
+area takes its bodies first. A higher tier only adds bodies. A spawn takes one of its slots that has more MaxHP than
+the original. With none, it keeps SB's enemy. Guests are the class A bodies of each area in `remix.h`. The
+DroidTurrets, the SunFlower and the Beholder are held back until a game test shows they walk.
+
+For Zone_WLA_10 with the seed 486492558, Normal2 gets WLB_M_LurkerB_01 and UME_M_SkullSpear_01 at Dusk, and
+UME_M_SkullSword_01 from Abyss on. Normal3 gets UME_M_SkullHammer_01, Normal1 WLB_M_LurkerA_01 from Eclipse on. The
+Great Desert, Abyss Levoire, the night areas, Spire 4 and Eidos 9 have one guest or none left after these rules.
+
+The map's tier and seed are fixed at each map load and at a new seed (a guest taking the host's group). A tier change
+in the middle of a map waits for the next load, so a respawn gets the same body on every game. Lua sends
+`tiers remix off` in the group while the switch is off. The host's line then has ` noremix` after the seed and base, so
+a guest's game follows the host's switch.
+
+A remix is made only from a body whose blueprint class is in memory. At the first fix of the tier after a load the
+native part asks SB's streamable manager (RequestAsyncLoad, as raid bosses do) for every guest body of the areas and
+ranks of the spawns recorded before it, also when none of them drew a remix. A spawn that draws a remix asks for all
+bodies of its area and rank too. One load starts a frame. A spawn whose body is not in memory yet keeps SB's enemy:
+nothing waits for a load. Once the class is found in memory the next spawns that pick it become remixes. So no body
+loads in one frame when EVE comes near. The bodies asked stay under the map tier's cap of the table above. At the cap
+a body the map does not want is let go before a new one is asked. At a map load the classes the last map did not ask
+for are let go. A class that does not load is asked again only after the next map load.
+
+`UE4SS.log` says each remix as `tiers remix: spawn <id>.<index>: <original> made as <remix>`, each class as `tiers
+remix: <name> in memory after <n> ms`, a frame over 50 ms at a guest's first make as `tiers remix: frame of <n> ms at
+the first <name>`, a body let go at the cap as `tiers remix: <name> let go for a body of this map`, the map's tier as `tiers remix: tier <n>, seed <n> until the next map load` and
+a refusal or fault once. The status line adds `rx=<on|off|dawn|held|faulted|refused> rt=<the map's tier> rs=<remixes
+made since the map load> rc=<spawns that kept their enemy while the body loaded> rr=<classes in memory>/<classes
+asked>`. `sbo tiers` and `sbo tiers remix` read them.
+
+Not known yet, to check in game: how a remix walks a patrol path made for the original, whether both games of a Coop
+session have the class in memory at the same spawn (a spawn made before the class loaded keeps SB's enemy on that game
+only, so the pair refuses it as `charId`), whether a remix near an SBO raid boss matters (raid bosses have no spawn
+row) and whether the classes alone are enough to avoid a frame gap. It has not been tested in game.
+
 ## Pay
 
 A kill pays once. The first kill of a spawn pays in full: the seeds of the table above, a boss `10 x n` for boss tier
@@ -311,7 +454,9 @@ yet, the first kills and the cap's lines of the last hour.
 | `sbo tiers on` / `sbo tiers off` | This save's setting |
 | `sbo tiers pay` | Pays the open kills now |
 | `sbo tiers force <1-6\|boss>` | The next spawn that can roll gets that tier (a test word) |
+| `sbo tiers remix` / `sbo tiers remix <on\|off>` | The [remixes](#remixes)' line, or their switch for this game launch. On by default. In a Coop session the host's switch counts |
 | `sbo tiers trait` / `sbo tiers trait <name> <on\|off>` | The tier traits' switches, for this game launch |
+| `sbo tiers bosshp` / `sbo tiers bosshp <on\|off>` | The story bosses' HP raise from Dusk on, for this game launch (on by default): see [Story bosses](#story-bosses) |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
 setting over, says why the tiers are off or held, or pays now. The reasons are in the menu's language
@@ -321,8 +466,9 @@ setting over, says why the tiers are off or held, or pays now. The reasons are i
 
 `tests/lua/fight/tiers/`: `pay_test` (the journal, first kills, the cap, the batches), `tiers_test` (on and off, the
 lines one a pass with no `tiers off` before a group, the seed of each game launch, `near` while the pair is linked, the
-host's line in a Coop session and a guest's game running it, the difficulty tier with world tiers on and off, the kill
-intake, the `tc=` list handed to paint), `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore,
+host's line in a Coop session and a guest's game running it, the difficulty tier with world tiers on and off, the remix
+switch in the group and on the host's line, the remix line, the kill intake, the `tc=` list handed to paint, `bosshp
+off` sending the boss lines with no HP, solo and in the host's line), `paint_test` (the colour per tier, 4 paints a pass, held, off, the 8 s restore,
 the slot-0 repaint, a mesh made again), `commands_test`, `ui/page_test`, `wiring_test` and `off_test`.
 `tests/native/fight/tiers/tiers_test.cpp` checks the native rules: the chance and the odds of each difficulty tier, no
 lower tier at a higher one, the same tier on every game for one seed whatever each game rolled before, a new seed and
@@ -330,6 +476,13 @@ new lines moving each raise in place to the stats of a fresh raise, a hurt enemy
 and new lines, a dying enemy keeping its tier for its pay, a guest with a solo history ending with the host's tiers and
 stats, the float adds that land a rate on its target, no cap on the raised enemies, the staged group, a missing tier
 line, the difficulty tier's plain raises, a rolled tier kept with the higher line, Dawn with no plain raise and no boss
-raise, a boss's attack raise with its MaxHP raise off, the raise that multiplies with the player count, the boss
-hold-back by spawn places, the 50 m kill while the pair is linked and none solo.
+raise, a boss's attack raise with no difficulty tier, the raise that multiplies with the player count, the boss
+hold-back by spawn places, the 50 m kill while the pair is linked and none solo. The story bosses: the HP raise from
+Dusk on only, not with bosshp off, not in the prologue zone, not at the MaxHPRate limit, a live raised boss that keeps
+its raise under a new group and the floor put on again once after the raise and at each change of MaxHP.
+`tests/native/fight/tiers/remix/remix_test.cpp` checks the remixes: each row rule on fake row blocks, none on Dawn,
+the rate of each tier, the same body for one seed and spawn key, a higher tier never taking a remix away, the draw
+apart from the tier roll, one body per area and rank from a later area, rank kept, a stronger body with another
+appearance, the boss hold-back, the hold for a cutscene or photo mode in any zone, the patched block, the pad and
+the patch state.
 `tests/native/fight/tiers/beat_test.cpp` checks the job's arm, its beat, the stale and doubled runs and its latch.

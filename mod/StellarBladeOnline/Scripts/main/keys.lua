@@ -35,9 +35,9 @@ local print,log=M.print,M.log
 -- bind can take, comes through the native part (main/input.lua's pad_event, each frame): D-pad Right held 1 s opens the
 -- function wheel (its Chat opens the chat keyboard), the D-pad or the left stick, A and B navigate the join
 -- popups, the menu and the coop saves' question, B closes the chat's box and the code box. emote_key opens the emote
--- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q and A (the previous page), E (the
--- next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other key of ours does
--- nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
+-- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q (A on an AZERTY keyboard: the
+-- previous page), E (the next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other
+-- key of ours does nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
 -- (closet/equip/page.lua, M.closet_equip.shown, read off the game thread), the arrows, Space, Enter, G, Esc and the
 -- mouse buttons go to it before anything else, on the game thread: the arrows as up, down, left and right (the Right
 -- arrow is the Colour key; in the camera mode Left and Right move the light), Space and Enter as select, G as fav, Esc
@@ -92,6 +92,7 @@ if M.settings then
                 elseif M.lobby.is_open() then
                     if M.lobby.is_open()~='popup' then M.lobby_room() end
                 elseif M.open_screen() then M.open_screen().close()
+                elseif M.phone.press(os.clock()) then -- SB's camp phone screen: closed, then the coop line.
                 elseif M.sbo.in_lobby() and not M.menu.is_open() then M.lobby_key()
                 elseif M.lift_press() then -- The Xion lift rides (main/input.lua).
                 elseif M.spot_press() then -- A module's page at its spot (main/input.lua).
@@ -194,8 +195,13 @@ if M.settings then
             elseif M.pause_tab.page_shown() then -- The pause menu's Online page: its words only.
                 if nav[2] then ExecuteInGameThread(function() M.pause_tab.nav(nav[2],os.clock()) end) end
             elseif M.wheel.is_open() then -- Its pages only.
-                local word=nav[1]=='E' and 'tab_right' or (nav[1]=='Q' or nav[1]=='A') and 'tab_left' or nil
-                if word then ExecuteInGameThread(function() M.wheel.nav(word) end) end
+                if nav[1]=='E' then ExecuteInGameThread(function() M.wheel.nav('tab_right') end)
+                elseif nav[1]=='Q' or nav[1]=='A' then
+                    -- The other of the two walks EVE left. kit.azerty() is read on the game thread only.
+                    ExecuteInGameThread(function()
+                        if nav[1]==(M.kit.azerty() and 'A' or 'Q') then M.wheel.nav('tab_left') end
+                    end)
+                end
             -- The host's question opens on its own: the arrows only, never W, S or Space (walking, jumping, the menu).
             elseif M.approval.is_open() then
                 if nav[1]:find('_ARROW$') then ExecuteInGameThread(function() M.approval.nav(nav[2]) end) end
@@ -226,7 +232,14 @@ if M.settings then
             {'V','light_next'},{'P','picture'},{'PAGE_UP','light_raise'},{'PAGE_DOWN','light_lower'},
             {'N','preset_save'},{'X','colour'}}) do
         bind(cam[1],cam[3],function()
-            if M.sanction_card.is_open() or not M.closet_equip.shown() then return end
+            if M.sanction_card.is_open() then return end
+            -- C off the Equipment page: fight.classes' class_skills_key, which opens the class tree screen on SB's
+            -- Skills page (the pause menu's tab 5) and checks that page itself on the game thread. SB's Skills logic
+            -- reads no C (FUN_14bdfb7e0, build 26123051). One bind a key: UE4SS's bind of C is this one.
+            if cam[1]=='C' and not M.closet_equip.shown() and M.class_skills_key then
+                return ExecuteInGameThread(function() M.class_skills_key() end)
+            end
+            if not M.closet_equip.shown() then return end
             ExecuteInGameThread(function()
                 if cam[3] then shifted[cam[1]]=os.clock()
                 elseif shifted[cam[1]] and os.clock()-shifted[cam[1]]<0.2 then return end
@@ -270,13 +283,18 @@ if M.settings then
             if screen and screen==M.entry_flow and not screen.typing() then screen.nav('delete') end
         end)
     end)
-    -- Tab in the open chat box (online/session/chat.lua's replies): its quick strip shown, or hidden again. Nothing
-    -- under one of our screens or anywhere else (Tab is the game's then).
+    -- Tab in the open chat box (online/session/chat.lua's replies): its quick strip shown, or hidden again. On the
+    -- character creator its next text box (next_field: the title's Identity). Nothing under another of our screens or
+    -- anywhere else (Tab is the game's then).
     bind('TAB',nil,function()
         if M.box.is_open() and not (M.sanction_card.is_open() or M.pause_tab.page_shown() or M.wheel.is_open()
                 or M.approval.is_open() or M.lobby.is_open() or M.open_screen() or M.saves_ui.is_open()
                 or M.code_box.is_open()) then
             ExecuteInGameThread(M.box.replies)
+        elseif M.character_creator.is_open() and not M.sanction_card.is_open() then
+            ExecuteInGameThread(function()
+                if M.open_screen()==M.character_creator then M.character_creator.nav('next_field') end
+            end)
         end
     end)
     -- A left click answers a join popup with the button under the mouse while one is open, else it is the lobby's

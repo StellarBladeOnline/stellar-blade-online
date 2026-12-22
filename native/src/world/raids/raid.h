@@ -41,6 +41,9 @@ constexpr float kMaxRate = 50;       // catalogue hp and atk rates: 0 to 50
 // FSBActor stats (fight/tiers/tiers.h reads the same): 1 HP; 4 MaxHPRate, MaxHP = (1 + stat 4) x stat 3 (SetStat
 // 0x141a68770) with the raise added to HP too; 28 PhysicAttackRate, which derives stat 26.
 constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatAttackRate = 28;
+// Read for the fight's log lines: 2 MaxHP (FSBActor +0x120) and 26 PhysicAttackPower (+0x180), which is
+// (1 + stat 28) x stat 27. SetStat 0x141a68770 writes both.
+constexpr int kStatMaxHp = 2, kStatAttack = 26;
 
 // The death rule: 4 (Despawn) and 5 (Destroy) also follow a plain despawn, so they are not a kill.
 inline bool dead(int32_t life) { return life == kLifeDead; }
@@ -57,6 +60,81 @@ inline float body_time(float left, int32_t char_id, bool covers) {
   const float most = char_id != kTachy ? kMaxBody : covers ? kTachyBody : kTachyBare;
   return left > most ? most : left;
 }
+
+// Five raid bosses need help at a floor. Four of them cannot die alone: a MinimumHP row holds their HP. What ends it is
+// the story's, which a raid has not. The watch puts the game's own row on such a boss while its HP is at its floor
+// (stat 107 of game/types.h):
+// - Providence (RL_B_ExoSuit_001): the last steps of its M_ExoSuit_AreaExplosion put MinimumHP_30p on it. Only the
+//   stance M_ExoSuit_Phase3 ends that row, and it starts below 30 %: FUN_141a66760 (check 2, UnderRate) asks for HP
+//   (FSBActor +0x11c) / MaxHP (+0x120) strictly under 30 x 0.01 (0x14674f354). The story plays a scene there
+//   (game/boss_rows.h's Nest_10 rows). MinimumHP_Dispel lets the next hit take it below.
+// - Raven (RL_B_Raven_001): M_Raven_PhaseChange starts her phase 2, whose stance ends the floor. A scene puts it.
+// - Scarlet (RL_B_Scarlet_001): M_Scarlet_PhaseChangeStart opens the skills that end in her phase 2. An event puts it
+//   (NK_Boss_Scarlet_E_ActorEff_003). It lasts 90 s, so it comes again should she not get through them in that time.
+//   Her phase 2 puts MinimumHP_5p, which no row ends: the story plays her last scene there.
+// - Mann (CHAL_XION_M_Mann_01): M_Mann_PhaseChange starts his phase 2, whose skill M_Mann_PhaseChange ends his last
+//   floor. An event puts it (Xion_Boss_Mann_E_ActorEff_006).
+// - The Unidentified Naytiba (RL_B_RavenBeast_001): at the 40 % floor of its phase 2 its own skill
+//   M_RavenBeast_PhaseChange3 starts phase 3 and moves EVE to a place of the story arena, where she falls to her death
+//   in a raid. So the row of phase 3 comes first. Its stance ends the floor.
+// Mann and the two Royal Guards stand at 1 HP after that: their rows carry Passive_Immortal, whose end is the story's
+// as well. Passive_Immortal_Dispel ends it, as EVE's backstab does: the next hit kills.
+// The others end their floors with their own skills. IDs: EffectTable and CharacterTable of build 26123051.
+struct Phase {
+  int32_t char_id, put; // put: the row, not put again while it runs
+  int32_t then;         // the row of the phase it leads to: none is put once this one runs. 0: none
+  int32_t in;           // the row of the phase it is for: none is put before. 0: any
+  float most;           // of MaxHP: no higher floor is ended
+};
+constexpr int32_t kFloorDispel = 1001323; // MinimumHP_Dispel: ends every row with the flag MinimumHP
+constexpr int32_t kImmortal = 2001100;    // Passive_Immortal: no hit takes it below 1 HP
+constexpr int32_t kImmortalEnd = 2001104; // Passive_Immortal_Dispel
+constexpr Phase kPhases[] = {
+    {985040120, kFloorDispel, 0, 0, 0.305f}, // over its last floor (30 %), under the one before (31 %)
+    {985040119, 5053001, 0, 0, 1},
+    {985040122, 5961992, 5961001, 0, 1}, // then: M_Scarlet_Phase2
+    {985040122, kFloorDispel, 0, 5961001, 0.055f},
+    {205901000, 5901018, 0, 0, 1},
+    {985040118, 5042002, 5042002, 5042001, 0.405f}, // M_RavenBeast_Phase2 to M_RavenBeast_Phase3
+};
+constexpr uint64_t kHeldMs = 1000; // between two of them, should SB refuse one
+// The row to put on a boss at its floor or at 1 HP, 0 for none. runs(id): that effect row runs on it.
+template <class Runs> int32_t phase_row(int32_t char_id, float hp, float floor, float max_hp, Runs &&runs) {
+  if (hp > 0 && hp <= 1 && runs(kImmortal))
+    return kImmortalEnd;
+  if (!(hp > 0 && floor > 0 && hp <= floor))
+    return 0;
+  for (const Phase &p : kPhases)
+    if (p.char_id == char_id && floor <= max_hp * p.most && !runs(p.put) && !(p.then && runs(p.then)) &&
+        (!p.in || runs(p.in)))
+      return p.put;
+  return 0;
+}
+// The Unidentified Naytiba (RL_B_RavenBeast_001) flies off once in each of its phases 2 and 3 (its skill
+// M_RavenBeast_FlyRoutine1) and fires three orbs at the place it stands on. Its stance takes no damage in that time.
+// All three shot down: M_RavenBeast_FlyRoutine1_Dispel ends the stance and it falls, stunned. All three landed on it:
+// its kill strike. In a raid it flies to its story arena and zones/home.lua puts it back, where no orb lands. So it
+// gets the row of three orbs shot down.
+// IDs: CharacterTable and EffectTable of build 26123051. EffectCombinationTable 500020 and 500021 count the orbs.
+constexpr int32_t kOrbBoss = 985040118;
+constexpr int32_t kOrbsOut = 5042226;  // M_RavenBeast_FlyRoutine1FX: on from the shot to the stance's end
+constexpr int32_t kOrbsShot = 5042229; // M_RavenBeast_FlyRoutine1_Dispel
+constexpr float kOrbsMissCm = 2000;    // from the place it fired at
+struct Orbs {
+  bool out = false;
+  float at[2] = {};
+  // Each turn. running: kOrbsOut is on it. pos: its place now. True while its orbs cannot reach it.
+  bool missed(bool running, const float *pos) {
+    if (running && !out)
+      at[0] = pos[0], at[1] = pos[1];
+    out = running;
+    return out && std::hypot(pos[0] - at[0], pos[1] - at[1]) > kOrbsMissCm;
+  }
+};
+// MinimumHP_95p to MinimumHP_0.5p: each holds a percentage of the MaxHP its boss has when the row starts.
+// SB puts a boss's first one on at its spawn, before the raid's raise, so it goes on once more after the raise.
+constexpr int32_t kFirstFloor = 1001300, kLastFloor = 1001322;
+inline bool floor_row(int32_t id) { return id >= kFirstFloor && id <= kLastFloor; }
 
 // What Tachy's body does in that time: she goes down with a show of her own animation, then goes away under
 // M_Common_WarpLarge, the despawn show SB plays for other large monsters.
@@ -309,6 +387,38 @@ struct Seen {
   int32_t life = 0;         // FSBActor +0x2600
   int32_t hp = 0;           // stat 1
   uint32_t last_player = 0; // logic actor +0x638
+};
+
+// The log's two lines of one boss's fight: once it is up with its raise in its stats, and once it ends.
+struct Fight {
+  uint32_t guid = 0; // the boss the first line told of, 0 for none
+  uint64_t since = 0;
+  float max_hp = 0, attack = 0, eve = 0; // stats 2 and 26 and EVE's stat 2 at the last read; 0: not read
+  // One turn's read of the boss alive. The first line, or "".
+  std::string up(uint32_t g, int tier, float hp, float atk, float eve_hp, uint64_t now_ms) {
+    const bool first = g != guid;
+    if (first)
+      since = now_ms, eve = 0;
+    guid = g, max_hp = hp, attack = atk;
+    if (eve_hp > 0)
+      eve = eve_hp; // A turn that does not find her keeps the last one.
+    return first ? "raid boss " + std::to_string(g) + " up: raid tier " + std::to_string(tier) + ", " + numbers() : "";
+  }
+  // The boss the first line told of is over (how: killed, or gone and why). The last line, or "" without a first.
+  std::string over(const std::string &how, uint64_t now_ms) {
+    if (!guid)
+      return "";
+    const std::string line = "raid boss " + std::to_string(guid) + " " + how + " after " +
+                             std::to_string((now_ms - since) / 1000) + " s: " + numbers();
+    guid = 0;
+    return line;
+  }
+
+private:
+  static std::string whole(float v) { return v > 0 ? std::to_string(std::llround(v)) : "unread"; }
+  std::string numbers() const {
+    return "MaxHP " + whole(max_hp) + ", attack " + whole(attack) + " (stat 26), EVE's MaxHP " + whole(eve);
+  }
 };
 
 class Raid {

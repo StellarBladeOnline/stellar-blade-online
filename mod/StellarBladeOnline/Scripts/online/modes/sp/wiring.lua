@@ -19,6 +19,7 @@
 -- The world export (sp_world): SP's world tier lines and their pay through this save's ledger, for fight.tiers.
 -- The raid export (sp_raid): SP's raid lines, the one ledger, the way out of SBO Xion and the arena trip, for
 -- world.raids.
+-- The class export (sp_class): the wallet and the spend of a class respec through the one ledger, for fight.classes.
 -- The waiting notice (ui/notice.lua) is a line on the screen's right edge in a solo run while we host with no one linked.
 -- The party export (sp_party): the player count (a fake one from sbo sp players), the run's phase and SP's wave file.
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
@@ -36,7 +37,8 @@
 -- installed SP.
 return {
 uses={'online.entry','online.modes.nightop','online.lobby','world.maps.sboxion','world.raids'},
-exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu','sp_wheel'},
+exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_class','sp_tour','sp_party','sp_frame','sp_menu',
+    'sp_wheel'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
@@ -90,7 +92,7 @@ local online_economy=Online.new({
 local economy={}
 for _,k in ipairs({'ids','tick','pay','busy','world_pay','points','raid_pay','raid_spend','ledger_keys','raid_result',
     'seeds','catalogue','tiers','world','raids','installed','list','shelf','won','shop','buy','check','run_id','request',
-    'requested','ended','unrequest','ask','abandon','opened'}) do
+    'requested','ended','unrequest','ask','abandon','opened','class_spend','tour_pay'}) do
     economy[k]=function(...)
         local e=M.online() and online_economy or local_economy
         if not e[k] then return nil,Online.NOT_HERE end
@@ -256,12 +258,18 @@ M.sp_raid={list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay
         return id,why
     end,
     result=economy.raid_result}
+-- fight.classes' view: points() the wallet or nil and why; spend(key, amount) a respec's class-respec-<class>-<n>
+-- line through the one ledger (a key already done gives the total and already bought); busy() as sp_world's.
+M.sp_class={points=economy.points,spend=economy.class_spend,busy=economy.busy}
+-- The guide's view (online.tour): installed() SP with its SBO mode is here, pay(amount) Lily's one gift on this save.
+M.sp_tour={installed=function() return economy.installed()==true end,pay=economy.tour_pay}
 -- The party's view (online.group reads it): n() the players, in_run() true while the run's phase is run, wave() SP's
 -- sbo-wave.txt as {run, wave, seq, state, down} or nil, party() our party id while in a run (FNV-1a 32 of the run id
 -- its players share, as a member's vitals carry hers: core/link.lua's party), else 0, all_down(on) online.group's
 -- all-down on the host (the head's fail=alldown), revived() online.group's teammate revive of us (the head's rev=<k>).
+-- fight.classes reads in_run() and tier(), the run's tier (nil out of a run or unread).
 M.sp_party={n=M.sp.n,in_run=function() return run.state().phase=='run' end,wave=M.sp.wave,party=run.party,
-    all_down=M.sp.all_down,revived=M.sp.revived}
+    tier=function() local s=run.state() return s.phase=='run' and s.tier or nil end,all_down=M.sp.all_down,revived=M.sp.revived}
 -- The SP clerk, logging [SP] lines: each 250 ms after the relay's pass (main/pass.lua ticks M.sp), after sbo off too.
 local Clerk=require('online.modes.sp.xion.clerk')
 local raid_page=require('main.loader').get(M,'world.raids','raid_page')

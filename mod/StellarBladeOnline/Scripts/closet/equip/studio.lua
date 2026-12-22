@@ -254,7 +254,7 @@ function Studio.new(o)
     local function comrade(kind,palette,store)
         local c={kind=kind,name=Comrades[kind].name,comp=Comrades[kind].body}
         c.store=type(store)=='table' and store or {save=function() end,load=function() end,clear=function() end}
-        c.worn=(c.store.load() or ''):match('^%s*(%S+)') -- Its closet choice, kept in its file.
+        c.worn=(c.store.load() or ''):match('^%s*(%S.-)%s*$') -- Its kept closet choice: the name may hold spaces.
         c.options,c.answers=o.options.painter()
         c.colour=palette.painter(c.answers)
         c.body_of=function(a) return a[c.comp] end

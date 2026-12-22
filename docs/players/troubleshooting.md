@@ -194,7 +194,8 @@ For the host:
 Only the body and the hair have a base-suit fallback. One of them falls back when your PC cannot load its mesh (a DLC
 you do not own, a mod you lack), when its path is outside the game's character folders and none of your CNS packs
 declares it, or when its bones differ. Any other part whose mesh has other bones is drawn on that mesh, its bones
-matched by name; one that cannot be loaded is left out, with the parts that follow it. The `Ghost ... built` line in
+matched by name. It is left out when no bone name matches (the line then says `(0 of <n> bones follow), left out`) or
+when its mesh cannot be loaded, with the parts that follow it. The `Ghost ... built` line in
 `UE4SS.log` counts the parts on the base suit and those left out, and gives each one's reason, such as `missing` or
 `not declared by your CNS packs or a mod you both have`. `sbo basesuit` may also be on: run it again to go back.
 
@@ -811,8 +812,9 @@ Following the host is for the guest, on a coop save, with `follow_host` not `off
   (`the native part refused: <why>`), or the warp never started 10 s after the game took the call (`refused:stuck`).
   After a warp that never started, the travel stays off on that map until you change map. A fault turns the travel off
   until the game restarts (`travel off: fault ...` in `sbo-link.log`).
-- No notice at all: `follow_host=off`, `follow_key=none` (use `sbo travel host`), you are the host, your own save is
-  loaded, or the host is within 150 m of you on your map. Press F7 and read the `travel refused:` line.
+- No notice at all: `follow_host=off`, `follow_key=none` (use `sbo travel host`), you are the host, you are in a
+  match lobby (`not a guest in a session`), your own save is loaded, or the host is within 150 m of you on your map.
+  Press F7 and read the `travel refused:` line.
 - A second F7 within 2.5 s is refused in the log only (`one request to the host each 2.5 s`).
 - F7 within 5 m of the host is refused in the log only (`the host is within 5 m`). With his ghost hidden or not yet
   placed, the log says `the host's place on this map is unknown`.
@@ -933,12 +935,15 @@ Every 60 s, `sbo-link.log` gets these lines for diagnosing performance problems:
   the gaps over 100 ms.
 - `stream, last 60 s: ...`, while poses flow: poses sent (count, rate, the highest cap among the members as
   `link cap <n>`, size, KB/s; keyframes, deltas and their mean size, and frames held back by the 192 KiB/s byte budget),
-  tables in and refused, poses received, foreign (of no table, or of one the ghost is not built on yet), malformed and
-  rejected, keyless (deltas whose keyframe was lost), losses, stalls, the one-way delay, and poses drawn and written.
-  Between two PCs the one-way delay includes the offset between their clocks, so the value means nothing there. At 60
-  poses a second a lost keyframe leaves a gap of about 270 ms, so it also counts as one stall, and the deltas dropped
-  with it count as both keyless and missing. In a match lobby the deltas a sender skips for your cap also count as
-  missing, because the playback counts each gap in the sequence numbers as lost.
+  tables in and refused, poses received, foreign, malformed and rejected, keyless (deltas whose keyframe was lost),
+  losses, stalls, the delay over the fastest pose, and poses drawn and written. Foreign poses are not drawn. The line
+  gives the count for each reason: `no ghost for the slot` (no table came, or its ghost is not built yet), `of another
+  table` (the ghost is built on another one, as just after an outfit change) and `no session` (no table at all).
+  `<n> ms over the fastest pose` is the mean extra delay of a pose against the fastest one lately, so it shows the
+  jitter. The delay itself cannot be read between two PCs, whose clocks differ. At 60 poses a second a lost
+  keyframe leaves a gap of about 270 ms, so it also counts as one stall. The deltas dropped with it count as both
+  keyless and missing. In a match lobby the deltas a sender skips for your cap also count as missing, because
+  the playback counts each gap in the sequence numbers as lost.
 - `<name>, last 60 s: ...`, per linked friend: channel 1 traffic, drops, failed sends with the last Steam result (25
   means its send buffer is full), ping RTT and loss, and Steam's view of the session.
 - `link, last 60 s: <p> passes, <f> full receive batches (16 messages)`: the link's passes (one every 5 ms while

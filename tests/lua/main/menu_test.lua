@@ -414,6 +414,12 @@ key('RETURN')
 assert(settings_text:find('\ndaynight=off\n',1,true) and select(2,focus())=='Off' and #asked==day_asks
     and logged('menu: daynight=off saved in sbo-settings.txt'))
 key('RETURN'); assert(settings_text:find('\ndaynight=on\n',1,true) and select(2,focus())=='On')
+-- Drone light at night: likewise; the module reads the same settings table at its next pass.
+to('Drone light at night'); assert(select(2,focus())=='On' and dn.o.settings.drone_light==true)
+key('RETURN')
+assert(settings_text:find('\ndrone_light=off\n',1,true) and select(2,focus())=='Off' and dn.o.settings.drone_light==false
+    and #asked==day_asks)
+key('RETURN'); assert(settings_text:find('\ndrone_light=on\n',1,true) and dn.o.settings.drone_light==true)
 -- The Online tab: On by default; a change is saved at once and the next 250 ms pass asks the native part pausetab off
 -- or on (ui/kit/pause_tab.lua's slow; the fixture's stand-in asks as it does).
 to('Online tab in the pause menu'); assert(select(2,focus())=='On')
@@ -1025,12 +1031,12 @@ end)()
     clock=clock+1
     in_world,kit_ready=false,false
 end)()
--- Survival Protocol's spots in SBO Xion (online/modes/sp/xion/spots.lua for real; its coordinates made up here): at
--- the cabinet the hint reads "F5  Survival Protocol" and F5 or View held opens SP's own menu (online/modes/sp/ui/menu.lua)
--- on PROTOCOL; at the vending kiosk "F5  Beta Seeds shop" and REWARDS. F5 or View held again closes it. Away from the shipped spots, out of
--- reach or without SP: no hint and F5 opens the Online tab. The spots come in main/input.lua's order: SP's first, then
--- the raid kiosk (a made-up export here), which takes the hint and the press only where SP's spots do not. A spot that
--- raises is logged once; the others go on.
+-- Survival Protocol's spots in SBO Xion (online/modes/sp/xion/spots.lua for real; its coordinates made up here): at the
+-- cabinet the hint reads "F  Survival Protocol" (SB's interact key: no glyph in the fixture) and F5 or View held opens
+-- SP's own menu (online/modes/sp/ui/menu.lua) on PROTOCOL; at the vending kiosk "F  Beta Seeds shop" and REWARDS. F5 or
+-- View held again closes it. Away from the shipped spots, out of reach or without SP: no hint and F5 opens the Online
+-- tab. The spots come in main/input.lua's order: SP's first, then the raid kiosk (a made-up export here), which takes
+-- the hint and the press only where SP's spots do not. A spot that raises is logged once; the others go on.
 ;(function()
     local Spots=require('online.modes.sp.xion.spots')
     local Loader=require('main.loader')
@@ -1065,32 +1071,55 @@ end)()
     clock=clock+1; frames() -- The SBO menu gives the input back.
     Spots.LIST[1].at,Spots.LIST[2].at={1000,2000,-100},{1600,2000,-100}
     quarter()
-    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Survival Protocol',kit_views.line_hint.text.s)
+    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F  Survival Protocol',kit_views.line_hint.text.s)
     key('F5'); quarter()
     assert(sp_on('protocol') and not kit_shown.line_hint,'F5 at the cabinet: SP\'s menu on PROTOCOL, the hint hidden')
     key('F5'); assert(not M.sp_menu.is_open(),'F5 closes it'); frames()
     pad(7); assert(sp_on('protocol'),'View held: the same tab')
     pad(7); assert(not M.sp_menu.is_open(),'View held closes it'); frames()
     bt.me.at.X=1600; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Beta Seeds shop',kit_views.line_hint.text.s)
+    assert(kit_views.line_hint.text.s=='F  Beta Seeds shop',kit_views.line_hint.text.s)
     key('F5'); assert(sp_on('rewards'),'F5 at the vending kiosk: SP\'s menu on REWARDS')
     key('F5'); frames()
     bt.me.at.X=3000; quarter(); assert(not kit_shown.line_hint,'Out of reach: no hint')
     key('F5'); assert(tabs():find('Online*',1,true),tabs()); key('F5'); clock=clock+1
     bt.me.at.X=1000; disk.files[CATALOGUE]=nil; clock=clock+2.5; quarter()
     assert(not kit_shown.line_hint,'Without SP: no hint')
-    key('F5'); assert(tabs()=='Online*|Shop|Settings|Help',tabs()); key('F5')
+    -- Lily's guide keeps the Modes tab on this coop save (steamid=7), alone there without SP.
+    key('F5'); assert(tabs()=='Online*|Shop|Modes|Settings|Help',tabs()); key('F5')
     -- The raid kiosk, after SP's spots: where they give no hint, its own shows and its press is taken.
     local kiosk={hint=function() return {say=function() return 'Raid kiosk' end} end,presses=0}
     function kiosk.press() kiosk.presses=kiosk.presses+1; return true end
     M.raid_kiosk=kiosk
     clock=clock+1; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Raid kiosk',kit_views.line_hint.text.s)
+    assert(kit_views.line_hint.text.s=='F  Raid kiosk',kit_views.line_hint.text.s)
     key('F5'); assert(kiosk.presses==1 and not M.menu.is_open(),'The kiosk took the press')
     pad(7); assert(kiosk.presses==2 and not M.menu.is_open(),'View held: the kiosk took it too')
+    -- SB's interact button: F here (the fake library gives no key: SB's default) at the kiosk is the kiosk's press;
+    -- while SB's gate reads 1 (an interactable of SB's in reach) it is SB's alone, logged.
+    local down=false
+    cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='F' end
+    loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and not M.menu.is_open(),'F at the kiosk: its press')
+    cv.PC.InputActionStateMap={ForEach=function(_,f) f('Interaction_Key',1) end}
+    down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and logged('interact: press left to SB (SB has an interactable in reach)'),
+        'SB\'s prompt wins')
+    -- The right trigger is the bike's drift (drift_keys) and sbo fly's fly key: on the bike or in flight a press is
+    -- never the kiosk's.
+    cv.PC.InputActionStateMap=nil
+    local riding,active=M.riding,M.flight.active
+    M.riding=function() return true end
+    down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and logged('interact: press left to SB (EVE rides the bike)'),'On the bike: no press')
+    M.riding,M.flight.active=riding,function() return true end
+    down=true; loops[1].f(); down=false; loops[1].f()
+    assert(kiosk.presses==3 and logged('interact: press left to SB (EVE flies)'),'In flight: no press')
+    M.flight.active=active
+    cv.PC.IsInputKeyDown,cv.PC.InputActionStateMap=nil,nil
     disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\n'; clock=clock+2.5; quarter()
-    assert(kit_views.line_hint.text.s=='F5  Survival Protocol','SP\'s spot comes first')
-    key('F5'); assert(sp_on('protocol') and kiosk.presses==2); key('F5'); frames()
+    assert(kit_views.line_hint.text.s=='F  Survival Protocol','SP\'s spot comes first')
+    key('F5'); assert(sp_on('protocol') and kiosk.presses==3); key('F5'); frames()
     local said=#printed
     kiosk.hint=function() error('kiosk boom',0) end
     bt.me.at.X=3000; quarter(); quarter()
@@ -1101,5 +1130,47 @@ end)()
     disk.files[CATALOGUE]=nil
     Spots.LIST[1].at,Spots.LIST[2].at=shipped[1],shipped[2]
     in_world,kit_ready,status_text,bt.me=false,false,plain,{at={X=0,Y=0,Z=0},map='/game/e04'}
+end)()
+-- SB's camp phone screen at a booth (online/session/phone.lua, the native part's sbo_phone and sbo_phone_close): the
+-- hint over it while the game is paused, R2 (the pad's event 17, R2 being SB's interact key by default) or F5 closes
+-- SB's screen with SB's Cancel once a pass saw it open, then the SBO menu opens on its Online tab once it reads
+-- closed. The R2 press that opened the screen stays SB's. Away from a booth: no read.
+;(function()
+    local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
+    settings_text,status_text,link_mode,saves_info,at_title,photo_mode='',plain,'none',{},false,false
+    bt.world={{class='Env_Camp_TeleportMachine_C',id='Xion_10_EnvS_016',at={X=250,Y=0,Z=0}}}
+    bt.me,bt.scans={at={X=0,Y=0,Z=0},map='/game/e04'},0
+    ph.answer,ph.calls,phc.answer,phc.calls=1,0,1,0
+    load_main(true)
+    in_world,kit_ready=true,true; quarter(); quarter()
+    assert(ph.calls>0 and kit_views.line_hint.text.s=='F5  Coop line','At the booth: read, the booth hint')
+    -- R2 opens SB's screen (its world paused): the press is SB's, no close.
+    pad(17); assert(phc.calls==0 and not kit_shown.sbo_menu,"The R2 that opens the screen is SB's")
+    ph.answer,kit_paused=2,true; quarter()
+    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Coop line',"The hint over SB's screen")
+    -- R2 again: SB's Cancel, then the SBO menu once the screen reads closed.
+    clock=clock+0.1; pad(17)
+    assert(phc.calls==1 and logged('phone: close asked: asked') and not kit_shown.sbo_menu,"R2: SB's close asked")
+    pad(17); assert(phc.calls==1,'One close ask')
+    ph.answer=3; quarter(); assert(not kit_shown.sbo_menu,'Closing: nothing yet')
+    ph.answer,kit_paused=1,false; quarter()
+    assert(kit_shown.sbo_menu and tabs()=='Online*|Shop|Settings|Help'
+        and logged("phone: SB's phone screen closed: coop line"),'Closed: the coop line')
+    key('ESCAPE'); quarter()
+    -- F5 over the screen does the same.
+    ph.answer,kit_paused=2,true; quarter(); clock=clock+0.1
+    key('F5'); assert(phc.calls==2 and not kit_shown.sbo_menu,"F5: SB's close asked")
+    ph.answer,kit_paused=1,false; quarter(); assert(kit_shown.sbo_menu,'F5: the coop line')
+    key('ESCAPE'); quarter()
+    -- View held 1 s (the pad's event 7) over the screen does the same: the pad's route when SB's interact key is not R2.
+    ph.answer,kit_paused=2,true; quarter(); clock=clock+0.1
+    pad(7); assert(phc.calls==3 and not kit_shown.sbo_menu,"View held: SB's close asked")
+    ph.answer,kit_paused=1,false; quarter(); assert(kit_shown.sbo_menu,'View held: the coop line')
+    key('ESCAPE'); quarter()
+    -- Away from a booth: no read, R2 does nothing.
+    bt.me.at.X=3000; quarter(); local calls=ph.calls; quarter()
+    assert(ph.calls==calls,'Away: no read')
+    pad(17); assert(phc.calls==3 and not kit_shown.sbo_menu)
+    in_world,kit_ready,status_text,bt.me,bt.world=false,false,plain,{at={X=0,Y=0,Z=0},map='/game/e04'},{}
 end)()
 io.stdout:write('menu_test ok\n')

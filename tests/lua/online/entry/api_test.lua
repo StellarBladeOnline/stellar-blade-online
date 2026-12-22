@@ -10,11 +10,15 @@ local Api=require('online.entry.api')
 assert(Api.encode({slot=3,name='A"b\\c\n',model='raven'})=='{"model":"raven","name":"A\\"b\\\\c\\u000a","slot":3}')
 -- Booleans and Api.null as JSON (Survival Protocol's result and start bodies, SBO-Server docs/api.md).
 assert(Api.encode({final=true,subboss=false,guest=Api.null,tier=2})=='{"final":true,"guest":null,"subboss":false,"tier":2}')
+-- A list of strings (the SteamIDs of a mission's done) is a JSON array; an empty one is [].
+assert(Api.encode({run='aa',with={'7656','76"5'}})=='{"run":"aa","with":["7656","76\\"5"]}')
+assert(Api.encode({with={}})=='{"with":[]}')
 assert(Api.hex('{}')=='7b7d')
 local lines,files,now,logs,refuse={},{},0,{},nil
 local api=Api.new({request=function(l) if refuse then return false,refuse end lines[#lines+1]=l; return true end,
     read=function(name) return files[name] end,clock=function() return now end,
     log=function(l) logs[#logs+1]=l end,first=41})
+assert(api.null==Api.null and Api.encode({item=api.null})=='{"item":null}','the client gives JSON null')
 local got={}
 local function done(status,v) got[#got+1]={status,v} end
 assert(api.call('PUT','/v1/me/account',{account_id='Ana'},done))

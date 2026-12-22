@@ -60,4 +60,25 @@ f.me=nil; assert(k.press()==false and #f.opened==2,'No EVE read: not the kiosk\'
 f.raid=false
 at(3000,2000,-100); assert(k.press()==false and #f.opened==2,'Out of reach, no raid: not the kiosk\'s press')
 
+-- Nova (o.nova): on the Online save she takes the kiosk's hint and press, SP or not; off it the kiosk is as above.
+local nova={shown=false,talks=0}
+local kn=Kiosk.new({me=function() return f.me end,installed=function() return f.installed end,
+    under_way=function() return f.raid end,open=function(pick) f.opened[#f.opened+1]=pick end,
+    spot={map=MAP,at={1000,2000,-100},radius=150},
+    nova={shown=function() return nova.shown end,open=function() nova.talks=nova.talks+1 end}})
+local WN={raids={title='Raid bosses'},nova={talk={hint='Talk to Nova'}}}
+at(1000,2000,-100)
+assert(kn.hint().say(WN)=='Raid bosses' and kn.hint().npc==nil and nova.talks==0,'Off Online: the raid kiosk')
+nova.shown=true; f.installed=false
+local h=kn.hint()
+assert(h.say(WN)=='Talk to Nova' and h.npc.X==1000 and h.npc.Y==2000 and h.npc.Z==-100,'Online: Nova, without SP too')
+local n=#f.opened
+assert(kn.press()==true and nova.talks==1 and #f.opened==n,'Online: the press starts her talk, no raid page')
+at(3000,2000,-100); assert(kn.hint()==nil and kn.press()==false and nova.talks==1,'Out of reach: not hers')
+local shipped_nova=Kiosk.new({me=function() return f.me end,installed=function() return true end,
+    under_way=function() return false end,open=function() end,
+    nova={shown=function() return true end,open=function() nova.talks=nova.talks+1 end}})
+at(0,0,0); assert(shipped_nova.hint()==nil and shipped_nova.press()==false,'Shipped kiosk has no place: no Nova yet')
+f.installed=true
+
 print('kiosk_test ok')

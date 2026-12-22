@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/session/options.h: the Tutorial and RecordPopup options' decisions during online play, the pass over both with
 // its fault latch (an option shown forced through a fault, put back after the first one, the pass stopped by a second)
-// and the registry lookup.
+// and the lookup in the settings manager's map.
 #include "online/session/options.h"
 
 #include <cassert>
@@ -62,6 +62,13 @@ void pass(Pass &p, bool want, Fake &g) {
 int main() {
   static_assert(kKinds[0].key == 0x56 && kKinds[1].key == 0x57 && kKinds[0].save_slot == kKinds[0].vtable + 0x10 &&
                 kKinds[1].save_slot == kKinds[1].vtable + 0x10 && kSetValue == 0xa8 && kOptionValue == 0x10);
+  // wanted(): a peer linked or the Online save loaded, with both slots ours, hide_popups on, before sbo off and a
+  // fault.
+  assert(wanted(true, true, true, false, false, 0) && wanted(true, true, false, true, false, 0) &&
+         wanted(true, true, true, true, false, 0));
+  assert(!wanted(true, true, false, false, false, 0)); // Solo on another save: the player's popups.
+  assert(!wanted(false, true, true, true, false, 0) && !wanted(true, false, true, true, false, 0) &&
+         !wanted(true, true, true, true, true, 0) && !wanted(true, true, true, true, false, 1));
   { Option o; // At link, On: kept On and forced; SB's settings save gets the kept value; unlink restores.
     assert(step(o, kOn, true) == Act::force && o.forced && o.kept == kOn);
     assert(step(o, kOff, true) == Act::none && save_swap(o, kOff));
@@ -116,7 +123,7 @@ int main() {
     pass(p, true, g);
     assert(p.faults() == 1 && !g.held() && !p.runs(false, false) && g.sets == 0); }
 
-  // find(): a fake map laid out as FUN_1421fdb60 reads it. Entries at 0x2000: [0] key 0x57 -> 0xbbbb, next -1; [1] key
+  // find(): a fake map laid out as FUN_1422606c0 reads it. Entries at 0x2000: [0] key 0x57 -> 0xbbbb, next -1; [1] key
   // 0x56 -> 0xaaaa, next 0. 4 buckets on the heap at 0x3000 (SB keeps one inline at +0x38, so 4 live on the heap):
   // bucket (0x56 & 3)=2 holds 1, bucket (0x57 & 3)=3 holds 0.
   {
@@ -167,6 +174,22 @@ int main() {
     m.put<uint64_t>(map, entries);
     assert(find(read, 0x8000, 0x56) == 0); // The map itself unreadable.
     assert(find(read, map, 0x57) == 0xbbbb);
+  }
+  // The settings manager's map as FUN_1422606c0 and the popup check at 0x141fc4930 read it, written with the game's own
+  // numbers: [0x1470374f8] + 0x18, entries of 0x20 bytes with the option at +0x8 and the next index at +0x18. The
+  // pattern map at 0x147037630 (0x18-byte entries, next at +0x10) is not the one the popups read.
+  static_assert(kSettingsAt == 0x1470374f8 && kSettingsMap == 0x18 && kLookup == 0x1422606c0);
+  {
+    const uint64_t manager = 0x1000, map = manager + 0x18, entries = 0x2000;
+    Image m(0x1000, 0x2000);
+    const auto read = [&m](uint64_t at, void *out, size_t n) { return m.read(at, out, n); };
+    m.put<uint64_t>(map, entries);
+    m.put<int32_t>(map + 0x8, 2), m.put<int32_t>(map + 0x34, 0);
+    m.put<int32_t>(map + 0x38, 1), m.put<int32_t>(map + 0x48, 1); // One bucket inline: entry 1, then entry 0.
+    m.put<uint8_t>(entries, 0x57), m.put<uint64_t>(entries + 0x8, 0xbbbb), m.put<int32_t>(entries + 0x18, -1);
+    m.put<uint64_t>(entries + 0x10, 0xcccc); // Entry 0's shared reference, never an option.
+    m.put<uint8_t>(entries + 0x20, 0x56), m.put<uint64_t>(entries + 0x28, 0xaaaa), m.put<int32_t>(entries + 0x38, 0);
+    assert(find(read, manager + kSettingsMap, 0x56) == 0xaaaa && find(read, manager + kSettingsMap, 0x57) == 0xbbbb);
   }
   std::puts("options_test ok");
   return 0;

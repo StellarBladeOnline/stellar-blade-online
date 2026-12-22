@@ -11,6 +11,7 @@ local CHUNK = List.CHUNK
 List.CHUNK = math.huge -- Every fill in one step (a_fill_adds_chunk_rows_a_step checks the chunks).
 local BUDGET = List.BUDGET
 List.BUDGET = math.huge -- No clock cut (a_fill_step_ends_at_its_budget checks it).
+List.clock = function() return 0 end -- A slow PC passes no pause or budget: a case that needs time sets its own clock.
 
 local function sb(n, slot)
     local out = {}

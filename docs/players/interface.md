@@ -7,10 +7,16 @@ is in [Settings](settings.md). How the menu takes the game's input is in
 ## SBO menu
 The SBO menu opens on the left of the screen: a strip of tabs at the top, the tab's rows under it, EVE visible on the
 right. Its tabs are Online, Shop, Modes, Settings and Help, in that order. The Shop tab is not in the strip with no shop
-module on. The Modes tab lists the pages of [Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md)
-and [Raid bosses](../world/raids.md). It is not in the strip without SP's SBO mode. At SP's cabinet and vending kiosk in
-SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the Online tab, no tab: it opens
-the pause menu's [Equipment page](#equipment-page).
+module on. The Modes tab lists the pages of [Lily's guide](../online/tour.md), the [classes](../fight/classes.md),
+[Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md), [Difficulty](../story/escalation.md) and
+[Raid bosses](../world/raids.md). The last four need SP's SBO mode. Raid bosses' also needs a raid line of SP. The
+classes' page shows on a coop save only, the class tree's under it once a class is chosen. The class tree page shows the
+class's XP, its skills and their [nodes](../fight/classes.md#what-players-see). Select there buys one step of a node.
+Its first row, Skill tree, opens the [tree screen](../fight/classes.md#the-tree-screen): the same skills in the shape
+of SB's own skill tree.
+With no page to list, the tab is not in the strip. At SP's
+cabinet and vending kiosk in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
+Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
 In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: no player changes a setting
 there ([Online locks the settings](settings.md#online-locks-the-settings)).
@@ -525,17 +531,24 @@ hold and whether a hit always closes the wheel are part of its game test ([Tests
 D-pad Right held 1 s on a controller, or F1 (`closet_key`) held on the keyboard, opens the function wheel in a
 world with the game's HUD shown and none of the mod's screens or the game's menus open. A fight or a cutscene
 refuses it. Point with the right stick or the mouse and let go of the button to run the entry. Letting go with
-nothing pointed at closes it. A tap of D-pad Right is still gun mode. The slots, in this order:
+nothing pointed at closes it. A tap of D-pad Right is still gun mode. The entries, in this order:
 
-1. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
-2. Bike: the same as F3 or `sbo bike`.
-3. Warp to Xion: `sbo xion`.
-4. Warp to last camp.
-5. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
+1. SBO menu: the SBO menu on its Online tab, as F5 opens it. In the SBO lobby world it opens the lobby menu, as F5
+   does. It opens once the wheel has closed. Its refusals are said as F5's.
+2. Gun mode: the same as a tap of D-pad Right or `sbo gun`.
+3. Bike: the same as F3 or `sbo bike`.
+4. Leave mission: shown inside a mission only, in the place of the two warps. While it shows, Warp to Xion and Warp
+   to last camp are left out. No module gives this entry yet.
+5. Warp to Xion: `sbo xion`. On the Online save it asks the city arrival of SBO Xion itself.
+6. Warp to last camp.
+7. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
    [Chat on a controller](#chat-on-a-controller)). Opened with the closet key, it opens for typing as Enter does,
    without the on-screen keyboard.
-6. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
+8. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
    Survival Protocol's SBO mode is installed. A guest gets the menu; starting a run is the host's.
+
+An entry whose module is off is left out. Up to 6 entries share one page. With 7 or more, the wheel has two pages
+(LB and RB switch them): 7 entries give a page of 4 and a page of 3.
 
 Warp to Xion needs the optional `zSBO_Xion` test pak. Without it the entry says so and travels nowhere.
 
@@ -544,7 +557,7 @@ alone. In a Coop session the host may use it at any time. The guests follow the 
 `follow_host` setting says (always, ask or off). A warp to a camp on the same map within 150 m starts no follow. A guest's press is refused: the host leads. With no such camp it
 asks you to rest at one first.
 
-A slot whose module is off shows blank. `UE4SS.log` says `functions: <entry> (release): ...` for the entry run.
+`UE4SS.log` says `functions: <entry> (release): ...` for the entry run.
 
 ## Session chat
 
@@ -746,10 +759,12 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
 your SBO name, your [notices](../online/notices.md#notices-on-the-online-page)). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
 depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
-Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
+Display, Other players, Photo mode, Saves and Help. On a coop save Classes comes after Saves: its row opens the
+[class tree screen](../fight/classes.md#the-tree-screen). A host sets her rules before she hosts, as on the SBO menu's
 Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in
 the game's Settings page. With no Coop session, Session starts with Play online: Host a session, Find a session and
-Join with a code. In the SBO lobby's world Play online also has Lobby menu. Help ends with Version, our version. In
+Join with a code. In the SBO lobby's world Play online also has Lobby menu. On the Online save Play online starts
+with SBO menu: the social rows live in the SBO menu. Help ends with Version, our version. In
 a Coop session it starts with This session: Invite a friend, Copy my code, Chat and Leave the
 session. Each row shows its value as the SBO menu shows it: On or Off, a choice, a number, a key name. The pane on the
 right shows the name of the focused row, or of the category while you are in the list. Under the name it shows what the
@@ -790,6 +805,7 @@ In the rows, up and down skip the headers and wrap around. A long category scrol
 | Find a session, Join with a code, Guide | Nothing | Shows its own rows in place of the category's ([below](#find-a-session-join-with-a-code-and-guide)) | Settings focus |
 | Chat | Nothing | Closes the pause menu, then opens the chat box once the game runs | Settings confirm |
 | Lobby menu | Nothing | Closes the pause menu, then opens the SBO lobby's menu, as the SBO menu's Lobby menu row | Settings confirm |
+| SBO menu (Online save only) | Nothing | Closes the pause menu, then opens the SBO menu on its Online tab | Settings confirm |
 | Version | Nothing | Nothing: the row shows our version | The refusal beep |
 
 A press the SBO menu would refuse changes nothing and plays the refusal beep of the game's Settings rows

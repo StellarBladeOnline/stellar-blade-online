@@ -13,7 +13,8 @@
 -- its label and the line that it is permanent or the check's answer) over kit group TITLE_NAME (the character's
 -- name, its label and its note; moved up in place of the ID when the ID is chosen already). Each box is framed in
 -- white. The pane shows "Slot <n>", the SBO ID and the name on Identity, the title's note on Identity and Character,
--- and on Confirm the SBO ID, the name, the character, the outfit and the slot.
+-- and on Confirm the SBO ID, the name, the character, the outfit and the slot. Up and Down, a left click on a box and
+-- Tab (main/keys.lua's next_field) give a box the keys.
 -- Open, the screen holds the game's input with the mouse cursor: as NAME on the Identity tab with the sign-in (the
 -- text box has the keys), else as GROUP. The game is not paused. The input comes back BACK s after a close. Select
 -- does nothing for ARM s after the open: the console's Enter that typed sbo character pick reaches the Enter bind too.
@@ -28,6 +29,7 @@ View.GROUP='character_creator'
 View.NAME='character_creator_name'
 View.TITLE_ID='character_creator_title_id'
 View.TITLE_NAME='character_creator_title_name'
+View.TITLE_ZONES='character_creator_title_zones'
 View.BACK=0.15 -- s before the game's input comes back after a close (the old closet menu's Menu.BACK).
 View.ARM=0.3 -- s after the open while Select does nothing (the old closet menu's Menu.ARM).
 View.CHECK=1 -- s between two runs of the model's tick: its guards and the name check's answer.
@@ -113,8 +115,16 @@ function View.new(o)
         return {label=b.text(x,y-58,'','head',THEME.grey),field=b.field(x+3,y+3,w-6,h-6,''),
             line=b.text(x,y+h+38,'','head',THEME.grey,nil,{wrap=w+400})}
     end
+    -- The boxes' groups take no mouse: a box that takes it is in Slate's hit grid, and Slate's own arrow and Enter
+    -- navigation then moves the keys between the boxes against the model (17 Dec game test: Down did nothing).
     kit.add(View.TITLE_ID,{x=0,y=0,w=3840,h=2160,fixed=true},function(b) return title_box(b,TID_Y) end)
     kit.add(View.TITLE_NAME,{x=0,y=0,w=3840,h=2160,fixed=true},function(b) return title_box(b,TNAME_Y) end)
+    -- The click zones over the two box places, in a group of rows alone (nothing Slate can focus) that takes the
+    -- mouse: two rows a box (a kit row is 76 units high, the box TBOX_H). A click gives that box the keys (nav).
+    kit.add(View.TITLE_ZONES,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
+        local function zone(y) return {b.row(TBOX_X,y,TBOX_W,0),b.row(TBOX_X,y+TBOX_H-76,TBOX_W,0)} end
+        return {id=zone(TID_Y),name=zone(TNAME_Y)}
+    end)
     -- The holder the tab wants: the text box's group on the Identity tab with the sign-in (on the title the box with
     -- the focus), else the screen's.
     local function wanted()
@@ -128,6 +138,7 @@ function View.new(o)
         if s.field then
             kit.show(View.TITLE_ID,s.tab==1 and s.first==true)
             kit.show(View.TITLE_NAME,s.tab==1)
+            kit.show(View.TITLE_ZONES,s.tab==1)
             kit.move(View.TITLE_NAME,0,s.first and 0 or TID_Y-TNAME_Y)
         end
         if want==held then return end
@@ -149,9 +160,10 @@ function View.new(o)
         if enter then id.field.set(s.text); name.field.set(s.name or '') end
         local answer=s.checking and c.checking or model.answer_text(w.sboname)
         id.label.set(c.id_label)
-        id.line.set(s.field=='id' and answer or s.free and c.id_free or c.id_warn)
+        -- The check is the ID's, also when Enter on the name's box asked it.
+        id.line.set((s.field=='id' or s.checking) and answer or s.free and c.id_free or c.id_warn)
         name.label.set(c.name_label)
-        name.line.set(s.field=='name' and answer or c.name_note)
+        name.line.set(s.field=='name' and not s.checking and answer or c.name_note)
     end
     local function draw()
         local v=open and kit.view(View.GROUP)
@@ -233,6 +245,7 @@ function View.new(o)
         kit.show(View.NAME,false)
         kit.show(View.TITLE_ID,false)
         kit.show(View.TITLE_NAME,false)
+        kit.show(View.TITLE_ZONES,false)
         kit.sound('close')
         back_at=now()+View.BACK
         log('creator: closed'..(why and ': '..why or ''))
@@ -283,6 +296,15 @@ function View.new(o)
             if v.no.hovered() then return 'no' end
             return nil
         end
+        if s.field and s.tab==1 then -- The title's Identity: the box under the mouse.
+            local z=kit.view(View.TITLE_ZONES)
+            local function over(rows) return rows[1].hovered() or rows[2].hovered() end
+            if not z then return nil end
+            -- Not the first time the name's box stands in the ID's place.
+            if over(z.id) then return 'field',s.first and 'id' or 'name' end
+            if s.first and over(z.name) then return 'field','name' end
+            return nil
+        end
         if s.tab~=2 then return nil end
         for i,r in ipairs(v.rows) do
             if r.hovered() then return 'row',model.list().top+i end
@@ -292,14 +314,23 @@ function View.new(o)
         if v.outfit_left_zone.hovered() then return 'left','down' end
         if v.outfit_right_zone.hovered() then return 'right','down' end
     end
+    -- The title's Identity: the keys to box f ('id' or 'name'), the text of the box that had them kept (as Up, Down).
+    local function to_field(s,f)
+        if f==s.field then return end
+        typed(s)
+        model.press(f=='id' and 'up' or 'down')
+    end
     -- A key, the pad or the mouse: up, down, left, right, select, back, tab_left (Q, LB), tab_right (E, RB),
-    -- refresh (F, Y: No on the question) or click (a left click).
+    -- refresh (F, Y: No on the question), click (a left click) or next_field (Tab: the title's other box).
     function self.nav(what)
         if not open then return end
         local s=model.state()
-        if what=='click' then
+        if what=='next_field' then
+            if s.field and s.tab==1 then to_field(s,s.field=='id' and 'name' or 'id') end
+        elseif what=='click' then
             local thing,arg=under()
-            if thing=='row' then model.pick(arg)
+            if thing=='field' then to_field(s,arg)
+            elseif thing=='row' then model.pick(arg)
             elseif thing=='yes' or thing=='no' then model.press(thing)
             elseif thing then model.press(arg); model.press(thing) end
             if thing then kit.sound(thing=='no' and 'back' or 'select') end

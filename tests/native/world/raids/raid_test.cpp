@@ -6,6 +6,7 @@
 // despawn asked once, the job's last run and the status line. Neutral numbers.
 #include "world/raids/raid.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -487,6 +488,67 @@ int main() {
     assert(k.at(61048, false) == 1032);
     Clock p;
     assert(p.at(5000, true) == 5000 && p.at(5016, true) == 5000); // its first frame in a pause
+  }
+  { // bosses held at a floor that only the story ends (numbers read in game)
+    std::vector<int32_t> on;
+    const auto row = [&](int32_t id, float hp, float floor, float max) {
+      return phase_row(id, hp, floor, max, [&](int32_t r) { return std::find(on.begin(), on.end(), r) != on.end(); });
+    };
+    constexpr int32_t providence = 985040120, raven = 985040119, scarlet = 985040122, mann = 205901000;
+    const float max = 6264855;
+    assert(row(providence, 1879456, 1879456, max) == kFloorDispel);
+    assert(row(providence, 1000000, 1879456, max) == kFloorDispel); // the floor again in its last phase
+    assert(!row(providence, 1942105, 1942105, max)); // 31 %: SB's own explosion ends that one
+    assert(!row(providence, 4385398, 4385398, max)); // 70 %: its phase 2
+    assert(!row(providence, 2000000, 1879456, max)); // not down to it yet
+    assert(!row(providence, 1879456, 0, max) && !row(providence, 0, 1879456, max) && !row(providence, 0, 0, 0));
+    assert(!row(kTachy, 1879456, 1879456, max));
+    assert(row(raven, 247967, 247968, 1239840) == 5053001); // M_Raven_PhaseChange
+    assert(row(mann, 328410, 328410, 1313640) == 5901018);  // M_Mann_PhaseChange
+    assert(row(scarlet, 203687, 203688, 1018440) == 5961992); // M_Scarlet_PhaseChangeStart
+    on = {5053001, 5901018, 5961992}; // each runs already
+    assert(!row(raven, 247967, 247968, 1239840) && !row(mann, 328410, 328410, 1313640) &&
+           !row(scarlet, 203687, 203688, 1018440));
+    on = {5961001}; // Scarlet in phase 2, at that phase's floor
+    assert(row(scarlet, 50921, 50922, 1018440) == kFloorDispel);
+    assert(!row(scarlet, 203687, 203688, 1018440)); // phase 2 begun, the floor before it not gone yet
+    on = {};
+    assert(row(scarlet, 50921, 50922, 1018440) == 5961992); // she never got to phase 2
+    constexpr int32_t unidentified = 985040118;
+    on = {5042001}; // the Unidentified Naytiba in phase 2, at that phase's floor
+    assert(row(unidentified, 462671, 462672, 1156680) == 5042002);
+    assert(!row(unidentified, 781269, 462672, 1156680));
+    on = {5042003}; // in its flight: the floor is 41 %
+    assert(!row(unidentified, 474238, 474239, 1156680));
+    on = {5042001, 5042002};
+    assert(!row(unidentified, 462671, 462672, 1156680));
+    on = {kImmortal, 5901018};
+    assert(row(mann, 1, 0, 1313640) == kImmortalEnd && row(45050001, 1, 0, 900000) == kImmortalEnd);
+    assert(!row(mann, 2, 0, 1313640) && !row(mann, 0, 0, 1313640));
+    on = {5901018};
+    assert(!row(mann, 1, 0, 1313640)); // not immortal: the next hit kills
+    assert(floor_row(1001300) && floor_row(1001322) && !floor_row(kFloorDispel) && !floor_row(1001299));
+  }
+  { // the RavenBeast's orbs fly to the place it fired them at: put back far from it, it waits for them for good
+    Orbs o;
+    const float arena[2] = {-10351, 12922}, near[2] = {-10351, 12022}, spot[2] = {14249, 12922};
+    assert(!o.missed(false, arena) && !o.missed(false, spot)); // no orbs out: it may go where it wants
+    assert(!o.missed(true, arena) && !o.missed(true, arena) && !o.missed(true, near));
+    assert(o.missed(true, spot) && o.missed(true, spot)); // again each turn until the row ends
+    assert(!o.missed(false, spot) && !o.missed(true, spot)); // the next time, fired at the spot itself
+  }
+  { // a fight's two log lines: the numbers at the raise, then the last ones with the seconds
+    Fight f;
+    assert(f.over("killed", 500) == ""); // no first line: no last one
+    assert(f.up(7, 3, 5500.4f, 320, 0, 1000) ==
+           "raid boss 7 up: raid tier 3, MaxHP 5500, attack 320 (stat 26), EVE's MaxHP unread");
+    assert(f.up(7, 3, 5500, 320, 4200, 1016) == "" && f.up(7, 3, 5500, 400, 0, 1032) == "");
+    assert(f.over("killed", 85999) ==
+           "raid boss 7 killed after 84 s: MaxHP 5500, attack 400 (stat 26), EVE's MaxHP 4200");
+    assert(f.over("killed", 86000) == ""); // once
+    assert(f.up(8, 1, 10, 1, 0, 90000).find("raid boss 8 up: raid tier 1, ") == 0); // the next boss: EVE read anew
+    assert(f.over("gone (drop)", 90500) ==
+           "raid boss 8 gone (drop) after 0 s: MaxHP 10, attack 1 (stat 26), EVE's MaxHP unread");
   }
 
   std::puts("raid_test: ok");

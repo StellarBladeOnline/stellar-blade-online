@@ -684,6 +684,12 @@ do
     page.nav('back',16); to('Session'); page.nav('right',16); to('Lobby menu')
     local a,b=page.nav('select',16); assert(a=='away' and b=='lobby_menu' and heard()=='confirm',tostring(a))
     mouse={row_at(5,{1})}; a,b=page.click(16); assert(a=='away' and b=='lobby_menu','A click too'); mouse=nil
+    -- In Online, SBO menu: first in Play; select answers 'open_menu' (ui/kit/pause_tab.lua opens the SBO menu on its
+    -- Online tab once the pause menu closed).
+    ctx.online=true
+    page.nav('back',16); to('Session'); page.nav('right',16); to('SBO menu')
+    a,b=page.nav('select',16); assert(a=='open_menu' and b==nil and heard()=='confirm',tostring(a))
+    ctx.online=nil
     ctx.version,ctx.lobby,ctx.pages=nil,nil,{PAGE}
     assert(not tab_part('Test tools'),'No Test tools item')
     -- The Online tab written off on the page: 'close', the pause menu closes as Back closes it.
@@ -1169,6 +1175,29 @@ do
     fb.list=nil
 end
 
+-- A block with own: its own category in the left list, its label the category's word, before the SBO category and
+-- Help. focus(id) puts the cursor on that category in the list; an id not shown leaves it where it is.
+do
+    local own=Page.blocks({{id='classes',own=true,label='Classes',rows={{id='tree',text='Skill tree',shown='Lancer'}}},
+        {id='name',label='SBO name',rows={{id='show',text='Name'}}}},{})
+    local cats=Page.with_blocks({{id='session'},{id='help'}},own)
+    assert(#cats==4 and cats[2].id=='classes' and cats[2].label=='Classes' and cats[2].sections[1].id=='classes'
+        and cats[3].id=='sbo' and #cats[3].sections==1 and cats[4].id=='help',tostring(cats[2].id))
+    ctx={mode='none',values=Model.read(''),pages={PAGE}}
+    fb.list={{id='classes',own=true,label='Classes',rows={{id='tree',text='Skill tree',shown='Lancer',desc='d'}}}}
+    page=new()
+    page.build(master())
+    page.show(true)
+    local d=first_made('detail')
+    local function pane() return d.props.Text_ItemName.props.text end
+    page.focus('classes')
+    assert(pane()=='Classes',tostring(pane()))
+    page.nav('right',0)
+    assert(pane()=='Skill tree',tostring(pane()))
+    page.focus('nothing'); assert(pane()=='Skill tree','An id not shown: the cursor stays')
+    fb.list=nil
+end
+
 -- The weather forecast: its block a section of Display right after Sky (Display's last section when it has no Sky),
 -- its rows' own words, the pane the spells; none while the weather is off or gives no block.
 do
@@ -1195,7 +1224,7 @@ do
     for _=1,40 do if pane()=='Xion' then break end page.nav('down',0) end
     assert(pane()=='Xion' and d2.props.Text_Desc.props.text=='Rain 14:05 to 14:40\nStorm 15:10 to 15:30',pane())
     page.nav('up',0)
-    assert(pane()==w.row.daynight_dark,'Right after Sky\'s last row: '..tostring(pane()))
+    assert(pane()==w.row.drone_light,'Right after Sky\'s last row: '..tostring(pane()))
     page.nav('down',0); page.nav('select',1)
     assert(sounds[#sounds]=='refuse' and pane()=='Xion','Select does nothing')
     ff.make=function() return nil end

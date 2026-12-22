@@ -1,0 +1,85 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/replay/commands.lua over a fake native part: sbo replay eidos7 is asked once the same slot came twice within
+-- 10 s, with a notice each time. Each refusal asks nothing and forgets the first of the two. The mission save's words
+-- (keep, keep off, resume) and its status line read.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local W=require('ui.text').en
+local asked,told,now,online,session,coop,state,answer={},{},100,false,false,true,nil,true
+local zone=nil
+local saved=nil -- The status line's mission_save= line.
+local R=require('story.replay.commands').new({saved=function() return saved end,ask=function(line) return function() asked[#asked+1]=line; return answer,'said' end end,
+    tell=function(build) told[#told+1]=build(W) end,clock=function() return now end,online=function() return online end,
+    session=function() return session end,coop=function() return coop end,state=function() return state end,
+    zone=function() return zone end})
+local function says(want,ok,why) assert(ok==false and why:find(want,1,true),tostring(why)) end
+-- Twice, then asked once; a third starts again.
+local ok,why=R.eidos7('2')
+says('again within 10 s',ok,why)
+assert(why:find('replaces coop slot 5',1,true) and why:find('StellarBladeCoop04.sav',1,true) and #asked==0)
+assert(#told==1 and told[1]==W.story_replay.again)
+now=109
+ok,why=R.eidos7('2')
+assert(ok and #asked==1 and asked[1]=='replay eidos7 2' and told[2]==W.story_replay.asked,why)
+says('again within 10 s',R.eidos7('2'))
+-- Another slot, or over 10 s later: the first of two again.
+says('again within 10 s',R.eidos7('0'))
+now=119.5; says('again within 10 s',R.eidos7('0'))
+assert(#asked==1)
+now=120; assert(R.eidos7('0') and asked[2]=='replay eidos7 0')
+-- What is no slot: the usage, or why slot 5 is none.
+for _,bad in ipairs({{'5'},{'-1'},{'01'},{''},{'x'},{'1','now'}}) do says('Use: sbo replay eidos7 <0-3>',R.eidos7(table.unpack(bad))) end
+says('is the one the replay save replaces',R.eidos7('4'))
+-- Online, a session and the player's own saves, also between the two.
+for _,case in ipairs({{'Online',function(v) online=v end},{'leave the session first',function(v) session=v end},
+    {'your own saves',function(v) coop=not v end}}) do
+    R.eidos7('1'); case[2](true)
+    says(case[1],R.eidos7('1'))
+    case[2](false)
+    says('again within 10 s',R.eidos7('1')); now=now+11
+end
+assert(#asked==2)
+-- The native part's refusal comes back as it is, with no notice of a write.
+R.eidos7('3'); answer=false; local n=#told
+ok,why=R.eidos7('3'); assert(ok==false and why=='said' and #told==n and #asked==3)
+-- No slot: the status line, nothing asked.
+assert(select(2,R.eidos7()):find('no status line yet',1,true))
+state='replay=ready quest=off asks=0'
+assert(select(2,R.eidos7())=='replay save: '..state and #asked==3)
+-- Eidos 7's start on the Online save: only there, only with the zone EVE stands in; asked at once, no second word.
+local n=#asked
+zone=70123
+says('not on the Online save',R.online())
+online=true; zone=nil
+says('the zone EVE stands in is not known',R.online())
+assert(#asked==n)
+zone=70123; answer=true
+ok,why=R.online()
+assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123',tostring(why))
+answer=false
+ok,why=R.online(); assert(ok==false and why=='said' and #asked==n+2)
+-- The mission save of an Online run: armed with the SBO server's step, off, resumed from the zone EVE stands in.
+answer=true
+n=#asked
+assert(R.keep('00000000000000e1','5be07a91c3d2f460',4)==true)
+assert(asked[n+1]=='replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 4')
+assert(R.keep_off()==true and asked[n+2]=='replay eidos7 keep off')
+says('not 16 hex digits',R.keep('E1','5be07a91c3d2f460',4))
+says('not 16 hex digits',R.keep('00000000000000e1','5be07a91c3d2f460',-1))
+zone=nil; says('the zone EVE stands in is not known',R.resume())
+zone=70123
+assert(R.resume()==true and asked[n+3]=='replay eidos7 resume 70123')
+online=false; says('not on the Online save',R.resume()); online=true
+assert(#asked==n+3)
+-- The mission_save= line read: nil before one, the run, its step, whether its copy resumes and whether Eidos 7 plays.
+assert(R.saved()==nil)
+saved='mission_save=5be07a91c3d2f460 7 1 0'
+local m=R.saved()
+assert(m.run=='5be07a91c3d2f460' and m.step==7 and m.resumable==true and m.playing==false)
+saved='mission_save=- 0 0 1'
+m=R.saved()
+assert(m.run==nil and m.step==0 and m.resumable==false and m.playing==true)
+saved='mission_save=junk'
+assert(R.saved()==nil)
+print('story.replay_commands_test ok')

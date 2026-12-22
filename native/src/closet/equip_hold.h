@@ -84,6 +84,41 @@ struct TopPresses {
   void drop() { n = 0; }
 };
 
+// The page presses: on the closet's own lists (the Custom sort, a region page: level all) SB's L2 and R2 page jumps
+// are kept from SB, as SB's own would page its hidden list. State 2 of the Equipment logic binds UI_LeftTrigger to FUN_141db73d0 and
+// UI_RightTrigger to FUN_141db74f0 (FUN_141db0f80); they send SB's list the UI message 0x14 (FUN_141fd2c40, page up)
+// and 0x15 (FUN_141fd2d60, page down). A kept trigger press (phase 0, as the dispatcher acts only then) is counted for
+// Lua, which pages its own list: -1 L2 (up), +1 R2 (down), 0 anything else.
+constexpr int page_dir(Verdict v, Action a, int32_t phase) {
+  if (v != Verdict::held || phase != 0)
+    return 0;
+  return a == Action::left_trigger ? -1 : a == Action::right_trigger ? 1 : 0;
+}
+// Read as up + 17 * down, each 0 to kTopRead (the rest kept for the next read). Counted only while on (a level set);
+// hold drops the count, as TopPresses.
+struct PagePresses {
+  int up = 0, down = 0;
+  bool on = false;
+  void hold(bool v) {
+    on = v;
+    up = down = 0;
+  }
+  void add(int dir) {
+    if (!on)
+      return;
+    if (dir < 0 && up < 1000)
+      ++up;
+    if (dir > 0 && down < 1000)
+      ++down;
+  }
+  int read() {
+    const int u = up < kTopRead ? up : kTopRead, d = down < kTopRead ? down : kTopRead;
+    up -= u;
+    down -= d;
+    return u + 17 * d;
+  }
+};
+
 // The FNames to compare an event's with, read for the call: four globals and the Cancel and Confirm names SB builds.
 struct Names {
   uint64_t game_menu, left_trigger, right_trigger, cancel, confirm, face_top;

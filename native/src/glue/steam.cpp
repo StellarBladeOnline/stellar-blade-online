@@ -54,6 +54,8 @@
 #include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, sbo-realm-bodies.txt, the mirror slot.
 #include "online/saves/request.h" // The Online save: sbo-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
+#include "story/replay/ask.h" // The replay save: its checks, its build and its plant.
+#include "story/replay/keep.h" // The mission save of an Online run: its copies and its resume.
 
 #ifndef SBO_VERSION
 #define SBO_VERSION "dev"
@@ -193,12 +195,14 @@ std::vector<std::string> names_in(const std::wstring &dir, const wchar_t *patter
 // The first run after the rename (game/renamed.h): the player's coop-<name> files of our folder, or of the old
 // Mods\StellarCoop beside it, copied to sbo-<name> when missing, never over a file; the old ones stay. The names
 // copied are added to sbo-renamed.txt. Once a process, before anything reads them: the worker's start and Lua's
-// sbo_renamed, whichever comes first; the other waits for it.
+// sbo_renamed, whichever comes first; the other waits for it. The status file of the previous run goes here too: Lua
+// reads sbo off in it as it loads, up to a second before the worker has listed the paks and writes its own.
 INIT_ONCE renamed_once = INIT_ONCE_STATIC_INIT;
 BOOL CALLBACK copy_renamed(PINIT_ONCE, PVOID, PVOID *) {
   namespace renamed = sbo::renamed;
   if (folder.empty())
     return TRUE; // Idle: no folder known.
+  DeleteFileW((folder + L"sbo-status.txt").c_str());
   const std::wstring old = renamed::old_folder(folder);
   bool exists = false;
   const std::string record = sbo::pose::read_file(folder + wide(renamed::kRecord), exists, renamed::kMaxRecord);
@@ -723,6 +727,17 @@ bool bodies_has_mirror_presence = false;
 // passes, against the game as glue/tick.cpp reads it.
 std::unique_ptr<WinFs> account;
 sbo::twins::Switch coop_saves;
+sbo::replay::Maker replay_maker; // sbo replay eidos7 (story/replay/ask.h): the replay save, through coop_saves' plant.
+// Eidos 7's start on the Online save (story/replay/ask.h): which shell was written over it last.
+sbo::replay::OnlineStart online_start;
+// The mission save of an Online run (story/replay/keep.h), copied into the mod folder at the save watcher's cadence.
+sbo::replay::Keep mission_keep;
+uint64_t next_keep = 0;
+// The mod folder's file functions, for the mission save: folder holds its trailing backslash.
+WinFs &mission_files() {
+  static WinFs files(folder.substr(0, folder.size() ? folder.size() - 1 : 0), L"", L"");
+  return files;
+}
 // The shared quests' record beside coop slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
 const sbo::pose::QuestFiles quest_files{
     [](int slot, std::string &text, size_t max) {
@@ -736,6 +751,9 @@ const sbo::pose::QuestFiles quest_files{
 // The Online save (online/saves/request.h): the server's data read from sbo-online.txt when "saves online" was asked,
 // kept until the template's read comes back from the game thread (shortcut_load_pass), then written into it.
 sbo::online_shell::Request online_request;
+// The replay save is for one player: no lobby of ours or hers, no linked friend, no loopback ghost.
+bool replay_session() { return link && (link->lobby() || link->chatting()); }
+bool replay_alone = false; // A replay save is in play: the link opens, joins and keeps no session (Link::alone()).
 struct GameView {
   sbo::slot::Saves saves() { return saves_state; }
   std::string why() { return sbo::pose::saves_why(); }
@@ -771,7 +789,12 @@ struct OnlineView {
     return exists;
   }
   std::string ask_load(int file) { return sbo::pose::ask_shortcut_load(file); }
-  std::string put(const std::string &shell) { return sbo::online_shell::put(*::account, shell); }
+  std::string put(const std::string &shell) {
+    std::string why = sbo::online_shell::put(*::account, shell);
+    if (why.empty())
+      online_start.written(false); // The character's own shell: no Eidos 7 start any more.
+    return why;
+  }
   std::string swap() { return game.swap_online(); }
   std::string hold(bool on) { return sbo::pose::online_pick(on); }
   std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone); }
@@ -782,6 +805,31 @@ struct OnlineView {
     return why;
   }
   std::string list() { return sbo::pose::ask_online_list(); }
+};
+// replay eidos7 online <zone>: online_request's play with the shell made into Eidos 7's start before its write.
+struct OnlineStartView : OnlineView {
+  std::string put(const std::string &shell) {
+    std::string start;
+    std::string why = sbo::replay::OnlineStart::shape(shell, start);
+    if (why.empty())
+      why = sbo::online_shell::put(*::account, start);
+    if (why.empty())
+      online_start.written(true);
+    return why;
+  }
+};
+// replay eidos7 resume <zone>: online_request's play with the run's mission save written over the Online save in place
+// of the shell (story/replay/keep.h). Without a copy of this run at the SBO server's step it writes nothing.
+struct OnlineResumeView : OnlineView {
+  std::string put(const std::string &) {
+    std::string save;
+    std::string why = mission_keep.copy(mission_files(), save);
+    if (why.empty())
+      why = sbo::online_shell::put(*::account, save);
+    if (why.empty())
+      online_start.written(true); // The mission save is Eidos 7's start played on.
+    return why;
+  }
 };
 
 // sbo-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
@@ -812,7 +860,9 @@ std::string status_text() {
   return head + cns_line + "shared=" + std::to_string(shared_version) + " " + std::to_string(shared_count) + "\n" +
          sbo::pose::status() + "\n" + sbo::pose::sky_status() + sbo::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
          sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
-         coop_saves.status() + "\n" + sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
+         coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() +
+         " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" + mission_keep.status() + "\n" +
+         sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
          sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +
          sbo::pose::quest_status() + sbo::pose::world_status() + "\n" + sbo::pose::story_status() + "\n" +
@@ -1355,6 +1405,28 @@ bool step() {
       }
       request.clear();
       break;
+    case sbo::Command::story_replay: { // sbo replay eidos7: reads a coop save and starts coop slot 5's plant.
+      const sbo::Request ask = sbo::parse_request(request);
+      if (ask.keep == 2) { // The run's mission save armed: "<character> <run>" and the SBO server's step.
+        event(mission_keep.arm(mission_files(), ask.line.substr(0, 16), ask.line.substr(17), ask.number));
+      } else if (ask.keep == 3) {
+        mission_keep.off();
+        event("mission save: off");
+      } else if (ask.index && ask.keep == 1) { // The mission save written over the Online save, then SB's reload.
+        OnlineResumeView view;
+        for (const std::string &line : online_request.play(view, ask.index))
+          event("Eidos 7 resumed in Online: " + line);
+      } else if (ask.index) { // Online: the Online save written again as Eidos 7's start, then SB's reload from that zone.
+        OnlineStartView view;
+        for (const std::string &line : online_request.play(view, ask.index))
+          event("Eidos 7 in Online: " + line);
+      } else {
+        GameView game;
+        event(replay_maker.ask(coop_saves, account.get(), game, ask.slot, replay_session()));
+      }
+      request.clear();
+      break;
+    }
     case sbo::Command::race: // Doro races' hold on EVE: the game thread's too.
       event(sbo::pose::ask_race(sbo::parse_request(request)));
       request.clear();
@@ -1445,6 +1517,11 @@ bool step() {
       event(sbo::pose::ask_scaling(sbo::parse_request(request)));
       request.clear();
       break;
+    case sbo::Command::tool: // The class wheel's button and grenades: the game thread's.
+      if (const std::string said = sbo::pose::ask_tool(sbo::parse_request(request)); !said.empty())
+        event(said);
+      request.clear();
+      break;
     case sbo::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
       event(sbo::pose::ask_raid(sbo::parse_request(request)));
       request.clear();
@@ -1511,6 +1588,15 @@ bool step() {
     if (uint64_t now = GetTickCount64(); now >= next_slot) {
       next_slot = now + 250;
       slot_index = sbo::pose::loaded_slot();
+      // The replay save's quest (story/replay/quest.h), and the link's word that it is played alone.
+      const bool slot5 = slot_index == sbo::replay::kSlot && saves_state == sbo::slot::Saves::coop &&
+                         sbo::pose::lua_state().world && !switched_off;
+      const bool replayed = replay_maker.in_play(account.get(), slot5);
+      // Eidos 7's start on the Online save: the same quest asked. A Coop session cannot be open there; the realm's
+      // players share no quest, so no session holds the ask and the link is not alone.
+      const bool started = online_start.in_play(saves_state, sbo::pose::lua_state().world) && !switched_off;
+      sbo::pose::replay_allow(replayed || started, replayed && replay_session());
+      replay_alone = replayed && sbo::pose::replay_read();
       const sbo::slot::Saves was = saves_state;
       saves_state = sbo::pose::saves();
       if (saves_state != was) { // Each change once, with why it reads off or ? (an entry that moved latches it: H6).
@@ -1533,6 +1619,9 @@ bool step() {
       for (const std::string &line : coop_saves.pass(account.get(), game, switched_off))
         event(line);
     }
+    replay_maker.follow(coop_saves.status());
+    for (const std::string &line : sbo::pose::replay_pass()) // The replay save's quest: each change, its fault once.
+      event(line);
     for (const std::string &line : sbo::pose::shortcut_pass()) // sbo shortcut's lines, as the game thread reads.
       event(line);
     for (const std::string &line : sbo::pose::online_pick_pass()) // The Online save's pick, held until a save loads.
@@ -1551,8 +1640,15 @@ bool step() {
     }
     streaming = sbo::pose::worker_stream();
     watch_saves(GetTickCount64(), loaded ? link->me() : 0);
+    if (account && !folder.empty() && GetTickCount64() >= next_keep) { // The mission save, every 5 s.
+      next_keep = GetTickCount64() + 5000;
+      const bool start = online_start.in_play(saves_state, sbo::pose::lua_state().world) && !switched_off;
+      if (const std::string line = mission_keep.pass(*account, sbo::online_shell::kShell, mission_files(), start); !line.empty())
+        event(line);
+    }
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.
       link->world(sbo::pose::lua_state().world);
+      link->alone(replay_alone);
       // Ours as Lua last wrote it; photo_sync=both is sent as notice while this game cannot pause. cut: the guest's Lua
       // asks for the pause during the host's cutscene.
       const sbo::State lua = sbo::pose::lua_state();
@@ -1692,11 +1788,13 @@ bool step() {
     sbo::pose::sprun_pass();
     sbo::pose::tiers_pass();
     sbo::pose::scaling_pass();
+    sbo::pose::tool_pass();
     sbo::pose::photohunt_pass();
     sbo::pose::loading_pass();
     sbo::pose::sky_pass();
     sbo::pose::stage_pass();
     sbo::pose::title_pass();
+    sbo::pose::movie_pass();
     sbo::pose::weather_pass();
     if (const std::string kept = sbo::pose::keep_pass(); !kept.empty())
       event(kept);

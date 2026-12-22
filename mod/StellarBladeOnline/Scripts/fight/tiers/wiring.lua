@@ -39,8 +39,7 @@ M.tiers=Tiers.new({
     -- online modes through the link mode.
     runs={function() if M.race.armed()==true then return 'a race is on' end end},
     mode=function() return M.link and M.link.mode() end,
-    -- nil while closed, with that module off and without it (main.loader's get).
-    base=function() local e=require('main.loader').get(M,'story.escalation','escalation')() return e and e.tier() end,
+    base=function() return M.escalation.tier() end, -- nil with none and with that module off.
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     -- The host decides world tiers in a Coop session: his on or off, seed and lines go to every guest on mode word
     -- tiers. The pair is linked as fight/scaling/wiring.lua's pair() says (a host or guest session with the friend

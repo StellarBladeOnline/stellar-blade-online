@@ -312,7 +312,7 @@ end
 package.loaded.UEHelpers={}
 local wired={}
 package.loaded['online.partner.capture']={new=function()
-    return {leave_out=function() end,pose_source=function() end}
+    return {leave_out=function() end,pose_source=function() end,leave_values=function() end}
 end}
 local slot0={on=true}
 package.loaded['online.partner.puppet']={assets_off=function() end,new=function(f,_,_,tag,look,_,_,_,slot)

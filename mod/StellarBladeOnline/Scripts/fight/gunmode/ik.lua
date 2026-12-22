@@ -116,9 +116,11 @@ IK.CFG={
     pin_nudge={aim={X=-3,Y=0,Z=-1},carry={X=-2,Y=0,Z=0}},
     -- the run (want 'carry' and 'reload'): her chest leans over her rising legs and the rifle hangs from her chest, so it
     -- went through her thigh. From this speed (cm/s) to that one it is lifted (cm, rifle +Z) and its muzzle comes up
-    -- (degrees) about the butt. Measured on her body over 12 frames of each clip (Blender): 6.6 cm inside the leg in the
-    -- run before, 17 cm clear now; in the sprint 7.5 cm inside before, 0.9 cm clear now.
-    pin_run={from=150,to=350,lift=12,pitch=45},
+    -- (degrees) about the butt. The left elbow does not turn up with the muzzle: at 45 degrees it stood out at her
+    -- shoulder's height. Measured on her body with the carry pose on, over 10 frames of each clip (Blender): the rifle
+    -- 6.5 cm inside the leg in the run without this, 17 cm clear with it; in the sprint 7.3 cm inside, 2.1 cm clear.
+    -- Her left elbow is 16 to 18 cm under the shoulder in the run.
+    pin_run={from=150,to=350,lift=14,pitch=30},
     pin_anchor='Bip001-Spine2',
     -- 'bone': the IK targets go out in pin_anchor's bone space (TwoBoneIK_0/1 effector and joint targets on
     -- Bip001-Spine2 in ABP_NGM_Spike), so the graph follows her spine every frame; 'component': component space
@@ -257,7 +259,7 @@ function IK.new(g)
             return
         end
         local G=rel.r and (require('fight.gunmode.rifle').GRIPS or {})[self.want]
-        local rp,rq,rpole,np,nq
+        local rp,rq,rpole,np,nq,el
         if G then
             -- rifle first: rifle = anchor * r (+ nudge in rifle space); right hand = rifle * GRIP^-1
             np,nq=cs(mesh,IK.CFG.pin_anchor)
@@ -279,6 +281,10 @@ function IK.new(g)
             if run>0 then
                 local R,B=IK.CFG.pin_run,IK.CFG.pin_butt
                 local bw=add(Rp,qrot(Rq,{X=B.X,Y=B.Y,Z=B.Z+R.lift*run}))
+                if rel.e then -- the left elbow of the rifle lifted, its muzzle not yet up
+                    local hq=qmul(Rq,qinv({G.Rotation.X,G.Rotation.Y,G.Rotation.Z,G.Rotation.W}))
+                    el=add(sub(bw,qrot(Rq,B)),qrot(hq,sub(rel.e,G.Translation)))
+                end
                 local h=math.rad(R.pitch*run)/2
                 Rq=qmul(Rq,{0,math.sin(h),0,math.cos(h)})
                 Rp=sub(bw,qrot(Rq,B))
@@ -318,7 +324,7 @@ function IK.new(g)
             elseif rk<0.7 then lloc=lerp(low,mag,ss((rk-0.5)/0.2))
             else lloc=lerp(mag,lloc,ss((rk-0.7)/0.3)) end
         end
-        local sh=cs(mesh,'Bip001-L-UpperArm'); local el=rel.e and add(rp,qrot(rq,rel.e)) or cs(mesh,'Bip001-L-Forearm')
+        local sh=cs(mesh,'Bip001-L-UpperArm'); el=el or rel.e and add(rp,qrot(rq,rel.e)) or cs(mesh,'Bip001-L-Forearm')
         local mid=mul(add(sh,lloc),0.5); local out=sub(el,mid)
         local pole=len(out)>0.5 and add(el,mul(nrm(out),IK.CFG.pin_pole)) or el
         if IK.CFG.pin_wrist and rel.e and not rk then

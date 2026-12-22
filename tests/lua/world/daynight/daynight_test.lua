@@ -10,7 +10,7 @@
 -- tag, an earlier load's dressing put back by a new load that starts off; SBO's own maps: the Sun turned, its intensity
 -- and colour and the SkyLight's scaled, Matrix XIII's exposure bias lowered, each written on change only and put back
 -- at an off; the Terrace hall's day (its lamps, fog cube and Sun temperature); the native line's zone type; Xion's night
--- twins sent once a world.
+-- twins sent once a world; what the drone's floodlight is asked each pass.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 local Daynight=require('world.daynight.daynight')
@@ -187,7 +187,8 @@ local o={log=function(m) printed[#printed+1]=m end,
         objects[path]=material
     end,
     level=function(package) calls.level=calls.level+1; return streamed[package] end,
-    exists=function(path) return path==CPS end,cps=CPS}
+    exists=function(path) return path==CPS end,cps=CPS,
+    floodlight={pass=function() end,forget=function() end,stop=function() end,status=function() return 'drone light off' end}}
 local function count_logged(pattern)
     local n=0
     for _,m in ipairs(printed) do if m:find(pattern) then n=n+1 end end
@@ -769,5 +770,37 @@ do
     assert(count_logged('^daynight: no night twins in this world after 15 looks$')==1)
     volumes,st.text=nil,text0
     volumes={}
+end
+-- The drone's floodlight (floodlight.lua, its own test): asked each pass for the light of the sun's elevation, only
+-- while the sky is ours and the setting is on; held in photo mode and a frozen world; told of a new EVE and of sbo off.
+do
+    local got,forgot,stops,framed={},0,0,0
+    local none=o.floodlight
+    o.floodlight={pass=function(t) got=t end,forget=function() forgot=forgot+1 end,stop=function() stops=stops+1 end,
+        frame=function() framed=framed+1 end,status=function() return 'drone light off' end,
+        power=function(n) return true,'power '..n end}
+    local text0=st.text
+    st.text=nil; st.state,st.h,st.el='cycle',22,-30
+    settings.drone_light=true
+    eve=new_eve(0xF00,W)
+    local F=Daynight.new(o)
+    F.slow(false)
+    assert(got.goal==1 and got.her==eve and got.hold==false and forgot==1)
+    st.el=-2; F.slow(false); assert(got.goal==0.5 and forgot==1)
+    st.el=20; F.slow(false); assert(got.goal==0)
+    st.el=-30; settings.drone_light=false; F.slow(false); assert(got.goal==0,'The setting off')
+    settings.drone_light=true
+    st.state='off'; F.slow(false); assert(got.goal==0,"SB's own light")
+    st.state='held'; world.photo='1'; F.slow(false); assert(got.goal==1 and got.hold==true)
+    world.photo='0'; world.frozen=true; F.slow(false); assert(got.hold==true)
+    world.frozen=false; st.state='cycle'; F.slow(false); assert(got.hold==false)
+    eve=new_eve(0xF10,'/game/art/bg/worldmap/level_p/c05'); F.slow(false)
+    assert(got.goal==0 and forgot==2,'A map with its own fixed light')
+    eve=new_eve(0xF20,W); F.slow(false); assert(got.goal==1)
+    F.frame(); assert(framed==1)
+    assert(F.status():find('; drone light off$') and select(2,F.command('light','900'))=='power 900')
+    got=nil; F.slow(true); F.slow(true)
+    assert(got==nil and stops==1,'sbo off: out at once, then nothing')
+    o.floodlight,st.text=none,text0
 end
 print('daynight_test ok')

@@ -155,6 +155,16 @@ do
     assert(math.abs(ang(bs,ms,br,mr)-R.pitch)<0.05,'turn '..ang(bs,ms,br,mr))
     local _,mh=at('carry',0.5)
     assert(dist(ms,mh)>1 and dist(ms,mh)<dist(ms,mr),'half the way at half the share')
+    -- The left elbow keeps the place it has on the rifle before the muzzle comes up. Turned with the rifle, it stood out
+    -- at her shoulder's height.
+    local e=IKm.CFG.pin_left.carry.e
+    at('carry',0); local hs,hr=pp.RHandLoc_S2,r2q(pp.RHandRot_CS)
+    local up=qrot(qmul(hr,{G.Rotation.X,G.Rotation.Y,G.Rotation.Z,G.Rotation.W}),{X=0,Y=0,Z=R.lift}); local o=qrot(hr,e)
+    local w={X=hs.X+o.X+up.X,Y=hs.Y+o.Y+up.Y,Z=hs.Z+o.Z+up.Z}
+    at('carry',1); local l,pl,u=pp.LHandLoc_RH,pp.LElbowPole_S2,B['Bip001-L-UpperArm'][1]
+    local x,y,z=w.X-(u[1]+l.X)/2,w.Y-(u[2]+l.Y)/2,w.Z-(u[3]+l.Z)/2; local k=1+P/math.sqrt(x*x+y*y+z*z)
+    local want={X=w.X+x*(k-1),Y=w.Y+y*(k-1),Z=w.Z+z*(k-1)}
+    assert(dist(pl,want)<1e-2,'left elbow '..dist(pl,want))
     G=require('fight.gunmode.rifle').GRIPS.aim
     local ba,ma=at('aim',0); local bb,mb=at('aim',1)
     assert(dist(ba,bb)<1e-6 and dist(ma,mb)<1e-6,'the aim moved')

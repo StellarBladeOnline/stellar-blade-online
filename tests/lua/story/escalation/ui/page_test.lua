@@ -6,12 +6,12 @@
 -- after sbo off. The words are the keys themselves here; each one the page reads must be in ui/text/.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local used={}
-local AREAS={}
-for i=1,14 do AREAS[i]='area '..i end
+local NAMES={}
+for i=1,13 do NAMES[i]='name '..i end
 local w={escalation=setmetatable({},{__index=function(_,k)
     used[k]=true
-    if k=='areas' then return AREAS end
-    return ({tier='%s, tier %d',done='done %d',mission_open='slot %d',
+    if k=='names' then return NAMES end
+    return ({tier='%s, tier %d',done='done %d',mission_open='slot %d',mission_replay='slot %d or replay %d',
         mission_end='end in slot %d',mission_fresh='fresh in slot %d',end_fresh='fresh end in slot %d'})[k] or k
 end}),difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'}}
 local key,now,files,hidden,names,slot=nil,0,{},false,{},2
@@ -32,50 +32,57 @@ only('nosave','no_save',false,'no_save')
 files.b='x'; key='b'; pass(4); only('broken','broken',false,'broken_why')
 local function rows(a,b,how)
     local r=page.rows(w)
-    assert(#r==16 and r[1].label==a and r[2].label==b,r[1].label..' / '..r[2].label)
+    assert(#r==15 and r[1].label==a and r[2].label==b,r[1].label..' / '..r[2].label)
     for i=1,2 do local ok,note=r[i].select() assert(ok and note==how,note) end
 end
 -- a save with no file: tier 1 at once, before any read. Nothing is written
 key='a'; rows('Dawn, tier 1','done 0','how'); assert(next(files)=='b' and next(files,'b')==nil)
-local ALL=('1'):rep(14)
-files.c='v2 tier=5 cycle=1 fresh='..ALL..' done=01100000000001'; key='c'; rows('Void, tier 5','done 3','how')
-files.d='v2 tier=6 cycle=1 fresh='..ALL..' done=01111111111111'; key='d'; rows('Extinction, tier 6','done 13','top')
-files.e='v2 tier=6 cycle=1 fresh='..ALL..' done='..ALL; key='e'; rows('Extinction, tier 6','top','top')
--- a row for each mission, in the story's order: its number, the game's name of it (its area without one), Done or Open.
--- Select on an open one says where it can be done: New Game+ on the save the tier is of. One seen not done (fresh):
--- finish it on that save.
+local ALL=('1'):rep(13)
+files.c='v3 tier=5 cycle=1 fresh='..ALL..' done=0110000000001'; key='c'; rows('Void, tier 5','done 3','how')
+files.d='v3 tier=6 cycle=1 fresh='..ALL..' done=0111111111111'; key='d'; rows('Extinction, tier 6','done 10','top')
+files.e='v3 tier=6 cycle=1 fresh='..ALL..' done='..ALL; key='e'; rows('Extinction, tier 6','top','top')
+files.g='v3 tier=6 cycle=1 fresh='..ALL..' done=1111111111001'; key='g'; rows('Extinction, tier 6','top','top') -- one ending
+-- a row for each mission, in the story's order: its number, the game's title of it (SBO's name without one), Done or
+-- Open. Select on an open one says where it can be done: New Game+ on the save the tier is of, missions 1 to 3 (Eidos 7)
+-- also in a replay. Coop slot 5 has none: the replay is written there. One seen not done (fresh): finish it on that
+-- save. The three finales: the story's end.
 key='c'; names={[2]='The Scavenger',[3]=('long '):rep(9)}
 local ids={}
 for i,x in ipairs(page.rows(w)) do ids[x.id]=i end
-for i=1,14 do assert(ids['mission'..i]==i+2,'mission '..i) end
+for i=1,13 do assert(ids['mission'..i]==i+2,'mission '..i) end
+assert(ids.mission14==nil)
 local function mission(i,label,value,ok,note)
     local x=page.rows(w)[i+2]
     assert(x.label==label and x.value==value,x.label..' '..x.value)
     local got,said=x.select()
     assert(got==ok and said==note,tostring(said))
 end
-mission(1,'1  area 1','is_open',true,'fresh in slot 3'); mission(2,'2  The Scavenger','is_done',true,'is_done')
+mission(1,'1  name 1','is_open',true,'fresh in slot 3'); mission(2,'2  The Scavenger','is_done',true,'is_done')
 mission(3,'3  long long long long long long','is_done',true,'is_done') -- cut to the menu's 34 columns
-mission(14,'14  area 14','is_done',true,'is_done')
-key='a'; mission(2,'2  The Scavenger','is_open',true,'slot 3'); mission(14,'14  area 14','is_open',true,'end in slot 3')
-slot=0; mission(2,'2  The Scavenger','is_open',true,'slot 1')
+mission(13,'13  name 13','is_done',true,'is_done')
+key='a'; mission(2,'2  The Scavenger','is_open',true,'slot 3 or replay 2')
+mission(1,'1  name 1','is_open',true,'slot 3 or replay 2')
+mission(3,'3  long long long long long long','is_open',true,'slot 3 or replay 2')
+mission(4,'4  name 4','is_open',true,'slot 3')
+for i=11,13 do mission(i,i..'  name '..i,'is_open',true,'end in slot 3') end
+slot=0; mission(2,'2  The Scavenger','is_open',true,'slot 1 or replay 0')
 slot=4; mission(2,'2  The Scavenger','is_open',true,'slot 5')
--- seen not done yet (fresh) is still open: finish it there, the end too, mission 2 too
-files.f='v2 tier=1 cycle=1 fresh='..ALL..' done='..('0'):rep(14); key='f'; mission(5,'5  area 5','is_open',true,'fresh in slot 5')
-mission(2,'2  The Scavenger','is_open',true,'fresh in slot 5'); mission(14,'14  area 14','is_open',true,'fresh end in slot 5')
--- The 16 rows are more than the menu shows at once. Up and down (a pad's or the keyboard's) and the mouse, which moves
+-- seen not done yet (fresh) is still open: finish it there, the end too, mission 2 with no replay
+files.f='v3 tier=1 cycle=1 fresh='..ALL..' done='..('0'):rep(13); key='f'; mission(5,'5  name 5','is_open',true,'fresh in slot 5')
+mission(2,'2  The Scavenger','is_open',true,'fresh in slot 5'); mission(11,'11  name 11','is_open',true,'fresh end in slot 5')
+-- The 15 rows are more than the menu shows at once. Up and down (a pad's or the keyboard's) and the mouse, which moves
 -- between the last two rows on screen, both reach the last one. Each word of the detail line is the focused row's.
 local spot,first,last,lit=nil,nil,nil,nil
 local tab=require('ui.kit.hub_help').new({plain=true,words=function() return w end,close=function() end,
     pages=function() return {page} end,rows={draw=function(s,f,d) first,last,lit=s[1].label,s[11] and s[11].label,s[f] and d end,
     hovered=function() return spot end,drop=function() end}})
-tab.enter(page); tab.draw(); assert(first=='Dawn, tier 1' and last=='9  area 9')
-for _=1,15 do tab.nav('down') end
-tab.nav('select'); tab.draw(); assert(last=='14  area 14' and lit=='fresh end in slot 5',lit)
+tab.enter(page); tab.draw(); assert(first=='Dawn, tier 1' and last=='9  name 9')
+for _=1,14 do tab.nav('down') end
+tab.nav('select'); tab.draw(); assert(last=='13  name 13' and lit=='fresh end in slot 5',lit)
 tab.enter(page); tab.draw()
 for i=1,12 do spot=10+i%2; tab.tick(1) end
-spot=11; tab.tick(1); assert(last=='14  area 14')
+spot=11; tab.tick(1); assert(last=='13  name 13')
 tab.nav('click'); tab.draw(); assert(lit=='fresh end in slot 5')
 local en=rawget(require('ui.text').en,'escalation')
-if en then for k in pairs(used) do assert(type(en[k])==(k=='areas' and 'table' or 'string'),k) end end
+if en then for k in pairs(used) do assert(type(en[k])==(k=='names' and 'table' or 'string'),k) end end
 print('escalation_page_test ok')

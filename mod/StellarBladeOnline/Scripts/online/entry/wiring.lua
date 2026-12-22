@@ -4,8 +4,8 @@
 -- The online entry's wiring (online/entry/): with the Steam link only, the Online entry on SB's title menu and its
 -- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; sbo entry. A left click on
 -- the shown entry accepts it as Enter does: the clicks come from the closet's left_clicks export (the game window's
--- left button presses, nil while the closet module is off or with an older DLL). main/pass.lua ticks
--- it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
+-- left button presses, nil while that window is not in front, while the closet module is off or with an older DLL).
+-- main/pass.lua ticks it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
 -- off: each callback returns at once then.
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
 -- online/entry/api.lua, the load to the Online map through online/entry/map/map.lua: the zSBO_Online pak gate and the
@@ -28,6 +28,9 @@
 -- slot's
 -- character, worn after the load), online.mmo's realm (realm on) and realm_travel (each map load declared) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
+-- The title look (online/entry/look/): SBO's title music (the zSBO_Title_P pak) over SB's muted music, ticked with
+-- M.entry; M.entry's stop stops it. SBO's title movie (SB/Content/Movies/SBO_Title.bk2) is the native part's
+-- (online/entry/movie.h).
 -- M.entry_title is the title stage (online/entry/title/stage.lua over online/entry/title/engine.lua and the native
 -- part's sbo_title_* exports), with the Steam link only: SB's loading screen with our lines. M.entry's tick ticks it;
 -- its stop stops it.
@@ -57,15 +60,23 @@ M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('on
     clicks=function() return M.left_clicks and M.left_clicks() end})
 M.entry_title=M.link and require('online.entry.title.stage').new({game=require('online.entry.title.engine'),
     log=log,native=M.folder and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
+-- The title look (online/entry/look/look.lua): SBO's title music on SB's title screen, ticked with the entry.
+local content=(require('core.pak_gate').paks_of(M.folder) or ''):match('^(.*)\\Paks$')
+local look=M.entry and require('online.entry.look.look').new({game=require('online.entry.look.engine'),log=log,
+    title=function() return M.at_title==true end,
+    pak=content and content..'\\Paks\\~mods\\zSBO_Title_P.utoc',
+    exists=function(path) local f=io.open(path,'rb') if f then f:close() end return f~=nil end})
 if M.entry then
     local tick,stop=M.entry.tick,M.entry.stop
     function M.entry.tick()
         tick()
+        M.guarded('entry look',look.tick)
         if M.entry_title then M.guarded('entry title',M.entry_title.tick) end
         if M.entry_flow then M.entry_flow.tick() end
     end
     function M.entry.stop()
         if M.entry_flow then pcall(M.entry_flow.stop) end
+        pcall(look.stop)
         if M.entry_title then pcall(M.entry_title.stop) end
         return stop()
     end

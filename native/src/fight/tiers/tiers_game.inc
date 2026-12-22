@@ -22,6 +22,7 @@ fight::tiers::Tiers tiers_core; // The logic thread's.
 fight::tiers::Beat tiers_beat;
 char tiers_map_said[200] = {}; // The refused actor map's values, written once before the latch; tiers_pass says them.
 std::atomic<bool> tiers_faulted{false}, tiers_on{false};
+std::atomic<bool> tiers_heard{false}; // A tiers line taken this run: the module talks (remix_game.inc's early patch).
 std::atomic<uint64_t> tiers_fault_code{0}, tiers_fault_rva{0}, tiers_fault_address{0};
 std::atomic<uint8_t> tiers_hold{uint8_t(fight::tiers::Hold::load)}; // The game thread's last read.
 std::atomic<uint32_t> tiers_epoch{0};                               // Moved at each map load the game thread sees.
@@ -147,6 +148,50 @@ void tiers_census(uint64_t logic, bool rolling) {
       game_function<ApplyEffect>(kApplyEffect)(reinterpret_cast<void *>(logic), la, la, id, kZero, 0, nullptr);
   }
 }
+// world.raids' raid_floor() (world/raids/raid_game.inc), copied for fight.tiers: the floor row that runs on the logic
+// actor la (game/types.h's effect list: +0x170, count +0x178, each effect's EffectTable ID at +0x104, as 0x141ba7560
+// walks it), 0 for none or a list it cannot read.
+int32_t tiers_floor_row(uint64_t la) {
+  const uint64_t list = at<uint64_t>(la + fight::kEffects);
+  const int32_t num = at<int32_t>(la + fight::kEffectCount);
+  if (num < 0 || num > fight::kMaxEffects || (num && !game::plausible(list)))
+    return 0;
+  int32_t row = 0;
+  for (int32_t i = 0; i < num; ++i) {
+    const uint64_t effect = at<uint64_t>(list + 8 * size_t(i));
+    if (!game::plausible(effect))
+      return 0;
+    const int32_t id = at<int32_t>(effect + fight::kEffectId);
+    row = fight::tiers::floor_row(id) ? id : row;
+  }
+  return row;
+}
+// Each turn while not held: the floor row of each kept boss whose MaxHP its raise moved goes on again once after the
+// raise and at each change of its MaxHP (fight/tiers/tiers.h's floors()), with the boss as its own caster as the raise
+// casts its rows. ApplyEffect starts it at once (6th argument 0).
+void tiers_floors(uint64_t logic) {
+  static const float kZero[3] = {};
+  const auto find = [&](uint32_t guid, uint64_t &la, uint64_t &fsb) {
+    la = reinterpret_cast<uintptr_t>(
+        game_function<FindActor>(kFindActor)(reinterpret_cast<void *>(logic), int32_t(guid)));
+    fight::tiers::Actor a;
+    return la && tiers_read(la, guid, a, fsb) && fight::tiers::alive(a.life) && !a.pending;
+  };
+  tiers_core.floors(
+      [&](uint32_t guid) {
+        uint64_t la = 0, fsb = 0;
+        return find(guid, la, fsb) ? at<float>(fsb + fight::kStatBase + 4 * size_t(fight::tiers::kStatMaxHp)) // +0x120
+                                   : std::numeric_limits<float>::quiet_NaN();
+      },
+      [&](uint32_t guid) {
+        uint64_t la = 0, fsb = 0;
+        if (!find(guid, la, fsb))
+          return;
+        if (const int32_t row = tiers_floor_row(la))
+          game_function<ApplyEffect>(kApplyEffect)(reinterpret_cast<void *>(logic), reinterpret_cast<void *>(la),
+                                                   reinterpret_cast<void *>(la), row, kZero, 0, nullptr);
+      });
+}
 // The kill watch: each kept actor found again by SB's lookup.
 void tiers_eve_place(uint64_t logic, fight::tiers::View &v);
 // v: this turn's view with our EVE's place (tiers_eve_place): a kill within 50 m of her pays.
@@ -222,6 +267,8 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
     tiers_census_turn = turn;
     tiers_census(logic, tiers_hold == uint8_t(fight::tiers::Hold::none));
   }
+  if (tiers_hold == uint8_t(fight::tiers::Hold::none)) // After the census: a raise of this turn gets its floor now.
+    tiers_floors(logic);
   fight::tiers::View v = tiers_core.view();
   v.eve_ok = eve.eve_ok;
   std::copy(eve.eve_at, eve.eve_at + 3, v.eve_at);

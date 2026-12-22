@@ -231,6 +231,7 @@ local function make(w, real, opts)
     function R.pick(r) R.picks = (R.picks or 0) + 1; R.sel = r; return true end
     function R.seen() return R.selected() end -- The last read: the fake reads at once.
     function R.tick() R.ticks = R.ticks + 1 end
+    function R.wheel(n) R.wheels = R.wheels or {}; R.wheels[#R.wheels + 1] = n; return true end -- Up positive.
     function R.filling() return R.up and (R.left or 0) > 0 end
     function R.fill_step() R.left = R.left - 1; R.steps = (R.steps or 0) + 1 end
     function R.mark(slot, fit) R.marked = {slot, fit} end
@@ -407,6 +408,7 @@ local function make(w, real, opts)
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon, turntable = opts and opts.turntable,
         lap = opts and opts.lap,
+        mods_txt = opts and opts.mods_txt, -- UE4SS's Mods\mods.txt as text (nil: none read).
         search = opts and opts.search,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
@@ -428,6 +430,14 @@ local function make(w, real, opts)
         -- SB's own list close (sbo_equip_list_close): asks counted; s.close_answer ('asked', 'off') or nil (none).
         list_close = function() s.list_closes = (s.list_closes or 0) + 1; return s.close_answer end,
         top_presses = function() local n = s.top_n or 0; s.top_n = 0; return n end,
+        -- SB's L2 and R2 kept natively (sbo_equip_page_read) since the last read: s.pg_up, s.pg_down; s.no_page: an
+        -- older DLL (nil).
+        page_presses = function()
+            if s.no_page then return nil end
+            local u, d = s.pg_up or 0, s.pg_down or 0
+            s.pg_up, s.pg_down = 0, 0
+            return u, d
+        end,
         tell = function(f) s.tells[#s.tells + 1] = f(T.en) end,
         master = function() if not s.no_menu then return master end end,
         words = function() return s.lang and T[s.lang] or T.en end, -- s.lang: another language.
@@ -644,6 +654,24 @@ end
 
 return run('page', {
     -- SB's kept sort label's full name is checked at most once a second; the full-name spans said once.
+    -- Game log 2026-12-15: the third-party StudioBodySync (on in mods.txt) copied world EVE's body onto the studio
+    -- every 0.5 s and wrote over SB's hover preview with no line. The page names it once when it first comes up.
+    studio_body_sync_on_is_logged_once = function()
+        local line = "equip: StudioBodySync is on in mods.txt: it copies world EVE's body onto the studio every 0.5 s"
+            .. " and writes over SB's hover preview"
+        local p, s = make({}, nil, {mods_txt = function() return '\239\187\191Foo : 1\r\nStudioBodySync : 1\r\n' end})
+        p.tick(); s.now = s.now + 1; p.tick()
+        s.page = 0; s.now = s.now + 1; p.tick(); s.page = 1; s.now = s.now + 1; p.tick()
+        eq(count(s.logs, line), 1, 'one line a Lua load')
+        for _, txt in ipairs({'StudioBodySync : 0\r\n', 'Foo : 1\n', false}) do
+            p, s = make({}, nil, {mods_txt = function() return txt or nil end})
+            p.tick(); s.now = s.now + 1; p.tick()
+            eq(count(s.logs, line), 0, 'off or not listed: ' .. tostring(txt))
+        end
+        p, s = make({}, nil, {})
+        p.tick()
+        eq(count(s.logs, line), 0, 'no reader')
+    end,
     full_names_are_checked_once_a_second = function()
         ok(EquipPage.LABEL_NAMED >= 1, 'EquipPage.LABEL_NAMED ' .. EquipPage.LABEL_NAMED)
     end,
@@ -4257,6 +4285,42 @@ return run('page', {
             if how == 'pad' then p.pad('back') elseif how == 'key' then p.key('back') else p.click('right') end
             eq(p.sort(), nil, how) eq(R.up, false) eq(s.W.inven.vis, 4)
         end
+    end,
+    -- Schizo 15 Dec 2026: L2 and R2 jumped a page on SB's stock sort, not on Custom (hold 1 kept them from SB and the
+    -- word went to Mix and Match's region step). The native count pages our list by RegionList.ROWS.full rows: L2 up,
+    -- R2 down, pad or SB's keys; the pad's words then page nothing more (no double jump). Without the native count the
+    -- pad's LT and RT page; the keyboard's Z does not.
+    l2_and_r2_page_the_custom_list = function()
+        local p, s, L, _, _, _, R = make({})
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        eq(p.sort(), 'custom') eq(held(s), 1)
+        R.wheels = nil
+        s.pg_up = 1; p.tick() same(R.wheels, {8}, 'L2: a page up')
+        s.pg_down = 1; p.tick() same(R.wheels, {8, -8}, 'R2: a page down')
+        s.pg_up, s.pg_down = 1, 3; p.tick() same(R.wheels, {8, -8, -16}, 'two pages down net')
+        p.tick() same(R.wheels, {8, -8, -16}, 'no press: no move')
+        eq(p.pad('sub_left'), true) eq(p.pad('sub_right'), true) eq(p.key('sub_left'), true)
+        same(R.wheels, {8, -8, -16}, 'the words page nothing beside the native count')
+        eq(p.sort(), 'custom', 'still Custom')
+        s.no_page = true; p.tick()
+        eq(p.pad('sub_right'), true) same(R.wheels, {8, -8, -16, -8}, 'no native count: RT pages')
+        eq(p.pad('sub_left'), true) same(R.wheels, {8, -8, -16, -8, 8}, 'no native count: LT pages')
+        eq(p.key('sub_left'), true) eq(#R.wheels, 5, 'Z alone pages nothing')
+    end,
+    -- A count read off our lists (SB's own list, Mix and Match, the camera mode) pages nothing: dropped.
+    page_presses_off_our_lists_page_nothing = function()
+        local p, s, L, _, _, _, R = make({})
+        L.sort = 0; L.sb(); p.tick()
+        s.pg_up = 2; p.tick() eq(s.pg_up, 0, 'read') eq(R.wheels, nil, "SB's own list: SB pages it")
+        with_more(function()
+            local c = fake_cam()
+            local p2, s2, _, _, _, B, R2 = on_button({}, 'mix', {cam = c})
+            s2.pm.grid = function() return {{id = 'base', empty = false}, {id = 'torso', empty = false}} end
+            p2.pad('select') B.focus_id = 'torso'; p2.pad('select')
+            s2.pg_down = 1; p2.tick() eq(R2.wheels, nil, 'Mix and Match: no page')
+            eq(p2.pad('sub_right'), true) eq(R2.opens[#R2.opens], 'base', 'RT still steps the region')
+            eq(R2.wheels, nil)
+        end)
     end,
     -- In game (f57735d6) one F past SB's last mode logged the Custom open (one menu, our list shown and focused); then
     -- SB's MainTab, SB's list and its hint bar showed with 'Sort: Stock' and the arrows moved nothing, with no line

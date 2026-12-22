@@ -249,9 +249,9 @@ inline void put_relative(uintptr_t box, const float *location, const float *q, c
 
 // The mailbox (N17) gets a world transform (10 floats as read_world gives them) as relative location and rotation, and
 // two stamps in its relative scale (fx_stamp, 1, stamp; the default is 1, stamps are 2 and up): stamp for a pose, so
-// Lua knows a value has arrived, fx_stamp for effect boxes written, so Lua reads them only then. It cannot be the
-// ghost's root itself: K2_SetWorldLocationAndRotation does nothing when the value equals the root's own relative
-// fields (PHASE2-RE.md).
+// Lua knows a value has arrived, fx_stamp for effect boxes written, so Lua reads them only then, or -1 once a fault
+// turned effects off, so Lua stops the ones playing. It cannot be the ghost's root itself:
+// K2_SetWorldLocationAndRotation does nothing when the value equals the root's own relative fields (PHASE2-RE.md).
 inline Io write_mailbox(uintptr_t objects, uint64_t mailbox, uint64_t cls, const Part &puppet_root, const float *world,
                         float fx_stamp, float stamp) {
   auto box = static_cast<uintptr_t>(mailbox);

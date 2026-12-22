@@ -11,8 +11,8 @@ assert(type(LoopInGameThreadWithDelay)=='function','This UE4SS lacks game-thread
 -- run in that pass.
 -- The once goes by the function, not the name: a module's other calls under the same name still log their own first
 -- error. A guarded call gives back its first two results, or nothing after an error. Measured with Lua 5.4 on the build
--- machine, the xpcall adds about 40 ns a call: under 3 µs a frame. The per-frame loop makes 36 calls without the native
--- part. With the Steam link it makes 42 to 66 (54 with the UI, plus the inbox while a race is armed, up to 8 pad events
+-- machine, the xpcall adds about 40 ns a call: under 3 µs a frame. The per-frame loop makes 38 calls without the native
+-- part. With the Steam link it makes 44 to 68 (56 with the UI, plus the inbox while a race is armed, up to 8 pad events
 -- and up to 3 in the frame where Enter opens the chat's box).
 local escaped={} -- The guarded functions whose error was logged this Lua load.
 local running -- The guarded function under way: its traceback is built only for the error that gets logged.
@@ -115,6 +115,7 @@ LoopInGameThreadWithDelay(1,function()
     if message then M.report(ok,message) end
     ok,message=M.peaked('scene','scene',M.scene.tick)
     if message then M.report(ok,message) end
+    M.guarded('daynight',M.daynight.frame) -- The drone light's fade at dusk, dawn and after a cutscene.
     M.guarded('region tabs',M.region_tabs.tick) -- Once a load: its two hooks, once there is a player controller.
     M.guarded('talks',M.talks.tick) -- Lily's talks: a hold, the Stop after the last line, the kit's lines.
     M.guarded('flight',M.flight.tick)
@@ -126,6 +127,7 @@ LoopInGameThreadWithDelay(1,function()
     if message then M.report(ok,message) end
     ok,message=M.guarded('gun',M.gun.tick)
     if message then M.report(ok,message) end
+    M.guarded('classes',M.classes.frame) -- The held grenade button, before the wheel it opens (fight/classes/).
     if M.realm_frame then M.guarded('realm',M.realm_frame) end -- The realm bodies' name tags turned to her camera.
     -- EVE's sword hidden in her hair under a sbo character row, shown the frame it is drawn (characters/wear.lua).
     if M.character_frame then M.guarded('characters',M.character_frame) end
@@ -152,6 +154,7 @@ LoopInGameThreadWithDelay(1,function()
         M.guarded('menu',M.menu.tick,now)
         if M.menu_hud and os.clock()>=hud_at then hud_at=os.clock()+0.1; M.guarded('menu hud',M.menu_hud.tick,hud_key()) end
         M.guarded('wheel',M.wheel.tick,now)
+        if M.menu_wheel then M.guarded('functions',M.menu_wheel.tick) end -- The wheel's SBO menu entry, once due.
         M.guarded('lobby',M.lobby.tick,now)
         M.guarded('sessions',M.sessions.tick,now)
         M.guarded('create',M.create.tick,now)
@@ -168,6 +171,7 @@ LoopInGameThreadWithDelay(1,function()
                 M.guarded('pad',M.pad_event,what)
             end
         end
+        M.guarded('interact',M.interact_tick) -- SB's interact button at a seat, the lift or a spot (main/input.lua).
         if M.chat_asked and now>=M.chat_asked+0.1 then
             local asked=M.chat_asked
             M.chat_asked=nil

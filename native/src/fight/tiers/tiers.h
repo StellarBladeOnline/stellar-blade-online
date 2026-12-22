@@ -46,6 +46,17 @@
 //   x stat 3 (0x141a687ca) and holds HP at most MaxHP (0x141a6893e), cut to a whole number (0x141a6895a). HP is never
 //   written down: for a drop of stat 1 ApplyStat runs SB's on-hit effect pass (0x141bb5900 with 7, called from
 //   0x141ba9960).
+// - A story boss's floor (EffectTable 1001300 MinimumHP_95p to 1001322 MinimumHP_0.5p, the rows world/raids/raid.h
+//   names too) holds a percent of the MaxHP its boss has when the row starts: calc type 4 at 0x141bcf42a reads FSBActor
+//   +0x120 (stat 2) at 0x141bcf43e, times 0.01 (0x14674f354). Damage holds HP at or above stat 107 (+0x2c4,
+//   0x141a65120), then caps it at MaxHP. The effect start 0x141bc8d40 calls 0x141ba7560 at 0x141bc8e59 when the row's
+//   +0x193 (Overlap) is 1: that ends every other effect on the target (logic actor +0x170, count +0x178) with the same
+//   row ID (+0x10) or Flag (+0x14). An effect that ends gives back the stats it added when its row's +0x192
+//   (bStatRestore) is set (0x141bcb980 calls ApplyStat 0x141ba9960 with the negated delta). TABLE (build 26123051's EffectTable): the floor
+//   rows have Flag MinimumHP, Overlap Change and bStatRestore. So the same floor row put on again ends the old one and
+//   holds its percent of the MaxHP of that moment. A drop of MaxHP with no new put would keep HP at the old floor,
+//   above every phase line. The fight could not go on. So a boss whose MaxHP the raise moved keeps its raise while it
+//   lives.
 #pragma once
 
 #include <algorithm>
@@ -70,7 +81,18 @@ constexpr uint8_t kTypeMonster = 3, kTypeBoss = 4;
 constexpr size_t kActive = 0x26a8; // FSBActor +0x26a8, SetActiveActor 0x141a51c60's flag (see above)
 constexpr size_t kSpawnPlace = 0x624; // logic actor +0x624, its spawn place: CreateClientActor 0x141ba7f60 (above)
 constexpr uint8_t kZonePublic = 1; // ZoneTable row +0x25, ESBZoneType Zone_Public (enumerators 0x145e29730).
-constexpr int kStatHp = 1, kStatMaxHpRate = 4, kStatAttackRate = 28;
+constexpr int kStatHp = 1, kStatMaxHp = 2, kStatMaxHpRate = 4, kStatAttackRate = 28;
+// MinimumHP_95p to MinimumHP_0.5p (see above). A copy of world/raids/raid.h's kFirstFloor and kLastFloor.
+constexpr int32_t kFirstFloor = 1001300, kLastFloor = 1001322;
+inline bool floor_row(int32_t id) { return id >= kFirstFloor && id <= kLastFloor; }
+// No boss MaxHP raise in the prologue zone Zone_SD_10: its Beholder (SD_10_E_CharS_053, 1710024053) has the one
+// absolute HP trigger above 1 (3600), which a raise would fire late. TABLE (build 26123051's EventSpawnTable, 3608
+// rows): the 41 rows of Zone_SD_10, and only they, have an EventSpawnId of 1710xxxxxx.
+constexpr uint32_t kPrologueZone = 1710;
+inline bool prologue(uint32_t spawn_id) { return spawn_id / 1000000u == kPrologueZone; }
+// A boss's MaxHPRate (stat 4) stays below this: SB's row 5050003 ends at MaxHPRate 50 (TABLE). The lines (0 to 10) and
+// fight.scaling (at most 3) stay below it by construction.
+constexpr float kBossRateCap = 50;
 constexpr size_t kRingSize = 16, kSpots = 4;   // kSpots: the nearest kept actors on the status line
 constexpr uint8_t kTiers = 6;                    // SP's six tiers, 1 Just Warming Up to 6 Omega
 // By the group's difficulty tier (Group::base), 1 Dawn to 6 Extinction: how many of 1000 eligible Monsters roll a tier
@@ -157,8 +179,8 @@ struct Stats {
 };
 
 // The deltas of a line on an actor with stats s. Each rate grows by (1 + its rate now) x the line's rate, so a tier
-// multiplies with fight.scaling's player-count raise whichever comes first. hp_on false: no MaxHP raise (bosses while
-// G3, the HP trigger kind, is open).
+// multiplies with fight.scaling's player-count raise whichever comes first. hp_on false: no MaxHP raise (a boss before
+// Dusk, with bosshp off or in the prologue zone).
 inline Raise raise_of(const Line &l, const Stats &s, bool hp_on) {
   Raise r;
   if (hp_on && l.hp > 0) {
@@ -207,7 +229,8 @@ inline std::vector<float> steps(float now, float target) {
 // straight to its base raised by the new line l (nullptr: no tier), with no stop at the base. hp and atk become what
 // the new raise moved. The same line gives no delta. HP gets only the MaxHP gained, as a raise gives it, so a hurt
 // actor keeps the HP it lost. A lower MaxHP holds HP at most it (SetStat): HP is never written down. hp_on false: the
-// MaxHP rate goes back to its base (a boss while G3 is open). A rate that is not a number is left as it is.
+// MaxHP rate goes back to its base (census() never sends a live boss with a raised MaxHP here). A rate that is not a
+// number is left as it is.
 inline Raise retier(const Line *l, const Stats &s, bool hp_on, Moved &hp, Moved &atk) {
   Raise r;
   const auto move = [&](int id, float now, float rate, Moved &m) {
@@ -473,7 +496,7 @@ private:
 
 // sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
 // DLL's run> seen=<n> raised=<n> kept=<n> tk=<ring> tw=<ways> tc=<characters> td=<deaths>
-// tb=<bodies>.
+// tb=<bodies>. tiers_worker.inc adds the remix words (fight/tiers/remix/remix.h's status_words).
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint, const std::vector<Died> &died,
                                const std::vector<Body> &bodies) {
@@ -503,7 +526,9 @@ struct Group;
 
 class Tiers {
 public:
-  bool boss_hp = false; // the boss MaxHP raise: off until game test 6 shows percent HP triggers (G3)
+  // The boss line's MaxHP raise from Dusk on (base kRaiseFrom). Lua's `sbo tiers bosshp off` sends the boss lines with
+  // no HP. Off: the attack raise only, as before Dusk.
+  bool boss_hp = true;
 
   // `tiers set <n> ...`; false for n outside 1-12, a rate outside 0-10 (NaN too) or a negative effect id.
   bool set(int n, const Line &l) {
@@ -587,8 +612,10 @@ public:
       const bool can = !(gone(a.life) || a.pending || a.controlled || a.player || a.spawn_id == 0 || !a.row.found);
       const bool rolls = can && a.type == kTypeMonster && !a.row.scripted && !in_arena(a);
       seen_[a.guid] = {a.fsb, gone(a.life), rolls}; // seen dead at first sight: it rolls when it comes back alive
-      if (k != kept_.end() && !k->stale)
-        continue; // raised under this group: never twice
+      // Raised under this group: never twice. A boss whose MaxHP its raise moved keeps that raise while it lives, also
+      // under a new group: a lower MaxHP would hold its HP at its old floor (see above).
+      if (k != kept_.end() && (!k->stale || (k->boss && k->hp.on)))
+        continue;
       uint8_t tier = 0;
       bool boss = false, plain = false;
       if (can && a.type == kTypeBoss) {
@@ -619,7 +646,7 @@ public:
       if (rolls && l && !plain)
         seen_[a.guid].tiered = true;
       if (k != kept_.end()) { // raised under the group before: its raise moves to this group's line in place
-        Raise r = retier(l, stats_of(a.guid), !boss || boss_hp, k->hp, k->atk);
+        Raise r = retier(l, stats_of(a.guid), !boss, k->hp, k->atk); // a live boss gets no MaxHP raise late
         r.guid = a.guid, r.tier = tier, r.boss = boss;
         if (l && !(k->line == *l)) {
           // shortcut: the old line's effects stay on the actor (no removal call read in Ghidra). The new line adds
@@ -642,7 +669,7 @@ public:
       if (!l)
         continue;
       const Stats was = stats_of(a.guid);
-      Raise r = raise_of(*l, was, !boss || boss_hp);
+      Raise r = raise_of(*l, was, !boss || boss_hp_on(a, *l, was));
       r.guid = a.guid, r.tier = tier, r.boss = boss;
       Kept n{a.guid, a.fsb, tier, boss, a.spawn_id, a.spawn_index, false, {}, false, *l, {}, {}, plain};
       for (const Raise::Stat &x : r.stats) // what a later retier() moves: the two rates (HP follows MaxHP in SetStat)
@@ -655,6 +682,21 @@ public:
       out.push_back(std::move(r));
     }
     return out;
+  }
+
+  // Each turn while not held: the kept bosses whose MaxHP their raise moved. max_hp(guid) gives stat 2 now (NaN when
+  // not found). put(guid) puts the floor row that runs on it on again. Once after the raise, then at each change of
+  // stat 2 (fight.scaling's raise after ours too), so every floor stays at its percent of the MaxHP the boss has.
+  template <class MaxHp, class Put> void floors(MaxHp max_hp, Put put) {
+    for (Kept &k : kept_) {
+      if (!k.boss || !k.hp.on)
+        continue;
+      const float m = max_hp(k.guid);
+      if (std::isfinite(m) && m > 0 && m != k.floor_max) {
+        k.floor_max = m;
+        put(k.guid);
+      }
+    }
   }
 
   // The kill watch over the kept actors, each turn. look(guid) gives what the map holds of it. Life 3 with our EVE as
@@ -728,7 +770,13 @@ private:
     Line line;     // the line of its raise
     Moved hp, atk; // the two rates its raise moved
     bool plain;    // raised by the difficulty tier alone (Group::base)
+    float floor_max = 0; // a boss's MaxHP (stat 2) at the last floors() put, 0 before the first
   };
+  // Whether a boss's raise moves its MaxHP: boss_hp from Dusk on, not in the prologue zone, the rate below the cap.
+  bool boss_hp_on(const Actor &a, const Line &l, const Stats &s) const {
+    return boss_hp && base_ >= kRaiseFrom && !prologue(a.spawn_id) &&
+           s.max_hp_rate + (1 + s.max_hp_rate) * l.hp < kBossRateCap;
+  }
   static bool within(const float a[3], const float b[3], float cm) {
     const float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
     return dx * dx + dy * dy + dz * dz <= cm * cm;
@@ -780,7 +828,9 @@ struct Group {
   // only`): this save's world tiers are off, so no Monster rolls.
   uint8_t base = 0;
   bool only = false;
-  void start(uint32_t s, bool n) { lines = {}, seed = s, nearby = n, base = 0, only = false; }
+  // `tiers remix off`: no enemy remix (fight/tiers/remix/remix.h) for this group. On by default.
+  bool remix = true;
+  void start(uint32_t s, bool n) { lines = {}, seed = s, nearby = n, base = 0, only = false, remix = true; }
   // False for a line Tiers::set() refuses.
   bool add(int n, const Line &l) {
     if (!Tiers().set(n, l))

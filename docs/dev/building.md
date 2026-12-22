@@ -59,7 +59,8 @@ A run does these steps in order:
    as `build/host/<its path with _>_test`:
    `tests/native/online/lobby/loading_test.cpp` builds `online_lobby_loading_test` there). It builds
    `tests/native/online/auth/endpoint_test.cpp` a second time with `-DSBO_AUTH_LOCAL`, as
-   `online_auth_endpoint_test_SBO_AUTH_LOCAL` (`TWICE` in `install.py`);
+   `online_auth_endpoint_test_SBO_AUTH_LOCAL` (`TWICE` in `install.py`). On Windows it prints the names of the tests in
+   `LINUX_ONLY` and leaves them out;
 2. configures and builds the DLL in `build/windows` with the clang-cl toolchain, and writes the version
    (`git describe`) into it. It passes `-DSBO_AUTH_LOCAL=OFF`, or `ON` with `--auth-local`, which builds in
    `build/windows-auth-local`;
@@ -93,7 +94,7 @@ The paks that SBO ships are in `assets/`, stored by Git LFS (see Git LFS in [CON
 
 | Set | Paks |
 | --- | --- |
-| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `zSBO_BikeKit_P` |
+| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `SBOAriaVoice/zSBO_AriaVoice_P`, `zSBO_BikeKit_P` |
 | `assets/sp` | `SurvivalProtocolAudio/zSBO_SPAudio_P`, `SurvivalProtocolMusic/SurvivalProtocolMusic_P`, `SurvivalProtocolOutfits/SurvivalProtocolOutfits_P` |
 
 `assets/manifest.json` gives each file's sha256, size and version: the day of the build for SBO's paks, the SP assets
@@ -305,7 +306,8 @@ answers `sbo_pause_close` with 3 (off, as on any exe that is not the game), refu
 engine, the Night Operation poller, the save name's probe, `saves coop` and same-place enemies (`pilot=refused` in
 `sbo-status.txt`, and a refused `sbo fight pilot test`) on an exe that is not the game, takes `sbo fight pilot off`
 there, logs `save name: saves=off` once, and logs a clean process exit. It also checks that `ReadProcessMemory` behaves
-as the poller needs, that the chat files an earlier run left are deleted at start, that a typed line is taken and never
+as the poller needs, that an earlier run's `sbo-status.txt` with `sbo off` in it is gone before Lua can read it, that
+the chat files an earlier run left are deleted at start, that a typed line is taken and never
 logged, that a request file the worker cannot delete is never run twice, and that the `copy` request's clipboard call
 puts a code on the clipboard that another program reads back. It runs wine with no display, so that clipboard stays
 inside wine and the desktop's clipboard is never touched.
@@ -370,7 +372,8 @@ A release goes through these steps, in order:
    take the last one. Put it on the draft with
    `gh release upload v0.8.0 build/SBO-SP-Assets-<assets version>.7z build/SBO-SP-Assets-<assets version>.7z.sha256`.
    Then run `tools/release.py v0.8.0 --only publish`.
-5. Publishing the release starts `.github/workflows/nexus-upload.yml`. It downloads `StellarBladeOnline-<tag>.zip` from
+5. Publishing the release starts `.github/workflows/nexus-upload.yml`. Its job runs for `v*` tags only, so a
+   [test release](test-releases.md) never goes to Nexus. It downloads `StellarBladeOnline-<tag>.zip` from
    the release and sends it to Nexus Mods as a new version of the mod's main file: the release title becomes the file's
    name, the notes its changelog and the tag without its `v` the version. The previous version is archived and the
    mod page takes the new version number. The workflow sends the zip only. Upload the SP assets archive on Nexus
@@ -512,11 +515,14 @@ tools/
   sbo_lobby_rows.py         writes online/lobby/sbo_maps.lua and native/src/online/lobby/halls_rows.h from
                             data/sbo-lobby.json
   story_lines.py            a save's story lines, their digest, and a save against an in-game dump (see story-dump.md)
+  test_release.py           cuts and installs test releases of test-all (see test-releases.md); cut-test.bat and
+                            install-test.bat start it on Windows
   teamshop_rows.py          writes native/src/world/teamshop/teamshop_rows.h and world/teamshop/rows.lua from
                             data/teamshop/
   ue4ss.py                  fetches the pinned UE4SS v4.0.0 release zip and assembles SBO's UE4SS package for one
                             Stellar Blade build (see UE4SS)
   ue4ss_build.py            builds SBO's UE4SS.dll: tag v4.0.0 with the patches in ue4ss/patches/ (see UE4SS.dll)
+  windows-clang-cl.cmake    the CMake toolchain of a build on Windows, set by cut-test.bat
   wine_smoke.py             loads the DLL under Wine
 ue4ss/
   UE4SS-settings.ini        SBO's UE4SS settings, the v4.0.0 release file with SBO's values

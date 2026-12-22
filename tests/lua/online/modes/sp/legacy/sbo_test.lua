@@ -62,6 +62,7 @@ do
     for _=1,4 do t=t+0.25 net.tick() end
     assert(reads-r0==4,'linked: link file opens in 4 ticks: '..(reads-r0))
 end
+
 -- (SBO Online) a request with online=1 arms the run with the SBO server's open, never progress.txt (unlocked); a
 -- request without it reads unlocked as before. M.online reads the server's state SBO writes, nil without the file.
 do

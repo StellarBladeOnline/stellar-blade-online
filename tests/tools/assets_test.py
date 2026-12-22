@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import install  # noqa: E402
 
 install.running_game = lambda: False  # The real check would fail this test while Stellar Blade runs.
-KINDS = ('.pak', '.ucas', '.utoc', '.7z', '.png')  # .png: SP's menu icons and backgrounds
+install.LINUX_ONLY = ()  # No test runs from here: on Windows their names would be in main's output.
+KINDS = ('.pak', '.ucas', '.utoc', '.7z', '.png', '.bk2')  # .png: SP's menu icons and backgrounds; .bk2: title movie
 
 
 def run(fn, *args):
@@ -76,6 +77,9 @@ guide = (ROOT / 'INSTALL.md').read_text(encoding='utf-8').split('\n## ')
 for title in ('Install\n', 'Uninstall\n'):
     text = next(part for part in guide if part.startswith(title))
     for rel in install.zip_assets():
+        if not rel.startswith('SB/Content/Paks/~mods/'):  # The title movie: named with its folder.
+            assert f'`{Path(rel).name}`' in text and Path(rel).parent.as_posix() in text, (title, rel)
+            continue
         folder = Path(rel).parent.relative_to('SB/Content/Paks/~mods').as_posix()
         assert f'`{Path(rel).stem}`' in text and (folder == '.' or folder in text), (title, rel)
 off = next(part for part in guide if part.startswith('Turn the mod off or on\n'))
@@ -159,5 +163,6 @@ with tempfile.TemporaryDirectory() as tmp:
         f'Removed {lobby}\nRemoved {mods / "zSBO_Test.pak"}\nRemoved {mods / "zSBO_Test.ucas"}\n') in out, out
     left = sorted(p.relative_to(game).as_posix() for p in (game / 'SB/Content').rglob('*') if p.is_file())
     assert left == ['SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.ucas'], left
+
 
 print('assets_test: ok')

@@ -1232,6 +1232,38 @@ int main() {
         "shortcut load F02 0", "shortcut load F02 5", "shortcut load f02 1", "shortcut load F02 1 now",
         "shortcut load F02  1", "shortcut load X 1", "shortcut load F02 01"})
     assert(parse_request(bad).command == Command::none);
+  // sbo replay eidos7: the coop save it starts from, 0 to 3. The ghost's replay keeps its own two lines.
+  sc = parse_request("replay eidos7 3\r\n");
+  assert(sc.command == Command::story_replay && sc.slot == 3);
+  assert(parse_request("replay eidos7 0").slot == 0 && parse_request("replay").command == Command::replay &&
+         parse_request("replay off").command == Command::replay);
+  for (const char *bad : {"replay eidos7", "replay eidos7 ", "replay eidos7 4", "replay eidos7 -1", "replay eidos7 01",
+                          "replay eidos7 0 now", "replay Eidos7 0", "replay eidos8 0", "replay eidos7  0"})
+    assert(parse_request(bad).command == Command::none);
+  // Eidos 7's start on the Online save: the zone's FName index, not 0, at most 32 bits; no coop save.
+  sc = parse_request("replay eidos7 online 70123\r\n");
+  assert(sc.command == Command::story_replay && sc.slot == -1 && sc.index == 70123);
+  assert(parse_request("replay eidos7 online 4294967295").index == 4294967295u);
+  for (const char *bad : {"replay eidos7 online", "replay eidos7 online ", "replay eidos7 online 0",
+                          "replay eidos7 online 4294967296", "replay eidos7 online x", "replay eidos7 online 5 6",
+                          "replay eidos7 Online 5", "replay eidos8 online 5"})
+    assert(parse_request(bad).command == Command::none);
+  assert(parse_request("replay eidos7 online 70123").keep == 0);
+  // The mission save of an Online run (story/replay/keep.h): its resume from a zone, its arm and its end.
+  sc = parse_request("replay eidos7 resume 70123\r\n");
+  assert(sc.command == Command::story_replay && sc.keep == 1 && sc.index == 70123);
+  sc = parse_request("replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 4294967295");
+  assert(sc.command == Command::story_replay && sc.keep == 2 && sc.line == "00000000000000e1 5be07a91c3d2f460" &&
+         sc.number == 4294967295u && sc.index == 0);
+  sc = parse_request("replay eidos7 keep off");
+  assert(sc.command == Command::story_replay && sc.keep == 3);
+  for (const char *bad : {"replay eidos7 resume", "replay eidos7 resume 0", "replay eidos7 resume 4294967296",
+                          "replay eidos7 keep", "replay eidos7 keep 00000000000000e1 5be07a91c3d2f460",
+                          "replay eidos7 keep 00000000000000E1 5be07a91c3d2f460 1",
+                          "replay eidos7 keep 0000000000000e1 5be07a91c3d2f460 1",
+                          "replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 4294967296",
+                          "replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 1 2", "replay eidos7 keep Off"})
+    assert(parse_request(bad).command == Command::none);
   // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);
@@ -2020,7 +2052,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 29);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 31);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2036,7 +2068,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 29 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 31 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2066,6 +2098,15 @@ int main() {
   const Request ch = parse_request(rows("characters", {words[12], words[45]}));
   assert(ch.command == Command::rows && ch.batch == 28 && ch.tables[12] != 0 && ch.tables[45] != 0 &&
          ch.tables[0] == 0 && !std::strcmp(kRowWords[28], "characters"));
+  // The class tools' batch (29) names its two tables only: TargetFilterTable (9) and EffectTable (11).
+  const Request cl = parse_request(rows("classes", {words[9], words[11]}));
+  assert(cl.command == Command::rows && cl.batch == 29 && cl.tables[9] != 0 && cl.tables[11] != 0 &&
+         cl.tables[10] == 0 && !std::strcmp(kRowWords[29], "classes") &&
+         !std::strcmp(kLionTables[9], "TargetFilterTable") && !std::strcmp(kLionTables[11], "EffectTable"));
+  // The gap rule's batch (30) names its one table only: EffectTable (11).
+  const Request rg = parse_request(rows("raidgap", {words[11]}));
+  assert(rg.command == Command::rows && rg.batch == 30 && rg.tables[11] != 0 && rg.tables[9] == 0 &&
+         !std::strcmp(kRowWords[30], "raidgap"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
@@ -2216,6 +2257,9 @@ int main() {
   // The difficulty tier, with an optional only: no enemy rolls.
   assert(parse_request("tiers base 0").tiers == 7 && parse_request("tiers base 6").number == 6);
   assert(parse_request("tiers base 3 only").tiers == 8 && parse_request("tiers base 3 only").number == 3);
+  // The group's enemy remixes (fight/tiers/remix/remix.h).
+  assert(parse_request("tiers remix on").command == Command::tiers && parse_request("tiers remix on").tiers == 9);
+  assert(parse_request("tiers remix off\r\n").command == Command::tiers && parse_request("tiers remix off").tiers == 10);
   uint32_t mil = 0;
   assert(millionths("0.25", 10'000'000, mil) && mil == 250'000 && millionths("3", 10'000'000, mil) && mil == 3'000'000);
   for (const std::string &bad :
@@ -2234,8 +2278,19 @@ int main() {
         std::string("tiers force"), std::string("tiers force boss"), std::string("tiers go"),
         std::string("tiers base"), std::string("tiers base 7"), std::string("tiers base -1"),
         std::string("tiers base 0 only"), std::string("tiers base 3  only"), std::string("tiers base 3 on"),
-        std::string("tiers base only")})
+        std::string("tiers base only"), std::string("tiers remix"), std::string("tiers remix  on"),
+        std::string("tiers remix maybe"), std::string("tiers remix on 1"), std::string("tiers remixon")})
     assert(parse_request(bad).command != Command::tiers);
+  // The class wheel (fight/classes/wheel/hold.h): "tool on <pad bits> <key> <key>", "tool off", "tool grenade <0-31>".
+  const Request wt = parse_request("tool on 65535 82 255");
+  assert(wt.command == Command::tool && wt.tool == 1 && wt.tool_pad == 65535 && wt.tool_keys[0] == 82 &&
+         wt.tool_keys[1] == 255);
+  assert(parse_request("tool on 0 0 0").tool == 1 && parse_request("tool off\r\n").tool == 2);
+  assert(parse_request("tool grenade 31").tool == 3 && parse_request("tool grenade 31").number == 31);
+  for (const char *bad : {"tool", "tool on", "tool on 1 2", "tool on 1 2 3 4", "tool on 65536 0 0", "tool on 1 256 0",
+                          "tool on 1 0 256", "tool on -1 0 0", "tool off 1", "tool grenade", "tool grenade 32",
+                          "tool grenade x"})
+    assert(parse_request(bad).command != Command::tool);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
   const Request sl = parse_request("scaling set 2 1.35 1.15 1.1 2");

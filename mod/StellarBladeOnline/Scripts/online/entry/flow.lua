@@ -101,6 +101,7 @@ function Flow.new(o)
     local played=nil -- The character id the server selected at the last Play (played()).
     local played_equip=nil -- The server's equipped map (slot -> item) of that Play's GET /v1/me/online (equipped()).
     local black=false -- SB's loading screen is up with our lines.
+    local played=nil -- The id of the slot's character whose load was asked last (played()).
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
     -- idle=}.
     local ban=nil -- The ban's card while the flow holds one (see the top).
@@ -407,6 +408,7 @@ function Flow.new(o)
                 local asked,aerr=o.request('saves online play '..zone)
                 if not asked then return stop_load('saves online play refused: '..tostring(aerr)) end
                 log('entry: flow: saves online play asked: SB reloads the Online save (its steps go to sbo-link.log)')
+                played=c.id
                 load={step='reload',char=c,passes=0,idle=0}
                 self.shut()
             end)
@@ -432,6 +434,9 @@ function Flow.new(o)
         ban=Ban.answer(v)
     end
     function self.is_open() return screen~='closed' end
+    -- The server id of the slot's character whose load was asked last, or nil before a Play. online.tour keys Lily's
+    -- intro by it (one intro a character slot). shortcut: memory only, a Lua reload forgets it until the next Play.
+    function self.played() return played end
     function self.loading() return load~=nil or trip~=nil end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.
     function self.open()

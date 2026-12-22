@@ -93,7 +93,7 @@ local BOTH={
     'controls(keyboard:menu_key status_key leave_key follow_key race_key bike_key gun_key emote_key closet_key'
         ..'|controller:emote_pad|features:bike bike_pose gun_mode|all:reset_keys)',
     'display(interface:status_overlay ui_scale ui_language ui_sounds pause_tab hide_popups|names:name_tag'
-        ..'|sky:daynight weather daynight_dark)',
+        ..'|sky:daynight weather daynight_dark drone_light)',
     'others(look:partner_bar partner_arrow partner_card card_details cloth dyes effects drone faces|sound:sounds'
         ..'|motion:collide send_rate|chat:chat)',
     'photo(photo:photo_sync photo_freeze_max photo_ghost photo_name_tag photo_pause)',
@@ -131,7 +131,7 @@ for _,cat in ipairs(O.CATEGORIES) do
         for _,row in ipairs(sec.rows) do placed[row]=(placed[row] or 0)+1 end
     end
 end
-local today={[O.MUTES]=true,[O.LOBBY]=true,[O.VERSION]=true}
+local today={[O.MUTES]=true,[O.LOBBY]=true,[O.VERSION]=true,[O.SBO_MENU]=true}
 local left={}
 for _,list in ipairs({Model.MAIN,Model.OPTIONS}) do
     for _,row in ipairs(list) do
@@ -187,6 +187,10 @@ assert(ids(lone)=='session world combat modes controls display others photo save
     'No other player and no stranger: no players category')
 assert(ids(page.categories({mode='none',values=VALUES}))==ids(page.categories(SOLO)),
     'With module pages or none: the same categories')
+-- SBO menu: first in Play in Online only (the social rows live in the SBO menu); the coop page has no such row.
+assert(find(page.categories({mode='none',values=VALUES,online=true}),'session','play')=='sbo_menu host find join_code')
+assert(find(page.categories({mode='none',values=VALUES}),'session','play')=='host find join_code','Coop: no SBO menu')
+assert(not (find(page.categories(hosting()),'session','play') or ''):find('sbo_menu',1,true),'Coop session: none')
 assert(find(page.categories({mode='none',values=VALUES,lobby=true}),'session','play')=='host find join_code lobby_menu',
     'The lobby world: Lobby menu under Play online')
 assert(find(page.categories({mode='none',values=VALUES,version='0.9.0'}),'help','help')=='guide report version',

@@ -1,0 +1,52 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online.tour' copy of tests/lua/fight/classes/trainer/voice_test.lua.
+-- voice_test: online/tour/voice/voice plays a wave, gives its length from lengths before Duration, logs the step that
+-- failed once per wave (a missing pak: the text shows alone), and lengths.lua has a length for every key it speaks.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Voice=require('online.tour.voice.voice')
+local function obj(t) t=t or {} t.IsValid=function() return true end return t end
+local wave=obj({})
+local found,spawned,stopped=true,true,0
+local comp=obj({Stop=function() stopped=stopped+1 end})
+local statics=obj({SpawnSound2D=function(_,pc,w) assert(pc and w==wave) return spawned and comp or nil end})
+local helpers=obj({GetAsset=function() return found and wave or nil end})
+local pc=obj({})
+function FName(s) return s end
+function LoadAsset() return nil end
+function StaticFindObject(p)
+    if p:find('AssetRegistryHelpers') then return helpers end
+    if p:find('GameplayStatics') then return statics end
+end
+function FindFirstOf() return pc end
+local logs={}
+local function new(lengths) return Voice.new({log=function(l) logs[#logs+1]=l end,lengths=lengths}) end
+
+local v=new({A=1.5})
+assert(v.play('A')==1.5,'the length from lengths')
+wave.Duration=2.0
+assert(new({}).play('B')==2.0,'else the wave Duration')
+wave.Duration=nil
+assert(new({}).play('C')==nil and logs[#logs]:find('did not play at length$'),'no length: the step is named')
+spawned=false
+assert(new({D=1}).play('D')==nil and logs[#logs]:find('at spawn$'),'spawn failed')
+spawned=true; found=false
+assert(new({E=1}).play('E')==nil and logs[#logs]:find('at asset$'),'asset not found')
+found=true
+local n=#logs
+local w=new({})
+w.play('F'); w.play('F')
+assert(#logs==n+1,'logged once per wave')
+local s0=stopped
+v.play('A'); v.stop(); assert(stopped>s0,'stop cuts the wave')
+assert(Voice.wave('x')=='SBO_Lily_x_VO','the wave name')
+-- lengths.lua (written by tools/tour/lily_voice/build.py) holds every wave of a key the module speaks, and no other.
+local L=require('online.tour.voice.lengths')
+local keys=Voice.keys(require('ui.text').en)
+assert(#keys==22,'22 lines of the guide')
+local want={}
+for _,k in ipairs(keys) do want[Voice.wave(k)]=true end
+for name in pairs(want) do assert(type(L[name])=='number' and L[name]>0,'no length for '..name) end
+for name in pairs(L) do assert(want[name],'length for a wave no line names: '..name) end
+print('online.tour voice_test: ok')

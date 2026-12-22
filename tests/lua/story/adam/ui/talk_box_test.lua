@@ -1,0 +1,59 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/adam/ui/talk_box.lua with a fake kit and talk/talk.lua: shown with the input held once the talk opens, his
+-- name and the line drawn, the list's rows with the focus, a click on a row picks it, hidden and the input given back
+-- before Missions opens the page, closed in a fight, stop() gives the input back at once.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Box=require('story.adam.ui.talk_box')
+local Talk=require('story.adam.talk.talk')
+local W=require('ui.text').en
+local T=W.adam.talk
+local t,fight,pages=0,false,0
+local function txt() local s='' return {set=function(v) s=v end,get=function() return s end} end
+local function row()
+    local r={label='',state='normal',hover=false}
+    function r.set(l,_,st) r.label,r.state=l,st end
+    function r.hovered() return r.hover end
+    return r
+end
+local kit={shown=false,inputs={},sounds={}}
+local view
+function kit.add(name,_,build)
+    assert(name==Box.GROUP)
+    view=build({text=function() return txt() end,row=function() return row() end})
+end
+function kit.view() return view end
+function kit.off() return false end
+function kit.show(_,on) kit.shown=on end
+function kit.input(on) kit.inputs[#kit.inputs+1]=on end
+local function holds() return kit.inputs[#kit.inputs]==true end
+function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
+local talk=Talk.new({words=function() return W end,class=function() return 'blade' end,seen=function() return false end,
+    mark=function() end,missions=function() assert(not holds(),'the page opens with the input given back') pages=pages+1 return true end,
+    squad=function() return false,'no' end,say=function() end,now=function() return t end})
+local box=Box.new({kit=kit,talk=talk,words=function() return W end,now=function() return t end,
+    fighting=function() return fight end,away=function() return false end})
+box.tick()
+assert(not box.is_open() and not kit.shown and #kit.inputs==0,'closed: nothing shown, no input taken')
+talk.start(); box.tick()
+assert(box.is_open() and kit.shown and kit.inputs[1]==true,'open: shown, the input held')
+assert(view.who.get()==T.who and view.line.get()==T.first[1],'his name and the line')
+assert(view.rows[1].label=='','no rows while lines play')
+box.nav('click')
+assert(view.who.get()=='' and view.rows[1].label==T.rows.missions and view.rows[1].state=='focus','the list, focus on the first')
+assert(view.rows[3].label==T.rows.close and view.rows[3].state=='normal')
+box.nav('down'); assert(view.rows[2].state=='focus' and view.rows[1].state=='normal','down moves the focus')
+view.rows[1].hover=true; box.nav('click'); view.rows[1].hover=false
+assert(pages==1 and not box.is_open() and not kit.shown,'a click on Missions: the page, the box hidden')
+assert(kit.inputs[2]==false and #kit.inputs==2,'the input given back once, before the page')
+t=t+Box.BACK; box.tick(); assert(#kit.inputs==2,'nothing more to give back')
+-- a fight closes it
+talk.start(); box.tick(); assert(box.is_open())
+fight=true; box.tick(); assert(not box.is_open() and not talk.is_open(),'a fight closes it')
+fight=false
+t=t+Box.BACK; box.tick(); assert(not holds(),'the input back BACK s after the close')
+-- stop: the input back at once
+talk.start(); box.tick(); local n=#kit.inputs
+box.stop(); assert(not box.is_open() and kit.inputs[n+1]==false,'stop: the input back at once')
+print('adam_talk_box_test ok')

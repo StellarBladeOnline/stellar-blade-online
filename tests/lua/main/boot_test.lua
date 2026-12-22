@@ -99,6 +99,7 @@ assert(binds[45].key=='Key.RETURN' and binds[45].modifiers[1]==0x12 and binds[46
     and binds[81].key=='Key.TAB' and not binds[81].modifiers
     and binds[82].key=='Key.LEFT_MOUSE_BUTTON' and binds[83].key=='Key.RIGHT_MOUSE_BUTTON' and not binds[82].modifiers
     and not binds[83].modifiers)
+flush() -- What the load queued: fight.density's loop set-up (fight/density/wiring.lua).
 local executed=executes
 press('F8'); assert(executes==executed+1 and #queued==1 and #asked==0,'Nothing runs before the flush')
 flush(); assert(executes==executed+1 and asked[1]=='leave' and printed[#printed-1]=='[SBO] key F8: leave\n')
@@ -497,7 +498,9 @@ for _,bad in ipairs({{'cloth'},{'cloth','maybe'},{'cloth','ON'},{'dyes'},{'effec
     sbo('look',table.unpack(bad))
     assert(last()==LOOK_USE and #rebuilds==6 and look.cloth==true and look.dyes==false and look.effects==false,last())
 end
-assert(#loops==2 and loops[1].ms==1 and loops[2].ms==250,'the ghost every frame, the link every 250 ms')
+-- Then fight.density's own 250 ms loop, set up from the queue flushed above.
+assert(#loops==3 and loops[1].ms==1 and loops[2].ms==250 and loops[3].ms==250,
+    'the ghost every frame, the link every 250 ms')
 local settled=settles
 loops[2].f()
 assert(settles==settled+1,'The pass ends with link.settle(): status() reads sbo-status.txt again')
@@ -1412,6 +1415,8 @@ pe.missing,pp.missing,ps.missing,pa.missing=false,false,false,false
     clock=clock+1
     key('F5')
     assert(lobby==1 and toggles==1,'F5 in the SBO lobby: the lobby\'s key')
+    M.menu_wheel.run(); clock=clock+2; M.menu_wheel.tick()
+    assert(lobby==2,'The function wheel\'s SBO menu entry in the SBO lobby: the lobby\'s key, as F5')
     M.sbo.in_lobby,M.lobby_key=in_lobby,lobby_key
     settings_text='closet_key=none\n'
     load_main(true)

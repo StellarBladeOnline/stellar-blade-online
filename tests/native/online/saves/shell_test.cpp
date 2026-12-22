@@ -3,9 +3,9 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's shell (online/saves/shell.h): sbo-online.txt's parser and its refusals; the writer on a built
 // SBSaveGame (the server's items with BetaCrystal added and an item removed, equips, quick and suit slots, the place,
-// the template kept for empty sections, refusals of a slot naming an item not held); its whitelist and put; the pick of
-// FUN_141cf3750 rebuilt. Then, when this machine has a backup of a save of the player's own (read only; skipped
-// elsewhere), the same writer on its cleaned bytes.
+// the template kept for empty sections, refusals of a slot naming an item not held, the skill menu's tutorials added as
+// done); its whitelist and put; the pick of FUN_141cf3750 rebuilt. Then, when this machine has a backup of a save of
+// the player's own (read only; skipped elsewhere), the same writer on its cleaned bytes.
 #include "online/saves/shell.h"
 
 #include <cassert>
@@ -33,6 +33,39 @@ std::string bool_prop(const std::string &name, bool v) {
 }
 std::string struct_prop(const std::string &name, const std::string &sname, const std::string &raw) {
   return tag(name, "StructProperty", fs(sname) + std::string(16, '\0'), raw);
+}
+// The tutorials and the hair salon as done, written from their parts as a released-game save holds a completed entry.
+std::string done_entry(const std::string &alias) {
+  return name_prop("AchievementAlias", alias) + tag("ProgressValue", "UInt32Property", "", i32(1)) +
+         bool_prop("bCompleted", true) + bool_prop("bRecievedReward", false) + kNone;
+}
+const std::string kTutorials = struct_prop(
+    "SBAchievement", "SBSaveGameData_Achievement",
+    tag("AchievementList", "ArrayProperty", fs("StructProperty"),
+        i32(6) + struct_prop("AchievementList", "SBSaveGameData_AchievementObject",
+                             done_entry("Ach_UT_SkillUnlock_JustEvade_Complete") +
+                                 done_entry("Ach_UT_SkillUnlock_Blink_Complete") +
+                                 done_entry("Ach_UT_SkillUnlock_Repulse_Complete") +
+                                 done_entry("Ach_Guide_AcqSkill_JustEvade1") +
+                                 done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") +
+                                 done_entry("Ach_Equip_OpenFinishHair"))) +
+        kNone);
+// A save with kTutorials before its closing None, as the shell adds it.
+std::string with_tutorials(const std::string &save) {
+  std::string b = save.substr(8, save.size() - 12);
+  b.insert(b.size() - 4 - kNone.size(), kTutorials);
+  return sc::wrap(b);
+}
+// The shell without its achievement list, which is kTutorials right before the closing None and the only one.
+std::string without_tutorials(const std::string &save) {
+  const std::string b = save.substr(8, save.size() - 12);
+  sc::Body parts;
+  assert(sc::body(b, parts) && parts.tags.size() >= 2);
+  const sc::Tag &flags = parts.tags[parts.tags.size() - 2];
+  assert(flags.name == "SBAchievement" && b.compare(flags.start, flags.end - flags.start, kTutorials) == 0);
+  for (size_t i = 0; i + 2 < parts.tags.size(); ++i)
+    assert(parts.tags[i].name != "SBAchievement");
+  return sc::wrap(b.substr(0, flags.start) + b.substr(flags.end));
 }
 std::string inst(const std::string &alias, int32_t count, char guid, bool worn = false) {
   return struct_prop("SavedGuid", "Guid", std::string(16, guid)) +
@@ -150,7 +183,7 @@ void instance_fields(const std::string &b, size_t at, size_t end, std::string &a
 Read read_back(const std::string &save) {
   std::vector<std::string> ignored;
   sc::Items items;
-  assert(sc::check(save, items).empty());
+  assert(sc::check(without_tutorials(save), items).empty());
   const std::string b = save.substr(8, save.size() - 12);
   sc::Body parts;
   assert(sc::body(b, parts));
@@ -334,9 +367,10 @@ int main() {
     assert(sh::write(snap, d, out, done).empty() && out == bare);
     assert(out.find(fs("bEnableSnapShot")) == std::string::npos && out.find(fs("Zone_Xion_10")) == std::string::npos);
   }
-  // An empty server state: the template as it is, byte for byte.
+  // An empty server state: the template as it is, byte for byte, with the tutorials' achievement list added.
   assert(sh::parse("sbo-online 1\nend\n", d).empty());
-  assert(sh::write(tmpl, d, save, done).empty() && save == tmpl && done.items == 3 && done.equips == 2);
+  assert(sh::write(tmpl, d, save, done).empty() && save == with_tutorials(tmpl) && done.items == 3 && done.equips == 2);
+  assert(sh::tutorials_done() == kTutorials);
   // Items only: the template's slots naming items not held are cleared; its equips on held items stay.
   // A kept item gets the server's count (a UInt32Property ItemCount here).
   assert(sh::parse("sbo-online 1\nitem Hair_000 1\nitem Recovery_HP_Potion 9\nend\n", d).empty());

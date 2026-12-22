@@ -219,7 +219,7 @@ function Run.new(o)
         if not ok then return false,why end
         if online() then -- The SBO server makes the run (the ask phase), then go().
             t={phase='ask',tier=tier,role=role,stage=entry.stage,party=party,guest=guest,online=true,
-                due=o.clock()+Run.ASK}
+                tiers=tiers,due=o.clock()+Run.ASK}
             out,out_why=false,nil
             o.log('run: tier '..tier..' '..role..': the SBO server is asked for a run')
             return true,'Survival Protocol: tier '..tier..': the SBO server is asked for a run, then EVE leaves for '

@@ -212,6 +212,11 @@
 // under its own SEH latch, on the game thread. It swaps back at sbo off and after a fault, and logs the first screen
 // once.
 //
+// The class wheel (fight/classes/wheel/hold.h): while Lua asks it with a button and an SBO class is chosen, a detour on
+// SB's FUN_141e34d00 takes the call that would open SB's grenade wheel. sbo_tool tells Lua, which opens the class wheel.
+// The detour's own part and the grenade reads run under their own SEH latch on the game thread. Any doubt passes the
+// call on. The detour goes out at sbo off, at a tool off and after a fault.
+//
 // Spectate (phase 3, fight/enemies/spectate.h): a player down in a shared boss fight watches the other member. Each
 // frame in game sbo_tick reads our EVE's life, the death screen's state (HUDDead, found through SB's UI manager the
 // way the death path reaches it) and, while our EVE is down, SB's MultiPlay rule row through SB's own lookup. With the
@@ -316,6 +321,9 @@
 // sbo_pause_open_equip opens SB's pause menu on its
 // Equipment page for the SBO menu's Closet row (closet/pause_open.h): SB's own request, the one SB's pause key makes,
 // or SB's tab change when the menu is already open. It runs on the pinned build before sbo off, under its latch.
+// sbo_phone and sbo_phone_close read SB's camp phone screen at a booth and run SB's own Cancel on it
+// (online/session/phone.h), for the coop line on the pad. They run on the pinned build before sbo off, under their
+// latch.
 // sbo_closet_sb hands Lua SB's equipped suit, hair, earring and face accessory of our EVE (closet/sb_equip.h), one
 // character a call, for the closet's presets: a read of SB's own map, never a write.
 // sbo_gun_clip hands Lua the names of the clips EVE plays now (fight/gunmode/clip.h), one character a call, so gun mode
@@ -338,7 +346,9 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX // std::min and std::max in game/stream.h.
 #include <windows.h>
-#include <psapi.h> // K32GetProcessMemoryInfo, for the ghost bench (online/partner/bench_worker.inc).
+#include <psapi.h> // K32GetProcessMemoryInfo, for the ghost bench (online/partner/bench_worker.inc) and the memory line.
+#include <dxgi1_4.h> // IDXGIAdapter3::QueryVideoMemoryInfo for the memory line (game/proc_memory.h).
+#undef small // rpcndr.h, under dxgi1_4.h, defines small as char; game/quests/sync.h has a function of that name.
 #include <xinput.h>
 
 #include <intrin.h>
@@ -370,10 +380,12 @@
 #include "online/modes/fishing/fishing.h"
 #include "online/lobby/loading.h"
 #include "game/memory.h"
+#include "game/proc_memory.h"
 #include "online/session/nopause.h"
 #include "online/session/options.h"
 #include "online/entry/newest.h"
 #include "online/entry/title.h"
+#include "online/entry/movie.h"
 #include "ui/pad.h"
 #include "ui/pause_tab.h"
 #include "online/photo/photo_freeze.h"
@@ -412,6 +424,8 @@
 #include "online/entry/map/map_rows.h"
 #include "fight/tiers/traits_rows.h"
 #include "characters/characters_rows.h"
+#include "fight/classes/classes_rows.h"
+#include "world/raids/gap_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
@@ -425,7 +439,12 @@
 #include "online/modes/sp/show.h"
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
+#include "fight/tiers/remix/remix.h"
 #include "fight/scaling/scaling.h"
+#include "fight/classes/burst/burst.h"
+#include "fight/classes/wheel/grenade.h"
+#include "fight/classes/wheel/hold.h"
+#include "fight/classes/wheel/lock.h"
 #include "world/raids/beat.h"
 #include "world/raids/raid.h"
 #include "story/escalation/ending.h"
@@ -434,6 +453,8 @@
 #include "closet/keys.h"
 #include "closet/equip_hold.h"
 #include "closet/pause_open.h"
+#include "fight/classes/skills_open.h"
+#include "online/session/phone.h"
 #include "closet/sb_equip.h"
 #include "characters/cut.h"
 #include "characters/dlc.h"
@@ -450,6 +471,7 @@
 #include "game/stream.h"
 #include "game/quests/engine.h"
 #include "story/quests/own.h"
+#include "story/replay/quest.h"
 #include "game/rotation.h"
 #include "game/sbo_record.h"
 #include "game/setting_guard.h"
@@ -503,8 +525,11 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "eve/debug_game.inc"
 #include "ui/pause_tab_game.inc" // After debug_game_shared.inc: its UI calls and ui_reads.
 #include "closet/pause_open_game.inc" // After the pause tab's part: pause_tab_menu, ui_reads.
+#include "fight/classes/skills_open_game.inc" // The same: pause_tab_menu, ui_reads.
+#include "online/session/phone_game.inc" // After debug_game_shared.inc: its FindUi and ui_reads.
 #include "characters/stage_game.inc" // After freeze_game_shared.inc: its MakeName.
 #include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
+#include "online/entry/movie_game.inc" // After fight_game_shared.inc: its fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
 #include "world/teamshop/teamshop_game.inc" // After debug_game_shared.inc and rows_game.inc: its UI calls and names.
 // After debug_game_shared.inc and fight_game_shared.inc: its UI finder and game_function.
@@ -535,6 +560,9 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/story_game_shared.inc"
 // After world_game_shared.inc and quests_game_shared.inc: their Game, in-game read and quests.
 #include "story/together/story_game.inc"
+// After rows_game.inc, theater_game.inc, freeze_game_shared.inc and nopause_game_shared.inc: lion_gate, the theater's
+// last read and the pause reads.
+#include "story/replay/replay_game.inc"
 #include "glue/tick/sbo_game_shared.inc"
 #include "online/lobby/sbo_game.inc"
 #include "online/lobby/cycle_game.inc" // After sbo_game.inc: its sbo_global and DifficultyOf.
@@ -550,6 +578,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "characters/text_game.inc" // After camp_text_game_shared.inc: its calls and camp_text_view.
 // After fight_game_shared.inc and theater_game.inc: its job calls, JobVtable and the theater's last read.
 #include "fight/tiers/tiers_game.inc"
+#include "fight/tiers/remix/remix_game.inc" // After tiers_game.inc: its group, hold, loads and latch.
 #include "world/raids/raid_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
 #include "glue/tick/worker.inc"
@@ -560,6 +589,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/fight_worker_shared.inc"
 #include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
 #include "story/escalation/ending_game.inc" // Likewise.
+#include "story/replay/replay_worker.inc"    // Likewise. Also after replay_game.inc.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.
 #include "online/mmo/acts/acts_game.inc"
@@ -614,6 +644,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "characters/cut_worker.inc" // Likewise. Before stage_worker.inc, whose pass calls it.
 #include "characters/stage_worker.inc" // Likewise.
 #include "online/entry/title_worker.inc" // Likewise.
+#include "online/entry/movie_worker.inc" // After fight_worker_shared.inc: its swap_slot and slot_value.
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
 #include "world/weather/weather_game.inc" // After weather_worker.inc and theater_game.inc: their handover fields.
 #include "online/session/options_worker.inc" // After options_game.inc and world_worker_shared.inc: its flags and hex.
@@ -622,6 +653,9 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "ui/pad_game.inc"
 #include "ui/pad_worker.inc" // After pad_game.inc: its hooks and pad_keys.
 #include "closet/wheel_game.inc"
+#include "fight/classes/wheel_game.inc" // After pad_game.inc: its pad, pad_focus and game_in_front.
+#include "fight/classes/burst/burst_game.inc" // After wheel_game.inc: its tool_world and tool_eve.
+#include "fight/classes/wheel_worker.inc"
 
 
 // Called by Lua for each pad event it takes (package.loadlib(dll, "sbo_pad")), in lua_CFunction's shape, the Lua state
@@ -646,6 +680,21 @@ extern "C" __declspec(dllexport) int sbo_pad(void *) noexcept {
   const int event = pad.next();
   return event >= 0 && event <= 17 ? event : 0;
 }
+
+// The class wheel's button (fight/classes/wheel/hold.h's Answer; Lua passes 5 each frame): 1 or 2 once when a hold on the
+// pad or the keyboard asks for the wheel, 3 while the button stays down, 4 once when it was released, 5 once when the
+// window or the poll was lost, else 0. The detour takes a hold only while this is polled. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_tool(void *) noexcept {
+  using namespace sbo::pose;
+  return tool_hold.poll(GetTickCount64(), game_in_front(),
+                        sbo::class_wheel::held(tool_hold.device(), tool_pad_down(), tool_key_down()));
+}
+// The metres to the enemy EVE is locked on to, rounded up (fight/classes/wheel/lock.h; Lua passes 60): 0 for none, for a
+// dead one and for one farther than 60 m. Read on the game thread when a tool is used, under the class wheel's latch.
+extern "C" __declspec(dllexport) int sbo_tool_lock(void *) noexcept { return sbo::pose::tool_lock(); }
+// The Burst buttons (fight/classes/burst/burst.h; Lua passes 4 each frame while one of them is the class's): 1 to 4 once
+// when the skill on that button started, else 0. Reads the game on the game thread under its own latch.
+extern "C" __declspec(dllexport) int sbo_tool_burst(void *) noexcept { return sbo::pose::burst_poll(); }
 
 // The emote wheel's reads while it is open, each in lua_CFunction's shape with the Lua state ignored, its answer the
 // result count of the arguments Lua passes. They read the pads' last poll (sbo_pad's) and the keyboard, never the
@@ -792,6 +841,10 @@ extern "C" __declspec(dllexport) int sbo_equip_hold_pick(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_equip_top_on(void *) noexcept { return sbo::pose::equip_top_set(true); }
 extern "C" __declspec(dllexport) int sbo_equip_top_off(void *) noexcept { return sbo::pose::equip_top_set(false); }
 extern "C" __declspec(dllexport) int sbo_equip_top_read(void *) noexcept { return sbo::pose::equip_top_read(); }
+// The page presses (closet/equip_hold.h's PagePresses: SB's L2 and R2 kept by a hold level), read by Lua like
+// sbo_equip_top_read: Lua passes 290, back 2 + up + 17 * down (0 to 16 each, the rest kept); 1 off. Never throws,
+// never waits.
+extern "C" __declspec(dllexport) int sbo_equip_page_read(void *) noexcept { return sbo::pose::equip_page_read(); }
 // The stick hold (closet/equip_hold.h's pauses_sticks: SB's right stick rotate and zoom paused in the closet camera
 // mode), called by Lua on the game thread like the levels: sbo_equip_sticks_on and _off (Lua passes 2: 1 set, 2 off).
 // Never throws, never waits.
@@ -853,6 +906,32 @@ extern "C" __declspec(dllexport) int sbo_pause_page(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
   using namespace sbo::pose;
   return static_cast<int>(game_pinned && !blocked ? pause_open_equip() : sbo::pause_open::Open::off);
+}
+
+// Called by Lua on the game thread when Back on the class tree screen goes back to SB's Skills page
+// (package.loadlib(dll, "sbo_class_open_skills")), in lua_CFunction's shape, the Lua state ignored. The answer is the
+// result count, fight/classes/skills_open.h's Open, as sbo_pause_open_equip's: 1 SB took the request to open the menu
+// on Skills, 2 the menu was already open (now on Skills), 3 nothing changed, 4 the part is off. Never throws, never
+// waits.
+extern "C" __declspec(dllexport) int sbo_class_open_skills(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? class_open_skills() : sbo::skills_open::Open::off);
+}
+
+// Called by Lua on the game thread each 250 ms pass near a camp phone booth (package.loadlib(dll, "sbo_phone")), in
+// lua_CFunction's shape, the Lua state ignored. The answer is the result count, online/session/phone.h's State: Lua
+// passes 5 arguments and gets back 1 with no phone screen open, 2 open, 3 closing, 4 busy, 5 off (not the pinned
+// build, sbo off, or after its fault). Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_phone(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? phone_state() : sbo::phone::State::off);
+}
+// Called by Lua on the game thread at R2 or menu_key while the phone screen shows (package.loadlib(dll,
+// "sbo_phone_close")). The answer is the result count, online/session/phone.h's Close: Lua passes 3 arguments and gets
+// back 1 when SB's Cancel ran, 2 when the screen was not open, 3 when the part is off. Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_phone_close(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? phone_close() : sbo::phone::Close::off);
 }
 
 // Called by Lua on the game thread when the closet takes a preset (package.loadlib(dll, "sbo_closet_sb")), in
@@ -1043,6 +1122,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The mod's own quests, their own latch: a pass each 250 ms, none after sbo off or its first fault.
   if (game_pinned && !own_faulted && !blocked)
     own_tick();
+  // The replay save's quest, its own latch: a pass each 250 ms, no read without a replay save in play, none after sbo
+  // off or its first fault.
+  if (game_pinned && !replay_faulted && !blocked)
+    replay_tick();
   // The revive's guard, its own latch: a read each 250 ms, none after sbo off or its first fault.
   if (game_pinned && !warp_faulted && !blocked)
     warp_tick();
@@ -1161,6 +1244,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // or their first fault (the job then ends at its next turn).
   if (game_pinned && !tiers_faulted && !blocked)
     tiers_tick();
+  // World tiers' enemy remixes, their own latch: each frame the map's tier fixed and Execute's call to NewActor turned
+  // to our hook while they are on, turned back after sbo off, world tiers' latch or their own first fault.
+  if (game_pinned)
+    remix_tick();
   // Raid bosses, their own latch: each frame the guards read and the job's arm while a boss is asked, up or owes a
   // despawn. After sbo off only until the job's last run despawned our bosses; none after their first fault (a job
   // already pushed makes that last run).
@@ -1170,6 +1257,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // or its first fault (the job then ends at its next turn).
   if (game_pinned && !scaling_faulted && !blocked)
     scaling_tick();
+  // The class wheel, its own latch: the detour in while Lua asks it, then the grenades each 250 ms; after sbo off or its
+  // first fault only to take the detour out (fight/classes/wheel_game.inc).
+  if (game_pinned)
+    tool_tick();
   // The photo hunt's photo check, its own latch: a new arm taken each frame, then SB's check of the armed rows at each
   // selfie photo; none after sbo off or its first fault.
   if (game_pinned && !photohunt_faulted && !blocked)

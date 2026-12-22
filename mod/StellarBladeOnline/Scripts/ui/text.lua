@@ -94,13 +94,14 @@ function T.cycle(w,name,theirs,mine)
     return c.notice:format(name,run(theirs.count,c.their_first),level[theirs.difficulty],run(mine.count,c.your_first),
         level[mine.difficulty])
 end
--- A notice of the Steam link (core/link.lua's notices(), link/core.h's English): for a join Steam refused, the
--- function of the words (T.en or another table) that gives it in their language, as main.lua's tell takes one; nil
--- for any other notice.
+-- A notice of the Steam link (core/link.lua's notices(), link/core.h's English): for a join Steam refused, or a session
+-- the replay save does not take, the function of the words (T.en or another table) that gives it in their language, as
+-- main.lua's tell takes one; nil for any other notice.
 function T.join_refused(text)
     for key,en in pairs(T.en.join_refused) do
         if en==text and key~='other' then return function(w) return w.join_refused[key] end end
     end
+    if text==T.en.story_replay.alone then return function(w) return w.story_replay.alone end end
     local n=text:match('^Could not join: Steam response (%d+)%.$')
     if n then return function(w) return w.join_refused.other:format(tonumber(n)) end end
 end

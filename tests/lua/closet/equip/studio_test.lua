@@ -1564,6 +1564,11 @@ run('studio_test', {
         eq(w2.studio.comrade_worn('lily'), 'l.suit', 'read at new')
         w2.studio.actor() w2.studio.tick()
         eq(path(w2.s1.Lily_Mesh_Body), LSUIT, 'the kept choice on a new studio')
+        -- Seen in game 13 Dec 2026: 'Repacked DVa Hair 22' came back as 'Repacked' at the next start.
+        file.line = 'Repacked DVa Hair 22'
+        eq(world({lily_store = store}).studio.comrade_worn('lily'), 'Repacked DVa Hair 22', 'a name with spaces, whole')
+        file.line = ' '
+        eq(world({lily_store = store}).studio.comrade_worn('lily'), nil, 'a blank line: no choice')
     end),
     -- SB's own costume on a comrade's body is told once (closet/comrade_world.lua learns it; the world Lily
     -- ignores it); EVE's never, nor a pack outfit of ours.

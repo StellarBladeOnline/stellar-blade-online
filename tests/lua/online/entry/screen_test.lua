@@ -19,6 +19,7 @@ local T=require('ui.text')
 local Chat=require('core.line')
 
 local calls,built,holder,inputting,moved={},{},nil,false,{}
+local retakes={} -- By group: its take asked for the mouse cursor and for a retake.
 local field_text=''
 local kit={}
 function kit.add(name,place,build)
@@ -57,6 +58,30 @@ function kit.add(name,place,build)
     built[name]={place=place,view=build(b)}
 end
 local ready,whole=true,false
+-- SB's hint parts (ui/kit/parts.lua): not up until parts_up, then made with what their fill set.
+_G.FText=function(x) return x end
+_G.FName=function(x) return x end
+local parts,parts_up,warmed={},false,0
+function kit.part(_,_,x,_,_,_,fill)
+    if not parts_up then return nil,'the UI is not up' end
+    local w={}
+    function w.SetText(_,x) w.text=x end
+    function w.SetResourceAction(_,a) w.action=a end
+    function w.SetResourceAction2() end
+    function w.SetButtonClickable() end
+    local rec={o=w,x=x}
+    fill(w)
+    parts[#parts+1]=rec
+    return rec
+end
+function kit.alive(rec) return rec and not rec.dropped and rec.o or nil end
+function kit.drop(rec) if rec then rec.dropped=true end end
+function kit.warm_part() warmed=warmed+1 end
+local function live_hints()
+    local out={}
+    for _,r in ipairs(parts) do if not r.dropped then out[#out+1]=r.o.text..' '..r.o.action end end
+    return table.concat(out,' | ')
+end
 function kit.ready() return ready end
 function kit.whole() return ready and whole end
 function kit.view(name) return ready and built[name] and built[name].view or nil end
@@ -64,10 +89,11 @@ local shown={}
 function kit.show(name,on) shown[name]=on end
 function kit.move(name,_,y) moved[name]=y end
 function kit.sound(name) calls[#calls+1]='sound '..name end
-function kit.input(on,who)
+function kit.input(on,who,mouse,again)
     if on then
         if inputting and holder==who then return end
         holder,inputting=who,true
+        retakes[who]=mouse==true and again==true
         calls[#calls+1]='input true '..who
     elseif inputting and holder==who then
         inputting=false
@@ -104,6 +130,8 @@ local w=lang.entry
 
 -- Open: SB's loading screen is up, nothing of ours over it. The kit's root still in its partial look (a fresh title):
 -- the input not taken yet, the wait said once. The whole look in: the menu's input is ours.
+-- played(): the flow's, which online.tour reads through M.entry_flow; no Play asked yet.
+assert(s.played()==nil and flow.played()==nil)
 assert(s.open() and s.is_open() and black and not shown.entry and not shown.entry_note and not shown.entry_text)
 s.tick()
 assert(#calls==0,'No input while the UI look warms: '..table.concat(calls,','))
@@ -125,6 +153,7 @@ assert(flow.view().cursor==cursor and flow.view().kind==kind and #calls==0,
 whole=true
 s.tick()
 assert(calls[#calls]=='input true entry')
+assert(retakes.entry,'The list keeps the input when SB takes it back (an alt-tab)')
 -- The list: the loading screen gone, the list shown in French.
 assert(not black and shown.entry and shown.entry_note and not shown.entry_text and not s.typing())
 assert(not shown.entry_shade,'No shade over the stage')
@@ -151,6 +180,17 @@ assert(two.bar.on and not one.bar.on and v.title.s=='Nyx' and v.rows[3][1].s=='S
     and v.rows[5][1].s=='' and nv.head.s=='Suppression' and nv.text.s==w.deletion_about:format('Nyx'))
 assert(moved.entry_note==624+4*84+38)
 assert(v.enter2[1].s=='Restaurer' and v.enter2.icons[1].on and v.enter[1].s=='' and v.del.s=='')
+-- SB's hint parts up: Enter and Esc show the device's glyphs (Positive, Negative), the kit's keyboard icons hidden; Delete
+-- keeps its words. A root rebuild drops them: the keyboard icons stand in again.
+assert(warmed==1,'the hint part warmed')
+parts_up=true; s.nav('up')
+assert(live_hints()=='Jouer Positive | Retour Negative',live_hints())
+assert(v.enter[1].s=='' and not v.enter.icons[1].on and v.esc[1].s=='' and not v.esc.icons[1].on
+    and v.del.s=='Suppr  Supprimer','the parts stand in for the keyboard icons')
+parts_up=false; for _,r in ipairs(parts) do r.dropped=true end
+s.nav('down')
+assert(live_hints()=='' and v.enter2[1].s=='Restaurer' and v.enter2.icons[1].on and v.esc[1].s=='Retour'
+    and v.esc.icons[1].on,'parts gone: the keyboard icons again')
 -- The empty slot: Create.
 s.nav('down')
 assert(v.title.s=='Emplacement vide' and v.rows[1][1].s=='' and nv.text.s==w.create_about and v.enter2[1].s=='Créer')
@@ -180,6 +220,7 @@ answer(200,{slots={{slot=1,character={id='c1',name='Lin',model='lily',level=12,x
 s.tick()
 s.nav('delete')
 assert(shown.entry_text and s.typing() and calls[#calls]=='input true entry_text' and fv.field.h=='Lin')
+assert(retakes.entry_text,'So does the text box')
 assert(v.title.s=='Supprimer Lin' and nv.text.s==w.delete_about:format('Lin') and v.enter2[1].s=='Supprimer')
 field_text='Lim'
 s.nav('select')
@@ -232,10 +273,11 @@ end
 do
     local view={black=false,kind='wait',listed=false}
     local fake={is_open=function() return true end,view=function() return view end,tick=function() end,
-        close=function() end,stop=function() end}
+        close=function() end,stop=function() end,played=function() return 'c9' end}
     at_title=true
     local m=Screen.new({kit=kit,flow=fake,theme=THEME,words=function() return lang end,roster=function() return ROSTER end,
         log=function() end,clock=function() return now end,title=function() return at_title end})
+    assert(m.played()=='c9','the flow\'s played() through the screen')
     calls,inputting,holder={},false,nil
     local function took(word) for i=#calls,1,-1 do if calls[i]:find('^input ') then return calls[i]==word end end end
     m.tick()

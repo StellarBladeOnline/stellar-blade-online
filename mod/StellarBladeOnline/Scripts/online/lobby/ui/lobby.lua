@@ -89,6 +89,7 @@ function Lobby.new(o)
     local ask,leaving=nil,nil
     local timer,counting=nil,nil -- The countdown part; Model.count's state.
     local room_on,back_at,hover,hover_at=false,nil,false,0
+    local hover_x,hover_y=nil,nil -- The pointer's place at the last look.
     local P=Parts.new(kit,log,'lobby')
     local call,make,sync,look,broken=P.call,P.make,P.sync,P.look,P.broken
     for _,kind in ipairs(ORDER) do kit.warm_part(ASSET[kind]) end
@@ -360,8 +361,13 @@ function Lobby.new(o)
         read()
         local mode=view.mode
         v.line.set((t.lobby.mode[mode] or mode)..' · '..word(t.lobby,view.status.key,view.status.args))
+        -- menu_key's name, or on a pad (input.uidev 3 to 6, the device SB used last) the hold that opens the menu:
+        -- View held 1 s (main/input.lua). A DualSense (5) sends View from its touchpad (SB's Sony key table,
+        -- native/src/ui/pad.h): its Create button sends none.
         local key=input.settings and input.settings.menu_key
-        v.key.set(t.lobby.room:format(key and key.name or 'menu_key'))
+        local name,d=key and key.name or 'menu_key',input.uidev
+        if d and d>=3 and d<=6 then name=d==5 and t.line.hold_touchpad or t.line.hold_view end
+        v.key.set(t.lobby.room:format(name))
     end
     -- The row under the mouse: B's row index; C's item index, or nil and a tab id.
     local function under()
@@ -630,6 +636,11 @@ function Lobby.new(o)
         if counting and timer then write_time(now) end
         if screen and not ask and now>=hover_at then
             hover_at=now+HOVER
+            -- A resting pointer looks at nothing: the keys and a new row count change the row under it without the
+            -- mouse moving. With no pointer read (nil) the hover is compared at each look.
+            local x,y=kit.pointer()
+            if hover~=false and x and x==hover_x and y==hover_y then return end
+            hover_x,hover_y=x,y
             local i,id=under()
             local key=i or id
             local moved=hover~=false and key~=hover

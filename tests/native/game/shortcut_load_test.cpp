@@ -112,6 +112,12 @@ int main() {
                      slots + kNone));
   std::string save;
   sc::Cleaned done;
+  { // ItemInstances nested far past the game's one level: refused.
+    std::string deep = kNone;
+    for (int i = 0; i < 8; ++i)
+      deep = tag("ItemInstance", "StructProperty", fs("SBItemInstance") + std::string(16, '\0'), deep) + kNone;
+    assert(sc::build(gvas(items_map(inventory({deep}) + kNone)), save, done) == "its DataMap_SBItem does not parse");
+  }
   assert(sc::build(before, save, done).empty());
   const std::string after =
       gvas(level + suits +

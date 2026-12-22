@@ -227,8 +227,8 @@ do
 end
 
 -- Left clicks (o.clicks, read each title pass): an accept only with ShortCut shown under the mouse, at the title, the
--- flow not open; presses at other times are dropped; a click and a PressAccept less than SAME s apart are one accept
--- (either order); a click elsewhere is said once a visit; no count is said once a load.
+-- flow not open nor closed since the last pass; presses at other times are dropped; a click and a PressAccept less than
+-- SAME s apart are one accept (either order); a click elsewhere is said once a visit; no count is said once a load.
 do
     local l5,h5,opened,now,busy,title,presses={},{},0,10,false,true,0
     env.raise,env.ready=nil,true
@@ -269,8 +269,8 @@ do
     click()
     assert(opened==2 and presses==0,'The flow open: its clicks are dropped')
     busy=false
-    g.tick()
-    assert(opened==2,'Not kept for after the flow')
+    click()
+    assert(opened==2 and presses==0,'A click made just before the flow closed does not open it again')
     click()
     assert(opened==3)
     button.vis=1
@@ -283,7 +283,7 @@ do
     title=true
     button.hovered=false
 end
--- No count (the closet module off): said once, nothing else.
+-- No count (the window behind another, the closet module off): said once with each cause, nothing else.
 do
     local l6,n6={},0
     local g=Entry.new({log=function(l) l6[#l6+1]=l end,engine=E,hook=function() end,
@@ -292,7 +292,7 @@ do
         accept=function() n6=n6+1; return true end,clicks=function() return nil end})
     for _=1,20 do g.tick() end
     local c=0
-    for _,l in ipairs(l6) do if l:find('entry: no left click count',1,true) then c=c+1 end end
+    for _,l in ipairs(l6) do if l:find('entry: no left click count (the game window is not in front,',1,true) then c=c+1 end end
     assert(c==1 and n6==0,table.concat(l6,'|'))
 end
 

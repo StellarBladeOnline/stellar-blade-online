@@ -82,12 +82,12 @@ assert(settings.no_pause==true and settings.enemy_hp_scale==3)
 hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together;scaling_online=on;no_pause=off')
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and settings.revive==false and settings.aggro=='host'
-    and settings.kill_credit=='together' and settings.fight_chars[1]==nil and settings.scaling_online==true
-    and settings.no_pause==false)
+    and settings.kill_credit=='together' and settings.fight_chars[1]==nil and settings.no_pause==false
+    and settings.scaling_online==true)
 assert(has('rules: Coop: the host of the Coop session, version 0: ')==1,table.concat(logs,'\n'))
-settings.enemy_hp_scale,settings.scaling_online,settings.no_pause=4,false,true
+settings.enemy_hp_scale,settings.no_pause,settings.scaling_online=4,true,false
 r.tick()
-assert(settings.enemy_hp_scale==1.5 and settings.scaling_online==true and settings.no_pause==false and #L._sent==3,
+assert(settings.enemy_hp_scale==1.5 and settings.no_pause==false and settings.scaling_online==true and #L._sent==3,
     'A guest sends no rules')
 -- host_only_rules: a line from another member is refused, logged once a sender; a line with no version from her host
 -- is no rules line.

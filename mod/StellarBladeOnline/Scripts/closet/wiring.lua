@@ -32,7 +32,7 @@ exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs',
     'closet_presets','closet_open','closet_equip',
     -- The closet's own DLL entry points (closet/native.lua).
     'pad_bits','pad_levels','held_keys','nav_held','nav_presses','nav_presses_drop','left_clicks',
-    'pause_hold','pause_top','top_presses','pause_sticks','pause_open_equip','closet_sb'},
+    'pause_hold','pause_top','top_presses','page_presses','pause_sticks','pause_open_equip','closet_sb'},
 new=function(M)
 require('closet.native')(M)
 local print=M.print
@@ -369,6 +369,11 @@ end
 local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
 local shown_packs,shown_by,shown_n,shown_ids,shown_regions=nil,nil,nil,{},{}
+-- EVE is the one worn (Schizo 2026-12-16): characters' character_look() reads 0 for EVE; an off characters module's
+-- stub reads nil: EVE. Another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
+-- (Buttons.EVE_ONLY).
+local function eve() local n=M.character_look(); return n==nil or n==0 end
+local NONE={} -- Never written: no tile of ours.
 local function shown_read()
     local r=shape.rows()
     local n=r and #r or 0
@@ -378,11 +383,14 @@ local function shown_read()
         shown_ids,shown_regions=Buttons.shown(model,slots,shape),Buttons.regions(model,slots,shape)
     end
 end
-local buttons=Buttons.new({log=log,master=menu_up,
+local buttons=Buttons.new({log=log,master=menu_up,eve=eve,
     glyph=function(id) return icons.glyph(id==Buttons.WEAPONS and 'weapon' or id) end,
     -- No Wardrobe title (Schizo 5 Dec 2026 12:15): with three tiles its row pushed SB's Comrades rows off screen. Nor
     -- over the four tiles Presets, Head / Body, Weapons (Schizo 5 Dec 2026).
-    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end,
+    pass=function() return in_pass and pass_n or nil end,shown=function()
+        if not eve() then return NONE end
+        shown_read(); return shown_ids
+    end,
     -- The Mix and Match grid's regions while the page shows it (equip.page_model: set by the step equip below).
     grid=function()
         local on=M.closet_equip.showing_grid -- nil on a page without the grid.
@@ -1247,6 +1255,7 @@ equip=function(M,Ui)
         custom_rows=equip.custom_rows,sb_equip=equip.sb_equip,
         pause_top=function(on) if M.pause_top then return M.pause_top(on) end end,
         top_presses=function() if M.top_presses then return (M.top_presses()) end end,
+        page_presses=function() if M.page_presses then return M.page_presses() end end,
         pause_sticks=function(on) if M.pause_sticks then return M.pause_sticks(on) end end,
         list_close=list_close(M),
         -- SB's input device: 3 to 6 a pad, 1 or 2 a keyboard [R ui/kit/kit.lua device()].
@@ -1260,6 +1269,11 @@ equip=function(M,Ui)
             -- In place, the selection kept (a refill moved it to SB's first row).: tex on the drawn entries.
             equip.list.reicon(fit,tex)
             return tex -- The region page's rows take it too (closet/equip/page.lua).
+        end,
+        -- UE4SS's Mods\mods.txt beside SBO's folder (the page logs StudioBodySync when it is on).
+        mods_txt=function()
+            local mods=M.folder and M.folder:match('^(.*)[\\/][^\\/]+$')
+            return mods and require('core.link').files.read(mods..'\\mods.txt')
         end,
         pause_page=equip.pause_page,lap=equip.lap,room=equip.room,log=equip.log,page_model=pm,master=equip.master,
         words=equip.words,

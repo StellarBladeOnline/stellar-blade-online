@@ -123,6 +123,11 @@ taken back.
   which a result panel shows. Your best of each world goes in `sbo-records.txt`. The native part calls SB's check on
   the game thread. Its one write to game memory is the setup byte SB itself sets on a photo challenge row before it
   checks it. Not tested in game yet (see [online/modes/photohunt.md](online/modes/photohunt.md)).
+- Difficulty: every coop save has a difficulty tier from its first moment, Dawn (1) to Extinction (6). A save starts
+  on Dawn. The next tier opens once missions 1 to 10 and one ending are done at the current one. A first story run
+  counts on Dawn. Raid kills never raise it. The tier sets the enemies' world tier line, the raid bosses' gap rule and pay and the
+  classes' XP. The page Difficulty on the SBO menu's Modes tab and `sbo difficulty` show it. Dawn on a fresh save and
+  the rise by story missions are not tested in game yet (see [story/escalation.md](story/escalation.md)).
 - The bike: F3, the function wheel (D-pad Right held 1 s, or F1 held) or `sbo bike` puts EVE on a motorbike from
   the game's files, on any save. She rides it with the left stick, leans into turns, drifts with R2 or B and jumps with
   the game's Jump; her attacks and items are off while she rides. Your friend's ghost of you and the match-lobby ghosts
@@ -137,8 +142,8 @@ taken back.
   a coop save ran in the 2026-11-21 test: the count's first read came 0.37 s after the rifle out. Its page records no
   game test of the fixes the rounds got after that test (see
   [fight/gunmode.md](fight/gunmode.md#rounds)).
-- The function wheel: D-pad Right held 1 s, or F1 held: gun mode, bike, Warp to Xion, Warp to last camp, Survival
-  Protocol (with SP's SBO mode installed).
+- The function wheel: D-pad Right held 1 s, or F1 held: the SBO menu, gun mode, bike, Warp to Xion, Warp to last camp,
+  Chat, Survival Protocol (with SP's SBO mode installed).
 - Day and night: the sun moves across the sky on the maps that can show it, by one clock that every SBO player shares
   through UTC, so players on the same map see the same sky with no network message. One real hour is one game day; the
   night runs from about :52 to :12 past each hour. It runs in solo play, in Coop sessions, in the hall lobbies, in
@@ -149,6 +154,8 @@ taken back.
   own light. Talks, cutscenes and the game's menus show the hour of the world around them, with no change of light when
   they open or close. The NIKKE boss arena and the story places keep their fixed light. The Terrace hall gets a day: its
   night lamps go out and its fog takes a day sky. `daynight=off` (Options, Display) gives each map Stellar Blade's own fixed light in solo play.
+  At night EVE's drone lights the way up to 15 m ahead of it; `drone_light=off` (Options, Display) keeps Stellar Blade's
+  own faint drone light. Its wide beam has not run in game yet.
   `sbo daynight hour <h>` pins an hour for tests. The light moves to a new hour over 2 seconds when photo mode closes,
   when Night Operation starts or ends and when `sbo daynight hour` changes the hour. It ran in game on 2026-11-18 on
   v0.11.0-277-gd9bb23bf. Keeping the cycle's light through talks, cutscenes, menus and choice boxes came after that

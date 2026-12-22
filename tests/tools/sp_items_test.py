@@ -7,6 +7,7 @@ form sbo-api's readSpItems takes; a kind not for sale, a second line of an id, a
 dropped one left out; every need listed in the file; the ids the same as contract.lua's catalogue (what the mod's buy
 sends); no file without version=1; mode 600.
 Run: python3 -I tests/tools/sp_items_test.py"""
+import os
 import re
 import shutil
 import subprocess
@@ -54,7 +55,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for iid in ('d1_o1', 'd3_t1', 'd4_t2'):
         assert f'sp items: {iid} left out' in r.stderr, r.stderr
     assert 'd1_c1 left out: named twice' in r.stderr, r.stderr
-    assert (out.stat().st_mode & 0o777) == 0o600 and (out.parent.stat().st_mode & 0o777) == 0o700
+    if os.name == 'posix':  # Windows keeps no Unix mode bits: chmod there only sets read-only.
+        assert (out.stat().st_mode & 0o777) == 0o600 and (out.parent.stat().st_mode & 0o777) == 0o700
     assert '3 rewards written' in r.stdout, r.stdout
 
     # The ids are the ones contract.lua reads (the mod's buy sends them): the same parse on both sides.

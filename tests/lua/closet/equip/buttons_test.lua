@@ -54,6 +54,39 @@ local function titled(p)
 end
 
 return run('buttons', {
+    -- Schizo 2026-12-16: while a character other than EVE is worn (eve answers false) SB's Nano Suit and Hair tiles
+    -- are locked as SB locks a Comrades tile, their focus goes to Face Decorations; the Earring and Face Decorations
+    -- tiles stay unlocked. EVE again: unlocked at the next unlock.
+    sb_suit_and_hair_tiles_lock_for_another_character = function()
+        F.reset()
+        local p = F.page({})
+        for _, b in ipairs(p.buttons) do
+            b.enabled = true
+            b.GetIsEnabled = function(self) return self.enabled end
+            b.SetIsEnabled = function(self, on) self.enabled = on end
+        end
+        local eve, now = false, 0
+        p.focused = 1
+        local b = Buttons.new({master = function() return p.master end, shown = function() return {} end,
+            controller = function() return PC end, clock = function() return now end,
+            eve = function() return eve end, log = function() end})
+        b.tick()
+        for _, i in ipairs({1, 7}) do
+            eq(p.buttons[i].bLocked, true, 'LookButton' .. i .. ' locked')
+            eq(p.buttons[i].enabled, false, 'LookButton' .. i .. ' disabled')
+        end
+        for _, i in ipairs({2, 3}) do
+            ok(p.buttons[i].bLocked ~= true, 'LookButton' .. i .. ' unlocked')
+            eq(p.buttons[i].enabled, true, 'LookButton' .. i .. ' enabled')
+        end
+        eq(F.count('SetUserFocus WB_Equip_LookButton2'), 1, 'the focus left the locked Nano Suit tile')
+        eve, now, p.focused = true, now + Buttons.UNLOCK, 2
+        b.tick()
+        for _, i in ipairs({1, 7}) do
+            eq(p.buttons[i].bLocked, false, 'EVE: LookButton' .. i .. ' unlocked')
+            eq(p.buttons[i].enabled, true, 'EVE: LookButton' .. i .. ' enabled')
+        end
+    end,
     -- Measured in game (buttons 0.3 KB and f_focus 3.4 KB a pass idle): a kept widget's full name (a new string)
     -- is checked at most once a second; its address and IsValid every pass.
     full_names_are_checked_once_a_second = function()

@@ -7,26 +7,34 @@
 -- raid. While a raid is on, Leave the raid (twice within 3 s) and Online (the SBO menu's Online tab) come first.
 -- Never an empty page.
 -- Names come from SP's catalogue at run time. The rows are made anew at each draw from cached values: SP's catalogue
--- (2 s cache in online.modes.sp), the ledger lines and the wallet (2 s cache here). Words: the raids table of
--- ui/text/.
+-- (2 s cache in online.modes.sp), the ledger lines and the wallet (2 s cache here). Words: the raids and
+-- raid_glow tables of ui/text/.
+-- Last, outside a raid, the glow of EVE's sword (glow/glow.lua): Off and the six raid tiers' colours. Select picks one.
+-- A locked one says which kill unlocks it. No such rows while the glow is off here (no coop save, Online, sbo off).
+-- With no raid line of SP the page stays while a colour is unlocked (a raid zone's kill) or picked.
+-- Under the seeds' heading, the save's grade points (grades.lua) while the wallet reads: Select says what pays them.
 local Line=require('core.line')
 local Clock=require('world.raids.clock')
 local Rules=require('world.raids.rules')
 local Spots=require('world.raids.spots')
+local Glow=require('world.raids.glow.glow')
 local Page={}
 local LABEL,CONFIRM,EVERY=34,3,2 -- The menu's label columns; seconds for a second Select; seconds the ledger is kept.
 local function mmss(s) return s//60,s%60 end
 -- o: installed() (optional: true while SP has a raid line), list, points and keys (online.modes.sp's sp_raid), state()
 -- (the raid flow's {phase}, idle when none), go(tier) and leave() (the flow's start and leave: ok and why), menu()
 -- (this page gives way to the SBO menu's Online tab), clock() in seconds, unix() the unix time, log(m) (optional),
--- spots (tests only; default Spots.LIST).
+-- spots (tests only; default Spots.LIST), glow (optional: glow/glow.lua's state() and pick(n)), grades (optional: the
+-- grade points, or nil and why).
 function Page.new(o)
     local self={}
     local asked=nil -- {id=, at=}: the first Select of a row that runs on a second one.
-    local cache=nil -- {at=clock, lines=, points=}: sp_raid.keys('raid')'s lines and the wallet, or nil when not read.
+    local cache=nil -- {at=clock, lines=, points=, grades=}: sp_raid.keys('raid')'s lines and the wallets, or nil.
     local function read()
         local now=o.clock()
-        if not cache or now-cache.at>=EVERY then cache={at=now,lines=o.keys('raid'),points=o.points()} end
+        if not cache or now-cache.at>=EVERY then
+            cache={at=now,lines=o.keys('raid'),points=o.points(),grades=o.grades and o.grades()}
+        end
         return cache
     end
     local function twice(id,ask,fn)
@@ -42,8 +50,28 @@ function Page.new(o)
     local function add(rows,id,label,value,select)
         rows[#rows+1]={id=id,label=Line.wrap(label,LABEL)[1],value=value or '',select=select}
     end
-    -- No title (no row on the Modes tab) while o.installed() says SP has no raid line.
-    function self.title(w) if not o.installed or o.installed() then return w.raids.title end end
+    local function glow_rows(rows,w)
+        local now=o.glow and o.glow.state()
+        if not now or o.state().phase~='idle' then return end
+        local r,g=w.raids,w.raid_glow
+        head(rows,'h_glow',g.title)
+        local open=Glow.unlocked(read().lines or {})
+        for n=0,6 do
+            add(rows,'glow'..n,n==0 and g.off or r.tier:format(n,g.colours[n]),
+                n==now and g.chosen or n>0 and not open[n] and r.locked or '',once(function()
+                    local ok,why=o.glow.pick(n)
+                    if ok then return true,n>0 and g.note or '' end
+                    return false,why=='locked' and g.locked_why:format(n) or why=='write' and g.write or why
+                end))
+        end
+    end
+    -- No title (no row on the Modes tab) while o.installed() says SP has no raid line and no glow is picked or unlocked.
+    function self.title(w)
+        local glow=o.glow and o.glow.state()
+        if not o.installed or o.installed() or glow and (glow>0 or next(Glow.unlocked(read().lines or {}))) then
+            return w.raids.title
+        end
+    end
     function self.rows(w)
         local r,rows=w.raids,{}
         if o.state().phase~='idle' then
@@ -53,13 +81,17 @@ function Page.new(o)
         end
         local points=read().points
         head(rows,'h_seeds',points and r.seeds:format(points) or r.title)
+        local grades=read().grades
+        if grades then add(rows,'grades',r.grades,tostring(grades),once(function() return true,r.grades_note end)) end
         local list,why=o.list()
         if not list then
             add(rows,'none',r.missing,'',once(function() return false,why end))
+            glow_rows(rows,w)
             return rows
         end
         if #list==0 then
             add(rows,'none',r.no_raid,'',once(function() return false,r.no_raid end))
+            glow_rows(rows,w)
             return rows
         end
         local ledger,now,world=read().lines,o.unix(),nil
@@ -81,6 +113,7 @@ function Page.new(o)
                 return start()
             end)
         end
+        glow_rows(rows,w)
         return rows
     end
     return self

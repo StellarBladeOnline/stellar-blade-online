@@ -89,7 +89,7 @@ end
 -- joiner's wait, while one
 -- is open, take every word first (A is Jump and the D-pad uses items: for 1 s after it shows a press does nothing;
 -- Decline has the focus, so a stray A declines; a held stick's or D-pad's repeats never move that focus).
--- menu (View held 1 s, the native part's event 7):
+-- menu (View held 1 s, the native part's event 7; on a DualSense the touchpad held, native/src/ui/pad.h):
 -- - nothing open, in a world with our HUD shown: in the lobby world near a seat SB's chairs left to menu_key, or while
 --   EVE sits, it sits her down or stands her up (lobby_key, when seat_hint has a word); in the Xion lift's cabin it
 --   rides the lift (M.lift_press); at a module's spot it opens that module's page on the SBO menu's Modes tab
@@ -130,7 +130,7 @@ end
 -- (back with nothing of ours up among them, so SB's own Back runs) go on down this list. R3 and the D-pad Right press
 -- are read by the page's tick, not here. An off closet's stub answers nil: nothing changes.
 -- sub_left and sub_right (LT and RT pulled, the native part's events 16 and 17) are the Equipment page's only (Mix and
--- Match's region): anywhere else they do nothing.
+-- Match's region): anywhere else they do nothing, but for sub_right over SB's camp phone screen (M.phone).
 M.PAD={'up','down','left','right','select','back','menu','tab_left','tab_right','bike','refresh','pause_tab','wheel',
     'closet','chat','sub_left','sub_right'}
 -- bike_key: EVE on the bike or off it, logged as a command is. A refusal also goes on screen, in
@@ -143,18 +143,21 @@ function M.bike_press(by)
     M.report(ok,message)
     if not ok then M.say(tostring(message)) end
 end
--- menu_key or View held in the Xion lift's cabin (world/xionlift) with the SBO menu shut: the lift's press, reported.
--- true when the ride starts; after a refusal menu_key opens the SBO menu as elsewhere (main/keys.lua).
+-- SB's interact button, menu_key or View held in the Xion lift's cabin (world/xionlift) with the SBO menu shut: the
+-- lift's press, reported. true when the ride starts; after a refusal menu_key opens the SBO menu as elsewhere
+-- (main/keys.lua).
 function M.lift_press()
     if M.menu.is_open() or not (M.lift and M.lift.near()) then return false end
     local ok,why=M.lift.press()
     M.report(ok,why)
     return ok
 end
--- The modules' spots, in this order: Survival Protocol's cabinet and vending kiosk (online/modes/sp/xion/spots.lua)
--- and the raid kiosk (world/raids/kiosk.lua). Each export has hint() ({say=function(words)} at the spot, else nil)
+-- The modules' spots, in this order: Survival Protocol's cabinet and vending kiosk (online/modes/sp/xion/spots.lua),
+-- the raid kiosk (world/raids/kiosk.lua), Lieutenant Aria, the class trainer (fight/classes/trainer/aria.lua),
+-- Adam (story/adam/spot.lua) and Lily (online/tour/lily.lua). Each export has hint()
+-- ({say=function(words)} at the spot, an NPC's with npc={X,Y,Z}: its point for the talk prompt; else nil)
 -- and press() (true when the press was its own). An export no module set is skipped.
-M.SPOTS={'sp_spots','raid_kiosk'}
+M.SPOTS={'sp_spots','raid_kiosk','class_spot','adam_spot','tour_spot'}
 -- The SBO menu's hint of the first spot EVE stands at, or nil.
 function M.spot_hint()
     for _,name in ipairs(M.SPOTS) do
@@ -162,14 +165,36 @@ function M.spot_hint()
         if h then return h end
     end
 end
--- menu_key or View held with the SBO menu shut: the first spot that takes the press opens its module's page on the
--- SBO menu's Modes tab. true when one took it.
+-- SB's interact button, menu_key or View held with the SBO menu shut: the first spot that takes the press opens its
+-- module's page on the SBO menu's Modes tab. true when one took it.
 function M.spot_press()
     if M.menu.is_open() then return false end
     for _,name in ipairs(M.SPOTS) do
         if M[name] and M.guarded(name,M[name].press)==true then return true end
     end
     return false
+end
+-- SB's interact button (main/interact.lua) at a hall seat, in the Xion lift's cabin and at a module's spot, polled each
+-- frame while their hint shows (M.menu.interact, ui/kit/hub.lua): a press goes to lobby_key, the lift or the spot, as
+-- menu_key and View held 1 s do. SB's prompt wins: while SB's gate reads 1 (an interactable of SB's in reach) the
+-- press is SB's alone. None while the game is paused or shows a menu, while one of our screens or the chat box is open
+-- and while the right trigger is SBO's own: gun mode's rifle out (its fire, TPSFire), EVE on the bike (drift_keys) or
+-- in sbo fly (its fly key). No hint: the keys are read again at the next one (a rebind in SB's options).
+local U=require('core.unreal')
+M.interact=require('main.interact').new({find=U.find,controller=U.controller,name=function(s) return FName(s) end,
+    log=log})
+function M.interact_tick()
+    local at=M.menu.interact()
+    if not at then return M.interact.idle() end
+    if not M.interact.poll() then return end
+    local why=M.interact.sb_has() and 'SB has an interactable in reach' or (M.kit.paused() or M.kit.menu_held())
+        and 'a game menu is up' or (M.box.is_open() or M.open_screen() or M.menu.is_open()) and 'a screen is open'
+        or M.gun.out() and 'the rifle is out' or M.riding() and 'EVE rides the bike'
+        or M.flight.active() and 'EVE flies'
+    if why then return log('interact: press left to SB ('..why..')') end
+    log('interact: press')
+    if M.seat_hint() then return M.lobby_key() end -- A hall seat (online/lobby's seat_hint).
+    if not M.lift_press() then M.spot_press() end -- The Xion lift's ride, else a module's spot.
 end
 -- menu_key's path with nothing open in a world: B in the lobby world, the SBO menu on its Online tab elsewhere (its
 -- Shop tab when p is 'shop'), its refusals said.
@@ -178,10 +203,15 @@ local function open_menu(p)
     local ok,why,shown,en=M.menu.open(p=='shop' and 'shop' or 'online') -- The pause menu's Shop tab: the menu's.
     if why then M.report(ok,why); M.say(shown or why,en) end
 end
+M.open_menu=open_menu -- The function wheel's SBO menu entry opens as menu_key does (main/ui.lua's M.menu_wheel).
 function M.pad_event(what)
     if M.sanction_card.is_open() then return M.sanction_card.nav(what) end -- Its button alone: A or B press it.
     if what=='pause_tab' then return M.pause_tab.event(os.clock()) end
     if M.closet_equip.pad(what) then return end -- The Equipment page took it (nil from an off closet's stub).
+    -- RT while SB's camp phone screen shows at a booth, RT being the pad's Interaction_Key: SB's screen closed, then
+    -- the coop line (online/session/phone.lua).
+    if what=='sub_right' and M.phone.hint() and select(2,M.interact.glyph(true))=='Gamepad_RightTrigger'
+        and M.phone.press(os.clock()) then return end
     if what=='sub_left' or what=='sub_right' then return end -- LT and RT: only Mix and Match's region.
     if M.pause_tab.page_shown() then return M.pause_tab.nav(what,os.clock()) end
     if M.wheel and M.wheel.is_open() then
@@ -267,6 +297,8 @@ function M.pad_event(what)
         if what=='up' or what=='down' or what=='select' or what=='back' then M.saves_ui.nav(what) end
     elseif what=='menu' and M.hud_shown then
         log('pad: menu') -- Logged even when the hold does nothing here: the log shows it reached Lua.
+        -- Over SB's camp phone screen as menu_key: the pad's route when SB's interact key is not R2.
+        if M.phone.press(os.clock()) then return end
         if M.seat_hint() then return M.lobby_key() end
         if not M.lift_press() then M.spot_press() end -- The Xion lift's ride, else a module's spot.
     elseif (what=='left' or what=='right') and M.spectate and M.spectate.watching() then
@@ -304,11 +336,11 @@ local page_built,page=pcall(function()
         theme=require('ui.kit.kit').THEME,pointer=function() if M.kit then return M.kit.pointer() end end,
         mouse_wheel=function() return M.mouse_wheel and M.mouse_wheel() end,
         act=function(...) return M.menu.act(...) end,bind=function(...) return M.menu.bind(...) end,
-        -- The modules' blocks of the SBO category: each export a function(words) -> its block or nil (online.mmo's
-        -- SBO name, the staff tools, the characters, online.notices' Notices).
+        -- The modules' blocks: each export a function(words) -> its block or nil. In the SBO category, but
+        -- class_block's: its own category (Classes). online.notices' Notices block is in the SBO category.
         blocks=function(words)
             local list={}
-            for _,name in ipairs({'name_block','staff_block','character_block','notices_block'}) do
+            for _,name in ipairs({'name_block','staff_block','character_block','class_block','notices_block'}) do
                 local b=type(M[name])=='function' and M[name](words) or nil
                 if type(b)=='table' then list[#list+1]=b end
             end

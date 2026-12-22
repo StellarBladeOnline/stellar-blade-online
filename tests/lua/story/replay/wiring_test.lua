@@ -1,0 +1,53 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/replay/wiring.lua through main.lua (fixture.lua): sbo replay eidos7 reaches the native part as its request,
+-- through online.partner's word. Refused in a session, in Online, on the player's own saves and after sbo off. The
+-- ghost's replay keeps its requests.
+dofile('tests/lua/main/fixture.lua')
+local Loader=require('main.loader')
+local M
+local run=Loader.run
+Loader.run=function(state,list) M=state; return run(state,list) end
+load_main(true)
+assert(not M.off_modules['story.replay'],tostring(M.off_modules['story.replay']))
+local asked,status,mode,chatting={},'slot=none index=- marker=none saves=coop\nreplay=none quest=off asks=0\n','none',nil
+M.link.status=function() return 'mod=x\n'..status end
+M.link.mode=function() return mode end
+M.link.chatting=function() return chatting end
+M.link.request=function(line) asked[#asked+1]=line; return true,'asked' end
+M.online=function() return false end
+local function twice(slot) M.run('replay','eidos7',slot); return M.run('replay','eidos7',slot) end
+assert(twice('1') and #asked==1 and asked[1]=='replay eidos7 1')
+assert(select(2,M.run('replay','eidos7'))=='replay save: replay=none quest=off asks=0')
+for _,set in ipairs({function(v) mode=v and 'host' or 'none' end,function(v) mode=v and 'guest' or 'none' end,
+    function(v) chatting=v and 'Friend' or nil end}) do
+    set(true)
+    local ok,why=twice('1'); assert(ok==false and why:find('leave the session first',1,true),why)
+    set(false)
+end
+status='slot=main index=0 marker=none saves=main\n'
+local ok,why=twice('1'); assert(ok==false and why:find('your own saves',1,true),why)
+status='slot=none index=- marker=none saves=coop\n'
+assert(#asked==1 and twice('1') and #asked==2)
+-- The save a replay save came from: its slot, false when nobody knows it, nil when no replay save is in play.
+for _,c in ipairs({{' from=0',0},{' from=3',3},{' from=?',false},{' from=-',nil},{'',nil},{' from=4',nil}}) do
+    status='slot=coop index=4 marker=none saves=coop\nreplay=ready quest=held asks=1'..c[1]..'\nending=0\n'
+    assert(M.story_replay.source()==c[2],c[1])
+end
+status='slot=none index=- marker=none saves=coop\n'; assert(M.story_replay.source()==nil)
+M.run('replay','off'); assert(asked[3]=='replay off')
+M.off=true; assert(twice('1')==false and #asked==3); M.off=false
+-- Eidos 7's start in Online: the FName index of the zone the link's engine line names, asked at once.
+local area=nil
+M.link.zone=function() return 5,area end
+M.online=function() return true end
+local ok,why=M.story_replay.online()
+assert(ok==false and why:find('zone EVE stands in',1,true) and #asked==3,why)
+area='Zone_SBO_Xion'
+assert(M.story_replay.online()==false and #asked==3) -- No FName in this Lua: not known.
+EFindName={FNAME_Find=0}
+FName=function(alias) return {ToString=function() return alias end,GetComparisonIndex=function() return 4242 end} end
+assert(M.story_replay.online()==true and asked[4]=='replay eidos7 online 4242',tostring(asked[4]))
+FName,EFindName=nil,nil
+io.stdout:write('story.replay_wiring_test ok\n')

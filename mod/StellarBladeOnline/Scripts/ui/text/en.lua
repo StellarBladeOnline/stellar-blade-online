@@ -40,7 +40,7 @@ return {
         follow_host='Follow the host',follow_key='Travel to the host',menu='SBO menu',hangup='Hang up',
         status_overlay='Status line',race_key='Set a race checkpoint',
         bike='Bike',bike_key='Get on or off the bike',bike_pose='Riding pose (test)',
-        gun_mode='Gun mode',gun_key='Bring out or put away the rifle',daynight='Day and night',weather='Weather',daynight_dark='Night darkness',
+        gun_mode='Gun mode',gun_key='Bring out or put away the rifle',daynight='Day and night',weather='Weather',daynight_dark='Night darkness',drone_light='Drone light at night',
         pause_tab='Online tab in the pause menu',
         hide_popups='Hide popups online',
         spectate='Watch a friend when I fall',
@@ -65,7 +65,7 @@ return {
     hint={move='Move',select='Select',back='Back',default='Default'},
     sit='Sit',stand='Stand up',
     lift_operate='Operate',
-    line={prompt='Coop line',free='The line is free. Host a session or join a friend.',
+    line={talk='Talk',hold_view='Hold View',hold_touchpad='Hold touchpad',prompt='Coop line',free='The line is free. Host a session or join a friend.',
         open='Your session is open. Invite a friend from here.',linked='On the line with %s.'},
     confirm_host='Select again within 3 s to host a Coop session.',
     confirm_leave='Select again within 3 s to leave.',confirm_remove='Select again within 3 s to remove and block %s.',
@@ -183,8 +183,14 @@ return {
         ['characters']='Characters',['world.xionlift']='Xion lift',
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
-        ['fight.scaling']='Enemy scaling',['story.escalation']='Difficulty',
-        ['online.entry']='Online entry',['online.notices']='Announcements and notices'},
+        ['fight.scaling']='Enemy scaling',
+        ['online.entry']='Online entry',['online.tour']="Lily's guide",['fight.classes']='Classes',
+        ['story.escalation']='Difficulty',
+        ['story.replay']='Story replay',
+        ['fight.density']='Enemy density',
+        ['story.adam']='Adam',
+        ['world.areas']='Areas',
+        ['online.notices']='Announcements and notices'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -457,7 +463,7 @@ return {
             private='Private match, %d of %d',created='No lobby found. Yours is open.',copied='Code copied.'},
         members='Members',count='%d of %d',you='you',host='host',connecting='connecting…',lost='lost',
         empty='No lobby yet. Search finds one or opens one.',empty_search='Looking for a public lobby of this mode.',
-        hint={change='Change',tabs='Tabs'},room='Lobby menu: %s, or hold View',tab={match='MATCH',sbo='SBO'},
+        hint={change='Change',tabs='Tabs'},room='Lobby menu: %s',tab={match='MATCH',sbo='SBO'},
         head={lobby='LOBBY'},set={track='Track',
             challenge='Challenge',ranking='Ranking',
             damage='Damage between players',
@@ -789,6 +795,60 @@ return {
         solo='The lift works on the coop saves only.',
         failed='The lift went back.',
         arrival='The lift could not bring EVE to its cabin.'},
+    -- Lily's guide (online/tour/). lily: her name, also the hint at her place. says: her line on screen (her name, the
+    -- words). paid: the seeds, the new total. quests: each quest's row, what Lily says when she gives it and the row's
+    -- detail line.
+    tour={title="Lily's guide",lily='Lily',says='%s: %s',now='NOW',list='QUESTS',done='Done',
+        start='Start the guide',resume='Go on with the guide',skip='Skip the guide',
+        skip_step='Skip this step',confirm_yes='Yes, skip',confirm_no='No, keep going',
+        intro_again='Play the intro again',
+        skipped='Skipped. Every quest below can still be played.',
+        later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
+        finished='That was everything I can show you. The rest is yours.',
+        objective={line='Next: %s',aria='Get a discipline from Lieutenant Aria'},
+        skip_line='Skipping this? You can always do it later from my page.',
+        reminders={aria='Welcome back. Aria\'s still waiting for you.',
+            adam='Welcome back. Adam has a mission ready when you are.',
+            social='Welcome back. Want to finish learning the chat? Come find me.',
+            opened='Nice work out there! I\'ve added a few more things to show you. Check my page.'},
+        intro={lines={
+            'There you are! Welcome to SBO Xion. I\'m Lily. I keep things running around here.',
+            'Lots of new faces lately. Don\'t worry, I\'ll get you sorted.',
+            'That\'s Adam. When you\'re ready to head out, he\'s the one who sends you on missions.',
+            'And the grumpy lady next to him? Lieutenant Aria. She trains everyone who wants to fight. Talk to her '..
+                'first.',
+            'She\'s nicer than she looks. A little.',
+            'Want a quick look around before you go? It only takes a few minutes.'},
+            rows={tour='Show me around',
+                later='Later'},
+            answers={tour='Great! Follow the markers. I\'ll talk you through it on the radio.',
+                later='No problem. Find me if you change your mind.'}},
+        stops={vending='This is the kiosk. Supplies, parts, the usual. Prices are fair. Mostly.',
+            cabinet='This cabinet runs Survival Protocol. Waves of Naytiba, real rewards. Come back once you\'ve got '..
+                'a class.',
+            finished='That\'s the tour! Aria\'s waiting. Then Adam has work for you.'},
+        quests={
+            tour={name='Tour of SBO Xion',
+                say='Okay, I\'m on the radio now. Follow the marker.',
+                how='Follow the marker to each stop. Lily speaks on the radio when you arrive.'},
+            social={name='Talk with other players',
+                say='Out here you\'re never really alone. Let me show you how to talk to people. Practise on me, '..
+                    'nothing goes out.',
+                how='Send a message, switch the chat to Global, start a party, then mute, block and report Lily as practice. Any order.'},
+            adam={name='Talk to Adam',
+                how='On the SBO menu\'s Modes tab, open Adam and select Talk to Adam.'},
+            closet={name='Look into the closet',
+                say='Open the closet and try something new. You earned it.',
+                how='Open the pause menu and go to its Equipment tab.'},
+            wheel={name='Open the function wheel',
+                say='Hold the function wheel. Everything you need is one flick away, the SBO menu too.',
+                how='Hold %s, or hold D-pad Right on a controller.'},
+            gun={name='Bring out the rifle',
+                say='Draw your rifle. It\'s a different fight at range.',
+                how='Press %s, or tap D-pad Right on a controller.'},
+            clerk={name='Visit Survival Protocol',
+                say='Now that you\'ve got a class, the Survival Protocol cabinet is worth a try.',
+                how='Talk to the clerk in SBO Xion, or open Survival Protocol on the Modes tab.'}}},
     -- SBO Xion's NPCs (world/maps/sboxion/npcs/npcs.lua): says is the line with its speaker (%s the name, %s the
     -- words), then each NPC's name and what it says when EVE comes close.
     xion={wheel='Warp to Xion',no_pak='Warp to Xion needs the zSBO_Xion test pak.',says='%s: %s',repairer='Repairer',
@@ -907,34 +967,341 @@ return {
         why_steam='The Steam link is not ready yet.',why_race='World tiers are off during a race.',
         why_missing='Survival Protocol is not installed.',why_starting='World tiers are still starting.',
         why_stopped='World tiers are off until the game restarts (sbo off).'},
-    -- The six difficulty tiers of a coop save, 1 to 6, by name: every page and notice that names a tier reads them here.
-    difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'},
-    -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
-    -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
-    -- end_fresh: where a mission seen not done at this tier can be done; mission_open and mission_end: where one done
-    -- before it counted can be done. %d the coop slot (from 1). areas: where each mission plays, shown without the game's
-    -- own title.
-    escalation={title='Difficulty',no_save='Load a coop save first',
-        broken='The difficulty file is damaged',
-        broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
-        tier='%s, tier %d of 6',
-        done='Missions at this tier: %d of 14',
-        top='You reached the highest tier',
-        how='Finish all 14 story missions at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
-        raised='Difficulty: you reached %s, tier %d of 6.',
-        mission='Mission done on %s: %d of 14.',
-        is_done='Done',is_open='Open',
-        mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
-        end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
-        mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
-        mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',
-        areas={'Eidos 7','Eidos 7','Xion','Altess Levoire','Xion','Matrix 11','Xion','Abyss Levoire',
-            'Xion','Spire 4','Xion','Wasteland','Nest','Nest'}},
+    -- The classes (fight/classes/). The class page's words (fight/classes/ui/page.lua): title, its row on the Modes
+    -- tab; pairs, its headings; names, the classes; tools, the tools' names; notes, what a class's tools do, in one
+    -- line; note_none, the same line for No class. why_...: why no class can be chosen (fight/classes/choice.lua) or why
+    -- a tool is refused (fight/classes/tools/use.lua, wiring.lua); cooling and wait take the seconds left. The class
+    -- wheel's (fight/classes/ui/wheel.lua): its two pages, a tool's slot (its name, the seconds), its release hint.
+    -- steps: the class tree page's (fight/classes/ui/steps_page.lua): its rows, values and notes; its why_... stand
+    -- before the ones above. node takes the tier and a word of kinds (what the node raises). steps: bought, sold, the
+    -- next one's price. now: the number now and after the next step, each in percent, seconds, metres or bare. costs to
+    -- heals_second: what a node does, a skill's name first. why_closed is the refusal of a skill that is not open yet.
+    -- enough is a notice. says: more of what a node does. not %d: the number without the node. Its numbers with %s may
+    -- have decimals.
+    classes={title='Class',none='No class',chosen='Chosen',
+        note_none="Without a class, the grenade wheel is the game's own.",
+        pairs={healing='Healing',defense='Defense',attack='Attack',balanced='Balanced'},
+        names={
+            vitalist='Vitalist',overseer='Overseer',exoguard='Exoguard',mechanist='Mechanist',descender='Descender',
+            lancer='Lancer',tachyon='Tachyon',splicer='Beta Splicer'},
+        tools={
+            heal_pulse='Heal pulse',vital_strike='Vital strike',
+            second_wind='Second wind',mending_field='Mending field',sentry='Sentry',
+            shield_boost='Shield boost',brace='Brace',beta_battery='Beta battery',barrier='Barrier',
+            ricochet='Ricochet',shockwave='Shockwave',scanner='Scanner',long_shot='Long shot',
+            counter_window='Counter window',surge='Surge',stasis='Stasis',shield_breaker='Shield breaker',
+            slow_field='Slow field'},
+        notes={
+            vitalist='Heal pulse heals at once. Vital strike is a heavy blow that heals you.',
+            overseer='A healing field where you stand. A sentry that hits the nearest enemy.',
+            exoguard='A bigger shield, filled at once. Brace cuts the damage you take.',
+            mechanist='Beta energy at once. A barrier that cuts most shots.',
+            descender='Your melee hits strike nearby enemies too. A shockwave around you.',
+            lancer='Marks an enemy to take more damage. One long shot from afar.',
+            tachyon='Easier perfect parry and dodge. Surge: more attack, melee hits heal you.',
+            splicer='Slows one enemy to a tenth of its speed. Breaks the shields around you.'},
+        -- The self-heal that every class but the Vitalist has (fight/classes/tools/dressing.lua). dressed: the notice
+        -- when it starts, the seconds it heals and those until it is ready again.
+        field_dressing='Field dressing',
+        dressed='Field dressing heals you for %d s. It is ready again in %d s.',
+        -- The variant of each skill (fight/classes/progress/skill_variants.lua) on the class tree page: its name,
+        -- what it does with the numbers of steps.lua's Steps.says in their order, its price in grade points, on and
+        -- off, the notes of a switch. steps.why_points: the grade points missing. steps.why_grades: none can be read
+        -- or spent.
+        variants={
+            names={
+                heal_pulse='Slow pulse',
+                vital_strike='Blood price',
+                second_wind='Last breath',
+                mending_field='Wide field',
+                sentry='Heavy sentry',
+                shield_boost='Quick plate',
+                brace='Iron stance',
+                barrier='Long wall',
+                beta_battery='Trickle cell',
+                shockwave='Focused wave',
+                ricochet='Short fuse',
+                scanner='Bright mark',
+                long_shot='Snap shot',
+                counter_window='Narrow window',
+                surge='Red surge',
+                stasis='Cheap freeze',
+                shield_breaker='Wide break',
+                slow_field='Deep field'},
+            does={
+                heal_pulse='Heals %d%% more. Its cooldown is %d s longer.',
+                vital_strike='Hits %d%% harder. It heals nothing.',
+                second_wind='Ready again %d%% sooner. It heals %d%% less.',
+                mending_field='The field is %d%% wider. It heals %d%% less.',
+                sentry='Hits %d%% harder. Waits %d%% longer between hits. Costs %d Burst less.',
+                shield_boost='Costs %d Burst less. Runs %d%% shorter.',
+                brace='Its damage cut is %d%% larger, %d%% at most. It runs %d%% shorter.',
+                barrier='Runs %d%% longer. Costs %d Burst more.',
+                beta_battery='Gives %d%% less Beta. Its cooldown is %d%% shorter. It costs %d%% less.',
+                shockwave='Hits %d%% harder. Its reach is %d%% smaller.',
+                ricochet='Its jumps hit %d%% harder. It runs %d%% shorter.',
+                scanner='The marked enemy takes another %d%% damage, %d%% at most. The mark runs %d%% shorter.',
+                long_shot='Hits at once. It deals %d%% less damage.',
+                counter_window='The perfect window grows %d%% more. It runs %d%% shorter.',
+                surge='Its attack bonus is %d%% larger. Hits heal nothing.',
+                stasis='Costs %d Burst less. It holds %d%% shorter.',
+                shield_breaker='Reaches %d%% farther. It breaks %d%% less of a shield.',
+                slow_field='The field is %d%% smaller. It runs %d%% longer.'},
+            price='%d grade points',on='On',off='Off',now_on='%s is on.',now_off='%s is off.'},
+        why_save='Classes work on a coop save only.',
+        why_online='Classes are off in Online.',
+        -- The class record on the Online save (fight/classes/online/record.lua): why_server (not read yet),
+        -- why_asked (a pick or respec asked), why_calling (another call runs), why_variants; server: picked (the
+        -- class's name), respec, refused (one of words, the SBO server's refusal).
+        why_server='The SBO server has not sent your class yet. Try again in a moment.',
+        why_asked='Asked of the SBO server. Its answer follows.',
+        why_calling='Another call to the SBO server runs. Try again in a moment.',
+        why_variants='The SBO server does not keep variants yet.',
+        server={picked='%s is your class now.',respec='The respec is done. Your XP is back.',refused='The SBO server refused it: %s',
+            words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',unknown_class='unknown class.',xp='not enough XP.',
+                not_active='that is not your class.',no_class='pick a class first.',nothing='nothing to respec.',
+                seeds_off='this server cannot take Beta Seeds yet.',seeds='not enough Beta Seeds.',rate_limited='too many calls. Try again in a moment.'}},
+        why_link='The Steam link is not ready yet.',
+        why_write='The class was not saved. Try again.',
+        why_cooling='Not now: the tools of your class are ready again in %d s.',
+        why_fight='Not during a fight.',
+        -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
+        -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
+        -- XP back), the note when done (the XP back, the price); free, confirm_free (the class, the XP back) and
+        -- done_free (the XP back) for a free respec in Online. why_nothing, why_seeds (the count missing),
+        -- why_seeds_off, why_seeds_busy and why_none are the respec's refusals.
+        trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
+            class_head='Class',respec_head='Respec',respec='Respec %s',
+            price='%d Beta Seeds',wallet='You have %d Beta Seeds',
+            confirm='Press again to respec %s for %d Beta Seeds. %d XP comes back. Its bought steps and opened skills are cleared.',
+            done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first',
+            free='Free',done_free='%d XP is back. The respec was free.',
+            confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
+            -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list (pick
+            -- in place of class while no class is chosen). Each other key a list of sets, a set a list of lines {who,
+            -- text}, who 'aria' or 'eve' (keep it as is):
+            -- first (the first talk), none (no class yet), changed (the class changed since the last talk), common,
+            -- changed_ok (a class picked on her page), kept (her page closed with no change, or the skill tree
+            -- closed), respec_ask, respec_nothing, respec_done, end (the closing back and forth), end_none (with no
+            -- class).
+            talk={who={aria='Aria',eve='EVE'},
+                rows={class='Change class',pick='Choose a class',tree='Class tree',respec='Respec',close='End Conversation',
+                    yes='Yes, respec',no='No'},
+                first={{{'aria',"Airborne squad, Seventh. You're the one who keeps walking out of places nobody walks out of."},
+                    {'eve',"I'm EVE. Who are you?"},
+                    {'aria',"Lieutenant Aria. I train survivors into soldiers. Pick a discipline. I'll make sure it sticks."}}},
+                none={{{'aria','Still fighting on instinct?'},{'eve',"It's worked so far."},
+                        {'aria','So far. Choose a discipline before your luck runs out.'}},
+                    {{'aria','Back again, and still no discipline.'},{'eve',"I'm still deciding."},
+                        {'aria',"Decide faster. The Naytiba won't wait for you."}}},
+                changed={{{'aria','How does the new discipline feel?'},{'eve',"Strange. But I'm getting used to it."},
+                    {'aria',"That's how it should feel. Comfort comes later."}}},
+                common={{{'aria','Report.'},{'eve','Still standing.'},{'aria',"Good. Let's keep it that way."}},
+                    {{'aria',"You look like you've been busy."},{'eve','The Naytiba keep coming.'},
+                        {'aria','Then so do you. What do you need?'}},
+                    {{'aria',"Word travels. They say you're getting sharper."},{'eve','You taught me well, Lieutenant.'},
+                        {'aria',"Flattery won't get you anywhere. Training will."}}},
+                changed_ok={{{'aria',"Done. Your body will fight it for a while. Don't let it."},{'eve','Understood.'}}},
+                -- In place of changed_ok's first line, by the class picked (its id in fight/classes/classes.lua).
+                changed_to={vitalist={'aria',"Vitalist. You keep them breathing. Don't leave yourself out of the count."},
+                    overseer={'aria','Overseer. Hold the ground. Let the sentry do the shouting.'},
+                    exoguard={'aria',"Exoguard. You stand in front so the others don't have to. Don't make me regret it."},
+                    mechanist={'aria','Mechanist. Beta energy on demand. Spend it smart.'},
+                    descender={'aria','Descender. Get close, and everything around you pays for it. Good.'},
+                    lancer={'aria','Lancer. Mark them, drop them from afar. Patience wins this one.'},
+                    tachyon={'aria',"Tachyon. Faster than them, every time. Miss once and you'll feel it."},
+                    splicer={'aria','Splicer. Slow them down, tear their shields apart. Dirty work. Necessary.'}},
+                kept={{{'aria',"Keep the one you've got, then."}}},
+                respec_ask={{{'aria',"Wipe it all and start again? You'll keep the experience. Not the habits."}}},
+                respec_nothing={{{'aria',"There's nothing to undo."}}},
+                respec_done={{{'eve','Do it.'},{'aria',"Clean slate. Don't waste it."}}},
+                ['end']={{{'eve',"That's all for now."},{'aria','Then go. And come back in one piece.'}},
+                    {{'eve','Thank you, Lieutenant.'},{'aria','Thank me by staying alive.'}},
+                    {{'eve',"I'll be back."},{'aria','See that you are. I hate training replacements.'}}},
+                -- Online and a character who is not EVE (Schizo, 17 December): first_online (the first talk in
+                -- Online; its eve line plays only for EVE), handoff (after the first class picked in Online, in place
+                -- of the end set), and the <kind>_solo sets, Aria alone, for a character who is not EVE in Online.
+                first_online={{{'aria',"So you're the one Lily sent. Let me guess. She called me grumpy."},
+                    {'eve',"I'm EVE. Lily said you could help."},
+                    {'aria',"Lieutenant Aria, Starfall Squad. I train the ones who mean to stay alive."},
+                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one."}}},
+                handoff={{{'aria',"Good. Now go see Adam. He's waiting."}}},
+                none_solo={{{'aria',"Back again, and still no discipline. Decide. The Naytiba won't wait for you."}}},
+                common_solo={{{'aria','Still in one piece. Good. What do you need?'}},
+                    {{'aria',"Word travels. They say you're getting sharper. Don't let it go to your head."}}},
+                changed_solo={{{'aria',"How's the new discipline? Strange, I expect. Comfort comes later."}}},
+                respec_ask_solo={{{'aria','Wipe it all and start again? You keep the experience. Not the habits.'}}},
+                end_solo={{{'aria','Go. And come back in one piece.'}},
+                    {{'aria','See that you come back. I hate training replacements.'}}},
+                end_none_solo={{{'aria','Think about it. Quickly.'}}},
+                end_none={{{'eve',"I'll think about it."},{'aria','Think quickly.'}}}}},
+        why_nothing='This class has nothing to respec.',
+        why_seeds='%d Beta Seeds missing.',
+        why_seeds_off='Beta Seeds cannot be read here.',
+        why_seeds_busy='Beta Seeds are busy. Try again in a moment.',
+        why_none='Pick a class first.',
+        why_class='You have no class yet. Choose one at Lieutenant Aria in SBO Xion.',
+        why_trainer='Change your class at Lieutenant Aria in SBO Xion.',
+        why_rows='The class tools did not load. UE4SS.log says why.',
+        why_eve='EVE cannot use a tool right now.',
+        why_mode='Class tools are off in races, matches, PvP and the SBO lobby.',
+        why_rifle='Put the rifle away first.',
+        why_bike='Get off the bike first.',
+        why_enemy='No enemy is close enough.',
+        why_wheel='The class wheel cannot open right now.',
+        day_full='Your classes have earned all XP of today.',
+        -- screen: the class tree screen (fight/classes/ui/tree/view.lua) and its row on the class tree page:
+        -- skills: its key hint on SB's Skills page (fight/classes/ui/skills_entry.lua, C or R3), as SB's hints
+        -- there read ('Enter Training'); the row and its note, the key hints, why it does not open or closes.
+        screen={skills='Class Tree',row='Skill tree',row_note='Opens the skill tree of your class.',move='Move',buy='Buy a step',
+            close='Close',why_busy='Another SBO screen is open.',why_fight='The skill tree closes in a fight.',
+            why_away='The skill tree closes in a cutscene.',why_off='The SBO screens are off. UE4SS.log says why.'},
+        steps={
+            why_points='Grade points missing: %d.',
+            why_grades='Grade points cannot be used right now.',
+            title='Class tree',xp='Class XP',unread='Class progress cannot be read',
+            how='Raid bosses, Survival Protocol, world tiers, story missions and skills used in a fight give XP.',
+            daily='At most %d XP a day, missions not counted.',
+            full='This class holds %d XP, the most it can until %s, tier 6. What is over it is lost.',
+            open='Open: %d XP',opened='%s is open.',steps='%d / %d, %d XP',tier='Needs %s',
+            node='Tier %d: %s',mastery='Mastery: %s',
+            kinds={healing='healing',shield='shield',damage='damage',time='time',range='range',cooldown='cooldown',
+                cost='cost',charges='charges',less='less damage',beta='Beta',targets='targets'},
+            percent='%s%%',seconds='%s s',metres='%s m',now='Now %s, next step %s.',price='%d XP.',
+            all='All steps are bought.',later='Later',why_later='This node comes with a later version of SBO.',
+            last_later='Its last step comes later.',filler='Each step makes %s 1%% stronger.',last='The last one: %s',
+            costs='%s costs %d Burst, not %d.',two='%s: two at the same time.',
+            second='%s also affects a second enemy.',shield_second='%s also fills %d%% of the shield each second.',
+            slows='%s also slows enemies around it by %d%%.',
+            inside='%s also cuts the damage you take inside by %d%%.',
+            heals_second='%s heals %s%% of max HP each second, not %s%%.',why_xp='XP missing: %d.',
+            why_before='Buy all steps of the node before it first.',why_tier='It needs the difficulty tier %s or higher.',
+            why_closed='This skill is still closed. Open it on the Class tree page.',
+            why_unread='The difficulty tier cannot be read right now.',
+            why_write='Nothing changed: the progress file could not be written.',
+            why_broken='The file of your class progress is damaged. It stays as it is. Only the first two skills of the class work, without steps.',
+            why_held='Another program holds the file of your class progress. SBO reads it again every second.',
+            enough='You have enough class XP for a next step. Buy it on the Class tree page.'},
+        says={
+            cooldown='%s is ready %d s sooner.',
+            charges='%s holds two charges.',lasts='%s lasts %d s, not %d s.',again='%s strikes again after %d s.',
+            shield='%s also fills %d%% of the shield.',beta='%s also gives %d Beta.',
+            heal='%s also heals %d%% of max HP.',heals='%s heals %s%% of max HP, not %s%%.',
+            later_heal='%s heals another %d%% of max HP after %d s.',refill='%s fills the shield again after %d s.',
+            hits='%s deals %d%% of your attack, not %d%%.',
+            every='%s hits every %d ms, not every %d ms.',sooner='%s hits after %d ms, not %d ms.',
+            reaches='%s reaches %s m, not %s m.',max_shield='%s raises max shield by %d%%, not %d%%.',
+            cuts='%s cuts damage by %d%%, not %d%%.',cuts_too='%s also cuts all damage by %d%% for %d s.',
+            gives='%s gives %d Beta, not %d.',
+            attack_too='%s also raises attack by %d%% for %d s.',attack='%s raises attack by %d%%, not %d%%.',
+            marks='%s: the marked enemy takes %d%% more damage, not %d%%.',
+            window='%s makes the perfect window %d ms longer, not %d ms.',
+            melee='%s: each melee hit heals %s%% of max HP.',breaks="%s breaks %d%% of a shield, %d%% of a boss's.",
+            stuns='%s also stuns.',tiers='%s lasts up to %d s longer against enemies of tier %d and up.'},
+        page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
+        why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
     -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
     -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
     -- row refuses.
+    -- sbo replay eidos7 (story/replay/commands.lua): asked the first time, then the second. alone: no session while the
+    -- replay save is loaded, the native part's notice (link/core.h's kAloneNotice, through T.join_refused).
+    story_replay={again='This replaces coop slot 5 (a backup is kept). Type it again within 10 s.',
+        asked='The replay save is being written. Then choose Load Game, slot 5. Play it alone.',
+        alone='The replay save is for one player. Load another save to play together.'},
+    -- The six difficulty tiers of a coop save, 1 to 6, by name: every page and notice that names a tier reads them here.
+    difficulty={'Dawn','Dusk','Eclipse','Abyss','Void','Extinction'},
+    -- Adam's talk (story/adam/talk/talk.lua, story/adam/ui/talk_box.lua): who, his name on the subtitles; none and
+    -- first, each a list of lines (approved: answer 57 and 17 December; Adam is subtitles only); rows, the choice list;
+    -- squad_off, Squad's refusal while the Online party is not there.
+    adam={talk={who='Adam',
+        none={"Not yet. See Lieutenant Aria first. She'll give you a discipline. Then come back to me."},
+        first={'The Airborne left records of everything they fought through. Each mission puts you inside one of them. Live it again. Then do better.'},
+        rows={missions='Missions',squad='Squad',close='End Conversation'},
+        squad_off='The Starfall Squad needs an Online party. Parties are not on the server yet.'},
+    -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
+    -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
+    page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
+        none_why='Your mission record is kept by the SBO server. It is not there yet.',
+        tier='Tier: %s, %d of 6',tier_how='Left and right change the tier. Every member must have it open.',
+        tier_low='Dawn is the lowest tier.',tier_high='%s is the highest tier every member has open.',
+        is_done='Done',is_open='Open',locked='Locked',locked_why='Finish mission %d first.',
+        picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
+        no_class='See Lieutenant Aria for a discipline first.',
+        -- server: the Start row's call (story.escalation's start): asked (the mission), wait, started (the
+        -- mission, the tier's name; Eidos 7 loads), no_load (the same; Eidos 7's start in Online was refused), done (the
+        -- mission, the tier's name, the class XP), refused (one of words).
+        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Eidos 7 is loading.',no_load='Mission %d started at %s. Eidos 7 did not load. Try again.',
+            done='Mission %d done at %s: %d class XP.',refused='The SBO server refused it: %s',
+            words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
+                tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
+                rate_limited='too many calls. Try again in a moment.'}},
+        no_instance='Missions cannot start yet. Mission instances are not on the server yet.',
+        -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
+        -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
+        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        resume='Resume',giveup='Give up',join='Join the host',run_value='Mission %d, %s',
+        mid={invited='The host plays mission %d at %s. Join it on Adam\'s page.',
+            joined='You joined the host\'s mission %d at %s. Eidos 7 is loading.',
+            no_load='You joined the host\'s mission %d at %s. Eidos 7 did not load. Try again.',
+            credited='Mission %d done with the host at %s: %d class XP.',
+            ended='The host\'s mission %d ended. It gave you no credit.',
+            left='You left the host\'s session. Mission %d gives you no credit.',
+            given_up='Mission %d given up. Start it again on Adam\'s page.',
+            giveup_asked='Asking the SBO server to end mission %d.',join_asked='Asking the SBO server to join mission %d.',
+            resumed='Mission %d at %s goes on from your last save in it.',
+            restarted='Mission %d at %s starts again. Its save is not on this PC.',
+            no_resume='Mission %d did not load. Try again.',no_run='No mission is open.',
+            words={no_invite='no invite.',self='you cannot invite yourself.',full='the run has 7 members already.'}}}},
+    -- The Difficulty page (story/escalation/ui/page.lua), the notices of a mission done and of a raised tier. tier, raised
+    -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
+    -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
+    -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
+    -- 0). names: each of the 13 missions' names. The game's own quest title replaces those of 4, 5, 6, 7 and 10 (one
+    -- whole quest each) when it is read: then these are the areas they play in. The parts of a quest and the finales
+    -- keep SBO's names.
+    escalation={title='Difficulty',no_save='Load a coop save first',
+        broken='The difficulty file is damaged',
+        broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
+        tier='%s, tier %d of 6',
+        done='Missions at this tier: %d of 11',
+        top='You reached the highest tier',
+        how='Finish story missions 1 to 10 and one ending at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
+        raised='Difficulty: you reached %s, tier %d of 6.',
+        mission='Mission done on %s: %d of 11.',
+        is_done='Done',is_open='Open',
+        mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
+        end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
+        mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
+        mission_replay='Finish this mission in New Game+ on coop slot %d. Or replay it: type sbo replay eidos7 %d at the title.',
+        mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',
+        names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
+            'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Wasteland',
+            'Ending: save Lily','Ending: kill Lily','Ending: kill Elder Naytiba'}},
+    -- Nova at the raid kiosk (world/raids/nova/talk.lua, world/raids/nova/ui/talk_box.lua): who, her name on the
+    -- subtitles; hint, the SBO menu's hint at the kiosk; first, the first talk; back, the return visits (one at
+    -- random); later, her answer to Not now (approved 17 December; Nova is subtitles only); rows, the choice list;
+    -- party_off, Find a party's refusal while no party finder exists.
+    nova={talk={who="Nova",hint="Talk to Nova",
+        first={"You're the one Lily sent? Good. I'm Nova. I put squads together.",
+            "The Wasteland is open, and it's bigger than any one fighter. Out there you'll want people at your back.",
+            "When you want company, I'll find you a party. No pressure. Some prefer to go alone. For a while."},
+        back={"Looking for a squad?","Back again. Ready for some company?",
+            "Starfall Squad's growing. Want me to find you a party?"},
+        later={"Suit yourself. I'll be here."},
+        rows={party="Find a party",later="Not now"},
+        party_off="Find a party is not available yet."}},
+    -- Lily's radio line in a closed area of the Online save (world/areas/lines.lua). lily: her name. says: her
+    -- line on screen (her name, the words).
+    areas={lily='Lily',says='%s: %s',
+        wasteland="Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam.",
+        desert="Hold on. The Great Desert opens after Matrix 11. Talk to Adam.",
+        other="That area's still sealed. Adam can send you there once you're ready."},
     raids={near='Raid: the boss is here.',
+        -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
+        -- grades_note: the raid page's row of them and its note.
+        graded='+%d grade points, %d in all.',grades='Grade points',
+        grades_note='Each raid boss kill pays grade points. Higher tiers pay more.',
         paid='Raid boss down: +%d Beta Seeds, %d in all.',
         refund='Raid: the warp price is paid back: +%d Beta Seeds, %d in all.',
         title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland',desert='Great Desert',tier='Tier %d  %s',
@@ -944,7 +1311,17 @@ return {
         confirm='Select again within 3 s to warp for %d Beta Seeds.',
         confirm_leave='Select again within 3 s to leave the raid.',
         locked_why='This raid is locked: clear its tier in Survival Protocol first.',
-        down_why='This boss is back in %d:%02d.'},
+        down_why='This boss is back in %d:%02d.',
+        gap1='One tier above you: extremely hard.',gap2='Far above you: one hit can kill.',
+        enrage_soon='The boss is enraged in 60 s.',enrage='The boss is enraged: one hit can kill.',
+        capped='Raid boss down. You have earned all raid Beta Seeds of today.'},
+    -- The raid tier glow of EVE's sword (world/raids/glow/) on the raid page.
+    raid_glow={title='Sword glow',off='Off',chosen='Chosen',
+        colours={'Green','Blue','Red','Purple','Gold','Orange'},
+        locked_why='Kill a raid boss of tier %d to unlock this glow.',
+        note='Your sword glows in this colour. Only you see it.',
+        write='The glow was not saved. Try again.',
+        new='New sword glow: tier %d (%s). Choose it on the Raid bosses page.'},
     -- The raid zone bosses' titles on SB's boss bar (world/raids/zones/bodies.lua's keys), at raid tier 1 to 6. The SB
     -- names in them stay in Latin letters, as SB's English writes them.
     raid_bosses={

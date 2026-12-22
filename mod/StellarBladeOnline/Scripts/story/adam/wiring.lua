@@ -1,0 +1,194 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The wiring of Adam (story/adam/): the Starfall Squad's mission giver. His talk (talk/talk.lua) is drawn by
+-- ui/talk_box.lua, whose screen is the export adam_talk (main/base.lua's open_screen gives it the keys; main/pass.lua
+-- ticks it every 250 ms). His spot (spot.lua, export adam_spot) is 7 m from Lieutenant Aria in SBO Xion, Online only:
+-- SB's interact button, menu_key or View held there starts his talk (main/input.lua's M.SPOTS). His body stands
+-- there (body/stand.lua: SB's own body, face and standing blend space of Adam). The export adam: talk() starts his
+-- talk (true, or false and why), seen() whether the framing line was heard on this save (nil off a save of ours),
+-- for the guide's objective (online.tour), at() his spot's place for the guide's world marker ({at, feet}, nil off the Online save).
+-- His missions page (ui/page.lua, export adam_page) is on the SBO menu's Modes tab in Online: its Talk to Adam row is
+-- the way to his talk until he has a body. The class is fight.classes' (M.classes.state(): nil without one, and off a
+-- coop save, as classes are). The framing line heard is the SBO server's on the Online save (story.escalation's
+-- framing and mark_framing), else one file a save, sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server
+-- without the mission record).
+-- The page's Start asks the SBO server to start the mission (story.escalation's start). Only Eidos 7 (mission 1) is
+-- asked: the other missions have no start in the mod yet (MIS-1). Once the server started the run, story.replay's
+-- online() writes the Online save again as Eidos 7's start and SB reloads it from the zone EVE stands in.
+return {
+uses={'fight.classes','story.escalation','story.replay'},
+exports={'adam','adam_talk','adam_page','adam_spot'},
+new=function(M)
+local log=function(m) M.print('[SBO][ADAM] '..tostring(m)..'\n') end
+local Player=require('core.player')
+local story_replay=require('main.loader').get(M,'story.replay','story_replay')
+-- This save's key (online.tour's key()): the SteamID and the coop index, or online; nil off a save of ours.
+local function key()
+    if not (M.link and M.sbo_slot('sbo adam',true)) then return nil end
+    local id=('\n'..M.link.status()):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+    local slot=M.slot_line()
+    local index=slot:find('^slot=online ') and 'online' or slot:match('^slot=coop index=(%d+)')
+    return id and index and id..'-'..index or nil
+end
+local function file(k) return 'sbo-adam-'..k..'.txt' end
+local function seen()
+    local online=M.escalation.framing()
+    if online~=nil then return online end
+    local k=key()
+    if not k then return nil end
+    return ((M.link.read_file(file(k))) or ''):find('framing=1',1,true)~=nil
+end
+local function mark()
+    if M.escalation.framing()~=nil then return M.escalation.mark_framing() end
+    local k=key()
+    if k then M.link.write_file(file(k),'framing=1\n') end
+end
+local FIGHT=3000 -- cm: an engaged enemy that near is a fight (fight.classes' copy of the SBO menu's, main/ui.lua).
+local function fighting()
+    local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
+    return read and yes==true
+end
+-- Whether EVE is down or in a cutscene (fight.classes' copy of main/ui.lua's cutscene read).
+local function away()
+    local text='\n'..(M.link and M.link.status() or '')
+    if text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]') then return true end
+    local theater=text:match('theater=(%S+)') -- '-' plays too: its name was not read.
+    if theater and theater~='none' and theater~='fault' then return true end
+    local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
+    return read and held
+end
+local talk=require('story.adam.talk.talk').new({words=M.words,class=function() return M.classes.state() end,
+    seen=function() return seen()==true end,mark=mark,
+    missions=function()
+        local ok,why,shown=M.menu.toggle('modes',M.adam_page)
+        if ok then return true end
+        return false,shown or why
+    end,
+    squad=function() return false,M.words().adam.talk.squad_off end,
+    say=M.tell,now=os.clock})
+local box=nil -- ui/talk_box.lua's, made at the first tick with the kit (main/ui.lua makes it after every new).
+local function noop() end
+M.adam_talk={is_open=function() return box~=nil and box.is_open() end,
+    close=function() if box then box.close() end end,
+    stop=function() if box then box.stop() else talk.stop() end end,
+    nav=function(w) if box then box.nav(w) end end,
+    tick=function()
+        if not box and M.kit then
+            box=require('story.adam.ui.talk_box').new({kit=M.kit,talk=talk,words=M.words,log=log,now=os.clock,
+                fighting=fighting,away=away})
+        end
+        if M.off then return M.adam_talk.stop() end
+        if box then box.tick() end
+    end,
+    frame=noop}
+M.adam={
+    -- Starts his talk: true, or false and why. His spot (adam_spot) and the page's Talk to Adam row call it.
+    talk=function()
+        if M.off then return false,M.OFF end
+        if not box then return false,'the UI is not up yet' end
+        if talk.start() then return true end
+        return false,'his talk is open already'
+    end,
+    seen=seen,
+    -- His place for the guide's world marker (online.tour): his spot's at(), nil off the Online save.
+    at=function() return M.adam_spot.at() end,
+}
+M.adam_spot=require('story.adam.spot').new({me=require('core.where').me,
+    shown=function() return M.off~=true and M.online()==true end, -- Adam is Online's (Q113).
+    open=function()
+        local ok,why=M.adam.talk()
+        if not ok then M.report(ok,why); M.say(why) end
+    end})
+-- His body at his spot (body/stand.lua), ticked with his talk box: after sbo off too, so it leaves.
+local game=nil -- body/game.lua, loaded at his first build: it reads the engine (UEHelpers).
+local function body_game() game=game or require('story.adam.body.game') return game end
+local stand=require('story.adam.body.stand').new({me=require('core.where').me,
+    game={load=function(p) return body_game().load(p) end,spawn=function(...) return body_game().spawn(...) end,
+        same=function(d) return body_game().same(d) end,remove=function(d) return body_game().remove(d) end,
+        sweep=function(...) return body_game().sweep(...) end},
+    shown=function() return M.off~=true and M.online()==true end,
+    store=M.link and M.link.store('sbo-adam-body.txt') or {load=function() end,save=function() end},
+    log=log,off=function() return M.off end})
+local talk_tick=M.adam_talk.tick
+M.adam_talk.tick=function()
+    stand.tick()
+    talk_tick()
+end
+-- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
+-- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the
+-- squad is the player alone until the Online party exists (Q52); then members() lists each member's top.
+M.adam_page=require('story.adam.ui.page').new({
+    hidden=function() return M.off==true or M.online()~=true end, -- Adam is Online's (Q113).
+    members=function() return {M.escalation.top(),n=1} end,
+    open=function(i) return M.escalation.open(i) end,
+    done_at=function(i,t) return M.escalation.done_at(i,t) end,
+    name=function(i) return M.escalation.name(i) end,
+    talk=function()
+        M.menu.close()
+        return M.adam.talk()
+    end,
+    start=function(i,t)
+        local p=M.words().adam.page
+        if not M.classes.state() then return false,p.no_class end
+        if i~=1 then return false,p.no_instance end -- MIS-1 (Ghidra) and the mission instances (server, Q58).
+        local ok,why=M.escalation.start(i,t,function(run)
+            if not run then return end -- The refusal is said by story.escalation.
+            local replay=story_replay()
+            local went,said=false,'story.replay is off'
+            if replay then went,said=replay.online() end
+            log('run '..run..': Eidos 7 in Online '..(went and 'asked: ' or 'refused: ')..tostring(said))
+            local key=went and 'started' or 'no_load'
+            M.tell(function(w) return w.adam.page.server[key]:format(i,w.difficulty[t]) end)
+        end)
+        if ok then return true,p.server.asked:format(i) end
+        return false,why=='wait' and p.server.wait or p.no_instance
+    end,
+    -- Mid-mission play (story.escalation's): her open run plays on from its mission save on this PC, else Eidos 7's
+    -- start again; Give up ends it; Join takes the invite of her Coop session's host.
+    run=function() return M.escalation.run() end,
+    invite=function() return M.escalation.invite() end,
+    resume=function()
+        local w=M.words()
+        local p=w.adam.page
+        local r=M.escalation.run()
+        if not r then return false,p.mid.no_run end
+        local replay=story_replay()
+        if not replay then return false,'story.replay is off' end
+        local kept=M.escalation.resumable()
+        local went,said=(kept and replay.resume or replay.online)()
+        log('run '..r.run..': '..(kept and 'resume' or 'Eidos 7 again')..(went and ' asked: ' or ' refused: ')
+            ..tostring(said))
+        if not went then return false,p.mid.no_resume:format(r.mission) end
+        return true,p.mid[kept and 'resumed' or 'restarted']:format(r.mission,w.difficulty[r.tier])
+    end,
+    giveup=function()
+        local p=M.words().adam.page
+        local r=M.escalation.run()
+        local ok,why=M.escalation.giveup()
+        if ok then return true,p.mid.giveup_asked:format(r.mission) end
+        return false,why=='wait' and p.server.wait or p.mid.no_run
+    end,
+    join=function()
+        local p=M.words().adam.page
+        local i=M.escalation.invite()
+        local ok,why=M.escalation.join()
+        if ok then return true,p.mid.join_asked:format(i.mission) end
+        return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)
+    end,
+})
+local U=require('core.unreal')
+return require('story.adam.commands').new({
+    here=function()
+        local m=require('core.where').me()
+        if not m then return nil,'adam here: EVE is not in the world' end
+        return stand.here(m.at)
+    end,
+    probe=function()
+    return require('story.adam.probe').run({find_all=function(n) return FindAllOf and FindAllOf(n) end,
+        each=U.each,text=U.text,
+        her=function() local ok,p=pcall(Player.her); return ok and p or nil end,
+        spot=function() local s=M.adam_spot.at(); return s and s.feet end,log=log})
+end})
+end,
+}

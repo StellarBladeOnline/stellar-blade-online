@@ -297,10 +297,11 @@ fake_link.mode_line=function(word,text) fake_link.modes[#fake_link.modes+1]=word
 native_ok=nil
 captured,remoted={},nil
 -- capture_leave_out and capture_pose_source: what main.lua gave the capture's leave_out (the bike's idle_part) and
--- pose_source (the bike's).
+-- pose_source (the bike's). capture_leave_values: its leave_values (the raid bosses' sword glow).
 fake_capture={tick=function(on) captured[#captured+1]=on; return true,'Capture 7: 3 parts' end,
     yaw_delta=function() return 0 end,leave_out=function(f) capture_leave_out=f end,
-    pose_source=function(f) capture_pose_source=f end}
+    pose_source=function(f) capture_pose_source=f end,
+    leave_values=function(f) capture_leave_values=f end}
 capture_look=nil
 -- SP's own scripts (online/modes/sp/legacy/host.lua) stay unloaded in these whole-mod tests, as before SP's folder
 -- moved into SBO's (PR 41): loaded, they would make SurvivalProtocol in the checkout, write SP's crumbs files there and
@@ -803,11 +804,12 @@ package.loaded['vehicles.bike.others']={new=function(o)
         clear=function(why) bo.cleared=why end}
 end}
 -- The day/night cycle (world/daynight/daynight.lua; world/daynight/daynight_test tests it): what new got (o), each 250
--- ms pass's off, sbo daynight's words.
+-- ms pass's off, each frame, sbo daynight's words.
 dn={}
 package.loaded['world.daynight.daynight']={new=function(o)
     dn.o=o
     return {slow=function(off) dn.slows[#dn.slows+1]=off end,status=function() return 'daynight: test' end,
+        frame=function() dn.frames=(dn.frames or 0)+1 end,
         command=function(word,arg) dn.words[#dn.words+1]={word,arg}; return true,'dn '..word end}
 end}
 -- The weather (world/weather/weather.lua; world/weather/weather_test tests it): what new got (o), each 250 ms pass's
@@ -1038,9 +1040,15 @@ FText=FText or function(s) return s end -- The engine's, the identity here.
 FName=FName or function(s) return s end
 function builder(group)
     local b={}
-    function b.panel(x,y,w,h) b.bottom,b.right=y+h,x+w end
+    function b.panel(x,y,w,h)
+        b.bottom,b.right=y+h,x+w
+        local p={w=w}
+        p.size=function(n) p.w=n end
+        return p
+    end
     local function gauge()
         local g={set=function() end,tint=function() end,turn=function() end}
+        g.move=function(x,y) g.x,g.y=x,y end
         g.show=function(on) g.on=on end
         g.texture=function(t) g.t=t; return true end -- The guide's art.
         return g
@@ -1049,6 +1057,7 @@ function builder(group)
     function b.text(_,_,s)
         local t={s=s,on=true}
         t.set,t.color,t.show=function(v) t.s=v end,function(c) t.c=c end,function(on) t.on=on end
+        t.move=function(x,y) t.x,t.y=x,y end
         return t
     end
     function b.field()
@@ -1189,7 +1198,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'unblock <SteamID>|all | blocked | leave | '
     ..'match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | '
     ..'status | report | mark [text] | where | near [metres] | travel host | loopback '
-    ..'<delay ms> <jitter ms> <loss %>|off | record [off] | replay [off] | basesuit | look '
+    ..'<delay ms> <jitter ms> <loss %>|off | record [off] | replay [off|eidos7 [<0-3>]] | basesuit | look '
     ..'[cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | '
     ..'scene [emil|orcal|stop] | lines [<name>|stop] | '
     ..'emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | '
@@ -1202,7 +1211,9 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'sp [status|start <tier>|back|players <1-4|off>|seeds|shop|buy <n|id>|pay|clerk [status|here|go]|'
     ..'menu [protocol|rewards|jukebox|settings]] | '
     ..'tiers [on|off|pay|force <1-3|boss>] | '
-    ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off] | difficulty [status] | '
+    ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off|gap <0|1|2|auto>] | '
+    ..'tour [status|here] | '
+    ..'class [status|pick <name|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>] | difficulty [status] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '
     ..'race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | '
@@ -1218,6 +1229,10 @@ pd={q={},calls=0,missing=false}
 -- (stick: the right stick's sector, held: 1 D-pad Left, 3 D-pad Right, 4 both, fkey: the F-key held); missing: an older DLL
 -- without them.
 wh={stick=0,held=0,fkey=0,missing=false,mouse={1920,1080},centred=0}
+-- The native part's class wheel reads (sbo_tool, sbo_tool_lock): tool: the next answers to sbo_tool, 0 once empty; lock:
+-- the metres to the locked enemy; polls: how often sbo_tool was asked; missing: an older DLL without them.
+-- burst: the next answers to sbo_tool_burst, 0 once empty; burst_polls: how often it was asked.
+ct={tool={},lock=0,polls=0,burst={},burst_polls=0,missing=false}
 -- The native part's pad reads for the closet: sbo_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
 -- R3, 8 Back), sbo_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's
 -- pad_level); calls: sbo_levels' calls; missing: an older DLL without them.
@@ -1258,6 +1273,11 @@ eh={answer=1,names={},missing=false,top=2}
 -- The native part's open of the pause menu on Equipment (sbo_pause_open_equip): answer of its 4 arguments (1 opened,
 -- 2 shown, 3 locked, 4 off); calls: how often it was called; missing: an older DLL without it.
 po={answer=1,calls=0,missing=false}
+-- The native part's camp phone screen (sbo_phone: answer of its 5 arguments, 1 closed, 2 open, 3 closing, 4 busy, 5
+-- off) and SB's Cancel on it (sbo_phone_close: answer of its 3, 1 asked, 2 none, 3 off); calls: how often each was
+-- called; missing: an older DLL without them.
+ph={answer=1,calls=0,missing=false}
+phc={answer=1,calls=0,missing=false}
 -- The native part's read of the game's equipped items for the closet (sbo_closet_sb): one character of text a call
 -- (1 + its byte of 129 arguments), 1 at its end; off: 0 back; missing: an older DLL without it.
 cs={text='5=BS_05:0 8=- 10=- 11=-',off=false,missing=false,at=0}
@@ -1279,7 +1299,7 @@ function load_main(with_native,no_folder,source)
             end
         end
         local pause_fakes={sbo_pause_enter={pe,5},sbo_pause_enter_shop={ps,5},sbo_pause_page={pp,13},
-            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4}}
+            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4},sbo_phone={ph,5},sbo_phone_close={phc,3}}
         if pause_fakes[name] then
             local fake,most=table.unpack(pause_fakes[name])
             if fake.missing then return nil,'not exported' end
@@ -1321,6 +1341,24 @@ function load_main(with_native,no_folder,source)
             return function(...)
                 assert(select('#',...)==most,name..': '..most..' arguments, the most it hands back')
                 return table.unpack({...},1,wh[word])
+            end
+        end
+        if name=='sbo_tool' or name=='sbo_tool_lock' then
+            if ct.missing then return nil,'not exported' end
+            local tool=name=='sbo_tool'
+            return function(...)
+                assert(select('#',...)==(tool and 5 or 60),name..': the most it hands back')
+                if not tool then return table.unpack({...},1,ct.lock) end
+                ct.polls=ct.polls+1
+                return table.unpack({...},1,table.remove(ct.tool,1) or 0)
+            end
+        end
+        if name=='sbo_tool_burst' then
+            if ct.missing then return nil,'not exported' end
+            return function(...)
+                assert(select('#',...)==4,'sbo_tool_burst: 4 arguments, the most it hands back')
+                ct.burst_polls=ct.burst_polls+1
+                return table.unpack({...},1,table.remove(ct.burst,1) or 0)
             end
         end
         if name=='sbo_padbits' or name=='sbo_levels' then
@@ -1390,6 +1428,7 @@ function load_main(with_native,no_folder,source)
     pe.calls,pp.calls,ps.calls,pa.calls,po.calls=0,0,0,0,0
     eh.names={}
     wh.stick,wh.held,wh.fkey,wh.mouse,wh.centred=0,0,0,{1920,1080},0
+    ct.tool,ct.lock,ct.polls,ct.burst,ct.burst_polls={},0,0,{},0
     pr.bits,pr.levels,pr.calls=0,{1+32,1+65+32,1+130,1+195},0 -- At rest: the sticks centred, the triggers let go.
     kh.bits=0
     printed,handler,loops,asked,huds,sessions,ticks,active,withdrawn,captured,states={},nil,{},{},{},{},0,false,{},{},{}

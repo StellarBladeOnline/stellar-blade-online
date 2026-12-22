@@ -12,12 +12,13 @@
 -- removed while a cutscene plays, spawned only on a coop save. A map change drops the handles (the actors went with
 -- the world). One that is not the lift's own ends a ride with her input back. The actors' paths are kept in a store,
 -- so the next Lua load sweeps what this one left.
--- The press (menu_key, or sbo lift ride): in reach of the cabin, with the other end placed, no cutscene, warp, photo
--- mode or bike, and going down SBO Xion's own checks passed (M.sboxion.can_enter). Down: her move input held, the
--- gate drops, the cabin goes down, SB's sounds at SB's times, SB's black, then M.sboxion.enter_at(the bottom end):
--- SB's map change into SBO Xion. There the bottom cabin is spawned at once with the gate down, which rises. Up: the
--- same, then M.sboxion.leave(), SB's reload of the coop save; in E04 under SB's black the top cabin is spawned, EVE
--- put on its floor and the gate rises. A refusal, or no map change in time, brings the cabin back with a notice.
+-- The press (SB's interact button, menu_key, View held or sbo lift ride): in reach of the cabin, with the other end
+-- placed, no cutscene, warp, photo mode or bike, and going down SBO Xion's own checks passed (M.sboxion.can_enter).
+-- Down: her move input held, the gate drops, the cabin goes down, SB's sounds at SB's times, SB's black, then
+-- M.sboxion.enter_at(the bottom end): SB's map change into SBO Xion. There the bottom cabin is spawned at once with
+-- the gate down, which rises. Up: the same, then M.sboxion.leave(), SB's reload of the coop save; in E04 under SB's
+-- black the top cabin is spawned, EVE put on its floor and the gate rises. A refusal, or no map change in time,
+-- brings the cabin back with a notice.
 -- Each frame (frame): the ride's motion and its steps on the game's clock, so photo mode pauses it.
 local D=require('world.xionlift.data')
 local S=require('world.xionlift.spot')

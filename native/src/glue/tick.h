@@ -258,6 +258,19 @@ std::string ask_shortcut_load(int file);
 // Worker, every pass: once the game thread read the file asked, true with the cleaned save in save (empty when it was
 // refused) and the line for the log; false while nothing is asked or the read is still to come.
 bool shortcut_load_pass(std::string &save, std::string &line);
+// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save is loaded and whether a
+// session is open. The game thread reads the quests only within a second of a loaded one and asks only without a
+// session.
+void replay_allow(bool loaded, bool session);
+// Worker: whether the quests of the save replay_allow() named were read and are a replay save's, or cannot be read any
+// more (a fault), so that its mark alone decides.
+bool replay_read();
+// Worker: what those quests are: 1 a replay save's, 0 another save's, -1 not read or a fault (ask.h's Maker::from).
+int replay_quests();
+// Worker, every pass: a line for each change of the quest's state, and the fault once, for the log.
+std::vector<std::string> replay_pass();
+// Worker: the middle of sbo-status.txt's replay line, "quest=<off|wait|asked|held|refused|other|fault> asks=<n>".
+std::string replay_status();
 // Worker thread, sbo gift (cutmenus/items.h): Lua's items request, how many of one item our EVE carries, read now
 // through ReadProcessMemory; the answer goes in the engine line's items= (status()). Refused off the pinned build,
 // after sbo off and with no EVE read. Returns the line for the log, empty while the alias's answer stays the same:
@@ -329,6 +342,13 @@ std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
 std::string ask_scaling(const sbo::Request &request);
+// Worker thread, the class wheel (fight/classes/wheel_worker.inc): Lua's tool on, off and grenade, for the game thread.
+// Returns the line for the log, empty when nothing changed.
+std::string ask_tool(const sbo::Request &request);
+// sbo-status.txt's tool line: the detour's state, the selected grenade and the ones carried.
+std::string tool_status();
+// Worker: sbo-status.txt's burst line (fight/classes/burst/burst.h's line): the Burst gauge and the four cooldowns.
+std::string burst_status();
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
 // read in game), raid drop and raid warm. Returns the line for the log.
 std::string ask_raid(const sbo::Request &request);
@@ -449,6 +469,9 @@ void sprun_pass();
 void tiers_pass();
 // Every pass: logs Enemy scaling's refused map and fault once (fight/scaling/scaling_worker.inc).
 void scaling_pass();
+// Every pass: logs the class wheel's detour as it goes in and out, its refusal and its fault once
+// (fight/classes/wheel_worker.inc).
+void tool_pass();
 // Every pass: logs the photo hunt's fault once (online/modes/photohunt/photohunt_worker.inc).
 void photohunt_pass();
 // The pause menu's Online tab (ui/pause_tab_game.inc, ui/pause_tab.h), worker thread. Lua's pausetab on or off
@@ -506,6 +529,9 @@ void sky_pass();
 void stage_pass();
 // The Online flow's loading screen (online/entry/title_game.inc), worker thread. Every pass: its fault, said once.
 void title_pass();
+// SBO's title movie (online/entry/movie_worker.inc), worker thread. Every pass: the Bink streamer's Init slot swapped
+// once a run, each Init's list in the log, its fault said once.
+void movie_pass();
 // The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. sbo-keep.txt's lines (core/keep.lua writes the whole
 // list each time it grows) into the keep's list; the game thread asks SB for the new ones at its next look. Returns a
 // line for the log the first time a line is refused (not an object path, or the list full), else empty.

@@ -62,6 +62,15 @@ lines=link.changes()
 assert(#lines==2 and lines[1]=='role=host lobby=7' and lines[2]=='last=hosting lobby 7')
 files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'
 assert(#link.changes()==2,'A line seen before, then gone, is new again')
+files[STATUS]='tiers=on seen=2 tw=1.0.68.1.12 tc=-\n'
+assert(#link.changes()==1)
+files[STATUS]='tiers=on seen=2 tw=1.0.67.1.12 tc=-\n'
+assert(#link.changes()==0,'The metres to a raised enemy alone are no new line')
+files[STATUS]='tiers=on seen=3 tw=1.0.67.1.12 tc=-\n'
+lines=link.changes()
+assert(#lines==1 and lines[1]=='tiers=on seen=3 tw=1.0.67.1.12 tc=-','Any other change logs the whole line')
+files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'
+link.changes()
 files[STATUS]='steamid=1 relay=100\nrole=host lobby=7\npeer=2 name=Bob rtt_ms=40\nfight=on mode=on sim_us=12/40\n'
     ..'last=#3 Bob is in the lobby\n'
 lines=link.changes()
@@ -139,8 +148,16 @@ assert(said[1]:find('^sbo%-status%.txt read refused for a moment %(Permission de
 refuse=14
 for _=1,7 do assert(#link.changes()==0) end
 assert(link.saves().steamid=='7' and refuse==0,'8 refused passes in a row still keep it')
+-- Outside the pass too: a console command or a tool never sees an empty status for one refused read.
+link.settle()
+refuse=1
+assert(link.status():find('steamid=7 ',1,true) and refuse==0,'Tried again at once')
+refuse=2
+assert(link.status():find('steamid=7 ',1,true) and refuse==0,'Refused twice: the last text')
 refuse=2
 link.changes()
+refuse=2
+assert(link.status()==nil,'Nothing known after a 9th refused pass')
 assert(next(link.saves())==nil,'A 9th: nothing known')
 refuse=nil
 files[STATUS]='mod=v proto=8 steam=ready steamid=7 appid=1\n'
@@ -683,7 +700,8 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for day
 -- after daynight in a new file; the darkness a whole number from 0 to 100, a bad value keeps 50 with a line.
 assert(Link.parse_settings('').weather==true and Link.parse_settings(Link.DEFAULT).weather==true)
 assert(Link.parse_settings('').daynight_dark==50 and Link.parse_settings(Link.DEFAULT).daynight_dark==50)
-assert(Link.DEFAULT:find('\ndaynight=on\n# Night darkness[^\n]*\ndaynight_dark=50\n# Weather: on or off, on by '
+assert(Link.DEFAULT:find('\ndaynight=on\n# Night darkness[^\n]*\ndaynight_dark=50\n# Drone light: on or off, on by '
+    ..'default.[^\n]*\ndrone_light=on\n# Weather: on or off, on by '
     ..'default.[^\n]*\n[^\n]*\nweather=on\n'))
 assert(Link.parse_settings('weather=OFF').weather==false and Link.parse_settings('daynight_dark=0').daynight_dark==0)
 assert(Link.parse_settings('daynight_dark=100').daynight_dark==100)
@@ -691,6 +709,10 @@ for _,bad in ipairs({'101','-1','5.5','dark',''}) do
     s,notes=Link.parse_settings('daynight_dark='..bad)
     assert(s.daynight_dark==50 and #notes==1,bad)
 end
+-- drone_light (world/daynight/floodlight.lua): on by default, a bad value keeps it on with a line.
+assert(Link.parse_settings('').drone_light==true and Link.parse_settings('drone_light=OFF').drone_light==false)
+s,notes=Link.parse_settings('drone_light=maybe')
+assert(s.drone_light==true and #notes==1)
 -- The pause menu's Online tab: on by default, last in a new file, its comment right after sbo_lobby.
 assert(Link.parse_settings('').pause_tab==true and Link.parse_settings('pause_tab=OFF').pause_tab==false
     and Link.DEFAULT:find('\nsbo_lobby=on\n# Online tab: on or off, on by default.',1,true)
@@ -1629,6 +1651,17 @@ for _,line in ipairs(fresh.changes()) do assert(not line:find('^sky='),'sky= sta
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nwx=on r=xion k=rain a=0.512 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
     ..'wxf=now=1763380000;xion:rain:1763380920:1763381370\n'
 for _,line in ipairs(fresh.changes()) do assert(not line:find('^wx'),'wx= and wxf= stay out of the log') end
+-- The Burst line of the classes: a cooldown moves it 10 times a second. Its fault and its off are logged.
+for _,value in ipairs({'600/1600 open=1 cool=11.9,0.0,-,-','-'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst='..value..'\n'
+    for _,line in ipairs(fresh.changes()) do assert(not line:find('^burst='),'burst='..value..' stays out of the log') end
+end
+for _,value in ipairs({'fault','off'}) do
+    files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst='..value..'\n'
+    local said=false
+    for _,line in ipairs(fresh.changes()) do said=said or line=='burst='..value end
+    assert(said,'burst='..value..' is logged')
+end
 -- sbo lion's line, sbo gardener fight's, sbo tendril fight's, the Shock Bolt's and sbo mxiii's too: their spawns=
 -- moves with every enemy that spawns or goes; fight/bosses/enemy.lua and core/enemy.lua log what they read.
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nlion=rows added=78/78 asks=1 spawns=7 char=2/2 skills=15/15 stance=1/1\n'

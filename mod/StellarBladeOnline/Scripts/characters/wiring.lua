@@ -38,7 +38,9 @@
 -- stays in the log.
 local Roster=require('characters.roster')
 local Stage=require('characters.stage')
-local made={} -- new's stage and front, for the build step; held: character_title.hold's f.
+-- new's stage and front, for the build step; held: character_title.hold's f; ask: the Online page's row, asked again.
+local made={}
+local AGAIN=3 -- s the Online page's row asks again: SB's menu leaves the stage for a moment after it closed.
 local NEAR=3000 -- cm: an engaged enemy that near is a fight (the old closet menu's Menu.NEAR).
 -- characters' copy of closet/wiring.lua's busy_of.
 -- SBO's own state that holds EVE's body or her rig, read at each call: its key, then the console's words. An off
@@ -360,12 +362,14 @@ if M.characters then
             if (M.link.saves() or {}).saves=='coop' then M.guarded('characters face rule',rule.tick) end
         end
         if M.character_creator then M.guarded('characters creator',M.character_creator.tick) end
+        if made.ask then M.guarded('characters creator row',made.ask) end
         if arrival then M.guarded('characters arrival',arrival.tick) end
         local realm=require('main.loader').get(M,'online.mmo','realm')()
         local n=M.character_look()
         if realm and n~=look and realm.look(n)==true then look=n end
     end
     function M.characters.stop()
+        made.ask=nil
         if M.character_creator then
             local ok,e=pcall(M.character_creator.stop)
             if not ok then M.print('[SBO][CH] creator stop: '..tostring(e)..'\n') end
@@ -515,10 +519,16 @@ creator=function(M,Ui)
         return {id='character',label=t.head,rows={{id='pick',text=t.character,shown=row and row.name or 'EVE',
             desc=t.change,press=function()
                 return true,nil,function()
-                    local ok,why=M.character_creator.open(2)
-                    if ok then return end
-                    log('creator: not opened from the Online page: '..tostring(why))
-                    tell(M,notice(why))
+                    local till=os.clock()+AGAIN
+                    made.ask=function()
+                        local ok,why=M.character_creator.open(2)
+                        if not ok and why==Stage.BUSY and os.clock()<till then return end
+                        made.ask=nil
+                        if ok then return end
+                        log('creator: not opened from the Online page: '..tostring(why))
+                        tell(M,notice(why))
+                    end
+                    made.ask()
                 end
             end}}}
     end

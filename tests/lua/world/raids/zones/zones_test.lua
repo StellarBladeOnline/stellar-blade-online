@@ -84,12 +84,31 @@ assert(spawning and not spawning:find('raid_fallen',1,true),'a spawn drops the c
 assert(source:find('kHideCharacter = 0x142044220',1,true) and not source:find('0x14410e1a0',1,true))
 assert(game:find('raids::kHideCharacter)(reinterpret_cast<void *>(ch), 1, 0)',1,true),'the hide is no character hide')
 
--- 12 zones, 6 per map, max tiers 2 to 6, a tier-6 zone only in the Great Desert
+-- 12 zones, 6 per map, max tiers 1 to 6, a tier-6 zone only in the Great Desert
 assert(#List.LIST==12 and #List.of_world('WasteLandA')==6 and #List.of_world('WasteLandB')==6)
 for _,z in ipairs(List.LIST) do
-    assert(z.max>=2 and z.max<=6)
+    assert(z.max>=1 and z.max<=6)
     if z.max==6 then assert(z.world=='WasteLandB') end
 end
+-- the known zones are fixed at their max tier, three per map; the other six draw theirs
+local known,fixed={W3=1,W1=3,W4=5,G4=3,G1=4,G2=5},0
+for _,z in ipairs(List.LIST) do
+    if z.fixed then fixed=fixed+1; assert(z.fixed==true and known[z.id]==z.max,z.id) end
+end
+assert(fixed==6,fixed..' fixed zones')
+-- no difficulty tier: every zone as it is. With one: one god spot a map, fixed at 6. No other zone rolls 6; the known
+-- zones keep their tier
+local gods={}
+for _,z in ipairs(List.LIST) do
+    assert(List.now(z,false)==z)
+    local o=List.now(z,true)
+    assert(o.id==z.id and o.world==z.world and o.at==z.at and o.yaw==z.yaw,z.id)
+    if o.max==6 then assert(o.god and o.fixed and not gods[o.world],z.id) gods[o.world]=z.id
+    else assert(o==z or z.id=='G6' and o.max==5 and not o.fixed,z.id) end
+    if known[z.id] then assert(o==z,z.id) end
+end
+assert(gods.WasteLandA=='W6' and gods.WasteLandB=='G3')
+assert(List.of('W6').max==4 and List.of('G3').max==6 and List.of('G6').max==6)
 -- every spot is read in game; spots stand APART m from each other. EVE leaves one zone's leash before she enters
 -- another's core
 assert(Z.CORE+Z.LEASH<=Z.APART and Z.CORE<Z.LEASH)
@@ -101,6 +120,17 @@ end end
 -- pay: 5 x tier first kill of the zone that day, 2 x tier after; no pay for a bad tier
 assert(Z.reward(1,true)==5 and Z.reward(6,true)==30 and Z.reward(1,false)==2 and Z.reward(6,false)==12)
 assert(Z.reward(0,true)==nil and Z.reward(7,false)==nil and Z.reward(2.5,true)==nil)
+-- with escalation open: {own tier, boss tier, first, later}, the pay table; above EVE's tier at her own
+for _,c in ipairs({{1,1,5,2},{2,2,10,4},{2,1,2,1},{3,3,15,6},{3,2,5,2},{3,1,1,1},{4,4,20,8},{4,3,7,3},
+    {4,2,2,1},{4,1,1,1},{5,5,25,10},{5,4,10,4},{5,3,3,1},{5,1,1,1},{6,6,30,12},{6,5,12,5},{6,4,4,1},{6,1,1,1},
+    {1,6,5,2},{2,5,10,4},{0,1,5,2},{0,6,5,2}}) do
+    local own,boss=c[1],c[2]
+    assert(Z.open_reward(boss,own,true,0)==c[3] and Z.open_reward(boss,own,false,0)==c[4],own..' '..boss)
+end
+-- the day's cap is 100 x her tier (tier 0 as 1): the last kill pays the rest, then 0
+assert(Z.open_reward(2,2,true,119)==10 and Z.open_reward(2,2,true,195)==5 and Z.open_reward(2,2,true,200)==0)
+assert(Z.open_reward(2,2,true,900)==0 and Z.open_reward(1,0,true,97)==3 and Z.open_reward(6,6,true,599)==1)
+assert(Z.open_reward(0,3,true,0)==nil and Z.open_reward(7,7,true,0)==nil)
 assert(Z.REST==900 and Z.CORE==90 and Z.LEASH==100)
 assert(Z.WARM==160 and Z.CLOSE==60)
 assert(math.abs(Z.metres({0,0,0},{3000,4000,999})-50)<1e-9)
@@ -118,6 +148,19 @@ local k2,t2=Draw.draw(z6,12345)
 assert(k1==k2 and t1==t2)
 assert(Draw.seed(7,'G6',0)~=Draw.seed(7,'G3',0) and Draw.seed(7,'G6',0)~=Draw.seed(7,'G6',1))
 for s=1,200 do local u=Draw.unit(s,1); assert(u>=0 and u<1) end
+-- a fixed zone rolls no tier: each boss comes at the zone's max, and the body still changes with the seed
+assert(same(Draw.tiers(5,true),{[5]=100}) and Draw.tiers(5,true)[4]==nil)
+for _,z in ipairs(List.LIST) do
+    local tiers,bodies,n={},{},0
+    for s=1,400 do
+        local k,t=Draw.draw(z,Draw.seed(99,z.id,s))
+        tiers[t]=true
+        if not bodies[k] then bodies[k]=true; n=n+1 end
+    end
+    assert(tiers[z.max] and n>3,z.id)
+    local lower=next(tiers)~=z.max or next(tiers,z.max)~=nil
+    assert(lower==not z.fixed,z.id)
+end
 
 -- over many seeds: the odds of revision 6
 local function odds(z,n)
@@ -143,10 +186,10 @@ assert((top6[1][1]=='providence' or top6[1][1]=='mann') and (top6[2][1]=='provid
 -- Providence and Mann about 11.3 % each in a tier-6 zone; Omega Scarlet rare, below 1.5 %
 assert(math.abs(by6.providence/N-0.113)<0.01 and math.abs(by6.mann/N-0.113)<0.01)
 assert((bt6.scarlet6 or 0)/N<0.015 and (bt6.scarlet6 or 0)>0)
--- every boss at every tier can be met in some zone; tier-1 Scarlet in the tier-2 zone
+-- every boss at every tier can be met in some zone; tier-1 Scarlet in the tier-1 zone
 local seen={}
 for _,z in ipairs(List.LIST) do
-    for t,w in pairs(Draw.tiers(z.max)) do
+    for t,w in pairs(Draw.tiers(z.max,z.fixed)) do
         for _,e in ipairs(Draw.bodies(t)) do if w>0 and e[2]>0 then seen[e[1]..t]=true end end
     end
 end

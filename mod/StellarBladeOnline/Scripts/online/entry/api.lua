@@ -12,7 +12,14 @@ local Json=require('online.entry.json')
 local Api={WAIT=60,FILE='sbo-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
 Api.null=Json.null
 
--- A flat object of strings, integers, booleans and Api.null as JSON, its keys sorted (a body of the routes).
+-- A flat object of strings, integers, booleans, Api.null and lists of strings as JSON, its keys sorted (a body of the
+-- routes).
+local function quote(v)
+    return '"'..tostring(v):gsub('[%c"\\]',function(c)
+        if c=='"' or c=='\\' then return '\\'..c end
+        return ('\\u%04x'):format(c:byte())
+    end)..'"'
+end
 function Api.encode(t)
     local keys={}
     for k in pairs(t) do keys[#keys+1]=k end
@@ -22,12 +29,11 @@ function Api.encode(t)
         local v=t[k]
         if math.type(v)=='integer' or type(v)=='boolean' then v=tostring(v)
         elseif v==Api.null then v='null'
-        else
-            v='"'..tostring(v):gsub('[%c"\\]',function(c)
-                if c=='"' or c=='\\' then return '\\'..c end
-                return ('\\u%04x'):format(c:byte())
-            end)..'"'
-        end
+        elseif type(v)=='table' then
+            local items={}
+            for i,s in ipairs(v) do items[i]=quote(s) end
+            v='['..table.concat(items,',')..']'
+        else v=quote(v) end
         parts[#parts+1]='"'..k..'":'..v
     end
     return '{'..table.concat(parts,',')..'}'
@@ -39,7 +45,9 @@ function Api.hex(s) return (s:gsub('.',function(c) return ('%02x'):format(c:byte
 -- banned(value) (optional): each 403 banned answer, whoever called, before its caller has it (the Online flow holds
 -- the ban: online/entry/flow.lua).
 function Api.new(o)
-    local self={}
+    -- null: Api.null, for a body's JSON null. online/entry/equip.lua sends a slot's none with it; without it the key
+    -- was left out and SBO-Server answered 400 bad_request (game log of 2026-12-20, the ear and face slots).
+    local self={null=Api.null}
     local n=o.first or (os.time()%100000)*1000
     local pending=nil -- {n=, done=, at=}
     local forgotten=nil -- The number of a call forgotten before its answer: the native part may still run it.

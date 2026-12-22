@@ -32,6 +32,9 @@
 // zero bytes, the body, CRC-32 0x1428e15e0's zlib CRC). A new inventory entry is a copy of the template's first entry
 // with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made
 // from the alias). A top-level bEnableSnapShot or SnapShotZoneAlias is dropped, so the camp picks the zone of the load.
+// After the check, an achievement list is added that holds only the tutorials that wait for a skill already learned
+// and the hair salon's menu button as done (kTutorialsDone), so a new character with the template's skills is not
+// locked in the tutorial that teaches them.
 // shortcut: one instance per item with ItemCount = count; gear held twice becomes one instance of count 2. Upgrade when
 // the server keeps instances.
 //
@@ -49,6 +52,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <iterator>
 #include <set>
 #include <string>
 #include <utility>
@@ -70,6 +74,49 @@ constexpr int32_t kMaxCount = 999999999, kMaxType = 63, kMaxIndex = 15;
 constexpr int32_t kSuitType = 5;
 constexpr float kMaxCoord = 1e7f;
 constexpr char kShell[] = "StellarBladeOnln00.sav", kTemp[] = ".coop-tmp";
+
+// The tutorials and the hair salon, done: story/replay/replay.h's kTutorialsDone, kOnlineOpen and
+// tutorials_done(true), copied for online.saves in the same order (here one list, kTutorialsDone), so Eidos 7's start
+// (replay.h's build with online) keeps the list as it is. A new character keeps the template's learned skills
+// (DataMap_SBAcquisitionSkill). SB's UITutorialTable has three chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and
+// _Repulse_0. Each starts only while its StartConditionGroup (ConditionGroupTable CG_UT_SkillUnlock_*) finds the
+// chain's CompleteAchievementAlias, one of the first three, not completed (an ActorAchievement condition with
+// ESBEQ_NOT); Repulse's also needs Blink's completed. JustEvade's and Blink's chains wait for a skill to be learned
+// (CompleteWidgetEventName JustEvade1, FlashBehindAttack1), so a skill the template already holds locks the chain in
+// Eidos 7; Repulse's would start once Blink's is completed. Each of the three
+// AchievementTable rows has EventType None and CompleteValue 1, and moves no other achievement and no trophy on
+// completion. Read in the UITutorialTable, ConditionGroupTable, ConditionTable and AchievementTable of build
+// 26123051's base paks (pakchunk0), 2026-12-18. Ach_Guide_AcqSkill_JustEvade1 ends the first camp's guide in
+// Zone_DED10 (DED10_ZTrigger_093 turns EVE back to the camp and DED10_E_Seq_035 asks for upgrades until then;
+// DED10_ZTrigger_094 still turns her back until her first rest on the camp's chair); it completes only with learning
+// Perfect Dodge. Ach_LV_Quest_Sub_031_Complete_Maintain shows the equipment menu's hair button
+// (WB_Equip_LookButton7's UnlockAchievement), which opens the hair salon; Ach_Equip_OpenFinishHair is its one-time
+// unlock flash. None of the three moves another achievement or a trophy or gives a reward. Read in ZoneTriggerTable,
+// ConditionGroupTable, AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe 0x141dd16c0, 2026-12-18.
+constexpr const char *kTutorialsDone[] = {"Ach_UT_SkillUnlock_JustEvade_Complete", "Ach_UT_SkillUnlock_Blink_Complete",
+                                          "Ach_UT_SkillUnlock_Repulse_Complete",   "Ach_Guide_AcqSkill_JustEvade1",
+                                          "Ach_LV_Quest_Sub_031_Complete_Maintain", "Ach_Equip_OpenFinishHair"};
+// SBAchievement with kTutorialsDone and nothing else, each entry as the game writes a completed one (a released-game
+// save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
+// SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
+inline std::string tutorials_done() {
+  auto tag = [](const char *name, const char *type, const std::string &extra, const std::string &value) {
+    return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) +
+           extra + '\0' + value;
+  };
+  const std::string guid(16, '\0'), none = twins::fstring("None");
+  std::string list;
+  for (const char *alias : kTutorialsDone)
+    list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
+            tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
+            tag("bCompleted", "BoolProperty", std::string(1, '\1'), "") +
+            tag("bRecievedReward", "BoolProperty", std::string(1, '\0'), "") + none;
+  const std::string array =
+      shortcut::i32(int32_t(std::size(kTutorialsDone))) +
+      tag("AchievementList", "StructProperty", twins::fstring("SBSaveGameData_AchievementObject") + guid, list);
+  return tag("SBAchievement", "StructProperty", twins::fstring("SBSaveGameData_Achievement") + guid,
+             tag("AchievementList", "ArrayProperty", twins::fstring("StructProperty"), array) + none);
+}
 
 // The Online save's own write whitelist: the shell and its temporary file, never a Save or Coop name.
 inline bool writable(const std::string &name) { return name == kShell || name == std::string(kShell) + kTemp; }
@@ -646,7 +693,15 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
   shortcut::Items left;
   if (const std::string bad = shortcut::check(built, left); !bad.empty())
     return "the shell fails its check: " + bad;
-  save = std::move(built);
+
+  // 7. The tutorials and the hair salon as done (kTutorialsDone), an achievement list before the closing None. It comes
+  // after the check, which refuses any SBAchievement: the six fix-up passes of game/shortcut_load.h read none of these
+  // entries.
+  shortcut::Body checked;
+  if (!shortcut::body(gvas, checked))
+    return "the shell fails its check: its GVAS body does not parse";
+  gvas.insert(checked.tags.back().start, tutorials_done());
+  save = shortcut::wrap(gvas);
   return {};
 }
 

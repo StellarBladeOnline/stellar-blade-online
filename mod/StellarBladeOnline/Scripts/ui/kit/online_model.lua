@@ -27,7 +27,9 @@ local function opt(id) return (assert(OPT[id],id)) end
 M.MUTES={mutes=true}
 -- The page's own rows: no model.lua row (online_page.lua runs them).
 M.LOBBY={id='lobby_menu',show=function(c) return c.lobby==true end}
--- The page's own rows: no model.lua row (online_page.lua runs them).
+-- The page's own rows: no model.lua row (online_page.lua runs them). SBO menu in Online only: the social rows live
+-- in the SBO menu (Schizo's answer of 2026-12-17); select closes the pause menu and opens it on its Online tab.
+M.SBO_MENU={id='sbo_menu',show=function(c) return c.online==true end}
 M.VERSION={id='version',show=function(c) return c.version~=nil end}
 local function section(id,...) return {id=id,rows={...}} end
 local function category(id,states,...) return {id=id,states=states,sections={...}} end
@@ -35,7 +37,7 @@ local function category(id,states,...) return {id=id,states=states,sections={...
 -- without asking under Public and Invitation only). In a section, the rows the approved list names come first.
 M.CATEGORIES={
     category('session',BOTH,
-        section('play',main('host'),main('find'),main('join_code'),M.LOBBY),
+        section('play',M.SBO_MENU,main('host'),main('find'),main('join_code'),M.LOBBY),
         -- Chat shows with no session too: the loopback, the SBO lobby.
         section('current',main('invite'),main('copy'),main('chat'),main('leave')),
         section('hosting',opt('who_can_join'),opt('friends_ask'),opt('max_players'))),
@@ -65,7 +67,7 @@ M.CATEGORIES={
         section('interface',opt('status_overlay'),opt('ui_scale'),opt('ui_language'),opt('ui_sounds'),
             opt('pause_tab'),opt('hide_popups')),
         section('names',opt('name_tag')),
-        section('sky',opt('daynight'),opt('weather'),opt('daynight_dark'))),
+        section('sky',opt('daynight'),opt('weather'),opt('daynight_dark'),opt('drone_light'))),
     category('others',BOTH,
         section('look',opt('partner_bar'),opt('partner_arrow'),opt('partner_card'),opt('card_details'),
             opt('cloth'),opt('dyes'),opt('effects'),opt('drone'),opt('faces')),

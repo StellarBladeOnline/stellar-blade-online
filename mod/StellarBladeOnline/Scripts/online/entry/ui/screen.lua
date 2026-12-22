@@ -18,9 +18,12 @@
 -- over SB's black.
 -- Up and down move the cursor, Enter picks, Delete asks to delete, Esc goes back, a left click picks the slot under
 -- the mouse. On the delete screen the text box has the keys (typing()). The game's input comes back
--- BACK s after the flow closes, at the next 250 ms pass.
+-- BACK s after the flow closes, at the next 250 ms pass. The Enter and Esc hints are SB's hint parts (ui/kit/parts.lua),
+-- which show the glyphs of the device used last, pad or keyboard; the kit's keyboard icons stand in while a part is not
+-- up. Delete keeps the key's name: it has no pad button yet.
 local Ban=require('online.entry.ban')
 local Place=require('online.entry.place')
+local Parts=require('ui.kit.parts')
 local Screen={GROUP='entry',SHADE='entry_shade',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
 local FULL={x=0,y=0,w=3840,h=2160,hit=true,fixed=true}
 local SHADE={R=0,G=0,B=0,A=0.72} -- The mock's dim over the title picture.
@@ -53,6 +56,8 @@ function Screen.new(o)
     local kit,flow,theme=o.kit,o.flow,o.theme
     local clock=o.clock or os.clock
     local self={}
+    local P,hint_parts=Parts.new(kit,o.log or function() end,'entry'),{} -- SB's key hints: 1 Enter, 2 Esc.
+    kit.warm_part(Parts.ASSET.hint)
     local shown,back_at,holder=false,nil,nil
     local on={} -- The groups the last sync showed.
     local last_kind=nil
@@ -111,7 +116,9 @@ function Screen.new(o)
     local function give(who)
         if holder==who then return end
         holder=who
-        kit.input(true,who)
+        -- With the mouse cursor and the retake: SB takes the input back when the player returns from another window. The
+        -- focus watchdog (ui/kit) would close the flow 1 s later.
+        kit.input(true,who,true,true)
     end
     local function show_group(name,want)
         if on[name]==want then return end
@@ -121,10 +128,13 @@ function Screen.new(o)
     -- The hints: Enter's word, Delete's (nil: none) and Esc's.
     local function hints(v,enter,del,esc)
         local one=del==nil
-        v.enter[1].set(one and '' or enter); v.enter.icons[1].show(not one)
-        v.enter2[1].set(one and enter or ''); v.enter2.icons[1].show(one and enter~='')
+        P.sync(hint_parts,Screen.GROUP,{enter~='' and Parts.hint(one and MID_X or ENTER_X,HINT_Y,enter,'Positive') or false,
+            Parts.hint(ESC_X,HINT_Y,esc,'Negative')},2)
+        local game_enter,game_esc=kit.alive(hint_parts[1]),kit.alive(hint_parts[2])
+        v.enter[1].set((one or game_enter) and '' or enter); v.enter.icons[1].show(not one and not game_enter)
+        v.enter2[1].set(one and not game_enter and enter or ''); v.enter2.icons[1].show(one and enter~='' and not game_enter)
         v.del.set(del or '')
-        v.esc[1].set(esc)
+        v.esc[1].set(game_esc and '' or esc); v.esc.icons[1].show(not game_esc)
     end
     local function draw(f)
         local v,nv,fv=kit.view(Screen.GROUP),kit.view(Screen.NOTE),kit.view(Screen.FIELD)
@@ -231,6 +241,8 @@ function Screen.new(o)
             if list then draw(f) end
         elseif shown and not open then
             shown,last_kind=false,nil
+            for _,rec in pairs(hint_parts) do kit.drop(rec) end
+            hint_parts={}
             for _,name in ipairs({Screen.SHADE,Screen.GROUP,Screen.NOTE,Screen.FIELD}) do
                 on[name]=nil
                 kit.show(name,false)
@@ -244,6 +256,8 @@ function Screen.new(o)
         return fv and fv.field.text() or nil
     end
     function self.is_open() return flow.is_open() end
+    -- The id of the slot's character whose load was asked last, or nil (the flow's; online.tour keys its intro by it).
+    function self.played() return flow.played() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
     -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse). Until the screen shows

@@ -18,6 +18,7 @@ void block() {
   fight_engine.set(false, false); // Its job ends at its next turn; the worker says why at its next pass.
   filter_undo("sbo off");
   hold_undo("sbo off");
+  movie_undo("sbo off"); // SB's Init back in the Bink streamer's slot.
   race_hold_undo("sbo off"); // The game thread puts the race's kept values back at its next frame.
   region_tabs_undo("sbo off");
   pause_tab_undo("sbo off");
@@ -157,8 +158,9 @@ std::string camp_text_status() {
 // sboxion_status), then the sprun line (online/modes/sp/run_worker.inc's sprun_status), then the tiers line
 // (fight/tiers/tiers_worker.inc's tiers_status), the raid and raid_warm lines
 // (world/raids/raid_worker.inc's raid_status), the scaling line (fight/scaling/scaling_worker.inc's scaling_status),
-// then the ending line while the story's end is read (story/escalation/ending_game.inc's ending_status), then the
-// missions line (story/escalation/missions_game.inc's missions_status).
+// the tool line (fight/classes/wheel_worker.inc's tool_status), the burst line (fight/classes/burst/burst_game.inc's
+// burst_status), then the ending line while the story's end is read (story/escalation/ending_game.inc's ending_status),
+// then the missions line (story/escalation/missions_game.inc's missions_status).
 std::string rows_status() {
   std::string lines;
   for (const RowsJob *j : kJobs) {
@@ -176,8 +178,8 @@ std::string rows_status() {
   }
   return lines + "\n" + lion::shock_line(shock_word, shock_faulted ? fault_where(shock_fault_rva) : std::string()) +
          "\n" + nightop_status() + "\n" + teamshop_status() + "\n" + sboxion_status() + "\n" + sprun_status() +
-         "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() +
-         ending_status() + missions_status();
+         "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() + "\n" + tool_status() +
+         "\n" + burst_status() + ending_status() + missions_status();
 }
 
 } // namespace sbo::pose

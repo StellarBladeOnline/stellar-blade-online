@@ -24,7 +24,8 @@ local MODULES={'online.partner','online.modes.nightop','fight.bosses','online.gr
     'world.teamshop','fight.gunmode','online.modes.scoreattack','online.modes.fishing','online.modes.photohunt',
     'world.maps.sboxion','closet','characters','world.xionlift','online.auth',
     'online.mmo','online.staff','online.entry','online.modes.sp','fight.tiers','world.raids','fight.scaling',
-    'story.escalation','online.notices'}
+    'online.tour','fight.classes','story.escalation','story.replay','fight.density','story.adam','world.areas',
+    'online.notices'}
 require('main.boot')(M)
 require('main.base')(M)
 require('main.loader').run(M,MODULES)

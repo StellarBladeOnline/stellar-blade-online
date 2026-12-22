@@ -145,12 +145,13 @@ rifle changes:
 | Space | A | In firing mode: jump, still firing |
 | B | Triangle | Reload: the magazine is topped up from the spares |
 | E (held) | L1 (held) | Guard: the sword replaces the rifle until the guard ends |
-| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword |
+| The game's own keys | L1 or R1 with a face button | The Beta and Burst skills, with the sword. With a [class](classes.md#with-the-rifle-out) these start its skills |
+| The grenade key, held | The grenade button, held | With a [class](classes.md#with-the-rifle-out), out of firing mode: the class wheel |
 | RMB, or the game's own strong attack key | Triangle | Near a target that allows it: the Ambush and the other takedowns, with the sword |
 
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
-posed stance). From a walk to a run the rifle is lifted 12 cm and its muzzle comes up 45 degrees (`pin_run` in
-`fight/gunmode/ik.lua`). It hangs from her chest, which leans over her rising legs. The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
+posed stance). From a walk to a run the rifle is lifted 14 cm and its muzzle comes up 30 degrees (`pin_run` in
+`fight/gunmode/ik.lua`). It hangs from her chest, which leans over her rising legs. Her left elbow stays low while the muzzle comes up. The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
 so the game's key options never save them off. The first frame after the pause masks them again. They
 also come back while EVE is down: the death screen's revive key is Triangle on a pad. When the keys go back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
 
@@ -193,6 +194,13 @@ down after the dodge began: a player who holds RMB to aim through a perfect dodg
 
 With the rifle out her sword is hidden from the player's own camera. Gun mode finds it by its mesh name or by the body
 socket it hangs on, so a weapon picked in the Closet is hidden too.
+
+Her drone flies on beside her with the rifle out. The game's aim puts it on her arm, where it would sit on the rifle:
+gun mode hides it there and shows a second one that floats at her left (`fight/gunmode/standin.lua`). That one wears
+the same mesh and plays `Drone_Idle`. It starts where her drone flew last and goes back to it after the aim, so the two
+swap at one place. It has no light and no collision. It can pass through a wall. Its place is `drone_at` in
+`fight/gunmode/config.lua` (cm to the right, ahead and up, by the camera). When it cannot be made, `UE4SS.log` says
+`drone: none floats in the aim` once and the aim has no drone.
 
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
@@ -386,9 +394,10 @@ test. The assets gun mode uses again (the reload sounds, the cube, the morph's f
 the laser's five objects) are kept between uses. Each is checked by its path before it is used, since a collection can
 free it.
 
-The second body of `Overlay.BASES` is `CH_P_EVE_01/CH_P_EVE_01`, which no pak of build 26123051 holds. With EVE in
-`CH_P_EVE_29` the layer finds no other body and the rifle comes out without it, as before. That missing body, like a
-pose the pak lacks, is looked for once a Lua load.
+The second body of `Overlay.BASES` is her stock body `CH_P_EVE_08/CH_P_EVE_08`, which the game loads at each world
+start. Until 15 December it was `CH_P_EVE_01/CH_P_EVE_01`, which no pak of build 26123051 holds. With EVE in
+`CH_P_EVE_29` the layer then found no other body. The rifle came out without it and the posed aim laid her on the ground.
+A missing body, like a pose the pak lacks, is looked for once a Lua load.
 
 Gun mode walks the game's objects at these times only:
 

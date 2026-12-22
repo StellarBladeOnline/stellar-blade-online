@@ -51,6 +51,13 @@ assert(v.note.s=='note' and v.status.s=='status','nil detail and status leave th
 assert(made[#made-1].class==Parts.CLASS.option and made[#made-1].x==160 and made[#made-1].y==300 and made[#made-1].w==1640 and made[#made-1].h==130)
 assert(made[#made].y==430 and v.rows[1].l=='','a live part hides the kit row text')
 v.rows[2].hover=true; assert(r.hovered()==2)
+-- In game the empty list and side rows lie over the wide row and take its mouse.
+v.rows[2].hover=false
+for _,over in ipairs({v.list,v.side}) do
+  over[2].hover=true; assert(r.hovered()==2,'under an empty row'); over[2].hover=false
+  over[3].hover=true; assert(r.hovered()==nil,'a slot that shows nothing'); over[3].hover=false
+end
+v.rows[2].hover=true
 r.drop(); assert(#dropped==2 and v.note.s=='' and v.status.s=='','drop clears its parts and both lines')
 local side=Rows.new{kit=kit,parts=Parts.new(kit,function() end,'hub'),group='sbo_menu_body',slots='side',
   layout={x=600,y=300,w=1450,count=11}}

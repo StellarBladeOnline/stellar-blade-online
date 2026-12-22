@@ -25,7 +25,9 @@ using RaidNewActor = void *(*)(void *logic, int32_t chr, const float *at, const 
                                const void *extra, uint8_t, uint8_t flag, uint64_t);
 using RaidDespawn = void (*)(void *sender, uint32_t turn, uint32_t guid);
 constexpr float kRaidPairApart = 300; // cm between a pair's two bosses at the spawn
-bool raid_raised[raids::Raid::kBodies] = {}; // Under raid_m: each boss up has had its raise.
+bool raid_raised[raids::Raid::kBodies] = {}; // Under raid_m: each boss up has had its raise,
+bool raid_floored[raids::Raid::kBodies] = {}; // and its floor once more after it.
+raids::Fight raid_fights[raids::Raid::kBodies]; // Under raid_m: each boss's two log lines.
 raids::Raid raid_core; // Under raid_m: raid_worker.inc asks and drops, the job turns and watches.
 raids::Beat raid_beat;
 std::mutex raid_m;                                 // raid_core (raid_worker.inc's): the worker locks, the job tries.
@@ -96,11 +98,101 @@ void raid_despawn(uint64_t logic, uint32_t turn, uint32_t g) {
     game_function<RaidDespawn>(kDespawn)(reinterpret_cast<void *>(sender), turn, g);
 }
 
+void raid_say(const char *line); // below
+// EVE's MaxHP for the log, 0 while she is not found.
+float raid_eve_max_hp(uint64_t logic, uint32_t eve) {
+  uint64_t la = 0, fsb = 0;
+  return eve && raid_find(logic, eve, la, fsb) ? at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHp)) : 0;
+}
+// The last line of each fight that is over: killed, or gone and why. A boss the raid no longer names (sbo off, or a new
+// spawn asked right after a drop) was dropped. No read of the game.
+__declspec(noinline) void raid_tell_over() {
+  for (int i = 0; i < raids::Raid::kBodies; ++i) {
+    const raids::State s = raid_core.state();
+    const bool named = raid_core.guid(i) == raid_fights[i].guid;
+    if (named && s == raids::State::up && !raid_core.down(i))
+      continue;
+    const std::string how = !named                                                   ? "gone (drop)"
+                            : s == raids::State::up || s == raids::State::killed ? "killed"
+                            : std::string(raids::state_word(s)) + " (" + raids::why_word(raid_core.why()) + ")";
+    const std::string line = raid_fights[i].over(how, clock_us() / 1000);
+    if (!line.empty())
+      raid_say(line.c_str());
+  }
+}
+// One turn's read of boss i for its fight's lines.
+__declspec(noinline) void raid_tell_up(int i, float max_hp, float attack, float eve) {
+  const std::string line =
+      raid_fights[i].up(raid_core.guid(i), raid_core.spawn().tier, max_hp, attack, eve, clock_us() / 1000);
+  if (!line.empty())
+    raid_say(line.c_str());
+}
+
+// f(id) for each effect row that runs on the logic actor la (game/types.h's kEffects), false at a list it cannot read.
+template <class F> bool raid_effects(uint64_t la, F &&f) {
+  const uint64_t list = at<uint64_t>(la + fight::kEffects);
+  const int32_t num = at<int32_t>(la + fight::kEffectCount);
+  if (num < 0 || num > fight::kMaxEffects || (num && !game::plausible(list)))
+    return false;
+  for (int32_t i = 0; i < num; ++i) {
+    const uint64_t effect = at<uint64_t>(list + 8 * size_t(i));
+    if (!game::plausible(effect))
+      return false;
+    f(at<int32_t>(effect + fight::kEffectId));
+  }
+  return true;
+}
+// One EffectTable row on a boss, put on itself as fight/tiers/tiers_game.inc puts its rows on an enemy.
+__declspec(noinline) void raid_put(uint64_t logic, uint64_t la, uint32_t guid, int32_t row, const char *why) {
+  static const float kZero[3] = {};
+  void *const boss = reinterpret_cast<void *>(la);
+  const bool put = game_function<ApplyEffect>(kApplyEffect)(reinterpret_cast<void *>(logic), boss, boss, row, kZero, 0,
+                                                            nullptr) != nullptr;
+  raid_say(("raid boss " + std::to_string(guid) + " " + why + ": effect " + std::to_string(row) +
+            (put ? " put" : " refused"))
+               .c_str());
+}
+// Boss i the turn after its raise: the floor it spawned with once more, so that it is a percentage of the raised MaxHP.
+__declspec(noinline) void raid_floor(uint64_t logic, uint64_t la, uint32_t guid) {
+  int32_t row = 0;
+  if (raid_effects(la, [&](int32_t id) { row = raids::floor_row(id) ? id : row; }) && row)
+    raid_put(logic, la, guid, row, "floor after the raise");
+}
+// A boss at a floor or at 1 HP that only the story ends (raid.h's phase_row): the row that takes it on, at most one
+// each kHeldMs.
+__declspec(noinline) void raid_phase(int i, uint64_t logic, uint64_t la, uint64_t fsb) {
+  static uint64_t last[raids::Raid::kBodies] = {}; // the job's
+  static raids::Orbs orbs;                         // the job's
+  const int32_t char_id = i ? raid_core.spawn().char2 : raid_core.spawn().char_id;
+  const auto stat = [&](int n) { return at<float>(fsb + fight::kStatBase + 4 * size_t(n)); };
+  const float hp = stat(raids::kStatHp), floor = at<float>(fsb + fight::kMinimumHp);
+  if (char_id != raids::kOrbBoss && hp > 1 && !(floor > 0 && hp <= floor))
+    return;
+  const uint64_t now = clock_us() / 1000;
+  if (last[i] && now - last[i] < raids::kHeldMs)
+    return;
+  int32_t ids[fight::kMaxEffects], n = 0;
+  if (!raid_effects(la, [&](int32_t id) { ids[n++] = id; }))
+    return;
+  const auto runs = [&](int32_t id) { return std::find(ids, ids + n, id) != ids + n; };
+  const bool missed = char_id == raids::kOrbBoss &&
+                      orbs.missed(runs(raids::kOrbsOut), reinterpret_cast<const float *>(fsb + fight::kLocation));
+  const int32_t row = missed ? raids::kOrbsShot : raids::phase_row(char_id, hp, floor, stat(raids::kStatMaxHp), runs);
+  if (!row)
+    return;
+  last[i] = now;
+  raid_put(logic, la, raid_core.guid(i), row,
+           missed    ? "away from its orbs"
+           : hp <= 1 ? "held at 1 HP"
+                     : "held at its floor");
+}
+
 // The last run's work under raid_m (sbo off when off, else a latch): raid.h's finish, each live boss despawned now.
 void raid_finish(bool off, uint64_t logic, uint32_t turn) {
   raid_core.finish(off, [&](uint32_t g) { raid_despawn(logic, turn, g); });
   for (auto &b : raid_boss)
     b = 0;
+  raid_tell_over();
 }
 
 // One turn's work under raid_m: a despawn owed, then raid.h's turn.
@@ -127,13 +219,14 @@ void raid_turn(uint64_t logic, uint32_t turn) {
           1, nullptr, 0, 0, 0));
       if (game::plausible(la))
         guid[i] = at<uint32_t>(la + fight::kGuid);
-      raid_raised[i] = false; // the raise waits for the first watch that reads stat 3
+      raid_raised[i] = raid_floored[i] = false; // the raise waits for the first watch that reads stat 3
     }
     raid_core.spawned(guid[0], guid[1]);
     break;
   }
   case raids::Do::watch: {
     raids::Seen seen[raids::Raid::kBodies];
+    const float eve = raid_eve_max_hp(logic, e.eve);
     for (int i = 0; i < raids::Raid::kBodies; ++i) {
       uint64_t la = 0, fsb = 0;
       if (!raid_core.guid(i) || raid_core.down(i) || !raid_find(logic, raid_core.guid(i), la, fsb))
@@ -144,9 +237,18 @@ void raid_turn(uint64_t logic, uint32_t turn) {
       if (!raid_raised[i] && max_hp_value > 0) {
         raid_raise(la, raid_core.spawn(), max_hp_value);
         raid_raised[i] = true;
+      } else if (raid_raised[i] && !raids::dead(seen[i].life)) { // From the turn after the raise on.
+        if (!raid_floored[i]) {
+          raid_floored[i] = true;
+          raid_floor(logic, la, raid_core.guid(i));
+        }
+        raid_tell_up(i, at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatMaxHp)), // +0x120
+                     at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatAttack)), eve); // +0x180
       }
       seen[i].hp = int32_t(at<float>(fsb + fight::kStatBase + 4 * size_t(raids::kStatHp))); // stat 1, HP
       seen[i].last_player = at<uint32_t>(la + fight::kLastPlayer);                    // logic actor +0x638
+      if (raid_raised[i] && !raids::dead(seen[i].life))
+        raid_phase(i, logic, la, fsb);
       if (raids::dead(seen[i].life)) { // once: a boss down is not read again
         const int32_t char_id = i ? raid_core.spawn().char2 : raid_core.spawn().char_id;
         *reinterpret_cast<float *>(la + raids::kBodyTime) =
@@ -163,6 +265,7 @@ void raid_turn(uint64_t logic, uint32_t turn) {
   }
   for (int i = 0; i < raids::Raid::kBodies; ++i)
     raid_boss[i] = raid_core.state() == raids::State::up && !raid_core.down(i) ? raid_core.guid(i) : 0;
+  raid_tell_over();
 }
 
 __declspec(noinline) void raid_simulate_body(fight::Job &job) {

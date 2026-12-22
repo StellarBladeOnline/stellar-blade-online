@@ -205,6 +205,9 @@ end)()
     -- Clock steps in binary fractions: the frame time test below needs sums it can take back exactly.
     local rows=menu_view.rows -- The Online tab draws SESSION, Host a session, Find a session, Join with a code.
     local function hover(i) -- The mouse over slot i of rows (nil: none), then a frame.
+        for _,set in ipairs({menu_view.rows,menu_view.list,menu_view.side}) do -- One mouse: no other row keeps it.
+            for _,r in ipairs(set) do r.hover=nil end
+        end
         for j,r in ipairs(rows) do r.hover=j==i or nil end
         loops[1].f()
     end
@@ -408,11 +411,11 @@ assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: SBO UI off until t
 in_world=false
 
 -- The emote wheel (eve/ui/wheel.lua on ui/kit/wheel.lua): emote_key (F2) opens it in a world with nothing open; while
--- it is open the F-keys, Enter and the navigation keys do nothing but Q, A and E (its pages), Esc (cancel) and the
--- mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the slot pointed at
--- through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB, A and B are
--- its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn each off;
--- after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
+-- it is open the F-keys, Enter and the navigation keys do nothing but Q (A on AZERTY) and E (its pages), Esc
+-- (cancel) and the mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the
+-- slot pointed at through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB,
+-- A and B are its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn
+-- each off; after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function frame() loops[1].f() end
@@ -429,7 +432,12 @@ in_world=false
     key('E'); assert(kit_sounds[#kit_sounds]=='change' and kit_views.wheel.page.s=='Cut','E: the next page')
     key('Q'); assert(kit_views.wheel.page.s=='Greeting','Q: the previous one')
     key('RIGHT_MOUSE_BUTTON'); assert(kit_views.wheel.page.s=='Cut','A right click: the next page')
-    key('A'); assert(kit_views.wheel.page.s=='Greeting','A: the previous one too')
+    key('A'); assert(kit_views.wheel.page.s=='Cut','A walks left on QWERTY: no page')
+    link_uidev=2
+    key('Q'); assert(kit_views.wheel.page.s=='Cut','Q walks left on AZERTY: no page')
+    key('A'); assert(kit_views.wheel.page.s=='Greeting','A on AZERTY: the previous one')
+    link_uidev=nil
+    assert(azerty_off_game_thread==nil,'kit.azerty() called on the key thread')
     wh.stick=19 -- 92.5 degrees: slot 2 of a 3-slot ring, the left wave.
     frame()
     assert(kit_sounds[#kit_sounds]=='wheel_move' and kit_views.wheel.name.s=='Wave (left)')
@@ -749,8 +757,9 @@ end)()
     package.loaded['ui.kit.online_page']=real_page
 end)()
 
--- The Online page's SBO category: the blocks of name_block, staff_block, character_block, then notices_block, each
--- called with the player's words; one that answers nil, or an off module's stub, gives no block.
+-- The Online page's blocks: those of name_block, staff_block, character_block, then class_block (its own category),
+-- then notices_block, each called with the player's words; one that answers nil, or an off module's stub, gives no
+-- block.
 ;(function()
     local Loader=require('main.loader')
     local M,page_o
@@ -765,11 +774,12 @@ end)()
     M.name_block=function(words) assert(words==w); return {id='sboname'} end
     M.staff_block=function() return nil end
     M.character_block=function(words) assert(words==w); return {id='character'} end
+    M.class_block=function(words) assert(words==w); return {id='classes',own=true} end
     M.notices_block=function(words) assert(words==w); return {id='notices'} end
     local list=page_o.blocks(w)
-    assert(#list==3 and list[1].id=='sboname' and list[2].id=='character' and list[3].id=='notices',
-        tostring(list[3] and list[3].id))
-    M.character_block,M.notices_block=Loader.STUB,Loader.STUB
+    assert(#list==4 and list[1].id=='sboname' and list[2].id=='character' and list[3].id=='classes'
+        and list[4].id=='notices',tostring(list[3] and list[3].id))
+    M.character_block,M.class_block,M.notices_block=Loader.STUB,Loader.STUB,Loader.STUB
     assert(#page_o.blocks(w)==1,'The stubs: no block')
     in_world=false
 end)()
@@ -849,6 +859,14 @@ end)()
     assert(table.concat(ce.keys,' ')=='cam_left cam_right cam_up cam_down cam_in cam_out cam_mode cam_reset',
         table.concat(ce.keys,' '))
     assert(#hub.words==0,'the SBO menu gets no camera key')
+    -- C off the Equipment page asks fight.classes' class_skills_key (it checks SB's Skills page itself), on the game
+    -- thread; on the Equipment page it stays the camera's.
+    local real_skills,skills_keys=M.class_skills_key,0
+    M.class_skills_key=function() skills_keys=skills_keys+1 return false end
+    ce.shown=false; key('C'); assert(skills_keys==1,'C reaches class_skills_key')
+    ce.shown=true; key('C'); assert(skills_keys==1,'C on Equipment: the camera only')
+    M.class_skills_key=real_skills
+    ce.keys={}
     -- the_light_keys_reach_the_equipment_page: V the next preset, Shift+U and Shift+O the intensity; a plain U or O
     -- that UE4SS may also call for the same press (within 0.2 s) is dropped, a later one zooms.
     ce.keys={}
@@ -939,6 +957,8 @@ end)()
     c.typing_now=false
     for _,k in ipairs({'J','P','V'}) do key(k) end
     assert(table.concat(c.words,' ')=='left down select back','no closet camera key')
+    c.words={}
+    key('TAB'); assert(table.concat(c.words,' ')=='next_field','Tab: its next text box (the title\'s Identity)')
     M.ui_reset()
     assert(c.closes==1 and not c.up and M.open_screen()==nil,'sbo ui reset closes it')
     c.up=true

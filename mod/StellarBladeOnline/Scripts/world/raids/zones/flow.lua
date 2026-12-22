@@ -14,21 +14,40 @@
 -- sbo off, photo mode or a raid of raid.lua. Only on a coop save with SP installed. A refused spawn, or a boss
 -- ended by a map load or EVE's death, waits RETRY s. A spawn refused because EVE stands in another of SB's zones (why
 -- zone) waits ZONE s only: CORE m out she can be past the spot's border.
+-- With a difficulty tier (o.tier(), story.escalation's: 1 to 6 on a coop save) a boss above EVE's tier brings the gap
+-- rule (gap.lua): a notice when it is up, then its rows on EVE every GAP s while it is up, never in photo mode or a
+-- pause. Whether it applies is fixed at the spawn (t.own): a boss that came while o.tier() was nil (its file could not
+-- be read) keeps its fight once the tier reads.
+-- A god spot (list.lua) has no gap rule: its boss has F.GOD.HP, blinks behind EVE (o.blink) and, ENRAGE s of play after
+-- it is up, puts the rows of a gap of two on her. Photo mode and a pause stop that clock.
+-- A kill pays by rules.lua's open_reward() with EVE's tier at the kill; the day's seeds are the ledger's. It never
+-- raises the tier: the story does (story.escalation). It pays grade points first (o.grades, grades.lua's), under the
+-- same key: a kill whose seeds wait has them already, and the retry finds them paid.
+-- A kill that waits belongs to the save it was made on (t.save): with another save loaded it is put aside, that
+-- save's zones run, and it goes on once its own save is loaded again. The pending file keeps only the kill's key: a
+-- kill taken up from it after a reload pays by EVE's tier then and pays no grade points (its body is not known).
 local Bodies=require('world.raids.zones.bodies')
 local Draw=require('world.raids.zones.draw')
+local Gap=require('world.raids.zones.gap')
+local Grades=require('world.raids.grades')
 local List=require('world.raids.zones.list')
 local Z=require('world.raids.zones.rules')
 local WORLDS=require('core.worlds')
-local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5}
+local F={ANSWER=10,RETRY=30,ZONE=2,TITLE=1,LOOK=1,LOAD=5,GAP=2,TEST=30}
 -- The raid stats added on top of the body's own per raid tier (stat 4 MaxHP rate, stat 28 attack rate), as the raid
 -- zone proposal's table (revision 2) sets them. raid spawn takes rates from 0 to 50.
 F.HP={2,3,4.5,6,8,10}
 F.ATK={0.3,0.5,0.7,0.9,1.2,1.5}
+-- A god spot's boss: MaxHP rate 21, so x22 where raid tier 6 has x11 (half the damage taken). The notice before the
+-- enrage comes at WARN s.
+F.GOD={HP=21,WARN=840,ENRAGE=900}
 
--- The raid spawn request for body b at tier: its first row on the spot, the tier's rates and, for a pair fight, its
--- second row as the eleventh field (the native part spawns it beside the first; the kill counts once both are dead).
-function F.spawn_line(b,tier,at,yaw)
-    local line={'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],yaw,F.HP[tier],F.ATK[tier]}
+-- The raid spawn request for body b at tier (god: a god spot's): its first row on the spot, the tier's rates and, for a
+-- pair fight, its second row as the eleventh field (the native part spawns it beside the first; the kill counts once
+-- both are dead).
+function F.spawn_line(b,tier,at,yaw,god)
+    local line={'raid spawn',tier,b.rows[1][2],0,0,at[1],at[2],at[3],yaw,god and F.GOD.HP or F.HP[tier],
+        F.ATK[tier]}
     if b.rows[2] then line[#line+1]=b.rows[2][2] end
     return table.concat(line,' ')
 end
@@ -65,22 +84,39 @@ function F.kills(lines,id,d,skip)
     return n,last,today
 end
 
--- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status
--- text, ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
+-- The seeds day d's zone kills paid, the kill under key own left out (its own retry).
+function F.paid(lines,d,own)
+    local sum=0
+    for _,e in ipairs(lines) do
+        local id,_,day=F.parts(e.state~='dropped' and e.key~=own and e.key or nil)
+        if id and day==d then sum=sum+(tonumber(e.amount) or 0) end
+    end
+    return sum
+end
+
+-- o: sp (online.modes.sp's sp_raid: keys, pay), me() EVE's {map, at={X,Y,Z}} or nil, status() the native status text,
+-- ask(line) a native request (ok and why), off() true after sbo off, online() true in Online (main/base.lua's
 -- M.online), slot() ok or false off a coop save, mode() none, host, guest or nil, blocked() why in photo mode or nil,
 -- busy() true while raid.lua's raid is under way, seed() this save's whole-number seed or nil, title(name) puts the
 -- boss bar's name (once a TITLE s while up), words() the screen's ui/text/ table for that name (M.words; English when
 -- absent; logs and console replies stay English), tell(id, ...) a notice (near; paid amount total), log(m), clock() s,
 -- unix() the unix time, path() the pending file's path or nil, files (core/link.lua's), zones (tests only; default
--- List.LIST).
+-- List.LIST). tell's paid and capped get a kill's grade points and their total after their own numbers when the wallet
+-- paid them. The difficulty tier's, each may be missing: tier() EVE's difficulty tier, nil without one; apply(ids) puts
+-- those effect rows on EVE, false and why when it cannot; say(key) a notice; paused() true while the game stands
+-- still; blink() ticks the god spot boss's blink (blink.lua). grades (optional): grades.lua's wallet; the paid notice
+-- then also says the grade points.
 function F.new(o)
     local self={}
-    -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix).
+    -- phase: idle, warm (sbo raid try's load), spawn, up, pay. Then zone, key (body), tier, before, due, kill (unix),
+    -- save (o.seed()), own (EVE's difficulty tier at the spawn, then at the kill; nil: none).
     local t={phase='idle'}
+    local aside={}         -- save -> its kill in phase pay, while another save is loaded
     local wait={}          -- zone id -> clock time before which a refused zone is not asked again
     local said=nil
     local warmed=nil       -- the paths of the last raid warm, nil once let go
     local look=0           -- the clock time of the next look at a zone EVE is not within CORE m of
+    local test=nil         -- sbo raid gap: {word, rows (nil for 0), due, press} in place of the rule, nil for auto
     local resumed=false    -- the pending file was read once this Lua load
     local function note(m) if m~=said then said=m; o.log(m) end end
     -- The pending file (raid.lua's): text written whole (true once on disk), or nil removes it and its .tmp.
@@ -97,10 +133,10 @@ function F.new(o)
         return true
     end
     -- The pending file of an earlier Lua load: its kill is paid under the same key. A bad one is logged and removed.
-    -- False while there is no path yet.
+    -- False while there is no path or save seed yet. The kill belongs to this save and pays by EVE's tier now.
     local function resume()
-        local p=o.path()
-        if not p then return false end
+        local p,save=o.path(),o.seed()
+        if not p or not save then return false end
         local text=o.files.read(p) or o.files.read(p..'.tmp') -- The .tmp: a rename that failed after the remove.
         if not text then return true end
         local id,tier,_,unix=F.parts(text:match('^(%S+)%s*$'))
@@ -109,7 +145,7 @@ function F.new(o)
             pending(nil)
             return true
         end
-        t={phase='pay',zone={id=id},tier=tier,kill=unix}
+        t={phase='pay',zone={id=id},tier=tier,kill=unix,save=save,own=o.tier and o.tier()}
         o.log('raid zone: pending kill taken up: '..text)
         return true
     end
@@ -120,6 +156,10 @@ function F.new(o)
     local function idle(why)
         if why then o.log('raid zone '..(t.zone and t.zone.id or '-')..': '..why) end
         t={phase='idle'}
+    end
+    local function own()
+        local n=o.tier and o.tier()
+        return n
     end
     local function near(z,me,r)
         return z.at and me and me.map==WORLDS[z.world]
@@ -153,19 +193,23 @@ function F.new(o)
         return best,m
     end
     -- The boss zone z has now, or nil and why not.
-    local function pick(z,now)
+    local function pick(z,now,seed)
         if (wait[z.id] or 0)>o.clock() then return nil end
         local lines,kw=o.sp.keys('raidz')
         if not lines then return nil,kw end
         local n,last=F.kills(lines,z.id)
         if last and now-last<Z.REST then return nil end
-        local seed=o.seed()
         if not seed then return nil,'no seed for this save' end
-        return Draw.draw(z,Draw.seed(seed,z.id,n))
+        return Draw.draw(List.now(z,own()~=nil),Draw.seed(seed,z.id,n))
     end
 
     local steps={}
     function steps.idle()
+        local save=o.seed()
+        if save and aside[save] then
+            t,aside[save]=aside[save],nil
+            return steps.pay()
+        end
         if o.off() then return end
         if o.online() or not o.slot() or o.mode()~='none' then return cool() end
         if o.blocked() or o.busy() then return end
@@ -177,7 +221,7 @@ function F.new(o)
             if o.clock()<look then return end
             look=o.clock()+F.LOOK
         end
-        local key,tier=pick(z,o.unix())
+        local key,tier=pick(z,o.unix(),save)
         if not key then
             if tier then note('raid zone: '..tier) end
             return
@@ -185,14 +229,16 @@ function F.new(o)
         local ready=warm(key)
         if metres>Z.CORE or metres>Z.CLOSE and not ready then return end
         local b,s=Bodies.of(key),parse(o.status())
-        local at=z.at
-        local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0))
+        local at,mine=z.at,own()
+        local god=z.god and mine~=nil
+        local ok,why=o.ask(F.spawn_line(b,tier,at,z.yaw or 0,god))
         if not ok then
             wait[z.id]=o.clock()+F.RETRY
             return note('raid zone '..z.id..': '..tostring(why))
         end
-        o.log(string.format('raid zone %s: %s, tier %d asked',z.id,Bodies.name(key,tier),tier))
-        t={phase='spawn',zone=z,key=key,tier=tier,before=s and s.line,due=o.clock()+F.ANSWER}
+        o.log(string.format('raid zone %s: %s, tier %d%s asked',z.id,Bodies.name(key,tier),tier,god and ' god spot' or ''))
+        t={phase='spawn',zone=z,key=key,tier=tier,god=god,own=mine,save=save,before=s and s.line,
+            due=o.clock()+F.ANSWER}
     end
     -- sbo raid try: the spawn once the body's classes answered, LOAD s after the ask at most.
     function steps.warm()
@@ -202,14 +248,17 @@ function F.new(o)
         if not ok then return idle(tostring(why)) end
         o.log(string.format('raid zone try: %s (%d), tier %d asked at %d %d %d',Bodies.name(t.key,t.tier),b.rows[1][2],
             t.tier,at[1],at[2],at[3]))
-        t.phase,t.before,t.due='spawn',s and s.line,o.clock()+F.ANSWER
+        t.phase,t.before,t.due,t.own='spawn',s and s.line,o.clock()+F.ANSWER,own()
     end
     function steps.spawn()
         local s=parse(o.status())
         if s and s.line~=t.before then
             if s.state=='up' then
                 t.phase,t.next=('up'),0
-                return o.tell('near')
+                o.tell('near')
+                local _,word=Gap.of(t.tier,own())
+                if word and t.own and not t.god then o.say(word) end
+                return
             end
             if s.state=='refused' or s.state=='fault' or s.state=='off' or s.state=='gone' then
                 wait[t.zone.id]=o.clock()+(s.why=='zone' and F.ZONE or F.RETRY)
@@ -222,6 +271,29 @@ function F.new(o)
             idle('no answer')
         end
     end
+    local function still() return o.blocked() or o.paused and o.paused() end
+    -- The gap rule's rows on EVE, every GAP s. A god spot: its clock, its notices, its blink and its enrage.
+    local function press(now)
+        local passed=now-(t.seen or now)
+        t.seen=now
+        if not t.own or still() then return end
+        if t.god then
+            local before=t.fought or 0
+            t.fought=before+passed
+            if before<F.GOD.WARN and t.fought>=F.GOD.WARN then o.say('enrage_soon') end
+            if before<F.GOD.ENRAGE and t.fought>=F.GOD.ENRAGE then
+                o.say('enrage')
+                o.log('raid zone '..t.zone.id..': the god spot boss is enraged')
+            end
+            o.blink()
+        end
+        if test or now<(t.press or 0) then return end
+        local rows
+        if t.god then rows=t.fought>=F.GOD.ENRAGE and Gap.FAR or nil else rows=Gap.of(t.tier,own()) end
+        if not rows then return end
+        t.press=now+F.GAP
+        o.apply(rows)
+    end
     function steps.up()
         local s=parse(o.status())
         if s and s.state=='killed' then
@@ -230,7 +302,7 @@ function F.new(o)
                 wait[t.zone.id]=o.clock()+F.RETRY -- Not the same boss again at once.
                 return idle('killed, not by EVE: nothing paid')
             end
-            t.phase,t.kill='pay',o.unix()
+            t.phase,t.kill,t.own='pay',o.unix(),own() or t.own
             if not pending(F.key(t.zone.id,t.tier,t.kill)) then
                 o.log('raid zone '..t.zone.id..': pending file not written: a reload loses this kill')
             end
@@ -252,18 +324,25 @@ function F.new(o)
             t.next=now+F.TITLE
             o.title(Bodies.name(t.key,t.tier,o.words and o.words()))
         end
+        press(now)
     end
 
-    -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. The kill's
-    -- own line (a try that SP's ledger refused can leave it pending) is no kill of that day: a retry asks the same
-    -- amount. A key paid already pays nothing again (the ledger's). True once paid; false and why while SP's ledger
-    -- refuses.
-    function self.pay(id,tier,unix)
+    -- Pays a kill of zone id at raid tier at unix: the first of that zone on that day pays FIRST x tier. mine: EVE's
+    -- difficulty tier at the kill, nil without one. body: the boss's key in bodies.lua and god: a god spot's, for its
+    -- grade points (none without body). The kill's own line (a try that SP's ledger refused can leave it pending) is no
+    -- kill of that day, with or without mine: a retry asks the same amount (Schizo's rule of 2026-12-16). A key paid already pays nothing again (the ledger's, the wallet's). True once
+    -- paid; false and why while SP's ledger or the wallet's write refuses.
+    function self.pay(id,tier,unix,mine,body,god)
         local key=F.key(id,tier,unix)
         local lines,kw=o.sp.keys('raidz')
         if not lines then return false,kw end
-        local _,_,today=F.kills(lines,id,os.date('%Y-%m-%d',unix),key)
-        local amount=Z.reward(tier,not today)
+        local day=os.date('%Y-%m-%d',unix)
+        local _,_,today=F.kills(lines,id,day,key)
+        if o.grades and body then
+            local ok,gw=o.grades.kill(key,Grades.reward(Grades.rank(Bodies.of(body).home,god),tier,not today,mine))
+            if not ok then return false,gw end
+        end
+        local amount=mine and Z.open_reward(tier,mine,not today,F.paid(lines,day,key)) or Z.reward(tier,not today)
         local was
         for _,e in ipairs(lines) do if e.key==key then was=e.state end end
         local total,why=o.sp.pay(key,amount)
@@ -274,14 +353,27 @@ function F.new(o)
         if not told and was=='pending' then
             for _,e in ipairs(o.sp.keys('raidz') or {}) do if e.key==key then told=e.state=='done' end end
         end
-        if told then o.tell('paid',amount,total) end
+        local g,gt
+        if o.grades then g,gt=o.grades.news(key) end
+        if told and amount>0 then o.tell('paid',amount,total,g,gt)
+        elseif told and g then o.tell('capped',g,gt)
+        elseif told then o.say('capped') end
         o.log('raid zone: '..key..' paid '..amount)
         return true
     end
     -- The kill waits here until SP's ledger takes it (a Night Operation run or its shop, a line still pending), tried
     -- each pass under the kill's own key, as raid.lua's steps.pay. No zone spawns meanwhile.
     function steps.pay()
-        local paid,why=self.pay(t.zone.id,t.tier,t.kill)
+        local save=o.seed()
+        if save~=t.save then
+            if save then
+                o.log('raid zone '..t.zone.id..': the unpaid kill waits for its own save')
+                aside[t.save]=t
+                t={phase='idle'}
+            end
+            return
+        end
+        local paid,why=self.pay(t.zone.id,t.tier,t.kill,t.own,t.key,t.god)
         if paid then
             pending(nil)
             return idle(nil)
@@ -313,7 +405,8 @@ function F.new(o)
         local coop,why=o.slot()
         if not coop then return false,why end
         if o.mode()~='none' then return false,'raid zones are single play' end
-        if not ready() then return false,'the raid zone state is not read yet: try again in a moment' end
+        -- No path yet (no SteamID in the status): no pending file can be read. The test boss pays nothing.
+        if not ready() and o.path() then return false,'the raid zone state is not read yet: try again in a moment' end
         if t.phase=='pay' then return false,unpaid..'. Try again then' end
         if t.phase~='idle' then return false,'a raid zone boss is '..t.phase..': sbo raid try off first' end
         local me=o.me()
@@ -326,24 +419,73 @@ function F.new(o)
         return true,'asked: '..Bodies.name(key,n)
     end
 
+    -- sbo raid gap <0|1|2|auto> (a tester's word): that gap's rows on EVE every GAP s in place of the gap rule and of
+    -- the enrage, for any raid boss that is up on the native raid line, without a difficulty tier too. 0: no rows. It
+    -- ends with auto, TEST s after the last boss that was up (or after the word), or when shut() has a reason. True
+    -- and what, or false and why.
+    local GAPS={['0']={},['1']={rows=Gap.ONE},['2']={rows=Gap.FAR}}
+    local function shut()
+        if o.off() then return 'SBO is off until the game restarts' end
+        if o.online() then return 'sbo raid gap is refused in Online' end
+        if o.mode()~='none' then return 'sbo raid gap is refused while a Coop session or a friend is linked' end
+        local coop,why=o.slot()
+        if not coop then return why or 'no coop save is loaded' end
+    end
+    function self.gap(word)
+        if word=='auto' then
+            test=nil
+            return true,'the gap rule decides again'
+        end
+        local why=shut()
+        if why then return false,why end
+        local now,rows=o.clock(),GAPS[word].rows
+        local held=still()
+        if rows and not held then
+            local fine,no=o.apply(rows)
+            if fine==false then return false,no end
+        end
+        test={word=word,rows=rows,due=now+F.TEST,press=held and now or now+F.GAP}
+        return true,string.format('gap %s: %s until %d s pass with no raid boss up',word,
+            rows and 'its rows go on EVE every '..F.GAP..' s' or 'no rows on EVE',F.TEST)
+    end
+    local function tested()
+        if not test then return end
+        local now,s,why=o.clock(),parse(o.status()),shut()
+        if s and s.state=='up' then test.due=now+F.TEST end
+        if why or now>=test.due then
+            o.log('raid gap '..test.word..' ended: '..(why or 'no raid boss is up'))
+            test=nil
+            return
+        end
+        if not test.rows or now<test.press or still() then return end
+        test.press=now+F.GAP
+        o.apply(test.rows)
+    end
+
     function self.state() return {phase=t.phase,zone=t.zone and t.zone.id,tier=t.tier,key=t.key} end
-    -- sbo raid zones: one line per zone: its id, map, max tier, place or none yet; its state now.
+    -- sbo raid zones: one line per zone: its id, map, max tier (fixed or god spot: always that tier), place or none yet,
+    -- its state.
     function self.status()
         local out={}
         local lines=o.sp.keys('raidz')
         local now=o.unix()
         for _,z in ipairs(o.zones or List.LIST) do
             local n,last=F.kills(lines,z.id)
+            local s=List.now(z,own()~=nil)
             local state=not z.at and 'no spot yet'
                 or (t.zone==z and t.phase..' '..Bodies.name(t.key,t.tier))
                 or (last and now-last<Z.REST and string.format('rests %d s',Z.REST-(now-last)))
                 or 'ready'
-            out[#out+1]=string.format('zone %s %s max %d kills %d: %s',z.id,z.world,z.max,n,state)
+            out[#out+1]=string.format('zone %s %s max %d%s kills %d: %s',z.id,z.world,s.max,
+                s.god and own()~=nil and ' god spot' or s.fixed and ' fixed' or '',
+                n,state)
         end
         return table.concat(out,'\n')
     end
     function self.tick()
-        if not ready() then return end
+        tested()
+        -- The pending file is taken up only while idle: it never replaces a boss under way (sbo raid try's).
+        if t.phase=='idle' and not ready() then return end
         -- A Coop session began (or the link mode is no longer none) or Online began with a boss asked or up: the boss
         -- goes with no pay on this PC, as at a map load. The shared fight never mirrors it (no EventSpawn id). The test
         -- boss of sbo raid try (a staff word in Online) pays nothing: Online leaves it.

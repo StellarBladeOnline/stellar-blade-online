@@ -49,6 +49,25 @@ int main() {
   assert(!api_route("POST", "/v1/me/sp/runs/sp-12") && !api_route("POST", "/v1/me/sp/runs//join"));
   assert(!api_route("POST", "/v1/me/sp/runs/a b/join") && !api_route("POST", "/v1/me/sp/runs/sp-1/join/x"));
   assert(!api_route("POST", "/v1/me/sp/grant") && !api_route("DELETE", "/v1/me/sp"));
+  // The class record's routes (fight/classes/online/record.lua): GET with a 16 hex id, the five POSTs, nothing else.
+  assert(api_route("GET", "/v1/me/class?character=0123456789abcdef"));
+  assert(!api_route("GET", "/v1/me/class?character=0123456789abcde") && !api_route("GET", "/v1/me/class?character="));
+  assert(!api_route("GET", "/v1/me/class?character=0123456789ABCDEF") && !api_route("POST", "/v1/me/class"));
+  assert(!api_route("GET", "/v1/me/class?character=0123456789abcdef&x=1") && !api_route("GET", "/v1/me/class"));
+  assert(api_route("POST", "/v1/me/class/pick") && api_route("POST", "/v1/me/class/met"));
+  assert(api_route("POST", "/v1/me/class/use") && api_route("POST", "/v1/me/class/steps"));
+  assert(api_route("POST", "/v1/me/class/respec") && !api_route("GET", "/v1/me/class/pick"));
+  assert(!api_route("POST", "/v1/me/class/grant") && !api_route("POST", "/v1/me/class/pick/x"));
+  // The mission routes (story/escalation/online.lua): GET with a 16 hex id, the seven POSTs, nothing else.
+  assert(api_route("GET", "/v1/me/missions?character=0123456789abcdef"));
+  assert(!api_route("GET", "/v1/me/missions?character=c1") && !api_route("POST", "/v1/me/missions"));
+  assert(api_route("POST", "/v1/me/missions/start") && api_route("POST", "/v1/me/missions/done"));
+  assert(api_route("POST", "/v1/me/missions/framing") && !api_route("GET", "/v1/me/missions/start"));
+  assert(!api_route("POST", "/v1/me/missions/mark") && !api_route("DELETE", "/v1/me/missions/start"));
+  for (const char *what : {"step", "giveup", "invite", "join"})
+    assert(api_route("POST", std::string("/v1/me/missions/") + what) &&
+           !api_route("GET", std::string("/v1/me/missions/") + what));
+  assert(!api_route("POST", "/v1/me/missions/joined") && !api_route("POST", "/v1/me/missions/step/1"));
 
   Api api;
   std::string file;

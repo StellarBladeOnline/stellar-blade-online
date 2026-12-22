@@ -3,14 +3,15 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/zones/draw.lua: which boss a zone holds at which raid tier. The same seed gives the same boss each
 -- time, so a zone keeps its boss until a kill moves the seed. The tier: the zone's max 40 %, one below 35 %, the
--- tiers under that share the last 25 % (all 60 % to one below when there is none). The body: weight FAR[d+1] by d, the
--- tiers between the rolled tier and its home tier; Scarlet (no home) weighs FLAT at every tier. Revision 6 of the
--- raid zone proposal (Bridge) has the odds per zone. Pure.
+-- tiers under that share the last 25 % (all 60 % to one below when there is none). A fixed zone's tier is its max. The
+-- body: weight FAR[d+1] by d, the tiers between the rolled tier and its home tier; Scarlet (no home) weighs FLAT at
+-- every tier. Revision 6 of the raid zone proposal (Bridge) has the odds per zone. Pure.
 local Bodies=require('world.raids.zones.bodies')
 local D={FAR={1,0.5,0.2,0.08,0.04,0.02},FLAT=0.1,TOP=40,NEXT=35}
 
--- The tier weights of a zone whose max is m: {[tier]=percent}.
-function D.tiers(m)
+-- The tier weights of a zone whose max is m: {[tier]=percent}. fixed: a known zone.
+function D.tiers(m,fixed)
+    if fixed then return {[m]=100} end
     if m<=1 then return {[1]=100} end
     local w={[m]=D.TOP}
     if m==2 then w[1]=100-D.TOP; return w end
@@ -53,7 +54,8 @@ end
 -- The boss of zone z (list.lua's) for a whole-number seed: body key and raid tier.
 function D.draw(z,seed)
     local w={}
-    for t=1,z.max do w[#w+1]={t,D.tiers(z.max)[t]} end
+    for t,p in pairs(D.tiers(z.max,z.fixed)) do w[#w+1]={t,p} end
+    table.sort(w,function(a,b) return a[1]<b[1] end)
     local t=pick(w,unit(seed,1))
     return pick(D.bodies(t),unit(seed,2)),t
 end

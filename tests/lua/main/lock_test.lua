@@ -21,10 +21,11 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
         {'nightop','start','easy','noaggro'},
         {'race','drive','grip','2'},{'travel','spot','1','2','3'},{'saves','online','x','1'},{'xion','gate'},
         {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'lobby','hop'},
-        {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
+        {'loopback','100','20','5'},{'record'},{'replay'},{'replay','eidos7','2'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
         {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
-        {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'realm','travel','put','1','2','3'},
-        {'realm','travel'}}) do
+        {'realm','benchset','post','off'},{'raid','try','scarlet','6'},{'raid','gap','1'},{'class','pick','vitalist'},
+        {'class','tool','1'},{'class','wheel'},{'class','ready'},{'class','band','a'},{'class','take','1'},
+        {'class','reset'},{'class','tree'},{'realm','travel','put','1','2','3'},{'realm','travel'}}) do
     assert(Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},
@@ -34,7 +35,8 @@ for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'}
         {'emote','wave'},{'gun'},{'status'},{'report'},{'loopback','off'},{'record','off'},{'replay','off'},
         {'bench'},{'bench','off'},{'realm'},{'realm','on'},{'realm','off'},{'realm','status'},{'realm','with','off'},
         {'realm','probe','off'},{'realm','mirror','off'},{'realm','bench','off'},{'raid'},{'raid','zones'},
-        {'raid','try','off'},{'difficulty'},{'difficulty','status'}}) do
+        {'raid','try','off'},{'raid','gap','auto'},{'class'},{'class','status'},
+        {'difficulty'},{'difficulty','status'}}) do
     assert(not Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 
@@ -74,15 +76,15 @@ assert(last():find('^%[SBO%] STOP: sbo realm travel put 1 2 3 is refused in Onli
 assert(not Lock.dev('realm','travel','put','1','2','3'))
 assert(#asked==n,'Nothing asked of the native part')
 sbo('bike','status'); assert(last():find('^%[SBO%] OK: bike: '),last())
--- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay.
-key('F5'); assert(tabs()=='Online*|Shop',tabs())
+-- online_pages_hidden: the SBO menu has no Settings tab and no Help tab; Online, Shop stay. Modes shows Adam's page.
+key('F5'); assert(tabs()=='Online*|Shop|Modes',tabs())
 key('ESCAPE')
 
 -- online_dev_words: the developer words split from the settings words; the settings words never take the staff path.
 assert(Lock.dev('slowmo','on') and Lock.dev('realm','probe','on') and Lock.dev('nightop','start','easy','noaggro')
-    and Lock.dev('raid','try','mann','6'))
+    and Lock.dev('raid','try','mann','6') and Lock.dev('raid','gap','2') and not Lock.dev('raid','gap','auto'))
 for _,w in ipairs({{'bike','tune','top','1'},{'fight','on'},{'scaling','set'},{'tiers','force','2'},{'keys','reset'},
-        {'realm','on'},{'realm','probe','off'},{'bike'}}) do
+        {'class','ready'},{'realm','on'},{'realm','probe','off'},{'bike'}}) do
     assert(not Lock.dev(table.unpack(w)),table.concat(w,' '))
 end
 local function hex(t) return (t:gsub('.',function(c) return string.format('%02x',c:byte()) end)) end

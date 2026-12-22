@@ -284,6 +284,9 @@ private:
 // The game's controller key events (Slate's handler: the engine's XInput poll and SB's DualSense module both call it)
 // as one XInput-shaped read, the source while that handler is hooked; PadSlots is the fallback. The hooks call press,
 // release and analog on the game thread, the poll calls state(): relaxed atomics, each field on its own.
+// kView on a DualSense: SB's Sony module (key table of its base ctor FUN_1412e9f00 on 26123051, entry 20 at +0xb4 =
+// DAT_146fa9b38, "Gamepad_Special_Left" by FUN_140981fe0) sends it for scePad button bit 20, the touchpad click. Its
+// Create button has no name there (entry 0 = DAT_146fa9af0, never written: NAME_None), so it reaches no key here.
 class PadKeys {
 public:
   // The buttons before kLeftX (bit() maps them), then the analog keys.
@@ -423,17 +426,21 @@ private:
 };
 
 // sbo_pad's focus rule (ui/pad_game.inc), one call a poll; true when the pad is read this poll. With another
-// program's window in front, nothing is read from the hooks or XInput and the held state counts as released (a
-// disconnect for Pad), so nothing acts on a screen the player cannot see. Slate may never deliver the release of a
+// program's window in front, nothing is read from XInput and the held state counts as released (a disconnect for Pad):
+// XInput answers whatever window is in front. The hooks on Slate's handler (away: true) are read with another window in
+// front too: they hold only the events SB itself takes there, so SBO's screens answer the pad whenever SB's own menus do
+// (Schizo, 18 December: SB's title took the DualSense with the Claude app in front, SBO's character list did not). Slate may never deliver the release of a
 // button held across an alt-tab, so each change of focus (lost or gained) forgets every hold in PadKeys and Pad once. A
 // wheel held across that change would then read "not held" and play its slot: each change arms cancels(), which stays
 // true (no timer: a game that hitches after an alt-tab still gets it) until a fresh D-pad press, a hold that began
 // after the change. sbo_held and sbo_stick then answer "not in front" (2 and 73), so a wheel held across the change
-// closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean.
+// closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean. The class wheel opens by its own
+// button: hold has its bits while it is armed (fight/classes/wheel_game.inc), so a press of it counts the same way.
 class PadFocus {
 public:
-  bool poll(bool in_front, Pad &pad, PadKeys &keys, uint64_t now_ms) {
-    const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT)) != 0;
+  uint16_t hold = 0; // More buttons whose fresh press ends cancels(). 0: the D-pad's alone.
+  bool poll(bool in_front, Pad &pad, PadKeys &keys, uint64_t now_ms, bool away = false) {
+    const bool dpad = (pad.held() & (PadState::DPAD_LEFT | PadState::DPAD_RIGHT | hold)) != 0;
     if (dpad && !dpad_)
       armed_ = false; // A fresh press (the last poll's state).
     dpad_ = dpad;
@@ -445,13 +452,13 @@ public:
       pad.step(PadState{}, now_ms);
       return false;
     }
-    if (in_front)
+    if (in_front || away)
       return true;
     pad.step(PadState{}, now_ms);
     return false;
   }
 
-  // True from a change of focus until the next fresh D-pad press. which: 0 sbo_held, 1 sbo_stick.
+  // True from a change of focus until the next fresh press of the D-pad or of hold. which: 0 sbo_held, 1 sbo_stick.
   bool cancels(int) const { return armed_; }
 
 private:
