@@ -32,8 +32,9 @@ assert(not M.off_modules['online.tour'],tostring(M.off_modules['online.tour']))
 assert(type(M.commands.tour)=='function' and M.SPOTS[#M.SPOTS]=='tour_spot')
 for _,k in ipairs({'hint','press'}) do assert(type(rawget(M.tour_spot,k))=='function',k) end
 local status='slot=main index=0 marker=none saves=main\n'
+local engine='engine=on fight=waiting warp=idle me=764\n' -- SB's loading screen is gone.
 local files={}
-M.link.status=function() return 'mod=x steamid=7656\n'..status end
+M.link.status=function() return 'mod=x steamid=7656\n'..status..engine end
 M.link.read_file=function(n) return files[n] end
 M.link.write_file=function(n,t) files[n]=t; return true end
 local said={}
@@ -73,6 +74,10 @@ M.tour.tick(); assert(drawn==nil,'the entry flow open: hidden')
 M.entry_flow.is_open=flow_open
 M.tour.tick(); assert(drawn=='Next: Talk to Adam')
 M.at_title=true; M.tour.tick(); assert(drawn==nil,'the title: hidden'); M.at_title=false
+local lit=engine
+engine='engine=on fight=waiting warp=busy me=764\n'
+M.tour.tick(); assert(drawn==nil,'the loading screen: hidden')
+engine=lit; M.tour.tick(); assert(drawn=='Next: Talk to Adam','the loading screen lifted: back')
 M.tour.hud=nil
 -- the world markers (Q14): Adam's at his talk spot (story.adam's adam.at()), Aria's none while fight.classes exports
 -- no place; each with one until its first talk
@@ -152,13 +157,11 @@ assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n
 bt.me=nil; M.tour.tick(); bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 said={}
 M.classes.state=function() return nil,nil,'k' end
-local under=status
-status=under..'engine=on fight=waiting warp=busy me=764\n'
+engine='engine=on fight=waiting warp=busy me=764\n'
 for _=1,8 do M.tour.tick() end
 assert(#said==0,'the loading screen still covers the map: Lily says nothing yet')
-status=under..'engine=on fight=waiting warp=idle me=764\n'
+engine=lit
 M.tour.tick()
-status=under
 assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
 assert(#said==1 and said[1]==W.tour.says:format(W.tour.lily,W.tour.reminders.aria),'one reminder: Aria waits')
 M.classes.state=state

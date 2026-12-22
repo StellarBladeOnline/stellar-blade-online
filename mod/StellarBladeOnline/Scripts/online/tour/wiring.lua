@@ -298,8 +298,9 @@ M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function(
     lily.tick()
     intro_tick()
     -- The line and the markers show in the world only: not at the title, on the entry flow's screens (Characters,
-    -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused.
-    local world=M.at_title~=true and M.open_screen()==nil
+    -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused or SB's
+    -- loading screen still covers the map.
+    local world=M.at_title~=true and M.open_screen()==nil and lifted()
     if M.tour.hud then
         local line=world and objective()
         M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
