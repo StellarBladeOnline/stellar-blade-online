@@ -54,6 +54,10 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # host (only a client net mode sends it, 0x1423b8700). The job (0x141b15b90 -> 0x141a8da30) sets the drone's current
 # round in EVE's character data and on her pawn. SB's own round switch (0x141a8d9c0) sends the same request. Whether a
 # save keeps that round was not traced, so the probe stays behind its setting.
+# sbo character's pick (characters/wiring.lua): its one ActorEquipBodySuit on our own EVE's GUID with an SBOChar_ item
+# or the suit kept for off, and its header. That request is SB's server RPC (FFunctionParams 0x146dbdf30, exec
+# 0x14275f940, on the controller class that holds ItemBucketItemAdd); its job FSBActorEquipBodySuit::Simulate
+# (0x141b154b0) equips the held item on slot 5 through SB's Equip (0x141bb6fe0). Its give goes through core/items.lua.
 # Score attack (online/modes/scoreattack/run.lua, a copy of Night Operation's run with its heal and group play's
 # respawn): its guarded call (kind 2, the heal row SE_10_E_ActorEff_011 only) and its header; its one CreateActor
 # (its spawn choke point), its one ActorRespawn on our own EVE after a death, that call's log line and the header's two
@@ -145,7 +149,7 @@ RATIONED = {'MultiplayTest_ZoneE_059': {'online/modes/nightop/recruiter.lua': 1}
                                'fight/gunmode/probe.lua': 5, 'fight/gunmode/nikke.lua': 2,
                                'online/modes/scoreattack/run.lua': 5, 'fight/enemies/spectate.lua': 7,
                                'world/maps/sboxion/engine.lua': 2, 'world/maps/sboxion/recover.lua': 2,
-                               'fight/tiers/split.lua': 1}}
+                               'fight/tiers/split.lua': 1, 'characters/wiring.lua': 2}}
 
 # Calls are matched with every string literal turned into '', so log prose such as 'heal: CreateSBZoneEvent(2, ...)' is
 # not one. Lua allows space after the ':' and a string or table argument without '(': obj: f(x), obj:f'x', obj:f{}.
@@ -317,6 +321,8 @@ CLEAN = {N: NIGHTOP, R: RECRUITER, NR: RUN, GR: GROUP, NS: SHOP, LI: LION, EN: E
          SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, CK: CLERK, SL: SP_MAIN, TH: HURT, TS: SPLIT}
 CE = f'{SCRIPTS}/fight/bosses/enemy.lua'
 CLEAN[CE] = padded('fight/bosses/enemy.lua', '')  # fight.bosses' copy of core/enemy.lua (November 2026).
+CW = f'{SCRIPTS}/characters/wiring.lua'
+CLEAN[CW] = padded('characters/wiring.lua', 'pc:ServerRequest_ActorEquipBodySuit(guid,FName(alias))\n')
 assert scan_of(CLEAN) == [], scan_of(CLEAN)  # A blank line in zone_event and Steam's Matchmaking are fine.
 PHOTO = f'{PAUSE}\n    {CONSOLE}\n'
 assert scan_of({**CLEAN, P: PHOTO}) == [], scan_of({**CLEAN, P: PHOTO})

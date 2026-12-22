@@ -515,6 +515,10 @@ std::string keep_pass();
 // SB's theater read (glue/tick/theater_game.inc, game/theater.h), worker thread. Every pass: a line for the log with
 // its fault, once, else empty.
 std::string theater_pass();
+// The StellarBladeSetting guard (glue/tick/setting_guard_game.inc, game/setting_guard.h), worker thread. Every pass:
+// the install line once, each point's first thread once, a line each time a point's count of skipped writes grew and
+// its fault once.
+std::vector<std::string> setting_guard_pass();
 // The weather (world/weather/weather_worker.inc, world/weather/weather.h), worker thread. Lua's weather request
 // (Command::weather): its state with the map's region (want), a test spell for that region (set), the test spells
 // cleared (clear), the frame time bench (bench).

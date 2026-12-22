@@ -524,7 +524,10 @@ return {
         closet_aside='Stellar Closetの見た目を一時的に外しました。sbo character off で戻ります。',closet_back='Stellar Closetの見た目が戻りました。',
         closet_lost='Stellar Closetの見た目を今は戻せませんでした。sbo character off でもう一度試します。',
         closet_stuck='Stellar Closetの見た目を外せませんでした。先に sbo closet off を使ってください。',said='%s',
+        own_save='キャラクターは協力プレイ用セーブでのみ使えます。協力プレイ用セーブをロードしてから選び直してください。',
+        dlc='%sには%s DLCが必要です。',
         creator={
+            dlc='%s DLCが必要です。',
             id_label='SBO ID（一度だけ・変更不可）',id_warn='一度だけ選べます。あとから変更できません。',id_free='このIDは使用できます。あとから変更できません。',
             name_label='キャラクター名',name_note='自由：他のプレイヤーと同じ名前でもかまいません。',sbo_id='SBO ID',char_name='名前',
             title_note='キャラクター名は頭上に表示され、他のプレイヤーに見えます。SBO IDはプロフィールとフレンドリストに表示されます。',outfit='衣装',slot_row='スロット',

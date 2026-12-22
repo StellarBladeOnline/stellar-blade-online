@@ -1,0 +1,2 @@
+slot=0 id=kaya row=- worn=SBOChar_kaya suit=BS_05
+slot=2 id=lily_stargazer row=lily_stargazer worn=- suit=BS_37

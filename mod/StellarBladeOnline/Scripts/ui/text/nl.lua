@@ -593,7 +593,10 @@ return {
         closet_back='De Stellar Closet-look is terug.',
         closet_lost='De Stellar Closet-look kon nu niet terugkomen. sbo character off probeert het opnieuw.',
         closet_stuck='De Stellar Closet-look kon niet opzij. Gebruik eerst sbo closet off.',said='%s',
+        own_save='Personages werken alleen in een opgeslagen coopgame. Laad een opgeslagen coopgame en kies opnieuw.',
+        dlc='%s heeft de DLC %s nodig.',
         creator={
+            dlc='Heeft de DLC %s nodig.',
             id_label='SBO-ID (eenmalig, definitief)',id_warn='Je kiest hem één keer. Hij kan nooit meer veranderen.',
             id_free='Deze ID is vrij. Hij kan nooit meer veranderen.',name_label='Naam van het personage',
             name_note='Vrij: andere spelers mogen dezelfde naam hebben.',sbo_id='SBO-ID',char_name='Naam',

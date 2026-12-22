@@ -164,7 +164,7 @@ std::string rows_status() {
   for (const RowsJob *j : kJobs) {
     lion::Status s;
     s.word = j->word;
-    const uint32_t read = j->read;
+    const uint64_t read = j->read;
     s.read = {uint8_t(read), uint8_t(read >> 8), uint8_t(read >> 16)};
     s.ticks = j->ticks;
     const int64_t spawns = lion_spawns;

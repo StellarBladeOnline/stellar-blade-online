@@ -478,7 +478,10 @@ return {
         closet_aside='Stellar Closet 外觀已暫時收起。sbo character off 會恢復它。',closet_back='Stellar Closet 外觀已恢復。',
         closet_lost='Stellar Closet 外觀暫時無法恢復。sbo character off 會再試一次。',
         closet_stuck='無法收起 Stellar Closet 外觀。請先使用 sbo closet off。',said='%s',
+        own_save='角色只能在合作存檔中使用。請先讀取合作存檔，再重新選擇。',
+        dlc='%s 需要 %s DLC。',
         creator={
+            dlc='需要 %s DLC。',
             id_label='SBO ID（僅一次，永久）',id_warn='只能選擇一次，之後無法更改。',id_free='此 ID 可用，之後無法更改。',name_label='角色名稱',
             name_note='自由：其他玩家可以使用相同的名稱。',sbo_id='SBO ID',char_name='名稱',
             title_note='其他玩家會在你頭頂看到角色名稱。SBO ID 顯示在你的個人資料和好友清單中。',outfit='服裝',slot_row='欄位',

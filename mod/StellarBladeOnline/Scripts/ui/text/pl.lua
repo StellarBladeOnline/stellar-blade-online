@@ -588,7 +588,10 @@ return {
         closet_back='Wygląd ze Stellar Closet wrócił.',
         closet_lost='Wygląd ze Stellar Closet nie mógł teraz wrócić. sbo character off spróbuje ponownie.',
         closet_stuck='Nie udało się odłożyć wyglądu ze Stellar Closet. Najpierw użyj sbo closet off.',said='%s',
+        own_save='Postacie działają tylko na zapisie coop. Wczytaj zapis coop i wybierz ponownie.',
+        dlc='%s wymaga DLC %s.',
         creator={
+            dlc='Wymaga DLC %s.',
             id_label='ID SBO (raz, na stałe)',id_warn='Wybierasz je raz. Nie da się go już zmienić.',
             id_free='To ID jest wolne. Nie da się go już zmienić.',name_label='Imię postaci',
             name_note='Dowolne: inni gracze mogą mieć to samo imię.',sbo_id='ID SBO',char_name='Imię',

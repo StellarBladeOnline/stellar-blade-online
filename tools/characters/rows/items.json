@@ -1,0 +1,17 @@
+{
+  "about": "The characters batch's input for tools/characters/rows/gen.py. Per roster id (characters/roster.lua) one EquipmentTable Body row and one ItemTable suit item, both named SBOChar_<id>, with IDs equipment + look and item + look. Donors, icons, groups and free IDs read on 2026-12-19 in both 26123051 table dumps (zen and eve-extract).",
+  "equipment": 72000,
+  "item": 2002000,
+  "donor": "BS_20",
+  "hide_hair1": ["tachy", "raven", "hazel"],
+  "groups": {"scarlet": "CG_NikkeDLC_Item", "lily_yorha": "CG_NierDLC_Item"},
+  "icons": {
+    "lily": "LilyCostume_001",
+    "lily_stargazer": "LilyCostume_002",
+    "lily_rainy": "LilyCostume_003",
+    "lily_shower": "LilyCostume_003",
+    "lily_offduty": "LilyCostume_004",
+    "lily_dayoff": "LilyCostume_004",
+    "lily_yorha": "LilyCostume_Nier_001"
+  }
+}

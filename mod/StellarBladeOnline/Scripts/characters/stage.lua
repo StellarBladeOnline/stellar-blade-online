@@ -64,7 +64,14 @@
 -- with her physics asset and no override. SB's dress keeps a record of what it put (studio+0x7c0, by character name and
 -- slot): its check FUN_1424c5070 (called at 0x1424c14aa) skips a mesh the record holds. So kept takes SB's suit at each
 -- move: off gives EVE what SB's record says she wears. A follower mesh that turns back into the row's body (the
--- closet's off) gets the row's materials again.
+-- closet's off, or its row of her own item) gets the row's materials again.
+-- A closet look over a cut (plan C: the row's cut of SB's suit shown on MeshBody, the follower empty and hidden). The
+-- closet writes the follower's mesh and materials, never what is hidden. So the read shows the follower and hides
+-- MeshBody once a look is on it. The cut stays on MeshBody as the hidden leader. The mesh the closet sets follows it:
+-- USkinnedMeshComponent's SetSkeletalMesh (0x144128b60, called at 0x14411a651 by the +0x910 slot's 0x14411a4f0)
+-- rebuilds the bone map to the leader itself (0x144129f60, called at 0x144128d6c). Build 26123051. The closet's off
+-- empties the follower again: the cut shows again. SB may write nothing then, since its record holds the suit. An empty
+-- follower is the only sign of the off there: the row's own body on it is the closet's row of her own item, a look too.
 -- SB's colour variants make a dynamic instance of the variant's material on each slot of MeshBody, with no mesh write
 -- (FUN_1422aa380: CreateAndSetMaterialInstanceDynamicFromMaterial through vtable +0x5a8, UFunction thunk 0x1448f4850),
 -- only when its material count (vtable +0x6f0) equals the variant's path count. The colour page reaches it through
@@ -80,20 +87,23 @@
 -- false there, so the closet dresses nothing on her. SB's write on MeshBody gets the row's body and materials back (her
 -- own outfit stays, one log line a suit). The tick puts her materials back when SB's colour painted her slots. The tick
 -- hides MeshBody again when something else showed it. A move that fails is logged once and not tried again on that
--- mesh. Cost while fit mode holds and SB's menu is open: four reads a Stage.READ s in the frame and after each dress
--- of MeshBody (each component's mesh and its address), MeshBody's overrides and hidden flag a tick. A row with skin
--- adds the follower's mesh and overrides by address a tick while it shows a look; its slots are read only after a
--- change. With the menu closed: no read in the frame, the menu flag a tick. SB's own dress already writes option 0
--- on MeshBody (0x1424c189f): the hidden leader ticks as it did.
+-- mesh. Cost while fit mode holds and SB's menu is open: four reads a Stage.READ s in the frame (each frame under a
+-- closet look) and after each dress of MeshBody (each component's mesh and its address), MeshBody's overrides and
+-- hidden flag a tick. A row with skin adds the follower's mesh and overrides by address a tick while it shows a look;
+-- its slots are read only after a change. With the menu closed: no read in the frame, the menu flag a tick. SB's own
+-- dress already writes option 0 on MeshBody (0x1424c189f): the hidden leader ticks as it did.
 -- The neck band (her report and her choice, 2026-12-09). EVE's suits start on EVE's face ring: her face draws her neck
 -- down to the Neck bone. Lily's face stops 2.5 to 4.1 cm above that ring as it lands on her body, where her body mesh
 -- draws her neck (pak data, tools/characters/neckband.py's check). Fit mode hides that body, so the neck was missing
 -- under every suit. A row with neck (characters/roster.lua) gets a second follower on MeshBody, tagged Stage.NECK,
 -- which wears the band while the follower shows an SB suit, lit as the body. A Stellar Closet look on the follower
 -- shows it too while Stage.NECK_UNDER_LOOKS holds (her choice, 2026-12-09: under any EVE suit body). Her own outfit,
--- the closet's off, fit mode's end and a band write that fails empty it. It is written when the follower's kind
--- changes, never at the preview of another suit. A hide_face row has no follower, so no band. A band mesh missing on
--- this PC leaves fit mode on without it.
+-- the closet's off, fit mode's end and a band write that fails empty it. A suit whose neck ring is its own wears the
+-- band turned toward its family (option 1a, her yes of 2026-12-19: the row's necks, characters/skins.lua's
+-- Skins.necks), any other suit or look the row's band. A closet look follows its mesh, as the skin does. The band is
+-- written when the band to wear changes: a preview of another suit of the same band writes nothing. A suit band
+-- missing on this PC (phase C's pak has none) gives the row's band, said once. A hide_face row has no follower, so no
+-- band. The row's band missing on this PC leaves fit mode on without one.
 -- The row's own skin (her decision, 2026-12-09). EVE's suits draw her skin with EVE's skin materials on their own UV
 -- layout. A row with skin (characters/roster.lua) maps each such material to one of the row's, cooked for that layout
 -- in SBO's pak. A key '<suit mesh>|<material>' maps it on that mesh only and wins over the material's own key there:
@@ -178,6 +188,10 @@ local function path_of(o) return text(o:GetFullName()):match('^%S+ (.+)$') end
 local function mesh_of(c)
     local m=valid(c.SkeletalMesh)
     return m and path_of(m) or nil
+end
+-- The roster id whose body is mesh (an SBOChar_ item's mesh), or nil.
+local function body_row(mesh)
+    for _,id in ipairs(Roster.list) do if Roster.get(id).body==mesh then return id end end
 end
 -- A slot's material as an asset: the first of m and its parents that is not a dynamic instance (Wear.snapshot reads
 -- parents so), or nil.
@@ -290,7 +304,15 @@ Stage.EVENTS={'ApplyMeshInfo','NotifyBP_SetMesh'}
 -- o: log (the [CH] lines), hook(path, callback) registers a post-hook on path and raises when it cannot (callback gets
 -- the context, then the arguments), native(name) loads a DLL export (package.loadlib's answers; nil without the native
 -- part), worn() the row worn on the pawn (nil without the Steam link), menu() true while SB's menu is open (fit mode
--- reads only then; nil reads never).
+-- reads only then; nil reads never), cut(suit, id) the object path of the Lily cut of SB's suit for row id (plan C,
+-- characters/cut.h's folder), nil for none or no cut list, coop() true while plan C's Coop rules hold (the stage then
+-- shows what the game shows; nil or false: today's fit mode, Online).
+-- Plan C in Coop (review of her test, D2): SB's write on MeshBody that is another roster row's body (an SBOChar_ item's
+-- mesh, characters/rows/list.lua) previews that character: her body, face and hair (the row swap), the follower empty,
+-- MeshBody shown (kind 'row'). The next write of SB's gives the worn row's look back first. Each SBOChar_ body
+-- equipped goes on the stage EVE whole once SB rebuilds the stage (o.worn: the equipped item decides there).
+-- shortcut: raven's and scarlet's bodies are SB's suits BS_Raven_Hair and BS_Nikke_01 too (face.lua's F1 note), so
+-- previewing those two suits shows the character; read SB's hovered item if that matters.
 function Stage.new(o)
     local log=o.log
     local keep=o.keep or require('core.keep')
@@ -303,11 +325,16 @@ function Stage.new(o)
     local hooks -- Each hook this load wants: {path, callback, its name in the log}. Set once self holds the callbacks.
     -- Fit mode: {at=<the stage's address>, id=<the row>, body=<MeshBody>, row_at=<the address of the row's body mesh>,
     -- c=<our follower; nil for a hide_face row>, tick=<MeshBody's option before>, kind=<'own' or 'suit': what we put on
-    -- the follower; 'look': a Stellar Closet look the closet put on it>, mesh=<the suit's path>, suit_at=<its address>,
+    -- the follower; 'look': a Stellar Closet look the closet put on it, MeshBody's cut hidden under it if it holds one;
+    -- 'her': such a look that is the row's own body, no band and no skin step; 'cut': the row's cut of SB's suit on
+    -- MeshBody, shown, the follower empty; 'row': another character previewed whole, MeshBody shown>, preview=<that
+    -- character's id while her look is on the stage EVE>, cut_at=<the cut's or that body's address>, mesh=<the suit's
+    -- path>, suit_at=<its address while the follower is its place>,
     -- c_at=<the follower's mesh address at the last read>, failed_at=<the address of a mesh whose move failed>,
     -- sig=<a hide_face row's overrides by address>, shown=<MeshBody shown by something else, logged>,
     -- painted=<SB's colour taken off a hide_face row, logged>, n=<the neck band's follower; nil without the row's
-    -- neck>, neck=<the band's path>, n_on=<the band worn>, skin=<the row's skin; nil without one or after a write
+    -- neck>, neck=<the row's band>, necks=<the row's band by suit mesh, or nil>, n_on=<the band worn, false for none>,
+    -- skin=<the row's skin; nil without one or after a write
     -- failed>, skin_key=<the follower's mesh and overrides by address after the last skin step>, skin_lost=<the row's
     -- skin paths not on this PC, said>} or nil.
     local fitting
@@ -421,6 +448,13 @@ function Stage.new(o)
         put=read_all(p)
         return true
     end
+    -- A character previewed in fit mode f (kind 'row'): the worn row's look again on the stage EVE.
+    local function unpreview(f)
+        local s=again()
+        local p=assert(s and parts(s),'the stage went')
+        f.preview,f.cut_at=nil,nil
+        assert(swap(p,Roster.get(f.id)))
+    end
     -- A kept value back on each field that the swap changed and that still holds what it put.
     local function give_back(p)
         local now=read_all(p)
@@ -465,17 +499,36 @@ function Stage.new(o)
         for _,x in ipairs(Fit.overrides(b)) do out[#out+1]=x.slot..'='..U.address(x.m) end
         return table.concat(out,',')
     end
-    -- The neck band of fit mode f worn while the follower shows an SB suit (a closet look too under
-    -- Stage.NECK_UNDER_LOOKS), emptied otherwise. It writes only when that changes. A failure leaves the band off for
-    -- this fit mode, said once.
+    local neck_lost={} -- The suit bands that did not load this Lua load: said once, not loaded again.
+    -- The band for fit mode f under the follower's mesh: the row's band for that suit mesh (row.necks), else the
+    -- row's own band. The follower's mesh path comes second. A suit band missing on this PC gives the row's band, said
+    -- once a band: phase C's pak has none.
+    local function band_of(f)
+        local c=f.necks and f.c and valid(f.c)
+        local mesh=c and mesh_of(c)
+        local own=mesh and f.necks[mesh]
+        if not own or neck_lost[own] then return f.neck,mesh end
+        if Wear.load(own) then return own,mesh end
+        neck_lost[own]=true
+        log('stage: '..name_of(own)..' cannot be loaded: '..f.id..' wears '..name_of(f.neck)..' under '..name_of(mesh))
+        return f.neck,mesh
+    end
+    -- The neck band of fit mode f worn while the follower shows an SB suit or MeshBody its cut (a closet look too under
+    -- Stage.NECK_UNDER_LOOKS), emptied otherwise: band_of's band for the follower's mesh. It writes only when the band
+    -- to wear changes. A failure leaves the band off for this fit mode, said once.
     local function neck(f)
         local n=f.n and valid(f.n)
-        local on=f.kind=='suit' or f.kind=='look' and Stage.NECK_UNDER_LOOKS==true
-        if not n or on==f.n_on then return end
+        if not n then return end
+        local want,mesh=false,nil
+        if f.kind=='suit' or f.kind=='cut' or f.kind=='look' and Stage.NECK_UNDER_LOOKS==true then want,mesh=band_of(f) end
+        if want==f.n_on then return end
         local ok,why=pcall(function()
-            if on then Fit.wear(n,need(Wear.load(f.neck),f.neck),nil,f.body) else Fit.empty(n) end
+            if want then Fit.wear(n,need(Wear.load(want),want),nil,f.body) else Fit.empty(n) end
         end)
-        f.n_on=ok and on
+        f.n_on=ok and want
+        if ok and want and want~=f.neck then
+            log('stage: '..f.id.."'s neck band "..name_of(want)..' under '..name_of(mesh))
+        end
         if ok then return end
         pcall(Fit.empty,n)
         f.n=nil
@@ -532,6 +585,57 @@ function Stage.new(o)
         end
         return out
     end
+    -- Whether MeshBody b still holds the row's cut that fit mode f put on it, shown or under a closet look.
+    local function holds(f,b)
+        local m=valid(b.SkeletalMesh)
+        return m~=nil and not f.preview and U.address(m)==f.cut_at
+    end
+    -- Another character (the roster id other) whole on the stage EVE in place of f's row, the follower c empty.
+    local function whole(f,b,c,other)
+        local s=again()
+        local p=assert(s and parts(s),'the stage went')
+        assert(swap(p,Roster.get(other)))
+        Fit.empty(c)
+        if b.bHiddenInGame==true then b:SetHiddenInGame(false,false) end
+        f.kind,f.suit_at,f.c_at,f.cut_at,f.preview='row',nil,nil,U.address(valid(b.SkeletalMesh)),other
+    end
+    -- The other character whose item SB holds in Coop (the roster id), or nil.
+    local function other_item(f)
+        local id=o.coop~=nil and o.coop()==true and body_row(kept.body.mesh)
+        return id and id~=f.id and id or nil
+    end
+    -- The closet put a look on the follower c (it writes no hidden flag): c shown, MeshBody b hidden. A cut stays on b
+    -- under the look. Another character previewed goes: the look is on the worn row. The row's own body on c gets her
+    -- materials. It is a look (kind 'her') over a cut or another character's item, where the closet's off empties c.
+    -- Elsewhere it is her own outfit, whether the closet's off or its row of her own item put it there.
+    local function look_on(f,b,c)
+        local over=holds(f,b) or other_item(f)
+        if f.preview then
+            unpreview(f)
+            still_on(again())
+        end
+        if f.c_at==f.row_at then
+            wear_own(f,c,b,Roster.get(f.id))
+            if over then f.kind='her' end
+        else
+            f.kind=f.c_at==f.suit_at and 'suit' or 'look'
+            if c.bHiddenInGame~=false then c:SetHiddenInGame(false,false) end
+        end
+        if b.bHiddenInGame~=true then Fit.hide(b) end
+    end
+    -- The closet's look is off the follower c, now empty: what shows for SB's item again. SB may write nothing then
+    -- (its record holds the suit), so this never waits for a write.
+    local function look_off(f,b,c)
+        local other=other_item(f)
+        if holds(f,b) then
+            Fit.empty(c)
+            b:SetHiddenInGame(false,false)
+            f.kind,f.c_at='cut',nil
+        elseif other then
+            whole(f,b,c,other)
+            still_on(again())
+        else wear_own(f,c,b,Roster.get(f.id)) end
+    end
     -- Fit mode off: the follower emptied (keep: hidden with what it wears), MeshBody shown with its option before and,
     -- while it holds the row's body, the overrides the swap put. A stage that went takes it all with it. Returns the
     -- follower when keep holds it.
@@ -545,6 +649,9 @@ function Stage.new(o)
             if c and keep then c:SetHiddenInGame(true,false) elseif c then Fit.empty(c) end
             local n=f.n_on and valid(f.n)
             if n then Fit.empty(n) end
+            -- Plan C in Coop (review of her test, D1): the cut is ours, never SB's value at a rebuild or at off. Under
+            -- a closet look too.
+            if holds(f,b) and o.coop and o.coop()==true then WRITE.mesh(b,Roster.get(f.id).body) end
             Fit.show(b,f.tick)
             local m=valid(b.SkeletalMesh)
             if put and m and U.address(m)==f.row_at then WRITE.mats(b,put.body.mats) end
@@ -563,6 +670,9 @@ function Stage.new(o)
         open=true -- SB's rebuild comes from its menu.
         local row=Roster.get(want)
         local f={at=at,id=want,body=p.body}
+        -- Plan C in Coop (review of her test, D1): a Lily row shows what the game shows for the suit SB equips now
+        -- (kept: SB's rebuild and its record): her cut of it, else her own outfit; a suit never goes on the follower.
+        local lily=o.coop~=nil and o.coop()==true and row.of=='lily'
         local ok,why=pcall(function()
             f.row_at=U.address(need(Wear.load(row.body),row.body))
             if row.hide_face then return end
@@ -571,12 +681,17 @@ function Stage.new(o)
             f.c=c
             local suit=kept.body.mesh -- Never her own suit's mesh on the follower: that one is the row's body.
             local m=valid(c.SkeletalMesh)
-            if m and mesh_of(c)==suit then
+            local cut=lily and suit~=row.body and o.cut and o.cut(suit,want)
+            if cut then
+                Fit.empty(c)
+                WRITE.mesh(p.body,cut)
+                f.kind,f.mesh,f.cut_at='cut',suit,U.address(valid(p.body.SkeletalMesh))
+            elseif m and mesh_of(c)==suit and not lily then
                 Fit.wear(c,m,others_skin_off(c,row),p.body)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',suit,U.address(m),U.address(m)
             else wear_own(f,c,p.body,row) end
             Fit.clear(p.body)
-            f.tick=Fit.hide(p.body)
+            if f.kind=='cut' then f.tick=p.body.VisibilityBasedAnimTickOption else f.tick=Fit.hide(p.body) end
         end)
         if not ok then
             pcall(function()
@@ -600,7 +715,7 @@ function Stage.new(o)
                 if untagged then
                     log('stage: the neck band is not tagged ('..untagged..'): a Lua reload makes another')
                 end
-                f.n,f.neck,f.n_on=n,row.neck,false
+                f.n,f.neck,f.necks,f.n_on=n,row.neck,row.necks,false
             end)
             if made then neck(f) else log('stage: no neck band on '..want..': '..U.why(lost)) end
         end
@@ -614,8 +729,11 @@ function Stage.new(o)
         end
         local lit=''
         pcall(function() lit=', lit as her body: '..Fit.look(f.c,p.body) end)
-        log('stage: fit mode on for '..want..', her own suit '..(own and name_of(own) or 'unknown')
-            ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')..lit..(f.n and ', neck band '..name_of(f.neck) or '')
+        local suit=lily and ', SB equips '..tostring(name_of(kept.body.mesh))..(f.kind=='cut' and ', her cut shows'
+            or ', her own outfit shows') or ', her own suit '..(own and name_of(own) or 'unknown')
+            ..(f.kind=='suit' and ', in '..name_of(f.mesh) or '')
+        log('stage: fit mode on for '..want..suit..lit
+            ..(f.n and ', neck band '..name_of(f.n_on or f.neck) or '')
             ..(keys+mesh_keys>0 and string.format(', her skin on %d EVE skin material%s',keys,keys==1 and '' or 's')
                 ..(mesh_keys>0 and string.format(' and %d suit mesh key%s',mesh_keys,mesh_keys==1 and '' or 's')
                     or '') or ''))
@@ -629,12 +747,58 @@ function Stage.new(o)
         local began=os.clock()
         local now=mesh_of(b)
         local row=Roster.get(f.id)
+        -- SB's write as it stands: the end of a preview below writes MeshBody.
+        local read,was=pcall(function() local v=Wear.read_hair(b); v.overrides=Fit.overrides(b); return v end)
+        if not read then
+            f.failed_at=at
+            return log('stage: '..tostring(name_of(now))..' not read on '..f.id..': '..tostring(was))
+        end
+        if f.preview then
+            local ok,why=pcall(unpreview,f)
+            if not ok then log('stage: '..f.id..' not shown again after a preview: '..tostring(why)) end
+        end
+        local coop=o.coop~=nil and o.coop()==true
+        local lily=coop and row.of=='lily' -- Plan C (D1): what the game shows, her cut or her own outfit.
+        local other=coop and c and body_row(now)
+        if other and other~=f.id then -- Plan C in Coop: that character whole, as the game shows her item.
+            local ok,why=pcall(function()
+                whole(f,b,c,other)
+                kept.body.mesh,kept.body.physics,kept.body.mats=was.mesh,was.physics,was.mats
+                f.mesh=now
+            end)
+            neck(f)
+            still_on(again())
+            if ok then return log('stage: '..name_of(now)..' previewed as '..other..' whole, in place of '..f.id) end
+            f.failed_at=at
+            if not kept then fit_off() end -- The swap's own failure forgot the stage.
+            return log('stage: '..other..' not previewed in place of '..f.id..': '..tostring(why))
+        end
+        local cut=c and (lily or now~=own) and o.cut and o.cut(now,f.id)
+        if cut then -- Plan C: the row's cut of SB's suit on MeshBody, shown, its overrides off; no follower.
+            local ok,why=pcall(function()
+                local v=was
+                kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
+                Fit.empty(c)
+                WRITE.mesh(b,cut)
+                Fit.clear(b)
+                if b.bHiddenInGame==true then b:SetHiddenInGame(false,false) end
+                f.kind,f.mesh,f.suit_at,f.c_at,f.cut_at='cut',now,nil,nil,U.address(valid(b.SkeletalMesh))
+            end)
+            neck(f)
+            still_on(again())
+            if ok then log('stage: '..name_of(now)..' previewed on '..f.id..' as her cut '..name_of(cut))
+            else
+                f.failed_at=at
+                log('stage: the cut of '..tostring(name_of(now))..' not put on '..f.id..': '..tostring(why))
+            end
+            return
+        end
         local ok,why=pcall(function()
-            local v=Wear.read_hair(b)
+            local v=was
             kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
-            if c and now==own then wear_own(f,c,b,row)
+            if c and (lily or now==own) then wear_own(f,c,b,row)
             elseif c then
-                Fit.wear(c,m,Fit.overrides(b),b)
+                Fit.wear(c,m,was.overrides,b)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',now,at,at
             end
             WRITE.mesh(b,row.body)
@@ -654,6 +818,7 @@ function Stage.new(o)
             f.failed_at=at
             log('stage: '..tostring(name_of(now))..' not moved off '..f.id..': '..tostring(why))
         elseif not c then log("stage: SB's "..name_of(now)..' taken off '..f.id..': she keeps her own outfit')
+        elseif lily then log('stage: '..name_of(now)..' has no cut for '..f.id..': her own outfit shows')
         elseif now==own then log('stage: '..f.id..' in her own outfit ('..name_of(now)..' is her own suit)')
         else
             local n=d and frames-d[1]
@@ -662,9 +827,36 @@ function Stage.new(o)
                 or 'read by the poll'))
         end
     end
-    -- Fit mode's read: SB's write on MeshBody moved (a mesh whose move failed is not tried again). A follower turned
-    -- back into the row's body gets her materials again. Another mesh on it is the closet's look (kind 'look'), or SB's
-    -- suit again: the band and the skin follow. Addresses only: names are read on a change.
+    -- SB dressed the worn row's own item again at the end of a preview (ended): her look back on the stage EVE after
+    -- another character, her own outfit on the follower, MeshBody her body, hidden, with no override.
+    local function own_again(f,b,c)
+        local ok,why=pcall(function()
+            local v=Wear.read_hair(b)
+            kept.body.mesh,kept.body.physics,kept.body.mats=v.mesh,v.physics,v.mats
+            if f.preview then unpreview(f) end
+            wear_own(f,c,b,Roster.get(f.id))
+            Fit.clear(b)
+            if b.bHiddenInGame~=true then b:SetHiddenInGame(true,false) end
+        end)
+        neck(f)
+        still_on(again())
+        log(ok and 'stage: '..f.id..' in her own outfit again' or 'stage: '..f.id.."'s own outfit not put back: "
+            ..tostring(why))
+    end
+    -- Whether SB's write of the worn row's own body (d: the dress hook's flag) ends a preview of fit mode f. Another
+    -- character always. Plan C in Coop (review of her test, D4): a cut on MeshBody (its mesh changed back to hers), or a
+    -- suit on the follower once SB dressed MeshBody with her own item (its mesh stays hers: the dress hook says it). The
+    -- suit's overrides and SB's colour copied on it go with it. A closet look over another item of SB's ends too. Over
+    -- her own item it stays until the closet's off.
+    local function ended(f,d)
+        if f.preview then return true end
+        if not (o.coop and o.coop()==true) then return false end
+        return f.kind=='cut' or d~=nil
+            and (f.kind=='suit' or (f.kind=='look' or f.kind=='her') and kept.body.mesh~=Roster.get(f.id).body)
+    end
+    -- Fit mode's read: SB's write on MeshBody moved (a mesh whose move failed is not tried again). Another mesh on the
+    -- follower is the closet's look or SB's suit again (look_on). A follower emptied is the closet's off (look_off).
+    -- The band and the skin follow. Addresses only: names are read on a change.
     local function fit_read()
         local f,d=fitting,dressed
         dressed=nil
@@ -676,21 +868,21 @@ function Stage.new(o)
         end
         local m=valid(b.SkeletalMesh)
         local at=m and U.address(m)
-        if at and at~=f.row_at and at~=f.failed_at then move(f,b,c,m,at,d) end
+        if at and at~=f.row_at and at~=f.failed_at and at~=f.cut_at then move(f,b,c,m,at,d)
+        elseif at and at==f.row_at and c and ended(f,d) then own_again(f,b,c) end
         if not c then return end
         local cm=valid(c.SkeletalMesh)
         local cat=cm and U.address(cm)
         if cat==f.c_at then return end
         f.c_at=cat
-        if cat~=f.row_at then
-            if cat then f.kind=cat==f.suit_at and 'suit' or 'look' end
-            neck(f)
-            skin(f)
-            return
+        local ok,why=pcall(cat and look_on or look_off,f,b,c)
+        if not ok then
+            log('stage: '..(cat and "the closet's look not shown on "..f.id
+                or f.id.." not shown again after the closet's look")..': '..tostring(why))
+            if not kept then return fit_off() end -- The swap's own failure forgot the stage.
         end
-        local ok,why=pcall(wear_own,f,c,b,Roster.get(f.id))
-        if not ok then log('stage: '..f.id.."'s materials not put back on the follower: "..tostring(why)) end
         neck(f)
+        skin(f)
     end
     -- Fit mode's tick: SB's write moved first. A hide_face row gets her materials back when SB's colour painted her
     -- slots. Otherwise MeshBody is hidden again when something else showed it, then SB's colour overrides on MeshBody
@@ -710,6 +902,8 @@ function Stage.new(o)
             return
         end
         local c=valid(f.c)
+        -- MeshBody wears the cut or another character previewed, shown: SB's later colour stays as in the world.
+        if f.kind=='cut' or f.kind=='row' then return end
         if b.bHiddenInGame~=true then
             b:SetHiddenInGame(true,false)
             if not f.shown then f.shown=true; log('stage: MeshBody was shown by something else: hidden again') end
@@ -720,7 +914,7 @@ function Stage.new(o)
                 for _,x in ipairs(mats) do c:SetMaterial(x.slot,x.m) end
                 log("stage: SB's colour on "..name_of(f.mesh)..' copied to '..f.id)
             end
-            Fit.clear(b)
+            if not holds(f,b) then Fit.clear(b) end -- SB's colour on the cut waits with it under a closet look.
         end
         skin(f)
     end
@@ -1025,13 +1219,15 @@ function Stage.new(o)
         if mesh~=probe_seen then probe_seen=mesh; log('stage probe: MeshBody wears '..mesh) end
     end
     -- Each frame (characters/wiring.lua's character_frame): fit mode's read while SB's menu is open and the probe's,
-    -- once a Stage.READ s. The dress hook on fit mode's MeshBody makes fit mode read at once.
+    -- once a Stage.READ s. The dress hook on fit mode's MeshBody makes fit mode read at once. Under a closet look it
+    -- reads each frame: the closet's off may empty the follower while MeshBody is hidden, which leaves the head alone.
     function self.frame()
         frames=frames+1
         local fit=fitting and open
         if not (fit or probing) then return end
         local now=os.clock()
-        if not (fit and dressed) and now-read_last<Stage.READ then return end
+        local look=fit and (fitting.kind=='look' or fitting.kind=='her')
+        if not (fit and dressed or look) and now-read_last<Stage.READ then return end
         read_last=now
         if probing then probe_read(now) end
         if fit then fit_read() end

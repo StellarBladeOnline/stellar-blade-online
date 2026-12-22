@@ -523,7 +523,10 @@ return {
         closet_back='Stellar Closet 룩이 돌아왔습니다.',
         closet_lost='지금은 Stellar Closet 룩을 되돌리지 못했습니다. sbo character off로 다시 시도합니다.',
         closet_stuck='Stellar Closet 룩을 해제하지 못했습니다. 먼저 sbo closet off를 사용하세요.',said='%s',
+        own_save='캐릭터는 코옵 세이브에서만 쓸 수 있습니다. 코옵 세이브를 불러온 뒤 다시 고르세요.',
+        dlc='%s에는 %s DLC가 필요합니다.',
         creator={
+            dlc='%s DLC가 필요합니다.',
             id_label='SBO ID (한 번만, 영구)',id_warn='한 번만 고를 수 있습니다. 다시는 바꿀 수 없습니다.',
             id_free='사용할 수 있는 ID입니다. 다시는 바꿀 수 없습니다.',name_label='캐릭터 이름',name_note='자유: 다른 플레이어도 같은 이름을 쓸 수 있습니다.',
             sbo_id='SBO ID',char_name='이름',title_note='다른 플레이어는 캐릭터 이름을 머리 위에서 봅니다. SBO ID는 프로필과 친구 목록에 표시됩니다.',

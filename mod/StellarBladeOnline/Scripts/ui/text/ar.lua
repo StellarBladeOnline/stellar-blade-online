@@ -569,7 +569,10 @@ return {
         closet_back='عاد مظهر Stellar Closet.',
         closet_lost='تعذّرت إعادة مظهر Stellar Closet الآن. الأمر sbo character off يحاول مجدداً.',
         closet_stuck='تعذّر وضع مظهر Stellar Closet جانباً. استخدم sbo closet off أولاً.',said='%s',
+        own_save='تعمل الشخصيات في ملفات الحفظ التعاونية فقط. حمّل ملف حفظ تعاونياً ثم اختر من جديد.',
+        dlc='%s: يلزم محتوى %s الإضافي.',
         creator={
+            dlc='يلزم محتوى %s الإضافي.',
             id_label='معرّف SBO (مرة واحدة، دائم)',id_warn='تختاره مرة واحدة. لا يمكن تغييره أبدًا.',
             id_free='هذا المعرّف متاح. لا يمكن تغييره أبدًا.',name_label='اسم الشخصية',
             name_note='حر: يمكن للاعبين آخرين حمل الاسم نفسه.',sbo_id='معرّف SBO',char_name='الاسم',
