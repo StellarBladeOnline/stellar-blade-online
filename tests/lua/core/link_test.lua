@@ -2036,13 +2036,19 @@ ghost.clear()
 -- never swaps a cut .tmp over the good file and its backup.
 local real=require('core.link').files
 local scratch=os.tmpname()
+-- /dev/full is a full disk only as a device: on Windows the path is a plain file that takes the write (issue #198).
+-- A device reads more bytes than its size. A plain file never does. Opened to read, so no plain file is made.
+local function device(path)
+    local f=io.open(path,'rb'); if not f then return false end
+    local got=f:read(16); local size=f:seek('end'); f:close()
+    return got~=nil and size~=nil and size<#got
+end
 assert(real.write(scratch,'menu_key=F5\n')==true and real.read(scratch)=='menu_key=F5\n','A plain write')
+assert(not device(scratch),'A plain file was taken for a device')
 assert(real.read(scratch,4)=='menu' and real.read(scratch,64)=='menu_key=F5\n','A read with a limit')
 assert(real.write(scratch,'') and real.read(scratch,4)=='' and real.read(scratch)=='','An empty file reads empty')
 os.remove(scratch)
-local full=io.open('/dev/full','wb')
-if full then
-    full:close()
+if device('/dev/full') then
     assert(real.write('/dev/full','menu_key=F5\n')==false,'A full disk was reported as written')
 end
 
