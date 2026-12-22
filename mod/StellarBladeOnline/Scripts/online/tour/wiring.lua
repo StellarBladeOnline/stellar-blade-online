@@ -11,7 +11,7 @@
 -- nothing here: her gift is the SBO server's. The quests (quests.lua): the tour of SBO Xion walks its stops
 -- (stops/stops.lua: a marker leads to each, Lily's radio line plays on arrival) while Survival Protocol is installed;
 -- the social quest is passed over until its steps are built (they wait for the server); Adam's talk is here while
--- story.adam is on (its export adam: seen() the framing line heard); the optional stops wait for the first story
+-- story.adam is on and the server has the class record (its export adam: seen() the framing line heard); the optional stops wait for the first story
 -- mission, whose record is the SBO server's (first_mission() false until then).
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
 -- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
@@ -69,7 +69,11 @@ local stops=require('online.tour.stops.stops').new({me=me,here=function() return
 local has={
     tour=stops.here,
     social=function() return false end, -- shortcut: no social steps yet (LILY-07 waits for the server); same.
-    adam=function() return on('story.adam') and type(M.adam)=='table' end,
+    -- Not on a server without the class routes (state()'s why 'online'): Adam sends EVE to Aria first, who is not there.
+    adam=function()
+        return on('story.adam') and type(M.adam)=='table'
+            and not (on('fight.classes') and select(2,M.classes.state())=='online')
+    end,
     closet=function() return on('closet') end,
     wheel=function() return M.functions~=nil end,
     gun=function() return on('fight.gunmode') and M.settings.gun_mode~=false end,

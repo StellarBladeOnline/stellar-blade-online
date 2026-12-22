@@ -40,8 +40,9 @@ Protocol when it is not installed, a module that is off. It can be played later 
 
 On the Online save a HUD line at the top left names the first hour's next target: Lily's tour stop or social step
 while one is her current quest, else "Get a discipline from Lieutenant Aria" while the character has no class
-(`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). `fight.classes` reads no class
-on the Online save yet: the class record will be the SBO server's. Until then Aria is never the target there. Skip the
+(`fight.classes`), else "Talk to Adam" until his framing line is heard (`story.adam`). The class on the
+Online save is the SBO server's record. A server without that record has no Aria. Adam sends EVE to her first, so
+neither of them is a target or a quest there. Skip the
 guide drops only Lily's tour stop and social step: Aria and Adam stay. The line hides once all are done, while the game
 is paused and at `sbo off`. The target is `M.tour.target()` for the map icons.
 
