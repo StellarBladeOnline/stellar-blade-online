@@ -567,6 +567,15 @@ aria=Aria.new({me=me,skel=require('core.skeleton_size'),
     store=M.link and M.link.store('sbo-class-trainer-body.txt') or {load=function() end,save=function() end},
     log=log,off=function() return M.off end,
     paint=function(d) return paint.apply(d.mesh) end})
+-- Her training ground (trainer/ground/ground.lua).
+local yard=nil -- trainer/ground/game.lua, loaded at its first prop: it reads the engine (UEHelpers).
+local function ground_game() yard=yard or require('fight.classes.trainer.ground.game') return yard end
+local ground=require('fight.classes.trainer.ground.ground').new({at=function() return aria.place() end,
+    game={load=function(p) return ground_game().load(p) end,start=function(...) return ground_game().start(...) end,
+        add=function(...) return ground_game().add(...) end,same=function(d) return ground_game().same(d) end,
+        remove=function(d) return ground_game().remove(d) end,sweep=function(...) return ground_game().sweep(...) end},
+    store=M.link and M.link.store('sbo-class-trainer-ground.txt') or {load=function() end,save=function() end},
+    log=log})
 M.class_spot={hint=aria.hint,press=aria.press}
 M.classes.at=aria.at -- Her place, for online.tour's marker and its intro's camera.
 if M.class_rows then
@@ -579,6 +588,7 @@ if M.class_rows then
             back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
+            ground.tick()
         end
         tick(off)
     end
@@ -606,6 +616,7 @@ function M.classes.tick()
     M.class_tree_screen.tick()
     if going_back then go_back() end
     aria.tick()
+    ground.tick()
     use.tick()
     if M.link then dressing.tick() end
     write_steps()
