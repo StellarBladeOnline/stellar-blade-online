@@ -5125,6 +5125,22 @@ return run('page', {
         -- The next cycle needs SB to go round again.
         L.sort = 1; p.tick() eq(p.sort(), nil)
     end,
+    -- Game check of 15 Dec 2026 (test-all): L2 and R2 jumped a page on Stock (SB's own list) but not on Custom (our
+    -- list over SB's hidden one). On a region list without Mix and Match, LT and RT page our list by its whole rows
+    -- (RegionList.ROWS.full); Z (sub_left from the keyboard) and the camera mode page nothing.
+    custom_list_pages_on_triggers = function()
+        local c = fake_cam()
+        local p, s, L = make({}, nil, {cam = c})
+        L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+        eq(p.sort(), 'custom')
+        s.no_page = true; p.tick() -- No native count (an older DLL): the words page (pace.page_press).
+        local R, full = s.R, require('closet.equip.region_list').ROWS.full
+        eq(p.pad('sub_right'), true) same(R.wheels, {-full}, 'RT: a page down')
+        eq(p.pad('sub_left'), true) same(R.wheels, {-full, full}, 'LT: a page up')
+        eq(p.key('sub_left'), true) same(R.wheels, {-full, full}, 'Z: no page')
+        c.on = true; s.held = 0; p.tick()
+        p.pad('sub_right') same(R.wheels, {-full, full}, 'camera mode: no page')
+    end,
     -- Schizo 8 Dec 2026: the Nano Suit search. '/' on SB's own sort steps to Custom and opens the box; the typed text
     -- filters the Custom list once it settles; every word is the box's while it types; Enter keeps the filter, Esc
     -- drops it; leaving the Custom list drops it too.
