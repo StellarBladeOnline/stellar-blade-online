@@ -209,6 +209,9 @@ with tempfile.TemporaryDirectory() as tmp:
                *(f'Scripts/fight/classes/emblems/{name}.png'
                  for name in ('vitalist', 'overseer', 'exoguard', 'mechanist', 'descender', 'lancer', 'tachyon',
                               'splicer')),
+               # SBO's curated catalogue (tools/closet/catalogue.py's files, closet/packs.lua's env.curated).
+               *(f'Scripts/closet/curated/{n}'
+                 for n in ('list.txt', 'SBO_Curated.dekcns.json', 'SBO_Curated.closet.json')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
@@ -355,9 +358,9 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/cns_import', 'closet/commands', 'closet/dress', 'closet/fits', 'closet/json',
                               'closet/slots', 'closet/ui/model', 'closet/ui/probe',
                               'closet/colour', 'closet/shape', 'closet/thumbs', 'closet/packs', 'closet/options',
-                              'closet/presets', 'closet/head/cut', 'closet/head/stock',
+                              'closet/presets', 'closet/look', 'closet/head/cut', 'closet/head/stock',
                               'closet/head/wear', 'closet/head/made', 'closet/head/parts', 'closet/suits', 'closet/pin', 'closet/tints', 'closet/comrade_world',
-                              'closet/equip/studio', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
+                              'closet/equip/studio', 'closet/equip/toast', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
                               'closet/equip/salon', 'closet/equip/page', 'closet/equip/page_model',
                               'closet/equip/mirror', 'closet/equip/search', 'closet/equip/turntable', 'closet/selftest',
                               'closet/tone', 'closet/weapon', 'closet/light',
@@ -367,9 +370,9 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/equip/widget', 'closet/native',
                               'closet/cache/index', 'closet/debug', 'closet/pace', 'closet/reads', 'closet/timer',
                               'world/maps/sboxion/npcs/npcs',
-                              'core/eve_bones', 'core/skeleton_size',
+                              'core/eve_bones', 'core/skeleton_size', 'characters/load',
                               'characters/ahead', 'characters/aside', 'characters/arrival', 'characters/commands', 'characters/cuts', 'characters/face', 'characters/fit',
-                              'characters/front', 'characters/roster', 'characters/rows/list', 'characters/rows/rows', 'characters/sb',
+                              'characters/front', 'characters/raven', 'characters/roster', 'characters/rows/list', 'characters/rows/rows', 'characters/sb',
                               'characters/skins', 'characters/slots', 'characters/stage',
                               'characters/ui/creator', 'characters/ui/creator_view', 'characters/size', 'characters/wear',
                               'world/xionlift/commands', 'world/xionlift/data', 'world/xionlift/engine',
@@ -408,7 +411,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/scaling/commands', 'fight/scaling/scaling',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page',
-                              'online/entry/api', 'online/entry/ban', 'online/entry/commands', 'online/entry/engine',
+                              'online/entry/api', 'online/entry/ban', 'online/entry/closet_look', 'online/entry/commands', 'online/entry/engine',
                               'online/entry/entry',
                               'online/entry/equip', 'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',

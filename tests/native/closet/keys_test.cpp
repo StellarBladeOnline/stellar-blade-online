@@ -98,6 +98,21 @@ int main() {
     assert(presses.read_clicks(true) == 2 && presses.read(true) == 2);
     presses.add_click();
     assert(presses.read(true) == 2 && presses.read_clicks(true) == 3); // Separate counts.
+    // A double click (WM_LBUTTONDBLCLK, the second press of an OS double click) counts apart: 2 + the presses + 17 *
+    // the doubles, 16 of each a read, the rest kept; it is never a press. Not in front and drop forget it too.
+    presses.add_click();
+    presses.add_double();
+    assert(presses.read_clicks(true) == 2 + 1 + 17 && presses.read_clicks(true) == 2);
+    presses.add_double();
+    assert(presses.read_clicks(true) == 2 + 17);
+    for (int i = 0; i < 20; ++i)
+      presses.add_double();
+    assert(presses.read_clicks(true) == 2 + 17 * 16 && presses.read_clicks(true) == 2 + 17 * 4);
+    presses.add_double();
+    assert(presses.read_clicks(false) == 1 && presses.read_clicks(true) == 2);
+    presses.add_double();
+    presses.drop();
+    assert(presses.read_clicks(true) == 2);
   }
   // The menu's held keys (sbo_nav): 1 + 1 for up (Up arrow, W, Z), + 2 for down (Down arrow, S), + 4 for left (Left
   // arrow, A, Q), + 8 for right (Right arrow, D): a closet slider repeats a held left or right.

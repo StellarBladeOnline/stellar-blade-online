@@ -34,13 +34,72 @@ local function make(p, o)
         make_row = function(cls, lv, src) spy.made = spy.made + 1; return List.make_row(cls, lv, src) end,
         row_class = function() return F.CLASS end, controller = function() return PC end,
         icon = o.icon or function(row) spy.icons[#spy.icons + 1] = row.id; return "Texture2D'/G/" .. row.id .. "'" end,
-        title = o.title, message = o.message, clock = o.clock or still, room = o.room,
+        title = o.title, message = o.message, clock = o.clock or still, room = o.room, page = o.page,
         typing = o.typing,
         log = function(m) spy.logs[#spy.logs + 1] = m end})
     return r, spy
 end
 local function ours(p) return p.root.children[#p.root.children] end
 local HIDDEN_V = 2 -- ESlateVisibility Hidden.
+-- A page of n rows opened on row at (past RegionList.CHUNK: put in by the ticks, as Face Decorations), its open row
+-- selected, no offset of ours set yet: the view drawn from first, shown entries. On a clock the test moves (now.t).
+-- Returns r, spy, lv, now and the pointer x and y of the middle of drawn row i.
+local function held_page(n, at, first, shown)
+    F.reset()
+    require('closet.debug').on = false
+    local p = F.page({})
+    local now = {t = 10}
+    local r, spy = make(p, {clock = function() return now.t end})
+    local many = {}
+    for i = 0, n - 1 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+    r.open('custom', many, nil, p.lv, 'custom:' .. at)
+    local lv = p.overlay.children[2]
+    local k = 0
+    while lv.sel == nil do r.tick(); k = k + 1; ok(k < 20, 'the open row put in') end
+    lv.first, lv.shown = first, shown
+    local R = RegionList.ROWS
+    return r, spy, lv, now, R.x + R.w / 2, function(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
+end
+-- A Custom page of n rows, its open row at, over entries with a grade star whose walk costs 3 ms on w.now. w.draw(from,
+-- count) draws the rows from..from+count-1, each a new entry; w.hidden() counts the stars Hidden, w.reads the reads of
+-- the drawn entries.
+local function star_page(n, at)
+    F.reset()
+    require('closet.debug').on = false
+    local p = F.page({})
+    local w = {now = 0, reads = 0, rows = {}}
+    local r, spy = make(p, {clock = function() return w.now end})
+    for i = 1, n do w.rows[i] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+    r.open('custom', w.rows, nil, p.lv, at)
+    local lv = p.overlay.children[2]
+    local shown, grades = {}, {}
+    w.lv = lv
+    function lv:GetDisplayedEntryWidgets() w.reads = w.reads + 1; return shown end
+    function w.draw(from, count)
+        shown, grades = {}, {}
+        for i = 1, count do
+            local grade = F.panel('Image_Grade')
+            grade.Brush = {ResourceObject = F.obj('grade_3')}
+            local root = F.panel('Overlay')
+            root:AddChild(grade)
+            local children = root.GetChildrenCount
+            function root:GetChildrenCount() w.now = w.now + 0.003; return children(self) end
+            grades[i] = grade
+            shown[i] = F.obj('Entry', {item = lv.items[from + i - 1], IsHovered = function() return false end,
+                WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+        end
+    end
+    function w.hidden()
+        local c = 0
+        for _, g in ipairs(grades) do if g.vis == HIDDEN_V then c = c + 1 end end
+        return c
+    end
+    return r, spy, w
+end
+local function said(spy, text)
+    for _, m in ipairs(spy.logs) do if m:find(text, 1, true) then return true end end
+    return false
+end
 
 return run('region_list', {
     -- Game check of 783c1d250: while the Nano Suit search types, the list takes no focus (its fill nor its keep).
@@ -81,8 +140,23 @@ return run('region_list', {
         local w = require('ui.text.en').closet
         local r = make(p, {title = function(id, sub) return RegionList.title(w, id, sub) end})
         local fine, e = pcall(r.open, 'custom', {}, nil, p.lv)
-        ok(fine, e) eq(e, true, 'opened') eq(r.shown(), true)
-        r.close() eq(r.shown(), false)
+        ok(fine, e) eq(e, true, 'opened') eq(r.shown(), true) eq(r.empty(), true, 'no row')
+        r.close() eq(r.shown(), false) eq(r.empty(), false, 'closed: no page')
+        eq(r.open('head', rows()), true) eq(r.empty(), false, 'rows')
+    end,
+    -- Game test of 8d4f40acc (screenshot 10): the empty Custom sort said 'No favourites yet.'. It says its own line
+    -- (no custom outfit, a search with no match) in every language; an empty Favorites page keeps its own.
+    an_empty_custom_sort_says_its_own_line = function()
+        local en = require('ui.text.en').closet
+        eq(RegionList.empty_line(en, 'custom'), 'No custom outfits to show.')
+        eq(RegionList.empty_line(en, 'head'), 'No favourites yet.')
+        eq(RegionList.empty_line({}, 'custom'), nil) eq(RegionList.empty_line(nil, 'custom'), nil)
+        for _, lang in ipairs({'ar', 'da', 'de', 'es-MX', 'es', 'fi', 'fr', 'it', 'ja', 'ko', 'nl', 'no', 'pl',
+            'pt-BR', 'pt', 'ru', 'sv', 'th', 'tr', 'zh-Hans', 'zh-Hant'}) do
+            local w = require('ui.text.' .. lang).closet
+            local line = RegionList.empty_line(w, 'custom')
+            ok(type(line) == 'string' and line ~= '' and line ~= w.equip.no_favs, lang .. ': its own line')
+        end
     end,
     open_adds_header_and_tile_rows = function()
         F.reset()
@@ -290,21 +364,25 @@ return run('region_list', {
         List.detail = detail
         if not good then error(why, 0) end
     end,
-    a_mouse_hover_counts_until_the_pad_moves = function()
+    -- Task OL8 (Test-all 2026-12-20, SB's Exospine list: hover draws a thin outline only, it is not the selection):
+    -- the page's row (the detail panel, the hints, Select) is the selection, never the hovered entry.
+    a_mouse_hover_is_not_the_selection = function()
         F.reset()
         local p = F.page({})
         local r = make(p)
         r.open('head', rows())
         local lv = ours(p).ListView_Inven
         r.selected()
-        lv.hover(6) eq(r.selected().id, 'Eyes:f2', 'the mouse')
-        lv.select(2) eq(r.selected().id, 'Face:f2', 'the pad moved last')
+        lv.hover(6) eq(r.selected().id, 'Face:f1', 'the mouse over another row: the selection stays the row')
+        eq(r.seen().id, 'Face:f1')
+        lv.select(2) eq(r.selected().id, 'Face:f2', 'the pad moved the selection')
+        lv.hover(3) eq(r.selected().id, 'Face:f2', 'a new hover: still the selection')
     end,
     -- Measured in game (a click on the VIP Guard row with the pointer jumped onto it wore Mai, the selected row): a
     -- click's row is the entry the pointer hovers now; the selection never stands in for it.
     -- Measured in game (a click on the VIP Guard row, the pointer on it, read no row): under(x, y) takes the pointer;
     -- a click over no hovered entry logs once what reads hovered from our ListView up (no row from geometry: FGeometry
-    -- has no reflected property and reaches Lua empty).
+    -- has no reflected property and reaches Lua empty), each later one where the pointer was.
     under_reads_the_row_under_the_pointer_only = function()
         F.reset()
         require('closet.debug').on = false -- An earlier check may have turned it on.
@@ -323,6 +401,10 @@ return run('region_list', {
         eq(#said, 1, 'once a Lua load with debug off')
         ok(said[1]:find("region list: no drawn entry reads hovered at the click (pointer 300,900; 8 drawn; not in SB's "
             .. "list: no layout): ListView_Inven h? v0 e?", 1, true), said[1])
+        local later = 0
+        local line = "region list: no row at the click (pointer 300,950; 8 drawn; not in SB's list: no layout)"
+        for _, m in ipairs(spy.logs) do if m == line then later = later + 1 end end
+        eq(later, 1, 'a later click on no row: where the pointer was')
         local Debug = require('closet.debug')
         Debug.on = true
         r.under(1, 2)
@@ -372,6 +454,337 @@ return run('region_list', {
         Debug.on = false
         eq(#said(), 3, 'each click with sbo closet debug on')
     end,
+    -- Game test of 77214534f (a click on Crimson Tear about 150 ms after the Earring page opened: "the scroll offset
+    -- not known (first drawn row 0, offset set nil)"; controller's ruling): before any offset of ours, the list's
+    -- offset is the one the open set: 0 while the first drawn row is 0, the open's selection stays and the open's row
+    -- is one of the whole rows at the top (no scroll into view moved the list). A row further down, or the selection
+    -- moved since (keys, the wheel, a click: a scroll the list may have made), leaves it unknown until our offset is
+    -- read.
+    a_click_right_after_the_open_reads_the_rows_from_the_opens_offset = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r, spy = make(p)
+        local many = {}
+        for i = 0, 11 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local function at(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
+        r.open('custom', many, nil, p.lv, 'custom:3')
+        local lv = p.overlay.children[2]
+        eq(r.under(x, at(4)).id, 'custom:4', 'a click before any tick: row 4 by the open offset 0')
+        local said = false
+        for _, m in ipairs(spy.logs) do
+            if m:find("row 4 of the list (custom:4) under the offset 0 (the open's), by layout", 1, true) then
+                said = true
+            end
+        end
+        ok(said, 'the click line names the open\'s offset')
+        -- Review of 12becc7be: follow's first set of 0 over the open's 0, not read back yet (a region tick).
+        r.tick()
+        eq(r.under(x, at(4)).id, 'custom:4', "a click after follow's first set: row 4 by the offset 0")
+        lv.select(5)
+        eq(r.under(x, at(4)), nil, 'the selection moved since the open: not known')
+        -- The open's row past the whole rows: the open scrolled it into view.
+        r.open('custom', many, nil, p.lv, 'custom:' .. R.full)
+        eq(r.under(x, at(4)), nil, 'the open scrolled: not known')
+        -- The first drawn row not 0: not known.
+        r.open('custom', many, nil, p.lv, 'custom:1')
+        lv = p.overlay.children[2]
+        lv.first = 1
+        eq(r.under(x, at(4)), nil, 'first drawn row 1: not known')
+    end,
+    -- Game test of 8835b5659 (Face Decorations opens scrolled to its open row; clicks 260 ms after the open: "the
+    -- scroll offset not known (first drawn row 20, offset set 20)"; controller's ruling): the open's own offset counts
+    -- for any value. Follow's first set over the open's selection, a whole row that lands where it was set, with the
+    -- first drawn row on it: the click reads the rows from it at once. The open's row further down (put in by the
+    -- ticks) is the open's selection too. A part-row landing (the list's end) waits for the read back.
+    a_click_right_after_a_scrolled_open_reads_the_rows_from_the_opens_whole_offset = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r, spy = make(p)
+        local many = {}
+        for i = 0, 29 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local function at(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
+        local open = RegionList.CHUNK + 8 -- Past the open's chunk: put in by the ticks.
+        r.open('custom', many, nil, p.lv, 'custom:' .. open)
+        local lv = p.overlay.children[2]
+        local n = 0
+        while lv.sel == nil do r.tick(); n = n + 1; ok(n < 20, 'the open row put in') end
+        local whole = open - R.full + 1 -- Follow's first set: the open row the last whole row.
+        -- The engine's scroll into view drew from that row (the fake's SetScrollOffset lands at once, as its tick).
+        lv.offset, lv.first = whole, whole
+        lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end -- Not drawn yet.
+        r.tick()
+        eq(lv.set, whole, "follow's first set")
+        eq(r.under(x, at(4)).id, 'custom:' .. (whole + 4), "a click before the read back: by the open's whole offset")
+        local said = false
+        for _, m in ipairs(spy.logs) do
+            if m:find(("under the offset %d (the open's), by layout"):format(whole), 1, true) then said = true end
+        end
+        ok(said, "the click line names the open's offset")
+        lv.select(open - 1)
+        eq(r.under(x, at(4)), nil, 'the selection moved since: not known')
+        -- The first drawn row not the set: not known.
+        r.open('custom', many, nil, p.lv, 'custom:' .. open)
+        lv = p.overlay.children[2]
+        n = 0
+        while lv.sel == nil do r.tick(); n = n + 1; ok(n < 20, 'the open row put in') end
+        lv.offset, lv.first = whole - 1, whole - 1
+        lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end
+        r.tick()
+        eq(r.under(x, at(4)), nil, 'first drawn row not the set: not known')
+        -- At the list's end the set lands on a part of a row: it waits for the read back.
+        local few = {}
+        for i = 0, 14 do few[#few + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        r.open('custom', few, nil, p.lv, 'custom:14')
+        lv = p.overlay.children[2]
+        n = 0
+        while lv.sel == nil do r.tick(); n = n + 1; ok(n < 20, 'the open row put in') end
+        lv.offset, lv.first = 14 - R.full + 1, 14 - R.full + 1
+        lv.SetScrollOffset = function(self, v) F.call('SetScrollOffset ' .. v); self.set = v end
+        r.tick()
+        local before = #spy.logs
+        eq(r.under(x, at(2)), nil, 'a part-row landing: not known')
+        -- Review of OL7g: the reason, not a pointer between rows, so the test fails without the part-row guard.
+        local why = table.concat(spy.logs, '\n', before + 1)
+        local t = 14 - R.full + 1
+        ok(why:find(('the scroll offset not known (first drawn row %d, offset set %d)'):format(t, t), 1, true), why)
+    end,
+    -- Task OL7h (game test of bd0b7daf6: clicks 297 ms and 464 ms after the Face Decorations open read "the scroll
+    -- offset not known (first drawn row 11, offset set nil)"; controller's ruling): a click that finds no row because
+    -- the view is not known yet is held (pointer, first drawn row, drawn count) for up to RegionList.HOLD s. Once the
+    -- offset is read back as a whole row equal to the first drawn row at the click, the page takes the row under the
+    -- held pointer at that offset (take_held), once.
+    a_held_click_acts_on_the_same_view_once_its_offset_is_read_back = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1 -- Follow's first set: the open row the last whole row.
+        local r, spy, _, now, x, at = held_page(30, open, whole, 9)
+        local row, held = r.under(x, at(2))
+        eq(row, nil, 'no row yet') eq(held, true, 'held')
+        ok(said(spy, ('region list: a click held until its view is known (pointer %s,%s; 9 drawn; the scroll offset '
+            .. 'not known (first drawn row %d, offset set nil)'):format(tostring(x), tostring(at(2)), whole)),
+            table.concat(spy.logs, '\n'))
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'set, not read back yet') eq(select(2, r.take_held()), true, 'still held')
+        now.t = 10.3; r.tick()
+        local got = r.take_held()
+        ok(got ~= nil, 'read back: the held row') eq(got and got.id, 'custom:' .. (whole + 2), 'row 2 of the view')
+        eq(r.take_held(), nil, 'once')
+        ok(said(spy, ('region list: the held click acts on row %d of the list (custom:%d) under the offset %d')
+            :format(whole + 2, whole + 2, whole)), table.concat(spy.logs, '\n'))
+    end,
+    -- Task OL7h: a wrong row is worse than a lost click (one click wears). The held click is dropped, with one line
+    -- saying why, when the view known is not the one it was made on: the list scrolled, the offset read back is
+    -- another row or a part of a row, the drawn count changed.
+    a_held_click_on_another_view_is_dropped = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1
+        -- The list scrolled before our offset was set.
+        local r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        lv.first = whole - 1
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: the list scrolled (first drawn row %d, %d at the click)')
+            :format(whole - 1, whole)), table.concat(spy.logs, '\n'))
+        -- Our offset read back is not the first drawn row at the click (the game's 297 ms click: row 11).
+        r, spy, lv, now, x, at = held_page(30, open, whole - 2, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        for i = 1, 3 do now.t = 10 + i / 10; r.tick() end
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: our offset shows the list from row %d, the click was made '
+            .. 'on the view from row %d'):format(whole, whole - 2)), table.concat(spy.logs, '\n'))
+        -- At the list's end the offset read back is a part of a row.
+        r, spy, lv, now, x, at = held_page(15, 14, 6, 9)
+        lv.rows = 8.5 -- The view holds 8.5 rows: 15 rows back-fill to 6.5.
+        eq(select(2, r.under(x, at(2))), true)
+        for i = 1, 3 do now.t = 10 + i / 10; r.tick() end
+        eq(r.take_held(), nil)
+        ok(said(spy, 'region list: a held click dropped: the offset read back is a part of a row (6.35 to 6.70)'),
+            table.concat(spy.logs, '\n'))
+        -- The drawn count is not the one at the click.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 10)
+        eq(select(2, r.under(x, at(2))), true)
+        now.t = 10.2; r.tick()
+        lv.shown = 9
+        now.t = 10.3; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, 'region list: a held click dropped: 9 drawn, 10 at the click'), table.concat(spy.logs, '\n'))
+    end,
+    -- Task OL7h: the held click is dropped after RegionList.HOLD s, at another click or key, when the selection moved
+    -- and when the page closes.
+    a_held_click_ends_after_the_hold_at_other_input_and_on_close = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1
+        local r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        now.t = 10 + RegionList.HOLD + 0.5; r.tick()
+        now.t = now.t + 0.1; r.tick()
+        eq(r.take_held(), nil, 'the hold ran out') eq(select(2, r.take_held()), false, 'held no more')
+        ok(said(spy, ('region list: a held click dropped: the hold ran out (%.1f s)'):format(RegionList.HOLD)),
+            table.concat(spy.logs, '\n'))
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        eq(select(2, r.under(x, at(3))), true, 'the second click held')
+        ok(said(spy, 'region list: a held click dropped: another click came'), table.concat(spy.logs, '\n'))
+        r.unhold('a key came')
+        ok(said(spy, 'region list: a held click dropped: a key came'), table.concat(spy.logs, '\n'))
+        for i = 1, 3 do now.t = 10 + i / 10; r.tick() end
+        eq(r.take_held(), nil, 'none left after the key')
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        lv.select(open - 1) eq(r.pick(r.selected()), true, 'the selection moved (no open hold puts it back)')
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, 'region list: a held click dropped: the selection moved'), table.concat(spy.logs, '\n'))
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        r.close()
+        ok(said(spy, 'region list: a held click dropped: the page closed'), table.concat(spy.logs, '\n'))
+        eq(r.take_held(), nil)
+        -- Review of OL7h: our copy freed under a held click (the tick's dead page).
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        eq(select(2, r.under(x, at(2))), true)
+        F.free(F.made[#F.made])
+        r.tick()
+        ok(said(spy, 'region list: a held click dropped: the page closed'), table.concat(spy.logs, '\n'))
+        eq(r.take_held(), nil)
+    end,
+    -- Review of OL7h: the open's scroll into view lands at once (no animated part offset in transit that a held click
+    -- would resolve at our whole row): the animation is off before the open selects and scrolls, at the open and when
+    -- the open's row is put in by a later tick.
+    the_open_scrolls_into_view_with_no_animation = function()
+        local function before(a, b)
+            local i, j
+            for k, c in ipairs(F.calls) do
+                if c == a and not i then i = k end
+                if c == b and not j then j = k end
+            end
+            return i ~= nil and j ~= nil and i < j
+        end
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r = make(p)
+        local many = {}
+        for i = 0, 11 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        r.open('custom', many, nil, p.lv, 'custom:3')
+        ok(before('SetScrollAnimationEnabled false', 'BP_SetSelectedItem'), table.concat(F.calls, '\n'))
+        ok(before('SetScrollAnimationEnabled false', 'BP_ScrollItemIntoView'), table.concat(F.calls, '\n'))
+        local open = RegionList.CHUNK + 8
+        held_page(30, open, 0, 9)
+        ok(before('SetScrollAnimationEnabled false', 'BP_SetSelectedItem'), 'late: ' .. table.concat(F.calls, '\n'))
+        ok(before('SetScrollAnimationEnabled false', 'BP_ScrollItemIntoView'), 'late: ' .. table.concat(F.calls, '\n'))
+    end,
+    -- Review of OL7h: a click is held only before any offset of ours. After a set that lands a part of a row at the
+    -- list's end, a click in the frame before its read back acts on nothing (the view may be a part offset of the
+    -- same first drawn row).
+    no_click_is_held_once_an_offset_of_ours_is_set = function()
+        local r, spy, lv, now, x, at = held_page(15, 14, 6, 9)
+        lv.rows = 8.5 -- 15 rows back-fill to 6.5.
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset 7'), 1, 'our offset set')
+        local row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'not held')
+        ok(not said(spy, 'a click held until its view is known'), table.concat(spy.logs, '\n'))
+    end,
+    -- Task OL7i (game test of c41225318: clicks 222 and 312 ms after an open read '0 drawn; ... first drawn row nil,
+    -- offset set 6 / 20'; controller's ruling): a click while no row is drawn and our offset is set to a whole row is
+    -- held. It acts once that offset is read back with the first drawn row on it. Anything else drops it with a line.
+    a_click_while_no_row_is_drawn_is_held_for_our_whole_offset = function()
+        local open = RegionList.CHUNK + 8
+        local whole = open - RegionList.ROWS.full + 1
+        local r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset ' .. whole), 1, 'our offset set')
+        lv.shown = 0 -- The refill after the open's jump: no row drawn.
+        local row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, true, 'held')
+        ok(said(spy, ('region list: a click held until its view is known (pointer %s,%s; 0 drawn; the scroll offset '
+            .. 'not known (first drawn row nil, offset set %d)'):format(tostring(x), tostring(at(2)), whole)),
+            table.concat(spy.logs, '\n'))
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'still no row drawn: waits') ok(not said(spy, 'a held click dropped'), 'not dropped')
+        lv.shown = 9
+        now.t = 10.3; r.tick()
+        local got = r.take_held()
+        ok(got ~= nil, 'read back: the held row') eq(got and got.id, 'custom:' .. (whole + 2), 'row 2 of the view')
+        ok(said(spy, ('region list: the held click acts on row %d of the list (custom:%d) under the offset %d')
+            :format(whole + 2, whole + 2, whole)), table.concat(spy.logs, '\n'))
+        -- The view drawn again from another row: dropped.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        eq(select(2, r.under(x, at(2))), true)
+        lv.first, lv.shown = whole - 1, 9
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: the list scrolled (first drawn row %d, %d at the click)')
+            :format(whole - 1, whole)), table.concat(spy.logs, '\n'))
+        -- Still no row drawn after RegionList.HOLD s: dropped.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        eq(select(2, r.under(x, at(2))), true)
+        now.t = 10.1 + RegionList.HOLD + 0.5; r.tick()
+        eq(r.take_held(), nil)
+        ok(said(spy, ('region list: a held click dropped: the hold ran out (%.1f s)'):format(RegionList.HOLD)),
+            table.concat(spy.logs, '\n'))
+        -- Our offset lands a part of a row (the list's end): not held.
+        r, spy, lv, now, x, at = held_page(15, 14, 6, 9)
+        lv.rows = 8.5 -- 15 rows back-fill to 6.5.
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'a part of a row: not held')
+        -- The selection moved since our set (another set to come): not held.
+        r, spy, lv, now, x, at = held_page(30, open, whole, 9)
+        now.t = 10.1; r.tick()
+        lv.shown = 0
+        lv.select(open - 1)
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'the selection moved since our set: not held')
+        -- No offset of ours set: not held (nothing drawn to hold for).
+        r, spy, lv, now, x, at = held_page(30, open, whole, 0)
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'no offset set: not held')
+        -- Review of OL7i: 0 drawn in the tick of our set (RegenerateAllEntries empties the drawn entries at once),
+        -- the list never read drawn at our offset: the screen shows the open's view (row 0). Not held.
+        r, spy, lv, now, x, at = held_page(30, open, 0, 9)
+        now.t = 10.1; r.tick()
+        eq(F.count('SetScrollOffset ' .. whole), 1, 'our offset set from the view at row 0')
+        lv.shown = 0
+        row, held = r.under(x, at(2))
+        eq(row, nil) eq(held, nil, 'never drawn at our offset: not held')
+        ok(not said(spy, 'a click held until its view is known'), table.concat(spy.logs, '\n'))
+        lv.shown = 9
+        now.t = 10.2; r.tick()
+        eq(r.take_held(), nil, 'no row worn')
+    end,
+    -- Review minor of OL7f: the keep refill (rows not ours in our list) sets no open's offset again: only the open's
+    -- own fill does.
+    a_refill_sets_no_opens_offset = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local r = make(p)
+        local many = {}
+        for i = 0, 11 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local at = R.y + 4 * R.pitch + (R.pitch - R.gap) / 2
+        r.open('custom', many, nil, p.lv, 'custom:3')
+        local lv = p.overlay.children[2]
+        eq(r.under(x, at).id, 'custom:4', "the open's offset 0")
+        for i = 0, 2 do lv.items[#lv.items + 1] = F.row(i) end
+        r.tick()
+        eq(F.count('ClearListItems'), 1, 'ours put in again')
+        eq(r.under(x, at), nil, "after a refill: no open's offset before the read back")
+    end,
     -- After a scroll (the Custom list scrolled by the keys, two clicks on a drawn row acted on nothing): our
     -- list scrolls in whole rows we set to keep the selection in its RegionList.ROWS.full whole rows; a click by layout
     -- reads the rows from that offset once a later tick finds it drawn. A key scroll by a part of a row (the engine's)
@@ -400,7 +813,8 @@ return run('region_list', {
         while r.filling() do r.tick() end
         lv.select(1) r.tick() r.tick()
         eq(check(3, 'at the top'), 'custom:3')
-        eq(F.count('SetScrollAnimationEnabled false'), 1, 'no scroll animation on our list')
+        -- The open's fill and follow's first set (review of OL7h: the open's scroll into view lands at once too).
+        eq(F.count('SetScrollAnimationEnabled false'), 2, 'no scroll animation on our list')
         -- Keys move the selection to row 13: the engine scrolls by a part of a row (first drawn row 6).
         lv.select(13) lv.offset, lv.first = 6.6, 6
         all('a part of a row')
@@ -584,25 +998,75 @@ return run('region_list', {
         r.close()
         eq(r.pick(row), false, 'no page: nothing')
     end,
-    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing. A notch moves the selection a row (up
-    -- positive), past a header, stopping at the ends.
-    the_wheel_moves_the_selection = function()
+    -- Game check of 2fb4381b6: the wheel over our list scrolled nothing. Task OL8 (Test-all 2026-12-20, SB's Exospine
+    -- list: the wheel scrolls the view only): a notch scrolls our list in SB's list a whole row (up positive), the
+    -- selection and the row the page reads stay, the ends clamp. The view stays while the selection does; a click by
+    -- layout reads the rows from it. A selection moved after it brings the view back to the selection.
+    the_wheel_scrolls_the_view_only = function()
         F.reset()
+        require('closet.debug').on = false
         local p = F.page({})
         local r = make(p)
-        local rows = {{id = 'h', text = 'Head', header = true}}
-        for i = 0, 5 do rows[#rows + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
-        table.insert(rows, 4, {id = 'h2', text = 'Mid', header = true})
-        r.open('custom', rows, nil, p.lv, 'custom:0')
-        local lv = p.overlay.children[2]
-        eq(r.selected().id, 'custom:0')
-        eq(r.wheel(-2), true) eq(lv.sel, lv.items[5], 'two down, past the header') eq(r.seen().id, 'custom:2')
-        eq(r.wheel(1), true) eq(r.seen().id, 'custom:1', 'one up, past the header')
-        eq(r.wheel(9), true) eq(r.seen().id, 'custom:0', 'the top row')
-        eq(r.wheel(1), false, 'nothing above') eq(r.wheel(0), false)
-        eq(r.wheel(-99), true) eq(r.seen().id, 'custom:5', 'the last row')
-        r.close()
+        local many = {}
+        for i = 0, 29 do many[#many + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+        local R = RegionList.ROWS
+        local x = R.x + R.w / 2
+        local function at(i) return R.y + i * R.pitch + (R.pitch - R.gap) / 2 end
         eq(r.wheel(-1), false, 'no page: nothing')
+        r.open('custom', many, nil, p.lv, 'custom:0')
+        local lv = p.overlay.children[2]
+        eq(r.wheel(-1), false, "before our first offset (the open's view): nothing")
+        while r.filling() do r.fill_step() end
+        r.tick() r.tick()
+        local sel = lv.sel
+        eq(r.wheel(-3), true) eq(lv.offset, 3, 'three rows down')
+        eq(lv.sel, sel, 'the selection stays') eq(r.seen().id, 'custom:0', 'the row the page reads stays')
+        r.tick() r.tick()
+        eq(lv.offset, 3, 'the view stays off the selection') eq(r.selected().id, 'custom:0')
+        eq(r.under(x, at(2)).id, 'custom:5', 'a click by layout reads the scrolled view')
+        eq(r.wheel(1), true) eq(lv.offset, 2, 'one up')
+        eq(r.wheel(9), true) eq(lv.offset, 0, 'the top')
+        eq(r.wheel(1), false, 'nothing above') eq(r.wheel(0), false)
+        eq(r.wheel(-99), true) eq(lv.offset, #many - R.full, 'the last whole view')
+        eq(r.wheel(-1), false, 'nothing below')
+        eq(lv.sel, sel, 'the selection never moved')
+        lv.select(1) eq(r.pick(r.selected()), true)
+        r.tick()
+        eq(lv.offset, 1, 'a selection moved after it: the view back on the selection')
+        r.close()
+        eq(r.wheel(-1), false, 'closed: nothing')
+        r.open('head', rows())
+        eq(r.wheel(-1), false, "not in SB's list: no offset of ours, nothing")
+    end,
+    -- Game test of a17090085 (Weapons 1 row, Eyes 2, Presets 8: the key 3 cut the top row by 0.6 of a row): SB pads our
+    -- list with blanks to ceil(view) = 9 items [V Ghidra 26123051: FUN_142530c30, lines at the table view's +0x450],
+    -- so the view (8.3 to 8.65 rows) can scroll by a part of a row. No blank counts as a row to scroll to.
+    a_list_that_fits_stays_with_sbs_blanks = function()
+        local blank = F.obj('SBListViewEmptyItem')
+        for _, view in ipairs({8.31, 8.4, 8.64}) do
+            for _, n in ipairs({1, 2, 8, 9, 20}) do
+                F.reset()
+                local p = F.page({})
+                local r = make(p)
+                local list = {}
+                for i = 0, n - 1 do list[i + 1] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+                r.open('weapons', list, nil, p.lv, 'custom:0')
+                local lv = p.overlay.children[2]
+                lv.rows = view
+                while r.filling() do r.fill_step() end
+                while #lv.items < 9 do lv.items[#lv.items + 1] = F.item({}, blank) end
+                r.tick() r.tick()
+                local what = n .. ' rows in ' .. view
+                local last = n > RegionList.ROWS.full and n - view or 0
+                for _, by in ipairs({-1, -RegionList.ROWS.full}) do -- A wheel notch; a page (keys, pad).
+                    eq(r.wheel(by), last > 0, what .. ': down ' .. by)
+                    for _ = 1, 30 do r.wheel(by) end
+                    eq(lv.offset, last, what .. ': the end') r.tick() eq(lv.offset, last, what .. ': the end stays')
+                    r.wheel(99) eq(lv.offset, 0, what .. ': the top')
+                end
+                r.close()
+            end
+        end
     end,
     mark_sets_equiped_on_the_slot_rows = function()
         F.reset()
@@ -822,7 +1286,7 @@ return run('region_list', {
         lv.GetDisplayedEntryWidgets = drawn
         lv.hover(1) eq(r.selected().id, 'Eyes:f2', 'the pointer at rest on row 1')
         ok(table.concat(spy.logs, ' | '):find('pointer rests on row Face:f1', 1, true), 'logged')
-        lv.hover(3) eq(r.selected().id, 'Face:f3', 'a mouse move')
+        lv.hover(3) eq(r.selected().id, 'Eyes:f2', 'Task OL8: a mouse move is no selection either')
     end,
     -- The open's row selected again when the selection moves off it in the first ticks after the open (logged).
     the_open_row_is_put_back_when_the_selection_moves_after_the_open = function()
@@ -859,6 +1323,25 @@ return run('region_list', {
         framed.f1 = "Texture2D'/M/f1'"
         eq(r.reicon(nil), 2, 'every row read again') eq(r.reicon(nil), 0)
         r.close() eq(r.reicon(nil), 0, 'no page: nothing')
+    end,
+    -- Task OL8l: the page's open says so once (closet/equip/icons.lua's page), before a row asks for its icon. With no
+    -- fit named every row reads its icon again, a None row too: its glyph waited for its import.
+    an_open_says_so_and_a_none_row_takes_its_glyph_late = function()
+        F.reset()
+        local p = F.page({})
+        local said, glyph = {}, "Texture2D'/G/late'"
+        local r = make(p, {page = function() said[#said + 1] = 'page' end, icon = function(row)
+            said[#said + 1] = row.id
+            return row.fit and "Texture2D'/G/pic'" or glyph
+        end})
+        r.open('head', {{id = 'none:Glasses', none = true, slot = 'Glasses', text = 'None'},
+            {id = 'Glasses:g', slot = 'Glasses', fit = 'g', text = 'G'}}, nil, p.lv)
+        r.tick() r.tick()
+        eq(said[1], 'page') eq(said[2], 'none:Glasses')
+        local lv = p.overlay.children[2]
+        glyph = "Texture2D'/G/in'"
+        eq(r.reicon(nil), 1) eq(lv.items[1].IconAssetPath, "Texture2D'/G/in'")
+        for i = 2, #said do ok(said[i] ~= 'page', 'one page') end
     end,
     -- INTO (the Custom sort, game check of 70c7d235: our whole copy drawn in the root canvas showed a second list
     -- over SB's place): open with SB's ListView puts only our ListView in its parent panel with its slot's alignment
@@ -1281,6 +1764,59 @@ return run('region_list', {
         ok(log:find('1 Image_Icon ? v0 c0.10,0.10,0.10,1.00 tint nil brush Texture2D', 1, true), log)
         Debug.on = false
     end,
+    -- Game test of 8835b5659 (SB's grade stars on our rows right after a Face Decorations open, gone 1 s later): the
+    -- ticks that read icons or made the entries again hide no stars. An entry takes its row in the engine's
+    -- OnListItemObjectSet, called through ProcessEvent before the row is drawn: a hook on our ListView's entry class
+    -- hides SB's stars there on an entry of our row, none on SB's.
+    stars_hidden_as_an_entry_takes_our_row = function()
+        F.reset()
+        local was = RegionList.STAR_HOOK
+        RegionList.STAR_HOOK = true
+        local p = F.page({})
+        local hooks, spy = {}, {logs = {}}
+        local entry_cls = F.obj('Class', {GetFullName = function()
+            return 'WidgetBlueprintGeneratedClass /Game/UI/WB_Slot.WB_Slot_C' end})
+        local cls = F.class('WB_Equip_InvenList_C', function(w)
+            w.ListView_Inven = F.view({})
+            w.ListView_Inven.EntryWidgetClass = entry_cls
+            function w.ListView_Inven:SetUserFocus() self.focus = true end
+        end)
+        local r = RegionList.new({master = function() return p.master end, class = function() return cls end,
+            make_row = List.make_row, row_class = function() return F.CLASS end, controller = function() return PC end,
+            clock = still, register_hook = function(path, fn) hooks[path] = fn end,
+            log = function(m) spy.logs[#spy.logs + 1] = m end})
+        r.open('custom', {{id = 'custom:a', text = 'A', fit = 'a'}, {id = 'custom:b', text = 'B', fit = 'b'}})
+        local fn = hooks['/Game/UI/WB_Slot.WB_Slot_C:OnListItemObjectSet']
+        ok(fn ~= nil, 'hooked: ' .. table.concat(spy.logs, ' | '))
+        local lv = ours(p).ListView_Inven
+        local function entry()
+            local grade = F.panel('Image_Grade')
+            grade.Brush = {ResourceObject = F.obj('grade_3')}
+            local root = F.panel('Overlay')
+            root:AddChild(grade)
+            return F.obj('Entry', {WidgetTree = F.obj('WidgetTree', {RootWidget = root})}), grade
+        end
+        local function param(v) return {get = function() return v end} end
+        local e1, g1 = entry()
+        fn(param(e1), param(lv.items[2]))
+        eq(g1.vis, HIDDEN_V, 'our row: stars Hidden before any tick')
+        local e2, g2 = entry()
+        fn(param(e2), param(F.row(0)))
+        ok(g2.vis ~= HIDDEN_V, "SB's row: its stars stay")
+        r.close()
+        local e3, g3 = entry()
+        fn(param(e3), param(lv.items[1]))
+        ok(g3.vis ~= HIDDEN_V, 'no page: nothing done')
+        RegionList.STAR_HOOK = was
+        -- Off (the default until a game test clears the frame-copy crash): no hook is set.
+        F.reset()
+        local q, off = F.page({}), {}
+        local r2 = RegionList.new({master = function() return q.master end, class = function() return cls end,
+            make_row = List.make_row, row_class = function() return F.CLASS end, controller = function() return PC end,
+            clock = still, register_hook = function(path) off[#off + 1] = path end, log = function() end})
+        r2.open('custom', {{id = 'custom:a', text = 'A', fit = 'a'}})
+        eq(#off, 0, 'STAR_HOOK off: no hook')
+    end,
     -- (AiK : War Aegis before its picture and AiK Ocean String, selected, drew their hanger white on SB's
     -- white highlight): a selected row whose icon is SB's outline (the framed square of an OutfitImage among SB's UI
     -- textures with no Make preview mark, or one of SB's DLC UI textures) keeps SB's selected style; a picture (Make
@@ -1473,6 +2009,84 @@ return run('region_list', {
         end
         eq(hidden(), 5, 'every entry in the end (' .. ticks .. ' ticks)')
         ok(most <= 1, most .. ' entries walked in one tick')
+    end,
+    -- Game test of ae81f67d8 (SB's stars on our rows for 0.3 to 0.6 s after an open): a tick that reads icons hides no
+    -- stars. star_step does in the frames between two ticks, under a budget of its own.
+    stars_go_in_the_frames_between_two_ticks = function()
+        local r, spy, w = star_page(20)
+        eq(r.star_step(), false, 'no entry drawn yet') eq(w.hidden(), 0)
+        w.draw(1, 9)
+        w.now = 0.02; r.tick()
+        eq(w.hidden(), 0, 'the tick read icons: its stars stay') ok(#spy.icons < 20, 'icons left to read')
+        local frames = 0
+        repeat
+            local before, t0 = w.hidden(), w.now
+            local did = r.star_step()
+            ok(w.now - t0 <= RegionList.BUDGET + 1e-9, 'one budget a frame')
+            eq(did, w.hidden() > before, 'answers whether it walked')
+            frames = frames + 1
+            w.now = w.now + 0.01
+        until not did or frames > 20
+        eq(w.hidden(), 9) eq(frames, 10, 'a 3 ms walk a frame, then a frame with none')
+        ok(#spy.icons < 20, 'icons still left')
+        -- The line comes once the steps end.
+        eq(said(spy, 'entries in'), false)
+        w.now = 0.6; r.star_step()
+        ok(said(spy, "SB's stars hidden on 9 entries in 9 frames between ticks, the last "),
+            table.concat(spy.logs, ' | '))
+    end,
+    -- RegionList.STARS s after the last rows, offset or redraw the step reads no entry. Each of those arms it again.
+    the_star_steps_end_and_start_again = function()
+        local r, _, w = star_page(20)
+        w.draw(1, 9)
+        local function rests(why)
+            w.now = w.now + RegionList.STARS + 0.1; r.star_step()
+            local n = w.reads
+            w.now = w.now + 0.01; eq(r.star_step(), false) eq(w.reads, n, why .. ': no entry read')
+        end
+        local function goes(why)
+            local n = w.reads
+            r.star_step() ok(w.reads > n, why .. ': armed again')
+        end
+        goes('the open') rests('after the open')
+        r.fill_step() goes('rows put in') rests('after the fill')
+        -- Every icon read, the entries made again by the ticks.
+        for _ = 1, 40 do w.now = w.now + 0.1; r.tick() end
+        rests('still')
+        local regen = F.count('RegenerateAllEntries')
+        w.rows[1].fav = true; r.fav_marks()
+        eq(F.count('RegenerateAllEntries'), regen + 1) goes('the entries made again') rests('after it')
+        w.lv.sel = w.lv.items[1]; w.now = w.now + 0.1; r.tick() rests('selected')
+        eq(r.wheel(-1), true) goes('an offset set') rests('after the wheel')
+    end,
+    -- The open's row further down (cur.late) scrolls the list once it is put in: new entries come into view.
+    the_star_steps_go_on_for_a_late_row = function()
+        local r, _, w = star_page(40, 'custom:30')
+        w.draw(1, 9)
+        w.now = RegionList.STARS + 0.1
+        r.star_step()
+        local n = w.reads
+        r.star_step() eq(w.reads, n, 'at rest')
+        while w.lv.sel == nil do r.fill_step() end
+        w.draw(22, 9)
+        r.star_step() ok(w.reads > n, 'armed by the late row')
+    end,
+    the_star_step_reads_nothing_on_an_empty_page = function()
+        local r, _, w = star_page(0)
+        for _ = 1, 5 do w.now = w.now + 0.01; eq(r.star_step(), false) end
+        eq(w.reads, 0)
+        r.close() eq(r.star_step(), false, 'no page')
+    end,
+    -- An entry that raises is not walked again at each frame, the others still lose their stars.
+    a_raise_in_the_star_step_leaves_the_other_entries = function()
+        local r, _, w = star_page(20)
+        w.draw(1, 3)
+        local List_stars, n = List.stars, 0
+        List.stars = function(...) n = n + 1; if n == 1 then error('gone') end; return List_stars(...) end
+        eq(pcall(r.star_step), false, 'raised to the page, which logs it')
+        for _ = 1, 4 do w.now = w.now + 0.01; r.star_step() end
+        List.stars = List_stars
+        eq(w.hidden(), 2) eq(n, 3)
     end,
     -- (review: the selected entry's name walk, our picture's walk and the stars' walks each
     -- had their own budget in one tick): a tick's entry walks share one RegionList.BUDGET from the tick's start, so with
@@ -1734,6 +2348,32 @@ return run('region_list', {
         eq(#spy.icons, 40, 'the scroll reads the rest') eq(lv.items[40].IconAssetPath, "Texture2D'/G/r40'")
         r.tick()
         eq(#spy.icons, 40, 'once each')
+    end,
+    -- Task OL8k: a row whose picture waits for its import gets the glyph it has already. The entries are not made again
+    -- for it. Its picture then goes on the drawn entry in place, the row at the same index.
+    a_waiting_picture_makes_no_entry_again = function()
+        F.reset()
+        local p = F.page({})
+        local pic = {}
+        local r = make(p, {icon = function(row) return "Texture2D'/G/" .. (pic[row.id] or 'glyph') .. "'" end})
+        r.open('head', {{id = 'a', text = 'A', fit = 'fa'}, {id = 'b', text = 'B', fit = 'fb'}})
+        local lv = ours(p).ListView_Inven
+        for _, x in ipairs(lv.items) do x.IconAssetPath = "Texture2D'/G/glyph'" end -- As placeholder gives it.
+        local n0 = F.count('RegenerateAllEntries')
+        for _ = 1, 6 do r.tick() end
+        eq(F.count('RegenerateAllEntries'), n0, 'the same glyph: nothing made again')
+        local img, root = F.panel('Image_Icon'), F.panel('Overlay')
+        img.Brush = {ResourceObject = F.obj('Texture2D', {GetFullName = function() return 'Texture2D /G/glyph' end})}
+        function img:SetBrushFromTexture(t) self.tex = t end
+        root:AddChild(img)
+        local shown = {F.obj('Entry', {item = lv.items[2], IsHovered = function() return false end,
+            WidgetTree = F.obj('WidgetTree', {RootWidget = root})})}
+        function lv:GetDisplayedEntryWidgets() return shown end
+        pic.b = 'b'
+        local tex, b = F.obj('Texture2D_B'), lv.items[2]
+        eq(r.reicon('fb', tex), 1) eq(img.tex, tex, 'on its drawn entry') eq(lv.items[2], b, 'at its place')
+        eq(F.count('RegenerateAllEntries'), n0, 'nothing made again')
+        eq(r.reicon(nil), 0, 'every row has its icon')
     end,
     -- Measured in game (region 59 ms, 24 icon reads and RegenerateAllEntries in one tick): the icon reads stop at
     -- closet/pace.lua's budget and go on at the next tick; the entries are made again in a tick with no read, once

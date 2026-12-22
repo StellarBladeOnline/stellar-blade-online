@@ -12,8 +12,10 @@ local Json=require('online.entry.json')
 local Api={WAIT=60,FILE='sbo-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
 Api.null=Json.null
 
--- A flat object of strings, integers, booleans, Api.null and lists of strings as JSON, its keys sorted (a body of the
--- routes).
+-- An object of strings, integers, booleans, Api.null, lists of strings and objects marked with Api.object as JSON,
+-- its keys sorted (a body of the routes). An unmarked table is a list: {} stays [].
+local OBJECT={}
+function Api.object(t) return setmetatable(t,OBJECT) end
 local function quote(v)
     return '"'..tostring(v):gsub('[%c"\\]',function(c)
         if c=='"' or c=='\\' then return '\\'..c end
@@ -29,6 +31,7 @@ function Api.encode(t)
         local v=t[k]
         if math.type(v)=='integer' or type(v)=='boolean' then v=tostring(v)
         elseif v==Api.null then v='null'
+        elseif type(v)=='table' and getmetatable(v)==OBJECT then v=Api.encode(v)
         elseif type(v)=='table' then
             local items={}
             for i,s in ipairs(v) do items[i]=quote(s) end
@@ -47,7 +50,8 @@ function Api.hex(s) return (s:gsub('.',function(c) return ('%02x'):format(c:byte
 function Api.new(o)
     -- null: Api.null, for a body's JSON null. online/entry/equip.lua sends a slot's none with it; without it the key
     -- was left out and SBO-Server answered 400 bad_request (game log of 2026-12-20, the ear and face slots).
-    local self={null=Api.null}
+    -- object: Api.object, for a body's nested object (online/entry/closet_look.lua's look).
+    local self={null=Api.null,object=Api.object}
     local n=o.first or (os.time()%100000)*1000
     local pending=nil -- {n=, done=, at=}
     local forgotten=nil -- The number of a call forgotten before its answer: the native part may still run it.

@@ -308,13 +308,14 @@
 // and sbo_wheel hand Lua the pads' last poll, the keys held (GetAsyncKeyState), the Up and Down arrow presses and the
 // mouse wheel's notches (closet/keys.h). For the presses and the wheel, closet/wheel_game.inc subclasses SB's game
 // window (UnrealWindow) at the first call of sbo_navpress, sbo_clicks or sbo_wheel with it in front: our window
-// procedure counts WM_KEYDOWN of VK_UP and VK_DOWN, WM_LBUTTONDOWN (sbo_clicks) and WM_MOUSEWHEEL and hands every
-// message on. After sbo off nothing is subclassed. sbo_tick then gives the window's procedure back. No game memory is
-// read or written. Lua's closet on or off (Command::closet) turns the pad's D-pad Left tap on or off (ui/pad.h's
-// kCloset). sbo_equip_hold_off, _all, _camera and _pick set the closet's hold on SB's Equipment and Hair Salon input
-// (closet/equip_hold.h): the first call swaps both logics' input slot for a hook on the game thread, which keeps an
-// action from SB as the level says (all: every action but the pause key; camera: the triggers and Cancel; pick: Confirm
-// and the triggers). Coop off and a fault of the hook give both slots back at the next sbo_tick, the level off.
+// procedure counts WM_KEYDOWN of VK_UP and VK_DOWN, WM_LBUTTONDOWN and WM_LBUTTONDBLCLK (sbo_clicks) and
+// WM_MOUSEWHEEL and hands every message on. After sbo off nothing is subclassed. sbo_tick then gives the window's
+// procedure back. No game memory is read or written. Lua's closet on or off (Command::closet) turns the pad's D-pad
+// Left tap on or off (ui/pad.h's kCloset). sbo_equip_hold_off, _all, _camera and _pick set the closet's hold on SB's
+// Equipment and Hair Salon input (closet/equip_hold.h): the first call swaps both logics' input slot for a hook on the
+// game thread, which keeps an action from SB as the level says (all: every action but the pause key; camera: the
+// triggers and Cancel; pick: Confirm and the triggers). Coop off and a fault of the hook give both slots back at the
+// next sbo_tick, the level off.
 // sbo_equip_sticks_on and _off set the stick hold of the closet camera mode: the first call swaps the Equipment
 // logic's tick slot for a hook that writes SB's right stick floats 0 before SB's tick reads them; sbo off and its
 // fault give the slot back the same way.
@@ -784,11 +785,12 @@ extern "C" __declspec(dllexport) int sbo_navpress(void *) noexcept {
   return nav_press_read(game_in_front());
 }
 
-// sbo_clicks (Lua passes 18): closet/wheel_game.inc's click_read, 2 + the left mouse button's presses since the last
-// call (0 to 16, the rest kept); 1 when no window of SB's is in front, after sbo off or while its game window could
-// not be subclassed. The closet's pages press the row under the mouse by them: UE4SS's left mouse bind ran no click
-// there in the game check after e8b46507 (as it misses an arrow press shorter than its poll). Called by Lua on the game
-// thread only. Never throws, never waits.
+// sbo_clicks (Lua passes 290): closet/wheel_game.inc's click_read, 2 + the left mouse button's presses + 17 * its
+// double clicks since the last call (each 0 to 16, the rest kept); 1 when no window of SB's is in front, after sbo
+// off or while its game window could not be subclassed. The closet's pages press the row under the mouse by them:
+// UE4SS's left mouse bind ran no click there in the game check after e8b46507 (as it misses an arrow press shorter
+// than its poll). The closet's lists wear a row on its double click. Called by Lua on the game thread only. Never
+// throws, never waits.
 extern "C" __declspec(dllexport) int sbo_clicks(void *) noexcept {
   using namespace sbo::pose;
   return click_read(game_in_front());
@@ -841,9 +843,9 @@ extern "C" __declspec(dllexport) int sbo_equip_hold_pick(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_equip_top_on(void *) noexcept { return sbo::pose::equip_top_set(true); }
 extern "C" __declspec(dllexport) int sbo_equip_top_off(void *) noexcept { return sbo::pose::equip_top_set(false); }
 extern "C" __declspec(dllexport) int sbo_equip_top_read(void *) noexcept { return sbo::pose::equip_top_read(); }
-// The page presses (closet/equip_hold.h's PagePresses: SB's L2 and R2 kept by a hold level), read by Lua like
-// sbo_equip_top_read: Lua passes 290, back 2 + up + 17 * down (0 to 16 each, the rest kept); 1 off. Never throws,
-// never waits.
+// The page presses (closet/equip_hold.h's PagePresses: SB's L2 and R2 kept by a hold level, the keys 1 and 3 from the
+// game window's messages too, a press once), read by Lua like sbo_equip_top_read: Lua passes 290, back
+// 2 + up + 17 * down (0 to 16 each, the rest kept); 1 off. Never throws, never waits.
 extern "C" __declspec(dllexport) int sbo_equip_page_read(void *) noexcept { return sbo::pose::equip_page_read(); }
 // The stick hold (closet/equip_hold.h's pauses_sticks: SB's right stick rotate and zoom paused in the closet camera
 // mode), called by Lua on the game thread like the levels: sbo_equip_sticks_on and _off (Lua passes 2: 1 set, 2 off).

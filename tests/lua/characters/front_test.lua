@@ -39,12 +39,16 @@ local function world()
     local w={told={},calls={},took=nil,gave=0,kept=false,worn=nil}
     w.commands={character=function(sub,extra)
         w.calls[#w.calls+1]=tostring(sub)
-        if w.answer then return table.unpack(w.answer) end
+        -- As the wear: the closet look is set aside only once the character can go on.
+        local took,why
+        if (sub=='tachy' or sub=='raven') and not w.loading then took,why=w.wear.set_aside() end
+        if took==false then return false,'Stellar Closet has a look on EVE: no ('..why..')',took end
+        if w.answer then return w.answer[1],w.answer[2],took end
         if sub=='off' then return true,"Tachy is off: EVE's own look is back." end
         if sub=='list' then return true,'sbo character: tachy (Tachy), raven (Raven)' end
-        return true,'EVE plays as Tachy. sbo character off gives her own look back.'
+        return true,'EVE plays as Tachy. sbo character off gives her own look back.',took
     end}
-    w.wear={worn=function() return w.worn end}
+    w.wear={worn=function() return w.worn end,loading=function() return w.loading end}
     w.aside={take=function() w.calls[#w.calls+1]='take'; return w.took,w.why end,
         give=function() w.gave=w.gave+1; w.kept=false; return w.give_ok~=false end,
         kept=function() return w.kept end}
@@ -55,7 +59,7 @@ end
 local function told(w) return table.concat(w.told,'; ') end
 
 local w=world()
-assert(w.f.character('tachy') and told(w)=='on Tachy' and w.calls[1]=='take','A character on: her notice')
+assert(w.f.character('tachy') and told(w)=='on Tachy' and w.calls[2]=='take','A character on: her notice')
 w=world()
 w.took=true
 w.f.character('raven')
@@ -64,6 +68,28 @@ w=world()
 w.took,w.answer=true,{false,'a cutscene plays: sbo character works again after it'}
 local ok=w.f.character('tachy')
 assert(not ok and w.gave==1 and told(w)=='cutscene; closet_back','She does not go on: the closet look is given back at once')
+-- Her files still load: nothing said and the closet look stays on, until the wear's frame gives the put's end.
+w=world()
+w.loading='tachy'
+assert(w.f.character('tachy') and told(w)=='' and #w.calls==1,told(w))
+w.wear.landed('tachy',true,'EVE plays as Tachy. sbo character off gives her own look back.',true)
+assert(told(w)=='on Tachy; closet_aside',told(w))
+w=world()
+w.loading='tachy'
+w.f.character('tachy')
+w.wear.landed('tachy',false,'CH_M_NA_53_Facial is missing on this PC',true)
+assert(w.gave==1 and told(w)=='missing CH_M_NA_53_Facial; closet_back',told(w))
+-- Refused while another character is worn: the look kept since that one stays kept, or the closet would dress her.
+w=world()
+w.worn,w.kept,w.loading='raven',true,'tachy'
+w.f.character('tachy')
+w.wear.landed('tachy',false,'CH_M_NA_53_Facial is missing on this PC')
+assert(w.gave==0 and told(w)=='missing CH_M_NA_53_Facial',told(w))
+-- A word refused at once while an earlier character's files load has its notice.
+w=world()
+w.loading,w.answer='tachy',{false,'a cutscene plays: sbo character works again after it'}
+w.f.character('raven')
+assert(told(w)=='cutscene',told(w))
 w=world()
 w.took,w.answer,w.give_ok=true,{false,'no EVE in the world'},false
 w.f.character('tachy')
@@ -72,12 +98,12 @@ w=world()
 w.took,w.why=false,'the closet look is not one it names yet'
 local line
 ok,line=w.f.character('tachy')
-assert(not ok and line:find('not set aside') and told(w)=='closet_stuck' and #w.calls==1,
-    'A look that cannot be set aside stops the command before the wear')
+assert(not ok and line:find('not one it names yet') and told(w)=='closet_stuck' and w.gave==0,
+    'A look that cannot be set aside: she does not go on')
 w=world()
 w.worn,w.took='tachy',true -- A head-only closet look leaves the character's body on.
 w.f.character('raven')
-assert(w.calls[1]=='take' and told(w)=='on Raven; closet_aside','A closet look is set aside with a character on too')
+assert(w.calls[2]=='take' and told(w)=='on Raven; closet_aside','A closet look is set aside with a character on too')
 w=world()
 w.kept=true
 w.f.character('off')
@@ -95,7 +121,7 @@ assert(told(w)=='list Tachy, Raven, Kaya, Scarlet, Hazel, Kara, Enya, Mother Sph
 w=world()
 w.answer={false,'Use: sbo character [<name>|off|list]'}
 w.f.character('nobody')
-assert(told(w)=='use' and w.calls[1]=='nobody','A wrong word: the use line on screen, no take')
+assert(told(w)=='use' and #w.calls==1,'A wrong word: the use line on screen, no take')
 w=world()
 w.answer={true,'sbo character: tachy, on'}
 w.f.character()
@@ -118,7 +144,7 @@ local function plan(t)
     w.slot5='BS_05'
     w.f=Front.new({commands={character=function(sub) w.calls[#w.calls+1]=tostring(sub); return true,
             'EVE plays as Tachy. sbo character off gives her own look back.' end},
-        wear={worn=function() end},
+        wear={worn=function() end,loading=function() end},
         tell=function(key,...)
             assert(T.en.characters[key],key)
             local a={...}

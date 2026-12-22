@@ -523,4 +523,27 @@ do
     assert(front_o.missing==Wear.missing and slots_o.missing==Wear.missing and Wear.missing~=nil)
     assert(stores['sbo-character-face.txt'],'The face rule\'s file')
 end
+-- EVE picked (the creator's Confirm, the arrival's take) while a character's files still load: that one is taken off
+-- too. Nothing is called when none is on and none loads.
+do
+    local made,Creator,Arrival={},require('characters.ui.creator'),require('characters.arrival')
+    local creator_new,arrival_new=Creator.new,Arrival.new
+    Creator.new=function(o) if not o.title then made[#made+1]=o end; return creator_new(o) end
+    Arrival.new=function(o) made[#made+1]=o; return arrival_new(o) end
+    M=wired()
+    M.kit=kit
+    W.build.creator(M,{})
+    Creator.new,Arrival.new=creator_new,arrival_new
+    assert(#made==2)
+    local loading,offs=nil,0
+    online=true -- Today's path: a coop save takes her off through SB's equipment.
+    M.characters.worn=function() end
+    M.characters.loading=function() return loading end
+    M.characters.off=function() offs=offs+1; return true,'No character is worn.' end
+    for _,o in ipairs(made) do o.off() end
+    assert(offs==0)
+    loading='raven_47'
+    for _,o in ipairs(made) do o.off() end
+    assert(offs==2,offs)
+end
 print('characters_wiring_test ok')

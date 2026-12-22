@@ -15,7 +15,7 @@ local CH27, CH46 = 'AiK_CH27_14595', 'AiK_CH46_xSH_14462'
 local function new(o)
     o = o or {}
     return Model.new({slots = Slots, fits = Fits, installed = o.installed or function() return true end,
-        adult = o.adult, shapes = o.shapes})
+        adult = o.adult, shapes = o.shapes, owned = o.owned})
 end
 
 local function slots_of(choices, fit)
@@ -79,6 +79,24 @@ local function with_peakform(fn)
             {Slot = 'Chest', Name = 'Top', Materials = {37, 32}},
             {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9, 10}},
             {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0, 1}, Off = true}}})})
+    local good, why = pcall(fn)
+    Fits.use(nil)
+    ok(good, why)
+end
+-- SBO's curated catalogue as shipped (Scripts/closet/curated) beside a Nexus Peak Form body pf: fn runs with them.
+local function with_curated(fn)
+    local function read(name)
+        local h = assert(io.open('mod/StellarBladeOnline/Scripts/closet/curated/' .. name, 'rb'))
+        local s = h:read('a')
+        h:close()
+        return s
+    end
+    local out = CnsImport.parse(read('SBO_Curated.dekcns.json'), 'SBO_Curated.dekcns.json')
+    same(CnsImport.sidecar(read('SBO_Curated.closet.json'), 'SBO_Curated.closet.json', out.items), {}, 'sidecar')
+    local catalogue = {pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+        {Slot = 'UndergarmentTop', Name = 'Bra', Materials = {3}}}})}
+    for _, item in ipairs(out.items) do catalogue[item.UniqueFitID] = item end
+    Fits.use(catalogue)
     local good, why = pcall(fn)
     Fits.use(nil)
     ok(good, why)
@@ -243,6 +261,87 @@ local tests = {
         for _, r in ipairs(new().rows('full')) do eq(r.clear_thumbs, nil, 'no pictures: no Clear row') end
     end,
 
+    -- Closet menu game test (2026-12-20): the curated Battle Queen rows showed in the Nano Suit list with no curated
+    -- pak. A curated fit (its pack item Curated) whose mesh does not load has no row and no tile. It counts for no
+    -- region; once it loads it is listed. Another fit that does not load keeps its row, locked.
+    curated_fits_are_listed_only_while_their_mesh_loads = function()
+        local packs, rev = Fits.PACKS, Fits.REV
+        local function fit(name, slot, curated, piece)
+            return {Outfit = name, Pack = 'p', Origin = 'custom', Slot = slot, Mesh = '/Game/' .. name, Whole = true,
+                Curated = curated, Pieces = {{Slot = piece or slot, Name = name}}}
+        end
+        Fits.PACKS = {['c.suit'] = fit('Queen', 'FullOutfit', true, 'Chest'),
+            ['p.suit'] = fit('Plain', 'FullOutfit', nil, 'Chest'), ['c.glasses'] = fit('Shades', 'Glasses', true)}
+        Fits.REV = Fits.REV + 1
+        local good, why = pcall(function()
+            local loads = false
+            local m = new({installed = function() return loads end})
+            local function whole(id)
+                for _, r in ipairs(m.rows('full')) do if r.whole == id then return r end end
+            end
+            local function tile(slot, id)
+                for _, t in ipairs(m.tiles(slot, {})) do if t.fit == id then return t end end
+            end
+            eq(whole('c.suit'), nil, 'a curated suit that does not load: no row')
+            eq(tile('Chest', 'c.suit'), nil, 'nor its pieces') eq(tile('Glasses', 'c.glasses'), nil, 'nor a curated head')
+            eq(whole('p.suit').locked, true, 'another suit that does not load: its row, locked')
+            ok(tile('Chest', 'p.suit'), 'and its piece')
+            local n = m.count({'Chest', 'Glasses'}, {})
+            eq(m.any({'Glasses'}, {}), false, 'no region for a curated piece that does not load')
+            loads = true
+            ok(whole('c.suit'), 'its mesh loads: listed') ok(tile('Chest', 'c.suit')) ok(tile('Glasses', 'c.glasses'))
+            eq(m.count({'Chest', 'Glasses'}, {}), n + 2, 'and counted')
+            eq(m.any({'Glasses'}, {}), true)
+        end)
+        Fits.PACKS, Fits.REV = packs, rev + 1
+        ok(good, why)
+    end,
+
+    -- Game test of 86a9b4bcb (no curated pak): the Equipment page's first pass took 1746 ms, each curated mesh loaded
+    -- on the game thread by the list (about 80 ms a miss). With o.known a list loads nothing: a curated fit not known
+    -- yet is not listed. m.warm asks those meshes async (o.preload), then checks each (o.installed, no load then).
+    curated_fits_are_listed_by_the_known_answer_and_warmed_async = function()
+        local packs, rev = Fits.PACKS, Fits.REV
+        local function fit(name, slot, curated, piece)
+            return {Outfit = name, Pack = 'p', Origin = 'custom', Slot = slot, Mesh = '/Game/' .. name, Whole = true,
+                Curated = curated, Pieces = {{Slot = piece or slot, Name = name}}}
+        end
+        Fits.PACKS = {['c.suit'] = fit('Queen', 'FullOutfit', true, 'Chest'),
+            ['p.suit'] = fit('Plain', 'FullOutfit', nil, 'Chest'), ['c.glasses'] = fit('Shades', 'Glasses', true)}
+        Fits.REV = Fits.REV + 1
+        local good, why = pcall(function()
+            local cache, loads, asked, steps, logs = {}, {}, nil, 0, {}
+            local m = Model.new({slots = Slots, fits = Fits,
+                installed = function(id) loads[#loads + 1] = id; cache[id] = id == 'c.suit'; return cache[id] end,
+                known = function(id) return cache[id] end, log = function(line) logs[#logs + 1] = line end,
+                preload = function(paths, what)
+                    asked = {paths = paths, what = what}
+                    return function() steps = steps + 1; return steps >= 2 end
+                end})
+            local function whole(id)
+                for _, r in ipairs(m.rows('full')) do if r.whole == id then return r end end
+            end
+            local function tile(slot, id)
+                for _, t in ipairs(m.tiles(slot, {})) do if t.fit == id then return t end end
+            end
+            eq(whole('c.suit'), nil, 'not known yet: no row') eq(tile('Glasses', 'c.glasses'), nil, 'nor a tile')
+            eq(m.any({'Glasses'}, {}), false, 'nor a region')
+            ok(whole('p.suit'), 'another suit: its row')
+            eq(#loads, 0, 'a list loads no mesh')
+            eq(m.warm(), true, 'asked') same(asked, {paths = {'/Game/Shades', '/Game/Queen'},
+                what = 'closet curated meshes'})
+            eq(m.warm(), true, 'loading') eq(m.warm(), true, 'loaded') eq(#loads, 0, 'no check before the load ended')
+            local rev = m.rev
+            eq(m.warm(), false, 'checked') same(loads, {'c.glasses', 'c.suit'}, 'by id')
+            eq(m.rev, rev + 1, 'a fit listed now: the revision bumped (review of OL7d)')
+            eq(logs[#logs], 'model: 2 curated mesh(es) asked async, then checked')
+            ok(whole('c.suit'), 'its mesh loads: listed') eq(tile('Glasses', 'c.glasses'), nil, 'not loading: not listed')
+            eq(m.warm(), false, 'nothing left to ask') eq(#loads, 2) eq(m.rev, rev + 1, 'no bump with nothing checked')
+        end)
+        Fits.PACKS, Fits.REV = packs, rev + 1
+        ok(good, why)
+    end,
+
     -- Every installed pack's suit (FitMeshType Body or none, EVE's) gets a row, the hand fits with them, by name.
     every_pack_suit_gets_a_row = function()
         local file = '~mods\\P\\p.dekcns.json'
@@ -396,6 +495,37 @@ local tests = {
                 eq(t.unavailable, nil, tostring(t.fit))
             end
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
+        end)
+    end,
+    -- The curated plan's underwear rule (owner answer 3): a slot of the base body's Defaults (SBO_Eve's bra and
+    -- panty) has no None; another base body's slot keeps its None.
+    a_default_slot_of_the_base_body_has_no_none = function()
+        with_curated(function()
+            local m = new()
+            local eve = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+            eq(m.tiles('UndergarmentTop', eve)[1].none, nil, 'SBO_Eve: no None for the bra')
+            eq(m.tiles('UndergarmentBottom', eve)[1].none, nil, 'SBO_Eve: no None for the panty')
+            eq(m.tiles('Chest', eve)[1].none, true, 'SBO_Eve: Chest keeps its None')
+            eq(m.tiles('UndergarmentTop', {{fit = 'pf', slots = {'BaseBody'}}})[1].none, true, 'peakform: None')
+            eq(m.tiles('UndergarmentTop')[1].none, true, 'no look given: None')
+        end)
+    end,
+    -- The shop's hook (o.owned(fit_id, key)): a piece tile is locked while not owned; no hook: installed only.
+    a_piece_tile_is_locked_while_not_owned = function()
+        with_curated(function()
+            local eve = {{fit = 'SBO_Eve', slots = {'BaseBody'}}}
+            local function first(m)
+                for _, t in ipairs(m.tiles('Chest', eve)) do if t.fit then return t end end
+            end
+            ok(first(new()), 'a curated chest piece')
+            eq(first(new()).locked, false, 'no hook: follows installed')
+            eq(first(new({installed = function() return false end})).locked, true, 'not installed')
+            eq(first(new({owned = function() return false end})).locked, true, 'not owned')
+            local asked
+            eq(first(new({owned = function() return true end})).locked, false, 'owned')
+            local t = first(new({owned = function(id, key) asked = {id, key}; return true end}))
+            local _ = t.locked
+            eq(asked[1], t.fit, 'asked with the fit id')
         end)
     end,
     -- The Hex model: over a Base body a sidecar part of its own family is available, one of eve (the family of every

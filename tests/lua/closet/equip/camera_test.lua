@@ -1620,6 +1620,40 @@ return run('camera', {
         near(zoom(s), 0.3, 'the zoom from before the page') near(pan(s), p0, 'the pan from before')
         near(height(s), 0, 'the height from before')
     end,
+    -- Task OL8e (game test of 6cd99afb8: the wheel over the Custom list also zoomed the view): SB's zoom adds the notch
+    -- times CameraSplineMoveFactor [V Ghidra FUN_1422aa6f0]: 0 while the wheel moves our list, then SB's value again, on
+    -- a new studio and at stop too. A studio that went is not written.
+    the_wheel_over_our_list_moves_no_camera_of_sbs = function()
+        local cam, s = make()
+        local function notch(a) -- SB's zoom of one notch.
+            local was = a.TargetSplineProgress
+            a.TargetSplineProgress = math.min(1, math.max(0, 0.25 * a.CameraSplineMoveFactor + was))
+            return a.TargetSplineProgress - was
+        end
+        local a = s.actor
+        a.CameraSplineMoveFactor = 0.5
+        cam.list_wheel(false)
+        eq(notch(a), 0.125, 'off the list: SB zooms')
+        for _ = 1, 3 do cam.list_wheel(true) end
+        eq(notch(a), 0, 'over it: no zoom')
+        cam.list_wheel(false)
+        eq(a.CameraSplineMoveFactor, 0.5, "SB's value back") eq(notch(a), 0.125)
+        cam.list_wheel(true)
+        local b = studio()
+        b.GetFullName = function() return 'Class BP_Studio_GameMenu_3' end
+        b.CameraSplineMoveFactor = 0.75
+        s.actor = b; cam.list_wheel(true)
+        eq(a.CameraSplineMoveFactor, 0.5, 'the studio before has its value') eq(b.CameraSplineMoveFactor, 0)
+        cam.stop()
+        eq(b.CameraSplineMoveFactor, 0.75, 'at stop')
+        cam.list_wheel(true)
+        b.IsValid = function() return false end
+        cam.list_wheel(false)
+        eq(b.CameraSplineMoveFactor, 0, 'a studio that went is not written')
+        local said = 0
+        for _, l in ipairs(s.logs) do if l:find("camera: SB's wheel zoom", 1, true) then said = said + 1 end end
+        eq(said, 1, 'one line a Lua load')
+    end,
     -- Game check of a8ce90d99: Backspace on the Body page's Head region gave her whole body. A reset while a region
     -- frames goes back to that region's framing; its close still gives the zoom from before.
     a_reset_while_framed_goes_back_to_the_region = function()

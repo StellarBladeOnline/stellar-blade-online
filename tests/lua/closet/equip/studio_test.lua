@@ -95,7 +95,19 @@ end
 -- EarringL on Mesh_Acc1) and lists them in parts. Eyes is colour only (closet/head/wear.lua): no mesh put on, its
 -- part on the face's mesh at the wear with its eye slot 1. Each wear counted in h.wears.
 local function fake_head(w)
-    return {new = function(o)
+    -- closet/head/wear.lua's rigged slots (only with w.rigged: the checks of the named physics asset) and the game's
+    -- physics asset name for a mesh with none.
+    return {rigged = function(slot) return w.rigged == true and (slot == 'Hair' or slot == 'EarringL') end,
+        named_physics = function(path)
+            local dir, name = (path or ''):match('^(.*)/([^/]+)%.[^/]*$')
+            return dir and dir .. '/' .. name .. '_PhysicsAsset.' .. name .. '_PhysicsAsset' or nil
+        end,
+        -- The ponytail collision the game names from the body's mesh.
+        body_collision = function(body)
+            local dir, name = (body.SkeletalMesh.path or ''):match('^(.*)/([^/]+)%.[^/]*$')
+            return dir and dir .. '/' .. name .. '_PonytailPhysicsAsset.' .. name .. '_PonytailPhysicsAsset' or nil
+        end,
+        new = function(o)
         local h = {o = o, list = {}, ticks = 0, wears = 0, at = {}}
         w.head = h
         local function target(c) local a = o.her(); return a and a[o.names[SLOT_PART[c.slot]]] end
@@ -200,7 +212,8 @@ local function world(o)
         ['e.ear'] = item('e.ear', 'EarringL', EAR), ['l.suit'] = item('l.suit', 'FullOutfit', LSUIT, 'LILY'),
         ['a.suit'] = item('a.suit', 'FullOutfit', LSUIT, 'ADAM'), ['v.suit'] = item('v.suit', 'FullOutfit', SUIT,
             'EVE'), ['hp.suit'] = item('hp.suit', 'FullOutfit', SUIT), ['m.mask'] = item('m.mask', 'EarringL', EAR),
-        ['y.eyes'] = item('y.eyes', 'Eyes')})
+        ['y.eyes'] = item('y.eyes', 'Eyes'),
+        ['t.tail'] = item('t.tail', 'Ponytail', HAIR)})
     local F = require('closet.fits')
     F.get('hp.suit').HidePonytail = true -- A suit whose row hides the ponytail (the mirror's Mesh_Ponytail rule).
     F.get('m.mask').Role = 'head' -- A head fit's piece outside Face and Eyes (the mirror's Mesh_Face_Jali rule).
@@ -624,6 +637,163 @@ run('studio_test', {
             eq(w.studio.warm('p.suit'), true)
         end
         f.Materials = nil
+    end),
+    -- Game test of 8d4f40acc (19:50:46-48, SB.Earring_010): the rested row's warm found every path in memory (nothing
+    -- asked), the collector freed them before Enter and the head wear loaded them on the game thread. warmed(fit)
+    -- stays the rest's cheap check; warmed(fit, true) reads each path again: one freed drops the warm (one line), so
+    -- the next warm asks it async. A path in Dress.LATE is not asked for.
+    warmed_now_asks_again_for_an_asset_freed_since_its_warm = done(function()
+        local w = world()
+        local Studio = require('closet.equip.studio')
+        local MAT = '/Game/P/Hair_M0.Hair_M0'
+        require('closet.fits').get('h.hair').Materials = {MAT}
+        w.assets[MAT] = mesh(MAT, 1)
+        local sync, asked = {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        Studio.done_loading = function() return true end
+        w.studio.actor()
+        eq(w.studio.warm('h.hair'), true, 'all in memory: nothing asked') eq(#asked, 0)
+        eq(w.studio.warmed('h.hair', true), true, 'still in')
+        local kept = w.assets[HAIR]
+        w.assets[HAIR] = nil -- The collector freed the mesh.
+        eq(w.studio.warmed('h.hair'), true, "the rest's check reads no path")
+        eq(w.studio.warmed('h.hair', true), false, "the wear's check: freed")
+        eq(count(w, 'studio: ' .. HAIR .. ' of h.hair was freed since its warm: asked again before the wear'), 1)
+        eq(w.studio.warmed('h.hair'), false, 'the warm dropped')
+        eq(w.studio.warm('h.hair'), false) same(asked, {HAIR}, 'asked async again, alone')
+        w.assets[HAIR] = kept
+        eq(w.studio.warm('h.hair'), true) eq(w.studio.warmed('h.hair', true), true)
+        w.assets[MAT] = nil
+        require('closet.dress').LATE[MAT] = true -- Not in after its async wait.
+        eq(w.studio.warmed('h.hair', true), true, 'a path in Dress.LATE: not asked for')
+        eq(#sync, 0, 'never a synchronous load')
+        -- A named physics asset whose mesh has its own: the wear never resolves it, so it is not asked for.
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        w.rigged = true
+        w.assets[EAR].PhysicsAsset = obj('/Game/E/Own_Phys.Own_Phys')
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        eq(w.studio.warm('e.ear'), true, 'the mesh in with its own: not waited for')
+        eq(asked[#asked], NAMED, 'the named one asked')
+        eq(w.studio.warmed('e.ear', true), true, 'its mesh has its own: the named one not asked for')
+        w.assets[EAR].PhysicsAsset = nil
+        eq(w.studio.warmed('e.ear', true), false, 'its mesh has none: the named one asked again')
+        eq(#sync, 0)
+    end),
+    -- Game test of 86a9b4bcb (wear 100 ms with 'Asset loaded' twice after 'studio: warm async done' for a stock
+    -- earring): the head wear resolves a rigged slot's physics asset by the game's name when its mesh has none. The
+    -- warm asks it too. It waits for it only until the mesh is in with a physics asset of its own.
+    warm_asks_a_rigged_slots_named_physics_asset = done(function()
+        local w = world()
+        w.rigged = true
+        local Studio = require('closet.equip.studio')
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        local kept = w.assets[EAR]
+        w.assets[EAR] = nil
+        local sync, asked, loading = {}, {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p)
+            asked[#asked + 1] = p
+            if p == EAR then w.assets[p], loading[p] = kept, true end -- The named one is not in this game.
+        end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false) same(asked, {NAMED, EAR}, 'the named physics asset asked with the mesh')
+        eq(w.studio.warm('e.ear'), false, 'the mesh still loading')
+        loading[EAR] = nil
+        w.assets['/Game/E/Ear_PhysicsAsset'] = obj('/Game/E/Ear_PhysicsAsset') -- Its package in: still loading.
+        eq(w.studio.warm('e.ear'), false, 'the mesh in with no physics asset: the named one waited for')
+        kept.PhysicsAsset = obj('/Game/E/Own_Phys.Own_Phys')
+        eq(w.studio.warm('e.ear'), true, 'the mesh has its own: not waited for') eq(#sync, 0, 'no synchronous load')
+        kept.PhysicsAsset = nil
+        w.rigged = false
+        eq(w.studio.warm('h.hair'), true) eq(w.studio.warm('e.ear'), true, 'not rigged: nothing named asked')
+        eq(#asked, 2)
+    end),
+    -- Game test of c41225318 (three stock earrings wore 1.0 s after the click, each named physics asset 'not in
+    -- after 1.0 s'): a named physics asset with no package once the mesh this warm asked is in with none of its own
+    -- goes to Dress.LATE at once (with Studio.NAMED_NO_WAIT). No later warm waits for it. Never a load on the game
+    -- thread. Review of OL7i: off (the default), it waits ASYNC_WAIT as before.
+    warm_ends_once_a_named_physics_asset_has_no_package_after_its_mesh = done(function()
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        local w = world()
+        w.rigged = true
+        local Studio = require('closet.equip.studio')
+        eq(Studio.NAMED_NO_WAIT, false, 'off by default')
+        local kept, loading = w.assets[EAR], {}
+        w.assets[EAR] = nil
+        Studio.load_async = function(p) if p == EAR then w.assets[p], loading[p] = kept, true end end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false)
+        loading[EAR] = nil
+        eq(w.studio.warm('e.ear'), false, 'off: the named one with no package waited for')
+        eq(require('closet.dress').LATE[NAMED], nil)
+        eq(count(w, 'has no package once its mesh is in'), 0)
+        w.now = w.now + Studio.ASYNC_WAIT * 2
+        eq(w.studio.warm('e.ear'), true, 'off: after its wait')
+        w = world()
+        w.rigged = true
+        local Dress
+        Studio, Dress = require('closet.equip.studio'), require('closet.dress')
+        Studio.NAMED_NO_WAIT = true
+        kept = w.assets[EAR]
+        w.assets[EAR] = nil
+        local sync, asked = {}, {}
+        loading = {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p)
+            asked[#asked + 1] = p
+            if p == EAR then w.assets[p], loading[p] = kept, true end -- The named one is not in this game.
+        end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false) same(asked, {NAMED, EAR})
+        eq(w.studio.warm('e.ear'), false, 'the mesh still loading') eq(Dress.LATE[NAMED], nil)
+        loading[EAR] = nil
+        eq(w.studio.warm('e.ear'), true, 'the mesh in with none of its own, no package of the named one: no wait')
+        eq(Dress.LATE[NAMED], true, 'kept in Dress.LATE') eq(Dress.GONE[NAMED], nil, 'never kept as not in this game')
+        eq(count(w, ('studio: the named physics asset %s has no package once its mesh is in: Dress.LATE'):format(NAMED)),
+            1)
+        eq(#sync, 0, 'no load on the game thread')
+        -- Another fit with that mesh: its mesh in memory, not asked; the named one in Dress.LATE is not waited for.
+        eq(w.studio.warm('m.mask'), true, 'a later warm: no wait') same(asked, {NAMED, EAR, NAMED})
+        eq(#sync, 0)
+    end),
+    -- A mesh this warm did not ask (in memory already): the named one with no package waits for ASYNC_WAIT as before,
+    -- Studio.NAMED_NO_WAIT on.
+    warm_waits_for_a_named_physics_asset_when_its_mesh_was_not_asked = done(function()
+        local w = world()
+        w.rigged = true
+        local Studio, Dress = require('closet.equip.studio'), require('closet.dress')
+        Studio.NAMED_NO_WAIT = true
+        local NAMED = '/Game/E/Ear_PhysicsAsset.Ear_PhysicsAsset'
+        local asked = {}
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        Studio.done_loading = function() return true end
+        w.studio.actor()
+        eq(w.studio.warm('e.ear'), false) same(asked, {NAMED}, 'the mesh in: only the named one asked')
+        eq(w.studio.warm('e.ear'), false, 'its mesh not asked: waited for') eq(Dress.LATE[NAMED], nil)
+        w.now = w.now + Studio.ASYNC_WAIT * 2
+        eq(w.studio.warm('e.ear'), true, 'after its wait: late') eq(Dress.LATE[NAMED], true)
+    end),
+    -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms: the body's ponytail collision loaded on the game thread):
+    -- the warm of a ponytail fit asks the collision the game names from the studio body's mesh; a pack hair's warm
+    -- does not (its wear hides the ponytail).
+    warm_asks_the_bodys_ponytail_collision = done(function()
+        local w = world()
+        local Studio = require('closet.equip.studio')
+        local COLLISION = '/Game/Art/Character/PC/CH_P_EVE_29/CH_P_EVE_29_PonytailPhysicsAsset.'
+            .. 'CH_P_EVE_29_PonytailPhysicsAsset'
+        local asked, sync = {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p) asked[#asked + 1] = p end
+        Studio.done_loading = function() return true end
+        w.studio.actor()
+        eq(w.studio.warm('t.tail'), false) same(asked, {COLLISION}, 'the body collision asked, the mesh in')
+        w.assets[COLLISION] = obj(COLLISION)
+        eq(w.studio.warm('t.tail'), true, 'in: the warm ends') eq(#sync, 0, 'no synchronous load')
+        eq(w.studio.warm('h.hair'), true) eq(#asked, 1, 'a pack hair: no collision asked')
     end),
     warm_falls_back_when_the_async_load_raises = done(function()
         local w = world()
@@ -2251,5 +2421,86 @@ run('studio_test', {
         sb(STOCK1) sb(STAR) sb(STOCK1)
         eq(path(w.s1.MeshBody), STOCK1)
         Fits.PACKS['SB.BS_01'] = nil; Fits.REV = Fits.REV + 1
+    end),
+    -- Game test of 5f30b9edc (UE4SS-ol8e.log 22:50:55.080 and 22:55:32.856): Black Kunoichi (a stock suit SB does not
+    -- own, worn by the closet) was read as SB's own suit while our dress wore it. A pack's outfit made on Planet Diving's
+    -- mesh made SB's real suit count as ours. On SB's row EVE then showed Black Kunoichi, which nobody had picked.
+    a_stock_suit_we_wore_is_never_sbs_own = done(function()
+        local KUNOICHI = '/Game/Art/Character/PC/CH_P_EVE_16/CH_P_EVE_16.CH_P_EVE_16'
+        local PEARL = '/Game/Art/Character/PC/CH_P_EVE_35/CH_P_EVE_35.CH_P_EVE_35'
+        local Fits
+        local function shop(on_sbs_mesh)
+            local w = world()
+            Fits = require('closet.fits')
+            local function stock(id, p)
+                w.assets[p] = mesh(p, 4)
+                local s = {} for k, v in pairs(Fits.PACKS['p.suit']) do s[k] = v end
+                s.Mesh, s.UniqueFitID, s.Origin = p, id, 'original'
+                Fits.PACKS[id] = s
+            end
+            stock('SB.BS_08', KUNOICHI) stock('SB.BS_19', PEARL) stock('SB.BS_03', SB_SUIT)
+            if on_sbs_mesh then Fits.PACKS['p.suit'].Mesh = SB_SUIT end -- A pack's outfit on Planet Diving's mesh.
+            Fits.REV = Fits.REV + 1
+            w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] -- SB's own suit.
+            return w
+        end
+        local function wear(w, fit) ok(w.studio.show(fit and {{fit = fit}} or nil)) w.studio.tick() w.studio.tick() end
+        for _, on_sbs_mesh in ipairs({false, true}) do
+            local tag = on_sbs_mesh and "a pack outfit on SB's mesh: " or 'no pack: '
+            local w = shop(on_sbs_mesh)
+            wear(w, 'SB.BS_08') eq(path(w.s1.MeshBody), KUNOICHI, tag .. 'Black Kunoichi worn')
+            wear(w) eq(path(w.s1.MeshBody), SB_SUIT, tag .. "off: SB's own suit")
+            wear(w, 'SB.BS_19') eq(path(w.s1.MeshBody), PEARL, tag .. 'Black Pearl worn')
+            -- The menu closed and opened: the dress made again over a studio that still wears Black Pearl.
+            w.studio.forget()
+            wear(w, 'SB.BS_19') wear(w)
+            eq(path(w.s1.MeshBody), SB_SUIT, tag .. "after a reopen SB's row shows SB's own suit")
+            -- SB's own preview of a suit we wore before is SB's.
+            w.s1.MeshBody.SkeletalMesh = w.assets[KUNOICHI]
+            w.studio.tick() eq(path(w.s1.MeshBody), KUNOICHI, tag .. "SB's own move stays")
+            -- Task OL8h: the closet left Black Pearl on the studio, the next menu's studio is a new one and SB put
+            -- Black Pearl on it itself: SB's own suit, never swapped for the one SB wore before. We wear our
+            -- hair over it.
+            wear(w, 'SB.BS_19') w.studio.forget()
+            local s2 = actor(w, 'BP_Studio_GameMenu_9')
+            s2.MeshBody.SkeletalMesh = w.assets[PEARL]
+            w.found = s2
+            wear(w, 'h.hair')
+            eq(path(s2.MeshBody), PEARL, tag .. "SB's own Black Pearl on a new studio stays")
+            w.found = w.s1
+            w.studio.forget() w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] wear(w)
+            -- A pack outfit on SB's mesh taken off: SB's suit, no write a tick.
+            if on_sbs_mesh then
+                w.s1.MeshBody.SkeletalMesh = w.assets[SB_SUIT] w.studio.tick()
+                wear(w, 'p.suit') wear(w)
+                eq(path(w.s1.MeshBody), SB_SUIT, tag .. 'its own look off')
+                local sets = #w.sets
+                w.studio.tick() eq(#w.sets, sets, tag .. 'no write a tick')
+            end
+        end
+    end),
+    -- Task OL6: an Online look shown here with a suit's variant ({fit, variant}: closet_studio_look's) wears that
+    -- variant on the studio alone. It is never chosen in Fits: world EVE's own variant stays (the options file too).
+    a_previewed_variant_never_changes_eves_own = done(function()
+        local V2 = '/Game/P/V2.V2'
+        local w = world()
+        w.assets[V2] = mesh(V2, 4)
+        local Fits = require('closet.fits')
+        local two = item('p.two', 'FullOutfit', SUIT)
+        two.Variants[2] = {Mesh = V2, HiddenMats = {}}
+        Fits.ITEMS['p.two'] = two
+        Fits.PACKS['p.two'] = Fits.pack(two, 1)
+        local eves = Fits.PACKS['p.two']
+        ok(w.studio.show({{fit = 'p.two', variant = 2}})) w.studio.tick()
+        eq(path(w.s1.MeshBody), V2, 'the preview in its variant')
+        ok(rawequal(Fits.PACKS['p.two'], eves), "EVE's own fit stays") eq(Fits.PACKS['p.two'].Variant, 1)
+        eq(Fits.CHOSEN['p.two'], nil, 'no variant chosen')
+        w.studio.tick()
+        eq(count(w, 'pieces of p.two'), 1, 'worn once: the preview fit is one table')
+        ok(w.studio.show({{fit = 'p.two', variant = 1}})) w.studio.tick()
+        eq(path(w.s1.MeshBody), SUIT, 'variant 1 asked: worn')
+        ok(w.studio.show({{fit = 'p.two', variant = 2}})) w.studio.tick()
+        ok(w.studio.show({{fit = 'p.two'}})) w.studio.tick()
+        eq(path(w.s1.MeshBody), SUIT, "no variant named: EVE's own")
     end),
 })

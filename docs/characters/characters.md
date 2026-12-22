@@ -79,7 +79,7 @@ Three files beside `sbo-settings.txt` belong to this:
 
 | Word | Does |
 | --- | --- |
-| `sbo character <id>` | Puts that character on EVE. A Stellar Closet look is set aside first. It comes back at `sbo character off` |
+| `sbo character <id>` | Puts that character on EVE. A Stellar Closet look is set aside. It comes back at `sbo character off` |
 | `sbo character <id> mix` | In Online only: the same, with EVE's suit materials kept on the character's body |
 | `sbo character off` | Gives EVE her own look back. On a coop save the game equips the suit she wore before |
 | `sbo character list` | Names the 18 ids with their names |
@@ -100,6 +100,12 @@ until the next `sbo character <id>`. EVE's own body back, at the end of Tachy Mo
 of a coop save are [above](#on-a-coop-save).
 
 A row that keeps the character's own size changes how EVE's clips scale her bones while it is worn.
+
+A character's files that are not in memory load in the background (`characters/load.lua`). EVE keeps the look she has,
+a Stellar Closet look too, until all of them are in. Then the character goes on in one frame and her notice shows. A
+file that is not in after 3 s is loaded in the frame of the change. If it is not on the PC, the notice says so. A
+cutscene or a map load that starts meanwhile delays the character. `sbo character status` says `loading` meanwhile.
+`sbo character off` or another character ends the wait.
 
 SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
 of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. Under
@@ -163,6 +169,14 @@ An asset that is not loaded after 1 s is late. The game thread never loads it. A
 with no cut: her own outfit in Coop. A character with a late asset is not previewed, so the last look stays. A late neck
 band or skin material is left out. The next preview that needs the asset asks for it again. When the background load
 cannot be used, every asset is loaded in its frame.
+
+Raven in EVE's outfits is a set of tries for tests. `sbo character raven_47` puts her in the Cyber Bunny. The ids and
+the game's names are in `characters/raven.lua` (133 rows). The list, the creator and the title do not show them. A row
+wears the game's own suit mesh with that suit's physics asset. The pak `zSBO_RavenTest_P2_P` holds her head fitted to
+EVE's neck ring, a second one without hair for the suits that bring their own hair or a closed head, and her skin
+for each of EVE's skin materials. Her neck has EVE's width in these rows. Her hair does not move. The suit's mesh is
+one EVE can wear herself, so her face or her skin on the suit tells that the row is on. When the game puts that same
+suit on, her skin goes on again.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
@@ -314,7 +328,9 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
 | `mod/StellarBladeOnline/Scripts/characters/skins.lua` | Lily's skin maps: per group of her rows, each EVE skin material with its MIC (written by `tools/characters/skinbake.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/cuts.lua` | Lily's cut of each of EVE's suits, per skin group (written by `tools/characters/cuts_table.py`) |
+| `mod/StellarBladeOnline/Scripts/characters/raven.lua` | Raven in EVE's outfits: per suit its mesh, physics asset and skin slots, then EVE's skin materials with Raven's MICs |
 | `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components in Online, kept in `sbo-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/load.lua` | A character's files loaded off the game thread |
 | `mod/StellarBladeOnline/Scripts/characters/face.lua` | On a coop save: the character's face, hair and neck band once the game dressed her body, EVE's own given back after it, kept in `sbo-character-face.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/rows/` | The characters' items: their rows asked at the title on the coop save files (`rows.lua`), the list (`list.lua`, written by `tools/characters/rows/gen.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/sb.lua` | What the game says of the items: her Nano Suit, the items she holds, the DLC condition of each |
@@ -329,7 +345,7 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), `character_stage_off` (a closet look goes off that follower: the stage shows what is under it in the same call), `character_stage_beside` (the paths of the neck band and skin materials that go beside a closet look on that follower), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (a character whose files are in now goes on, EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), `character_stage_off` (a closet look goes off that follower: the stage shows what is under it in the same call), `character_stage_beside` (the paths of the neck band and skin materials that go beside a closet look on that follower), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |

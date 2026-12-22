@@ -616,10 +616,10 @@ return {
     closet={
         -- The Equipment page's rows (closet/equip/rows.lua): the closet's own sorts after
         -- SB's (Custom: only the custom outfits; Stock: only the base-game suits), Reset, the preview picture rows and
-        -- the suffix of a stock row SB does not own.
+        -- the suffix of a stock row SB does not own. no_favs: an empty Favorites page; no_custom: the empty Custom sort.
         equip={no_open='Open the pause menu: Stellar Closet is on its Equipment tab.',
             sorts={custom='Custom',stock='Stock',sb='Default',fav='Favorites'},
-            reset='Reset Stellar Closet',no_favs='No favourites yet.',make_thumbs='Make preview pictures',clear_thumbs='Clear preview pictures',stock='(preview only)',
+            reset='Reset Stellar Closet',no_favs='No favourites yet.',no_custom='No custom outfits to show.',make_thumbs='Make preview pictures',clear_thumbs='Clear preview pictures',stock='(preview only)',
             -- The closet's pages on the Equipment page (closet/equip/page_model.lua).
             global='Global colours',no_tint='This stock outfit has no tint parameter on the body material.',wear='Wear',rename='Rename',delete='Delete',name='Name',
             save='Save',yes='Yes',no='No',

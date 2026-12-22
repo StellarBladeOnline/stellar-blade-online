@@ -613,7 +613,7 @@ ch={ticks=0,stops=0,swords=0}
 package.loaded['characters.wear']={new=function(o)
     ch.o=o
     return {put=function(id) return true,'ch put '..id end,off=function() return true,'ch off' end,
-        status=function() return true,'ch status' end,worn=function() end,
+        status=function() return true,'ch status' end,loading=function() end,worn=function() end,
         tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end,frame=function() end,
         sword=function() ch.swords=ch.swords+1 end}
 end}
@@ -655,6 +655,7 @@ package.loaded['closet.options']={FILE='sbo-closet-options.txt',USE='Use: sbo cl
     return {tick=function() op.ticks=op.ticks+1 end,stop=function() op.stops=op.stops+1 end,
         toggles=function() return {} end,variant=function() return 1 end,get=function() end,
         set=function() return true,'op set' end,set_variant=function() return true,'op variant' end,
+        hold_variant=function() return true,'op held' end,release=function() end,kept_variant=function() return 1 end,
         reset=function() return true,'op reset' end,off=function() return true,'op off' end,
         painter=function() return function() return 0 end,{} end}
 end}
@@ -1249,8 +1250,8 @@ nk={bits=0,missing=false}
 -- The native part's Up and Down arrow presses: sbo_navpress hands back answer of its 290 arguments (2 + up + 17 *
 -- down; 1 not in front or no subclass); missing: an older DLL without it.
 np={answer=2,missing=false}
--- The native part's left mouse button presses: sbo_clicks hands back answer of its 18 arguments (2 + the presses; 1
--- not in front or no subclass); missing: an older DLL without it.
+-- The native part's left mouse button presses: sbo_clicks hands back answer of its 290 arguments (2 + the presses + 17
+-- * the double clicks; 1 not in front or no subclass); missing: an older DLL without it.
 lc={answer=2,missing=false}
 -- sbo_navdrop (1 argument, answers 1): drops counts its calls; missing: an older DLL without it.
 nd={drops=0,missing=false}
@@ -1389,7 +1390,7 @@ function load_main(with_native,no_folder,source)
         if name=='sbo_clicks' then
             if lc.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==18,'sbo_clicks: 18 arguments, the most it hands back')
+                assert(select('#',...)==290,'sbo_clicks: 290 arguments, the most it hands back')
                 return table.unpack({...},1,lc.answer)
             end
         end

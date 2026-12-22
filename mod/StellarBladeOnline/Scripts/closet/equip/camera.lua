@@ -410,6 +410,22 @@ function Cam.new(o)
             log("camera: SB's studio sequences not kept out of our whole-body view: "..tostring(why))
         end
     end
+    -- Task OL8e (game test of 6cd99afb8: the wheel over the Custom list scrolled it and zoomed the view). SB zooms: with
+    -- one of its lists open (state +0x1e8 == 2) and no pad read, FUN_141dbe790 hands the wheel axis (+0x420 of the input
+    -- singleton) to FUN_1422aa6f0, which adds it times the studio's CameraSplineMoveFactor (float +0x2f0) to
+    -- TargetSplineProgress (+0x810) [V Ghidra 26123051]. SB's ListView keeps a notch from that axis, ours takes no
+    -- hit. So the factor is 0 while the wheel moves our list, then SB's value again.
+    -- shortcut: a Lua reload in that hold leaves 0 on this studio, the next studio has SB's value again.
+    local zoom_out,zoom_said=nil,false -- {a, full, v} while SB's factor is off the studio a.
+    local function let_zoom()
+        local z=zoom_out
+        if not z then return end
+        zoom_out=nil
+        local ran,why=pcall(function()
+            if U.valid(z.a) and full(z.a)==z.full then z.a.CameraSplineMoveFactor=z.v end
+        end)
+        if not ran then fail(why) end
+    end
     -- The fallback: SB's playing studio sequences stopped (ctx: the studio actor); the first stop of a hold logs
     -- them and the probe a PROBE_T s later.
     local function stop_seqs(ctx)
@@ -930,9 +946,9 @@ function Cam.new(o)
     -- camera mode too (on a list they are SB's: a click, its scroll). Measured in game (f_cam 0.5-0.6 KB a pass
     -- idle on a region page, its pointer read each frame): top may be a function answering it, asked only when the
     -- left mouse button is held or the wheel turned.
-    -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
-    -- (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns (X) and zooms (Y, up in) as
-    -- in the camera mode (Schizo 5 Dec 2026: the camera could not be moved there), the triggers zoom nothing.
+    -- view: Make preview: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
+    -- (a region page, where LT and RT page the list or step Mix and Match's region): the stick turns (X) and zooms
+    -- (Y, up in) as in the camera mode (Schizo 5 Dec 2026: the camera could not be moved there), the triggers nothing.
     local function truth(v) if type(v)=='function' then return v()==true end return v and true or false end
     function self.tick(dt,top,view,list)
         listing=list==true
@@ -1043,6 +1059,24 @@ function Cam.new(o)
     end
     function self.mode() return on end
     function self.wheel() return wheel_n end
+    -- on: the wheel moves our list, so SB's zoom takes no notch (let_zoom's note). Called every pass.
+    function self.list_wheel(on)
+        if not on then return let_zoom() end
+        local ran,why=pcall(function()
+            local s=studio()
+            if not s or zoom_out and zoom_out.full==s.full then return end
+            let_zoom() -- Another studio's.
+            local v=s.a.CameraSplineMoveFactor
+            if type(v)~='number' or v==0 then return end
+            zoom_out={a=s.a,full=s.full,v=v}
+            s.a.CameraSplineMoveFactor=0
+            if not zoom_said then
+                zoom_said=true
+                log(("camera: SB's wheel zoom (CameraSplineMoveFactor %g) off while the wheel moves our list"):format(v))
+            end
+        end)
+        if not ran then fail(why) end
+    end
     function self.toggle() set_mode(not on); return on end
     -- Zoom and yaw 0, the carrier back on its base and re-posed by the nudge (even with no offset of ours). In the
     -- camera mode the lighting too: SB's own lights at SB's place (game, x1, spin 0, lift 0), the file written.
@@ -1252,6 +1286,7 @@ function Cam.new(o)
         carrier_said,probe_t=false,nil
         top_hold,top_at,top_moved=false,nil,false
         let_seqs()
+        let_zoom()
         at=nil -- Read again next time: SB's values are back.
         px,py=nil,nil
     end

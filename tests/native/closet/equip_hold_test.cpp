@@ -37,6 +37,17 @@ int main() {
   assert(decide(Hold::pick, true, Action::other) == Verdict::pass);
   assert(decide(Hold::pick, true, Action::game_menu) == Verdict::pass);
   static_assert(static_cast<int>(Hold::pick) == 3);
+  // pick on SB's own list (the Equipment logic, sb_pages): the triggers reach SB, which pages its list with our rows in
+  // it. None is counted, so no press acts twice. Confirm stays kept. The other levels are the same on both logics.
+  assert(decide(Hold::pick, true, Action::left_trigger, true) == Verdict::pass);
+  assert(decide(Hold::pick, true, Action::right_trigger, true) == Verdict::pass);
+  assert(decide(Hold::pick, true, Action::confirm, true) == Verdict::held);
+  assert(decide(Hold::pick, true, Action::cancel, true) == Verdict::pass);
+  assert(page_dir(decide(Hold::pick, true, Action::left_trigger, true), Action::left_trigger, 0) == 0);
+  assert(page_dir(decide(Hold::pick, true, Action::right_trigger, true), Action::right_trigger, 0) == 0);
+  for (Hold h : {Hold::off, Hold::all, Hold::camera})
+    for (Action a : actions)
+      assert(decide(h, true, a, true) == decide(h, true, a));
   // off: everything reaches SB.
   for (Action a : actions)
     assert(decide(Hold::off, true, a) == Verdict::pass);
@@ -112,6 +123,45 @@ int main() {
   pg.add(1);
   pg.add(0);
   assert(pg.read() == 2 + 17 * 1 && pg.read() == 0);
+  // The keys 1 (L2) and 3 (R2) from the game window's messages: a first WM_KEYDOWN counts, a held key's repeats (lParam
+  // bit 30) and other keys do not.
+  constexpr int64_t kRepeat = int64_t{1} << 30;
+  assert(page_key('1', 0) == -1 && page_key('3', 0) == 1);
+  assert(page_key('1', kRepeat) == 0 && page_key('3', kRepeat | 1) == 0);
+  assert(page_key('2', 0) == 0 && page_key(0x26, 0) == 0);
+  // Over SB's grid (state 1) no trigger event follows the key: it counts by itself. Over SB's open list (state 2) SB's
+  // own event of the same press follows: one press. The pad's event has no key before it: it counts.
+  constexpr uint64_t kSecond = 1000000;
+  PagePresses pk;
+  pk.key(-1, kSecond); // Off: not counted.
+  assert(pk.read() == 0);
+  pk.hold(true);
+  pk.key(-1, kSecond);
+  assert(pk.read() == 1);
+  pk.key(1, 3 * kSecond);
+  pk.event(1, 3 * kSecond + 16000); // The key's own event, a frame later.
+  assert(pk.read() == 17);
+  pk.event(1, 3 * kSecond + 20000); // The pad.
+  assert(pk.read() == 17);
+  // The event after the count was read, and two fast presses whose events come together: once each.
+  pk.key(-1, 5 * kSecond);
+  assert(pk.read() == 1);
+  pk.key(-1, 5 * kSecond + 100000);
+  pk.event(-1, 5 * kSecond + 110000);
+  pk.event(-1, 5 * kSecond + 110000);
+  assert(pk.read() == 1 && pk.read() == 0);
+  // A key whose event never came pairs with no later press of the pad; the other direction neither.
+  pk.key(-1, 8 * kSecond);
+  assert(pk.read() == 1);
+  pk.event(1, 8 * kSecond + 1000);
+  assert(pk.read() == 17);
+  pk.event(-1, 8 * kSecond + kKeyPairUs + 1);
+  assert(pk.read() == 1);
+  // A level change forgets the key too.
+  pk.key(-1, 9 * kSecond);
+  pk.hold(true);
+  pk.event(-1, 9 * kSecond + 1000);
+  assert(pk.read() == 1);
   for (int i = 0; i < 20; ++i)
     pg.add(1);
   assert(pg.read() == 17 * 16 && pg.read() == 17 * 4 && pg.read() == 0);

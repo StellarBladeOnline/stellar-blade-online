@@ -5,7 +5,7 @@
 -- tests/lua/online/entry/look/look_test.lua gives it a fake of this file). Read on build 26123051 (2026-12-15):
 -- - SB's music plays through SoundClasses under /Game/Sound/SoundAsset/SoundClass/ (BGM, BGM_SYSTEM, ...).
 --   mute is online.entry's copy of online/modes/sp/legacy/main.lua's rlBgmBus (a SoundMix with each music class at
---   volume 0, pushed on the world), with the classes found once a Lua load by one FindAllOf('SoundClass') and its
+--   volume 0, pushed on the world), with the classes found once a title visit by one FindAllOf('SoundClass') and its
 --   rlIsMusicClass name rule (BGM or BGM_*, any case) in place of 28 StaticFindObject calls.
 -- - Every object found is cached while it is valid (idle_test counts the lookups).
 -- - The wave plays as a 2D sound (UGameplayStatics::CreateSound2D, then UAudioComponent::FadeIn), as
@@ -51,7 +51,10 @@ function E.asset(path)
     return ok and valid(got) or nil
 end
 
-local mix,classes=nil,nil
+-- RF_Public; EInternalObjectFlags::RootSet, as fight/bosses/tendril.lua. The audio thread reads the mix after the push.
+-- A mix the collector took at a world change crashed it there (2026-12-21: FUN_144027b30's copy of the list at +0x70).
+local PUBLIC,ROOT_SET=0x1,0x40000000
+local mix=nil
 function E.mute(on)
     local gs,world=statics(),pc()
     if not on then
@@ -62,17 +65,14 @@ function E.mute(on)
         local cls=assert(kept('mixclass',function() return StaticFindObject('/Script/Engine.SoundMix') end),
             'no SoundMix class')
         local outer=assert(valid(FindFirstOf('GameInstance')),'no GameInstance')
-        mix=assert(valid(StaticConstructObject(cls,outer,FName('SBO_TitleMute_'..tostring(os.time())))),'no SoundMix')
+        mix=assert(valid(StaticConstructObject(cls,outer,FName('SBO_TitleMute_'..tostring(os.time())),PUBLIC,ROOT_SET)),
+            'no SoundMix')
         mix.Duration=-1 mix.FadeInTime=0 mix.FadeOutTime=0 mix.InitialDelay=0
-        classes=nil
     end
-    if not classes then
-        classes={}
-        for _,sc in ipairs(FindAllOf('SoundClass') or {}) do
-            if valid(sc) and E.music_class(sc:GetFName():ToString()) then
-                gs:SetSoundMixClassOverride(world,mix,sc,0.0,1.0,0.0,false)
-                classes[#classes+1]=sc
-            end
+    -- Each visit: the mix stays, a class SB loaded again since is another object.
+    for _,sc in ipairs(FindAllOf('SoundClass') or {}) do
+        if valid(sc) and E.music_class(sc:GetFName():ToString()) then
+            gs:SetSoundMixClassOverride(world,mix,sc,0.0,1.0,0.0,false)
         end
     end
     gs:PushSoundMixModifier(world,mix)

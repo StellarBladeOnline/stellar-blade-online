@@ -38,14 +38,19 @@
 namespace sbo::equip_hold {
 
 // Lua's level: SB gets every action, none but the pause key (a closet page where Lua takes Back), none of the two
-// triggers and Cancel (the closet camera: SB's page keys and Back), or none of Confirm and the two triggers (our row
-// or tile under the cursor: SB's Back still leaves its list or the salon).
+// triggers and Cancel (the closet camera: SB's page keys and Back), or no Confirm (our row or tile under the cursor:
+// SB's Back still leaves its list or the salon) and in the Hair Salon neither trigger (its dyes).
 enum class Hold : uint8_t { off = 0, all = 1, camera = 2, pick = 3 };
 enum class Action : uint8_t { game_menu, left_trigger, right_trigger, cancel, confirm, face_top, other };
 enum class Verdict : uint8_t { pass, held };
 
-// on: false after sbo off, when everything reaches SB.
-constexpr Verdict decide(Hold h, bool on, Action a) {
+// on: false after sbo off, when everything reaches SB. sb_pages: the call is the Equipment logic's, where the triggers
+// page SB's own list (in the Hair Salon they are the dyes). There pick leaves them to SB: our rows are items of SB's
+// ListView and SB's page jump reads that view only. FUN_1424dfbf0 (UI message 0x14 at 0x1424dfe13, 0x15 at 0x1424dfe4d)
+// moves the selection by the step of FUN_142531160, the rows that fit the view, clamps it to the list's first or last
+// row that is no blank (FUN_142530510) and scrolls it into view (FUN_142531880). So SB's step and selection rule hold
+// on our rows too. A press acts once: nothing is counted for Lua.
+constexpr Verdict decide(Hold h, bool on, Action a, bool sb_pages = false) {
   if (!on || a == Action::game_menu)
     return Verdict::pass;
   if (h == Hold::all)
@@ -53,7 +58,7 @@ constexpr Verdict decide(Hold h, bool on, Action a) {
   const bool trigger = a == Action::left_trigger || a == Action::right_trigger;
   if (h == Hold::camera && (trigger || a == Action::cancel))
     return Verdict::held;
-  if (h == Hold::pick && (trigger || a == Action::confirm))
+  if (h == Hold::pick && ((trigger && !sb_pages) || a == Action::confirm))
     return Verdict::held;
   return Verdict::pass;
 }
@@ -85,23 +90,62 @@ struct TopPresses {
 };
 
 // The page presses: on the closet's own lists (the Custom sort, a region page: level all) SB's L2 and R2 page jumps
-// are kept from SB, as SB's own would page its hidden list. State 2 of the Equipment logic binds UI_LeftTrigger to FUN_141db73d0 and
-// UI_RightTrigger to FUN_141db74f0 (FUN_141db0f80); they send SB's list the UI message 0x14 (FUN_141fd2c40, page up)
-// and 0x15 (FUN_141fd2d60, page down). A kept trigger press (phase 0, as the dispatcher acts only then) is counted for
-// Lua, which pages its own list: -1 L2 (up), +1 R2 (down), 0 anything else.
+// are kept from SB, as SB's own would page its hidden list. State 2 of the Equipment logic binds UI_LeftTrigger to
+// FUN_141db73d0 and UI_RightTrigger to FUN_141db74f0 (FUN_141db0f80); they send SB's list the UI message 0x14
+// (FUN_141fd2c40, page up) and 0x15 (FUN_141fd2d60, page down). A kept trigger press (phase 0, as the dispatcher acts
+// only then) is counted for Lua, which pages its own list: -1 L2 (up), +1 R2 (down), 0 anything else.
 constexpr int page_dir(Verdict v, Action a, int32_t phase) {
   if (v != Verdict::held || phase != 0)
     return 0;
   return a == Action::left_trigger ? -1 : a == Action::right_trigger ? 1 : 0;
 }
+// The keys 1 and 3, SB's L2 and R2 on the keyboard, from the game window's messages (closet/wheel_game.inc). A region
+// page lies over SB's grid, where no trigger event reaches the logic: only state 2's enter FUN_141db6090 registers
+// UI_LeftTrigger (0x141db613b) and UI_RightTrigger (0x141db6185) and its exit FUN_141db6680 takes them off. The page's
+// open FUN_141db48e0 registers Confirm, Cancel and two face buttons only (0x141db4af6 to 0x141db4bdf). vk: a
+// WM_KEYDOWN's virtual-key code, lparam its LPARAM (bit 30: a held key's repeat, no press). At every level: on SB's own
+// list SB pages and moves its selection, which Lua reads again only after input (closet/equip/list.lua's selected), so
+// the count tells it there was some. Else the level would stay the one of the row before.
+// shortcut: SB's default keys, a page key the player moved is not counted. Read SB's bindings when that is asked for.
+constexpr int page_key(int vk, int64_t lparam) {
+  if ((lparam >> 30) & 1)
+    return 0;
+  return vk == '1' ? -1 : vk == '3' ? 1 : 0;
+}
+// us after a key in which SB's trigger event of the same direction is that key's own: the message comes first, SB's
+// action after it in the same frame or a next one (inferred, no time was measured). A pad press this soon after the key
+// is lost.
+constexpr uint64_t kKeyPairUs = 250000;
 // Read as up + 17 * down, each 0 to kTopRead (the rest kept for the next read). Counted only while on (a level set);
-// hold drops the count, as TopPresses.
+// hold drops the count, as TopPresses. A press counts once: over SB's open list a key comes as the key and as SB's
+// trigger event. now: clock_us.
 struct PagePresses {
   int up = 0, down = 0;
   bool on = false;
+  struct Keys { // The keys of one direction whose event has not come.
+    int n = 0;
+    uint64_t at = 0;
+  } up_keys, down_keys;
   void hold(bool v) {
     on = v;
     up = down = 0;
+    up_keys = down_keys = {};
+  }
+  void key(int dir, uint64_t now) {
+    if (!on || !dir)
+      return;
+    add(dir);
+    Keys &k = dir < 0 ? up_keys : down_keys;
+    k.n = now - k.at < kKeyPairUs ? k.n + 1 : 1;
+    k.at = now;
+  }
+  void event(int dir, uint64_t now) {
+    Keys &k = dir < 0 ? up_keys : down_keys;
+    if (dir && k.n > 0 && now - k.at < kKeyPairUs) {
+      --k.n;
+      return;
+    }
+    add(dir);
   }
   void add(int dir) {
     if (!on)
@@ -199,8 +243,10 @@ constexpr uint64_t kGameMenu = 0x146f52f38;     // The FName global of UI_GameMe
 constexpr uint64_t kLeftTrigger = 0x146f52ee8;  // The FName global of UI_LeftTrigger (FUN_14076edf0 fills it).
 constexpr uint64_t kRightTrigger = 0x146f52ef0; // The FName global of UI_RightTrigger (FUN_14076eea0 fills it).
 constexpr uint64_t kFaceTop = 0x146f52eb8;      // The FName global of UI_FaceButton_Top (FUN_14076e9d0 fills it).
-constexpr uint64_t kCancelName = 0x1424fb070;   // FName *(FName *out): SB's Cancel name, as both dispatchers ask it.
-constexpr uint64_t kConfirmName = 0x1424fafc0;  // FName *(FName *out): SB's Confirm name (the salon's Apply), the same.
+constexpr uint64_t kCancelName = 0x1424fb070;   // FName *(FName *out): SB's Cancel name.
+//   FUN_141db2c60 asks it (0x141db2d4e). FUN_141e25f10 never does.
+constexpr uint64_t kConfirmName = 0x1424fafc0;  // FName *(FName *out): SB's Confirm name (the salon's Apply).
+//   FUN_141db2c60 asks it (0x141db2d25), FUN_141e25f10 too (0x141e25f49).
 constexpr size_t kEventName = 0x28;             // The action event's FName.
 constexpr size_t kEventPhase = 0x30;            // The action event's phase: 0 a press (FUN_141db2c60 acts only then).
 

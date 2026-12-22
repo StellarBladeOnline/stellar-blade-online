@@ -185,6 +185,14 @@ local function named_physics(path)
     local dir,name=(path or ''):match('^(.*)/([^/]+)%.[^/]*$')
     return dir and dir..'/'..name..'_PhysicsAsset.'..name..'_PhysicsAsset' or nil
 end
+Head.named_physics=named_physics
+-- Whether a slot's component takes the game's physics asset rule (assets_of asks named_physics then).
+function Head.rigged(slot) return RIGGED[COMPONENT[slot]]==true end
+-- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done', each with 'Asset loaded'): a step of
+-- assets_of that takes Head.SYNC_SLOW s or more names what it resolved, twice a path a Lua load, so a game test shows
+-- the synchronous load closet/equip/studio.lua's warm left out.
+Head.SYNC_SLOW=0.01
+Head.clock=os.clock
 -- The ponytail collision the game names from the body mesh (see the header), or nil. body: the body component.
 local function body_collision(body)
     body=valid(body)
@@ -192,6 +200,7 @@ local function body_collision(body)
     local dir,name=package:match('^(.*)/([^/]+)$')
     return dir and dir..'/'..name..'_PonytailPhysicsAsset.'..name..'_PonytailPhysicsAsset' or nil
 end
+Head.body_collision=body_collision
 
 -- The game's own look of component n: {mesh=, anim=, physics= (SBHair, SBAccSlot1), rotation= (SBHair), visible=,
 -- cloth= (the ponytails), materials={{slot=, object=, path=, base=}}} (Mesh_Face: its mesh and materials). was: the
@@ -560,28 +569,46 @@ function Head.new(o)
 
     -- A target's assets, loaded before anything changes: {mesh=, anim=, physics=, cloth=, materials={[slot]=obj}},
     -- or nil and why. The cloth and a variant's material that do not load are left out.
+    local slow_said={}
+    -- f(...)'s first two answers; what, path: the line Head.SYNC_SLOW above says.
+    local function timed(what,path,f,...)
+        local t0=Head.clock()
+        local x,y=f(...)
+        local took=Head.clock()-t0
+        -- Game test of 1c86d0cc4 (a Crystal Drop wear's assets 46 ms with 'Asset loaded' and no line): a path said
+        -- before that is slow again (loaded again once the collector freed it) is said once more.
+        local n=slow_said[path] or 0
+        if took>=Head.SYNC_SLOW and path and n<2 then
+            slow_said[path]=n+1
+            log(('head: %s %s took %.0f ms on the game thread (a synchronous load%s)'):format(what,path,took*1000,
+                n>0 and ', again' or ''))
+        end
+        return x,y
+    end
     local function assets_of(t)
         local a={materials={}}
         if t.colour_only then return a end
         if t.mesh and t.mesh~='' then
             local why
-            a.mesh,why=Dress.usable(t.mesh)
+            a.mesh,why=timed('mesh',t.mesh,Dress.usable,t.mesh)
             if not a.mesh then return nil,why end
         end
         -- An empty path is none (Bayonetta's hair names "AnimationBP": "": in game, 27 Nov 2026).
         if t.anim and t.anim~='' then
-            a.anim=class_of(t.anim)
+            a.anim=timed('AnimBP class',t.anim,class_of,t.anim)
             if not a.anim then return nil,name_of(t.anim)..' is missing on this PC' end
         end
         if t.physics and t.physics~='' then
-            a.physics=resolve(t.physics,PHYSICS)
+            a.physics=timed('physics',t.physics,resolve,t.physics,PHYSICS)
             if not a.physics then return nil,name_of(t.physics)..' is missing on this PC' end
         elseif RIGGED[COMPONENT[t.slot]] and a.mesh and not valid(a.mesh.PhysicsAsset) then
-            a.physics=resolve(named_physics(t.mesh),PHYSICS) -- The game's second try; none when it does not load.
+            local named=named_physics(t.mesh)
+            -- The game's second try; none when it does not load.
+            a.physics=timed('named physics',named,resolve,named,PHYSICS)
         end
-        a.cloth=t.cloth and resolve(t.cloth,PHYSICS)
+        a.cloth=t.cloth and timed('cloth',t.cloth,resolve,t.cloth,PHYSICS)
         for i,p in ipairs(t.materials or {}) do
-            local m=p~='' and resolve(p,MATERIAL)
+            local m=p~='' and timed('material',p,resolve,p,MATERIAL)
             if m then a.materials[i-1]=m
             elseif p~='' and not said[p] then said[p]=true; log('head: '..p..' does not load: left out') end
         end
@@ -691,6 +718,13 @@ function Head.new(o)
             table.concat(t.off or {},',')},'\n')
     end
 
+    -- Whether target t goes on component n (part p): another piece, another key, or forced (a rewear). Second: the same
+    -- piece still on.
+    local function puts(n,p,t,force)
+        local same_piece=p.worn and p.worn.fit==t.fit and p.worn.hidden==(t.hide or nil) and holds(n,p)
+        return not same_piece or p.worn.key~=key(t) or (force and force[n] and not t.hide) or false,same_piece
+    end
+
     -- Game check of 216ba002 (Schizo, 3 Dec 2026: SB's default ponytail stayed over SB's Poppin' Twin Tails). With a
     -- closet hair on, SB's salon put its own hair on SBHair (EVE_HR_Nikke_06, a hair with no ponytail). Taking the
     -- closet hair off then gave the ponytail back as read under SB's earlier hair (CH_P_EVE_Hair_PonyTail_2 shown): the
@@ -778,7 +812,9 @@ function Head.new(o)
                         log('head: the target has no '..n..': it is left as it is')
                     end
                     targets[n]=nil
-                else
+                elseif t.colour_only or puts(n,parts[n],t,force) then
+                    -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms, a Crystal Drop wear 51 ms: the ponytail's
+                    -- cloth loaded on the game thread at each wear, then freed): a piece that stays on finds no asset.
                     assets[n],why=assets_of(t)
                     if not assets[n] then return nil,why end
                 end
@@ -793,8 +829,8 @@ function Head.new(o)
                     end
                     if t then
                         t.key=key(t)
-                        local same_piece=p.worn and p.worn.fit==t.fit and p.worn.hidden==(t.hide or nil) and holds(n,p)
-                        if not same_piece or p.worn.key~=t.key or (force and force[n] and not t.hide) then
+                        local put,same_piece=puts(n,p,t,force)
+                        if put then
                             local only_paint=same_piece and not t.hide and p.worn.mesh==t.mesh
                             put_on(eve,n,p,t,assets[n],only_paint)
                             p.worn.key=t.key

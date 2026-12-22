@@ -18,8 +18,8 @@
 -- image's framing) is read only for the rows drawn and AHEAD rows past the last drawn one, at the fill and at each
 -- change of the drawn entries (a scroll). A drawn row that got its icon late has its entries made again.
 -- owned: the set of ItemAlias names of SB's own rows read this tick.
--- List.new(o) -> {row_class, tick, hovered, under, native, worn_alias, sort_index, mark, aim, refresh, select_id,
--- forget, stop}: see each function.
+-- List.new(o) -> {row_class, tick, hovered, under, native, worn_alias, own_at, own_selected,
+-- sort_index, mark, aim, refresh, select_id, forget, stop}: see each function.
 -- World comrades check of 111755e4: on a comrade's Clothes list the comrade's closet outfit is the worn one, as
 -- the Hair Salon's closet hair (closet/equip/salon.lua aim and mark): our row of it carries the Equiped badge, SB's
 -- badge goes off (given back when the closet outfit comes off), the list opens on our row. EVE's Nano Suit list keeps
@@ -113,6 +113,106 @@ List.RELIST=5
 -- them]. So our rows land before SB's blanks. A blank entry is no SB row: split leaves it out of SB's rows (the order
 -- check, the engine index of our first row, SB's row count, the first row's class and SlotType).
 List.EMPTY='/Script/SB.SBListViewEmptyItem'
+-- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the Head page opened from SB's empty
+-- Earring tile drew no row, its rows put in again 28 times. With no SB row kept, the region list took the class of
+-- the first item of SB's ListView, and SB's list of an empty slot holds only blanks: our rows were blanks. SB's list
+-- widget's padding counts its SBListViewEmptyItem items and adds or takes off blanks at the list's end down to the
+-- count its height needs [V Ghidra 26123051: FUN_142530c30 counts the items IsA FUN_142741340 (SBListViewEmptyItem's
+-- class), FUN_140e6be80 on +0x810 drops the last]. So the class of SB's row skips blanks; with no SB row in the list
+-- it is SB's row class by name.
+-- Game test of 1abc0a1c8 (Tester, SB's empty Earring tile): the game crashed at once. The class by name was
+-- /Script/SB.SBGameMenuEquipInvenData: a UScriptStruct, not a UClass [V Ghidra 26123051: FUN_1427dcd00
+-- gets it through FUN_142b89fe0 (GetStaticStruct: its registration events at 0x1429c0ec0 are of type 2, a struct;
+-- a class's, as SBListViewEmptyItem's FUN_142741340, are of type 0); FUN_140923800 defers its C++ struct ops (size
+-- 0x50); its params at 0x146dcb3d0 list 15 properties; FUN_142ba20a0 (ConstructUScriptStruct) writes its StructFlags
+-- at +0xb0 and a byte at +0xb4]. StaticConstructObject (FUN_142b9daf0) calls the class's ClassConstructor at +0xb0
+-- (CALL RBX at 0x142b9dc64): on the struct that read its flags 0x1001 and the byte 1 as the address 0x100001001, the
+-- faulting address of the crash. SB's refill sends for each row the asset path
+-- '/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData' (string 0x145c29a50) and that struct with the row's
+-- data (FUN_141dcac30 to FUN_141fd1e90, a command of the UI's list, op 2): the struct holds the row's data.
+-- That command makes the row [V Ghidra 26123051: FUN_141fd1e90's vtable +0x28 is FUN_141fd0030
+-- (FSBUIWidgetWarp::SendWidgetAction by its log text), which gives the widget the action through FUN_142535310 and
+-- FUN_1424db5d0; category 5 goes to its handler's +0x38, FUN_1424dd750 (vtable 0x145d09be8, registered by
+-- FUN_1407ed400), whose op 2 is FUN_1424ddb70. FUN_1424ddb70 adds '_C' to the path at the action's +0x40 when it
+-- has none (FUN_142270b50 checks, FUN_142270bc0 adds), loads it by StaticLoadObject (FUN_142b97b30, its "Failed to
+-- find object" text) as a BlueprintGeneratedClass (FUN_1446fa580 registers /Script/Engine BlueprintGeneratedClass),
+-- takes it only if it IsA Class (FUN_140e49900, /Script/CoreUObject Class) of UObject, constructs the row from it
+-- (FUN_142b9daf0), copies the struct's data in (FUN_1424e9360) and adds the row (FUN_14252b290)]. So List.ROW_CLASS
+-- is SB's row class. SB loads it only when it adds a row: a slot with no SB row may leave it out of memory. A miss
+-- loads its Blueprint once a Lua load (LoadAsset, as closet/head/wear.lua's class_of), then looks again.
+-- Whatever a lookup gives, a row class must be a UClass (List.is_class): a struct, a CDO or a stale object is none.
+-- List.make_row constructs nothing from it.
+-- A miss walks the object array (25 to 35 ms, core/unreal.lua's U.find). The region list asks on every fill and
+-- keep check: a miss is not asked again for List.ROW_WAIT s.
+List.ROW_CLASS='/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C'
+List.ROW_WAIT=5
+List.UCLASS='/Script/CoreUObject.Class'
+-- x is a live UClass (IsA the engine's Class class) that is loaded through.
+-- Review of OL7d: closet/wiring.lua asks List.ROW_CLASS async. U.find (StaticFindObject, a walk) is not shown to
+-- skip an object still loading. A Blueprint class still loading may have no ClassConstructor yet, which
+-- StaticConstructObject calls unchecked (Ghidra 26123051: FUN_142b9daf0 calls [class+0xb0] with no null check).
+-- So a class with the AsyncLoading internal flag or RF_NeedLoad (closet/equip/studio.lua's Studio.done_loading) is
+-- none. No flag tables in UE4SS: not told, as before.
+function List.is_class(x)
+    x=U.valid(x)
+    if not x then return false end
+    local ok,yes=pcall(function()
+        if not x:IsA(U.find(List.UCLASS)) then return false end
+        local i,f=rawget(_G,'EInternalObjectFlags'),rawget(_G,'EObjectFlags')
+        if not (i and f and i.AsyncLoading and f.RF_NeedLoad) then return true end
+        return not x:HasAnyInternalFlags(i.AsyncLoading) and not x:HasAnyFlags(f.RF_NeedLoad)
+    end)
+    return ok and yes==true
+end
+local row_held=nil -- List.hold_row_class's row of List.ROW_CLASS, kept in the root set.
+local row_missed=nil -- List.clock() of the last lookup of List.ROW_CLASS that failed or gave no class.
+local row_loaded=false -- The LoadAsset of List.ROW_CLASS's Blueprint was asked (once a Lua load).
+-- SB's row class from SB's ListView lv: the class of its first item that is no blank, else List.ROW_CLASS.
+-- Returns the class and how it was found ('row', or the path), or nil; a lookup that gave no class also returns
+-- nil, nil and why (the caller tells it).
+function List.sb_row_class(lv)
+    local okb,empty=pcall(U.find,List.EMPTY)
+    empty=okb and empty or nil
+    local first=nil
+    pcall(function()
+        U.each(lv:GetListItems(),function(_,x)
+            x=U.valid(x)
+            if first==nil and x and not (empty and x:IsA(empty)) then first=x end
+        end)
+    end)
+    local c=first and U.valid(first:GetClass())
+    if c and List.is_class(c) then return c,'row' end
+    -- The held row's class: no walk of the object array.
+    local okh,hc=pcall(function() return U.valid(row_held:GetClass()) end)
+    if okh and hc and List.is_class(hc) then return hc,List.ROW_CLASS end
+    if row_missed and List.clock()-row_missed<List.ROW_WAIT then return nil end
+    local ok,k=pcall(U.find,List.ROW_CLASS)
+    if not (ok and k) and not row_loaded and type(LoadAsset)=='function' then
+        row_loaded=true
+        pcall(LoadAsset,List.ROW_CLASS:sub(1,-3))
+        ok,k=pcall(U.find,List.ROW_CLASS)
+    end
+    if ok and k and List.is_class(k) then row_missed=nil; return k,List.ROW_CLASS end
+    row_missed=List.clock()
+    if not (ok and k) then return nil end
+    local okn,name=pcall(function() return U.text(k:GetFullName()) end)
+    return nil,nil,List.ROW_CLASS..' is no class ('..tostring(okn and name or '?')..')'
+end
+-- Game test of 86a9b4bcb: the Head page from SB's empty Earring tile is the first open of SB's row class in a Lua load.
+-- Its lookup there may walk the object array (25 to 35 ms a miss) and load the Blueprint on the game thread. So
+-- closet/wiring.lua asks List.ROW_CLASS async in a world (its key icons' route, after them), then hands its find
+-- (no load) to List.hold_row_class: one row of that class in the root set, as closet/equip/hints.lua keeps a key icon
+-- (RF_Public, EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51]). The collector then keeps the class, so the
+-- lookup at the open finds it in memory. false: nothing more to hold.
+local PUBLIC,ROOT_SET=0x1,0x40000000
+function List.hold_row_class(find)
+    if U.valid(row_held) then return false end
+    local ok,c=pcall(find,List.ROW_CLASS)
+    c=ok and U.valid(c) or nil
+    if not List.is_class(c) then return false end
+    pcall(function() row_held=U.valid(StaticConstructObject(c,c:GetOuter(),FName('None'),PUBLIC,ROOT_SET)) end)
+    return false
+end
 local SHOWN=4 -- ESlateVisibility SelfHitTestInvisible.
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
 
@@ -183,10 +283,10 @@ function List.props(src)
     return t
 end
 -- A copy of src (an SB row, its List.props table, or nil: nothing copied) of class cls in list, DataIndex -1; nil
--- with no class.
+-- with no class. Nothing is constructed when cls is no UClass (the crash of 1abc0a1c8, List.ROW_CLASS).
 function List.make_row(cls,list,src)
+    if not List.is_class(cls) then return nil end
     cls=U.valid(cls)
-    if not cls then return nil end
     local x=U.valid(StaticConstructObject(cls,list))
     if not x then return nil end
     if src then for _,k in ipairs(List.PROPS) do x[k]=src[k] end end
@@ -737,6 +837,66 @@ function List.dump(e,what,say)
     end
 end
 
+-- Task OL8f (game test of ec0cc68b4: 4 of 22 double clicks on SB's suit list wore nothing. No drawn entry read
+-- IsHovered in the 0.6 s after them, while SB had selected the clicked row): the row a press on SB's list was on.
+-- IsHovered is a bit Slate keeps, not a test of the pointer's place [V Ghidra 26123051: UWidget.IsHovered's exec
+-- 0x1437d49b0 calls the widget's virtual +0x280 = 0x143d03ef0, which asks its Slate widget's virtual +0x1d0 =
+-- 0x140edd710: bit 0 of the byte +0x30]. The widget's mouse enter sets it (0x142c94bff). A mouse move Slate makes
+-- itself while a button holds the capture skips the enter (0x142cdbc1f, 0x142cdbc24) yet stores the widgets under the
+-- pointer as seen (0x142cea240) [V Ghidra 26123051], so the row under the pointer can stay unhovered. Inferred: that is
+-- what happened in the 4 misses.
+-- So the row is SB's selected one when the pointer's place can be on it. A row not selected yet selects itself on the
+-- left button's down: 0x143cd2e80, the row's mouse down (vtable 0x1461d48b0 +0x58), asks its list whether it is
+-- selected (+0x10, 0x143cd2fdb) and selects it if not (+0x28, 0x143cd3005) [V Ghidra 26123051]. A hover must name the
+-- same row when one is read. Two signs that name different rows give none.
+-- One case needs no place: the press moved the selection onto the row that reads hovered. RegionList.ROWS is measured
+-- on 16:9 screenshots, so SB may draw its list elsewhere on another screen.
+-- r: x, y the pointer (nil: not known), first, last the drawn entries' indexes, total the items, filled those that are
+-- no blank of SB's, sel the selection (-1: none), hovers the entries that read hovered, was (self.pressed). R:
+-- RegionList.ROWS. Answers the row's index, or nil and why. Then what was read. Last true when the press was on no row
+-- for sure: the pointer known off the rows, no hover, no move of the selection.
+-- The list may rest on a part of a row (a wheel notch moves it by a part [V Ghidra 26123051: 0x142e26300]) that no read
+-- gives, so the place names one row or two neighbours (lo to hi).
+-- shortcut: in every list that can scroll (more items than the 8.3 to 8.65 rows of its view), at its top too, the 10
+-- units between two rows cannot be told from the rows. A double click there wears the selected row beside it, or takes
+-- it off, with no hover and no move of the selection. To refuse it the DLL must read the part of a row scrolled away:
+-- the double +0x418 of the table view at UListViewBase +0x208 counts rows (written at 0x142e2513b, its fraction handed
+-- to the row panel at 0x142e251fb) [V Ghidra 26123051]. None of the ListView's functions gives it to Lua
+-- (closet/equip/region_list.lua, After a scroll).
+function List.pressed(r,R)
+    local x,y,s=r.x,r.y,r.sel
+    local h=r.hovers[1]
+    for _,i in ipairs(r.hovers) do if i==s then h=i end end
+    local known=type(x)=='number' and type(y)=='number'
+    local on=known and x>=R.x and x<R.x+R.w and y>=R.y and y<R.bottom[2]
+    local lo,hi,gap,place=nil,nil,false,known and 'off the rows' or 'not known'
+    if on and r.first then
+        -- How far past its first drawn row the list can rest: at most to its end.
+        local part=math.max(0,math.min(1,r.total-(R.bottom[1]-R.y)/R.pitch-r.first))
+        local d=(y-R.y)/R.pitch
+        local slack=h==s and R.gap/R.pitch or 0 -- ROWS is measured on screenshots: a hover may be just off an edge.
+        lo,hi=r.first+math.floor(d-slack),r.first+math.floor(d+part+slack)
+        gap=part==0 and (d-math.floor(d))*R.pitch>=R.pitch-R.gap
+        place=lo==hi and tostring(lo) or lo..' or '..hi
+    end
+    local line=('pointer %s, entries %s to %s of %d drawn, row by place %s, hovered %s, SB selected %d'):format(
+        known and ('%.0f,%.0f'):format(x,y) or 'not known',tostring(r.first),tostring(r.last),r.total,place,
+        #r.hovers>0 and table.concat(r.hovers,' ') or 'none',s)
+    local moved=r.was==true or r.was and r.was~=s -- The press moved the selection: it was on a row.
+    if moved and r.was~=-1 and h==s and s>=0 and s<r.filled then return s,nil,line end
+    local shown=h==s or moved
+    local cause=nil
+    if known and not lo or not (known or h) or lo and lo>=r.filled then cause='no row under the pointer'
+    elseif s<0 then cause='SB selected no row'
+    elseif h and h~=s then cause='the hovered row is not the selected one'
+    elseif lo and (s<lo or s>hi) then cause='the row at the pointer is not the selected one'
+    elseif not shown and (gap or y>=R.bottom[1] or hi>=r.filled and hi<r.total) then
+        cause='the pointer may be on no row'
+    end
+    if cause then return nil,cause,line,known and not (h or moved) and cause=='no row under the pointer' end
+    return s,nil,line
+end
+
 function List.new(o)
     local log=o.log
     local hiding=o.hiding or function() return false end
@@ -759,7 +919,7 @@ function List.new(o)
     local said=false
     local said_kind=false -- The visible list that read no kind logged.
     local missing={} -- The widget names said not found in this master.
-    local last_hover,last_sel,by_mouse=nil,nil,false
+    local last_hover,last_sel=nil,nil
     -- Hovered's and selected's last reads ({p, lv, memo, row, at}), nm_memo the split's memo at the
     -- last read of the drawn entries.
     local hv,sl,nm_memo={},{},nil
@@ -767,6 +927,7 @@ function List.new(o)
     -- read is still (closet/equip/page.lua's: no input for its SENSE s, the pointer still); only a still read rests
     -- SB's items (rests below), a read after input reads them.
     local memo,still_read={},false
+    local sort_hot=-math.huge -- Until then no read is still: SB sorted its list (split).
     -- (game check of 43ebf5e7: the Drone's list with its pack row Bayonetta Weapons clicked was filled again each
     -- pass, the highlight went between SB's Pod 042 Pack and our row and our row could not be kept): the id of our row
     -- under the selection at the last read, put back on its row by a refill (SB's rebuild or ours took it off).
@@ -779,7 +940,8 @@ function List.new(o)
     local gone=nil -- The ItemAlias of SB's row whose Equiped badge a comrade's closet outfit took off.
     -- Raw name keys -> words (closet/equip/names.lua; o.text: the string table, for tests).
     local names=Names.new({log=log,text=o.text})
-    local entries_at={} -- The drawn entries' addresses at the last words pass (no string built).
+    local entries_at,items_at={},{} -- The drawn entries' and their items' addresses at the last words pass (no string).
+    local redrawn=false -- Our redraw's new entries not read yet (redraw).
     -- Measured in game (list 12.8-17.5 KB a pass with SB's Earring list open): the drawn entries read once a
     -- pass (p, at: the pass and the list's address; e: the valid entries), shared by name_rows and hovered.
     local de={e={}}
@@ -797,6 +959,15 @@ function List.new(o)
         local got=pcall(U.each,lv:GetDisplayedEntryWidgets() or {},each_entry)
         if not got then de.p=nil end
         return de.e
+    end
+    -- The drawn entries made again (a mark, a picture, a name's words). SB pools them and draws them later with other
+    -- rows (closet/equip/region_list.lua's regen: the Ghidra read). Game test of 5f30b9edc: a still read read none of
+    -- them, so SB's stars stayed on rows of ours and off its own until the wheel or a key. The next read that finds
+    -- entries drawn reads them all, a still one too. The pass's kept entries go (de.p), so a read later in it sees the
+    -- new ones.
+    local function redraw(lv)
+        entries_at,items_at,redrawn,de.p={},{},true,nil
+        pcall(function() lv:RegenerateAllEntries() end)
     end
     local refilled -- Below: a refill of a list found not intact counted and said.
     local icons_ahead -- Below: our rows' icons up to AHEAD past the last drawn entry.
@@ -858,6 +1029,7 @@ function List.new(o)
     -- end. The next entry waits for the next read once the tick's walks reach List.BUDGET (walk_room, star_i). One line
     -- a Lua load says how many star Images our entry had.
     local star_q,star_i={},1
+    local stars_redrawn=false -- star_q is the entries of a redraw of ours (one line below).
     local function star_step()
         local found,lib=pcall(U.find,ENTRY_LIB)
         if not (found and lib) then star_i=#star_q+1; return end
@@ -867,11 +1039,18 @@ function List.new(o)
             local e=star_q[star_i]
             local ok,it=pcall(item_of,lib,e)
             local mine=ok and it and ours(it)
+            local known=List.GRADES[id_of(e)]~=nil -- Before the call: it keeps the entry once walked.
             local n,g=0,0
             if ok and it then n,g=List.stars(e,mine,nil,log,true,mine and icon_of(it) or nil) end
             if n==nil then walked(t1); return end -- Its walk goes on: the same entry at the next read.
             star_i=star_i+1
             if ok and it then
+                -- A star changed on an entry walked before our redraw: SB drew another row in it. Once a Lua load.
+                if stars_redrawn and known and n>0 and not List.redrawn_said then
+                    List.redrawn_said=true
+                    log(("equip: our redraw gave drawn entries other rows: SB's stars %s on entry %d of %d"):format(
+                        mine and 'hidden again' or 'given back',star_i-1,#star_q))
+                end
                 local said=g>0 and 'stars_said' or 'stars_none_said'
                 if mine and not List[said] then
                     List[said]=true
@@ -881,6 +1060,7 @@ function List.new(o)
             end
             walked(t1)
         end
+        stars_redrawn=false
     end
     local function stars_go() -- A raise ends this set's step, said once a Lua load. A lap of its own.
         lap('l_names')
@@ -921,12 +1101,12 @@ function List.new(o)
             rows_n,rows_first,rows_last,rows_at=#sb,first,last,to+1
             if to>=#sb then swept=true end
         end
-        if changed then keyed[k or false]=true; pcall(function() lv:RegenerateAllEntries() end) end
+        if changed then keyed[k or false]=true; redraw(lv) end
         -- Measured in game (l_names 0.5 KB a pass on the idle Drone list, its drawn entries read at each list
         -- read): a still read over the same rows (the split's memo kept) reads no drawn entry. A scroll is input; SB's
         -- rebuild or our fill makes a new memo. A walk or icon read a budget stopped still reads them.
-        if still_read and not changed and nm_memo==memo and walk_i>#walk_q and not (filled and icons_left)
-            and star_i>#star_q then
+        if still_read and not changed and not redrawn and nm_memo==memo and walk_i>#walk_q
+            and not (filled and icons_left) and star_i>#star_q then
             if not List.still_said then
                 List.still_said=true
                 log('equip: still list reads read no drawn entry and keep the hover over the same rows')
@@ -936,11 +1116,19 @@ function List.new(o)
         nm_memo=memo
         local shown=displayed(lv)
         local same=#shown==#entries_at
+        if #shown>0 then stars_redrawn,redrawn=redrawn or stars_redrawn,false end
+        -- The items too: a scroll or SB's refill may draw other rows in the same entries, in the same order.
+        local found,lib=pcall(U.find,ENTRY_LIB)
         for i=1,#shown do
             local at=id_of(shown[i])
-            if entries_at[i]~=at then same=false; entries_at[i]=at end
+            local ok,it=pcall(item_of,found and lib,shown[i])
+            local io=ok and it and id_of(it) or nil
+            if entries_at[i]~=at or items_at[i]~=io then
+                same=false
+                entries_at[i],items_at[i]=at,io
+            end
         end
-        for i=#shown+1,#entries_at do entries_at[i]=nil end
+        for i=#shown+1,#entries_at do entries_at[i],items_at[i]=nil,nil end
         if same and not changed then
             if walk_i<=#walk_q then walk_step() end -- The walks a budget stopped go on.
             if filled and icons_left then icons_ahead(lv,shown) end -- The reads a budget stopped go on.
@@ -1106,6 +1294,23 @@ function List.new(o)
         local p,at=pass(),id_of(lv)
         if p~=nil and memo.p==p and memo.at==at then return memo.sb,memo.mine end
         if rests(lv,at) then memo.p,memo.worn=p,nil; return memo.sb,memo.mine end
+        -- Game test of 5f30b9edc: F on SB's own sort is no input of ours. SB's sort step FUN_141dcda10 never clears the
+        -- list: it calls FUN_141dcac30 with 0 as its third argument (R8D, 0x141dcdb06), which sends each row's data for
+        -- its index (FUN_141fd2830, op 0xb), then a refresh (FUN_141fd2380, op 6). The data is copied into the item
+        -- already at that index (FUN_1424df810: the list's items at +0x810), an entry that draws it takes it again
+        -- and the refresh starts at the list's top (FUN_143cb0090) [V Ghidra 26123051]. So the items stay at their
+        -- places whatever SB's row count (this memo stays): the still reads kept our old row, its text in SB's panel
+        -- and the old stars. The reads for a List.QUIET s after a sort are read as after input: SB selects its row and
+        -- draws its entries again in them. One line a Lua load.
+        local si=sort_now()
+        if memo.at==at and memo.si~=nil and si~=memo.si then
+            if still_read and not List.sorted_said then
+                List.sorted_said=true
+                log(("equip: SB's sort (SortIndex %s to %s) with no input: the list read as after input for %.1f s")
+                    :format(tostring(memo.si),tostring(si),List.QUIET))
+            end
+            sort_hot,still_read=List.clock()+List.QUIET,false
+        end
         local xs=items_of(lv)
         local all=memo.at==at and memo.all or NONE
         -- Measured in game (l_split 3 to 7 ms with the collector at list opens; over engine-like fakes 20 KB a
@@ -1114,7 +1319,7 @@ function List.new(o)
         local keep,n=0,math.min(#all,#xs)
         while keep<n and all[keep+1].at==id_of(xs[keep+1]) do keep=keep+1 end
         if keep==#all and keep==#xs and memo.all then
-            memo.p,memo.worn,memo.si,memo.till=p,nil,sort_now(),List.clock()+List.AGAIN
+            memo.p,memo.worn,memo.si,memo.till=p,nil,si,List.clock()+List.AGAIN
             if not List.split_said then
                 List.split_said=true
                 log('equip: list rows unchanged since the last read: their tables kept')
@@ -1146,7 +1351,7 @@ function List.new(o)
             sb={}
             for _,r in ipairs(rows) do if not (r.mine or r.blank) then sb[#sb+1]=r end end
         end
-        memo={p=p,at=at,sb=sb,mine=mine,all=rows,blanks=blanks,si=sort_now(),till=List.clock()+List.AGAIN}
+        memo={p=p,at=at,sb=sb,mine=mine,all=rows,blanks=blanks,si=si,till=List.clock()+List.AGAIN}
         return sb,mine
     end
     -- SB's texts back. sb_row: SB's own row is hovered, SB set the panel's visibility for it: left alone. Else
@@ -1378,7 +1583,7 @@ function List.new(o)
         Pace.stop()
         if not fine then error(e,0) end
         if redraw_due and read then icons_left=true -- Drawn at the next read.
-        elseif redraw_due then redraw_due=false; pcall(function() lv:RegenerateAllEntries() end) end
+        elseif redraw_due then redraw_due=false; redraw(lv) end
     end
 
     -- A refill of a list found not intact counted and its cause said (the first one of a list open, then one line
@@ -1397,8 +1602,11 @@ function List.new(o)
     end
     local self={}
     function self.row_class() return U.valid(cls) end
-    -- Our row under the cursor and its index, or nil and SB's index (-1: none). The mouse's hovered entry while it
-    -- moved last, else the selection.
+    -- SB's item is the one SB has equipped: its badge is on, or a comrade's closet outfit took it off (sb_badge).
+    local function sb_own(x) return x.Equiped==true or gone~=nil and U.text(x.ItemAlias)==gone end
+    -- Our row at the selection and its index, or nil and SB's index (-1: none). Task OL8 (Test-all 2026-12-20, SB's
+    -- Exospine list: hover draws a thin outline only, it is not the selection; the detail panel shows the selection):
+    -- the hovered entry is read (the detail's hot reads) but never stands in for the selection.
     -- Our row at the selection (the pad's and keys' cursor), or nil. No walk of the list's items (only our kept rows),
     -- so page.lua reads it every frame.
     -- Measured in game (f_send 0.5 KB a pass on the idle Drone list: the hold's level read the selection each
@@ -1408,15 +1616,31 @@ function List.new(o)
         local lv=live_list()
         if not lv then return nil end
         local p=pass()
+        still=still and List.clock()>=sort_hot
         if sl.lv==l_at and sl.memo==memo and (p~=nil and sl.p==p or still) then sl.p=p; return sl.row end
         local sel=U.valid(lv:BP_GetSelectedItem())
-        local row=nil
+        local row,own=nil,false
         if sel and ours(sel) then
             local at=id_of(sel) -- The list holds it: an address names it.
             for _,k in ipairs(kept) do if k.at==at then row=k.row; break end end
-        end
-        sl.p,sl.lv,sl.memo,sl.row=p,l_at,memo,row
+        elseif sel then own=sb_own(sel) end
+        sl.p,sl.lv,sl.memo,sl.row,sl.own=p,l_at,memo,row,own
         return row
+    end
+    -- True when the selection is the row SB itself has equipped (sb_own). selected's read, so page.lua asks it every
+    -- frame.
+    function self.own_selected(still)
+        if not live_list() then return false end
+        return self.selected(still)==nil and sl.own==true
+    end
+    -- True when SB's row at engine index i (0-based, as hovered's) is the one SB itself has equipped.
+    function self.own_at(i)
+        local lv=live_list()
+        if not (lv and i and i>=0) then return false end
+        for _,s in ipairs((split(lv))) do
+            if s.i==i+1 then return sb_own(s.o) end
+        end
+        return false
     end
     -- still: the caller's read is still (closet/equip/page.lua's tick: no input for its SENSE s, the pointer still).
     -- Review of a9b2b694: a third value, the selection's index (-1: none); the mouse moves only the hover.
@@ -1435,7 +1659,8 @@ function List.new(o)
             end
         end
         local p=pass()
-        if hv.lv==l_at and hv.memo==memo and (p~=nil and hv.p==p or still==true) then
+        still=still==true and List.clock()>=sort_hot
+        if hv.lv==l_at and hv.memo==memo and (p~=nil and hv.p==p or still) then
             hv.p=p
             return hv.row,hv.at,hv.s
         end
@@ -1452,9 +1677,8 @@ function List.new(o)
         end
         local sel=U.valid(lv:BP_GetSelectedItem())
         local s=sel and lv:GetIndexForItem(sel) or -1
-        if h~=last_hover then last_hover=h; if h then by_mouse=true end end
-        if s~=last_sel then last_sel=s; by_mouse=false end
-        local at=(by_mouse and h) or s
+        last_hover,last_sel=h,s
+        local at=s
         local n=self.native()
         local ks=s>=n and kept[s-n+1]
         sel_id=ks and ks.row.id or nil
@@ -1463,25 +1687,31 @@ function List.new(o)
         return hv.row,at,s
     end
     -- Measured in game (a click with the pointer jumped onto a row, no move the list saw, wore the selected row): the
-    -- row whose drawn entry the pointer hovers now, read at the click. Ours and its engine index, nil and SB's index,
-    -- or nil and -1 over no row. The selection never stands in for it.
-    function self.under()
+    -- row a press at x, y was on, read at the press (List.pressed decides). Ours (nil for SB's) and its engine index.
+    -- nil, -1 and the cause when no row is shown pressed. Last what was read, for the log. rows: RegionList.ROWS. was:
+    -- the selection's index before the press (nil: not known), true when the press is already shown to be on a row.
+    -- Fifth: List.pressed's last.
+    function self.pressed(x,y,rows,was)
         local lv=live_list()
         local found,lib=pcall(U.find,ENTRY_LIB)
-        if not (lv and found and lib) then return nil,-1 end
+        if not (lv and found and lib) then return nil,-1,'its list is gone','nothing read' end
+        local n=self.native()
+        local r={x=x,y=y,was=was,hovers={},total=tonumber(lv:GetNumItems()) or 0}
+        r.filled=r.total-(memo and memo.blanks or 0) -- SB's blank entries come last.
         for _,e in ipairs(displayed(lv)) do
-            if U.valid(e) and e:IsHovered() then
-                local it=U.valid(lib:GetListItemObject(e))
-                local i=it and tonumber(lv:GetIndexForItem(it))
-                if i and i>=0 then
-                    local n=self.native()
-                    local k=i>=n and kept[i-n+1]
-                    if i>=n and not k then return nil,-1 end -- SB's blank entry after our rows: no row.
-                    return k and k.row or nil,i
-                end
+            local it=U.valid(e) and U.valid(lib:GetListItemObject(e))
+            local i=it and tonumber(lv:GetIndexForItem(it)) or -1
+            if i>=0 then
+                r.first,r.last=math.min(i,r.first or i),math.max(i,r.last or i)
+                if e:IsHovered() then r.hovers[#r.hovers+1]=i end
             end
         end
-        return nil,-1
+        local sel=U.valid(lv:BP_GetSelectedItem())
+        r.sel=sel and tonumber(lv:GetIndexForItem(sel)) or -1
+        local i,cause,line,none=List.pressed(r,rows)
+        local k=i and i>=n and kept[i-n+1]
+        if i and i>=n and not k then i,cause=nil,'no row under the pointer' end
+        return k and k.row or nil,i or -1,cause,line,none
     end
     -- SB's own row count (items without our mark), 0 off a list.
     function self.native()
@@ -1564,7 +1794,7 @@ function List.new(o)
         end
         local sb=prop=='Equiped' and Comrades.is(kind) and sb_badge(lv,any)
         if sb then changed=true end
-        if changed then pcall(function() lv:RegenerateAllEntries() end) end
+        if changed then redraw(lv) end
         return sb==true
     end
     -- The comrade's closet outfit fit (nil: none) on its Clothes list once our rows are in: our row of fit marked
@@ -1575,7 +1805,7 @@ function List.new(o)
         if not lv then return false end
         if not fit then
             local back=sb_badge(lv,false)
-            if back then pcall(function() lv:RegenerateAllEntries() end) end
+            if back then redraw(lv) end
             return back
         end
         -- Review of 8e457337 (perf): nothing to do once aimed and marked; no row walk on an idle pass. The walk compares
@@ -1656,7 +1886,7 @@ function List.new(o)
     function self.tick(still)
         local t_tick=List.clock() -- A fill step's budget counts the tick's reads before it.
         wb.t0,wb.n,wb.last=t_tick,0,0 -- The tick's entry walks share one budget from here.
-        still_read=still==true
+        still_read=still==true and t_tick>=sort_hot
         local m=o.master and U.valid(o.master())
         if m and named(m,m_named)~=mname then self.forget(); mname,missing=m_named.full,{} end
         local _,set,inven,lv=widgets(true)
@@ -1799,7 +2029,7 @@ function List.new(o)
             end
         end
         local regen=n>0 and (not tex or bare>0)
-        if regen then pcall(function() lv:RegenerateAllEntries() end)
+        if regen then redraw(lv)
         elseif lit then
             -- After a picture (the selected row pictured drew its new picture dark until the
             -- selection moved): the selected entry's Images that took the picture draw white now, then at the next
@@ -1820,8 +2050,9 @@ function List.new(o)
     -- A walk of an entry's Images goes on the same way (List.WALKS).
     function self.filling() return pend~=nil or next(List.WALKS)~=nil end
     -- Review of 8e457337: aim took SB's badge off on a comrade's list and a refill runs (SB's fresh rows carry SB's
-    -- badge again until aim marks the filled list). The page reads no SB equip meanwhile, as the salon's filling.
-    function self.settling() return gone~=nil and not filled end
+    -- badge again until aim marks the filled list). Answers the alias of that badge, else false: the page takes another
+    -- alias for SB's equip after a press of the player's only (pace.settle_new).
+    function self.settling() return gone~=nil and not filled and gone end
     function self.fill_step()
         List.walk_on()
         local lv=pend and live_list()
@@ -1843,15 +2074,15 @@ function List.new(o)
     -- Every kept object dropped with no engine call (the master may be freed); the row class stays.
     function self.forget()
         kept,kind,filled,dirty,lname,hid,up,rows_n,l_at,memo,pend=({}),nil,false,false,nil,nil,false,nil,nil,{},nil
-        de,entries_at,slice_at,walk_q,walk_i={e={}},{},-math.huge,{},1
+        de,entries_at,items_at,redrawn,slice_at,walk_q,walk_i={e={}},{},{},false,-math.huge,{},1
         wk,bk,named_at,listed,marks_since,keyed={},{},{},nil,{},{}
         tk={next=-math.huge,hot=-math.huge}
         dk={next=-math.huge,hot=-math.huge}
         detail.forget()
-        last_hover,last_sel,by_mouse=nil,nil,false
+        last_hover,last_sel=nil,nil
         hv,sl,nm_memo={},{},nil
         aimed,marked,gone=false,false,nil
-        sel_id,rf=nil,{n=0,at=-math.huge}
+        sel_id,rf,sort_hot=nil,{n=0,at=-math.huge},-math.huge
         lk,lit_due={till=-math.huge},false -- No engine call: the master and its entries may be freed.
         star_q,star_i={},1
         -- Review of 3c50eee8: the entries' records and the stars Hidden (List.IMAGES, GRADES, STARS) end with the list:

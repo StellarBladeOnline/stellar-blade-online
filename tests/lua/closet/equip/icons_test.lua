@@ -53,9 +53,189 @@ return run('icons', {
         for _, m in ipairs(spy.logs) do if m:find('^closet icons: 2 framed icons preloaded') then said = said + 1 end end
         eq(said, 1, 'the preload said once')
     end,
+    -- Task OL8k (game log of 21 Dec 2026: no 'preloaded' line, then 8 passes of 17 to 73 ms as the Head page opened):
+    -- the title's preload takes the region pages' glyphs, then SB's own head pieces, the hairs, the packs' head pieces.
+    preload_takes_the_glyphs_and_the_head_page_first = function()
+        local Thumbs = require('closet.thumbs')
+        local icons, spy = make({folder = 'M', exists = function() return true end,
+            textures = setmetatable({}, {__index = function(_, f) return tex('/Engine/Transient.' .. #f) end})})
+        local catalogue = {['a.top'] = {Slot = 'Chest'}, ['SB.glass'] = {Slot = 'Glasses'}, ['p.hair'] = {Slot = 'Hair'},
+            ['SB.ear'] = {Slot = 'EarringL'}, ['p.ear'] = {Slot = 'EarringL'}, ['SB.hair'] = {Slot = 'Hair'}}
+        local calls = 0
+        while icons.preload_next(catalogue) do calls = calls + 1; eq(#spy.imports, calls, 'one import a call') end
+        local order, glyphs = {}, {}
+        for _, f in ipairs(spy.imports) do
+            local g = f:match('icons[\\/]([%w_]+)%.png$')
+            if g then eq(#order, 0, 'the glyphs before the squares: ' .. g) eq(glyphs[g], nil, 'once') glyphs[g] = true
+            else order[#order + 1] = f end
+        end
+        for _, g in ipairs({'glasses', 'earring', 'hair', 'ponytail', 'tattoo', 'gloves'}) do ok(glyphs[g], g) end
+        eq(glyphs.ears, nil, 'no glyph of a slot no page shows')
+        same(order, {Thumbs.framed_file('M', 'SB.ear'), Thumbs.framed_file('M', 'SB.glass'),
+            Thumbs.framed_file('M', 'SB.hair'), Thumbs.framed_file('M', 'p.hair'), Thumbs.framed_file('M', 'p.ear'),
+            Thumbs.framed_file('M', 'a.top')}, "SB's own head pieces, hairs, head pieces, the rest")
+    end,
+    -- More framed hairs than the limit holds: SB's own glasses are still in memory before the Head page opens.
+    many_hair_packs_leave_sbs_glasses_preloaded = function()
+        local Thumbs = require('closet.thumbs')
+        local icons, spy = make({folder = 'M', exists = function() return true end,
+            textures = setmetatable({}, {__index = function(_, f) return tex('/Engine/Transient.' .. #f) end})})
+        local catalogue, glass, squares = {['SB.FaceAccessory_9'] = {Slot = 'Glasses'}}, 0, 0
+        for i = 1, Icons.PRELOAD + 20 do catalogue['a.hair' .. i] = {Slot = 'Hair'} end
+        while icons.preload_next(catalogue) do end
+        for _, f in ipairs(spy.imports) do
+            if f == Thumbs.framed_file('M', 'SB.FaceAccessory_9') then glass = glass + 1 end
+            if not f:match('icons[\\/][%w_]+%.png$') then squares = squares + 1 end
+        end
+        eq(glass, 1) eq(squares, Icons.PRELOAD, 'the limit')
+    end,
+    -- A first launch: the packs alone, then SB's own pieces merged. The preload goes on over the new catalogue, what is
+    -- in memory is not imported again, the limit counts both runs. Each run that imported is said once.
+    another_catalogue_goes_on_with_the_preload = function()
+        local Thumbs = require('closet.thumbs')
+        local icons, spy = make({folder = 'M', exists = function() return true end,
+            textures = setmetatable({}, {__index = function(_, f) return tex('/Engine/Transient.' .. #f) end})})
+        local function run_over(c) for _ = 1, 400 do if not icons.preload_next(c) then return end; icons.pass() end error('no end') end
+        local packs = {['p.hair'] = {Slot = 'Hair'}}
+        run_over(packs)
+        local n = #spy.imports
+        run_over(packs) eq(#spy.imports, n, 'the same catalogue: nothing more')
+        local merged = {['p.hair'] = {Slot = 'Hair'}, ['SB.glass'] = {Slot = 'Glasses'}}
+        for i = 1, Icons.PRELOAD do merged['z.top' .. i] = {Slot = 'Chest'} end
+        run_over(merged)
+        eq(spy.imports[n + 1], Thumbs.framed_file('M', 'SB.glass')) eq(#spy.imports, n + Icons.PRELOAD - 1, 'one limit')
+        run_over(merged) eq(#spy.imports, n + Icons.PRELOAD - 1)
+        local said = 0
+        for _, m in ipairs(spy.logs) do if m:find('framed icons preloaded', 1, true) then said = said + 1 end end
+        eq(said, 2, 'one line a run')
+    end,
+    -- Task OL8k: a region page's row (later) never imports its picture. The row shows its glyph and its fit waits once
+    -- for frame_next, which gives its texture. A picture that does not import is not asked again.
+    a_later_row_waits_for_its_picture = function()
+        local Thumbs = require('closet.thumbs')
+        local square = Thumbs.framed_file('M', 'SB.glass')
+        local pic, glyph = tex('/Engine/Transient.Glass'), tex('/Engine/Transient.Glyph')
+        local bad = Thumbs.framed_file('M', 'p.ear')
+        local icons, spy = make({folder = 'M', exists = function(f) return f == square or f == bad end,
+            textures = setmetatable({}, {__index = function(_, f)
+                if f == square then return pic elseif f ~= bad then return glyph end
+            end})})
+        local function count(file)
+            local n = 0
+            for _, f in ipairs(spy.imports) do if f == file then n = n + 1 end end
+            return n
+        end
+        local row = {fit = 'SB.glass', slot = 'Glasses'}
+        icons.glyph('glasses') icons.glyph('earring') -- In memory, as after the title's preload.
+        icons.pass()
+        for _ = 1, 3 do eq(icons.row(row, true), "Texture2D'/Engine/Transient.Glyph'", 'its glyph while it waits') end
+        eq(count(square), 0, 'no import in the row') eq(icons.waiting(), 1, 'waits once')
+        icons.pass()
+        local fit, path, t = icons.frame_next()
+        eq(fit, 'SB.glass') eq(path, "Texture2D'/Engine/Transient.Glass'") ok(t == pic, 'its texture')
+        eq(icons.row(row, true), path, 'its picture from then on') eq(count(square), 1) eq(icons.waiting(), 0)
+        icons.pass()
+        local ear = {fit = 'p.ear', slot = 'EarringL'}
+        icons.row(ear, true)
+        eq(icons.frame_next(), nil, 'did not import')
+        icons.pass()
+        icons.row(ear, true)
+        eq(count(bad), 1) eq(icons.waiting(), 0, 'not asked again')
+        icons.drop(bad)
+        icons.row(ear, true)
+        eq(icons.waiting(), 1, 'a new picture of it is')
+    end,
+    -- Task OL8l: a page left had 3 pictures waiting; the rows of the page opened after it get theirs first. A row
+    -- both pages show moves with the new page. A row asked again keeps its place.
+    the_page_now_open_gets_its_pictures_first = function()
+        local icons = make({folder = 'M', exists = function() return true end,
+            textures = setmetatable({}, {__index = function(_, f) return tex('/Engine/Transient.' .. f) end})})
+        icons.glyph('glasses') icons.pass()
+        local function ask(id) icons.row({fit = id, slot = 'Glasses'}, true) end
+        icons.page()
+        for _, id in ipairs({'a', 'b', 'c'}) do ask(id) end
+        eq(icons.frame_next(), 'a', 'in their order') icons.pass()
+        icons.page()
+        for _, id in ipairs({'x', 'c', 'y', 'x'}) do ask(id) end
+        local order = {}
+        for _ = 1, 4 do order[#order + 1] = icons.frame_next(); icons.pass() end
+        same(order, {'x', 'c', 'y', 'b'}) eq(icons.waiting(), 0)
+    end,
+    -- The same with pack images: one looked up over calls for the page left makes room, then goes on.
+    a_framing_of_the_page_left_waits_too = function()
+        local Thumbs = require('closet.thumbs')
+        local ensure, asked = Thumbs.ensure_framed, {}
+        Thumbs.ensure_framed = function(_, fit, _, _, st)
+            asked[#asked + 1] = fit
+            st.steps = (st.steps or 0) + 1
+            if st.steps < 2 then return nil, 'later' end
+            return nil, 'no texture'
+        end
+        local icons = make({folder = 'M', textures = setmetatable({}, {__index = function() return tex('/Engine/Transient.T') end})})
+        local function ask(id) icons.row({fit = id, slot = 'Glasses', icon = '/Game/P/' .. id .. '.' .. id}, true) end
+        icons.page() ask('old') icons.frame_next() icons.pass()
+        icons.page() ask('new')
+        for _ = 1, 3 do icons.frame_next(); icons.pass() end
+        Thumbs.ensure_framed = ensure
+        same(asked, {'old', 'new', 'new', 'old'}) eq(icons.waiting(), 0)
+    end,
+    -- Task OL8l: with no preload (a Lua reload in a world) each slot's glyph was imported in the call of its first row,
+    -- about 12 ms each. It waits too, before every picture; the row shows SB's own suit icon until then.
+    a_later_rows_glyph_waits_for_its_turn = function()
+        local Thumbs = require('closet.thumbs')
+        local square = Thumbs.framed_file('M', 'SB.glass')
+        local icons, spy = make({folder = 'M', exists = function(f) return f == square end,
+            textures = setmetatable({}, {__index = function(_, f)
+                return tex('/Engine/Transient.' .. (f == square and 'Glass' or f:match('([%w_]+)%.png$')))
+            end})})
+        local glass, none, ear = {fit = 'SB.glass', slot = 'Glasses'}, {id = 'none:Glasses', slot = 'Glasses'},
+            {id = 'none:EarringL', slot = 'EarringL'}
+        for _ = 1, 2 do
+            for _, r in ipairs({glass, none, ear}) do
+                eq(icons.placeholder(r, true), Icons.DEFAULT) eq(icons.row(r, true), Icons.DEFAULT)
+            end
+        end
+        eq(#spy.imports, 0, 'no import in a row') eq(icons.waiting(), 3, 'two glyphs, one picture')
+        local a, _, _, all = icons.frame_next()
+        eq(a, nil) eq(all, false, 'one glyph still waits') icons.pass()
+        a, _, _, all = icons.frame_next()
+        eq(a, nil) eq(all, true, 'the glyphs are in') icons.pass()
+        eq(#spy.imports, 2, 'one a call')
+        eq(icons.row(glass, true), "Texture2D'/Engine/Transient.glasses'", 'its glyph while its picture waits')
+        eq(icons.row(none, true), "Texture2D'/Engine/Transient.glasses'")
+        eq(icons.placeholder(ear, true), "Texture2D'/Engine/Transient.earring'")
+        eq(icons.frame_next(), 'SB.glass') eq(icons.waiting(), 0)
+        icons.pass()
+        eq(icons.row({id = 'none:Hat', slot = 'Hat'}):find('Transient', 1, true) ~= nil, true, "SB's own lists: in the call")
+    end,
+    -- The picture of a fit framed in this Lua load, dropped by Make preview, waits again.
+    a_framed_fit_waits_again_for_a_new_picture = function()
+        local Thumbs = require('closet.thumbs')
+        local ensure, done = Thumbs.ensure_framed, {}
+        Thumbs.ensure_framed = function(root, fit)
+            local f = Thumbs.framed_file(root, fit)
+            done[f] = true
+            return f, nil, 0.012, 'parts'
+        end
+        local icons = make({folder = 'M', exists = function(f) return done[f] == true end,
+            textures = setmetatable({}, {__index = function() return tex('/Engine/Transient.T') end})})
+        local row = {fit = 'p.hair', icon = '/Game/P/H.H'}
+        icons.glyph('hair')
+        icons.pass()
+        icons.row(row, true)
+        eq(icons.frame_next(), nil, 'framed, its import is the next call')
+        eq(icons.waiting(), 1)
+        eq(icons.frame_next(), 'p.hair') eq(icons.waiting(), 0)
+        icons.pass()
+        icons.drop(Thumbs.framed_file('M', 'p.hair'))
+        icons.row(row, true)
+        eq(icons.waiting(), 1, 'it waits again')
+        eq(icons.frame_next(), 'p.hair')
+        Thumbs.ensure_framed = ensure
+    end,
     a_failed_preload_import_stops_it = function()
         local Thumbs = require('closet.thumbs')
-        local icons, spy = make({folder = 'M', exists = function() return true end})
+        local icons, spy = make({folder = 'M', exists = function(f) return f:find('framed', 1, true) ~= nil end})
         eq(icons.preload_next({a = {}, b = {}}), false, 'the first import failed: stop')
         eq(#spy.imports, 1) eq(icons.preload_next({a = {}, b = {}}), false) eq(#spy.imports, 1)
         icons.path(Thumbs.framed_file('M', 'a'))
@@ -198,6 +378,50 @@ return run('icons', {
         icons.drop('a.png') icons.path('a.png') eq(#spy.imports, 4, 'drop: imported again')
         icons.path('a.png') eq(#spy.imports, 4, 'then cached')
     end,
+    -- Review of task OL8k: an import took 72 ms in the game and no line told which part. The closet's own import (no
+    -- fake of it) over 16 ms says its file and its parts, in the title's preload and in frame_next.
+    a_slow_import_says_its_parts = function()
+        local Thumbs = require('closet.thumbs')
+        local hair, suit, ear = Thumbs.framed_file('M', 'p.hair'), Thumbs.framed_file('M', 'c.suit'),
+            Thumbs.framed_file('M', 'p.ear')
+        local now, held, logs = 0, 0, {}
+        local cost = {[hair] = 0.060, [suit] = 0.030, [ear] = 0.002}
+        local helpers, find, construct = package.loaded.UEHelpers, StaticFindObject, StaticConstructObject
+        package.loaded.UEHelpers = {GetPlayerController = function()
+            return F.obj('PC', {IsA = function() return true end})
+        end}
+        StaticFindObject = function(path)
+            return F.obj(path, {ImportFileAsTexture2D = function(_, _, file)
+                now = now + cost[file]
+                return F.obj('T', {GetOuter = function() end, GetFullName = function()
+                    now = now + 0.001
+                    return 'Texture2D /Engine/Transient.T'
+                end})
+            end})
+        end
+        StaticConstructObject = function()
+            now = now + 0.005
+            return F.obj('Image', {SetBrushFromTexture = function() held = held + 1 end})
+        end
+        local icons = Icons.new({folder = 'M', clock = function() return now end,
+            log = function(m) logs[#logs + 1] = m end, exists = function(f) return cost[f] ~= nil end})
+        local ran, why = pcall(function()
+            icons.preload_next({['p.hair'] = {Slot = 'Hair'}})
+            icons.row({fit = 'c.suit'}, true) icons.row({fit = 'p.ear'}, true)
+            for _ = 1, 2 do icons.frame_next(); icons.pass() end -- Their glyphs (no file here).
+            logs[#logs + 1] = 'page'
+            eq(icons.frame_next(), 'c.suit') icons.pass()
+            eq(icons.frame_next(), 'p.ear', 'a quick one says nothing')
+        end)
+        package.loaded.UEHelpers, StaticFindObject, StaticConstructObject = helpers, find, construct
+        ok(ran, why)
+        eq(held, 3, 'each texture has its holder')
+        local slow = {}
+        for _, m in ipairs(logs) do if m == 'page' or m:find('an import took', 1, true) then slow[#slow + 1] = m end end
+        same(slow, {
+            'closet icons: an import took 66 ms (ImportFileAsTexture2D 60, its holder 5, the rest 1): ' .. hair, 'page',
+            'closet icons: an import took 36 ms (ImportFileAsTexture2D 30, its holder 5, the rest 1): ' .. suit})
+    end,
     an_import_failure_is_nil_and_logged_once = function()
         local icons, spy = make({textures = {['b.png'] = 'raise'}})
         eq(icons.path('b.png'), nil) eq(icons.path('b.png'), nil) eq(icons.path('c.png'), nil)
@@ -251,11 +475,14 @@ return run('icons', {
         icons.row({fit = 'c.suit', icon = '/Game/P/S.S'})
         eq(#asked, 0, 'no frame while rows are built')
         eq(icons.waiting(), 3, 'each fit waits once')
+        eq(icons.frame_next(), nil, 'framed: its import is the next call (task OL8k)') eq(#asked, 1)
+        eq(icons.waiting(), 3, 'its import waits') eq(#spy.imports, 0)
         local fit, path, t = icons.frame_next()
         eq(fit, 'p.hair') eq(path, "Texture2D'/Engine/Transient.Framed'") ok(t == framed, 'its texture')
         eq(#asked, 1, 'one frame a call')
         eq(icons.frame_next(), nil, ': an image that does not load ends the call')
         eq(#asked, 2, 'one try a call, also when it fails')
+        eq(icons.frame_next(), nil)
         fit = icons.frame_next()
         eq(fit, 'c.suit', 'the next one at the next call')
         eq(icons.waiting(), 0)

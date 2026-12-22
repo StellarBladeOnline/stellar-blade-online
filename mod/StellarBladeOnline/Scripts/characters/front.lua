@@ -2,8 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo character as players meet it: characters/commands.lua's answer, a notice on screen for it (the UE4SS console
--- only writes UE4SS.log), and a Stellar Closet look set aside first (characters/aside.lua) instead of a refusal. A look
--- set aside comes back at sbo character off; a character that does not go on gives it back at once.
+-- only writes UE4SS.log), and a Stellar Closet look set aside (characters/aside.lua) instead of a refusal: before plan
+-- C's pick, and on today's path in the call that puts the character on. A look set aside comes back at sbo character
+-- off; a character that does not go on gives it back at once. On today's path a character whose files still load has
+-- her notice once she is on or refused.
 -- o.commands is Commands.new's, o.aside an Aside (nil without the Steam link), o.tell(key, ...) shows the words of
 -- ui/text's characters table, key with the arguments in its %s.
 -- Plan C's pick (on once o.native() answers true, the switch): a character goes on through SB's own equipment. On a
@@ -208,6 +210,14 @@ function Front.new(o)
         if not suit then return log('stop: no suit of SB kept, '..t.slot5..' stays on until her next pick') end
         log('stop: '..suit..' equipped ('..tostring(o.equip(suit))..') over '..t.slot5)
     end
+    -- A put's end: her notice, then the closet look's (took: this put set it aside).
+    local function landed(id,ok,line,took)
+        if ok then o.tell('on',Roster.get(id).name) else told(line) end
+        if took then
+            if ok then o.tell('closet_aside') else give_back() end
+        end
+    end
+    if o.wear then o.wear.landed,o.wear.set_aside=landed,o.aside and o.aside.take end
     function self.character(sub,extra)
         local row=(extra==nil or extra=='mix') and sub~=nil and Roster.get(sub)
         local plan=native() and (extra==nil or row~=nil)
@@ -217,7 +227,7 @@ function Front.new(o)
             return ok,line
         end
         local took,why=nil,nil
-        if row and o.aside and o.wear then took,why=o.aside.take() end
+        if plan and row and o.where()=='coop' and o.aside and o.wear then took,why=o.aside.take() end
         if took==false then
             o.tell('closet_stuck')
             return false,'Stellar Closet look not set aside: '..tostring(why)
@@ -225,12 +235,11 @@ function Front.new(o)
         local ok,line
         if plan and row then ok,line=pick(row,extra=='mix') end -- nil: today's path (Online).
         local today=ok==nil
-        if today then ok,line=o.commands.character(sub,extra) end
+        if today then ok,line,took=o.commands.character(sub,extra) end
         if row then
             if today then
-                if ok then o.tell('on',row.name) else told(line) end
-            end
-            if took then
+                if not (ok and o.wear and o.wear.loading()) then landed(sub,ok,line,took) end -- Else at her frame.
+            elseif took then
                 if ok then o.tell('closet_aside') else give_back() end
             end
         elseif sub=='off' and extra==nil then

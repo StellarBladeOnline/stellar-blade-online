@@ -298,7 +298,111 @@ local function held(c)
     return out
 end
 
+-- SBO's curated catalogue as shipped (Scripts/closet/curated, read as closet/packs.lua reads it): f(Fits) runs with
+-- it in the closet, which goes again after.
+local CURATED = 'mod/StellarBladeOnline/Scripts/closet/curated/'
+local function with_curated(f)
+    local Fits, CnsImport = require('closet.fits'), require('closet.cns_import')
+    local function read(name)
+        local h = assert(io.open(CURATED .. name, 'rb'))
+        local s = h:read('a')
+        h:close()
+        return s
+    end
+    local out = CnsImport.parse(read('SBO_Curated.dekcns.json'), 'SBO_Curated.dekcns.json')
+    same(CnsImport.sidecar(read('SBO_Curated.closet.json'), 'SBO_Curated.closet.json', out.items), {}, 'sidecar')
+    local catalogue = {}
+    for _, item in ipairs(out.items) do item.Curated = true; catalogue[item.UniqueFitID] = item end
+    Fits.use(catalogue)
+    local good, why = pcall(f, Fits)
+    Fits.use(nil)
+    Fits.only_curated = nil
+    ok(good, why)
+end
+local SBO_EVE = {fit = 'SBO_Eve', slots = {'BaseBody'}}
+-- Whether the plan of choices shows the SBO bra (body section 4) and the SBO panty (section 5).
+local function underwear(plan)
+    eq(plan.body.fit, 'SBO_Eve')
+    return {plan.body.show[4] == true, plan.body.show[5] == true}
+end
+
 local tests = {
+    -- The curated plan's underwear rule (owner answer 3: never a free None): SBO_Eve wears her Defaults, the SBO bra
+    -- and panty, unless a worn piece's Slot or Occupies takes their slot. Review Focus 4: the piece taken off, the
+    -- default is back in the same plan.
+    the_sbo_underwear_is_worn_unless_a_piece_takes_its_slot = function()
+        with_curated(function()
+            local Dress = require('closet.dress')
+            local function shown(choices) return underwear(assert(Dress.plan(choices))) end
+            local plan = assert(Dress.plan({SBO_EVE}))
+            same(underwear(plan), {true, true}, 'alone: bra and panty')
+            eq(plan.body.slots[4], 'UndergarmentTop') eq(plan.body.slots[5], 'UndergarmentBottom')
+            local look = {SBO_EVE, {fit = 'CI_Tee', slots = {'Chest'}}}
+            same(shown(look), {false, true}, 'the Tee occupies UndergarmentTop')
+            look[3] = {fit = 'BQ_Panties', slots = {'UndergarmentBottom'}}
+            same(shown(look), {false, false}, 'the Panties take UndergarmentBottom')
+            table.remove(look, 2)
+            same(shown(look), {true, false}, 'the Tee off: the bra is back')
+            same(shown({SBO_EVE, {fit = 'CI_PleatedSkirt', slots = {'Pants'}}}), {true, true}, 'a skirt takes neither')
+            same(shown({SBO_EVE, {fit = 'BQ_Top', slots = {'Chest'}}, {fit = 'CI_Thong', slots = {'UndergarmentBottom'}}}),
+                {false, false}, 'BQ Top and the Thong')
+            same(shown({{fit = 'SBO_Eve', slots = {'BaseBody', 'UndergarmentTop.Bra'}}}), {true, true},
+                'the bra picked: worn once')
+            -- Review Focus 4 for each piece that takes a default: worn, then off again.
+            for _, c in ipairs({{'CI_Tee', 'Chest', {false, true}}, {'BQ_Top', 'Chest', {false, true}},
+                {'CI_Thong', 'UndergarmentBottom', {true, false}}, {'BQ_Panties', 'UndergarmentBottom', {true, false}}}) do
+                local worn = {SBO_EVE, {fit = c[1], slots = {c[2]}}}
+                same(shown(worn), c[3], c[1] .. ' worn')
+                worn[2] = nil
+                same(shown(worn), {true, true}, c[1] .. ' off: the default back')
+            end
+        end)
+    end,
+    -- Base Body: No base body after the SBO bra was picked (closet/ui/model.lua's m.choose) leaves SBO_Eve's skin on
+    -- by the body rule: her other default is still worn, never the cover layer alone.
+    sbo_eve_worn_by_the_body_rule_wears_her_defaults = function()
+        with_curated(function()
+            local Dress = require('closet.dress')
+            for _, slot in ipairs({'UndergarmentTop.Bra', 'UndergarmentBottom.Panty'}) do
+                local plan = assert(Dress.plan({{fit = 'SBO_Eve', slots = {slot}}}))
+                same(underwear(plan), {true, true}, slot .. ' alone: bra and panty')
+                eq(plan.pieces, 2, slot .. ' alone: each worn once')
+            end
+            -- The Thong (OnlyOn SBO_Eve) is left out with no base body picked: it claims nothing, the panty stays.
+            local plan = assert(Dress.plan({{fit = 'SBO_Eve', slots = {'UndergarmentTop.Bra'}},
+                {fit = 'CI_Thong', slots = {'UndergarmentBottom'}}}))
+            same(underwear(plan), {true, true}, 'the Thong left out: the panty stays')
+            eq(plan.unmatched[1].fit, 'CI_Thong')
+        end)
+    end,
+    -- Review Focus 3: a kept look with an installed pack's piece, worn again in Online (only the curated catalogue
+    -- offered): the piece is left out without an error and the SBO underwear fills its slot.
+    a_kept_external_piece_in_online_leaves_the_sbo_underwear_on = function()
+        with_curated(function(Fits)
+            local w = world()
+            local body = Fits.get('SBO_Eve').Mesh
+            w.assets[body] = mesh(body, 6)
+            Fits.only_curated = true
+            w.file = '\t' .. OWN .. '\t\t\tSBO_Eve:BaseBody nexus.top:UndergarmentTop'
+            w.d.tick()
+            ok(logged(w, 'nexus.top is in no installed pack, left out'), table.concat(w.log, ' | '))
+            eq(w.eve.Mesh.SkeletalMesh.path, body, 'SBO_Eve worn')
+            same(underwear(assert(w.d.plan(), 'no plan')), {true, true})
+        end)
+    end,
+    -- Review Focus 5: an SB stock suit worn in Online is Eve's game body, no underwear default; back on SBO_Eve the
+    -- defaults are worn again.
+    a_stock_suit_wears_no_sbo_underwear = function()
+        with_curated(function(Fits)
+            local Dress = require('closet.dress')
+            Fits.PACKS['SB.BS_99'] = {Slot = 'FullOutfit', Mesh = TACHY, Origin = 'original', Materials = {},
+                Alias = 'BS_99'}
+            local plan = assert(Dress.plan({{fit = 'SB.BS_99'}}))
+            eq(plan.body.fit, 'SB.BS_99') eq(plan.parts, 0)
+            eq(plan.body.show[4], nil) eq(plan.body.show[5], nil)
+            same(underwear(assert(Dress.plan({SBO_EVE}))), {true, true}, 'back on SBO_Eve')
+        end)
+    end,
     -- Game check 9 Dec 2026 (19:58:27): "Repacked _Black Kunoichi - skimpier" (a CNSRepacked mesh) showed no textures,
     -- and nothing offline explains it: its pak's mesh, instances and textures resolve to each other, on SB's master
     -- MA_CH_P_EVE_16. A repacked body's slots, their parent chains and textures are said once a Lua load at its wear.
@@ -1732,6 +1836,62 @@ local tests = {
         second(w) second(w)
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again in its frame')
     end,
+    -- One click on SB's suit that the closet keeps (soon): the look is back in the pass that finds SB's suit on her,
+    -- once.
+    a_kept_click_gets_the_look_back_at_once = function()
+        for _, lag in ipairs({0, 0.05, 1.5, 3}) do
+            local w = world()
+            local frame, sets = 0, 0
+            w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, paused = function() return false end,
+                frame = function() return frame end, preload = function() return function() return true end end})
+            assert(w.d.wear(A))
+            local set = w.eve.Mesh.SetSkeletalMesh
+            function w.eve.Mesh:SetSkeletalMesh(m, r)
+                if m.path == KS then sets = sets + 1 end
+                return set(self, m, r)
+            end
+            local function pass(n) for _ = 1, n do w.now = w.now + 0.01; frame = frame + 1; w.d.tick() end end
+            pass(150)
+            local function late() w.eve.Mesh:SetSkeletalMesh(w.assets[OWN]) end
+            if lag == 0 then late(); w.d.soon(0.2)
+            else w.d.soon(0.2); pass(math.floor(lag * 100)); eq(sets, 0, 'no wear before SB'); late() end
+            local n = 0
+            while w.eve.Mesh.SkeletalMesh.path ~= KS and n < 400 do pass(1); n = n + 1 end
+            ok(lag == 3 and n > 100 and n <= 203 or n <= 3, lag .. ': ' .. n .. ' passes')
+            pass(500)
+            eq(sets, 1, lag .. ': one wear')
+            local ms = math.floor(lag * 100 + 21) .. '0 ms'
+            ok(logged(w, 'a kept click: the mix again ' .. ms .. ' after it') or lag == 3, lag)
+            eq(logged(w, 'a kept click: no change of her body in 2 s'), lag == 3, lag)
+        end
+    end,
+    kept_clicks_are_no_outside_fight = function()
+        local w = world()
+        assert(w.d.wear(A))
+        for _ = 1, 12 do
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN]); w.d.soon(); w.now = w.now + 0.5; w.d.tick()
+            eq(w.eve.Mesh.SkeletalMesh.path, KS)
+        end
+        ok(not logged(w, 'stops'), table.concat(w.log, '\n'))
+        -- Six 2.5 s apart stopped the look before (Dress.FIGHT: 5 mixes in 15 s).
+        w = world()
+        assert(w.d.wear(A))
+        for _ = 1, 6 do
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN]); w.d.soon()
+            for _ = 1, 25 do w.now = w.now + 0.1; w.d.tick() end
+            eq(w.eve.Mesh.SkeletalMesh.path, KS)
+        end
+        ok(not logged(w, 'stops'), table.concat(w.log, '\n'))
+    end,
+    -- Nothing worn, or the look taken off since: a kept click asks for nothing.
+    a_kept_click_with_nothing_worn_is_no_error = function()
+        local w = world()
+        w.d.soon() w.d.tick()
+        assert(w.d.wear(A)) w.d.soon() w.d.off()
+        w.d.soon() w.now = w.now + 0.1; w.d.tick()
+        ok(not logged(w, 'mix again'), table.concat(w.log, '\n'))
+    end,
     -- Game check of 8 Dec 2026 (18:15:52): a body set from outside (closet/wiring.lua's SetSkeletalMesh hook) puts
     -- the look back whole at once when its meshes are in memory: no preload, no stages, no second wrong read.
     a_body_set_from_outside_gets_the_look_at_once = function()
@@ -2324,6 +2484,43 @@ local tests = {
         w2.now = w2.now + w2.Dress.GUARD + 1
         w2.d.tick()
         eq(w2.guarded, nil)
+    end,
+    -- Task OL2 review: an Online restore's guard left by a crash never drops the offline look put back at the next
+    -- offline start (closet/look.lua's Look.offline over this dress).
+    an_online_crash_guard_never_drops_the_offline_look = function()
+        local Look = require('closet.look')
+        local kept_aside
+        local aside = {save = function(l) kept_aside = l; return true end, clear = function() kept_aside = nil end,
+            load = function() if kept_aside then return kept_aside end return nil, 'missing', 2 end}
+        local function layered(w, online) -- w's dress over the offline layer, Online or not.
+            w.store = Look.offline({store = w.store, aside = aside, guard = w.guard, log = function() end,
+                online = function() return online end, ready = function() return true end,
+                dress = function() return w.d end}).store
+            w.d = w.new()
+        end
+        local w = world() -- Offline: the offline look.
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local offline = w.file
+        local w2 = world() -- Online: another look, the offline one set aside.
+        w2.file = offline
+        layered(w2, true)
+        w2.d.tick()
+        assert(w2.d.wear({{fit = 'AiK_CH27_14595'}}))
+        eq(kept_aside, offline, 'set aside')
+        local w3 = world() -- An Online Lua load: its restore guards the Online look.
+        w3.file = w2.file
+        layered(w3, true)
+        w3.d.tick()
+        eq(w3.eve.Mesh.SkeletalMesh.path, OM, 'the Online look worn again')
+        ok(w3.guarded, 'guarded')
+        local w4 = world() -- The game crashed within Dress.GUARD, then started on an offline save.
+        w4.file, w4.guarded = w3.file, w3.guarded
+        layered(w4, false)
+        w4.d.tick()
+        eq(w4.eve.Mesh.SkeletalMesh.path, KS, 'the offline look worn again')
+        ok(not logged(w4, 'never held'), 'not dropped for the Online look\'s guard')
+        eq(fields(w4.file)[5], fields(offline)[5], 'the offline line kept')
+        eq(kept_aside, nil, 'the aside file gone')
     end,
     off_before_eve_drops_the_kept_look = function()
         local w = world()

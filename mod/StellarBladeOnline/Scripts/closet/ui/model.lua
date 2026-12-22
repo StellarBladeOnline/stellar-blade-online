@@ -36,14 +36,21 @@ local function sorted_fits(fits, custom)
     return ids
 end
 
--- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, presets=closet/presets.lua's or nil (its
+-- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, known=function(fit)->bool|nil (dress's
+-- cached installed answer, no load; nil: not asked yet), preload=function(paths, what)->step|nil (closet/wiring.lua's
+-- async route), log=function(line) (m.warm's lines), presets=closet/presets.lua's or nil (its
 -- favourites: no filter row or favourite marks without it; presets live only on the Equipment page's Presets page),
+-- owned=function(fit_id, key)->bool (default all true: a tile is locked while not installed or not owned; see owned below),
 -- filter=function()->the filter row's list: 'all', 'favourites', 'original' (Shift Up's own suits) or 'custom' (the
 -- pack and hand outfits), pictures=true with sbo closet thumbs (a Clear preview pictures row then)}
 -- rows('full') lists Full outfit's rows; any other tab lists none.
 function Model.new(o)
     local Slots, Fits = o.slots, o.fits
     local m = {}
+    -- o.owned(fit_id, key) -> bool: the shop's hook (a piece is locked while not owned). No hook: everything is owned.
+    -- locked is display data only: no production code reads it yet. Phase 3 must gate page.lua's Select (as row.unavailable),
+    -- dress's saved-choice restore and presets' pick with this same hook, or a not-owned tile is still worn.
+    local owned = o.owned or function() return true end
 
     -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default when
     -- worn whole (Fits.whole_pieces: none of a sidecar's). The base body (base: Fits.base_body of the look) worn whole
@@ -69,6 +76,71 @@ function Model.new(o)
 
 
     local function is_head(slot) return Slots.group(slot) == 'head' end
+
+    -- Closet menu game test (2026-12-20): the curated Battle Queen rows showed with no curated pak. A curated fit
+    -- (fit.Curated: closet/packs.lua's curated sidecar) is listed, as a row, a tile or a count, only while its mesh
+    -- loads (o.installed), so its rows show once the curated pak is in. Every other fit is listed as before (locked
+    -- when it does not load).
+    -- Game test of 86a9b4bcb: o.installed loaded each curated mesh on the game thread at its first ask. With no curated
+    -- pak each miss cost about 80 ms (a walk, a LoadAsset that finds nothing, a walk, the registry): the Equipment
+    -- page's first pass took 1746 ms for 21 curated meshes, the Head page's open from SB's empty Earring tile 118 ms
+    -- for BQ_Crown. Now listed reads o.known (dress's cached answer, no load); a curated fit not known yet is not
+    -- listed and m.warm asks its mesh async, then checks it (a find, no load). No o.known: o.installed as before.
+    local stale = true -- A curated fit not known yet: m.warm has work.
+    local function listed(id, fit)
+        if not (fit and fit.Curated) then return true end
+        if not o.known then return o.installed(id) end
+        local k = o.known(id)
+        if k == nil then stale = true end
+        return k == true
+    end
+    -- The curated meshes not known yet asked async (o.preload(paths, what) -> a step that answers true once done, as
+    -- closet/presets.lua's warm), then each checked by o.installed: in memory, or in closet/dress.lua's Dress.LATE,
+    -- so no load on the game thread. A step a call; true while it has work (closet/wiring.lua's packs_tick runs it in a
+    -- world). No route (no EVE): not listed until a later call, one line a Lua load.
+    local warming, route_said = nil, false
+    m.rev = 0 -- Bumped when m.warm lists a curated fit that was not listed before.
+    local function say(line) if o.log then o.log(line) end end
+    function m.warm()
+        if not warming then
+            if not (stale and o.known) then return false end
+            stale = false
+            local ids, paths = {}, {}
+            for id, fit in pairs(Fits.PACKS) do
+                if fit.Curated and fit.Mesh and fit.Mesh ~= '' and o.known(id) == nil then ids[#ids + 1] = id end
+            end
+            if #ids == 0 then return false end
+            table.sort(ids)
+            for i, id in ipairs(ids) do paths[i] = Fits.PACKS[id].Mesh end
+            local fine, step = pcall(o.preload or function() return nil, 'no route' end, paths, 'closet curated meshes')
+            if not (fine and type(step) == 'function') then
+                if not route_said then
+                    route_said = true
+                    local why = fine and (step or 'no route') or step
+                    say('model: no async load of the curated meshes (' .. tostring(why)
+                        .. '): they are not listed until a later try')
+                end
+                return false
+            end
+            warming = {ids = ids, step = step}
+            return true
+        end
+        if warming.step then
+            local fine, done = pcall(warming.step)
+            if fine and not done then return true end
+            if not fine then say('model: the async load of the curated meshes stopped (' .. tostring(done) .. ')') end
+            warming.step = nil
+            return true -- Checked at the next call: the last poll and the checks in a call each.
+        end
+        local found = false
+        for _, id in ipairs(warming.ids) do found = o.installed(id) == true or found end
+        -- Review of OL7d: a cache of what is listed (closet/equip/page_model.lua's counts, an open page's rows) keys on
+        -- m.rev too: a curated fit found here was not listed before.
+        if found then m.rev = m.rev + 1 end
+        say(('model: %d curated mesh(es) asked async, then checked'):format(#warming.ids))
+        warming = nil
+        return false
+    end
 
     -- The suits' pieces in a slot (not BaseBody) that m.tiles lists, in sorted_fits order, kept until the catalogue
     -- changes (as sorted_fits): each {id, fit = its pinned variant (Ruling 17), piece, own}. A Role body's pieces
@@ -139,7 +211,7 @@ function Model.new(o)
     -- packs loads only the rows it shows. One metatable for every row (no closure a row).
     local lazy = {__index = function(row, k)
         if k ~= 'locked' then return nil end
-        rawset(row, 'locked', not o.installed(rawget(row, 'whole')))
+        rawset(row, 'locked', not (o.installed(rawget(row, 'whole')) and owned(rawget(row, 'whole'))))
         return row.locked
     end}
     function m.rows(tab)
@@ -171,7 +243,8 @@ function Model.new(o)
             for _, origin in ipairs({'custom', 'original'}) do
                 local header = origin == 'original'
                 for _, id in ipairs(b[origin]) do
-                    if show == 'all' or show == origin or show == 'favourites' and presets.is_fav(id) then
+                    if (show == 'all' or show == origin or show == 'favourites' and presets.is_fav(id))
+                        and listed(id, all[id]) then
                         if header then header = false; out[#out + 1] = {header = 'original'} end
                         local fit = all[id]
                         out[#out + 1] = setmetatable({whole = id, outfit = fit.Outfit, pack = fit.Pack,
@@ -355,8 +428,8 @@ function Model.new(o)
         return out
     end
 
-    -- slot's tiles: None, then each piece {fit, slot=<its word, Slot.Key for a keyed piece>, name, sub=<its Sub>?,
-    -- ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
+    -- slot's tiles: None (left out in a slot of the base body's Defaults), then each piece {fit, slot=<its word, Slot.Key
+    -- for a keyed piece>, name, sub=<its Sub>?, ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
     -- piercings, always: Ruling 4 of the mix and match plan), then the suits' pieces in it (Battle Queen's Crown).
     -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
     -- unavailable=<the family it needs>, or for a piece whose OnlyOn does not list the base body the Outfit name of
@@ -365,32 +438,43 @@ function Model.new(o)
     -- the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7). One with Hide (its
     -- skin hidden when worn as parts) is listed as parts too.
     function m.tiles(slot, choices)
+        local base = choices and Fits.base_body(choices)
+        -- No None in a slot of the base body's Defaults (SBO_Eve's bra and panty): never a free None (owner answer 3
+        -- of the curated bodies spec). closet/dress.lua wears the default while no worn piece claims the slot.
         local out = {{none = true}}
+        for _, piece in ipairs(base and Fits.defaults(Fits.pinned(base)) or {}) do
+            if piece.Slot == slot then out = {} end
+        end
         -- locked read on first use, as a head tile's (counting tiles loaded every mesh).
         local function piece_tile(id, fit, piece, need)
             return setmetatable({fit = id, slot = Fits.word_of({Slot = slot, Key = piece.Key}), name = piece.Name,
                 outfit = fit.Outfit, pack = fit.Pack, off = piece.Off, covers = piece.Covers, also = piece.Occupies,
                 sub = piece.Sub, unavailable = need}, {__index = function(tile, k)
                     if k ~= 'locked' then return nil end
-                    rawset(tile, 'locked', not o.installed(id))
+                    rawset(tile, 'locked', not (o.installed(id) and owned(id, piece.Key)))
                     return tile.locked
                 end})
         end
         if is_head(slot) then
             for _, id in ipairs(Fits.heads(slot)) do
                 local fit = Fits.get(id)
-                -- locked is read on first use, once (as a Full row's): o.installed loads the mesh. An empty Mesh
-                -- (SB.Ponytail_None) has nothing to load: installed.
-                out[#out + 1] = setmetatable({fit = id, slot = slot, name = fit.Pieces[1].Name, outfit = fit.Outfit,
-                    pack = fit.Pack, display = fit.Origin == 'original' or nil}, {__index = function(tile, k)
-                        if k ~= 'locked' then return nil end
-                        rawset(tile, 'locked', fit.Mesh ~= '' and not o.installed(id))
-                        return tile.locked
-                    end})
+                if listed(id, fit) then
+                    -- locked is read on first use, once (as a Full row's): o.installed loads the mesh. An empty Mesh
+                    -- (SB.Ponytail_None) has nothing to load: installed.
+                    out[#out + 1] = setmetatable({fit = id, slot = slot, name = fit.Pieces[1].Name,
+                        outfit = fit.Outfit, pack = fit.Pack, display = fit.Origin == 'original' or nil},
+                        {__index = function(tile, k)
+                            if k ~= 'locked' then return nil end
+                            rawset(tile, 'locked', fit.Mesh ~= '' and not (o.installed(id) and owned(id)))
+                            return tile.locked
+                        end})
+                end
             end
             local ids = {}
             for id, fit in pairs(Fits.PACKS) do
-                if fit.Role == 'head' and fit.Slot ~= slot and not fit.Unlisted then ids[#ids + 1] = id end
+                if fit.Role == 'head' and fit.Slot ~= slot and not fit.Unlisted and listed(id, fit) then
+                    ids[#ids + 1] = id
+                end
             end
             table.sort(ids)
             for _, id in ipairs(ids) do
@@ -401,11 +485,10 @@ function Model.new(o)
             end
         end
         local family = choices and Fits.family(choices)
-        local base = choices and Fits.base_body(choices)
         if slot == 'BaseBody' then
             for _, id in ipairs(sorted_fits(Fits, true)) do
                 local piece = m.piece(id, slot)
-                if piece then out[#out + 1] = piece_tile(id, Fits.pinned(id), piece) end
+                if piece and listed(id, Fits.get(id)) then out[#out + 1] = piece_tile(id, Fits.pinned(id), piece) end
             end
             return out
         end
@@ -413,7 +496,7 @@ function Model.new(o)
         -- A head slot's piece fits any base body (the Head page, Schizo 5 Dec 2026).
         local body = family and not is_head(slot)
         for _, e in ipairs(candidates(slot, role_base).list) do
-            if not e.own or e.id == base then
+            if (not e.own or e.id == base) and listed(e.id, e.fit) then
                 out[#out + 1] = piece_tile(e.id, e.fit, e.piece, body and need_of(e, family, base) or nil)
             end
         end
@@ -438,7 +521,9 @@ function Model.new(o)
                 end
             else
                 for _, e in ipairs(candidates(slot, role_base).by[family] or {}) do
-                    if (not e.own or e.id == base) and not need_of(e, family, base) then add(e.id) end
+                    if (not e.own or e.id == base) and not need_of(e, family, base) and listed(e.id, e.fit) then
+                        add(e.id)
+                    end
                 end
             end
         end
@@ -459,7 +544,8 @@ function Model.new(o)
                 end
             else
                 for _, e in ipairs(candidates(slot, role_base).by[family] or {}) do
-                    if (not e.own or e.id == base) and not need_of(e, family, base) and in_sub(slot, e.piece.Sub) then
+                    if (not e.own or e.id == base) and not need_of(e, family, base) and in_sub(slot, e.piece.Sub)
+                        and listed(e.id, e.fit) then
                         return true
                     end
                 end

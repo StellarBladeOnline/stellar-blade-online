@@ -27,6 +27,9 @@ int main() {
   // Her outfit in Online (online/entry/equip.lua): PUT only, no other verb, no other path.
   assert(api_route("PUT", "/v1/me/equipped") && !api_route("GET", "/v1/me/equipped") &&
          !api_route("POST", "/v1/me/equipped") && !api_route("PUT", "/v1/me/equipped/x"));
+  // The closet look (online/entry/closet_look.lua): PUT only, the exact path.
+  assert(api_route("PUT", "/v1/me/look") && !api_route("GET", "/v1/me/look") &&
+         !api_route("POST", "/v1/me/look") && !api_route("PUT", "/v1/me/look/x"));
   assert(!api_route("POST", "/v1/me/online/changes")); // Gains are the server's (stage 1): never from the game.
   // The play rules (online/entry/rules.lua): GET only, the exact path.
   assert(api_route("GET", "/v1/rules") && !api_route("PUT", "/v1/rules") && !api_route("POST", "/v1/rules"));
