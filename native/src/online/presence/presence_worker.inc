@@ -118,7 +118,7 @@ DWORD WINAPI presence_thread(void *) {
           drop("frame too large", now);
         else if (pipe != INVALID_HANDLE_VALUE && !ready && now >= hello_at + dp::kReadyMs)
           drop("no READY", now);
-        else if (ready && want != sent && pace.may_send(now)) {
+        else if (ready && want != sent && pace.may_send(now, want.empty())) {
           if (write(dp::kFrame, dp::set_activity(pid, want, ++nonce))) {
             pace.sent(now);
             sent = want;

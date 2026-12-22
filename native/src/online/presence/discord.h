@@ -195,11 +195,14 @@ inline bool error(std::string_view json) { return detail::member(json, "evt") ==
 
 // One update per 15 s at most, the newest activity winning. None goes while the last one waits for its answer (up to
 // 30 s). No current Discord page states a rate for the pipe: the gateway allows 5 per 20 s, the removed discord-rpc
-// How-To 1 per 15 s; this pace meets both.
+// How-To 1 per 15 s; this pace meets both. A clear waits for neither: a player who turns presence off is gone from
+// Discord at once.
 constexpr uint64_t kGapMs = 15000, kAnswerMs = 30000;
 class Pace {
 public:
-  bool may_send(uint64_t now_ms) const {
+  bool may_send(uint64_t now_ms, bool clear = false) const {
+    if (clear)
+      return true;
     if (waiting_ && now_ms < sent_ + kAnswerMs)
       return false;
     return !sent_once_ || now_ms >= sent_ + kGapMs;

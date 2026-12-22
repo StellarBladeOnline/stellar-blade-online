@@ -76,6 +76,9 @@ int main() {
   assert(!p.may_send(1000 + kGapMs - 1) && p.may_send(1000 + kGapMs));
   p.sent(20000);
   assert(!p.may_send(20000 + kAnswerMs - 1) && p.may_send(20000 + kAnswerMs)); // No answer: sent again after 30 s.
+  assert(p.may_send(20001, true)); // A clear goes at once, inside the 15 s and while the answer is awaited.
+  p.answered();
+  assert(p.may_send(20001, true) && !p.may_send(20001));
 
   Retry t;
   assert(t.due(0));
