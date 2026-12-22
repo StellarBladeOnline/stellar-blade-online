@@ -3,10 +3,10 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The class skills' rows (fight/classes/rows/list.lua) against native/src/fight/classes/classes_rows.h's
 -- kClassesRecipe and kClassesPatches: table, name and ID of each row, then the field, kind and value of each patch, in
--- order. A patch is either checked or a number of progress/skill_nodes.lua with the same value before any step, which
--- Lua writes into the live row. Every row that fight/classes/classes.lua or a node names is one of them, lasting as
--- long as the class page says. No check names the two fields of a Burst skill that are left to Lua, its cooldown and
--- its cost.
+-- order. A patch is either checked or a number that Lua writes into the live row, with the same value before: one of
+-- progress/skill_nodes.lua before any step, or what a give or a sum row of passives/list.lua holds. Every row that
+-- fight/classes/classes.lua, a node or passives/list.lua names is one of them. Those of classes.lua last as long as the
+-- class page says. No check names the two fields of a Burst skill that are left to Lua, its cooldown and its cost.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local L=require('fight.classes.rows.list')
 local f=assert(io.open('native/src/fight/classes/classes_rows.h'))
@@ -41,6 +41,14 @@ local live={}
 for id in pairs(Skills) do
     for _,e in ipairs(Steps.rows(id)) do live[e[1]..'.'..e[2]]=e[3] end
 end
+-- What the passives give (1 before the first) and add up (0): written before each ask.
+local Passives=require('fight.classes.passives.list')
+local alias={}
+for _,r in ipairs(L.ROWS) do alias[r[3]]=r[2] end
+for _,id in pairs(Passives.GIVES) do live[alias[id]..'.CalculationValue']=1 end
+for _,sum in pairs(Passives.SUMS) do
+    for _,id in ipairs(sum.rows) do live[alias[id]..'.CalculationValue']=0 end
+end
 local function same(kind,a,b) return kind=='f32' and math.abs(a-b)<1e-6 or a==b end
 local by_id,n,used,written={},0,0,{} -- written: the live fields the header gives.
 local of={} -- By row: the one it copies.
@@ -71,7 +79,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==109 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==126 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
@@ -96,6 +104,18 @@ for _,skill in pairs(Skills) do
     end
 end
 assert(asked==23,asked..' rows asked')
+-- The passives' holders and the row that ends them. It names the flag of each: a holder without it would never end.
+ask(Passives.END)
+local FLAGS='|'..by_id[Passives.END][4][1][3]..'|'
+local function ends(id)
+    ask(id)
+    local r=by_id[id]
+    while r[4][1]==nil or r[4][1][1]~='Flag' do r=assert(names[of[r[2]]],r[2]..' has no flag of ours') end
+    assert(FLAGS:find('|'..r[4][1][3]..'|',1,true),r[2]..': '..r[4][1][3]..' is not ended')
+end
+for _,id in pairs(Passives.NEEDS) do ends(id) end
+for _,p in pairs(Passives.PASSIVES) do for _,id in ipairs(p.hold or {}) do ends(id) end end
+for _,sum in pairs(Passives.SUMS) do for _,id in ipairs(sum.rows) do ends(id) end end
 
 -- A tool's row. Its life is the time classes.lua gives, where the tool's row itself runs that long.
 local function life(id)
@@ -103,7 +123,7 @@ local function life(id)
     if live[r[2]..'.LifeTime'] then return live[r[2]..'.LifeTime'] end
     for _,c in ipairs(r[4]) do if c[1]=='LifeTime' then return c[3] end end
 end
-local OWN={second_wind=true,sentry=true,shield_boost=true,brace=true,barrier=true,ricochet=true,counter_window=true,
+local OWN={sentry=true,shield_boost=true,brace=true,barrier=true,ricochet=true,counter_window=true,
     slow_field=true}
 local seen=0
 for _,class in ipairs(require('fight.classes.classes').LIST) do

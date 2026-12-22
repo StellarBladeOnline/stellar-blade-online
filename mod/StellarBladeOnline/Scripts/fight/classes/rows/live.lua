@@ -11,8 +11,10 @@ local Live={
     AGAIN=2, -- Seconds until a row that failed is tried again.
 }
 local TABLES={} -- By row: its table. No step changes a field of a CharacterTable row, which shares an effect's name.
+local NAMES={}  -- By ID: the row.
 for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
     if r[1]~='CharacterTable' then TABLES[r[2]]=r[1] end
+    NAMES[r[3]]=r[2]
 end
 -- The live row key of the table t. Raises without one.
 function Live.row(t,key)
@@ -26,6 +28,8 @@ function Live.number(row,field,value)
     row[field]=value
     assert(row[field]==value,field..' reads '..tostring(row[field]))
 end
+-- The value of an effect row of ours by its ID, for the passives (passives/).
+function Live.value(id,value) Live.number(Live.row('EffectTable',NAMES[id]),'CalculationValue',value) end
 -- o: ready() whether our rows are in; clock() in seconds; log(text).
 function Live.new(o)
     local self={}

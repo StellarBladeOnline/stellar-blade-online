@@ -4,9 +4,10 @@
 -- The class skills' batch as native/src/fight/classes/classes_rows.h writes it, for core/enemy.lua's read-back: ROWS
 -- {table, name, ID, checks}, each check {field, kind, value, changed} (core/enemy.lua's kinds). Every check is one
 -- patch of the header and differs from the row's template, so reading it back proves the patch landed. A field that
--- progress/skill_nodes.lua names is not here: live.lua writes it into the live row, so a read-back after a Lua reload
--- would differ. tests/lua/fight/classes/rows/list_test.lua checks that it says what the header writes. The header says
--- what each row is for. SPEED is its kStasisSpeed.
+-- progress/skill_nodes.lua names is not here, nor the CalculationValue of a give or a sum row of passives/list.lua:
+-- live.lua writes them into the live row, so a read-back after a Lua reload would differ.
+-- tests/lua/fight/classes/rows/list_test.lua checks that it says what the header writes. The header says what each row
+-- is for. SPEED is its kStasisSpeed.
 local L={SPEED=0.1}
 local function row(tab,name,id,checks)
     for _,c in ipairs(checks) do c[4]=true end
@@ -61,9 +62,9 @@ L.ROWS={
         {'CheckActiveNoneEffectAliasArrayWhenEasyMode','N',NOT_PICKED}}),
     effect('HealPulse',9101001,{{'ExpansionFromAcquisitionAlias1','n','None'},
         {'ExpansionType1','e',0},{'ExpansionValue1','s',''}}),
-    effect('SecondWind',9101002,{{'StatType','e',107},{'StatCalculationType','e',4},{'CalculationValue','f',5},
-        {'bStatRestore','b',1},{'LifeType','e',2},{'LifeTime','f',90},{'ConditionEnd1','s',WIND_END}}),
-    effect('SecondWindHeal',9101003,{}),
+    effect('SecondWind',9101002,{{'Flag','n','SBOClass_Passive'},{'StatType','e',107},{'StatCalculationType','e',4},
+        {'CalculationValue','f',5},{'bStatRestore','b',1},{'ConditionEnd1','s',WIND_END}}),
+    effect('SecondWindHeal',9101003,{{'LifeTime','f',0.5}}),
     effect('Sentry',9101011,{{'Overlap','e',1},
         {'LoopTargetFilterAlias','n','SBOClass_One1500'},{'LoopTargetEffectAliasArray','N','SBOClass_SentryHit'},
         {'ActiveShowPath','s',''},{'ChainEffectAliasArray','N',''},{'bIgnoreTimeScale','b',0}}),
@@ -189,7 +190,7 @@ L.ROWS={
     -- The actor of the mending field.
     row('CharacterTable','Field',9102301,{
         {'DefaultEffectArray','N','SBOClass_FieldSetup|Off_Hud|Item_Check|DisableRuleMoveBlockArea'}}),
-    -- Field dressing (fight/classes/tools/dressing.lua).
+    -- Field dressing (fight/classes/passives/engine.lua).
     effect('Dressing',9101234,{{'LifeTime','f',3.5},{'LoopTargetEffectAliasArray','N','SBOClass_DressingHeal'}}),
     effect('DressingHeal',9101235,{{'CalculationValue','f',10}}),
     -- Long Shot's drone shot (tools/use.lua): the missile of EVE's drone gun flies to the enemy, its hit deals
@@ -203,5 +204,31 @@ L.ROWS={
         {'ResultTargetCommonEffect','s','[{"Alias":"SBOClass_LongShotHit"}, {"Alias":"M_Common_HitProjectileCheck"}]'},
         {'ResultSelfWeakpointHitEffect','s',''}}),
     row('ProjectileTable','DroneMissile',9102401,{{'SkillResultAliasWhenProjectileHit','n','SBOClass_DroneShotHit'}}),
+    -- The passives (fight/classes/passives/). A holder on EVE and the marker it starts: a kill, a hit, a hit taken.
+    effect('OnKill',9101300,{{'Flag','n','SBOClass_Passive'},{'StartDelayTime','f',0},{'ConditionChainType','e',5},
+        {'ConditionChainSelfEffectAliasArray','N','SBOClass_Killed'}}),
+    effect('Killed',9101301,{{'Overlap','e',0},{'LifeTime','f',0.5}}),
+    effect('OnHit',9101302,{{'ConditionChainType','e',1},{'ConditionChainSelfEffectAliasArray','N','SBOClass_Struck'},
+        {'ConditionChainTargetEffectAliasArray','N','SBOClass_EliteTag'}}),
+    effect('Struck',9101303,{{'Overlap','e',2},{'LifeTime','f',0.4}}),
+    effect('OnHurt',9101304,{{'ConditionChainType','e',2},{'ConditionChainSelfEffectAliasArray','N','SBOClass_Hurt'}}),
+    effect('Hurt',9101305,{{'Overlap','e',2},{'LifeTime','f',0.4}}),
+    -- What a passive gives once (passives/give.lua).
+    effect('GiveHeal',9101306,{{'Overlap','e',0},{'LifeTime','f',0.1}}),
+    effect('GiveShield',9101307,{{'StartDelayTime','f',0}}),
+    effect('GiveBurst',9101308,{}),
+    effect('GiveBeta',9101309,{}),
+    -- What the passives add up to while they last (passives/engine.lua).
+    effect('Guard',9101310,{{'Flag','n','SBOClass_Guard'},{'Overlap','e',1}}),
+    effect('Power',9101311,{{'Flag','n','SBOClass_Power'},{'Overlap','e',1}}),
+    effect('PowerGun',9101312,{{'Flag','n','SBOClass_PowerGun'},{'Overlap','e',1}}),
+    effect('Speed',9101313,{{'Flag','n','SBOClass_Speed'},{'LifeType','e',3},{'LifeTime','f',0}}),
+    -- On an elite or a boss that EVE hit: its death says so. Then the row that ends the passives' rows.
+    effect('EliteTag',9101314,{{'ConditionActive_CheckCharacterRankArray','N','Elite|Boss'},{'Overlap','e',2},
+        {'LifeTime','f',60},{'ConditionChainType','e',6},
+        {'ConditionChainTargetEffectAliasArray','N','SBOClass_KilledElite'}}),
+    effect('KilledElite',9101315,{{'Overlap','e',0},{'LifeTime','f',0.5}}),
+    effect('PassiveEnd',9101316,{
+        {'DispelFlagsArray','N','SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed'}}),
 }
 return L
