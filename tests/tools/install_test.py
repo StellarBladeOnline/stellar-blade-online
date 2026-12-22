@@ -1164,9 +1164,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'not enough memory' in out and 'no cap' not in out, out
         else:
             print('install_test: 14b (the Lua memory cap) not tested: no prlimit here')
-        install.shutil = types.SimpleNamespace(which=lambda name: None)
+        install.shutil = types.SimpleNamespace(which=lambda name: None if name == 'prlimit' else shutil.which(name))
         code, out = run(install.main, ['--dry-run', '--game', str(game)])
-        assert code == f'Failed (exit code 1): lua5.4 {Path("tests/lua/grow_test.lua")}', code
+        lua = shutil.which('lua5.4') or 'lua5.4'
+        assert code == f'Failed (exit code 1): {lua} {Path("tests/lua/grow_test.lua")}', code
         assert 'no cap' in out, out
     finally: install.ROOT, install.LUA_MEMORY, install.shutil = saved
 
