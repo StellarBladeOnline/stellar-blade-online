@@ -1113,6 +1113,16 @@ do
     assert(given.online()==true and given.eve()==false,'Online: not EVE')
     status=COOP..READY; M.character_look=real
 end
+-- her training ground: one tick a classes tick, one a rows tick after sbo off, so its props leave then
+do
+    local Ground=require('fight.classes.trainer.ground.ground')
+    local new,ticks=Ground.new,0
+    Ground.new=function() return {tick=function() ticks=ticks+1 end} end
+    begin(); Ground.new=new
+    M.classes.tick(); assert(ticks==1,ticks)
+    M.class_rows.tick(false); assert(ticks==1,ticks)
+    M.class_rows.tick(true); assert(ticks==2,'sbo off: '..ticks)
+end
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)
 M.class_rows.ready=function() return true end
