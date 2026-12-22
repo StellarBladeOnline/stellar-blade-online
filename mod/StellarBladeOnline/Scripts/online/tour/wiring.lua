@@ -178,11 +178,12 @@ local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actor
             or {load=function() end,save=function() end,clear=function() end}
     end})
 local looked=nil -- Whom the camera shows: 'adam', 'aria', 'lily' or nil for EVE.
+local arrival=false -- The intro starts as the loading screen lifts: its first shot is a cut under the black.
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
     done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,
     look=function(id)
-        pan.look(id)
+        pan.look(id,arrival)
         if id==looked then return end -- Two lines on the same one: one greeting.
         looked=id
         local shown=id=='adam' and M.adam or id=='aria' and M.classes -- The camera shows them close: they greet.
@@ -228,7 +229,10 @@ local function intro_tick()
     if here>=ARRIVE and not came and (late or lifted()) then
         local seen=intro.seen()
         came=seen~=false or box~=nil and M.open_screen()==nil and (late or lily.at()~=nil)
-        if came and seen==false and talk.start() then log('intro: plays')
+        arrival=true
+        local plays=came and seen==false and talk.start()
+        arrival=false
+        if plays then log('intro: plays')
         elseif seen==true then
             local t=M.tour.target()
             if t=='aria' or t=='adam' or t=='social' then say('reminder',t) end

@@ -59,6 +59,13 @@ local function fake()
         store=function(id) return {load=function() return f.stores[id] end,save=function(p) f.stores[id]=p end,
             clear=function() f.stores[id]=nil end} end})
 end
+
+-- A cut takes the view at once and holds no key; the way back to EVE still blends
+fake()
+f.pan.look('lily',true)
+assert(f.view==f.made[1].actor and f.blends[1]==0 and not f.pan.busy(),'a cut')
+f.pan.look(nil)
+assert(f.view=='eve' and f.blends[2]==Pan.BLEND)
 fake()
 f.pan.tick() -- The sweep, as in the game before any intro.
 f.pan.look(nil); assert(#f.made==0 and #f.blends==0 and not f.pan.busy(),'nothing to give back')

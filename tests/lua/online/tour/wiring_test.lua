@@ -11,10 +11,13 @@ local M
 local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
 local Pan=require('online.tour.intro.pan') -- Its wiring only: intro/pan_test.lua tests the camera.
-local pan,looks,panning,pan_ticks=nil,{},false,0
+local pan,looks,cuts,panning,pan_ticks=nil,{},{},false,0
 Pan.new=function(o)
     pan=o
-    return {look=function(id) looks[#looks+1]=id or 'eve' end,busy=function() return panning end,
+    return {look=function(id,cut)
+            looks[#looks+1]=id or 'eve'
+            if cut then cuts[#cuts+1]=#looks end
+        end,busy=function() return panning end,
         tick=function() pan_ticks=pan_ticks+1 end}
 end
 local kept={}
@@ -142,6 +145,7 @@ M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'
 panning=true; M.tour_intro.nav('select'); assert(#looks==1,'a pan plays in full'); panning=false
 for _=1,5 do M.tour_intro.nav('select') end
 assert(table.concat(looks,' ')=='lily lily adam aria aria lily',table.concat(looks,' '))
+assert(#cuts==1 and cuts[1]==1,'only the arrival\'s first shot is a cut')
 M.tour_intro.nav('back'); assert(M.tour_intro.is_open(),'Back never skips it')
 M.tour_intro.nav('select'); M.tour_intro.nav('select')
 assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n','closed and marked seen')
@@ -167,6 +171,7 @@ pick('intro'); M.tour.tick()
 assert(closed==1 and M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro plays again')
 for _=1,7 do M.tour_intro.nav('select') end
 assert(not M.tour_intro.is_open() and intro.seen())
+assert(#cuts==1,'played again: the camera blends')
 M.menu.close=close
 -- the tour with Survival Protocol installed: listed, played again from the page; the marker on the next stop, Lily's
 -- radio line at each stop, her end line after the last, then the quest's end

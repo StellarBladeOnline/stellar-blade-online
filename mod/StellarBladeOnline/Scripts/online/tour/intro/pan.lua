@@ -54,7 +54,7 @@ function Pan.new(o)
         end
         return false
     end
-    local function take(id)
+    local function take(id,cut)
         local pc,eve,m,p=player.controller(),player.her(),o.me(),o.place(id)
         if not (pc and eve and m and p) then return false end
         local dx,dy=m.at.X-p.feet.X,m.at.Y-p.feet.Y
@@ -69,8 +69,9 @@ function Pan.new(o)
             o.store(id).save(c.path)
             c.mesh:SetFieldOfView(U.value_of(pc.PlayerCameraManager:GetFOVAngle()))
         end
-        pc:SetViewTargetWithBlend(c.actor,Pan.BLEND,0,0,false)
-        shown,till,gone_at=id,o.now()+Pan.BLEND+(Pan.SHOTS[id] or Pan).HOLD,nil
+        local blend=cut and 0 or Pan.BLEND
+        pc:SetViewTargetWithBlend(c.actor,blend,0,0,false)
+        shown,till,gone_at=id,o.now()+blend+(Pan.SHOTS[id] or Pan).HOLD,nil
         o.log('intro: camera on '..id)
         return true
     end
@@ -109,10 +110,10 @@ function Pan.new(o)
             end
         end
     end
-    -- id: 'adam', 'aria', 'lily' or nil (EVE). One that cannot be shown gives the view back.
-    function self.look(id)
+    -- id: 'adam', 'aria', 'lily' or nil (EVE). One that cannot be shown gives the view back. cut: no blend.
+    function self.look(id,cut)
         if id and id==shown then return end
-        if not (id and guard(function() return take(id) end)) then guard(give) end
+        if not (id and guard(function() return take(id,cut) end)) then guard(give) end
     end
     function self.busy() return o.now()<till end
     -- The cameras an earlier Lua load left: the view back on EVE if one had it, then swept.
