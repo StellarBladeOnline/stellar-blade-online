@@ -38,7 +38,7 @@ end
 function Auth.tracker()
     local last,shown -- The info of the previous step; the outcome last shown, as key and reason.
     return function(info)
-        if info.held and (info.state=='signing' or info.state=='ok') then
+        if last and info.held and (info.state=='signing' or info.state=='ok') then
             if info.state=='ok' and shown~='ok:' then shown=nil end
             return {}
         end

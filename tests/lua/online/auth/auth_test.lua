@@ -63,6 +63,9 @@ assert(keys(step(held('ok')))=='' and keys(step(info('ok')))=='') -- said before
 step=Auth.tracker()
 step(info('off'))
 assert(keys(step(held('signing')))=='' and keys(step(info('signing')))=='signing')
+-- The first step only remembers while held too: the problem after it is said.
+step=Auth.tracker()
+assert(keys(step(held('signing')))=='' and keys(step(held('banned',0,0,0,'x')))=='banned:x')
 -- A closed outcome is said at once while held, and again when an ok came unsaid since. A retry says nothing.
 for _,state in ipairs({'banned','unreachable','expired','integrity','update'}) do
     step=Auth.tracker()
