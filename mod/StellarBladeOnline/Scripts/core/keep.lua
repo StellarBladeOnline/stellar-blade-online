@@ -12,8 +12,8 @@
 -- path after it), or after STALL passes with no progress. Never calls LoadAsset or StaticFindObject.
 -- tests/lua/core/keep_test.lua covers it.
 local U=require('core.unreal')
--- MAX: about 190 paths are asked today; 128 filled up on 2026-12-04 (game/keep.h says why 256).
-local Keep={MAX=256,LONGEST=192,STALL=40} -- game/keep.h's kMaxPaths and kMaxPath; 40 passes are 10 s.
+-- MAX: about 280 paths are asked today; 256 filled up on 2026-12-21 (game/keep.h says why 384).
+local Keep={MAX=384,LONGEST=192,STALL=40} -- game/keep.h's kMaxPaths and kMaxPath; 40 passes are 10 s.
 -- The mount roots a kept path may start with (game/keep.h's kRoots): the game's content, the engine's and SB's
 -- SkyCreator weather plugin (world/weather/rain/rain.lua's Rain.SYSTEM). A new root needs its mount checked in SB's
 -- paks first.
