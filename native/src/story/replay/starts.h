@@ -27,6 +27,11 @@ inline constexpr Start kStarts[] = {
     // location and yaw kept for DED10_Camp_00, the landing spot. Every zone that starts with Zone_DED, so Eidos 9's
     // Zone_DED40 too. Quest_Epic_02.
     {1, "F02", "DED10_EnvS_158", {44642.76171875f, -88091.546875f, 15031.5390625f}, 78.22325897216797f, "Zone_DED", 15},
+    // Spire 4, the way in: where the story puts her when she comes from Eidos 9 (EventZoneWarpTable
+    // DED40_E_ZoneWarp_001, SE01_Camp_00). The camp SE_01_EnvS_049 is the save point there. Its TargetCamp
+    // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives
+    // Quest_Epic_10 (EventQuestTable SE_01_E_Quest_001) and plays the arrival.
+    {10, "B07", "SE_01_EnvS_049", {13640.34375f, -25483.515625f, 4870.05810546875f}, 177.1876983642578f, nullptr, 23},
 };
 // Mission 1's row: the replay save's own (sbo replay eidos7).
 inline constexpr const Start &kEidos7 = kStarts[0];

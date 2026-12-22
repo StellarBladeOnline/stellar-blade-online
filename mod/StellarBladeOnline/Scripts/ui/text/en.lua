@@ -1359,7 +1359,7 @@ return {
             words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
                 rate_limited='too many calls. Try again in a moment.'}},
-        no_instance='Missions cannot start yet. Mission instances are not on the server yet.',
+        no_instance='This mission cannot start yet.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

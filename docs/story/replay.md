@@ -49,8 +49,8 @@ together again.
 ## What the replay save holds
 
 `native/src/story/replay/replay.h` builds it from the bytes of the coop save. The map, the camp, EVE's place and the
-quest come from the mission's row in `native/src/story/replay/starts.h`. Only mission 1 has a row so far. A mission
-without a row has no start: nothing is built for it.
+quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1 and 10 have a row so far. A
+mission without a row has no start: nothing is built for it.
 
 | Part | In the replay save |
 |---|---|
@@ -59,8 +59,8 @@ without a row has no start: nothing is built for it.
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
-| Map and camp | Mission 1: `F02`, `DED10_EnvS_158` |
-| EVE's place | Mission 1: the landing spot of Eidos 7 |
+| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Mission 10: `B07`, `SE_01_EnvS_049` |
+| EVE's place | Mission 1: the landing spot of Eidos 7. Mission 10: the way into Spire 4, where the story brings her |
 
 The album and the boss challenges read the achievements, so they are locked in the replay save. Bosses count as not
 beaten, so a kill can complete an achievement as on a first run.
@@ -101,8 +101,9 @@ quest of that mission's row through the function the game's own zone events use.
 (ID 15). It does so once these held for a second: EVE plays in one of the row's zones (for mission 1 any zone whose name
 starts with `Zone_DED`), no scene plays, no menu or photo mode pauses the world, no session is open, the quest is not
 held. A replay save's quest is always mission 1's. A row without a zone is never asked for: the mission's own zone gives
-the quest. The game thread asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a fault
-in this part end it until the game restarts.
+the quest. That is so for mission 10: a trigger of `Zone_SE_01` gives `Quest_Epic_10` (ID 23). The game thread asks once
+for each stay in the world. A load or the title ends a stay. `sbo off` and a fault in this part end it until the game
+restarts.
 
 A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
 started in slot 5 is the usual case, since the mark stays beside it. The quest is not asked for there (`quest=other`)

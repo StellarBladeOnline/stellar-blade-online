@@ -1204,7 +1204,7 @@ return {
             words={no_answer='ikke noe svar.',bad_request='forespørselen var ugyldig.',character_unknown='denne figuren er ukjent.',character_deleted='denne figuren er slettet.',banned='denne kontoen er utestengt.',no_class='velg en klasse hos løytnant Aria først.',locked='dette oppdraget er låst.',
                 tier='dette nivået er ikke åpent for deg.',too_soon='oppdraget sluttet for tidlig.',no_run='ingen åpen runde.',
                 rate_limited='for mange kall. Prøv igjen om et øyeblikk.'}},
-        no_instance='Oppdrag kan ikke startes ennå. Serveren har ingen oppdragsinstanser ennå.',
+        no_instance='Dette oppdraget kan ikke startes ennå.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

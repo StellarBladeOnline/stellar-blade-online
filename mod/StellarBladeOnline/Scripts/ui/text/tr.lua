@@ -1216,7 +1216,7 @@ return {
             words={no_answer='yanıt yok.',bad_request='istek geçersizdi.',character_unknown='bu karakter bilinmiyor.',character_deleted='bu karakter silindi.',banned='bu hesap yasaklandı.',no_class='önce Teğmen Aria\'dan bir sınıf seç.',locked='bu görev kilitli.',
                 tier='bu seviye sana açık değil.',too_soon='görev çok erken bitti.',no_run='açık bir koşu yok.',
                 rate_limited='çok fazla çağrı. Birazdan tekrar dene.'}},
-        no_instance='Görevler henüz başlatılamıyor. Sunucuda henüz görev alanları yok.',
+        no_instance='Bu görev henüz başlatılamıyor.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

@@ -227,8 +227,8 @@ through online.entry's `entry_api`).
   mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step> <mission>`). Each
   new step that the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits
   30 s. Adam's Resume plays the copy when it is this run's at the server's step or later. Otherwise the run's mission
-  starts again. Only a mission with a [start](replay.md#a-missions-start-in-online) can start in Online. So far that is
-  mission 1.
+  starts again. Only a mission with a [start](replay.md#a-missions-start-in-online) can start in Online. So far those
+  are missions 1 and 10.
 - **Invite.** The host of a Coop session invites each member past the handshake into her open run while the start of its
   mission plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
 - **Join.** A member sees the invite of her session's host once as a notice. The invite is also a row on Adam's page.

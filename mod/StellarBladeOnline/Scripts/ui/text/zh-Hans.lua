@@ -1003,7 +1003,7 @@ return {
             words={no_answer='没有答复。',bad_request='请求无效。',character_unknown='未知的角色。',character_deleted='该角色已被删除。',banned='该账号已被封禁。',no_class='请先在艾莉亚中尉处选择职业。',locked='该任务已锁定。',
                 tier='该难度尚未对你开放。',too_soon='任务结束得太早。',no_run='没有进行中的挑战。',
                 rate_limited='请求过多。请稍后再试。'}},
-        no_instance='任务暂时无法开始。服务器上还没有任务副本。',
+        no_instance='此任务暂时无法开始。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

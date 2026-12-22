@@ -129,6 +129,11 @@ int main() {
   constexpr rp::Start kGiven{9, "F01", "DED40_EnvS_124", {1, 2, 3}, 0, nullptr, 30};
   assert(rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(kGiven, "Zone_DED40") && !rp::in_area(kGiven, ""));
 
+  // Mission 10: Spire 4 gives Quest_Epic_10 (23) by itself. Asked for in none of its zones.
+  const rp::Start &spire4 = *rp::start_of(10);
+  assert(spire4.quest == 23 && !rp::in_area(spire4, "Zone_SE_01") && !rp::in_area(spire4, "Zone_SE_07") &&
+         !rp::in_area(spire4, ""));
+
   const rp::Now good{true, true, true, false, false, Held::none, false, false};
   // Every 250 ms from `from` on, n passes: the pass that asked, or -1.
   const auto passes = [](rp::Asker &a, const rp::Now &n, uint64_t from, int count) {

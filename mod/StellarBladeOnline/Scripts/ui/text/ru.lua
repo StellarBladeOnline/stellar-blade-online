@@ -1203,7 +1203,7 @@ return {
             words={no_answer='нет ответа.',bad_request='запрос недействителен.',character_unknown='этот персонаж неизвестен.',character_deleted='этот персонаж удалён.',banned='эта учётная запись заблокирована.',no_class='сначала выберите класс у лейтенанта Арии.',locked='эта миссия закрыта.',
                 tier='этот уровень для вас не открыт.',too_soon='миссия закончилась слишком рано.',no_run='нет открытого забега.',
                 rate_limited='слишком много запросов. Попробуйте чуть позже.'}},
-        no_instance='Начать задание пока нельзя. На сервере ещё нет инстансов заданий.',
+        no_instance='Начать это задание пока нельзя.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

@@ -1155,7 +1155,7 @@ return {
             words={no_answer='لا رد.',bad_request='الطلب غير صالح.',character_unknown='هذه الشخصية غير معروفة.',character_deleted='حُذفت هذه الشخصية.',banned='هذا الحساب محظور.',no_class='اختر فئة عند الملازم آريا أولًا.',locked='هذه المهمة مقفلة.',
                 tier='هذا المستوى غير مفتوح لك.',too_soon='انتهت المهمة مبكرًا جدًا.',no_run='لا توجد جولة مفتوحة.',
                 rate_limited='طلبات كثيرة جدًا. حاول مرة أخرى بعد لحظة.'}},
-        no_instance='لا يمكن بدء المهام بعد. نسخ المهام غير متاحة على الخادم بعد.',
+        no_instance='لا يمكن بدء هذه المهمة بعد.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

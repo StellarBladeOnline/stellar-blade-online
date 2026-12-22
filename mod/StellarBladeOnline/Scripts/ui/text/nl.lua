@@ -1225,7 +1225,7 @@ return {
             words={no_answer='geen antwoord.',bad_request='het verzoek was ongeldig.',character_unknown='dit personage is onbekend.',character_deleted='dit personage is verwijderd.',banned='dit account is verbannen.',no_class='kies eerst een klasse bij luitenant Aria.',locked='deze missie is vergrendeld.',
                 tier='dit niveau is niet open voor jou.',too_soon='de missie eindigde te vroeg.',no_run='geen open run.',
                 rate_limited='te veel aanvragen. Probeer het zo opnieuw.'}},
-        no_instance='Missies kunnen nog niet starten. De server heeft nog geen missie-instanties.',
+        no_instance='Deze missie kan nog niet starten.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

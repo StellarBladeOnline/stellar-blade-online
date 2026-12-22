@@ -1220,7 +1220,7 @@ return {
             words={no_answer='ei vastausta.',bad_request='pyyntö ei kelpaa.',character_unknown='tätä hahmoa ei tunneta.',character_deleted='tämä hahmo on poistettu.',banned='tämä tili on estetty.',no_class='valitse ensin luokka luutnantti Arialta.',locked='tämä tehtävä on lukittu.',
                 tier='tämä taso ei ole sinulle auki.',too_soon='tehtävä päättyi liian aikaisin.',no_run='ei avointa kierrosta.',
                 rate_limited='liian monta kutsua. Yritä hetken päästä uudelleen.'}},
-        no_instance='Tehtäviä ei voi vielä aloittaa. Palvelimella ei ole vielä tehtäväinstansseja.',
+        no_instance='Tätä tehtävää ei voi vielä aloittaa.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

@@ -1127,7 +1127,7 @@ return {
             words={no_answer='ไม่มีคำตอบ',bad_request='คำขอไม่ถูกต้อง',character_unknown='ไม่รู้จักตัวละครนี้',character_deleted='ตัวละครนี้ถูกลบแล้ว',banned='บัญชีนี้ถูกแบน',no_class='เลือกคลาสกับร้อยโทอาเรียก่อน',locked='ภารกิจนี้ถูกล็อก',
                 tier='ระดับนี้ยังไม่เปิดให้คุณ',too_soon='ภารกิจจบเร็วเกินไป',no_run='ไม่มีรอบที่เปิดอยู่',
                 rate_limited='คำขอมากเกินไป ลองอีกครั้งในอีกสักครู่'}},
-        no_instance='ยังเริ่มภารกิจไม่ได้ เซิร์ฟเวอร์ยังไม่มีอินสแตนซ์ของภารกิจ',
+        no_instance='ยังเริ่มภารกิจนี้ไม่ได้',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

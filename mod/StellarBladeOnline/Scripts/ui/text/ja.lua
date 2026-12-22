@@ -1088,7 +1088,7 @@ return {
             words={no_answer='応答なし。',bad_request='要求が無効です。',character_unknown='このキャラクターは存在しません。',character_deleted='このキャラクターは削除されました。',banned='このアカウントは利用停止中です。',no_class='先にアリア中尉のところでクラスを選んでください。',locked='このミッションはロックされています。',
                 tier='この難易度はまだ開いていません。',too_soon='ミッションの終了が早すぎます。',no_run='進行中の挑戦がありません。',
                 rate_limited='通信が多すぎます。少し待ってからもう一度試してください。'}},
-        no_instance='ミッションはまだ開始できません。ミッション用のインスタンスがまだサーバーにありません。',
+        no_instance='このミッションはまだ開始できません。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

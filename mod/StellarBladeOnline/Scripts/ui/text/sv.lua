@@ -1197,7 +1197,7 @@ return {
             words={no_answer='inget svar.',bad_request='anropet var ogiltigt.',character_unknown='den här karaktären är okänd.',character_deleted='den här karaktären har raderats.',banned='det här kontot är avstängt.',no_class='välj en klass hos löjtnant Aria först.',locked='det här uppdraget är låst.',
                 tier='den här nivån är inte öppen för dig.',too_soon='uppdraget slutade för tidigt.',no_run='ingen öppen runda.',
                 rate_limited='för många anrop. Försök igen om en stund.'}},
-        no_instance='Uppdrag kan inte startas än. Servern har inga uppdragsinstanser än.',
+        no_instance='Det här uppdraget kan inte startas än.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

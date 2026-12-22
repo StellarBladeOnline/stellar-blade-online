@@ -1091,7 +1091,7 @@ return {
             words={no_answer='응답 없음.',bad_request='요청이 올바르지 않습니다.',character_unknown='알 수 없는 캐릭터입니다.',character_deleted='삭제된 캐릭터입니다.',banned='이 계정은 차단되었습니다.',no_class='먼저 아리아 중위에게서 클래스를 고르세요.',locked='이 미션은 잠겨 있습니다.',
                 tier='이 단계는 아직 열리지 않았습니다.',too_soon='미션이 너무 일찍 끝났습니다.',no_run='진행 중인 도전이 없습니다.',
                 rate_limited='요청이 너무 많습니다. 잠시 후 다시 시도하세요.'}},
-        no_instance='아직 임무를 시작할 수 없습니다. 임무 인스턴스가 아직 서버에 없습니다.',
+        no_instance='이 임무는 아직 시작할 수 없습니다.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

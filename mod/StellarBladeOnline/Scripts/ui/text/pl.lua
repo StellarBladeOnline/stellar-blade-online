@@ -1210,7 +1210,7 @@ return {
             words={no_answer='brak odpowiedzi.',bad_request='żądanie było nieprawidłowe.',character_unknown='ta postać jest nieznana.',character_deleted='ta postać została usunięta.',banned='to konto jest zablokowane.',no_class='najpierw wybierz klasę u porucznik Arii.',locked='ta misja jest zablokowana.',
                 tier='ten poziom nie jest dla ciebie otwarty.',too_soon='misja skończyła się za wcześnie.',no_run='brak otwartego podejścia.',
                 rate_limited='za dużo zapytań. Spróbuj ponownie za chwilę.'}},
-        no_instance='Misji nie można jeszcze rozpocząć. Na serwerze nie ma jeszcze instancji misji.',
+        no_instance='Tej misji nie można jeszcze rozpocząć.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
