@@ -187,17 +187,19 @@ void presence_pass(uint64_t now_ms) {
   presence_shown = shown;
   presence_now = shown ? s : sbo::presence::State();
   const std::string want = shown ? dp::activity(s) : std::string();
-  const std::string line = !shown ? "none" : want.empty() ? "off" : s.details + (s.state.empty() ? "" : " / " + s.state);
-  if (line != presence_last_line) {
-    presence_last_line = line;
-    say("discord: activity " + line);
-  }
   if (sbo::presence::kDiscordAppId[0] == '\0') {
     if (!want.empty() && !presence_no_id_logged) {
       presence_no_id_logged = true;
       say("discord: off: this build has no Discord application ID");
     }
     return;
+  }
+  const std::string line = !shown         ? "none"
+                           : want.empty() ? "off"
+                                          : s.details + (s.state.empty() ? "" : " / " + s.state);
+  if (line != presence_last_line) {
+    presence_last_line = line;
+    say("discord: activity " + line);
   }
   {
     std::lock_guard<std::mutex> g(presence_m);
