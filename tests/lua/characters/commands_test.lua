@@ -180,7 +180,7 @@ end
 -- wiring (it builds characters/stage.lua, which reads characters/wear.lua's helpers)
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local shown={}
-local M={characters={put=function(id) return true,'wired '..id end,worn=function() end},
+local M={characters={put=function(id) return true,'wired '..id end,worn=function() end,loading=function() end},
     tell=function(build) shown[#shown+1]=build(require('ui.text').en) end}
 local wired=require('characters.wiring').new(M)
 ok,line=wired.character('raven')

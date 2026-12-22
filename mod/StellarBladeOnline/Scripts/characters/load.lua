@@ -52,7 +52,7 @@ function Load.new(o)
         if wait then return false end
         for _,path in ipairs(paths) do asked[path]=nil end
         if late[1] then
-            o.log('not in after '..Load.WAIT..' s, loaded on the game thread: '..table.concat(late,', '))
+            o.log('not in after '..Load.WAIT..' s, left to the game thread: '..table.concat(late,', '))
         end
         return true
     end

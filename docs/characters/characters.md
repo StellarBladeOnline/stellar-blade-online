@@ -40,7 +40,7 @@ has no row: her look is 0.
 
 | Word | Does |
 | --- | --- |
-| `sbo character <id>` | Puts that character on EVE. A Stellar Closet look is set aside first. It comes back at `sbo character off` |
+| `sbo character <id>` | Puts that character on EVE. A Stellar Closet look is set aside. It comes back at `sbo character off` |
 | `sbo character <id> mix` | The same, with EVE's suit materials kept on the character's body |
 | `sbo character off` | Gives EVE her own look back |
 | `sbo character list` | Names the 18 ids with their names |
@@ -61,9 +61,10 @@ sets the character aside until the next `sbo character <id>`. EVE's own body bac
 the character back. A row that keeps the character's own size changes how EVE's clips scale her bones while it is
 worn.
 
-A character's files that are not in memory load in the background (`characters/load.lua`). EVE keeps the look she has
-until all of them are in, then the character goes on in one frame. A file that is not in after 3 s is loaded in the
-frame of the change. If it is not on the PC, a notice says so. `sbo character status` says `loading` meanwhile.
+A character's files that are not in memory load in the background (`characters/load.lua`). EVE keeps the look she has,
+a Stellar Closet look too, until all of them are in. Then the character goes on in one frame and her notice shows. A
+file that is not in after 3 s is loaded in the frame of the change. If it is not on the PC, the notice says so. A
+cutscene or a map load that starts meanwhile delays the character. `sbo character status` says `loading` meanwhile.
 `sbo character off` or another character ends the wait.
 
 SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
@@ -262,8 +263,9 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/skins.lua` | Lily's skin maps: per group of her rows, each EVE skin material with its MIC (written by `tools/characters/skinbake.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/raven.lua` | Raven in EVE's outfits: per suit its mesh, physics asset and skin slots, then EVE's skin materials with Raven's MICs |
 | `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/load.lua` | A character's files loaded off the game thread |
 | `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
-| `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |
+| `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside as the character goes on |
 | `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
 | `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower with the neck band and the row's skin, the fit probe, the menu shows, the native part's calls |
@@ -271,7 +273,7 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (a character whose files are in now goes on, EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |

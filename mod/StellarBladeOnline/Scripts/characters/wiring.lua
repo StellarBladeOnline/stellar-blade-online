@@ -4,7 +4,8 @@
 -- The characters' wiring (characters/): sbo character, which hands its words to M.characters, the wear of a
 -- characters/roster.lua row on EVE (characters/wear.lua), logging [CH] lines. It is built with the Steam link only:
 -- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick,
--- main/frame.lua its frame (character_frame: EVE's sword in her hair, the stage's fit reads); sbo off stops it. It
+-- main/frame.lua its frame (character_frame: a character whose files are in now goes on, EVE's sword in her hair, the
+-- stage's fit reads); sbo off stops it. It
 -- reads the closet's worn() and sbo wear's worn() (module eve) at each call: while either is on, the wear puts no
 -- character on. sbo character goes through characters/front.lua: a notice on screen for each answer (ui/text's
 -- characters words), and a Stellar Closet look set aside first through the closet's exports (choices, off, wear;
@@ -145,9 +146,9 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
 -- hide_face row, else nil (characters/stage.lua's body): the closet's studio (closet/equip/studio.lua) dresses it in
 -- place of MeshBody, nothing on false.
 function M.character_stage_body(studio) return stage.body(studio) end
--- main/frame.lua's each frame: EVE's sword hidden in her hair under a row (characters/wear.lua's frame, with the Steam
--- link only), then the stage's fit mode and fit probe reads (characters/stage.lua's frame), each in its own M.guarded.
--- The probe needs no Steam link.
+-- main/frame.lua's each frame: a character whose files are in now goes on, EVE's sword hidden in her hair under a row
+-- (characters/wear.lua's frame, with the Steam link only), then the stage's fit mode and fit probe reads
+-- (characters/stage.lua's frame), each in its own M.guarded. The probe needs no Steam link.
 local wear_frame=M.characters and M.characters.frame
 function M.character_frame()
     if wear_frame then M.guarded('characters frame',wear_frame) end
@@ -254,7 +255,7 @@ creator=function(M,Ui)
         store=store,unsent=M.link.store('sbo-creator-unsent.txt'),
         put=function(id) return front.character(id) end,
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
-        -- EVE: the worn character off; nothing when none is worn (its notice would say so).
+        -- EVE: the worn character off; nothing when none is worn or loads (its notice would say so).
         off=function()
             if M.characters and (M.characters.worn() or M.characters.loading()) then return front.character('off') end
         end,

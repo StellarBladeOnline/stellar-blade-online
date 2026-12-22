@@ -129,7 +129,8 @@ LoopInGameThreadWithDelay(1,function()
     if message then M.report(ok,message) end
     M.guarded('classes',M.classes.frame) -- The held grenade button, before the wheel it opens (fight/classes/).
     if M.realm_frame then M.guarded('realm',M.realm_frame) end -- The realm bodies' name tags turned to her camera.
-    -- EVE's sword hidden in her hair under a sbo character row, shown the frame it is drawn (characters/wear.lua).
+    -- A character whose files are in now goes on; EVE's sword hidden in her hair under one, shown the frame it is
+    -- drawn (characters/wear.lua).
     if M.character_frame then M.guarded('characters',M.character_frame) end
     -- Survival Protocol's own scripts (online/modes/sp/legacy/): their timer queue, which does nothing while paused.
     if M.sp_frame then M.guarded('sp legacy',M.sp_frame) end

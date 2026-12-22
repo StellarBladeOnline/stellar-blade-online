@@ -27,7 +27,8 @@
 -- A row with resize=true keeps her own size through characters/size.lua, applied before anything changes (a refusal
 -- leaves EVE untouched); it is taken off by sbo character off, sbo off and a row without resize in her place.
 -- A character's files not in memory load off the game thread first (characters/load.lua). Until they are in, EVE keeps
--- the look she has. put answers at once and frame() puts the character on. The tick asks again at its next pass.
+-- the look she has, a Stellar Closet look too. put answers at once and frame() puts the character on, after a cutscene
+-- or a map load that came between. The tick asks again at its next pass.
 -- FIGHT, copy of closet/head/wear.lua's Head.FIGHT: five re-puts within 15 s stop it until the next sbo character.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -381,14 +382,14 @@ function Wear.new(o)
     local fights,stopped,restored={},false,false
     local seen,seen_at,grace=nil,0,0 -- The body path a new EVE shows, since when; the end of the grace after a re-put.
     local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
-    local asked -- {id=, mix=, at=<clock>}: the put whose files still load, nil for none.
+    local asked -- {id=, mix=, at=<clock>, body=<body address>}: the put whose files still load, nil for none.
     local ready=Load.new({clock=clock,log=log,ask=function(path)
         uuid=uuid+1
         Load.ask(path,assert(valid(UE.GetPlayer()),'no EVE in the world'),uuid)
     end})
-    -- Whether what row wears is loaded (EVE's kept face and physics asset where the row has none).
+    -- Whether what row wears is loaded (EVE's kept face, physics asset and hair where the row has none).
     local function in_memory(row)
-        local h,paths=row.hair or {},{row.body}
+        local h,paths=row.hair or kept and kept.hair or {},{row.body}
         for _,path in pairs({row.face or kept and kept.face,row.physics or kept and kept.physics,h.mesh,h.anim,
             h.physics}) do
             if path~='' then paths[#paths+1]=path end
@@ -594,27 +595,31 @@ function Wear.new(o)
         return true
     end
     -- mix true: EVE's suit materials stay on the character's body (sbo character <name> mix). waited: the files were
-    -- waited for already.
+    -- waited for already. Returns ok, the line and what self.set_aside gave (characters/front.lua: a Stellar Closet
+    -- look taken off EVE, only once the character can go on).
     local function put(id,mix,waited)
         asked=nil
         restore()
         local row=Roster.get(id)
         if not row then return false,'no character '..tostring(id) end
-        if closet_worn() then
-            return false,'Stellar Closet has a look on EVE: sbo closet off gives her own look back first'
-        end
         if wear_worn() then return false,"a sbo wear suit is on: sbo wear off suit gives the game's back first" end
         if theater() then return false,'a cutscene plays: sbo character works again after it' end
         local p=parts(log)
         if not p then return false,'no EVE in the world' end
         if not waited and not in_memory(row) then
-            asked={id=id,mix=mix,at=clock()}
+            asked={id=id,mix=mix,at=clock(),body=U.address(p.body)}
             return true,'EVE plays as '..row.name..' once her files are loaded. sbo character off stops it.'
+        end
+        local took,why_not
+        if self.set_aside then took,why_not=self.set_aside() end
+        if took==false or closet_worn() then
+            return false,'Stellar Closet has a look on EVE: sbo closet off gives her own look back first'
+                ..(why_not and ' ('..tostring(why_not)..')' or ''),took
         end
         local was_mixed=mixed
         mixed=mix==true
         local ok,why=wear(p,row)
-        if not ok then mixed=was_mixed; log('put '..id..' refused: '..why); return false,why end
+        if not ok then mixed=was_mixed; log('put '..id..' refused: '..why); return false,why,took end
         stopped,fights=false,{}
         sword_find(p)
         for _,rec in ipairs(kept.mats or {}) do
@@ -623,7 +628,7 @@ function Wear.new(o)
         log(string.format('put %s%s: %s, %s (was %s, %d suit material override(s) %s)',id,mixed and ' mix' or '',
             name_of(row.body),row.face and name_of(row.face) or 'no face',name_of(kept.body),#(kept.mats or {}),mixed and 'kept' or 'taken off'))
         return true,'EVE plays as '..row.name..(mixed and ' in her suit\'s materials' or '')
-            ..'. sbo character off gives her own look back.'
+            ..'. sbo character off gives her own look back.',took
     end
     function self.put(id,mix) return put(id,mix) end
     -- EVE's kept look back when her body still shows the character; the file goes once it is. A character whose files
@@ -717,7 +722,7 @@ function Wear.new(o)
             -- Wait for the game to finish dressing the new EVE: her body path unchanged for SETTLE seconds.
             local t=clock()
             if body~=seen then seen,seen_at=body,t end
-            if t-seen_at<Wear.SETTLE then return end
+            if t-seen_at<Wear.SETTLE then in_memory(row); return end -- Her files load meanwhile.
         end
         if not waited and not in_memory(row) then return end
         local now=clock()
@@ -802,19 +807,21 @@ function Wear.new(o)
         log(line)
         return true,'sbo character: '..line
     end
-    -- Each frame (main/frame.lua): a put whose files are in now goes on. One that is refused then has its line given to
-    -- self.refused (characters/front.lua), as put had answered already. Then, under a row on EVE, her sword hidden while
-    -- it is at SC_SwordingPoint, with its pose ticking, hidden again each frame there (the game's spawn reset
-    -- FUN_141c20580 clears bHiddenInGame on its slot). It is shown the frame it is anywhere else (drawn). It is shown
-    -- as soon as no row is on her (off, a cutscene, a body the game put on). A sword the game hid itself before ours is left alone. Photo mode's pose (FUN_1420f5920)
+    -- Each frame (main/frame.lua): a put whose files are in now goes on, not during a cutscene or without EVE. Its
+    -- answer goes to self.landed (characters/front.lua), as put had answered already. An EVE who came between gets the
+    -- grace of a new one. Then, under a row on EVE, her sword hidden while it is at SC_SwordingPoint, with its pose
+    -- ticking, hidden again each frame there (the game's spawn reset FUN_141c20580 clears bHiddenInGame on its slot).
+    -- It is shown the frame it is anywhere else (drawn). It is shown as soon as no row is on her (off, a cutscene, a
+    -- body the game put on). A sword the game hid itself before ours is left alone. Photo mode's pose (FUN_1420f5920)
     -- saves and restores bHiddenInGame while she is in battle: a draw during it can leave the game's restored hide on
     -- the drawn sword. While a row is on: three reads a frame, a write only at a change. None while no row is on.
     function self.frame()
         local a=asked
-        if a and in_memory(Roster.get(a.id)) then
-            log(string.format('%s: files in after %.0f ms',a.id,(clock()-a.at)*1000))
-            local ok,why=put(a.id,a.mix,true)
-            if not ok and self.refused then self.refused(why) end
+        if a and not theater() and parts(log) and in_memory(Roster.get(a.id)) then
+            log(string.format('%s: waited %.0f ms for her files',a.id,(clock()-a.at)*1000))
+            local ok,answer,took=put(a.id,a.mix,true)
+            if ok and at~=a.body then grace=clock()+Wear.GRACE end
+            if self.landed then self.landed(a.id,ok,answer,took) end
         end
         if not at then return sword_show() end
         local c=sword.c and valid(sword.c)

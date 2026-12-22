@@ -2,8 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo character as players meet it: characters/commands.lua's answer, a notice on screen for it (the UE4SS console
--- only writes UE4SS.log), and a Stellar Closet look set aside first (characters/aside.lua) instead of a refusal. A look
--- set aside comes back at sbo character off; a character that does not go on gives it back at once.
+-- only writes UE4SS.log), and a Stellar Closet look set aside (characters/aside.lua) instead of a refusal, in the call
+-- that puts the character on. A look set aside comes back at sbo character off; a character that does not go on gives
+-- it back at once. A character whose files still load has her notice once she is on or refused.
 -- o.commands is Commands.new's, o.aside an Aside (nil without the Steam link), o.tell(key, arg) shows the words of
 -- ui/text's characters table, key with arg in its %s.
 local Roster=require('characters.roster')
@@ -43,27 +44,19 @@ function Front.new(o)
         elseif back==false then o.tell('closet_lost') end
         return why
     end
-    -- A character whose files were in only after put's answer, and who was refused then (characters/wear.lua's frame).
-    if o.wear then
-        o.wear.refused=function(line)
-            told(line)
-            if o.aside and o.aside.kept() then give_back() end
+    -- A put's end: her notice, then the closet look's (took: this put set it aside).
+    local function landed(id,ok,line,took)
+        if ok then o.tell('on',Roster.get(id).name) else told(line) end
+        if took then
+            if ok then o.tell('closet_aside') else give_back() end
         end
     end
+    if o.wear then o.wear.landed,o.wear.set_aside=landed,o.aside and o.aside.take end
     function self.character(sub,extra)
         local row=(extra==nil or extra=='mix') and sub~=nil and Roster.get(sub)
-        local took,why=nil,nil
-        if row and o.aside and o.wear then took,why=o.aside.take() end
-        if took==false then
-            o.tell('closet_stuck')
-            return false,'Stellar Closet look not set aside: '..tostring(why)
-        end
-        local ok,line=o.commands.character(sub,extra)
+        local ok,line,took=o.commands.character(sub,extra)
         if row then
-            if ok then o.tell('on',row.name) else told(line) end
-            if took then
-                if ok then o.tell('closet_aside') else give_back() end
-            end
+            if not (ok and o.wear and o.wear.loading()) then landed(sub,ok,line,took) end -- Else at her frame.
         elseif sub=='off' and extra==nil then
             told(line)
             if ok and o.aside and o.aside.kept() then give_back() end

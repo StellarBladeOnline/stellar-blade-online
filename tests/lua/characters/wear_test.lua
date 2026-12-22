@@ -746,7 +746,7 @@ assert(w.eve.SBHair.bHiddenInGame==true and path(w.eve.SBHair)==OWN_HAIR)
 -- The wiring: M.characters with the link, none without; the late reads of the closet and sbo wear.
 local made
 package.loaded['characters.wear']={new=function(o) made=o
-    return {put=function(id) return true,'put '..id end,worn=function() end} end}
+    return {put=function(id) return true,'put '..id end,worn=function() end,loading=function() end} end}
 package.loaded['characters.wiring']=nil
 local mix='mix'
 local M={print=function() end,closet={worn=function() return mix end},wear={worn=function() return 'suit' end},
@@ -1066,7 +1066,9 @@ local function async(w)
     w.memory[k.path]=k
     w.memory[OWN],w.memory[FACE]=w.assets[OWN],w.assets[FACE]
     function w.land(path)
-        for _,p in ipairs(w.asks) do if path==nil or p==path then w.memory[p]=w.assets[p] end end
+        for _,p in ipairs(w.asks) do
+            if path==nil or p==path then w.memory[p],w.memory[p..'_C']=w.assets[p],w.assets[p..'_C'] end
+        end
     end
     w.loads=0
     return w
@@ -1108,32 +1110,74 @@ w.land()
 w.c.frame(); tick(w)
 own_look(w)
 assert(w.c.loading()==nil and w.c.worn()==nil)
--- A cutscene that starts meanwhile: refused, the line given to refused, nothing changed.
+-- A cutscene that starts meanwhile, then a map load: she goes on after both. The answer goes to landed.
 w=async(bunny_world())
-local refused
-w.c.refused=function(l) refused=l end
+local ends
+local function landed(w)
+    ends=nil
+    w.c.landed=function(id,yes,l,took) assert(not ends,'Once'); ends={id=id,ok=yes,line=l,took=took} end
+end
+landed(w)
 w.c.put('raven_47')
 w.land()
 w.status='theater=seq'
 w.c.frame()
 own_look(w)
-assert(refused and refused:find('^a cutscene plays') and w.c.loading()==nil,refused)
+assert(not ends and w.c.loading()=='raven_47','Not during a cutscene')
+w.status='theater=none'
+w.eve=nil
+w.c.frame()
+assert(not ends,'Not without EVE')
+w.eve_new()
+w.Wear.GRACE=8
+w.c.frame()
+wears(w,BUNNY)
+assert(ends.ok and ends.id=='raven_47' and ends.line:find('^EVE plays as ') and w.c.loading()==nil)
+-- That EVE is new: a suit the game dresses her in after it is her own look, the character goes on again.
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT]
+tick(w)
+wears(w,BUNNY)
+assert(count(w,'the game dressed EVE after the load')==1)
+-- The same EVE all along: no grace, a suit the game puts on sends her aside.
+w=async(bunny_world())
+w.Wear.GRACE=8
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT]
+tick(w)
+assert(path(w.eve.Mesh)==SUIT and w.c.worn()==nil)
+-- A Stellar Closet look: on until the files are in, set aside in the call that puts her on. One that cannot be set
+-- aside: she does not go on.
+w=async(bunny_world())
+landed(w)
+w.closet='a look'
+local takes=0
+w.c.set_aside=function() takes=takes+1; w.closet=false; return true end
+ok=w.c.put('raven_47')
+assert(ok and takes==0 and w.closet=='a look')
+w.land(); w.c.frame()
+wears(w,BUNNY)
+assert(takes==1 and ends.ok and ends.took==true)
+w.c.off()
+w.closet='a look'
+w.c.set_aside=function() w.closet=false; return false,'no name yet' end -- The closet's off raised halfway.
+local took
+ok,line,took=w.c.put('raven_47')
+assert(not ok and took==false and line:find('^Stellar Closet has a look on EVE: .+ %(no name yet%)$'),line)
+own_look(w)
 -- A file that is not on this PC: told after WAIT s, once.
 w=async(bunny_world())
-refused=nil
-w.c.refused=function(l) assert(not refused,'Once'); refused=l end
+landed(w)
 w.assets[RSKIN.path]=nil
 w.c.put('raven_47')
 w.land()
 w.c.frame()
-assert(not refused)
+assert(not ends)
 for _=1,13 do w.now=w.now+0.25; w.c.frame() end
 own_look(w)
-assert(refused and refused:find(' is missing on this PC$') and w.c.worn()==nil and #w.asks==4,refused)
+assert(ends and not ends.ok and ends.line:find(' is missing on this PC$') and w.c.worn()==nil and #w.asks==4)
 -- A file that still loads when the wait is out and that LoadAsset does not load through: never put on her.
 w=async(bunny_world())
-refused=nil
-w.c.refused=function(l) refused=l end
+landed(w)
 EInternalObjectFlags,EObjectFlags={AsyncLoading=1},{RF_NeedLoad=2}
 for _,a in pairs(w.assets) do
     a.HasAnyInternalFlags=function() return a.loading==true end
@@ -1144,7 +1188,7 @@ w.c.put('raven_47')
 w.land()
 for _=1,13 do w.now=w.now+0.25; w.c.frame() end
 own_look(w)
-assert(refused and refused:find('^CH_P_EVE_47 is missing on this PC$') and w.c.worn()==nil,refused)
+assert(ends.line=='CH_P_EVE_47 is missing on this PC' and w.c.worn()==nil,ends.line)
 EInternalObjectFlags,EObjectFlags=nil,nil
 -- A new EVE (a load): the character goes on again once her files are in, the re-put counted once.
 w=async(bunny_world())
@@ -1167,6 +1211,53 @@ w.land()
 tick(w)
 wears(w,BUNNY)
 assert(rskin(w) and w.loads==0)
+-- EVE's own body back while her skin is not on this PC: the look stays until the wait is out, then she is aside.
+w=async(bunny_world())
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.memory[RSKIN.path],w.assets[RSKIN.path]=nil,nil
+w.eve.Mesh.SkeletalMesh=w.assets[OWN]
+tick(w)
+assert(path(w.eve.Mesh_Face)==BUNNY.face,'Nothing given back while the files are awaited')
+for _=1,13 do tick(w) end
+own_look(w)
+assert(#w.asks==5 and count(w,'raven_47 not on again (EVE\'s own body is back)')==1,'One wait, then the answer')
+-- Another suit from the game while files are missing: aside at once, nothing awaited.
+w=async(bunny_world())
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.memory[RSKIN.path]=nil
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT]
+tick(w)
+assert(w.c.worn()==nil and path(w.eve.Mesh_Face)==FACE and #w.asks==4)
+-- A new EVE's settle time is used to load: on as soon as it is over.
+real_timing=true
+w=async(bunny_world())
+real_timing=false
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.eve_new()
+for _,p in ipairs({BUNNY.body,BUNNY.face,BUNNY.physics,RSKIN.path}) do w.memory[p]=nil end
+tick(w)
+assert(#w.asks==8)
+w.land()
+tick(w,w.Wear.SETTLE-0.25)
+own_look(w)
+tick(w)
+wears(w,BUNNY)
+assert(w.loads==0)
+-- A row with hair, with mix: the hair and its AnimBP (asked for by its Blueprint) are awaited too, mix is kept.
+w=async(scarlet_world())
+w.c.put('scarlet',true)
+local anim=SCARLET.hair.anim:sub(1,-3)
+w.assets[anim]=obj(anim)
+local asks={}
+for _,p in ipairs(w.asks) do asks[p]=true end
+assert(#w.asks==5 and asks[SCARLET.hair.mesh] and asks[anim] and asks[SKIN])
+for _,p in ipairs({SCARLET.body,SCARLET.face,SKIN,SCARLET.hair.mesh}) do w.land(p); w.c.frame(); own_look(w) end
+w.land(anim)
+w.c.frame()
+wears(w,SCARLET)
+assert(w.loads==0 and w.eve.SBHair.AnimClass==w.assets[SCARLET.hair.anim])
+ok,line=w.c.status()
+assert(line=='sbo character: scarlet mix, worn',line)
 
 -- Hazel: a row without face and with hide_face. Mesh_Face keeps EVE's face, hidden in game, as her hair components;
 -- off, sbo off, a cutscene and a failed put show it again. A face another row put on goes back to EVE's under Hazel.
@@ -1192,6 +1283,26 @@ assert(count(w,'put hazel: SBO_Hazel_Body, no face (was CH_P_EVE_08')==1,w.log[#
 w.c.off()
 own_look(w)
 assert(w.eve.Mesh_Face.bHiddenInGame==false,'off shows Mesh_Face again')
+-- After Kaya: what she takes from EVE's kept look (face, body physics asset, hair) is awaited with her body.
+w=async(hazel_world())
+w.assets[OWN_PHYSICS]=obj(OWN_PHYSICS)
+w.memory[OWN_PHYSICS],w.eve.Mesh.PhysicsAssetOverride=w.assets[OWN_PHYSICS],w.assets[OWN_PHYSICS]
+w.assets[KAYA.hair.anim:sub(1,-3)]=obj(KAYA.hair.anim:sub(1,-3))
+w.assets[OWN_HAIR_ANIM:sub(1,-3)]=obj(OWN_HAIR_ANIM:sub(1,-3))
+local OTHER='/Game/P/Hair_Physics.Hair_Physics' -- A physics asset of the hair's own.
+w.assets[OTHER]=obj(OTHER)
+w.memory[OTHER],w.eve.SBHair.PhysicsAssetOverride=w.assets[OTHER],w.assets[OTHER]
+w.c.put('kaya'); w.land(); w.c.frame()
+wears(w,KAYA)
+for _,p in ipairs({OTHER,FACE,OWN_PHYSICS,OWN_HAIR,OWN_HAIR_ANIM}) do w.memory[p]=nil end
+local before=#w.asks
+w.c.put('hazel')
+assert(#w.asks==before+6,#w.asks-before)
+w.land(HAZEL.body); w.c.frame()
+wears(w,KAYA)
+w.land(); w.c.frame()
+assert(hazel_on(w) and path(w.eve.SBHair)==OWN_HAIR and w.eve.SBHair.AnimClass==w.assets[OWN_HAIR_ANIM]
+    and w.loads==0,w.loads)
 -- sbo off.
 w=hazel_world()
 w.c.put('hazel')
