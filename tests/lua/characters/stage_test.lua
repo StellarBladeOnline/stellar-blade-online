@@ -2581,6 +2581,18 @@ do
     require('characters.ahead').WAIT=0
     r.f.frame(); r.shows('follower '..name(NEW_BODY),'Online: no cut on this PC')
     assert(r.c.OverrideMaterials[1]==SUIT_MID and path(r.s.MeshBody)==LILYR.body,"The suit's material")
+    -- Online: a cut on the stage body, shown or under a look, is never SB's value. EVE gets SB's suit back at off and
+    -- at a rebuild with no row worn. It holds after SB rebuilt the stage in a suit whose cut still loads.
+    for _,under in ipairs({false,true}) do for _,how in ipairs({'off','not worn','rebuilt'}) do
+        r=racing(nil,true)
+        r.a.arrive(CUT); r.sb(NEW_BODY); r.f.frame(); r.shows(B,'Online: her cut')
+        if under then r.on(LOOK); r.f.frame() end
+        if how=='rebuilt' then r.sb(SUIT2); r.w.cb(r.s) end
+        if how=='off' then r.f.off() else r.w.worn=nil; r.w.cb(r.s) end
+        r.shows('body '..name(how=='rebuilt' and SUIT2 or NEW_BODY),'Online: EVE, '..how)
+        assert(path(r.s.MeshBody)==(how=='rebuilt' and SUIT2 or NEW_BODY),
+            "Online: EVE in SB's suit, "..how..': '..path(r.s.MeshBody))
+    end end
     -- Online: SB dresses her own item over a cut under a look. That cut is gone for good: the next wait never looks for
     -- it.
     r=racing(nil,true)

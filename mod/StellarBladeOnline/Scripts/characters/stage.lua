@@ -717,9 +717,9 @@ function Stage.new(o)
             if c and keep then c:SetHiddenInGame(true,false) elseif c then Fit.empty(c) end
             local n=f.n_on and valid(f.n)
             if n then Fit.empty(n) end
-            -- Plan C in Coop (review of her test, D1): the cut is ours, never SB's value at a rebuild or at off. Under
-            -- a closet look too.
-            if holds(f,b) and o.coop and o.coop()==true then WRITE.mesh(b,Roster.get(f.id).body) end
+            -- Plan C (review of her test, D1): the cut is ours, never SB's value at a rebuild or at off. Under a closet
+            -- look too.
+            if holds(f,b) then WRITE.mesh(b,Roster.get(f.id).body) end
             Fit.show(b,f.tick)
             local m=valid(b.SkeletalMesh)
             if put and m and U.address(m)==f.row_at then WRITE.mats(b,put.body.mats) end
@@ -730,8 +730,8 @@ function Stage.new(o)
     -- Fit mode on s while it shows the worn row under SB's own menu (our entry off). The follower keeps a suit it
     -- wears when that suit is SB's (kept) and not her own: SB equipped what it previewed. The skin of another row comes
     -- off that suit (others_skin_off): the worn row may change between two rebuilds. was: fit mode before SB's rebuild,
-    -- or nil. SB's suit that a closet look covered there stays the place under it. Her own outfit shows until the closet
-    -- wears that look again, whose off then gives the suit back.
+    -- or nil. SB's suit that a closet look covered there stays the place under it. Her own outfit shows (kind 'her')
+    -- until the closet wears that look again. The look's off then gives the suit back.
     local function fit_on(s,was)
         local want=o.worn and o.worn()
         if fitting or entered or not want or want~=shown or not s or U.address(s)~=at then return end

@@ -80,9 +80,9 @@ that carries the other suits is empty then. A Stellar Closet row goes on the fol
 and keeps the cut. Back on one of the game's rows, the closet tells the stage that its look goes
 (`M.character_stage_off`). The stage shows the cut in that same call, so no frame draws her head alone. The game writes
 nothing when the row is the one it dressed last, so the cut does not wait for a write. While a Stellar Closet row shows,
-the stage is read at each frame. In Coop a cut hidden under such a row goes with `sbo character off` and never counts as
-the suit the game put on. A Stellar Closet row previewed after another character's item shows on Lily. Leaving the row
-shows her own outfit for a frame, then that character again. The row of the worn character's own item
+the stage is read at each frame. A cut, shown or hidden under such a row, goes with `sbo character off`. It never counts
+as the suit the game put on. A Stellar Closet row previewed after another character's item shows on Lily. Leaving the
+row shows her own outfit for a frame, then that character again. The row of the worn character's own item
 (`SB.SBOChar_lily`) shows her own outfit over a cut, over another character or over a suit of EVE's. For a worn row
 whose place under the look is a suit of EVE's, the closet puts that suit back itself, since it kept the suit's
 materials. This holds after the game rebuilds the stage under the look.
