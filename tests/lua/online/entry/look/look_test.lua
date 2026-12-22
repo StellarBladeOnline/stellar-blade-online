@@ -17,13 +17,17 @@ local function setup(o)
     o=o or {}
     local env={title=false,lines={},muted=false,plays=0,fades=0,vol=0.6,wave=o.wave~=false,raise=nil,assets=0}
     local g={}
-    function g.alive(x) return x.alive==true end
+    function g.alive(x,path) return x.alive==true and (path==nil or x.path==path) end
     function g.asset(path)
         env.assets=env.assets+1
         if env.raise=='asset' then error('boom') end
         return env.wave and {path=path,alive=true} or nil
     end
-    function g.mute(on) env.muted=on return true end
+    function g.mute(on)
+        if env.raise=='mute' then error('no player controller') end
+        env.muted=on
+        return true
+    end
     function g.play(wave,vol) env.plays=env.plays+1 env.music={alive=true,vol=vol,wave=wave} return env.music end
     function g.fade(c) env.fades=env.fades+1 c.alive=false end
     function g.set_volume(c,v) c.vol=v end
@@ -82,6 +86,14 @@ look.tick()
 assert(env.muted and env.plays==3)
 look.stop()
 assert(not env.muted and env.fades==2)
+-- The wave went with the map between two visits and another object sits there: found again, never played.
+look,env=setup()
+env.title=true
+look.tick()
+env.music.wave.path='/Game/Map/WB_Other.WB_Other'
+env.title=false look.tick()
+env.title=true look.tick()
+assert(env.assets==2 and env.music.wave.path==Look.WAVE,env.music.wave.path)
 -- No pak: SB's music stays, the wave is never looked for.
 look,env=setup({pak=false})
 env.title=true

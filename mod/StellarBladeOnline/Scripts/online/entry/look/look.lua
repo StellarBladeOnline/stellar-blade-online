@@ -60,7 +60,7 @@ function Look.new(o)
     end
     local function play()
         if music and call('alive',g.alive,music) then return end
-        if not (wave and call('alive',g.alive,wave)) then
+        if not (wave and call('alive',g.alive,wave,Look.WAVE)) then -- The map took it between two visits.
             if wave_at and ticks<wave_at then return end
             wave=call('asset',g.asset,Look.WAVE)
             if not wave then

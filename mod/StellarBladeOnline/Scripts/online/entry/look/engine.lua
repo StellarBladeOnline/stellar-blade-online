@@ -20,7 +20,7 @@
 -- - Its picture: WB_Lobby_C's BinkMedia (UMG Image), PICTURE units at render scale STOCK, its middle LOW units under the
 --   screen's (SB's paks). On a 16:9 screen of 3840x2160 units that is 1.24 times the screen: SB's movies have a spare
 --   edge for wide screens, SBO's has none.
-local U=require('core.unreal')
+local U,same=require('core.unreal'),require('core.actors').same
 local E={}
 E.PLAYER='/Game/Art/UI/Widget/Lobby/TitleMediaPlayer.TitleMediaPlayer'
 local STATICS='/Script/Engine.Default__GameplayStatics'
@@ -43,14 +43,13 @@ local function kept(key,find)
     if not x then x=valid(find()) cache[key]=x end
     return x
 end
-local function pc()
-    return assert(kept('pc',function() return FindFirstOf('PlayerController') end),'no player controller')
-end
+local function pc() return assert(U.controller(),'no player controller') end
 local function statics()
     return assert(kept('statics',function() return StaticFindObject(STATICS) end),'no GameplayStatics')
 end
 
-function E.alive(x) return valid(x)~=nil end
+-- With path, whether x is still the asset met there: another object can sit at a freed one's address.
+function E.alive(x,path) return (path and same(x,path) or not path and valid(x) or nil)~=nil end
 
 local function player() return (U.object_at(E.PLAYER,U.controller())) end
 function E.movie_url()
