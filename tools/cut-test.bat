@@ -2,7 +2,7 @@
 rem Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 rem SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 rem SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-rem Cuts a test release of test-all on Windows. Needs Visual Studio with its C++ and CMake parts, LLVM, Lua 5.4 and gh.
+rem Cuts a test release of test-prs on Windows. Needs Visual Studio with its C++ and CMake parts, LLVM, Lua 5.4 and gh.
 rem tools\cut-test.bat --dry-run builds the zip and sends nothing. See docs/dev/test-releases.md.
 setlocal
 set PYTHONUTF8=1

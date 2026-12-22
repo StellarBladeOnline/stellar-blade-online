@@ -571,7 +571,7 @@ tools/
   sbo_lobby_rows.py         writes online/lobby/sbo_maps.lua and native/src/online/lobby/halls_rows.h from
                             data/sbo-lobby.json
   story_lines.py            a save's story lines, their digest, and a save against an in-game dump (see story-dump.md)
-  test_release.py           cuts and installs test releases of test-all (see test-releases.md); cut-test.bat and
+  test_release.py           cuts and installs test releases of test-prs (see test-releases.md); cut-test.bat and
                             install-test.bat start it on Windows
   teamshop_rows.py          writes native/src/world/teamshop/teamshop_rows.h and world/teamshop/rows.lua from
                             data/teamshop/

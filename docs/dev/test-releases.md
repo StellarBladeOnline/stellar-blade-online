@@ -1,6 +1,6 @@
 # Test releases
 
-A test release is one build of `test-all` that every tester installs. `test-all` is `dev` with the open pull request
+A test release is one build of `test-prs` that every tester installs. `test-prs` is `dev` with the open pull request
 branches merged in. It never gets a pull request. Work goes on there while a test release stays as it was built.
 
 Each one has:
@@ -38,7 +38,7 @@ Compare three things of its output with the other testers:
 
 ## Cut one
 
-1. Merge the branches to test into `test-all` and push it. Your checkout must be at `origin/test-all`, clean, with the
+1. Merge the branches to test into `test-prs` and push it. Your checkout must be at `origin/test-prs`, clean, with the
    paks pulled (`git lfs pull`).
 2. Run `python3 tools/test_release.py cut --test "What to test"`, or `tools\cut-test.bat --test "What to test"` on
    Windows. With `--dry-run` it stops after the zip and sends nothing.
