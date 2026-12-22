@@ -56,6 +56,18 @@ local many={}
 for i=1,Markers.MAX+2 do many[i]={type=1,at={X=i,Y=0,Z=0}} end
 m.want(many)
 assert(select(2,asked[1]:gsub(':0:0',''))==Markers.MAX,asked[1]) asked={}
+-- followed places: after the list, without the one at a place of the list; a new one is shown, a known one not again
+status='markers=on held=1 all=2 set=00000\n'
+m.want({aria,adam}) took('markers set 0:-12220:18501:161 1:-12935:19215:180','markers show')
+local lily={type=2,at={X=-8405.7,Y=6289.5,Z=277}}
+m.follow({lily,{type=2,at={X=-12940,Y=19300,Z=200}}})
+m.want({aria,adam},true) took('markers off')
+m.want({aria,adam}) took('markers set 0:-12220:18501:161 1:-12935:19215:180 2:-8406:6290:277','markers show')
+m.follow({lily}) m.want({aria,adam}) took()
+m.want({}) took('markers set 2:-8406:6290:277')
+m.follow({}) m.want({}) took('markers off')
+m.follow({lily}) m.want({}) took('markers set 2:-8406:6290:277','markers show')
+m.follow({}) m.want({}) took('markers off')
 -- an older DLL, a fault, sbo off: nil, and nothing asked
 for _,s in ipairs({'fight=on\n','markers=fault held=1 all=2 set=-\n','markers=off held=0 all=0 set=00000\n'}) do
     status=s

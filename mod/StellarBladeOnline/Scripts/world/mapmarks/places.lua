@@ -24,12 +24,22 @@ Places.LIST={
     {id='cabinet',picture='Icon_Pin_Monster',of=function(from) return spot(from,'cabinet') end},
     {id='vending',picture='Icon_Map_Shop',of=function(from) return spot(from,'vending') end},
 }
--- The marks now, in LIST's order: {{id=, at={X,Y,Z}}}. A place whose read raises is left out.
-function Places.now(from,list)
+-- The marks now, in LIST's order: {{id=, at={X,Y,Z}, followed=true or nil}}. A place whose read raises is left out.
+-- followed: {[id]=true}, the places the player follows.
+function Places.now(from,followed,list)
     local out={}
     for _,p in ipairs(list or Places.LIST) do
         local ok,at=pcall(p.of,from)
-        if ok and at then out[#out+1]={id=p.id,at=at} end
+        if ok and at then out[#out+1]={id=p.id,at=at,followed=followed and followed[p.id]} end
+    end
+    return out
+end
+-- The followed ones of now's marks as world.markers' extra targets, over the head of who stands there.
+local HEAD=180 -- cm over the ground.
+function Places.targets(marks)
+    local out={}
+    for _,m in ipairs(marks) do
+        if m.followed then out[#out+1]={type=2,at={X=m.at.X,Y=m.at.Y,Z=m.at.Z+HEAD}} end
     end
     return out
 end

@@ -16,10 +16,12 @@ local function took(...)
 end
 local adam={id='adam',at={X=-12935,Y=19215.4,Z=-4.6}}
 local lily={id='lily',at={X=-8405.7,Y=6289.5,Z=97.5}}
-m.want({}) took() -- Nothing wanted, nothing held.
+assert(m.want({})==false) took() -- Nothing wanted, nothing held.
 m.want({adam,lily}) took('mapmarks set adam:-12935:19215:-5 lily:-8406:6290:98')
 status='mapmarks=on open=1 marks=2 built=0\n'
-m.want({adam,lily}) took()
+assert(m.want({adam,lily})==true,'EVE is there') took()
+m.want({{id='adam',at=adam.at,followed=true},lily}) took('mapmarks set adam:-12935:19215:-5:1 lily:-8406:6290:98')
+m.want({adam,lily}) took('mapmarks set adam:-12935:19215:-5 lily:-8406:6290:98')
 writes=false m.want({adam}) took('mapmarks set adam:-12935:19215:-5') -- Not written: again at the next look.
 writes=true m.want({adam}) took('mapmarks set adam:-12935:19215:-5')
 m.want({}) took('mapmarks off')
@@ -38,13 +40,18 @@ for _,s in ipairs({'fight=on\n','mapmarks=off open=0 marks=2 built=0\n','mapmark
     status=s m.want({lily}) took()
 end
 status='mapmarks=key open=1 marks=0 built=0\n' m.want({lily}) took('mapmarks set lily:-8406:6290:98') -- No key: the tab works.
-status=nil m.want({lily}) took()
+status=nil assert(m.want({lily})==false) took()
 
 -- the places
 local M={adam={at=function() return {at={X=1,Y=2,Z=300},feet={X=1,Y=2,Z=3}} end},classes={at=function() return nil end},
     tour_spot={place=function() return {X=4,Y=5,Z=6} end},sp_spots={place=function(n) return n=='cabinet' and {7,8,9} end}}
 local got=Places.now(M)
 assert(#got==3 and got[1].id=='adam' and got[1].at.Z==3 and got[2].id=='lily' and got[3].id=='cabinet' and got[3].at.Y==8)
+-- the ones the player follows, as compass targets over their heads
+got=Places.now(M,{lily=true,aria=true})
+assert(got[1].followed==nil and got[2].followed==true)
+local follow=Places.targets(got)
+assert(#follow==1 and follow[1].type==2 and follow[1].at.X==4 and follow[1].at.Z==186)
 M.adam.at=function() error('stale') end
 assert(#Places.now(M)==2 and #Places.now({})==0)
 assert(Places.picture('vending')=='Icon_Map_Shop' and Places.picture('nobody')==nil)

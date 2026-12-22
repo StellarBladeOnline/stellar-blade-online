@@ -4,7 +4,8 @@
 -- world/mapmarks/skin.lua: the picture and the words of SBO's icons on SB's map. SB draws them as it draws its own: the
 -- native part gives each one SB's type 10 with the tag Shop and the title key KEY..id. SB's icon widget then shows its
 -- shop picture, and SB's text table has no words for the key. So after SB's own WB_Map_Icon SetIconType this sets the
--- picture, and after WB_Map_Pointer OnFocus the name and the line under it. An icon with another key is SB's and never
+-- picture, and after WB_Map_Pointer OnFocus the name and the line under it. Its click runs TrackCustom or UnTrackCustom
+-- there, as at SB's own icons: SB plays its sound, and o.follow hears which place it was. An icon with another key is SB's and never
 -- touched: SB reuses the widgets and leaves an old key in one whose next icon has none, so the type counts too.
 --
 -- SB drops a Blueprint nothing references, so the keep (core/keep.lua) holds both classes and the pictures. Every
@@ -21,7 +22,7 @@ local function texture(name)
     return '/Game/Art/UI/Texture/Map/'..(name:find('^Icon_Pin_') and 'Pin/' or '')..name..'.'..name
 end
 -- o: {log=function(line), picture=function(id) a picture's name or nil, pictures={names}, words=function(id) the name
--- and the line under it, or nil}.
+-- and the line under it, or nil, follow=function(id,on) the player follows that place from now on, or no more}.
 function Skin.new(o)
     local hooked,failed,stopped=false,false,false
     local paths={ICON,POINTER}
@@ -61,6 +62,12 @@ function Skin.new(o)
         w.Text_Desc:SetText(FText(line or ''))
         w.Text_Desc:SetVisibility(line and SHOWN or HIDDEN)
     end)
+    local function on_track(on)
+        return hook(function(ctx)
+            local w,id=ours(ctx,'FocusTargetType')
+            if w then o.follow(id,on) end
+        end)
+    end
     local self={}
     -- Once a Lua load, as soon as the keep holds both classes. Nothing after that.
     function self.tick()
@@ -70,7 +77,9 @@ function Skin.new(o)
             assert(Keep.get(ICON) and Keep.get(POINTER),'the map\'s icon classes are not in memory')
             RegisterHook(ICON..':SetIconType',on_icon)
             RegisterHook(POINTER..':OnFocus',on_focus)
-            o.log('hooks on: WB_Map_Icon_C:SetIconType, WB_Map_Pointer_C:OnFocus')
+            RegisterHook(POINTER..':TrackCustom',on_track(true))
+            RegisterHook(POINTER..':UnTrackCustom',on_track(false))
+            o.log('hooks on: WB_Map_Icon_C:SetIconType, WB_Map_Pointer_C:OnFocus, TrackCustom, UnTrackCustom')
         end)
         if not ok then fail(e) end
     end

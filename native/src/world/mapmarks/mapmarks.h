@@ -5,7 +5,8 @@
 //
 // Three things keep SB's map shut there, since the zone's row is of type 5, a Boss Challenge's (sboxion_rows.h):
 // 1. The map page's "is it unlocked" (vtable 0x145c27d60 +0xa0) says no in a type 5 zone.
-// 2. The map key's function 0x141e33500 lets only pages 1, 4 and 5 through there. The map is page 3.
+// 2. The map key's function 0x141e33500 lets only pages 1, 4 and 5 through there. The map is page 3. It also wants the
+//    story achievement that SB's constant GameMenu_OpenMapAchievement names, which an Online character never earned.
 // 3. The page finds its map by the world's alias: SB's index over WorldMapTable's column WorldAlias. No row names SBO
 //    Xion's world.
 // While EVE is in SBO Xion the first two say yes, and the row of SB's Xion, Xion_Ground, belongs to SBO Xion's world. So
@@ -40,6 +41,10 @@ constexpr uint64_t kTickSlot = 0x145c27da8, kTick = 0x141dde710, kUnlockedSlot =
 // the second one's: pages 4 and 5 pass. With kKeyOurs 3, 4 and 5 do.
 constexpr uint64_t kKeyTest = 0x141e3358f;
 constexpr uint32_t kKeyTheirs = 0x01f883fc, kKeyOurs = 0x02f883fd;
+// The same function after its look for that achievement: the distance of the JZ 0x141e3368a to the function's end. With
+// 0 the JZ goes to the next instruction, as an achievement that is there does.
+constexpr uint64_t kKeyEarned = 0x141e3368c;
+constexpr uint32_t kEarnedTheirs = 0x000001c7, kEarnedOurs = 0;
 // SB's index of a table: find a column in it (map, &place, FName; -1 absent), and add a row to it (table, &row name,
 // block, &columns), which AddRow 0x1441815b0 calls. The second reads of a column's property only its offset in the block.
 constexpr uint64_t kColumnFind = 0x141aa7780, kIndexAdd = 0x144182060;
@@ -59,10 +64,12 @@ constexpr size_t kMaxMarks = 16, kMaxId = 24;
 struct Mark {
   std::string id;
   float at[3] = {};
+  bool followed = false; // The player follows it: SB's icon and its words say so.
 };
 using Marks = std::vector<Mark>;
 
-// "<id>:<x>:<y>:<z>" words with one space between, 1 to kMaxMarks of them, in whole cm. An id is of a-z, 0-9 and _.
+// "<id>:<x>:<y>:<z>" words with one space between, 1 to kMaxMarks of them, in whole cm, with ":1" after one the player
+// follows. An id is of a-z, 0-9 and _.
 inline bool parse(std::string_view text, Marks &out) {
   Marks marks;
   while (true) {
@@ -85,7 +92,8 @@ inline bool parse(std::string_view text, Marks &out) {
         return false;
       p = next, v = float(n);
     }
-    if (p != end)
+    m.followed = std::string_view(p, size_t(end - p)) == ":1";
+    if (p != end && !m.followed)
       return false;
     marks.push_back(std::move(m));
     if (space == std::string_view::npos)
@@ -117,12 +125,17 @@ static_assert(sizeof(Entry) == 0x58 && offsetof(Entry, at) == 0x10 && offsetof(E
 
 constexpr const char *kTag = "Shop"; // SB's own picture until Lua gives the icon its own.
 constexpr const char16_t *kTitle = u"UI_SBO_Map_"; // With the mark's id: Lua knows the icon by it.
+// With the mark's id: the target SB follows at a click (FUN_141dfb8d0). No table of SB's has that name, so SB's list of
+// followed targets drops it at once and Lua follows the place (world/mapmarks/skin.lua). Without a name of its own the
+// next click would take the player's first map pin out of that list, since a pin has none.
+constexpr const char *kTarget = "SBO_";
 
 // The entries of marks, their texts beside them. SB copies both.
 struct Entries {
   std::vector<std::u16string> titles;
   std::vector<Entry> list;
-  void make(const Marks &marks, uint64_t tag) {
+  // name(text): the FName.
+  template <class Name> void make(const Marks &marks, uint64_t tag, Name &&name) {
     titles.clear(), list.clear();
     titles.reserve(marks.size());
     for (const Mark &m : marks) {
@@ -131,7 +144,7 @@ struct Entries {
       e.at[0] = m.at[0], e.at[1] = m.at[1], e.at[2] = m.at[2];
       const int32_t n = int32_t(titles.back().size() + 1);
       e.title = {titles.back().c_str(), n, n};
-      e.tag = tag;
+      e.target = name((kTarget + m.id).c_str()), e.tag = tag, e.tracked = m.followed;
       list.push_back(e);
     }
   }

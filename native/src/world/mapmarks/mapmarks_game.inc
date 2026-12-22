@@ -66,10 +66,10 @@ struct MapmarksGame {
   }
 };
 
-// The map key's four bytes, from from to to in one locked compare-and-swap (they lie in one cache line). SB runs them
-// on this thread only.
-bool mapmarks_key(uint32_t from, uint32_t to) {
-  void *const place = reinterpret_cast<void *>(base + (sbo::mapmarks::kKeyTest - game::kImageBase));
+// Four bytes of the map key's function, from from to to in one locked compare-and-swap (each four lie in one cache
+// line). SB runs them on this thread only.
+bool mapmarks_code(uint64_t address, uint32_t from, uint32_t to) {
+  void *const place = reinterpret_cast<void *>(base + (address - game::kImageBase));
   DWORD old = 0;
   if (!VirtualProtect(place, sizeof from, PAGE_EXECUTE_READWRITE, &old))
     return false;
@@ -77,6 +77,14 @@ bool mapmarks_key(uint32_t from, uint32_t to) {
   VirtualProtect(place, sizeof from, old, &old);
   FlushInstructionCache(GetCurrentProcess(), place, sizeof from);
   return held == LONG(from);
+}
+// The map key opens the map in SBO Xion, or is SB's again. False when one of its two places was not as expected.
+bool mapmarks_key(bool ours) {
+  using namespace sbo::mapmarks;
+  const bool zone = ours ? mapmarks_code(kKeyTest, kKeyTheirs, kKeyOurs) : mapmarks_code(kKeyTest, kKeyOurs, kKeyTheirs);
+  const bool earned = ours ? mapmarks_code(kKeyEarned, kEarnedTheirs, kEarnedOurs)
+                           : mapmarks_code(kKeyEarned, kEarnedOurs, kEarnedTheirs);
+  return zone && earned;
 }
 
 __declspec(noinline) void mapmarks_body() {
@@ -90,7 +98,7 @@ __declspec(noinline) void mapmarks_body() {
                     at<uint64_t>(client + lobby::kZone) == mapmarks_zone;
   if (here && mapmarks_taken != mapmarks_asks && mapmarks_m.try_lock()) {
     mapmarks_taken = mapmarks_asks;
-    mapmarks_list.make(mapmarks_asked, g.name(kTag));
+    mapmarks_list.make(mapmarks_asked, g.name(kTag), [&g](const char *text) { return g.name(text); });
     mapmarks_m.unlock();
     mapmarks_fresh = true;
   }
@@ -99,7 +107,7 @@ __declspec(noinline) void mapmarks_body() {
   if (!here) {
     mapmarks_open = false;
     give_back(g, mapmarks_row);
-    mapmarks_key(kKeyOurs, kKeyTheirs);
+    mapmarks_key(false);
     mapmarks_refused = nullptr; // A refused key is tried again at the next arrival.
     return;
   }
@@ -109,7 +117,7 @@ __declspec(noinline) void mapmarks_body() {
     mapmarks_refused = why;
     return;
   }
-  if (!mapmarks_key(kKeyTheirs, kKeyOurs)) // Another mod's bytes, or the page stayed read-only: no key, the menu's tab.
+  if (!mapmarks_key(true)) // Another mod's bytes, or the page stayed read-only: no key, the menu's tab.
     mapmarks_refused = "key";
   mapmarks_open = true;
 }
@@ -123,7 +131,7 @@ void mapmarks_tick() {
       fault_filter(GetExceptionInformation(), mapmarks_fault_code, mapmarks_fault_rva, mapmarks_fault_address)) {
     mapmarks_faulted = true;
     mapmarks_open = false;
-    mapmarks_key(sbo::mapmarks::kKeyOurs, sbo::mapmarks::kKeyTheirs); // The row stays: its memory is in doubt.
+    mapmarks_key(false); // The row stays: its memory is in doubt.
   }
 }
 

@@ -87,7 +87,8 @@ void words() {
   Marks m;
   assert(parse("adam:-12935:19215:180 raid_eidos7:1:2:-3", m) && m.size() == 2);
   assert(m[0].id == "adam" && m[0].at[0] == -12935 && m[0].at[2] == 180 && m[1].id == "raid_eidos7" && m[1].at[2] == -3);
-  for (const char *bad : {"", " ", "adam", "adam:1:2", "adam:1:2:3:4", "adam:1:2:3 ", "adam:1:2:x", ":1:2:3", "Adam:1:2:3",
+  assert(!m[0].followed && parse("adam:1:2:3:1 lily:4:5:6", m) && m.size() == 2 && m[0].followed && !m[1].followed);
+  for (const char *bad : {"", " ", "adam", "adam:1:2", "adam:1:2:3:4", "adam:1:2:3:0", "adam:1:2:3:1:1", "adam:1:2:3 ", "adam:1:2:x", ":1:2:3", "Adam:1:2:3",
                           "a-b:1:2:3", "adam:1:2:3  aria:1:2:3", "abcdefghijklmnopqrstuvwxy:1:2:3", "adam:1.5:2:3"})
     assert(!parse(bad, m) && m.size() == 2);
   std::string many = "a:1:2:3";
@@ -136,10 +137,13 @@ void page() {
   Game g = game();
   Entries e;
   Marks m;
-  assert(parse("adam:1:2:3 lily:4:5:6", m));
-  e.make(m, 900);
+  assert(parse("adam:1:2:3 lily:4:5:6:1", m));
+  e.make(m, 900, [&g](const char *text) { return g.name(text); });
   assert(e.list.size() == 2 && e.list[1].at[1] == 5 && e.list[0].tag == 900 && e.list[0].type == 10);
   assert(std::u16string(e.list[1].title.data) == u"UI_SBO_Map_lily" && e.list[1].title.num == 16);
+  // Each has a target of its own, so SB takes no other out of its list. SB is told which one is followed.
+  assert(e.list[0].target == g.name("SBO_adam") && e.list[1].target == g.name("SBO_lily"));
+  assert(!e.list[0].tracked && e.list[1].tracked);
   // Nothing to rebuild: the page is left alone.
   assert(!before(g, kPage, e.list, false) && !g.writes);
   // New marks while the map is open: the page is asked to rebuild, with ours.
