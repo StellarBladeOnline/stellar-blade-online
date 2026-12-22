@@ -75,10 +75,14 @@
 -- row with hide_face has her head in her body mesh, which a hidden body would hide: no follower then. body() answers
 -- false there, so the closet dresses nothing on her. SB's write on MeshBody gets the row's body and materials back (her
 -- own outfit stays, one log line a suit). The tick puts her materials back when SB's colour painted her slots. The tick
--- hides MeshBody again when something else showed it. A move that fails is logged once and not tried again on that
--- mesh. Cost while fit mode holds and SB's menu is open: four reads a Stage.READ s in the frame (each component's mesh
--- and its address), MeshBody's overrides and hidden flag a tick. With the menu closed: no read in the frame, the menu
--- flag a tick. SB's own dress already writes option 0 on MeshBody (0x1424c189f): the hidden leader ticks as it did.
+-- hides MeshBody again when something else showed it. It hides EVE's fringe and ponytail again where the row hides
+-- them: the Equipment page's open FUN_141db6680 calls FUN_141dc1120 (0x141db6ec4) after the rebuild (0x141db6ea3),
+-- which shows each part no worn piece covers with SetHiddenInGame (FUN_14410e1a0, call at 0x141dc15e8). Seen in game on
+-- 2026-12-21: EVE's fringe over Raven's hair on the page. The page tick FUN_141db2960 calls it too (0x141db2a7b). Build
+-- 26123051. A move that fails is logged once and not tried again on that mesh. Cost while fit mode holds and SB's menu
+-- is open: four reads a Stage.READ s in the frame (each component's mesh and its address), MeshBody's overrides, its
+-- hidden flag and those of EVE's two hair parts a tick. With the menu closed: no read in the frame, the menu flag a
+-- tick. SB's own dress already writes option 0 on MeshBody (0x1424c189f): the hidden leader ticks as it did.
 -- Probe P1 (probe(), sbo character probe fit): for Stage.PROBE s each fire of the studio's ApplyMeshInfo and
 -- NotifyBP_SetMesh is logged with its arguments. MeshBody's mesh is logged each Stage.READ s when it changes. SB's
 -- stage dress FUN_1424c12e0 fires both by name through ProcessEvent (vtable +0x218): the FNames at 0x146f7e028
@@ -419,7 +423,7 @@ function Stage.new(o)
         if not p then return end
         open=true -- SB's rebuild comes from its menu.
         local row=Roster.get(want)
-        local f={at=at,id=want,body=p.body}
+        local f={at=at,id=want,body=p.body,hair={fringe=p.fringe,ponytail=p.ponytail}}
         local ok,why=pcall(function()
             f.row_at=U.address(need(Wear.load(row.body),row.body))
             if row.hide_face then return end
@@ -517,6 +521,12 @@ function Stage.new(o)
         local f=fitting
         local b=f and valid(f.body)
         if not b then return end
+        for k,h in pairs(f.hair) do
+            if put and put[k].hidden and valid(h) and h.bHiddenInGame~=true then
+                h:SetHiddenInGame(true,false)
+                if not f.haired then f.haired=true; log("stage: SB showed EVE's hair on "..f.id..': hidden again') end
+            end
+        end
         if not f.c then
             local m=valid(b.SkeletalMesh)
             if not (m and U.address(m)==f.row_at) or sig(b)==f.sig then return end

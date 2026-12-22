@@ -1318,4 +1318,22 @@ p1.frame()
 assert(#w.log==count,'Nothing after its window')
 w.Stage.PROBE=60
 Skel.BONES=bones_table
+-- SB's Equipment page shows EVE's hair parts right after its rebuild event (FUN_141dc1120): hidden again under
+-- hide_hair, said once. A row's own hair on Mesh_Frindge stays shown. off gives EVE's hair back shown.
+for _,id in ipairs({'raven','hazel','scarlet'}) do -- No hair of her own; no follower (hide_face); her own hair.
+    local hw,hf,hs=fit_world()
+    local own_hair=Roster.get(id).hair~=nil
+    hw.worn=id
+    hw.cb(hs)
+    for _=1,2 do
+        hs.Mesh_Frindge.bHiddenInGame,hs.Mesh_Ponytail.bHiddenInGame=false,false
+        hf.tick()
+        assert(hs.Mesh_Ponytail.bHiddenInGame==true,id..": EVE's ponytail hidden again")
+        assert(hs.Mesh_Frindge.bHiddenInGame==not own_hair,id..": EVE's fringe hidden again, her own hair shown")
+    end
+    assert(times(hw,"stage: SB showed EVE's hair on "..id..': hidden again')==1,id..': said once')
+    hw.worn=nil
+    hw.cb(hs)
+    assert(hs.Mesh_Frindge.bHiddenInGame==false and hs.Mesh_Ponytail.bHiddenInGame==false,id..": EVE's hair back")
+end
 print('characters_stage_test ok')
