@@ -10,8 +10,9 @@ local List=require('fight.classes.passives.list')
 local Live=require('fight.classes.rows.live')
 local Give={AGAIN=0.25}
 local LEAST=0.01 -- Less than that is not asked.
--- most: at most so much within so many seconds; wait: how much of what is over may wait.
-local KINDS={{id='heal',most=8,within=1,wait=20},{id='shield'},{id='burst',most=400,within=10},{id='beta'}}
+-- most: at most so much within so many seconds; wait: how much may wait. The largest single heal is 33.98 %: a tumbler
+-- with every step of Field medic and Strong dose.
+local KINDS={{id='heal',most=8,within=1,wait=40},{id='shield'},{id='burst',most=400,within=10},{id='beta'}}
 -- o: clock() in seconds; target() EVE's GUID and her controller, or nil while she is down or in a cutscene;
 -- apply(pc, guid, row); vitals() her HP, her max HP and her max shield, or nil; healing() the percent of max HP a
 -- second that the actives' running rows may heal; stronger() the percent that her own rows add to every heal;

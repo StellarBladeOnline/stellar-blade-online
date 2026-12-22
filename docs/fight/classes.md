@@ -354,7 +354,7 @@ The limits of the class design, for all passives of a class together:
 
 | Limit | Where |
 |---|---|
-| 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 20 % may wait its turn. Where her own rows make heals stronger, less is asked by that much | `give.lua` |
+| 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 40 % may wait its turn. Where her own rows make heals stronger, less is asked by that much | `give.lua` |
 | 400 Burst in 10 s. The rest is lost. A Burst cost that a skill gives back whole is not cut. It counts in the 400 | `give.lua` |
 | 60 % less damage taken. What Brace, Barrier, the Mending field, Purge and Revive cut counts, also with no passive | `engine.lua` |
 | no active skill again within 3 s of its last start | `tools/cooldown.lua` |

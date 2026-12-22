@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/passives/give.lua over fake live rows: a give is asked at once with its number in the row, 0.25 s at
--- least before the next of its kind; 8 % of max HP a second at most with the rest following, 20 % waiting at most, less
+-- least before the next of its kind; 8 % of max HP a second at most with the rest following, 40 % waiting at most, less
 -- while an active's row heals; 400 Burst in 10 s, more is lost; shield and Beta as given; a heal past full HP to the
 -- shield; dropped while EVE is away; a row that fails is said once. Burst given back whole passes the 400 and counts in
 -- them. The 8 % are of what reaches her while her own rows make heals stronger.
@@ -49,8 +49,8 @@ g.heal(10); g.flush(); got('heal 8'); got('',0.75); got('heal 2',0.25); got('',2
 -- many small ones: 8 % in any second. The two that waited come as one
 for _=1,4 do g.heal(4); g.flush(); now=now+0.25 end
 got('heal 4, heal 4'); got('heal 8',0.25); got('',2)
--- 20 % wait at most
-g.heal(50); g.flush(); got('heal 8'); got('heal 8',1); got('heal 4',1); got('',2)
+-- 40 % wait at most
+g.heal(50); g.flush(); got('heal 8'); for _=1,4 do got('heal 8',1) end; got('',2)
 -- an active that heals takes its part of the 8 %. More than all of it holds the rest back
 healing=3.75; g.heal(8); g.flush(); got('heal 4.25'); got('heal 3.75',1); healing=0; got('',1)
 healing=9; g.heal(2); g.flush(); got('',1); healing=0; got('heal 2',0.25); got('',1)

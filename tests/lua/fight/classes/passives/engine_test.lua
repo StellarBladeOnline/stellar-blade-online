@@ -402,6 +402,15 @@ end
 g.steps.field_medic={0,0,10,variant=true}; pass(1); local got=''
 for _=1,6 do e.event('sip'); got=got..(asks[1]==9101333 and 'x' or '-'); asks={}; pass(3,'9101306') end
 assert(got=='--x--x',got); lit={}
+-- with every step, then with Strong dose, all of it comes: 33.98 % for the tumbler
+for _,c in ipairs({{'potion',40*0.354},{'tumbler',60*0.354},{'potion',40*0.5664,true},{'tumbler',60*0.5664,true}}) do
+    g.steps.field_medic={10,10,10,variant=c[3]}; pass(1); e.event(c[1]); local sum=0
+    for _=1,24 do
+        for _,row in ipairs(asks) do if row==9101306 then sum=sum+value.SBOClass_GiveHeal.CalculationValue end end
+        asks={}; now=now+0.25; e.tick()
+    end
+    assert(#asks==0 and math.abs(sum-c[2])<1e-6,c[1]..': '..sum..' %, not '..c[2])
+end
 
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
