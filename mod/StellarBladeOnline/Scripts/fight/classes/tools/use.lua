@@ -17,8 +17,8 @@ local Use={BANDS={'a','b','c'}}
 -- whether the skills' rows are in; barred() the why_ word while the skills are off where EVE is (mode, rifle, bike), or
 -- nil; target() EVE's GUID and her controller, or nil while she cannot use one; enemy(metres) whether an enemy is that
 -- near; locked(metres) whether the enemy she is locked on to is; tier() the highest tier about EVE, 0 to 6;
--- linked() whether the test words count for nothing (a friend linked, Online); apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
--- Shot) fires it from EVE's drone: its shot rows in place of row and lock. Left out: false.
+-- linked() whether the test words count for nothing (a friend linked, Online); apply(pc, guid, row); log(text); drone()
+-- whether a tool with a shot (Long Shot) fires it from EVE's drone: its shot rows in place of row and lock. Left out: false.
 function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.

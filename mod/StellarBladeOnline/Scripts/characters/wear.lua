@@ -903,8 +903,8 @@ function Wear.new(o)
     end
     -- Each frame (main/frame.lua): a put whose files are in now goes on, not during a cutscene or without EVE. Its
     -- answer goes to self.landed (characters/front.lua), as put had answered already. An EVE who came between gets the
-    -- grace of a new one. Plan C's EVE (Online was left meanwhile) gets nothing: the put is dropped. Then, under a row on EVE, her sword hidden while it is at SC_SwordingPoint, with its pose
-    -- ticking, hidden again each frame there (the game's spawn reset FUN_141c20580 clears bHiddenInGame on its slot).
+    -- grace of a new one. Plan C's EVE (Online was left meanwhile) gets nothing: the put is dropped. Then, under
+    -- a row on EVE, her sword hidden while it is at SC_SwordingPoint, with its pose ticking, hidden again each frame there (the game's spawn reset FUN_141c20580 clears bHiddenInGame on its slot).
     -- It is shown the frame it is anywhere else (drawn). It is shown as soon as no row is on her (off, a cutscene, a
     -- body the game put on). A sword the game hid itself before ours is left alone. Photo mode's pose (FUN_1420f5920)
     -- saves and restores bHiddenInGame while she is in battle: a draw during it can leave the game's restored hide on
