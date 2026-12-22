@@ -1072,6 +1072,11 @@ do
             assert(place[name]<place[over],name..' is drawn over '..over)
         end
     end
+    -- E and Q on the keyboard: the first class of the pair after, of the pair before
+    local shown=kit_views.class_choice.name
+    assert(shown.s==W.classes.names.lancer); key('E'); assert(shown.s==W.classes.names.tachyon,shown.s)
+    key('Q'); assert(shown.s==W.classes.names.descender,shown.s); key('DOWN_ARROW')
+    assert(shown.s==W.classes.names.lancer,shown.s)
     clock=clock+1
     M.class_tree_screen.nav('right'); M.class_tree_screen.nav('select')
     assert(kit_shown.class_tree and kit_holder=='class_tree' and M.class_tree_screen.page_open())
