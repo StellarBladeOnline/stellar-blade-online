@@ -188,6 +188,20 @@ int main() {
     missing = load(api, [](const char *) -> void * { return reinterpret_cast<void *>(&dummy); });
     assert(missing.empty() && api.server_time != nullptr);
   }
+  // Presence's three exports are optional too: without them the load goes on and their fields stay null.
+  {
+    Api api{};
+    std::string missing = load(api, [](const char *name) -> void * {
+      for (const char *p : {"SteamAPI_ISteamFriends_SetRichPresence", "SteamAPI_ISteamFriends_GetFriendRichPresence",
+                            "SteamAPI_ISteamApps_GetLaunchCommandLine"})
+        if (!std::strcmp(name, p))
+          return nullptr;
+      return reinterpret_cast<void *>(&dummy);
+    });
+    assert(missing.empty() && !api.set_rich_presence && !api.friend_rich_presence && !api.launch_command_line);
+    missing = load(api, [](const char *) -> void * { return reinterpret_cast<void *>(&dummy); });
+    assert(missing.empty() && api.set_rich_presence && api.friend_rich_presence && api.launch_command_line);
+  }
 
   // Not ready until the game started Steam; ready once; relay unknown until measured.
   reset();
@@ -2924,7 +2938,8 @@ int main() {
     w.tick();
     std::string s = w.status();
     assert(F.invites == 0 && saw("hosting lobby 109775241346428561, join code CCS-CBMH"));
-    assert(s.find("\nlink=host lobby=109775241346428561\ncode=CCS-CBMH refused=0\n") != std::string::npos);
+    assert(s.find("\nlink=host lobby=109775241346428561 who=invitation\ncode=CCS-CBMH refused=0\n") !=
+           std::string::npos);
     assert(noticed(s, "Hosting. Your join code is CCS-CBMH.") && F.data[kCodeLobby][kLobbyKey] == lobby_tag(kBuild));
     w.tick("copy");
     assert(w.link.take_copy() == "CCS-CBMH" && w.link.take_copy().empty());

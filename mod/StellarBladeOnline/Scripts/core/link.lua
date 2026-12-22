@@ -299,6 +299,15 @@ photohunt=on
 # of a Coop session decides it for every player. In Online it is on and acts only while another
 # player is linked with you.
 no_pause=on
+# Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
+# your Steam friends see you grouped with the players of the Coop session you host (Public or Friends only).
+# discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
+# this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
+# presence_join: on, your Steam friends get Join Game while you play Online, once the SBO server hands out follow
+# tokens (not built yet). These three also change in Online.
+steam_presence=on
+discord_presence=on
+presence_join=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
 -- written before shared_enemies and fight_chars existed lacks them: on and auto, as here; one written before the photo
@@ -321,7 +330,8 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     drone_light='on',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
-    photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
+    photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off',steam_presence='on',
+    discord_presence='on',presence_join='on'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -335,7 +345,8 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     card_details=true,shared_quests=true,revive=true,cutscene_wait=true,collide=true,mod_names=true,shortcut_load=true,
     pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,drone_light=true,
     pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
-    photohunt=true,no_pause=true,spectate=true,scaling_sp=true,scaling_online=true}
+    photohunt=true,no_pause=true,spectate=true,scaling_sp=true,scaling_online=true,steam_presence=true,
+    discord_presence=true,presence_join=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
@@ -834,6 +845,7 @@ function Link.new(folder,fs)
     local uidev,my_name,owner=nil,nil,nil -- uidev(), me(), owner(): SB's input device, our name, the lobby's owner.
     local room,hall=nil,nil -- room(), hall(): the match lobby's map and lobby pak version words.
     local hour=nil -- hour(): a private match's pinned minute of the game day.
+    local who=nil -- who(): the type of the Coop session we host, from the link line's who=.
     -- list(): the session list's list= line and its session= rows; wait(): a joiner's wait= line; pals(): the friend
     -- picker's pal= rows after their pals= line (ui/kit/friend_picker.lua).
     local search,found,wait,pals=nil,{},nil,nil
@@ -1129,7 +1141,7 @@ function Link.new(folder,fs)
         quests,noted,sbo,world,story=nil,nil,nil,nil,nil
         camps_asked,camps_answer,match,round=nil,nil,nil,nil
         spot_asked,spot_answer=nil,nil
-        uidev,my_name,owner,room,hall,hour=nil,nil,nil,nil,nil,nil
+        uidev,my_name,owner,room,hall,hour,who=nil,nil,nil,nil,nil,nil,nil
         local waited=wait~=nil
         search,found,wait,pals=nil,{},nil,nil
         -- The engine off on another game build (check_build's reasons): a game update, said at the title
@@ -1189,6 +1201,7 @@ function Link.new(folder,fs)
                 lobby,owner=line:match(' lobby=(%d+)'),line:match(' owner=(%d+)')
                 room,hall=line:match(' room=([%w_]+)'),line:match(' hall=([%w_]+)')
                 hour=tonumber(line:match(' hour=(%d+)'))
+                who=line:match(' who=(%a+)')
             end
             uidev=tonumber(line:match('^uidev=(%d+)$')) or uidev
             local named=line:match('^me=(.*)$')
@@ -1535,6 +1548,9 @@ function Link.new(folder,fs)
     end
     -- The link line's lobby id (digits, '0' outside a lobby), nil when the status was not read.
     function self.lobby() return lobby end
+    -- The type of the Coop session we host, as the lobby was made: 'friends', 'public', 'invitation' or 'closed'; nil
+    -- as a guest, in a match lobby, outside a lobby or with an older DLL.
+    function self.who() return who end
     -- Our join code ('XXX-XXXX', nil when we host without one or do not host) and the players refused in this lobby
     -- (nil when we do not host).
     function self.code() return code,refused end

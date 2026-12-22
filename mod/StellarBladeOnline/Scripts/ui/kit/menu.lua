@@ -50,7 +50,9 @@ function Menu.new(o)
     -- (D-UI4), then in effect or, for the one read at a load only, said so. true, or false, why in English and the
     -- note in the player's words (the Create a session screen shows it too).
     local function set(key,text)
-        if o.online and o.online() then -- Online: no player changes a setting (main/lock.lua).
+        -- Online: no player changes a setting (main/lock.lua), but what her friends see of her (the owner's decision of
+        -- 2026-12-08: a player can turn her presence off at any time).
+        if o.online and o.online() and not M.ONLINE_OPEN[key or ''] then
             note=words.not_saved:format('Online')
             o.log('menu: '..(key and key..'='..text or 'every key at its default')..' refused: no setting changes in '
                 ..'Online')

@@ -772,14 +772,25 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for rac
 assert(Link.parse_settings('').photohunt==true and Link.parse_settings('photohunt=OFF').photohunt==false
     and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true)
     and Link.DEFAULT:find('\nphotohunt=on\n# Keep the world running in menus: on or off, on by default.',1,true))
+-- Presence: three switches, on by default, last in a new file, their comment right after no_pause
+-- (online/presence/presence.lua reads them every 250 ms).
+s=Link.parse_settings('')
+assert(s.steam_presence==true and s.discord_presence==true and s.presence_join==true)
+s=Link.parse_settings('steam_presence=off\ndiscord_presence=OFF\npresence_join=off')
+assert(s.steam_presence==false and s.discord_presence==false and s.presence_join==false)
+assert(Link.DEFAULT:find('\nno_pause=on\n# Presence: ',1,true)
+    and Link.DEFAULT:find('\nsteam_presence=on\ndiscord_presence=on\npresence_join=on\n$'))
+s,notes=Link.parse_settings('presence_join=maybe')
+assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for presence_join (use on or off); "
+    .."presence_join stays on" and s.presence_join==true,notes[1])
 s,notes=Link.parse_settings('photohunt=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for photohunt (use on or off); "
     .."photohunt stays on" and s.photohunt==true,notes[1])
--- No pause in menus: on by default, last in a new file, its comment right after photohunt (main/pass.lua asks the
--- native part nopause on or off). The comment says who decides it: the host of a Coop session, on in Online while
+-- No pause in menus: on by default, its comment right after photohunt (main/pass.lua asks the native part nopause on
+-- or off). The comment says who decides it: the host of a Coop session, on in Online while
 -- another player is linked. It says that it holds while another player linked with you stands on your map.
 assert(Link.parse_settings('').no_pause==true and Link.parse_settings('no_pause=OFF').no_pause==false
-    and Link.DEFAULT:find('\nno_pause=on\n$'))
+    and Link.DEFAULT:find('\nno_pause=on\n# Presence: ',1,true))
 assert(Link.DEFAULT:find('# of a Coop session decides it for every player. In Online it is on and acts only while '
     ..'another\n# player is linked with you.\nno_pause=on\n',1,true))
 assert(Link.DEFAULT:find('# another player linked with you stands on your map:',1,true))
@@ -1454,6 +1465,22 @@ do
     files[STATUS]=HEAD..'peer=2 name=x me=Eve uidev=5 owner=9 hello=1\nfriend=1 0 me=Eve uidev=5\n'
     link.changes()
     assert(link.uidev()==nil and link.me()==nil and link.owner()==nil,'Not from a name')
+end
+-- The type of the Coop session we host (who= last on the link line, online/presence/ reads it): nil as a guest, without
+-- the field or from a name a player chooses.
+do
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 who=closed\n'
+    link.changes()
+    assert(link.who()=='closed' and link.mode()=='host')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 pending=1 who=invitation\n'
+    link.changes()
+    assert(link.who()=='invitation')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=guest lobby=7\n'
+    link.changes()
+    assert(link.who()==nil)
+    files[STATUS]=HEAD..'peer=2 name=x who=closed hello=1\n'
+    link.changes()
+    assert(link.who()==nil,'Not from a name')
 end
 -- parses_room_and_hall: a match lobby's map (room=) and lobby pak version (hall=) after owner= on the link line; each
 -- nil without its field, and never from a name a player chooses.

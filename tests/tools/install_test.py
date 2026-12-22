@@ -469,6 +469,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',
+                              'online/presence/commands', 'online/presence/place', 'online/presence/presence',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -488,7 +489,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'story/replay', 'fight/density', 'story/adam',
                                                                    'world/areas', 'online/notices',
                                                                    'world/maps/outlands', 'world/markers',
-                                                                   'world/mapmarks', 'world/residents')),
+                                                                   'world/mapmarks', 'world/residents',
+                                                                   'online/presence')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and
