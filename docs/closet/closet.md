@@ -53,8 +53,9 @@ her values. After a Lua load it comes back as its parent only.
 
 Once a second the mix is checked. Tachy Mode's suit (`CH_P_EVE_10`) pauses it, with the added meshes hidden, until
 Tachy Mode ends. Any other look the game puts on for 2 s, after a map load or a game reset, gets the mix again. So
-does an outfit CNS puts on. That body mesh becomes her own look, which `sbo closet off` gives back; a closet mesh
-never does. The closet's own wears and previews never count as a change. After `sbo closet off` nothing is watched
+does an outfit CNS puts on. That body mesh becomes her own look, which `sbo closet off` gives back. This check
+never takes a closet mesh as her own look. The next wear or off does, when SB equipped that suit over the look in the
+same open menu. The closet's own wears and previews never count as a change. After `sbo closet off` nothing is watched
 until the next wear. A hidden section the game shows again is hidden again. Her own look and the worn words are kept
 in `sbo-closet.txt`. In the closet's files each byte of an outfit id outside letters, digits, `_`, `.` and `-` is
 written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented letter reads back the same.
