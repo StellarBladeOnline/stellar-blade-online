@@ -839,12 +839,15 @@ function Flow.new(o)
         end
     end
     -- sbo off: nothing more. On the Online map EVE is shown with her movement still off. The stage is left. She stays.
+    -- A way home under way is answered, else story.escalation would wait for it after sbo on.
     function self.stop()
         local here=on_map()
         self.shut()
+        local home=load and load.home
         load,trip=nil,nil
         down()
         if here then pawn(false) end
+        if home then home(false,'sbo off') end
     end
     return self
 end

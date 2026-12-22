@@ -471,6 +471,12 @@ do
     -- SB started no reload: the loading screen goes, no message, she plays on. The caller asks again.
     for _=1,Flow.HOME_START do f.tick() end
     assert(said[1]==false and not f.loading() and not env.black and not f.is_open())
+    -- sbo off in that wait: the load goes and the caller hears it, so it asks again after sbo on.
+    said=nil
+    assert(f.home(still,on)==true) answer(200,NEW)
+    assert(f.loading() and said==nil)
+    f.stop()
+    assert(said and said[1]==false and said[2]=='sbo off' and not f.loading() and not env.black)
     -- SB's reload: the title's map, then the world, the warp, the realm. A world that never went away is no reload.
     local xion,realm=env.xion,env.realm
     said=nil

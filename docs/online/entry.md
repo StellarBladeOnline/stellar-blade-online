@@ -84,7 +84,8 @@ the FName of the zone EVE stands in, behind SB's loading screen, and goes on as 
 end in a number (`Zone_WLA_10`), which SB keeps apart from the name's index. SB's reload shows the title's map for some
 seconds. Until that shows, the flow waits 10 s. Without it the screen goes, she
 plays on where she is and story.escalation asks again later. The native guard refuses the reload while a cutscene plays.
-The same guard runs before the save is written, so a refused trip leaves the Online save as it is.
+The same guard runs before the save is written, so a refused trip leaves the Online save as it is. `sbo off` ends a trip
+SB has not started yet. After `sbo on` story.escalation asks again.
 The log lines start with `entry: flow: home:`. Not tested in the game yet.
 
 The export's `fresh(on)` does the first half alone: it reads the state and writes the file. story.replay asks it before
