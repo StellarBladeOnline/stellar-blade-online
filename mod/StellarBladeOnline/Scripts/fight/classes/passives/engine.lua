@@ -304,6 +304,8 @@ function Engine.new(o)
     function self.shown(row) return runs[row]==true end
     -- EVE's HP, her max HP and her max shield as last read. The HP are nil while they cannot be read.
     function self.vitals() return hp,max,top end
+    -- Burst for EVE that no passive gives, within the same limit: what a skill gives back of its cost.
+    function self.burst(n) give.burst(n) end
     -- Gives every entry one more power: x.p[name] is fn.
     function self.power(name,fn) powers[name]=fn end
     -- Whether the triggers and the rows on EVE are needed: burst/watch.lua polls then.

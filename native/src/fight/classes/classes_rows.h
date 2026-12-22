@@ -83,6 +83,16 @@
 // for 60 s. 0x141bd0810 refuses Lifeline while the body has LifelineRest (ConditionActive_CheckNoneEffectAliasArray),
 // so it comes once every 60 s. PulseCast is the cast of Heal Pulse.
 //
+// Purge's rows. PurgeCast starts what the skill always does, so it comes with the press: SB's own get-up (FastGetup
+// ends every effect with the flag ActorState_Weak, as EVE's quick get-up 1001401 does it) and Purge. That one ends the
+// effects with a flag of its DispelFlagsArray and cuts the damage she takes. Five of SB's rows have no flag of their
+// own. fight/classes/tools/harm.lua writes these into them: 0x141ba7310 reads the flag from the row of each effect
+// that runs, so an effect that started before counts too. A flag each: BlockShieldRegenWhenShieldZero_PC is a Change
+// row, which ends all of its flag. PurgeHeal and PurgeGuard come with a node. PurgeGuard adds 3 to EVE's own hit
+// defence of 1. 0x141c00f80 starts a hit's effects by the hit's level only when that level is no lower. The enemies'
+// go up to 3. Its template refuses the effects of eight groups besides, KnockDown and Airborne among them
+// (ImmuneEffectGroupArray, tested at 0x141bc6af0).
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -101,8 +111,8 @@
 // bytes), SBSkillActiveStepTableProperty (0x146db3c00, 0x390 bytes), SBSkillResultTableProperty (0x146db2530, 0x4b0
 // bytes) and SBCharacterTableProperty (0x146db3ca0, 0x548 bytes). Enum values read there too:
 // - stats (ESBActorStatType): MaxShieldRate 10, BetaGauge 14, BurstGauge 18, PhysicAttackPowerRate 28,
-//   RangeAttackPowerRate 31, AttackSpeed 36, RangeAttackDamageReductionRate 56, FinalHPDamageReduceRate 71, TimeScale
-//   104, MinimumHP 107, AdditiveJustActionTime 119;
+//   RangeAttackPowerRate 31, AttackSpeed 36, HitDefenseLevel 37, RangeAttackDamageReductionRate 56,
+//   FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8, HealMaxHPRate
 //   12;
 // - ActorState1 (ESBActorState, its entry at 0x145e27490): Immortal 27, DisableTimeScale 36;
@@ -631,6 +641,32 @@ constexpr Patch kClassesPatches[] = {
     {0x19c, Kind::f32, 60.0f, nullptr}, // LifeTime
     // SBOClass_PulseCast
     {0x160, Kind::name, 0, "Test/T_Eve_Sword_Normal_TestBuff"}, // ShowPath
+    // Purge's rows.
+    // SBOClass_Purge
+    {0x014, Kind::name, 0, "SBOClass_Purge"}, // Flag
+    {0x020, Kind::names, 0,
+     "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|"
+     "SBOClass_HarmHunch|SBOClass_HarmStun"}, // DispelFlagsArray
+    {0x174, Kind::f32, 25.0f, nullptr}, // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},      // Overlap
+    {0x19c, Kind::f32, 6.0f, nullptr},  // LifeTime
+    // SBOClass_PurgeHeal
+    {0x174, Kind::f32, 0.0f, nullptr},                   // CalculationValue
+    {0x24a, Kind::u8, 1, nullptr},                       // bKeepPlayedShowWhenDeactive
+    {0x250, Kind::string, 0, "Item/P_Item_Heal_Effect"}, // ActiveShowPath
+    // SBOClass_PurgeGuard
+    {0x014, Kind::name, 0, "SBOClass_PurgeGuard"}, // Flag
+    {0x164, Kind::u8, 37, nullptr},                // StatType
+    {0x174, Kind::f32, 3.0f, nullptr},             // CalculationValue
+    {0x192, Kind::u8, 1, nullptr},                 // bStatRestore
+    {0x193, Kind::u8, 1, nullptr},                 // Overlap
+    {0x19c, Kind::f32, 0.0f, nullptr},             // LifeTime
+    // SBOClass_PurgeCast
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, {\"Alias\":\"AddHitDefense_BNSkill\", "
+     "\"CalculationValue\":2, \"Time\":0.7}, {\"Alias\":\"Check_LinkIgnore_Step\"}, {\"Alias\":\"FastGetup\", "
+     "\"Time\":0.7}, {\"Alias\":\"P_Eve_FastGetup_Dispel\"}, {\"Alias\":\"SBOClass_Purge\"}]"}, // StartSelfEffect
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff"}, // ShowPath
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -762,6 +798,10 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_Lifeline", "Immortal", 9101320u, 289, 4},
     {Table::effect, "SBOClass_LifelineRest", "SBOClass_Picked", 9101321u, 293, 2},
     {Table::step, "SBOClass_PulseCast", "SBOClass_BurstCast", 9102110u, 295, 1},
+    {Table::effect, "SBOClass_Purge", "SBOClass_Brace", 9101324u, 296, 5},
+    {Table::effect, "SBOClass_PurgeHeal", "SBOClass_DressingHeal", 9101325u, 301, 3},
+    {Table::effect, "SBOClass_PurgeGuard", "ImmuneAbnormal", 9101326u, 304, 6},
+    {Table::step, "SBOClass_PurgeCast", "SBOClass_BurstCast", 9102111u, 310, 2},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

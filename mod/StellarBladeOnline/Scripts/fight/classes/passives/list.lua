@@ -46,7 +46,8 @@ local List={
     SUMS={guard={rows={9101310},one=1},power={rows={9101311,9101312},one=0.01},speed={rows={9101313},one=1}},
     MOST=60, -- Percent less damage at most from every skill of the class together.
     -- The actives' rows that cut damage or heal while they run: {the skill, its number}. seconds: one heal in so many.
-    CUTS={[9101023]={'brace','less'},[9101143]={'barrier','less'},[9101207]={'mending_field','cover'}},
+    CUTS={[9101023]={'brace','less'},[9101143]={'barrier','less'},[9101207]={'mending_field','cover'},
+        [9101324]={'purge','less'}},
     HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4}},
 }
 List.PASSIVES={

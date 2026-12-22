@@ -818,7 +818,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=129/129 asks=1 spawns=0\n'
+local IN='classes=rows added=133/133 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -881,6 +881,31 @@ at_hp(1900); begin(); quarter(); num('StrikeShield','CalculationValue',15)
 ct.burst={2}; frame(); num('StrikeShield','CalculationValue',50)
 at_hp(1000); quarter(); num('StrikeShield','CalculationValue',50)
 ct.burst={2}; frame(); num('StrikeShield','CalculationValue',15)
+-- Purge has button 3 once it is open. SB's rows of what it ends carry our flags while EVE can press it: not while it is
+-- closed, for another class, on the bike or after sbo off, nor before our rows are in. Its cast starts its own row. Its
+-- mastery gives half of its cost back
+do
+    for _,r in ipairs(require('fight.classes.tools.harm').ROWS) do rows_of[r[1]]={Flag='None'} end
+    local function flags(want)
+        quarter(); quarter()
+        for _,r in ipairs(require('fight.classes.tools.harm').ROWS) do
+            assert(rows_of[r[1]].Flag==(want and r[2] or 'None'),r[1]..' '..rows_of[r[1]].Flag)
+        end
+    end
+    buttons('vitalist'); flags(false); points('Burst1 VitalStrike - -')
+    files[FILE]=file(0,0,'1.0','-','vitalist earned=9 xp=0 purge=0.0.0.0.0.10\n')
+    at_hp(1000); begin(); local here=status
+    status=here:gsub(IN,''); flags(false)
+    status=here; flags(true); points('Burst1 VitalStrike Burst3 -')
+    assert(slot_skills.SBOClass_Burst3.FirstSkillActiveAlias=='SBOClass_PurgeCast')
+    status=here:gsub('bike_life=1','bike_life=1 '); M.riding=function() return true end; flags(false)
+    M.riding=function() return false end; flags(true)
+    assert(M.classes.pick('exoguard')); flags(false); assert(M.classes.pick('vitalist')); flags(true)
+    M.off=true; flags(false); M.off=false; flags(true)
+    load(true); M.off=true; flags(false); M.off=false; begin(); flags(true) -- The next Lua load puts them back too.
+    first=#asks; ct.burst={3}; frame(); assert(#asks==first); quarter()
+    assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101308'); num('GiveBurst','CalculationValue',200)
+end
 -- Slow field is closed: button 3 is EVE's own until it is opened. Second wind has no button
 buttons('splicer'); quarter(); points('Burst1 Burst2 - -')
 files[FILE]=file(0,0,'1.0','-','splicer earned=1000 xp=1000\n'); begin(); quarter(); points('Burst1 Burst2 - -')
@@ -893,9 +918,10 @@ for _,c in ipairs(require('fight.classes.classes').LIST) do
     begin()
     local opened,told=M.run('class','take','second_wind')
     assert(opened==(c.id=='vitalist') and (opened or told=='class '..c.id..' has no skill second_wind'),told)
-    if c.id=='splicer' then assert(M.run('class','take','slow_field')) end
+    local own=Skills.OF[c.id]
+    if own[3] then assert(M.run('class','take',own[3])) end -- The first two are open from the start.
     quarter()
-    local line,own=select(2,M.run('class')),Skills.OF[c.id]
+    local line=select(2,M.run('class'))
     for i in ipairs(Skills.BUTTONS) do assert(line:find(' '..i..' '..(own[i] or 'own'),1,true),line) end
     for i=1,4 do
         M.run('class','ready')

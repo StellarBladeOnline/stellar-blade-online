@@ -450,7 +450,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=linked,
     drone=function() return not drone_off end,soon=function(id) return passives.soon(id) end,
-    apply=Effect.apply,started=started})
+    apply=Effect.apply,started=started,back=function(n) passives.burst(n) end})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
@@ -535,6 +535,13 @@ local rows_in=false
 local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
+end
+-- The flags by which Purge finds what it ends stand in SB's rows while she can press it. ended: after sbo off.
+local harm=require('fight.classes.tools.harm').new({clock=os.clock,log=log})
+local function mark(ended)
+    if not rows_in then return end
+    local _,id=use.off() -- No id while the tools are off.
+    harm.tick(not ended and id=='vitalist' and bought('purge')~=nil)
 end
 -- The passives and Field dressing run where a tool may be used. Their clocks outlive a change of the class or the save.
 local rests=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
@@ -630,6 +637,7 @@ if M.class_rows then
             hud_icons.stop()
             back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
+            mark(true)
             passives.stop()
             lights.stop()
             shows.stop()
@@ -662,6 +670,7 @@ function M.classes.tick()
     write_steps()
     shows.tick((chosen()))
     point(wanted())
+    mark()
     hud_icons.tick()
     watch.tick()
     wheel.tick()

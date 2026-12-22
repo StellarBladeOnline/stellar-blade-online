@@ -69,10 +69,15 @@ P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1
 P_Eve_Sword_Burst_SpinAttack1_1 SkillPriorityAlias=None
 SBOClass_VitalStrike CoolTime=8
 P_Eve_Sword_Burst_FinishAttack1_1 SkillAlias=SBOClass_VitalStrike
-P_Eve_Sword_Burst_FinishAttack1_1 SkillPriorityAlias=None]],table.concat(writes,'\n'))
-shipped(3,4)
-assert(s.id(1)=='heal_pulse' and s.id(2)=='vital_strike' and s.id(3)==nil)
-assert(s.line()=='1 heal_pulse 500 / 12 s, 1 of 1 left, 2 vital_strike 600 / 8 s, 1 of 1 left, 3 own, 4 own',s.line())
+P_Eve_Sword_Burst_FinishAttack1_1 SkillPriorityAlias=None
+SBOClass_Burst3 CoolTime=10
+SBOClass_Burst3 UseEnergyAmount=400
+SBOClass_Burst3 FirstSkillActiveAlias=SBOClass_PurgeCast
+P_Eve_Sword_Burst_MeleeCombatBuff1_1 SkillAlias=SBOClass_Burst3]],table.concat(writes,'\n'))
+shipped(4)
+assert(s.id(1)=='heal_pulse' and s.id(2)=='vital_strike' and s.id(3)=='purge' and s.id(4)==nil)
+assert(s.line()=='1 heal_pulse 500 / 12 s, 1 of 1 left, 2 vital_strike 600 / 8 s, 1 of 1 left, '
+    ..'3 purge 400 / 10 s, 1 of 1 left, 4 own',s.line())
 for _=1,12 do assert(pass(VITALIST)=='','nothing new') end
 -- used, by the wheel or a button: the button refuses, then works again
 held.heal_pulse=true
@@ -154,7 +159,7 @@ for _,field in ipairs({'P_Eve_Sword_Burst_SpinAttack1_1 SkillPriorityAlias','P_E
     skills.SBOClass_Burst1.FirstSkillActiveAlias=name('None')
     logs,refuse={},{[field]=true}
     for _=1,20 do pass(VITALIST) end
-    shipped(1,3,4); assert(s.id(1)==nil and s.id(2)=='vital_strike',field)
+    shipped(1,4); assert(s.id(1)==nil and s.id(2)=='vital_strike' and s.id(3)=='purge',field)
     local lines=table.concat(logs,'\n')
     assert(select(2,lines:gsub('no write',''))==1,lines)
     refuse={}

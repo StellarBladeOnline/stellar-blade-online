@@ -156,7 +156,7 @@ now,refuse='vitalist',nil
 -- the tree: the steps of each skill, the price of a closed one. take opens it or buys one step
 ok,said=c.class('tree')
 assert(ok and said=='class tree: vitalist, XP 0; Heal pulse 0.0.0.0.0.0; Vital strike 0.0.0.0.0.0; '
-    ..'Second wind: Open: 1000 XP',said)
+    ..'Purge: Open: 1000 XP; Second wind: Open: 1000 XP',said)
 local function save(k,text) key,file=k,text end -- Another save: the file is read again.
 save('b',HEAD..'vitalist earned=2500 xp=2500\n'); tier=1
 ok,said=c.class('take','heal_pulse','1')
@@ -212,7 +212,7 @@ assert(file==HEAD..'vitalist earned=1 xp=1 vital_strike=0.0.0.0.0.0:off\n',file)
 ok,said=c.class(); assert(ok and said==READY,said)
 ok,said=c.class('tree')
 assert(ok and said=='class tree: vitalist, XP 1; Heal pulse 0.0.0.0.0.0; Vital strike 0.0.0.0.0.0, Blood price off; '
-    ..'Second wind: Open: 1000 XP',said)
+    ..'Purge: Open: 1000 XP; Second wind: Open: 1000 XP',said)
 -- a damaged file and one that another program holds
 for state,why in pairs({broken='why_broken',held='why_held'}) do
     save(state,'what'); held=state=='held'

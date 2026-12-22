@@ -35,6 +35,7 @@ local SAYS={
 -- of a node that sells nothing yet, damage without it.
 local OWN={
     heal_pulse={last={'time','lifeline'}},vital_strike={last={'shield','overflow'}},
+    purge={heal={'healing','heal','percent'},safe={'time','steady','seconds'},burst={'cost','gives_burst'}},
     mending_field={heal={'healing','heals_second','percent',2}}, -- It heals every 0.5 s.
     sentry={last={'damage','two'}},
     shield_boost={again={'shield','refill','percent'}},

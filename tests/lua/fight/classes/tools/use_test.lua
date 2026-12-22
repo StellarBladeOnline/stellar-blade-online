@@ -7,7 +7,7 @@
 -- save, with a class or without one, has no cooldown.
 -- A Burst button's use: the same rows with the cooldown of its steps, no wait and no enemy check, what the wheel then
 -- holds; two charges, one skill that renews itself, one that is held while it runs. The rows the steps add, with the
--- skill from their first step on, or at the tenth. A closed skill refused on the wheel.
+-- skill from their first step on, or at the tenth. The Burst a skill gives back. A closed skill refused on the wheel.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Use=require('fight.classes.tools.use')
 local now=0
@@ -25,7 +25,7 @@ local u=Use.new({state=function()
     enemy=function(m) scans[#scans+1]=m; if g.enemy_raises then error('unread') end return g.enemy end,
     locked=function(m) if g.lock_raises then error('unread') end return g.lock~=nil and g.lock<=m end,
     tier=function() return g.tier end,linked=function() return g.linked==true end,drone=function() return g.drone end,
-    soon=function(id) return g.soon==id end,
+    soon=function(id) return g.soon==id end,back=function(n) g.back=(g.back or '')..('%g '):format(n) end,
     apply=function(pc,guid,row)
         if g.apply_raises then error('refused') end
         assert(pc==PC and guid==228)
@@ -179,6 +179,14 @@ assert(logs[2]:find('heal_pulse: row 9101201 not asked',1,true) and u.cooling()=
 -- Lifeline comes with the tenth step of the mastery alone
 g.steps={heal_pulse={0,0,0,0,0,9}}; u.ready(); burst('heal_pulse','9101001')
 g.steps.heal_pulse[6]=10; u.ready(); burst('heal_pulse','9101001 9101320')
+-- Purge: its cast starts its own row, so none is asked. Its mastery gives Burst back at a start, never more than half
+-- of what it costs, and nothing where it did not start. The heal comes back with a node's row
+g.steps=nil; u.ready(); burst('purge',''); button('purge','400 10 0/1 held'); assert(g.back==nil)
+g.steps={purge={10,0,1,0,0,1}}; u.ready(); burst('purge','9101325'); assert(g.back=='20 ' and u.cooling()==8,g.back)
+g.steps.purge[6]=10; g.back=nil; u.ready(); burst('purge','9101325'); assert(g.back=='200 ',g.back)
+g.back,g.guid=nil,nil; u.ready(); assert(u.burst('purge')==false and g.back==nil); g.guid=228
+local Nodes=require('fight.classes.progress.skill_nodes')
+Nodes.purge.cost=300; u.ready(); burst('purge','9101325'); assert(g.back=='150 ',g.back); Nodes.purge.cost=400
 -- the second sentry comes with the tenth step alone
 g.id='overseer'; g.steps={sentry={10,10,10,10,9}}; u.ready(); burst('sentry','9101011')
 g.steps.sentry[5]=10; u.ready(); burst('sentry','9101011 9101209')

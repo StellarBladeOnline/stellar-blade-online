@@ -1001,7 +1001,7 @@ return {
             even_keel='Even keel',splice='Splice',weak_code='Weak code',beta_blood='Beta blood',siphon='Siphon',
             contagion='Contagion'},
         notes={
-            vitalist='Heal pulse heals at once. Vital strike is a heavy blow that heals you.',
+            vitalist='Heal pulse heals at once. Vital strike heals with a blow. Purge ends stuns.',
             overseer='A healing field where you stand. A sentry that hits the nearest enemy.',
             exoguard='A bigger shield, filled at once. Brace cuts the damage you take.',
             mechanist='Beta energy at once. A barrier that cuts most shots.',
@@ -1100,7 +1100,7 @@ return {
                 surge='Red surge',
                 stasis='Cheap freeze',
                 shield_breaker='Wide break',
-                slow_field='Deep field'},
+                slow_field='Deep field',purge='Quick purge'},
             does={
                 heal_pulse='Heals %d%% more. Its cooldown is %d s longer.',
                 vital_strike='Hits %d%% harder. It heals nothing.',
@@ -1119,7 +1119,8 @@ return {
                 surge='Its attack bonus is %d%% larger. Hits heal nothing.',
                 stasis='Costs %d Burst less. It holds %d%% shorter.',
                 shield_breaker='Reaches %d%% farther. It breaks %d%% less of a shield.',
-                slow_field='The field is %d%% smaller. It runs %d%% longer.'},
+                slow_field='The field is %d%% smaller. It runs %d%% longer.',
+                purge='Its cooldown is %d s shorter. It cuts %d%% less damage.'},
             price='%d grade points',on='On',off='Off',now_on='%s is on.',now_off='%s is off.'},
         why_save='Classes work on a coop save only.',
         why_online='Classes are off in Online.',
@@ -1284,7 +1285,9 @@ return {
             window='%s makes the perfect window %d ms longer, not %d ms.',
             melee='%s: each melee hit heals %s%% of max HP.',breaks="%s breaks %d%% of a shield, %d%% of a boss's.",
             stuns='%s also stuns.',tiers='%s lasts up to %d s longer against enemies of tier %d and up.',
-            lifeline='HP stays above 0 for 5 s, once every 60 s.',overflow='healing over full HP fills your shield.'},
+            lifeline='HP stays above 0 for 5 s, once every 60 s.',overflow='healing over full HP fills your shield.',
+            steady='%s: for %s s no hit can stun you, throw you or knock you down.',
+            gives_burst='%s gives back %d Burst.'},
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid

@@ -1,6 +1,6 @@
 # Classes
 
-Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three skills. They
+Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two to four skills. They
 start from the game's Burst buttons or from a wheel on the held grenade button. A skill on the wheel is a tool below. A
 [passive](#the-passives) starts by itself. A class earns XP. The player spends it on the [nodes](#the-nodes) of its
 skills, each bought in 10 steps. Raid [grade points](../world/raids.md#grade-points) buy a [variant](#variants) of each
@@ -39,7 +39,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 
 | Pair | Class | Skills, with their cooldown on the wheel |
 |---|---|---|
-| Healing | Vitalist | Heal pulse 45 s, Vital strike (Burst button only), Second wind (a passive, 240 s) |
+| Healing | Vitalist | Heal pulse 45 s, Vital strike and Purge (Burst buttons only), Second wind (a passive, 240 s) |
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
 | Defense | Exoguard | Shield boost 45 s, Brace 40 s |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
@@ -48,8 +48,8 @@ four pairs, then "No class". The chosen one says "Chosen".
 | Balanced | Tachyon | Counter window 30 s, Surge 60 s |
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
 
-The first two skills of a class are open from the start. Second wind and Slow field are closed until the player opens
-them with XP.
+The first two skills of a class are open from the start. Purge, Second wind and Slow field are closed until the player
+opens them with XP.
 
 Every class but the Vitalist also has [Field dressing](#field-dressing), a heal that starts by itself at low HP. A skill
 belongs to one class. No other class can open it, improve it or use it. Second wind is the Vitalist's alone. Only the
@@ -365,7 +365,7 @@ the game yet.
 
 | Class | Button 1 | Button 2 | Button 3 |
 |---|---|---|---|
-| Vitalist | `heal_pulse` 500 Burst, 12 s | `vital_strike` 600, 8 s | her own |
+| Vitalist | `heal_pulse` 500 Burst, 12 s | `vital_strike` 600, 8 s | `purge` 400, 10 s, once opened |
 | Overseer | `mending_field` 600, 15 s | `sentry` 500, 12 s | her own |
 | Exoguard | `shield_boost` 500, 18 s | `brace` 400, 15 s | her own |
 | Mechanist | `barrier` 500, 15 s | `beta_battery` 500, 20 s | her own |
@@ -383,6 +383,20 @@ With the last step of its mastery the heal that is over full HP goes into the sh
 the hit. At each start of the skill Lua writes how much into that row (`tools/over.lua`): the 15 % of node 3 and the
 part of the heal that finds no room, 100 % at most. It takes EVE's HP and her max shield from the native status, read
 up to 0.5 s before. A hit on EVE between the press and the blow is not counted.
+
+Purge ends the effects that hold EVE back: a knockdown, a block of her Beta and Burst skills, a stop of her shield's
+refill and a stun by a hit. For 6 s she takes 25 % less damage. It is not on the wheel. Its cast starts the effects, so
+they come with the press.
+
+- A row of SB ends others by their flags. SB's own `FastGetup` ends the knockdown that way. Five rows have no flag:
+  `BlockEnergySkill`, `BlockShieldRegen_PC`, `BlockShieldRegenWhenShieldZero_PC`, `M_HunchbackB_BlockShieldRegen` and
+  `HitStun`. `tools/harm.lua` writes a flag of ours into each while EVE can use Purge. It writes None again where the
+  tools are off, for another class and after `sbo off`. A flag that another mod wrote stays, with one log line.
+- With node 5 no hit stuns her, throws her or knocks her down for up to 5 s. Her hit defence is 4 then. The hits of
+  enemies go up to 3. A hit that adds levels of its own can still move her.
+- The Burst that the mastery gives back comes in the pass after the start, through the passives' limit of 400 Burst in
+  10 s. It is never more than half of what Purge cost.
+- It cannot start yet while she is stunned or her skills are blocked. The game refuses the press then.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
@@ -450,6 +464,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs (a running one can go on for longer) and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
 | `fight/classes/tools/over.lua` | how much of the shield the hit of Vital strike fills |
+| `fight/classes/tools/harm.lua` | the flags in SB's rows by which Purge finds what it ends |
 | `fight/classes/looks/list.lua` | [the look](#what-a-skill-looks-like) of each active skill of the four starter classes and the light of a passive, data only |
 | `fight/classes/looks/shows.lua` | builds the shows of the class played in memory, writes them into the live rows and puts the game's shows back |
 | `fight/classes/looks/lights.lua` | the lights of a skill on EVE, from their times to their ends |
@@ -665,6 +680,7 @@ tenth would reach.
 |---|---|---|---|---|---|---|---|
 | Heal pulse | 500, 12 s. Heals 35 % | 9 s | heals 45 % | fills 40 % of the shield | heals 15 % more after 5 s | +1 % heal, then two charges | heals 100 %, then HP stays above 0 for 5 s |
 | Vital strike | 600, 8 s. 600 % attack, heals 15 % | 6 s | heals 20 % | fills 15 % of the shield | 750 % attack | 450 Burst | heals 40 %, then what is over full HP fills the shield |
+| Purge | 400, 10 s. 6 s, 25 % less damage | 8 s | 9 s long | heals 10 % | 35 % less | no hit moves her for 5 s | gives 200 Burst back |
 | Mending field | 600, 15 s. Heals 5 % a second in 4 m | 12 s | fills 40 % of the shield | 6 m | 10 % less damage inside | +1 % heal, then two charges | heals 7.5 % a second (9) |
 | Sentry | 500, 12 s. 12 s, 50 % attack each second | 10 s | 16 s long | 70 % attack | a hit each 0.7 s | +1 % damage, then two sentries | +1 % damage (9) |
 | Shield boost | 500, 18 s. 15 s, 50 % more max shield | 15 s | 20 s long | 75 % more | fills all of the shield again after 8 s | 400 Burst | fills 5 % a second |
@@ -685,7 +701,7 @@ tenth would reach.
 |---|---|---|---|---|
 | Second wind | 240 s. Heals 45 % | heals 60 % | 180 s | 120 s (9) |
 
-All 18 skills sell 979 steps for 1,662,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 19 skills sell 1,039 steps for 1,781,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. The general damage cuts
 of one class are 60 % at most together.
 
@@ -731,6 +747,7 @@ itself or as its variant.
 |---|---|---|
 | Heal pulse | Slow pulse | heals 60 % more, the button's cooldown 8 s longer |
 | Vital strike | Blood price | 40 % more damage, heals nothing |
+| Purge | Quick purge | the button's cooldown 3 s shorter, cuts half the damage |
 | Second wind | Last breath | ready again in half the time, heals half |
 | Mending field | Wide field | 50 % wider, heals 30 % less |
 | Sentry | Heavy sentry | hits twice as hard, waits twice as long between hits, costs 100 less |
@@ -820,8 +837,8 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-Heal pulse and Vital strike are the active skills with `rows` today. The others share `SBOClass_BurstCast` and look as
-before, with no light. Not tried in the game yet.
+Heal pulse, Vital strike and Purge are the active skills with `rows` today. The others share `SBOClass_BurstCast` and
+look as before, with no light. Not tried in the game yet.
 
 ### A new skill
 
@@ -882,15 +899,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 129 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 133 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 104 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse |
+| EffectTable | 107 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101326 Purge |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
-| SkillActiveStepTable | 5 | 9102101 to 9102104, 9102110 Heal pulse's cast |
+| SkillActiveStepTable | 6 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's |
 | SkillTable | 5 | 9102001 to 9102005 |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -912,6 +929,7 @@ gives the addresses that show how SB runs them.
 |---|---|---|
 | Heal pulse | `SBOClass_HealPulse` | 35 % of max HP at once |
 | Vital strike | `SBOClass_VitalStrike` (SkillTable) | 600 % of EVE's attack; `SBOClass_VitalHeal` gives 15 % of max HP when it hits |
+| Purge | `SBOClass_PurgeCast` (SkillActiveStepTable) | starts `SBOClass_Purge`: 6 s, 25 % less damage. It ends the effects with the flags of `tools/harm.lua` |
 | Second wind | `SBOClass_SecondWind` | no end: HP stops at 5 %; at 6 % or less it ends and heals 45 % |
 | Mending field | `SBOClass_Field` | an actor on the ground that heals 2.5 % of max HP every 0.5 s within 4 m for 15 s |
 | Sentry | `SBOClass_Sentry` | 12 s: once a second the nearest enemy within 15 m takes 0.5 x EVE's attack |
@@ -942,6 +960,7 @@ writes it right before it asks the row.
 The rows from 9101320 on are for the skills of the starter classes. `SBOClass_Lifeline` comes with Heal pulse once its
 mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, with which her HP stop at 1. It puts
 `SBOClass_LifelineRest` on her for 60 s. The game refuses the lifeline while that one runs, so it comes once in 60 s.
+`SBOClass_PurgeHeal` and `SBOClass_PurgeGuard` come with Purge from the first step of their node on.
 
 What sets these numbers:
 
@@ -958,7 +977,7 @@ What sets these numbers:
   of it. The mark ends once the sum with the mark in it is 44.5 % or more, so it lets no damage through there. That
   holds for the mark of 26 % and for the highest one. An enemy with 70 % keeps its mark. It ends for good: it does not
   come back after the flight.
-- Damage reduction rows add up. Brace alone gives 35 %, 45 % with its steps.
+- Damage reduction rows add up. Brace alone gives 35 %, 45 % with its steps. Purge gives 25 %, 35 % with its steps.
 - Above 100 % less damage from shots a shot heals EVE. Her best gears and exospines give 65 % together, so the barrier
   stays at 30 %. SB's help after several deaths in a story fight adds 10 %, up to three times. Once the sum is 100 %
   the barrier ends.
@@ -990,8 +1009,9 @@ What sets these numbers:
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner, one whose effect goes on for longer |
 | `tools/over_test.lua` | the shield that Vital strike fills: with and without the last step, node 3, Blood price, 100 % at most, nothing read |
+| `tools/harm_test.lua` | the flags of Purge written once, repaired, put back, also after a Lua reload; another mod's flag left alone; a row that is not there |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
-| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, Long shot's drone shot rows on the nearest and the locked enemy |
+| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, the Burst that Purge gives back, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused, both sentences of a node that raises a number and brings more |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
@@ -1003,7 +1023,7 @@ What sets these numbers:
 | `ui/tree/model_test.lua` | the class tree's states, the caps of the tiers, the panel and the buys over the real `store.lua`, each refusal in the page's words |
 | `ui/tree/view_test.lua` | the class tree by keys alone and by clicks alone, the dots, a variant, every node by arrows and by mouse, the two pages by LB, RB and clicks, the skills not in the game yet, the textures set once, the guards, the input back, the words in every language |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
-| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, Second wind from its row to its notice and its end after `sbo off`, a button opened sooner by a made-up passive, `sbo class events`, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
+| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, Purge's button and its flags, the buttons and the wheel of each class, Field dressing, Second wind from its row to its notice and its end after `sbo off`, a button opened sooner by a made-up passive, `sbo class events`, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
 
 `tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language. It

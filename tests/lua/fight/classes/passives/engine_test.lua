@@ -183,6 +183,12 @@ for _,c in ipairs(Classes.LIST) do
     pass(180,c.id~='vitalist' and '9101234' or '')
 end
 
+-- Burst that no passive gives comes with the next pass, 400 in 10 s at most
+start('vitalist'); pass(0.25); e.burst(200); pass(0); pass(0.25,'9101308')
+assert(value.SBOClass_GiveBurst.CalculationValue==200)
+e.burst(150); e.burst(200); pass(1,'9101308'); assert(value.SBOClass_GiveBurst.CalculationValue==200)
+e.burst(200); pass(1); pass(10); e.burst(200); pass(0.25,'9101308')
+
 -- Made-up passives of a class: one entry each, beside their ids and their numbers
 local ran={}
 Skills.PASSIVE.tachyon={'t_just','t_bad','t_sum'}

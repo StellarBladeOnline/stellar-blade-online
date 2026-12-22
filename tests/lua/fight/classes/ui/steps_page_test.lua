@@ -51,8 +51,9 @@ local function rows()
     for _,r in ipairs(p.rows(W)) do out[#out+1]=r.label..'|'..r.value end
     return table.concat(out,'\n')
 end
--- a new file: the first two skills are open, the third has its price
-local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 60\nSecond wind|Open: 1000 XP'
+-- a new file: the first two skills are open, the others have their price
+local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 60\nPurge|Open: 1000 XP\n'
+    ..'Second wind|Open: 1000 XP'
 assert(rows()==FOLDED,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -201,6 +202,11 @@ says('counter_window','10.10.10.9.0.0',6,
 for _,c in ipairs({
     {'heal_pulse','10.10.10.0.0.0',4,'Heal pulse heals another 15% of max HP after 5 s. Now 0%, next step 1.5%.'},
     {'vital_strike','10.10.10.0.0.0',4,'Vital strike deals 750% of your attack, not 600%. Now 600%, next step 615%.'},
+    {'purge','10.10.0.0.0.0',3,'Purge also heals 10% of max HP. Now 0%, next step 1%.'},
+    {'purge','10.10.10.0.0.0',4,'Purge cuts damage by 35%, not 25%. Now 25%, next step 26%.'},
+    {'purge','10.10.10.10.0.0',5,
+        'Purge: for 5 s no hit can stun you, throw you or knock you down. Now 0 s, next step 0.5 s.'},
+    {'purge','10.10.10.10.10.0',6,'Purge gives back 200 Burst. Now 0, next step 20. 3000 XP.'},
     {'mending_field','10.10.0.0.0.0',3,'Mending field reaches 6 m, not 4 m. Now 4 m, next step 4.2 m.'},
     {'mending_field','10.10.10.0.0.0',4,
         'Mending field also cuts the damage you take inside by 10%. Now 0%, next step 1%.'},
@@ -297,7 +303,7 @@ click(0.6); assert(writes==1 and file:find('vital_strike=10.10.10.10.10.0:on',1,
 -- node that the first one bought, or nothing. No grade points: a variant row buys nothing
 local steps=0
 points,spent=0,{}
-for _,skill in ipairs({'heal_pulse','vital_strike','second_wind'}) do for start=1,10 do
+for _,skill in ipairs({'heal_pulse','vital_strike','second_wind'}) do for start=1,11 do
     for _,hover in ipairs({false,true}) do for slot=1,11 do
         new(skill=='second_wind' and FILE:gsub('\n$',' second_wind=0.0.0\n') or FILE)
         p=page()

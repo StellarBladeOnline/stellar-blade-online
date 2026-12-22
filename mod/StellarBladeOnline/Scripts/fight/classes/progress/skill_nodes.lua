@@ -10,6 +10,7 @@
 --             value a tier band (tools/use.lua), has one field for each.
 --   near, active  the names of the numbers that are its reach and the seconds it runs. Without one classes.lua's holds.
 --   more      the number, or the numbers, that a filler raises
+--             burst is what the skill gives back of its cost at a start from its button (tools/use.lua)
 --   renew     it may start again while it runs: its rows replace themselves
 --   passive   three nodes, at the tiers 2, 4 and 6. The others have six, at the tiers 1 to 6.
 --   nodes     each bought in 10 steps:
@@ -33,6 +34,11 @@ return {
             heal={15,'VitalHeal.CalculationValue'},shield={0,'StrikeShield.CalculationValue'}},
         nodes={{to={cooldown=6}},{to={heal=20}},{to={shield=15}},{to={rate=7.5}},{to={cost=450}},
             {to={heal=40},last={over=true}}}},
+    purge={cost=400,cooldown=10,
+        numbers={less={25,'Purge.CalculationValue'},time={6,'Purge.LifeTime'},heal={0,'PurgeHeal.CalculationValue'},
+            safe={0,'PurgeGuard.LifeTime'},burst={0}},
+        nodes={{to={cooldown=8}},{to={time=9}},{to={heal=10},also=9101325},{to={less=35}},{to={safe=5},also=9101326},
+            {to={burst=200}}}},
     mending_field={cost=600,cooldown=15,more='heal',
         numbers={heal={2.5,'FieldHeal.CalculationValue'},shield={0,'FieldShield.CalculationValue'},
             size={4,'FieldTarget.FarDistance',factor=100},cover={0,'FieldCover.CalculationValue'}},

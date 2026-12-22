@@ -95,7 +95,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==129 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==133 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
@@ -119,7 +119,7 @@ for _,skill in pairs(Skills) do
         ask(node.last and node.last.also)
     end
 end
-assert(asked==24,asked..' rows asked')
+assert(asked==26,asked..' rows asked')
 -- The passives' holders and the row that ends them. It names the flag of each: a holder without it would never end.
 ask(Passives.END)
 local FLAGS='|'..by_id[Passives.END][4][1][3]..'|'

@@ -19,7 +19,8 @@ local Use={BANDS={'a','b','c'}}
 -- near; locked(metres) whether the enemy she is locked on to is; tier() the highest tier about EVE, 0 to 6;
 -- linked() whether a friend is linked; apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
 -- Shot) fires it from EVE's drone: its shot rows in place of row and lock; soon(id) whether a passive may make that
--- skill ready sooner. Left out, both: false.
+-- skill ready sooner. Left out, both: false. back(n) gives EVE n Burst (passives/engine.lua's burst), asked for a
+-- skill that gives back some of its cost.
 function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
@@ -88,7 +89,7 @@ function Use.new(o)
     local function start(t,pc,guid,seconds)
         local band,active=self.band(),t.active
         -- The enemy she is locked on to first. A lock that cannot be read or is too far takes the nearest one. The game
-        -- does all of Vital Strike, so it has no row here.
+        -- starts all of Vital Strike and Purge, so they have no row here.
         local seen,locked=pcall(function() return t.lock~=nil and o.locked(t.near)==true end)
         local row,lock=t.row,t.lock
         if t.shot and o.drone and o.drone()==true then row,lock=t.shot[1],t.shot[2] end
@@ -128,6 +129,8 @@ function Use.new(o)
         local v=Steps.values(id,bought)
         local add=math.max(0,math.min(owed+v.cooldown,v.charges*v.cooldown)-owed)
         if not start(Steps.tool(id,bought),pc,guid,add) then return false,'eve' end
+        -- Never more than half of what it costs.
+        if (v.burst or 0)>0 then o.back(math.min(v.burst,v.cost/2)) end
         return true
     end
     -- The skill on a Burst button: cost, cooldown and charges with its steps, left the charges it has now, held whether

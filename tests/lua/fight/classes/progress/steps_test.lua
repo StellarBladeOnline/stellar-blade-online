@@ -36,7 +36,7 @@ local function walk(id,see)
 end
 
 -- The skills of a class: the actives as on the buttons, then the passives. Each has an entry and no entry is spare.
-assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike second_wind')
+assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike purge second_wind')
 assert(table.concat(Skills.list('splicer'),' ')=='stasis shield_breaker slow_field')
 local IDS,left={},{}
 for id in pairs(Nodes) do left[id]=true end
@@ -47,12 +47,14 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==18)
+assert(next(left)==nil and #IDS==19)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
     heal_pulse={'500 12 nil 1 heal=35 shield=0 later=0','500 9 nil 2 heal=109 shield=40 later=15'},
     vital_strike={'600 8 nil 1 rate=6 heal=15 shield=0','450 6 nil 1 rate=7.5 heal=40 shield=15 over=true'},
+    purge={'400 10 nil 1 less=25 time=6 heal=0 safe=0 burst=0',
+        '400 8 nil 1 less=35 time=9 heal=10 safe=5 burst=200'},
     mending_field={'600 15 nil 1 heal=2.5 shield=0 size=4 cover=0',
         '600 12 nil 2 heal=3.95125 shield=40 size=6 cover=10'},
     sentry={'500 12 15 1 time=12 hit=0.5 every=1','500 10 15 1 time=16 hit=0.826 every=0.7'},
@@ -140,9 +142,13 @@ for _,c in ipairs(Classes.LIST) do
 end
 local t,also=tool('vital_strike','10.10.10.10.10.9')
 assert(t.id=='vital_strike' and t.row==nil and t.active==0 and t.charges==1 and also=='')
+t=tool('purge')
+assert(t.id=='purge' and t.row==nil and t.active==0 and t.charges==1)
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
         {'heal_pulse','10.10.10.1.0.0','9101201 9101112'},{'heal_pulse','10.10.10.10.10.9','9101201 9101112'},
-        {'heal_pulse','10.10.10.10.10.10','9101201 9101112 9101320'},{'sentry','10.10.10.10.9.0',''},
+        {'heal_pulse','10.10.10.10.10.10','9101201 9101112 9101320'},{'purge','10.10.0.0.0.0',''},
+        {'purge','10.10.1.0.0.0','9101325'},{'purge','10.10.10.10.1.0','9101325 9101326'},
+        {'sentry','10.10.10.10.9.0',''},
         {'sentry','10.10.10.10.10.0','9101209'},{'stasis','10.10.10.10.0.0','9101224 9101225/9101226/9101227'},
         {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
         {'barrier','10.10.10.10.10.10','9101143 9101215 9101216'},
@@ -203,13 +209,16 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==979 and sum==1662200,steps..' steps, '..sum..' XP')
--- The less damage of one class's skills together, at their highest.
+assert(steps==1039 and sum==1781200,steps..' steps, '..sum..' XP')
+-- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them
+local counted={}
+for _,c in pairs(require('fight.classes.passives.list').CUTS) do counted[c[1]]=true end
 for _,c in ipairs(Classes.LIST) do
     local less=0
     for _,id in ipairs(Skills.list(c.id)) do
-        for _,row in ipairs({'Brace','Cover','FieldCover'}) do
-            less=less+(field(id,walk(id,function() end),row,'CalculationValue') or 0)
+        for _,row in ipairs({'Brace','Cover','FieldCover','Purge'}) do
+            local cut=field(id,walk(id,function() end),row,'CalculationValue')
+            assert(not cut or counted[id],id); less=less+(cut or 0)
         end
     end
     assert(less<=60,c.id..' '..less)
@@ -260,7 +269,9 @@ for _,c in ipairs(Classes.LIST) do
     for _,id in ipairs(Skills.list(c.id)) do
         local all=walk(id,function() end)
         all.variant=true
-        for _,row in ipairs({'Brace','Cover','FieldCover'}) do less=less+(field(id,all,row,'CalculationValue') or 0) end
+        for _,row in ipairs({'Brace','Cover','FieldCover','Purge'}) do
+            less=less+(field(id,all,row,'CalculationValue') or 0)
+        end
     end
     assert(less<=60,c.id..' '..less)
 end
@@ -270,6 +281,8 @@ for _,c in ipairs({
     {'heal_pulse','0.0.0.0.0.0','cooldown',20},{'heal_pulse','0.0.0.0.0.0','heal',56},
     {'heal_pulse','4.0.0.0.0.0','cooldown',18.8},{'heal_pulse','10.10.0.0.0.0','heal',72},
     {'vital_strike','10.10.10.10.10.9','rate',10.5},{'vital_strike','10.10.10.10.10.9','heal',0},
+    {'purge','0.0.0.0.0.0','cooldown',7},{'purge','10.10.10.10.0.0','cooldown',5},
+    {'purge','10.10.10.10.0.0','less',17.5},
     {'second_wind','0.0.0','cooldown',120},{'second_wind','10.10.9','cooldown',63},{'second_wind','10.0.0','heal',30},
     {'mending_field','10.10.10.0.0.0','size',9},{'mending_field','0.0.0.0.0.0','heal',1.75},
     {'sentry','0.0.0.0.0.0','hit',1},{'sentry','0.0.0.0.0.0','every',2},{'sentry','0.0.0.0.0.0','cost',400},
@@ -316,7 +329,7 @@ assert(Steps.values('beta_battery',on('10.10.0.0.0.0')).cooldown==3)
 assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
-for id,want in pairs({heal_pulse='60 8',vital_strike='40',brace='50 60 50',sentry='100 100 100',
+for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',brace='50 60 50',sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

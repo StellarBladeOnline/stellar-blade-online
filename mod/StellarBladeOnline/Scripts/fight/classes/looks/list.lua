@@ -59,7 +59,11 @@ List.LOOKS={
                 bKeepPlayedShowWhenDeactive={false,true}}},
         }},
     purge={move={clip=clip('P_Eve_Sword_StanceBurst_E'),seconds=1.2},glow={at=0.15},
-        lights={light(0.05,CLOTH,BODY,GREEN,1.5),light(0.15,RADIAL,FEET,GREEN,1.2,CUSTOM)}},
+        lights={light(0.05,CLOTH,BODY,GREEN,1.5),light(0.15,RADIAL,FEET,GREEN,1.2,CUSTOM)},
+        rows={
+            SBOClass_PurgeCast={show='move',fields={ShowPath={'CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff'}}},
+            SBOClass_Purge={show='glow',fields={ActiveShowPath={''}}},
+        }},
     revive={move={clip=clip('P_Eve_Sword_StanceSB_S'),seconds=1.6},glow={at=0.4,seconds=0.5},
         lights={light(0.4,CLOTH,BODY,CLOTH_GREEN,1.5),light(0.45,BOLTS,BODY,CLOTH_GREEN,1.2)}},
     second_wind={lights={light(0,CLOTH,BODY,CLOTH_GREEN,1.5)}},

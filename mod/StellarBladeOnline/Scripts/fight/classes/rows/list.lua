@@ -48,6 +48,10 @@ local FIELD='{ "CharacterAlias":"SBOClass_Field", "bDamageShareWithOwner":false,
 -- The effects that keep an enemy out of EVE's grenades, then the one that says an enemy is taken already.
 local NOT_PICKED='M_Common_Underground|M_Lurker_UnderGround|Check_NotTargetItem|Check_NotTargetItem_Step|'
     ..'Check_NotTargetItem_Skill|Check_NotTargetItem_Stance|SBOClass_Picked'
+-- What the cast of Purge starts on EVE: what every Burst cast starts, SB's get-up, then Purge.
+local PURGE_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, {"Alias":"AddHitDefense_BNSkill", '
+    ..'"CalculationValue":2, "Time":0.7}, {"Alias":"Check_LinkIgnore_Step"}, {"Alias":"FastGetup", "Time":0.7}, '
+    ..'{"Alias":"P_Eve_FastGetup_Dispel"}, {"Alias":"SBOClass_Purge"}]'
 L.ROWS={
     filter('Area600',9101901,{{'FarDistance','f',600}}),
     filter('One1500',9101902,{{'bMultipleTargets','b',0},{'FarDistance','f',1500}}),
@@ -239,5 +243,14 @@ L.ROWS={
         {'ActiveTargetEffectAliasArray','N','SBOClass_LifelineRest'}}),
     effect('LifelineRest',9101321,{{'Overlap','e',2},{'LifeTime','f',60}}),
     step('PulseCast',9102110,{}),
+    -- Purge: what it ends and the damage it cuts, the heal and the guard of its nodes, then its cast.
+    effect('Purge',9101324,{{'Flag','n','SBOClass_Purge'},{'DispelFlagsArray','N',
+        'SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|SBOClass_HarmStun'},
+        {'Overlap','e',1}}),
+    effect('PurgeHeal',9101325,{{'bKeepPlayedShowWhenDeactive','b',1},
+        {'ActiveShowPath','s','Item/P_Item_Heal_Effect'}}),
+    effect('PurgeGuard',9101326,{{'Flag','n','SBOClass_PurgeGuard'},{'StatType','e',37},{'CalculationValue','f',3},
+        {'bStatRestore','b',1},{'Overlap','e',1}}),
+    step('PurgeCast',9102111,{{'StartSelfEffect','s',PURGE_START}}),
 }
 return L
