@@ -43,11 +43,11 @@ for _=1,4 do M.classes.tick() end
 local G=require('fight.classes.trainer.gestures')
 local function clip(name) return G.CLIPS[name]:match('[^/]+$') end
 local ok,why=M.classes.greet()
-assert(ok and #played==1 and played[1]==clip('nod'),tostring(why))
+assert(ok and #played==1 and played[1]==clip('arms'),tostring(why))
 assert(M.class_spot.press() and talk.is_open())
-assert(#played==2,'her first line has a gesture, or stops the nod')
+assert(#played==2,'her first line has a gesture')
 for _=1,40 do if talk.is_open() then clock=clock+1 talk.tick() end end
-assert(#played>3,'the lines after it too: '..#played)
+assert(#played==3 and played[3]~='stop','her line after EVE\'s too: '..table.concat(played,' '))
 talk.stop()
 raises=true
 assert(M.class_spot.press() and talk.is_open(),'the talk opens all the same')
