@@ -207,7 +207,9 @@ if M.link and M.characters then
         store=M.link.store('sbo-creator.txt'),unsent=M.link.store('sbo-creator-unsent.txt'),
         put=function(id) return front.character(id) end,
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
-        off=function() if M.characters.worn() then return front.character('off') end end,
+        off=function()
+            if M.characters.worn() or M.characters.loading() then return front.character('off') end
+        end,
         waits=function(why) if notice(why)=='no_stage' then tell(M,'no_stage') end end,
         log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 end
@@ -253,7 +255,9 @@ creator=function(M,Ui)
         put=function(id) return front.character(id) end,
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
         -- EVE: the worn character off; nothing when none is worn (its notice would say so).
-        off=function() if M.characters and M.characters.worn() then return front.character('off') end end,
+        off=function()
+            if M.characters and (M.characters.worn() or M.characters.loading()) then return front.character('off') end
+        end,
         show=stage.show,restore=stage.off,leave=stage.leave})
     -- The screen's model: the in-game one, or the title's while the title opened it.
     local active=model

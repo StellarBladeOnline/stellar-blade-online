@@ -43,6 +43,13 @@ function Front.new(o)
         elseif back==false then o.tell('closet_lost') end
         return why
     end
+    -- A character whose files were in only after put's answer, and who was refused then (characters/wear.lua's frame).
+    if o.wear then
+        o.wear.refused=function(line)
+            told(line)
+            if o.aside and o.aside.kept() then give_back() end
+        end
+    end
     function self.character(sub,extra)
         local row=(extra==nil or extra=='mix') and sub~=nil and Roster.get(sub)
         local took,why=nil,nil

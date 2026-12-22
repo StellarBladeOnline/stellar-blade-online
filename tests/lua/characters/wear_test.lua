@@ -129,7 +129,7 @@ local function world()
     package.loaded['core.unreal']=nil
     local U=require('core.unreal')
     U.her=function(pawn) return pawn and pawn.is_eve and pawn or nil end
-    package.loaded['characters.wear']=nil
+    package.loaded['characters.wear'],package.loaded['characters.load']=nil,nil -- They keep core.unreal.
     w.Wear=require('characters.wear')
     -- The tests below this flag's flip check the load's settle and grace; the others want an instant re-put.
     if not real_timing then w.Wear.SETTLE,w.Wear.GRACE=0,0 end
@@ -820,7 +820,9 @@ local helper_calls=0
 local find=StaticFindObject
 StaticFindObject=function(path)
     if path=='/Script/AssetRegistry.Default__AssetRegistryHelpers' then
-        return {GetAsset=function(_,data) helper_calls=helper_calls+1; return w.assets[data.ObjectPath] end}
+        local helpers=obj(path)
+        function helpers:GetAsset(data) helper_calls=helper_calls+1; return w.assets[data.ObjectPath] end
+        return helpers
     end
     return find(path)
 end
@@ -1048,6 +1050,124 @@ w.assets[SKIN]=nil
 ok,line=w.c.put('scarlet')
 assert(not ok and line=='MI_CH_M_NA_961_Skin is missing on this PC' and w.eve.Mesh.sets==0 and w.file==nil,line)
 own_look(w)
+-- A PC where the engine's async load works: put answers at once and EVE keeps her look until every file is in, then
+-- frame() puts the character on. w.asks lists the paths asked, w.land(path) brings one in (nil: all).
+local function async(w)
+    w.asks={}
+    local k=obj('/Script/Engine.Default__KismetSystemLibrary')
+    function k:MakeSoftObjectPath(p) return p end
+    function k:Conv_SoftObjPathToSoftObjRef(p) return p end
+    function k:LoadAsset(eve,p,_,info)
+        assert(eve==w.eve and info.CallbackTarget==w.eve,'EVE is the world context')
+        w.asks[#w.asks+1]=p
+        assert(not w.uuids[info.UUID],'A UUID of its own for each ask'); w.uuids[info.UUID]=true
+    end
+    w.uuids={}
+    w.memory[k.path]=k
+    w.memory[OWN],w.memory[FACE]=w.assets[OWN],w.assets[FACE]
+    function w.land(path)
+        for _,p in ipairs(w.asks) do if path==nil or p==path then w.memory[p]=w.assets[p] end end
+    end
+    w.loads=0
+    return w
+end
+w=async(bunny_world())
+ok,line=w.c.put('raven_47')
+assert(ok and line:find('^EVE plays as .+ once her files are loaded%. '),line)
+own_look(w)
+assert(w.loads==0 and w.c.worn()==nil and w.c.loading()=='raven_47' and w.file==nil,'Asked, nothing on yet')
+assert(#w.asks==4,'Body, face, physics asset and skin, each asked once: '..#w.asks)
+w.land(BUNNY.body)
+w.c.frame()
+own_look(w)
+assert(#w.asks==4 and w.c.loading()=='raven_47','One in, the others awaited: nothing asked twice')
+ok,line=w.c.status()
+assert(ok and line=='sbo character: raven_47, loading',line)
+w.land()
+w.c.frame()
+wears(w,BUNNY)
+assert(rskin(w) and w.loads==0 and w.c.loading()==nil and w.c.worn()=='raven_47','On with no load on the game thread')
+-- Everything in memory: on in the call itself.
+w.c.off()
+ok,line=w.c.put('raven_47')
+assert(ok and line:find('gives her own look back') and w.c.worn()=='raven_47' and #w.asks==4,line)
+-- Another character while the first one's files load: the first is dropped, the one worn stays on meanwhile.
+w.c.put('tachy'); w.c.put('raven')
+wears(w,BUNNY)
+w.land()
+w.c.frame()
+wears(w,RAVEN)
+w.c.frame()
+assert(w.c.worn()=='raven' and count(w,'put tachy')==0,'The last one asked for')
+-- off while the files load: she does not go on.
+w=async(bunny_world())
+w.c.put('raven_47')
+ok,line=w.c.off()
+assert(ok and line==BUNNY.name.." is off: EVE's own look is back.",line)
+w.land()
+w.c.frame(); tick(w)
+own_look(w)
+assert(w.c.loading()==nil and w.c.worn()==nil)
+-- A cutscene that starts meanwhile: refused, the line given to refused, nothing changed.
+w=async(bunny_world())
+local refused
+w.c.refused=function(l) refused=l end
+w.c.put('raven_47')
+w.land()
+w.status='theater=seq'
+w.c.frame()
+own_look(w)
+assert(refused and refused:find('^a cutscene plays') and w.c.loading()==nil,refused)
+-- A file that is not on this PC: told after WAIT s, once.
+w=async(bunny_world())
+refused=nil
+w.c.refused=function(l) assert(not refused,'Once'); refused=l end
+w.assets[RSKIN.path]=nil
+w.c.put('raven_47')
+w.land()
+w.c.frame()
+assert(not refused)
+for _=1,13 do w.now=w.now+0.25; w.c.frame() end
+own_look(w)
+assert(refused and refused:find(' is missing on this PC$') and w.c.worn()==nil and #w.asks==4,refused)
+-- A file that still loads when the wait is out and that LoadAsset does not load through: never put on her.
+w=async(bunny_world())
+refused=nil
+w.c.refused=function(l) refused=l end
+EInternalObjectFlags,EObjectFlags={AsyncLoading=1},{RF_NeedLoad=2}
+for _,a in pairs(w.assets) do
+    a.HasAnyInternalFlags=function() return a.loading==true end
+    a.HasAnyFlags=function() return false end
+end
+w.assets[BUNNY.body].loading=true
+w.c.put('raven_47')
+w.land()
+for _=1,13 do w.now=w.now+0.25; w.c.frame() end
+own_look(w)
+assert(refused and refused:find('^CH_P_EVE_47 is missing on this PC$') and w.c.worn()==nil,refused)
+EInternalObjectFlags,EObjectFlags=nil,nil
+-- A new EVE (a load): the character goes on again once her files are in, the re-put counted once.
+w=async(bunny_world())
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.eve_new()
+for _,p in ipairs({BUNNY.body,BUNNY.face,BUNNY.physics,RSKIN.path}) do w.memory[p]=nil end
+for _=1,7 do tick(w) end
+own_look(w)
+assert(#w.asks==8 and w.loads==0,'Asked again, once')
+w.land()
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w) and w.loads==0 and count(w,'raven_47 on again (a new EVE)')==1)
+-- The game puts the same suit on while her skin is no longer in memory: nothing changes until it is in.
+w.eve.Mesh.OverrideMaterials={}
+w.memory[RSKIN.path]=nil
+tick(w); tick(w)
+assert(path(w.eve.Mesh_Face)==BUNNY.face and w.c.worn()=='raven_47' and #w.asks==9)
+w.land()
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w) and w.loads==0)
+
 -- Hazel: a row without face and with hide_face. Mesh_Face keeps EVE's face, hidden in game, as her hair components;
 -- off, sbo off, a cutscene and a failed put show it again. A face another row put on goes back to EVE's under Hazel.
 -- EVE's Mesh_Face hidden before stays hidden after, also through the file of a Lua reload.

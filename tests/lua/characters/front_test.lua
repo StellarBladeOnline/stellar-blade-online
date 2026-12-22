@@ -64,6 +64,13 @@ w=world()
 w.took,w.answer=true,{false,'a cutscene plays: sbo character works again after it'}
 local ok=w.f.character('tachy')
 assert(not ok and w.gave==1 and told(w)=='cutscene; closet_back','She does not go on: the closet look is given back at once')
+-- Refused only after her files loaded (characters/wear.lua's frame): her notice, and the closet look set aside is back.
+w=world()
+w.took,w.kept=true,true
+w.f.character('tachy')
+w.told={}
+w.wear.refused('a cutscene plays: sbo character works again after it')
+assert(w.gave==1 and told(w)=='cutscene; closet_back',told(w))
 w=world()
 w.took,w.answer,w.give_ok=true,{false,'no EVE in the world'},false
 w.f.character('tachy')
