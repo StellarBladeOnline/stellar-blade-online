@@ -19,6 +19,7 @@
 -- Up and down move the cursor, Enter picks, Delete asks to delete, Esc goes back, a left click picks the slot under
 -- the mouse. On the delete screen the text box has the keys (typing()). The game's input comes back
 -- BACK s after the flow closes, at the next 250 ms pass.
+local Ban=require('online.entry.ban')
 local Place=require('online.entry.place')
 local Screen={GROUP='entry',SHADE='entry_shade',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
 local FULL={x=0,y=0,w=3840,h=2160,hit=true,fixed=true}
@@ -104,9 +105,7 @@ function Screen.new(o)
     end
     local function fmt(w,n)
         if not n then return '' end
-        if n[1]=='ban_owner' then return o.words().card.owner_body end -- Her license owner's ban, not hers.
         local s=w[n[1]] or n[1]
-        if n[1]=='banned' then return s:format(n[2] or o.words().auth.no_reason) end
         return n[2]~=nil and s:format(n[2]) or s
     end
     local function give(who)
@@ -159,7 +158,10 @@ function Screen.new(o)
         v.note.set(list and kind~='delete' and fmt(w,f.note) or '')
         local c=f.slots[f.cursor]
         local rows,head,text={},'',''
-        if kind=='message' then
+        if kind=='message' and f.body[1]=='ban' then -- The banned pane: the ban's card (online/entry/ban.lua).
+            v.title.set(o.words().card.title_ban)
+            text=Ban.lines(o.words(),f.body[2])
+        elseif kind=='message' then
             v.title.set(w.online)
             text=fmt(w,f.body)
         elseif kind=='delete' then

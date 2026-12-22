@@ -237,7 +237,7 @@ reads that field yet.
 | 200 | Joined the shared world, channel n. | Opens the UDP session |
 | 400, 500 | The SBO server refused the join. | Nothing until `sbo realm on` again |
 | 401 | none the first time | Signs in again and joins once more. A second 401 is refused |
-| 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Realm off for this run. With a card (wire 8): the card's hold, as after `bye kicked` |
+| 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Nothing until realm on again, which asks the server again: a ban lifted since lets her in. With a card (wire 8): the card's hold, as after `bye kicked` |
 | 403 update, 426 | Update SBO to join the shared world. | Realm off for this run |
 | 404 | No shared world on this map. | Waits for a map change |
 | 409 | Your host is not in the shared world. (after 8 tries) | Tries again every 7 s |

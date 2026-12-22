@@ -3,9 +3,10 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Announcements and notices (online/notices/): notices_tick, online/notices/notices.lua's tick, which
 -- main/pass.lua calls each 250 ms (after sbo off it only hides the banner); sbo notices. Late reads, each at call time:
--- online.entry's entry_api (the SBO server's API client; nil while that module is off: no call), online.mmo's
--- realm_announcements (the relay's list; nil while off: that source is not read) and realm (seated on the relay: no
--- announcements call). main's at_title: a realm card the hold did not show waits for the title. notices_block: the
+-- online.entry's entry_api (the SBO server's API client; nil while that module is off: no call) and entry_card (the
+-- card of the last call of the Online flow refused for a ban; nil while off or before the flow is built: none),
+-- online.mmo's realm_announcements (the relay's list; nil while off: that source is not read) and realm (seated on the
+-- relay: no announcements call). main's at_title: a realm card the hold did not show waits for the title. notices_block: the
 -- Online page's Notices block with its Appeal rows (main/input.lua lists it).
 -- notices_banner: the banner (online/notices/ui/banner.lua), set by the build step banner, which main/ui.lua builds
 -- after every group of ours but the card. sanction_card: the sanction card's input (is_open, nav), which main/keys.lua
@@ -22,6 +23,7 @@ M.sanction_card={is_open=function() return view~=nil and view.is_open() end,
     made=function(v) view=v end}
 local api,relay,realm=Loader.get(M,'online.entry','entry_api'),Loader.get(M,'online.mmo','realm_announcements'),
     Loader.get(M,'online.mmo','realm')
+local flow_card=Loader.get(M,'online.entry','entry_card')
 local notices=require('online.notices.notices').new({
     api=api,
     relay=function()
@@ -36,6 +38,10 @@ local notices=require('online.notices.notices').new({
     title=function() return M.at_title==true end,
     banner=function() return M.notices_banner end,
     card=function() return view end,
+    flow_card=function()
+        local f=flow_card()
+        return type(f)=='function' and f() or nil
+    end,
     sound=function(name) if M.kit then M.kit.sound(name) end end,
     tell=function(build) M.tell(build) end, -- Her chat mute's line in the chat's feed (main/base.lua).
     words=M.words,

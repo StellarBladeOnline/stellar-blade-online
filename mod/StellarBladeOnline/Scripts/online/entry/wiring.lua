@@ -15,9 +15,12 @@
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
 -- The same step shares that API client as entry_api (online.modes.sp's Survival Protocol calls in Online;
 -- online.notices' announcements, notices and appeals): call(verb, path, body, done) and busy() as
--- online/entry/api.lua's; ready() true once the sign-in holds and no flow call can come (as the rules' idle: the flow
--- closed, no load, the title not shown); character() the played character's id or nil; null, the value a body gives for
--- JSON null. The same client sends her outfit in Online to the server (online/entry/equip.lua, ticked with the flow).
+-- online/entry/api.lua's; ready() true once the sign-in holds, no ban is known and no flow call can come (as the rules'
+-- idle: the flow closed, no load, the title not shown); character() the played character's id or nil; null, the value
+-- a body gives for JSON null. The same client sends her outfit in Online to the server (online/entry/equip.lua, ticked
+-- with the flow). The rules and the outfit wait too while the flow holds a ban (online/entry/flow.lua's banned): only
+-- the flow asks the server then. entry_card() gives the card of the last 403 banned to a call of the flow, with n= the
+-- count of them, or nil (online.notices shows each new one).
 -- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
@@ -30,7 +33,7 @@
 -- its stop stops it.
 return {
 uses={'characters','closet','online.mmo','world.maps.sboxion'},
-exports={'entry','entry_flow','entry_title','entry_rules','entry_api'},
+exports={'entry','entry_flow','entry_title','entry_rules','entry_api','entry_card'},
 new=function(M)
 local log=function(m) M.print('[SBO][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
@@ -80,17 +83,19 @@ flow=function(M,Ui)
     end
     -- The characters' roster, EVE first; EVE alone while the characters module is off.
     local function roster() return M.character_roster() or {{id='eve',name='EVE'}} end
-    local api=require('online.entry.api').new({request=link.request,read=link.read_file,clock=os.clock,log=log})
+    local flow
+    local api=require('online.entry.api').new({request=link.request,read=link.read_file,clock=os.clock,log=log,
+        banned=function(v) if flow then flow.refused(v) end end})
     local function signin()
         local s=(line('realm') or ''):match(' signin=(%d)')
         if s then return s=='1' end
     end
+    local function may_call() return signin()==true and not flow.banned() end -- The sign-in holds, no ban is known.
     -- The Online map (online/entry/map/map.lua): its pak gate and its rows, asked by the flow after the connect.
     local studio=require('online.entry.map.map').new({log=log,ask=link.request,status=link.status,
         paks=require('core.pak_gate').paks_of(M.folder),read=require('core.link').files.read})
-    local flow=require('online.entry.flow').new({log=log,api=api,signin=signin,studio=function() return studio end,
-        ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
-        write=link.write_file,request=link.request,
+    flow=require('online.entry.flow').new({log=log,api=api,signin=signin,studio=function() return studio end,
+        status=link.status,write=link.write_file,request=link.request,
         stage=function() return M.entry_title end,words=function() return M.words().entry end,
         creator=function() return M.character_title end,
         pawn=function(on,here)
@@ -137,10 +142,10 @@ flow=function(M,Ui)
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
         roster=roster,log=log,title=function() return M.at_title==true end})
     local function idle() return not flow.is_open() and not flow.loading() and M.at_title~=true end
-    local rules=require('online.entry.rules').new({api=api,signin=signin,clock=os.clock,log=log,idle=idle})
+    local rules=require('online.entry.rules').new({api=api,signin=may_call,clock=os.clock,log=log,idle=idle})
     -- Her outfit in Online goes to the server (online/entry/equip.lua), ticked with the flow.
     local equip=require('online.entry.equip').new({api=function() return api end,
-        ready=function() return signin()==true and idle() end,online=function() return M.online()==true end,
+        ready=function() return may_call() and idle() end,online=function() return M.online()==true end,
         character=flow.played,known=flow.equipped,status=link.status,tell=M.tell,log=log,clock=os.clock})
     local tick=M.entry_flow.tick
     function M.entry_flow.tick()
@@ -149,8 +154,9 @@ flow=function(M,Ui)
         equip.tick()
     end
     M.entry_rules=rules.get
-    M.entry_api={call=api.call,busy=api.busy,ready=function() return signin()==true and idle() end,
+    M.entry_api={call=api.call,busy=api.busy,ready=function() return may_call() and idle() end,
         character=flow.played,null=require('online.entry.api').null}
+    M.entry_card=flow.card
 end,
 },
 }

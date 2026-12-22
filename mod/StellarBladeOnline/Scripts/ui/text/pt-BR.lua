@@ -633,7 +633,7 @@ return {
         online='Online',later='O modo online chega em uma próxima versão do SBO.',
         connecting='Conectando ao SBO...',down='O servidor do SBO não responde. O jogo solo continua aberto.',
         world_closed='O mundo online está fechado por enquanto. Tente de novo em um minuto.',
-        banned='O SBO baniu esta conta: %s',
+        solo_open='O jogo solo continua aberto.',
         update='Esta versão do SBO é antiga demais para o servidor. Atualize o SBO.',
         server_error='O servidor do SBO teve um erro. Tente mais tarde.',
         local_only='O modo online precisa do login do SBO. Por enquanto só a versão de teste tem.',

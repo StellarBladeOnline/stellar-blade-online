@@ -179,10 +179,16 @@ acard=<n> <kind> <appeal 0|1> <until ms> <case> <rule as hex or -> <reason as he
 online.notices shows each new card once on SB's popup, with no pause and no dim (see
 [Announcements and notices](notices.md#the-sanction-card)).
 
+After a refusal for a ban the next sign-in waits the usual retry time, unless a call of the Online flow waits for a
+token (`online/entry/api.h`): then the mod signs in again at once. So her next Online entry and Try again on the title
+always ask the server, which answers with the card again or with a new token once the ban is lifted. Lua stops its
+other calls while online.entry holds a ban ([Online entry](entry.md#bans)), so only her own Online entry signs in
+again.
+
 A license borrower's 403 holds the server's fixed English text as its `reason` and a card of kind `ban_owner`. The mod
 drops that reason: the `auth=` line carries none. `online/auth/auth.lua` sees the `acard=` card's kind and shows the
 card's `owner_body` in the player's language (`The owner of the Steam license you play on is banned from Online.`) in
-place of the banned notice. The account itself is not banned. online.entry's message at the title does the same.
+place of the banned notice. The account itself is not banned. online.entry's banned pane at the title does the same.
 
 ## When the server does not answer
 

@@ -627,7 +627,7 @@ return {
         online='Çevrim içi',later='Çevrim içi mod SBO\'nun sonraki bir sürümünde açılacak.',
         connecting='SBO\'ya bağlanılıyor...',down='SBO sunucusu yanıt vermiyor. Tek oyunculu oyun açık.',
         world_closed='Çevrim içi dünya şu an kapalı. Bir dakika sonra yeniden dene.',
-        banned='SBO bu hesabı yasakladı: %s',update='Bu SBO sürümü sunucu için çok eski. SBO\'yu güncelle.',
+        solo_open='Tek oyunculu oyun açık kalır.',update='Bu SBO sürümü sunucu için çok eski. SBO\'yu güncelle.',
         server_error='SBO sunucusunda bir hata oldu. Daha sonra yeniden dene.',
         local_only='Çevrim içi mod SBO girişi gerektirir. Şimdilik yalnızca test sürümünde var.',
         failed='Çevrim içi mod karakterini yükleyemedi. Nedeni UE4SS.log ve sbo-link.log dosyalarında.',

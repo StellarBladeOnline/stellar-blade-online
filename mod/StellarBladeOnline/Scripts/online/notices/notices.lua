@@ -38,7 +38,8 @@ end
 
 -- o: api() online.entry's entry_api ({call, busy, ready, null}) or nil; relay() online.mmo's realm_announcements list or
 -- nil; seated() true while the realm is joined; status() the status text or nil; banner() the banner ({up, put, show,
--- hide}) or nil; card() the card's view ({shown, pressed, show, hide, slow, stop}) or nil; title() true while the title
+-- hide}) or nil; card() the card's view ({shown, pressed, show, hide, slow, stop}) or nil; flow_card() online.entry's
+-- entry_card() (the card of the last call of the Online flow refused for a ban) or nil; title() true while the title
 -- shows; sound(name); tell(build) a line into the chat's feed (main/base.lua's M.tell: build(words) gives it);
 -- words() the language table; clock() in s; now_ms() the PC's UTC clock in ms; log(line).
 function Notices.new(o)
@@ -140,7 +141,7 @@ function Notices.new(o)
     local function card()
         local v=o.card and o.card()
         if not v then return end
-        local act=watch(o.status(),v.shown(),o.title()==true,v.pressed())
+        local act=watch(o.status(),v.shown(),o.title()==true,v.pressed(),o.flow_card and o.flow_card())
         if act=='hide' then v.hide('close')
         elseif act then v.show(act.show,act.hold,act.id,act.dimmed) end
         v.slow()

@@ -56,8 +56,9 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
-`online/entry/`: `entry`, `off`, `rules`;
-`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`, `card`;
+`online/entry/`: `ban`, `entry`, `off`, `rules`, `wiring`;
+`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`, `wiring`;
+`online/notices/ui/`: `banner`, `card`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
 `spmenu_shop`, `title`, `words`;
@@ -717,6 +718,22 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   A test-build file with `scaling_online=off` and `enemy_damage_scale=1.0` is read as written through `settings()`,
   with no rewrite. `Link.HOST_RULES` holds `no_pause`, a play rule the server does not send yet: last in
   `Link.ALL_RULES`, on without a value, a value taken and read back.
+- `online/entry/ban_test` covers `online/entry/ban.lua`: the `acard=` and `rcard=` lines read, a `403 banned` answer's
+  card with each field checked (an older server's body as a ban of its reason alone, a broken card of kind `ban_owner`
+  with no reason), the sign-in's ban from the `auth=` line, the banned pane's lines for a ban with its rule, end, case
+  and appeal, a permanent one, an empty reason, a license borrower's and one with no end known, in every language.
+  `online/entry/flow_test` covers a ban in the Online flow: the banned pane for a `403 banned` with or without its card
+  and for no answer while the sign-in is refused for a ban or while the flow holds one, the server-down text for a real
+  network failure with no ban known, the pane at the next pass when the `auth=` line came late, each `403 banned` with
+  its card counted for online.notices, Try again asking the server (still banned, then a 2xx that says the ban is
+  gone), another caller's `403 banned`, a realm card of a ban since the first read (a kick is none), the sign-in's ban
+  from its `auth=` line alone, nothing asked of the native part while banned, a `403 banned` on the Online map that
+  asks SB's return to the title and shows the pane once the title shows.
+  `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
+  the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
+  caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
+  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `online/notices/wiring_test`
+  checks that the card of `entry_card` reaches the sanction card's watch and shows once.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
@@ -1454,8 +1471,9 @@ stays in memory, never the server's. Run it again only to change a vector.
   fake verifier, a key id our keys lack, the key ring, which takes the fallback key only while no JWKS fetch gave a
   key (`jwt.h`, `keys.h`);
 - `online_auth_login_test`: the server's answers, the requests the gate holds and the ones that drop a held one, the
-  login's states, the renewal and retry waits, a ban, a PC clock hours off, the newest public ask held and the status
-  line (`login.h`);
+  login's states, the renewal and retry waits, a ban, a sign-in again at once after a ban for a call of the Online flow
+  that waits (none for another failure), a PC clock hours off, the newest public ask held and the status line
+  (`login.h`);
 - `online_auth_card_test`: online.auth's copy of `online_mmo_card_test` with no mute (`card.h`), then the sign-in's
   403 `banned` with its card (a card of kind `kick` or one that breaks a rule dropped, the reason of a card of kind
   `ban_owner` dropped) and the login's kept card and count for the `acard=` line (`login.h`);
@@ -1512,7 +1530,7 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   and `until`, a card that breaks a rule, a refusal's card of kind `kick` or a wrong type dropped; the card of `bye
   kicked` and of a 403 `banned` kept for the `rcard=` line, each asking online.saves' kick hold once at once (the
   refusal's with no card before the return), none after any other `bye`, a silent end, no welcome, a lost session or a
-  403 `banned` without a card;
+  403 `banned` without a card; realm on after a 403 `banned` posting a join again, after a 403 `update` or a 426 none;
 - `online_mmo_card_test`: the card object of sbo-api's 403 `banned` read with each range and each rule between its
   fields, the signed `until` of -1, an empty reason, the `rcard=` line, a mute's card and the `rmute=` line
   (`card.h`);

@@ -31,9 +31,9 @@ click picks a row or a slot. While the cursor is on the text box it takes the ke
 flow closes.
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
-   the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
-   or a server error each show a message with Try again and Back. Solo play stays open. A ban whose card is of kind
-   `ban_owner` (a license borrower) shows the card's `owner_body`, never the server's English reason.
+   the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a refused mod version or a
+   server error each show a message with Try again and Back. Solo play stays open. A ban shows the banned pane (see
+   [Bans](#bans)). Each entry asks the server this way before anything loads, also with a token kept from earlier.
    With the slots read, the flow loads the Online map in one level load (`online/entry/map/`):
    - the `zSBO_Online` pak must be in `~mods` or `LogicMods` (`core/pak_gate.lua`);
    - the native part adds the `onlinemap` rows (`native/src/online/entry/map/map_rows.h`): the world row
@@ -77,6 +77,44 @@ flow closes.
 
 A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
 `Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again.
+
+### Bans
+
+SBO-Server refuses every player route of a player under a play sanction with `403 banned` and the sanction card, the
+sign-in included (see [The sanction card](notices.md#the-sanction-card)). The ban is for Online only: solo play and
+Coop stay open.
+
+This needs SBO-Server 192cc6e or later on the server first. An older one checks the ban at the sign-in, the realm join
+and the Online writes only. It answers `GET /v1/me/account` with 200 to a token signed before the ban, so the flow's
+first call clears the ban it holds and the Online save loads. Deploy the server before this mod, or with it.
+
+- A `403 banned` to a call of the flow shows the banned pane in place of the message. Nothing loads. The pane's title
+  is "Banned from Online". Its lines are the card's: the reason ("No reason given." when the server's cleaning left
+  none), the rule, the end in her local date and time or Permanent, "SBO staff" with the case number, "You can appeal
+  from the Notices page." when the card offers an appeal, then "Solo play stays open." The server refuses her Notices
+  page and her appeal while the ban holds: she appeals once it has ended. A license borrower's ban shows
+  the card's `owner_body` and its end, never the owner's reason, rule or case. A 403 from an older server with no card
+  shows its reason alone, with no end line.
+- A `403 banned` on the Online map (the list, the creator's calls, Delete, Restore, Play's select and its
+  `GET /v1/me/online`, Try again there) first asks SB's return to the title, as Back does. The flow's screen closes
+  while SB returns. The pane shows once the title shows. Nothing of the Online save stays loaded.
+- No answer while the status file's `auth=` line says `banned` (the sign-in was refused for a ban, so the native part
+  holds no token) shows the banned pane with the sign-in's `acard=` card. No answer while the flow holds a ban shows
+  that ban's pane: after a ban the sign-in's `429` (5 sign-ins a minute), its retry wait or a network failure says
+  nothing new. It never shows "The SBO server does not answer" for a ban. When the answer is read one pass before the
+  `auth=` line, the pane takes the message's place at the next pass. With no ban known, no answer keeps the server-down
+  message.
+- Each `403 banned` with the server's card to a call of the flow is counted. online.notices shows each new one on the
+  sanction card, with no pause (online.entry's `entry_card` export).
+- The flow holds the ban from then on. It also takes one from a `403 banned` to another caller of the API client
+  (online.notices, Survival Protocol, her outfit, the play rules), from the sign-in's ban and from a realm card of kind
+  `ban` or `ban_owner` that came since the first read of the Lua load (`rcard=`: a ban in the shared world, a realm
+  join refused for a ban). While it holds one, `entry_api`'s `ready()` is false. The play rules and her outfit wait
+  too: only the flow asks the server.
+- The next Online entry and Try again ask the server again. Still banned: the card shows again, then the pane. A 2xx
+  answer to a call of the flow says the ban is gone: the flow goes on as usual. After a sign-in refused for a ban, a
+  call of the flow that waits for a token signs in again at once, with no retry wait (see
+  [SBO sign-in](auth.md#bans)).
 
 ### Back to the title
 
@@ -122,7 +160,8 @@ status 0.
 `GET /v1/rules`, which answers `{"rules":{"<name>":<value>,...},"version":<n>}`. A value is a number, `true`, `false` or
 a text, as `sbo-settings.txt` wrote it before. It asks once the sign-in holds (the `realm=` line says `signin=1`), then
 every 600 s. A failed call is tried again 60 s later. It asks only while the Online flow is closed, no load runs and the
-title does not show, so its call never meets one of the flow's. The last good answer stays until the mod reloads, never
+title does not show, so its call never meets one of the flow's. It does not ask while the flow holds a ban
+([Bans](#bans)). The last good answer stays until the mod reloads, never
 in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it in Online only. In solo and Coop the
 play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[SBO][EN] entry: rules:`.
 
@@ -192,6 +231,11 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
 | `entry: flow: the load to the Online map stopped: <why>` | That load failed: the message shows |
+| `entry: flow: banned from Online: the banned pane shows, nothing loads` | A call of the flow refused for a ban, or no answer while a ban is known |
+| `entry: flow: banned on the Online map: saves online back asked, the pane shows at the title` | That refusal on the Online map: SB returns to the title first |
+| `entry: flow: the SBO server answered: the ban is gone` | A 2xx answer to a call of the flow while a ban was known |
+| `entry: flow: a realm card of a ban: Online waits for the SBO server's answer` | A new `rcard=` card of a ban |
+| `entry: flow: an SBO server call refused for a ban: Online waits for the server's answer` | A `403 banned` to any caller of the API client while no ban was known. For the flow's own first refusal it comes just before `banned from Online` |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 

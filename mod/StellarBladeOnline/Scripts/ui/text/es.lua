@@ -635,7 +635,7 @@ return {
         connecting='Conectando con SBO...',
         down='El servidor de SBO no responde. El juego en solitario sigue abierto.',
         world_closed='El mundo en línea está cerrado por ahora. Inténtalo de nuevo en un minuto.',
-        banned='SBO ha bloqueado esta cuenta: %s',
+        solo_open='El juego en solitario sigue abierto.',
         update='Esta versión de SBO es demasiado antigua para el servidor. Actualiza SBO.',
         server_error='El servidor de SBO ha tenido un error. Inténtalo más tarde.',
         local_only='El modo en línea necesita el inicio de sesión de SBO. Por ahora solo lo tiene la versión de prueba.',
