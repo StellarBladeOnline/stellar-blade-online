@@ -13,8 +13,13 @@ import os
 import sys
 
 import numpy as np
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
+
+try:
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+except ImportError:
+    print('closet_bra_spot_test: not tested: no Blender here')
+    sys.exit(0)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "closet"))
 import bra  # noqa: E402

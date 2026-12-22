@@ -137,18 +137,22 @@ assert np.isclose(min_clearance(pts, skin_and_cover), -0.0003)
 
 # signed_distance: a point 3 mm over the middle vertex of a fan of six faces, one of them folded over (its normal
 # down). Whichever face the tree finds first, the sign follows the faces' summed normal: 3 mm over, never under
-from mathutils.bvhtree import BVHTree  # noqa: E402
-
-ring = [(0.01 * np.cos(a), 0.01 * np.sin(a), 0.0) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)]
-fan = [(0, 1 + i, 1 + (i + 1) % 6) for i in range(6)]
-for k in range(6):
-    faces = fan[k:] + fan[:k]
-    faces[0] = faces[0][::-1]
-    tree = BVHTree.FromPolygons([(0.0, 0.0, 0.0)] + ring, faces)
-    sd = signed_distance(tree, (0.0, 0.0, 0.003))
-    assert abs(sd[0] - 0.003) < 1e-9 and sd[1].length < 1e-9, (k, sd)
-# off the fold the sign is the face's own: 2 mm under a face reads -2 mm
-assert abs(signed_distance(tree, (0.004, 0.001, -0.002))[0] + 0.002) < 1e-9
+try:
+    from mathutils.bvhtree import BVHTree
+except ImportError:
+    BVHTree = None
+    print('closet_underwear_test: signed_distance not tested: no Blender here')
+if BVHTree:
+    ring = [(0.01 * np.cos(a), 0.01 * np.sin(a), 0.0) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)]
+    fan = [(0, 1 + i, 1 + (i + 1) % 6) for i in range(6)]
+    for k in range(6):
+        faces = fan[k:] + fan[:k]
+        faces[0] = faces[0][::-1]
+        tree = BVHTree.FromPolygons([(0.0, 0.0, 0.0)] + ring, faces)
+        sd = signed_distance(tree, (0.0, 0.0, 0.003))
+        assert abs(sd[0] - 0.003) < 1e-9 and sd[1].length < 1e-9, (k, sd)
+    # off the fold the sign is the face's own: 2 mm under a face reads -2 mm
+    assert abs(signed_distance(tree, (0.004, 0.001, -0.002))[0] + 0.002) < 1e-9
 
 # tie_weights: a follower (the brief's sheet under a leg binding) takes the blend of its anchors' rows; the anchors
 # keep theirs. tie_needs: a follower's settle change goes to its anchors (bary-weighted mean), which become fixed
