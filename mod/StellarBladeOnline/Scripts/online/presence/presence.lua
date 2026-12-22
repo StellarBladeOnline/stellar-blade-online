@@ -122,20 +122,21 @@ end
 function Presence.new(o)
     local self={}
     local written,at,kind,since,session=nil,nil,nil,0,nil
-    -- The last tick's state and the key that decides a new text: the state's fields, the menu language setting and the
-    -- minute.
+    -- The last tick's state and the key that decides a new text: the state's fields, the session token, the menu
+    -- language setting and the minute.
     local last,said,text
     local function key(t)
-        return table.concat({t.kind,tostring(t.steam),tostring(t.discord),tostring(t.join),t.group,t.size,
-            tostring(t.details),tostring(t.state),t.party,t.party_max,tostring(o.settings and o.settings.ui_language),
-            since,o.clock()//60},'|') -- The minute: SB's own language (ui_language=game) is read again once a minute.
+        return table.concat({t.kind,tostring(session),tostring(t.steam),tostring(t.discord),tostring(t.join),t.group,
+            t.size,tostring(t.details),tostring(t.state),t.party,t.party_max,
+            tostring(o.settings and o.settings.ui_language),since,
+            o.clock()//60},'|') -- The minute: SB's own language (ui_language=game) is read again once a minute.
     end
     function self.tick()
         local t=Presence.state(o)
         local now=o.clock()
         if t.kind~=kind then kind,since=t.kind,now end
         last=t
-        session=session or (o.link.read_file('sbo-session.txt') or ''):match('^[^\r\n]*')
+        session=session or (o.link.read_file('sbo-session.txt') or ''):match('^[^\r\n]+') -- nil: read again next pass.
         local k=key(t)
         if k~=said then text,said=Presence.text(t,o.words() or {},session,since),k end -- The language, read here only.
         if text==written and at and now-at<Presence.TOUCH then return end

@@ -200,6 +200,24 @@ f.now=1013
 p.tick()
 assert(f.writes==6)
 
+-- A session token that cannot be read yet (sbo-session.txt missing or empty) is read again at the next pass, then
+-- written at once: the native part drops a state with no token.
+f=fake()
+local token
+f.link.read_file=function(n) return n=='sbo-session.txt' and token or nil end
+local late=Presence.new(f.o)
+late.tick()
+assert(f.files[Presence.FILE]:find('\nsession=\n',1,true))
+token=''
+late.tick()
+token='33-44\n'
+late.tick()
+assert(f.writes==2 and f.files[Presence.FILE]:find('\nsession=33-44\n',1,true),f.files[Presence.FILE])
+token='55-66\n' -- Once read it stays: one token a Lua load.
+f.now=f.now+60
+late.tick()
+assert(f.files[Presence.FILE]:find('\nsession=33-44\n',1,true))
+
 -- The language (words()) is read only when the state or the menu language changes, not at each pass or touch.
 local reads=0
 f=fake()
