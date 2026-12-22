@@ -334,6 +334,56 @@ local tests = {
             end
         end)
     end,
+    -- characters empties the follower while Lily's cut of SB's suit shows (seen in game on 2026-12-21: her head alone
+    -- after a preview). A look put on that empty body and taken off leaves it empty again, with no override: the mesh
+    -- gone is how characters sees the look go. On a body of its own (leave_others false) nothing changes.
+    off_empties_a_body_that_was_empty_with_leave_others = function()
+        with_packs(function(w)
+            for _, leave in ipairs({true, false}) do
+                local studio = studio_of(w)
+                studio.MeshBody:SetSkeletalMesh(nil)
+                local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, clock = function() return w.now end,
+                    her = function() return studio end, body = function(a) return a.MeshBody end, watch = false,
+                    packs = function() end, leave_others = function() return leave end})
+                assert(d.wear({{fit = 'p.suit'}}))
+                eq(studio.MeshBody.SkeletalMesh.path, PV1, 'the look on it')
+                studio.MeshBody:SetMaterial(0, obj('/Game/M.M'))
+                assert(d.off())
+                local m = studio.MeshBody.SkeletalMesh
+                eq(m and m.path, not leave and PV1 or nil, 'leave_others=' .. tostring(leave))
+                if leave then same(held(studio.MeshBody), {}, 'no override left') end
+            end
+        end)
+    end,
+    -- characters empties the follower under a look once SB previews a suit with a cut. The studio puts the look on
+    -- again, or the next one. The off then leaves the body empty. The mesh it wore before the first look never comes
+    -- back: characters would show it over the cut, as a look. On a body of its own (leave_others false) it does.
+    off_empties_a_body_another_writer_emptied_with_leave_others = function()
+        with_packs(function(w)
+            for name, step in pairs({
+                again = function(d) assert(d.again()) end,
+                next_look = function(d) assert(d.wear({{fit = 'p.suit'}})) end,
+            }) do
+                for _, leave in ipairs({true, false}) do
+                    local studio = studio_of(w)
+                    local d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end,
+                        clock = function() return w.now end, her = function() return studio end,
+                        body = function(a) return a.MeshBody end, watch = false, packs = function() end,
+                        leave_others = function() return leave end})
+                    assert(d.wear({{fit = 'p.suit'}}))
+                    eq(d.own(), OWN, name .. ': her own mesh before the first look')
+                    studio.MeshBody:SetSkeletalMesh(nil) -- Another writer.
+                    step(d)
+                    eq(studio.MeshBody.SkeletalMesh.path, PV1, name .. ': the look on again')
+                    studio.MeshBody:SetMaterial(0, obj('/Game/M.M'))
+                    assert(d.off())
+                    local m = studio.MeshBody.SkeletalMesh
+                    eq(m and m.path, not leave and OWN or nil, name .. ': the off, leave_others=' .. tostring(leave))
+                    same(held(studio.MeshBody), {}, name .. ': no override left')
+                end
+            end
+        end)
+    end,
     -- The same rule when a head-only look follows a body look.
     a_head_only_look_leaves_another_writers_mesh_with_leave_others = function()
         with_head(function(w, h)

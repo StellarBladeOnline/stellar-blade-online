@@ -1232,6 +1232,250 @@ for _,x in ipairs(s.added) do if x.ComponentTags[1]==w.Stage.NECK then band=x en
 assert(path(c)==LILYR.body and s.MeshBody.bHiddenInGame==true and held(s.MeshBody)==0 and path(band)==nil,
     "Lily's own item after her cut: her own outfit, the band off")
 w.cut=nil
+-- A closet look over Lily's cut (her test of 2026-12-21: only the head showed). The closet writes the follower's mesh
+-- and overrides alone, never what is hidden: the look shows, MeshBody waits under it, hidden, with the cut and its pose
+-- refreshed. The look off (the follower empty again) shows the cut again. The neck band stays on throughout.
+do
+    local LOOK,LOOK2='/Game/Mods/SB/BS_60/BS_60.BS_60','/Game/Mods/SB/BS_61/BS_61.BS_61'
+    local SUIT2='/Game/Art/Character/PC/CH_P_EVE_02/CH_P_EVE_02.CH_P_EVE_02'
+    local CUT2='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_02.CH_P_EVE_02'
+    local function band_on()
+        for _,x in ipairs(s.added) do
+            if x.ComponentTags[1]==w.Stage.NECK then return path(x)==LILYR.neck and x.bHiddenInGame==false end
+        end
+    end
+    local function shows_cut(cut,why)
+        assert(path(s.MeshBody)==cut and s.MeshBody.bHiddenInGame==false and path(c)==nil and c.bHiddenInGame==true
+            and band_on(),why..': '..tostring(path(s.MeshBody))..' hidden '..tostring(s.MeshBody.bHiddenInGame)
+            ..', the follower '..tostring(path(c))..' hidden '..tostring(c.bHiddenInGame))
+    end
+    local function shows_follower(mesh,why)
+        assert(path(c)==mesh and c.bHiddenInGame==false and s.MeshBody.bHiddenInGame==true
+            and s.MeshBody.VisibilityBasedAnimTickOption==0,why..': the follower '..tostring(path(c))..' hidden '
+            ..tostring(c.bHiddenInGame)..', MeshBody hidden '..tostring(s.MeshBody.bHiddenInGame))
+    end
+    -- The closet's own writes: a look's mesh on the follower, or none (its off over an empty follower).
+    local function closet(mesh)
+        c:SetSkeletalMesh(mesh and LoadAsset(mesh) or nil,true)
+        c.OverrideMaterials={}
+    end
+    local function lily_in_coop(suit)
+        w,f,s=fit_world()
+        w.coop,w.worn=true,'lily'
+        w.cut=function(x,id) if id=='lily' then return x==NEW_BODY and CUT or x==SUIT2 and CUT2 or nil end end
+        w.cb(s)
+        c=s.added[1]
+        if suit then preview(s,suit); f.frame() end
+    end
+    lily_in_coop(NEW_BODY)
+    shows_cut(CUT,'Before the look')
+    closet(LOOK)
+    f.frame()
+    shows_follower(LOOK,'A closet look over the cut')
+    assert(band_on(),'The band under the look')
+    f.tick()
+    shows_follower(LOOK,'Still at the tick')
+    assert(path(s.MeshBody)==CUT,'The cut leads under it')
+    assert(times(w,'stage: MeshBody was shown by something else: hidden again')==0,'Our own cut is no other writer')
+    w.calls={}
+    for _=1,3 do f.frame() end
+    f.tick()
+    assert(not touched(w,'SBOFit_1') and not touched(w,'MeshBody'),'A look at rest: no write')
+    -- Two closet looks in a row.
+    closet(LOOK2)
+    f.frame()
+    shows_follower(LOOK2,'The next closet look')
+    -- The same SB row again: SB's record holds the suit, so it writes nothing. The closet's off is the only change. It
+    -- is read at the next frame, whatever Stage.READ says.
+    w.Stage.READ=1000
+    closet(nil)
+    f.frame()
+    w.Stage.READ=0
+    shows_cut(CUT,'The same SB row after a look')
+    f.tick()
+    shows_cut(CUT,'Still at the tick')
+    -- The closet row of her own item (SB.SBOChar_lily: the row's own body) is a look like another. An empty follower is
+    -- the only sign of the closet's off here (closet/dress.lua). It shows straight over the cut and after another look,
+    -- with no band (her body draws her neck). It stays: a follower emptied at each read made the closet dress it again
+    -- without end. Its off shows the cut at the next frame.
+    local function shows_her_own(why)
+        shows_follower(LILYR.body,why)
+        assert(not band_on(),why..': no band')
+        w.calls={}
+        for _=1,3 do f.frame() end
+        f.tick()
+        assert(not touched(w,'SBOFit_1') and not touched(w,'MeshBody') and not touched(w,'Mesh_Face_Jali'),
+            why..' at rest: no write')
+    end
+    for _,first in ipairs({LILYR.body,LOOK}) do
+        closet(first)
+        f.frame()
+        closet(LILYR.body)
+        f.frame()
+        shows_her_own('Her own item as a look after '..first)
+        assert(path(s.MeshBody)==CUT,'The cut leads under it')
+        w.Stage.READ=1000
+        closet(nil)
+        f.frame()
+        w.Stage.READ=0
+        shows_cut(CUT,'Her own item as a look, taken off')
+    end
+    -- SB's colour on the cut stays under a look and comes back with it.
+    s.MeshBody:SetMaterial(0,PAINT)
+    closet(LOOK)
+    f.tick()
+    closet(nil)
+    f.frame()
+    assert(s.MeshBody.OverrideMaterials[1]==PAINT,"SB's colour on the cut after a look")
+    -- A closet row of the suit SB previews (its own mesh, not her cut): a closet look too, no colour of SB's copied.
+    closet(NEW_BODY)
+    f.frame()
+    f.tick()
+    shows_follower(NEW_BODY,"A closet row of SB's suit")
+    assert(held(c)==0 and s.MeshBody.OverrideMaterials[1]==PAINT,"SB's colour stays on the cut alone")
+    -- Another SB row over a look: its cut. The closet puts the old look on until its own off.
+    closet(LOOK)
+    f.frame()
+    preview(s,SUIT2)
+    f.frame()
+    shows_cut(CUT2,'Another SB row over a look')
+    closet(LOOK)
+    f.frame()
+    shows_follower(LOOK,'The old look for a moment')
+    closet(nil)
+    f.frame()
+    shows_cut(CUT2,"The new row's cut after the closet's off")
+    -- SB's own item of hers over a look: her own outfit. The look taken off later never brings the cut back.
+    closet(LOOK)
+    f.frame()
+    preview(s,LILYR.body)
+    w.dress(s,'EVE',s.MeshBody,0)
+    f.frame()
+    shows_follower(LILYR.body,'Her own item over a look')
+    closet(LOOK)
+    f.frame()
+    closet(nil)
+    f.frame()
+    shows_follower(LILYR.body,'Her own item after a look')
+    assert(not band_on(),'No band on her own outfit')
+    -- Her own item dressed again under a look over her own outfit: the look stays until the closet's off.
+    closet(LOOK)
+    f.frame()
+    w.dress(s,'EVE',s.MeshBody,0)
+    f.frame()
+    shows_follower(LOOK,'Her own item again under a look')
+    closet(LILYR.body)
+    f.frame()
+    shows_follower(LILYR.body,'Her own outfit again')
+    -- The stage rebuilt under a look (a menu open, an equip): SB's value stays the suit, never our cut. The closet then
+    -- puts the look on again.
+    lily_in_coop(NEW_BODY)
+    closet(LOOK)
+    f.frame()
+    w.cb(s)
+    shows_cut(CUT,'A rebuild under a look')
+    assert(w.log[#w.log]:find('stage: fit mode on for lily, SB equips CH_P_EVE_03_Body, her cut shows,',1,true),
+        w.log[#w.log])
+    closet(LOOK)
+    f.frame()
+    shows_follower(LOOK,'The look on again after the rebuild')
+    -- sbo character off under a look: EVE in SB's suit, the cut gone, MeshBody shown with its option before.
+    w.worn=nil
+    assert(f.off())
+    assert(path(s.MeshBody)==NEW_BODY and s.MeshBody.bHiddenInGame==false and path(c)==nil and c.bHiddenInGame==true
+        and s.MeshBody.VisibilityBasedAnimTickOption==3,'off under a look: '..tostring(path(s.MeshBody)))
+    assert(path(s.Mesh_Face_Jali)==EVE_FACE and not band_on(),"EVE's face, no band")
+    -- A look over another character previewed whole (Tachy): Lily's head with the look. The look off: Tachy whole
+    -- again, her hair bodies stilled.
+    lily_in_coop(FT.body)
+    assert(path(s.MeshBody)==FT.body and path(s.Mesh_Face_Jali)==FT.face)
+    local stilled=#w.still
+    closet(LOOK)
+    f.frame()
+    shows_follower(LOOK,'A look over another character')
+    assert(path(s.Mesh_Face_Jali)==LILYR.face and path(s.Mesh_Frindge)==LILYR.hair.mesh
+        and s.Mesh_Frindge.bHiddenInGame==false,"Lily's head and hair")
+    assert(path(s.MeshBody)==LILYR.body,'Her body leads under it')
+    assert(#w.still>stilled,"Her body's bodies stilled")
+    stilled=#w.still
+    closet(nil)
+    f.frame()
+    assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FT.face
+        and s.Mesh_Frindge.bHiddenInGame==true and path(c)==nil,'The look off: that character whole again')
+    assert(#w.still>stilled,'Her hair bodies stilled')
+    closet(LOOK)
+    f.frame()
+    preview(s,LILYR.body)
+    w.dress(s,'EVE',s.MeshBody,0)
+    f.frame()
+    closet(nil)
+    f.frame()
+    shows_follower(LILYR.body,"Lily's own item after that character and a look")
+    assert(path(s.Mesh_Face_Jali)==LILYR.face,'Her head')
+    -- The closet row of Lily's own item over that character, straight and after another look: Lily whole, at rest. The
+    -- look off: that character whole again. SB's dress of her own item under it ends that character for good.
+    for _,first in ipairs({LILYR.body,LOOK}) do
+        lily_in_coop(FT.body)
+        closet(first)
+        f.frame()
+        closet(LILYR.body)
+        f.frame()
+        shows_her_own('Her own item as a look over another character')
+        assert(path(s.Mesh_Face_Jali)==LILYR.face,'Her head with it')
+        closet(nil)
+        f.frame()
+        assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FT.face
+            and path(c)==nil,'That character whole after it')
+    end
+    closet(LILYR.body)
+    f.frame()
+    w.dress(s,'EVE',s.MeshBody,0)
+    f.frame()
+    closet(nil)
+    f.frame()
+    shows_her_own("SB's own item of hers under the same closet row")
+    -- That character previewed a second time, after Lily's own item or under a look: whole again both times. The first
+    -- preview's body address must not outlive it. off then gives EVE SB's item.
+    for _,under in ipairs({false,LOOK}) do
+        lily_in_coop(FT.body)
+        if under then closet(under) else preview(s,LILYR.body) end
+        f.frame()
+        preview(s,FT.body)
+        f.frame()
+        closet(nil)
+        f.frame()
+        assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FT.face
+            and path(c)==nil and not band_on(),'Previewed again, a look between: '..tostring(under))
+        w.worn=nil
+        assert(f.off())
+        assert(path(s.MeshBody)==FT.body and path(s.Mesh_Face_Jali)==EVE_FACE,'off after it: '..path(s.MeshBody))
+    end
+    -- off with that character previewed: EVE gets SB's item, not Lily's body.
+    lily_in_coop(FT.body)
+    w.worn=nil
+    assert(f.off())
+    assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false,'off under a preview: '..path(s.MeshBody))
+    -- A failure on the way back to Lily's head gives EVE her look back: no fit mode holds then.
+    lily_in_coop(FT.body)
+    s.Mesh_Frindge.SetSkeletalMesh=function(x,m)
+        x.SetSkeletalMesh=nil
+        function x:SetSkeletalMesh(y) self.SkeletalMesh=y end
+        error('no hair',0)
+    end
+    closet(LOOK)
+    f.frame()
+    assert(f.body(s)==nil and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==EVE_FACE,'EVE back')
+    assert(times(w,"stage lily failed: no hair; EVE's own look back")==1,w.log[#w.log])
+    -- A look that cannot show is said, the read goes on.
+    lily_in_coop(NEW_BODY)
+    local set_hidden=c.SetHiddenInGame
+    c.SetHiddenInGame=function() error('no call',0) end
+    closet(LOOK)
+    f.frame()
+    c.SetHiddenInGame=set_hidden
+    assert(times(w,"stage: the closet's look not shown on lily: no call")==1,w.log[#w.log])
+end
+w.cut=nil
 -- An equip whose rebuild writes the suit (no preview before it): moved with SB's object, kept on the follower.
 w,f,s=fit_world()
 w.worn='lily'

@@ -535,7 +535,8 @@ end
 -- o.leave_others(eve) (the studio's dress): true while another writer shares the body (characters' fit mode on SB's
 -- menu stage). A look taken off then gives the body its own mesh back only while the body still wears the look's mesh.
 -- A mesh another writer put on since stays, every section of it shown (the look's hidden ones may outlast a mesh
--- change). Otherwise the look's own give-back.
+-- change). A body that wore nothing before the look, or that the other writer emptied under it, is emptied again: on
+-- characters' follower an off never puts an older mesh over what shows there now. Otherwise the look's own give-back.
 function Dress.new(o)
     local log=o.log
     local character=o.character or 'EVE'
@@ -723,7 +724,9 @@ function Dress.new(o)
     -- Removes the added components wearing the given mesh paths and gives the body its own mesh and materials back. A
     -- slot in dynamic (current_materials') gets a new dynamic instance of its parent with her values: the one she wore
     -- went with the first mix. The engine may have freed it since. planned: the mesh path the look put on the body;
-    -- while o.leave_others(eve) holds, a body that wears another mesh now keeps it, every section shown.
+    -- while o.leave_others(eve) holds, a body that wears another mesh now keeps it, every section shown. One that was
+    -- empty before the look (own is empty) is empty again: characters hid its own body under the look and shows it once
+    -- it reads the follower's mesh gone. Left on, the look would stay after its off (seen in game on 2026-12-21).
     -- shortcut: the values live in memory only, so after a Lua reload her dynamic slots come back as their parents;
     -- write them into sbo-closet.txt if a pack or the game is seen to need them.
     local function give_back(eve,own,materials,added_paths,dynamic,planned)
@@ -734,6 +737,10 @@ function Dress.new(o)
             if (m and path_of(m) or '')~=planned then
                 for lod=0,lods(body)-1 do pcall(show_all,body,lod) end
                 return removed
+            end
+            if own=='' then
+                clear(body)
+                body:SetSkeletalMesh(nil,true)
             end
         end
         if body and own and own~='' then
@@ -826,6 +833,8 @@ function Dress.new(o)
                 dynamic={}
                 own,materials=path,current_materials(body,dynamic)
             end
+        elseif o.leave_others and not valid(body.SkeletalMesh) and o.leave_others(eve) then
+            own,materials,dynamic='','',{} -- Emptied by the other writer under the look: its off empties it too.
         end
         lap('own') -- Her own look's read, the file's write and the head part each named.
         -- The new look is written before anything on EVE changes. A save that fails (a virus scanner holding the
