@@ -57,13 +57,14 @@ for rel, line in manifest.items():
         assert f'oid sha256:{line["sha256"]}\nsize {line["size"]}\n' in data.decode(), f'{rel}: pointer differs'
     else:
         assert len(data) == line['size'] and hashlib.sha256(data).hexdigest() == line['sha256'], f'{rel} differs'
-# The names go through stdin: as arguments they are longer than Windows takes in one command line.
-attrs = subprocess.run(['git', 'check-attr', '-z', '--stdin', 'filter'],
-                       input=b''.join(f'assets/{rel}\0'.encode() for rel in manifest), cwd=ROOT, capture_output=True)
+# The paths go through stdin: together they are longer than a command line of Windows takes (32767 characters).
+# As bytes: text mode would end each path with \r there.
+attrs = subprocess.run(['git', 'check-attr', '--stdin', 'filter'], cwd=ROOT, capture_output=True,
+                       input='\n'.join(f'assets/{rel}' for rel in manifest).encode())
 if attrs.returncode:
     print(f'assets_test: Git LFS attributes not checked: git check-attr failed ({attrs.stderr.decode().strip()})')
 else:
-    assert attrs.stdout.count(b'\0filter\0lfs\0') == len(manifest), attrs.stdout.decode()
+    assert attrs.stdout.count(b': filter: lfs\n') == len(manifest), attrs.stdout.decode()
 assert install.asset_names('sbo') and install.asset_names('sp')
 # assets/sp holds every file of the SP assets archive (tools/sp/assets/pack.py): its paks, icons and backgrounds.
 sys.path.insert(0, str(ROOT / 'tools' / 'sp' / 'assets'))
