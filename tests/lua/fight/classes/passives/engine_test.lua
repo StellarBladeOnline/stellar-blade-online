@@ -6,7 +6,8 @@
 -- asked in a pause, while she is away or with no list of her rows; its clock by its steps and its notice; what stands
 -- after a Lua reload and after sbo off. Field dressing under 30 % of max HP, once in 180 s, for each class but the
 -- Vitalist. Then three made-up passives: triggers, one parry or dodge a second, an error in one, sums within 60 %,
--- sooner.
+-- sooner. Then a made-up entry of an active skill and one that uses every power: a row asked, a clock of its own, the
+-- actives' cooldown, Burst given whole, a power added by the module. The 60 % hold with no passive too.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local value={} -- By row: the number in its live row.
 function StaticFindObject()
@@ -22,8 +23,10 @@ local HOLD,END=9101002,List.END
 local now,g=100,nil -- g: the game and the save as they are now.
 local pauses=0 -- How often the engine asked whether the game is paused.
 local asks,said,logs,sooner={},{},{},{}
-local rests,e
+local rests,actives,e -- actives: the cooldown of the skills on the buttons.
 local function new()
+    actives=require('fight.classes.tools.cooldown').new({clock=function() return now end,
+        paused=function() return g.paused==true end})
     rests=require('fight.classes.tools.cooldown').new({clock=function() return now end,
         paused=function() return g.paused==true end})
     e=Engine.new({off=function() return g.off,not g.off and g.class or nil end,
@@ -50,6 +53,7 @@ local function new()
         end,
         cooldown=rests,clock=function() return now end,linked=function() return g.linked==true end,
         sooner=function(ids,s) sooner[#sooner+1]=table.concat(ids,' ')..' '..s end,
+        ago=actives.ago,longer=actives.longer,
         say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end})
 end
 local function start(class,steps)
@@ -253,6 +257,81 @@ List.PASSIVES.t_just.run=function(x) x.p.heal(20) end
 start('tachyon',{t_just={0,0,0}}); pass(1,'9101302'); e.event('parry'); pass(0,'9101306')
 g.class='exoguard'; pass(5,'9101316'); g.class='tachyon'; pass(1,'9101302')
 now=now+9; e.event('parry'); pass(0,'9101306'); stop(9,'9101316 9101316 9101316'); pass(5,'9101302')
+
+-- An active skill has an entry too: its triggers come while it is open. Its numbers are those of its own steps
+List.PASSIVES.t_just=nil
+Skills.PASSIVE.tachyon={'t_all'}
+Nodes.t_all={passive=true,cooldown=60,numbers={},nodes={{},{},{}}}
+List.PASSIVES.surge={on={'kill'},run=function(x,name) ran[#ran+1]=x.id..' '..name..' '..x.v.heal end}
+start('tachyon'); ran={}; pass(1); e.event('kill'); assert(#ran==0,'closed')
+g.steps.surge={0,0,0}; pass(1,'9101300'); e.event('kill')
+assert(#ran==1 and ran[1]=='surge kill '..require('fight.classes.progress.steps').values('surge',{0,0,0}).heal,ran[1])
+g.class='lancer'; pass(1,'9101316'); e.event('kill'); assert(#ran==1,'another class')
+List.PASSIVES.surge=nil
+-- parry and dodge by name come each time, with their own name. just stays at one a second beside them
+local does=function() end
+List.PASSIVES.t_all={on={'parry','just'},run=function(x,name) ran[#ran+1]=name; does(x) end}
+start('tachyon',{t_all={0,0,0}}); pass(1); ran={}
+e.event('parry'); e.event('parry'); e.event('dodge'); assert(table.concat(ran,' ')=='parry parry',table.concat(ran,' '))
+now=now+1; e.event('dodge'); e.event('dodge'); e.event('parry')
+assert(table.concat(ran,' ')=='parry parry dodge parry',table.concat(ran,' '))
+-- a row of ours asked in the same frame. Not while she is away
+does=function(x) x.p.ask(9101234) end
+e.event('parry'); pass(0,'9101234'); g.eve=nil; e.event('parry'); g.eve=228; pass(0)
+-- once: a clock of its own by its key, which stands still in a pause and outlives a change of the class
+does=function(x) ran[#ran+1]=tostring(x.p.once('t_key',2))..' '..tostring(x.p.once('t_other',9)) end
+ran={}; e.event('parry'); e.event('parry'); assert(ran[2]=='true true' and ran[4]=='false false',ran[4])
+g.paused=true; pass(5); g.paused=nil; pass(1.75); g.class='lancer'; pass(0.25); g.class='tachyon'; pass(0.25)
+ran={}; e.event('parry'); assert(ran[2]=='true false',ran[2]); assert(e.left('t_key')==2)
+-- ago: the seconds since the active's last start, by the actives' clock
+does=function(x) ran.ago=x.p.ago('surge') end
+e.event('parry'); assert(ran.ago==math.huge); actives.start('surge',24,8); now=now+1.5; e.event('parry')
+assert(ran.ago==1.5)
+-- longer: the seconds left are written into the row's LifeTime, then it is asked. Nothing once the effect ran out
+does=function(x) x.p.longer('surge',2,10,9101062,'SBOClass_Surge') end
+actives.tick(); actives.tick(); local _,runs_on=actives.left('surge'); assert(runs_on==7)
+g.rows[9101062]=true; e.event('parry'); pass(0,'9101062'); assert(value.SBOClass_Surge.LifeTime==9)
+value.SBOClass_Surge.LifeTime=0; e.event('parry'); pass(0); assert(value.SBOClass_Surge.LifeTime==0,'10 s in all')
+-- Burst given back whole
+does=function(x) x.p.burst(600,true) end
+e.event('parry'); pass(0,'9101308'); assert(value.SBOClass_GiveBurst.CalculationValue==600)
+-- a power that the module adds, also for an entry that is open already
+e.power('t_power',function(a,b) ran.power=a..b end); does=function(x) x.p.t_power('counter','plate') end
+e.event('parry'); assert(ran.power=='counterplate')
+-- the rows on her as the native part listed them last
+assert(e.shown(9101062)==false); pass(0.25); assert(e.shown(9101062)==true and e.shown(9101023)==false)
+g.rows={}; pass(0.25); assert(e.shown(9101062)==false)
+-- soon as a function of the numbers: true, one id or none. An error in it is none
+for _,c in ipairs({{true,true,true},{'surge',true,false},{nil,false,false}}) do
+    List.PASSIVES.t_all.soon=function(v) assert(v.cooldown==60) return c[1] end
+    assert(e.soon('surge')==c[2] and e.soon('counter_window')==c[3])
+end
+List.PASSIVES.t_all.soon=function() error('no number') end
+assert(e.soon('surge')==false and logs[#logs]:find('t_all: .*no number'),logs[#logs])
+Skills.PASSIVE.tachyon,List.PASSIVES.t_all=nil,nil
+
+-- the 60 % with no passive that adds to a sum: Brace cuts 45 %, a second row 20 %. 5 % are given back while both run
+List.CUTS[9101024]={'brace','less'}
+local real=require('fight.classes.progress.steps').values
+require('fight.classes.progress.steps').values=function(id,b)
+    if id=='brace' then return {less=ran.less} end
+    return real(id,b)
+end
+start('exoguard'); ran.less=32.5; g.rows={[9101023]=true,[9101024]=true}; pass(3); assert(not value.SBOClass_Guard)
+g.steps.brace={0,0,0}; pass(0.25,'9101310'); assert(holds('Guard',-5)); pass(3)
+g.rows[9101024]=nil; pass(0.25,'9101310'); assert(holds('Guard',0)); pass(3)
+g.steps={}; pass(0.25,'9101316')
+List.CUTS[9101024]=nil; require('fight.classes.progress.steps').values=real
+
+-- a sum of a name of its own is one more entry of SUMS. heal is the one that makes the 8 % smaller
+List.SUMS.heal={rows={9101311},one=0.01}
+Skills.PASSIVE.exoguard={'t_heal'}
+Nodes.t_heal={passive=true,cooldown=60,numbers={},nodes={{},{},{}}}
+List.PASSIVES.t_heal={on={'potion'},run=function(x) x.p.heal(8) end,sum=function() return {heal=60} end}
+start('exoguard',{t_heal={0,0,0}}); pass(0.25,'9101311'); assert(holds('Power',0.6))
+assert(e.line():find('guard 0, heal 60, power 0, speed 0, ',1,true),e.line())
+e.event('potion'); pass(0,'9101306'); assert(holds('GiveHeal',5))
+List.SUMS.heal,Skills.PASSIVE.exoguard,List.PASSIVES.t_heal=nil,nil,nil
 
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')

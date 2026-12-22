@@ -317,7 +317,7 @@ How a passive works:
 
    | Results | Trigger | When |
    |---|---|---|
-   | 5, 6 | `parry`, `dodge` | a perfect parry, a perfect dodge. Together they count once a second, as `just` |
+   | 5, 6 | `parry`, `dodge` | a perfect parry, a perfect dodge. A passive that waits for `just` gets the two together, once a second |
    | 7 | `kill` | EVE killed an enemy |
    | 8, 9 | `hit`, `hurt` | EVE hit an enemy, a hit reached EVE. Each once in 0.4 s |
    | 10 | `broken` | her shield fell to 0 |
@@ -326,19 +326,21 @@ How a passive works:
    | 15, 16 | `boss_share`, `boss_broken` | a boss lost 5 % of its max HP, once in 10 s. A boss's shield fell to 0 |
    | 17 | `elite` | the kill was an elite or a boss, beside `kill` |
 
-3. A trigger runs the passives that wait for it. They may heal, fill the shield, give Burst or Beta (`give.lua`) or make
-   an active skill ready sooner. The button of such a skill shows SB's own countdown for 3 s at most. After that it is
-   locked with no number until our clock is over.
+3. A trigger runs the passives that wait for it. They may heal, fill the shield, give Burst or Beta (`give.lua`), put
+   one of our rows on EVE, let the running effect of an active skill go on for longer or make an active skill ready
+   sooner. The button of such a skill shows SB's own countdown for 3 s at most. After that it is locked with no number
+   until our clock is over. An active skill may wait for a trigger too: its entry stands beside those of the passives.
 4. What lasts is added up every 250 ms: less damage taken (`guard`), more sword and gun damage (`power`), more attack
-   speed (`speed`). Each sum is a row that is asked anew when its number changes.
+   speed (`speed`). Each sum is a row that is asked anew when its number changes. The sums are also written with no
+   passive that adds to one while a skill of the class that cuts damage is open. Its limit holds that way.
 
 The limits of the class design, for all passives of a class together:
 
 | Limit | Where |
 |---|---|
-| 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 20 % may wait its turn | `give.lua` |
-| 400 Burst in 10 s. The rest is lost | `give.lua` |
-| 60 % less damage taken. What Brace, Barrier and the Mending field cut counts | `engine.lua` |
+| 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 20 % may wait its turn. Where her own rows make heals stronger, less is asked by that much | `give.lua` |
+| 400 Burst in 10 s. The rest is lost. A Burst cost that a skill gives back whole is not cut. It counts in the 400 | `give.lua` |
+| 60 % less damage taken. What Brace, Barrier and the Mending field cut counts, also with no passive | `engine.lua` |
 | no active skill again within 3 s of its last start | `tools/cooldown.lua` |
 
 Second wind and Field dressing heal past the first one: each is a row of its own.
@@ -440,7 +442,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs (a running one can go on for longer) and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
-| `fight/classes/passives/list.lua` | the passives, their triggers and their rows, data only |
+| `fight/classes/passives/list.lua` | the passives and the actives that a trigger changes, their triggers and their rows, data only |
 | `fight/classes/passives/engine.lua` | runs the passives and Field dressing: their rows on EVE, the triggers, the sums, their cooldowns, the end after `sbo off` |
 | `fight/classes/passives/give.lua` | the HP, the shield, the Burst and the Beta that a passive gives, within the limits |
 | `fight/classes/burst/skills.lua` | the skill of each Burst button by class, a skill's own row or first step, the skills with no button, the four command rows as shipped, data only |
@@ -789,8 +791,10 @@ from its tenth step on. Its `also` is no value: `Steps.tool` hands that row out.
    `OWN` of `ui/steps_page.lua`.
 5. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the
    wheel as well. A passive needs one entry in `passives/list.lua`: the triggers it waits for and what it does then,
-   what it adds while it lasts or the rows it keeps on EVE. The head of the file says what each field means. A row of
-   its own with no end has the flag `SBOClass_Passive`, the overlap Unique and no number that a step changes.
+   what it adds while it lasts or the rows it keeps on EVE. The head of the file says what each field means. It also
+   lists what an entry can do at a trigger. `engine.power` of `passives/engine.lua` adds one more. An active skill that
+   a trigger changes gets an entry there as well. A row of its own with no end has the flag `SBOClass_Passive`, the
+   overlap Unique and no number that a step changes.
 
 The page, the file, the live writer, the Burst buttons and `sbo class` take it from these. `steps_test.lua`,
 `skills_test.lua`, `classes_rows_test.cpp` and `tests/native/rows/rows_test.cpp` hold the numbers of today's skills and
@@ -922,8 +926,8 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, the end after `sbo off`. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
-| `passives/give_test.lua` | 8 % HP a second with the rest later, 400 Burst in 10 s, HP over the full bar to the shield, 0.25 s between two asks |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |
 | `progress/xp_test.lua` | each ledger line, skill XP, the story missions, the notice |

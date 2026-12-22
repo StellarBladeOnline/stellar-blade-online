@@ -514,6 +514,7 @@ passives=require('fight.classes.passives.engine').new({off=use.off,bought=bought
         for _,id in ipairs(ids) do cooldown.sooner(id,seconds) end
         point(wanted()) -- A button that is ready again opens now, not with the next pass.
     end,
+    ago=cooldown.ago,longer=cooldown.longer,
     say=function(word,...)
         local numbers={...}
         M.tell(function(w) return w.classes[word]:format(table.unpack(numbers)) end)

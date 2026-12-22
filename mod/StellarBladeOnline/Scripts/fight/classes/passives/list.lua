@@ -3,12 +3,13 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/passives/list.lua: the passive skills of the classes, data only. passives/engine.lua runs them. A new
 -- one is one entry in PASSIVES, beside its id in PASSIVE of burst/skills.lua and its numbers in
--- progress/skill_nodes.lua. An entry, by the skill's id:
---   on        the triggers that call run: names of EVENTS or groups of GROUP
---   run(x,name)  what it does. x.v its numbers (Steps.values), x.b the steps bought by node, x.now the clock in
---             seconds, x.p what it can do: heal(percent, over), shield(percent), burst(n), beta(n) (passives/give.lua)
---             and sooner(seconds, id), which makes that active, or every one of the class, ready sooner. x stays while
---             the passive is open, so it may keep counts of its own in it.
+-- progress/skill_nodes.lua. An active skill may have an entry too, for what a trigger does to it. An entry, by the
+-- skill's id:
+--   on        the triggers that call run: names of EVENTS or groups of GROUP. just comes once a second. A name of
+--             EVENTS comes each time
+--   run(x,name)  what it does at the trigger name. x.v its numbers (Steps.values), x.b the steps bought by node, x.now
+--             the clock in seconds, x.p what it can do (below). x stays while the skill is open, so it may keep counts
+--             of its own in it.
 --   sum(x,s)  what it adds while it lasts, {guard=, power=, speed=} in percent, asked every 250 ms. s.share: EVE's HP
 --             in percent, s.shield: her shield in percent, s.near(metres): the enemies that near and how many of them
 --             are bosses, s.now: the clock
@@ -16,7 +17,17 @@
 --   rest      its hold runs only while its clock owes nothing
 --   fires     the trigger that starts its clock with x.v.cooldown and shows its notice: ui/text/'s classes word of
 --             that name
---   soon      true, or an active's id: sooner is for every active of the class or for that one (tools/use.lua's soon)
+--   soon      true, or an active's id: sooner is for every active of the class or for that one (tools/use.lua's soon).
+--             Or a function of x.v that gives one of the two or nil
+-- x.p:
+--   heal(percent, over), shield(percent), burst(n, all), beta(n)   passives/give.lua's
+--   ask(row)  that row of ours on EVE, by its ID
+--   sooner(seconds, id)  that active, or every one of the class, is ready sooner
+--   ago(id)   the seconds since that active's last start
+--   longer(id, by, most, row, name)  its running effect goes on (tools/cooldown.lua's longer): the seconds left become
+--             the LifeTime of our EffectTable row name, then row, its ID, is asked. Nothing once it ran out
+--   once(key, seconds)  true, then false until so many seconds are over: a clock of its own by that key
+-- and what Engine.power adds.
 local List={
     -- The triggers by the number of results sbo_tool_burst gives (native/src/fight/classes/passives/passives.h). 1 to 4
     -- are the Burst buttons. LAST: the highest one, so the arguments the export needs.

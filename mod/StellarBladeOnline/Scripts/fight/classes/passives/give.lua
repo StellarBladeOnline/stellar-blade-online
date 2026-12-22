@@ -4,8 +4,8 @@
 -- fight/classes/passives/give.lua: what a passive gives EVE once: HP, shield, Burst or Beta. Each kind has one row
 -- (list.lua's GIVES). Its number is written into the live row, then the row is asked. The limits of the class design
 -- are here: 8 % of max HP a second and 400 Burst in 10 s from all passives together. A heal over it waits its turn.
--- Burst over it is lost. A row is asked every AGAIN seconds at most: a second number could reach an ask still on its
--- way.
+-- Burst over it is lost, except what a skill gives back whole. A row is asked every AGAIN seconds at most: a second
+-- number could reach an ask still on its way.
 local List=require('fight.classes.passives.list')
 local Live=require('fight.classes.rows.live')
 local Give={AGAIN=0.25}
@@ -14,10 +14,13 @@ local LEAST=0.01 -- Less than that is not asked.
 local KINDS={{id='heal',most=8,within=1,wait=20},{id='shield'},{id='burst',most=400,within=10},{id='beta'}}
 -- o: clock() in seconds; target() EVE's GUID and her controller, or nil while she is down or in a cutscene;
 -- apply(pc, guid, row); vitals() her HP, her max HP and her max shield, or nil; healing() the percent of max HP a
--- second that the actives' running rows may heal; log(text).
+-- second that the actives' running rows may heal; stronger() the percent that her own rows add to every heal;
+-- log(text).
 function Give.new(o)
     local self={}
-    local waits,asked={},{} -- By kind: what is still to be asked, and when it was asked last.
+    -- By kind: what is still to be asked and when it was asked last. waits.whole: the part of the Burst that the
+    -- limit does not cut.
+    local waits,asked={},{}
     local past={heal={},burst={}} -- By kind: what was asked, {time, number}.
     local failed=nil -- The last reason the game did not take a row, logged once.
     local function add(id,n) waits[id]=(waits[id] or 0)+n end
@@ -31,7 +34,11 @@ function Give.new(o)
         return sum
     end
     function self.shield(percent) add('shield',percent) end
-    function self.burst(n) add('burst',n) end
+    -- all: the limit does not cut it. It still counts for what comes after it.
+    function self.burst(n,all)
+        add('burst',n)
+        if all then add('whole',n) end
+    end
     function self.beta(n) add('beta',n) end
     -- over: what is over her full HP goes to her shield.
     function self.heal(percent,over)
@@ -46,7 +53,12 @@ function Give.new(o)
             if k.wait and waits[id] then waits[id]=math.min(waits[id],k.wait) end
             if waits[id] and not (asked[id] and now-asked[id]<Give.AGAIN) then
                 local n=waits[id]
-                if k.most then n=math.min(n,k.most-spent(k)-(id=='heal' and o.healing() or 0)) end
+                if id=='heal' then
+                    n=math.min(n,k.most/(1+o.stronger()/100)-spent(k)-o.healing())
+                elseif id=='burst' then
+                    n=math.max(math.min(n,k.most-spent(k)),waits.whole or 0)
+                    waits.whole=nil
+                end
                 if n>=LEAST then
                     local read,guid,pc=pcall(o.target)
                     if not (read and guid) then waits={} return end

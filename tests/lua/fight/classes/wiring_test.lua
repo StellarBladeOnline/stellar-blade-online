@@ -1012,13 +1012,18 @@ do
     -- sbo class ready ends its clock. The row comes back
     assert(M.run('class','ready')==true); seconds(1); assert(asked(9101002)==2)
     -- A made-up passive that makes Heal pulse ready sooner: SB's own cooldown of its button is 3 s then, and the button
-    -- opens in the frame of the trigger
-    local wind=require('fight.classes.passives.list').PASSIVES.second_wind
+    -- opens in the frame of the trigger. It reads the clock of the skills on the buttons
+    local wind,since=require('fight.classes.passives.list').PASSIVES.second_wind,nil
     quarter(); assert(slot_skills.SBOClass_Burst1.CoolTime==12)
-    wind.soon,wind.on,wind.run='heal_pulse',{'just'},function(x) x.p.sooner(20,'heal_pulse') end
+    wind.soon,wind.on,wind.run='heal_pulse',{'just'},function(x)
+        x.p.sooner(20,'heal_pulse')
+        x.p.longer('heal_pulse',1,99,0,'none') -- Heal pulse has no effect that runs: nothing to make longer.
+        since=x.p.ago('heal_pulse')
+    end
     quarter(); assert(slot_skills.SBOClass_Burst1.CoolTime==3)
     ct.burst={1}; frame(); seconds(4); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000)
     ct.burst={5}; frame(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+    assert(since and since>=4 and since<5,tostring(since))
     wind.soon,wind.on,wind.run=nil,nil,nil
     M.run('class','ready')
     -- sbo class events: the rows of the triggers with no passive that needs them, never with a friend linked

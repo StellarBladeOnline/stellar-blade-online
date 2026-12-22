@@ -4,9 +4,10 @@
 -- fight/classes/passives/give.lua over fake live rows: a give is asked at once with its number in the row, 0.25 s at
 -- least before the next of its kind; 8 % of max HP a second at most with the rest following, 20 % waiting at most, less
 -- while an active's row heals; 400 Burst in 10 s, more is lost; shield and Beta as given; a heal past full HP to the
--- shield; dropped while EVE is away; a row that fails is said once.
+-- shield; dropped while EVE is away; a row that fails is said once. Burst given back whole passes the 400 and counts in
+-- them. The 8 % are of what reaches her while her own rows make heals stronger.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
-local now,eve,healing,vitals,broken=100,true,0,nil,nil
+local now,eve,healing,stronger,vitals,broken=100,true,0,0,nil,nil
 local value,asks,logs={},{},{} -- value: by row the number in its live row; asks: what was asked, with it.
 local KIND={[9101306]='heal',[9101307]='shield',[9101308]='burst',[9101309]='beta'}
 function StaticFindObject(path)
@@ -19,6 +20,7 @@ for _,r in ipairs(require('fight.classes.rows.list').ROWS) do NAMES[r[3]]=r[2] e
 local Give=require('fight.classes.passives.give')
 local function new()
     return Give.new({clock=function() return now end,healing=function() return healing end,
+        stronger=function() return stronger end,
         vitals=function() if vitals then return table.unpack(vitals) end end,
         target=function() if eve then return 228,'pc' end end,
         apply=function(pc,guid,row)
@@ -57,6 +59,15 @@ now=now+10; g.burst(300); g.flush(); got('burst 300'); assert(g.spent()==300)
 now=now+1; g.burst(300); g.flush(); got('burst 100'); assert(g.spent()==400)
 now=now+1; g.burst(80); g.flush(); got('',7.75)
 now=now+0.25; g.burst(80); g.flush(); got('burst 80'); assert(g.spent()==180)
+-- whole: the 400 do not cut it, alone or beside what they cut. It counts in them, so nothing more comes for 10 s
+now=now+10; g.burst(600,true); g.flush(); got('burst 600'); assert(g.spent()==600)
+now=now+1; g.burst(80); g.flush(); got(''); g.burst(80); g.burst(200,true); g.flush(); got('burst 200')
+now=now+1; g.burst(80); g.flush(); got('') -- The one before was whole. This one is not.
+now=now+10; g.burst(80); g.burst(200,true); g.flush(); got('burst 280')
+now=now+1; g.burst(200,true); g.flush(); g.drop(); now=now+0.25; g.burst(80); g.flush(); got('burst 200')
+-- her own rows make every heal 25 % stronger: 6.4 % asked are the 8 %
+stronger=25; g.heal(8); g.flush(); got('heal 6.4'); got('heal 1.6',1); got('',2)
+healing=3; g.heal(8); g.flush(); got('heal 3.4'); healing,stronger=0,0; got('heal 4.6',1); got('',2)
 -- past full HP to the shield: 950 of 1000 HP and 5 % more is full; 100 HP over are half of a shield of 200
 vitals={950,1000,200}; now=now+1; g.heal(5,true); g.flush(); got('heal 5')
 now=now+1; g.heal(15,true); g.flush(); got('heal 8, shield 50'); got('heal 7',1)
