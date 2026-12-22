@@ -4,10 +4,10 @@
 -- fight/classes/tools/cooldown.lua: the seconds of each skill, by its id: those it still owes (each use adds its
 -- cooldown) and those its effect still runs. No skill starts again while its own effect runs: the game refuses a
 -- second Unique row and adds up two counter windows. One whose rows replace themselves may (renew), AGAIN seconds
--- after its last start. A passive may take seconds off what a skill owes (sooner). The 250 ms pass takes them down
--- while the game is not paused (main/base.lua's logic_paused: a shop or a dialogue choice, which shows the game's
--- cursor, counts as a pause too). No world clock: a new map starts that one again. Nothing is saved, so a Lua reload
--- makes every skill ready.
+-- after its last start. A passive may take seconds off what a skill owes (sooner) or let a running effect go on for
+-- longer (longer). The 250 ms pass takes them down while the game is not paused (main/base.lua's logic_paused: a shop
+-- or a dialogue choice, which shows the game's cursor, counts as a pause too). No world clock: a new map starts that
+-- one again. Nothing is saved, so a Lua reload makes every skill ready.
 local Cooldown={
     GAP=1,  -- Seconds between any two tools.
     LATE=1, -- A pass that comes later (a map load) counts as this many seconds.
@@ -18,6 +18,7 @@ local Cooldown={
 function Cooldown.new(o)
     local self={}
     local owed,runs,busy,gap={},{},{},0 -- busy: until the tool's effect may start again.
+    local whole,began={},{} -- The seconds its effect runs in all, and the clock at its last start.
     local last=o.clock()
     local function down(list,by)
         for id,s in pairs(list) do list[id]=s>by and s-by or nil end
@@ -36,13 +37,26 @@ function Cooldown.new(o)
     function self.start(id,seconds,active,renew)
         owed[id],gap=self.owed(id)+seconds,Cooldown.GAP
         runs[id]=active>0 and active or nil
+        whole[id],began[id]=runs[id],o.clock()
         busy[id]=math.max(renew and 0 or active+Cooldown.TAIL,Cooldown.AGAIN)
     end
     -- The skill owes that many seconds less, never less than none. busy stays: AGAIN seconds after its last start hold.
     function self.sooner(id,by) if owed[id] then owed[id]=owed[id]>by and owed[id]-by or nil end end
+    -- Its running effect goes on for that many seconds more, most in all since its start. Returns the seconds it has
+    -- left, or nil when it ran out or had them all. The caller makes the effect itself last.
+    function self.longer(id,by,most)
+        by=runs[id] and math.min(by,most-whole[id]) or 0
+        if by<=0 then return nil end
+        -- A skill that may not start while it runs waits that much longer too.
+        if (busy[id] or 0)>=runs[id] then busy[id]=busy[id]+by end
+        whole[id],runs[id]=whole[id]+by,runs[id]+by
+        return runs[id]
+    end
+    -- The seconds since its last start, math.huge without one.
+    function self.ago(id) return began[id] and o.clock()-began[id] or math.huge end
     function self.owed(id) return owed[id] or 0 end
     function self.busy(id) return busy[id]~=nil end
-    function self.reset() owed,runs,busy,gap={},{},{},0 end
+    function self.reset() owed,runs,busy,whole,began,gap={},{},{},{},{},0 end
     -- The seconds until the tool can be used (its own, or the gap after another one), then those its effect still runs.
     function self.left(id) return math.max(self.owed(id),busy[id] or 0,gap),runs[id] or 0 end
     -- The seconds until every tool owes nothing and its effect ended, 0 when they do.

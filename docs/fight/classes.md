@@ -438,7 +438,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
-| `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs and those until it may start again |
+| `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs (a running one can go on for longer) and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
 | `fight/classes/passives/list.lua` | the passives, their triggers and their rows, data only |
 | `fight/classes/passives/engine.lua` | runs the passives and Field dressing: their rows on EVE, the triggers, the sums, their cooldowns, the end after `sbo off` |
@@ -930,7 +930,7 @@ What sets these numbers:
 | `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` with the same value, never both |
 | `rows/live_test.lua` | the numbers written once, a variant switched, at most 20 rows a pass, a row that cannot be found |
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
-| `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner |
+| `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner, one whose effect goes on for longer |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
