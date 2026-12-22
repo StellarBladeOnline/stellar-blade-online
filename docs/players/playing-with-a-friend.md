@@ -484,7 +484,8 @@ simple camp, and `sbo-link.log` says what to use up, sell or switch, or to rest 
 outside the area. A coop save that started New Game+ with any of these keeps them in a copy that playing does not
 change: the export keeps refusing it. It refuses a coop copy that names an item of the
 [team shop](../world/teamshop.md) (a name that starts with `SBOTeam_`) in an item name field (`ItemAlias`), which the
-inventory and a pickup left in the world use, or on a quick slot.
+inventory and a pickup left in the world use, or on a quick slot. It refuses a coop copy in which EVE holds a
+[character's item](../characters/characters.md#on-a-coop-save) (a name that starts with `SBOChar_`) the same way.
 Some coop saves can never be exported, since the game keeps these names in the save for good. The refusal says so for
 each: one that holds rows of the Matrix XIII area's zones (names that start with `DLC02_`, kept once it has played
 there), one that names Lily's quests A Second Signal or On Time ([world/lily-signal.md](../world/lily-signal.md)) and

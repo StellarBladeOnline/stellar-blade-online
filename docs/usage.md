@@ -90,7 +90,7 @@ setting or a rule are refused with a `STOP:` line.
 | `sbo cns` | Show whether the ghost's CNS part is on and which mod assets the crash sentinel set aside |
 | `sbo cns reset` | Clear the set-aside list, turn the CNS part on again and build the ghost again |
 | `sbo wear [<name>\|off [hair\|suit]]` | Put a [cut hair or suit](eve/eve.md#cut-hairs-and-suits-sbo-wear) on your EVE (display only, untested in game), or give the game's back |
-| `sbo character [<id> [mix]\|off\|list\|status]` | Put one of SBO's [characters](characters/characters.md) on your EVE in place of her own look (display only), give her own look back, list them or print the status line |
+| `sbo character [<id> [mix]\|off\|list\|status]` | Put one of SBO's [characters](characters/characters.md) on your EVE in place of her own look, give her own look back, list them or print the status line. Coop saves and Online only. On a coop save the character is an item, which [stays in that save](characters/characters.md#on-a-coop-save) and blocks `sbo saves export`. `mix` works in Online only |
 | `sbo character pick` | Open the [character creator](characters/characters.md#the-character-creator) on its Character tab (untested in game) |
 | `sbo character stage <id>\|eve\|on\|off` | Test words for [SB's menu stage](characters/characters.md#console-words): a character or EVE on the stage EVE, the stage entered by the native part, or EVE's look back on it and the stage left (untested in game) |
 | `sbo lines [<name>\|stop]` | Show the subtitles of a [scene cut before it was voiced](story/scenes.md#cut-scene-lines-sbo-lines) in the chat's feed, or play unused voice takes, or end it (untested in game) |
