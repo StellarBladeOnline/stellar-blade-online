@@ -9,7 +9,8 @@
 -- fades in over the class screen and out from it (show's and close's under), so the game never shows between them.
 -- SB's textures come from the keep (core/keep.lua, art.lua's paths), each set once a build. The painting is large:
 -- o.load asks for it off the game thread once the class shown rested REST s. It fades in once it is in memory, the last
--- one fades out before.
+-- one fades out before. The images hold one painting at most and let it go once the screen is hidden, except below the
+-- class tree, whose Back shows it again at once.
 local Art=require('fight.classes.ui.art')
 local Parts=require('ui.kit.parts')
 local THEME=require('ui.kit.kit').THEME
@@ -162,7 +163,7 @@ function Shell.new(o,def)
                     pic.missing=pic.path
                     log(def.name..': not on this PC: '..pic.path)
                 elseif t and alpha<=0 then
-                    for _,a in ipairs(v.big) do if a.scale==pic.scale then a.img.texture(t) end end
+                    for _,a in ipairs(v.big) do a.img.texture(a.scale==pic.scale and t or nil) end
                     pic.shown,pic.view,pic.drawn_scale,pic.from=pic.path,v,pic.scale,now()
                 end
             end
@@ -176,10 +177,13 @@ function Shell.new(o,def)
         end
     end
     local function fade(a) for _,g in ipairs(def.groups) do kit.fade(g,a) end end
-    local function hide()
+    local function hide(keep) -- keep: the painting too.
         anim=nil
         for _,g in ipairs(def.groups) do kit.show(g,false) end
         fade(1)
+        if keep or not pic.view then return end
+        for _,a in ipairs(pic.view.big) do a.img.tint(THEME.clear); a.img.texture(nil) end
+        pic.shown,pic.view,pic.alpha=nil,nil,0
     end
     function self.is_open() return open end
     -- The view while the screen is open and up, else nil.
@@ -243,7 +247,7 @@ function Shell.new(o,def)
             local p=math.min(1,(now()-anim.at)/secs)
             local e=1-(1-p)^2 -- Fast first, settling.
             if not anim.under then fade(anim.open and e or 1-e) end
-            if p>=1 then if anim.open then anim=nil else hide() end end
+            if p>=1 then if anim.open then anim=nil else hide(anim.under) end end
         end
         local v=(open or anim) and kit.view(def.group)
         if not v then return nil end
