@@ -118,8 +118,9 @@ if M.link then
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
 end
 -- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
--- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do the
--- fit probe's hooks (sbo character probe fit), which get the event's arguments too.
+-- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off. So do fit
+-- mode's hook on the stage's ApplyMeshInfo and the fit probe's hooks (sbo character probe fit), which get the event's
+-- arguments too.
 local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)
         RegisterHook(path,function(ctx,...)

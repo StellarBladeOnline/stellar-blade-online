@@ -5,9 +5,10 @@
 -- SnapToTarget, follows its pose (forced), takes its bounds, has no collision, starts hidden and carries the tag; a
 -- second call and a new Lua load find it by its tag and its parent; one on another leader is not taken; a tag that
 -- does not hold is said; a failing call destroys what it made, a collision that does not turn off too. find answers
--- the tagged follower or nil. wear puts the mesh, shows every section of each LOD, clears the old overrides, sets the
--- material objects given, follows again and shows; empty hides with no mesh and no override. hide keeps the option
--- before, sets 0 and hides; show gives both back. overrides lists the held slots 0-based.
+-- the tagged follower or nil. A second tag on the same leader makes and finds a follower of its own. wear puts the
+-- mesh, shows every section of each LOD, clears the old overrides, sets the material objects given, follows again and
+-- shows; empty hides with no mesh and no override. hide keeps the option before, sets 0 and hides; show gives both
+-- back. overrides lists the held slots 0-based.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(x) return x end
 local addresses=0
@@ -125,6 +126,15 @@ a=actor()
 assert(Fit.find(a,leader)==nil)
 c=Fit.follower(a,leader)
 assert(Fit.find(a,leader)==c and Fit.find(a,other)==nil)
+-- A second tag on the same leader (the stage's neck band, SBOFitNeck): its own follower, both found apart, also from a
+-- new Lua load. SBOFit is the tag without one.
+local band,band_why=Fit.follower(a,leader,'SBOFitNeck')
+assert(band~=c and band_why==nil and #a.made==2 and band.parent==leader and band.leader==leader
+    and band.ComponentTags[1]=='SBOFitNeck' and band.bHiddenInGame==true,'A follower of its own for the second tag')
+package.loaded['characters.fit']=nil
+Fit=require('characters.fit')
+assert(Fit.follower(a,leader)==c and Fit.follower(a,leader,'SBOFitNeck')==band and #a.made==2,'Found apart')
+assert(Fit.find(a,leader)==c and Fit.find(a,leader,'SBOFitNeck')==band and Fit.find(a,other,'SBOFitNeck')==nil)
 
 -- wear: the mesh, the old overrides off, the objects given, the leader followed again, shown.
 a=actor()
