@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/burst/watch.lua over a fake export: polled each frame only while a button is the class's or the passives
--- read; a start on one of those starts its skill once, one on EVE's own does nothing, a refusal is one log line; 5 to
--- 17 are the passives' events and start no button; not ready without the export and after a fault; a closed gauge is
--- opened every 2 s at most, never while EVE is away nor once it is open; the test's fill.
+-- fight/classes/burst/watch.lua over a fake export: polled each frame only while a button is the class's or the
+-- passives read; a start on one of those starts its skill once, one on EVE's own does nothing, a refusal is one log
+-- line; 5 to 17 are the passives' events and start no button; not ready without the export and after a fault; a closed
+-- gauge is opened every 2 s at most, never while EVE is away nor once it is open; the test's fill.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Watch=require('fight.classes.burst.watch')
 local now,status,answers,polls=0,'',{},0
@@ -47,8 +47,8 @@ refuse=nil
 -- a passive's trigger: its name, no button. Also with no button of the class while the passives read
 starts,polls,answers={},0,{5,6,7,8,9,10,11,12,13,14,15,16,17,1}
 for _=1,14 do w.frame() end
-assert(table.concat(events,' ')=='parry dodge kill hit hurt broken potion sip tumbler wind boss_share boss_broken elite',
-    table.concat(events,' '))
+assert(table.concat(events,' ')
+    =='parry dodge kill hit hurt broken potion sip tumbler wind boss_share boss_broken elite',table.concat(events,' '))
 assert(polls==14 and #starts==1 and #logs==1)
 ids,answers,events={},{7,1},{}; w.frame(); assert(polls==14 and #events==0)
 reading=true; w.frame(); w.frame(); assert(polls==16 and events[1]=='kill' and #starts==1)

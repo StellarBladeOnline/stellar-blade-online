@@ -95,8 +95,8 @@ end
 -- not taken: again after 1 s. Not while she is away
 g.off,g.deaf='mode',true; pass(2.25,'9101316 9101316 9101316'); g.eve=nil; pass(3); g.eve,g.deaf=228,nil
 pass(0.25,'9101316'); pass(2); g.off=nil; pass(0.5,'9101002')
--- with no class and no row of ours the game is asked nothing, not even whether it is paused: photo mode is not looked for
--- at the title
+-- with no class and no row of ours the game is asked nothing, not even whether it is paused: photo mode is not looked
+-- for at the title
 start(nil); g.off='save'; pauses=0; pass(5); assert(pauses==0 and e.reading()==false)
 start('vitalist',{second_wind={0,0,0}}); pass(1,'9101002')
 -- another class, no class, the skill closed by a respec

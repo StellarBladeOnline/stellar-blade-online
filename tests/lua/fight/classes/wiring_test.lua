@@ -22,8 +22,8 @@
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
 -- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
 -- Field dressing (passives/engine.lua): under 30 % HP by itself, its notice, its wait over a class change and
--- another save. The passives (passives/): Second wind's row on EVE, the trigger that starts its clock, its notice and its
--- seconds, sbo class events, its row ended with its class and after sbo off.
+-- another save. The passives (passives/): Second wind's row on EVE, the trigger that starts its clock, its notice and
+-- its seconds, sbo class events, its row ended with its class and after sbo off.
 -- A skill's variant bought with grade points and switched.
 -- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.

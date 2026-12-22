@@ -16,8 +16,8 @@
 -- button held. Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the
 -- tiers' again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge,
 -- try gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does
--- not show them, events on counts every trigger of the passives until the mod reloads, also those no open passive needs.
--- variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle
+-- not show them, events on counts every trigger of the passives until the mod reloads, also those that no open passive
+-- needs. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle
 -- off turns the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long
 -- Shot hit with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks
 -- English: the words of en. respec: the class being played, the XP spent in its tree and the Beta Seeds a respec costs;

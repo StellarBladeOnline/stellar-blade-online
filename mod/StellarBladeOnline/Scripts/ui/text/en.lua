@@ -1071,8 +1071,9 @@ return {
             siphon="Hits on an enemy's shield fill yours.",
             contagion='When a slowed or linked enemy dies, the effect jumps to another.',
             field_dressing='Heals you by itself when your health is low.'},
-        -- The self-heal that every class but the Vitalist has (fight/classes/tools/dressing.lua). dressed: the notice
-        -- when it starts, the seconds it heals and those until it is ready again.
+        -- The self-heal that every class but the Vitalist has (fight/classes/passives/engine.lua). dressed: the notice
+        -- when it starts, the seconds it heals and those until it is ready again. wind: the notice when Second wind
+        -- healed EVE and the seconds until it is ready again.
         field_dressing='Field dressing',
         dressed='Field dressing heals you for %d s. It is ready again in %d s.',
         wind='Second wind healed you. It is ready again in %d s.',
