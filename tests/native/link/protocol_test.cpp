@@ -2291,6 +2291,12 @@ int main() {
          parse_request("markers off").text.empty() && parse_request("markers show").on);
   for (const char *bad : {"markers", "markers on", "markers set", "markers set ", "markers show 1"})
     assert(parse_request(bad).command != Command::markers);
+  // SB's map in SBO Xion (world/mapmarks/mapmarks.h): the same way.
+  const Request mm = parse_request("mapmarks set adam:-12935:19215:180 lily:1:2:3\r\n");
+  assert(mm.command == Command::mapmarks && mm.text == "adam:-12935:19215:180 lily:1:2:3");
+  assert(parse_request("mapmarks off").command == Command::mapmarks && parse_request("mapmarks off").text.empty());
+  for (const char *bad : {"mapmarks", "mapmarks on", "mapmarks set", "mapmarks set "})
+    assert(parse_request(bad).command != Command::mapmarks);
   // parse_scaling_set_and_off: Enemy scaling (fight/scaling/scaling.h). "scaling set <n 1-4> <hp> <bal> <atk> <boss>"
   // takes scales 1 to 10 in millionths. "scaling off" takes no word.
   const Request sl = parse_request("scaling set 2 1.35 1.15 1.1 2");

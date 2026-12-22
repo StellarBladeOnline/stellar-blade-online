@@ -441,6 +441,7 @@
 #include "world/raids/beat.h"
 #include "world/raids/raid.h"
 #include "world/markers/markers.h"
+#include "world/mapmarks/mapmarks.h"
 #include "story/escalation/ending.h"
 #include "story/escalation/missions.h"
 #include "online/modes/photohunt/photohunt.h"
@@ -570,6 +571,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "world/raids/raid_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
 #include "world/markers/markers_game.inc" // Likewise.
+#include "world/mapmarks/mapmarks_game.inc" // Likewise. Also after rows_game.inc: its MapFind.
 #include "glue/tick/worker.inc"
 #include "online/partner/bench_worker.inc" // After worker.inc: its dir, read_file, capture and sent_table.
 #include "glue/tick/saves_worker_shared.inc"
@@ -605,6 +607,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "fight/scaling/scaling_worker.inc"     // Likewise.
 #include "world/raids/raid_worker.inc"
 #include "world/markers/markers_worker.inc" // After fight_worker_shared.inc: its fault_where.
+#include "world/mapmarks/mapmarks_worker.inc" // Likewise. Also its swap_slot.
 #include "online/group/travel_worker.inc"
 #include "online/saves/shortcut_worker.inc"
 #include "cutmenus/items_worker.inc"
@@ -1213,6 +1216,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // after sbo off only until they are out, none after their first fault.
   if (game_pinned && !markers_faulted)
     markers_tick();
+  // SB's map in SBO Xion, its own latch: a look each frame while Lua wants marks on it or SB's row is SBO Xion's; after
+  // sbo off only until the row is back, none after its first fault.
+  if (game_pinned && !mapmarks_faulted)
+    mapmarks_tick();
   // The class wheel, its own latch: the detour in while Lua asks it, then the grenades each 250 ms; after sbo off or its
   // first fault only to take the detour out (fight/classes/wheel_game.inc).
   if (game_pinned)

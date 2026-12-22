@@ -21,6 +21,7 @@ void block() {
   movie_undo("sbo off"); // SB's Init back in the Bink streamer's slot.
   race_hold_undo("sbo off"); // The game thread puts the race's kept values back at its next frame.
   region_tabs_undo("sbo off");
+  mapmarks_undo(); // The game thread puts SB's map row and the map key back at its next frame.
   pause_tab_undo("sbo off");
   options_block(); // The game thread puts a forced option back; options_pass gives the slots back after that.
   nopause_block(); // The game thread takes the pause detour out at its next frame, or once no SB menu is held.
@@ -161,7 +162,8 @@ std::string camp_text_status() {
 // the tool line (fight/classes/wheel_worker.inc's tool_status), the burst line (fight/classes/burst/burst_game.inc's
 // burst_status), then the ending line while the story's end is read (story/escalation/ending_game.inc's ending_status),
 // then the missions line (story/escalation/missions_game.inc's missions_status), then the markers line
-// (world/markers/markers_worker.inc's markers_status).
+// (world/markers/markers_worker.inc's markers_status) and the mapmarks line
+// (world/mapmarks/mapmarks_worker.inc's mapmarks_status).
 std::string rows_status() {
   std::string lines;
   for (const RowsJob *j : kJobs) {
@@ -180,7 +182,8 @@ std::string rows_status() {
   return lines + "\n" + lion::shock_line(shock_word, shock_faulted ? fault_where(shock_fault_rva) : std::string()) +
          "\n" + nightop_status() + "\n" + teamshop_status() + "\n" + sboxion_status() + "\n" + sprun_status() +
          "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() + "\n" + tool_status() +
-         "\n" + burst_status() + ending_status() + missions_status() + "\n" + markers_status();
+         "\n" + burst_status() + ending_status() + missions_status() + "\n" + markers_status() +
+         "\n" + mapmarks_status();
 }
 
 } // namespace sbo::pose
