@@ -50,7 +50,7 @@ local function joined(v)
 end
 Online.invite,Online.joined=invite,joined
 
--- A Missions answer as {tier, marks={[t]=13 of 0 and 1}, open={[i]=true}, framing, run={run, mission, tier, step}|nil,
+-- A Missions answer as {tier, marks={[t]=15 of 0 and 1}, open={[i]=true}, framing, run={run, mission, tier, step}|nil,
 -- invite, joined}, or nil.
 function Online.take(v)
     if type(v)~='table' or not int(v.tier) or type(v.marks)~='table' then return nil end
@@ -68,7 +68,7 @@ function Online.take(v)
     return s
 end
 
--- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil; missions() the status line's 13 reads or
+-- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil; missions() the status line's 15 reads or
 -- nil; tell(build) a notice; log(m); clock() in seconds. Mid-mission play, each optional: saved() story.replay's
 -- saved() ({run, step, resumable, playing} or nil), keep(character, run, step) and keep_off() its asks (true or false
 -- and why), load() Eidos 7's start in this game (story.replay's online(): true or false and why), session() the Coop
@@ -110,6 +110,12 @@ function Online.new(o)
     local function take(c,v)
         local s=Online.take(v)
         if s and c==of then state,at=s,o.clock() end
+        for _,m in pairs(s and v.marks or {}) do
+            if type(m)=='string' and #m~=Missions.COUNT then
+                once('the SBO server\'s mission record has '..#m..' missions, this mod has '..Missions.COUNT
+                    ..': read as none done')
+            end
+        end
         return s
     end
     local function refresh(c)

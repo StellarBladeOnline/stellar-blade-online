@@ -6,10 +6,11 @@
 -- mission read not done then done posts done once, too_soon sends it again after POST s, a done read with no not done
 -- before it posts nothing; done sent again only on no answer, 429, 5xx and too_soon, another refusal stops it with its
 -- words; the four character refusal words in every language; framing; an SBO server without the routes leaves
--- everything nil. Mid-mission play: the mission save armed once per run, each new step posted (a refusal waits POST s),
--- the host's members invited once while Eidos 7 plays, her done naming them, the mission save off once the run
--- closed, give up; a member's invite said once, her join (the mission save off, Eidos 7 loaded), no done of hers while
--- joined, the credit, the host's run closed, a restart in the session and her leaving it.
+-- everything nil; one with another count of missions reads as none done, said once in the log. Mid-mission play: the
+-- mission save armed once per run, each new step posted (a refusal waits POST s), the host's members invited once while
+-- Eidos 7 plays, her done naming them, the mission save off once the run closed, give up; a member's invite said once,
+-- her join (the mission save off, Eidos 7 loaded), no done of hers while joined, the credit, the host's run closed, a
+-- restart in the session and her leaving it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
 local Z=('0'):rep(15)
@@ -41,7 +42,18 @@ assert(calls[1].path=='/v1/me/missions?character=0123456789abcdef')
 answer(200,MISSIONS)
 assert(o.state()=='open' and o.tier()==2 and o.top()==2 and select(2,o.state())==2)
 assert(o.done_at(1,1)==true and o.done_at(14,1)==false and o.done_at(1,2)==false and o.ever_done(13)==true)
-assert(o.open(15)==true and o.framing()==false)
+assert(o.open(15)==true and o.framing()==false and #logs==0)
+-- A server with 13 missions: nothing reads done, the log says why once.
+do
+    local old={} for k,v in pairs(MISSIONS) do old[k]=v end
+    old.marks={'1111000000000',('0'):rep(13)}
+    local x=Online.new({api=function() return api end,missions=function() end,tell=function() end,
+        log=function(m) logs[#logs+1]=m end,clock=function() return g.clock end})
+    x.tick(); answer(200,old); assert(x.done_at(1,1)==false and #logs==1 and logs[1]:find('has 13 missions',1,true))
+    g.clock=Online.REFRESH+1; x.tick(); answer(200,old); assert(#logs==1,'once')
+    g.clock,calls[#calls],logs=0,nil,{}
+    calls[#calls]=nil
+end
 -- A start: asked, refused with the server's words.
 local got={}
 assert(o.start(1,3,function(run,w) got={run,w} end)==true)
