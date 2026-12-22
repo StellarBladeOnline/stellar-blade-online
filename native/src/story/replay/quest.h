@@ -86,9 +86,10 @@ template <class Game> Unit unit(Game &g, uint64_t base, uint32_t wanted) {
 // Whether the start's quest may be asked for in a zone.
 inline bool in_area(const Start &start, std::string_view zone) { return start.zone && zone.rfind(start.zone, 0) == 0; }
 
-// What a pass sees. save: the worker says a replay save is loaded. session: one is open. playing: the client is in
-// game and plays. first: the save holds Quest_Epic_01, so it is another save with the mark left beside it: a new game
-// in slot 5, or a save put there by hand.
+// What a pass sees. save: the worker says a replay save or a mission's start on the Online save is loaded. session: one
+// is open beside a replay save (never set on the Online save). playing: the client is in game and plays. first: the
+// save holds Quest_Epic_01, so it is another save with the mark left beside it: a new game in slot 5, or a save put
+// there by hand.
 struct Now {
   bool save = false, playing = false, area = false, scene = false, paused = false;
   Held held = Held::unread;

@@ -238,9 +238,9 @@ through online.entry's `entry_api`).
   mission plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
 - **Join.** A member sees the invite of her session's host once as a notice. The invite is also a row on Adam's page.
   Her join (`POST /v1/me/missions/join`) turns her mission save off and loads the start of the host's mission in her own
-  game, made from her state of now on the SBO server. A mission this mod has no start for is refused before the join. The follow of the host brings her into the
-  host's mission. Her own open run waits as it was: no done of hers is posted and no mission save is kept while she is
-  joined. She reads the record every 30 s then.
+  game, made from her state of now on the SBO server. A mission this mod has no start for is refused before the join.
+  The follow of the host brings her into the host's mission. Her own open run waits as it was: no done of hers is posted
+  and no mission save is kept while she is joined. She reads the record every 30 s then.
 - **Credit.** The host's done names the session's members (`with`). The server credits each one who joined and has not
   cleared that mission at that tier: her own closed run, the mark and first-clear class XP. One who cleared it gets kill
   XP only. A joiner may join a mission she has not unlocked. She needs the run's tier open.

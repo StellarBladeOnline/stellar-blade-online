@@ -260,9 +260,9 @@ std::string ask_shortcut_load(int file);
 // Worker, every pass: once the game thread read the file asked, true with the cleaned save in save (empty when it was
 // refused) and the line for the log; false while nothing is asked or the read is still to come.
 bool shortcut_load_pass(std::string &save, std::string &line);
-// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save is loaded and whether a
-// session is open. The game thread reads the quests only within a second of a loaded one and asks only without a
-// session.
+// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save or a mission's start on
+// the Online save is loaded and whether a session is open that holds the ask (never on the Online save). The game
+// thread reads the quests only within a second of a loaded one and asks only without such a session.
 void replay_allow(bool loaded, bool session);
 // Worker: whether the quests of the save replay_allow() named were read and are a replay save's, or cannot be read any
 // more (a fault), so that its mark alone decides.

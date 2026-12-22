@@ -1729,8 +1729,8 @@ bool step() {
                          sbo::pose::lua_state().world && !switched_off;
       const bool replayed = replay_maker.in_play(account.get(), slot5);
       // A mission's start on the Online save: that mission's quest asked, as mission 1's on a replay save. A Coop
-      // session cannot be open there; the realm's players share no quest, so no session holds the ask and the link is
-      // not alone.
+      // session may be open there: a host invites its members into her mission and each loads its start in her own
+      // game. That start holds no quest either, so no session holds the ask and the link is not alone.
       const int mission = online_start.in_play(saves_state, sbo::pose::lua_state().world);
       const bool started = mission && !switched_off;
       sbo::replay::mission_in_play = replayed ? sbo::replay::kEidos7.mission : started ? mission : 0;

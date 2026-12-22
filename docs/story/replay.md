@@ -112,11 +112,14 @@ looks every 250 ms. It does the same on the Online save while a mission's start 
 quest of that mission's row through the function the game's own zone events use. For missions 1, 2 and 3 that is
 `Quest_Epic_02` (ID 15). It does so once these held for a second: EVE plays in one of the row's zones (for mission 1 any
 zone whose name starts with `Zone_DED`, for missions 2 and 3 only `Zone_DED20`), no scene plays, no menu or photo mode
-pauses the world, no session is open, the quest is not held. A replay save's quest is always mission 1's. A row without
-a zone is never asked for: the mission's own zone gives the quest. That is so for mission 10: a trigger of `Zone_SE_01`
-gives `Quest_Epic_10` (ID 23). Mission 11 has the same quest and starts past that trigger. So it is asked for in
-`Zone_SE_07`. The game thread asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a
-fault in this part end it until the game restarts.
+pauses the world, the quest is not held. On a replay save in slot 5 no session may be open either. On the Online save a
+Coop session does not stop it: the host and each member who joined load the mission's start in their own game. Each of
+them needs the quest there. A replay save's quest is always mission 1's.
+
+A row without a zone is never asked for: the mission's own zone gives the quest. That is so for mission 10: a trigger of
+`Zone_SE_01` gives `Quest_Epic_10` (ID 23). Mission 11 has the same quest and starts past that trigger. So it is asked
+for in `Zone_SE_07`. The game thread asks once for each stay in the world. A load or the title ends a stay. `sbo off` and
+a fault in this part end it until the game restarts.
 
 A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
 started in slot 5 is the usual case, since the mark stays beside it. The quest is not asked for there (`quest=other`)
