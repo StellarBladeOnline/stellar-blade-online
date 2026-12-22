@@ -43,13 +43,13 @@ assert(v.note[1].s~='' and v.hero.img.tex=='heroes/vitalist' and v.rows[8].name.
 assert(v.rows[1].icon.img.tex=='emblems/vitalist' and v.pairs[2].s==t.pairs.defense)
 assert(v.lit.img.tex=='tex:'..Art.frame('focus') and v.lit.img.c.A==1 and v.act_lit.img.c.A==0)
 assert(v.rows[1].name.c.R<0.01 and v.rows[2].name.c.R>0.1,'dark text on the lit row')
--- the 8 skills under their headings, those that are not in the game yet dim, with the line that says so
+-- the 8 skills under their headings, all of the Vitalist's in the game: no line that some are not
 assert(v.sides[1].s==t.choice.active and v.sides[2].s==t.choice.passive and v.tiles[5].icon.img.y>v.tiles[4].icon.img.y)
 for i,id in ipairs(Skills.ALL.vitalist) do
     local tile=v.tiles[i]
     assert(tile.icon.img.tex=='icons/'..id and tile.name[1].s~='' and (tile.icon.img.c.A==1)==Skills.built(id),id)
 end
-assert(v.unbuilt.text.s==t.choice.unbuilt and v.unbuilt.mark.c.A>0)
+assert(v.unbuilt.text.s=='' and v.unbuilt.mark.c.A==0)
 assert(v.dressing.name.s=='' and v.dressing.icon.img.c.A==0,'the Vitalist has no self-heal')
 assert(#kit.parts==3 and kit.parts[2].o.actions[1]=='UI_LeftShoulder' and kit.parts[2].o.actions[2]=='UI_RightShoulder')
 -- the painting: once the focus rested, only the one it rests on
@@ -60,6 +60,9 @@ local n=#F.asked
 local y1=v.lit.img.y
 screen.nav('down'); screen.nav('down'); F.frames({screen},0.05); screen.nav('down')
 assert(v.name.s==t.names.mechanist and v.lit.img.y>y1)
+-- those of the Mechanist that are not in the game yet are dim, with the line that says so
+for i,id in ipairs(Skills.ALL.mechanist) do assert((v.tiles[i].icon.img.c.A==1)==Skills.built(id),id) end
+assert(not Skills.built(Skills.ALL.mechanist[8]) and v.unbuilt.text.s==t.choice.unbuilt and v.unbuilt.mark.c.A>0)
 assert(v.dressing.name.s==t.field_dressing and v.dressing.icon.img.tex=='kinds/dressing' and v.dressing.icon.img.c.A==1)
 F.memory[Art.painting('mechanist')]=false; F.frames({screen},0.6); assert(painting()==nil,'faded out while it loads')
 for i=n+1,#F.asked do assert(F.asked[i]==Art.painting('mechanist')) end

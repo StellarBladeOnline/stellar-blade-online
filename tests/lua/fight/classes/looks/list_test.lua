@@ -121,7 +121,8 @@ for id in pairs(List.LOOKS) do assert(starters[id],id..' is none of a starter cl
 -- What each passive that is built shows.
 local LIGHT={second_wind='0 NS_A_ClothChange FX_CenterofMass 1.5 Color=0.15,1.6,0.35',
     triage='0 NS_A_LightningForce FX_CenterofMass 0.8 Color=0.5,1.2,0.9',
-    good_timing='0.25 NS_A_LightningForce FX_WeaponFX_Begin 0.5 Color=0.5,1.2,0.9'}
+    good_timing='0.25 NS_A_LightningForce FX_WeaponFX_Begin 0.5 Color=0.5,1.2,0.9',
+    field_medic='0 NS_A_LightningForce_radial RootSocket 1 Color=0.5,1.2,0.9 UseCustomColor=true'}
 for _,class in ipairs(STARTERS) do
     for _,id in ipairs(Skills.PASSIVE[class] or {}) do
         assert(List.LOOKS[id] and show(List.LOOKS[id])==LIGHT[id],id)

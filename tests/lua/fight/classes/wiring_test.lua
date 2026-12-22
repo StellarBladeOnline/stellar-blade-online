@@ -818,7 +818,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=140/140 asks=1 spawns=0\n'
+local IN='classes=rows added=144/144 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -903,6 +903,11 @@ do
     assert(M.classes.pick('exoguard')); flags(false); assert(M.classes.pick('vitalist')); flags(true)
     M.off=true; flags(false); M.off=false; flags(true)
     load(true); M.off=true; flags(false); M.off=false; begin(); flags(true) -- The next Lua load puts them back too.
+    -- With Purge closed they stand there once a potion ends the same: at the tenth step of Field medic's node 2
+    for steps,on in pairs({['0.9.10']=false,['0.10.0']=true}) do
+        files[FILE]=file(0,0,'1.0','-','vitalist earned=9 xp=0 field_medic='..steps..'\n'); begin(); flags(on)
+    end
+    files[FILE]=file(0,0,'1.0','-','vitalist earned=9 xp=0 purge=0.0.0.0.0.10\n'); begin(); flags(true)
     first=#asks; ct.burst={3}; frame(); assert(#asks==first); quarter()
     assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101308'); num('GiveBurst','CalculationValue',200)
     -- It starts through a stun. While her Burst skills are blocked its button costs nothing, so its price is taken once

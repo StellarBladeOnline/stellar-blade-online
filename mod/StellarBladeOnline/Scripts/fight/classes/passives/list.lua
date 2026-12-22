@@ -51,6 +51,8 @@ local List={
         [9101324]={'purge','less'},[9101331]={'revive','cover'}},
     HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4}},
 }
+-- What each potion heals in all, in percent of max HP, and the row that puts one back.
+local DOSE={potion={40,9101332},sip={40,9101333},tumbler={60,9101334}}
 List.PASSIVES={
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
     second_wind={hold={9101002},rest=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
@@ -70,6 +72,16 @@ List.PASSIVES={
         x.p.look(x.id)
         x.p.heal(x.v.heal)
         if x.v.sooner>0 then x.p.sooner(x.v.sooner,'heal_pulse') end
+    end},
+    field_medic={on={'potion'},run=function(x,name)
+        local v,dose=x.v,DOSE[name]
+        x.p.look(x.id)
+        x.p.heal(dose[1]*v.extra/100)
+        if v.clear then x.p.ask(9101322) end
+        if v.free then
+            x.n=(x.n or 0)+1
+            if x.n%v.count==0 then x.p.ask(dose[2]) end
+        end
     end},
 }
 return List

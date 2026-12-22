@@ -538,12 +538,15 @@ local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
 end
--- The flags by which Purge finds what it ends stand in SB's rows while she can press it. ended: after sbo off.
+-- The flags by which Purge finds what it ends stand in SB's rows while she can press it or while a potion of hers ends
+-- the same (Field medic). ended: after sbo off.
 local harm=require('fight.classes.tools.harm').new({clock=os.clock,log=log})
 local function mark(ended)
     if not rows_in then return end
     local _,id=use.off() -- No id while the tools are off.
-    harm.tick(not ended and id=='vitalist' and bought('purge')~=nil)
+    local medic=bought('field_medic')
+    harm.tick(not ended and id=='vitalist' and (bought('purge')~=nil
+        or medic~=nil and require('fight.classes.progress.steps').values('field_medic',medic).clear==true))
 end
 -- The passives and Field dressing run where a tool may be used. Their clocks outlive a change of the class or the save.
 local rests=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})

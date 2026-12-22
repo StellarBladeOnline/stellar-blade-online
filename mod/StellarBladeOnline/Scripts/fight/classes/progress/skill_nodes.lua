@@ -130,4 +130,8 @@ return {
         nodes={{to={extra=40}},{to={share=50}},{to={less=50}}}},
     -- sooner: the seconds it takes off Heal pulse.
     good_timing={passive=true,numbers={heal={3},sooner={0}},nodes={{to={heal=4}},{to={heal=5}},{to={sooner=2}}}},
+    -- extra: percent of what the potion heals. clear: a potion ends what Purge ends. free: every potion of so many as
+    -- count says comes back.
+    field_medic={passive=true,more='extra',numbers={extra={20},count={2}},
+        nodes={{to={extra=30}},{last={clear=true}},{last={free=true}}}},
 }

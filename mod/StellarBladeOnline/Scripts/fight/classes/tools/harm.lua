@@ -1,10 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/tools/harm.lua: what Purge ends besides a knockdown. A row ends others by their flags alone, and SB's
--- five rows here have none (Flag, an FName at +0x14 of an EffectTable row). So each gets a flag of ours in the live
--- table while EVE can use Purge, and None again when she cannot. SBOClass_Purge names the five
--- (native/src/fight/classes/classes_rows.h). SB reads the flag when Purge starts, so an effect that ran before counts.
+-- fight/classes/tools/harm.lua: what Purge ends besides a knockdown. A potion ends it too with Field medic's node 2. A
+-- row ends others by their flags alone. SB's five rows here have none (Flag, an FName at +0x14 of an EffectTable row).
+-- So each gets a flag of ours in the live table while EVE can use one of the two. It gets None again when she cannot.
+-- SBOClass_Purge and SBOClass_Cleanse name the five (native/src/fight/classes/classes_rows.h). SB reads the flag when
+-- that row starts, so an effect that ran before counts.
 -- It also tells whether EVE is down or her skills are blocked now, for the button of Purge (use.lua, burst/slots.lua).
 -- No row is kept between two looks. None is what SB ships, so a Lua reload can still put it back.
 local Live=require('fight.classes.rows.live')
@@ -35,8 +36,8 @@ function Harm.blocked(on) return on[4100001]==true end
 function Harm.new(o)
     local self={}
     local was,looked,said=nil,nil,{} -- said: by row, why its flag is not written, logged once.
-    -- Each 250 ms pass. on: whether EVE can use Purge. Rows are written when that changed. A look every CHECK s repairs
-    -- them while it is on and tries again what failed.
+    -- Each 250 ms pass. on: whether EVE can use Purge or a potion of hers ends the same. Rows are written when that
+    -- changed. A look every CHECK s repairs them while it is on and tries again what failed.
     function self.tick(on)
         local now=o.clock()
         if on==was and (now-looked<Harm.CHECK or not on and next(said)==nil) then return end
@@ -50,7 +51,9 @@ function Harm.new(o)
                 return true
             end)
             local why=not ok and tostring(ours) or on and not ours and 'another mod changed its flag' or nil
-            if why and why~=said[name] then o.log(('purge: the flag of %s is not written: %s'):format(name,why)) end
+            if why and why~=said[name] then
+                o.log(('purge, field medic: the flag of %s is not written: %s'):format(name,why))
+            end
             said[name]=why
         end
     end

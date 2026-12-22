@@ -52,6 +52,8 @@ local NOT_PICKED='M_Common_Underground|M_Lurker_UnderGround|Check_NotTargetItem|
 local PURGE_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, {"Alias":"AddHitDefense_BNSkill", '
     ..'"CalculationValue":2, "Time":0.7}, {"Alias":"Check_LinkIgnore_Step"}, {"Alias":"FastGetup", "Time":0.7}, '
     ..'{"Alias":"P_Eve_FastGetup_Dispel"}, {"Alias":"SBOClass_Purge"}]'
+-- One of that item for EVE's bag.
+local function bag(item) return '{"ItemAlias":"'..item..'", "RefillTime":0, "AddCount":1}' end
 L.ROWS={
     filter('Area600',9101901,{{'FarDistance','f',600}}),
     filter('One1500',9101902,{{'bMultipleTargets','b',0},{'FarDistance','f',1500}}),
@@ -262,5 +264,11 @@ L.ROWS={
     step('ReviveCast',9102112,{}),
     -- Triage: how much stronger her heals are.
     effect('HealUp',9101323,{{'Flag','n','SBOClass_HealUp'},{'StatType','e',114},{'StatCalculationType','e',0}}),
+    -- Field Medic: what Purge ends, ended by a potion, then the potion of each kind put back into her bag.
+    effect('Cleanse',9101322,{{'DispelFlagsArray','N',
+        'SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|SBOClass_HarmStun'}}),
+    effect('PotionBack',9101332,{{'LifeTime','f',0.1},{'ActionValue1','s',bag('HP_Potion')}}),
+    effect('SmallBack',9101333,{{'ActionValue1','s',bag('HP_Potion_Small')}}),
+    effect('TumblerBack',9101334,{{'ActionValue1','s',bag('Recovery_HP_Potion')}}),
 }
 return L

@@ -383,6 +383,26 @@ assert(e.soon('heal_pulse')==true and e.soon('purge')==false and table.concat(so
 g.steps.good_timing={10,10,10,variant=true}; sooner={}; pass(1); e.event('parry'); pass(0,'9101306')
 assert(holds('GiveHeal',7) and e.soon('heal_pulse')==false and #sooner==0); lit={} -- Held breath.
 
+-- Field Medic: a fifth of what each potion heals: 8 % of max HP, 12 % for the tumbler, of which 8 come in a second
+start('vitalist',{field_medic={0,9,9}}); pass(1)
+for _,c in ipairs({{'potion',8*1.18},{'sip',8*1.18},{'tumbler',12*1.18}}) do
+    e.event(c[1]); pass(0,'9101306'); assert(holds('GiveHeal',8)); pass(1,'9101306'); assert(holds('GiveHeal',c[2]-8))
+    pass(2)
+end
+assert(#lit==3 and lit[3]=='field_medic')
+-- with ten steps it ends what Purge ends and every second potion comes back, the kind she used then
+g.steps.field_medic={0,10,0}; pass(1)
+for _=1,2 do e.event('potion'); pass(3,'9101322 9101306 9101306') end
+g.steps.field_medic={0,0,10}; pass(1)
+for _,c in ipairs({{'potion'},{'sip',9101333},{'potion'},{'tumbler',9101334},{'sip'},{'potion',9101332}}) do
+    e.event(c[1]); local text=table.concat(asks,' '); asks={}; pass(3,'9101306')
+    assert(text==(c[2] and c[2]..' 9101306' or '9101306'),c[1]..': '..text)
+end
+-- Strong dose: every third. Its count starts anew once the skill was closed
+g.steps.field_medic={0,0,10,variant=true}; pass(1); local got=''
+for _=1,6 do e.event('sip'); got=got..(asks[1]==9101333 and 'x' or '-'); asks={}; pass(3,'9101306') end
+assert(got=='--x--x',got); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

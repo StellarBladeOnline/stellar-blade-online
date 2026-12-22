@@ -54,7 +54,7 @@ end
 -- a new file: the first two skills are open, the others have their price
 local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 60\nPurge|Open: 1000 XP\n'
     ..'Revive|Open: 1000 XP\nSecond wind|Open: 1000 XP\nTriage|Open: 1000 XP\n'
-    ..'Good timing|Open: 1000 XP'
+    ..'Good timing|Open: 1000 XP\nField medic|Open: 1000 XP'
 assert(rows()==FOLDED,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -261,6 +261,11 @@ for _,c in ipairs({
     {'good_timing','0.0.0',1,'Good timing heals 4% of max HP, not 3%. Now 3%, next step 3.1%.'},
     {'good_timing','10.0.0',2,'Good timing heals 5% of max HP, not 4%. Now 4%, next step 4.1%.'},
     {'good_timing','10.10.0',3,'Good timing also makes Heal pulse ready 2 s sooner. Now 0 s, next step 0.2 s.'},
+    {'field_medic','0.0.0',1,'Field medic: potions heal 30% more, not 20%. Now 20%, next step 21%.'},
+    {'field_medic','10.0.0',2,'Each step makes Field medic 1% stronger. '
+        ..'The last one: potions also end skill and shield blocks. 600 XP.'},
+    {'field_medic','10.10.0',3,'Each step makes Field medic 1% stronger. '
+        ..'The last one: every second potion is free. 3000 XP.'},
     {'second_wind','10.0.0',2,'Second wind is ready 60 s sooner. Now 240 s, next step 234 s.'}}) do
     local text=note(c[1],c[2],c[3])
     assert(text:sub(1,#c[4])==c[4],c[1]..' '..c[3]..': '..text)

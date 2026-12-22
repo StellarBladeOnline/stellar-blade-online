@@ -104,6 +104,11 @@
 // 0x141bcf280 adds the heal times her HealAdditiveRate to the heal (0x141bcf513 to 0x141bcf56b). So 0.3 makes each of
 // ours and each potion 30 % stronger. Lua writes the rate.
 //
+// Field Medic's rows. Lua starts them when EVE used a potion. Cleanse ends what Purge ends by the same flags. The three
+// Back rows put the potion, the small one or the tumbler back into her bag. They copy the row that refills her bullets:
+// its Action1 is ItemRefill, for which 0x141bc8d40 reads ActionValue1 as JSON and calls 0x141bdbc20 with the item and
+// the count. That one stops at the most she can carry. With a RefillTime of 0 the tick (0x141bc5780) adds no more.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -130,7 +135,7 @@
 // - Overlap: Change 1 (ends the one that runs), Unique 2 (a second one is refused while the first runs). LifeType:
 //   IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
 // - ConditionChainType (ESBEffectConditionChainType): HitTarget 1, HitMe 2, DeadTarget 5, DeadMe 6;
-// - Action1 (ESBEffectAction): SkillCancel 1, SummonActor 8, AreaTimeScale 11;
+// - Action1 (ESBEffectAction): SkillCancel 1, SummonActor 8, AreaTimeScale 11, ItemRefill 22;
 // - ExpansionType1 (ESBSkillExpansionType, its entry at 0x145e2d120): JustActionTime 0, as in a row with no upgrade.
 //
 // How SB runs them (read on the same build):
@@ -700,6 +705,20 @@ constexpr Patch kClassesPatches[] = {
     {0x014, Kind::name, 0, "SBOClass_HealUp"}, // Flag
     {0x164, Kind::u8, 114, nullptr},           // StatType
     {0x170, Kind::u8, 0, nullptr},             // StatCalculationType
+    // Field Medic's rows.
+    // SBOClass_Cleanse
+    {0x020, Kind::names, 0,
+     "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|"
+     "SBOClass_HarmHunch|SBOClass_HarmStun"}, // DispelFlagsArray
+    // SBOClass_PotionBack
+    {0x19c, Kind::f32, 0.1f, nullptr}, // LifeTime
+    {0x300, Kind::string, 0, "{\"ItemAlias\":\"HP_Potion\", \"RefillTime\":0, \"AddCount\":1}"}, // ActionValue1
+    // SBOClass_SmallBack
+    {0x300, Kind::string, 0,
+     "{\"ItemAlias\":\"HP_Potion_Small\", \"RefillTime\":0, \"AddCount\":1}"}, // ActionValue1
+    // SBOClass_TumblerBack
+    {0x300, Kind::string, 0,
+     "{\"ItemAlias\":\"Recovery_HP_Potion\", \"RefillTime\":0, \"AddCount\":1}"}, // ActionValue1
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -842,6 +861,10 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_ReviveCover", "SBOClass_Cover", 9101331u, 318, 2},
     {Table::step, "SBOClass_ReviveCast", "SBOClass_BurstCast", 9102112u, 320, 1},
     {Table::effect, "SBOClass_HealUp", "SBOClass_Guard", 9101323u, 321, 3},
+    {Table::effect, "SBOClass_Cleanse", "T_Buff_Dispel", 9101322u, 324, 1},
+    {Table::effect, "SBOClass_PotionBack", "P_Eve_Bullet1_Refill", 9101332u, 325, 2},
+    {Table::effect, "SBOClass_SmallBack", "SBOClass_PotionBack", 9101333u, 327, 1},
+    {Table::effect, "SBOClass_TumblerBack", "SBOClass_PotionBack", 9101334u, 328, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

@@ -27,7 +27,7 @@ local Skills={BUTTONS={
 Skills.ROW={vital_strike='SBOClass_VitalStrike'}
 Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast'}
 -- The skills with no button. passives/list.lua says what each does.
-Skills.PASSIVE={vitalist={'second_wind','triage','good_timing'}}
+Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'}}
 -- Every skill of a class: those of the buttons, then the passives.
 function Skills.list(class)
     local out={table.unpack(Skills.OF[class])}

@@ -129,6 +129,8 @@ const std::map<std::string, Fields> kShipped = {
       {filter, "Self"}}},
     {"P_Eve_AttackSpeed", {{flag, "P_Eve_AttackSpeed"}, {stat_type, 36}, {calc, 8}, {value, 30}, {restore, 1},
       {overlap, 1}, {life_type, 2}, {life, 10}, {filter, "Self"}}},
+    {"P_Eve_Bullet1_Refill", {{life_type, 2}, {life, 0.5f}, {filter, "Self"}, {action1, 22},
+      {action_value1, "{\"ItemAlias\":\"Bullet_Normal\", \"RefillTime\":0.01, \"AddCount\":1}"}}},
     {"T_Buff_Dispel", {{dispel, "TestBuff"}, {overlap, 1}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}}},
     {"Immortal", {{flag, "Immortal"}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}, {state1, 27}}},
     {"ImmuneAbnormal", {{life_type, 2}, {life, 0.1f}, {filter, "Self"},
@@ -244,7 +246,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 140 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 144 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -273,7 +275,9 @@ int main() {
                {Table::effect, "PurgePrice", 9101327}, {Table::effect, "Revive", 9101328},
                {Table::effect, "ReviveHeal", 9101329}, {Table::effect, "ReviveNow", 9101330},
                {Table::effect, "ReviveCover", 9101331}, {Table::step, "ReviveCast", 9102112},
-               {Table::effect, "HealUp", 9101323}};
+               {Table::effect, "HealUp", 9101323},     {Table::effect, "Cleanse", 9101322},
+               {Table::effect, "PotionBack", 9101332}, {Table::effect, "SmallBack", 9101333},
+               {Table::effect, "TumblerBack", 9101334}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -318,7 +322,9 @@ int main() {
                  {"PassiveEnd", "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|"
                                 "SBOClass_HealUp"},
                  {"Purge", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
-                           "SBOClass_HarmStun"}},
+                           "SBOClass_HarmStun"},
+                 {"Cleanse", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
+                             "SBOClass_HarmStun"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -328,7 +334,8 @@ int main() {
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
-  const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1}};
+  const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1},
+                                                {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
                                        "Guard",      "Power",  "PowerGun", "Speed",
@@ -691,6 +698,18 @@ int main() {
     assert(num(f, stat_type) == h.stat && num(f, Field::calc) == h.calc && num(f, value) == 0 && num(f, overlap) == 1 &&
            num(f, restore) == 1);
   }
+  // Field Medic: one potion of the kind she used back into her bag, at once. The items are those that SB's three potion
+  // effects belong to (ItemTable). Clearing takes no more than its moment.
+  const struct {
+    const char *name, *item;
+  } backs[] = {{"PotionBack", "HP_Potion"}, {"SmallBack", "HP_Potion_Small"}, {"TumblerBack", "Recovery_HP_Potion"}};
+  for (const auto &b : backs)
+    assert(text(row(b.name), action_value1) ==
+               std::string("{\"ItemAlias\":\"") + b.item + "\", \"RefillTime\":0, \"AddCount\":1}" &&
+           near(num(row(b.name), life), 0.1f) && num(row(b.name), overlap) == 0 && text(row(b.name), filter) == "Self" &&
+           text(row(b.name), show).empty() && num(row(b.name), stat_type) == 0);
+  assert(near(num(row("Cleanse"), life), 0.1f) && num(row("Cleanse"), stat_type) == 0 &&
+         text(row("Cleanse"), filter) == "Self" && text(row("Cleanse"), show).empty());
 
   // The Burst skills. Their steps from the first to the end, shipped ones at the end included.
   const auto step = [&](const std::string &name) -> const Fields & {

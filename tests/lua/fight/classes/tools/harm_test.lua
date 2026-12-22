@@ -48,7 +48,7 @@ pass(true); h=new(); assert(pass(false)==5); are(false); assert(#logs==0,logs[1]
 flags.BlockEnergySkill='Other_Flag'
 assert(pass(true)==4); for _=1,20 do pass(true) end
 assert(flags.BlockEnergySkill=='Other_Flag' and flags.HitStun=='SBOClass_HarmStun' and #logs==1,logs[2])
-assert(logs[1]=='purge: the flag of BlockEnergySkill is not written: another mod changed its flag',logs[1])
+assert(logs[1]=='purge, field medic: the flag of BlockEnergySkill is not written: another mod changed its flag',logs[1])
 assert(pass(false)==4 and flags.BlockEnergySkill=='Other_Flag')
 flags.BlockEnergySkill='None'; pass(true); are(true)
 -- a row that is not there: one line, tried again every 2 s, also while they are put back
@@ -56,15 +56,15 @@ local gone=rows.HitStun; rows.HitStun=nil; logs={}
 pass(false); for _=1,20 do pass(false) end
 assert(#logs==1 and logs[1]:find('no EffectTable row HitStun',1,true),logs[1])
 rows.HitStun=gone; for _=1,8 do pass(false) end; are(false)
--- Purge ends these five and no other
+-- Purge and Field Medic's row end these five and no other
 local named={}
 for _,r in ipairs(Harm.ROWS) do named[#named+1]=r[2] end
 for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
-    if r[2]=='SBOClass_Purge' then
-        for _,c in ipairs(r[4]) do if c[1]=='DispelFlagsArray' then named.want=c[3] end end
+    if r[2]=='SBOClass_Purge' or r[2]=='SBOClass_Cleanse' then
+        for _,c in ipairs(r[4]) do if c[1]=='DispelFlagsArray' then named[r[2]]=c[3] end end
     end
 end
-assert(table.concat(named,'|')==named.want,named.want)
+assert(table.concat(named,'|')==named.SBOClass_Purge and named.SBOClass_Cleanse==named.SBOClass_Purge)
 -- Whether she is down or her skills are blocked: each row that stuns her or has her on the ground, never in a grab and
 -- not in the flight. The native part names no other row
 for _,id in ipairs({2003000,2002500,3000300,3000301,3000303,3000318,3000319,3000321,3000322,3000503,3000507}) do

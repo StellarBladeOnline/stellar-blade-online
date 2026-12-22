@@ -39,6 +39,7 @@ local OWN={
     revive={time={'time','heals_in','seconds'},cover={'less','cover_for','percent'},now={'healing','at_once','percent'}},
     triage={extra={'healing','stronger','percent'},share={'range','under','percent'},less={'less','after_heal','percent'}},
     good_timing={sooner={'cooldown','pulse_sooner','seconds'}},
+    field_medic={extra={'healing','potions','percent'},clear={'time','clears'},free={'charges','free'}},
     mending_field={heal={'healing','heals_second','percent',2}}, -- It heals every 0.5 s.
     sentry={last={'damage','two'}},
     shield_boost={again={'shield','refill','percent'}},
