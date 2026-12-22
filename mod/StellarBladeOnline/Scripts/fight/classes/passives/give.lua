@@ -64,6 +64,8 @@ function Give.new(o)
             end
         end
     end
+    -- With the class and after sbo off: what still waits is lost. The limits count on.
+    function self.drop() waits={} end
     -- The Burst given in the last 10 s, for sbo class.
     function self.spent() return spent(KINDS[3]) end
     return self

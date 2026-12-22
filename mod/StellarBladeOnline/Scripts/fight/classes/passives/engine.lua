@@ -96,8 +96,9 @@ function Engine.new(o)
     -- The open passives of the class with their numbers now.
     local function list()
         local off,id=o.off()
-        local before=kept
+        local before,was=kept,class
         class,open,kept=not off and id or nil,{},{}
+        if class~=was then give.drop() end
         for _,skill in ipairs(class and Skills.PASSIVE[class] or {}) do
             local bought=o.bought(skill)
             if bought and List.PASSIVES[skill] then
@@ -252,6 +253,7 @@ function Engine.new(o)
     end
     -- After sbo off, each 250 ms pass: ends the rows of the EVE seen last. The status has no GUID any more.
     function self.stop()
+        give.drop()
         if not (guid and used) or stopped and stops>0 and o.clock()-stopped<Engine.ENDED then return end
         local fine,pc=pcall(o.controller)
         if not (fine and pc) then return end
